@@ -1,10 +1,10 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { focusStops } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
-import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
+import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { HeartsLeft, NextHelp } from './help';
+import { HeartsLeft, LastHeart, NextHelp, endlessRun } from './help';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
 import type * as Results from './Results';
@@ -384,7 +384,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
         </div>
         <div className={KEY_ROW}>
           <Button ref={resume} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
-          <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRestart}>{t.restart}</Button>
+          <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>
           <Button size="lg" variant="ghost" className={KEY} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
@@ -504,6 +504,8 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
   const retry = useFocusOnMount<HTMLButtonElement>();
   const help = useContext(NextHelp);
   const hearts = useContext(HeartsLeft);
+  // „Mai încearcă” with the last heart gone opened the screen that says there are none: the key said one thing and did another
+  const last = useContext(LastHeart);
   return (
     <Panel labelledBy={id} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
@@ -522,7 +524,7 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
           {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
         </dl>
         <div className={KEY_ROW}>
-          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
+          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
           {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
           <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
         </div>

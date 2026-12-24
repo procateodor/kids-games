@@ -5,7 +5,7 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
-import { BASKET, FIELD, GROUND_Y, HANG_Y, MORE_SEC, RIM_Y, STEP_MS, multiplier, stepsToRim } from '../engine/game';
+import { BASKET, FIELD, GROUND_Y, HANG_Y, MORE_SEC, RIM_Y, STEP_MS, fallTime, multiplier, stepsToRim } from '../engine/game';
 import type { GameConfig, GameEvent, GameState, Item, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import { drawBees, drawBird, drawHedgehog, drawSides, drawSprig, type Seen } from './life';
@@ -676,7 +676,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
     for (const it of s.items) {
       const iy = lerp(it.py, it.y, alpha);
       if (iy > RIM_Y + 0.2) continue;
-      const lx = clamp(lerp(it.px, it.x, alpha) + (s.wind * Math.max(0, RIM_Y - iy)) / it.speed, 0.5, FIELD.w - 0.5);
+      const lx = clamp(lerp(it.px, it.x, alpha) + s.wind * fallTime(iy, it.speed), 0.5, FIELD.w - 0.5);
       const near = clamp01((iy - HANG_Y) / (RIM_Y - HANG_Y));
       const rx = FRUIT_R * u * (0.62 + 0.6 * near);
       ctx.fillStyle = it.variant === 'rotten' ? pal.rottenShade : pal.shade;

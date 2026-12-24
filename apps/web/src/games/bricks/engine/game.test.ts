@@ -37,6 +37,17 @@ describe('the serve and the paddle', () => {
     expect(s.balls[0]!.dy).toBeLessThan(0);
   });
 
+  it('the waiting ball lies on the paddle between two steps too, however fast it is moved', () => {
+    const s = createGame(level(['aaaaaaaaaa']));
+    for (const [to, dir] of [[2, 0], [8, 0], [null, -1], [null, -1], [null, 0]] as const) {
+      if (to === null) hold(s, dir); else aimAt(s, to);
+      tick(s);
+      expect(s.balls[0]!.stuck).toBe(true);
+      expect(s.balls[0]!.px).toBe(s.paddle.px);
+      expect(s.balls[0]!.x).toBe(s.paddle.x);
+    }
+  });
+
   it('serves at once when asked', () => {
     const s = createGame(level(['aaaaaaaaaa']));
     serve(s);

@@ -2,23 +2,25 @@ import { useId, useState } from 'react';
 import { Infinity as InfinityIcon, Play } from 'lucide-react';
 import { Button, SegmentedControl, SegmentedControlItem, TrophyIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { DEFAULT_DIFFICULTY, type Difficulty } from '@/games/kit/types';
+import type { Difficulty } from '@/games/kit/types';
 import type { GameMeta, GameModule } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
 import { DEFAULT_PRACTICE_MIN_SCORE, MAX_HEARTS, selectEndlessBest, useGamification } from '@/platform/gamification';
+import { ownPace } from './progress';
 import { GAMES_STRINGS } from './strings';
 
 /**
  * A game's endless mode, as a card of the right-hand panel (on a phone, over the path): a light green band with its name,
  * the record and the game's picture beside them, then what it is, the difficulty (and what it changes) and PLAY across it.
  */
-export function EndlessCard({ game, endless, locale, onPlay, pace = DEFAULT_DIFFICULTY, className }: {
+export function EndlessCard({ game, endless, locale, onPlay, pace, className }: {
   game: GameMeta; endless: NonNullable<GameModule['endless']>; locale: Locale; onPlay(d: Difficulty): void;
-  /** The pace it opens with: the one just played, on the way back from a run. */ pace?: Difficulty; className?: string;
+  /** The pace it opens with: the one just played, on the way back from a run; else the child's own (`ownPace`). */
+  pace?: Difficulty; className?: string;
 }) {
   const s = GAMES_STRINGS[locale];
   const titleId = useId();
-  const [difficulty, setDifficulty] = useState<Difficulty>(pace);
+  const [difficulty, setDifficulty] = useState<Difficulty>(useGamification((d) => pace ?? ownPace(d, game.id)));
   const best = useGamification((d) => selectEndlessBest(d, game.id, difficulty));
   // under the key: a heart to win while some are missing, else the child's own record to pass
   const missing = useGamification((d) => d.hearts.count < MAX_HEARTS);
@@ -48,7 +50,7 @@ export function EndlessCard({ game, endless, locale, onPlay, pace = DEFAULT_DIFF
           ))}
         </SegmentedControl>
         <p className="text-small text-muted-foreground">{about}</p>
-        <Button block size="lg" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
+        <Button block size="lg" data-endless-play="" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
           {s.endless.play}
         </Button>
         {line && <p className="text-center text-small font-bold text-heading">{line}</p>}

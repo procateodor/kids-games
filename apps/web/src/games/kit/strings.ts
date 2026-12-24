@@ -76,6 +76,8 @@ export interface ShellStrings {
   restart: string;
   exit: string;
   retry: string;
+  /** In its place when the level took the last heart: the next screen offers another way to play. */
+  goOn: string;
   next: string;
   playAgain: string;
   backToMap: string;
@@ -173,6 +175,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     restart: 'De la capăt',
     exit: 'Ieși',
     retry: 'Mai încearcă',
+    goOn: 'Mai departe',
     next: 'Nivelul următor',
     playAgain: 'Joacă din nou',
     backToMap: 'Înapoi la hartă',
@@ -262,6 +265,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     restart: 'Restart',
     exit: 'Leave',
     retry: 'Try again',
+    goOn: 'Go on',
     next: 'Next level',
     playAgain: 'Play again',
     backToMap: 'Back to the map',

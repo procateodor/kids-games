@@ -164,6 +164,11 @@ test('leaving an endless run on a phone, its card is on the screen', async ({ pa
     const card = page.locator('[data-endless-card]').filter({ visible: true }).first();
     await expect(card.getByRole('button', { name: 'Joacă' })).toBeInViewport({ ratio: 1 });
     await expect(card.getByRole('radio', { name: 'Turbo' })).toBeChecked();
+    // the round key that goes back up lay over the end of PLAY
+    await expect.poll(() => card.getByRole('button', { name: 'Joacă' }).evaluate((key) => {
+      const r = key.getBoundingClientRect();
+      return key.contains(document.elementFromPoint(r.right - 12, r.bottom - 6));
+    })).toBe(true);
   }
 });
 

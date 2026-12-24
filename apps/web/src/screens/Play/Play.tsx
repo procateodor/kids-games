@@ -7,7 +7,7 @@ import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, S
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, EarnedXp, HeartWon, HeartsLeft, RivalPassed, NextHelp, helpFor, noteResult } from '@/games/kit/help';
+import { BackToPath, EarnedXp, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, endlessRun, helpFor, noteResult } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -15,7 +15,7 @@ import '@/games/kit/strayPress';
 import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
-import { DEFAULT_DIFFICULTY, type GameOutcome } from '@/games/kit/types';
+import type { GameOutcome } from '@/games/kit/types';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   DEFAULT_PRACTICE_MIN_SCORE, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelStatus, selectNextLevel, selectQuests,
@@ -27,6 +27,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { notePassed } from '@/screens/Games/passed';
+import { ownPace } from '@/screens/Games/progress';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
@@ -86,7 +87,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     if (!news) { go(); return; }
     proud.current = null;
     waiting = null;
-    const chests = selectQuests(data, Date.now()).filter((q) => q.done && !q.claimed).length;
+    // (the store's own: a run kept as the child leaves it has only just been counted)
+    const chests = selectQuests(useGamificationStore.getState().data, Date.now()).filter((q) => q.done && !q.claimed).length;
     setDayDone({ news: { ...news, chests }, go });
   };
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
@@ -94,7 +96,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
   const page = gamePath(game.slug);
   // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path)
-  const onExit = () => leave(() => navigate(page, { state: difficulty ? { endless: difficulty } : null }));
+  const onExit = () => {
+    endlessRun.keep();
+    leave(() => navigate(page, { state: difficulty ? { endless: difficulty } : null }));
+  };
   // the same way out for the card of a level won, handed to it past the game
   const exit = useRef(onExit);
   useEffect(() => { exit.current = onExit; });
@@ -167,7 +172,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
       {!entered && !canPlay ? (
         <NoHearts locale={locale} still={still} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
-          onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true }) : undefined}
+          onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true }) : undefined}
           onOther={() => leave(() => navigate(GAMES_PATH))}
           onBack={() => leave(() => navigate(page))} />
       ) : (
@@ -181,6 +186,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
+        <LastHeart.Provider value={!!level && !module.gentle && hearts.hearts === 0}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
           // `?bot=1` lets the built-in bot steer, in a dev-tools build only (as `?fps=1`): to see a whole run end to end
@@ -201,6 +207,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           onNext={level ? next : undefined}
         />
         </ShopGame.Provider>
+        </LastHeart.Provider>
         </HeartsLeft.Provider>
         </BackToPath.Provider>
         </RivalPassed.Provider>

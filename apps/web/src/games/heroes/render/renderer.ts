@@ -11,10 +11,10 @@ import type { Palette } from './palette';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** Something thrown from one place to another: a ball, a heart, a star. */
-interface Flyer { on: boolean; x0: number; y0: number; x1: number; y1: number; born: number; ms: number; color: string; kind: 0 | 1 | 2 }
 /** A ring that grows and fades: a spark that is ready, a boss puffing up, its big sulk. */
 interface Ring { on: boolean; x: number; y: number; born: number; ms: number; r: number; color: string }
-const FLYERS = 12;
+/** The steps something thrown is in the air: the last ones of a move begun, so it arrives as the move lands. */
+const FLY = 10;
 const RINGS = 8;
 const BANNER_MS = 1150;
 /** From a body's feet to the top of the bar over its head, in bodies: the banner of a special keeps above it. */
@@ -57,7 +57,6 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private readonly sparks = new Particles(200);
   private readonly pops = new ScorePops(10);
   private readonly shake = new Shake();
-  private readonly flyers: Flyer[] = Array.from({ length: FLYERS }, () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0, born: 0, ms: 200, color: '', kind: 0 }));
   private readonly rings: Ring[] = Array.from({ length: RINGS }, () => ({ on: false, x: 0, y: 0, born: 0, ms: 400, r: 10, color: '' }));
   private readonly faces: FriendFace[] = Array.from({ length: 9 }, newFace);
   private readonly order: Unit[] = [];
@@ -66,6 +65,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   /** How far each one's bar stands over its own place (by its number), and where this picture's bars are: across, down and how wide, by turns. */
   private readonly lift = new Float32Array(64);
   readonly bars: number[] = [];
+  /** Where each one (by its number) stood across in the last picture, and how much of a sudden shift it has still to glide. */
+  private readonly stood = new Float32Array(64).fill(NaN);
+  private readonly late = new Float32Array(64);
   private lastDraw = 0;
   /** How everyone moves beyond their places (render/life.ts): null until it has come, when they only stand and walk. */
   private show: Show | null = null;
@@ -144,56 +146,81 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     this.pops.clear();
     this.shake.clear();
     this.still();
+    this.stood.fill(NaN);
     this.show?.reset();
   }
   /** Whatever is still in the air is put away (a stage has ended). */
   private still(): void {
-    for (const f of this.flyers) f.on = false;
     for (const r of this.rings) r.on = false;
     this.bannerAt = -1e9;
   }
 
-  private fly(x0: number, y0: number, x1: number, y1: number, color: string, kind: 0 | 1 | 2, now: number): void {
-    for (const f of this.flyers) if (!f.on) { f.on = true; f.x0 = x0; f.y0 = y0; f.x1 = x1; f.y1 = y1; f.born = now; f.ms = this.reducedMotion ? 120 : 200; f.color = color; f.kind = kind; return; }
+  /** Where the picture has whoever is at a place of the field (`id`, when it is known who): sparks and numbers go to the body that is seen. */
+  spot(x: number, y: number, id = -1): number {
+    const i = this.order.findIndex((u) => (id < 0 ? (u.x === x || u.px === x) && (u.y === y || u.py === y) : u.id === id));
+    return this.at[i] ?? this.px(x, y);
+  }
+  /** Whoever is pushed, or steps out from behind another, glides there: nobody is suddenly somewhere else. */
+  private glide(dt: number): void {
+    const { at, stood, late } = this;
+    this.order.forEach((u, i) => {
+      const k = u.id % 64;
+      const by = at[i]! - stood[k]!;
+      if (this.reducedMotion || Number.isNaN(by)) late[k] = 0;
+      else if (Math.abs(by) > this.size * 0.12) late[k] = late[k]! - by;
+      stood[k] = at[i]!;
+      late[k] = late[k]! * Math.exp(-dt * 12);
+      at[i] = at[i]! + late[k]!;
+    });
+  }
+  /** What a hero throws, on its way from the one to the other. */
+  private thrown(ctx: Ctx, u: Unit, i: number, alpha: number): void {
+    const j = u.side || u.act <= 0 || u.act > FLY || u.role === 'guard' || u.role === 'cheer' ? -1 : this.order.findIndex((o) => o.id === u.target && o.alive);
+    if (j < 0) return;
+    const { pal, size: S } = this;
+    const o = this.order[j]!;
+    const k = clamp(1 - (u.act - alpha) / FLY, 0, 1);
+    const x = lerp(this.at[i]!, this.at[j]!, k);
+    const y = lerp(this.py(lerp(u.py, u.y, alpha)), this.py(lerp(o.py, o.y, alpha)), k) - S * 0.5 - Math.sin(k * Math.PI) * S * 0.7;
+    ctx.fillStyle = u.role === 'help' ? pal.pep : u.role === 'toss' ? pal.fam[u.fam]!.face : pal.fam[u.fam]!.light;
+    ctx.beginPath();
+    if (u.role === 'help') heart(ctx, x, y, S * 0.12); else if (u.role === 'trick') starPath(ctx, x, y, S * 0.14, k * 6); else ctx.arc(x, y, S * 0.1, 0, TAU);
+    ctx.fill();
   }
   private ring(x: number, y: number, r: number, color: string, now: number, ms = 450): void {
     for (const g of this.rings) if (!g.on) { g.on = true; g.x = x; g.y = y; g.r = r; g.color = color; g.born = now; g.ms = ms; return; }
   }
 
-  /** What a step reported, as sparks, things thrown, rings and numbers. */
+  /** What a step reported, as sparks, rings and numbers. */
   onEvents(events: readonly GameEvent[], now: number): void {
     const { pal, sparks, size: S } = this;
     for (const e of events) {
       switch (e.type) {
         case 'move': {
-          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
-          const tx = this.px(e.tx, e.ty); const ty = this.py(e.ty) - S * 0.5;
+          const tx = this.spot(e.tx, e.ty, e.to); const ty = this.py(e.ty) - S * 0.5;
           if (e.role === 'grump') sparks.burst(tx, ty, pal.sulk.grey.face, 3, S * 1.6, S * 0.07, { life: 260 });
-          else if (e.role === 'toss') this.fly(x, y, tx, ty, pal.fam[e.fam]!.face, 0, now);
-          else if (e.role === 'help') this.fly(x, y, tx, ty, pal.pep, 1, now);
-          else if (e.role === 'trick') this.fly(x, y, tx, ty, pal.fam[e.fam]!.light, 2, now);
-          else sparks.burst(tx, ty, pal.fam[e.fam]!.light, e.role === 'guard' ? 3 : 5, S * 2.2, S * 0.07, { life: 280 });
+          else sparks.burst(tx, ty, e.role === 'help' ? pal.pep : pal.fam[e.fam]![e.role === 'toss' ? 'face' : 'light'], e.role === 'guard' ? 3 : 5, S * 2.2, S * 0.07, { life: 280 });
           break;
         }
         case 'cheer':
-          if (e.amount > 0) this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.fam[e.fam]!.face, now, e.edge, S * 1.2);
-          if (e.edge) sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.6, pal.gold.face, 3, S * 2, S * 0.06, { life: 320 });
+          if (e.amount > 0) this.pops.add(this.spot(e.x, e.y, e.to), this.py(e.y) - S * 1.2, e.amount, pal.fam[e.fam]!.face, now, e.edge, S * 1.2);
+          if (e.edge) sparks.burst(this.spot(e.x, e.y, e.to), this.py(e.y) - S * 0.6, pal.gold.face, 3, S * 2, S * 0.06, { life: 320 });
           break;
         case 'restore':
-          if (e.amount > 0) this.pops.add(this.px(e.x, e.y), this.py(e.y) - S * 1.2, e.amount, pal.pep, now, false, S * 1.2);
-          sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.5, pal.pep, 4, S * 1.4, S * 0.06, { life: 420, angle: -Math.PI / 2, fan: 0.8 });
+          if (e.amount > 0) this.pops.add(this.spot(e.x, e.y, e.to), this.py(e.y) - S * 1.2, e.amount, pal.pep, now, false, S * 1.2);
+          sparks.burst(this.spot(e.x, e.y, e.to), this.py(e.y) - S * 0.5, pal.pep, 4, S * 1.4, S * 0.06, { life: 420, angle: -Math.PI / 2, fan: 0.8 });
           break;
         case 'sulk':
-          if (e.soaked) sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.5, pal.shield, 4, S * 2, S * 0.06, { life: 260 });
+          if (e.soaked) sparks.burst(this.spot(e.x, e.y, e.to), this.py(e.y) - S * 0.5, pal.shield, 4, S * 2, S * 0.06, { life: 260 });
           break;
         case 'cloud': {
           const c = e.what === 'shield' ? pal.shield : e.what === 'clean' ? pal.white : e.what === 'push' ? pal.white : pal.cloud[e.what];
-          sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.9, c, 4, S * 1.5, S * 0.06, { life: 360 });
+          sparks.burst(this.spot(e.x, e.y, e.to), this.py(e.y) - S * 0.9, c, 4, S * 1.5, S * 0.06, { life: 360 });
           break;
         }
         case 'ready': break;
         case 'special': {
-          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
+          const x = this.spot(e.x, e.y); const y = this.py(e.y) - S * 0.5;
           // (into nothing: no banner, a small grey puff)
           if (e.weak) { this.ring(x, y, S * 0.8, pal.white, now, 380); sparks.burst(x, y, pal.white, 5, S * 1.6, S * 0.07, { life: 380 }); break; }
           this.bannerAt = now; this.bannerHero = e.hero;
@@ -201,32 +228,32 @@ export class HeroesRenderer implements StageRenderer<Palette> {
           for (let i = 0; i < 3; i++) sparks.burst(x, y, i ? pal.fam[e.fam]!.face : pal.gold.face, 8, S * 4, S * 0.09, { life: 620, square: i === 1, gravity: i === 1 ? S * 3 : 0 });
           break;
         }
-        case 'mirror': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.5, S * 1.2, pal.white, now); break;
-        case 'tell': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 1.6, pal.cloud.mark, now, 700); break;
+        case 'mirror': this.ring(this.spot(e.x, e.y), this.py(e.y) - S * 0.5, S * 1.2, pal.white, now); break;
+        case 'tell': this.ring(this.spot(e.x, e.y, e.id), this.py(e.y) - S * 0.9, S * 1.6, pal.cloud.mark, now, 700); break;
         // (softened by a shield in time: a smaller ring in the shield's colour, and no shake)
         case 'pattern':
-          if (e.soft) this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 2.6, pal.shield, now, 600);
-          else { this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.9, S * 4.5, pal.sulk.storm.face, now, 600); this.shake.kick(S * 0.08); }
+          if (e.soft) this.ring(this.spot(e.x, e.y), this.py(e.y) - S * 0.9, S * 2.6, pal.shield, now, 600);
+          else { this.ring(this.spot(e.x, e.y), this.py(e.y) - S * 0.9, S * 4.5, pal.sulk.storm.face, now, 600); this.shake.kick(S * 0.08); }
           break;
         case 'caught': {
           // well caught: gold stars round the hero
-          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.6;
+          const x = this.spot(e.x, e.y); const y = this.py(e.y) - S * 0.6;
           this.ring(x, y, S * 1.2, pal.gold.face, now, 600);
           sparks.burst(x, y, pal.gold.face, 10, S * 3.2, S * 0.1, { life: 700, square: true });
           break;
         }
         case 'weak': break;
-        case 'hush': sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 1.6, pal.gold.face, 12, S * 3, S * 0.09, { life: 600 }); break;
+        case 'hush': sparks.burst(this.spot(e.x, e.y), this.py(e.y) - S * 1.6, pal.gold.face, 12, S * 3, S * 0.09, { life: 600 }); break;
         case 'gone': {
-          const x = this.px(e.x, e.y); const y = this.py(e.y) - S * 0.5;
+          const x = this.spot(e.x, e.y, e.id); const y = this.py(e.y) - S * 0.5;
           const n = e.boss >= 0 ? 6 : 2;
           for (let i = 0; i < n; i++) sparks.burst(x, y, pal.rainbow[(i * 2 + e.fam) % 6]!, e.boss >= 0 ? 9 : 5, S * (e.boss >= 0 ? 6 : 3.4), S * 0.09, { life: e.boss >= 0 ? 1100 : 620, gravity: S * 5, square: true });
           if (e.boss >= 0) this.show?.cheer(x, y, now);
           break;
         }
-        case 'rest': sparks.burst(this.px(e.x, e.y), this.py(e.y) - S * 0.4, pal.white, 6, S * 1.4, S * 0.09, { life: 420 }); break;
-        case 'wake': this.ring(this.px(e.x, e.y), this.py(e.y) - S * 0.5, S, pal.pep, now); break;
-        case 'floor': this.still(); this.show?.come(); break;
+        case 'rest': sparks.burst(this.spot(e.x, e.y), this.py(e.y) - S * 0.4, pal.white, 6, S * 1.4, S * 0.09, { life: 420 }); break;
+        case 'wake': this.ring(this.spot(e.x, e.y), this.py(e.y) - S * 0.5, S, pal.pep, now); break;
+        case 'floor': this.still(); this.stood.fill(NaN); this.show?.come(); break;
         // a stage is over: nothing is left in the air (the last Grump's confetti falls and is gone within a second)
         case 'won': case 'lost': this.still(); this.pops.clear(); this.show?.end(e.type === 'won', this.px(4), this.py(0) - S, now); break;
         default:
@@ -492,6 +519,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       order[i] = u;
     }
     this.stagger(order, alpha, s.stage === 'place');
+    this.glide(dt);
     for (let i = 0; i < order.length; i++) {
       const u = order[i]!;
       const x = this.at[i]!;
@@ -524,17 +552,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     }
 
     // what is in the air
-    for (const f of this.flyers) {
-      if (!f.on) continue;
-      const k = (now - f.born) / f.ms;
-      if (k >= 1) { f.on = false; sparks.burst(f.x1, f.y1, f.color, 4, S * 2, S * 0.06, { life: 260 }); continue; }
-      const x = lerp(f.x0, f.x1, k);
-      const y = lerp(f.y0, f.y1, k) - Math.sin(k * Math.PI) * S * 0.7;
-      ctx.fillStyle = f.color;
-      ctx.beginPath();
-      if (f.kind === 1) heart(ctx, x, y, S * 0.12); else if (f.kind === 2) starPath(ctx, x, y, S * 0.14, k * 6); else ctx.arc(x, y, S * 0.1, 0, TAU);
-      ctx.fill();
-    }
+    if (s.status === 'playing') order.forEach((u, i) => this.thrown(ctx, u, i, alpha));
     for (const g of this.rings) {
       if (!g.on) continue;
       const k = (now - g.born) / g.ms;

@@ -1,6 +1,7 @@
 import { rand, randInt, type HasRng } from '../../kit/rng';
 import { SKIES } from './data';
 import type { CloudKind, Difficulty, GiftSpec, Motion, Shape, WaveSpec } from './types';
+import { easeInOut } from './world';
 
 /**
  * Formations and waves (D-200). A formation is a shape (where each cloud's place is about the formation's middle) and
@@ -13,6 +14,8 @@ import type { CloudKind, Difficulty, GiftSpec, Motion, Shape, WaveSpec } from '.
 export const FORM = { cx: 5, cy: 3.9, maxX: 4.2, maxY: 2.5 } as const;
 
 const TAU = Math.PI * 2;
+/** How long a marching block glides at each of its steps. */
+const GLIDE = 12;
 const cache = new Map<string, readonly number[]>();
 
 function rowsOf(o: number[], counts: readonly number[], dx: number, dy: number, x0 = 0): void {
@@ -117,11 +120,18 @@ export function slotAt(shape: Shape, motion: Motion, i: number, n: number, t: nu
     case 'still': y += Math.sin(t * 0.03 + i) * 0.08; break;
     case 'sway': x += Math.sin(t * 0.018) * room; break;
     case 'march': {
-      // a step every 36 steps of the clock: twelve to one side, a step down, twelve back
+      // a step every 36 steps of the clock: twelve to one side, a step down, twelve back; each step a short glide,
+      // so a cloud is never suddenly somewhere else
       const phase = Math.floor(t / 36);
-      const m = phase % 24;
-      x += (((m < 12 ? m : 24 - m) - 6) / 6) * room;
-      y += Math.min(4, Math.floor((phase + 6) / 12)) * 0.4;
+      const k = phase > 0 ? easeInOut(Math.min(1, (t - phase * 36) / GLIDE)) : 1;
+      for (let i = 0; i < 2; i++) {
+        const p = phase - i;
+        const share = i ? 1 - k : k;
+        if (share <= 0) continue;
+        const m = p % 24;
+        x += share * (((m < 12 ? m : 24 - m) - 6) / 6) * room;
+        y += share * Math.min(4, Math.floor((p + 6) / 12)) * 0.4;
+      }
       break;
     }
     case 'spin': {
