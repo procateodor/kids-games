@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { SHARP, botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -24,6 +24,35 @@ const make = () => { const f = fakeCanvas(); return { r: new MolesRenderer(f.can
 /** The boxes a garden must fit: a phone, a phone on its side, a tablet, a desktop, a big screen, a narrow old phone. */
 const BOXES = [[390, 600], [844, 300], [768, 900], [1280, 690], [1920, 980], [320, 480]] as const;
 const GRIDS = [[2, 2], [3, 2], [3, 3], [4, 3]] as const;
+
+/** The second canvases a picture is kept on get a 2D context too (it notes the names of its calls in `kept`). */
+function keepPictures() {
+  const kept: string[] = [];
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({} as Record<string | symbol, unknown>, {
+    get: (t, k) => (k in t ? t[k] : () => { kept.push(String(k)); }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  }) as never);
+  return { kept, stop: () => spy.mockRestore() };
+}
+
+it('paints the garden once, and anew only for another size, place or theme', () => {
+  const pictures = keepPictures();
+  const { r } = make();
+  const s = createGame(configFromLevel(LEVELS[0]!));
+  r.resize(1280, 690, 1, BLEED);
+  r.setGrid(3, 2);
+  r.draw(s, 1, 16);
+  const paints = () => { const n = pictures.kept.filter((k) => k === 'fillRect').length; pictures.kept.length = 0; return n; };
+  expect(paints()).toBeGreaterThan(0);
+  for (let i = 2; i < 30; i++) r.draw(s, 1, i * 16);
+  expect(paints()).toBe(0);
+  for (const change of [() => r.resize(900, 690, 1, BLEED), () => r.setPalette(readPalette(document.body), 'sans-serif')]) {
+    change();
+    r.draw(s, 1, 500);
+    expect(paints()).toBeGreaterThan(0);
+  }
+  pictures.stop();
+});
 
 describe('the garden’s picture', () => {
   it('fits every garden in every box, each burrow’s cell at least a finger wide', () => {
