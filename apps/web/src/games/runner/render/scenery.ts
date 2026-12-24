@@ -86,6 +86,50 @@ function scatter(ctx: Ctx, pal: Palette, v: View, plants: Plants, step: number, 
   }
 }
 
+/* ---------------- the glade ---------------- */
+
+/** The glade's meadow: trees and bushes, some with yellow apples, flowers in patches, tufts and stones. */
+export function drawMeadow(ctx: Ctx, pal: Palette, v: View, plants: Plants) {
+  scatter(ctx, pal, v, plants, 3.9, 1.15, meadowPlant);
+}
+
+function meadowPlant(ctx: Ctx, pal: Palette, plants: Plants, x: number, y: number, s: number, cell: number, key: number) {
+  const kind = noise(key + 1);
+  const size = noise(key + 3);
+  if (kind < 0.26) plants.draw(ctx, 0, crown, noise(key + 6) < 0.3 ? 4 : 3, x + s * cell * (0.24 + size * 0.2), y, 0.3, 0.52, size);
+  else if (kind < 0.42) plants.draw(ctx, 0, crown, 3, x + s * cell * 0.12, y, 0.17, 0.27, size);
+  else if (kind < 0.76) plants.draw(ctx, 5, blossoms, Math.floor(noise(key + 4) * 4), x + s * cell * 0.12, y, 0.2, 0.27, size);
+  else if (kind < 0.84) plants.draw(ctx, 6, stones, 0, x + s * cell * 0.12, y, 0.12, 0.18, size);
+  else plants.draw(ctx, 7, tuft, 0, x + s * cell * 0.1, y, 0.14, 0.22, size);
+}
+
+/** A patch of five small flowers in one of the meadow's four colours, each of five petals. */
+function blossoms(ctx: Ctx, pal: Palette, r: number, kind: number) {
+  const q = r * 0.15;
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4 + kind; const d = i ? r * 0.72 : 0; const x = Math.cos(a) * d; const y = Math.sin(a) * d * 0.8;
+    ctx.fillStyle = pal.flowers[kind]!;
+    ctx.beginPath(); for (let k = 0; k < 5; k++) dot(ctx, x + Math.cos((k / 5) * TAU + i) * q * 1.25, y + Math.sin((k / 5) * TAU + i) * q * 1.25, q); ctx.fill();
+    ctx.fillStyle = kind === 1 ? pal.goldShade : pal.gold;
+    ctx.beginPath(); dot(ctx, x, y, q * 0.8); ctx.fill();
+  }
+}
+
+/** Two stones in the grass. */
+function stones(ctx: Ctx, pal: Palette, r: number) {
+  ctx.fillStyle = pal.shadow; ctx.beginPath(); oval(ctx, r * 0.1, r * 0.2, r * 0.95, r * 0.68); ctx.fill();
+  ctx.fillStyle = pal.rock; ctx.beginPath(); oval(ctx, -r * 0.1, 0, r * 0.8, r * 0.58); oval(ctx, r * 0.72, r * 0.36, r * 0.34, r * 0.26); ctx.fill();
+  ctx.fillStyle = pal.rockLight; ctx.beginPath(); oval(ctx, -r * 0.24, -r * 0.16, r * 0.46, r * 0.26); ctx.fill();
+}
+
+/** A tuft of grass: five blades that arch out. */
+function tuft(ctx: Ctx, pal: Palette, r: number) {
+  ctx.strokeStyle = pal.bush; ctx.lineCap = 'round'; ctx.lineWidth = r * 0.2;
+  ctx.beginPath();
+  for (let i = -2; i <= 2; i++) { ctx.moveTo(i * r * 0.12, r * 0.3); ctx.quadraticCurveTo(i * r * 0.18, -r * 0.3, i * r * 0.42, -r * (0.85 - Math.abs(i) * 0.14)); }
+  ctx.stroke();
+}
+
 /* ---------------- the grove ---------------- */
 
 /** The grove: patches of sun on the ground, then round leafy trees close together, with mushrooms and flowers between. */
@@ -114,9 +158,9 @@ function grovePlant(ctx: Ctx, pal: Palette, plants: Plants, x: number, y: number
   }
 }
 
-/** A round leafy tree from above: a crown of overlapping rounds in one of three greens, light on its upper left. */
+/** A round leafy tree from above: a crown of overlapping rounds in one of the grove's three greens or the meadow's (`kind` 3; 4 has apples), light on its upper left. */
 function crown(ctx: Ctx, pal: Palette, r: number, kind: number) {
-  const [dark, light] = pal.grove.trees[kind]!;
+  const dark = kind > 2 ? pal.bush : pal.grove.trees[kind]![0]; const light = kind > 2 ? pal.bushLight : pal.grove.trees[kind]![1];
   ctx.fillStyle = pal.shadow;
   ctx.beginPath(); ctx.arc(r * 0.2, r * 0.24, r, 0, TAU); ctx.fill();
   ctx.fillStyle = dark;
@@ -126,6 +170,9 @@ function crown(ctx: Ctx, pal: Palette, r: number, kind: number) {
   ctx.fill();
   ctx.fillStyle = light;
   ctx.beginPath(); dot(ctx, -r * 0.3, -r * 0.32, r * 0.3); dot(ctx, r * 0.1, -r * 0.42, r * 0.2); dot(ctx, -r * 0.46, r * 0.06, r * 0.17); dot(ctx, r * 0.34, r * 0.24, r * 0.12); ctx.fill();
+  if (kind !== 4) return;
+  ctx.fillStyle = pal.goldShade;
+  ctx.beginPath(); for (let i = 0; i < 5; i++) dot(ctx, Math.cos(i * 1.7) * r * 0.58, Math.sin(i * 1.7) * r * 0.58, r * 0.085); ctx.fill();
 }
 
 /** Two or three mushrooms with brown caps (never red: a strawberry is), or pale ones in the forest (`kind` 2 and 3). */

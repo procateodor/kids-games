@@ -25,6 +25,11 @@ export interface FriendPose {
   /** Facing the child (before the start), and the moment of its wave (radians; 0 none). */
   face: boolean;
   wave: number;
+  /** After a run ends: dazed (crosses for eyes), or glad (both arms up, a smile). */
+  dizzy: boolean;
+  glad: boolean;
+  /** The eyes are shut for a moment. */
+  blink: boolean;
 }
 
 const TAU = Math.PI * 2;
@@ -55,9 +60,9 @@ function limbs(ctx: CanvasRenderingContext2D, u: number, p: FriendPose, color: s
   oval(ctx, -wide * u, (fy - tuck + swing * 0.22) * u, frx * u, fry * u * (1 - 0.25 * Math.max(0, swing)));
   oval(ctx, wide * u, (fy - tuck - swing * 0.22) * u, frx * u, fry * u * (1 - 0.25 * Math.max(0, -swing)));
   for (const side of SIDES) {
-    // the right arm waves before the start
-    if (side > 0 && p.wave) {
-      oval(ctx, (ax + 0.12) * u, (ay - 0.95) * u, arx * u, ary * u * 1.1, 0.35 + Math.sin(p.wave) * 0.35);
+    // the right arm waves before the start, both at the finish
+    if ((side > 0 || p.glad) && p.wave) {
+      oval(ctx, side * (ax + 0.12) * u, (ay - 0.95) * u, arx * u, ary * u * 1.1, side * (0.35 + Math.sin(p.wave) * 0.35));
       continue;
     }
     // up in the air; out to the sides for balance in a slide, held low and level
@@ -77,9 +82,32 @@ const TUP_LIMBS: Limbs = { foot: [0.4, 0.93, 0.26, 0.17], arm: [0.92, 0.18, 0.18
 const BEAR_LIMBS: Limbs = { foot: [0.42, 0.93, 0.27, 0.17], arm: [0.98, 0.2, 0.2, 0.28] };
 const FROG_LIMBS: Limbs = { foot: [0.58, 0.88, 0.34, 0.17], arm: [1.06, 0.3, 0.18, 0.24] };
 
-function eyes(ctx: CanvasRenderingContext2D, u: number, x: number, y: number, r: number, ink: string) {
-  ctx.fillStyle = ink;
-  ctx.beginPath(); dot(ctx, -x * u, y * u, r * u); dot(ctx, x * u, y * u, r * u); ctx.fill();
+/** The eyes: two rounds; shut for a blink or in gladness; crosses when dazed. */
+function eyes(ctx: CanvasRenderingContext2D, u: number, x: number, y: number, r: number, ink: string, p: FriendPose) {
+  ctx.fillStyle = ctx.strokeStyle = ink;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, r * u * 0.6);
+  ctx.beginPath();
+  for (const side of SIDES) {
+    const ex = side * x * u; const ey = y * u; const q = r * u;
+    if (p.dizzy) { ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q); ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q); }
+    else if (p.glad) { ctx.moveTo(ex - q * 1.2, ey + q * 0.4); ctx.quadraticCurveTo(ex, ey - q * 1.3, ex + q * 1.2, ey + q * 0.4); }
+    else if (p.blink) { ctx.moveTo(ex - q, ey); ctx.lineTo(ex + q, ey); }
+    else dot(ctx, ex, ey, q);
+  }
+  if (p.dizzy || p.glad || p.blink) ctx.stroke(); else ctx.fill();
+}
+/** A smile under the nose at (0, y), wide open when glad. */
+function smile(ctx: CanvasRenderingContext2D, u: number, y: number, p: FriendPose, pal: Palette) {
+  if (p.dizzy) return;
+  const w = 0.17 * u;
+  if (p.glad) {
+    ctx.fillStyle = pal.cast.ink;
+    ctx.beginPath(); ctx.moveTo(-w, y * u); ctx.quadraticCurveTo(0, (y + 0.42) * u, w, y * u); ctx.closePath(); ctx.fill();
+    return;
+  }
+  ctx.strokeStyle = pal.cast.ink; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.055 * u);
+  ctx.beginPath(); ctx.moveTo(-w * 0.8, y * u); ctx.quadraticCurveTo(0, (y + 0.17) * u, w * 0.8, y * u); ctx.stroke();
 }
 function cheeks(ctx: CanvasRenderingContext2D, u: number, x: number, y: number, r: number, color: string) {
   ctx.fillStyle = color;
@@ -120,16 +148,20 @@ function tup(ctx: CanvasRenderingContext2D, u: number, p: FriendPose, pal: Palet
   }
   // in a slide his head tucks down: the top of him comes lower and rounder
   const top = -1.02 + 0.24 * p.duck;
+  // (his far side a step darker, so his round back reads against the pale sand)
+  ctx.fillStyle = c.furShade;
+  ctx.beginPath(); ctx.roundRect(-0.87 * u, top * u, 1.76 * u, (0.97 - top) * u, 0.86 * u); ctx.fill();
   ctx.fillStyle = c.fur;
-  ctx.beginPath(); ctx.roundRect(-0.85 * u, top * u, 1.7 * u, (0.93 - top) * u, 0.85 * u); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-0.85 * u, top * u, 1.64 * u, (0.87 - top) * u, 0.82 * u); ctx.fill();
   if (laid) tupEars(ctx, u, p, c.furShade);
   if (p.face) {
     ctx.fillStyle = c.furLight;
     ctx.beginPath(); oval(ctx, 0, 0.5 * u, 0.48 * u, 0.36 * u); ctx.fill();
-    eyes(ctx, u, 0.3, -0.25, 0.1, c.ink);
+    eyes(ctx, u, 0.3, -0.25, 0.1, c.ink, p);
     cheeks(ctx, u, 0.56, 0.05, 0.13, c.earPink);
     ctx.fillStyle = c.nose;
     ctx.beginPath(); ctx.moveTo(-0.09 * u, -0.06 * u); ctx.lineTo(0.09 * u, -0.06 * u); ctx.lineTo(0, 0.04 * u); ctx.closePath(); ctx.fill();
+    smile(ctx, u, 0.1, p, pal);
   } else {
     // the white tail
     ctx.fillStyle = c.furLight;
@@ -159,7 +191,8 @@ function martinel(ctx: CanvasRenderingContext2D, u: number, p: FriendPose, pal: 
     ctx.beginPath(); oval(ctx, 0, -0.08 * u, 0.36 * u, 0.27 * u); ctx.fill();
     ctx.fillStyle = c.ink;
     ctx.beginPath(); oval(ctx, 0, -0.2 * u, 0.13 * u, 0.09 * u); ctx.fill();
-    eyes(ctx, u, 0.4, -0.42, 0.1, c.ink);
+    smile(ctx, u, -0.05, p, pal);
+    eyes(ctx, u, 0.4, -0.42, 0.1, c.ink, p);
   } else {
     ctx.fillStyle = c.bearShade;
     ctx.beginPath(); dot(ctx, 0, 0.66 * u, 0.17 * u); ctx.fill();
@@ -185,8 +218,7 @@ function oac(ctx: CanvasRenderingContext2D, u: number, p: FriendPose, pal: Palet
   ctx.beginPath(); dot(ctx, -ex * u, (ey - 0.04) * u, 0.25 * u); dot(ctx, ex * u, (ey - 0.04) * u, 0.25 * u); ctx.fill();
   // the pupils look up the path while running, at the child before the start
   const look = ey + (p.face ? 0.02 : -0.12);
-  ctx.fillStyle = c.ink;
-  ctx.beginPath(); dot(ctx, -ex * u, look * u, 0.12 * u); dot(ctx, ex * u, look * u, 0.12 * u); ctx.fill();
+  eyes(ctx, u, ex, look, 0.12, c.ink, p);
   if (p.face) {
     ctx.fillStyle = c.frogLight;
     ctx.beginPath(); oval(ctx, 0, 0.45 * u, 0.6 * u, 0.3 * u); ctx.fill();
@@ -231,8 +263,9 @@ function ilinca(ctx: CanvasRenderingContext2D, u: number, p: FriendPose, pal: Pa
   ctx.fillStyle = c.yellow;
   ctx.beginPath(); dot(ctx, -0.5 * u, (head - 0.38) * u, 0.08 * u); ctx.fill();
   if (p.face) {
-    eyes(ctx, u, 0.24, head - 0.05, 0.1, c.ink);
+    eyes(ctx, u, 0.24, head - 0.05, 0.1, c.ink, p);
     cheeks(ctx, u, 0.44, head + 0.2, 0.12, c.yellow);
+    smile(ctx, u, head + 0.16, p, pal);
   }
   for (let i = 0; i < SEGMENTS.length; i++) {
     const [y0, r, light] = SEGMENTS[i]!;
@@ -261,8 +294,9 @@ function nori(ctx: CanvasRenderingContext2D, u: number, p: FriendPose, pal: Pale
     ctx.fill();
   }
   if (p.face) {
-    eyes(ctx, u, 0.3, 0.12, 0.1, c.ink);
+    eyes(ctx, u, 0.3, 0.12, 0.1, c.ink, p);
     cheeks(ctx, u, 0.56, 0.36, 0.13, c.pink);
+    smile(ctx, u, 0.28, p, pal);
   }
   // his beanie: a dome, a band and a pompom
   ctx.save();
