@@ -234,7 +234,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the car each step). */
   const pressed = () => {
     const w = wanted();
-    if (w.left !== w.right) first.keys.did(w.left ? 'left' : 'right');
+    if (w.left || w.right) first.keys.did(w.left === w.right ? 'both' : w.left ? 'left' : 'right');
     setFiring((f) => {
       if (f.left === w.left && f.right === w.right) return f;
       if ((w.left && !f.left) || (w.right && !f.right)) sound.thrust(w.left && w.right ? 'both' : w.left && !f.left ? 'left' : 'right');
@@ -280,7 +280,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
 
   useGameLoop({
     clock: () => run.current,
-    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    // (on the first level the game waits, the hint up, for a child who only looks)
+    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing' && !first.keys.waits,
     covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused' || phaseRef.current === 'over',
     stepMs: () => STEP_MS,
     step: (now) => {

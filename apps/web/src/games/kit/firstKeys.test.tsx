@@ -55,6 +55,42 @@ describe('the first key (kit/firstKeys.ts)', () => {
     expect(draw(keys, 'right')).toBe('nothing');
   });
 
+  it('play waits for a child who only looks, once the hint has been up for a second, until anything is pressed', () => {
+    const keys = new FirstKeys(false);
+    keys.begin(true);
+    draw(keys, 'left', 1000);
+    expect(keys.waits).toBe(false);
+    draw(keys, 'left', 2100);
+    expect(keys.waits).toBe(true);
+    draw(keys, null, 2200); // nothing is needed: nothing to wait for
+    expect(keys.waits).toBe(false);
+    draw(keys, 'left', 3000);
+    draw(keys, 'left', 4100);
+    expect(keys.waits).toBe(true);
+    keys.did('right'); // not what was needed, but a child who plays is not held
+    expect(keys.waits).toBe(false);
+    draw(keys, 'left', 9000);
+    expect(keys.waits).toBe(false);
+    keys.begin(true); // the next try waits again
+    draw(keys, 'left', 10000);
+    draw(keys, 'left', 11100);
+    expect(keys.waits).toBe(true);
+    keys.did('left');
+    expect(keys.waits).toBe(false);
+  });
+
+  it('never waits where no hint is shown: a gamepad, another level', () => {
+    const keys = new FirstKeys(true);
+    draw(keys, 'left', 1000);
+    draw(keys, 'left', 5000);
+    expect(keys.waits).toBe(false);
+    keys.begin(true);
+    keys.pad();
+    draw(keys, 'left', 6000);
+    draw(keys, 'left', 9000);
+    expect(keys.waits).toBe(false);
+  });
+
   describe('in a game', () => {
     beforeEach(() => { gamificationActions().reset(); });
     const mount = (levelId: string | undefined, coarse = false, bot = false) => {
