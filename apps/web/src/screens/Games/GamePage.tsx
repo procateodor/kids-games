@@ -15,6 +15,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
 import { EndlessCard } from './EndlessCard';
 import { Fact } from './Fact';
+import { NextUp } from './NextUp';
 import { PrizeCard } from './PrizeCard';
 import { GAMES_STRINGS } from './strings';
 import { gameProgress, unitItems } from './progress';
@@ -113,6 +114,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
           {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
         </dl>
       </section>
+      {finished && <NextUp game={game} module={module} data={data} locale={locale} />}
       {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="lg:hidden" />}
       {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
       {Camp && <Camp locale={locale} />}

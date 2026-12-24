@@ -63,12 +63,13 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
       <Bar still={still} />
       {/* on a phone the four spread across the screen; from a small tablet up they keep together at the left, under the
           logo, as the page's words do (spread over 800 px they read as four strays, D-176) */}
-      <StatsRow data={data} now={now} locale={locale}
-        className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
+      {/* (not before the first run: a new child met „0 0 5 0”, four signs that mean nothing yet, over the one thing to press) */}
+      {(data.stats.runs > 0 || data.xp.total > 0) && <StatsRow data={data} now={now} locale={locale}
+        className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />}
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pt-2 max-lg:short:pb-12 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         {/* the page's sections, then the column's cards, rise into place one after another as the page first appears
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
-        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8', !still && 'rise-stagger')}>{children}</main>
+        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4', !still && 'rise-stagger')}>{children}</main>
         {/* from a laptop up the right column stays in view while the page scrolls (D-133, D-135): pinned by its top when
             it fits the screen, by its bottom when it is taller (it scrolls with the page until its last card is in view) */}
         {/* under the page on a tablet, its cards two by two (a card alone at the end takes the row), not stretched to 700 px

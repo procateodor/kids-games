@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
+import { Apple, Crown, Flame, Footprints, Play, Ruler, Trophy, Zap } from 'lucide-react';
 import { QUEST_ICON } from './QuestIcons';
 import {
   AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
@@ -21,7 +21,8 @@ import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, QUESTS_PATH, playEndlessPath } from '@/games/paths';
 import { GameIcon } from '@/games/icons';
 import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
-import { questGame } from './questGame';
+import { boostGame, questGame } from './questGame';
+import { useHub } from '@/platform/hub/hubStore';
 
 /*
  * The games' gamification (D-128), laid out as Duolingo lays out its own: each big part has a page (the games, the
@@ -173,6 +174,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
   const hearts = selectHearts(data, now);
   const streak = selectStreak(data, now);
   const { buyHeartRefill, buyStreakFreeze } = gamificationActions();
+  const game = boostGame(useHub((h) => h.played));
   return (
     <div className="grid">
       {/* as the streak's and the XP's cards: a band in the counter's colour with its own icon, big */}
@@ -190,6 +192,18 @@ function GemsPanel({ data, now, locale, s }: Part) {
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} gems={gems.gems} full={hearts.hearts >= hearts.max} locale={locale} onBuy={() => buyHeartRefill()} />
         <ShopLine icon={<Shield />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
+        {/* the hearts and the shields are full most of the time, and thousands of gems lay unspent: the boosts are what
+            else they buy, on the start panel of an endless run; the key leads to the one of the game played last */}
+        <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3 max-[19rem]:flex-wrap">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&>svg]:size-7"><GameIcon id={game.id} /></span>
+          <p className="grid min-w-0 flex-1 leading-snug">
+            <span className="text-small font-extrabold text-heading">{s.pop.boosts}</span>
+            <span className="text-small font-bold text-muted-foreground">{s.pop.boostsAbout}</span>
+          </p>
+          <Button asChild size="sm" variant="secondary" className="max-[19rem]:w-full">
+            <Link to={playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-boosts={game.id} aria-label={s.pop.boostsPlay(game.title[locale])}><Play aria-hidden className="fill-current" /></Link>
+          </Button>
+        </div>
       </div>
       </div>
     </div>
@@ -446,6 +460,7 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.top}</p>
+        {!promote && <p className="text-body text-balance text-muted-foreground">{s.leaguePage.topNext}</p>}
         <p className="text-small font-bold text-muted-foreground">{leagueEnds(now, s)}</p>
       </header>
       <LeagueNews data={data} locale={locale} still={still} focusOnClose={titleId} />
@@ -487,13 +502,15 @@ function AheadCard({ league, locale }: { league: LeagueView; locale: Locale }) {
 
 /**
  * How last week's league ended, once, until the child has seen it: the league's emblem and the place; a step up with
- * its gems and confetti. The hub shows only a step up (`onlyUp`): the other news wait on the league's own page.
+ * its gems and confetti. The hub shows only a step up (`onlyUp`): the other news wait on the league's own page. In the
+ * last league nobody moves up, so its first three places are the good news there (a week won read „Rămâi în Liga de Diamant”).
  */
 export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }: { data: GamificationData; locale: Locale; still: boolean; onlyUp?: boolean; /** Where the focus goes as the card leaves (its key had it). */ focusOnClose?: string }) {
   const s = GAMES_STRINGS[locale].league;
   const g = gamificationStrings[locale];
   const pending = data.league.pending;
-  const up = pending?.outcome === 'promoted';
+  const podium = !!pending && pending.fromTier === LEAGUE_TIERS.length - 1 && pending.rank <= 3;
+  const up = pending?.outcome === 'promoted' || podium;
   if (!pending || (onlyUp && !up)) return null;
   const tier = LEAGUE_TIERS[pending.toTier] ?? 'bronze';
   const close = () => {
@@ -505,7 +522,7 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
       {up && !still && <Confetti fire={1} className="top-10 bottom-auto h-0" />}
       <LeagueEmblem tier={tier} size={72} />
       <div className="grid gap-1">
-        <h2 className="text-h3 leading-tight font-black text-balance text-heading">{g.leagueOutcome[pending.outcome](g.league[tier])}</h2>
+        <h2 className="text-h3 leading-tight font-black text-balance text-heading">{podium ? s.podium(pending.rank, g.league[tier]) : g.leagueOutcome[pending.outcome](g.league[tier])}</h2>
         {/* (among the last five the place is left unsaid: the week ahead is what counts) */}
         {pending.rank <= 10 && <p className="text-small font-bold text-foreground">{s.finished(pending.rank)}</p>}
       </div>
@@ -629,7 +646,7 @@ export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'
           key={a.id}
           icon={ACHIEVEMENT_ICON[a.id]}
           title={g.achievement[a.id].name}
-          description={a.next === null ? s.achievements.top : g.achievement[a.id].goal(a.next)}
+          description={a.next === null ? s.achievements.top[a.id](a.value) : g.achievement[a.id].goal(a.next)}
           tier={BADGE[Math.min(BADGE.length - 1, Math.max(0, a.tier - 1))]}
           locked={a.tier === 0}
           labels={s.achievements.labels}
