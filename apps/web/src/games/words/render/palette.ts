@@ -35,11 +35,14 @@ export interface Palette extends ThemePalette {
   party: readonly string[];
 }
 
+/** What wood, sand and stone sink into by night: a warm dark, so that they stay wood and sand. */
+const DUSK: RGB = [44, 32, 38];
+
 export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
-  const { hue, card, dark, brand } = t;
-  // by night the table is in the evening's shade: its colours sink a little into the card's dark; the stones hardly do
-  const lit = (c: RGB, sink: number): RGB => (dark ? mixRGB(c, card, sink) : c);
+  const { hue, dark, brand } = t;
+  // by night the table is in the evening's shade: its colours sink a little into the dark; the stones hardly do
+  const lit = (c: RGB, sink: number): RGB => (dark ? mixRGB(c, DUSK, sink) : c);
   const tone = (c: RGB, sink = 0.4): Tone => ({ light: rgb(lit(mixRGB(c, WHITE, 0.45), sink)), face: rgb(lit(c, sink)), shade: rgb(lit(mixRGB(c, BLACK, 0.12), sink)), deep: rgb(lit(mixRGB(c, BLACK, 0.34), sink)) });
   const stone = (c: RGB): Tone => tone(c, 0.1);
   return {

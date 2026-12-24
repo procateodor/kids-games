@@ -64,10 +64,19 @@ export function drawLetter(g: G, ch: string, r: number, font: string, ink: strin
 
 const box = (g: G, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 
-/** The board's tray: one piece of pale wood under all its places. `at` lists the middles of its cells, letters and pictures. */
-export function drawTray(g: G, at: readonly { x: number; y: number }[], cell: number, p: Palette): void {
+/** The board's tray: one piece of pale wood under all its places, on posts that stand in the grass at `ground`. `at` lists the middles of its cells, letters and pictures. */
+export function drawTray(g: G, at: readonly { x: number; y: number }[], cell: number, p: Palette, ground: number): void {
   const m = cell * 0.15 + 3; const s = cell + m * 2; const r = cell * 0.34;
-  const all = (dy: number, grow: number, ink: string) => { g.fillStyle = ink; g.beginPath(); for (const c of at) g.roundRect(c.x - s / 2 - grow, c.y - s / 2 - grow + dy, s + grow * 2, s + grow * 2, r + grow); g.fill(); };
+  // cells side by side are one plank: no notch between them
+  const planks = at.flatMap((c) => [c, ...at.filter((d) => (d.x > c.x && d.y === c.y) || (d.y > c.y && d.x === c.x)).filter((d) => Math.hypot(d.x - c.x, d.y - c.y) < cell * 1.1)].map((d) => [c.x, c.y, d.x - c.x, d.y - c.y] as const));
+  const all = (dy: number, grow: number, ink: string) => { g.fillStyle = ink; g.beginPath(); for (const [x, y, w, h] of planks) g.roundRect(x - s / 2 - grow, y - s / 2 - grow + dy, w + s + grow * 2, h + s + grow * 2, r + grow); g.fill(); };
+  const xs = at.map((c) => c.x); const left = Math.min(...xs); const right = Math.max(...xs); const post = cell * 0.3;
+  for (const x of right - left < cell * 2.5 ? [(left + right) / 2] : [left + cell * 0.35, right - cell * 0.35]) {
+    const y = Math.min(...at.filter((c) => Math.abs(c.x - x) < cell * 0.8).map((c) => c.y)); const foot = ground + cell * 0.12;
+    if (foot < y + cell * 0.4) continue;
+    g.fillStyle = p.shadow; g.beginPath(); g.ellipse(x, foot, post * 1.3, post * 0.4, 0, 0, TAU); g.fill();
+    g.fillStyle = p.wood.deep; g.fillRect(x - post / 2, y, post, foot - y); g.fillStyle = p.wood.face; g.fillRect(x - post / 2, y, post * 0.68, foot - y); g.fillStyle = p.wood.light; g.fillRect(x - post / 2 + post * 0.12, y, post * 0.14, foot - y);
+  }
   all(cell * 0.2 + 3, 1, p.shadow);
   all(cell * 0.11 + 1, 0, p.tray.deep);
   all(0, 0, p.tray.light);
@@ -109,7 +118,7 @@ export function drawTick(g: G, x: number, y: number, r: number, p: Palette, k: n
 export function drawClearing(g: G, x: number, y: number, rx: number, ry: number, p: Palette): void {
   const blob = (dx: number, dy: number, k: number, ink: string) => {
     g.fillStyle = ink; g.beginPath();
-    for (let i = 0; i <= 24; i++) { const a = (i / 24) * TAU; const q = k * (1 + Math.sin(a * 5 + 1) * 0.018 + Math.sin(a * 3) * 0.022); const X = x + dx + Math.cos(a) * rx * q; const Y = y + dy + Math.sin(a) * ry * q; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
+    for (let i = 0; i <= 72; i++) { const a = (i / 72) * TAU; const q = k * (1 + Math.sin(a * 5 + 1) * 0.018 + Math.sin(a * 3) * 0.022); const X = x + dx + Math.cos(a) * rx * q; const Y = y + dy + Math.sin(a) * ry * q; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
     g.lineJoin = 'round'; g.strokeStyle = ink; g.lineWidth = 8; g.stroke(); g.fill();
   };
   blob(0, 3, 1.02, p.shadow);
