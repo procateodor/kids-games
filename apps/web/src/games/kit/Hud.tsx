@@ -188,17 +188,22 @@ function useBandFit() {
     const pills = band?.querySelector<HTMLElement>('[data-pills]');
     const box = pills?.parentElement;
     if (!band || !pills || !box) return;
-    const fits = () => {
+    /** What is left of the line (less than 0: what the pills reach past it), and how many stand on it. */
+    const spare = () => {
       // (a pill on its way out has left the line)
       const here = ([...pills.children] as HTMLElement[]).filter((c) => getComputedStyle(c).position !== 'absolute');
       const css = getComputedStyle(box);
       const gaps = (parseFloat(getComputedStyle(pills).columnGap) || 0) * Math.max(0, here.length - 1);
-      return here.reduce((sum, c) => sum + c.offsetWidth, gaps) <= box.clientWidth - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0);
+      const room = box.clientWidth - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0);
+      return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps), count: here.length };
     };
     const fit = () => {
       for (const g of GIVES) band.removeAttribute(g);
       if (!box.clientWidth) return; // not shown (the smallest phones on their side, D-204)
-      for (const g of GIVES) { if (fits()) return; band.setAttribute(g, ''); }
+      for (const g of GIVES) { if (spare().left >= 0) return; band.setAttribute(g, ''); }
+      // the last to give way: each pill over the end of the one before it, by as much as it takes
+      const { left, count } = spare();
+      pills.style.setProperty('--lap', `${left < 0 && count > 1 ? Math.ceil(-left / (count - 1)) : 0}px`);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -311,7 +316,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // those phones there is no such place either: the callout stands where the level's name does, for its moment.
         <Band>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:-ml-2.5" aria-label={extrasLabel} role="group">{extras}</div>
+            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
             {rewards !== null && <div className="hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
