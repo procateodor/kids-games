@@ -1,10 +1,11 @@
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { APEX, BOUGH_Y, ITEM_Y, flowAt, hogX, powerLeft, powerOn, safe } from '../engine/game';
+import { APEX, BOUGH_Y, HIT_ACROSS, HOG_ACROSS, HOG_H, ITEM_Y, LOG_H, flowAt, hogX, powerLeft, powerOn, safe } from '../engine/game';
 import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '../engine/types';
 import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
+import { DANDELIONS, clockAt, clockLane, drawBunting, drawClocks, drawFans, drawPhew, type Mood } from './glade';
 import { placeOf, type Place } from '../../kit/place';
 import { TAU, clamp, clamp01, easeOutBack, noise } from '../../kit/canvas';
 import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, drawPathBits, drawPuddle, drawRock, star } from './props';
@@ -110,6 +111,19 @@ export class RunnerRenderer {
   readonly marks = new Milestones(400);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, run: 0, cam: 0, m: 0, cell: 0 };
   private readonly plants = new Plants();
+  private readonly mood: Mood = { now: 0, still: false, dist: 0, x: 0, y: 0, cheer: 0, gasp: false, won: false };
+  /** When the runner last turned, jumped or slid (wall-clock ms): the friends beside the path hop for it. */
+  private actAt = -1e9;
+  /** The dandelions run through (render/glade.ts), and what tells the game's sound of one. */
+  private readonly clocks: boolean[] = [];
+  onClock: ((i: number) => void) | null = null;
+  /** A near miss: a small sign beside the runner and a soft sound (`onNear`), worth nothing. The least room there was to what it is passing, and on which side. */
+  onNear: (() => void) | null = null;
+  private nearAt = -1e9;
+  private nearSide = 0;
+  private beside = false;
+  private closest = 1;
+  private closeSide = 0;
   private fruit: Fruit = 'carrot';
   private who: RunnerId = 'tup';
   private cssW = 0;
@@ -193,7 +207,9 @@ export class RunnerRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.landAt = this.tripAt = this.wonAt = this.downAt = this.upAt = -1e9;
+    this.landAt = this.tripAt = this.wonAt = this.downAt = this.upAt = this.nearAt = this.actAt = -1e9;
+    this.beside = false;
+    this.clocks.length = 0;
     this.duckWas = 0;
     this.cam = this.lastCam = 0;
   }
@@ -325,8 +341,9 @@ export class RunnerRenderer {
           break;
         }
         case 'power': this.burst(this.laneX(e.x), this.sy(e.z) - this.up(e.y), pal.power[e.power], 14, 3.6, 0.1); break;
+        case 'jump': case 'lane': this.actAt = this.lastNow; break;
         case 'land': this.landAt = this.lastNow; if (!still) this.burst(rx, this.runY, pal.dust, 5, 1.6, 0.07, true); break;
-        case 'slide': if (!still) this.burst(rx, this.runY, pal.dust, 7, 2, 0.08, true); break;
+        case 'slide': this.actAt = this.lastNow; if (!still) this.burst(rx, this.runY, pal.dust, 7, 2, 0.08, true); break;
         case 'splash': this.burst(rx, this.runY, pal.water, 12, 2.6, 0.08, true); break;
         case 'shieldBreak':
           this.burst(rx, this.runY - this.cell * 0.4, pal.power.shield, 18, 4.5, 0.1);
@@ -368,6 +385,11 @@ export class RunnerRenderer {
     // the world's own clock at this frame, for what moves by it (a hedgehog's walk)
     const simMs = flowAt(s, a);
 
+    if (live) this.watch(s, now);
+    const { mood } = this;
+    mood.now = now; mood.still = this.reducedMotion; mood.dist = this.cam; mood.x = this.laneX(across); mood.y = this.runY;
+    mood.cheer = clamp01(1 - (now - this.actAt) / 1000); mood.won = s.status === 'won'; mood.gasp = s.status === 'lost' || now - this.tripAt < 900;
+
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     ctx.setTransform(this.dpr, 0, 0, this.dpr, this.bleed.left * this.dpr, this.bleed.top * this.dpr);
     ctx.clearRect(this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0);
@@ -393,6 +415,8 @@ export class RunnerRenderer {
 
     this.drawPlace();
     this.drawPath(s, now);
+    drawFans(ctx, pal, this.see(), this.who, mood);
+    if (this.cam < 40) drawClocks(ctx, pal, this.see(), this.clocks, now, this.reducedMotion);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
     this.drawMark(now);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
@@ -416,6 +440,14 @@ export class RunnerRenderer {
     this.drawRunner(s, across, height, duck, now);
     for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawLowBough(o, now);
     this.drawSparks(dt, passed);
+    if (this.cam < 20) drawBunting(ctx, pal, this.see(), mood);
+    const near = (now - this.nearAt) / 700;
+    if (near >= 0 && near < 1) {
+      ctx.save();
+      ctx.translate(this.runnerX, this.runnerY);
+      drawPhew(ctx, pal, this.nearSide, this.cell * 0.36, this.cell * 0.3, near, this.reducedMotion);
+      ctx.restore();
+    }
     this.drawPopups(now);
     ctx.restore();
 
@@ -425,6 +457,40 @@ export class RunnerRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** What the picture itself takes note of, and the rules know nothing of: a dandelion run through, and how close the runner came to what it passes. */
+  private watch(s: GameState, now: number) {
+    for (let i = 0; i < DANDELIONS; i++) {
+      if (this.clocks[i] || Math.abs(s.dist - clockAt(i)) > 0.6 || Math.abs(s.x - clockLane(i)) > 0.5) continue;
+      this.clocks[i] = true;
+      const x = this.laneX(clockLane(i)); const y = this.sy(clockAt(i)) - this.cell * 0.25;
+      this.burst(x, y, this.pal.mark, 14, 2.4, 0.045, false, true);
+      this.burst(x, y, this.pal.dash, 6, 2, 0.04, false, true);
+      this.onClock?.(i);
+    }
+    let beside = false;
+    for (const o of s.obstacles) {
+      if (o.kind === 'puddle' || o.kind === 'bough' || o.hit) continue;
+      const away = o.z - s.dist;
+      const ox = o.kind === 'hog' ? hogX(o, s.flowMs) : o.lane;
+      const low = o.kind === 'log' || o.kind === 'roller' ? LOG_H : o.kind === 'hog' ? HOG_H : 9;
+      // three ways to be clear of it, each in shares of a lane: short of it or past it, beside it, over it
+      const along = (Math.abs(away) - o.depth / 2 - 0.25) / 3;
+      const aside = o.span === 1 ? Math.abs(s.x - ox) - (o.kind === 'hog' ? HOG_ACROSS : HIT_ACROSS) : -9;
+      const over = (s.y - low) / 1.5;
+      const room = Math.max(along, aside, over);
+      if (along > 0.3 || room > 0.35) continue;
+      if (!this.beside) { this.closest = 1; this.beside = true; }
+      beside = true;
+      if (room < this.closest) { this.closest = room; this.closeSide = over >= aside ? 0 : ox > s.x ? 1 : -1; }
+    }
+    if (beside || !this.beside) return;
+    this.beside = false;
+    // (what is passed in the next lane is 0.4 of a lane away: only what is dodged at the last moment comes under this)
+    if (this.closest > 0.09 || now - this.nearAt < 1500 || safe(s)) return;
+    this.nearAt = now; this.nearSide = this.closeSide;
+    this.onNear?.();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */

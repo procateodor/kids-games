@@ -273,6 +273,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
     renderer.current = r;
+    r.onNear = () => sound.near();
+    r.onClock = (i) => sound.clock(i);
     r.setRunner(whoRef.current);
     r.greeting = phaseRef.current === 'intro';
     if (run.current) r.setConfig(run.current.s.cfg);
