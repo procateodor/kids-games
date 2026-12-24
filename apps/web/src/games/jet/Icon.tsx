@@ -1,6 +1,6 @@
 import { cn } from '@poiana/ui';
 
-const C = { tile: '#FFFFFF', edge: '#E5E5E5', road: '#E2E6EA', mark: '#FFFFFF', car: '#79D634', roof: '#AEE685', pod: '#478700', nozzle: '#0C171C', glass: '#14303F', fur: '#C07F41', furShade: '#AA572A', muzzle: '#E5AE7C', flame: '#FF9600', core: '#FFE08A', bar: '#FF4B4B', berry: '#FF4B4B', seed: '#FFE9A3', leaf: '#58CC02' };
+const C = { tile: '#FFFFFF', edge: '#E5E5E5', road: '#E2E6EA', mark: '#FFFFFF', car: '#79D634', shade: '#58CC02', goggle: '#FFC800', pod: '#478700', nozzle: '#0C171C', glass: '#14303F', fur: '#C07F41', furShade: '#AA572A', muzzle: '#E5AE7C', flame: '#FF9600', core: '#FFE08A', bar: '#FF4B4B', berry: '#FF4B4B', seed: '#FFE9A3', leaf: '#58CC02' };
 
 /**
  * The Jet Car's game icon (original art; D-153), to the recipe the other games' icons follow: on the white tile
@@ -37,15 +37,18 @@ export function JetIcon({ className }: { className?: string }) {
         <path d="M-8.400 8.200h3.800v2.600h-3.800zM4.600 8.200h3.800v2.600H4.600z" fill={C.nozzle} />
         <rect x="-9.600" y=".600" width="6" height="9" rx="2.400" fill={C.pod} />
         <rect x="3.600" y=".600" width="6" height="9" rx="2.400" fill={C.pod} />
-        {/* the body, its glass and roof */}
-        <rect x="-6.200" y="-12.500" width="12.400" height="22.500" rx="4.800" fill={C.car} />
-        <rect x="-4.600" y="-6.800" width="9.200" height="11.600" rx="2.600" fill={C.glass} />
-        <rect x="-3.400" y="-3.600" width="6.800" height="6" rx="1.800" fill={C.roof} />
-        {/* Martinel at the wheel: two round ears, his head, his muzzle ahead */}
+        {/* the round-nosed body with its stripes and its wing, the open cabin and the seat */}
+        <path d="M-6.200 6.500V-5.500c0-4.500 3-7.800 6.200-7.800s6.200 3.300 6.200 7.800v12c0 2.300-1.200 3.500-3.500 3.500h-5.400c-2.300 0-3.500-1.200-3.500-3.500z" fill={C.car} />
+        <path d="M-1.700-12.300h1.200v4h-1.200zM.500-12.300h1.200v4H.500z" fill={C.mark} />
+        <rect x="-4.600" y="7.300" width="9.200" height="1.700" rx=".800" fill={C.shade} />
+        <rect x="-4.500" y="-7.200" width="9" height="12.400" rx="3.400" fill={C.glass} />
+        <rect x="-3.200" y="1" width="6.400" height="3.200" rx="1.300" fill={C.shade} />
+        {/* Martinel at the wheel: two round ears, his head, his goggles, his muzzle ahead */}
         <circle cx="-2.500" cy="-.800" r="1.500" fill={C.furShade} />
         <circle cx="2.500" cy="-.800" r="1.500" fill={C.furShade} />
         <circle cx="0" cy="-2.200" r="2.900" fill={C.fur} />
-        <ellipse cx="0" cy="-3.900" rx="1.400" ry="1.150" fill={C.muzzle} />
+        <ellipse cx="0" cy="-4.300" rx="1.400" ry="1.150" fill={C.muzzle} />
+        <path d="M-1.250-2.900h2.500" stroke={C.goggle} strokeWidth="1.700" strokeLinecap="round" />
       </g>
     </svg>
   );
