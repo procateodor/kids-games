@@ -1,4 +1,5 @@
 import { WHITE, BLACK, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift } from '@/platform/settings/theme';
 import type { Place } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
@@ -83,6 +84,7 @@ export function readPalette(el: Element): Palette {
   const grass = dark ? mixRGB(card, brand[700], 0.38) : mixRGB(brand[100], WHITE, 0.15);
   const glass = mixRGB(hue.night[900], hue.blue[700], 0.18);
   const road = dark ? mixRGB(card, WHITE, 0.09) : mixRGB(card, t.ink, 0.2);
+  const lateRoad = mixRGB(road, hue.orange[500], dark ? 0.03 : 0.035);
   // what stands beside the road is softer than what is on it: paler by day, nearer the night's own ground in the dark
   const soft = (c: RGB, day = 0.35, night = 0.5) => (dark ? mixRGB(c, card, night) : mixRGB(c, WHITE, day));
   const roof = (c: RGB) => [rgb(soft(c)), rgb(mixRGB(soft(c), WHITE, dark ? 0.1 : 0.28)), rgb(mixRGB(soft(c), WHITE, dark ? 0.24 : 0.6))] as const;
@@ -94,7 +96,7 @@ export function readPalette(el: Element): Palette {
     grass: rgb(grass),
     road: rgb(road),
     ground: { 1: rgb(grass), 2: rgb(dark ? mixRGB(grass, card, 0.25) : mixRGB(grass, card, 0.1)), 3: rgb(sun(dark ? brand[700] : grass)) },
-    roads: { 1: rgb(road), 2: rgb(road), 3: rgb(mixRGB(road, hue.orange[500], dark ? 0.03 : 0.035)) },
+    roads: { 1: rgb(road), 2: rgb(road), 3: rgb(lateRoad) },
     town: {
       pave: rgb(dark ? mixRGB(card, WHITE, 0.17) : mixRGB(mixRGB(card, t.ink, 0.07), hue.orange[500], 0.05)),
       joint: rgb(dark ? mixRGB(card, WHITE, 0.12) : mixRGB(mixRGB(card, t.ink, 0.15), hue.orange[500], 0.05)),
@@ -143,7 +145,7 @@ export function readPalette(el: Element): Palette {
     wood: rgb(mixRGB(hue.orange[700], hue.night[900], 0.12)),
     caseTwo: rgb(hue.blue[700]),
     fruit: rgb(hue.red[500]),
-    bark: rgb(mixRGB(hue.orange[700], hue.night[900], 0.42)),
+    bark: rgb(contrastLift(mixRGB(hue.orange[700], hue.night[900], 0.42), lateRoad)),
     barkLight: rgb(mixRGB(hue.orange[700], [240, 217, 184], 0.42)),
     steel: rgb(dark ? mixRGB(card, WHITE, 0.62) : mixRGB(card, t.ink, 0.13)),
     steelLight: rgb(dark ? mixRGB(card, WHITE, 0.82) : WHITE),

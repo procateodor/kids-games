@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift } from '@/platform/settings/theme';
 import type { PlacedPalette } from '../../kit/place';
 import type { LookId } from '../looks';
 
@@ -82,13 +83,16 @@ export function readPalette(el: Element): Palette {
     grass: rgb(dark ? mixRGB(card, c, 0.52) : mixRGB(c, WHITE, 0.08)), grassDark: rgb(dark ? mixRGB(card, c, 0.68) : mixRGB(c, hue.green[700], 0.4)),
     tree: tone(dark ? mixRGB(card, leaf, 0.6) : leaf, dark), treeLit: rgb(lit(leaf, sun)), tuft: rgb(dark ? mixRGB(card, c, 0.86) : mixRGB(c, hue.green[700], 0.55)),
   });
+  // the golden afternoon's hill is the palest a plank is seen against
+  const gilt = mixRGB(mixRGB(hue.green[500], WHITE, 0.2), hue.gold[500], 0.35);
+  const golden = mixRGB(card, gilt, 0.36);
   const petal = (c: RGB): string => rgb(dark ? mixRGB(c, card, 0.35) : c);
   return {
     ...t,
     places: [
       {},
       // (green under every brand: gold over a blue one would be grey)
-      { sky: climb(dark ? mixRGB(day, hue.orange[500], 0.08) : mixRGB(hue.gold[500], WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.blue[300], hue.orange[500], 0.18), WHITE, 0.4)), ...land(mixRGB(mixRGB(hue.green[500], WHITE, 0.2), hue.gold[500], 0.35), mixRGB(hue.green[500], hue.gold[600], 0.4)) },
+      { sky: climb(dark ? mixRGB(day, hue.orange[500], 0.08) : mixRGB(hue.gold[500], WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.blue[300], hue.orange[500], 0.18), WHITE, 0.4)), ...land(gilt, mixRGB(hue.green[500], hue.gold[600], 0.4)) },
       { sky: climb(dark ? mixRGB(day, hue.purple[700], 0.14) : mixRGB(mixRGB(hue.pink[500], hue.orange[500], 0.55), WHITE, 0.68), dark ? high : mixRGB(mixRGB(hue.purple[500], hue.blue[300], 0.45), WHITE, 0.36)), ...land(mixRGB(hue.green[500], hue.blue[700], 0.34), mixRGB(hue.green[700], hue.blue[700], 0.4), mixRGB(hue.green[500], WHITE, 0.45)) },
     ],
     sky: climb(day, high),
@@ -111,9 +115,9 @@ export function readPalette(el: Element): Palette {
     },
     hues: [tone(hue.red[500], dark), tone(hue.orange[500], dark), tone(yellow, dark), tone(hue.green[500], dark), tone(hue.blue[500], dark), tone(hue.purple[500], dark)],
     grain: rgb(mixRGB(hue.night[900], bark, 0.5)),
-    log: tone(mixRGB(bark, hue.orange[700], 0.25), dark),
+    log: tone(contrastLift(mixRGB(bark, hue.orange[700], 0.25), golden), dark),
     logEnd: rgb(mixRGB(pine, WHITE, 0.35)),
-    gift: tone(dark ? mixRGB(hue.pink[500], card, 0.15) : mixRGB(hue.pink[500], WHITE, 0.1), dark),
+    gift: tone(contrastLift(dark ? mixRGB(hue.pink[500], card, 0.15) : mixRGB(hue.pink[500], WHITE, 0.1), golden), dark),
     ribbon: rgb(dark ? mixRGB(card, WHITE, 0.9) : WHITE),
     base: tone(dark ? mixRGB(card, WHITE, 0.32) : mixRGB(ink, WHITE, 0.5), dark),
     fresh: tone(mixRGB(pine, WHITE, 0.4), dark),
