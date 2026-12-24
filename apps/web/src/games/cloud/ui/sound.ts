@@ -18,6 +18,8 @@ export class CloudSound extends GameSound {
   puff() { this.tone(360, 0.07, { type: 'sine', to: 560, gain: 0.06 }); }
   /** Past a tree. */
   gate() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
+  /** Past something by a hair: a small breath let out, falling. */
+  near() { this.tone(900, 0.13, { type: 'sine', to: 560, gain: 0.07, delay: 0.03 }); }
   /** On the grass. */
   grass() { this.tone(170, 0.08, { type: 'triangle', to: 120, gain: 0.1 }); this.tap(0.05); }
 }
