@@ -559,8 +559,8 @@ export class SnakeRenderer {
      * The body is ONE shape from head to tail (D-135), not a stroke per piece: pieces drawn one by one met at seams.
      * Its line runs from where the head is now, through the centre of every cell the body lies in, to where the tail's
      * end is now; each bend is a quarter circle half a cell in radius, so a turn is a smooth curve like the one on the
-     * game's icon. A portal or the board's edge splits it into two lines, one on each side. It is one width (D-133) as
-     * far as the tail, which narrows to a tip and wags a little.
+     * game's icon. A portal or the board's edge splits it into two lines, one on each side. It is one width (D-133)
+     * from the head to the tail, whose round end wags a little.
      */
     const broken = (i: number) => !this.adjacent(s.snake[i]!, s.snake[i + 1]!);
     const R = cell * 0.5;
@@ -588,14 +588,14 @@ export class SnakeRenderer {
     line.push(tx, ty);
     this.body.line(line, R);
     ctx.fillStyle = rgb(this.pal.snakeHead);
-    this.body.fill(ctx, half, cell * 1.5, 0.34);
+    this.body.fill(ctx, half);
     // its spots: one on each piece behind the head, travelling with the body (the tail's end has none); a bite runs down
     // them as a wave, a win keeps them dancing in colours
     const spot = cell * 0.105;
     const passing = (i: number) => !held && (broken(i - 1) || broken(i)); // a piece passing a portal is half on each side
     ctx.fillStyle = this.pal.snakeSpot;
     ctx.beginPath();
-    for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot * (i === n - 2 ? 0.8 : 1), 0, TAU); }
+    for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot, 0, TAU); }
     ctx.fill();
     if (!still) {
       const party = won ? clamp01((now - this.wonAt) / 300) : 0;

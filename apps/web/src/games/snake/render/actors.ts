@@ -10,29 +10,26 @@ const dot = (c: CanvasRenderingContext2D, x: number, y: number, r: number) => { 
 
 /**
  * The body as ONE filled shape (D-135: pieces drawn one by one met at seams, and showed darker overlaps when see-through),
- * of one width as far as its tail, which narrows to a soft tip. `begin`, then a line of points for each run of cells
+ * of one width from the head to the round end of its tail. `begin`, then a line of points for each run of cells
  * (a portal or the board's edge splits the body in two), then `fill`. The points are bends of a quarter circle joined by
  * straight runs; the shape is discs along that line joined by their hulls, all wound one way, so they fill as one.
  */
 export class BodyPath {
   private x = new Float32Array(256);
   private y = new Float32Array(256);
-  private d = new Float32Array(256);
   /** 1 where a new line starts. */
   private cut = new Uint8Array(256);
   private n = 0;
-  private length = 0;
 
-  begin() { this.n = 0; this.length = 0; }
+  begin() { this.n = 0; }
 
   private put(x: number, y: number, cut: boolean) {
     if (this.n === this.x.length) {
       const grow = <T extends Float32Array | Uint8Array>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a); return b; };
-      this.x = grow(this.x); this.y = grow(this.y); this.d = grow(this.d); this.cut = grow(this.cut);
+      this.x = grow(this.x); this.y = grow(this.y); this.cut = grow(this.cut);
     }
     const i = this.n++;
-    if (!cut) this.length += Math.hypot(x - this.x[i - 1]!, y - this.y[i - 1]!);
-    this.x[i] = x; this.y[i] = y; this.d[i] = this.length; this.cut[i] = cut ? 1 : 0;
+    this.x[i] = x; this.y[i] = y; this.cut[i] = cut ? 1 : 0;
   }
 
   /** Along a straight run to (x, y). */
@@ -66,26 +63,17 @@ export class BodyPath {
     if (m > 1) this.to(pts[m * 2 - 2]!, pts[m * 2 - 1]!);
   }
 
-  /** Fills the body, `half` its half width, narrowing over the last `taper` of its length to `tip` of that. */
-  fill(c: CanvasRenderingContext2D, half: number, taper: number, tip: number) {
-    const over = Math.min(taper, this.length * 0.6) || 1;
-    const at = (d: number) => half * (tip + (1 - tip) * Math.sin(Math.min(1, (this.length - d) / over) * Math.PI * 0.5));
+  /** Fills the body, `half` its half width. */
+  fill(c: CanvasRenderingContext2D, half: number) {
     c.beginPath();
     for (let i = 0; i < this.n; i++) {
-      const x = this.x[i]!; const y = this.y[i]!; const d = this.d[i]!;
-      dot(c, x, y, at(d));
+      const x = this.x[i]!; const y = this.y[i]!;
+      dot(c, x, y, half);
       if (this.cut[i]) continue;
-      const lx = this.x[i - 1]!; const ly = this.y[i - 1]!; const ld = this.d[i - 1]!;
-      const len = d - ld || 1;
-      const nx = -(y - ly) / len; const ny = (x - lx) / len;
-      // one hull for a run of one width, a few short ones where the tail narrows
-      const k = d > this.length - over ? Math.ceil(len / (half * 0.6)) : 1;
-      for (let q = 0; q < k; q++) {
-        const f0 = q / k; const f1 = (q + 1) / k;
-        const x0 = lx + (x - lx) * f0; const y0 = ly + (y - ly) * f0; const x1 = lx + (x - lx) * f1; const y1 = ly + (y - ly) * f1;
-        const r0 = at(ld + len * f0); const r1 = at(ld + len * f1);
-        c.moveTo(x0 - nx * r0, y0 - ny * r0); c.lineTo(x1 - nx * r1, y1 - ny * r1); c.lineTo(x1 + nx * r1, y1 + ny * r1); c.lineTo(x0 + nx * r0, y0 + ny * r0); c.closePath();
-      }
+      const lx = this.x[i - 1]!; const ly = this.y[i - 1]!;
+      const len = Math.hypot(x - lx, y - ly) || 1;
+      const nx = (-(y - ly) / len) * half; const ny = ((x - lx) / len) * half;
+      c.moveTo(lx - nx, ly - ny); c.lineTo(x - nx, y - ny); c.lineTo(x + nx, y + ny); c.lineTo(lx + nx, ly + ny); c.closePath();
     }
     c.fill();
   }
