@@ -3,10 +3,12 @@ import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette, flap, glint } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
+import type { Feeling } from '../../kit/watchers';
 import type { StageRenderer } from '../../kit/session';
 import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
+import { drawGuests, drawOnPad, openAt, seat, type Open } from './life';
 import type { Palette, Tone } from './palette';
 
 /** A bubble that is popping or falling, a firefly flying off, a ring on the water: all kept in pools made once. */
@@ -84,6 +86,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private readonly plop = { angle: -Math.PI / 2, fan: 0.9, gravity: 0, life: 360 };
   private readonly party = { gravity: 0, life: 900 };
   private readonly face = newFace();
+  /** The open water about the field, what those on it feel, and how far they have swum (faster after a good shot). */
+  private readonly open: Open = { left: 0, right: 0, x0: 0, x1: 0, floor: 0, bottom: 0, top: 0 };
+  private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
+  private swum = 0;
+  /** What the friends on the pads look at: the shot, or the bubble that waits for it. */
+  private readonly watch = { x: 0, y: 0 };
 
   /** The theme's palette, and the place the run is in: `pal` is the one in the light of the other (D-205). */
   private base: Palette;
@@ -226,6 +234,14 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.shake.reduced = still;
     this.shake.step(dt);
 
+    const { feel, open: o } = this;
+    feel.now = now; feel.still = still;
+    feel.gasp = s.status === 'lost';
+    feel.joy = s.status === 'won' ? 1 : feel.gasp ? 0 : clamp01(1 - (now - this.cheerAt) / 1300);
+    if (!still) this.swum += dt * (1 + feel.joy * 2.6);
+    o.left = sf.left; o.right = sf.right; o.x0 = this.x0; o.x1 = this.x0 + FIELD.w * u; o.floor = this.y0 + FIELD.h * u; o.bottom = sf.bottom; o.top = sf.top;
+    if (s.shot.on) { pathPoint(s.shot.pts, s.shot.n, s.shot.at, this.pt); this.watch.x = this.x0 + this.pt.x * u; this.watch.y = this.y0 + this.pt.y * u; }
+    else { this.watch.x = this.x0 + SHOOT.x * u; this.watch.y = this.y0 + SHOOT.y * u; }
     this.pond(ctx, now);
 
     ctx.save();
@@ -327,11 +343,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     for (let i = 0; i < koi; i++) {
       const way = i % 2 ? -1 : 1;
       const span = sf.fullW + u * 4;
-      const at = (noise(i * 17 + 6) * span + (still ? 0 : (now / 1000) * u * (0.22 + noise(i + 8) * 0.2))) % span;
+      const at = (noise(i * 17 + 6) * span + this.swum * u * (0.22 + noise(i + 8) * 0.2)) % span;
       const x = way > 0 ? sf.left - u * 2 + at : sf.right + u * 2 - at;
       const y = koi === 2 ? bottom + under * (0.34 + i * 0.36) : sf.top + sf.fullH * (0.28 + ((i * 0.37) % 0.62));
       this.fish(ctx, x, y + (still ? 0 : Math.sin(now / 1500 + i * 2) * u * 0.12), u * (0.5 + noise(i + 90) * 0.16), way, i, now);
     }
+    if (this.place !== 2) drawGuests(ctx, pal, this.place, this.open, u, this.swum, this.feel);
     // lily pads beside the field and under it, each where its number says, some in flower
     const count = Math.max(4, Math.round((sf.fullW * sf.fullH) / (u * u * 46)));
     for (let i = 0; i < count; i++) {
@@ -339,8 +356,15 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       const x = sf.left + noise(i * 13 + 2) * sf.fullW;
       const y = sf.top + (0.2 + noise(i * 29 + 3) * 0.78) * sf.fullH;
       if (x > x0 - rx - u * 0.3 && x < right + rx + u * 0.3 && y < bottom + rx * 0.5 + u * 0.3) continue;
+      if (!openAt(this.open, u, x, y, rx)) continue;
       this.pad(ctx, x, y, rx, pal.leaf, noise(i * 3 + 4) * TAU);
       if (i % 3 === 0) this.lotus(ctx, x + rx * 0.2, y - rx * 0.05, rx * 0.42);
+    }
+    for (let i = 3; i >= 0; i--) {
+      const at = seat(this.open, u, i);
+      if (!at) continue;
+      this.pad(ctx, at.x, at.y, at.r, pal.leaf, i * 1.7 + 0.8);
+      drawOnPad(ctx, at, u, i, this.place, this.feel, this.watch.x, this.watch.y);
     }
     if (side < u * 0.9 && under > u * 2.2) {
       // a tall screen has all its open water under the field: a lily in flower there, to the right
@@ -348,6 +372,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       this.lotus(ctx, right - u * 1.95, bottom + under * 0.52 - u * 0.05, u * 0.42);
       this.pad(ctx, right - u * 3.6, bottom + under * 0.74, u * 0.6, pal.leaf, 0.6);
     }
+    // (dragonflies are over the leaves, ducks and turtles among them)
+    if (this.place === 2) drawGuests(ctx, pal, 2, this.open, u, this.swum, this.feel);
 
     // the field: lighter water, its edges the walls a bubble bounces off
     ctx.fillStyle = pal.field;

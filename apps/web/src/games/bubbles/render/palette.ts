@@ -20,6 +20,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   petalHeart: string;
   reed: string;
   reedHead: string;
+  /** The guests on the open water: the duck and her ducklings, the dragonflies, the turtle's shell, their beaks and eyes. */
+  guest: { duck: Tone; chick: Tone; fly: Tone; shell: Tone; beak: string; ink: string };
   /** The log the cluster hangs from and its ropes. */
   log: Tone;
   rope: string;
@@ -78,6 +80,14 @@ export function readPalette(el: Element): Palette {
     petalHeart: rgb(hue.gold[500]),
     reed: rgb(dark ? mixRGB(hue.green[700], card, 0.35) : hue.green[700]),
     reedHead: rgb(mixRGB(hue.orange[700], BLACK, 0.3)),
+    guest: {
+      duck: tone(dark ? mixRGB(card, WHITE, 0.62) : mixRGB(wood, WHITE, 0.88), dark),
+      chick: tone(mixRGB(yellow, dark ? card : WHITE, dark ? 0.35 : 0.42), dark),
+      fly: tone(mixRGB(hue.blue[700], hue.purple[500], 0.35), dark),
+      shell: tone(mixRGB(wood, hue.green[700], 0.4), dark),
+      beak: rgb(mixRGB(hue.orange[500], dark ? card : WHITE, 0.15)),
+      ink: rgb(mixRGB(hue.night[900], ink, dark ? 0 : 0.4)),
+    },
     log: tone(dark ? mixRGB(wood, card, 0.2) : wood, dark),
     rope: rgb(mixRGB(wood, BLACK, 0.35)),
     hues: [tone(card, dark), tone(hue.red[500], dark), tone(hue.blue[500], dark), tone(yellow, dark), tone(hue.green[500], dark), tone(hue.purple[500], dark), tone(hue.orange[500], dark)],
