@@ -24,7 +24,7 @@ interface Row {
   golden?: number;
   powers?: PowerKind[];
   every?: number;
-  /** The score for the third star, and for the second the drops to gather (or, on a level whose goal is to gather them, the seconds to finish in). */
+  /** The score for the third star, and for the second the drops to gather (or, on a level whose goal is to gather them or to make points, which gives them too, the seconds to finish in). */
   par: [score: number, dropsOrSeconds: number];
 }
 
@@ -43,7 +43,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     drops: r.drops,
     ...(r.golden ? { goldenChance: r.golden } : {}),
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 60 } : {}),
-    par: r.goal.kind === 'drops' ? { score: r.par[0], drops: 0, seconds: r.par[1] } : { score: r.par[0], drops: r.par[1], seconds: 0 },
+    par: r.goal.kind === 'drops' || r.goal.kind === 'score' ? { score: r.par[0], drops: 0, seconds: r.par[1] } : { score: r.par[0], drops: r.par[1], seconds: 0 },
   }));
 }
 
@@ -60,7 +60,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Scutul', en: 'The Shield' }, tip: { ro: 'Cu scutul, o lovitură nu te oprește.', en: 'With the shield, one bump does not stop you.' },
       goal: { kind: 'distance', cells: 110 }, speed: [3, 3.2], course: { gap: 8, open: [3.2, 3.5], swing: 0.35 }, drops: 0.75, powers: ['shield'], every: 35, par: [500, 14] },
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Adună picăturile una după alta: așa punctele cresc repede, înainte să se termine timpul.', en: 'Gather the raindrops one after another: that way the points grow fast, before the time runs out.' },
-      goal: { kind: 'score', score: 800 }, time: 60, speed: [3, 3.3], course: { gap: 8.5, open: [3.3, 3.6], swing: 0.3 }, drops: 0.85, par: [800, 11] },
+      goal: { kind: 'score', score: 800 }, time: 60, speed: [3, 3.3], course: { gap: 8.5, open: [3.3, 3.6], swing: 0.3 }, drops: 0.85, par: [800, 30] },
     { title: { ro: 'Ploaia', en: 'The Rain' },
       goal: { kind: 'drops', count: 30 }, speed: [3, 3.3], course: { gap: 8, open: [3.2, 3.5], swing: 0.35 }, drops: 0.95, golden: 0.06, par: [950, 45] },
     { title: { ro: 'Cerul cel mare', en: 'The Big Sky' },
@@ -74,7 +74,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Sus, jos, sus', en: 'Up, Down, Up' }, tip: { ro: 'Deschiderile vin când sus, când jos. Privește la următoarea din timp.', en: 'The openings come now high, now low. Look at the next one early.' },
       goal: { kind: 'gates', count: 16 }, speed: [3.3, 3.6], course: { gap: 8, open: [3, 3.3], swing: 0.45, storms: 0.25 }, drops: 0.75, par: [550, 18] },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare picătură valorează dublu.', en: 'With ×2 every raindrop counts twice.' },
-      goal: { kind: 'score', score: 2000 }, speed: [3.3, 3.6], course: { gap: 8, open: [3, 3.3], swing: 0.35, storms: 0.4 }, drops: 0.95, golden: 0.08, powers: ['double'], every: 30, par: [2000, 20] },
+      goal: { kind: 'score', score: 2000 }, speed: [3.3, 3.6], course: { gap: 8, open: [3, 3.3], swing: 0.35, storms: 0.4 }, drops: 0.95, golden: 0.08, powers: ['double'], every: 30, par: [2000, 36] },
     { title: { ro: 'Trecere joasă', en: 'A Low Way Through' }, tip: { ro: 'Deschiderile sunt mici: un singur puf, la timp.', en: 'The openings are small: one puff, in time.' },
       goal: { kind: 'distance', cells: 130 }, speed: [3.2, 3.5], course: { gap: 8.5, open: [2.7, 2.9], swing: 0.3, storms: 0.3 }, drops: 0.75, powers: ['shield'], every: 45, par: [600, 18] },
     { title: { ro: 'Grăbit', en: 'In a Hurry' },
@@ -98,7 +98,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Ploaia cea mare', en: 'The Great Rain' },
       goal: { kind: 'drops', count: 45 }, speed: [3.7, 4.2], course: { gap: 8, open: [3.1, 3.4], swing: 0.35, storms: 0.3, sliders: 0.2 }, drops: 0.95, golden: 0.1, powers: ['magnet', 'double'], every: 35, par: [2300, 62] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
-      goal: { kind: 'score', score: 2500 }, time: 70, speed: [3.8, 4.3], course: { gap: 8, open: [2.9, 3.2], swing: 0.4, storms: 0.4, sliders: 0.2 }, drops: 0.95, golden: 0.1, powers: ['double', 'magnet'], every: 30, par: [2500, 16] },
+      goal: { kind: 'score', score: 2500 }, time: 70, speed: [3.8, 4.3], course: { gap: 8, open: [2.9, 3.2], swing: 0.4, storms: 0.4, sliders: 0.2 }, drops: 0.95, golden: 0.1, powers: ['double', 'magnet'], every: 30, par: [2500, 32] },
     { title: { ro: 'Marele zbor', en: 'The Great Flight' },
       goal: { kind: 'distance', cells: 220 }, speed: [3.7, 4.5, 0.03], course: { gap: 8, open: [3, 3.3], swing: 0.38, storms: 0.45, sliders: 0.25 }, drops: 0.8, golden: 0.08, powers: ['shield', 'magnet', 'slow', 'double'], every: 50, par: [1500, 33] },
   ]),
