@@ -190,6 +190,8 @@ export interface GameState {
   /** Until when a snake still facing what it hit waits for a turn, after a hit that was forgiven. */
   restUntilMs: number;
   nextPowerMs: number;
+  /** The kinds of power-up still to come before any comes again. */
+  powersDue: PowerKind[];
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
 }
