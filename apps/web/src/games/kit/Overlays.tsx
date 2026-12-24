@@ -1,12 +1,13 @@
-import { useContext, useEffect, useId, useRef, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { focusStops } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, BoltIcon, Button, Card, Character, Confetti, Kbd, LevelCompleteCard, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { NextHelp } from './help';
+import { HeartsLeft, NextHelp } from './help';
 import { PILL } from './pills';
 import { BIG_SCREEN } from './screen';
+import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 
 /*
@@ -23,10 +24,17 @@ import type { ShellStrings } from './strings';
  * laptop, a tablet held sideways), where its parts one under another would not fit (D-176), and on a screen of
  * television size every panel is drawn larger (`BIG_SCREEN`).
  */
-/** A key of a panel: the large size from a tablet up, the medium one (48 px) on a phone. */
-const KEY = 'max-sm:h-12 max-sm:rounded-lg max-sm:px-5 max-sm:text-button max-sm:[&_svg]:size-5 short:h-12 short:rounded-lg short:text-button short:[&_svg]:size-5';
+/**
+ * A key of a panel: the large size from a tablet up, the medium one (48 px) on a phone. With the reader's text enlarged
+ * its words wrap and the key grows, where they ran out past its sides.
+ */
+const KEY = 'h-auto min-h-[56px] py-1 leading-tight whitespace-normal max-sm:min-h-[48px] max-sm:rounded-lg max-sm:px-[min(1.25rem,6%)] max-sm:text-[length:min(var(--text-button),8vw)] max-sm:leading-tight max-sm:[&_svg]:size-[min(1.25rem,8vw)] short:min-h-[48px] short:rounded-lg short:px-[min(1.25rem,6%)] short:text-button short:leading-tight short:[&_svg]:size-5';
+/** Keys side by side on a phone on its side; one goes under the others where enlarged text needs it. */
+const KEY_ROW = 'grid w-full grid-cols-[minmax(0,1fr)] gap-2 short:flex short:flex-wrap short:[&>button]:flex-auto';
+/** A panel's title: on a phone it never grows past what its longest word has room for. */
+const TITLE = 'text-h1 font-black text-heading [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),10vw)] max-sm:leading-[1.2] short:text-h2';
 /** A panel's card: its padding and the gap between its rows. */
-const CARD = 'shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
+const CARD = 'grid-cols-[minmax(0,1fr)] shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
 /**
  * Tab goes round inside the panel (D-209): it used to walk out onto the bar's keys and the board's, which the panel
@@ -54,18 +62,53 @@ function useTabInside() {
   return ref;
 }
 
+/** How long a panel takes to melt away once it is answered. */
+const LEAVE_MS = 150;
+
+/**
+ * The way out of a panel: it used to vanish between one frame and the next, dimmed screen and all. The game is live
+ * again at once, as before; a picture of the panel, which no finger, key or screen reader meets, melts away over it.
+ */
+function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const stage = el?.parentElement;
+    if (!el || !stage || typeof el.animate !== 'function') return;
+    return () => {
+      const ghost = el.cloneNode(true) as HTMLElement;
+      queueMicrotask(() => {
+        // (the panel is still there: React's trial unmount in development; or the whole game has gone with it)
+        if (el.isConnected || !stage.isConnected) return;
+        ghost.inert = true;
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.dataset.leaving = '';
+        ghost.style.pointerEvents = 'none';
+        for (const x of ghost.querySelectorAll('[role="dialog"], [id]')) { x.removeAttribute('role'); x.removeAttribute('id'); }
+        stage.appendChild(ghost);
+        const gone = () => ghost.remove();
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE_MS, easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
+      });
+    };
+  }, [panel]);
+}
+
 /**
  * A panel over the game: dims and blurs what is behind and moves focus to its main key when it opens. It is centred on
  * the whole screen, the bar included (D-169: centred on the board under the bar, it sat low and was cramped on a
  * phone): it is fixed to the game's screen (`GameStage` contains its layout, so that is the screen the game fills),
  * clear of the notch and the home bar. It is never taller than the screen (D-153): on a small phone a panel that does
  * not fit scrolls inside itself, so nothing of it lies under the screen's edge (the start panel keeps its keys in view
- * and scrolls only what is over them: `IntroFrame`).
+ * and scrolls only what is over them: `IntroFrame`). `sudden`: a panel that comes up by itself (a start, a result), so
+ * the tapping that was meant for the game, or for the panel before it, does not press its keys (kit/strayPress.ts).
  */
-export function Panel({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean | 'shop' }) {
+export function Panel({ labelledBy, children, wide = false, sudden }: { labelledBy: string; children: ReactNode; wide?: boolean | 'shop'; sudden?: 'start' | 'result' }) {
   const inside = useTabInside();
+  const scrim = useRef<HTMLDivElement>(null);
+  const dropStray = useStrayPress(sudden === 'result');
+  useMeltAway(scrim);
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
+    <motion.div ref={scrim} onClickCapture={sudden ? dropStray : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }}
+      className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
       <motion.div ref={inside} role="dialog" aria-labelledby={labelledBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
         // (the padding under it is the room for the card's lip, which a scrolling box would cut)
@@ -78,7 +121,7 @@ export function Panel({ labelledBy, children, wide = false }: { labelledBy: stri
               : 'max-w-md short:max-w-lg')}>
         {children}
       </motion.div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -111,16 +154,39 @@ export function bestLine(t: Pick<ShellStrings, 'best'>, n: number): ReactNode {
 export interface IntroLine { icon: ReactNode; text: ReactNode }
 
 /**
+ * Whether there is more under what a scrolling box shows, written on the box as `data-more`. A phone draws no scroll bar
+ * (design/ui.css), so where the last line happened to end at the edge nothing said that the panel went on: its last
+ * lines now fade out there, until the reader is at the end.
+ */
+function useMoreBelow() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => { el.toggleAttribute('data-more', el.scrollHeight - el.clientHeight - el.scrollTop > 8); };
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(read) : null;
+    ro?.observe(el);
+    for (const c of el.children) ro?.observe(c);
+    return () => { el.removeEventListener('scroll', read); ro?.disconnect(); };
+  }, []);
+  return ref;
+}
+
+/**
  * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
  * 820 px tall, D-176; it was only a phone on its side, and a laptop's panel scrolled), and under them `foot`, the keys,
  * which stay in view: when the board is too small for all of it, only the parts scroll (D-153). `shop`: the panel holds
  * the shop of boosts, and is wider for it.
  */
 export function IntroFrame({ labelledBy, children, foot, shop = false }: { labelledBy: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
+  const parts = useMoreBelow();
   return (
-    <Panel labelledBy={labelledBy} wide={shop ? 'shop' : true}>
+    <Panel labelledBy={labelledBy} wide={shop ? 'shop' : true} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
-        <div className="-mr-2 grid min-h-0 gap-5 overflow-y-auto pr-2 [scrollbar-width:thin] max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start">{children}</div>
+        {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
+        <div ref={parts} className="-mx-2 -mt-2 grid min-h-0 grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)] [scrollbar-width:thin] max-sm:gap-3 short:grid-cols-2 short:items-start short:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start">{children}</div>
         {foot}
       </Card>
     </Panel>
@@ -132,14 +198,15 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
   id: string; eyebrow: ReactNode; badge?: string; title: string; who?: CharacterId; pose?: Pose;
 }) {
   return (
-    <div className="flex items-center gap-4 max-sm:gap-3">
-      <Character who={who} pose={pose} size={84} shadow={false} className="-my-2 -ml-2 shrink-0 max-sm:size-16 short:size-14" />
-      <div className="grid min-w-0 gap-1">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-3">
+      <Character who={who} pose={pose} size={84} shadow={false} className="-my-2 -ml-2 shrink-0 max-sm:-my-[8px] max-sm:-ml-[8px] max-sm:size-[64px] short:-my-[8px] short:-ml-[8px] short:size-[56px]" />
+      {/* (beside the friend, and under them where enlarged text needs the width) */}
+      <div className="grid min-w-[min(100%,9rem)] flex-1 gap-1">
         <p className="flex flex-wrap items-center gap-2 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:text-brand-300">
           {eyebrow}
           {badge && <Badge variant="streak" size="sm"><Zap aria-hidden />{badge}</Badge>}
         </p>
-        <h2 id={id} className="text-h1 font-black leading-tight text-heading max-sm:text-h2 short:text-h2">{title}</h2>
+        <h2 id={id} className={cn(TITLE, 'leading-tight')}>{title}</h2>
       </div>
     </div>
   );
@@ -226,9 +293,9 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
   return (
-    <div className="grid shrink-0 grid-cols-[1fr_auto] gap-2">
-      <Button ref={start} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
-      <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
+    <div className="flex shrink-0 flex-wrap gap-2">
+      <Button ref={start} size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
+      <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
     </div>
   );
 }
@@ -269,12 +336,12 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
   return (
     <IntroFrame labelledBy={id} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
-      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
         <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
         <GoalTile lines={goals} />
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
-      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
         {stars && <StarRows title={t.starsTitle} lines={stars} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} {...controls} />
@@ -292,10 +359,10 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
     <Panel labelledBy={id}>
       <Card padding="lg" className={cn('grid gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
         <div className="grid gap-1">
-          <h2 id={id} className="text-h1 font-black text-heading max-sm:text-h2 short:text-h2">{t.paused}</h2>
+          <h2 id={id} className={TITLE}>{t.paused}</h2>
           <p className="text-body text-muted-foreground max-sm:text-small short:hidden">{t.pausedHint}</p>
         </div>
-        <div className="grid gap-2 short:grid-cols-3">
+        <div className={KEY_ROW}>
           <Button ref={resume} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
           <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRestart}>{t.restart}</Button>
           <Button size="lg" variant="ghost" className={KEY} onClick={onExit}>{t.exit}</Button>
@@ -337,7 +404,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
   const paint = { gold: [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'], danger: [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'], info: [PILL.blue, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-blue-800),black_30%)]'], super: [PILL.purple, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-purple-700),black_30%)]'] }[tone];
   return (
     <motion.span key={id} aria-hidden data-callout initial={{ x: 16, opacity: 0, scale: 0.8 }} animate={{ x: 0, opacity: 1, scale: 1 }}
-      transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.16, ease: 'easeOut' } }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
       // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204)
       className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-3 short:py-1', paint)}>
       <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-caption short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
@@ -346,6 +413,9 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 }
 
 /* ---------------- the end of a run ---------------- */
+
+/** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
+const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-3';
 
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
@@ -381,7 +451,7 @@ export function ResultWon({ t, title, boss = false, stars, score, xp, extra, sti
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
-    <Panel labelledBy={id}>
+    <Panel labelledBy={id} sudden="result">
       <Card ref={box} padding="lg" className={CARD}>
         <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {title}</span>
         <LevelCompleteCard
@@ -389,6 +459,8 @@ export function ResultWon({ t, title, boss = false, stars, score, xp, extra, sti
           subtitle={title}
           stars={stars}
           celebrate={!still}
+          // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it)
+          className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
           stats={[
             { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
             { label: t.stats.xp, value: <>+<Count n={xp} /></>, icon: <BoltIcon />, tone: 'purple' },
@@ -434,22 +506,26 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
   const id = useId();
   const retry = useFocusOnMount<HTMLButtonElement>();
   const help = useContext(NextHelp);
+  const hearts = useContext(HeartsLeft);
   return (
-    <Panel labelledBy={id}>
+    <Panel labelledBy={id} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
         <Character who={who} pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="grid gap-1">
-          <h2 id={id} className="flex items-center justify-center gap-2 text-h1 font-black text-heading max-sm:text-h2 short:text-h2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7">{icon}{heading}</h2>
-          <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
+          <h2 id={id} className={cn(TITLE, 'flex items-center justify-center gap-2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{heading}</h2>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
+            {hearts}
+          </div>
           <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
           {help > 0 && <p className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
-        <dl className="grid w-full grid-cols-2 gap-3">
+        <dl className={STATS}>
           <Stat label={t.stats.score} value={<Count n={score} />} />
           {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
         </dl>
-        <div className="grid w-full gap-2 short:grid-cols-2">
-          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:col-span-2')} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
+        <div className={KEY_ROW}>
+          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.retry}</Button>
           {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
           <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
         </div>
@@ -482,31 +558,31 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, wh
   const again = useFocusOnMount<HTMLButtonElement>();
   const record = Math.max(best, score);
   return (
-    <Panel labelledBy={id}>
+    <Panel labelledBy={id} sudden="result">
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
         <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
-        <div className="flex items-end gap-2" role="img" aria-label={`${stars} / 3`}>
+        <div className="flex max-w-full items-end gap-2" role="img" aria-label={`${stars} / 3`}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
               transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}
-              className={cn(i === 1 && '-translate-y-2')}>
-              <StarIcon empty={i >= stars} className={i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9'} />
+              className={cn('min-w-0', i === 1 && '-translate-y-2')}>
+              <StarIcon empty={i >= stars} className={cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9')} />
             </motion.span>
           ))}
         </div>
         <div className="grid gap-1">
-          <h2 id={id} className={cn('text-display font-black max-sm:text-h1 short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
+          <h2 id={id} className={cn('text-display font-black [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h1),12vw)] max-sm:leading-[1.15] short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
             {newBest ? t.newBest : t.endlessOver}
           </h2>
           {subtitle && <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{subtitle}</p>}
         </div>
-        <dl className="grid w-full grid-cols-3 gap-3">
+        <dl className={STATS}>
           <Stat label={t.stats.score} value={<Count n={score} />} />
           <Stat label={t.stats.best} value={<Count n={record} />} />
           <Stat label={t.stats.xp} value={<>+<Count n={xp} /></>} />
         </dl>
-        <div className="grid w-full gap-2 short:grid-cols-2">
+        <div className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
           <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
         </div>

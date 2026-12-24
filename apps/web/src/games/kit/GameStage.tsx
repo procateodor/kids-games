@@ -46,7 +46,7 @@ export interface GameStageProps {
  * The keys' room beside the board on a screen held sideways, when they are split (D-169): a key (64 px, 72 from a
  * tablet's width up, `PAD_KEY`), 8 px between it and the board, and 8 px or the notch's inset from the screen's edge.
  */
-const SPLIT_COLS = 'landscape:grid-cols-[calc(4.5rem_+_max(0.5rem,env(safe-area-inset-left)))_minmax(0,1fr)_calc(4.5rem_+_max(0.5rem,env(safe-area-inset-right)))] md:landscape:grid-cols-[calc(5rem_+_max(0.5rem,env(safe-area-inset-left)))_minmax(0,1fr)_calc(5rem_+_max(0.5rem,env(safe-area-inset-right)))]';
+const SPLIT_COLS = 'landscape:grid-cols-[calc(72px_+_max(8px,env(safe-area-inset-left)))_minmax(0,1fr)_calc(72px_+_max(8px,env(safe-area-inset-right)))] md:landscape:grid-cols-[calc(80px_+_max(8px,env(safe-area-inset-left)))_minmax(0,1fr)_calc(80px_+_max(8px,env(safe-area-inset-right)))]';
 
 /**
  * A game's screen (D-143; Snake's layout as it was): the bar, then the board filling what is left with its panels over
@@ -65,7 +65,7 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
     <div data-ui data-game={gameId}
       // Enter kept down is one press: on a panel's key it went on to press what had the focus next
       onKeyDownCapture={(e) => { if (e.repeat && e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault(); }}
-      data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[22rem] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
+      data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[352px] w-full flex-col short:min-h-0 overflow-hidden bg-background text-foreground select-none [contain:layout]', className)}>
       {/* full screen: the picture lies under everything, the bar and the keys over it (they take their own places as
           before, so the box between them is where it was) */}
       {bleed && canvas}
@@ -87,17 +87,17 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
         {over && (
           // the keys' box over the board (D-195): the whole stage, clear of the screen's own insets, letting every touch
           // through to the board except on the keys themselves, which stand in its two lower corners
-          <div data-controls="over" className="pointer-events-none absolute inset-0 flex items-end pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))]">
+          <div data-controls="over" className="pointer-events-none absolute inset-0 flex items-end pr-[max(8px,env(safe-area-inset-right))] pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))]">
             {controls}
           </div>
         )}
         {controls && !over && (
           // the keys' box: under the board; on a screen held sideways the split keys' box spans the whole row (its middle
           // lets every touch through to the board) and the row's keys stand in a column after the board
-          <div data-controls={split ? 'split' : 'row'} className={cn('flex min-w-0 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]',
+          <div data-controls={split ? 'split' : 'row'} className={cn('flex min-w-0 px-[12px] pt-[8px] pb-[max(8px,env(safe-area-inset-bottom))]',
             split
-              ? 'items-end landscape:pointer-events-none landscape:col-span-3 landscape:col-start-1 landscape:row-start-1 landscape:pt-2 landscape:pr-[max(0.5rem,env(safe-area-inset-right))] landscape:pl-[max(0.5rem,env(safe-area-inset-left))]'
-              : 'justify-center landscape:col-start-2 landscape:row-start-1 landscape:items-center landscape:py-2 landscape:pr-[max(0.75rem,env(safe-area-inset-right))] landscape:pl-2')}>
+              ? 'items-end landscape:pointer-events-none landscape:col-span-3 landscape:col-start-1 landscape:row-start-1 landscape:pt-[8px] landscape:pr-[max(8px,env(safe-area-inset-right))] landscape:pl-[max(8px,env(safe-area-inset-left))]'
+              : 'justify-center landscape:col-start-2 landscape:row-start-1 landscape:items-center landscape:py-[8px] landscape:pr-[max(12px,env(safe-area-inset-right))] landscape:pl-[8px]')}>
             {controls}
           </div>
         )}

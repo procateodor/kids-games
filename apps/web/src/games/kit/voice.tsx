@@ -4,6 +4,7 @@ import { cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { SPEECH_FALLBACK, findSystemVoice, speakWithSystemVoice } from '@/platform/audio/voice';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { roSpoken } from './strings';
 
 export interface Voice {
   /** A voice is there and the sound is on: what asks for it may be shown. */
@@ -38,7 +39,7 @@ export function useVoice(line: string, on: boolean, locale: Locale): Voice {
   const say = (words: string) => {
     if (!voice || !words || document.hidden) return;
     speechSynthesis.cancel();
-    speakWithSystemVoice(plain(words), voice, loud.current, locale, () => {});
+    speakWithSystemVoice(locale === 'ro' ? roSpoken(plain(words)) : plain(words), voice, loud.current, locale, () => {});
   };
   const latest = useRef(say);
   latest.current = say;

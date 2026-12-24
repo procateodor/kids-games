@@ -9,6 +9,7 @@
 
 import { useEffect, useRef } from 'react';
 import { focusStops, topPanel } from './focus';
+import { notePress } from './strayPress';
 import type { Phase } from './types';
 
 export interface Pad {
@@ -125,6 +126,8 @@ export function usePad(use: PadUse): void {
       const armed = ph === 'playing' || ph === 'countdown';
       latest.current.hold?.(armed ? pad : null);
       for (const b of padPressed(pad, was.current)) {
+        // (a pad sends the page no event of its own: a result would not know that these keys were meant for the play)
+        notePress();
         if (b === 'start') { if (armed) latest.current.pause(); else if (ph === 'paused') latest.current.resume(); continue; }
         if (armed) { latest.current.press?.(b, ph); continue; }
         onPanel(b);

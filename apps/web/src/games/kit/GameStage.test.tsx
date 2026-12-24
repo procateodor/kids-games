@@ -71,8 +71,8 @@ describe('keys laid over the board (D-195)', () => {
     expect(box).toHaveAttribute('data-controls', 'over');
     expect(box).toHaveClass('absolute', 'inset-0', 'pointer-events-none');
     // clear of the home bar and of a notch
-    expect(box.className).toContain('pb-[max(0.5rem,env(safe-area-inset-bottom))]');
-    expect(box.className).toContain('pl-[max(0.5rem,env(safe-area-inset-left))]');
+    expect(box.className).toContain('pb-[max(8px,env(safe-area-inset-bottom))]');
+    expect(box.className).toContain('pl-[max(8px,env(safe-area-inset-left))]');
     // the stage keeps no track for them (the split placement's three columns, the row placement's second one)
     expect(box.parentElement!.className).not.toContain('landscape:grid-cols');
     // the board's box is the stage's first child, as in every placement
@@ -90,7 +90,7 @@ describe('keys laid over the board (D-195)', () => {
     for (const half of [left!, right!]) expect(half).toHaveClass('flex-col', 'pointer-events-auto');
     for (const key of screen.getAllByRole('button')) {
       // the kit's key size (64 px, 72 on a tablet) and its see-through face
-      expect(key).toHaveClass('size-16', 'md:size-[4.5rem]');
+      expect(key).toHaveClass('size-[64px]', 'md:size-[72px]');
       expect(key.className).toContain('var(--neutral-face)_62%');
     }
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Jos' }));

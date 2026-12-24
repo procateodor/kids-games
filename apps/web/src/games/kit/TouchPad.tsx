@@ -8,9 +8,11 @@ const ICON = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight 
 
 /**
  * A key of a touch pad (also the size of a game's own hold-keys): 64 px on a phone and 72 px on a tablet, with a hit
- * area that reaches a little past its face, so a thumb that lands on the gap between two keys still presses one.
+ * area that reaches a little past its face, so a thumb that lands on the gap between two keys still presses one. In pixels, as `KEY_SIDE` (kit/overKeys.ts) and the
+ * stage's columns count them: in rem they grew with the reader's text, and at twice the size two of the four arrows
+ * stood past a phone's edge.
  */
-export const PAD_KEY = 'size-16 rounded-2xl after:absolute after:-inset-1 md:size-[4.5rem] [&_svg]:size-8 [&_svg]:stroke-[3]';
+export const PAD_KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
 
 /**
  * A key that lies over the board (a thruster, a pedal, the puff key): its face lets the board show through, while its
@@ -71,7 +73,7 @@ export function TouchPad({ axes = 'both', over = false, labels, onPress, classNa
       className={cn('flex flex-1 items-end justify-between gap-3 self-stretch touch-none',
         over && 'pointer-events-none transition-opacity duration-300 motion-reduce:transition-none', over && !used && 'opacity-70', className)}>
       {HALVES[axes].map((half, i) => (
-        <div key={i} className={over ? 'pointer-events-auto flex flex-col gap-2' : 'flex gap-2 landscape:pointer-events-auto landscape:flex-col'}>
+        <div key={i} className={over ? 'pointer-events-auto flex flex-col gap-[8px]' : 'flex gap-[8px] landscape:pointer-events-auto landscape:flex-col'}>
           {half.map((d) => {
             const Icon = ICON[d];
             return (

@@ -1,5 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { usePad, type Pad, type PadUse } from './gamepad';
+import { ResultLost } from './Overlays';
+import { SHELL_STRINGS } from './strings';
 import type { Phase } from './types';
 
 type Fake = { connected: boolean; axes: number[]; buttons: Array<{ pressed: boolean; value: number }> };
@@ -120,5 +122,26 @@ describe('usePad', () => {
     down([A]);
     frames();
     expect(use.press).toHaveBeenCalledWith('a', 'playing');
+  });
+
+  test('A pressed on and on through the end of a run does not press the result, and a press made for it does', () => {
+    const retry = vi.fn();
+    const t = SHELL_STRINGS.ro;
+    const Run = ({ over }: { over: boolean }) => (
+      <><Game />{over && <ResultLost t={t} title="Primul zbor" heading="Buf!" icon={null} hint="Atinge rar." score={0} goal={null} still onRetry={retry} onExit={() => {}} />}</>
+    );
+    const push = () => { down([A]); frames(6); down(); frames(12); }; // about 300 ms apart
+    down();
+    const { rerender } = render(<Run over={false} />);
+    push(); push();
+    expect(use.press).toHaveBeenCalledTimes(2);
+    phase = 'over';
+    rerender(<Run over />);
+    expect(screen.getByRole('button', { name: t.retry })).toHaveFocus();
+    push(); push(); push();
+    expect(retry).not.toHaveBeenCalled();
+    frames(60);
+    push();
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

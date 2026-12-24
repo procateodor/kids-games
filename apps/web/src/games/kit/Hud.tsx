@@ -1,5 +1,5 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
 import { PILL } from './pills';
@@ -16,11 +16,31 @@ export const HudRewards = createContext<ReactNode>(null);
 export function Chip({ children, tone = 'plain', className, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: 'plain' | 'alert' }) {
   return (
     // (slimmer under 360 px wide, so the leave key, two readings and the two keys stand on one line, D-178)
-    <span className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-3 text-h3 font-black tabular-nums [&_svg]:size-6 max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-body max-[359px]:[&_svg]:size-5',
-      tone === 'alert' ? 'bg-danger-soft text-danger-text' : 'bg-muted text-heading', className)} {...props}>
+    <span className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-3 text-h3 font-black tabular-nums [&_svg]:size-6 max-[639px]:h-[44px] max-[639px]:px-[min(0.75rem,3.5vw)] max-[639px]:text-[length:min(var(--text-h3),6vw)] max-[639px]:[&_svg]:size-[min(1.5rem,7vw)] short:h-[44px] short:text-[length:min(var(--text-h3),3.6vw)] max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-[length:min(var(--text-body),6vw)] max-[359px]:[&_svg]:size-5',
+      'transition-colors duration-200', tone === 'alert' ? 'bg-danger-soft text-danger-text' : 'bg-muted text-heading', className)} {...props}>
       {children}
     </span>
   );
+}
+
+/** A value that changes again within this long is one that runs (metres, a combo's points), and does not pop. */
+const RUNNING_MS = 900;
+
+/**
+ * A chip's number: it swells for a moment when it changes, so a life lost or points won are seen where they are counted.
+ * A clock and a number that keeps running stay still.
+ */
+function Reading({ value, digits, still }: { value: ReactNode; digits?: number; still: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const last = useRef({ value, at: -Infinity });
+  useEffect(() => {
+    if (Object.is(last.current.value, value)) return;
+    const now = performance.now();
+    const running = now - last.current.at < RUNNING_MS;
+    last.current = { value, at: now };
+    if (!still && !running) ref.current?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
+  }, [value, still]);
+  return <span ref={ref} className="text-right short:in-[.flex-col]:text-center" style={digits ? { minWidth: `${digits}ch` } : undefined}>{value}</span>;
 }
 
 /** A reading as plain data: a sign or a short word (hidden on a phone, still read out), then the value. */
@@ -76,11 +96,31 @@ export interface HudProps {
   callout?: ReactNode;
 }
 
+/**
+ * The bar's keys: 48 px for a finger whatever the size of the reader's text (in rem they grew with it, and at twice the
+ * size the pause key stood past a phone's edge). On a phone under 360 px wide the two at the end are 40, with a reach of 44.
+ */
+const BAR_KEY = 'size-[48px] shrink-0 [&_svg]:size-[24px]';
+const SLIM_KEY = 'max-[359px]:size-[40px] max-[359px]:after:absolute max-[359px]:after:-inset-[4px] max-[359px]:[&_svg]:size-[20px]';
 /** The two keys beside three readings, on a phone under 390 px wide: as they are under 360 for everyone (D-205). */
-const FULL_KEY = 'max-[389px]:size-10 max-[389px]:after:absolute max-[389px]:after:-inset-[3px] max-[389px]:[&_svg]:size-5';
+const FULL_KEY = 'max-[389px]:size-[40px] max-[389px]:after:absolute max-[389px]:after:-inset-[4px] max-[389px]:[&_svg]:size-[20px]';
 
 /** The narrowest the level's name and bar may be beside the rest of the bar's line (11rem): any less is a stub. */
 const READABLE = 176;
+
+/**
+ * What the level's name takes whole, with the goal's count at its other end (from a tablet up): on a tablet held upright
+ * 176 px were enough for the bar and not for its name („PRIMII MOFT…” with half a screen free under it).
+ */
+function nameRoom(row: HTMLElement): number {
+  const name = row.querySelector<HTMLElement>('[data-hud-name]');
+  const count = row.querySelector<HTMLElement>('[data-hud-count]');
+  if (!name || !count || typeof document.createRange().getBoundingClientRect !== 'function') return 0;
+  const text = document.createRange();
+  text.selectNodeContents(name);
+  const beside = count.getBoundingClientRect().width;
+  return beside > 1 ? text.getBoundingClientRect().width + beside + 14 : 0;
+}
 
 /** The same on a phone held on its side, where the name shares its line with the goal's count (15rem). */
 const READABLE_SHORT = 240;
@@ -98,6 +138,7 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
   const shown = useRef(room);
   shown.current = room;
   const full = useRef(0);
+  const name = useRef(0);
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) { setRoom('plenty'); return; }
@@ -108,11 +149,11 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
       const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
       if (window.matchMedia?.(SHORT_SCREEN).matches) {
         if (!hasProgress) { setRoom('plenty'); return; }
-        if (shown.current !== 'tight') full.current = taken;
-        setRoom(el.clientWidth - Math.max(full.current, taken) < READABLE_SHORT ? 'tight' : 'plenty');
+        if (shown.current !== 'tight') { full.current = taken; name.current = Math.min(el.clientWidth / 2, nameRoom(el)); }
+        setRoom(el.clientWidth - Math.max(full.current, taken) < Math.max(READABLE_SHORT, name.current) ? 'tight' : 'plenty');
         return;
       }
-      setRoom(el.clientWidth - taken < READABLE ? 'crowded' : 'plenty');
+      setRoom(el.clientWidth - taken < Math.max(READABLE, Math.min(el.clientWidth / 2, nameRoom(el))) ? 'crowded' : 'plenty');
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -131,6 +172,58 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
  * from the play screen), and at its end the callout of the moment. On a screen of television size the whole bar is
  * drawn larger (`BIG_SCREEN`, D-176).
  */
+/** What the band's pills give up when they do not all fit, one after another: the powers' names, the combo's word, the gaps. */
+const GIVES = ['data-signs', 'data-short', 'data-stack'] as const;
+
+/**
+ * Keeps the band's pills inside the band: a third pill, or the second beside a callout, lay past a phone's edge, cut in
+ * two. They keep to one line, since a second one would push the board down (or lie over it) in the middle of a run; so
+ * they grow shorter, down to their signs, and the words left out are still read out. Written on the band itself, before
+ * the browser paints; the pills' own classes do the rest (`group-data-signs/band:…`).
+ */
+function useBandFit() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const band = ref.current;
+    const pills = band?.querySelector<HTMLElement>('[data-pills]');
+    const box = pills?.parentElement;
+    if (!band || !pills || !box) return;
+    /** What is left of the line (less than 0: what the pills reach past it), and how many stand on it. */
+    const spare = () => {
+      // (a pill on its way out has left the line)
+      const here = ([...pills.children] as HTMLElement[]).filter((c) => getComputedStyle(c).position !== 'absolute');
+      const css = getComputedStyle(box);
+      const gaps = (parseFloat(getComputedStyle(pills).columnGap) || 0) * Math.max(0, here.length - 1);
+      const room = box.clientWidth - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0);
+      return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps), count: here.length };
+    };
+    const fit = () => {
+      for (const g of GIVES) band.removeAttribute(g);
+      if (!box.clientWidth) return; // not shown (the smallest phones on their side, D-204)
+      for (const g of GIVES) { if (spare().left >= 0) return; band.setAttribute(g, ''); }
+      // the last to give way: each pill over the end of the one before it, by as much as it takes
+      const { left, count } = spare();
+      pills.style.setProperty('--lap', `${left < 0 && count > 1 ? Math.ceil(-left / (count - 1)) : 0}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(band);
+    const mo = new MutationObserver(fit);
+    mo.observe(band, { childList: true, characterData: true, subtree: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, []);
+  return ref;
+}
+
+/** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
+function Band({ children }: { children: ReactNode }) {
+  return (
+    <div ref={useBandFit()} data-band="" className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:h-11 slim:w-40 slim:justify-start">
+      {children}
+    </div>
+  );
+}
+
 export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
   const rewards = useContext(HudRewards);
   // the level's name and its bar take a row of their own under the rest, as wide as the screen, whenever beside the
@@ -148,14 +241,20 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
     <div className={cn('group/hud relative grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
       <div ref={row} className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'flex-wrap gap-y-2.5 short:flex-nowrap')}>
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
-          className="shrink-0 text-muted-foreground hover:text-heading [&_svg]:stroke-[3]">
+          className={cn(BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
           <X aria-hidden />
         </Button>
         <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
           {progress ? (
             <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
-              label={<span className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>}
-              valueLabel={<span className="whitespace-nowrap text-heading max-sm:sr-only"><span className="slim:sr-only">{progress.label} </span>{progress.value} / {progress.max}</span>} />
+              // (on a phone on its side a long name takes two lines, which the bar's height has room for)
+              label={<span data-hud-name="" className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal">{title}</span>}
+              valueLabel={(
+                // (room for the count's digits from the start, so the line never changes as it grows)
+                <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
+                  <span className={cn('slim:sr-only', tight && 'sr-only')}>{progress.label} </span><span className="inline-block text-right" style={{ minWidth: `${String(progress.max).length}ch` }}>{progress.value}</span> / {progress.max}
+                </span>
+              )} />
           ) : (
             // (on its own row on a phone: the pace at one end, the record and the count at the other; between the keys both were cut, „Căpșun…”, D-208)
             <div className={cn('grid min-w-0 gap-0.5', crowded && 'flex items-center justify-between gap-3 short:grid short:gap-0.5')}>
@@ -179,28 +278,29 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           <Character who={buddy.who ?? 'tup'} size={48} pose={buddy.won ? 'celebrate' : 'idle'} react={buddy.cheers} motion={!still} shadow={false}
             className={cn('-my-2 shrink-0 max-md:hidden', tight && 'hidden')} />
         )}
-        <div className={cn('flex shrink-0 items-center gap-1.5 sm:gap-2', crowded && 'ml-auto short:ml-0')}>
+        <div className={cn('flex shrink-0 items-center gap-[6px] sm:gap-[8px]', crowded && 'ml-auto max-w-full flex-wrap justify-end short:ml-0 short:flex-nowrap')}>
           {chips.map((c) => (
             // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205)
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(full && 'max-sm:gap-1 max-sm:px-2 max-sm:text-body max-sm:[&_svg]:size-5')}>
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
-              {c.label && <span className={cn('text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only', tight && 'sr-only')}>{c.label}</span>}
+              {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
+              {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]">{c.label}</span>}
               {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}
-              <span className="text-right" style={c.digits ? { minWidth: `${c.digits}ch` } : undefined}>{c.value}</span>
+              <Reading value={c.value} digits={c.digits} still={still || c.role === 'timer'} />
             </Chip>
           ))}
           {hearts !== undefined && (
             <Chip className={cn('max-sm:hidden', tight && 'hidden')} aria-label={`${hearts} ${t.hud.hearts}`}>
-              <HeartIcon /><span className="min-w-[1ch] text-right">{hearts}</span>
+              <HeartIcon /><Reading value={hearts} digits={1} still={still} />
             </Chip>
           )}
           {/* 48 px, as the key that leaves (D-176: at 40 they were under the 44 px a finger needs); 40 on a phone under
-              360 px wide, where the bar has no room for more, with a reach of 46 past their faces (they stand 6 apart).
+              360 px wide, where the bar has no room for more, with a reach of 44 past their faces (they stand 6 apart).
               Their lip's room is taken from above them, so the bar is no taller than the key that leaves */}
-          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className={cn('-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5', full && FULL_KEY)}>
+          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
-          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn('-mt-1 shrink-0 max-[359px]:size-10 max-[359px]:after:absolute max-[359px]:after:-inset-[3px] max-[359px]:[&_svg]:size-5', full && FULL_KEY)}>
+          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             <Pause aria-hidden />
           </Button>
         </div>
@@ -208,21 +308,24 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
       {extras !== undefined && (
         // The band keeps its height whether or not anything is in it, so the board under it never moves. It is taller
         // than its pills by their foot and the spring they pop in with, and reaches past its own ends by as much (the
-        // first pill pops from the band's very edge, where a scrolling box would cut it, D-154). Its pills scroll sideways
-        // on a narrow screen; the callout stands outside that scroll, at the band's end, and takes the room it needs
+        // first pill pops from the band's very edge, where a scrolling box would cut it, D-154). Its pills grow shorter
+        // where they do not all fit (`useBandFit`); the callout stands outside that scroll, at the band's end, and takes the room it needs
         // first (D-176: at the end of the scroll it lay past a phone's edge, „Coșul lui So…”), cut short only when
         // longer than the whole band. On a phone on its side the band is a short place at the bar's end with room for one
         // thing: while there is a callout the pills make way for it (D-204: it covered half the combo). On the smaller of
         // those phones there is no such place either: the callout stands where the level's name does, for its moment.
-        <div className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-44 short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:h-11 slim:w-40 slim:justify-start">
+        <Band>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex shrink-0 items-center gap-2 empty:hidden" aria-label={extrasLabel} role="group">{extras}</div>
+            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
             {rewards !== null && <div className="hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
           </div>
-          <div className="flex min-w-0 items-center justify-end pr-2 empty:hidden">{callout}</div>
-        </div>
+          {/* (the message fades as it goes; a new one takes the old one's place at once) */}
+          <div className="flex min-w-0 items-center justify-end pr-2 empty:hidden">
+            <AnimatePresence>{callout ? <Fragment key="callout">{callout}</Fragment> : null}</AnimatePresence>
+          </div>
+        </Band>
       )}
     </div>
   );
@@ -235,15 +338,19 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
 
 /** The combo's pill: gold, orange from x3, dark red from x4. `label` is the game's wording („Combo x3”). */
 export function ComboChip({ combo, label, still, ref }: { combo: number; label: string; still: boolean; ref?: React.Ref<HTMLSpanElement> }) {
+  // („Combo x3”: where the band is full, „x3”)
+  const [, word, times] = /^(.*\s)([x×]\d+)$/u.exec(label) ?? [];
   return (
-    <motion.span ref={ref} layout={!still}
+    // (each step is a pill of its own: the old one goes the moment the next is there, where the two lay over each other
+    // and neither could be read)
+    <motion.span ref={ref} layout={still ? false : 'position'} data-combo=""
       initial={still ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       exit={{ opacity: 0, scale: still ? 1 : 0.6 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 520, damping: 20 }}
-      className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide',
+      className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide whitespace-pre [&:has(~[data-combo])]:invisible',
         combo >= 4 ? [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'] : combo >= 3 ? [PILL.orange, 'shadow-[0_3px_0_var(--color-orange-700)]'] : [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'])}>
-      {label}
+      {times ? <><span className="group-data-short/band:sr-only">{word}</span>{times}</> : label}
     </motion.span>
   );
 }
@@ -256,10 +363,12 @@ export function PowerChip({ icon, name, left, still, look }: { icon: ReactNode; 
   const r = 18;
   const c = 2 * Math.PI * r;
   const ending = left < 0.25;
+  // a name with a number in it („Putere 3”, „0:45”) is a reading, not a name: it stays where the others make way
+  const reads = /\d/.test(name);
   return (
-    <motion.span layout={!still} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
+    <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
-      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', look.soft, ending && !still && 'animate-pulse')}>
+      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', !reads && 'group-data-signs/band:pr-0.5', look.soft, ending && !still && 'animate-pulse')}>
       <span className="relative grid size-9 place-items-center">
         <svg viewBox="0 0 44 44" className={cn('absolute inset-0 size-full -rotate-90', look.ring)} aria-hidden>
           <circle cx="22" cy="22" r={r} fill="none" strokeWidth="5" className="stroke-track" />
@@ -270,7 +379,7 @@ export function PowerChip({ icon, name, left, still, look }: { icon: ReactNode; 
           {icon}
         </span>
       </span>
-      <span className={cn('text-small font-extrabold', look.text)}>{name}</span>
+      <span className={cn('text-small font-extrabold', !reads && 'group-data-signs/band:sr-only', look.text)}>{name}</span>
     </motion.span>
   );
 }

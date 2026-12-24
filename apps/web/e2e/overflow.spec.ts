@@ -71,6 +71,115 @@ test.describe('Romanian at 200 % zoom (960×540)', () => {
 });
 
 /**
+ * A game with the reader's text at twice its size, on a phone: the bar's and the pad's keys grew with the text and stood
+ * past the screen's edge (the pause key, two of the four arrows), and the panels' titles and keys ran out of their card.
+ */
+test.describe('a game with text at 200 % on a phone', () => {
+  for (const [w, h] of [[320, 568], [360, 740], [568, 320]] as const) {
+    test(`start, play and pause at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, 'ro');
+      await page.goto('/joaca/sarpele/nivel/u1-1');
+      const panel = page.locator('[data-game] [role="dialog"]');
+      await expect(panel).toBeVisible();
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForTimeout(600);
+      const wide = () => panel.evaluate((d) => [d, ...d.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2).length);
+      const outside = (scope: string) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 1 && (r.left < -1 || r.right > innerWidth + 1 || (!b.closest('[role="dialog"]') && (r.top < -1 || r.bottom > innerHeight + 1)));
+      }).map((b) => b.getAttribute('aria-label') ?? b.textContent), scope);
+      expect(await wide()).toBe(0);
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
+      await expect(panel).toBeHidden();
+      await page.waitForTimeout(400);
+      expect(await outside('[data-game]')).toEqual([]);
+      await page.getByRole('button', { name: 'Pauză', exact: true }).last().click();
+      await expect(page.getByRole('dialog', { name: 'Pauză' })).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(await wide()).toBe(0);
+      expect(await outside('[data-game] [role="dialog"]')).toEqual([]);
+    });
+    test(`the shop of an endless run at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, 'en');
+      await page.goto('/joaca/sarpele/fara-sfarsit/turbo');
+      const panel = page.locator('[data-game] [role="dialog"]');
+      await expect(panel).toBeVisible();
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForTimeout(600);
+      expect(await panel.evaluate((d) => [d, ...d.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2).length)).toBe(0);
+    });
+    test(`the screen without hearts at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, 'ro');
+      await page.goto('/jocuri/');
+      await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
+      await page.evaluate(() => {
+        const key = 'poiana.gamification.v1';
+        const saved = JSON.parse(localStorage.getItem(key)!);
+        saved.state.data.hearts = { count: 0, regenFrom: Date.now() };
+        localStorage.setItem(key, JSON.stringify(saved));
+      });
+      await page.goto('/joaca/sarpele/nivel/u1-1');
+      await expect(page.getByRole('heading', { name: 'Ai rămas fără inimi' })).toBeVisible();
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForTimeout(400);
+      expect(await page.evaluate(() => {
+        const m = document.querySelector('main')!;
+        const card = m.querySelector('section')!.getBoundingClientRect();
+        const out = [...m.querySelectorAll('h1, p, button')].filter((e) => {
+          const words = document.createRange(); words.selectNodeContents(e);
+          const box = (e.matches('button') ? e : m.querySelector('section')!).getBoundingClientRect();
+          const r = words.getBoundingClientRect();
+          return r.left < box.left - 1 || r.right > box.right + 1;
+        }).map((e) => e.textContent);
+        return { sideways: m.scrollWidth - m.clientWidth, card: card.right <= innerWidth, out };
+      })).toEqual({ sideways: 0, card: true, out: [] });
+    });
+  }
+});
+
+/**
+ * The band of a game's bar: a third pill, or the second beside a callout, was cut in two by the screen's edge. A level
+ * that starts with a spare chance shows one pill; more are put beside it, as a run with two powers and a combo has.
+ */
+test.describe('the pills in a game’s bar', () => {
+  for (const locale of ['ro', 'en'] as const) {
+    for (const [w, h] of [[320, 568], [390, 844], [740, 360], [844, 390], [820, 1180]] as const) {
+      test(`stay inside it at ${w}×${h} (${locale})`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await seed(page, locale);
+        await page.goto('/joaca/bolidul/nivel/u1-1');
+        await page.getByRole('button', { name: 'Start', exact: true }).click();
+        const pills = page.locator('[data-band] [data-pills]');
+        await expect(pills.locator('> *').first()).toBeVisible();
+        const measure = (n: number) => page.evaluate(async (count) => {
+          const line = document.querySelector<HTMLElement>('[data-band] [data-pills]')!;
+          for (const old of line.querySelectorAll('[data-more]')) old.remove();
+          for (let i = 1; i < count; i++) {
+            const more = line.firstElementChild!.cloneNode(true) as HTMLElement;
+            more.dataset.more = '';
+            line.append(more);
+          }
+          await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
+          const box = line.parentElement!;
+          const here = [...line.children] as HTMLElement[];
+          const last = here.at(-1)!;
+          return { past: last.offsetLeft + last.offsetWidth - (box.offsetLeft + box.clientWidth), named: here.every((p) => /\p{L}{3}/u.test(p.textContent)) };
+        }, n);
+        for (const n of [1, 2, 3, 4]) {
+          const seen = await measure(n);
+          expect(seen.past, `${n} pills`).toBeLessThanOrEqual(0);
+          // a name that is not drawn is still there for a screen reader
+          expect(seen.named).toBe(true);
+        }
+      });
+    }
+  }
+});
+
+/**
  * Phones, both languages: the pages and the panels a child or a parent opens on them. Nothing is cut or spills, and no key
  * passes the padding of what holds it (the filters' two keys did, at 390 px; two games' names were cut at 320 px).
  */

@@ -174,7 +174,7 @@ export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly Boo
 
   return (
     <section aria-labelledby={titleId} className="@container grid gap-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={titleId} className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{t.shop.title}</h3>
         <Balance n={view.gems} label={t.shop.gems(view.gems)} />
       </div>
@@ -224,10 +224,11 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
             : asking ? 'cursor-pointer border-blue-500 bg-info-soft active:mb-0.5 active:translate-y-0.5 active:border-b-2'
               : 'cursor-pointer border-border-strong bg-card hover:bg-muted active:mb-0.5 active:translate-y-0.5 active:border-b-2',
       )}>
-      <BoostIcon kind={offer.kind} className={cn('size-11 shrink-0', off && 'opacity-45 grayscale')} />
+      <BoostIcon kind={offer.kind} className={cn('size-[44px] shrink-0', off && 'opacity-45 grayscale')} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-start justify-between gap-2">
-          <span className={cn('min-w-0 pt-0.5 text-body leading-tight font-black', off ? 'text-muted-foreground' : 'text-heading')}>{offer.name}</span>
+        {/* (the price goes under the name where enlarged text leaves them no room side by side) */}
+        <span className="flex flex-wrap items-start justify-between gap-x-2">
+          <span className={cn('min-w-[min(100%,3.75rem)] flex-1 pt-0.5 text-body leading-tight font-black', off ? 'text-muted-foreground' : 'text-heading')}>{offer.name}</span>
           {/* one slot for the price and the check alike: the name wraps the same way whatever it shows */}
           <span className="grid w-16 shrink-0 justify-items-end">
             {ready ? (
@@ -270,11 +271,11 @@ function Price({ n, tone }: { n: number; tone: 'plain' | 'asking' | 'off' }): Re
 export function SpareChip({ name, still, kind = 'chance', count = 1 }: { name: string; still: boolean; kind?: BoostKind; count?: number }) {
   const pink = kind === 'chance';
   return (
-    <motion.span layout={!still} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
+    <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
       transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
-      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
+      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', count > 1 ? 'group-data-signs/band:pr-2.5' : 'group-data-signs/band:pr-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
       <BoostIcon kind={kind} className="size-9" />
-      <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}>{name}{count > 1 && ` ×${count}`}</span>
+      <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}><span className="group-data-signs/band:sr-only">{name}</span>{count > 1 && ` ×${count}`}</span>
     </motion.span>
   );
 }
