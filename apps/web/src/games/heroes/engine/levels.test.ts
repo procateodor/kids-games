@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { botMove, carelessMove } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
 import { HEROES_LEVEL_COUNT as HEADLINE } from '../count';
-import { GRUMP_IDS, HERO_IDS, JOINS, STARTERS } from './data';
+import { GRUMPS, GRUMP_IDS, HERO_IDS, JOINS, STARTERS } from './data';
 import { createGame, tick } from './game';
 import { LEVELS, STAGES, UNITS, UNIT_COUNT, freshKinds, great, levelById, stageNumber } from './levels';
-import { BOSS_NAMES, BOSS_TIPS, FAMILY_NAMES, GRUMP_HABIT, GRUMP_NAMES, HERO_NAMES, MOMENT_TIP, SPECIAL_NAMES, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
+import { BOSS_NAMES, BOSS_TIPS, FAMILY_NAMES, FORM_TIPS, GRUMP_HABIT, GRUMP_NAMES, HERO_NAMES, MOMENT_TIP, SPECIAL_NAMES, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
 import { HERO_WHAT } from '../camp/strings';
 import { EMPTY_SAVE, applyRewards, type Save } from './save';
 import { endlessStars } from './scoring';
 import { playStage, spend } from './sim';
-import type { Text } from './types';
+import type { LevelDef, Text } from './types';
 
 const both = (t: Text | undefined): boolean => !!t && t.ro.length > 0 && t.en.length > 0;
 
@@ -63,6 +63,48 @@ describe('the road', () => {
     for (const l of LEVELS) if (l.boss) expect(l.tip).toBe(BOSS_TIPS[l.unit - 1]);
   });
 
+  /** What the tip of a stage with a way of its own says, held against who stands where. */
+  const SAYS: Record<keyof typeof FORM_TIPS, (l: LevelDef, at: (col: number, lane: number) => string) => boolean> = {
+    same: (l) => new Set(l.rivals.map((r) => r.kind)).size === 1,
+    sides: (l) => l.rivals.every((r) => r.lane !== 1) && l.rivals.some((r) => r.lane === 0) && l.rivals.some((r) => r.lane === 2),
+    near: (l) => l.rivals.every((r) => r.col < 2),
+    wall: (l) => l.rivals.filter((r) => r.col === 0).length === 3 && l.rivals.length > 3,
+    few: (l) => l.rivals.length === 3 && (l.heft ?? 1) > 1,
+    pairs: (l, at) => l.rivals.length === 6 && [0, 1, 2].every((lane) => at(0, lane) !== '' && at(0, lane) === at(2, lane)),
+    middle: (l, at) => at(1, 1) === 'ghem' && l.rivals.length >= 6,
+    arrow: (l) => l.rivals.filter((r) => r.col === 0).length === 1 && l.rivals.length >= 5,
+    far: (l) => l.rivals.every((r) => r.col > 0),
+    corners: (l) => l.rivals.length === 4 && l.rivals.every((r) => r.col !== 1 && r.lane !== 1),
+    row: (l) => l.rivals.length === 3 && l.rivals.every((r) => r.lane === 1),
+    full: (l) => l.rivals.length === 9 && (l.heft ?? 1) < 1,
+    meadow: (l) => l.rivals.every((r) => GRUMPS[r.kind].fam === 0),
+    pond: (l) => l.rivals.every((r) => GRUMPS[r.kind].fam === 1),
+    forest: (l) => l.rivals.every((r) => GRUMPS[r.kind].fam === 2),
+    sky: (l) => l.rivals.every((r) => GRUMPS[r.kind].fam === 3),
+  };
+
+  it('has another kind of Grump, a great move or a way of its own in every stage: none holds only what the two before it held, stood as they were', () => {
+    const kinds = (l: LevelDef): string[] => l.rivals.map((r) => r.kind);
+    const wayOf = (l: LevelDef): string => (Object.keys(FORM_TIPS) as Array<keyof typeof FORM_TIPS>).find((k) => l.tip?.ro.startsWith(FORM_TIPS[k].ro)) ?? '';
+    const used = new Set<string>();
+    LEVELS.forEach((l, i) => {
+      const way = wayOf(l);
+      if (way) {
+        used.add(way);
+        expect(SAYS[way as keyof typeof SAYS](l, (col, lane) => l.rivals.find((r) => r.col === col && r.lane === lane)?.kind ?? ''), `${l.id} ${way}`).toBe(true);
+        expect(l.tip!.en.startsWith(FORM_TIPS[way as keyof typeof FORM_TIPS].en), l.id).toBe(true);
+        // once a land
+        for (const o of LEVELS) if (o !== l && o.unit === l.unit) expect(wayOf(o), `${l.id} ${o.id}`).not.toBe(way);
+        return;
+      }
+      // the first land teaches by hand and the second's second stage brings the good moments; the others bring a great move or a kind the two before did not have
+      if (l.unit === 1 || l.boss || l.great || l.id === 'u2-2') return;
+      const before = new Set(LEVELS.slice(i - 2, i).flatMap(kinds));
+      expect(kinds(l).some((k) => !before.has(k)), l.id).toBe(true);
+    });
+    expect(used.size).toBe(Object.keys(FORM_TIPS).length);
+  });
+
   it('marks the stages with a great move (none before the third land, two a land and then three, never a boss’s) and says so before they begin', () => {
     const marked = LEVELS.filter((l) => l.great);
     expect(marked).toHaveLength(26);
@@ -110,7 +152,7 @@ describe('the road', () => {
 
   it('uses no word of a rough game', () => {
     const rough = /\b(fight|kill|enemy|enemies|weapon|damage|die|dies|dead|attack|hurt|luptă|lupta|omoară|dușman|inamic|armă|moare|atac|rănit)\w*/i;
-    const all: Text[] = [...Object.values(HERO_NAMES), ...Object.values(HERO_WHAT), ...Object.values(SPECIAL_NAMES), ...Object.values(GRUMP_NAMES), ...Object.values(GRUMP_HABIT), ...BOSS_NAMES, ...BOSS_TIPS, ...UNIT_NAMES, ...UNIT_ABOUT, ...STAGE_NAMES.flat(), ...LEVELS.flatMap((l) => (l.tip ? [l.tip] : []))];
+    const all: Text[] = [...Object.values(HERO_NAMES), ...Object.values(HERO_WHAT), ...Object.values(SPECIAL_NAMES), ...Object.values(GRUMP_NAMES), ...Object.values(GRUMP_HABIT), ...BOSS_NAMES, ...BOSS_TIPS, ...Object.values(FORM_TIPS), ...UNIT_NAMES, ...UNIT_ABOUT, ...STAGE_NAMES.flat(), ...LEVELS.flatMap((l) => (l.tip ? [l.tip] : []))];
     for (const t of all) { expect(t.ro).not.toMatch(rough); expect(t.en).not.toMatch(rough); }
   });
 });

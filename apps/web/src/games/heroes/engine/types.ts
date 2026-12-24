@@ -66,6 +66,8 @@ export interface GameConfig {
   /** How strong the rivals are, as a multiple of their table's numbers; and how much stronger than that their sulks are. */
   rivalK: number;
   sulkK: number;
+  /** Fewer Grumps than usual are each this much heavier (their sulk and what they do), more are lighter; 1 when not given. */
+  heft?: number;
   /** The boss of the stage (0 to 11), or -1. */
   boss: number;
   /** The clock of a stage (or of each floor), and the time the third star asks. */
@@ -89,6 +91,8 @@ export interface LevelDef {
   rivals: readonly RivalSpec[];
   rivalK: number;
   sulkK: number;
+  /** How heavy each Grump is beside the usual (`LevelDef.heft`). */
+  heft?: number;
   bossId: number;
   clockSec: number;
   parSec: number;

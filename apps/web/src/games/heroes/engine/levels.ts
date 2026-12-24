@@ -1,12 +1,13 @@
-import { BACK_KINDS, JOINS, POOL, STARTERS } from './data';
-import { BOSS_NAMES, BOSS_TIPS, FIRST_TIPS, GREAT_TIP, GREAT_TOO, GRUMP_HABIT, MOMENT_TIP, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
+import { BACK_KINDS, GRUMP_IDS, JOINS, POOL, STARTERS } from './data';
+import { BOSS_NAMES, BOSS_TIPS, FIRST_TIPS, FORM_TIPS, GREAT_TIP, GREAT_TOO, GRUMP_HABIT, MOMENT_TIP, STAGE_NAMES, UNIT_ABOUT, UNIT_NAMES } from './names';
 import type { GrumpId, HeroId, LevelDef, RivalSpec, Text } from './types';
 
 /**
  * The road (D-197): twelve lands of eight stages, the eighth of each its boss. A stage is built from its land's row
  * (which Grumps live there, which of them are new) and its number along the road (how many rivals, how strong, what a
  * first win gives). The first land is written by hand, one idea a stage; a land's first stage brings its first new
- * kind of Grump and its fourth the second, each with a tip.
+ * kind of Grump and its fourth the second, each with a tip. The stages that held only the Grumps of the two before them
+ * (measured: 47 of 84) stand in a way of their own, by hand and named in the tip (`FORMS`).
  */
 export const UNIT_COUNT = 12;
 export const STAGES = 96;
@@ -44,11 +45,32 @@ const FIRST: ReadonlyArray<readonly string[]> = [
 ];
 const spec = (sign: string): RivalSpec => ({ kind: sign.slice(0, -2) as GrumpId, col: Number(sign.at(-2)), lane: Number(sign.at(-1)) });
 
+/**
+ * The stages where the Grumps stand in a way of their own: its tip (names.ts, `FORM_TIPS`), then the three rows from the
+ * top, three places each from the front; a letter is a kind (`GRUMP_IDS`: a for the first), a dot an empty place.
+ */
+const FORMS: Readonly<Record<string, readonly [tip: keyof typeof FORM_TIPS, grid: string]>> = {
+  '2-3': ['same', 'b.b.b.b.b'], '2-5': ['sides', 'ade...ade'], '2-6': ['near', 'ab.ad.ab.'], '2-7': ['wall', 'a.bacea.b'],
+  '3-2': ['few', 'f..f..f..'], '3-5': ['pairs', 'f.fd.da.a'], '3-7': ['middle', 'a.gcfca.g'],
+  '4-4': ['arrow', '.hbf...hb'], '4-5': ['far', '.be.be.be'], '4-7': ['wall', 'f.ehbef.b'],
+  '5-2': ['corners', 'd.i...d.i'], '5-5': ['near', 'ah.dh.ah.'], '5-7': ['arrow', '.ajdhi.aj'],
+  '6-7': ['far', '.gi.cb.gi'],
+  '7-3': ['pond', 'l.el.jl.b'], '7-4': ['pairs', 'd.df.fl.l'], '7-5': ['sides', 'flj...flj'], '7-6': ['arrow', '.lefdj.le'], '7-7': ['full', 'ldefdjlde'],
+  '8-4': ['corners', 'k.a...a.k'], '8-5': ['forest', 'm.gdmim.g'], '8-6': ['near', 'hm.ka.hm.'], '8-7': ['wall', 'k.gahgk.g'],
+  '9-3': ['same', 'l.l.l.l.l'], '9-4': ['arrow', '.lin.c.li'], '9-5': ['meadow', 'a.cnfca.c'], '9-6': ['row', '...nlb...'], '9-7': ['far', '.lb.cb.li'],
+  '10-3': ['pairs', 'o.oh.hm.m'], '10-4': ['sides', 'ome...ome'], '10-5': ['sky', 'o.hkoho.k'], '10-6': ['corners', 'o.j...h.e'], '10-7': ['full', 'omehojome'],
+  '11-3': ['far', '.op.ng.op'], '11-4': ['row', '...kog...'], '11-5': ['wall', 'k.pnogk.p'], '11-6': ['near', 'no.fk.no.'], '11-7': ['sky', 'k.pohpk.p'],
+  '12-4': ['pairs', 'l.lf.fo.o'], '12-5': ['arrow', '.opfhj.op'], '12-6': ['few', 'f..l..f..'], '12-7': ['full', 'lojfhelop'],
+};
+const inForm = (grid: string): RivalSpec[] => [...grid].flatMap((c, i) => (c === '.' ? [] : [{ kind: GRUMP_IDS[c.charCodeAt(0) - 97]!, col: i % 3, lane: Math.floor(i / 3) }]));
+
 /** How many rivals a stage has (the boss's stage: the boss and its company). */
 const count = (unit: number, index: number): number => Math.min(7, 4 + Math.floor((index - 1) / 2) + (unit >= 6 ? 1 : 0));
 
 function rivalsOf(unit: number, index: number): RivalSpec[] {
   if (unit === 1 && index < 8) return FIRST[index - 1]!.map(spec);
+  const form = FORMS[`${unit}-${index}`];
+  if (form) return inForm(form[1]);
   const land = LANDS[unit - 1]!;
   const out: RivalSpec[] = [];
   const boss = index === 8;
@@ -113,17 +135,17 @@ const power = (n: number, boss: boolean): number => Math.round(((125 + 31.5 * n)
  */
 const PAR_SEC: readonly number[] = [
   50, 65, 55, 60, 45, 60, 75, 70,
-  55, 45, 55, 55, 60, 60, 60, 50,
-  70, 70, 60, 80, 85, 75, 90, 70,
-  75, 55, 55, 65, 80, 60, 75, 65,
-  50, 55, 40, 60, 65, 50, 70, 55,
-  55, 50, 40, 60, 60, 40, 60, 60,
-  65, 45, 65, 45, 60, 55, 60, 45,
-  45, 40, 50, 35, 45, 40, 45, 45,
-  55, 40, 55, 40, 65, 45, 60, 55,
-  50, 35, 50, 35, 60, 35, 55, 50,
-  45, 35, 45, 35, 50, 35, 65, 45,
-  50, 30, 60, 40, 60, 40, 65, 45,
+  55, 45, 40, 55, 65, 65, 65, 50,
+  70, 95, 60, 80, 80, 75, 100, 70,
+  75, 55, 55, 60, 45, 60, 70, 65,
+  50, 45, 40, 60, 50, 50, 70, 55,
+  55, 50, 40, 60, 60, 40, 50, 60,
+  65, 45, 45, 50, 80, 45, 50, 45,
+  45, 40, 50, 35, 45, 40, 55, 45,
+  55, 40, 40, 50, 55, 50, 45, 55,
+  50, 35, 40, 35, 45, 40, 55, 50,
+  45, 35, 45, 30, 50, 40, 40, 45,
+  50, 30, 60, 45, 50, 65, 55, 45,
 ];
 
 /**
@@ -142,8 +164,10 @@ function build(): LevelDef[] {
       const n = (unit - 1) * 8 + index;
       const boss = index === 8;
       const rivals = rivalsOf(unit, index);
-      // few rivals are each a little stronger, so a land's first stages are not a walk
-      const few = Math.pow(7 / Math.max(4, rivals.length + (boss ? 3 : 0)), 0.5);
+      // few rivals are each a little stronger, so a land's first stages are not a walk (a stage with a way of its own counts
+      // as many as its number has: there each is so much heavier when they are fewer, and lighter when they are more: `heft`)
+      const usual = FORMS[`${unit}-${index}`] ? count(unit, index) : rivals.length;
+      const few = Math.pow(7 / Math.max(4, usual + (boss ? 3 : 0)), 0.5);
       const k = rivalK(n) * (EASED[unit] ?? 1) * (boss ? 0.92 : unit === 1 ? 1 : few);
       let tip: Text | undefined;
       if (boss) tip = BOSS_TIPS[unit - 1];
@@ -151,13 +175,14 @@ function build(): LevelDef[] {
       else if (index === 1 && land.fresh > 0) tip = GRUMP_HABIT[land.kinds[0] as keyof typeof GRUMP_HABIT];
       else if (index === 4 && land.fresh > 1) tip = GRUMP_HABIT[land.kinds[1] as keyof typeof GRUMP_HABIT];
       else if (unit === 2 && index === 2) tip = MOMENT_TIP;
+      else if (FORMS[`${unit}-${index}`]) tip = FORM_TIPS[FORMS[`${unit}-${index}`]![0]];
       // a great move is said before the stage begins
       if (great(unit, index)) tip = tip ? { ro: `${tip.ro} ${GREAT_TOO.ro}`, en: `${tip.en} ${GREAT_TOO.en}` } : GREAT_TIP;
       out.push({
         id: `u${unit}-${index}`, unit, index, ...(boss ? { boss: true } : {}),
         title: boss ? BOSS_NAMES[unit - 1]! : STAGE_NAMES[unit - 1]![index - 1]!,
         ...(tip ? { tip } : {}),
-        rivals, rivalK: k, sulkK: sulkK(n), bossId: boss ? unit - 1 : -1,
+        rivals, rivalK: k, sulkK: sulkK(n), ...(usual !== rivals.length && { heft: usual / rivals.length }), bossId: boss ? unit - 1 : -1,
         clockSec: boss ? 180 : 150, parSec: PAR_SEC[n - 1]!, ...(great(unit, index) ? { great: true } : {}),
         badge: badge[n - 1]!, ...(boss && JOINS[unit - 1] ? { joins: JOINS[unit - 1] } : {}),
         coins: stageCoins(n) * (boss ? 2 : 1),

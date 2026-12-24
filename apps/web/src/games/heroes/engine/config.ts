@@ -16,7 +16,7 @@ export const BASE_TEAM: TeamConfig = {
  */
 export function configFromLevel(def: LevelDef, team: TeamConfig = BASE_TEAM, seed = hashString(def.id), gentle = 1): GameConfig {
   return {
-    mode: 'adventure', levelId: def.id, seed, land: def.unit - 1, team, rivals: def.rivals, rivalK: def.rivalK * gentle, sulkK: def.sulkK, boss: def.bossId,
+    mode: 'adventure', levelId: def.id, seed, land: def.unit - 1, team, rivals: def.rivals, rivalK: def.rivalK * gentle, sulkK: def.sulkK, ...(def.heft && { heft: def.heft }), boss: def.bossId,
     clockSec: def.clockSec, parSec: def.parSec, ...(def.great ? { great: true } : {}),
   };
 }

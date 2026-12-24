@@ -58,6 +58,25 @@ export const BOSS_NAMES: readonly Text[] = [
 /** What each boss does when it puffs up, and how to answer. */
 /** The good moments, where they are new: the second land's second stage; and on every stage with a great move. */
 export const MOMENT_TIP: Text = t('De aici, în fiecare etapă un Mofturos se umflă o dată. Un scut ridicat chiar atunci oprește jumătate, o șotie îl oprește de tot.', 'From here on, one Grump puffs up once in every stage. A shield raised just then stops half of it, a trick stops it all.');
+/** How the Grumps stand in the stages that have a way of their own (levels.ts, `FORMS`), and what is good to do there. */
+export const FORM_TIPS = {
+  same: t('Aici sunt toți la fel: ce merge cu unul merge cu toți.', 'They are all the same here: what works on one works on all.'),
+  sides: t('Rândul din mijloc e gol: ei vin pe sus și pe jos.', 'The middle row is empty: they come along the top and the bottom.'),
+  near: t('Stau strânși în față, iar în spate nu e nimeni. Pune-ți paznicul în față!', 'They crowd together in front, with nobody at the back. Put your guard in front!'),
+  wall: t('Trei stau în față ca un zid, iar ceilalți vin din spatele lor. Scânteile care ajung la mai mulți sunt bune aici.', 'Three stand in front like a wall, and the others come from behind it. Specials that reach several are good here.'),
+  few: t('Sunt numai trei, dar tare greu de urnit. Ai răbdare cu ei!', 'There are only three, but they are very hard to budge. Be patient with them!'),
+  pairs: t('Au venit perechi: în spatele fiecăruia stă unul la fel ca el.', 'They came in pairs: behind each one stands another just like it.'),
+  middle: t('Un Ghemotoc stă în mijloc, iar ceilalți s-au așezat în jurul lui.', 'A Lump sits in the middle, and the others stand around it.'),
+  arrow: t('Stau ca o săgeată: unul vine primul, iar ceilalți se desfac în spatele lui.', 'They stand like an arrow: one comes first, and the others spread out behind it.'),
+  far: t('Primul lor rând e gol: stau toți mai în spate și îți vin din depărtare.', 'Their front line is empty: they all stand further back and come from a distance.'),
+  corners: t('Stau în cele patru colțuri, departe unul de altul. Înveselește-i pe rând.', 'They stand in the four corners, far from each other. Cheer them up one at a time.'),
+  row: t('Stau la rând pe mijloc, unul în spatele altuia. Pune-ți paznicul în dreptul lor.', 'They stand in line along the middle, one behind another. Put your guard right across from them.'),
+  full: t('Toate locurile sunt pline: sunt nouă deodată, dar fiecare e mai puțin bosumflat.', 'Every spot is taken: there are nine at once, but each of them sulks a little less.'),
+  pond: t('Toți sunt din familia Iazului: eroii din Poiană îi înveselesc cel mai bine.', 'They are all of the Pond family: Meadow heroes cheer them best.'),
+  forest: t('Toți sunt din familia Pădurii: eroii din Iaz îi înveselesc cel mai bine.', 'They are all of the Forest family: Pond heroes cheer them best.'),
+  sky: t('Toți sunt din familia Cerului: eroii din Pădure îi înveselesc cel mai bine.', 'They are all of the Sky family: Forest heroes cheer them best.'),
+  meadow: t('Toți sunt din familia Poienii: eroii din Cer îi înveselesc cel mai bine.', 'They are all of the Meadow family: Sky heroes cheer them best.'),
+} as const;
 export const GREAT_TIP: Text = t('Aici vine o bosumflare mare: păstrează un scut sau o șotie pentru clipa în care un Mofturos se umflă.', 'A big sulk is coming here: keep a shield or a trick for the moment a Grump puffs up.');
 export const GREAT_TOO: Text = t('Și vine o bosumflare mare: păstrează un scut sau o șotie.', 'And a big sulk is coming: keep a shield or a trick.');
 
