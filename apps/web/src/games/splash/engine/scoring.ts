@@ -45,7 +45,7 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
     // the platform's counters, in this game's terms: the Mudlings washed are the food, the skills chosen the powers
     foodEaten: s.washed,
     maxLength: 0,
-    maxCombo: s.roomsDone,
+    maxCombo: 0, // (the game has no combo: rooms cleaned finished „Fă un combo x5”)
     durationMs: Math.round(s.timeMs),
     powerUpsUsed: s.level,
     xp: xpFor(s, stars),
