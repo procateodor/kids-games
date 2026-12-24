@@ -86,7 +86,7 @@ export function createGame(cfg: GameConfig): GameState {
     nextGateX: FIRST_GATE, prevGate: { x: START_X, y: WORLD_H - 3.5 }, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.5,
     score: 0, fireflies: 0, ringsDone: 0, metres: 0,
-    bumps: 0, bumpAtMs: -1e9, hurt: 0, softLanding: false, powerUpsUsed: 0,
+    bumps: 0, bumpAtMs: -1e9, hurt: 0, softLanding: false, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },
@@ -190,6 +190,12 @@ function count(s: GameState, n: number): number {
   return whole + (rand(s) < n - whole ? 1 : 0);
 }
 
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
+}
+
 /**
  * What lies in a stretch of the clear way, from `a` to `b`: fireflies along the line, in its middle a power-up when
  * one is due or a ring by chance, and beside the line a current of air or burrs (never both: a push towards a burr
@@ -213,7 +219,7 @@ function layStretch(s: GameState, a: Point, b: Point, approach = false) {
   if (cfg.powerUps.length && a.x >= s.nextPowerAt) {
     middle = true;
     const p = at(0.5);
-    s.items.push({ id: s.nextId++, kind: 'power', power: cfg.powerUps[randInt(s, cfg.powerUps.length)]!, x: p.x, y: p.y, bornMs: s.timeMs });
+    s.items.push({ id: s.nextId++, kind: 'power', power: nextPower(s), x: p.x, y: p.y, bornMs: s.timeMs });
     s.nextPowerAt = a.x + cfg.powerEvery * (0.8 + rand(s) * 0.4);
   } else if (rand(s) < c.rings) {
     middle = true;
