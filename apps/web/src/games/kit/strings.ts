@@ -41,6 +41,8 @@ export interface ShellStrings {
   boss: string;
   timeLimit: (sec: number) => string;
   starsTitle: string;
+  /** The stars won, read out. */
+  starsOf(n: number): string;
   starFinish: string;
   starTime: (sec: number) => string;
   start: string;
@@ -125,6 +127,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       return `Ai ${min === 0 ? roCount(rest, 'secundă', 'secunde') : rest === 0 ? m : rest === 30 ? `${min === 1 ? 'un minut' : `${min} minute`} și jumătate` : `${m} și ${roCount(rest, 'secundă', 'secunde')}`}.`;
     },
     starsTitle: 'Stele',
+    starsOf: (n) => `${n} din 3 stele`,
     starFinish: 'Termină nivelul',
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     start: 'Start',
@@ -202,6 +205,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       return `You have ${min === 0 ? enCount(rest, 'second', 'seconds') : rest === 0 ? m : rest === 30 ? `${min === 1 ? 'one' : min} and a half minutes` : `${m} and ${enCount(rest, 'second', 'seconds')}`}.`;
     },
     starsTitle: 'Stars',
+    starsOf: (n) => `${n} of 3 stars`,
     starFinish: 'Finish the level',
     starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
     start: 'Start',

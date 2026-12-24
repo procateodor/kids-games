@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useReducedMotionConfig, useTransform } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotionConfig, useTransform } from 'motion/react';
 import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -30,7 +30,7 @@ export interface RewardChestProps extends Omit<React.HTMLAttributes<HTMLDivEleme
  * with the reward popping out above it.
  */
 export function RewardChest({ state, reward, size = 'md', onOpen, onOpenComplete, openLabel = 'Deschide cufărul', className, ...props }: RewardChestProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const px = CHEST_SIZE[size];
   React.useEffect(() => {
     if (state !== 'opening' || !onOpenComplete) return;
@@ -253,7 +253,7 @@ export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivE
 
 /** An achievement: an SVG badge in its tier (bronze, silver, gold, legendary purple; grey with a lock when locked), its title and the way to the next tier. */
 export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, labels = RO_ACHIEVEMENT_LABELS, justUnlocked = false, className, ...props }: AchievementTileProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const pop = justUnlocked && !locked && !reduce;
   return (
     <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
@@ -305,7 +305,7 @@ export interface StickerTileProps extends React.HTMLAttributes<HTMLElement> {
 
 /** A collectible sticker: earned (die-cut, slightly tilted), new (shine and tag), golden (gold edge, shimmer), missing (a silhouette and a dashed slot). */
 export function StickerTile({ state, art, name, size = 'md', newLabel = 'Nou', className, ...props }: StickerTileProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const missing = state === 'missing';
   const box = size === 'sm' ? 'w-28 p-3 [&_[data-art]]:size-16' : 'w-36 p-4 [&_[data-art]]:size-20';
   return (

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, animate, motion, useAnimate, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { AnimatePresence, animate, motion, useAnimate, useMotionValue, useReducedMotionConfig, useTransform } from 'motion/react';
 import { Check } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { formatCount } from '../../lib/numbers';
@@ -56,7 +56,7 @@ export interface StatPillProps extends Omit<React.HTMLAttributes<HTMLSpanElement
  * jolts), and a live streak's flame breathes. Nothing moves when motion is reduced.
  */
 export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive = false, label, showDelta = true, announce = true, className, ...props }: StatPillProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const { Icon, text, label: defaultLabel } = KIND[kind];
   const s = SIZE[size];
   const mv = useMotionValue(value);

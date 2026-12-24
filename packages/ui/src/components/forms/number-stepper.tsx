@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { Minus, Plus } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -43,7 +43,7 @@ export const NumberStepper = React.forwardRef<HTMLDivElement, NumberStepperProps
   const field = useFieldControl({ id, disabled, invalid, 'aria-describedby': describedBy }, { labelledBy: true });
   const [value, setValue] = useControllable(valueProp, defaultValue ?? min, onValueChange);
   const [direction, setDirection] = React.useState<1 | -1>(1);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
   const go = (next: number) => {
     const c = clamp(next);

@@ -458,6 +458,7 @@ export function ResultWon({ t, title, boss = false, stars, score, xp, extra, sti
           title={boss ? t.wonBoss : t.won}
           subtitle={title}
           stars={stars}
+          starsLabel={t.starsOf}
           celebrate={!still}
           // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it)
           className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
@@ -562,7 +563,7 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, wh
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
         <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
-        <div className="flex max-w-full items-end gap-2" role="img" aria-label={`${stars} / 3`}>
+        <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
               transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}

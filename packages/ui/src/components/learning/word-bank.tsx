@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { LayoutGroup, motion, preloadFeatures, useReducedMotion, type HTMLMotionProps } from 'motion/react';
+import { LayoutGroup, motion, preloadFeatures, useReducedMotionConfig, type HTMLMotionProps } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { ANSWER_PAINT, INSTANT, SPRING_SNAPPY } from './tones';
 
@@ -58,7 +58,7 @@ export interface BankWord {
 type Pick = (id: string, event: React.MouseEvent<HTMLButtonElement>) => void;
 
 function useTileTransition() {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   React.useEffect(() => {
     void preloadFeatures();
   }, []);

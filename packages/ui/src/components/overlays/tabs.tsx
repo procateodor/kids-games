@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 
 /**
@@ -63,7 +63,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
   ref,
 ) {
   const { look, value: current, id } = React.useContext(TabsContext);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const active = current === value;
   return (
     <TabsPrimitive.Trigger ref={ref} value={value} data-slot="tabs-trigger"

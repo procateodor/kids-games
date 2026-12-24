@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { ControlRow } from './control-row';
 import { useFieldControl } from './field';
@@ -48,7 +48,7 @@ export const RadioGroupItem = React.forwardRef<HTMLButtonElement, RadioGroupItem
 ) {
   const base = React.useId();
   const itemId = id ?? `${base}-item`;
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const dot = (
     <RadioGroupPrimitive.Item
       ref={ref}

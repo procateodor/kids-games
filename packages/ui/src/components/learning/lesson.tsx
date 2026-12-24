@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { Check, Lightbulb, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -158,7 +158,7 @@ export interface FeedbackSheetProps extends Omit<React.HTMLAttributes<HTMLDivEle
 
 /** The sheet after a check: green "Bravo!" with an explanation, or soft red "Aproape!" with the right answer; slides up on a spring with a CONTINUE key. */
 export function FeedbackSheet({ open, status, title, answer, children, onContinue, continueLabel = 'Continuă', placement = 'fixed', focusOnOpen = false, className, ...props }: FeedbackSheetProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const ok = status === 'correct';
   const button = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
@@ -289,6 +289,8 @@ export interface LevelCompleteCardProps extends Omit<React.HTMLAttributes<HTMLDi
   subtitle?: React.ReactNode;
   /** Stars earned, 0..3 (drawn big at the top). */
   stars: number;
+  /** The stars in words, for a screen reader („2 din 3 stele”). */
+  starsLabel?: (n: number) => string;
   /** Up to three stat tiles (stars, words practised, XP; never time). */
   stats: LevelStat[];
   onContinue: () => void;
@@ -307,14 +309,14 @@ export interface LevelCompleteCardProps extends Omit<React.HTMLAttributes<HTMLDi
    library needs no app variant) the card tightens so its keys are on screen without a scroll (D-176): smaller stars
    and title, thinner tiles and the two keys side by side. The class names are written out whole, so Tailwind sees them. */
 
-export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, stats, onContinue, continueLabel = 'Continuă', onReplay, replayLabel = 'Joacă din nou', art, celebrate = true, className, ...props }: LevelCompleteCardProps) {
-  const reduce = useReducedMotion();
+export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, stats, starsLabel = (n) => `${n} din 3 stele`, onContinue, continueLabel = 'Continuă', onReplay, replayLabel = 'Joacă din nou', art, celebrate = true, className, ...props }: LevelCompleteCardProps) {
+  const reduce = useReducedMotionConfig();
   const earned = Math.max(0, Math.min(3, Math.round(stars)));
   return (
     <div data-slot="level-complete" className={cn('relative mx-auto grid w-full max-w-md justify-items-center gap-6 text-center', '[@media(max-height:520px)_and_(orientation:landscape)]:gap-2', className)} {...props}>
       {celebrate && <Confetti fire={1} className="top-10 bottom-auto h-0" />}
       {art}
-      <div className="flex items-end gap-2" role="img" aria-label={`${earned} din 3 stele`}>
+      <div className="flex items-end gap-2" role="img" aria-label={starsLabel(earned)}>
         {[0, 1, 2].map((i) => (
           <motion.span
             key={i}

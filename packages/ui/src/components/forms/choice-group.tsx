@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
-import { useAnimate, useReducedMotion } from 'motion/react';
+import { useAnimate, useReducedMotionConfig } from 'motion/react';
 import { cva } from 'class-variance-authority';
 import { Check, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -163,7 +163,7 @@ export const ChoiceCard = React.forwardRef<HTMLButtonElement, ChoiceCardProps>(f
   ref,
 ) {
   const ctx = React.useContext(ChoiceContext);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [scope, animate] = useAnimate<HTMLButtonElement>();
   const refs = useComposedRefs(ref, scope);
   const n = ctx?.register(value) ?? 0;

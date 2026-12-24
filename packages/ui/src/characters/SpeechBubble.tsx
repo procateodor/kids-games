@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { motion, useReducedMotion, type HTMLMotionProps } from 'motion/react';
+import { motion, useReducedMotionConfig, type HTMLMotionProps } from 'motion/react';
 import { cn } from '../lib/cn';
 import { Character, type CharacterProps } from './Character';
 
@@ -62,7 +62,7 @@ function Tail({ side, align }: { side: Exclude<BubbleTail, 'none'>; align: 'star
 
 /** Three dots bouncing in turn: someone is writing. */
 export function TypingDots({ label = 'Scrie…', className }: { label?: string; className?: string }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionConfig();
   return (
     <span role="status" className={cn('inline-flex h-[1.5em] items-center gap-1.5 px-1', className)}>
       {[0, 1, 2].map((i) => (
@@ -85,7 +85,7 @@ export const SpeechBubble = React.forwardRef<HTMLDivElement, SpeechBubbleProps>(
   { tail = 'bottom', tailAlign = 'center', typing = false, typingLabel, size, tone, className, style, children, ...props },
   ref,
 ) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionConfig();
   return (
     <motion.div
       ref={ref}

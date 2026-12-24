@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useAnimate, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { INSTANT, SPRING_SOFT, TONE_FILL, TONE_STROKE, type Tone } from './tones';
 
@@ -49,7 +49,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(fu
   { value, max: maxProp, tone = 'brand', size = 'md', segments, label, valueLabel, valueInside = false, celebrate = true, className, 'aria-label': ariaLabel, ...props },
   ref,
 ) {
-  const reduce = !!useReducedMotion();
+  const reduce = !!useReducedMotionConfig();
   const max = maxProp ?? segments ?? 100;
   const clamped = Math.min(max, Math.max(0, value));
   const complete = max > 0 && clamped >= max;
@@ -151,7 +151,7 @@ export const ProgressRing = React.forwardRef<HTMLDivElement, ProgressRingProps>(
   { value, max = 100, tone = 'brand', size = 'md', celebrate = true, className, children, ...props },
   ref,
 ) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const { box, stroke, text } = RING[size];
   const r = (box - stroke) / 2;
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
