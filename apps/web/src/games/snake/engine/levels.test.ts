@@ -1,3 +1,4 @@
+import { hashString, rand } from '../../kit/rng';
 import { LEVELS, UNITS } from './levels';
 import { SNAKE_LEVEL_COUNT } from '../count';
 import { configFromLevel, fitsBetterTransposed, spawnBody, transposeConfig } from './config';
@@ -122,6 +123,23 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, def) => {
       const p0 = p.cells[0]!;
       const dist = Math.abs((p0 % cfg.w) - (cfg.spawn % cfg.w)) + Math.abs(Math.floor(p0 / cfg.w) - Math.floor(cfg.spawn / cfg.w));
       expect(dist).toBeGreaterThan(3);
+    }
+  });
+
+  test('all three stars can be had on every one of the first tries, golden apple or none', () => {
+    const dice = { rng: 11 };
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      let most = 0;
+      // (as the game seeds a try; now and then a turn comes a step late, which is another way round)
+      for (let go = 0; go < 6 && most < def.par.score; go++) {
+        const s = createGame(configFromLevel(def, hashString(def.id) + n * 7919));
+        for (let i = 0; i < 3000 && s.status === 'playing'; i++) {
+          if (go < 1 || rand(dice) > 0.08) { s.queue.length = 0; queueTurn(s, botDirection(s)); }
+          tick(s);
+        }
+        if (s.status === 'won') most = Math.max(most, s.score);
+      }
+      expect(most, `try ${n + 1}`).toBeGreaterThanOrEqual(def.par.score);
     }
   });
 

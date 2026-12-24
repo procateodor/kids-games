@@ -102,7 +102,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 10 },
     speed: { startMs: 200, minMs: 160, perLenMs: 4 },
     goldenChance: 0.15,
-    par: { score: 170, timeSec: 40 },
+    par: { score: 160, timeSec: 40 },
   },
   {
     id: 'u1-5', unit: 1, index: 5,
@@ -149,7 +149,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 0, goal: { kind: 'eat', count: 12 },
     speed: { startMs: 190, minMs: 150, perLenMs: 3 },
     goldenChance: 0.15,
-    par: { score: 250, timeSec: 55 },
+    par: { score: 240, timeSec: 55 },
   },
   {
     id: 'u1-7', unit: 1, index: 7,
@@ -199,7 +199,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'gems' }, timeLimitSec: 120,
     speed: { startMs: 185, minMs: 130, perLenMs: 3 },
     goldenChance: 0.15,
-    par: { score: 250, timeSec: 55 },
+    par: { score: 220, timeSec: 55 },
   },
 
   /* ---------------- Unit 2: Portaluri și puteri ---------------- */
@@ -226,7 +226,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 0, goal: { kind: 'eat', count: 8 },
     speed: { startMs: 200, minMs: 160, perLenMs: 4 },
     goldenChance: 0.15,
-    par: { score: 220, timeSec: 30 },
+    par: { score: 150, timeSec: 30 },
   },
   {
     id: 'u2-2', unit: 2, index: 2,
@@ -251,7 +251,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 10 },
     speed: { startMs: 190, minMs: 150, perLenMs: 4 },
     goldenChance: 0.15, powerUps: ['shield'], powerEveryMs: 7000,
-    par: { score: 230, timeSec: 35 },
+    par: { score: 220, timeSec: 35 },
   },
   {
     id: 'u2-3', unit: 2, index: 3,
@@ -376,7 +376,7 @@ export const LEVELS: readonly LevelDef[] = [
     dir: 1, goal: { kind: 'eat', count: 15 },
     speed: { startMs: 170, minMs: 120, perLenMs: 3 },
     goldenChance: 0.2, powerUps: ALL, powerEveryMs: 6000,
-    par: { score: 430, timeSec: 70 },
+    par: { score: 380, timeSec: 70 },
   },
   {
     id: 'u2-8', unit: 2, index: 8, boss: true,
@@ -454,7 +454,7 @@ export const LEVELS: readonly LevelDef[] = [
     speed: { startMs: 180, minMs: 140, perLenMs: 3 },
     goldenChance: 0.15,
     patrollers: [{ path: [[3, 7], [16, 7]], every: 2 }],
-    par: { score: 250, timeSec: 45 },
+    par: { score: 240, timeSec: 45 },
   },
   {
     id: 'u3-3', unit: 3, index: 3,
