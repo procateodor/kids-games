@@ -3,7 +3,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { OpenerMark, closeKeyClass, composeRefs, useOpener } from './internal';
+import { BackCloses, OpenerMark, closeKeyClass, composeRefs, useOpener } from './internal';
 
 /**
  * Dialog (D-125): a slab panel over a dimmed page, with a big friendly title, an optional illustration on top, a body
@@ -73,6 +73,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
         className={cn(dialogPanelVariants({ size }), dialogMotionClass, 'focus-visible:outline-none', className)}
         {...props}>
         <OpenerMark openerRef={opener} />
+        <BackCloses />
         {children}
         {showClose && (
           <DialogPrimitive.Close data-slot="dialog-close" aria-label={closeLabel} className={cn(closeKeyClass, 'absolute right-3 top-3')}>

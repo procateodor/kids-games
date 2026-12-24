@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { OpenerMark, closeKeyClass, composeRefs, useMediaQuery, useOpener } from './internal';
+import { BackCloses, OpenerMark, closeKeyClass, composeRefs, useMediaQuery, useOpener } from './internal';
 
 /**
  * Sheet (D-125): a panel that slides in from an edge, on vaul. `side="auto"` (the default) slides up from the bottom on
@@ -90,6 +90,7 @@ export const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
         onCloseAutoFocus={restore}
         className={cn('fixed z-50', sheetPanelClass, panelBySide[direction], motionBySide[direction], direction !== 'bottom' && 'pt-5', className)} {...props}>
         <OpenerMark openerRef={opener} />
+        <BackCloses />
         {direction === 'bottom' && <SheetHandle />}
         {children}
         {showClose && (

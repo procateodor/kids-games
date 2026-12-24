@@ -63,3 +63,24 @@ export function OpenerMark({ openerRef }: { openerRef: React.RefObject<HTMLEleme
   });
   return null;
 }
+
+/** The browser's close watcher (Chrome on Android; not in every browser, and not in TypeScript's own list yet). */
+type Watcher = { onclose: (() => void) | null; destroy(): void };
+
+/**
+ * Rendered inside an open window, sheet or card: a phone's back key closes it, as Escape does. It left the page with the
+ * window still over it: a child who opened a unit's guide and pressed back was thrown out to the list of games. Where the
+ * browser has no such watcher nothing changes.
+ */
+export function BackCloses() {
+  React.useEffect(() => {
+    const Watch = (window as { CloseWatcher?: new () => Watcher }).CloseWatcher;
+    if (!Watch) return;
+    let watcher: Watcher;
+    try { watcher = new Watch(); } catch { return; }
+    // through Escape, so the topmost layer closes, and one that must not be left this way stays
+    watcher.onclose = () => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); };
+    return () => { watcher.onclose = null; watcher.destroy(); };
+  }, []);
+  return null;
+}

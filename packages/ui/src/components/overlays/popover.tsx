@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
-import { floatingMotion } from './internal';
+import { BackCloses, floatingMotion } from './internal';
 
 /**
  * Popover (D-125): a small card anchored to a trigger, for a hint, a word's meaning or a quick setting. A 2 px hairline,
@@ -69,6 +69,7 @@ export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentPro
   const content = (
     <PopoverPrimitive.Content ref={ref} data-slot="popover-content" sideOffset={sideOffset} arrowPadding={arrowPadding}
       className={cn(floatingCardClass, floatingMotion, className)} {...props}>
+      <BackCloses />
       {children}
       {arrow && <FloatingArrow as={PopoverPrimitive.Arrow} className={arrowClassName} />}
     </PopoverPrimitive.Content>

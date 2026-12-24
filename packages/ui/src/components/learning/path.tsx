@@ -4,6 +4,7 @@ import { motion, useReducedMotionConfig, type Transition } from 'motion/react';
 import { Check, Crown, Dumbbell, Lock, NotebookText, Star, Trophy } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
+import { BackCloses } from '../overlays/internal';
 import { ChestArt, STICKER_BORDER, StarIcon } from './art';
 import { INSTANT, SPRING_POP, SPRING_SOFT, TONE_FACE, TONE_KEY_SURFACE, TONE_ON_WHITE_KEY, TONE_STROKE, TONE_SURFACE, TONE_TEXT, type Tone } from './tones';
 
@@ -474,6 +475,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                     tabIndex={-1}
                     aria-label={it.title}
                   >
+                    <BackCloses />
                     <LessonPopover
                       title={it.title}
                       detail={kind === 'chest' ? labels.chestDetail : levelText(index, lessons.length)}

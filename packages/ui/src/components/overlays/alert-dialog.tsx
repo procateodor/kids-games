@@ -4,7 +4,7 @@ import { type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button';
 import { dialogMotionClass, dialogPanelVariants } from './dialog';
-import { OpenerMark, useOpener } from './internal';
+import { BackCloses, OpenerMark, useOpener } from './internal';
 
 /**
  * AlertDialog (D-125): a confirm that must be answered (no outside click to dismiss), for leaving a lesson or deleting
@@ -32,6 +32,7 @@ export const AlertDialogContent = React.forwardRef<HTMLDivElement, AlertDialogCo
         onCloseAutoFocus={restore}
         className={cn(dialogPanelVariants({ size }), dialogMotionClass, 'focus-visible:outline-none', className)} {...props}>
         <OpenerMark openerRef={opener} />
+        <BackCloses />
         {children}
       </AlertDialogPrimitive.Content>
     </AlertDialogPrimitive.Portal>
