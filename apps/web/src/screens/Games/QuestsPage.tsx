@@ -8,12 +8,13 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
+import { Collection } from './Collection';
 import { AchievementGrid, QuestList } from './Side';
 import { GAMES_STRINGS } from './strings';
 
 /**
  * `/jocuri/misiuni/`, the quests on a page of their own (D-128), as Duolingo's: a banner with a chest, today's quests
- * (and when new ones come), then the achievements, two to a row.
+ * (and when new ones come), then what the child has gathered in every game, and the achievements, two to a row.
  */
 export function QuestsPage() {
   const { t } = useTranslation('shell');
@@ -39,6 +40,7 @@ export function QuestsPage() {
         <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
         <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} played={played} /></div>
       </section>
+      <Collection data={data} locale={locale} />
       <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>
         <AchievementGrid data={data} locale={locale} s={s} className="grid-cols-[minmax(0,1fr)] sm:grid-cols-2" />

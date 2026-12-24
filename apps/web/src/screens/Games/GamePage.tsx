@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
 import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
+import type { Prizes } from '@/games/prizes';
 import { GAMES_PATH, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -13,6 +14,8 @@ import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
 import { EndlessCard } from './EndlessCard';
+import { Fact } from './Fact';
+import { PrizeCard } from './PrizeCard';
 import { GAMES_STRINGS } from './strings';
 import { gameProgress, unitItems } from './progress';
 
@@ -45,7 +48,7 @@ function useJustDone(gameId: string, states: Map<string, PathNodeState>): Set<st
 /** Where the two friends of a unit stand: on the left of the path's first turn, on the right of its second. */
 const FRIEND_SPOTS = [{ side: 'left', top: '16%' }, { side: 'right', top: '64%' }] as const;
 
-export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameModule; Camp?: ComponentType<{ locale: Locale }> }) {
+export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; module: GameModule; Camp?: ComponentType<{ locale: Locale }>; prizes?: Prizes }) {
   const { t } = useTranslation('shell');
   const locale = useSettings((s) => s.locale) as Locale;
   const title = game.title[locale];
@@ -113,6 +116,8 @@ export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameM
       {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="lg:hidden" />}
       {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
       {Camp && <Camp locale={locale} />}
+      {/* a game with looks shows what its stars have won and what comes next, to try on here as in its start panel (D-183) */}
+      {prizes && <PrizeCard gameId={game.id} prizes={prizes} locale={locale} />}
       <div className="grid gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
         {/* on a phone and a tablet it pins at the very top (the counters scroll away, D-153) and, once pinned, grows
@@ -246,26 +251,6 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
         </DialogBody>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/**
- * One number of the progress as a flat tile: its sign at the left, the value over its name (on a phone the three stand
- * one under another). The name and the value stay direct children of the tile, as a definition list asks; the name's
- * box is taken out of the layout (`contents`) so its sign and its words can sit in the tile's own grid. Under 360 px the
- * tiles, their gaps and their name's letter spacing are a little tighter, so „NIVELURI” and a six-figure record fit a
- * 320 px phone whole (D-176: they were cut to „NIVELU…”).
- */
-/** `spoken`: the whole number for screen readers when `value` is shown short („1,5 K”, D-176). */
-function Fact({ icon, label, value, spoken }: { icon: ReactNode; label: string; value: string; spoken?: string }) {
-  return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:grid-cols-1 max-sm:gap-y-1 max-sm:px-3 max-[359px]:px-2.5">
-      <dt className="contents">
-        <span aria-hidden className="col-start-1 row-span-2 row-start-1 max-sm:row-span-1 [&_svg]:size-8 [&_svg]:shrink-0 max-sm:[&_svg]:size-7">{icon}</span>
-        <span className="col-start-2 row-start-2 truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:col-start-1 max-sm:row-start-3 max-[359px]:tracking-[0.02em]">{label}</span>
-      </dt>
-      <dd className="col-start-2 row-start-1 self-end text-h3 leading-none font-black tabular-nums text-heading max-sm:col-start-1 max-sm:row-start-2 max-[359px]:text-body">{spoken ? <><span aria-hidden>{value}</span><span className="sr-only">{spoken}</span></> : value}</dd>
-    </div>
   );
 }
 

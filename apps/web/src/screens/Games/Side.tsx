@@ -12,6 +12,7 @@ import type { Locale } from '@poiana/shared';
 import {
   LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
   selectQuests, selectStreak, nextRival, type AchievementId, type GamificationData, type LeagueView, type RivalId, type StreakDay,
+  useGamificationStore,
 } from '@/platform/gamification';
 import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
@@ -591,21 +592,31 @@ const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
 };
 const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
 
-/** Every achievement as a tile: its badge, what it asks for next, how far along. */
+/**
+ * The tier of each achievement as the child last saw it (or had it as the app opened), in memory for this visit alone:
+ * one won since then pops as the page shows it, once, with „Nou!” beside its name.
+ */
+const lastTiers = new Map<string, number>(selectAchievements(useGamificationStore.getState().data).map((a) => [a.id, a.tier]));
+
+/** Every achievement as a tile: its badge, what it asks for next, how far along, and the badge that brings. */
 export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'> & { className?: string }) {
   const g = gamificationStrings[locale];
+  const all = selectAchievements(data);
+  const [won] = useState(() => new Set(all.filter((a) => a.tier > (lastTiers.get(a.id) ?? 0)).map((a) => a.id)));
+  useEffect(() => { for (const a of all) lastTiers.set(a.id, a.tier); });
   return (
     <div className={cn('grid gap-3', className)}>
-      {selectAchievements(data).map((a) => (
+      {all.map((a) => (
         <AchievementTile
           key={a.id}
           icon={ACHIEVEMENT_ICON[a.id]}
           title={g.achievement[a.id].name}
-          description={a.next === null ? s.achievements.tier(a.tier, a.tiers) : g.achievement[a.id].goal(a.next)}
+          description={a.next === null ? s.achievements.top : g.achievement[a.id].goal(a.next)}
           tier={BADGE[Math.min(BADGE.length - 1, Math.max(0, a.tier - 1))]}
           locked={a.tier === 0}
           labels={s.achievements.labels}
-          level={a.tier || undefined}
+          justUnlocked={won.has(a.id)}
+          next={a.next === null ? undefined : BADGE[Math.min(BADGE.length - 1, a.tier)]}
           progress={a.next === null ? undefined : { value: a.value, max: a.next }}
         />
       ))}
