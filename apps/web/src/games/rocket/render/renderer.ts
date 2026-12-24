@@ -48,6 +48,11 @@ const SKY_MARGIN = 0.15;
 const GRASS_MIN = 0.95;
 /** Everything there is from top to bottom, in cells. */
 const TALL = WORLD_H + GRASS_MIN + SKY_MARGIN;
+/** The rocket's outermost points as `drawRocket` draws it, right of its axis and down it, in cells: base, pod, shoulder, nose and ear. */
+const OUTLINE = [[0, 0.48], [0.455, 0.45], [0.47, 0.12], [0.27, -0.13], [0, -0.55], [0.19, -0.89]] as const;
+/** How far below its middle the rocket reaches when it leans by `tilt`; upright, that is its foot. */
+const reachDown = (tilt: number) => OUTLINE.reduce((most, [x, y]) => Math.max(most, y * Math.cos(tilt) + x * Math.abs(Math.sin(tilt))), 0);
+const FOOT = 0.48;
 
 /** A spark or a puff, in cells (it stays where it was made while the camera moves on). */
 interface Particle { on: boolean; paper: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number }
@@ -349,8 +354,9 @@ export class RocketRenderer {
     const share = live && prev ? clamp01(alpha) : 1;
     this.share = share;
     const rx = prev ? mix(prev.x, s.x, share) : s.x;
-    const ry = prev ? mix(prev.y, s.y, share) : s.y;
     const tilt = prev ? mix(prev.a, s.tilt, share) : s.tilt;
+    // (on the grass it lies on what is lowest of it, a pod, its side or its ears, not with that part in the ground)
+    const ry = Math.min(prev ? mix(prev.y, s.y, share) : s.y, WORLD_H - ROCKET_R - (reachDown(tilt) - FOOT));
     this.rocketX = rx; this.rocketY = ry;
     const cells = this.cssW / cell;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from '../engine/config';
-import { BURR_R, ROCKET_R, createGame, setThrust, tick } from '../engine/game';
+import { BURR_R, ROCKET_R, WORLD_H, createGame, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { RocketRenderer } from './renderer';
@@ -121,4 +121,20 @@ describe('a near miss', () => {
     expect(pass(0.1)).toBe(1);
     expect(pass(0.5)).toBe(0);
   });
+});
+
+it('a rocket turned over on the grass lies on it, not in it', () => {
+  const cfg = configFromLevel(levelById('u1-1')!, 1);
+  const s = createGame(cfg);
+  const r = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+  r.setConfig(cfg);
+  r.resize(390, 560, 1);
+  const drawnY = (tilt: number, y: number) => { s.tilt = tilt; s.y = y; r.draw(s, 1, 1000); return Reflect.get(r, 'rocketY') as number; };
+  const ground = WORLD_H - ROCKET_R;
+  // upright, and anywhere in the air, it is drawn where it is
+  expect(drawnY(0, ground)).toBeCloseTo(ground, 5);
+  expect(drawnY(3, 5)).toBe(5);
+  // head down its ears are 0.89 cells under its middle: they touch the grass as its foot does when it stands
+  expect(drawnY(Math.PI, ground) + 0.89).toBeCloseTo(ground + 0.48, 5);
+  expect(drawnY(0.8, ground)).toBeLessThan(ground - 0.1);
 });
