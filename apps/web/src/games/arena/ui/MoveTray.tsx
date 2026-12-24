@@ -43,6 +43,8 @@ export function MoveIcon({ id, className }: { id: MoveId; className?: string }) 
  * phone held sideways. Each key shows the move's sign and name, its chance to work and the breath it costs, before
  * anything is chosen; a move that cannot be made now is pale and says why to a screen reader. The keys' faces let the
  * picture show through (`OVER_KEY`). The line above them tells what the last move did.
+ * With the reader's text enlarged the words grow as far as the key has room for (`cqi`: a share of the key's width) and no
+ * further, so a move can still be told from its neighbour.
  */
 export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count, label, boxRef, onPick }: {
   keys: readonly TrayKey[];
@@ -69,31 +71,31 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
         ? 'top-0 right-0 bottom-0 w-[min(46%,19rem)] justify-end py-1.5 pr-[max(0.375rem,env(safe-area-inset-right))] pl-1.5'
         : 'right-0 bottom-0 left-0 px-[max(0.5rem,env(safe-area-inset-left))] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
       <p aria-hidden data-line className={cn('pointer-events-none mx-auto flex w-full max-w-3xl items-center gap-2 rounded-xl bg-card/90 px-3 py-1.5 text-small leading-tight font-bold text-foreground', // under the picture its height is that of a full line, so the log stays where it is whatever is said
-        side ? 'min-h-10' : 'h-16 sm:h-12 [@media(orientation:portrait)_and_(max-height:640px)]:h-13 [@media(orientation:portrait)_and_(max-height:640px)]:py-1')}>
-        <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-center text-caption leading-tight font-extrabold whitespace-nowrap', waiting ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success-text')}>
+        side ? 'min-h-10' : 'h-[min(4rem,12vh)] sm:h-[min(3rem,12vh)] [@media(orientation:portrait)_and_(max-height:640px)]:h-[min(3.25rem,12vh)] [@media(orientation:portrait)_and_(max-height:640px)]:py-1')}>
+        <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-center text-[length:min(var(--text-caption),4vmin)] leading-tight font-extrabold whitespace-nowrap', waiting ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success-text')}>
           {/* (on the lowest screens the colour alone says whose turn it is, with the arrow over its head: the words need the room) */}
           <span className={cn(side && count && '[@media(max-height:340px)]:hidden')}>{turn}</span>{count && <span className="block font-bold tabular-nums sm:hidden">{count}</span>}
         </span>
-        <span className={cn('min-w-0', side ? 'line-clamp-4 text-caption [@media(max-height:340px)]:line-clamp-2' : 'line-clamp-3 sm:line-clamp-2 [@media(orientation:portrait)_and_(max-height:640px)]:text-caption [@media(orientation:portrait)_and_(max-height:640px)]:leading-tight')}>{line}</span>
+        <span className={cn('min-w-0', side ? 'line-clamp-4 text-[length:min(var(--text-caption),4.4vh)] [@media(max-height:340px)]:line-clamp-2' : 'line-clamp-3 text-[length:min(var(--text-small),5vw)] sm:line-clamp-2 [@media(orientation:portrait)_and_(max-height:640px)]:text-[length:min(var(--text-caption),4.4vw)] [@media(orientation:portrait)_and_(max-height:640px)]:leading-tight')}>{line}</span>
       </p>
       <div role="group" aria-label={label} className={cn('pointer-events-auto mx-auto grid w-full max-w-5xl gap-1.5', side ? 'grid-cols-3' : 'grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none')}>
         {keys.map((k, i) => {
           const off = waiting || k.why !== null;
           return (
             <Button key={k.id} type="button" variant="neutral" data-nav data-move={k.id} aria-disabled={off || undefined} aria-label={k.label} aria-keyshortcuts={String(i + 1)}
-              className={cn(OVER_KEY, '@container relative h-auto min-h-16 w-full min-w-0 flex-col gap-0 rounded-2xl px-1 py-1 tracking-normal normal-case',
+              className={cn(OVER_KEY, '@container relative h-auto w-full min-w-0 flex-col gap-0 rounded-2xl px-1 py-1 tracking-normal normal-case', side ? 'min-h-[min(4rem,20.5vh)]' : 'min-h-[min(4rem,12vh)]',
                 k.why !== null ? 'opacity-45' : waiting && 'opacity-75', k.ends && 'border-success-text', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')}
               onClick={() => onPick(k.id)}>
-              <span className="flex max-w-full items-center gap-1 text-caption leading-tight font-extrabold text-heading">
-                {!side && <MoveIcon id={k.id} className="size-5 text-info-text" />}
+              <span className="flex max-w-full items-center gap-[min(0.25rem,3cqi)] text-[length:min(var(--text-caption),14cqi)] leading-tight font-extrabold text-heading">
+                {!side && <MoveIcon id={k.id} className="size-[min(1.25rem,20cqi)]! text-info-text" />}
                 <span className="min-w-0 truncate">{k.name}</span>
               </span>
-              <span className={cn('flex items-center leading-none', side ? 'gap-1' : 'gap-1.5')}>
-                {side && <MoveIcon id={k.id} className="hidden size-3.5 text-info-text @min-[4.75rem]:block" />}
-                <span className={cn('font-black tabular-nums', side ? 'text-small' : 'text-body', k.chance >= 100 ? 'text-success-text' : k.chance >= 60 ? 'text-heading' : 'text-warning-text')}>{k.chance}%</span>
+              <span className={cn('flex items-center leading-none', side ? 'gap-[min(0.25rem,4cqi)]' : 'gap-[min(0.375rem,5cqi)]')}>
+                {side && <MoveIcon id={k.id} className="hidden size-[min(0.875rem,16cqi)]! text-info-text @min-[4.75rem]:block" />}
+                <span className={cn('font-black tabular-nums', side ? 'text-[length:min(var(--text-small),22cqi)]' : 'text-[length:min(var(--text-body),22cqi)]', k.chance >= 100 ? 'text-success-text' : k.chance >= 60 ? 'text-heading' : 'text-warning-text')}>{k.chance}%</span>
                 {k.cost > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-caption font-extrabold tabular-nums text-info-text">
-                    <span className="inline-block size-2 rounded-xs bg-blue-500" />{k.cost}
+                  <span className="inline-flex items-center gap-0.5 text-[length:min(var(--text-caption),16cqi)] font-extrabold tabular-nums text-info-text">
+                    <span className="inline-block size-[min(0.5rem,9cqi)] rounded-xs bg-blue-500" />{k.cost}
                   </span>
                 )}
               </span>

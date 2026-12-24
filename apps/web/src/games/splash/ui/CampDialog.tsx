@@ -9,12 +9,12 @@ import { Camp } from '../camp/Camp';
 export function CampDialog({ open, onOpenChange, locale, title, about }: { open: boolean; onOpenChange(open: boolean): void; locale: Locale; title: string; about: string }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{about}</DialogDescription>
+      <DialogContent size="lg" className="max-sm:px-[min(1.25rem,5vw)]">
+        <DialogHeader className="grid-cols-[minmax(0,1fr)] px-[min(1.5rem,10%)]">
+          <DialogTitle className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),8vw)]">{title}</DialogTitle>
+          <DialogDescription className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-body),5.4vw)] max-sm:leading-snug">{about}</DialogDescription>
         </DialogHeader>
-        <DialogBody>
+        <DialogBody className="max-sm:-mr-[min(1rem,4vw)] max-sm:pr-[min(1rem,4vw)]">
           <Camp locale={locale} />
         </DialogBody>
       </DialogContent>

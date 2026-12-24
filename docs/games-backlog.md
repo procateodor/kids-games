@@ -382,7 +382,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   667×375 and 568×320, dark, contrast and reduced motion.
 - **QA**: 72 tests (shown chance against drawn chance, rivals always legal, save read with garbage, a simulated
   road through all 96 matches); real taps and keys by the builder's scripts; a lost match seen.
-- **Match length**: every match lasts at most three times its par in turns each (42 to 54), shown from the start
+- **Match length**: every match lasts at most twice its par and twenty turns more, each (40 to 58, D-211), shown from the start
   and announced with three turns and one turn left; then the referee calls it for whoever stands farther forward
   (then more balance, then the child). A win by the call earns one star.
 - **Known issues**: on phones the two stand a little outward of their spots (the coloured pads show the true ones); at

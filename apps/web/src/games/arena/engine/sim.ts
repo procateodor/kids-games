@@ -3,7 +3,8 @@ import { GEAR, HATS, TIERS, power } from './data';
 import { bestMove } from './bot';
 import { canUse, chanceOf, choose, createGame, endsBy, gap, tick } from './game';
 import { configFromLevel, type LevelDef } from './levels';
-import { applyRewards, buyGear, buyHat, cornerOf, fullStats, suggestPoints, supportFor, whyNotBuy, whyNotHat, type Save } from './save';
+import { applyRewards, cornerOf, fullStats, suggestPoints, supportFor, whyNotBuy, type Save } from './save';
+import { buyGear, buyHat, whyNotHat } from './shop';
 import { adventureStars } from './scoring';
 import type { GameState, MoveId } from './types';
 

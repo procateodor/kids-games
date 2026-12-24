@@ -25,7 +25,8 @@ export class SplashSound extends GameSound {
     [0, 4, 7, 12].forEach((n, i) => this.tone(f * Math.pow(2, n / 12), 0.06, { type: 'triangle', delay: i * 0.05, gain: 0.12 }));
   }
   tell() { this.tone(620, 0.09, { type: 'sine', to: 440, gain: 0.07 }); }
-  plop() { this.tone(210, 0.1, { type: 'sine', to: 120, gain: 0.1 }); }
+  /** (high enough for a phone's loudspeaker, which gives nothing back under about 200 Hz) */
+  plop() { this.tone(330, 0.1, { type: 'sine', to: 190, gain: 0.09 }); }
   splat() { this.tone(420, 0.2, { type: 'sine', to: 140, gain: 0.2 }); }
   pop() { this.tone(900, 0.07, { type: 'sine', to: 1500, gain: 0.14 }); }
   drop() { this.tone(1175, 0.05, { type: 'sine', to: 1568, gain: 0.07 }); }
