@@ -86,6 +86,17 @@ describe('catching', () => {
     expect(of(ev, 'miss')).toHaveLength(1);
   });
 
+  it('a rotten fruit that falls past the basket’s edge is not caught, though a good one there would be', () => {
+    const s = quiet();
+    drop(s, 5 + 1 + BASKET.pad / 2, { variant: 'rotten', must: false });
+    const past = settle(s);
+    expect(of(past, 'rotten')).toHaveLength(0);
+    expect(of(past, 'gone')).toHaveLength(1);
+    expect(s.rotten).toBe(0);
+    drop(s, 5 + 1 - 0.05, { variant: 'rotten', must: false });
+    expect(of(settle(s), 'rotten')).toHaveLength(1);
+  });
+
   it('every two in a row are worth one more, up to five times', () => {
     const s = quiet({ goal: { type: 'fruit', n: 99 } });
     const points: number[] = [];
