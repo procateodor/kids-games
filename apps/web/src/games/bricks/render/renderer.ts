@@ -1,16 +1,32 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
+import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
-import { BALL_R, DANGER_ROW, FIELD, GRID, PADDLE, STEP_MS } from '../engine/game';
+import { BALL_R, DANGER_ROW, FIELD, GRID, MAX_BALLS, PADDLE, STEP_MS } from '../engine/game';
 import type { Brick, GameEvent, GameState, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import type { Palette, Tone } from './palette';
 
 /** A box lower than this (CSS pixels) is a phone's on its side. */
 const LOW = 420;
+/** How long a ball stays flattened after a bounce, a broken block's halves fall, a new wall takes to come in and a wall lifted to go back up. */
+const FLAT_MS = 110;
+const SHARD_MS = 460;
+const ENTER_MS = 560;
+const LIFT_MS = 620;
+/** The ball's tail: the places it was at, a frame apart. */
+const TAIL = 16;
+/** A timed power flickers for its last steps, so its end is no surprise. */
+const ENDING = 110;
+
+/** A half of a broken block, tumbling out of the wall: in blocks from the field's corner. */
+interface Shard { on: boolean; x: number; y: number; vx: number; vy: number; turn: number; left: boolean; tone: Tone | null; born: number }
+/** A ring that opens where something happened. */
+interface Ring { on: boolean; x: number; y: number; r: number; color: string; born: number }
+/** What the picture keeps of one ball: its heading (a change is a bounce), when and which way it last bounced, and where it was. */
+interface Seen { dx: number; dy: number; flatAt: number; across: boolean; n: number; at: number; xs: Float32Array; ys: Float32Array }
 
 /**
  * The Wall's picture: the field fitted into the board's box (10 blocks by 12), the sky on to the screen's edges, the
@@ -35,8 +51,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private readonly surface: Surface;
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(120);
-  /** What the balls leave behind them, in the field's own pixels: drawn under them. */
-  private readonly wake = new Particles(60);
+  private readonly shards: Shard[] = Array.from({ length: 24 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, turn: 0, left: false, tone: null, born: 0 }));
+  private readonly rings: Ring[] = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, r: 1, color: '', born: 0 }));
+  private readonly balls6: Seen[] = Array.from({ length: MAX_BALLS }, () => ({ dx: 0, dy: 0, flatAt: -1e9, across: false, n: 0, at: 0, xs: new Float32Array(TAIL), ys: new Float32Array(TAIL) }));
+  private readonly dice = new Dice(5);
   private readonly pops = new ScorePops(6);
   private readonly shake = new Shake();
   private lastDraw = 0;
@@ -46,7 +64,36 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private gaspAt = -1e9;
   private netAt = -1e9;
   private wonAt = -1e9;
-  private trail = 0;
+  /** Where on the paddle it was hit (-1 to 1): it tips that way. */
+  private tip = 0;
+  /** The paddle's width as drawn, and how fast it changes: it springs to its real one. */
+  private shownW = 0;
+  private wideV = 0;
+  /** Where the net last caught, when it was hung, and whether it hangs. */
+  private netX = 5;
+  private netUp = -1e9;
+  private hadNet = false;
+  /** Where the last block was hit (the ones beside it are jolted), and the colour the ball's tail has taken from it. */
+  private joltX = 0;
+  private joltY = 0;
+  private joltAt = -1e9;
+  private tail: string | null = null;
+  /** When a wall came in, when one was lifted and from how many rows further down, its lowest row as last drawn. */
+  private enterAt = 0;
+  private liftAt = -1e9;
+  private liftRows = 0;
+  private lowRow = -1;
+  /** When the ball on the paddle was put there, and where the last one was seen. */
+  private readyAt = -1e9;
+  private wasStuck = false;
+  private lastX = 5;
+  /** The ball that got away: it hops once on the grass and is gone. */
+  private fellAt = -1e9;
+  private fellX = 5;
+  /** When each falling thing was first seen, by its number: it pops out of its block. */
+  private readonly dropId = new Int32Array(16);
+  private readonly dropAt = new Float64Array(16);
+  private party = 0;
   private readonly faceL = newFace();
   private readonly faceR = newFace();
 
@@ -84,10 +131,36 @@ export class BricksRenderer implements StageRenderer<Palette> {
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {
     this.sparks.clear();
-    this.wake.clear();
     this.pops.clear();
     this.shake.clear();
-    this.dipAt = this.cheerAt = this.gaspAt = this.netAt = this.wonAt = -1e9;
+    this.dipAt = this.cheerAt = this.gaspAt = this.netAt = this.wonAt = this.netUp = this.joltAt = this.liftAt = this.readyAt = this.fellAt = -1e9;
+    for (const g of this.shards) g.on = false;
+    for (const g of this.rings) g.on = false;
+    for (const b of this.balls6) { b.n = 0; b.flatAt = -1e9; }
+    this.dropId.fill(0);
+    this.tail = null;
+    this.hadNet = this.wasStuck = false;
+    this.shownW = this.wideV = 0;
+    this.enterAt = 0;
+    this.lowRow = -1;
+  }
+
+  private ring(x: number, y: number, r: number, color: string, now: number): void {
+    let g = this.rings[0]!;
+    for (const o of this.rings) { if (!o.on) { g = o; break; } if (o.born < g.born) g = o; }
+    g.on = true; g.x = x; g.y = y; g.r = r; g.color = color; g.born = now;
+  }
+
+  /** The two halves of a block that broke. */
+  private split(x: number, y: number, tone: Tone, now: number): void {
+    if (this.reducedMotion) return;
+    for (let i = 0; i < 2; i++) {
+      let g = this.shards[0]!;
+      for (const o of this.shards) { if (!o.on) { g = o; break; } if (o.born < g.born) g = o; }
+      const way = i ? 1 : -1;
+      g.on = true; g.x = x + way * 0.23; g.y = y; g.left = i === 0; g.tone = tone; g.born = now;
+      g.vx = way * (0.9 + this.dice.next() * 1.3); g.vy = -2.4 - this.dice.next() * 1.4; g.turn = way * (2 + this.dice.next() * 4);
+    }
   }
 
   /** What a step reported, as sparks, numbers and a shake. */
@@ -97,10 +170,15 @@ export class BricksRenderer implements StageRenderer<Palette> {
       if (e.type === 'brick') {
         const x = x0 + e.x * ux;
         const y = y0 + e.y * u;
+        this.joltX = e.x; this.joltY = e.y; this.joltAt = now;
         if (e.broke) {
           const t = e.kind === 'gold' ? pal.gold : e.kind === 'gift' ? pal.gift : pal.hues[e.hue]!;
-          this.sparks.burst(x, y, t.face, 7, u * 5, u * 0.11, { gravity: u * 22, life: 520, square: true });
-          this.sparks.burst(x, y, t.light, 3, u * 4, u * 0.08, { gravity: u * 22, life: 420, square: true });
+          this.tail = t.face;
+          this.split(e.x, e.y, t, now);
+          this.sparks.burst(x, y, t.face, 5, u * 5, u * 0.09, { gravity: u * 22, life: 520, square: true });
+          this.sparks.burst(x, y, t.light, 3, u * 4, u * 0.07, { gravity: u * 22, life: 420, square: true });
+          // (the longer the run of blocks, the wider the ring that opens round the next)
+          this.ring(e.x, e.y, 0.5 + Math.min(6, e.combo) * 0.12, e.combo >= 3 ? pal.gold.face : t.light, now);
           this.pops.add(x, y, e.points, e.combo >= 3 ? pal.gold.face : pal.inkText, now, e.combo >= 4, u * 1.6);
           if (e.combo >= 3) this.cheerAt = now;
         } else {
@@ -108,6 +186,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
         }
       } else if (e.type === 'paddle') {
         this.dipAt = now;
+        this.tip = e.x;
+        this.tail = null;
         this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.looks[this.look].light, 4, u * 3, u * 0.06, { angle: -Math.PI / 2, fan: 1, life: 260 });
       } else if (e.type === 'wall') {
         this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.white, 2, u * 2, u * 0.05, { life: 200 });
@@ -116,22 +196,39 @@ export class BricksRenderer implements StageRenderer<Palette> {
         const y = y0 + e.y * u;
         this.sparks.burst(x, y, pal.power[e.kind].face, 10, u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.3, life: 520 });
         if (e.points) this.pops.add(x, y - u * 0.4, e.points, pal.gold.face, now, true, u * 1.6);
+        this.ring(e.x, e.y + PADDLE.h / 2, 1.5, pal.power[e.kind].face, now);
         this.cheerAt = now;
       } else if (e.type === 'net') {
         this.netAt = now;
+        this.netX = e.x;
         this.sparks.burst(x0 + e.x * ux, y0 + (FIELD.h - 0.12) * u, pal.net, 8, u * 4, u * 0.08, { angle: -Math.PI / 2, fan: 1.2 });
       } else if (e.type === 'dropped') {
         this.gaspAt = now;
-        this.shake.kick(u * 0.3);
+        this.shake.kick(u * 0.2);
+        this.fellAt = now;
+        this.fellX = this.lastX;
+        this.sparks.burst(x0 + this.lastX * ux, y0 + (FIELD.h + 0.1) * u, pal.tuft, 6, u * 4, u * 0.08, { angle: -Math.PI / 2, fan: 1, gravity: u * 14, life: 420 });
       } else if (e.type === 'sink') {
         if (e.danger) this.shake.kick(u * 0.12);
-      } else if (e.type === 'won' || e.type === 'wave') {
-        this.wonAt = now;
+      } else if (e.type === 'lifted') {
+        // balloons under the wall take it back up
+        this.liftAt = now;
+        this.liftRows = -1;
         this.cheerAt = now;
-        const colors = pal.hues;
-        for (let i = 0; i < 6; i++) this.sparks.burst(x0 + (1 + i * 1.6) * ux, y0 + 3 * u, colors[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 900, square: true });
+        this.shake.clear();
+      } else if (e.type === 'won' || e.type === 'wave') {
+        this.cheerAt = now;
+        if (e.type === 'won') this.wonAt = now; else { this.enterAt = now; this.lowRow = -1; }
+        this.party = e.type === 'won' ? 3 : 1;
+        this.confetti();
       }
     }
+  }
+
+  private confetti(): void {
+    const { unit: u, unitX: ux, x0, y0, pal } = this;
+    this.party--;
+    for (let i = 0; i < 6; i++) this.sparks.burst(x0 + (1 + i * 1.6) * ux, y0 + (3 + (this.party & 1) * 2) * u, pal.hues[i]!.face, 6, u * 7, u * 0.12, { gravity: u * 14, life: 900, square: true });
   }
 
   draw(s: GameState, alpha: number, now: number): void {
@@ -146,12 +243,16 @@ export class BricksRenderer implements StageRenderer<Palette> {
     this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
 
+    if (!this.enterAt) this.enterAt = now;
+    if (this.party > 0 && now - this.cheerAt > (3 - this.party) * 260) this.confetti();
+
     this.backdrop(ctx, s, now);
 
     ctx.save();
     ctx.translate(this.x0 + this.shake.x, this.y0 + this.shake.y);
 
     this.floor(ctx);
+    if (s.status === 'won') this.rainbow(ctx, now);
 
     // the line the wall must not reach
     if (s.cfg.sinkSec > 0) {
@@ -168,8 +269,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
     this.wall(ctx, s, now);
     this.net(ctx, s, now);
     this.drops(ctx, s, alpha, now);
-    this.paddle(ctx, s, alpha, now);
-    this.balls(ctx, s, alpha, now, dt);
+    this.paddle(ctx, s, alpha, now, dt);
+    this.balls(ctx, s, alpha, now);
+    this.away(ctx, now);
+    this.broken(ctx, now, dt);
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
@@ -209,15 +312,20 @@ export class BricksRenderer implements StageRenderer<Palette> {
     // (a friend and its ears are three sizes tall: under the field they keep clear of it)
     const size = under ? Math.min(u * 1.1, this.below * 0.2) : Math.min(u * 1.25, room * 0.3);
     const feet = under ? this.y0 + FIELD.h * u + size * 3.45 : this.y0 + FIELD.h * u - u * 0.15;
-    const cheer = clamp01(1 - (now - this.cheerAt) / 900);
-    const gasp = now - this.gaspAt < 1100;
+    const won = s.status === 'won';
+    const gasp = now - this.gaspAt < (s.status === 'lost' ? 700 : 1100);
+    // they hold their breath while the only ball comes down wide of the paddle
+    const wide = s.balls.length === 1 && !ball!.stuck && ball!.dy > 0 && ball!.y > 8.4 && s.net <= 0 && Math.abs(ball!.x - s.paddle.x) > s.paddle.w / 2 + 0.6;
     const friend = (who: FriendId, x: number, face: typeof this.faceL, offset: number) => {
+      // (the one hops a moment after the other; after a wall is down they go on hopping)
+      const cheer = won ? 1 - (((now - this.wonAt + offset * 110) / 520) % 1) : clamp01(1 - (now - this.cheerAt - offset * 60) / 900);
       face.blink = blinkAt(now, offset);
-      face.mood = gasp ? 2 : cheer > 0 || s.status === 'won' ? 1 : s.status === 'lost' ? -1 : 0.3;
+      face.mood = won ? 1 : gasp || wide ? 2 : cheer > 0 ? 1 : 0.3;
       face.lookX = ball ? clamp((this.x0 + ball.x * this.unitX - x) / (u * 6), -1, 1) : 0;
       face.lookY = ball ? clamp((this.y0 + ball.y * u - (feet - size)) / (u * 6), -1, 1) : 0;
-      const hop = this.reducedMotion ? 0 : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
-      face.stretch = 1 + hop * 0.1;
+      const hop = this.reducedMotion || cheer >= 1 ? 0 : won ? Math.sin(cheer * Math.PI) : Math.abs(Math.sin(cheer * Math.PI * 2)) * cheer;
+      // (flat before a hop and as it lands, long in the air; the breath held is a small crouch)
+      face.stretch = this.reducedMotion ? 1 : cheer > 0 && cheer < 1 ? 0.9 + hop * 0.22 : wide ? 0.93 : 1;
       drawFriend(ctx, who, x, feet - size - hop * size * 0.5, size, face, this.reducedMotion ? 0 : now);
     };
     if (under) {
@@ -402,20 +510,121 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
   private wall(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const u = this.unit;
+    const still = this.reducedMotion;
     // a row just come down slides the last of its way
-    const slid = this.reducedMotion ? 1 : clamp01(((s.step - s.sunkAt) * STEP_MS) / 260);
-    const dy = (easeOutCubic(slid) - 1) * GRID.bh * u;
+    const slid = still ? 1 : clamp01(((s.step - s.sunkAt) * STEP_MS) / 260);
+    let dy = (easeOutCubic(slid) - 1) * GRID.bh * u;
     const gap = Math.max(1, u * 0.045);
     const lip = Math.max(2, u * 0.09);
     const w = GRID.bw * this.unitX - gap * 2;
     const h = GRID.bh * u - gap * 2 - lip;
+    let low = -1;
+    for (let i = s.bricks.length - 1; i >= 0 && low < 0; i--) if (s.bricks[i]) low = Math.floor(i / GRID.cols);
+    // a wall lifted goes up from where it hung, on balloons
+    const up = (now - this.liftAt) / LIFT_MS;
+    if (this.liftRows < 0) this.liftRows = Math.max(0, this.lowRow - low);
+    if (up < 1 && !still) dy = this.liftRows * GRID.bh * u * (1 - easeOutCubic(up) * (1 - 0.12 * Math.sin(up * Math.PI)));
+    this.lowRow = low;
+    if (up < 1.25) this.balloons(ctx, (GRID.top + (low + 1) * GRID.bh) * u + dy, up, now);
+    // it shivers a little just before it comes down a row
+    const soon = !still && s.cfg.sinkSec > 0 && s.sinkIn < 40 && s.status === 'playing' ? Math.sin(now / 24) * u * 0.03 * (1 - s.sinkIn / 40) : 0;
+    const entering = still ? 1e9 : now - this.enterAt;
+    const jolt = still ? 0 : clamp01(1 - (now - this.joltAt) / 150);
     for (let i = 0; i < s.bricks.length; i++) {
       const b = s.bricks[i];
       if (!b) continue;
-      const x = (i % GRID.cols) * this.unitX + gap;
-      const y = (GRID.top + Math.floor(i / GRID.cols) * GRID.bh) * u + gap + dy;
+      const c = i % GRID.cols;
+      const r = Math.floor(i / GRID.cols);
+      let x = c * this.unitX + gap + soon;
+      let y = (GRID.top + r * GRID.bh) * u + gap + dy;
+      if (entering < ENTER_MS) {
+        // a new wall drops in, its lowest row first
+        const t = clamp01((entering - (low - r) * 34 - (c % 2) * 20) / 250);
+        if (t <= 0) continue;
+        y -= (1 - easeOutBack(t)) * u * 2.2;
+      }
+      if (jolt > 0) {
+        // the blocks beside the one that was hit are pushed off a little and come back
+        const ox = c + 0.5 - this.joltX;
+        const oy = GRID.top + (r + 0.5) * GRID.bh - this.joltY;
+        const d = Math.abs(ox) + Math.abs(oy);
+        if (d > 0.1 && d < 1.7) { const k = jolt * jolt * u * 0.07 * (1.7 - d); x += Math.sign(ox) * (Math.abs(ox) > 0.1 ? k : 0); y += Math.sign(oy) * (Math.abs(oy) > 0.1 ? k : 0); }
+      }
       this.brick(ctx, b, x, y, w, h, lip, s, now);
     }
+    // the last few to go are ringed in light
+    if (s.left > 0 && s.left <= 3 && s.total > 6 && s.status === 'playing' && entering > ENTER_MS) {
+      ctx.strokeStyle = this.pal.gold.face;
+      ctx.lineWidth = Math.max(2, u * 0.07);
+      ctx.globalAlpha = still ? 0.7 : 0.5 + 0.35 * Math.sin(now / 240);
+      const o = u * 0.07;
+      ctx.beginPath();
+      for (let i = 0; i < s.bricks.length; i++) {
+        const b = s.bricks[i];
+        if (b && b.kind !== 'stone') ctx.roundRect((i % GRID.cols) * this.unitX + gap - o, (GRID.top + Math.floor(i / GRID.cols) * GRID.bh) * u + gap + dy - o, w + o * 2, h + lip + o * 2, u * 0.17);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** The balloons that take a lifted wall back up: they push from under it, then let go of it and pop. */
+  private balloons(ctx: CanvasRenderingContext2D, y: number, up: number, now: number): void {
+    const { unit: u, pal } = this;
+    const still = this.reducedMotion;
+    const gone = clamp01((up - 1) / 0.25);
+    ctx.globalAlpha = 1 - gone;
+    ctx.strokeStyle = pal.fieldEdge;
+    ctx.lineWidth = Math.max(1.5, u * 0.05);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const x = (1.55 + i * 2.3) * this.unitX;
+      const r = u * (0.5 + (i % 2) * 0.08) * (1 + gone * 0.35);
+      const cy = y + r * 1.05 + (still ? 0 : Math.sin(now / 130 + i * 1.7) * u * 0.05);
+      ctx.beginPath(); ctx.moveTo(x, cy + r); ctx.quadraticCurveTo(x + u * 0.16, cy + r + u * 0.4, x, cy + r + u * 0.8); ctx.stroke();
+      const t = pal.hues[(i * 2 + 1) % 6]!;
+      ctx.fillStyle = t.edge;
+      ctx.beginPath(); ctx.moveTo(x, cy + r * 0.92); ctx.lineTo(x - r * 0.22, cy + r * 1.22); ctx.lineTo(x + r * 0.22, cy + r * 1.22); ctx.fill();
+      ctx.fillStyle = t.face;
+      ctx.beginPath(); ctx.ellipse(x, cy, r * 0.9, r, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = t.light;
+      ctx.beginPath(); ctx.ellipse(x - r * 0.36, cy - r * 0.36, r * 0.14, r * 0.26, 0.6, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** The wall is down: a rainbow in the blocks' own colours goes over the field from one side to the other. */
+  private rainbow(ctx: CanvasRenderingContext2D, now: number): void {
+    const { unit: u, pal } = this;
+    const w = FIELD.w * this.unitX;
+    const t = this.reducedMotion ? 1 : easeOutCubic(clamp01((now - this.wonAt) / 520));
+    if (t <= 0) return;
+    const y = FIELD.h * u * 0.72;
+    const band = u * 0.42;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(0, 0, w, FIELD.h * u, u * 0.35); ctx.clip();
+    ctx.translate(w / 2, y);
+    ctx.scale(this.unitX / u, 1);
+    ctx.lineWidth = band + 1;
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 0.85;
+    for (let i = 0; i < 6; i++) {
+      ctx.strokeStyle = pal.hues[i]!.face;
+      ctx.beginPath(); ctx.arc(0, 0, u * 4.3 - i * band, Math.PI, Math.PI + Math.PI * t); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // a cloud at each foot, the far one as the rainbow comes down to it
+    ctx.fillStyle = pal.white;
+    ctx.strokeStyle = pal.fieldLine;
+    for (const side of [-1, 1]) {
+      const k = side < 0 ? easeOutBack(clamp01(t * 2.4)) : easeOutBack(clamp01((t - 0.72) / 0.28));
+      if (k <= 0) continue;
+      const cx = side * u * 3.25;
+      const puff = (dx: number, dy: number, r: number) => { ctx.moveTo(cx + (dx + r) * u * k, dy * u * k); ctx.arc(cx + dx * u * k, dy * u * k, r * u * k, 0, TAU); };
+      ctx.lineWidth = u * 0.12;
+      ctx.beginPath(); puff(-0.85, 0.1, 0.62); puff(0, -0.25, 0.85); puff(0.9, 0.12, 0.58); ctx.stroke(); ctx.fill();
+    }
+    ctx.restore();
   }
 
   private brick(ctx: CanvasRenderingContext2D, b: Brick, x: number, y: number, w: number, h: number, lip: number, s: GameState, now: number): void {
@@ -493,25 +702,46 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
   private net(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const u = this.unit;
-    const fading = clamp01(1 - (now - this.netAt) / 300);
+    const still = this.reducedMotion;
+    if (s.net > 0 && !this.hadNet) this.netUp = now;
+    this.hadNet = s.net > 0;
+    // it gives where the ball fell on it, throws the ball back and lets go
+    const since = now - this.netAt;
+    const fading = clamp01(1 - since / 420);
     if (s.net <= 0 && fading <= 0) return;
-    const y = (FIELD.h - 0.12) * u;
+    const y = (FIELD.h - 0.12) * u - u * 0.14;
+    const from = u * 0.3;
+    // (it is drawn across from side to side as it is hung)
+    const width = (FIELD.w * this.unitX - from * 2) * (still ? 1 : easeOutCubic(clamp01((now - this.netUp) / 320)));
+    const sag = still || since > 420 ? 0 : Math.cos((since / 420) * Math.PI * 2.5) * fading * u * 0.34;
+    const at = this.netX * this.unitX;
+    const loops = FIELD.w * 2;
+    const step = width / loops;
+    const drop = (x: number) => { const d = (x - at) / (u * 1.5); return sag / (1 + d * d); };
     ctx.strokeStyle = this.pal.net;
-    ctx.globalAlpha = s.net > 0 ? 0.9 : fading;
+    ctx.globalAlpha = s.net > 0 ? 0.9 : Math.min(1, fading * 1.6);
     ctx.lineWidth = Math.max(2, u * 0.09);
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     // a rope from side to side and the net's loops under it
-    ctx.beginPath(); ctx.moveTo(u * 0.3, y - u * 0.14); ctx.lineTo(FIELD.w * this.unitX - u * 0.3, y - u * 0.14); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= loops; i++) { const x = from + i * step; if (i) ctx.lineTo(x, y + drop(x)); else ctx.moveTo(x, y + drop(x)); }
+    ctx.stroke();
     ctx.lineWidth = Math.max(1.25, u * 0.05);
-    const loops = FIELD.w * 2;
-    const step = (FIELD.w * this.unitX - u * 0.6) / loops;
     ctx.beginPath();
     for (let i = 0; i < loops; i++) {
-      const x = u * 0.3 + i * step;
-      ctx.moveTo(x, y - u * 0.14); ctx.quadraticCurveTo(x + step / 2, y + u * 0.2, x + step, y - u * 0.14);
+      const x = from + i * step;
+      ctx.moveTo(x, y + drop(x)); ctx.quadraticCurveTo(x + step / 2, y + u * 0.34 + drop(x + step / 2), x + step, y + drop(x + step));
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
+  }
+
+  /** When a falling thing was first seen (its number says which). */
+  private seenAt(id: number, now: number): number {
+    const k = id & 15;
+    if (this.dropId[k] !== id) { this.dropId[k] = id; this.dropAt[k] = now; }
+    return this.dropAt[k]!;
   }
 
   private drops(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
@@ -521,9 +751,18 @@ export class BricksRenderer implements StageRenderer<Palette> {
       const x = d.x * this.unitX;
       const y = lerp(d.py, d.y, alpha) * u;
       const t = pal.power[d.kind];
+      const age = now - this.seenAt(d.id, now);
       ctx.save();
       ctx.translate(x, y);
-      if (!this.reducedMotion) ctx.rotate(Math.sin(now / 280 + d.id) * 0.16);
+      if (!this.reducedMotion) {
+        // a soft light round it that breathes, so a gift is seen on its way
+        ctx.fillStyle = t.light;
+        ctx.globalAlpha = 0.3;
+        ctx.beginPath(); ctx.arc(0, r * 0.07, r * (1.35 + 0.14 * Math.sin(now / 150 + d.id)), 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.rotate(Math.sin(now / 280 + d.id) * 0.16);
+        if (age < 260) { const k = 0.4 + 0.6 * easeOutBack(age / 260); ctx.scale(k, k); }
+      }
       if (d.kind === 'coin') {
         disc(ctx, 0, 0, r * 0.9, pal.gold.face, pal.gold.edge, Math.max(1, r * 0.16), pal.gold.light);
         ctx.fillStyle = pal.white;
@@ -559,19 +798,48 @@ export class BricksRenderer implements StageRenderer<Palette> {
     }
   }
 
-  private paddle(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+  private paddle(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number, dt: number): void {
     const { unit: u, pal } = this;
-    const t = pal.looks[this.look];
     const x = lerp(s.paddle.px, s.paddle.x, alpha) * this.unitX;
-    const w = s.paddle.w * this.unitX;
+    const still = this.reducedMotion;
+    // its width springs to the real one: a little past it and back
+    if (still || !this.shownW) { this.shownW = s.paddle.w; this.wideV = 0; } else {
+      this.wideV += ((s.paddle.w - this.shownW) * 420 - this.wideV * 24) * dt;
+      this.shownW += this.wideV * dt;
+    }
+    const w = this.shownW * this.unitX;
     const h = PADDLE.h * u;
     const lip = Math.max(2, u * 0.1);
-    const dip = this.reducedMotion ? 0 : clamp01(1 - (now - this.dipAt) / 140) * lip * 0.8;
+    const since = now - this.dipAt;
+    const dip = still ? 0 : clamp01(1 - since / 140) * lip * 0.8;
     const y = PADDLE.y * u + dip;
     // its shadow on the floor
     ctx.fillStyle = pal.fieldLine;
     ctx.beginPath(); ctx.roundRect(x - w / 2 + u * 0.06, PADDLE.y * u + h + lip + u * 0.08, w - u * 0.12, u * 0.1, u * 0.05); ctx.fill();
-    slab(ctx, x - w / 2, y, w, h, h / 2, t.face, t.edge, lip - dip);
+    ctx.save();
+    if (!still && since < 260) {
+      // it tips where it was hit and swings back level
+      const at = clamp((this.tip - s.paddle.x) / (s.paddle.w / 2), -1, 1);
+      ctx.translate(x, y + h / 2); ctx.rotate(at * 0.085 * Math.cos((since / 260) * Math.PI * 1.6) * (1 - since / 260)); ctx.translate(-x, -y - h / 2);
+    }
+    if (s.power.wide > 0) {
+      // the wider paddle's light, which flickers when it is nearly over
+      const on = s.power.wide > ENDING || (s.power.wide >> 3) % 2 === 0;
+      ctx.strokeStyle = pal.power.wide.face;
+      ctx.globalAlpha = on ? 0.75 : 0.2;
+      ctx.lineWidth = Math.max(2, u * 0.07);
+      ctx.beginPath(); ctx.roundRect(x - w / 2 - u * 0.1, y - u * 0.1, w + u * 0.2, h + lip - dip + u * 0.2, h / 2 + u * 0.1); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    this.plank(ctx, x, y, w, h, lip - dip);
+    ctx.restore();
+  }
+
+  /** The paddle in the child's look, its face's top left corner at (x - w/2, y). */
+  private plank(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lip: number): void {
+    const { unit: u, pal } = this;
+    const t = pal.looks[this.look];
+    slab(ctx, x - w / 2, y, w, h, h / 2, t.face, t.edge, lip);
     if (t.stripes) {
       // the rainbow: six bands across it, clipped to its shape
       ctx.save();
@@ -612,17 +880,23 @@ export class BricksRenderer implements StageRenderer<Palette> {
     ctx.globalAlpha = 1;
   }
 
-  private balls(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number, dt: number): void {
+  private balls(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
     const { unit: u, pal } = this;
+    const still = this.reducedMotion;
     const r = BALL_R * u;
-    const puff = !this.reducedMotion && ++this.trail % 2 === 0;
-    this.wake.draw(ctx, dt);
-    for (const b of s.balls) {
+    const slow = s.power.slow > 0 && (s.power.slow > ENDING || (s.power.slow >> 3) % 2 === 0);
+    for (let i = 0; i < s.balls.length; i++) {
+      const b = s.balls[i]!;
+      const q = this.balls6[i]!;
       const x = lerp(b.px, b.x, alpha) * this.unitX;
       const y = lerp(b.py, b.y, alpha) * u;
+      let grow = 1;
       if (b.stuck) {
-        // a ring that breathes while the ball waits to be served, and the way it will go
-        const k = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 200);
+        if (!this.wasStuck) this.readyAt = now;
+        q.n = 0;
+        // a new ball pops up on the paddle; then a ring that breathes while it waits to be served, and the way it will go
+        if (!still) grow = easeOutBack(clamp01((now - this.readyAt) / 240));
+        const k = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 200);
         ctx.strokeStyle = pal.inkText;
         ctx.globalAlpha = 0.25 + 0.2 * k;
         ctx.lineWidth = Math.max(1.5, u * 0.05);
@@ -630,21 +904,108 @@ export class BricksRenderer implements StageRenderer<Palette> {
         ctx.beginPath(); ctx.moveTo(x, y - r * 2); ctx.lineTo(x, y - u * (1.2 + 0.2 * k)); ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
-      } else if (puff && s.status === 'playing') {
-        this.wake.emit(x, y, 0, 0, s.power.slow > 0 ? pal.power.slow.face : pal.ball.edge, r * 0.7, 180);
+      } else {
+        this.lastX = b.x;
+        if (b.dx * q.dx < 0 || b.dy * q.dy < 0) { q.flatAt = now; q.across = b.dx * q.dx < 0 && b.dy * q.dy > 0; }
+        if (!still && s.status === 'playing') this.comet(ctx, q, x, y, r, Math.min(TAIL, 7 + s.combo * 2), slow ? pal.power.slow.face : s.combo > 0 && this.tail ? this.tail : pal.ball.edge);
       }
-      // the ball: a dark rim, white, and a red stripe that rolls the way it goes
-      ctx.fillStyle = pal.ball.ring;
-      ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, TAU); ctx.fill();
-      const rim = Math.max(1, r * 0.17);
-      ctx.fillStyle = pal.ball.face;
-      ctx.beginPath(); ctx.arc(x, y, r - rim, 0, TAU); ctx.fill();
-      const turn = this.reducedMotion ? -0.6 : (x + y) / (r * 2.4);
-      ctx.fillStyle = pal.ball.stripe;
-      ctx.beginPath();
-      ctx.arc(x, y, r - rim, turn - 0.62, turn + 0.62);
-      ctx.arc(x, y, r - rim, turn + Math.PI - 0.62, turn + Math.PI + 0.62);
-      ctx.fill();
+      q.dx = b.dx; q.dy = b.dy;
+      if (grow <= 0.02) continue;
+      // flat against what it hit, then round again; long the way it flies
+      const flat = still ? 0 : clamp01(1 - (now - q.flatAt) / FLAT_MS);
+      ctx.save();
+      ctx.translate(x, y);
+      if (flat > 0) ctx.scale((q.across ? 1 - 0.3 * flat : 1 + 0.22 * flat) * grow, (q.across ? 1 + 0.22 * flat : 1 - 0.3 * flat) * grow);
+      else if (!still && !b.stuck) { const a = Math.atan2(b.dy, b.dx); ctx.rotate(a); ctx.scale(1.06, 0.95); ctx.rotate(-a); }
+      else if (grow !== 1) ctx.scale(grow, grow);
+      this.ball(ctx, r, still ? -0.6 : (x + y) / (r * 2.4));
+      ctx.restore();
     }
+    this.wasStuck = !!s.balls[0]?.stuck;
+  }
+
+  /** The ball alone, about (0, 0): a dark rim, white, and a red stripe that rolls the way it goes. */
+  private ball(ctx: CanvasRenderingContext2D, r: number, turn: number): void {
+    const { ball } = this.pal;
+    ctx.fillStyle = ball.ring;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.06, 0, TAU); ctx.fill();
+    const rim = Math.max(1, r * 0.17);
+    ctx.fillStyle = ball.face;
+    ctx.beginPath(); ctx.arc(0, 0, r - rim, 0, TAU); ctx.fill();
+    ctx.fillStyle = ball.stripe;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - rim, turn - 0.62, turn + 0.62);
+    ctx.arc(0, 0, r - rim, turn + Math.PI - 0.62, turn + Math.PI + 0.62);
+    ctx.fill();
+  }
+
+  /** The ball that got away hops on the grass under the field and rolls off. */
+  private away(ctx: CanvasRenderingContext2D, now: number): void {
+    const t = (now - this.fellAt) / 620;
+    if (t >= 1 || t < 0 || this.reducedMotion) return;
+    const u = this.unit;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - t) * 2.2);
+    ctx.translate((this.fellX + (this.fellX < 5 ? -0.7 : 0.7) * t) * this.unitX, (FIELD.h + 0.3 - Math.abs(Math.sin(t * Math.PI * 2)) * 0.75 * (1 - t)) * u);
+    this.ball(ctx, BALL_R * u, t * 7);
+    ctx.restore();
+  }
+
+  /** The ball's tail: where it has just been, thinner and thinner. It takes the colour of the last block broken and grows with every one in a row. */
+  private comet(ctx: CanvasRenderingContext2D, q: Seen, x: number, y: number, r: number, long: number, color: string): void {
+    // (a ball that is suddenly somewhere else has no tail: another took its place in the row)
+    if (q.n && Math.hypot(q.xs[q.at]! - x, q.ys[q.at]! - y) > this.unit * 1.2) q.n = 0;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    const n = Math.min(q.n, long);
+    for (let k = 0; k < n; k++) {
+      const j = (q.at - k + TAIL) % TAIL;
+      const d = r * 0.86 * (1 - k / long);
+      ctx.moveTo(q.xs[j]! + d, q.ys[j]!);
+      ctx.arc(q.xs[j]!, q.ys[j]!, d, 0, TAU);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    q.at = (q.at + 1) % TAIL;
+    q.xs[q.at] = x; q.ys[q.at] = y;
+    if (q.n < TAIL) q.n++;
+  }
+
+  /** What is left of the blocks just broken: their halves tumbling down, and a ring that opens where each was. */
+  private broken(ctx: CanvasRenderingContext2D, now: number, dt: number): void {
+    const { unit: u, unitX: ux } = this;
+    for (const g of this.rings) {
+      if (!g.on) continue;
+      const t = (now - g.born) / 300;
+      if (t >= 1 || t < 0) { g.on = false; continue; }
+      ctx.strokeStyle = g.color;
+      ctx.globalAlpha = 0.8 * (1 - t);
+      ctx.lineWidth = Math.max(1.5, u * 0.11 * (1 - t));
+      ctx.beginPath(); ctx.arc(g.x * ux, g.y * u, u * g.r * (this.reducedMotion ? 1 : 0.55 + 0.75 * easeOutCubic(t)), 0, TAU); ctx.stroke();
+    }
+    const w = 0.44 * ux;
+    const h = (GRID.bh - 0.18) * u;
+    for (const g of this.shards) {
+      if (!g.on) continue;
+      const t = (now - g.born) / SHARD_MS;
+      if (t >= 1 || t < 0) { g.on = false; continue; }
+      g.vy += 26 * dt; g.x += g.vx * dt; g.y += g.vy * dt;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - t) * 2);
+      ctx.translate(g.x * ux, g.y * u);
+      ctx.rotate(g.turn * t * 0.6);
+      const k = 1 - t * 0.35;
+      ctx.scale(k, k);
+      // (its broken side is a slant)
+      const s = g.left ? 1 : -1;
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass ? g.tone!.face : g.tone!.edge;
+        const dy = pass ? 0 : u * 0.09;
+        ctx.beginPath(); ctx.moveTo((-s * w) / 2, -h / 2 + dy); ctx.lineTo((s * w) / 2 + s * w * 0.12, -h / 2 + dy); ctx.lineTo((s * w) / 2 - s * w * 0.12, h / 2 + dy); ctx.lineTo((-s * w) / 2, h / 2 + dy); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 }
