@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Rocket, Snowflake, Sparkles, Sun } from 'lucide-react';
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
@@ -292,8 +293,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
   // The board under the mouse or a finger. The mouse leads the rocket: it flies to the pointer, and a click is the sun
   // flash. A finger slides anywhere and the rocket moves by as much, so the finger never covers it; a short tap sends
   // the rocket to stand just above the place tapped.
-  // (every finger moves it by its own slide, so a palm or a second finger that comes down never takes it from the first)
-  const fingers = useRef(new Map<number, { x: number; y: number; from: number; far: boolean }>());
+  const fingers = useRef(new Fingers());
+  /** How far the slide of the finger that has the rocket has been followed, on the page. */
+  const slid = useRef({ id: -1, x: 0, y: 0 });
+  useEffect(() => { if (game.phase === 'paused') fingers.current.clear(); }, [game.phase]);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     sound.unlock();
@@ -307,8 +310,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       return;
     }
     capture(e);
-    if (e.isPrimary) fingers.current.clear();
-    fingers.current.set(e.pointerId, { x: p.x, y: p.y, from: e.timeStamp, far: false });
+    if (fingers.current.press(e)) slid.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -319,26 +321,25 @@ export function GuardiansGame(props: GuardiansGameProps) {
       if (e.target === e.currentTarget || e.target === canvas.current) steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y));
       return;
     }
-    const f = fingers.current.get(e.pointerId);
-    if (!f) return;
-    const dx = p.x - f.x;
-    const dy = p.y - f.y;
-    if (!f.far && Math.hypot(dx, dy) < 6) return;
-    f.far = true;
+    const f = fingers.current.move(e);
+    if (!f?.moved) return;
+    // (a finger that takes over brings the slide it has made so far)
+    const from = slid.current.id === e.pointerId ? slid.current : f;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
     // (a little faster than the finger, so a thumb crosses the field without lifting)
     nudge(s, r.slideX(dx, dy) * 1.25, r.slideY(dx, dy) * 1.25);
-    f.x = p.x;
-    f.y = p.y;
+    slid.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const f = fingers.current.get(e.pointerId);
-    if (!f) return;
-    fingers.current.delete(e.pointerId);
-    if (fingers.current.size) return;
+    const f = fingers.current.lift(e);
     const s = game.state();
     const r = renderer.current;
-    if (!f.far && e.timeStamp - f.from < 350 && s && r && game.armed()) steerTo(s, r.fieldX(f.x, f.y), r.fieldY(f.x, f.y) - 1.3);
+    if (!f || f.moved || e.timeStamp - f.at >= 350 || !s || !r || !game.armed()) return;
+    const p = boardPoint(e);
+    steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y) - 1.3);
   };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
 
   const flashNow = () => { const s = game.state(); if (s && game.live()) flash(s); };
 
@@ -360,7 +361,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const start = () => { const s = game.state(); if (s) equip(s, flies(readGameSave(GAME_ID, readSave))); game.start(); };
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
-      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'sori' }}

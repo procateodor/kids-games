@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Bath, ChevronsUp, CircleDashed, Droplet, Droplets, Sparkles, Tent, Zap } from 'lucide-react';
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { PowerChip } from '../../kit/Hud';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -124,6 +125,12 @@ function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Lo
       )}
     </div>
   );
+}
+
+/** The stick is let go: it goes, and the hero stands. */
+function letGo(s: GameState | null, r: SplashRenderer | null): void {
+  r?.clearStick();
+  if (s) steer(s, 0, 0);
 }
 
 /** The choice of a skill: three (now and then four) cards over the room, which waits. Real keys: a finger, Tab and Enter, 1 to 4, or a pad reach them. */
@@ -430,18 +437,10 @@ export function SplashGame(props: SplashGameProps) {
   // The board under a finger or the mouse. A finger: a see-through stick appears where it comes down, and the hero
   // walks the way the finger is dragged from there; lifting it stands the hero still (and standing sprays). The mouse:
   // the hero walks to where the held pointer is.
-  // (of several fingers the one dragged farthest leads: a palm or a second finger that comes down never takes the
-  // stick from the thumb, and a thumb that comes down after a resting palm has it as soon as it slides)
-  const fingers = useRef(new Map<number, { x: number; y: number; dx: number; dy: number }>());
-  const lead = (s: GameState | null) => {
-    const f = [...fingers.current.values()].sort((a, b) => Math.hypot(b.dx, b.dy) - Math.hypot(a.dx, a.dy))[0];
-    if (!f) { renderer.current?.clearStick(); if (s) steer(s, 0, 0); return; }
-    const d = Math.hypot(f.dx, f.dy);
-    const k = Math.min(1, d / STICK);
-    if (s) { if (k < 0.22) steer(s, 0, 0); else steer(s, (f.dx / d) * k, (f.dy / d) * k); }
-    const reach = Math.min(STICK, d) / (d || 1);
-    renderer.current?.setStick(f.x, f.y, f.x + f.dx * reach, f.y + f.dy * reach);
-  };
+  const fingers = useRef(new Fingers());
+  /** Where the stick stands on the board, and the finger that holds it. */
+  const stick = useRef({ id: -1, x: 0, y: 0 });
+  useEffect(() => { if (game.phase === 'paused' && fingers.current.busy) { fingers.current.clear(); letGo(game.state(), renderer.current); } }, [game, renderer]);
   const mouse = useRef(false);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
@@ -456,9 +455,9 @@ export function SplashGame(props: SplashGameProps) {
       walkTo(s, r.worldX(p.x), r.worldY(p.y));
       return;
     }
-    if (e.isPrimary) fingers.current.clear();
-    fingers.current.set(e.pointerId, { x: p.x, y: p.y, dx: 0, dy: 0 });
-    lead(s);
+    if (!fingers.current.press(e)) return;
+    stick.current = { id: e.pointerId, x: p.x, y: p.y };
+    r.setStick(p.x, p.y, p.x, p.y);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -469,14 +468,21 @@ export function SplashGame(props: SplashGameProps) {
       if (mouse.current) walkTo(s, r.worldX(p.x), r.worldY(p.y));
       return;
     }
-    const f = fingers.current.get(e.pointerId);
+    const f = fingers.current.move(e);
     if (!f) return;
-    f.dx = p.x - f.x;
-    f.dy = p.y - f.y;
-    const d = Math.hypot(f.dx, f.dy);
+    // (a finger that takes over has the stick where it came down)
+    if (stick.current.id !== e.pointerId) stick.current = { id: e.pointerId, x: p.x - (e.clientX - f.x), y: p.y - (e.clientY - f.y) };
+    const at = stick.current;
+    let dx = p.x - at.x;
+    let dy = p.y - at.y;
+    const d = Math.hypot(dx, dy);
     // (the stick comes along with a thumb that slides far, so a change of way is always a short slide)
-    if (d > STICK * 1.25) { f.x += (f.dx / d) * (d - STICK * 1.25); f.y += (f.dy / d) * (d - STICK * 1.25); f.dx = p.x - f.x; f.dy = p.y - f.y; }
-    lead(s);
+    if (d > STICK * 1.25) { at.x += (dx / d) * (d - STICK * 1.25); at.y += (dy / d) * (d - STICK * 1.25); dx = p.x - at.x; dy = p.y - at.y; }
+    const far = Math.hypot(dx, dy);
+    const k = Math.min(1, far / STICK);
+    if (k < 0.22) steer(s, 0, 0); else steer(s, (dx / far) * k, (dy / far) * k);
+    const reach = Math.min(STICK, far) / (far || 1);
+    r.setStick(at.x, at.y, at.x + dx * reach, at.y + dy * reach);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -485,7 +491,7 @@ export function SplashGame(props: SplashGameProps) {
       mouse.current = false;
       return;
     }
-    if (fingers.current.delete(e.pointerId)) lead(s);
+    if (fingers.current.lift(e)) letGo(s, renderer.current);
   };
 
   const { phase, hud, outcome } = game;

@@ -48,3 +48,22 @@ test('a palm or a second finger does not take the stick from the thumb, whicheve
   touch('pointerUp', 2, 54, 300);
   expect(way()).toEqual([0, 0]);
 });
+
+test('a pause lets go of the stick: a finger kept down under the menu walks nobody after it', () => {
+  render(<SplashGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  pass(3200);
+  touch('pointerDown', 1, 100, 300);
+  touch('pointerMove', 1, 146, 300);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(vi.mocked(steer).mock.calls.at(-1)!.slice(1)).toEqual([0, 0]);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  pass(3500);
+  vi.mocked(steer).mockClear();
+  touch('pointerMove', 1, 180, 300);
+  expect(steer).not.toHaveBeenCalled();
+  touch('pointerUp', 1, 180, 300);
+  touch('pointerDown', 1, 100, 300);
+  touch('pointerMove', 1, 100, 254);
+  expect(vi.mocked(steer).mock.calls.at(-1)!.slice(1)).toEqual([0, -1]);
+});

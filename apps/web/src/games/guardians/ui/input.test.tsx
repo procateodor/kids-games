@@ -38,4 +38,27 @@ test('a palm or a second finger does not take the rocket from the first', () => 
   touch('pointerMove', 1, 100, 300);
   expect(nudge).toHaveBeenCalledTimes(2);
   expect(steerTo).not.toHaveBeenCalled();
+  touch('pointerUp', 1, 100, 300);
+  // the palm first: the finger that slides beside it takes over, from where it came down
+  vi.mocked(nudge).mockClear();
+  touch('pointerDown', 1, 20, 380);
+  touch('pointerDown', 2, 200, 300);
+  touch('pointerMove', 2, 200, 260);
+  touch('pointerMove', 2, 200, 240);
+  expect(vi.mocked(nudge).mock.calls.map((c) => c.slice(1))).toEqual([[0, -50], [0, -25]]);
+  touch('pointerUp', 2, 200, 240);
+  touch('pointerUp', 1, 20, 380);
+  // a short tap still sends the rocket there; a pause lets go of the finger
+  expect(steerTo).not.toHaveBeenCalled();
+  touch('pointerDown', 1, 150, 200);
+  touch('pointerUp', 1, 150, 200);
+  expect(steerTo).toHaveBeenCalledTimes(1);
+  touch('pointerDown', 1, 100, 300);
+  touch('pointerMove', 1, 140, 300);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(window, { key: 'Escape' });
+  pass(3500);
+  vi.mocked(nudge).mockClear();
+  touch('pointerMove', 1, 180, 300);
+  expect(nudge).not.toHaveBeenCalled();
 });
