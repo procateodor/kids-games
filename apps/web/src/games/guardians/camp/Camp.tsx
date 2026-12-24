@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { Check, Droplet, Flame, Feather, Lightbulb, Lock, ShieldHalf, Triangle } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, StarIcon, cn } from '@poiana/ui';
 import { LookPicker, useLook } from '../../kit/panels';
+import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { BEAMS_BY_SKY, MAX_TIER, PARTS, PART_IDS, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS, SKIES, type PartId, type PilotId, type RocketId } from '../engine/data';
@@ -83,13 +84,14 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   const [said, setSaid] = useState('');
   // (goes up with each part bought: the rocket over the list takes a turn with it on)
   const [beat, setBeat] = useState(0);
+  const keep = useKeepFocus();
   const last = useRef<Press>({ key: '', at: 0 });
   const rocketArt = (id: RocketId, p: PaintId, pilot: PilotId, size: number) => (
     <Art size={size} draw={(ctx, s, pal) => drawRocket(ctx, id, pal.paint[p], pilot, s * 0.72, pal, 0, save.parts)} />
   );
 
   return (
-    <div className="grid gap-3" data-camp>
+    <div className="grid gap-3" data-camp {...keep}>
       {purse && (
         <p className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-info-soft px-3 py-1 text-small font-extrabold tabular-nums text-info-text [&_svg]:size-4 [&_svg]:fill-current">
           <Droplet aria-hidden /> {t.drops(save.drops)}

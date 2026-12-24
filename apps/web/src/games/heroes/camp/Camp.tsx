@@ -1,6 +1,7 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Award, Check, ChevronLeft, Coins, Lock, Sparkles } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, StarIcon, cn } from '@poiana/ui';
+import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HEROES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, PER_TIER, POOL, ROLES, STARS_PER_CHOICE, TALENT_PRICES, heroPower, heroStats, talentTier } from '../engine/data';
@@ -113,14 +114,16 @@ function HeroPage({ c, locale, save, id, onBack, onRaise }: { c: CampStrings; lo
   const from = LEVELS.find((l) => l.badge === id && starsOf(save, stageNumber(l.id)) < 3);
   const join = JOINS.indexOf(id);
   return (
-    <div className="grid gap-3" data-hero-page={id}>
-      <Button type="button" variant="ghost" size="sm" className="justify-self-start px-2" onClick={onBack}><ChevronLeft aria-hidden />{c.team.back}</Button>
+    // (Escape from any key inside, as the key back does)
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div className="grid gap-3" data-hero-page={id} data-pad-step="" onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onBack(); } }}>
+      <Button type="button" variant="ghost" size="sm" className="justify-self-start px-2" data-pad-back="" onClick={onBack}><ChevronLeft aria-hidden />{c.team.back}</Button>
       <div className="flex items-center gap-3">
         <div className={cn('shrink-0', !mine && 'opacity-50 grayscale')}>
           {isFriend(id) ? <Character who={id} pose={mine ? 'wave' : 'idle'} size={96} shadow={false} aria-hidden /> : <HeroArt id={id} size={96} />}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-h3 font-black text-heading">{name} <span className="text-small font-bold text-muted-foreground">· {HERO_WHAT[id][locale]}</span></h3>
+          <h3 tabIndex={-1} className="text-h3 font-black text-heading outline-none">{name} <span className="text-small font-bold text-muted-foreground">· {HERO_WHAT[id][locale]}</span></h3>
           <p className="flex flex-wrap items-center gap-x-2 text-small font-bold text-muted-foreground">
             <span>{c.team.role}: <b className="text-foreground">{ROLE_NAMES[d.role][locale]}</b></span>
             <span className="inline-flex items-center gap-1">{c.team.family}: <FamSign fam={d.fam} className="size-4" /><b className={FAM_TEXT[d.fam]}>{FAMILY_NAMES[d.fam]![locale]}</b></span>
@@ -184,6 +187,21 @@ export function Camp({ locale }: { locale: Locale }) {
   const [tab, setTab] = useState<Tab>(() => teamWaits(save) ?? 'team');
   const [page, setPage] = useState<HeroId | null>(null);
   const [said, setSaid] = useState('');
+  const keep = useKeepFocus();
+  // from the roster to a hero's page and back, and to a hero just chosen: the focus and the screen go along (the page
+  // opened over the place of a long list, so from its lower rows a child saw what lies under the camp)
+  const box = useRef<HTMLDivElement>(null);
+  const turn = useRef<{ id: HeroId | null; joined?: boolean } | null>(null);
+  const show = (id: HeroId | null) => { turn.current = { id: id ?? page }; setPage(id); };
+  useLayoutEffect(() => {
+    const to = turn.current;
+    turn.current = null;
+    const el = to && box.current?.querySelector<HTMLElement>(page ? '[data-hero-page] h3' : `[data-hero="${to.id}"]`);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    // (to one who has just joined the screen glides, and only as far as it must)
+    el.scrollIntoView?.(to.joined ? { block: 'nearest', behavior: document.documentElement.dataset.reducedMotion === 'true' ? 'auto' : 'smooth' } : { block: 'center' });
+  }, [page, save]);
   const last = useRef<Press>({ key: '', at: 0 });
   const stars = totalStars(save);
   const due = choicesDue(save);
@@ -208,7 +226,7 @@ export function Camp({ locale }: { locale: Locale }) {
   );
 
   return (
-    <div className="grid gap-3" data-camp>
+    <div ref={box} className="grid gap-3" data-camp {...keep}>
       <p className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-small font-extrabold tabular-nums text-gold-700 dark:text-gold-500 [&_svg]:size-4" data-purse>
           <Coins aria-hidden /> {c.coins(save.coins)}
@@ -223,7 +241,7 @@ export function Camp({ locale }: { locale: Locale }) {
       </SegmentedControl>
 
       {tab === 'team' && page && (
-        <HeroPage c={c} locale={locale} save={save} id={page} onBack={() => setPage(null)}
+        <HeroPage c={c} locale={locale} save={save} id={page} onBack={() => show(null)}
           onRaise={() => once(last, page, () => { setSave((s) => raiseStar(s, page) ?? s); setSaid(c.team.raised(HERO_NAMES[page][locale], (save.heroes[page] ?? 1) + 1)); })} />
       )}
 
@@ -242,7 +260,7 @@ export function Camp({ locale }: { locale: Locale }) {
                       <p className="flex items-center gap-1 text-caption font-bold text-muted-foreground sm:justify-center"><FamSign fam={HEROES[id].fam} className="size-3.5" />{ROLE_NAMES[HEROES[id].role][locale]} · {FAMILY_NAMES[HEROES[id].fam]![locale]}</p>
                       <p className="text-caption font-bold text-foreground"><b className="text-heading">{SPECIAL_NAMES[id][locale]}.</b> {specialAbout(id, locale)}</p>
                     </div>
-                    <Button type="button" variant="primary" size="sm" className="w-full sm:w-auto" onClick={() => { setSave((s) => chooseHero(s, id) ?? s); setSaid(c.team.chose(HERO_NAMES[id][locale])); }}>{c.team.choose(HERO_NAMES[id][locale])}</Button>
+                    <Button type="button" variant="primary" size="sm" className="w-full sm:w-auto" onClick={() => once(last, 'choose', () => { turn.current = { id, joined: true }; setSave((s) => chooseHero(s, id) ?? s); setSaid(c.team.chose(HERO_NAMES[id][locale])); })}>{c.team.choose(HERO_NAMES[id][locale])}</Button>
                   </li>
                 ))}
               </ul>
@@ -260,7 +278,7 @@ export function Camp({ locale }: { locale: Locale }) {
                 return (
                   <li key={id}>
                     <button type="button" data-hero={id} data-mine={mine || undefined}
-                      className={cn(ROW, 'pressable flex h-full w-full flex-col items-center gap-0.5 p-2 text-center', !mine && 'bg-muted')} onClick={() => setPage(id)}>
+                      className={cn(ROW, 'pressable flex h-full w-full flex-col items-center gap-0.5 p-2 text-center', !mine && 'bg-muted')} onClick={() => show(id)}>
                       <span className={cn('relative', !mine && 'opacity-45 grayscale')}>
                         <HeroArt id={id} size={56} />
                         <FamSign fam={d.fam} className="absolute top-0 -right-1 size-4" />

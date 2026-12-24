@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 import { ArrowRight, Check, Droplet, Lock } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, cn } from '@poiana/ui';
+import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
@@ -59,6 +60,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   const [beat, setBeat] = useState<{ slot: string; n: number }>({ slot: '', n: 0 });
   const hop = (slot: string) => setBeat((b) => ({ slot, n: b.n + 1 }));
   const beatOf = (slot: string): number => (beat.slot === slot ? beat.n : 0);
+  const keep = useKeepFocus();
   const last = useRef<Press>({ key: '', at: 0 });
   const how = (id: ItemId): string => {
     const d = ITEMS[id];
@@ -66,7 +68,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp {...keep}>
       {purse && (
         <p className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-info-soft px-3 py-1 text-small font-extrabold tabular-nums text-info-text [&_svg]:size-4 [&_svg]:fill-current">
           <Droplet aria-hidden /> {t.drops(save.coins)}

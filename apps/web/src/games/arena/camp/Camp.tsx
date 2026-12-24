@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Coins, Lock, Plus } from 'lucide-react';
 import { Button, SegmentedControl, SegmentedControlItem, StarIcon, TrophyIcon, cn } from '@poiana/ui';
+import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { GEAR, HATS, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
@@ -312,6 +313,7 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [tab, setTab] = useState<Tab>(() => first ?? campWaits(save) ?? 'champion');
   const [said, setSaid] = useState('');
+  const keep = useKeepFocus();
   // (goes up when something is put on, bought or changed: the champion over the shelves shows it off)
   const [beat, setBeat] = useState(0);
   const set = (next: Save) => {
@@ -320,7 +322,7 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
   };
   const left = pointsLeft(save);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp={tab}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp={tab} {...keep}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label} className="max-w-full flex-wrap">
           <SegmentedControlItem value="champion" className="max-sm:flex-auto max-sm:px-2">{t.tabs.champion}{left > 0 && <span className="ml-1 rounded-full bg-green-500 px-1.5 text-caption font-black text-white tabular-nums" aria-hidden>{left}</span>}</SegmentedControlItem>

@@ -494,6 +494,35 @@ describe('the camp', () => {
     expect(document.querySelectorAll('[data-roster] button[data-mine]')).toHaveLength(4);
   });
 
+  test('with two choices waiting, a double tap takes one hero: the next one slides under the finger', () => {
+    keep({ stars: '33333333' });
+    render(<Camp locale="en" />);
+    const pick = () => within(document.querySelector('[data-choice]') as HTMLElement).getAllByRole('button')[0]!;
+    const first = pick().textContent!.replace('Choose ', '');
+    const had = Object.keys(kept().heroes ?? {}).length;
+    fireEvent.click(pick());
+    const one = Object.keys(kept().heroes).length;
+    fireEvent.click(pick());
+    expect(one).toBeGreaterThan(had);
+    expect(Object.keys(kept().heroes)).toHaveLength(one);
+    // the focus is on the one who came, not back at the top of the page
+    expect(document.activeElement).toHaveAttribute('data-hero');
+    expect(document.activeElement).toHaveTextContent(first);
+  });
+
+  test('a hero’s page takes the focus along and gives it back; Escape goes back to the team, not out of the camp', async () => {
+    render(<CampCard locale="en" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the camp' }));
+    await screen.findByRole('radio', { name: 'Team' });
+    fireEvent.click(screen.getByRole('button', { name: /^Țup Cheerer/ }));
+    expect(screen.getByRole('heading', { name: /^Țup/ })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(document.querySelector('[data-hero-page]')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Țup Cheerer/ })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Open the camp' })).toHaveFocus();
+  });
+
   test('the gear of each role shows its tier, what it gives, who wears it and the next tier’s price', () => {
     keep({ coins: 500, gear: [0, 2, 5, 0, 0] });
     render(<Camp locale="en" />);
