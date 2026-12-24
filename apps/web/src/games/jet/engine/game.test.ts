@@ -123,6 +123,37 @@ describe('gates and rocks', () => {
     expect(miss.status).toBe('playing');
   });
 
+  it('the car is met as it is seen, turned: its flank and its nose hit a barrier, a corner of the air beside it does not', () => {
+    /** One step with the car beside the end of a barrier (the road is free from `lo` on), leaning by `a`. */
+    const beside = (a: number, room: number, ahead: number) => {
+      const s = gated(2, 5.4);
+      s.a = a; s.y = 2 + room; s.gates[0]!.x = s.dist + ahead;
+      tick(s);
+      return s.status;
+    };
+    // straight, it goes by with its side a hand's breadth clear; leaning a third of a turn, its tail is in the barrier
+    expect(beside(0, 0.4, 0)).toBe('playing');
+    expect(beside(1, 0.4, 0)).toBe('lost');
+    expect(beside(-1, 0.4, 0)).toBe('lost');
+    // its nose comes to the barrier turned away from it: only the box it would fill standing straight reaches it
+    expect(beside(0, 0.2, 0.8)).toBe('lost');
+    expect(beside(0.6, 0.2, 0.8)).toBe('playing');
+  });
+
+  it('a rock is round: the car leaning into it is hit, a corner that only nears it is not', () => {
+    const by = (a: number, dx: number, dy: number) => {
+      const s = empty();
+      s.a = a; s.y = 3;
+      s.rocks.push({ id: 1, x: s.dist + dx, y: 3 + dy, r: 0.4, passed: false });
+      tick(s);
+      return s.status;
+    };
+    expect(by(0, 0, 0.9)).toBe('playing');
+    expect(by(1, 0, 0.9)).toBe('lost');
+    expect(by(0, 0.95, 0)).toBe('lost');
+    expect(by(0, 0.95, 0.6)).toBe('playing');
+  });
+
   it('a sliding opening moves, stays its own width and keeps clear of the kerbs', () => {
     const g = { id: 1, x: 10, mid: 3, open: 2, amp: 0.8, rate: 1.4, phase: 0, lo: 2, hi: 4, passed: false };
     const seen = new Set<string>();
