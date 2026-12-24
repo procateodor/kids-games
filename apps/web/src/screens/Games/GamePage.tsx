@@ -185,7 +185,7 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
       still ? 'transition-none' : shown ? 'duration-300 ease-(--ease-spring)' : 'ease-out',
       'max-lg:[body:has([data-slot=level-card][data-state=open])_&]:invisible',
       shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
-      <Button variant="quiet" size="icon" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
+      <Button variant="quiet" size="icon" className="max-[359px]:-mr-2 max-[359px]:size-11" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
         onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
         <ArrowUp aria-hidden />
       </Button>
