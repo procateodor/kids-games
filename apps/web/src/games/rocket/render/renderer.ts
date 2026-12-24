@@ -9,6 +9,8 @@ import type { Palette } from './palette';
 import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
+import type { FirstKeys } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Rocket's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -65,6 +67,8 @@ export class RocketRenderer {
   /** The theme's palette, the place this run is drawn in, and the palette as it is there. */
   private theme: Palette;
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(100);
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
@@ -109,6 +113,9 @@ export class RocketRenderer {
   private seed = 1;
   /** The course's place at the canvas's left edge at this frame, and the furthest the rocket has been seen. */
   private cam = 0;
+  /** Where the rocket was drawn last (cells). */
+  private rocketX = 0;
+  private rocketY = 0;
   private lead = 0;
   /** How far down the picture has scrolled, in cells (0 where the whole sky fits), and whether to jump there at once. */
   private camY = 0;
@@ -145,6 +152,7 @@ export class RocketRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.pal = inPlace(this.theme, this.place);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -336,6 +344,7 @@ export class RocketRenderer {
     const rx = prev ? mix(prev.x, s.x, share) : s.x;
     const ry = prev ? mix(prev.y, s.y, share) : s.y;
     const tilt = prev ? mix(prev.a, s.tilt, share) : s.tilt;
+    this.rocketX = rx; this.rocketY = ry;
     const cells = this.cssW / cell;
 
     // the camera never goes back, and stops with the pad a little right of the middle
@@ -402,6 +411,7 @@ export class RocketRenderer {
 
     // the grass over the rocks' feet, then what stands on it
     this.drawGrass(ground);
+    this.drawMark(ground, now);
     this.drawLaunch(ground);
     if (s.pad) this.drawPad(s.pad, now);
 
@@ -452,6 +462,31 @@ export class RocketRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(ground: number, now: number) {
+    const { ctx, cell, marks } = this;
+    const from = this.cam - START_X;
+    const n = marks.seen(from + this.x0 / cell - 1, from + this.x1 / cell + 1);
+    if (!n) return;
+    const at = START_X + n * marks.every;
+    const x = this.sx(at);
+    const y = ground;
+    marks.write(ctx, n, x, y + cell * 0.45, cell * 0.5, this.font, '#fff', 0.85);
+    drawFlag(ctx, n, x, y, cell * 1.5, now, this.reducedMotion);
+  }
+
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the rocket. */
+  record(_now: number): void { this.burst(this.rocketX, this.rocketY, this.pal.firefly, 28, 6, 0.14, true); }
+
+  /** The first key (kit/firstKeys.ts): both thrusters, while the rocket lies under the way through; drawn on the meadow, where nothing is met. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
+    const low = s.status === 'playing' && s.y > guideY(s, s.x + 3) + 0.3;
+    const size = clamp(this.cell * 0.9, 44, 64);
+    const touch = keys.by === 'touch';
+    keys.draw(this.ctx, low ? 'both' : null, touch ? this.cssW / 2 : Math.max(size * 0.6, this.sx(s.x) - this.cell * 0.9 - size * 0.6), Math.min(this.sy(WORLD_H) + size * 0.9, this.y1 - size * 0.7), size, now, this.reducedMotion, this.cssW * 0.34);
   }
 
   /** Far away: the sun (the moon at night), clouds that drift by slowly, and hills behind the grass (peaks behind the clouds, up there). */
@@ -856,6 +891,8 @@ export class RocketRenderer {
     // it tips over where it met the burr
     if (fallen) ctx.rotate(0.55 * (still ? 1 : easeOut(clamp01((now - this.crashAt) / 380))));
     ctx.rotate(tilt);
+    const hop = this.marks.hop(now, still);
+    ctx.scale(hop, hop);
     // a knock squeezes it, and it springs back
     const since = (now - this.bumpAt) / 380;
     if (since >= 0 && since < 1 && !still) { const give = Math.sin(since * Math.PI * 2.4) * (1 - since) * (0.05 + 0.12 * this.bumpBy); ctx.scale(1 + give, 1 - give); }

@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, focusBoard, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botActs } from '../engine/bot';
 import { UNIT_FRUIT, configForEndless, configFromLevel } from '../engine/config';
@@ -69,6 +70,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('goana', levelId, coarse, autopilot);
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
@@ -150,6 +152,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (level && help) applyBoosts(s, chances(help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.dist }, prevDuck: 0 };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -246,6 +249,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (phaseRef.current !== 'playing' || !run.current) return;
     sound.unlock();
     act(run.current.s, a);
+    if (a === 'left' || a === 'right') first.keys.did(a);
   };
   const pick = (r: RunnerId) => {
     setWho(r);
@@ -287,7 +291,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
     covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused' || phaseRef.current === 'over',
     stepMs: () => STEP_MS,
-    step: () => {
+    step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.x, r.s.y, r.s.dist);
       r.prevDuck = r.s.duck;
@@ -297,6 +301,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s); handle(ev, r.s); }
+      if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.count(true);
+      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {
@@ -308,7 +314,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, alpha, now, r.prev, r.prevDuck); },
+    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, alpha, now, r.prev, r.prevDuck); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, r.s, now); },
   });
 
   // 3, 2, 1, go
@@ -346,7 +352,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   }, []);
 
   // a gamepad: the stick or the cross steers, jumps and slides as the arrows do; A jumps, B slides
-  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { const a = PAD_ACT[b]; if (a) press(a); } });
+  usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { const a = PAD_ACT[b]; if (a) { first.keys.pad(); press(a); } } });
 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());

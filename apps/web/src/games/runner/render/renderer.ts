@@ -10,6 +10,8 @@ import { TAU, clamp, clamp01, easeOutBack, noise } from '../../kit/canvas';
 import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, drawPathBits, drawPuddle, drawRock, star } from './props';
 import { drawDapples, drawForest, drawGrove, drawMeadow, Plants, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
+import type { FirstKeys, Way } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Dash's picture (D-167, in place of D-165's 3D one): Canvas 2D, flat as the cast and the icons are, the sibling
@@ -87,6 +89,10 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the runner: `side` −1 left, 1 right; it keeps its place from the runner. */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
+/** A bush and a rock of the path as small pictures, eight looks of each. */
+const BUSH = (g: CanvasRenderingContext2D, pal: Palette, r: number, kind: number) => drawBush(g, pal, 0, 0, r, (kind + 0.5) / 8);
+const ROCK = (g: CanvasRenderingContext2D, pal: Palette, r: number, kind: number) => drawRock(g, pal, 0, 0, r, (kind + 0.5) / 8);
+
 export class RunnerRenderer {
   reducedMotion = false;
   /** Before the start the friend faces the child and waves; once the run begins its back is to the child. */
@@ -100,6 +106,8 @@ export class RunnerRenderer {
   private cfg: GameConfig | null = null;
   /** Where the path is (kit/place.ts, D-205): the glade, the grove or the forest; and what of it is on screen. */
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(400);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, run: 0, cam: 0, m: 0, cell: 0 };
   private readonly plants = new Plants();
   private fruit: Fruit = 'carrot';
@@ -179,6 +187,7 @@ export class RunnerRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.fruit = cfg.fruit;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -385,6 +394,7 @@ export class RunnerRenderer {
     this.drawPlace();
     this.drawPath(s, now);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
+    this.drawMark(now);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
     // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
     // blinks he can be seen through, so then nothing of it is drawn where his body is
@@ -415,6 +425,50 @@ export class RunnerRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(now: number) {
+    const { ctx, cell, m, marks, pathL } = this;
+    const n = marks.seen(this.cam - (this.y1 - this.runY) / m - 1, this.cam + (this.runY - this.y0) / m + 1);
+    if (!n) return;
+    const y = this.sy(n * marks.every);
+    marks.write(ctx, n, pathL + cell * 1.5, y, cell * 0.6, this.font, this.pal.pathEdge, 0.75);
+    // (as tall as lets the whole cloth be seen in the grass there is)
+    const tall = clamp((pathL - this.x0) * 1.35, cell * 0.4, cell * 0.8);
+    drawFlag(ctx, n, pathL - tall * 0.12, y, tall, now, this.reducedMotion, -1);
+    drawFlag(ctx, n, pathL + cell * 3 + tall * 0.12, y, tall, now, this.reducedMotion);
+  }
+
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the runner. */
+  record(_now: number): void { this.burst(this.runnerX, this.runnerY, this.pal.gold, 28, 6, 0.12); }
+
+  /** The first key (kit/firstKeys.ts): out of a lane that is filled ahead, or to what lies in the next one, drawn behind the runner, where nothing comes. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
+    let next: Obstacle | null = null;
+    for (const o of s.obstacles) if (!o.passed && o.lane === s.lane && (o.kind === 'bush' || o.kind === 'rock') && (!next || o.z < next.z)) next = o;
+    let way: Way | null = null;
+    if (next && s.status === 'playing' && next.z - s.dist < s.speed * 3) {
+      let left = s.lane > 0 ? 1 : -1;
+      let right = s.lane < 2 ? 1 : -1;
+      for (const o of s.obstacles) if (o.row === next.row) { if (o.lane === s.lane - 1) left = -1; if (o.lane === s.lane + 1) right = -1; }
+      // (of two that are open, the one with more to gather)
+      for (const it of s.items) if (Math.abs(it.z - next.z) < 6) { if (left > 0 && it.x < s.lane) left++; if (right > 0 && it.x > s.lane) right++; }
+      if (Math.max(left, right) > 0) way = left > right ? 'left' : 'right';
+    } else if (s.status === 'playing') {
+      // nothing in the way: to what lies in the next lane, when nothing stands there
+      let far = 9;
+      for (const it of s.items) {
+        const side = Math.round(it.x) - s.lane; const d = it.z - s.dist;
+        if (d <= 1 || d >= far || Math.abs(side) > 1) continue;
+        let free = true;
+        if (side) for (const o of s.obstacles) if (o.lane === s.lane + side && o.z > s.dist - 1 && o.z < it.z + 1) free = false;
+        if (free) { far = d; way = side < 0 ? 'left' : side > 0 ? 'right' : null; }
+      }
+    }
+    const size = clamp(this.cell * 0.5, 44, 64);
+    keys.draw(this.ctx, way, this.laneX(s.x), Math.min(this.runY + size, this.y1 - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** What grows beside the path: the glade, the grove or the forest (render/scenery.ts). */
@@ -485,8 +539,9 @@ export class RunnerRenderer {
         ctx.beginPath(); ctx.ellipse(x - L / 2, y, cell * 0.08, cell * 0.05, 0, 0, TAU); ctx.ellipse(x + L / 2, y, cell * 0.08, cell * 0.05, 0, 0, TAU); ctx.fill();
         break;
       }
-      case 'bush': drawBush(ctx, pal, x, y, cell * 0.34, n); break;
-      case 'rock': drawRock(ctx, pal, x, y, cell * 0.33, n); break;
+      // (these two never change as they come: copied, like the plants, not drawn anew every frame)
+      case 'bush': this.plants.draw(ctx, 20, BUSH, Math.floor(n * 8), x, y, 0.34, 0.34, 0, 1.5); break;
+      case 'rock': this.plants.draw(ctx, 21, ROCK, Math.floor(n * 8), x, y, 0.33, 0.33, 0, 1.5); break;
       case 'puddle': drawPuddle(ctx, pal, x, y, cell * 0.4, n, this.reducedMotion ? null : now); break;
       case 'hog': {
         const hx = hogX(o, simMs);
@@ -589,7 +644,7 @@ export class RunnerRenderer {
     if (over) pose.run = 0;
     // a jump lifts it and draws it a little bigger; a slide presses it low and wide, its feet still on the ground
     // (about the share of its height the engine gives a slide, `SLIDE_H` of `STAND_H`), so a bough clears its head
-    const scale = 1 + 0.24 * k;
+    const scale = (1 + 0.24 * k) * this.marks.hop(now, still);
     // (and gives a little as it lands)
     const give = still ? 0 : pulse((now - this.landAt) / 210) * (1 - d);
     const sx = scale * (1 + 0.2 * d + 0.1 * squash - 0.07 * stretch + 0.16 * give);

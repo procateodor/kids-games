@@ -6,6 +6,8 @@ import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } f
 import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } from './actors';
 import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
 import { mixRGB, rgb, type Palette } from './palette';
+import type { FirstKeys, Way } from '../../kit/firstKeys';
+import { Milestones, clothOf } from '../../kit/milestone';
 
 /**
  * The Canvas 2D board. It draws a state between two ticks (`alpha` 0..1 from the previous body to the current one), so
@@ -58,6 +60,7 @@ interface Ring { on: boolean; x: number; y: number; r0: number; r1: number; born
 
 const easeOutBack = (t: number) => { const c = 1.7; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /**
  * The way out of the cell `from` that leads into `to`, one step on: straight, through a portal's near door, or round the
@@ -81,6 +84,8 @@ export class SnakeRenderer {
   private base: Palette;
   private pal: Palette;
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(10);
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
   private dpr = 1;
@@ -108,6 +113,9 @@ export class SnakeRenderer {
   private shake = 0;
   private lastNow = 0;
   private headAngle = 0;
+  /** Where the head was drawn last. */
+  private headX = 0;
+  private headY = 0;
   private headAngleSet = false;
   private nextBlink = 0;
   private blinkUntil = 0;
@@ -158,6 +166,7 @@ export class SnakeRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.pal = inPlace(this.base, this.place);
     this.layerDirty = true;
     this.bornAt.clear();
@@ -432,6 +441,30 @@ export class SnakeRenderer {
     this.drawEffects(now, dt);
   }
 
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the head. */
+  record(now: number): void {
+    this.ring(this.headX, this.headY, this.pal.gold, now, 2.6, 600, 4);
+    this.burst(this.headX, this.headY, this.pal.gold, 26, 5, 0.12);
+  }
+
+  /** The first key (kit/firstKeys.ts): towards the apple that lies to one side, drawn on the other side of the head. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
+    const head = s.snake[0]!;
+    const w = s.cfg.w;
+    const apple = s.items[0];
+    let way: Way | null = null;
+    if (apple && s.status === 'playing') {
+      const dx = (apple.cell % w) - (head % w);
+      const dy = Math.floor(apple.cell / w) - Math.floor(head / w);
+      if (DX[s.dir]) way = dy > 0 ? 'down' : dy < 0 ? 'up' : null;
+      else way = dx > 0 ? 'right' : dx < 0 ? 'left' : null;
+    }
+    const size = clamp(this.cell * 1.3, 44, 64);
+    const off = this.cell + size;
+    keys.draw(this.ctx, way, this.cx(head) + (way === 'left' ? off : way === 'right' ? -off : 0), this.cy(head) + (way === 'up' ? off : way === 'down' ? -off : 0), size, now, this.reducedMotion);
+  }
+
   private drawPortals(now: number) {
     const cfg = this.cfg!;
     const t = this.reducedMotion ? 0 : now / 1000;
@@ -597,6 +630,14 @@ export class SnakeRenderer {
     ctx.beginPath();
     for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot, 0, TAU); }
     ctx.fill();
+    // every ten pieces a ring of a new colour: how long a long run has made it
+    if (cfg.mode === 'endless') for (let i = this.marks.every; i < n - 1; i += this.marks.every) {
+      if (passing(i)) continue;
+      ctx.fillStyle = clothOf(i / this.marks.every);
+      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * 2.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * 1.05, 0, TAU); ctx.fill();
+    }
     if (!still) {
       const party = won ? clamp01((now - this.wonAt) / 300) : 0;
       for (let i = 1; i < n - 1; i++) {
@@ -610,11 +651,14 @@ export class SnakeRenderer {
     }
 
     // the head
-    const hx = px[0]!;
-    const hy = py[0]!;
+    const hx = this.headX = px[0]!;
+    const hy = this.headY = py[0]!;
     // the head faces the way it is travelling (the step it is on), not towards the piece behind it: mid-turn that piece
     // is still short of the corner, and aiming along the line between them tilted the head 45° through every turn
-    const target = Math.atan2(DY[s.dir]!, DX[s.dir]!);
+    // (a turn that waits for its cell shows at once: the head leans that way, up to a quarter of a second before it goes)
+    const next = s.queue[0];
+    const lean = next === undefined || s.status !== 'playing' ? 0 : Math.sign(DX[s.dir]! * DY[next]! - DY[s.dir]! * DX[next]!) * 0.42;
+    const target = Math.atan2(DY[s.dir]!, DX[s.dir]!) + lean;
     if (!this.headAngleSet) { this.headAngle = target; this.headAngleSet = true; }
     let diff = target - this.headAngle;
     while (diff > Math.PI) diff -= TAU;
@@ -638,7 +682,7 @@ export class SnakeRenderer {
     ctx.globalAlpha = Math.min(1, seen + 0.15);
     ctx.save();
     ctx.translate(hx, hy);
-    drawHead(ctx, this.pal, cell * 0.465, look);
+    drawHead(ctx, this.pal, cell * 0.465 * this.marks.hop(now, still), look);
     ctx.restore();
     ctx.globalAlpha = 1;
 

@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botSteer } from '../engine/bot';
 import { ENDLESS, configForEndless, configFromLevel } from '../engine/config';
@@ -55,6 +56,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('autostrada', levelId, coarse, autopilot);
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
@@ -120,6 +122,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     if (level && help) applyBoosts(s, chances(help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: 0 } };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -209,6 +212,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     const ph = phaseRef.current;
     if ((ph !== 'playing' && ph !== 'countdown') || !run.current) return;
     if (steer(run.current.s, d)) sound.lane(d);
+    first.keys.did(d < 0 ? 'left' : 'right');
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these
@@ -246,6 +250,8 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       if (auto.current) { const d = botSteer(r.s); if (d) steer(r.s, d); }
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
+      if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.count(true);
+      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {
@@ -257,7 +263,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -298,6 +304,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     phase: () => phaseRef.current, pause, resume,
     press: (b) => {
       if (b !== 'left' && b !== 'right') return;
+      first.keys.pad();
       sound.unlock();
       turn(b === 'left' ? -1 : 1);
     },

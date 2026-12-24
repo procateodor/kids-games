@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
@@ -13,6 +13,7 @@ import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
+import { useFirstKeys } from '../../kit/firstKeys';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
 import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
 import { botDirection } from '../engine/bot';
@@ -38,6 +39,7 @@ interface Run extends LoopClock { s: GameState; prev: number[]; done: boolean }
 const KEY_DIR: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
 };
+const WAYS = ['up', 'right', 'down', 'left'] as const;
 const PAD_DIR: Partial<Record<PadButton, Dir>> = { up: 0, right: 1, down: 2, left: 3 };
 
 /**
@@ -65,6 +67,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  const first = useFirstKeys('sarpele', levelId, coarse, autopilot);
   const coarseRef = useRef(coarse);
   coarseRef.current = coarse;
 
@@ -146,6 +149,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (level) applyBoosts(s, chances(CHANCES + help));
     run.current = { s, prev: s.snake.slice(), ...newClock(), done: false };
     renderer.current?.setConfig(cfg);
+    first.start();
     setHud(readHud(s));
     setBoardLabel(describe(s));
     setOutcome(null);
@@ -249,7 +253,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const turn = (d: Dir) => {
     const ph = phaseRef.current;
-    if ((ph === 'playing' || ph === 'countdown') && run.current) queueTurn(run.current.s, d);
+    if ((ph === 'playing' || ph === 'countdown') && run.current) { queueTurn(run.current.s, d); first.keys.did(WAYS[d]); }
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these
@@ -290,6 +294,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       if (auto.current) { r.s.queue.length = 0; queueTurn(r.s, botDirection(r.s)); }
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
+      if (renderer.current?.marks.pass(run.current!.s.snake.length, now)) sound.count(true);
+      if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
     after: (now, steps) => {
@@ -301,7 +307,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.prev, alpha, now); },
+    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.prev, alpha, now); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, r.s, now); },
   });
 
   // 3, 2, 1, go
@@ -342,6 +348,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     press: (b) => {
       const d = PAD_DIR[b];
       if (d === undefined) return;
+      first.keys.pad();
       sound.unlock();
       turn(d);
     },

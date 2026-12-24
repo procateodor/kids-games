@@ -8,6 +8,8 @@ import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
 import { drawBar, drawCone, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
 import { drawPlace, type View } from './scenery';
+import type { FirstKeys, Way } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Jet Car's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -34,8 +36,10 @@ const POP = { back: 0.15, gap: PLAYER.wid / 2 + 0.12, drift: 0.7, out: 0.22 } as
 /**
  * The least the board shows along the road, in cells (a taller board shows more), and how far from its bottom the car
  * sits: high enough that the car and the gate it is passing stand clear of the two on-screen keys in the corners.
+ * (On a screen wider than tall it showed 10.5: at the turbo pace's top speed, reached within a minute, a gate then came
+ * into sight 0.7 s before the car, and 0.9 s before it on a phone held upright. Now it is 0.9 s on both.)
  */
-const VIEW = { cells: 10.5, at: 2.7 } as const;
+const VIEW = { cells: 12.5, at: 2.7 } as const;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
@@ -57,6 +61,8 @@ export class JetRenderer {
   private cfg: GameConfig | null = null;
   /** Where the road is (kit/place.ts, D-205): the test track, the stony road or the big race; and what of it is on screen. */
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(400);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
   private cssW = 0;
   private cssH = 0;
@@ -126,6 +132,7 @@ export class JetRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -347,6 +354,7 @@ export class JetRenderer {
     ctx.fill();
     ctx.globalAlpha = 1;
 
+    this.drawMark(top, roadH, now);
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
@@ -410,6 +418,46 @@ export class JetRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(top: number, roadH: number, now: number) {
+    const { ctx, cell, marks } = this;
+    const from = this.cam - this.at;
+    const n = marks.seen(from + this.u0 / cell - 1, from + this.u1 / cell + 1);
+    if (!n) return;
+    ctx.save();
+    ctx.translate(this.sx(n * marks.every), top + roadH / 2); ctx.rotate(Math.PI / 2);
+    marks.write(ctx, n, 0, 0, cell * 0.72, this.font, this.pal.mark, 0.6);
+    // (as tall as lets the whole cloth be seen in the grass there is)
+    const tall = clamp(top * 1.4, cell * 0.5, cell * 0.95);
+    const out = roadH / 2 + tall * 0.08;
+    drawFlag(ctx, n, -out, 0, tall, now, this.reducedMotion, -1);
+    drawFlag(ctx, n, out, 0, tall, now, this.reducedMotion);
+    ctx.restore();
+  }
+
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
+  record(_now: number): void { this.burst(this.cam, this.across, this.pal.gold, 28, 6, 0.14); }
+
+  /** The first key (kit/firstKeys.ts): the thruster that turns the car towards the opening, drawn where nothing more is met. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
+    let way: Way | null = null;
+    let next: GameState['gates'][number] | null = null;
+    for (const g of s.gates) if (!g.passed && (!next || g.x < next.x)) next = g;
+    if (next && s.status === 'playing') {
+      // (the left thruster turns the car to the right)
+      if (s.y < next.lo + PLAYER.wid / 2) way = 'left';
+      else if (s.y > next.hi - PLAYER.wid / 2) way = 'right';
+    }
+    const size = clamp(this.cell * 0.9, 44, 64);
+    // (a finger on its side of the road, level with the car so the on-screen key does not hide it; a key behind the car)
+    const touch = keys.by === 'touch';
+    const beside = way === 'left' ? Math.max(this.cssW * 0.17, this.roadTop - size) : Math.min(this.cssW * 0.83, this.cssW - this.roadTop + size);
+    const x = touch ? beside : this.sy(this.across);
+    const y = this.cssH - this.sx(this.cam);
+    keys.draw(this.ctx, way, x, touch ? y : Math.min(y + this.cell * PLAYER.len / 2 + size * 0.8, this.cssH - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** The points: beside the car and drifting back down the road and outwards, the right way up (D-170). */
@@ -525,7 +573,8 @@ export class JetRenderer {
     ctx.save();
     ctx.translate(x, this.sy(y));
     ctx.rotate(still ? 0 : this.tilt + (crashed ? 0.22 * clamp01((now - this.crashAt) / 260) : 0));
-    ctx.scale(1 + bump * 0.06, 1 + bump * 0.1);
+    const hop = this.marks.hop(now, still);
+    ctx.scale(hop * (1 + bump * 0.06), hop * (1 + bump * 0.1));
     // its shadow on the road, always to the screen's lower right
     ctx.save();
     ctx.rotate(still ? 0 : -this.tilt); ctx.translate(-cell * 0.1, cell * 0.09); ctx.rotate(still ? 0 : this.tilt);

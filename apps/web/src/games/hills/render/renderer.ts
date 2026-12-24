@@ -2,12 +2,14 @@ import { mixRGB, parseColor, rgb } from '../../kit/palette';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
+import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import { drawBody, drawWheel, type CarLook } from './car';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { Trail } from '../../kit/trail';
+import type { FirstKeys } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Hills' picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -70,6 +72,8 @@ export class HillsRenderer {
   /** The theme's colours, and the place this drive is in: the rolling hills, the forest, the mountain. */
   private base: Palette;
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(250);
   private readonly stamps = new Stamps();
   /** The sky's colours from the top's to the horizon's, made when the colours change. */
   private bands: string[] = [];
@@ -144,6 +148,7 @@ export class HillsRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.pal = inPlace(this.base, this.place);
     this.bands = [];
     for (const p of this.particles) p.on = false;
@@ -378,6 +383,7 @@ export class HillsRenderer {
     this.drawFar(now);
     drawBehind(ctx, this.stamps, this.place, cell, this.cam + this.x0 / cell, this.cam + this.x1 / cell, (x) => this.sx(x), (x) => this.sy(groundAt(land, x)), this.reducedMotion ? 0 : now);
     this.drawLand(land, now);
+    this.drawMark(land, now);
     for (const log of s.logs) this.drawLog(log.x, groundAt(land, log.x - log.half - 0.05), log.half, log.tall);
     if (s.finish) this.drawFinish(s.finish.x, s.finish.y, now);
     this.trail.note(s.tick, s.items);
@@ -423,6 +429,30 @@ export class HillsRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(land: Land, now: number) {
+    const { ctx, cell, marks } = this;
+    const from = this.cam - START_X;
+    const n = marks.seen(from + this.x0 / cell - 1, from + this.x1 / cell + 1);
+    if (!n) return;
+    const at = START_X + n * marks.every;
+    const x = this.sx(at);
+    const y = this.sy(groundAt(land, at)) + 2;
+    marks.write(ctx, n, x, y + cell * 0.75, cell * 0.5, this.font, '#fff', 0.85);
+    drawFlag(ctx, n, x, y, cell * 1.5, now, this.reducedMotion);
+  }
+
+  /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
+  record(_now: number): void { this.burst(this.drawn.x, this.drawn.y, this.pal.boost, 28, 6, 0.14, true); }
+
+  /** The first key (kit/firstKeys.ts): the gas, while the car stands; drawn in the earth, where nothing is met. */
+  first(keys: FirstKeys, s: GameState, now: number) {
+    if (!keys.on) return;
+    const size = clamp(this.cell * 0.9, 44, 64);
+    const x = keys.by === 'touch' ? this.cssW * 0.75 : this.sx(s.x);
+    keys.draw(this.ctx, s.status === 'playing' && s.vx < 1 ? 'right' : null, x, Math.min(this.sy(groundAt(s.land, this.cam + x / this.cell)) + size * 0.9, this.y1 - size * 0.7), size, now, this.reducedMotion);
   }
 
   /** The sky grows lighter towards the hills: thin flat bands, which cost far less than a gradient the size of the screen. */
@@ -852,6 +882,8 @@ export class HillsRenderer {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(b.a);
+    const hop = this.marks.hop(now, this.reducedMotion);
+    ctx.scale(hop, hop);
     // a hard landing presses the body down on its springs; it comes back past its place and rests
     const since = (now - this.thudAt) / 420;
     if (since >= 0 && since < 1 && !this.reducedMotion) {
