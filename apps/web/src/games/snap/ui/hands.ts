@@ -39,8 +39,10 @@ export class Hands {
   private button = false;
   /** Steps a click without a press (a screen reader's, a switch's) still counts as a tap. */
   private tap = 0;
+  /** One of several things was touched (its place), for one step. */
+  private take = -1;
 
-  clear(): void { this.grips = []; this.keys = []; this.button = false; this.tap = 0; }
+  clear(): void { this.grips = []; this.keys = []; this.button = false; this.tap = 0; this.take = -1; }
   get holding(): boolean { return this.grips.length > 0; }
 
   /** A finger takes hold at (x, y); `cx` is the thing's middle. A third finger, or a palm, is not a hand. */
@@ -63,6 +65,7 @@ export class Hands {
   keyUp(name: string): void { this.keys = this.keys.filter((k) => k !== name); }
   press(on: boolean): void { this.button = on; }
   click(): void { this.tap = 6; }
+  pick(at: number): void { this.take = at; }
 
   /** One finger's pull in bends: up or down, and the two ends brought together. */
   private static pull(g: Grip, reach: number): number {
@@ -72,7 +75,7 @@ export class Hands {
 
   /** Writes what is held now into the game's input. `reach`: a finger's pixels to a bend. */
   write(i: Input, reach: number, pad: Pad | null, trigger: number): void {
-    i.grip = false; i.raw = 0; i.push = 0; i.auto = true; i.side = 0;
+    i.grip = false; i.raw = 0; i.push = 0; i.auto = true; i.side = 0; i.take = this.take; this.take = -1;
     if (this.grips.length) {
       let best = this.grips[0]!;
       for (const g of this.grips) if (Math.abs(Hands.pull(g, reach)) > Math.abs(Hands.pull(best, reach))) best = g;

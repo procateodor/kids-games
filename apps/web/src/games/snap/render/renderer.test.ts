@@ -1,3 +1,4 @@
+import { configForEndless } from '../engine/endless';
 import { createGame, configFromLevel, tick } from '../engine/game';
 import { botMove, newMind } from '../engine/bot';
 import { LEVELS, thingsOf } from '../engine/levels';
@@ -28,7 +29,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 /** Rules and things no level has yet. */
 const BENCH = { ...LEVELS[0]!, id: 'bench', things: thingsOf('v n i* k< h_ u12 V21') };
-beforeAll(async () => { for (const unit of [1, 2, 3, 4]) await fetchArt([], unit); });
+beforeAll(async () => { await fetchArt({ ...configForEndless('turbo', 1), cloth: true }); });
 
 test.each([BENCH, ...LEVELS].flatMap((l): (readonly [string, boolean])[] => (l.id === 'bench' || l.boss ? [[l.id, false], [l.id, true]] : [[l.id, false]])))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
   vi.stubGlobal('Path2D', class { addPath() {} });

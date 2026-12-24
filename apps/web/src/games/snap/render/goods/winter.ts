@@ -243,7 +243,14 @@ HOMES.mug = {
   },
 };
 PLACES[4] = {
-  cover: 'flake', hue: 'blue',
+  hue: 'blue',
+  cover(g, { x0, x1, y0, y1, rows, cell, many, flat, c, at, edge }) {
+    // white flakes strewn on a plain cloth, smaller towards the far edge
+    g.fillStyle = c.check; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.strokeStyle = c.cloth; g.lineCap = 'round'; g.lineWidth = Math.max(1.4, cell * 0.06); g.beginPath();
+    for (let r = 0; r < rows; r++) for (let i = -many; i < many; i++) { const y = (edge(r) + edge(r + 1)) / 2; const x = at(i * 2 + (r % 2), y); const q = cell * ((i + r) % 2 ? 0.34 : 0.2); const thin = flat ? 0.5 : 0.9; for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI + 0.3; g.moveTo(x - Math.cos(a) * q, y - Math.sin(a) * q * thin); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * thin); } }
+    g.stroke();
+  },
   scenes: [
     { seed: 31, season: 'winter', hour: 'day', mountains: true, props: [{ what: 'pine', side: -1, at: 0.5, tall: 1.5, back: true }, { what: 'house', side: 1, at: 0.72, tall: 1.05, back: true }, { what: 'pine', side: 1, at: 1.75, tall: 1.2, back: true, wide: true }, { what: 'pine', side: -1, at: 1.5, tall: 1, back: true, wide: true }] },
     { seed: 34, season: 'winter', hour: 'dusk', night: true, mountains: true, props: [{ what: 'pine', side: 1, at: 0.5, tall: 1.6, back: true }, { what: 'pine', side: -1, at: 0.6, tall: 1.3, back: true }, { what: 'lantern', side: 1, at: 1.4, tall: 0.8, back: true, wide: true }, { what: 'barn', side: -1, at: 1.7, tall: 1, back: true, wide: true }] },

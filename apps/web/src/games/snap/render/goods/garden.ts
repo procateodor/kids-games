@@ -1,7 +1,8 @@
 import { TAU, clamp01, noise } from '../../../kit/canvas';
 import { ARTS, band, girth, mark, radius, ring, stuff, within, type Body, type G, type Stuff } from '../brush';
 import { HOMES, oval, six } from '../homes';
-import { PLACES, butterfly } from '../scene';
+import { PLACES } from '../scene';
+import { butterfly } from './meadow';
 
 /** Out of the garden: the pea pod, the carrot and the celery. */
 
@@ -188,7 +189,7 @@ HOMES.crate = {
   },
 };
 PLACES[3] = {
-  cover: 'stripe', hue: 'green',
+  hue: 'green', cover: (g, { c, strips }) => { g.fillStyle = c.check; strips(3, 1.4); g.fillStyle = c.deep; strips(3, 0.36); },
   scenes: [
     { seed: 21, season: 'spring', hour: 'day', props: [{ what: 'apple', side: -1, at: 0.55, tall: 1.4, back: true }, { what: 'barn', side: 1, at: 0.8, tall: 1.15, back: true }, { what: 'sunflowers', side: -1, at: 1.6, tall: 0.8, back: true, wide: true }, { what: 'fence', side: 1, at: 1.95, tall: 0.5, back: true, wide: true }] },
     { seed: 27, season: 'spring', hour: 'warm', lake: true, props: [{ what: 'hive', side: 1, at: 0.6, tall: 0.8, back: true }, { what: 'apple', side: -1, at: 0.6, tall: 1.5, back: true }, { what: 'well', side: 1, at: 1.6, tall: 0.9, back: true, wide: true }, { what: 'bush', side: -1, at: 1.7, tall: 0.6, back: true, wide: true }] },

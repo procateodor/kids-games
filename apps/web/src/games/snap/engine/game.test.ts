@@ -1,8 +1,9 @@
 import { botMove, newMind, type Hand } from './bot';
-import { AFTER_STEPS, ENTER_STEPS, MERCY, POINTS, TUNE, configFromLevel, createGame, heldLine, newThing, nextLine, tick } from './game';
+import { AFTER_STEPS, ENTER_STEPS, MERCY, POINTS, TUNE, WAVE, configFromLevel, createGame, heldLine, newThing, nextLine, offered, tick } from './game';
+import { applyBoosts, configForEndless } from './endless';
 import { LEVELS, levelById, thingsOf } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
-import { FOOD, RULES, type GameEvent, type GameState, type Rule, type ThingSpec } from './types';
+import { FOOD, RULES, type GameEvent, type GameState, type Rule, type ThingSpec, type Way } from './types';
 
 const HANDS: readonly Hand[] = ['drag', 'stick', 'key'];
 const KIND: Record<Rule, ThingSpec> = {
@@ -11,8 +12,8 @@ const KIND: Record<Rule, ThingSpec> = {
   fro: { kind: 'verde', rule: 'fro' }, spring: { kind: 'nuia', rule: 'spring' },
 };
 /** A game with things of one rule, its first thing ready to be bent. */
-function ready(rule: Rule, n = 2, crumbs = 5): GameState {
-  const s = createGame({ ...configFromLevel(LEVELS[0]!), things: Array.from({ length: n }, () => KIND[rule]), crumbs, ease: 1, par: { streak: 1, slips: 0 } });
+function ready(rule: Rule, n = 2, crumbs = 5, way: Way = 0): GameState {
+  const s = createGame({ ...configFromLevel(LEVELS[0]!), things: Array.from({ length: n }, () => ({ ...KIND[rule], way })), crumbs, ease: 1, par: { streak: 1, slips: 0 } });
   for (let i = 0; i < ENTER_STEPS; i++) tick(s);
   expect(s.phase).toBe('work');
   return s;
@@ -41,8 +42,9 @@ describe('every rule, with a finger, a stick and one key', () => {
     // only what is eaten counts as eaten: no wood, no ice
     expect(outcomeOf(s).foodEaten).toBe(s.cfg.things.filter((x) => FOOD.has(x.kind)).length);
   });
-  test.each(RULES.flatMap((r) => HANDS.map((h) => [r, h] as const)))('the rule %s, %s: three in a row, clean', (rule, hand) => {
-    const s = ready(rule, 3);
+  const ways: readonly (readonly [Rule, Way])[] = [...RULES.map((r) => [r, 0] as const), ['hold', 1], ['beat', 1], ['beat', 2]];
+  test.each(ways.flatMap(([r, w]) => HANDS.map((h) => [r, w, h] as const)))('the rule %s (way %s), %s: three in a row, clean', (rule, way, hand) => {
+    const s = ready(rule, 3, 5, way);
     const m = newMind();
     play(s, 60 * 60, () => botMove(s, m, hand));
     expect(s).toMatchObject({ status: 'won', slips: 0, maxStreak: 3 });
@@ -131,6 +133,18 @@ describe('hold', () => {
   });
 });
 
+describe('a mark that wanders', () => {
+  test('followed, it gives; a pull that stays where it was falls out of it and comes back into it, without a slip', () => {
+    const s = ready('hold', 2, 5, 1);
+    play(s, 200, (_, g) => { g.input.grip = true; g.input.raw = g.done ? 0 : g.thing.mark; });
+    expect(s).toMatchObject({ done: 1, slips: 0 });
+    const still = ready('hold', 1, 5, 1);
+    const ev = play(still, 60 * 8, pull(2, 0.6));
+    expect(kinds(ev)).toContain('snap');
+    expect(still.slips).toBe(0);
+  });
+});
+
 describe('order', () => {
   test('the half that is held is the line that bends: the wrong one says so, then slips; the right one gives its piece', () => {
     const s = ready('order');
@@ -150,6 +164,17 @@ describe('order', () => {
     const ev = play(s, 120, (n, g) => { g.input.grip = true; g.input.side = 1; g.input.raw = (n * 3) / 60; });
     expect(kinds(ev).filter((k) => k === 'line')).toHaveLength(2);
     expect(kinds(ev)).toContain('snap');
+  });
+  test('two rules in one good: each line asks for its own, and the sign is the next line’s', () => {
+    const s = createGame({ ...configFromLevel(LEVELS[0]!), things: thingsOf('l1~2!') });
+    for (let i = 0; i < ENTER_STEPS; i++) tick(s);
+    expect(s.thing.rule).toBe('gentle');
+    // yanked, the first crumbles; eased, its piece comes off, and the second wants it quick
+    expect(slips(play(s, 20, (n, g) => { g.input.side = -1; pull(8)(n, g); }))).toEqual(['crumble']);
+    play(s, 20, free);
+    expect(kinds(play(s, 110, (n, g) => { g.input.side = -1; if (g.thing.lines[0]!.done) free(n, g); else pull(0.9)(n, g); }))).toContain('line');
+    expect(s.thing.rule).toBe('brisk');
+    expect(slips(play(s, 100, (n, g) => { g.input.side = 1; pull(0.9, 1.1)(n, g); }))).toEqual(['fray']);
   });
   test('every level can be done by its ends: the next line is always the first or the last that is left', () => {
     for (const spec of LEVELS.flatMap((l) => l.things).filter((x) => x.rule === 'order')) {
@@ -226,6 +251,76 @@ describe('spring', () => {
   });
 });
 
+describe('several to choose from', () => {
+  const choose = () => { const s = createGame({ ...configFromLevel(LEVELS[0]!), pick: 3, things: thingsOf('g i s b') }); expect(s.phase).toBe('pick'); return s; };
+  const kind = (s: GameState) => s.thing.spec.kind;
+  test('the one that is touched comes; the rest stay for the next choice, and the last one comes by itself', () => {
+    const s = choose();
+    expect(offered(s)).toEqual([0, 1, 2]);
+    s.input.take = 2;
+    expect(kinds([...tick(s)])).toEqual(['picked', 'enter']);
+    s.input.take = -1;
+    expect(kind(s)).toBe('covrig');
+    expect(offered(s)).toEqual([0, 1, 3]);
+    const m = newMind();
+    play(s, 60 * 40, () => botMove(s, m));
+    expect(s).toMatchObject({ status: 'won', done: 4, left: [] });
+  });
+  test('the arrows go from one to the next and a push takes it; a key still down from before chooses nothing', () => {
+    const s = choose();
+    const press = (side: -1 | 0 | 1) => { s.input.push = 1; s.input.side = side; const ev = [...tick(s)]; return ev; };
+    expect(press(0)).toEqual([]);
+    const up = () => { s.input.push = 0; s.input.side = 0; tick(s); };
+    up(); expect(press(-1)).toEqual([{ type: 'eye', at: 2 }]);
+    expect(press(-1)).toEqual([]);
+    up(); expect(press(1)).toEqual([{ type: 'eye', at: 0 }]);
+    up(); press(0);
+    expect(s.phase).toBe('enter');
+    expect(kind(s)).toBe('grisina');
+  });
+  test('what a friend wishes for is the hardest that lies there, and brings a little more', () => {
+    for (let seed = 1; seed < 9; seed++) {
+      const s = createGame({ ...configFromLevel(LEVELS[0]!, seed), pick: 3, things: thingsOf('g i s b') });
+      expect([-1, 1]).toContain(s.wish);
+      if (s.wish < 0) continue;
+      s.input.take = 1; tick(s);
+      expect(s.score).toBe(POINTS.wish);
+    }
+  });
+});
+
+describe('endless', () => {
+  test.each(['calm', 'classic', 'turbo'] as const)('%s: a good hand goes from table to table, with more to choose from', (difficulty) => {
+    const s = createGame(configForEndless(difficulty, 7));
+    const m = newMind();
+    const ev = play(s, 60 * 150, () => botMove(s, m));
+    expect(s.status).toBe('playing');
+    expect(kinds(ev).filter((k) => k === 'wave').length).toBeGreaterThan(3);
+    expect(kinds(ev)).toContain('pick');
+    expect(s.done).toBeGreaterThan(WAVE * 4);
+    expect(outcomeOf(s, 1)).toMatchObject({ mode: 'endless', difficulty, newBest: true, foodEaten: s.eaten });
+  });
+  /** Each thing pulled as nobody should: every order whose rule can be broken is spoiled. */
+  const rough = (s: GameState, steps = 60 * 120) => play(s, steps, (n, g) => { const k = n % 40; g.input.take = 0; g.input.grip = k < 26; g.input.side = k < 26 ? 1 : 0; g.input.raw = k < 26 ? k * 0.15 : 0; });
+  test('three spoiled orders end it; where it is calm, a first slip can be put right; what was bought forgives one', () => {
+    const s = createGame(configForEndless('classic', 3));
+    const ev = rough(s);
+    expect(s.status).toBe('lost');
+    expect(ev.filter((e) => e.type === 'slip' && e.spoiled)).toHaveLength(3);
+    const calm = createGame(configForEndless('calm', 3));
+    expect(rough(calm).find((e) => e.type === 'slip')).toMatchObject({ spoiled: false });
+    const more = createGame(configForEndless('classic', 3));
+    applyBoosts(more, ['chance', 'slow']);
+    expect(more).toMatchObject({ spare: 1, patient: 10 });
+    expect(rough(more, 60 * 300).filter((e) => e.type === 'slip' && e.spoiled)).toHaveLength(4);
+    expect(outcomeOf(s, s.score)).toMatchObject({ won: false, newBest: false, cause: 'crumbs' });
+  });
+  test('the same seed lays the same tables', () => {
+    expect(configForEndless('calm', 5)).toEqual(configForEndless('calm', 5));
+    expect(configForEndless('calm', 5).things).not.toEqual(configForEndless('calm', 6).things);
+  });
+});
+
 describe('a table that forgives', () => {
   test(`after ${MERCY} slips a thing gives anyway; one slip more than the table bears ends it`, () => {
     const s = ready('gentle', 3, 4);
@@ -260,10 +355,21 @@ describe('the levels', () => {
       // a friend who asks, and guests that change from one level to the next
       for (let i = 1; i < 8; i++) { expect(of[i]!.who[0]).toBe(of[0]!.who[0]); expect(of[i]!.who[1]).not.toBe(of[i - 1]!.who[1]); expect(of[i]!.who[1]).not.toBe(of[i]!.who[0]); }
     }
-    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(9); expect(l.streak).toBeLessThanOrEqual(l.things.length); }
+    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(10); expect(l.streak).toBeLessThanOrEqual(l.things.length); }
   });
-  test('a new rule comes with a tip, and alone among rules that are known', () => {
-    const known = new Set<Rule>();
-    for (const l of LEVELS) { const now = [...new Set(l.things.map((x) => x.rule))].filter((r) => !known.has(r)); expect(now.length).toBeLessThanOrEqual(1); if (now.length) expect(l.tip, l.id).toBeTruthy(); now.forEach((r) => known.add(r)); }
+  test('what is new (a rule, a turn of one, two rules in one good, a choice) comes with a tip, and one new thing at a time', () => {
+    const known = new Set<string>();
+    for (const l of LEVELS) {
+      const met = l.things.flatMap((x) => [...(x.lines ? ['order'] : []), ...newThing(x).lines.map((q) => `${q.rule}${q.way}`), ...(x.each ? ['each'] : [])]);
+      const now = [...new Set([...met, ...(l.pick > 1 ? [`pick${l.pick}`] : [])])].filter((r) => !known.has(r) && r !== 'plain0');
+      expect(now.length, `${l.id} ${now.join()}`).toBeLessThanOrEqual(1);
+      if (now.length) expect(l.tip, l.id).toBeTruthy();
+      now.forEach((r) => known.add(r));
+    }
+  });
+  test('sixty-four of them, and the slope goes one way: later units have fewer crumbs to spare and less patient rules', () => {
+    expect(LEVELS).toHaveLength(64);
+    const mean = (unit: number, f: (l: (typeof LEVELS)[number]) => number) => LEVELS.filter((l) => l.unit === unit).reduce((n, l) => n + f(l), 0) / 8;
+    for (let unit = 2; unit <= 8; unit++) { expect(mean(unit, (l) => l.ease)).toBeLessThan(mean(unit - 1, (l) => l.ease)); expect(mean(unit, (l) => l.crumbs)).toBeLessThanOrEqual(mean(unit - 1, (l) => l.crumbs)); }
   });
 });

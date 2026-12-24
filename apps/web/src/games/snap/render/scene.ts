@@ -1,11 +1,24 @@
-import { TAU, clamp01, noise } from '../../kit/canvas';
+import { TAU, clamp01 } from '../../kit/canvas';
 import { paintScenery, type SceneSpec } from '../../kit/scenery';
-import type { ThingKind } from '../engine/types';
-import { artOf, drawThing, type Body, type G } from './brush';
+import type { ThingKind, ThingSpec } from '../engine/types';
+import { artOf, drawThing, outline, type Body, type G } from './brush';
 import { Curve } from './curve';
 import { homeOf, type Hold } from './homes';
 import type { GoodsId, Layout, Spot } from './layout';
-import type { ClothHue, Palette } from './palette';
+import type { Cloth, ClothHue, Palette } from './palette';
+
+/** What a cover's pattern is woven on: from `y0` down to `y1` between `x0` and `x1`, the lines running together a little towards the far edge. */
+export interface Weave { x0: number; x1: number; y0: number; y1: number; rows: number; cell: number; many: number; /** The far part of the table lies flatter than the fall. */ flat: boolean; c: Cloth; at(i: number, y: number): number; edge(r: number): number; strips(step: number, wide: number): void }
+export type Cover = (g: G, w: Weave) => void;
+/** Squares: bands across bands, darker where they cross. */
+export const check: Cover = (g, { rows, many, c, x0, x1, at, edge, strips }) => {
+  g.fillStyle = c.check; strips(2, 1);
+  g.beginPath(); for (let r = 0; r < rows; r += 2) g.rect(x0, edge(r), x1 - x0, edge(r + 1) - edge(r)); g.fill();
+  g.fillStyle = c.deep;
+  g.beginPath();
+  for (let r = 0; r < rows; r += 2) for (let i = -many * 2; i < many * 2; i += 2) { const a = edge(r); const b = edge(r + 1); g.moveTo(at(i, a), a); g.lineTo(at(i + 1, a), a); g.lineTo(at(i + 1, b), b); g.lineTo(at(i, b), b); g.closePath(); }
+  g.fill();
+};
 
 /**
  * A unit's place: what is behind (kit/scenery.ts) in its first half and in its second (the hour goes on), the table's
@@ -13,53 +26,40 @@ import type { ClothHue, Palette } from './palette';
  */
 export interface Place {
   scenes: readonly [SceneSpec, SceneSpec];
-  cover: 'check' | 'stripe' | 'flake' | 'earth';
+  cover: Cover;
   hue: ClothHue;
+  /** No table: the ground itself, painted by the place. */
+  ground?(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: number): void;
+  /** Where pieces go here, when not to their own place (`all`: whatever is not named). */
+  homes?: Partial<Record<ThingKind | 'all', GoodsId>>;
   /** Over the scenery and behind the friends, each frame: a butterfly, snow, the northern lights at the end. */
   air?(g: G, l: Layout, p: Palette, now: number, still: boolean, won: number): void;
 }
-export const PLACES: Record<number, Place> = {
-  1: {
-    cover: 'check', hue: 'red',
-    scenes: [
-      { seed: 11, season: 'summer', hour: 'day', mountains: true, props: [{ what: 'tree', side: -1, at: 0.5, tall: 1.5, back: true }, { what: 'house', side: 1, at: 0.72, tall: 1.05, back: true }, { what: 'birch', side: 1, at: 1.75, tall: 1.3, back: true, wide: true }, { what: 'bush', side: -1, at: 1.5, tall: 0.55, back: true, wide: true }] },
-      { seed: 14, season: 'summer', hour: 'warm', lake: true, props: [{ what: 'apple', side: 1, at: 0.55, tall: 1.4, back: true }, { what: 'windmill', side: -1, at: 0.7, tall: 1.5, back: true }, { what: 'sunflowers', side: 1, at: 1.7, tall: 0.75, back: true, wide: true }, { what: 'hay', side: -1, at: 1.7, tall: 0.6, back: true, wide: true }] },
-    ],
-    air: (g, l, p, now, still) => { butterfly(g, l, now, still, p.party[0]!, 0); butterfly(g, l, now, still, p.party[1]!, 1); },
-  },
-};
-export const placeOf = (unit: number): Place => PLACES[unit] ?? PLACES[1]!;
-
-/** A butterfly on its slow way across, between the friends and the sky. */
-export function butterfly(g: G, l: Layout, now: number, still: boolean, color: string, key: number): void {
-  const t = still ? key * 0.37 + 0.2 : (now / 21000 + key * 0.47) % 1;
-  const top = l.friends[0].y - l.friends[0].u * 1.6; const s = l.half * 0.05;
-  const x = l.cx + (key ? 1 - t * 2 : t * 2 - 1) * l.half * 1.5; const y = top + (still ? 0 : Math.sin(now / 700 + key * 3) * s * 1.6 + Math.sin(now / 260 + key) * s * 0.4) + key * s * 2;
-  const flap = still ? 0.8 : 0.35 + 0.65 * Math.abs(Math.sin(now / 85 + key));
-  g.save(); g.translate(x, y); g.rotate(key ? 0.3 : -0.3);
-  g.fillStyle = color; g.beginPath();
-  for (const k of [-1, 1]) { g.moveTo(0, 0); g.ellipse(k * s * 0.62 * flap, -s * 0.42, s * 0.66 * flap, s * 0.62, k * 0.5, 0, TAU); g.moveTo(0, 0); g.ellipse(k * s * 0.46 * flap, s * 0.4, s * 0.46 * flap, s * 0.44, k * -0.5, 0, TAU); }
-  g.fill();
-  g.fillStyle = 'rgb(255 255 255 / 0.7)'; g.beginPath(); for (const k of [-1, 1]) { g.moveTo(k * s * 0.7 * flap, -s * 0.5); g.ellipse(k * s * 0.68 * flap, -s * 0.46, s * 0.22 * flap, s * 0.24, 0, 0, TAU); } g.fill();
-  g.fillStyle = '#4a3320'; g.beginPath(); g.ellipse(0, 0, s * 0.12, s * 0.62, 0, 0, TAU); g.fill();
-  g.restore();
-}
+export const PLACES: Partial<Record<number, Place>> = {};
+/** A meadow and a plain checked cloth, for a place whose art cannot be had. */
+const PLAIN: Place = { cover: check, hue: 'red', scenes: [{ seed: 11, season: 'summer', hour: 'day', props: [] }, { seed: 14, season: 'summer', hour: 'warm', props: [] }] };
+/** The cloths a child has won (covers.ts), by look: they lie on every table, but not on the bare ground. */
+export const LOOKS: Partial<Record<string, Pick<Place, 'cover' | 'hue'>>> = {};
+export const placeOf = (unit: number): Place => PLACES[unit] ?? PLAIN;
+/** Where a thing's pieces go: at some tables elsewhere than by themselves. */
+export const homeFor = (kind: ThingKind, place: Place): GoodsId => place.homes?.[kind] ?? place.homes?.all ?? artOf(kind).home;
 
 /** Everything that stands still, painted once for a size, a theme and a place (`StillPicture`); the board's frame is the origin. */
-export function paintPlace(g: G, l: Layout, p: Palette, place: Place, late: boolean, left: number, top: number, fullW: number, fullH: number): void {
+export function paintPlace(g: G, l: Layout, p: Palette, place: Place, look: string, late: boolean, left: number, top: number, fullW: number, fullH: number): void {
   g.save();
   g.translate(left, top);
   const ground = (l.upright ? l.friends[0].y - l.friends[0].u * 0.1 : l.back - l.friends[0].u * 1.5) - top;
   paintScenery(g, fullW, fullH, place.scenes[late ? 1 : 0], p.scenery, { horizon: ground, taken: (x0, y0, x1, y1) => y1 > l.back - top - 6 && y0 < fullH && x1 > 0 && x0 < fullW });
   g.restore();
-  table(g, l, p, place, left, left + fullW, top + fullH);
+  table(g, l, p, place, look, left, left + fullW, top + fullH);
 }
 
-function table(g: G, l: Layout, p: Palette, place: Place, x0: number, x1: number, bottom: number): void {
-  if (place.cover === 'earth') { earth(g, l, p, x0, x1, bottom); return; }
+function table(g: G, l: Layout, p: Palette, place: Place, look: string, x0: number, x1: number, bottom: number): void {
+  if (place.ground) { place.ground(g, l, p, x0, x1, bottom); return; }
+  const { cover, hue } = LOOKS[look] ?? place;
   const { back, front, cx } = l;
   const deep = front - back;
-  const c = p.cloths[place.hue];
+  const c = p.cloths[hue];
   const cell = Math.max(26, Math.min(60, l.half * 0.19));
   // the shade under it, the cover's fall, then its top
   const fall = Math.min(bottom - front + 8, cell * 1.9);
@@ -77,22 +77,7 @@ function table(g: G, l: Layout, p: Palette, place: Place, x0: number, x1: number
     const at = (i: number, y: number) => cx + i * cell * (1 - narrow * (1 - (y - y0) / (y1 - y0)));
     const edge = (r: number) => y0 + (y1 - y0) * (r / rows) ** (narrow ? 1.25 : 1);
     const strips = (step: number, wide: number) => { g.beginPath(); for (let i = -many * 2; i < many * 2; i += step) { g.moveTo(at(i, y0), y0); g.lineTo(at(i + wide, y0), y0); g.lineTo(at(i + wide, y1), y1); g.lineTo(at(i, y1), y1); g.closePath(); } g.fill(); };
-    g.fillStyle = c.check;
-    if (place.cover === 'stripe') { strips(3, 1.4); g.fillStyle = c.deep; strips(3, 0.36); return; }
-    if (place.cover === 'flake') {
-      // white flakes strewn on a plain cloth, smaller towards the far edge
-      g.fillRect(x0, y0, x1 - x0, y1 - y0);
-      g.strokeStyle = c.cloth; g.lineCap = 'round'; g.lineWidth = Math.max(1.4, cell * 0.06); g.beginPath();
-      for (let r = 0; r < rows; r++) for (let i = -many; i < many; i++) { const y = (edge(r) + edge(r + 1)) / 2; const x = at(i * 2 + (r % 2), y); const q = cell * ((i + r) % 2 ? 0.34 : 0.2); const flat = narrow ? 0.5 : 0.9; for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI + 0.3; g.moveTo(x - Math.cos(a) * q, y - Math.sin(a) * q * flat); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * flat); } }
-      g.stroke();
-      return;
-    }
-    strips(2, 1);
-    g.beginPath(); for (let r = 0; r < rows; r += 2) g.rect(x0, edge(r), x1 - x0, edge(r + 1) - edge(r)); g.fill();
-    g.fillStyle = c.deep;
-    g.beginPath();
-    for (let r = 0; r < rows; r += 2) for (let i = -many * 2; i < many * 2; i += 2) { const a = edge(r); const b = edge(r + 1); g.moveTo(at(i, a), a); g.lineTo(at(i + 1, a), a); g.lineTo(at(i + 1, b), b); g.lineTo(at(i, b), b); g.closePath(); }
-    g.fill();
+    cover(g, { x0, x1, y0, y1, rows, cell, many, flat: narrow > 0, c, at, edge, strips });
   };
   hem(5); g.fillStyle = c.hem; g.fill();
   g.save();
@@ -113,24 +98,6 @@ function table(g: G, l: Layout, p: Palette, place: Place, x0: number, x1: number
   // the far edge's thickness and the near edge's light
   g.fillStyle = c.hem; g.fillRect(x0, back - 3, x1 - x0, 4);
   g.fillStyle = p.shine; g.globalAlpha = p.dark ? 0.18 : 0.5; g.fillRect(x0, front - 3, x1 - x0, 3); g.globalAlpha = 1;
-}
-
-/** No table: a clearing of trodden earth, where a fire may burn, with pebbles, fallen leaves and grass at its edges. */
-function earth(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: number): void {
-  const { back, cx, half } = l; const s = Math.max(6, half * 0.045);
-  const { light, face, shade, deep } = p.earth;
-  const n = Math.ceil((x1 - x0) / (s * 2.4)) + 2;
-  const edge = (y: number, up: number, color: string, key: number) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < n; i++) { const x = x0 + (i + noise(i + key) * 0.8) * s * 2.4; const h = s * (1 + noise(i * 3 + key) * 1.1) * up; for (const k of [-0.5, 0, 0.5]) { g.moveTo(x + (k - 0.2) * s, y); g.quadraticCurveTo(x + k * s, y - h * 0.6, x + k * s * 2.2, y - h * (k ? 0.8 : 1.1)); g.quadraticCurveTo(x + (k + 0.1) * s, y - h * 0.5, x + (k + 0.22) * s, y); } } g.fill(); };
-  edge(back + 1, 1, p.party[4]!, 5);
-  g.fillStyle = face; g.fillRect(x0, back, x1 - x0, bottom - back);
-  // lit where the fire will be
-  for (const [k, color] of [[1, light], [0.7, p.earth.light]] as const) { g.globalAlpha = 0.5; g.fillStyle = color; g.beginPath(); g.ellipse(cx, back + (l.front - back) * 0.6, half * 1.7 * k, (l.front - back) * 0.6 * k, 0, 0, TAU); g.fill(); }
-  g.globalAlpha = 1; g.fillStyle = deep; g.fillRect(x0, back, x1 - x0, 3);
-  for (let i = 0; i < n * 3; i++) {
-    const x = x0 + noise(i * 3 + 1) * (x1 - x0); const y = back + 8 + noise(i * 3 + 2) ** 0.8 * (bottom - back - 8); const near = (y - back) / (bottom - back); const r = s * (0.14 + 0.3 * noise(i * 3)) * (0.6 + near);
-    g.fillStyle = shade; g.beginPath(); g.ellipse(x, y + r * 0.3, r * 1.15, r * 0.7, 0, 0, TAU); g.fill();
-    if (i % 4 === 0) { g.fillStyle = p.party[i % 8 ? 1 : 4]!; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(x, y, r * 1.7, r * 0.8, i, 0, TAU); g.fill(); g.globalAlpha = 1; } else { g.fillStyle = i % 3 ? p.stone.light : light; g.beginPath(); g.ellipse(x, y, r, r * 0.62, 0, 0, TAU); g.fill(); }
-  }
 }
 
 /* ---------------- the goods: what is ready so far ---------------- */
@@ -160,6 +127,26 @@ export function drawPiece(g: G, w: Readonly<Stored>, x: number, y: number, A: nu
   g.restore();
 }
 
+/** Where a piece will lie one day: its shape, pale, with a dashed edge. */
+function drawSlot(g: G, w: Readonly<Stored>, x: number, y: number, A: number, turn: number, p: Palette): void {
+  wear(piece, w, A);
+  const mid = (w.a + w.b) / 2;
+  curve.bend(A, 0, mid, 0, w.a, w.b).at(mid, 0);
+  g.save();
+  g.translate(x, y); g.rotate(turn); g.translate(-curve.x, -curve.y);
+  piece.brokenA = piece.brokenB = false;
+  outline(g, piece, -piece.H * 0.08);
+  g.fillStyle = p.slot; g.fill();
+  g.strokeStyle = p.slotEdge; g.lineWidth = Math.max(1.5, A * 0.022); g.lineCap = 'round'; g.setLineDash([A * 0.05, A * 0.07]); g.stroke();
+  g.restore();
+}
+/** A thing whole and straight, its middle at (x, y) and half as long as `half`. */
+export function drawWholeThing(g: G, spec: Pick<ThingSpec, 'kind' | 'lines' | 'big'>, lines: readonly number[], x: number, y: number, half: number, turn = 0): void {
+  const art = artOf(spec.kind); const [pl, pr] = art.past ?? [0, 0]; const from = art.from ?? -1;
+  const A = half / (1 + (art.thick * (pl + pr)) / 2);
+  drawPiece(g, { kind: spec.kind, right: false, seed: 5 + (spec.lines?.length ?? 0) * 3, lines, a: from, b: 1, fat: spec.big ? 1.25 : 1 }, x + ((pl - pr) * art.thick * A) / 2, y, A, turn);
+}
+
 /** Where the `i`th piece of a place comes to rest: its middle in sizes from the foot, its turn and its length. */
 export function restOf(id: GoodsId, i: number, right: boolean): { x: number; y: number; turn: number; long: number } {
   const home = homeOf(id);
@@ -168,7 +155,7 @@ export function restOf(id: GoodsId, i: number, right: boolean): { x: number; y: 
 }
 
 /** One place with what it holds. */
-export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], p: Palette, h: Hold): void {
+export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], due: readonly Stored[], p: Palette, h: Hold): void {
   const u = at.u; const home = homeOf(id);
   g.save();
   g.translate(at.x, at.y);
@@ -176,7 +163,8 @@ export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], 
   g.beginPath(); g.ellipse(u * 0.06, 0.02 * u, u * home.shadow, u * 0.17, 0, 0, TAU); g.fill();
   if (h.bounce > 0) { const k = Math.sin(h.bounce * Math.PI * 2) * h.bounce * 0.09; g.scale(1 + k, 1 - k); }
   h.n = held.length;
-  home.draw(g, u, p, () => held.forEach((s, i) => { const r = restOf(id, i, s.right); drawPiece(g, s, r.x * u, r.y * u, lengthOf(s, r.long * u), r.turn); }), h);
+  // (six places and no more are shown waiting: after that they lie over one another)
+  home.draw(g, u, p, () => { for (let i = Math.min(5, due.length - 1); i >= held.length; i--) { const w = due[i]!; const r = restOf(id, i, w.right); drawSlot(g, w, r.x * u, r.y * u, lengthOf(w, r.long * u), r.turn, p); } held.forEach((s, i) => { const r = restOf(id, i, s.right); drawPiece(g, s, r.x * u, r.y * u, lengthOf(s, r.long * u), r.turn); }); }, h);
   g.restore();
 }
 

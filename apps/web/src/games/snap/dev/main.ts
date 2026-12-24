@@ -6,6 +6,9 @@ import '../render/goods/meadow';
 import '../render/goods/wood';
 import '../render/goods/garden';
 import '../render/goods/winter';
+import '../render/goods/night';
+import '../render/goods/craft';
+import '../render/goods/feast';
 
 const q = new URLSearchParams(location.search);
 const night = q.get('theme') === 'night';

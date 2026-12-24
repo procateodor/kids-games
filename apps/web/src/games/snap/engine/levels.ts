@@ -1,64 +1,114 @@
 import type { FriendId } from '../../kit/cast';
-import type { LevelDef, Rule, ThingKind, ThingSpec } from './types';
+import type { Ask, LevelDef, Rule, ThingKind, ThingSpec, Way } from './types';
 
-/** A thing in a level's row: its letter; a capital is a giant. Digits after it are its lines, each with its turn; a sign gives it another rule than its own. */
+/**
+ * A thing in a level's row: its letter; a capital is a giant. Digits after it are its lines, each with its turn; a sign
+ * gives it (or the line before the sign) another rule than its own.
+ */
 const KIND: Record<string, readonly [ThingKind, Rule]> = {
-  g: ['grisina', 'plain'], s: ['covrig', 'plain'], c: ['ciocolata', 'order'], b: ['biscuit', 'plain'],
+  g: ['grisina', 'plain'], s: ['covrig', 'plain'], c: ['ciocolata', 'plain'], b: ['biscuit', 'plain'],
   t: ['creanga', 'brisk'], k: ['scoarta', 'hold'], p: ['pastaie', 'hold'], m: ['morcov', 'brisk'], l: ['telina', 'fro'],
   i: ['turture', 'gentle'], h: ['gheata', 'gentle'], d: ['baston', 'brisk'], u: ['turta', 'plain'], v: ['verde', 'fro'], n: ['nuia', 'spring'],
+  x: ['lumina', 'beat'], r: ['creta', 'gentle'], a: ['lut', 'brisk'], z: ['paste', 'spring'], o: ['aluna', 'hold'],
 };
-const SIGN: Record<string, Rule> = { '.': 'plain', '!': 'brisk', '~': 'gentle', _: 'hold', '*': 'beat', '<': 'fro', '^': 'spring' };
+const SIGN: Record<string, readonly [Rule, Way]> = {
+  '.': ['plain', 0], '!': ['brisk', 0], '~': ['gentle', 0], _: ['hold', 0], '=': ['hold', 1], '*': ['beat', 0], '&': ['beat', 1], ':': ['beat', 2], '<': ['fro', 0], '^': ['spring', 0],
+};
+const ask = (sign: string | undefined, own: Rule): Ask => { const [rule, way] = SIGN[sign ?? ''] ?? [own, 0 as const]; return { rule, way }; };
 
 export function thingsOf(row: string): ThingSpec[] {
   return row.split(' ').map((w) => {
     const [kind, own] = KIND[w[0]!.toLowerCase()]!;
-    const lines = [...w.slice(1)].filter((c) => c >= '1' && c <= '9').map(Number);
-    return { kind, rule: lines.length > 1 ? 'order' : SIGN[w[1]!] ?? own, ...(lines.length > 1 ? { lines } : {}), ...(w[0]! < 'a' ? { big: true } : {}) };
+    const big = w[0]! < 'a' ? { big: true } : {};
+    const marks = [...w.slice(1).matchAll(/(\d)([^\d]?)/g)];
+    if (!marks.length) return { kind, ...ask(w[1], own), ...big };
+    const each = marks.map((q) => ask(q[2], 'plain'));
+    return { kind, rule: 'order', lines: marks.map((q) => Number(q[1])), ...(each.some((e) => e.rule !== 'plain') ? { each } : {}), ...big };
   });
 }
 
 type Row = readonly [things: string, ro: string, en: string, crumbs: number, ease: number, streak: number, slips: number, tipRo?: string, tipEn?: string];
-/** A unit: whose table it is, and its eight levels. The last is the feast, with a giant on the table. */
+/** A unit: whose table it is, and its eight levels. The last is the feast, with a giant on the table. `?2` before the things: two lie there at a time, to choose from. */
 const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
   ['tup', [
-    ['g g s g b g', 'Prima grisină', 'The First Breadstick', 6, 1.4, 3, 1, 'Trage de un capăt în jos până face crânț.', 'Pull one end down until it goes crunch.'],
-    ['s g b s g s b', 'Bețe cu sare', 'Salty Sticks', 6, 1.4, 4, 1],
-    ['g c12 s c21 g c12', 'Pe rând', 'One by One', 6, 1.4, 4, 1, 'Punctul auriu arată care linie se rupe întâi: trage de partea lui.', 'The golden dot shows which line comes first: pull the end on its side.'],
-    ['b c12 g b21 s c21 g', 'Biscuiți cu spic', 'Wheat Biscuits', 6, 1.4, 4, 1],
-    ['c123 g c321 s b c12', 'Trei linii', 'Three Lines', 6, 1.4, 4, 1],
-    ['g b12 c231 s b21 g c12', 'Coșul de picnic', 'The Picnic Basket', 6, 1.3, 5, 1],
-    ['c231 s b132 g c321 s b', 'Ciocolata cea mare', 'Plenty of Chocolate', 6, 1.3, 6, 1],
-    ['s b21 g c123 s c21 G1342', 'Grisina uriașă', 'The Giant Breadstick', 6, 1.3, 6, 1, 'La urmă vine o grisină uriașă, câte o bucată pentru fiecare.', 'A giant breadstick comes last, with a piece for everybody.'],
+    ['g s g b', 'Prima grisină', 'The First Breadstick', 3, 1.3, 3, 0, 'Trage de un capăt în jos până face crânț.', 'Pull one end down until it goes crunch.'],
+    ['s c12 g c21 b', 'Pe rând', 'One by One', 2, 1.3, 3, 0, 'Punctul auriu arată care linie se rupe întâi: trage de partea lui.', 'The golden dot shows which line comes first: pull the end on its side.'],
+    ['c21 s c12 g b c21', 'Bețe cu sare', 'Salty Sticks', 2, 1.3, 4, 0],
+    ['b21 c12 s b12 g', 'Biscuiți cu spic', 'Wheat Biscuits', 2, 1.2, 4, 0],
+    ['c123 g c321 b c12', 'Trei linii', 'Three Lines', 2, 1.2, 3, 0],
+    ['b c231 s b21 c12 g', 'Coșul de picnic', 'The Picnic Basket', 2, 1.2, 4, 0],
+    ['c132 b321 g c21 c123', 'Ciocolata cea mare', 'Plenty of Chocolate', 1, 1.2, 4, 0],
+    ['c12 b21 g c321 b132 G1342', 'Grisina uriașă', 'The Giant Breadstick', 1, 1.2, 5, 0, 'La urmă vine o grisină uriașă, câte o bucată pentru fiecare.', 'A giant breadstick comes last, with a piece for everybody.'],
   ]],
   ['martinel', [
-    ['t t g t t s t', 'Vreascuri uscate', 'Dry Twigs', 5, 1.2, 7, 1, 'Fulgerul cere repede: rupe creanga dintr-odată, altfel se zdrențuiește.', 'The bolt wants it quick: snap the twig in one go, or it frays.'],
-    ['t s t c12 t t g t', 'Focul prinde viață', 'The Fire Wakes', 5, 1.15, 7, 1],
-    ['k g k t k s k', 'Coajă de mesteacăn', 'Birch Bark', 5, 1.15, 7, 1, 'Lăbuța cere răbdare: îndoaie până la semn și ține așa.', 'The paw wants patience: bend it to the mark and hold it there.'],
-    ['t k t k g t k', 'Repede și cu răbdare', 'Quick and Patient', 4, 1.1, 5, 1],
-    ['k t c21 t k t c12 t', 'Cina la foc', 'Supper by the Fire', 4, 1.1, 7, 1],
-    ['t t k b231 k t t k', 'Scântei', 'Sparks', 4, 1, 6, 1],
-    ['k k t c231 t k t k', 'Pălălaia', 'The Big Blaze', 4, 1, 7, 1],
-    ['t k t k c12 t k T231', 'Butucul uriaș', 'The Giant Branch', 4, 0.95, 7, 1, 'Creanga uriașă se rupe pe rând, ca ciocolata.', 'The giant branch breaks line by line, like the chocolate.'],
+    ['t c21 t s t c12', 'Vreascuri uscate', 'Dry Twigs', 2, 1.05, 4, 0, 'Fulgerul cere repede: rupe creanga dintr-odată, altfel se zdrențuiește.', 'The bolt wants it quick: snap the twig in one go, or it frays.'],
+    ['t c12 t c321 t t', 'Focul așteaptă', 'The Fire Waits', 2, 1.05, 4, 0, 'Tu aduci vreascurile. Focul îl aprinde un om mare.', 'You bring the twigs. A grown-up lights the fire.'],
+    ['k c21 k t b12 k', 'Coajă de mesteacăn', 'Birch Bark', 2, 1, 5, 0, 'Lăbuța cere răbdare: îndoaie până la semn și ține așa.', 'The paw wants patience: bend it to the mark and hold it there.'],
+    ['t k c21 k t t', 'Repede și cu răbdare', 'Quick and Patient', 2, 1.05, 4, 0],
+    ['k= c132 k= t c21 k=', 'Semnul se plimbă', 'The Mark Wanders', 2, 1, 5, 0, 'Acum semnul se plimbă: mergi încet după el.', 'Now the mark wanders: follow it slowly.'],
+    ['t k= t b21 k t', 'Scântei', 'Sparks', 1, 1.05, 5, 0],
+    ['k t c12 k= t k t', 'Pălălaia', 'The Big Blaze', 1, 1, 6, 0],
+    ['t k= c321 t k= t T231', 'Butucul uriaș', 'The Giant Branch', 1, 1, 6, 0, 'Creanga uriașă se rupe pe rând, ca ciocolata.', 'The giant branch breaks line by line, like the chocolate.'],
   ]],
   ['ilinca', [
-    ['p p m p m p g', 'Mazăre dulce', 'Sweet Peas', 5, 1.15, 7, 1, 'Ține păstaia la semn până sar boabele.', 'Hold the pod at the mark until the peas pop out.'],
-    ['m p m m p p m p', 'Morcovi din strat', 'Fresh Carrots', 4, 1.05, 8, 1],
-    ['l m l p m l p', 'Țelina cu ațe', 'Stringy Celery', 4, 1.15, 7, 1, 'Ațele țin strâns: îndoaie încoace și încolo până cedează.', 'The strings hold tight: bend it to and fro until they give.'],
-    ['p l m l p m p', 'Coșul Ilincăi', 'Ilinca’s Basket', 4, 1.05, 7, 1],
-    ['l c132 m l p m p', 'Gustarea grădinarului', 'The Gardener’s Snack', 3, 1, 7, 1],
-    ['m l b231 p l m p', 'Supa de vară', 'Summer Soup', 3, 1, 7, 1],
-    ['p m l p l m m p', 'Lada plină', 'The Full Crate', 3, 0.95, 8, 1],
-    ['m p l p m l M132', 'Morcovul uriaș', 'The Giant Carrot', 3, 0.9, 7, 1],
+    ['p m b21 p c12 m p', 'Mazăre dulce', 'Sweet Peas', 1, 0.95, 6, 0, 'Ține păstaia la semn până sar boabele.', 'Hold the pod at the mark until the peas pop out.'],
+    ['m p= b321 p m p=', 'Morcovi din strat', 'Fresh Carrots', 2, 0.95, 5, 0],
+    ['l m b12 l p c231 l', 'Țelina cu ațe', 'Stringy Celery', 2, 0.95, 5, 0, 'Ațele țin strâns: îndoaie încoace și încolo până cedează.', 'The strings hold tight: bend it to and fro until they give.'],
+    ['p= l m b21 l c12 m p', 'Coșul Ilincăi', 'Ilinca’s Basket', 1, 0.9, 7, 0],
+    ['l1!2< p m l2<1! m', 'Două semne', 'Two Signs', 1, 1, 4, 0, 'Aceeași țelină, două semne: fiecare linie vrea altceva.', 'One stick of celery, two signs: each line wants something else.'],
+    ['m l b231 p= l1<2! m', 'Supa de vară', 'Summer Soup', 1, 0.95, 5, 0],
+    ['p l2!1< m m1_2! l p=', 'Lada plină', 'The Full Crate', 1, 0.95, 5, 0],
+    ['m2!1_ p= l m l1!2< p M1!3!2_', 'Morcovul uriaș', 'The Giant Carrot', 1, 0.95, 6, 0],
   ]],
   ['nori', [
-    ['i i d i i d i', 'Țurțuri', 'Icicles', 5, 1.15, 7, 1, 'Melcul cere încet: îndoaie ușurel, altfel gheața se sfărâmă.', 'The snail wants it slow: bend gently, or the ice crumbles.'],
-    ['h i d h i d h', 'Gheață subțire', 'Thin Ice', 5, 1.1, 6, 1],
-    ['u d i u12 h d i', 'Cacao și turtă dulce', 'Cocoa and Gingerbread', 4, 1.05, 7, 1],
-    ['d h d i u21 d h i', 'Bastoane dulci', 'Candy Canes', 4, 1, 8, 1],
-    ['i d u123 h d i h', 'Felinarul de gheață', 'The Ice Lantern', 4, 1, 7, 1],
-    ['h d m i d h m i', 'Nasul omului de zăpadă', 'The Snowman’s Nose', 3, 0.95, 7, 1],
-    ['d i u231 h d i h d', 'Seara cea lungă', 'The Long Evening', 3, 0.9, 7, 1],
-    ['h d i d h i U2431', 'Turta uriașă', 'The Giant Gingerbread', 3, 0.85, 6, 1],
+    ['i d u21 i d i u12', 'Țurțuri', 'Icicles', 1, 0.9, 6, 0, 'Melcul cere încet: îndoaie ușurel, altfel gheața se sfărâmă.', 'The snail wants it slow: bend gently, or the ice crumbles.'],
+    ['h d i h u21 d i', 'Gheață subțire', 'Thin Ice', 1, 0.95, 6, 0],
+    ['u1~2! d h i u2!1~', 'Cacao și turtă dulce', 'Cocoa and Gingerbread', 2, 0.95, 4, 0],
+    ['?2 d i u21 h d u123 i', 'Alege tu', 'You Choose', 1, 0.9, 6, 0, 'Atinge ce vrei să rupi întâi. În norișor vezi ce și-ar dori un prieten.', 'Touch what you want to snap first. The cloud shows what a friend would like.'],
+    ['?2 i d u123 h d i h', 'Felinarul de gheață', 'The Ice Lantern', 1, 0.88, 6, 0, 'Din gheață iese un felinar. Lumânarea o aprinde un om mare.', 'The ice makes a lantern. A grown-up lights the candle.'],
+    ['?2 h d m i u1~2! d m', 'Nasul omului de zăpadă', 'The Snowman’s Nose', 1, 0.9, 6, 0],
+    ['?2 d i u231 h d i h d', 'Seara cea lungă', 'The Long Evening', 1, 0.9, 7, 0],
+    ['?2 h d i u2~1! d h i U2~4!3_1', 'Turta uriașă', 'The Giant Gingerbread', 1, 0.9, 7, 0],
+  ]],
+  ['sori', [
+    ['v t b21 v c123 t v', 'Crengi care seamănă', 'Twigs That Look Alike', 1, 0.9, 5, 0, 'Crengile seamănă, dar cea uscată cere repede, iar cea verde încoace și încolo.', 'The twigs look alike, but the dry one wants it quick and the green one to and fro.'],
+    ['n v b12 n c321 t n', 'Nuiaua de salcie', 'The Willow Switch', 1, 0.92, 6, 0, 'Nuiaua sare înapoi: împinge până la capăt, fără să te oprești.', 'The switch springs back: push it all the way without stopping.'],
+    ['t n v b21 t n v', 'Paie pentru cuib', 'Straw for the Nest', 1, 0.95, 5, 0],
+    ['?2 v n t s n v t', 'Ce vrea pasărea', 'What the Bird Wants', 1, 0.88, 6, 0],
+    ['v1<2! n t v2!1< n', 'Creanga cu două semne', 'The Twig with Two Signs', 1, 0.9, 4, 0],
+    ['?3 n t v1<2! k= n v t', 'Trei deodată', 'Three at Once', 1, 0.86, 6, 0, 'Acum sunt trei: începe cu ce știi cel mai bine.', 'Now there are three: begin with the one you know best.'],
+    ['?3 v2!1< n t k= n v t', 'Cuibul e aproape gata', 'The Nest Is Nearly Done', 1, 0.85, 6, 0],
+    ['?2 n v t k= v1!2< n t V2<3!1_', 'Creanga cea mare', 'The Great Branch', 1, 0.85, 7, 0],
+  ]],
+  ['oac', [
+    ['x c21 x b123 x s', 'Bețe care luminează', 'Sticks That Shine', 1, 0.88, 4, 0, 'Așteaptă licuriciul: împinge când trece peste linie.', 'Wait for the firefly: push when it passes over the line.'],
+    ['x c1_2 x d u1~2! x c21', 'Lumini în iarbă', 'Lights in the Grass', 1, 0.95, 5, 0],
+    ['x& d c21 x& d x&', 'Încoace și încolo', 'Back and Forth', 1, 0.88, 5, 0, 'Licuriciul se întoarce: vine din amândouă părțile.', 'The firefly turns back: it comes from both sides.'],
+    ['?2 x d x& c2!1_ x u1~2!', 'Felinare pe sfoară', 'Lanterns on a String', 1, 0.9, 5, 0],
+    ['x: c12* x: d u2~1! x:', 'Licuriciul sare', 'The Firefly Hops', 1, 0.86, 5, 0, 'Acum sare din loc în loc: așteaptă să se așeze la linie.', 'Now it hops from place to place: wait until it sits at the line.'],
+    ['?2 x: c1*2! x& d1!2~ x u2~1!', 'Ciocolată la lumină', 'Chocolate by Firefly Light', 1, 0.85, 5, 0],
+    ['?3 x: d1!2~ x& c2*1_ u1~2! d', 'Baia de lumini', 'A Pool of Lights', 1, 0.85, 5, 0],
+    ['?2 x d1~2! x: c1*2! u2_1! d X2*3!1*', 'Bățul uriaș', 'The Giant Light', 1, 0.85, 6, 0],
+  ]],
+  ['mimi', [
+    ['r a c21 r b132 a r', 'Cretă de desen', 'Drawing Chalk', 1, 0.9, 6, 0, 'Creta se sfărâmă: încetișor. Lutul uscat cere repede.', 'Chalk crumbles: go gently. Dry clay wants it quick.'],
+    ['a r1~2! a2!1_ r a b21', 'Bucăți de lut', 'Pieces of Clay', 1, 0.9, 5, 0],
+    ['a a= r1!2~ a1_2! a2!1_ r', 'Lut moale, lut tare', 'Soft Clay, Hard Clay', 1, 0.9, 5, 0, 'Lutul seamănă, semnul nu: cel moale vrea să fie ținut la semn.', 'The clay looks alike, the sign does not: soft clay wants to be held at the mark.'],
+    ['r1~2! a r c21 a= r2!1~', 'Mozaicul', 'The Mosaic', 1, 0.85, 5, 0],
+    ['?2 r1!2~ a a= r2!1~ a1!2_ r', 'Tabla de desen', 'The Drawing Board', 1, 0.85, 5, 0],
+    ['?3 a2_1! r a a= r1!2~ b2!1~', 'Trei culori', 'Three Colours', 1, 0.85, 5, 0],
+    ['?3 r a1!2~ a= r3!2~1! a r', 'Atelierul lui Mimi', 'Mimi’s Workshop', 1, 0.8, 5, 0],
+    ['?2 a r a= r2!1~ a r A2!4~3!1_', 'Placa uriașă', 'The Giant Tile', 1, 0.8, 6, 0],
+  ]],
+  ['tup', [
+    ['z c1!2_ o z b21 o', 'Paste și alune', 'Pasta and Hazelnuts', 1, 0.88, 5, 0, 'Pastele sar înapoi: până la capăt! Aluna se ține la semn până se deschide.', 'Pasta springs back: go all the way! Hold the hazelnut at the mark until it opens.'],
+    ['z1!2^ o= m1_2! z2^1! p o l', 'Oala cea mare', 'The Big Pot', 1, 0.85, 6, 0],
+    ['?2 z1^2~ m1~2! c1*2! d1!2~ o= l1<2! u2~1!', 'Toți aduc ceva', 'Everybody Brings Something', 1, 0.85, 6, 0],
+    ['?2 u2~1! z l2<1! o b1_2! z1^2! x', 'Vin prietenii', 'Friends Are Coming', 1, 0.8, 6, 0],
+    ['?3 c1_2* m1!2_ z2^1~ o= u1~2! d l1<2~', 'Masa se umple', 'The Table Fills Up', 1, 0.8, 6, 0],
+    ['?3 z1^2~ x: o= p d1!2~ u2~1! c1_2*', 'De toate', 'A Bit of Everything', 1, 0.8, 6, 0],
+    ['?3 u1~3!2_ z c2*1! l o= d1~2! m1!2_', 'Înainte de ospăț', 'Before the Feast', 1, 0.8, 6, 0],
+    ['?3 z c1*2! d o= u2~1! m l z G2^4!3_1~', 'Ospățul cel mare', 'The Great Feast', 1, 0.8, 8, 0, 'La urmă, grisina cea mai mare: câte un semn pentru fiecare bucată.', 'Last of all the biggest breadstick, with a sign for every piece.'],
   ]],
 ];
 const CAST: readonly FriendId[] = ['tup', 'martinel', 'ilinca', 'oac', 'mimi', 'nori', 'sori'];
@@ -68,7 +118,7 @@ export const LEVELS: readonly LevelDef[] = UNITS.flatMap(([host, rows], u) => ro
   const guests = CAST.filter((f) => f !== host);
   return {
     id: `u${u + 1}-${i + 1}`, unit: u + 1, index: i + 1, title: { ro, en }, ...(tipRo && tipEn ? { tip: { ro: tipRo, en: tipEn } } : {}),
-    ...(i === 7 ? { boss: true } : {}), who: [host, guests[(i + u * 3) % guests.length]!], things: thingsOf(row), crumbs, ease, streak, slips,
+    ...(i === 7 ? { boss: true } : {}), who: [host, guests[(i + u * 3) % guests.length]!], ...(row[0] === '?' ? { pick: Number(row[1]), things: thingsOf(row.slice(3)) } : { pick: 1, things: thingsOf(row) }), crumbs, ease, streak, slips,
   };
 }));
 

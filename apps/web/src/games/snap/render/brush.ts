@@ -1,5 +1,5 @@
 import { clamp, clamp01, lerp, noise } from '../../kit/canvas';
-import type { ThingKind } from '../engine/types';
+import type { Thing, ThingKind } from '../engine/types';
 import type { Curve } from './curve';
 import type { GoodsId } from './layout';
 
@@ -78,8 +78,16 @@ export interface Art {
 }
 
 export const ARTS: Partial<Record<ThingKind, Art>> = {};
-/** A thing's art, or the breadstick's until its own pack is here (it is asked for before the level starts). */
-export const artOf = (kind: ThingKind): Art => ARTS[kind] ?? ARTS.grisina!;
+/** A plain stick, for a thing whose own art cannot be had (no net): it is bent, cracks and breaks like the rest. */
+const PLAIN: Art = {
+  thick: 0.15, turn: 0.52, hinge: [0.2, 0.74], home: 'plate', s: stuff('ffdf9a f0b355 d98f35 b36a20 fff2cf f0d49a fffbee 8f4f17'), shard: 1.2, soft: 1, tear: [0.6, 0.12, 4], out: 0.5, r: () => 1,
+  skin: (g, o, s) => { g.fillStyle = s.shade; g.beginPath(); band(g, o, -1, 1, 0.3, 1.1); g.fill(); g.fillStyle = s.light; g.beginPath(); band(g, o, -0.9, 0.9, -0.7, -0.35, true); g.fill(); },
+};
+export const artOf = (kind: ThingKind): Art => ARTS[kind] ?? PLAIN;
+/** The light that flies along a thing: a spot of light until the firefly's own art is here (goods/night.ts). */
+export const LIGHT: { draw(g: G, o: Body, crease: number, t: Readonly<Thing>, now: number, still: boolean): void } = {
+  draw(g, o, crease, t) { const c = o.curve.at(clamp(crease + t.light, -1.3, 1.3), -o.H * 1.6); g.fillStyle = '#ffd900'; g.beginPath(); g.arc(c.x, c.y, o.H * (t.lit ? 0.8 : 0.5), 0, 7); g.fill(); },
+};
 
 /** Half the thickness at `u`, in pixels. */
 export function radius(o: Body, u: number): number {

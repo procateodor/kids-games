@@ -20,13 +20,18 @@ const VOICES = {
   pane: { rise: 0.6, creak: [[2300, 2600, 0.05, 's', 0.035], [2900, 2500, 0.03, 's', 0.025, 0.03]], snap: [[4200, 1900, 0.018, 'q', 0.045], [700, 300, 0.05, 't', 0.13], [2637, 2637, 0.24, 's', 0.11], [3520, 3520, 0.18, 's', 0.07, 0.03], [3951, 3951, 0.16, 's', 0.05, 0.08], [3136, 3136, 0.16, 's', 0.05, 0.13], [4186, 4186, 0.12, 's', 0.03, 0.19]] },
   cane: { rise: 0.5, creak: [[1250, 1180, 0.03, 't', 0.05]], snap: [[2400, 700, 0.022, 'q', 0.08], [900, 260, 0.05, 't', 0.24], [1568, 1568, 0.16, 's', 0.09, 0.01], [2349, 2349, 0.12, 's', 0.05, 0.03]] },
   cake: { rise: 0.6, creak: [[260, 210, 0.05, 't', 0.08]], snap: [[360, 110, 0.12, 't', 0.32], [900, 280, 0.03, 'q', 0.04], [620, 250, 0.035, 'q', 0.03, 0.04], [480, 200, 0.05, 't', 0.08, 0.07]] },
+  light: { rise: 0.6, creak: [[900, 1150, 0.05, 's', 0.05]], snap: [[2200, 700, 0.02, 'q', 0.05], [480, 200, 0.06, 't', 0.2], [1047, 1047, 0.3, 's', 0.1, 0.02], [1568, 1568, 0.3, 's', 0.08, 0.07], [2093, 2093, 0.34, 's', 0.06, 0.13], [2637, 2637, 0.3, 's', 0.035, 0.2]] },
+  chalk: { rise: 0.6, creak: [[1500, 1650, 0.028, 't', 0.045], [600, 480, 0.02, 't', 0.05]], snap: [[2100, 520, 0.022, 'q', 0.075], [980, 260, 0.05, 't', 0.27], [1500, 800, 0.016, 'q', 0.028, 0.05], [1300, 700, 0.016, 'q', 0.018, 0.09]] },
+  clay: { rise: 0.7, creak: [[340, 270, 0.045, 't', 0.08], [700, 520, 0.018, 'q', 0.016]], snap: [[1250, 240, 0.035, 'q', 0.09], [540, 170, 0.1, 't', 0.3], [310, 120, 0.12, 't', 0.18, 0.01], [900, 420, 0.03, 't', 0.08, 0.06], [760, 380, 0.03, 't', 0.06, 0.11]] },
+  strands: { rise: 1.2, creak: [[980, 860, 0.018, 'q', 0.022], [1220, 1040, 0.018, 'q', 0.018, 0.03]], snap: [[2300, 900, 0.018, 'q', 0.07], [380, 160, 0.07, 't', 0.2], [2000, 800, 0.016, 'q', 0.055, 0.022], [2500, 1000, 0.016, 'q', 0.05, 0.04], [1800, 740, 0.016, 'q', 0.045, 0.062], [2200, 900, 0.016, 'q', 0.035, 0.088], [1600, 700, 0.016, 'q', 0.025, 0.12]] },
+  shell: { rise: 0.8, creak: [[520, 400, 0.03, 't', 0.08], [1300, 900, 0.014, 'q', 0.022, 0.012]], snap: [[2400, 420, 0.026, 'q', 0.1], [700, 170, 0.07, 't', 0.32], [1700, 600, 0.02, 'q', 0.05, 0.05], [420, 200, 0.06, 't', 0.12, 0.09]] },
 } satisfies Record<string, Voice>;
 const VOICE: Record<ThingKind, keyof typeof VOICES> = {
   grisina: 'bread', covrig: 'salt', biscuit: 'biscuit', ciocolata: 'chocolate', creanga: 'wood', scoarta: 'bark', pastaie: 'pod', morcov: 'carrot', telina: 'celery',
-  turture: 'ice', gheata: 'pane', baston: 'cane', turta: 'cake', verde: 'celery', nuia: 'wood',
+  turture: 'ice', gheata: 'pane', baston: 'cane', turta: 'cake', verde: 'celery', nuia: 'wood', lumina: 'light', creta: 'chalk', lut: 'clay', paste: 'strands', aluna: 'shell',
 };
 /** What it lands with: a note on wood, or a ring for the ice. */
-const ICY: ReadonlySet<ThingKind> = new Set(['turture', 'gheata', 'baston']);
+const ICY: ReadonlySet<ThingKind> = new Set(['turture', 'gheata', 'baston', 'lumina']);
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
 
 /**
@@ -56,6 +61,11 @@ export class SnapSound extends GameSound {
   wear(n: number, kind: ThingKind) { this.creak(kind, 0.7); this.tone(280 + n * 45, 0.07, { type: 'triangle', to: 170 + n * 30, gain: 0.13 }); }
   warn(kind: ThingKind) { this.creak(kind, 0.4); this.tone(360, 0.09, { type: 'sine', to: 300, gain: 0.08 }); this.tone(360, 0.09, { type: 'sine', to: 300, gain: 0.08, delay: 0.13 }); }
   light() { this.tone(1319, 0.14, { type: 'sine', gain: 0.07 }); this.tone(1760, 0.16, { type: 'sine', gain: 0.05, delay: 0.05 }); }
+  /** The next of several is marked; one is taken, the wished one with a small joy. */
+  eye() { this.tone(640, 0.05, { type: 'triangle', gain: 0.08 }); }
+  picked(wished: boolean) { this.tone(520, 0.07, { type: 'triangle', to: 780, gain: 0.1 }); if (wished) { this.tone(1047, 0.12, { type: 'sine', gain: 0.09, delay: 0.08 }); this.tone(1319, 0.18, { type: 'sine', gain: 0.08, delay: 0.16 }); } }
+  /** Endless: a table is laid. */
+  table() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.13, { type: 'triangle', gain: 0.1, delay: i * 0.09 })); }
   mark() { this.tone(784, 0.12, { type: 'sine', gain: 0.09 }); }
   notyet() { this.tone(300, 0.08, { type: 'triangle', to: 250, gain: 0.1 }); this.tone(300, 0.08, { type: 'triangle', to: 250, gain: 0.1, delay: 0.11 }); }
   slip(kind: ThingKind, swing: boolean) {

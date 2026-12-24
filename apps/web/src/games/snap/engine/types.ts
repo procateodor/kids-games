@@ -1,7 +1,7 @@
 import type { FriendId } from '../../kit/cast';
-import type { Mode, Text } from '../../kit/types';
+import type { Difficulty, Mode, Text } from '../../kit/types';
 
-export type { Locale, Mode, Text } from '../../kit/types';
+export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 /**
  * Snap! („Trosc!”): the friends get a picnic ready, and long things are bent until they give and are shared. One thing
@@ -17,29 +17,36 @@ export type { Locale, Mode, Text } from '../../kit/types';
  */
 export type Rule = 'plain' | 'brisk' | 'gentle' | 'hold' | 'order' | 'beat' | 'fro' | 'spring';
 export const RULES: readonly Rule[] = ['plain', 'brisk', 'gentle', 'hold', 'order', 'beat', 'fro', 'spring'];
+/** A turn of a rule. hold: 1, the mark wanders. beat: 1, the light flies to and fro; 2, it hops from place to place. */
+export type Way = 0 | 1 | 2;
+/** What a line asks: a rule and its turn. */
+export interface Ask { rule: Rule; way: Way }
 
 /**
  * What is snapped. For the picnic: a breadstick, chocolate, a biscuit, a salty pretzel stick. For the fire: a dry twig,
  * birch bark. From the garden: a pea pod, a carrot, celery. In the snow: an icicle, thin ice, a candy cane,
- * gingerbread. For the nest: a green twig, a willow switch.
+ * gingerbread. For the nest: a green twig, a willow switch. By night: a light stick, that shines once it is snapped. In
+ * the workshop: chalk, dried clay. For the feast: spaghetti, a hazelnut.
  */
 export type ThingKind = 'grisina' | 'ciocolata' | 'biscuit' | 'covrig' | 'creanga' | 'scoarta' | 'pastaie' | 'morcov' | 'telina'
-  | 'turture' | 'gheata' | 'baston' | 'turta' | 'verde' | 'nuia';
-export const KINDS: readonly ThingKind[] = ['grisina', 'ciocolata', 'biscuit', 'covrig', 'creanga', 'scoarta', 'pastaie', 'morcov', 'telina', 'turture', 'gheata', 'baston', 'turta', 'verde', 'nuia'];
+  | 'turture' | 'gheata' | 'baston' | 'turta' | 'verde' | 'nuia' | 'lumina' | 'creta' | 'lut' | 'paste' | 'aluna';
+export const KINDS: readonly ThingKind[] = ['grisina', 'ciocolata', 'biscuit', 'covrig', 'creanga', 'scoarta', 'pastaie', 'morcov', 'telina', 'turture', 'gheata', 'baston', 'turta', 'verde', 'nuia', 'lumina', 'creta', 'lut', 'paste', 'aluna'];
 /** What is eaten once it is snapped; the rest is used. */
-export const FOOD: ReadonlySet<ThingKind> = new Set(['grisina', 'ciocolata', 'biscuit', 'covrig', 'pastaie', 'morcov', 'telina', 'baston', 'turta']);
+export const FOOD: ReadonlySet<ThingKind> = new Set(['grisina', 'ciocolata', 'biscuit', 'covrig', 'pastaie', 'morcov', 'telina', 'baston', 'turta', 'paste', 'aluna']);
 
 export interface ThingSpec {
   kind: ThingKind;
   rule: Rule;
-  /** `order`: the lines from left to right, each with its place in the order (1 first). */
+  way?: Way;
+  /** `order`: the lines from left to right, each with its place in the order (1 first), and what each asks where they are not all plain. */
   lines?: readonly number[];
+  each?: readonly Ask[];
   /** A giant of its kind: thicker, longer, and there is some for everybody. */
   big?: boolean;
 }
 
 /** One line a thing gives along: where it is, -1 (the left end) to 1, its place in the order, and whether it has given. */
-export interface Line { at: number; order: number; done: boolean }
+export interface Line extends Ask { at: number; order: number; done: boolean }
 
 /** What went wrong, softly: some crumbs fell and the thing is still there to try again. */
 export type SlipKind = 'fray' | 'crumble' | 'crush' | 'wrong' | 'early' | 'swing';
@@ -58,14 +65,21 @@ export interface Input {
   auto: boolean;
   /** The half that is held, where it matters (lines in order): -1 left, 1 right, 0 whichever is next. */
   side: -1 | 0 | 1;
+  /** Several things to choose from: the one that was touched (-1: none). */
+  take: number;
 }
 
 /** The thing on the table. */
 export interface Thing {
   spec: ThingSpec;
   lines: Line[];
-  /** The line that bends now (an index into `lines`). */
+  /** The line that bends now (an index into `lines`), and what is asked there. */
   at: number;
+  rule: Rule;
+  way: Way;
+  /** Steps it has been worked at (the light and the mark move by it), and `hold`: where the mark is now, in bends. */
+  clock: number;
+  mark: number;
   /** How hard it is pushed, in bends, and the bend it answers with, now and a step ago (the picture draws between). */
   drive: number;
   bend: number;
@@ -115,17 +129,25 @@ export interface GameConfig {
   levelId: string;
   seed: number;
   things: readonly ThingSpec[];
-  unit: number;
-  /** In the second half of its unit: the place is an hour on. */
-  late: boolean;
-  who: readonly [FriendId, FriendId];
-  /** Slips the table bears; one more and there are too many crumbs. */
+  /** How many of what is left lie there to choose from (1: they come in their order). Endless: a level's worth more as it goes on. */
+  pick: number;
+  /** Whose tables they are, one after another (a level has one). */
+  tables: readonly Table[];
+  /** Slips the table bears; one more and there are too many crumbs. Endless: spoiled orders. */
   crumbs: number;
-  /** 1 as designed; above 1 every rule is more patient. */
+  /** Slips on one thing after which it gives anyway; endless: after which its order is spoiled. */
+  mercy: number;
+  /** 1 as designed; above 1 every rule is more patient. Endless: how much less with each table, and the least. */
   ease: number;
+  grow?: readonly [less: number, least: number];
   /** The second star: clean snaps in a row. The third: at most so many slips. */
   par: { streak: number; slips: number };
+  difficulty?: Difficulty;
+  /** Endless: the score each star asks for. */
+  starsAt?: readonly [number, number, number];
 }
+/** A table: its unit (the place, its goods), whether it is the unit's second half (the place is an hour on), and who sits at it. */
+export interface Table { unit: number; late: boolean; who: readonly [FriendId, FriendId] }
 
 export interface LevelDef {
   id: string;
@@ -137,8 +159,9 @@ export interface LevelDef {
   /** Whose table it is, and who came to help. */
   who: readonly [FriendId, FriendId];
   things: readonly ThingSpec[];
+  pick: number;
   crumbs: number;
-  ease?: number;
+  ease: number;
   streak: number;
   slips: number;
 }
@@ -150,12 +173,18 @@ export interface GameState {
   step: number;
   timeMs: number;
   input: Input;
-  /** A thing comes to the table; it is there to be bent; it has just given. */
-  phase: 'enter' | 'work' | 'after';
+  /** One is chosen of several; it comes to the table; it is there to be bent; it has just given. */
+  phase: 'pick' | 'enter' | 'work' | 'after';
   wait: number;
-  /** Which thing of the list it is, and the thing. */
+  /** How many came before it, and the thing. */
   index: number;
   thing: Thing;
+  /** What is still to come (places in `cfg.things`), and while one is chosen: which is marked for the keys, whether they were let go since, which one a friend wishes for (-1: none) and which friend. */
+  left: number[];
+  eye: number;
+  armed: boolean;
+  wish: number;
+  asks: 0 | 1;
   /** Things snapped, those without a slip, and slips in all. */
   done: number;
   clean: number;
@@ -165,9 +194,19 @@ export interface GameState {
   streak: number;
   maxStreak: number;
   score: number;
+  rng: number;
+  /** Endless: the table's number, from 1; how many things were done before it; an order more that may be spoiled (bought); and things for which every rule is patient (bought). */
+  wave: number;
+  from: number;
+  spare: number;
+  patient: number;
 }
 
 export type GameEvent =
+  /** `n` things to choose from. */
+  | { type: 'pick'; n: number }
+  | { type: 'eye'; at: number }
+  | { type: 'picked'; at: number; wished: boolean }
   | { type: 'enter'; index: number }
   | { type: 'ready'; index: number }
   /** The thing was taken hold of. */
@@ -185,8 +224,11 @@ export type GameEvent =
   | { type: 'notyet' }
   /** order: a line has given and the piece beyond it is free (`side` its end), `left` more to go. */
   | { type: 'line'; at: number; side: -1 | 1; left: number; points: number; bend: number }
-  | { type: 'slip'; kind: SlipKind; left: number }
+  /** `spoiled`: endless, the order is lost with it (`spare`: forgiven). */
+  | { type: 'slip'; kind: SlipKind; left: number; spoiled: boolean; spare: boolean }
   /** It gave: `clean` without a slip. */
   | { type: 'snap'; at: number; clean: boolean; streak: number; points: number; bend: number; pace: number; side: -1 | 1 }
+  /** Endless: the table is full, and the next is laid. */
+  | { type: 'wave'; wave: number }
   | { type: 'won' }
   | { type: 'lost' };

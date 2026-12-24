@@ -1,22 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { ChevronsDown, Cookie } from 'lucide-react';
+import { ChevronsDown, Cookie, HandHeart } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { PAD_KEY } from '../../kit/TouchPad';
-import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
+import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
-import type { GameProps } from '../../kit/types';
+import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove, newMind } from '../engine/bot';
-import { STEP_MS, configFromLevel, createGame, tick } from '../engine/game';
+import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
+import { STEP_MS, configFromLevel, createGame, helped, offered, tableOf, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { FOOD, type GameEvent, type GameState } from '../engine/types';
 import { readPalette } from '../render/palette';
 import { artHere, fetchArt } from '../render/packs';
 import { SnapRenderer } from '../render/renderer';
-import { STRINGS, type SnapStrings } from '../strings';
+import { LOOKS, type LookId } from '../looks';
+import { Swatch } from '../Swatch';
+import { STRINGS, ruleWords, type SnapStrings } from '../strings';
 import { Hands, pushKey, readTriggers } from './hands';
 import { SnapSound } from './sound';
 
@@ -25,36 +28,52 @@ export type SnapGameProps = GameProps;
 const NOTHING: readonly GameEvent[] = [];
 const KEY_CAPS = [['Space'], ['←', '→'], ['↑', '↓']] as const;
 
+const isEndless = (s: GameState): boolean => s.cfg.mode === 'endless';
+/** What may still go wrong: slips the table bears; in endless, the orders that may be spoiled before the last. */
+const leftOf = (s: GameState): number => Math.max(0, s.cfg.crumbs - s.slips) + (isEndless(s) ? 1 : 0);
 function readHud(s: GameState, t: SnapStrings): StandardHudState {
-  return { ...EMPTY_STANDARD_HUD, score: s.score, goal: { ...goalProgress(s), label: t.goalShort[s.cfg.unit - 1] ?? t.goalShort[0]! }, combo: s.streak, lives: Math.max(0, s.cfg.crumbs - s.slips) };
+  const { unit } = tableOf(s);
+  return {
+    ...EMPTY_STANDARD_HUD, score: s.score, goal: { ...goalProgress(s), label: t.goalShort[unit - 1] ?? t.goalShort[0]! }, combo: s.streak, lives: leftOf(s),
+    ...(isEndless(s) ? { spare: s.spare, detail: t.table(s.wave).replace('!', '') } : {}),
+  };
 }
-const describe = (s: GameState, t: SnapStrings, paused: boolean): string => t.boardLabel({
-  done: s.done, of: s.cfg.things.length, thing: t.thing[s.thing.spec.kind], rule: t.rule[s.thing.spec.rule], left: Math.max(0, s.cfg.crumbs - s.slips), score: s.score, paused,
-});
+/** What lies there to choose from, by name, and what the friend who asks would like first. */
+const choice = (s: GameState, t: SnapStrings): string => {
+  const names = offered(s).map((i) => t.thing[s.cfg.things[i]!.kind]);
+  const wished = names[s.wish];
+  return wished ? `${t.choose(names)} ${t.wishes(t.friend[tableOf(s).who[s.asks]], wished)}` : t.choose(names);
+};
+function describe(s: GameState, t: SnapStrings, paused: boolean): string {
+  const at = goalProgress(s); const on = s.phase === 'pick';
+  return t.boardLabel({ table: isEndless(s) ? s.wave : 0, done: at.value, of: at.max, thing: on ? choice(s, t) : `${t.thing[s.thing.spec.kind]}.`, rule: on ? '' : ruleWords(t, s.thing.rule, s.thing.way), left: leftOf(s), score: s.score, paused });
+}
 
 /** Snap!: the kit's session (kit/session.ts) run on this game's engine, picture, words, sounds and hands (hands.ts). */
 export function SnapGame(props: SnapGameProps) {
-  const { levelId, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
+  const { mode, levelId, difficulty = DEFAULT_DIFFICULTY, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
   const t = STRINGS[locale];
-  const level = levelById(levelId ?? '') ?? LEVELS[0]!;
-  const title = level.title[locale];
-  const rules = useMemo(() => configFromLevel(level), [level]);
+  const level = mode === 'adventure' ? levelById(levelId ?? '') ?? LEVELS[0]! : undefined;
+  const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
+  const host = level?.who[0] ?? 'tup';
+  const looks = useLook('trosc', LOOKS);
+  const look = looks.look as LookId;
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new SnapSound(lvl));
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SnapRenderer(cv, pal), readPalette, (r) => r.say(t.word));
-  useEffect(() => { renderer.current?.say(t.word); }, [renderer, t]);
-  // the art of this level's unit: it comes while the card is read
-  const kinds = useMemo(() => level.things.map((q) => q.kind), [level]);
-  const ready = useRef(artHere(kinds, level.unit));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SnapRenderer(cv, pal), readPalette, (r) => { r.say(t.word); r.setLook(look); });
+  useEffect(() => { renderer.current?.say(t.word); renderer.current?.setLook(look); }, [renderer, t, look]);
+  // the art of this level's goods and place (endless: of all): it comes while the card is read
+  const wanted = useMemo(() => { const { things, tables } = level ? configFromLevel(level) : configForEndless('turbo', 1); return { things, tables, cloth: look !== 'check' }; }, [level, look]);
+  const ready = useRef(artHere(wanted));
   useEffect(() => {
     let on = true;
-    ready.current = artHere(kinds, level.unit);
-    if (!ready.current) void fetchArt(kinds, level.unit).then(() => { if (on) { ready.current = true; renderer.current?.refresh(); } });
+    ready.current = artHere(wanted);
+    if (!ready.current) void fetchArt(wanted).then(() => { if (on) { ready.current = true; renderer.current?.refresh(); } });
     return () => { on = false; };
-  }, [kinds, level, renderer]);
+  }, [wanted, renderer]);
   const hands = useRef(new Hands());
   const mind = useRef(newMind());
   const spoken = useRef('');
@@ -62,10 +81,11 @@ export function SnapGame(props: SnapGameProps) {
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
-    create: (seed) => createGame(configFromLevel(level, props.seed ?? seed)),
+    create: (seed) => createGame(level ? helped(configFromLevel(level, seed), props.help ?? 0) : configForEndless(difficulty, seed)),
     stepMs: STEP_MS,
     tick: (s) => (ready.current ? tick(s) : NOTHING),
-    boosts: { kinds: ['chance'], apply: (s, list) => { s.cfg = { ...s.cfg, crumbs: s.cfg.crumbs + list.length }; } },
+    // (a level's help is already in its rules, `helped`: the kit only says so)
+    boosts: { kinds: BOOSTS, apply: (s, kinds) => { if (isEndless(s)) applyBoosts(s, kinds); } },
     before: (s, pad) => { const r = renderer.current; hands.current.write(s.input, r?.layout.reach ?? 90, pad, pad ? readTriggers() : 0); r?.raise(hands.current.near); },
     bot: (s) => botMove(s, mind.current),
     outcome: outcomeOf,
@@ -80,23 +100,27 @@ export function SnapGame(props: SnapGameProps) {
       // what a screen reader hears of this step, in one line
       let words = '';
       const tell = (text: string) => { words = words ? `${words} ${text}` : text; };
-      const { kind, rule, big } = s.thing.spec;
+      const { kind, big } = s.thing.spec; const many = s.thing.lines.length > 1;
       for (const e of events) {
         switch (e.type) {
           case 'enter': sound.come(); break;
-          case 'ready': tell(`${big ? t.giant(t.thing[kind]) : t.thing[kind]}. ${t.rule[rule]}`); break;
+          case 'pick': tell(choice(s, t)); break;
+          case 'eye': sound.eye(); tell(t.thing[s.cfg.things[offered(s)[e.at]!]!.kind]); break;
+          case 'picked': sound.picked(e.wished); if (e.wished) { io.shout(t.chosenWish, 'gold'); io.cheer(); } break;
+          case 'wave': sound.table(); io.shout(t.table(e.wave), 'super'); io.cheer(); tell(t.table(e.wave)); break;
+          case 'ready': tell(`${big ? t.giant(t.thing[kind]) : t.thing[kind]}. ${many ? t.rule.order : ''}${many && s.thing.rule !== 'plain' ? ' ' : ''}${many && s.thing.rule === 'plain' ? '' : ruleWords(t, s.thing.rule, s.thing.way)}`); break;
           case 'creak': sound.creak(kind, e.level); break;
           case 'warn': sound.warn(kind); break;
           case 'mark': sound.mark(); tell(t.atMark); break;
           case 'light': sound.light(); tell(t.light); break;
           case 'wear': sound.wear(e.n, kind); break;
           case 'notyet': sound.notyet(); tell(t.notyet); break;
-          case 'line': sound.snap(kind, true, s.streak + 1, big); sound.after(kind, FOOD.has(kind), !FOOD.has(kind)); tell(t.lineOff(e.left)); break;
-          case 'slip': sound.slip(kind, e.kind === 'swing'); io.shout(t.slip[e.kind].brief, 'danger'); tell(t.slip[e.kind].line); break;
+          case 'line': sound.snap(kind, true, s.streak + 1, big); sound.after(kind, FOOD.has(kind), !FOOD.has(kind)); tell(t.lineOff(e.left)); { const n = s.thing.lines.find((q) => !q.done && q.order === Math.min(...s.thing.lines.filter((z) => !z.done).map((z) => z.order))); if (n && n.rule !== 'plain') tell(ruleWords(t, n.rule, n.way)); } break;
+          case 'slip': sound.slip(kind, e.kind === 'swing'); io.shout(t.slip[e.kind].brief, 'danger'); tell(t.slip[e.kind].line); if (e.spare) tell(t.shop.chanceUsed); else if (e.spoiled) tell(t.spoiled(leftOf(s))); break;
           case 'snap':
             sound.snap(kind, e.clean, e.streak, big);
             sound.after(kind, FOOD.has(kind), true);
-            tell(t.snapped(t.thing[kind], s.done, s.cfg.things.length));
+            { const { value, max } = goalProgress(s); tell(t.snapped(t.thing[kind], value, max)); }
             if (e.streak >= 3) { io.shout(t.row(e.streak), 'super'); io.cheer(); }
             break;
           case 'won': sound.win(); break;
@@ -107,6 +131,7 @@ export function SnapGame(props: SnapGameProps) {
       // the same line twice running is a new one to a screen reader only if its text differs: it ends in a space then
       if (words) { spoken.current = words === spoken.current ? `${words}\u00a0` : words; io.say(spoken.current, true); }
     },
+    onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e) => {
       const key = pushKey(e);
@@ -131,6 +156,9 @@ export function SnapGame(props: SnapGameProps) {
     sound.unlock();
     const r = renderer.current;
     const { x, y } = boardPoint(e);
+    // several to choose from: the one that is touched
+    const s = game.state();
+    if (s?.phase === 'pick') { const at = r?.offerAt(s, x, y) ?? -1; if (at >= 0) hands.current.pick(at); }
     if (!hands.current.grab(e.pointerId, x, y, r?.layout.cx ?? e.currentTarget.clientWidth / 2, e.pointerType !== 'mouse' && !!r?.overCrease(x, y))) return;
     r?.heldBy('touch');
     capture(e);
@@ -139,14 +167,14 @@ export function SnapGame(props: SnapGameProps) {
   const letGo = (e: PointerEvent<HTMLDivElement>) => hands.current.release(e.pointerId);
 
   const push = (on: boolean) => { hands.current.press(on); setPushed(on); if (on) sound.unlock(); };
-  const starRules = [t.starFinish, t.starStreak(rules.par.streak), t.starSlips(rules.par.slips)];
+  const starRules = level && [t.starFinish, t.starStreak(level.streak), t.starSlips(level.slips)];
   return (
     <GameStage gameId="trosc" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: letGo, onPointerCancel: letGo }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
-          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: level.who[0] }}
-          combo={t.combo} lives={{ icon: <Cookie aria-hidden />, label: t.slipsLeft }}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: host }}
+          combo={t.combo} lives={{ icon: <Cookie aria-hidden />, label: level ? t.slipsLeft : t.ordersLeft }} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {open && (
@@ -163,15 +191,23 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud
-          goals={[{ icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Cookie aria-hidden />, text: t.slipsAllowed(level.crumbs) }]} who={level.who[0]}
+          goals={level ? [
+            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Cookie aria-hidden />, text: t.slipsAllowed(level.crumbs) },
+            ...(level.pick > 1 ? [{ icon: <HandHeart aria-hidden />, text: t.pickRule }] : []),
+          ] : undefined} who={host}
+          about={t.difficulty[difficulty].about} best={bestScore} boosts={game.offers}
+          extra={(
+            <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
+              swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
+          )}
           stars={starRules} coarse={game.coarse} controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           onStart={game.start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} best={bestScore} still={game.still} goal={hud.goal}
-          lost={{ heading: t.lost.title, hint: t.lost.hint, icon: <Cookie aria-hidden /> }}
-          who={level.who[0]} boss={level.boss} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          lost={{ heading: t.lost.title, hint: level ? t.lost.hint : t.lostOrders, icon: <Cookie aria-hidden /> }}
+          who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

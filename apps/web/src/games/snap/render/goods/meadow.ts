@@ -1,7 +1,10 @@
 import { TAU, noise } from '../../../kit/canvas';
+import { HOMES, oval, six, vessel, wicker } from '../homes';
+import type { Layout } from '../layout';
+import { PLACES, check } from '../scene';
 import { ARTS, band, mark, outline, radius, ring, stuff, within, type Body, type G, type Stuff } from '../brush';
 
-/** The first picnic's goods, always there: the breadstick, the chocolate, the biscuit, the salty pretzel stick. */
+/** The first picnic's goods: the breadstick, the chocolate, the biscuit, the salty pretzel stick. */
 
 /** Round marks strewn over a skin: `n` of them, each `size` thicknesses big, on its own small shadow and with a gleam. */
 export function strewn(g: G, o: Body, n: number, size: number, flat: number, colors: readonly [shade: string, face: string, gleam: string], key = 60, from = -0.8, deep = 1.35): void {
@@ -223,4 +226,64 @@ ARTS.biscuit = {
 ARTS.covrig = {
   thick: 0.155, turn: 0.5, hinge: [0.22, 0.8], home: 'jar', s: stuff('e9a15a bd6d2a 934c17 6b3210 ffe9bd ecc78c fff8e4 6b3210', 'bd6d2a ffe9bd ffffff 934c17'), shard: 1.2,
   r: (u) => 0.86 + 0.14 * Math.abs(Math.sin(((u + 1) / 2) * Math.PI * TWISTS)), soft: 0.8, tear: [0.5, 0.14, 4], out: 0.5, core: holes(6, 0.11), skin: covrig,
+};
+
+/* ---------------- what holds them, and the place ---------------- */
+
+HOMES.jar = {
+  shadow: 0.56, stand: true,
+  rest: six([[-0.02, -0.98, -1.54, 1.16], [-0.24, -1.05, -1.77, 1.16], [0.22, -1.12, -1.37, 1.16], [-0.12, -0.98, -1.67, 1.16], [0.13, -1.05, -1.46, 1.16], [0.03, -1.12, -1.52, 1.16]]),
+  draw(g, u, p, things) {
+    const body = () => vessel(g, u * 0.46, u * 0.4, -u * 0.86, 0, u * 0.12);
+    body(); g.fillStyle = p.glass; g.fill();
+    things();
+    // its near side: a band of paper with a wheat ear, the rim and the gleam
+    body(); g.fillStyle = p.glass; g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1;
+    g.fillStyle = p.wood.face; g.beginPath(); g.moveTo(-u * 0.435, -u * 0.52); g.lineTo(u * 0.435, -u * 0.52); g.lineTo(u * 0.41, -u * 0.16); g.lineTo(-u * 0.41, -u * 0.16); g.closePath(); g.fill();
+    g.fillStyle = p.wood.shade; g.fillRect(-u * 0.413, -u * 0.2, u * 0.826, u * 0.045);
+    g.fillStyle = p.plate.light;
+    g.beginPath(); for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const y = -u * (0.24 + i * 0.045); g.moveTo(k * u * 0.05 + u * 0.03, y); g.ellipse(k * u * 0.045, y, u * 0.045, u * 0.02, k * -0.8, 0, TAU); } g.fill();
+    g.strokeStyle = p.glassEdge; g.lineWidth = Math.max(1.5, u * 0.045); g.lineJoin = 'round'; body(); g.stroke();
+    g.strokeStyle = p.shine; g.lineCap = 'round'; g.lineWidth = u * 0.06; g.beginPath(); g.moveTo(-u * 0.34, -u * 0.76); g.lineTo(-u * 0.335, -u * 0.62); g.stroke();
+  },
+};
+HOMES.basket = {
+  shadow: 0.92, rest: six([[-0.36, -0.62, -1.2, 0.72], [0.36, -0.62, -1.9, 0.72], [0, -0.68, -1.55, 0.72], [-0.18, -0.6, -1.36, 0.72], [0.2, -0.6, -1.78, 0.72], [0, -0.56, -1.6, 0.72]]), stand: true,
+  draw(g, u, p, things) {
+    const w = p.wood;
+    // the handle behind, the hollow and its cloth, what it holds, the woven side and the cloth's corners over it
+    g.strokeStyle = w.deep; g.lineWidth = u * 0.12; g.lineCap = 'round'; g.beginPath(); g.ellipse(0, -u * 0.5, u * 0.66, u * 0.86, 0, Math.PI, TAU); g.stroke();
+    g.strokeStyle = w.light; g.lineWidth = u * 0.045; g.stroke();
+    oval(g, 0, -u * 0.52, u * 0.86, u * 0.2, w.deep); oval(g, 0, -u * 0.54, u * 0.78, u * 0.16, p.plate.light);
+    things();
+    g.fillStyle = w.deep; vessel(g, u * 0.86, u * 0.68, -u * 0.5, 0, u * 0.16); g.fill();
+    g.save(); vessel(g, u * 0.86, u * 0.68, -u * 0.5, 0, u * 0.16); g.clip(); wicker(g, u, 0.88, 0.72, -0.5, 0.02, 4, w); g.restore();
+    g.fillStyle = p.plate.light; g.beginPath(); g.moveTo(-u * 0.88, -u * 0.54);
+    for (let i = 0; i < 4; i++) { const x = -0.88 + i * 0.44; g.lineTo(u * (x + 0.22), -u * 0.22); g.lineTo(u * (x + 0.44), -u * 0.5); } g.lineTo(u * 0.88, -u * 0.56); g.closePath(); g.fill();
+    g.fillStyle = p.rim; g.beginPath(); for (let i = 0; i < 4; i++) { const x = u * (-0.66 + i * 0.44); g.moveTo(x + u * 0.05, -u * 0.4); g.arc(x, -u * 0.4, u * 0.05, 0, TAU); g.moveTo(x + u * 0.2, -u * 0.5); g.arc(x + u * 0.16, -u * 0.5, u * 0.035, 0, TAU); } g.fill();
+  },
+};
+
+/** A butterfly on its slow way across, between the friends and the sky. */
+export function butterfly(g: G, l: Layout, now: number, still: boolean, color: string, key: number): void {
+  const t = still ? key * 0.37 + 0.2 : (now / 21000 + key * 0.47) % 1;
+  const top = l.friends[0].y - l.friends[0].u * 1.6; const s = l.half * 0.05;
+  const x = l.cx + (key ? 1 - t * 2 : t * 2 - 1) * l.half * 1.5; const y = top + (still ? 0 : Math.sin(now / 700 + key * 3) * s * 1.6 + Math.sin(now / 260 + key) * s * 0.4) + key * s * 2;
+  const flap = still ? 0.8 : 0.35 + 0.65 * Math.abs(Math.sin(now / 85 + key));
+  g.save(); g.translate(x, y); g.rotate(key ? 0.3 : -0.3);
+  g.fillStyle = color; g.beginPath();
+  for (const k of [-1, 1]) { g.moveTo(0, 0); g.ellipse(k * s * 0.62 * flap, -s * 0.42, s * 0.66 * flap, s * 0.62, k * 0.5, 0, TAU); g.moveTo(0, 0); g.ellipse(k * s * 0.46 * flap, s * 0.4, s * 0.46 * flap, s * 0.44, k * -0.5, 0, TAU); }
+  g.fill();
+  g.fillStyle = 'rgb(255 255 255 / 0.7)'; g.beginPath(); for (const k of [-1, 1]) { g.moveTo(k * s * 0.7 * flap, -s * 0.5); g.ellipse(k * s * 0.68 * flap, -s * 0.46, s * 0.22 * flap, s * 0.24, 0, 0, TAU); } g.fill();
+  g.fillStyle = '#4a3320'; g.beginPath(); g.ellipse(0, 0, s * 0.12, s * 0.62, 0, 0, TAU); g.fill();
+  g.restore();
+}
+
+PLACES[1] = {
+  cover: check, hue: 'red',
+  scenes: [
+    { seed: 11, season: 'summer', hour: 'day', mountains: true, props: [{ what: 'tree', side: -1, at: 0.5, tall: 1.5, back: true }, { what: 'house', side: 1, at: 0.72, tall: 1.05, back: true }, { what: 'birch', side: 1, at: 1.75, tall: 1.3, back: true, wide: true }, { what: 'bush', side: -1, at: 1.5, tall: 0.55, back: true, wide: true }] },
+    { seed: 14, season: 'summer', hour: 'warm', lake: true, props: [{ what: 'apple', side: 1, at: 0.55, tall: 1.4, back: true }, { what: 'windmill', side: -1, at: 0.7, tall: 1.5, back: true }, { what: 'sunflowers', side: 1, at: 1.7, tall: 0.75, back: true, wide: true }, { what: 'hay', side: -1, at: 1.7, tall: 0.6, back: true, wide: true }] },
+  ],
+  air: (g, l, p, now, still) => { butterfly(g, l, now, still, p.party[0]!, 0); butterfly(g, l, now, still, p.party[1]!, 1); },
 };

@@ -31,6 +31,9 @@ export interface Palette extends ThemePalette {
   aurora: readonly [string, string, string];
   flame: readonly [string, string, string];
   shadow: string;
+  /** A place that waits for its piece. */
+  slot: string;
+  slotEdge: string;
   /** The word that pops and the burst behind it. */
   word: string;
   burst: string;
@@ -80,6 +83,8 @@ export function readPalette(el: Element): Palette {
     aurora: [rgb(hue.green[500]), rgb(mixRGB(hue.blue[300], hue.green[500], 0.3)), rgb(hue.purple[500])],
     flame: [rgb(hue.orange[500]), rgb(hue.gold[500]), rgb(mixRGB(hue.gold[500], WHITE, 0.65))],
     shadow: dark ? 'rgb(0 0 0 / 0.34)' : 'rgb(64 38 14 / 0.2)',
+    slot: dark ? 'rgb(255 255 255 / 0.14)' : 'rgb(255 255 255 / 0.42)',
+    slotEdge: dark ? 'rgb(255 255 255 / 0.5)' : 'rgb(96 58 24 / 0.5)',
     word: '#ffffff',
     burst: rgb(hue.gold[500]),
     burstHot: rgb(mixRGB(hue.gold[500], WHITE, 0.72)),

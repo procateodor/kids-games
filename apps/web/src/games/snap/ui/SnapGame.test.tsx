@@ -1,11 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { STRINGS } from '../strings';
+import { configFromLevel } from '../engine/game';
+import { LEVELS } from '../engine/levels';
+import { fetchArt } from '../render/packs';
 import { SNAP_LEVEL_COUNT } from '../count';
 import { snapModule } from '..';
 import { Hands } from './hands';
 import { SnapGame } from './SnapGame';
 
-beforeAll(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+// (the first place's art is there, as it is once its card has been read)
+beforeAll(async () => { HTMLCanvasElement.prototype.getContext = () => null; await fetchArt({ ...configFromLevel(LEVELS[0]!), cloth: false }); });
 const nop = () => {};
 const board = () => screen.getByRole('img', { name: /^(Trosc|Snap)!/ });
 const go = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
@@ -16,16 +20,16 @@ describe('Snap! on the page', () => {
 
   test('a held Space snaps the first thing; it is said, and the next one is announced with its rule', () => {
     render(<SnapGame mode="adventure" levelId="u1-1" locale="ro" onExit={nop} onFinish={nop} />);
-    expect(screen.getByText('Rupe 6 lucruri pentru picnic.')).toBeTruthy();
+    expect(screen.getByText('Rupe 4 lucruri pentru picnic.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     go(1800);
-    expect(board().getAttribute('aria-label')).toBe('Trosc! 0 din 6. Grisina. Îndoaie până se rupe. 6 scăpări rămase. Scor 0.');
+    expect(board().getAttribute('aria-label')).toBe('Trosc! 0 din 4. Grisina. Îndoaie până se rupe. 3 scăpări rămase. Scor 0.');
     fireEvent.keyDown(window, { key: ' ', code: 'Space' });
     go(1000);
     fireEvent.keyUp(window, { key: ' ', code: 'Space' });
-    expect(screen.getByText('Grisina: gata! 1 din 6.')).toBeTruthy();
+    expect(screen.getByText('Grisina: gata! 1 din 4.')).toBeTruthy();
     go(1200);
-    expect(screen.getByText('Grisina. Îndoaie până se rupe.')).toBeTruthy();
+    expect(screen.getByText('Covrigul uscat. Îndoaie până se rupe.')).toBeTruthy();
   });
 
   test('the board’s own key does the same with a press, and a click from a switch bends it a little', () => {
@@ -36,11 +40,11 @@ describe('Snap! on the page', () => {
     fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
     go(1000);
     fireEvent.pointerUp(key, { pointerId: 1 });
-    expect(screen.getByText('The breadstick: done! 1 of 6.')).toBeTruthy();
+    expect(screen.getByText('The breadstick: done! 1 of 4.')).toBeTruthy();
     go(1200);
     for (let i = 0; i < 9; i++) { fireEvent.click(key, { detail: 0 }); go(260); }
     go(1600);
-    expect(board().getAttribute('aria-label')).toContain('2 of 6');
+    expect(board().getAttribute('aria-label')).toContain('2 of 4');
   });
 
   test('a level lost twice begins with more room for crumbs, and says so', () => {
@@ -48,7 +52,7 @@ describe('Snap! on the page', () => {
     render(<SnapGame mode="adventure" levelId="u1-1" locale="en" help={2} onExit={nop} onFinish={nop} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     go(1800);
-    expect(board().getAttribute('aria-label')).toContain('8 slips left');
+    expect(board().getAttribute('aria-label')).toContain('5 slips left');
   });
 
   test('a pause lets go of what was held', () => {
@@ -61,12 +65,12 @@ describe('Snap! on the page', () => {
     expect(screen.queryByRole('button', { name: STRINGS.en.push })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: STRINGS.en.resume }));
     go(5000);
-    expect(board().getAttribute('aria-label')).toContain('0 of 6');
+    expect(board().getAttribute('aria-label')).toContain('0 of 4');
   });
 });
 
 describe('the hands', () => {
-  const input = () => ({ grip: false, raw: 0, push: 0 as -1 | 0 | 1, auto: true, side: 0 as -1 | 0 | 1 });
+  const input = () => ({ grip: false, raw: 0, push: 0 as -1 | 0 | 1, auto: true, side: 0 as -1 | 0 | 1, take: -1 });
   test('a finger bends by how far it goes, inwards too; the end it holds is its side; a third finger is a palm', () => {
     const h = new Hands(); const i = input();
     expect(h.grab(1, 40, 300, 200, false)).toBe(true);

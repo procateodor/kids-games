@@ -3,16 +3,16 @@ import type { FriendId } from '../../kit/cast';
 import { StillPicture } from '../../kit/scenery';
 import { drawWatcher, type Feeling } from '../../kit/watchers';
 import { NO_BLEED, type Bleed } from '../../kit/run';
-import { ENTER_STEPS, TUNE, nextLine } from '../engine/game';
-import { FOOD, KINDS, type GameConfig, type GameEvent, type GameState, type Rule, type Thing, type ThingKind } from '../engine/types';
+import { ENTER_STEPS, TUNE, answer, linesOf, nextLine, offered, ready, tableOf, tableThings } from '../engine/game';
+import { FOOD, KINDS, type GameEvent, type GameState, type Rule, type Table, type Thing, type ThingKind, type ThingSpec } from '../engine/types';
 import { Curve } from './curve';
 import { Crumbs, WORD_MS, crumb, drawBurst, drawWord } from './effects';
 import { layoutFor, type GoodsId, type Layout } from './layout';
 import { type Hold } from './homes';
 import type { Palette } from './palette';
-import { drawGoods, drawPiece, lengthOf, paintPlace, placeOf, restOf, thingShadow, wear, type Stored } from './scene';
+import { drawGoods, drawPiece, drawWholeThing, homeFor, lengthOf, paintPlace, placeOf, restOf, thingShadow, wear, type Stored } from './scene';
 import { drawChip, drawHand, drawPip, showing } from './signs';
-import { artOf, drawThing, outline, radius, type Body, type Strain } from './brush';
+import { LIGHT, artOf, drawThing, outline, radius, type Body, type Strain } from './brush';
 
 type G = CanvasRenderingContext2D;
 
@@ -31,6 +31,10 @@ interface Flying {
   /** Which friend it goes to, or -1: to its place on the table (the `slot`th there). */
   who: number; id: GoodsId; slot: number;
 }
+/** A place on the table: what it holds, what is due there, how many pieces have set out for it, and when the last came. */
+interface Store { held: Stored[]; due: Stored[]; coming: number; landed: number }
+/** One of several that lay there to choose from: where, and how it is drawn. */
+interface Offer { spec: ThingSpec; lines: readonly number[]; x: number; y: number; half: number }
 interface Meal { what: Stored | null; at: number; bites: number }
 
 /** How the hand that shows the way is held: a finger's, or the one key's. */
@@ -59,12 +63,19 @@ export class SnapRenderer {
   private readonly fly: Flying[] = Array.from({ length: 8 }, () => ({ on: false, born: 0, what: { kind: 'grisina', right: false, seed: 1, lines: [0], a: -1, b: 1, fat: 1 }, A: 1, x: 0, y: 0, turn: 0, vx: 0, vy: 0, vr: 0, curl: 0, who: -1, id: 'jar', slot: 0 }));
   private readonly meals: [Meal, Meal] = [{ what: null, at: 0, bites: 0 }, { what: null, at: 0, bites: 0 }];
   /** Each place on the table: what it holds, how many pieces have set out for it, and when the last came. */
-  private readonly store = new Map<GoodsId, { held: Stored[]; coming: number; landed: number }>();
+  private readonly store = new Map<GoodsId, Store>();
   private readonly hold: Hold = { n: 0, now: 0, still: false, bounce: 0, won: false };
   private wanted: GoodsId[] = ['jar'];
   /** The side it was last bent to: the cracks stay on it when it rings after it is let go. */
   private side: -1 | 1 = 1;
-  private cfg: GameConfig | null = null;
+  /** The table that is laid, and its number. */
+  private table: Table | null = null;
+  private wave = 0;
+  /** What lay there to choose from, when it was chosen and which one it was. */
+  private offers: Offer[] = [];
+  private chosen = -1;
+  private chosenAt = -9999;
+  private look = '';
   private readonly body: Body = { kind: 'grisina', curve: this.curve, A: 1, H: 1, a: -1, b: 1, brokenA: false, brokenB: false, seed: 1, lines: [0] };
   private readonly bite: Stored = { kind: 'grisina', right: false, seed: 1, lines: [0], a: -1, b: 0, fat: 1 };
   private readonly strain: Strain = { crease: 0, crack: 0, bend: 0, dir: 1, fray: 0, stress: 0, wear: 0 };
@@ -107,13 +118,15 @@ export class SnapRenderer {
   }
 
   /** The art of the level has come: the place is painted again with it. */
-  refresh(): void { this.paint++; this.cfg = null; }
+  refresh(): void { this.paint++; this.table = null; }
+  /** The cloth the child has chosen (scene.ts, `LOOKS`). */
+  setLook(look: string): void { if (look !== this.look) { this.look = look; this.paint++; } }
 
   /** A new run: an empty table. */
   reset(): void {
     for (const f of this.fly) f.on = false;
     for (const m of this.meals) m.what = null;
-    this.store.clear(); this.cfg = null;
+    this.store.clear(); this.table = null; this.offers = []; this.chosen = -1;
     this.crumbs.clear(); this.party.clear(); this.shake.clear(); this.shown.clear();
     this.seen = this.speed = this.sway = this.swaySpeed = this.shift = this.lift = 0;
     this.snapAt = this.joyAt = this.ouchAt = this.nudgeAt = this.grabAt = -9999;
@@ -127,6 +140,15 @@ export class SnapRenderer {
 
   /** Whether a finger there would hide the crease. */
   overCrease(x: number, y: number): boolean { const l = this.layout; return Math.abs(x - l.cx) < l.half * 0.42 && Math.abs(y - l.cy) < 60; }
+
+  /** Which of the things to choose from is there (-1: none); each has a place at least as big as a finger. */
+  offerAt(s: GameState, x: number, y: number): number {
+    const l = this.layout; const at = l.offers(offered(s).length);
+    return at.findIndex((o) => Math.abs(x - o.x) < Math.max(26, o.half * 1.18) && Math.abs(y - o.y) < Math.max(56, o.half * 1.3));
+  }
+
+  /** Endless: the best score so far is passed; paper of every colour rains on the table. */
+  record(now: number): void { const l = this.layout; this.joyAt = now; for (const [i, c] of this.pal.party.entries()) this.party.burst(l.cx + (i - 2.5) * l.half * 0.4, l.back * 0.5, c, 8, l.half * 1.2, clamp(l.half * 0.025, 3, 7), { life: 1200 }); }
 
   /* ---------------- what happened ---------------- */
 
@@ -149,12 +171,15 @@ export class SnapRenderer {
           this.shake.kick(3);
           if (!this.still) this.speed += (this.seen > 0 ? -1 : 1) * 9;
           break;
+        case 'picked': this.chosen = e.at; this.chosenAt = now; if (e.wished) { const f = l.friends[s.asks]!; this.joyAt = now; this.party.burst(f.x, f.y - f.u * 0.6, this.pal.burst, 9, l.half * 1.1, clamp(l.half * 0.02, 3, 6), { life: 700 }); } break;
         case 'line': this.give(s, e.at, e.side, now, false); break;
         case 'snap':
           this.clean = e.clean;
-          this.shown.add(s.thing.spec.rule);
+          this.shown.add(s.thing.rule);
           this.give(s, e.at, e.side, now, true);
           break;
+        case 'wave': this.table = null; break;
+        case 'pick': this.chosen = -1; break;
         case 'enter': this.seen = 0; this.side = 1; this.speed = this.still ? 0 : -3.2; this.nudgeAt = -9999; this.raised = false; break;
         case 'won':
           this.joyAt = now + 60_000;
@@ -201,7 +226,7 @@ export class SnapRenderer {
       if (!f) return;
       const mid = (pa + pb) / 2;
       const c = o.curve.at(mid, 0);
-      const id = art.home;
+      const id = homeFor(kind, placeOf(tableOf(s).unit));
       f.on = true; f.born = now; f.A = o.A;
       f.what = { kind, right: way > 0, seed: o.seed, lines: o.lines, a: pa, b: pb, fat: o.H / (o.A * art.thick) };
       f.x = l.cx + this.shift + c.x + way * o.H * 0.3; f.y = l.cy - this.lift + c.y; f.turn = c.turn;
@@ -234,7 +259,7 @@ export class SnapRenderer {
     for (const q of t.lines) if (q.done && q !== line) { if (q.at < line.at) o.a = Math.max(o.a, q.at); else o.b = Math.min(o.b, q.at); }
     o.brokenA = o.a > from; o.brokenB = o.b < 1;
     k.crease = line.at; k.crack = t.crack; k.bend = bend; k.dir = this.side;
-    k.fray = t.fray; k.stress = t.stress; k.wear = t.spec.rule === 'fro' ? t.crack : 0;
+    k.fray = t.fray; k.stress = t.stress; k.wear = t.rule === 'fro' ? t.crack : 0;
     o.curve.bend(o.A, bend * shape.turn, line.at, lerp(shape.hinge[0], shape.hinge[1], t.crack), o.a, o.b);
   }
 
@@ -242,19 +267,21 @@ export class SnapRenderer {
     const { surface: sf, layout: l, pal: p } = this;
     const dt = this.last ? clamp((now - this.last) / 1000, 0, 0.05) : 0;
     this.last = now;
-    if (this.cfg !== s.cfg) { this.cfg = s.cfg; this.wanted = [...new Set(s.cfg.things.map((t) => artOf(t.kind).home))]; this.friends[0] = s.cfg.who[0]; this.friends[1] = s.cfg.who[1]; }
-    const place = placeOf(s.cfg.unit);
+    const table = tableOf(s);
+    const place = placeOf(table.unit);
+    if (this.table !== table || this.wave !== s.wave) this.lay(s, table);
     const g = sf.begin();
-    this.place.draw(g, `${this.paint}|${s.cfg.unit}|${s.cfg.late}|${sf.w}|${sf.h}|${sf.left}|${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, (c) => paintPlace(c, l, p, place, s.cfg.late, sf.left, sf.top, sf.fullW, sf.fullH));
+    this.place.draw(g, `${this.paint}|${table.unit}|${table.late}|${sf.w}|${sf.h}|${sf.left}|${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, (c) => paintPlace(c, l, p, place, this.look, table.late, sf.left, sf.top, sf.fullW, sf.fullH));
     this.shake.step(dt);
     const t = s.thing;
-    const there = s.phase !== 'after' && s.status !== 'won';
+    const there = s.phase !== 'after' && s.phase !== 'pick' && s.status !== 'won';
     this.settle(s, t, alpha, dt, now);
-    if (place.air) { g.save(); g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 3 - sf.top); g.clip(); place.air(g, l, p, now, this.still, s.done >= s.cfg.things.length ? clamp01((now - this.snapAt - 500) / 1600) : 0); g.restore(); }
+    if (place.air) { g.save(); g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 3 - sf.top); g.clip(); place.air(g, l, p, now, this.still, ready(s) ? clamp01((now - this.snapAt - 500) / 1600) : 0); g.restore(); }
     this.drawFriends(g, s, now);
     g.save();
     g.translate(this.shake.x, this.shake.y);
     this.drawTable(g, s, now);
+    this.drawOffers(g, s, now);
     if (there) this.drawWhole(g, s, t, now);
     this.drawFlying(g, now);
     this.crumbs.drawDust(g, dt);
@@ -300,10 +327,62 @@ export class SnapRenderer {
     this.lift += (lift - this.lift) * ease;
   }
 
-  private at(id: GoodsId): { held: Stored[]; coming: number; landed: number } {
+  private at(id: GoodsId): Store {
     let st = this.store.get(id);
-    if (!st) this.store.set(id, st = { held: [], coming: 0, landed: -9999 });
+    if (!st) this.store.set(id, st = { held: [], due: [], coming: 0, landed: -9999 });
     return st;
+  }
+
+  /** A table is laid: its friends, its places, and in each the shapes of the pieces that are due there. */
+  private lay(s: GameState, table: Table): void {
+    if (this.wave !== s.wave) { this.store.clear(); this.who = 0; for (const f of this.fly) f.on = false; }
+    this.table = table; this.wave = s.wave;
+    const place = placeOf(table.unit); const things = tableThings(s);
+    this.wanted = [...new Set(things.map((t) => homeFor(t.kind, place)))];
+    this.friends[0] = table.who[0]; this.friends[1] = table.who[1];
+    for (const id of this.wanted) this.at(id).due = [];
+    let who = 0;
+    for (const t of things) {
+      // as `give` will share them out
+      const art = artOf(t.kind); const food = FOOD.has(t.kind); const lines = linesOf(t); const at = lines.map((q) => q.at);
+      let a = art.from ?? -1; let b = 1;
+      const due = (pa: number, pb: number, right: boolean) => this.at(homeFor(t.kind, place)).due.push({ kind: t.kind, right, seed: 5, lines: at, a: pa, b: pb, fat: 1 });
+      for (const q of [...lines].sort((m, n) => m.order - n.order)) {
+        const last = q.order === lines.length; const left = lines.every((z) => z.at >= q.at || z.at <= a);
+        if (last) { const mate = food ? who++ % 2 : -1; if (mate !== 0) due(a, q.at, false); if (mate !== 1) due(q.at, b, true); } else { if (!food) due(left ? a : q.at, left ? q.at : b, !left); if (left) a = q.at; else b = q.at; }
+      }
+    }
+  }
+
+  /** What lies there to choose from, each on its own mat with its sign, and a friend's wish in a small cloud; then, for a moment, those that were not chosen. */
+  private drawOffers(g: G, s: GameState, now: number): void {
+    const { layout: l, pal: p } = this;
+    const on = s.phase === 'pick';
+    if (on) { const ids = offered(s); const at = l.offers(ids.length); this.offers = ids.map((id, i) => ({ spec: s.cfg.things[id]!, lines: linesOf(s.cfg.things[id]!).map((q) => q.at), ...at[i]! })); this.chosen = -1; } else if (this.chosen < 0 || now - this.chosenAt > 220) return;
+    const gone = on ? 0 : clamp01((now - this.chosenAt) / 200);
+    this.offers.forEach((o, i) => {
+      if (i === this.chosen) return;
+      const r = o.half; const high = Math.max(56, r * 1.3); const wide = Math.max(26, r * 1.18);
+      const mark = on && s.eye === i && this.by === 'keys';
+      const bob = this.still || !on ? 0 : Math.sin(now / 420 + i * 1.7) * 2.5;
+      g.save();
+      g.globalAlpha = 1 - gone; g.translate(o.x, o.y);
+      slab(g, -wide, -high, wide * 2, high * 2, Math.min(22, r * 0.3), mark ? p.burstHot : p.chip, mark ? p.chipLip : p.ringTrack, 5);
+      if (mark) { g.strokeStyle = p.chipLip; g.lineWidth = 4; g.beginPath(); g.roundRect(-wide, -high, wide * 2, high * 2, Math.min(22, r * 0.3)); g.stroke(); }
+      const asks = linesOf(o.spec).sort((m, n) => m.order - n.order); const cr = clamp(r * 0.24, 12, 22);
+      drawWholeThing(g, o.spec, o.lines, 0, high * 0.26 + bob, r, 0);
+      // its signs, in the order they will come
+      const step = cr * 2.2;
+      asks.forEach((q, k) => drawChip(g, q.rule, (k - (asks.length - 1) / 2) * step, -high * 0.56, cr, -1, 0, p));
+      g.restore();
+    });
+    if (!on || s.wish < 0) return;
+    const f = l.friends[s.asks]!; const side = s.asks ? -1 : 1; const r = Math.max(26, f.u * 0.86);
+    const x = f.x + side * (f.u * 0.95 + r * 0.8); const y = Math.max(r + 6, f.y - f.u * 1.05);
+    g.fillStyle = p.chipLip; g.globalAlpha = 0.35; cloud(g, x, y + 3, r); g.globalAlpha = 1; g.fillStyle = p.chip; cloud(g, x, y, r);
+    g.beginPath(); g.arc(x - side * r * 0.95, y + r * 0.72, r * 0.17, 0, TAU); g.arc(x - side * r * 1.22, y + r * 0.95, r * 0.1, 0, TAU); g.fill();
+    const w = this.offers[s.wish];
+    if (w) drawWholeThing(g, w.spec, w.lines, x, y, r * 0.8, -0.3);
   }
 
   private drawFriends(g: G, s: GameState, now: number): void {
@@ -313,7 +392,7 @@ export class SnapRenderer {
     g.save();
     g.beginPath(); g.rect(sf.left, sf.top, sf.fullW, l.back - 2 - sf.top); g.clip();
     // when the last has given, the friends come to the table: the picnic is ready
-    const home = s.done >= s.cfg.things.length ? clamp01((now - this.snapAt - 560) / (this.still ? 1 : 620)) : 0;
+    const home = ready(s) ? clamp01((now - this.snapAt - 560) / (this.still ? 1 : 620)) : 0;
     const e = easeInOut(home);
     for (let i = 0; i < 2; i++) {
       const own = l.friends[i]!;
@@ -372,14 +451,14 @@ export class SnapRenderer {
     // crumbs of the slips stay on the cloth: how near it is to too many is seen, not only counted
     const { crumbs } = artOf(s.thing.spec.kind).s;
     for (let i = 0; i < Math.min(60, s.slips * 6); i++) crumb(g, l.cx + (noise(i * 3 + 7) - 0.5) * l.half * 1.9, lerp(l.back + 10, l.front - 6, noise(i * 3 + 8)), l.half * (0.012 + 0.016 * noise(i * 3 + 9)), 1.2, i, noise(i), crumbs[i % crumbs.length]!);
-    if (s.phase !== 'after') { const c = this.body.curve; const x0 = c.at(this.body.a, 0).x; const x1 = c.at(this.body.b, 0).x; thingShadow(g, l, p, (x1 - x0) / 2, this.lift / 60); }
+    if (s.phase !== 'after' && s.phase !== 'pick') { const c = this.body.curve; const x0 = c.at(this.body.a, 0).x; const x1 = c.at(this.body.b, 0).x; thingShadow(g, l, p, (x1 - x0) / 2, this.lift / 60); }
     for (let i = 0; i < wanted.length; i++) {
       const id = wanted[i]!;
       const at = l.goods(wanted, id);
       const st = this.at(id);
       const hop = show ? Math.abs(Math.sin(now / 190 + i)) * at.u * 0.07 : 0;
-      const h = this.hold; h.now = now; h.still = this.still; h.bounce = this.still ? 0 : clamp01(1 - (now - st.landed) / 380); h.won = s.done >= s.cfg.things.length && now - this.snapAt > 700;
-      drawGoods(g, id, { x: at.x, y: at.y - hop, u: at.u }, st.held, p, h);
+      const h = this.hold; h.now = now; h.still = this.still; h.bounce = this.still ? 0 : clamp01(1 - (now - st.landed) / 380); h.won = ready(s) && now - this.snapAt > 700;
+      drawGoods(g, id, { x: at.x, y: at.y - hop, u: at.u }, st.held, st.due, p, h);
     }
   }
 
@@ -389,20 +468,25 @@ export class SnapRenderer {
     const came = s.phase === 'enter' ? clamp01(1 - (s.wait - 0.5) / ENTER_STEPS) : 1;
     const a = Math.abs(t.drive);
     // it trembles when it is near to giving, and more when it is going wrong
-    const near = this.still ? 0 : Math.max(clamp01((k.crack - 0.72) / 0.28) * clamp01(a * 2), t.stress * 0.9, t.fray * 0.6 * clamp01(a * 2), t.spec.rule === 'spring' ? clamp01((a - 0.6) * 1.6) : 0);
+    const near = this.still ? 0 : Math.max(clamp01((k.crack - 0.72) / 0.28) * clamp01(a * 2), t.stress * 0.9, t.fray * 0.6 * clamp01(a * 2), t.rule === 'spring' ? clamp01((a - 0.6) * 1.6) : 0);
     const wob = near * l.half * 0.012;
     const bob = this.still ? 0 : Math.sin(now / 520) * 2.2 * (t.idle > 0 ? 1 : 0);
     g.save();
     g.translate(l.cx + this.shift + Math.sin(now * 0.12) * wob, l.cy - this.lift + bob + Math.cos(now * 0.151) * wob);
-    if (came < 1) {
+    const from = came < 1 && now - this.chosenAt < 500 ? this.offers[this.chosen] : undefined;
+    if (from) {
+      // it comes from where it lay
+      const e = this.still ? 1 : easeInOut(came); const k = lerp(from.half / l.half, 1, e);
+      g.translate((from.x - l.cx) * (1 - e), (from.y + Math.max(56, from.half * 1.3) * 0.26 - l.cy) * (1 - e)); g.scale(k, k);
+    } else if (came < 1) {
       g.globalAlpha = clamp01(came * 3.2);
       const e = this.still ? 1 : easeOutBack(came);
       g.translate(0, (e - 1) * l.half * 0.5);
       g.scale(0.72 + 0.28 * Math.min(1, e), 0.72 + 0.28 * e);
     }
-    if (t.spec.rule === 'hold' && s.phase === 'work' && t.stay < 1) this.drawGhost(g, t, now);
+    if (t.rule === 'hold' && s.phase === 'work' && t.stay < 1) this.drawGhost(g, t, now);
     drawThing(g, o, k, this.sway);
-    if (t.spec.rule === 'beat' && s.phase === 'work') this.drawFirefly(g, t, now);
+    if (t.rule === 'beat' && s.phase === 'work') LIGHT.draw(g, o, k.crease, t, now, this.still);
     g.restore();
   }
 
@@ -410,10 +494,11 @@ export class SnapRenderer {
   private drawGhost(g: G, t: Thing, now: number): void {
     const o = this.body;
     const art = artOf(t.spec.kind);
-    const at = Math.abs(t.drive) >= TUNE.hold.low && Math.abs(t.drive) <= TUNE.hold.high;
+    const a = Math.abs(t.drive); const { hold: h, wander: w } = TUNE;
+    const at = t.way ? Math.abs(a - t.mark) <= w.room : a >= h.low && a <= h.high;
     const keep = o.curve;
     // (the mark is on the side it is being bent to)
-    const bend = TUNE.hold.low + (TUNE.hold.pose - TUNE.hold.low) * 0.5;
+    const bend = answer(t, t.mark);
     this.ghost.bend(o.A, (t.drive < -0.05 ? -1 : 1) * bend * art.turn, this.strain.crease, lerp(art.hinge[0], art.hinge[1], t.crack), o.a, o.b);
     o.curve = this.ghost;
     outline(g, o, o.H * 0.24);
@@ -422,30 +507,6 @@ export class SnapRenderer {
     g.setLineDash([o.H * 0.22, o.H * 0.26]); g.lineDashOffset = this.still ? 0 : -now / 40;
     g.stroke(); g.setLineDash([]);
     o.curve = keep;
-  }
-
-  /** beat: the firefly that flies along the thing, its light on the skin under it. */
-  private drawFirefly(g: G, t: Thing, now: number): void {
-    const o = this.body;
-    const u = t.light;
-    const gone = clamp01((1.4 - Math.abs(u)) / 0.2);
-    const c = o.curve.at(clamp(u, -1.35, 1.35), -o.H * 2.1);
-    const r = o.H * 0.44;
-    const y = c.y + (this.still ? 0 : Math.sin(now / 90) * r * 0.25);
-    const x = c.x;
-    const spot = o.curve.at(clamp(u, -1, 1), -o.H * 0.2);
-    g.fillStyle = '#fff3a0';
-    if (Math.abs(u) < 1.02) for (const [size, al] of [[1.5, 0.16], [1.0, 0.2], [0.6, 0.24]] as const) { g.globalAlpha = al * (t.lit ? 1.7 : 1); g.beginPath(); g.ellipse(spot.x, spot.y, o.H * size, o.H * size * 0.86, spot.turn, 0, TAU); g.fill(); }
-    for (const [size, al] of [[3.2, 0.14], [2.2, 0.2], [1.45, 0.32]] as const) { g.globalAlpha = al * gone * (t.lit ? 1.5 : 1); g.beginPath(); g.arc(x, y + r * 0.4, r * size, 0, TAU); g.fill(); }
-    g.globalAlpha = gone;
-    const flap = this.still ? 0.3 : Math.sin(now / 24) * 0.5;
-    g.fillStyle = 'rgb(255 255 255 / 0.85)';
-    g.beginPath(); g.ellipse(x - r * 0.62, y - r * 0.5, r * 0.72, r * 0.32, 0.5 + flap, 0, TAU); g.ellipse(x + r * 0.62, y - r * 0.5, r * 0.72, r * 0.32, -0.5 - flap, 0, TAU); g.fill();
-    g.fillStyle = '#5b3a1c'; g.beginPath(); g.ellipse(x, y - r * 0.1, r * 0.42, r * 0.62, 0, 0, TAU); g.fill();
-    g.fillStyle = '#ffd900'; g.beginPath(); g.ellipse(x, y + r * 0.46, r * 0.42, r * 0.5, 0, 0, TAU); g.fill();
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - r * 0.15, y - r * 0.36, r * 0.13, 0, TAU); g.arc(x + r * 0.17, y - r * 0.36, r * 0.13, 0, TAU); g.fill();
-    g.fillStyle = '#1d1a22'; g.beginPath(); g.arc(x - r * 0.13, y - r * 0.34, r * 0.07, 0, TAU); g.arc(x + r * 0.19, y - r * 0.34, r * 0.07, 0, TAU); g.fill();
-    g.globalAlpha = 1;
   }
 
   private drawFlying(g: G, now: number): void {
@@ -503,16 +564,16 @@ export class SnapRenderer {
 
   private drawSigns(g: G, s: GameState, t: Thing, now: number): void {
     const { layout: l, body: o, strain: k, pal: p } = this;
-    const rule = t.spec.rule;
+    const { rule } = t; const many = t.lines.length > 1;
     const cx = l.cx + this.shift; const cy = l.cy - this.lift;
     const wait = t.idle;
     // the marks at the crease: two small wedges that point at it, gone while it is bent
     const calm = clamp01(1 - Math.abs(this.seen) * 2.2);
     const lit = rule === 'beat' && t.lit;
     const r = radius(o, k.crease);
-    const next = rule === 'order' ? nextLine(t) : t.at;
+    const next = nextLine(t);
     const beatIt = this.still ? 0 : Math.sin(now / 260) * 2;
-    if (calm > 0 && rule !== 'order') {
+    if (calm > 0 && !many) {
       g.globalAlpha = calm;
       for (const side of [-1, 1]) {
         const c = o.curve.at(k.crease, side * (r + 9 + beatIt + (side > 0 ? o.H * (artOf(o.kind).lip ?? 0) : 0)));
@@ -522,7 +583,8 @@ export class SnapRenderer {
       }
       g.globalAlpha = 1;
     }
-    if (rule === 'order') {
+    const pip = clamp(l.half * 0.085, 13, 24);
+    if (many) {
       const left = t.lines.filter((q) => !q.done).length;
       for (let i = 0; i < t.lines.length; i++) {
         const q = t.lines[i]!;
@@ -530,30 +592,34 @@ export class SnapRenderer {
         const now1 = i === next;
         const hop = now1 && !this.still ? Math.abs(Math.sin(now / (now - this.nudgeAt < 900 ? 90 : 300))) * (now - this.nudgeAt < 900 ? 12 : 4) : 0;
         const c = o.curve.at(q.at, -(o.H + clamp(l.half * 0.1, 15, 26) + 7));
-        drawPip(g, cx + c.x, cy + c.y - hop, clamp(l.half * 0.085, 13, 24) * (now1 ? 1.12 : 0.9), q.order - t.lines.filter((z) => z.done).length, now1, p);
+        drawPip(g, cx + c.x, cy + c.y - hop, pip * (now1 ? 1.12 : 0.9), q.order - t.lines.filter((z) => z.done).length, now1, p);
       }
     }
     // the chip, high over the crease, clear of the bend
-    if (rule !== 'order') {
-      const cr = clamp(l.half * 0.135, 21, 38);
+    const nextLineNow = t.lines[next];
+    const asked = many ? nextLineNow?.rule ?? 'plain' : rule;
+    if (!many || asked !== 'plain' || t.spec.each) {
+      const cr = clamp(l.half * 0.135, 21, 38) * (many ? 0.86 : 1);
       const alarm = Math.max(t.stress, t.fray * 0.8, rule === 'spring' ? clamp01(t.strain / TUNE.spring.time) : 0);
       const full = rule === 'hold' ? t.stay : rule === 'fro' ? t.crack : rule === 'gentle' ? clamp01(Math.abs(t.drive)) : -1;
       const pop = easeOutCubic(clamp01((now - this.snapAt) / 1200));
       // it keeps clear of the crease, that rises as the ends go down
       const top = o.curve.at(k.crease, -o.H).y;
       const up = Math.max(o.H + cr + (l.low ? 14 : 26 + l.half * 0.08), cr + 16 - top) + (rule === 'beat' ? o.H * 1.9 : 0);
+      // with several lines it stands over the dots of the line whose turn it is
+      const over = many && nextLineNow ? o.curve.at(nextLineNow.at, -(o.H + clamp(l.half * 0.1, 15, 26) + 7)) : null;
+      const chipX = over ? cx + over.x : cx + k.crease * o.A; const chipY = over ? cy + over.y - pip - cr - 6 - (rule === 'beat' ? o.H * 1.2 : 0) : cy - up;
       const jig = this.still ? 0 : alarm > 0.35 ? Math.sin(now / 22) * 2.4 : lit ? Math.sin(now / 60) * 2 : 0;
-      drawChip(g, rule, cx + k.crease * o.A + jig, cy - up, cr * (lit ? 1.12 : 1) * lerp(0.9, 1, pop), full, alarm, p);
+      drawChip(g, asked, chipX + jig, chipY, cr * (lit ? 1.12 : 1) * lerp(0.9, 1, pop), full, alarm, p);
     }
     // nobody has touched it for a while (at once, for a rule that has not been done yet): the way is shown
     const patience = this.shown.has(rule) ? 260 : 34;
-    if (wait > patience && s.status === 'playing') this.drawHow(g, t, (wait - patience) / 60, next);
+    if (wait > patience && s.status === 'playing') this.drawHow(g, t, asked, (wait - patience) / 60, next);
   }
 
   /** The way, shown by a hand at the thing's end, or by a key that goes down as it should. */
-  private drawHow(g: G, t: Thing, sec: number, next: number): void {
+  private drawHow(g: G, t: Thing, rule: Rule, sec: number, next: number): void {
     const { layout: l, body: o } = this;
-    const rule = t.spec.rule;
     const round = rule === 'gentle' ? 3.4 : 2.3;
     const k = this.still ? 0.45 : (sec % round) / round;
     const show = showing(rule, k, t);
@@ -561,7 +627,7 @@ export class SnapRenderer {
     const fade = clamp01(sec * 4) * (this.still || rule === 'beat' ? 1 : clamp01((1 - k) * 9) * clamp01(k * 12 + 0.2));
     const cx = l.cx + this.shift; const cy = l.cy - this.lift;
     const line = t.lines[next]!;
-    const side = rule === 'order' && line.at < (o.a + o.b) / 2 && t.lines.filter((q) => !q.done).length > 1 ? -1 : 1;
+    const side = t.lines.length > 1 && line.at < (o.a + o.b) / 2 && t.lines.filter((q) => !q.done).length > 1 ? -1 : 1;
     const end = side < 0 ? o.a : o.b;
     g.save();
     g.globalAlpha = fade;
@@ -586,6 +652,13 @@ export class SnapRenderer {
     }
     g.restore();
   }
+}
+
+/** A thought's cloud about (x, y). */
+function cloud(g: G, x: number, y: number, r: number): void {
+  g.beginPath();
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; const q = r * (0.52 + 0.06 * (i % 2)); const px = x + Math.cos(a) * r * 0.66; const py = y + Math.sin(a) * r * 0.42; g.moveTo(px + q, py); g.arc(px, py, q, 0, TAU); }
+  g.fill();
 }
 
 /** The colour of each friend's paws, a shade under its body (kit/cast.ts). */

@@ -1,11 +1,12 @@
 /**
  * What holds the pieces. At the picnic a jar, a plate and a basket; by the tents the fire itself; in the garden a bowl
- * and a crate; in the snow an ice lantern and a mug; and the nest.
+ * and a crate; in the snow an ice lantern and a mug; the nest; by night a lamp for the light sticks; in the workshop a board and a
+ * mosaic; and at the feast a pot and a cake.
  */
-export type GoodsId = 'jar' | 'plate' | 'basket' | 'fire' | 'bowl' | 'crate' | 'lantern' | 'mug' | 'nest';
+export type GoodsId = 'jar' | 'plate' | 'basket' | 'fire' | 'bowl' | 'crate' | 'lantern' | 'mug' | 'nest' | 'lamp' | 'slate' | 'mosaic' | 'pot' | 'cake';
 
 /** Half of each place's width, in its size. */
-const WIDE: Record<GoodsId, number> = { jar: 0.56, plate: 1, basket: 0.96, fire: 1.12, bowl: 0.9, crate: 1.02, lantern: 0.84, mug: 0.66, nest: 0.94 };
+const WIDE: Record<GoodsId, number> = { jar: 0.56, plate: 1, basket: 0.96, fire: 1.12, bowl: 0.9, crate: 1.02, lantern: 0.84, mug: 0.66, nest: 0.94, lamp: 0.8, slate: 0.96, mosaic: 1, pot: 0.92, cake: 0.96 };
 
 export interface Spot { x: number; y: number; u: number }
 export interface Layout {
@@ -19,6 +20,8 @@ export interface Layout {
   friends: readonly [Spot, Spot];
   /** The middle of a place's foot and its size, when the table has these places on it. */
   goods(ids: readonly GoodsId[], id: GoodsId): Spot;
+  /** Where `n` things lie to be chosen from: each one's middle and half its length. */
+  offers(n: number): { x: number; y: number; half: number }[];
   upright: boolean;
   /** So low that the bar lies close over the thing. */
   low: boolean;
@@ -63,6 +66,7 @@ export function layoutFor(w: number, h: number): Layout {
   const across = (ids: readonly GoodsId[]) => ids.reduce((n, q) => n + WIDE[q] * 2, 0) + GAP * (ids.length - 1);
   return {
     w, h, cx, cy, half, reach: clamp(half * 0.5, 62, 125), back, front, friends, upright, low,
+    offers: (n) => { const h = half * (n > 2 ? 0.31 : 0.42); const step = half * (n > 2 ? 0.75 : 1.02); return Array.from({ length: n }, (_, i) => ({ x: cx + (i - (n - 1) / 2) * step, y: cy + (low ? 8 : 0), half: h })); },
     goods: (ids, id) => {
       // one row; or, where the table is deep and there is much on it, two
       const most = Math.min(half * 0.66, low ? 66 : 136);

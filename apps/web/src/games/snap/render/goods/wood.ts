@@ -1,9 +1,10 @@
 import { TAU, noise } from '../../../kit/canvas';
 import type { ThingKind } from '../../engine/types';
 import { ARTS, band, mark, radius, stuff, within, type Body, type G, type Stuff } from '../brush';
-import { HOMES, flame, glow, oval, six, type Hold } from '../homes';
+import { HOMES, flame, glow, oval, six } from '../homes';
 import type { Palette, Tone } from '../palette';
-import { PLACES } from '../scene';
+import type { Layout } from '../layout';
+import { PLACES, check } from '../scene';
 
 /** Out of the wood: the dry twig, the birch's bark, the green twig and the willow switch. */
 
@@ -220,46 +221,26 @@ HOMES.fire = {
 function stone(g: G, x: number, y: number, r: number, key: number, t: Tone): void {
   oval(g, x, y + r * 0.16, r * 1.08, r * 0.8, t.deep); oval(g, x, y, r * 1.05, r * 0.72, key % 3 ? t.face : t.shade); oval(g, x - r * 0.25, y - r * 0.26, r * 0.5, r * 0.22, t.light, -0.2);
 }
-HOMES.nest = { shadow: 0.9, rest: six([[-0.34, -0.36, 0.34, 1], [0.34, -0.39, -0.36, 1], [0, -0.46, 0.06, 1], [-0.2, -0.52, -0.24, 1], [0.22, -0.54, 0.26, 1], [0.02, -0.6, -0.05, 1]]), draw: nest };
-function nest(g: G, u: number, p: Palette, things: () => void, { n: held, now, still, bounce }: Readonly<Hold>): void {
-  const straw = (c: string, seed: number, n: number, ry: number, y: number) => {
-    g.strokeStyle = c; g.lineWidth = Math.max(1.5, u * 0.055); g.lineCap = 'round';
-    g.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI * (0.02 + 0.96 * ((i + noise(seed + i) * 0.7) / n));
-      const x = Math.cos(a) * u * 0.74; const yy = y * u + Math.sin(a) * ry * u;
-      const d = 0.18 + noise(seed + i + 40) * 0.2; const lean = (noise(seed + i + 80) - 0.5) * 0.3 - Math.cos(a) * 0.22;
-      g.moveTo(x - d * u, yy - lean * u * 0.6); g.quadraticCurveTo(x, yy + u * 0.05, x + d * u, yy + lean * u * 0.6);
-    }
-    g.stroke();
-  };
-  const w: Tone = p.wood;
-  // the hollow, the bird in it once there is something to sit on, then the near side
-  g.fillStyle = w.deep; g.beginPath(); g.ellipse(0, -u * 0.36, u * 0.78, u * 0.22, 0, 0, TAU); g.fill();
-  if (held) bird(g, u, now, still, bounce);
-  g.fillStyle = w.shade; g.beginPath(); g.ellipse(0, -u * 0.34, u * 0.84, u * 0.36, 0, 0, Math.PI); g.fill();
-  straw(w.deep, 3, 11, 0.3, -0.33); straw(w.face, 9, 12, 0.25, -0.35); straw(w.light, 21, 9, 0.17, -0.35);
-  things();
+/** No table: a clearing of trodden earth, where a fire may burn, with pebbles, fallen leaves and grass at its edges. */
+export function earth(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: number): void {
+  const { back, cx, half } = l; const s = Math.max(6, half * 0.045);
+  const { light, face, shade, deep } = p.earth;
+  const n = Math.ceil((x1 - x0) / (s * 2.4)) + 2;
+  const edge = (y: number, up: number, color: string, key: number) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < n; i++) { const x = x0 + (i + noise(i + key) * 0.8) * s * 2.4; const h = s * (1 + noise(i * 3 + key) * 1.1) * up; for (const k of [-0.5, 0, 0.5]) { g.moveTo(x + (k - 0.2) * s, y); g.quadraticCurveTo(x + k * s, y - h * 0.6, x + k * s * 2.2, y - h * (k ? 0.8 : 1.1)); g.quadraticCurveTo(x + (k + 0.1) * s, y - h * 0.5, x + (k + 0.22) * s, y); } } g.fill(); };
+  edge(back + 1, 1, p.party[4]!, 5);
+  g.fillStyle = face; g.fillRect(x0, back, x1 - x0, bottom - back);
+  // lit where the fire will be
+  for (const [k, color] of [[1, light], [0.7, p.earth.light]] as const) { g.globalAlpha = 0.5; g.fillStyle = color; g.beginPath(); g.ellipse(cx, back + (l.front - back) * 0.6, half * 1.7 * k, (l.front - back) * 0.6 * k, 0, 0, TAU); g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = deep; g.fillRect(x0, back, x1 - x0, 3);
+  for (let i = 0; i < n * 3; i++) {
+    const x = x0 + noise(i * 3 + 1) * (x1 - x0); const y = back + 8 + noise(i * 3 + 2) ** 0.8 * (bottom - back - 8); const near = (y - back) / (bottom - back); const r = s * (0.14 + 0.3 * noise(i * 3)) * (0.6 + near);
+    g.fillStyle = shade; g.beginPath(); g.ellipse(x, y + r * 0.3, r * 1.15, r * 0.7, 0, 0, TAU); g.fill();
+    if (i % 4 === 0) { g.fillStyle = p.party[i % 8 ? 1 : 4]!; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(x, y, r * 1.7, r * 0.8, i, 0, TAU); g.fill(); g.globalAlpha = 1; } else { g.fillStyle = i % 3 ? p.stone.light : light; g.beginPath(); g.ellipse(x, y, r, r * 0.62, 0, 0, TAU); g.fill(); }
+  }
 }
-
-function bird(g: G, u: number, now: number, still: boolean, bounce: number): void {
-  const hop = still ? 0 : Math.abs(Math.sin(bounce * Math.PI * 2)) * bounce * 0.3 + Math.max(0, Math.sin(now / 620)) * 0.02;
-  g.save();
-  g.translate(u * 0.05, -u * (0.62 + hop));
-  g.fillStyle = '#1482b8'; g.beginPath(); g.moveTo(u * 0.3, -u * 0.02); g.lineTo(u * 0.62, -u * 0.2); g.lineTo(u * 0.56, u * 0.02); g.closePath(); g.fill();
-  g.fillStyle = '#1cb0f6'; g.beginPath(); g.ellipse(0, 0, u * 0.36, u * 0.33, 0, 0, TAU); g.fill();
-  g.fillStyle = '#d7f1fd'; g.beginPath(); g.ellipse(-u * 0.09, u * 0.12, u * 0.22, u * 0.19, 0, 0, TAU); g.fill();
-  g.fillStyle = '#1482b8'; g.beginPath(); g.ellipse(u * 0.14, u * 0.05, u * 0.17, u * 0.11, 0.4 - bounce * 0.8, 0, TAU); g.fill();
-  g.fillStyle = '#ff9600'; g.beginPath(); g.moveTo(-u * 0.33, -u * 0.08); g.lineTo(-u * 0.52, -u * 0.02); g.lineTo(-u * 0.32, u * 0.05); g.closePath(); g.fill();
-  const blink = !still && now % 3100 < 120;
-  g.fillStyle = '#1d1a22'; g.beginPath(); g.ellipse(-u * 0.17, -u * 0.1, u * 0.055, u * (blink ? 0.01 : 0.06), 0, 0, TAU); g.fill();
-  if (!blink) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-u * 0.155, -u * 0.12, u * 0.02, 0, TAU); g.fill(); }
-  g.restore();
-}
-
 
 PLACES[2] = {
-  cover: 'earth', hue: 'gold',
+  cover: check, hue: 'gold', ground: earth,
   scenes: [
     { seed: 41, season: 'autumn', hour: 'dusk', mountains: true, props: [{ what: 'tent', side: 1, at: 0.75, tall: 1, back: true }, { what: 'pine', side: -1, at: 0.5, tall: 1.6, back: true }, { what: 'pine', side: 1, at: 1.9, tall: 1.4, back: true, wide: true }, { what: 'mushroom', side: -1, at: 1.5, tall: 0.45, back: true, wide: true }] },
     { seed: 44, season: 'autumn', hour: 'dusk', night: true, lake: true, props: [{ what: 'tent', side: -1, at: 0.75, tall: 1, back: true }, { what: 'pine', side: 1, at: 0.5, tall: 1.6, back: true }, { what: 'lantern', side: -1, at: 1.7, tall: 0.8, back: true, wide: true }, { what: 'pine', side: 1, at: 1.7, tall: 1.2, back: true, wide: true }] },

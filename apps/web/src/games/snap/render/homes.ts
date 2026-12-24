@@ -48,23 +48,6 @@ export function flame(g: G, x: number, y: number, h: number, p: Palette, now: nu
   }
 }
 
-HOMES.jar = {
-  shadow: 0.56, stand: true,
-  rest: six([[-0.02, -0.98, -1.54, 1.16], [-0.24, -1.05, -1.77, 1.16], [0.22, -1.12, -1.37, 1.16], [-0.12, -0.98, -1.67, 1.16], [0.13, -1.05, -1.46, 1.16], [0.03, -1.12, -1.52, 1.16]]),
-  draw(g, u, p, things) {
-    const body = () => vessel(g, u * 0.46, u * 0.4, -u * 0.86, 0, u * 0.12);
-    body(); g.fillStyle = p.glass; g.fill();
-    things();
-    // its near side: a band of paper with a wheat ear, the rim and the gleam
-    body(); g.fillStyle = p.glass; g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1;
-    g.fillStyle = p.wood.face; g.beginPath(); g.moveTo(-u * 0.435, -u * 0.52); g.lineTo(u * 0.435, -u * 0.52); g.lineTo(u * 0.41, -u * 0.16); g.lineTo(-u * 0.41, -u * 0.16); g.closePath(); g.fill();
-    g.fillStyle = p.wood.shade; g.fillRect(-u * 0.413, -u * 0.2, u * 0.826, u * 0.045);
-    g.fillStyle = p.plate.light;
-    g.beginPath(); for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const y = -u * (0.24 + i * 0.045); g.moveTo(k * u * 0.05 + u * 0.03, y); g.ellipse(k * u * 0.045, y, u * 0.045, u * 0.02, k * -0.8, 0, TAU); } g.fill();
-    g.strokeStyle = p.glassEdge; g.lineWidth = Math.max(1.5, u * 0.045); g.lineJoin = 'round'; body(); g.stroke();
-    g.strokeStyle = p.shine; g.lineCap = 'round'; g.lineWidth = u * 0.06; g.beginPath(); g.moveTo(-u * 0.34, -u * 0.76); g.lineTo(-u * 0.335, -u * 0.62); g.stroke();
-  },
-};
 HOMES.plate = {
   shadow: 1, rest: six([[-0.38, -0.25, -0.08, 0.92], [0.38, -0.27, 0.1, 0.92], [0, -0.49, 0.02, 0.92], [-0.2, -0.51, 0.2, 0.92], [0.25, -0.65, -0.16, 0.92], [0, -0.75, 0, 0.92]]),
   draw(g, u, p, things) {
@@ -81,19 +64,3 @@ export function wicker(g: G, u: number, w0: number, w1: number, y0: number, y1: 
     for (let i = 0; i < n; i++) { const x = -w + (i + 0.5) * d; const odd = (i + r) % 2; oval(g, x, y, d * 0.6, h * 0.52, odd ? t.shade : t.face); if (!odd) oval(g, x - d * 0.08, y - h * 0.16, d * 0.36, h * 0.14, t.light); }
   }
 }
-HOMES.basket = {
-  shadow: 0.92, rest: six([[-0.36, -0.62, -1.2, 0.72], [0.36, -0.62, -1.9, 0.72], [0, -0.68, -1.55, 0.72], [-0.18, -0.6, -1.36, 0.72], [0.2, -0.6, -1.78, 0.72], [0, -0.56, -1.6, 0.72]]), stand: true,
-  draw(g, u, p, things) {
-    const w = p.wood;
-    // the handle behind, the hollow and its cloth, what it holds, the woven side and the cloth's corners over it
-    g.strokeStyle = w.deep; g.lineWidth = u * 0.12; g.lineCap = 'round'; g.beginPath(); g.ellipse(0, -u * 0.5, u * 0.66, u * 0.86, 0, Math.PI, TAU); g.stroke();
-    g.strokeStyle = w.light; g.lineWidth = u * 0.045; g.stroke();
-    oval(g, 0, -u * 0.52, u * 0.86, u * 0.2, w.deep); oval(g, 0, -u * 0.54, u * 0.78, u * 0.16, p.plate.light);
-    things();
-    g.fillStyle = w.deep; vessel(g, u * 0.86, u * 0.68, -u * 0.5, 0, u * 0.16); g.fill();
-    g.save(); vessel(g, u * 0.86, u * 0.68, -u * 0.5, 0, u * 0.16); g.clip(); wicker(g, u, 0.88, 0.72, -0.5, 0.02, 4, w); g.restore();
-    g.fillStyle = p.plate.light; g.beginPath(); g.moveTo(-u * 0.88, -u * 0.54);
-    for (let i = 0; i < 4; i++) { const x = -0.88 + i * 0.44; g.lineTo(u * (x + 0.22), -u * 0.22); g.lineTo(u * (x + 0.44), -u * 0.5); } g.lineTo(u * 0.88, -u * 0.56); g.closePath(); g.fill();
-    g.fillStyle = p.rim; g.beginPath(); for (let i = 0; i < 4; i++) { const x = u * (-0.66 + i * 0.44); g.moveTo(x + u * 0.05, -u * 0.4); g.arc(x, -u * 0.4, u * 0.05, 0, TAU); g.moveTo(x + u * 0.2, -u * 0.5); g.arc(x + u * 0.16, -u * 0.5, u * 0.035, 0, TAU); } g.fill();
-  },
-};
