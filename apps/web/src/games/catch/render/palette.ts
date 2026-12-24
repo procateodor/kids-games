@@ -43,6 +43,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The spring's bushes, pale among the trees. */
   bush: string;
   blown: string;
+  /** Who lives there, pale behind the fruit: the spring's bird, the bees' wings, the autumn's hedgehog, and their eyes. */
+  guest: { bird: Tone; hog: Tone; wing: string; ink: string };
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.38 : 0.26)), light: rgb(mixRGB(c, WHITE, 0.45)) });
@@ -98,6 +100,12 @@ export function readPalette(el: Element): Palette {
     bush: rgb(dark ? mixRGB(card, hue.green[700], 0.42) : mixRGB(hue.green[500], WHITE, 0.42)),
     hay: { face: rgb(dark ? mixRGB(card, straw, 0.4) : mixRGB(straw, WHITE, 0.45)), edge: rgb(dark ? mixRGB(card, straw, 0.26) : mixRGB(straw, WHITE, 0.2)), light: rgb(dark ? mixRGB(card, straw, 0.52) : mixRGB(straw, WHITE, 0.68)) },
     blown: rgb(dark ? mixRGB(card, russet, 0.75) : mixRGB(mixRGB(russet, hue.orange[500], 0.55), WHITE, 0.25)),
+    guest: {
+      bird: tone(mixRGB(hue.blue[500], dark ? card : WHITE, dark ? 0.45 : 0.4), dark),
+      hog: tone(mixRGB(wood, dark ? card : WHITE, dark ? 0.4 : 0.45), dark),
+      wing: rgb(dark ? mixRGB(card, WHITE, 0.5) : WHITE),
+      ink: rgb(mixRGB(night, ink, dark ? 0 : 0.5)),
+    },
     places: [
       {},
       {
