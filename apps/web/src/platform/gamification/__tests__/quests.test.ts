@@ -11,11 +11,15 @@ inBucharestTime();
 
 /** An outcome that fills every kind at once. */
 const big = (): Outcome => win({ stars: 3, xp: 100, foodEaten: 200, maxLength: 60, durationMs: 20 * 60_000, powerUpsUsed: 5, maxCombo: 9 });
-/** An adventure win and an endless run (food counts only in endless). */
+/** Three adventure wins (as many as a quest asks for) and an endless run (food counts only in endless). */
 const both = (d: GamificationData, now: number) => {
-  const a = applyOutcome(d, big(), now);
-  const b = applyOutcome(a.data, { ...big(), mode: 'endless', levelId: undefined, won: false, stars: 0 }, now);
-  return { data: b.data, changes: [...a.summary.quests, ...b.summary.quests] };
+  const changes = [];
+  for (const o of [big(), big(), big(), { ...big(), mode: 'endless' as const, levelId: undefined, won: false, stars: 0 as const }]) {
+    const r = applyOutcome(d, o, now);
+    d = r.data;
+    changes.push(...r.summary.quests);
+  }
+  return { data: d, changes };
 };
 
 describe('daily quests', () => {
@@ -30,6 +34,28 @@ describe('daily quests', () => {
   it('changes from day to day (not the same set every day)', () => {
     const sets = new Set(Array.from({ length: 14 }, (_, i) => dailyQuests(addDays('2026-12-01', i)).map((q) => q.id).sort().join()));
     expect(sets.size).toBeGreaterThan(5);
+  });
+
+  it('tomorrow brings new ones, as the page says: no kind two days running, in a year', () => {
+    for (let i = 0; i < 365; i++) {
+      const today = dailyQuests(addDays('2026-12-24', i)).map((q) => q.kind);
+      const tomorrow = dailyQuests(addDays('2026-12-24', i + 1)).map((q) => q.kind);
+      expect([i, tomorrow.filter((k) => today.includes(k))]).toEqual([i, []]);
+    }
+  });
+
+  it('every day has a quest for a child of the gentlest games (no endless run, no power, no snake)', () => {
+    for (let i = 0; i < 365; i++) {
+      const kinds = dailyQuests(addDays('2026-12-24', i)).map((q) => q.kind);
+      // (minutes alone would be a long one for them)
+      expect(kinds.some((k) => ['xp', 'wins', 'perfectLevels', 'combo'].includes(k))).toBe(true);
+    }
+  });
+
+  it('every size of the pool still comes, and a day before the count or no day at all is no trouble', () => {
+    const ids = new Set(Array.from({ length: 120 }, (_, i) => dailyQuests(addDays('2026-12-24', i))).flat().map((q) => q.id));
+    expect(ids.size).toBe(QUEST_POOL.length);
+    for (const day of ['2015-01-01', '']) expect(dailyQuests(day)).toHaveLength(3);
   });
 
   it('every kind is reachable over a month', () => {

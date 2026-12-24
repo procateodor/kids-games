@@ -1,5 +1,6 @@
 import { QUESTS_PER_DAY } from './constants';
-import { intBetween, rng, shuffled } from './random';
+import { intBetween, rng } from './random';
+import { daysBetween } from './time';
 import type { GamificationData, Outcome } from './types';
 
 export type QuestKind = 'xp' | 'perfectLevels' | 'wins' | 'food' | 'powerUps' | 'playMs' | 'combo' | 'length';
@@ -13,7 +14,7 @@ export interface QuestDef {
   chest: readonly [number, number];
 }
 
-/** The pool the day's quests are drawn from; one quest per kind a day. */
+/** The pool the day's quests come from; one quest per kind a day. */
 export const QUEST_POOL: readonly QuestDef[] = [
   { id: 'xp-30', kind: 'xp', target: 30, chest: [10, 20] },
   { id: 'xp-50', kind: 'xp', target: 50, chest: [15, 30] },
@@ -30,14 +31,23 @@ export const QUEST_POOL: readonly QuestDef[] = [
 /** Kinds whose progress is the best single run rather than a sum. */
 const BEST_OF: ReadonlySet<QuestKind> = new Set(['combo', 'length']);
 
+/**
+ * The kinds in a ring: a day takes the next three, so no kind comes back the day after („Mâine vin misiuni noi”: drawn
+ * freely, two days in three had one of yesterday's quests, and one kind stayed up to eight days). The kinds any game
+ * answers alternate with those that need a certain game, so every day has one for a child of the gentlest games; minutes,
+ * the longest of them, stand by the combo, which those games know too.
+ */
+const RING: readonly QuestKind[] = ['xp', 'length', 'wins', 'food', 'playMs', 'combo', 'perfectLevels', 'powerUps'];
+
 /** The day's quests: the same three all day on every device. */
 export function dailyQuests(day: string): QuestDef[] {
-  const out: QuestDef[] = [];
-  for (const q of shuffled(QUEST_POOL, rng(`quests:${day}`))) {
-    if (out.length === QUESTS_PER_DAY) break;
-    if (!out.some((o) => o.kind === q.kind)) out.push(q);
-  }
-  return out;
+  const n = daysBetween('2026-01-01', day) || 0;
+  const random = rng(`quests:${day}`);
+  return Array.from({ length: QUESTS_PER_DAY }, (_, i) => {
+    const kind = RING[(((n * QUESTS_PER_DAY + i) % RING.length) + RING.length) % RING.length];
+    const sizes = QUEST_POOL.filter((q) => q.kind === kind);
+    return sizes[Math.floor(random() * sizes.length)]!;
+  });
 }
 
 export const chestGems = (day: string, q: QuestDef): number => intBetween(rng(`chest:${day}:${q.id}`), q.chest[0], q.chest[1]);
