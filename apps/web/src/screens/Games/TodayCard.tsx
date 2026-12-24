@@ -35,9 +35,9 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const what = mode === 'level' ? s.level(level, p.total) : p.best > 0 ? s.best(p.best) : s.endless;
   return (
     <section aria-label={s.label} data-today={mood} className="slab-border grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl bg-success-soft p-4 sm:px-5">
-      <div className="flex items-center gap-4 max-[19rem]:flex-col max-[19rem]:items-start max-[19rem]:gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Character who="tup" pose={POSE[mood]} size={76} motion={!still} className="-my-1 shrink-0" />
-        <div className="grid min-w-0 flex-1 gap-1">
+        <div className="grid min-w-0 flex-1 basis-36 gap-1">
           <h2 className="text-h3 leading-tight font-black text-balance text-heading [overflow-wrap:anywhere]">{s.titles[mood]}</h2>
           <p className="text-small font-bold text-foreground">{lead}</p>
           {passed?.animal && (

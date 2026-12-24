@@ -112,7 +112,7 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
                 )}>
                 {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}
                 <span className={cn('relative grid size-8 place-items-center', !still && 'transition-[scale] duration-100 ease-(--ease-press) group-active/tab:scale-90', here && !still && 'animate-settle')}>{it.icon}
-                  {!!it.count && <span aria-hidden data-count={it.count} className="absolute -top-1 -right-2.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-green-700 px-1 text-[0.6875rem] leading-none font-black tracking-normal text-white tabular-nums">{it.count}</span>}
+                  {!!it.count && <span aria-hidden data-count={it.count} className="absolute -top-1 -right-2.5 max-[19rem]:right-0 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-green-700 px-1 text-[0.6875rem] leading-none font-black tracking-normal text-white tabular-nums">{it.count}</span>}
                 </span>
                 {it.label}{!!it.count && <span className="sr-only">, {s.quests.ready(it.count)}</span>}
               </Link>

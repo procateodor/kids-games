@@ -416,9 +416,9 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   // seven leagues round this week's, as many as fit: the ones passed, this one, the ones ahead
   const from = Math.max(0, Math.min(at - 3, LEAGUE_TIERS.length - 7));
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {/* pinned, but not on a phone held sideways, where it took 190 of 320 px and left two places of the table in view */}
-      <header className="sticky top-0 z-10 grid justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
+      <header className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.lead}</p>
@@ -452,9 +452,9 @@ function AheadCard({ league, locale }: { league: LeagueView; locale: Locale }) {
   if (league.playerXp === 0) return <p className="text-center text-body font-extrabold text-heading">{s.league.unranked}</p>;
   const next = nextRival(league);
   return (
-    <div data-ahead={next?.rival.id ?? 'first'} className="flex items-center gap-4 rounded-2xl bg-info-soft p-4 max-[19rem]:flex-col max-[19rem]:items-start">
+    <div data-ahead={next?.rival.id ?? 'first'} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-info-soft p-4">
       <span aria-hidden className="grid size-14 shrink-0 place-items-center [&_svg]:size-full">{next?.rival.animal ? <AnimalFace animal={next.rival.animal} /> : <StarIcon />}</span>
-      <div className="grid min-w-0 gap-0.5">
+      <div className="grid min-w-0 flex-1 basis-36 gap-0.5 [overflow-wrap:anywhere]">
         {passed && <p data-passed="" className="text-body font-extrabold text-success-text">{s.leaguePage.passed(g.rival[passed.id as RivalId])}</p>}
         <p className="text-body font-extrabold text-heading">{s.leaguePage.placeIs} {league.playerRank}</p>
         <p className="text-small font-bold text-foreground">{aheadLine(league, locale)}</p>
@@ -479,7 +479,7 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
     document.getElementById(focusOnClose ?? 'games-title')?.focus({ preventScroll: true });
   };
   return (
-    <section data-league-news={pending.outcome} className={cn('relative grid justify-items-center gap-3 rounded-2xl p-5 text-center', up ? 'bg-warning-soft' : 'bg-muted')}>
+    <section data-league-news={pending.outcome} className={cn('relative grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl p-5 text-center [overflow-wrap:anywhere]', up ? 'bg-warning-soft' : 'bg-muted')}>
       {up && !still && <Confetti fire={1} className="top-10 bottom-auto h-0" />}
       <LeagueEmblem tier={tier} size={72} />
       <div className="grid gap-1">
@@ -488,7 +488,7 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
         {pending.outcome !== 'demoted' && <p className="text-small font-bold text-foreground">{s.finished(pending.rank)}</p>}
       </div>
       {pending.gems > 0 && <p className="flex items-center gap-2 text-h3 font-black text-heading [&_svg]:size-7"><GemIcon aria-hidden />+{pending.gems}<span className="sr-only"> {s.gems(pending.gems)}</span></p>}
-      <Button className="min-w-40" onClick={close}>{up ? s.ackUp : s.ack}</Button>
+      <Button className="min-w-[min(10rem,100%)]" onClick={close}>{up ? s.ackUp : s.ack}</Button>
     </section>
   );
 }
