@@ -10,8 +10,8 @@ export function CampDialog({ open, onOpenChange, locale, title, about }: { open:
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+        <DialogHeader className="grid-cols-[minmax(0,1fr)] px-[min(1.5rem,10%)]">
+          <DialogTitle className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),9vw)]">{title}</DialogTitle>
           <DialogDescription>{about}</DialogDescription>
         </DialogHeader>
         <DialogBody>

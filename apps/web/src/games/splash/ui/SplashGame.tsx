@@ -102,10 +102,10 @@ function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Lo
     <div className="flex flex-col gap-2">
       {/* (on the narrowest phones the camp's key takes a line of its own) */}
       <div className="flex flex-wrap items-center gap-3">
-        <Art size={56} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />
+        <Art size={56} className="max-sm:size-[48px]! short:size-[44px]!" draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />
         <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
-          <span className="block short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
+          <span className="block max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
         </p>
         <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
       </div>

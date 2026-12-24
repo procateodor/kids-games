@@ -3,11 +3,9 @@ import { ArrowRight, Check, Droplet, Lock } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, cn } from '@poiana/ui';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
-import { HERO_NAMES, ITEM_NAMES, SLOT_NAMES } from '../engine/names';
-import {
-  BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, buyItem, buyTalent, buyTier, campWaits, hasTalent, heroOpen, owns, pickHero, readSave, talentNext, talentPrice,
-  tierPrice, wear, type ItemId, type Save,
-} from '../engine/save';
+import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
+import { BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, campWaits, hasTalent, heroOpen, owns, readSave, tierPrice, type ItemId, type Save } from '../engine/save';
+import { SLOT_NAMES, buyItem, buyTalent, buyTier, pickHero, talentNext, talentPrice, wear } from '../engine/shop';
 import { Art } from '../ui/Art';
 import { Mirror } from './Mirror';
 import { drawItem } from './itemArt';

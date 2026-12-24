@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BASE_LOADOUT, BRANCHES, EMPTY_SAVE, HERO_IDS, HEROES, ITEM_IDS, ITEMS, MAX_TIER, SLOTS, STAGES, TALENT_IDS, TALENT_PRICES, TIER_PRICES, TREE,
-  applyRewards, buyItem, buyTalent, buyTier, campWaits, firstBonus, helpFor, heroOpen, lent, loadoutOf, owns, pickHero, readSave, stageHero, stageItem, starBonus, starsOf, talentNext, talentPrice, tierPrice, wear, type Save,
+  BASE_LOADOUT, BRANCHES, EMPTY_SAVE, HERO_IDS, HEROES, ITEM_IDS, ITEMS, MAX_TIER, SLOTS, STAGES, TALENT_IDS, TALENT_PRICES, TIER_PRICES, TREE, applyRewards, campWaits, firstBonus, helpFor, heroOpen, lent, loadoutOf, owns, readSave, stageHero, stageItem, starBonus, starsOf, tierPrice, type Save,
 } from './save';
+import { buyItem, buyTalent, buyTier, pickHero, talentNext, talentPrice, wear } from './shop';
 
 const rich = (coins: number, more: Partial<Save> = {}): Save => ({ ...EMPTY_SAVE, coins, ...more });
 
