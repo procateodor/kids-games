@@ -144,9 +144,15 @@ function ilinca(ctx: CanvasRenderingContext2D, u: number, f: Readonly<FriendFace
 }
 
 function oac(ctx: CanvasRenderingContext2D, u: number, f: Readonly<FriendFace>) {
-  pair(ctx, '#58a700', 0.6 * u, 0.95 * u, 0.36 * u, 0.16 * u);
-  ctx.fillStyle = '#79d634';
-  ctx.beginPath(); ctx.roundRect(-0.98 * u, -0.72 * u, 1.96 * u, 1.66 * u, 0.8 * u); ctx.fill();
+  pair(ctx, '#3f7d00', 0.6 * u, 0.95 * u, 0.36 * u, 0.16 * u);
+  // a darker rim under the body and the eyes: the frog's green is the meadow's own
+  const body = (color: string, grow: number) => {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect((-0.98 - grow) * u, (-0.72 - grow) * u, (1.96 + 2 * grow) * u, (1.66 + 2 * grow) * u, (0.8 + grow) * u); ctx.fill();
+  };
+  pair(ctx, '#478700', 0.46 * u, -0.78 * u, 0.46 * u, 0.46 * u);
+  body('#478700', 0.06);
+  body('#79d634', 0);
   blob(ctx, '#d7f5b4', 0, 0.48 * u, 0.56 * u, 0.36 * u);
   // goggle eyes on top of the head
   pair(ctx, '#79d634', 0.46 * u, -0.78 * u, 0.4 * u, 0.4 * u);
