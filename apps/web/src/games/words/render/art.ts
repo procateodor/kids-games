@@ -1,0 +1,193 @@
+import { TAU, easeOutBack, noise } from '../../kit/canvas';
+import type { Palette, Tone } from './palette';
+
+export type G = CanvasRenderingContext2D;
+
+/** A river stone's outline about (0, 0): nearly round (it rolls as a disc), a little its own (`seed`). `flat` draws it squarer, as it sits in its place on the board. */
+export function pebble(g: G, r: number, seed: number, flat = 0): void {
+  const N = 10;
+  const at = (i: number) => {
+    const a = (i / N) * TAU + 0.2;
+    const square = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+    const k = (1 + (noise(seed * 31 + ((i % N) + N) % N) - 0.5) * 0.085 * (1 - flat * 0.6)) * (1 + (Math.min(square, 1.24) - 1.08) * flat * 0.9);
+    return [Math.cos(a) * r * k, Math.sin(a) * r * k] as const;
+  };
+  g.beginPath();
+  for (let i = 0; i < N; i++) {
+    const [ax, ay] = at(i); const [bx, by] = at(i + 1);
+    if (!i) { const [zx, zy] = at(-1); g.moveTo((zx + ax) / 2, (zy + ay) / 2); }
+    g.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
+  }
+  g.closePath();
+}
+
+/** A stone's body, without its letter: its lip, its face, the shade under its belly, a sheen and a few specks. */
+export function drawStone(g: G, r: number, seed: number, t: Tone, o: { flat?: number; rim?: Tone; ring?: string } = {}): void {
+  const flat = o.flat ?? 0; const lip = r * 0.13;
+  const own = o.rim ?? t;
+  g.save(); g.translate(0, lip); pebble(g, r * 0.985, seed, flat); g.fillStyle = own.deep; g.fill(); g.restore();
+  pebble(g, r * 0.985, seed, flat); g.fillStyle = own.face; g.fill();
+  g.save();
+  if (o.rim) {
+    // a golden rim, scalloped, so that it is told by its shape too
+    g.fillStyle = own.shade;
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; g.beginPath(); g.arc(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9, r * 0.05, 0, TAU); g.fill(); }
+    pebble(g, r * 0.78, seed, flat); g.fillStyle = t.face; g.fill();
+  }
+  pebble(g, r * (o.rim ? 0.78 : 0.985), seed, flat); g.clip();
+  const k = o.rim ? 0.8 : 1;
+  g.fillStyle = t.shade;
+  g.beginPath(); g.rect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4); g.ellipse(-r * 0.06 * k, -r * 0.13 * k, r * 0.96 * k, r * 0.92 * k, 0, 0, TAU); g.fill('evenodd');
+  g.fillStyle = t.light;
+  g.beginPath(); g.ellipse(-r * 0.36 * k, -r * 0.62 * k, r * 0.34 * k, r * 0.13 * k, -0.42, 0, TAU); g.fill();
+  g.beginPath(); g.arc(-r * 0.7 * k, -r * 0.34 * k, r * 0.07, 0, TAU); g.fill();
+  g.fillStyle = t.deep; g.globalAlpha *= 0.3;
+  g.beginPath();
+  for (let i = 0; i < 5; i++) { const a = noise(seed * 17 + i) * TAU; const d = (0.66 + noise(seed * 13 + i) * 0.22) * r * k; const q = r * (0.022 + noise(seed + i * 5) * 0.03); g.moveTo(Math.cos(a) * d + q, Math.sin(a) * d); g.arc(Math.cos(a) * d, Math.sin(a) * d, q, 0, TAU); }
+  g.fill();
+  g.restore();
+  if (o.ring) { pebble(g, r * 0.95, seed, flat); g.strokeStyle = o.ring; g.lineWidth = r * 0.13; g.stroke(); }
+}
+
+/** The size of a stone's letter: a letter with a mark over it or under it needs the room. */
+export const letterSize = (ch: string, r: number): number => r * (/[ăâîșț]/.test(ch) ? 1.16 : 1.3);
+const shown = new Map<string, string>();
+export const big = (ch: string): string => { let c = shown.get(ch); if (!c) { c = ch.toLocaleUpperCase('ro'); shown.set(ch, c); } return c; };
+export function drawLetter(g: G, ch: string, r: number, font: string, ink: string): void {
+  g.font = `900 ${Math.round(letterSize(ch, r))}px ${font}`;
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = ink;
+  // (by the capital's own height, not by the box a browser gives the line: every letter sits in the middle)
+  const cap = letterSize(ch, r) * 0.7;
+  g.fillText(big(ch), 0, cap / 2 + (/[ăâî]/.test(ch) ? r * 0.12 : /[șț]/.test(ch) ? -r * 0.08 : 0));
+}
+
+const box = (g: G, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+
+/** The board's tray: one piece of pale wood under all its places. `at` lists the middles of its cells, letters and pictures. */
+export function drawTray(g: G, at: readonly { x: number; y: number }[], cell: number, p: Palette): void {
+  const m = cell * 0.15 + 3; const s = cell + m * 2; const r = cell * 0.34;
+  const all = (dy: number, grow: number, ink: string) => { g.fillStyle = ink; g.beginPath(); for (const c of at) g.roundRect(c.x - s / 2 - grow, c.y - s / 2 - grow + dy, s + grow * 2, s + grow * 2, r + grow); g.fill(); };
+  all(cell * 0.2 + 3, 1, p.shadow);
+  all(cell * 0.11 + 1, 0, p.tray.deep);
+  all(0, 0, p.tray.light);
+  all(1.6, -1.6, p.tray.face);
+}
+/** A place in it, waiting for its letter: a hollow with the shade of its upper edge. */
+export function drawHole(g: G, x: number, y: number, cell: number, p: Palette): void {
+  const s = cell * 0.88; const r = cell * 0.27;
+  g.save();
+  box(g, x - s / 2, y - s / 2, s, s, r); g.fillStyle = p.hole; g.fill(); g.clip();
+  g.fillStyle = p.holeShade; g.beginPath(); g.rect(x - s, y - s, s * 2, s * 2); g.roundRect(x - s / 2, y - s / 2 + cell * 0.09, s, s, r); g.fill('evenodd');
+  g.restore();
+}
+/** A picture's card, with a nib towards the word it is of. */
+export function drawCard(g: G, x: number, y: number, cell: number, down: boolean, p: Palette, done: number): void {
+  const s = cell * 0.94; const r = cell * 0.24; const nib = cell * 0.13;
+  const face = (dy: number, ink: string) => {
+    g.fillStyle = ink; box(g, x - s / 2, y - s / 2 + dy, s, s, r); g.fill();
+    g.beginPath();
+    if (down) { g.moveTo(x - nib, y + s / 2 - 1 + dy); g.lineTo(x + nib, y + s / 2 - 1 + dy); g.lineTo(x, y + s / 2 + nib * 0.9 + dy); } else { g.moveTo(x + s / 2 - 1, y - nib + dy); g.lineTo(x + s / 2 - 1, y + nib + dy); g.lineTo(x + s / 2 + nib * 0.9, y + dy); }
+    g.closePath(); g.fill();
+  };
+  face(cell * 0.05, done > 0 ? p.tick : p.paper.deep);
+  face(0, p.paper.face);
+  if (done > 0) { g.strokeStyle = p.tick; g.lineWidth = cell * 0.05; box(g, x - s / 2 + g.lineWidth / 2, y - s / 2 + g.lineWidth / 2, s - g.lineWidth, s - g.lineWidth, r * 0.9); g.stroke(); }
+}
+/** The small sign that a word is found. */
+export function drawTick(g: G, x: number, y: number, r: number, p: Palette, k: number): void {
+  if (k <= 0) return;
+  g.save(); g.translate(x, y); g.scale(easeOutBack(Math.min(1, k)), easeOutBack(Math.min(1, k)));
+  g.fillStyle = p.paper.light; g.beginPath(); g.arc(0, 0, r * 1.2, 0, TAU); g.fill();
+  g.fillStyle = p.tick; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = r * 0.36; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-r * 0.42, 0); g.lineTo(-r * 0.1, r * 0.34); g.lineTo(r * 0.44, -r * 0.32); g.stroke();
+  g.restore();
+}
+
+/** The clearing: a patch of river sand with pebbles and tufts round it. */
+export function drawClearing(g: G, x: number, y: number, rx: number, ry: number, p: Palette): void {
+  const blob = (dx: number, dy: number, k: number, ink: string) => {
+    g.fillStyle = ink; g.beginPath();
+    for (let i = 0; i <= 24; i++) { const a = (i / 24) * TAU; const q = k * (1 + Math.sin(a * 5 + 1) * 0.018 + Math.sin(a * 3) * 0.022); const X = x + dx + Math.cos(a) * rx * q; const Y = y + dy + Math.sin(a) * ry * q; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
+    g.lineJoin = 'round'; g.strokeStyle = ink; g.lineWidth = 8; g.stroke(); g.fill();
+  };
+  blob(0, 3, 1.02, p.shadow);
+  blob(0, 0, 1, p.sand.shade);
+  blob(0, 5, 0.965, p.sand.face);
+  g.fillStyle = p.sand.light; g.globalAlpha = 0.7;
+  g.beginPath();
+  for (let i = 0; i < 26; i++) { const a = noise(i + 3) * TAU; const d = Math.sqrt(noise(i + 40)) * 0.9; const X = x + Math.cos(a) * rx * d; const Y = y + 4 + Math.sin(a) * ry * d; const r = 1.2 + noise(i + 80) * 1.8; g.moveTo(X + r * 2, Y); g.ellipse(X, Y, r * 2, r, 0, 0, TAU); }
+  g.fill(); g.globalAlpha = 1;
+  // small stones and tufts along its edge
+  for (let i = 0; i < 17; i++) {
+    const a = ((i + noise(i + 9) * 0.6) / 17) * TAU; const X = x + Math.cos(a) * rx * 1.01; const Y = y + Math.sin(a) * ry * 1.01; const r = 3.5 + noise(i + 60) * 4.5;
+    if (i % 3) { const t = p.stones.other[i % p.stones.other.length]!; g.fillStyle = t.deep; g.beginPath(); g.ellipse(X, Y + r * 0.35, r * 1.15, r * 0.85, 0, 0, TAU); g.fill(); g.fillStyle = t.shade; g.beginPath(); g.ellipse(X, Y, r * 1.15, r * 0.8, 0, 0, TAU); g.fill(); } else { g.strokeStyle = p.leaf.shade; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const [dx, dy] of [[-6, -9], [0, -13], [6, -9]] as const) { g.moveTo(X, Y + 3); g.quadraticCurveTo(X + dx * 0.3, Y + dy * 0.6, X + dx, Y + dy); } g.stroke(); }
+  }
+}
+
+/** The crate the stones fall into: its back boards, its two posts and its floor. */
+export function drawCrate(g: G, x: number, top: number, w: number, floor: number, unit: number, p: Palette): void {
+  const wall = Math.max(9, unit * 0.17); const h = floor - top;
+  g.fillStyle = p.shadow; g.beginPath(); g.ellipse(x + w / 2, floor + wall * 1.5, w / 2 + wall * 2.2, wall * 1.15, 0, 0, TAU); g.fill();
+  const n = Math.max(3, Math.round(h / (unit * 0.95)));
+  box(g, x - wall * 0.5, top + wall * 0.4, w + wall, h, 8); g.fillStyle = p.wood.deep; g.fill();
+  for (let i = 0; i < n; i++) {
+    const y = top + wall * 0.4 + (i * h) / n;
+    box(g, x - 1, y + 2, w + 2, h / n - 4, 5); g.fillStyle = p.dark ? p.wood.deep : p.wood.shade; g.fill();
+    g.fillStyle = p.holeShade; g.globalAlpha = 0.55; g.fillRect(x, y + 2, w, h / n - 4); g.globalAlpha = 1;
+    g.strokeStyle = p.wood.deep; g.lineWidth = 1.6; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(x + w * (0.1 + noise(i) * 0.3), y + (h / n) * 0.4); g.quadraticCurveTo(x + w * 0.5, y + (h / n) * (0.2 + noise(i + 4) * 0.4), x + w * (0.7 + noise(i + 7) * 0.2), y + (h / n) * 0.5); g.stroke(); g.globalAlpha = 1;
+  }
+}
+/** What of the crate stands before the stones: the posts and the sill. */
+export function drawCrateFront(g: G, x: number, top: number, w: number, floor: number, unit: number, p: Palette): void {
+  const wall = Math.max(9, unit * 0.17);
+  for (const [px, s] of [[x - wall, 1], [x + w, -1]] as const) {
+    box(g, px, top - wall * 0.2, wall, floor - top + wall * 1.5, wall * 0.4); g.fillStyle = p.wood.deep; g.fill();
+    box(g, px, top - wall * 0.5, wall, floor - top + wall * 1.4, wall * 0.4); g.fillStyle = p.wood.face; g.fill();
+    g.fillStyle = p.wood.light; g.beginPath(); g.roundRect(px + (s > 0 ? wall * 0.16 : wall * 0.6), top, wall * 0.22, floor - top, wall * 0.1); g.fill();
+  }
+  box(g, x - wall * 1.35, floor + wall * 0.25, w + wall * 2.7, wall * 1.1, wall * 0.4); g.fillStyle = p.wood.deep; g.fill();
+  box(g, x - wall * 1.35, floor, w + wall * 2.7, wall * 1.05, wall * 0.4); g.fillStyle = p.wood.face; g.fill();
+  g.fillStyle = p.wood.light; g.beginPath(); g.roundRect(x - wall, floor + wall * 0.14, w + wall * 2, wall * 0.2, wall * 0.1); g.fill();
+}
+
+/** The jar of words nobody asked for: `n` stones in it, `of` places to fill for the star (0: none). (x, y) is its middle. */
+export function drawJar(g: G, x: number, y: number, u: number, n: number, of: number, p: Palette, wobble: number): void {
+  g.save(); g.translate(x, y + u); g.rotate(wobble); g.translate(0, -u);
+  g.fillStyle = p.shadow; g.beginPath(); g.ellipse(0, u * 1.02, u * 0.95, u * 0.2, 0, 0, TAU); g.fill();
+  g.fillStyle = p.glass; box(g, -u * 0.8, -u * 0.78, u * 1.6, u * 1.8, u * 0.42); g.fill();
+  const q = u * 0.27;
+  for (let i = 0; i < Math.min(n, 12); i++) {
+    const row = Math.floor(i / 4); const t = [p.gold, ...p.stones.vowel, ...p.stones.other][(i * 3) % 7]!;
+    const X = (-1.5 + (i % 4)) * q * 1.32 + (row % 2 ? q * 0.3 : -q * 0.1); const Y = u * 0.74 - row * q * 1.22;
+    g.fillStyle = t.deep; g.beginPath(); g.arc(X, Y + q * 0.2, q * 0.72, 0, TAU); g.fill(); g.fillStyle = t.face; g.beginPath(); g.arc(X, Y, q * 0.72, 0, TAU); g.fill();
+  }
+  g.strokeStyle = p.glassEdge; g.lineWidth = Math.max(1.6, u * 0.08); box(g, -u * 0.8, -u * 0.78, u * 1.6, u * 1.8, u * 0.42); g.stroke();
+  g.strokeStyle = p.shine; g.lineCap = 'round'; g.lineWidth = u * 0.12; g.beginPath(); g.moveTo(-u * 0.54, -u * 0.36); g.lineTo(-u * 0.54, u * 0.34); g.stroke();
+  g.fillStyle = p.wood.deep; box(g, -u * 0.72, -u * 1.0, u * 1.44, u * 0.34, u * 0.12); g.fill(); g.fillStyle = p.wood.light; box(g, -u * 0.72, -u * 1.06, u * 1.44, u * 0.32, u * 0.12); g.fill();
+  g.restore();
+  // what the star asks for, as places under the jar
+  for (let i = 0; i < of; i++) {
+    const X = x + (i - (of - 1) / 2) * u * 0.62; const Y = y + u * 1.5; const full = i < n;
+    g.fillStyle = full ? p.gold.deep : p.shadow; g.beginPath(); g.arc(X, Y + 1.5, u * 0.22, 0, TAU); g.fill();
+    g.fillStyle = full ? p.gold.face : p.paper.face; g.beginPath(); g.arc(X, Y, u * 0.22, 0, TAU); g.fill();
+  }
+}
+
+/** The hand that shows: a paw in a cuff, its finger's tip at (0, 0). */
+export function drawPaw(g: G, u: number, p: Palette): void {
+  g.save(); g.rotate(-0.42);
+  const shape = () => { g.beginPath(); g.roundRect(-u * 0.26, 0, u * 0.52, u * 1.3, u * 0.26); g.roundRect(-u * 0.72, u * 0.74, u * 1.44, u * 1.14, u * 0.5); };
+  g.strokeStyle = p.paw.deep; g.lineWidth = u * 0.22; g.lineJoin = 'round'; shape(); g.stroke();
+  g.fillStyle = p.paw.face; shape(); g.fill();
+  g.strokeStyle = p.paw.shade; g.lineWidth = u * 0.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(u * 0.3, u * 0.92); g.lineTo(u * 0.3, u * 1.22); g.moveTo(u * 0.55, u * 1.0); g.lineTo(u * 0.55, u * 1.26); g.stroke();
+  g.fillStyle = p.line; g.strokeStyle = p.paw.deep; g.lineWidth = u * 0.11; box(g, -u * 0.66, u * 1.72, u * 1.32, u * 0.5, u * 0.2); g.fill(); g.stroke();
+  g.restore();
+}
+
+export function drawLeaf(g: G, r: number, p: Palette): void {
+  g.fillStyle = p.leaf.deep; g.beginPath(); g.moveTo(0, -r); g.bezierCurveTo(r * 0.9, -r * 0.5, r * 0.7, r * 0.6, 0, r); g.bezierCurveTo(-r * 0.7, r * 0.6, -r * 0.9, -r * 0.5, 0, -r); g.fill();
+  g.fillStyle = p.leaf.face; g.beginPath(); g.moveTo(0, -r); g.bezierCurveTo(-r * 0.9, -r * 0.5, -r * 0.7, r * 0.6, 0, r); g.closePath(); g.fill();
+  g.strokeStyle = p.leaf.deep; g.lineWidth = r * 0.14; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -r * 0.7); g.lineTo(0, r * 1.35); g.stroke();
+}
