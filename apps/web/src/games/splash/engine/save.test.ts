@@ -118,7 +118,7 @@ describe('splash save: the camp', () => {
 
 describe('splash save: a trail lost', () => {
   const lost = (stage: number) => ({ stage, won: false, stars: 0, coins: 4 });
-  it('is remembered up to two times running, for that trail alone, until it is finished', () => {
+  it('is remembered up to two times running until it is finished; all the help there is fades by a step a trail won', () => {
     let save = applyRewards(EMPTY_SAVE, lost(5)).save;
     expect([helpFor(save, 5), helpFor(save, 6), helpFor(save, 0)]).toEqual([1, 0, 0]);
     save = applyRewards(applyRewards(save, lost(5)).save, lost(5)).save;
@@ -127,6 +127,10 @@ describe('splash save: a trail lost', () => {
     save = applyRewards(save, { stage: 2, won: true, stars: 1, coins: 0 }).save;
     expect(helpFor(save, 5)).toBe(2);
     expect(helpFor(applyRewards(save, { stage: 5, won: true, stars: 2, coins: 0 }).save, 5)).toBe(0);
+    const on = applyRewards(save, { stage: 5, won: true, stars: 2, coins: 0 }).save;
+    expect(helpFor(on, 6)).toBe(1);
+    expect(applyRewards(on, { stage: 6, won: true, stars: 2, coins: 0 }).save).toMatchObject({ lostAt: 0, lost: 0 });
+    expect(applyRewards({ ...save, lostAt: STAGES }, { stage: STAGES, won: true, stars: 2, coins: 0 }).save).toMatchObject({ lostAt: 0, lost: 0 });
     // another trail lost: that one now, from one
     save = applyRewards(save, lost(7)).save;
     expect([helpFor(save, 5), helpFor(save, 7)]).toEqual([0, 1]);

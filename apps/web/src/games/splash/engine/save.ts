@@ -188,9 +188,12 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
       if (item && !owns(save, item)) items.push(item);
     }
     if (got > had) stars = (got - had) * starBonus(stage);
+    // (won with all the help there is: a step less of it goes along to the next trail, so a child who needed much of it does not have to lose twice on every trail that follows)
+    const n = helpFor(save, stage) - 1;
+    const eased = save.lostAt !== stage ? {} : n > 0 && stage < STAGES ? { lostAt: stage + 1, lost: n } : { lostAt: 0, lost: 0 };
     const list = save.stars.padEnd(STAGES, '0').split('');
     list[stage - 1] = String(Math.max(had, got, 1));
-    next = { ...save, stars: list.join(''), cleared: Math.max(save.cleared, stage), owned: [...save.owned, ...items], ...(save.lostAt === stage ? { lostAt: 0, lost: 0 } : {}) };
+    next = { ...save, stars: list.join(''), cleared: Math.max(save.cleared, stage), owned: [...save.owned, ...items], ...eased };
   } else if (stage > 0) next = { ...save, lostAt: stage, lost: Math.min(MAX_HELP, helpFor(save, stage) + 1) };
   const total = gathered + first + stars;
   next = { ...next, coins: Math.min(999_999, next.coins + total) };
