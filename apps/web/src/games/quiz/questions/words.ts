@@ -44,6 +44,21 @@ export const THINGS: Record<Locale, Record<Thing, ThingWord>> = {
   },
 };
 
+/** In Romanian one, two and twelve agree with what is counted: „un măr”, „două mere”, „douăsprezece flori”. */
+const COUNTED = (() => {
+  const by = new Map<string, string>();
+  for (const w of Object.values(THINGS.ro)) {
+    // („Câți” goes with the masculine; of the rest, those that end in a vowel but „ou” are feminine and take „o”)
+    const her = w.how === 'Câte';
+    by.set(`1 ${w.one}`, `${her && /[aăe]$/.test(w.one) ? 'o' : 'un'} ${w.one}`);
+    if (her) { by.set(`2 ${w.many}`, `două ${w.many}`); by.set(`12 ${w.many}`, `douăsprezece ${w.many}`); }
+  }
+  return by;
+})();
+/** A line as a voice should say it: it reads a bare „2 mere” as „doi mere”. The line on the screen keeps its digits. */
+export const spoken = (line: string, L: Locale): string =>
+  (L === 'ro' ? line.replace(/\d+ \p{L}+/gu, (m) => COUNTED.get(m) ?? m) : line);
+
 /** The things that are counted in pictures (each reads well small and many times over). */
 export const COUNTABLE: readonly Thing[] = ['apple', 'carrot', 'star', 'fish', 'flower', 'heart', 'leaf', 'egg'];
 /** The things whose name's first letter is asked: every one has a single everyday name in both languages. */

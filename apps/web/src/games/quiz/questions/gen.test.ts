@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Locale } from '../../kit/types';
 import type { Question } from '../engine/types';
 import { MAKERS, deal, shuffle } from './gen';
-import { ALPHABET, COUNTABLE, DAYS, GROUPS, MONTHS, NAMEABLE, OPPOSITES, ORDER_WORDS, ORDINALS, RHYMES, SHAPES, SYLLABLES, THINGS } from './words';
+import { ALPHABET, COUNTABLE, DAYS, GROUPS, MONTHS, NAMEABLE, OPPOSITES, ORDER_WORDS, ORDINALS, RHYMES, SHAPES, SYLLABLES, THINGS, spoken } from './words';
 
 const LOCALES: readonly Locale[] = ['ro', 'en'];
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -329,5 +329,16 @@ describe('dealing', () => {
     }
     expect(places.size).toBe(4);
     expect(shuffle({ rng: 3 }, [1, 2, 3, 4, 5]).sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('a question said aloud', () => {
+  it('counts in words that agree: „un măr”, „două mere”, „doi morcovi”', () => {
+    expect(spoken('2 mere și încă 1 floare. Câte sunt?', 'ro')).toBe('două mere și încă o floare. Câte sunt?');
+    expect(spoken('Din 12 ouă luăm 3.', 'ro')).toBe('Din douăsprezece ouă luăm 3.');
+    expect([spoken('1 ou', 'ro'), spoken('1 pește', 'ro'), spoken('1 stea', 'ro'), spoken('1 măr', 'ro')]).toEqual(['un ou', 'un pește', 'o stea', 'un măr']);
+    // a voice says „doi morcovi” by itself; other numbers, sums and English stay as they are
+    for (const line of ['2 morcovi', '22 de mere', '2 + 12 = 14.']) expect(spoken(line, 'ro')).toBe(line);
+    expect(spoken('2 apples', 'en')).toBe('2 apples');
   });
 });
