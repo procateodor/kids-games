@@ -87,6 +87,8 @@ export interface LevelDef {
   moves: number;
   goals: readonly Goal[];
   specials: number;
+  /** The deal, where the id's own finishes the level by itself in a swap or two. */
+  seed?: number;
   /** Seconds before the hint (6 unless said). */
   hintSec?: number;
   par: { score: number; moves: number };

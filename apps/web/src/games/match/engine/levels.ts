@@ -36,6 +36,8 @@ interface Row {
   moves: number;
   goals: Goal[];
   hintSec?: number;
+  /** The deal, where the id's own finishes the level by itself in a swap or two. */
+  seed?: number;
   /** The score and the moves to spare the second and third star ask for. */
   par: [score: number, moves: number];
 }
@@ -58,6 +60,7 @@ function unit(n: 1 | 2 | 3, specials: number[], rows: Row[]): LevelDef[] {
     moves: r.moves,
     goals: r.goals,
     specials: specials[i]!,
+    ...(r.seed ? { seed: r.seed } : {}),
     ...(r.hintSec ? { hintSec: r.hintSec } : {}),
     par: { score: r.par[0], moves: r.par[1] },
   }));
@@ -66,11 +69,11 @@ function unit(n: 1 | 2 | 3, specials: number[], rows: Row[]): LevelDef[] {
 export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [0, 0, 0, 0, 0, 0, 0, 0], [
     { title: { ro: 'Trei la rând', en: 'Three in a Row' }, tip: { ro: 'Trage un fruct spre vecinul lui, ca să faci un rând de trei la fel. Ele sunt culese!', en: 'Drag a fruit towards its neighbour to make a line of three of a kind. They are picked!' },
-      shape: ['......', '......', '.aaba.', '......', '......', '......'], kinds: 4, moves: 12, goals: [score(120)], hintSec: 1.5, par: [450, 4] },
+      shape: ['......', '......', '.aaba.', '......', '......', '......'], kinds: 4, moves: 12, goals: [score(300)], seed: 4, hintSec: 1.5, par: [450, 4] },
     { title: { ro: 'Mere', en: 'Apples' }, tip: { ro: 'Sus scrie ce ai de cules. Aici: mere!', en: 'The top of the crate shows what to pick. Here: apples!' },
       shape: SIX, kinds: 4, moves: 14, goals: [pick(APPLE, 9)], par: [950, 4] },
     { title: { ro: 'Puncte', en: 'Points' }, tip: { ro: 'Fiecare fruct cules aduce 10 puncte. Mutările rămase la sfârșit aduc și ele puncte.', en: 'Each fruit picked is worth 10 points. The moves left at the end are worth points too.' },
-      shape: SIX, kinds: 4, moves: 14, goals: [score(400)], par: [900, 5] },
+      shape: SIX, kinds: 4, moves: 14, goals: [score(600)], seed: 14, par: [900, 5] },
     { title: { ro: 'De sus în jos', en: 'Top to Bottom' }, tip: { ro: 'Trei la fel se potrivesc și în coloană, de sus în jos.', en: 'Three of a kind match in a column too, top to bottom.' },
       shape: ['......', '..b...', '..b...', '.bcb..', '......', '......'], kinds: 4, moves: 15, goals: [pick(DROP, 10)], hintSec: 3, par: [1050, 3] },
     { title: { ro: 'Cascada', en: 'The Chain' }, tip: { ro: 'Când fructele care cad se potrivesc singure, punctele cresc: ×2, ×3…', en: 'When the falling fruit match by themselves, the points grow: ×2, ×3…' },
