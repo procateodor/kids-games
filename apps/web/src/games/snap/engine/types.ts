@@ -1,3 +1,4 @@
+import type { FriendId } from '../../kit/cast';
 import type { Mode, Text } from '../../kit/types';
 
 export type { Locale, Mode, Text } from '../../kit/types';
@@ -17,14 +18,24 @@ export type { Locale, Mode, Text } from '../../kit/types';
 export type Rule = 'plain' | 'brisk' | 'gentle' | 'hold' | 'order' | 'beat' | 'fro' | 'spring';
 export const RULES: readonly Rule[] = ['plain', 'brisk', 'gentle', 'hold', 'order', 'beat', 'fro', 'spring'];
 
-/** What is snapped: a breadstick, a bar of chocolate, an icicle; a dry twig, a green one, a willow switch. */
-export type ThingKind = 'grisina' | 'ciocolata' | 'turture' | 'creanga' | 'verde' | 'nuia';
+/**
+ * What is snapped. For the picnic: a breadstick, chocolate, a biscuit, a salty pretzel stick. For the fire: a dry twig,
+ * birch bark. From the garden: a pea pod, a carrot, celery. In the snow: an icicle, thin ice, a candy cane,
+ * gingerbread. For the nest: a green twig, a willow switch.
+ */
+export type ThingKind = 'grisina' | 'ciocolata' | 'biscuit' | 'covrig' | 'creanga' | 'scoarta' | 'pastaie' | 'morcov' | 'telina'
+  | 'turture' | 'gheata' | 'baston' | 'turta' | 'verde' | 'nuia';
+export const KINDS: readonly ThingKind[] = ['grisina', 'ciocolata', 'biscuit', 'covrig', 'creanga', 'scoarta', 'pastaie', 'morcov', 'telina', 'turture', 'gheata', 'baston', 'turta', 'verde', 'nuia'];
+/** What is eaten once it is snapped; the rest is used. */
+export const FOOD: ReadonlySet<ThingKind> = new Set(['grisina', 'ciocolata', 'biscuit', 'covrig', 'pastaie', 'morcov', 'telina', 'baston', 'turta']);
 
 export interface ThingSpec {
   kind: ThingKind;
   rule: Rule;
   /** `order`: the lines from left to right, each with its place in the order (1 first). */
   lines?: readonly number[];
+  /** A giant of its kind: thicker, longer, and there is some for everybody. */
+  big?: boolean;
 }
 
 /** One line a thing gives along: where it is, -1 (the left end) to 1, its place in the order, and whether it has given. */
@@ -104,6 +115,10 @@ export interface GameConfig {
   levelId: string;
   seed: number;
   things: readonly ThingSpec[];
+  unit: number;
+  /** In the second half of its unit: the place is an hour on. */
+  late: boolean;
+  who: readonly [FriendId, FriendId];
   /** Slips the table bears; one more and there are too many crumbs. */
   crumbs: number;
   /** 1 as designed; above 1 every rule is more patient. */
@@ -118,6 +133,9 @@ export interface LevelDef {
   index: number;
   title: Text;
   tip?: Text;
+  boss?: boolean;
+  /** Whose table it is, and who came to help. */
+  who: readonly [FriendId, FriendId];
   things: readonly ThingSpec[];
   crumbs: number;
   ease?: number;
@@ -141,6 +159,8 @@ export interface GameState {
   /** Things snapped, those without a slip, and slips in all. */
   done: number;
   clean: number;
+  /** Of what was snapped, what was shared out and eaten. */
+  eaten: number;
   slips: number;
   streak: number;
   maxStreak: number;

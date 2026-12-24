@@ -5,8 +5,11 @@ import type { Rule, SlipKind, ThingKind } from './engine/types';
 /** Snap!'s own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts). */
 export interface SnapStrings extends ShellStrings {
   game: string;
-  goal: (n: number) => string;
-  goalShort: string;
+  goal: (n: number, unit: number) => string;
+  /** What the bar counts, for each unit. */
+  goalShort: readonly string[];
+  /** A giant of its kind. */
+  giant: (thing: string) => string;
   slipsAllowed: (n: number) => string;
   starStreak: (n: number) => string;
   starSlips: (n: number) => string;
@@ -39,16 +42,17 @@ export const STRINGS: Record<Locale, SnapStrings> = {
   ro: {
     ...shell.ro,
     game: 'Trosc!',
-    goal: (n) => `Rupe ${roCount(n, 'lucru', 'lucruri')} pentru picnic.`,
-    goalShort: 'Picnic',
-    slipsAllowed: (n) => `Pe masă încap firimituri de la ${roCount(n, 'scăpare', 'scăpări')}.`,
+    goal: (n, unit) => `Rupe ${roCount(n, 'lucru', 'lucruri')} pentru ${['picnic', 'focul de tabără', 'masa din grădină', 'seara de iarnă'][unit - 1] ?? 'ospăț'}.`,
+    goalShort: ['Picnic', 'Foc', 'Grădină', 'Iarnă'],
+    giant: (thing) => `Uriaș! ${thing}`,
+    slipsAllowed: (n) => `Încap firimituri de la ${roCount(n, 'scăpare', 'scăpări')}.`,
     starStreak: (n) => `Rupe curat ${roCount(n, 'lucru', 'lucruri')} la rând`,
     starSlips: (n) => (n === 0 ? 'Nu face nicio scăpare' : n === 1 ? 'Fă cel mult o scăpare' : `Fă cel mult ${roCount(n, 'scăpare', 'scăpări')}`),
     controlsTouch: 'Trage de un capăt în jos sau în sus. Ori folosește butonul: o atingere îndoaie puțin, ținut apăsat îndoaie tare.',
     controlsKeys: 'Trage cu mausul de un capăt. Sau Spațiu: o apăsare scurtă îndoaie puțin, ținut apăsat îndoaie tare. Săgețile aleg partea. P pune pauză.',
     push: 'Îndoaie: apasă scurt pentru puțin, ține apăsat pentru tare',
     slipsLeft: 'scăpări rămase',
-    thing: { grisina: 'Grisina', ciocolata: 'Ciocolata', turture: 'Țurțurele', creanga: 'Creanga uscată', verde: 'Crenguța verde', nuia: 'Nuiaua' },
+    thing: { grisina: 'Grisina', ciocolata: 'Ciocolata', biscuit: 'Biscuitul', covrig: 'Covrigul uscat', creanga: 'Creanga uscată', scoarta: 'Coaja de mesteacăn', pastaie: 'Păstaia', morcov: 'Morcovul', telina: 'Țelina', turture: 'Țurțurele', gheata: 'Gheața subțire', baston: 'Bastonul dulce', turta: 'Turta dulce', verde: 'Crenguța verde', nuia: 'Nuiaua' },
     rule: {
       plain: 'Îndoaie până se rupe.',
       brisk: 'Rupe dintr-odată!',
@@ -59,7 +63,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
       fro: 'Îndoaie încoace și încolo.',
       spring: 'Împinge până la capăt, nu te opri.',
     },
-    word: { grisina: 'CRANȚ!', ciocolata: 'POC!', turture: 'CLINC!', creanga: 'TROSC!', verde: 'TROSC!', nuia: 'PLESC!' },
+    word: { grisina: 'CRANȚ!', ciocolata: 'POC!', biscuit: 'CRIȚ!', covrig: 'CRONȚ!', creanga: 'TROSC!', scoarta: 'HÂRȘT!', pastaie: 'PLOC!', morcov: 'RONȚ!', telina: 'SCRONȚ!', turture: 'CLINC!', gheata: 'TRIC!', baston: 'ȚAC!', turta: 'PUF!', verde: 'PÂRR!', nuia: 'PLESC!' },
     slip: {
       fray: { brief: 'Mai repede!', line: 'S-a zdrențuit. Încearcă din nou, dintr-odată.' },
       crumble: { brief: 'Mai încet!', line: 'S-a sfărâmat puțin. Încearcă din nou, mai încet.' },
@@ -82,16 +86,17 @@ export const STRINGS: Record<Locale, SnapStrings> = {
   en: {
     ...shell.en,
     game: 'Snap!',
-    goal: (n) => `Snap ${enCount(n, 'thing', 'things')} for the picnic.`,
-    goalShort: 'Picnic',
-    slipsAllowed: (n) => `The table has room for the crumbs of ${enCount(n, 'slip', 'slips')}.`,
+    goal: (n, unit) => `Snap ${enCount(n, 'thing', 'things')} for the ${['picnic', 'campfire', 'garden table', 'winter evening'][unit - 1] ?? 'feast'}.`,
+    goalShort: ['Picnic', 'Fire', 'Garden', 'Winter'],
+    giant: (thing) => `A giant! ${thing}`,
+    slipsAllowed: (n) => `There is room for the crumbs of ${enCount(n, 'slip', 'slips')}.`,
     starStreak: (n) => `Snap ${enCount(n, 'thing', 'things')} cleanly in a row`,
     starSlips: (n) => (n === 0 ? 'Do not slip once' : n === 1 ? 'Slip once at most' : `Slip ${n} times at most`),
     controlsTouch: 'Pull one end down or up. Or use the key: a tap bends a little, holding it bends hard.',
     controlsKeys: 'Drag one end with the mouse. Or Space: a tap bends a little, holding it bends hard. The arrows choose the side. P pauses.',
     push: 'Bend: tap for a little, hold for a lot',
     slipsLeft: 'slips left',
-    thing: { grisina: 'The breadstick', ciocolata: 'The chocolate', turture: 'The icicle', creanga: 'The dry twig', verde: 'The green twig', nuia: 'The willow switch' },
+    thing: { grisina: 'The breadstick', ciocolata: 'The chocolate', biscuit: 'The biscuit', covrig: 'The pretzel stick', creanga: 'The dry twig', scoarta: 'The birch bark', pastaie: 'The pea pod', morcov: 'The carrot', telina: 'The celery', turture: 'The icicle', gheata: 'The thin ice', baston: 'The candy cane', turta: 'The gingerbread', verde: 'The green twig', nuia: 'The willow switch' },
     rule: {
       plain: 'Bend it until it snaps.',
       brisk: 'All in one go!',
@@ -102,7 +107,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
       fro: 'Bend it to and fro.',
       spring: 'Push it all the way, do not stop.',
     },
-    word: { grisina: 'CRUNCH!', ciocolata: 'POP!', turture: 'CLINK!', creanga: 'SNAP!', verde: 'SNAP!', nuia: 'CRACK!' },
+    word: { grisina: 'CRUNCH!', ciocolata: 'POP!', biscuit: 'CRISP!', covrig: 'CRACKLE!', creanga: 'SNAP!', scoarta: 'CRICK!', pastaie: 'PLOP!', morcov: 'CHOMP!', telina: 'SCRUNCH!', turture: 'CLINK!', gheata: 'TINK!', baston: 'CLACK!', turta: 'PUFF!', verde: 'CREAK!', nuia: 'CRACK!' },
     slip: {
       fray: { brief: 'Quicker!', line: 'It frayed. Try again, all in one go.' },
       crumble: { brief: 'Slower!', line: 'It crumbled a little. Try again, more slowly.' },

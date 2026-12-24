@@ -1,8 +1,8 @@
 import { botMove, newMind, type Hand } from './bot';
 import { AFTER_STEPS, ENTER_STEPS, MERCY, POINTS, TUNE, configFromLevel, createGame, heldLine, newThing, nextLine, tick } from './game';
-import { LEVELS, levelById } from './levels';
+import { LEVELS, levelById, thingsOf } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
-import { RULES, type GameEvent, type GameState, type Rule, type ThingSpec } from './types';
+import { FOOD, RULES, type GameEvent, type GameState, type Rule, type ThingSpec } from './types';
 
 const HANDS: readonly Hand[] = ['drag', 'stick', 'key'];
 const KIND: Record<Rule, ThingSpec> = {
@@ -12,7 +12,7 @@ const KIND: Record<Rule, ThingSpec> = {
 };
 /** A game with things of one rule, its first thing ready to be bent. */
 function ready(rule: Rule, n = 2, crumbs = 5): GameState {
-  const s = createGame({ mode: 'adventure', levelId: 't', seed: 1, things: Array.from({ length: n }, () => KIND[rule]), crumbs, ease: 1, par: { streak: 1, slips: 0 } });
+  const s = createGame({ ...configFromLevel(LEVELS[0]!), things: Array.from({ length: n }, () => KIND[rule]), crumbs, ease: 1, par: { streak: 1, slips: 0 } });
   for (let i = 0; i < ENTER_STEPS; i++) tick(s);
   expect(s.phase).toBe('work');
   return s;
@@ -39,7 +39,12 @@ describe('every rule, with a finger, a stick and one key', () => {
     expect(adventureStars(s)).toBe(3);
     expect(s.timeMs).toBeLessThan(60_000);
   });
-  test('the bench has every rule', () => { expect(LEVELS.filter((l) => l.unit === 2).map((l) => l.things[0]!.rule)).toEqual(RULES); });
+  test.each(RULES.flatMap((r) => HANDS.map((h) => [r, h] as const)))('the rule %s, %s: three in a row, clean', (rule, hand) => {
+    const s = ready(rule, 3);
+    const m = newMind();
+    play(s, 60 * 60, () => botMove(s, m, hand));
+    expect(s).toMatchObject({ status: 'won', slips: 0, maxStreak: 3 });
+  });
 });
 
 describe('plain', () => {
@@ -138,7 +143,7 @@ describe('order', () => {
     expect(kinds(play(s, 40, (n, g) => { g.input.side = -1; pull(2)(n, g); }))).toContain('snap');
   });
   test('one stroke that goes on takes the lines one after another', () => {
-    const s = createGame({ ...configFromLevel(levelById('r-order')!), things: [{ kind: 'ciocolata', rule: 'order', lines: [3, 2, 1] }] });
+    const s = createGame({ ...configFromLevel(LEVELS[0]!), things: thingsOf('c321') });
     for (let i = 0; i < ENTER_STEPS; i++) tick(s);
     const ev = play(s, 120, (n, g) => { g.input.grip = true; g.input.side = 1; g.input.raw = (n * 3) / 60; });
     expect(kinds(ev).filter((k) => k === 'line')).toHaveLength(2);
@@ -239,5 +244,31 @@ describe('a table that forgives', () => {
   test('the same input plays the same game', () => {
     const run = () => { const s = createGame(configFromLevel(levelById('u1-1')!)); const m = newMind(); play(s, 3000, () => botMove(s, m)); return JSON.stringify(s); };
     expect(run()).toBe(run());
+  });
+});
+
+describe('the levels', () => {
+  test('eight to a unit, each with a title and three to nine things; the last with a giant, and no two of a unit alike', () => {
+    for (const unit of new Set(LEVELS.map((l) => l.unit))) {
+      const of = LEVELS.filter((l) => l.unit === unit);
+      expect(of.map((l) => l.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(new Set(of.map((l) => JSON.stringify(l.things))).size).toBe(8);
+      expect(of.map((l) => !!l.boss)).toEqual([false, false, false, false, false, false, false, true]);
+      expect(of[7]!.things.some((x) => x.big)).toBe(true);
+      // a friend who asks, and guests that change from one level to the next
+      for (let i = 1; i < 8; i++) { expect(of[i]!.who[0]).toBe(of[0]!.who[0]); expect(of[i]!.who[1]).not.toBe(of[i - 1]!.who[1]); expect(of[i]!.who[1]).not.toBe(of[i]!.who[0]); }
+    }
+    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(9); expect(l.streak).toBeLessThanOrEqual(l.things.length); }
+  });
+  test('a new rule comes with a tip, and alone among rules that are known', () => {
+    const known = new Set<Rule>();
+    for (const l of LEVELS) { const now = [...new Set(l.things.map((x) => x.rule))].filter((r) => !known.has(r)); expect(now.length).toBeLessThanOrEqual(1); if (now.length) expect(l.tip, l.id).toBeTruthy(); now.forEach((r) => known.add(r)); }
+  });
+  test('only what is eaten counts as eaten', () => {
+    for (const id of ['u1-1', 'u2-1', 'u4-5']) {
+      const s = createGame(configFromLevel(levelById(id)!)); const m = newMind();
+      play(s, 60 * 90, () => botMove(s, m));
+      expect(outcomeOf(s).foodEaten).toBe(s.cfg.things.filter((x) => FOOD.has(x.kind)).length);
+    }
   });
 });

@@ -1,11 +1,11 @@
-import type { ThingKind } from '../engine/types';
-
-/** What the picnic's four places take: breadsticks in the jar, chocolate on the plate, ice in the jug, twigs in the nest. */
-export type GoodsId = 'jar' | 'plate' | 'jug' | 'nest';
-export const GOES_TO: Record<ThingKind, GoodsId> = { grisina: 'jar', ciocolata: 'plate', turture: 'jug', creanga: 'nest', verde: 'nest', nuia: 'nest' };
+/**
+ * What holds the pieces. At the picnic a jar, a plate and a basket; by the tents the fire itself; in the garden a bowl
+ * and a crate; in the snow an ice lantern and a mug; and the nest.
+ */
+export type GoodsId = 'jar' | 'plate' | 'basket' | 'fire' | 'bowl' | 'crate' | 'lantern' | 'mug' | 'nest';
 
 /** Half of each place's width, in its size. */
-const WIDE: Record<GoodsId, number> = { jar: 0.52, plate: 1, jug: 0.66, nest: 0.94 };
+const WIDE: Record<GoodsId, number> = { jar: 0.56, plate: 1, basket: 0.96, fire: 1.12, bowl: 0.9, crate: 1.02, lantern: 0.84, mug: 0.66, nest: 0.94 };
 
 export interface Spot { x: number; y: number; u: number }
 export interface Layout {
@@ -20,36 +20,60 @@ export interface Layout {
   /** The middle of a place's foot and its size, when the table has these places on it. */
   goods(ids: readonly GoodsId[], id: GoodsId): Spot;
   upright: boolean;
-  /** So low that the bar lies close over the thing: the signs and the word go under it instead. */
+  /** So low that the bar lies close over the thing. */
   low: boolean;
 }
 
+const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
+
 /**
- * Where everything stands, from the board's box alone. Upright (a phone, a tablet), the friends stand in the meadow over
- * the thing; on its side, one at each end of it. The thing never reaches the friends' faces or the goods when it bends.
+ * Where everything stands, from the board's box alone. Upright (a phone, a tablet), from the bar down: the friends at
+ * the two sides with room for the break's word between them, the thing, and a deep table with what is ready so far;
+ * what height is left is shared among them. On its side a friend stands at each end of the thing. The thing never
+ * reaches the friends' faces or hides the goods when it bends.
  */
 export function layoutFor(w: number, h: number): Layout {
   const upright = h > w * 0.95;
-  const cx = w / 2;
-  const u = upright ? Math.min(w * 0.125, h * 0.066, 76) : Math.min(h * 0.125, w * 0.06, 76);
-  const half = upright ? Math.min(w * 0.42, h * 0.27, 330) : Math.min(w * 0.5 - u * 4.4, h * 0.64, 340);
-  const cy = upright ? Math.max(h * 0.43, 104 + u * 2.9 + half * 0.5) : h * (h < 420 ? 0.37 : 0.42);
-  const back = upright ? Math.min(h * 0.78, cy + half * 0.74) : h * (h < 420 ? 0.68 : 0.7);
-  const front = upright ? Math.min(h - 76, back + Math.max(54, h * 0.13)) : h * (h < 420 ? 0.93 : 0.9);
-  const size = Math.min((front - back) * 0.8, half * 0.42, 112);
-  const friends: [Spot, Spot] = upright
-    ? [{ x: cx - Math.min(w * 0.29, half * 0.8), y: cy - half * 0.5 - u * 0.9, u }, { x: cx + Math.min(w * 0.29, half * 0.8), y: cy - half * 0.5 - u * 0.9, u }]
-    : [{ x: cx - half - u * 2.2, y: back - u * 0.72, u }, { x: cx + half + u * 2.2, y: back - u * 0.72, u }];
+  const low = !upright && h < 470;
+  // (on a low screen the one key has the right-hand corner: the picture makes room for it)
+  const cx = w / 2 - (low ? 30 : 0);
+  const u = upright ? Math.min(w * 0.13, h * 0.07, 84) : Math.min(h * 0.125, w * 0.06, 78);
+  const half = upright ? Math.min(w * 0.43, h * 0.27, 340) : Math.min(cx - u * 4.2, h * 0.62, 350);
+  let friendY = 0; let cy = 0; let back = 0; let front = 0;
+  if (upright) {
+    const top = w < 640 ? 108 : 78;
+    const deep = clamp(h * 0.27, 96, 330);
+    const spare = Math.max(0, h - 92 - (top + u * 3 + half * 0.86 + deep));
+    friendY = top + u * 2 + spare * 0.14;
+    cy = friendY + u + half * 0.44 + spare * 0.12;
+    back = cy + half * 0.42 + spare * 0.06;
+    front = Math.min(h - 84, back + deep + spare * 0.5);
+  } else {
+    cy = h * (low ? 0.47 : 0.45);
+    back = h * (low ? 0.75 : 0.68);
+    front = h * (low ? 0.97 : 0.92);
+    friendY = back - u * 0.72;
+  }
+  const deep = front - back;
+  const out = upright ? Math.min(w / 2 - u * 1.12, half * 1.12) : half + u * 2.1;
+  const friends: [Spot, Spot] = [{ x: cx - out, y: friendY, u }, { x: cx + out, y: friendY, u }];
+  const wide = Math.min(w - 16, half * 2.7);
+  const GAP = 0.14;
+  const across = (ids: readonly GoodsId[]) => ids.reduce((n, q) => n + WIDE[q] * 2, 0) + GAP * (ids.length - 1);
   return {
-    w, h, cx, cy, half, reach: Math.max(62, Math.min(125, half * 0.5)), back, front, friends, upright, low: !upright && h < 470,
+    w, h, cx, cy, half, reach: clamp(half * 0.5, 62, 125), back, front, friends, upright, low,
     goods: (ids, id) => {
-      const gap = 0.16;
-      const sum = ids.reduce((n, q) => n + WIDE[q] * 2, 0) + gap * (ids.length - 1);
-      const u = Math.min(size, (Math.min(w, half * 2.9) - 16) / sum);
-      // (a low screen has the rule's sign over the table's middle: one or two places make room for it)
-      let x = cx - (sum * u) / 2 - (!upright && h < 470 && ids.length < 3 ? half * 0.42 : 0);
-      for (const q of ids) { if (q === id) { x += WIDE[q] * u; break; } x += (WIDE[q] * 2 + gap) * u; }
-      return { x, y: back + (front - back) * 0.66, u };
+      // one row; or, where the table is deep and there is much on it, two
+      const most = Math.min(half * 0.66, low ? 66 : 136);
+      const one = Math.min(most, wide / across(ids), deep * 0.74);
+      const cut = Math.ceil(ids.length / 2);
+      const two = ids.length > 2 && upright ? Math.min(most, wide / Math.max(across(ids.slice(0, cut)), across(ids.slice(cut))), deep * 0.42) : 0;
+      const u = Math.max(one, two);
+      const first = two > one ? ids.indexOf(id) < cut : true;
+      const row = two > one ? (first ? ids.slice(0, cut) : ids.slice(cut)) : ids;
+      let x = cx - (across(row) * u) / 2;
+      for (const q of row) { if (q === id) { x += WIDE[q] * u; break; } x += (WIDE[q] * 2 + GAP) * u; }
+      return { x, y: two > one ? back + deep * (first ? 0.44 : 0.93) : back + deep * (upright ? 0.62 : 0.76), u };
     },
   };
 }

@@ -1,6 +1,7 @@
 import { createGame, configFromLevel, tick } from '../engine/game';
 import { botMove, newMind } from '../engine/bot';
-import { LEVELS } from '../engine/levels';
+import { LEVELS, thingsOf } from '../engine/levels';
+import { fetchArt } from './packs';
 import { layoutFor, type GoodsId } from './layout';
 import { readPalette } from './palette';
 import { SnapRenderer } from './renderer';
@@ -25,13 +26,17 @@ function fakeCanvas(): { canvas: HTMLCanvasElement; calls: () => number } {
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-test.each(LEVELS.flatMap((l) => [[l.id, false], [l.id, true]] as const))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
+/** Rules and things no level has yet. */
+const BENCH = { ...LEVELS[0]!, id: 'bench', things: thingsOf('v n i* k< h_ u12 V21') };
+beforeAll(async () => { for (const unit of [1, 2, 3, 4]) await fetchArt([], unit); });
+
+test.each([BENCH, ...LEVELS].flatMap((l) => [[l.id, false], [l.id, true]] as const))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
   vi.stubGlobal('Path2D', class { addPath() {} });
   const { canvas, calls } = fakeCanvas();
   const r = new SnapRenderer(canvas, readPalette(document.body));
   r.reducedMotion = still;
   r.resize(390, 844, 1);
-  const s = createGame(configFromLevel(LEVELS.find((l) => l.id === id)!));
+  const s = createGame(configFromLevel([BENCH, ...LEVELS].find((l) => l.id === id)!));
   r.reset();
   const m = newMind();
   let now = 1000;
@@ -50,7 +55,7 @@ test.each(LEVELS.flatMap((l) => [[l.id, false], [l.id, true]] as const))('%s is 
 });
 
 test('on every screen the thing, the friends and the goods are in the picture, and clear of the bar', () => {
-  const all: GoodsId[] = ['jar', 'plate', 'nest', 'jug'];
+  const all: GoodsId[] = ['jar', 'plate', 'basket'];
   for (const [w, h] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [768, 1024], [820, 1180], [1280, 800], [1920, 1080]] as const) {
     const l = layoutFor(w, h);
     expect(l.half).toBeGreaterThan(100);

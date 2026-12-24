@@ -13,7 +13,7 @@ export function outcomeOf(s: GameState): GameOutcome {
   const stars = adventureStars(s);
   return {
     mode: s.cfg.mode, levelId: s.cfg.levelId, won, stars, score: s.score,
-    foodEaten: s.done, maxLength: 0, maxCombo: s.maxStreak, powerUpsUsed: 0,
+    foodEaten: s.eaten, maxLength: 0, maxCombo: s.maxStreak, powerUpsUsed: 0,
     durationMs: Math.round(s.timeMs),
     xp: won ? XP.base + XP.perStar * stars : 0,
     ...(won ? { kept: rulesKept(s) } : {}),

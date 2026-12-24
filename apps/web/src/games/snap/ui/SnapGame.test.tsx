@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { STRINGS } from '../strings';
-import { levelById } from '../engine/levels';
+import { SNAP_LEVEL_COUNT } from '../count';
 import { snapModule } from '..';
 import { Hands } from './hands';
 import { SnapGame } from './SnapGame';
@@ -19,7 +19,7 @@ describe('Snap! on the page', () => {
     expect(screen.getByText('Rupe 6 lucruri pentru picnic.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     go(1800);
-    expect(board().getAttribute('aria-label')).toBe('Trosc! 0 din 6. Grisina. Îndoaie până se rupe. 8 scăpări rămase. Scor 0.');
+    expect(board().getAttribute('aria-label')).toBe('Trosc! 0 din 6. Grisina. Îndoaie până se rupe. 6 scăpări rămase. Scor 0.');
     fireEvent.keyDown(window, { key: ' ', code: 'Space' });
     go(1000);
     fireEvent.keyUp(window, { key: ' ', code: 'Space' });
@@ -29,18 +29,18 @@ describe('Snap! on the page', () => {
   });
 
   test('the board’s own key does the same with a press, and a click from a switch bends it a little', () => {
-    render(<SnapGame mode="adventure" levelId="r-plain" locale="en" onExit={nop} onFinish={nop} />);
+    render(<SnapGame mode="adventure" levelId="u1-1" locale="en" onExit={nop} onFinish={nop} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     go(1800);
     const key = screen.getByRole('button', { name: STRINGS.en.push });
     fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
     go(1000);
     fireEvent.pointerUp(key, { pointerId: 1 });
-    expect(screen.getByText('The breadstick: done! 1 of 3.')).toBeTruthy();
+    expect(screen.getByText('The breadstick: done! 1 of 6.')).toBeTruthy();
     go(1200);
     for (let i = 0; i < 9; i++) { fireEvent.click(key, { detail: 0 }); go(260); }
     go(1600);
-    expect(board().getAttribute('aria-label')).toContain('2 of 3');
+    expect(board().getAttribute('aria-label')).toContain('2 of 6');
   });
 
   test('a pause lets go of what was held', () => {
@@ -88,6 +88,5 @@ test('the words are there in both languages, for every rule and thing', () => {
     const t = STRINGS[loc];
     for (const line of [...Object.values(t.rule), ...Object.values(t.word), ...Object.values(t.thing), ...Object.values(t.slip).flatMap((q) => [q.brief, q.line]), t.lineOff(1), t.lineOff(2), t.starSlips(0), t.starSlips(1), t.starSlips(2), t.row(3), t.combo(2), t.slipsAllowed(1)]) expect(line.length).toBeGreaterThan(2);
   }
-  expect(snapModule.levels.map((l) => l.id)).toHaveLength(9);
-  expect(levelById('u1-1')!.things).toHaveLength(6);
+  expect(snapModule.levels.map((l) => l.id)).toHaveLength(SNAP_LEVEL_COUNT);
 });

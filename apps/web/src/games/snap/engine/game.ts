@@ -1,4 +1,4 @@
-import type { GameConfig, GameEvent, GameState, LevelDef, Line, Rule, SlipKind, Thing, ThingSpec } from './types';
+import { FOOD, type GameConfig, type GameEvent, type GameState, type LevelDef, type Line, type Rule, type SlipKind, type Thing, type ThingSpec } from './types';
 
 /**
  * Snap!'s rules, one step at a time (60 a second). Every way to play comes down to one force on the thing (`drive`): a
@@ -30,8 +30,8 @@ export const MERCY = 3;
 export const TUNE = {
   /** Bent from `from` to 1 within `time`. */
   brisk: { from: 0.35, time: 0.5 },
-  /** Slower than `pace`; twice as quick fills the stress in about `1 / fill` seconds. */
-  gentle: { from: 0.12, pace: 1.25, fill: 2, ease: 0.9 },
+  /** Slower than `pace`; twice as quick fills the stress in `1 / fill` seconds. */
+  gentle: { from: 0.12, pace: 1.25, fill: 3, ease: 0.9 },
   /** Between the marks for `time`; past `most` it is crushed. The picture shows the pose at `pose`. */
   hold: { low: 0.55, high: 1.08, most: 1.42, time: 1, pose: 0.8 },
   /** The light crosses once in `period`; it is over the crease for `window`; a push in it to `at` is enough. */
@@ -48,7 +48,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.m
 
 export function configFromLevel(level: LevelDef, seed = 1): GameConfig {
   return {
-    mode: 'adventure', levelId: level.id, seed, things: level.things, crumbs: level.crumbs, ease: level.ease ?? 1,
+    mode: 'adventure', levelId: level.id, seed, things: level.things, unit: level.unit, late: level.index > 4, who: level.who, crumbs: level.crumbs, ease: level.ease ?? 1,
     par: { streak: level.streak, slips: level.slips },
   };
 }
@@ -73,7 +73,7 @@ export function createGame(cfg: GameConfig): GameState {
     cfg, status: 'playing', step: 0, timeMs: 0,
     input: { grip: false, raw: 0, push: 0, auto: true, side: 0 },
     phase: 'enter', wait: ENTER_STEPS, index: 0, thing: newThing(cfg.things[0]!),
-    done: 0, clean: 0, slips: 0, streak: 0, maxStreak: 0, score: 0,
+    done: 0, clean: 0, eaten: 0, slips: 0, streak: 0, maxStreak: 0, score: 0,
   };
 }
 
@@ -356,6 +356,7 @@ function lineGives(s: GameState, t: Thing, dir: -1 | 1): void {
 function snap(s: GameState, t: Thing, dir: -1 | 1): void {
   const clean = t.slips === 0;
   s.done++;
+  if (FOOD.has(t.spec.kind)) s.eaten++;
   if (clean) { s.clean++; s.streak++; s.maxStreak = Math.max(s.maxStreak, s.streak); }
   const points = clean ? POINTS.clean + POINTS.streak * Math.min(POINTS.streakMost, s.streak - 1) : POINTS.crumbly;
   s.score += points;
