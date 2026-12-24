@@ -227,7 +227,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
-        <div className="grid min-w-0 flex-1 gap-1.5 max-[19rem]:basis-full">
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 max-[19rem]:basis-full">
           {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
               with large text, rather than being cut: „Poteca Stropi…”) */}
           <h2 className="min-w-0 pr-10 text-h3 leading-tight font-black text-balance max-[19rem]:pr-0 text-heading [overflow-wrap:anywhere]">{title}</h2>
@@ -248,7 +248,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
             </li>
           ))}
         </ul>
-        <Button asChild className="min-w-40 max-sm:w-full">
+        <Button asChild className="min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2">
           <Link to={href} aria-label={`${cta} ${title}`} onClick={onOpen}>{cta}<ArrowRight aria-hidden /></Link>
         </Button>
       </div>
@@ -260,7 +260,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
 function SoonCard({ locale }: { locale: Locale }) {
   const s = GAMES_STRINGS[locale];
   return (
-    <article className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-border-strong p-4 sm:p-5">
+    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-3xl border-2 border-dashed border-border-strong p-4 sm:p-5">
       <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted [&_svg]:size-7"><SparkleIcon /></span>
       <div className="grid gap-0.5">
         <h2 className="text-h3 font-black text-heading">{s.hub.soonTitle}</h2>

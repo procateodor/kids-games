@@ -99,7 +99,7 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
   return (
     <div data-slot="daily-quest" data-status={status} className={cn('grid gap-3 py-3', className)} {...props}>
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
         <span className={cn('grid size-12 shrink-0 place-items-center [&_svg]:size-10', status === 'claimed' && 'opacity-70')}>{icon}</span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className={cn('text-body font-extrabold leading-snug', status === 'claimed' ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
@@ -256,9 +256,9 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
   const reduce = useReducedMotionConfig();
   const pop = justUnlocked && !locked && !reduce;
   return (
-    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
+    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
       <motion.div
-        className="relative overflow-visible"
+        className="relative overflow-visible max-[19rem]:self-center"
         initial={pop ? { scale: 0.3, rotate: -14, opacity: 0 } : false}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={pop ? SPRING_POP : INSTANT}

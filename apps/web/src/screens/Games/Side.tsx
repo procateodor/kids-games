@@ -211,7 +211,7 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
   return (
     <div className="grid gap-2">
       {/* the icon sits at the top of the row, by the title (as the quests') */}
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
         <BoltIcon className="size-10 shrink-0" />
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
@@ -226,7 +226,7 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
 /** The daily goal's card in the panel: its title, then the goal row. */
 function GoalBody(p: Part) {
   return (
-    <div className="grid gap-3 p-5">
+    <div className="grid gap-3 p-5 max-[19rem]:p-3">
       <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
       <GoalRow {...p} />
     </div>
@@ -280,7 +280,7 @@ export function SidePanel({ data, now, locale, page, brief = false }: SideProps 
 
 function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="slab-border grid gap-4 rounded-2xl bg-card p-5">
+    <section className="slab-border grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl bg-card p-5 max-[19rem]:p-3">
       <header className="flex items-center justify-between gap-3 max-[19rem]:flex-wrap">
         <h2 className="text-h3 font-black text-heading">{title}</h2>
         {aside}
@@ -312,7 +312,7 @@ function LeagueCard({ data, now, locale, s }: Part) {
     : zone === 'demote' ? s.leaguePage.demoteZone : s.leaguePage.middle;
   return (
     <Card title={s.league.title(g.league[league.tierId])} aside={<SeeLink to={LEAGUE_PATH}>{s.leaguePage.see}</SeeLink>}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 max-[19rem]:flex-col max-[19rem]:items-start">
         <span className="relative shrink-0">
           <LeagueEmblem tier={league.tierId} size={52} />
           {zone === 'demote' && (

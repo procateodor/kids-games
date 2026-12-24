@@ -34,9 +34,9 @@ export const buttonVariants = cva(
         // beside it an icon looked low: in the sizes that carry a label the icon is raised by the same amount (D-148)
         sm: `h-10 rounded-lg px-4 text-caption [&_svg]:size-4 [&_svg]:-translate-y-[0.055em] ${SMALL_TARGET}`,
         // under 19 rem (a phone with its text set twice as large) a label takes the lines it needs
-        md: 'h-12 rounded-lg px-5 text-button max-[19rem]:h-auto max-[19rem]:px-3 max-[19rem]:min-h-12 max-[19rem]:shrink max-[19rem]:py-2 max-[19rem]:max-w-full max-[19rem]:whitespace-normal [&_svg]:size-5 [&_svg]:-translate-y-[0.055em]',
+        md: 'h-12 rounded-lg px-5 text-button max-[19rem]:h-auto max-[19rem]:px-3 max-[19rem]:min-h-12 max-[19rem]:shrink max-[19rem]:py-2 max-[19rem]:max-w-full max-[19rem]:flex-wrap max-[19rem]:gap-y-0 max-[19rem]:whitespace-normal [&_svg]:size-5 [&_svg]:-translate-y-[0.055em]',
         // (closer sides on the narrowest phones: „Open the hangar” ran off its card at 320 px)
-        lg: 'h-14 rounded-xl px-7 text-body max-[359px]:px-3.5 max-[359px]:text-button max-[359px]:tracking-[0.03em] max-[19rem]:h-auto max-[19rem]:min-h-14 max-[19rem]:shrink max-[19rem]:px-3.5 max-[19rem]:py-2 max-[19rem]:max-w-full max-[19rem]:whitespace-normal [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+        lg: 'h-14 rounded-xl px-7 text-body max-[359px]:px-3.5 max-[359px]:text-button max-[359px]:tracking-[0.03em] max-[19rem]:h-auto max-[19rem]:min-h-14 max-[19rem]:shrink max-[19rem]:px-3.5 max-[19rem]:py-2 max-[19rem]:max-w-full max-[19rem]:flex-wrap max-[19rem]:gap-y-0 max-[19rem]:whitespace-normal [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
         'icon-sm': `size-10 rounded-lg p-0 [&_svg]:size-5 ${SMALL_TARGET} after:-inset-x-1`,
         icon: 'size-12 rounded-lg p-0 [&_svg]:size-6',
         'icon-lg': 'size-14 rounded-xl p-0 [&_svg]:size-7',

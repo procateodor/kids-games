@@ -265,7 +265,7 @@ for (const locale of ['ro', 'en'] as const) {
  * WCAG 1.4.4 on a phone: the browser's text set twice as large (32 px). The settings key ran off the bar, the third tab off
  * the screen, and the numbers out of their tiles.
  */
-for (const [w, h] of [[390, 844], [844, 390]] as const) {
+for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`text twice as large, ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
     test('the pages', async ({ page }) => {
