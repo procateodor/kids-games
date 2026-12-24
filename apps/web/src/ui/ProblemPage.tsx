@@ -30,10 +30,10 @@ export function ProblemPage({ title, lead, pose, alert = false, actions }: {
           <Logo />
         </a>
       </header>
-      <main className="grid place-items-center px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <main className="grid grid-cols-[minmax(0,1fr)] place-items-center px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <section role={alert ? 'alert' : undefined} aria-labelledby="problem-title"
-          className="grid w-full max-w-md justify-items-center gap-3 rounded-3xl border-2 border-border bg-card px-6 pt-4 pb-8 text-center short:max-w-2xl short:grid-cols-[auto_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-x-6 short:py-5 short:text-left sm:px-10">
-          <Character who="martinel" pose={pose} size={160} motion={false} className="h-auto w-36 short:row-span-3 short:w-28 sm:w-40" />
+          className="grid w-full max-w-md grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-3xl border-2 border-border bg-card px-6 max-[19rem]:px-3 pt-4 pb-8 text-center short:max-w-2xl short:grid-cols-[auto_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-x-6 short:py-5 short:text-left sm:px-10">
+          <Character who="martinel" pose={pose} size={160} motion={false} className="h-auto w-36 max-w-full short:row-span-3 short:w-28 sm:w-40" />
           <h1 id="problem-title" ref={heading} tabIndex={-1} className="text-h2 font-black text-heading outline-none text-balance">{title}</h1>
           <p className="max-w-sm text-body text-muted-foreground text-pretty">{lead}</p>
           <div className="mt-3 flex w-full flex-wrap justify-center gap-3 short:mt-1 short:justify-start [&>*]:min-w-0 [&>*]:flex-[1_1_12rem]">
