@@ -14,13 +14,13 @@ export interface HudState {
   /** Patches still to come on a level that counts them, or null. */
   left: number | null;
   /** The rescues still held (D-174), in the order they come to help. */
-  rescues: readonly ('seedling' | 'clearing')[];
+  rescues: Readonly<Record<'seedling' | 'clearing', number>>;
 }
 
-export const EMPTY_HUD: HudState = { score: 0, beds: 0, goal: null, chain: 0, left: null, rescues: [] };
+export const EMPTY_HUD: HudState = { score: 0, beds: 0, goal: null, chain: 0, left: null, rescues: { seedling: 0, clearing: 0 } };
 
 export function sameHud(a: HudState, b: HudState): boolean {
-  return a.score === b.score && a.beds === b.beds && a.chain === b.chain && a.left === b.left && a.rescues.join() === b.rescues.join()
+  return a.score === b.score && a.beds === b.beds && a.chain === b.chain && a.left === b.left && a.rescues.seedling === b.rescues.seedling && a.rescues.clearing === b.rescues.clearing
     && (a.goal?.value ?? -1) === (b.goal?.value ?? -1) && (a.goal?.max ?? -1) === (b.goal?.max ?? -1);
 }
 
@@ -62,7 +62,7 @@ export function Hud({ t, hud, still, ...bar }: HudProps) {
       extras={(
         <AnimatePresence initial={false} mode="popLayout">
           {hud.chain > 1 && <ComboChip key={`chain-${hud.chain}`} combo={Math.min(5, hud.chain)} label={t.chain(hud.chain)} still={still} />}
-          {hud.rescues.map((k) => <SpareChip key={k} kind={k} name={t.boost[k].name} still={still} />)}
+          {(['seedling', 'clearing'] as const).map((k) => hud.rescues[k] > 0 && <SpareChip key={k} kind={k} name={t.boost[k].name} count={hud.rescues[k]} still={still} />)}
         </AnimatePresence>
       )} />
   );

@@ -64,6 +64,16 @@ describe('BlocksGame', () => {
     vi.useRealTimers();
   });
 
+  test('the third step of help after losing is one more than the second, and says so', () => {
+    vi.useFakeTimers();
+    render(<BlocksGame mode="adventure" levelId="u1-7" locale="ro" onExit={() => {}} onFinish={() => {}} help={3} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    expect(screen.getAllByText('3 ajutoare!').length).toBeGreaterThan(0);
+    expect(screen.getByText('Curățenie ×2')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   test('endless shows the difficulty and the best score; English works', () => {
     render(<BlocksGame mode="endless" difficulty="turbo" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} seed={3} />);
     expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();

@@ -27,6 +27,8 @@ export interface BlocksStrings extends ShellStrings {
   sweep: string;
   /** Said as a boost comes to help when nothing fits (D-174). */
   rescued: { seedling: string; clearing: string };
+  /** A level lost before begins with so many rescues (kit/help.ts, D-206). */
+  helps: (n: number) => string;
   /** A patch in words: „linie de 3, culcată”. */
   patch: (shape: Shape) => string;
   boardLabel: (p: { planted: number; weeds: number; tray: string[]; score: number; goal: string | null; paused: boolean }) => string;
@@ -75,9 +77,10 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       clearing: { name: 'Curățenie', about: 'Un rând se golește, când nimic nu mai încape.' },
     },
     rescued: { seedling: 'Un răsad pentru tine!', clearing: 'Un rând curățat!' },
+    helps: (n) => `${n} ajutoare!`,
     game: 'Peticele',
     difficulty: {
-      calm: { name: 'Liniștit', about: 'Petice mici pe o grădină goală. Joacă fără grabă.' },
+      calm: { name: 'Liniștit', about: 'Petice mici pe o grădină goală. Cresc foarte încet: joacă fără grabă.' },
       classic: { name: 'Clasic', about: 'De toate: petice mici și mari, tot mai multe mari.' },
       turbo: { name: 'Turbo', about: 'Petice mari și o grădină care pornește cu buruieni.' },
     },
@@ -128,9 +131,10 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       clearing: { name: 'Clearing', about: 'A row is cleared, when nothing fits any more.' },
     },
     rescued: { seedling: 'A seedling for you!', clearing: 'A row cleared!' },
+    helps: (n) => `${n} helps!`,
     game: 'Patches',
     difficulty: {
-      calm: { name: 'Calm', about: 'Small patches on an empty plot. Take your time.' },
+      calm: { name: 'Calm', about: 'Small patches on an empty plot. They grow very slowly: take your time.' },
       classic: { name: 'Classic', about: 'A bit of everything: small patches and large, more and more of the large.' },
       turbo: { name: 'Turbo', about: 'Large patches, and a plot that starts with weeds.' },
     },

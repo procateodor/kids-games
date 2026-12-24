@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless } from './config';
-import { BOOSTS, applyBoosts, createGame, fitsSomewhere, patchesLeft, place } from './game';
+import { BOOSTS, applyBoosts, applyHelp, canPlace, createGame, fitsSomewhere, patchesLeft, place } from './game';
 import { FULL, N } from './plot';
 import { DOT, SHAPES } from './shapes';
 import { FREE, WEED, type BlocksEvent, type GameState } from './types';
@@ -99,6 +99,27 @@ describe('Peticele\'s boosts', () => {
     expect(s.weedsLeft).toBe(0);
     expect(s.status).toBe('won');
     expect(ev.filter((e) => e.type === 'win')).toHaveLength(1);
+  });
+
+  it('after a loss each step of help holds one rescue more, a second row cleared the last (D-206)', () => {
+    const held = [0, 1, 2, 3].map((help) => {
+      const s = nearlyStuck(SQUARE);
+      applyHelp(s, help);
+      return s.rescues.seedling + s.rescues.clearing;
+    });
+    expect(held).toEqual([0, 1, 2, 3]);
+    // and all three come, one each time nothing fits
+    const s = nearlyStuck(LINE);
+    applyHelp(s, 3);
+    const came: string[] = [];
+    let ev = plantDot(s);
+    for (let n = 0; n < 80 && s.status === 'playing'; n++) {
+      for (const e of ev) if (e.type === 'rescue') came.push(e.kind);
+      const slot = s.tray.findIndex((p, i) => p && fitsSomewhere(s, i));
+      ev = [];
+      find: for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (canPlace(s, slot, x, y)) { ev = place(s, slot, x, y); break find; }
+    }
+    expect(came.slice(0, 3)).toEqual(['seedling', 'clearing', 'clearing']);
   });
 
   it('a run with none of its boosts is the run as it was', () => {
