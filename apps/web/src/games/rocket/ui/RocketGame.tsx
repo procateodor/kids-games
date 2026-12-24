@@ -10,13 +10,12 @@ import {
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
-import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botFly } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setThrust, tick } from '../engine/game';
+import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, helped, powerLeft, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type RocketEvent } from '../engine/types';
@@ -125,7 +124,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
-    if (level && help) applyBoosts(s, chances(help));
+    if (level) helped(s, help);
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.tilt } };
     renderer.current?.setConfig(cfg);
     first.start();
