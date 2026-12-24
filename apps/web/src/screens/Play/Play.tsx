@@ -8,6 +8,7 @@ import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
 import { HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
+import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
 import '@/games/kit/strayPress';
@@ -27,6 +28,7 @@ import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
 import { timeLeft } from '@/platform/i18n/duration';
+import { usePadWords } from './usePadWords';
 
 /*
  * `/joaca/<slug>/nivel/:levelId` and `/joaca/<slug>/fara-sfarsit/:difficulty` (D-128; any game of the registry since
@@ -49,6 +51,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const locale = useSettings((s) => s.locale) as Locale;
   const data = useGamification((d) => d);
   const now = useNow(15_000);
+  const padWords = usePadWords(game.id, locale);
   const [summary, setSummary] = useState<OutcomeSummary | null>(null);
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
   // the difficulty asked for in the address, when the game has it
@@ -101,6 +104,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
         <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
+        <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
@@ -125,6 +129,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </ShopGame.Provider>
         </HeartsLeft.Provider>
         </NextHelp.Provider>
+        </PadWords.Provider>
         </HudRewards.Provider>
       )}
     </div>
@@ -201,11 +206,11 @@ function NoHearts({ locale, nextHeartAt, now, gems, refillCost, onPractice, onBa
         <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
           // (side by side while the words have room: with enlarged text they go one under another)
           onPractice ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
-          {onPractice && <Button size="lg" block onClick={onPractice}>{s.practice}</Button>}
+          {onPractice && <Button size="lg" block data-pad-main="" onClick={onPractice}>{s.practice}</Button>}
           <Button size="lg" block variant="secondary" disabled={short > 0} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
             {s.refill(refillCost)}
           </Button>
-          <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} onClick={onBack}>{s.back}</Button>
+          <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} data-pad-back="" onClick={onBack}>{s.back}</Button>
         </div>
       </section>
     </main>

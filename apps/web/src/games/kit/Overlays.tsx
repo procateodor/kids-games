@@ -5,6 +5,7 @@ import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { HeartsLeft, NextHelp } from './help';
+import { PadWords } from './padWords';
 import { PILL } from './pills';
 import type * as Results from './Results';
 import { BIG_SCREEN } from './screen';
@@ -264,10 +265,12 @@ const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
 
 /**
  * How to steer, quietly under the keys: on a finger's screen the touch hint; otherwise the keys' caps (groups parted
- * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them.
+ * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them. With a controller
+ * connected, its own line instead (kit/padHints.ts).
  */
 export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
-  if (coarse) return <p className="text-center text-caption font-semibold text-muted-foreground">{touch}</p>;
+  const pad = useContext(PadWords);
+  if (pad !== null || coarse) return <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p>;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
       <div aria-hidden className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
