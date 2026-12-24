@@ -1,4 +1,4 @@
-import { GATE_LEN, NORI_R, PUFF, SINK, SINK_MAX, SKY, SLOW_FACTOR, STEP_MS, openingAt, powerOn } from './game';
+import { GATE_LEN, NORI_R, PUFF, SINK, SINK_MAX, SKY, STEP_MS, openingAt } from './game';
 import type { GameState } from './types';
 
 const DT = STEP_MS / 1000;
@@ -31,12 +31,12 @@ function meets(s: GameState, puffNow: boolean, steps: number, underFor = steps):
   let vy = puffNow ? -PUFF : s.vy;
   let x = s.dist;
   // slow-motion slows his sinking as it slows the sky
-  const slow = powerOn(s, 'slow') ? SLOW_FACTOR : 1;
+  const slow = s.pace;
   for (let i = 1; i <= steps; i++) {
     vy = Math.min(SINK_MAX, vy + SINK * slow * DT);
     y = Math.max(NORI_R, y + vy * slow * DT);
     x += s.speed * DT;
-    if (touching(s, x, y, s.timeMs + i * STEP_MS, i <= underFor)) return true;
+    if (touching(s, x, y, s.flowMs + i * STEP_MS * slow, i <= underFor)) return true;
   }
   return false;
 }
@@ -55,7 +55,7 @@ export function botPuff(s: GameState): boolean {
   if (next) {
     const away = Math.max(0, next.x - s.dist);
     const eta = away / Math.max(1, s.speed);
-    const o = next.amp ? openingAt(next, s.timeMs + eta * 1000) : next;
+    const o = next.amp ? openingAt(next, s.flowMs + eta * 1000 * s.pace) : next;
     const mid = (o.lo + o.hi) / 2;
     const prev = s.gates.findLast((g) => g.passed);
     const fromX = prev ? prev.x + GATE_LEN : s.dist - 6;
@@ -67,7 +67,7 @@ export function botPuff(s: GameState): boolean {
   }
   // a puff carries him up for about PUFF / SINK seconds and he is as long again coming back down: no bough and no
   // storm cloud may be in the way of all that, and nothing at all in the way of the rise
-  const slow = powerOn(s, 'slow') ? SLOW_FACTOR : 1;
+  const slow = s.pace;
   if (meets(s, true, Math.round(50 / slow), Math.round(24 / slow))) return false;
   // sinking on for a moment would bring him against something
   if (meets(s, false, 9)) return true;

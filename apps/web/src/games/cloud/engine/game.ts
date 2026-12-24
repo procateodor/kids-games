@@ -41,12 +41,12 @@ export function createGame(cfg: GameConfig): GameState {
   const mid = SKY / 2;
   return {
     cfg, status: 'playing', cause: null,
-    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
     dist: 0, speed: cfg.speed.start, y: mid, vy: 0, puff: false, puffedMs: -1e9, puffs: 0,
     gates: [], storms: [], items: [], nextId: 1,
     nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
-    score: 0, drops: 0, passed: 0, hurt: 0, bumps: 0, powerUpsUsed: 0,
+    score: 0, drops: 0, passed: 0, hurt: 0, bumps: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
@@ -86,6 +86,9 @@ export function powerLeft(s: GameState, p: PowerKind): number {
   return (s.power[p] - s.timeMs) / Math.max(1, s.power[p] - s.powerFrom[p]);
 }
 
+/** The world's own clock at a frame, `share` of the way from the last step to this one (for the picture between two steps). */
+export const flowAt = (s: GameState, share: number) => s.flowMs - (1 - share) * STEP_MS * s.pace;
+
 /** The speed the level asks for now, before slow-motion. */
 function skySpeed(s: GameState): number {
   const { start, max, accel } = s.cfg.speed;
@@ -96,7 +99,7 @@ function skySpeed(s: GameState): number {
 const tight = (s: GameState) => Math.max(0, 1 - s.cfg.tighten * (s.dist / 100));
 const gapNow = (s: GameState) => Math.max(s.cfg.gapMin, s.cfg.course.gap * tight(s));
 
-/** Where a gate's opening is at `timeMs`. */
+/** Where a gate's opening is at `timeMs` of the world's own clock (`flowMs`). */
 export function openingAt(g: Gate, timeMs: number): { lo: number; hi: number } {
   const half = g.open / 2;
   const mid = g.amp ? clamp(g.mid + g.amp * Math.sin(g.phase + (g.rate * timeMs) / 1000), half + 0.3, SKY - half - 0.3) : g.mid;
@@ -110,6 +113,12 @@ export function openingAt(g: Gate, timeMs: number): { lo: number; hi: number } {
 export function reachBetween(cfg: GameConfig, gap: number): number {
   const time = (gap - GATE_LEN - NORI_R * 2) / cfg.speed.max - 0.3;
   return Math.max(0, time) * (PUFF * 0.5) * 0.62;
+}
+
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
 }
 
 /** The next gate, its opening no further above or below the last one's than he can get in the room between the two. */
@@ -153,7 +162,7 @@ function spawnGate(s: GameState) {
   // raindrops along the way through: two between the gates, one in the opening itself
   const place = (at: number, y: number, chance: number) => {
     if (s.dist >= s.nextPowerAt && cfg.powerUps.length) {
-      const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+      const power = nextPower(s);
       s.items.push({ id: s.nextId++, kind: 'power', power, x: at, y, bornMs: s.timeMs });
       s.nextPowerAt = s.dist + cfg.powerEvery * (0.8 + rand(s) * 0.4);
       return;
@@ -183,10 +192,16 @@ export function tick(s: GameState): CloudEvent[] {
   for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
+  const was = s.pace;
+  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 4);
+  const slow = s.pace;
+  s.speed *= slow / was;
+  s.flowMs += STEP_MS * slow;
+  // (the next drop is as many cells away as ever and longer on its way: the combo waits for it)
+  if (s.combo) s.comboUntilMs += STEP_MS * (1 - slow);
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // along the sky: the speed eases towards what the level asks for
-  const slow = powerOn(s, 'slow') ? SLOW_FACTOR : 1;
   const want = skySpeed(s) * slow;
   s.speed += (want - s.speed) * Math.min(1, DT * 4);
   s.dist += s.speed * DT;
@@ -212,7 +227,7 @@ export function tick(s: GameState): CloudEvent[] {
 
   for (const g of s.gates) {
     if (!g.amp) continue;
-    const o = openingAt(g, s.timeMs);
+    const o = openingAt(g, s.flowMs);
     g.lo = o.lo; g.hi = o.hi;
   }
   if (powerOn(s, 'magnet')) {
