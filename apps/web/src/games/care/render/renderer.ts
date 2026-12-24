@@ -1,4 +1,4 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette } from '../../kit/collectibles';
 import type { Bleed } from '../../kit/run';
@@ -12,6 +12,9 @@ import type { Palette, Place, Tone } from './palette';
 
 /** What lies under a point of the board: a tool or a treat on the tray, the tray's own wood, or the wash place. */
 export interface Hit { kind: 'tool' | 'food' | 'tray' | 'board'; i: number; x: number; y: number }
+
+/** How long a spot that plays tag is in the air. */
+const HOP_MS = 420;
 
 interface Heart { on: boolean; x: number; y: number; born: number; size: number }
 
@@ -306,6 +309,10 @@ export class CareRenderer implements StageRenderer<Palette> {
       } else if (e.type === 'reveal') {
         for (const sp of s.friend.spots) if (sp.at === s.step && sp.stage === s.cfg.first) this.sparks.burst(cx + sp.x * u, cy + sp.y * u, pal.mud.face, 6, u * 1.8, u * 0.05, { gravity: u * 6, life: 520 });
         this.ohAt = now;
+      } else if (e.type === 'under') this.sparks.burst(cx + e.x * u, cy + e.y * u, pal.mud.face, 6, u * 1.8, u * 0.05, { gravity: u * 6, life: 520 });
+      else if (e.type === 'crumbs') {
+        for (const sp of s.friend.spots) if (sp.at === s.step && sp.shows === 'meal') this.sparks.burst(cx + sp.x * u, cy + sp.y * u, pal.jam.face, 6, u * 1.8, u * 0.05, { gravity: u * 6, life: 520 });
+        this.ohAt = now;
       } else if (e.type === 'nope') {
         this.nopeAt = now;
         this.shake.kick(u * 0.05);
@@ -360,7 +367,8 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.friend(ctx, s, alpha, now);
     if (this.look !== 'pond') this.tubFront(ctx, now);
     this.bubbles(ctx, s, alpha, now);
-    if (s.phase === 'feed' || (s.phase === 'glad' && s.friend.wants.length > 0 && s.timer > GLAD_STEPS * 0.5)) this.thought(ctx, s, now);
+    // (what it had stays on the bubble a moment, unless it has been washed since)
+    if (s.phase === 'feed' || (s.phase === 'glad' && s.friend.wants.length > 0 && !s.friend.early && s.friend.spots.every((sp) => sp.shows !== 'meal') && s.timer > GLAD_STEPS * 0.5)) this.thought(ctx, s, now);
     this.tray(ctx, s, now);
     this.ring(ctx, s, now);
     this.hand(ctx, s, alpha, now);
@@ -718,7 +726,7 @@ export class CareRenderer implements StageRenderer<Palette> {
   }
 
   /** A spot's lumps (mud, foam): one round middle and five round edges, each spot's its own. */
-  private lumps(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, color: string): void {
+  private readonly lumps = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, color: string): void => {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(x, y, r * 0.72, 0, TAU);
@@ -730,6 +738,59 @@ export class CareRenderer implements StageRenderer<Palette> {
       ctx.moveTo(px + rr, py); ctx.arc(px, py, rr, 0, TAU);
     }
     ctx.fill();
+  };
+
+  /** A muddy paw print: the pad and four toes, turned a little, each its own way. */
+  private readonly paw = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, i: number, color: string): void => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((noise(i * 9 + 2) - 0.5) * 1.1);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    oval(ctx, 0, r * 0.32, r * 0.56, r * 0.46);
+    oval(ctx, -r * 0.68, -r * 0.18, r * 0.21, r * 0.27);
+    oval(ctx, -r * 0.25, -r * 0.56, r * 0.22, r * 0.29);
+    oval(ctx, r * 0.25, -r * 0.56, r * 0.22, r * 0.29);
+    oval(ctx, r * 0.68, -r * 0.18, r * 0.21, r * 0.27);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  /** What else a brush takes out, about the origin, turned its own way already: a feather, straws, petals. */
+  private fluff(ctx: CanvasRenderingContext2D, kind: 'feather' | 'straw' | 'petal', r: number, i: number, lip: number): void {
+    const { pal } = this;
+    if (kind === 'feather') {
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass ? pal.feather.face : pal.feather.edge;
+        const d = pass ? 0 : lip;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.8, r * 0.1 + d);
+        ctx.bezierCurveTo(-r * 0.5, -r * 0.75 + d, r * 0.6, -r * 0.7 + d, r * 1.05, -r * 0.1 + d);
+        ctx.bezierCurveTo(r * 0.6, r * 0.6 + d, -r * 0.4, r * 0.65 + d, -r * 0.8, r * 0.1 + d);
+        ctx.fill();
+      }
+      // its quill and two slits in the vane
+      ctx.strokeStyle = pal.feather.edge;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.5, r * 0.1);
+      ctx.beginPath(); ctx.moveTo(-r * 1.1, r * 0.2); ctx.quadraticCurveTo(-r * 0.1, -r * 0.02, r * 0.8, -r * 0.08); ctx.moveTo(r * 0.1, -r * 0.08); ctx.lineTo(r * 0.34, -r * 0.4); ctx.moveTo(-r * 0.2, r * 0.04); ctx.lineTo(r * 0.02, r * 0.36); ctx.stroke();
+    } else if (kind === 'straw') {
+      ctx.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? pal.straw.face : pal.straw.edge;
+        ctx.lineWidth = Math.max(2, r * (pass ? 0.17 : 0.3));
+        ctx.beginPath();
+        ctx.moveTo(-r, r * 0.3); ctx.lineTo(r * 0.95, -r * 0.35);
+        ctx.moveTo(-r * 0.75, -r * 0.55); ctx.lineTo(r * 0.8, r * 0.5);
+        ctx.moveTo(-r * 0.15, -r * 0.85); ctx.lineTo(r * 0.1, r * 0.85);
+        ctx.stroke();
+      }
+    } else {
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.1 + i;
+        this.leaf(ctx, Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.45, a + 0.6, r * 1.1, lip, pal.petals[(i + k) % pal.petals.length]!);
+      }
+    }
   }
 
   private spot(ctx: CanvasRenderingContext2D, s: GameState, sp: Spot, i: number, alpha: number, now: number): void {
@@ -737,8 +798,14 @@ export class CareRenderer implements StageRenderer<Palette> {
     const { pal, unit: u } = this;
     const still = this.reducedMotion;
     const since = (s.step - sp.at + (s.status === 'playing' ? alpha : 0)) * STEP_MS;
-    const x = sp.x * u;
-    const y = sp.y * u;
+    let x = sp.x * u;
+    let y = sp.y * u;
+    if ((sp.x !== sp.fromX || sp.y !== sp.fromY) && since < HOP_MS && !still) {
+      // a spot that plays tag: over to its new place in a leap
+      const k = easeInOut(clamp01(since / HOP_MS));
+      x = lerp(sp.fromX, sp.x, k) * u;
+      y = lerp(sp.fromY, sp.y, k) * u - Math.sin(k * Math.PI) * u * 0.4;
+    }
     const lip = Math.max(1.5, u * 0.035);
     const a0 = ctx.globalAlpha;
     if (spotDone(s, sp)) {
@@ -764,6 +831,12 @@ export class CareRenderer implements StageRenderer<Palette> {
       ctx.translate(x, y);
       ctx.rotate(turn);
       ctx.globalAlpha = a0 * (1 - sp.work * 0.5);
+      if (s.friend.fluff !== 'leaf') {
+        this.fluff(ctx, s.friend.fluff, r, i, lip);
+        ctx.restore();
+        ctx.globalAlpha = a0;
+        return;
+      }
       ctx.strokeStyle = pal.twig;
       ctx.lineWidth = Math.max(2, r * 0.17);
       ctx.lineCap = 'round';
@@ -775,15 +848,22 @@ export class CareRenderer implements StageRenderer<Palette> {
       return;
     }
     if (sp.stage === STAGE.mud) {
-      const t = sp.tough ? pal.mudDry : pal.mud;
+      const plain = sp.dirt === 'mud' || sp.dirt === 'paw';
+      const t = sp.dirt === 'jam' ? pal.jam : sp.dirt === 'paint' ? pal.paint[i % pal.paint.length]! : sp.tough ? pal.mudDry : pal.mud;
       const jig = worked ? Math.sin(now / 40) * u * 0.012 : 0;
-      this.lumps(ctx, x + jig, y + lip, r, i, t.edge);
-      this.lumps(ctx, x + jig, y, r, i, t.face);
+      const blot = sp.dirt === 'paw' ? this.paw : this.lumps;
+      blot(ctx, x + jig, y + lip, r, i, t.edge);
+      blot(ctx, x + jig, y, r, i, t.face);
+      if (sp.dirt === 'jam') {
+        // the seeds in it
+        ctx.fillStyle = pal.seed;
+        ctx.beginPath(); oval(ctx, x + jig + r * 0.05, y + r * 0.35, r * 0.07, r * 0.11); oval(ctx, x + jig + r * 0.42, y - r * 0.05, r * 0.07, r * 0.11); oval(ctx, x + jig - r * 0.4, y + r * 0.12, r * 0.07, r * 0.11); ctx.fill();
+      }
       ctx.fillStyle = t.light;
-      ctx.globalAlpha = a0 * 0.3;
-      ctx.beginPath(); oval(ctx, x - r * 0.25, y - r * 0.3, r * 0.16, r * 0.16); oval(ctx, x + r * 0.3, y + r * 0.1, r * 0.1, r * 0.1); ctx.fill();
+      ctx.globalAlpha = a0 * (plain ? 0.3 : 0.8);
+      ctx.beginPath(); oval(ctx, x - r * 0.25, y - r * 0.3, r * 0.16, r * 0.16); if (plain) oval(ctx, x + r * 0.3, y + r * 0.1, r * 0.1, r * 0.1); ctx.fill();
       ctx.globalAlpha = a0;
-      if (sp.tough) {
+      if (sp.tough && plain) {
         ctx.strokeStyle = pal.crack;
         ctx.lineWidth = Math.max(1.5, r * 0.08);
         ctx.lineCap = 'round';

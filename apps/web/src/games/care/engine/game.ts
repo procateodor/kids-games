@@ -1,5 +1,5 @@
 import { randInt } from '../../kit/rng';
-import { CAST, FOODS, STAGE, TOOLS, type Bubble, type Food, type Friend, type FriendPlan, type GameConfig, type GameEvent, type GameState, type Spot, type Standing, type Tool, type Who } from './types';
+import { CAST, FOODS, STAGE, TOOLS, type Bubble, type Dirt, type Fluff, type Food, type Friend, type FriendPlan, type GameConfig, type GameEvent, type GameState, type Shows, type Spot, type Standing, type Tool, type Where, type Who } from './types';
 
 /** The simulation's fixed step: 60 a second. */
 export const STEP_MS = 1000 / 60;
@@ -35,10 +35,25 @@ export const SLOTS: Record<Who, ReadonlyArray<readonly [x: number, y: number, r:
   mimi: [[0, 0.58, 0.24], [-0.62, 0, 0.26], [0.62, 0, 0.26], [-0.55, -0.62, 0.24], [0.56, -0.56, 0.2], [-0.4, 0.36, 0.2], [0.4, 0.36, 0.2], [0, -0.3, 0.16]],
   ilinca: [[-0.2, 0.56, 0.26], [-0.82, 0, 0.22], [-0.2, -0.66, 0.26], [0.62, 0.58, 0.26], [1.02, 0.66, 0.2], [0.4, -0.42, 0.2], [-0.72, -0.56, 0.2], [-0.68, 0.44, 0.2]],
 };
-/** The most spots any friend can carry. */
+/** The most spots any friend can carry (what lies under a leaf, and what a meal leaves, come on top). */
 export const MAX_SPOTS = 8;
+/** The one large spot: its size, and how much slower it is to work. */
+const GIANT = { r: 0.5, work: 0.45 } as const;
+/** Where the jam lands: beside the mouth and under it (each friend's mouth is at its own height, kit/cast.ts). */
+const MOUTH: Record<Who, number> = { tup: 0.12, martinel: 0.08, oac: -0.02, mimi: 0.24, ilinca: 0.22 };
+const JAM = [[-0.27, 0.02], [0.27, 0.02], [0, 0.25]] as const;
+const JAM_R = 0.17;
 
-const newSpot = (): Spot => ({ kind: 'mud', x: 0, y: 0, r: 0, stage: 0, hidden: false, tough: false, work: 0, at: -1000, workAt: -1000 });
+/** The spots of a friend's plan by what they are, as the game lays them (the mud first, the leaves in the room left). */
+export function layOf(f: FriendPlan): { mud: number; leaves: number; under: number; crumbs: number; all: number } {
+  const mud = Math.min(MAX_SPOTS, f.mud + (f.hidden ?? 0));
+  const leaves = Math.min(MAX_SPOTS - mud, f.leaves ?? 0);
+  const under = Math.min(leaves, f.under ?? 0);
+  const crumbs = f.foods?.length || f.wants ? Math.min(JAM.length, f.crumbs ?? 0) : 0;
+  return { mud, leaves, under, crumbs, all: mud + leaves + under + crumbs };
+}
+
+const newSpot = (): Spot => ({ kind: 'mud', x: 0, y: 0, r: 0, stage: 0, hidden: false, tough: false, work: 0, at: -1000, workAt: -1000, shows: 'rinse', under: -1, dirt: 'mud', fromX: 0, fromY: 0 });
 
 /** The tool a spot needs now. */
 export const needOf = (sp: Spot): Tool => (sp.kind === 'leaf' ? 'brush' : sp.stage === STAGE.mud ? 'sponge' : sp.stage === STAGE.foam ? 'shower' : 'towel');
@@ -57,6 +72,18 @@ export function spotsLeft(s: GameState): number {
 
 /** Spots still to clean that show: what a hidden one is told by is the rinse, not the count before it. */
 export const spotsSeen = (s: GameState): number => s.friend.spots.reduce((n, sp) => n + (spotOpen(s, sp) ? 1 : 0), 0);
+
+/** What the spots that show all are (paint, feathers…), or null: plain mud and leaves, or a mix. */
+function allOf(s: GameState): Dirt | Fluff | null {
+  let what: Dirt | Fluff | null = null;
+  for (const sp of s.friend.spots) {
+    if (sp.hidden) continue;
+    const it = sp.kind === 'leaf' ? s.friend.fluff : sp.dirt;
+    if (what && what !== it) return null;
+    what = it;
+  }
+  return what === 'mud' ? null : what;
+}
 
 /** How the friend in the tub stands once it is looked after: a level may stop at the foam or the rinse, or ask for no treat. */
 export const standing = (s: GameState): Standing =>
@@ -100,9 +127,11 @@ export function hintFood(s: GameState): number {
 
 const PICK: number[] = [];
 
+const SIDE: Record<Where, (x: number, y: number) => number> = { head: (_x, y) => y, belly: (_x, y) => -y, left: (x) => x, right: (x) => -x };
+
 /** The next friend, from the level's plan and the seed: who it is, where its spots lie, what it will ask for. */
 function bring(s: GameState, plan: FriendPlan): Friend {
-  let who = plan.who;
+  let who = plan.again ? s.friend.who : plan.who;
   if (!who) {
     // never the friend who has just left
     do who = CAST[randInt(s, CAST.length)]!; while (CAST.length > 1 && s.friend && who === s.friend.who);
@@ -110,11 +139,26 @@ function bring(s: GameState, plan: FriendPlan): Friend {
   const slots = SLOTS[who];
   const mud = plan.mud;
   const hidden = plan.hidden ?? 0;
-  const n = Math.min(MAX_SPOTS, slots.length, mud + hidden + (plan.leaves ?? 0));
-  // from the easy places first: a few more than are needed, so the spots move between plays
-  const pool = Math.min(slots.length, Math.max(n + 2, 5));
+  const lay = layOf(plan);
+  // the large spot has the belly, the jam the mouth: the others lie clear of both
+  const bellyX = slots[0]![0];
+  const bellyY = Math.min(0.5, slots[0]![1]);
+  const free = (k: number): boolean => {
+    const [x, y] = slots[k]!;
+    if (plan.giant && Math.hypot(x - bellyX, y - bellyY) < GIANT.r + 0.1) return false;
+    for (let i = 0; i < lay.crumbs; i++) if (Math.hypot(x - JAM[i]![0], y - MOUTH[who] - JAM[i]![1]) < 0.3) return false;
+    return true;
+  };
   PICK.length = 0;
-  for (let i = 0; i < pool; i++) PICK.push(i);
+  for (let i = 0; i < slots.length; i++) if (free(i)) PICK.push(i);
+  // (a friend with too few places left takes those by the mouth as well: washed there before the jam comes)
+  if (PICK.length < lay.mud + lay.leaves && !plan.giant) for (let i = 0; i < slots.length; i++) if (!PICK.includes(i)) PICK.push(i);
+  // (the large spot takes no place of the list: the first one drawn stands for it)
+  const n = Math.min(MAX_SPOTS, PICK.length, lay.mud + lay.leaves);
+  // from the easy places first: a few more than are needed, so the spots move between plays. A level that keeps to one
+  // part of the body takes the places nearest to it.
+  if (plan.at) { const far = SIDE[plan.at]; PICK.sort((a, b) => far(slots[a]![0], slots[a]![1]) - far(slots[b]![0], slots[b]![1])); }
+  const pool = plan.at ? n : Math.min(PICK.length, Math.max(n + 2, 5));
   for (let i = 0; i < n; i++) {
     const j = i + randInt(s, pool - i);
     const t = PICK[i]!; PICK[i] = PICK[j]!; PICK[j] = t;
@@ -126,27 +170,46 @@ function bring(s: GameState, plan: FriendPlan): Friend {
     const sp = newSpot();
     sp.kind = i < mud + hidden ? 'mud' : 'leaf';
     sp.x = x; sp.y = y; sp.r = Math.min(size, max);
+    if (plan.giant && i === 0) { sp.x = bellyX; sp.y = bellyY; sp.r = GIANT.r; }
+    sp.fromX = sp.x; sp.fromY = sp.y;
+    sp.dirt = plan.dirt ?? 'mud';
     sp.stage = sp.kind === 'mud' ? s.cfg.first : 0;
     sp.hidden = sp.kind === 'mud' && i >= mud;
     sp.tough = i < (plan.tough ?? 0);
+    if (plan.started && sp.kind === 'mud' && !sp.hidden) {
+      const [foam, wet] = plan.started;
+      if (i < foam) sp.stage = STAGE.foam; else if (i < foam + wet) sp.stage = STAGE.wet;
+    }
     spots.push(sp);
+  }
+  // what lies under a leaf, and what the meal will leave
+  for (let i = 0, k = spots.findIndex((sp) => sp.kind === 'leaf'); i < lay.under; i++, k++) {
+    const leaf = spots[k]!;
+    spots.push({ ...newSpot(), x: leaf.x, y: leaf.y, fromX: leaf.x, fromY: leaf.y, r: leaf.r * 0.85, stage: s.cfg.first, hidden: true, shows: 'leaf', under: k, dirt: plan.dirt ?? 'mud' });
+  }
+  for (let i = 0; i < lay.crumbs; i++) {
+    const [dx, dy] = JAM[i]!;
+    const x = dx;
+    const y = MOUTH[who] + dy;
+    spots.push({ ...newSpot(), x, y, fromX: x, fromY: y, r: JAM_R, stage: s.cfg.first, hidden: true, shows: 'meal', dirt: 'jam' });
   }
   // what it asks for, and what else lies on the tray
   const wants: Food[] = [];
   const choices: Food[] = [];
-  const asks = Math.min(2, plan.wants ?? 0);
+  const asks = Math.min(2, plan.foods?.length ?? plan.wants ?? 0);
   if (asks) {
     const order = [...FOODS];
     for (let i = order.length - 1; i > 0; i--) {
       const j = randInt(s, i + 1);
       const t = order[i]!; order[i] = order[j]!; order[j] = t;
     }
-    for (let i = 0; i < asks; i++) wants.push(order[i]!);
+    if (plan.foods) order.sort((a, b) => Number(plan.foods!.includes(b)) - Number(plan.foods!.includes(a)));
+    for (let i = 0; i < asks; i++) wants.push(plan.foods?.[i] ?? order[i]!);
     const count = Math.max(asks, Math.min(FOODS.length, plan.choices ?? 1));
     // on the tray in the foods' own order, so the treat asked for is not always the first
     for (const f of FOODS) if (order.indexOf(f) < count) choices.push(f);
   }
-  return { who, spots, wants, fed: 0, choices, party: !!plan.party, revealed: false };
+  return { who, spots, wants, fed: 0, choices, party: !!plan.party, revealed: false, early: !!plan.early && asks > 0, hop: !!plan.hop, fluff: plan.fluff ?? 'leaf' };
 }
 
 function enter(s: GameState): void {
@@ -166,7 +229,7 @@ export function createGame(cfg: GameConfig): GameState {
   const bubbles: Bubble[] = [];
   for (let i = 0; i < MAX_BUBBLES; i++) bubbles.push({ on: false, id: i, x: 0, y: 0, px: 0, py: 0, gem: false });
   let spotsTotal = 0;
-  for (const f of cfg.friends) spotsTotal += Math.min(MAX_SPOTS, f.mud + (f.hidden ?? 0) + (f.leaves ?? 0));
+  for (const f of cfg.friends) spotsTotal += layOf(f).all;
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     phase: 'arrive', timer: ARRIVE_STEPS, index: 0, done: 0,
@@ -306,12 +369,31 @@ function finish(s: GameState): void {
   events.push({ type: 'friend', who: fr.who, bonus, last: s.done >= s.cfg.friends.length });
 }
 
-function reveal(s: GameState): void {
-  const fr = s.friend;
-  fr.revealed = true;
+/** Brings out the hidden spots that wait for this; how many they were. */
+function show(s: GameState, by: Shows, under = -1): number {
   let count = 0;
-  for (const sp of fr.spots) if (sp.hidden) { sp.hidden = false; sp.at = s.step; count++; }
+  for (const sp of s.friend.spots) if (sp.hidden && sp.shows === by && sp.under === under) { sp.hidden = false; sp.at = s.step; count++; }
+  return count;
+}
+function reveal(s: GameState): void {
+  s.friend.revealed = true;
+  const count = show(s, 'rinse');
   if (count) events.push({ type: 'reveal', count });
+}
+
+/** A spot that plays tag: it hops to a free place of the body, clear of the others. */
+function hopAway(s: GameState, sp: Spot): void {
+  const slots = SLOTS[s.friend.who];
+  PICK.length = 0;
+  slots.forEach(([x, y], k) => {
+    if (Math.hypot(x - sp.x, y - sp.y) < 0.4) return;
+    for (const o of s.friend.spots) if (o !== sp && spotOpen(s, o) && Math.hypot(x - o.x, y - o.y) < 0.35) return;
+    PICK.push(k);
+  });
+  if (!PICK.length) return;
+  const [x, y] = slots[PICK[randInt(s, PICK.length)]!]!;
+  sp.fromX = sp.x; sp.fromY = sp.y;
+  sp.x = x; sp.y = y;
 }
 
 function advance(s: GameState, i: number): void {
@@ -333,13 +415,28 @@ function advance(s: GameState, i: number): void {
       if (b.on) continue;
       b.on = true; b.x = b.px = sp.x; b.y = b.py = sp.y - sp.r;
       b.gem = ++s.blown % 4 === 0;
-      s.bubbleIn = 2 + randInt(s, 2);
+      s.bubbleIn = s.cfg.rain ? 1 : 2 + randInt(s, 2);
       events.push({ type: 'bubble', x: b.x, y: b.y });
       break;
     }
   }
   // the first rinse washes the mud off what was hidden under it
   if (sp.stage === STAGE.wet && !fr.revealed) reveal(s);
+  if (sp.kind === 'leaf' && show(s, 'leaf', i)) events.push({ type: 'under', x: sp.x, y: sp.y });
+  if (fr.hop && !done && sp.kind === 'mud') hopAway(s, sp);
+}
+
+/** Whether anything is left to wash before the meal (or, once it has eaten, at all). */
+function washing(s: GameState): boolean {
+  for (const sp of s.friend.spots) if (!spotDone(s, sp) && !(sp.hidden && sp.shows === 'meal')) return true;
+  return false;
+}
+function askFood(s: GameState): void {
+  const fr = s.friend;
+  s.phase = 'feed';
+  s.ring = 0;
+  s.quiet = 0;
+  events.push({ type: 'ask', who: fr.who, food: fr.wants[0]!, ...(fr.early ? { early: true as const } : {}) });
 }
 
 function wash(s: GameState, moved: number, popped: boolean): void {
@@ -361,7 +458,7 @@ function wash(s: GameState, moved: number, popped: boolean): void {
       if (need !== s.tool) { wrong = need; continue; }
       worked = true;
       sp.workAt = s.step;
-      sp.work += base * (fr.party ? 3 : sp.tough && sp.stage === STAGE.mud ? 0.5 : 1);
+      sp.work += base * (fr.party ? 3 : sp.r >= GIANT.r ? GIANT.work : sp.tough && sp.stage === STAGE.mud ? 0.5 : 1);
       if (sp.work >= 1) advance(s, i);
     }
     if (worked) {
@@ -383,17 +480,13 @@ function wash(s: GameState, moved: number, popped: boolean): void {
       }
     }
   }
-  if (spotsLeft(s) > 0) {
+  if (washing(s)) {
     // nothing left to see, yet something hidden: it shows now
     if (!fr.revealed && lowest(s) === null) reveal(s);
     return;
   }
-  if (fr.wants.length) {
-    s.phase = 'feed';
-    s.ring = 0;
-    s.quiet = 0;
-    events.push({ type: 'ask', who: fr.who, food: fr.wants[0]! });
-  } else finish(s);
+  if (fr.fed < fr.wants.length) askFood(s);
+  else finish(s);
 }
 
 function serve(s: GameState): void {
@@ -411,7 +504,11 @@ function serve(s: GameState): void {
     const points = POINTS.feed * multiplier(s) * (fr.party ? 2 : 1);
     s.score += points;
     events.push({ type: 'fed', i, food, points, next: fr.wants[fr.fed] ?? null });
-    if (fr.fed >= fr.wants.length) finish(s);
+    if (fr.fed < fr.wants.length) return;
+    // the jam is on its whiskers now; and whoever ate first is washed after
+    const count = show(s, 'meal');
+    if (count) events.push({ type: 'crumbs', count });
+    if (washing(s)) { s.phase = 'wash'; s.ring = -1; s.quiet = 0; } else finish(s);
   } else if (s.step - s.nopeAt > NOPE_STEPS) {
     s.nopeAt = s.step;
     s.misses++;
@@ -433,7 +530,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   const fr = s.friend;
   if (s.fresh) {
     s.fresh = false;
-    events.push({ type: 'arrive', who: fr.who, party: fr.party, index: s.index, spots: spotsSeen(s) });
+    events.push({ type: 'arrive', who: fr.who, party: fr.party, index: s.index, spots: spotsSeen(s), what: allOf(s), again: !!s.cfg.friends[s.index]!.again });
   }
   if (inp.picked) { inp.picked = false; events.push({ type: 'tool', tool: s.tool, auto: false }); }
   if (s.sunLeft > 0 && --s.sunLeft === 0) events.push({ type: 'sunset' });
@@ -465,7 +562,7 @@ export function tick(s: GameState): readonly GameEvent[] {
 
   s.quiet++;
   if (s.phase === 'arrive') {
-    if (--s.timer <= 0) { s.phase = 'wash'; s.quiet = 0; }
+    if (--s.timer <= 0) { if (fr.early) askFood(s); else { s.phase = 'wash'; s.quiet = 0; } }
   } else if (s.phase === 'wash') wash(s, moved, popped);
   else if (s.phase === 'feed') { if (inp.food >= 0) serve(s); }
   else if (--s.timer <= 0) {

@@ -1,13 +1,16 @@
 import { hashString } from '../../kit/rng';
-import { COMBO_STEP, MAX_MULT, MAX_SPOTS, POINTS } from './game';
+import { COMBO_STEP, MAX_MULT, POINTS, layOf } from './game';
 import { STAGE, type FriendPlan, type GameConfig, type LevelDef, type Tool } from './types';
 
 /** How many things a friend asks of the child: a stage of every spot, and every treat. */
 export function worksOf(f: FriendPlan, first: number, last: number): { stages: number; treats: number } {
-  const mud = Math.min(MAX_SPOTS, f.mud + (f.hidden ?? 0));
-  const leaves = Math.min(MAX_SPOTS - mud, f.leaves ?? 0);
-  return { stages: mud * (last - first) + leaves, treats: Math.min(2, f.wants ?? 0) };
+  const { mud, leaves, under, crumbs } = layOf(f);
+  // (what somebody has begun already is a stage or two less)
+  const begun = (f.started?.[0] ?? 0) + (f.started?.[1] ?? 0) * 2;
+  return { stages: (mud + under + crumbs) * (last - first) + leaves - begun, treats: Math.min(2, f.foods?.length ?? f.wants ?? 0) };
 }
+/** Of a friend's stages, those that come before its treats: none where it eats first, all but the jam otherwise. */
+const before = (f: FriendPlan, stages: number, first: number, last: number): number => (f.early ? 0 : stages - layOf(f).crumbs * (last - first));
 
 /**
  * What a level is worth with no wrong pick and no bubble: every stage and treat in a row, the multiplier growing as
@@ -19,9 +22,10 @@ export function perfectScore(friends: readonly FriendPlan[], first: number, last
   for (const f of friends) {
     const { stages, treats } = worksOf(f, first, last);
     const twice = f.party ? 2 : 1;
+    const washed = before(f, stages, first, last);
     for (let i = 0; i < stages + treats; i++) {
       combo++;
-      score += (i < stages ? POINTS.stage : POINTS.feed) * Math.min(MAX_MULT, 1 + Math.floor(combo / COMBO_STEP)) * twice;
+      score += (i < washed || i >= washed + treats ? POINTS.stage : POINTS.feed) * Math.min(MAX_MULT, 1 + Math.floor(combo / COMBO_STEP)) * twice;
     }
     score += POINTS.friend * twice;
   }
@@ -44,7 +48,7 @@ export function sunSeconds(friends: readonly FriendPlan[], first: number, last: 
 /** The tools a level uses, in the tray's order. */
 export function toolsOf(friends: readonly FriendPlan[], first: number, last: number): Tool[] {
   const tools: Tool[] = [];
-  const mud = friends.some((f) => f.mud + (f.hidden ?? 0) > 0);
+  const mud = friends.some((f) => layOf(f).mud + layOf(f).under + layOf(f).crumbs > 0);
   if (mud && first <= STAGE.mud && last > STAGE.mud) tools.push('sponge');
   if (mud && first <= STAGE.foam && last > STAGE.foam) tools.push('shower');
   if (mud && first <= STAGE.wet && last > STAGE.wet) tools.push('towel');
@@ -70,6 +74,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     tools: toolsOf(def.friends, first, last),
     hintSec: def.hintSec,
     bubbles: !!def.bubbles,
+    rain: def.bubbles === 'rain',
     sunSec: def.sun ? sunSeconds(def.friends, first, last) : 0,
     goal: def.friends.length > 1 ? 'friends' : 'spots',
     par: { score: parScore(def.friends, first, last), misses: def.misses },

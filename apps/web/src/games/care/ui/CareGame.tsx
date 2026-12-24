@@ -12,10 +12,10 @@ import type { GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
+import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { STAGE, type GameEvent, type GameState } from '../engine/types';
+import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { CareRenderer } from '../render/renderer';
@@ -64,6 +64,10 @@ function readHud(s: GameState, t: CareStrings): StandardHudState {
     powers: [],
   };
 }
+
+/** What the tool in hand takes off this friend, where it is not plain mud or leaves. */
+const whatFor = (s: GameState, tool: Tool): Dirt | Fluff | undefined =>
+  (tool === 'brush' ? s.friend.fluff : tool === 'sponge' ? s.friend.spots.find((sp) => sp.kind === 'mud' && !sp.hidden && needOf(sp) === tool)?.dirt : undefined);
 
 /** The way a key or a gamepad's direction sends the ring. */
 const KEY_AXIS: Record<string, readonly [number, number]> = {
@@ -120,7 +124,7 @@ export function CareGame(props: CareGameProps) {
     settleHud: settledStandardHud,
     describe: (s, paused) => t.boardLabel({
       who: s.friend.who, left: spotsSeen(s), tool: s.tool, wants: s.phase === 'feed' ? s.friend.wants[s.friend.fed] ?? null : null,
-      friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', how: standing(s), paused,
+      friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', how: standing(s), early: s.friend.early, paused,
     }),
     onRun: () => { renderer.current?.reset(); keyHold.current = false; },
     onEvents: (events, s, now, io) => {
@@ -130,7 +134,8 @@ export function CareGame(props: CareGameProps) {
           case 'arrive':
             sound.arrive();
             if (e.party) io.shout(t.short.party, 'super');
-            io.say(t.arrives(e.who, e.spots, e.party), true);
+            else if (e.again) io.shout(t.short.again, 'info');
+            io.say(t.arrives(e.who, e.spots, e.party, e.what, e.again), true);
             break;
           case 'tool':
             sound.pick();
@@ -144,8 +149,10 @@ export function CareGame(props: CareGameProps) {
             break;
           case 'reveal': sound.reveal(); io.shout(t.short.more, 'info'); io.say(t.revealed(e.count), true); break;
           case 'nope': sound.nope(); io.say(t.needs(e.need)); break;
-          case 'elsewhere': sound.here(); io.say(t.isFor(e.tool)); break;
-          case 'ask': sound.ask(); io.say(t.asks(e.who, e.food), true); break;
+          case 'elsewhere': sound.here(); io.say(t.isFor(e.tool, whatFor(s, e.tool))); break;
+          case 'under': sound.reveal(); io.shout(t.short.under, 'info'); io.say(t.under); break;
+          case 'crumbs': sound.reveal(); io.shout(t.short.jam, 'info'); io.say(t.crumbs(e.count), true); break;
+          case 'ask': sound.ask(); io.say(t.asks(e.who, e.food, e.early), true); break;
           case 'fed': sound.munch(); if (e.next) io.say(t.asksNext(e.next), true); break;
           case 'refuse': sound.nope(); io.say(t.refuses(e.want)); break;
           case 'friend': sound.friend(); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
