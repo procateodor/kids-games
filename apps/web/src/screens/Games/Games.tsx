@@ -156,7 +156,7 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
     // laid over the card's border there, its inner corner rounded and a small concave curve where it meets the top and
     // the right edge. Off, it is the card's own border colour, so the border simply widens into it, the bookmark grey; on,
     // a soft purple (a third of the bookmark's colour over the card's), the border's grey easing into it over a few pixels
-    <button type="button" aria-pressed={on} aria-label={label} data-favourite="" onClick={onToggle}
+    <button type="button" aria-pressed={on} aria-label={label} data-favourite="" data-pad-side="" onClick={onToggle}
       className={cn('group/heart absolute -top-0.5 -right-0.5 z-10 h-[3.25rem] w-[3.75rem] cursor-pointer',
         // (the tab's colour does not change on hover: a gradient's stops keep the colour they were drawn with)
         on ? '[--tab:color-mix(in_oklab,var(--color-purple-500)_32%,var(--card))]' : '[--tab:var(--card-edge)]')}>
@@ -249,7 +249,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
           ))}
         </ul>
         <Button asChild className="min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2">
-          <Link to={href} aria-label={`${cta} ${title}`} onClick={onOpen}>{cta}<ArrowRight aria-hidden /></Link>
+          <Link to={href} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<ArrowRight aria-hidden /></Link>
         </Button>
       </div>
     </article>

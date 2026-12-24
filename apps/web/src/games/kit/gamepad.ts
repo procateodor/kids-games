@@ -8,7 +8,8 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { focusStops, topPanel } from './focus';
+import { topPanel } from './focus';
+import { firstKey, goTo, keysOf, mainKey, padRing, placeIn, steer, stepBack } from './steer';
 import { notePress } from './strayPress';
 import type { Phase } from './types';
 
@@ -75,28 +76,47 @@ export function padPressed(pad: Pad, was: Record<PadButton, boolean>): readonly 
   return PRESSED;
 }
 
-/**
- * The page's focus ring for a pad (the library's `data-focus-ring`, which Tab sets and a pointer clears): a push on a
- * panel lights it, as nothing else told that „De la capăt” had the focus and no longer „Continuă”; any other key of the
- * pad puts it out, so no ring comes up by itself on the next panel (D-133). A ring that Tab lit is left alone.
- */
-function padRing(on: boolean): void {
-  const mark = document.documentElement.dataset;
-  if (on) mark.focusRing ??= 'pad'; else if (mark.focusRing === 'pad') delete mark.focusRing;
-}
+/** The keys that are up: what a reader of the pad begins from. */
+export const NO_KEYS: Readonly<Record<PadButton, boolean>> = { a: false, b: false, start: false, left: false, right: false, up: false, down: false };
+export const WAYS: Partial<Record<PadButton, readonly [number, number]>> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+/** Whether a push is the lesser half of a stick held aslant: a panel takes one way at a time. */
+export const aslant = (pad: Pad, b: PadButton): boolean => {
+  const way = WAYS[b];
+  return !!way && (way[0] ? Math.abs(pad.y) > Math.abs(pad.x) : Math.abs(pad.x) >= Math.abs(pad.y));
+};
 
-/** A pad's key on a panel: the directions go from key to key, round and round; A presses the one that has the focus. */
-function onPanel(b: PadButton): void {
+/**
+ * A pad's key on a panel: a push goes to the nearest key that way (round and round on a game's own panels), A presses
+ * the one that has the focus, Start the panel's main key. B closes a window of the app over the game (a camp), and on
+ * the start panel it leaves the game, whose key is its last; a result is not left by a key that was meant for the play.
+ *
+ * A push also lights the page's focus ring, as nothing else told that „De la capăt” had the focus and no longer
+ * „Continuă”; any other key puts it out, so no ring comes up by itself on the next panel (D-133).
+ */
+function onPanel(b: PadButton, intro: boolean): void {
   const panel = topPanel();
   const at = document.activeElement;
-  if (b === 'a' && (at instanceof HTMLButtonElement || at instanceof HTMLAnchorElement)) { padRing(false); at.click(); return; }
-  if (!panel || b === 'b') return;
-  const stops = focusStops(panel);
-  if (!stops.length) return;
-  const i = at instanceof HTMLElement ? stops.indexOf(at) : -1;
-  const step = b === 'left' || b === 'up' ? -1 : 1;
-  padRing(true);
-  stops[i < 0 ? 0 : (i + step + stops.length) % stops.length]!.focus();
+  const own = !!panel?.closest('[data-game]') || !panel?.closest('[data-slot]');
+  const way = WAYS[b];
+  if (b === 'a' && (at instanceof HTMLButtonElement || at instanceof HTMLAnchorElement)) {
+    // (a window of the app over the game keeps the ring: the focus stays among its keys)
+    if (own) padRing(false);
+    at.click();
+    return;
+  }
+  if (!panel) return;
+  if (way || b === 'a') {
+    padRing(true);
+    const first = placeIn(panel) ? undefined : firstKey(panel);
+    if (first) goTo(first, panel);
+    else if (way) steer(panel, way[0], way[1], { round: own });
+    return;
+  }
+  // (out of a camp and back on the key that opened it: the ring stays, to show that)
+  if (b === 'b' && !own) { stepBack(panel); return; }
+  padRing(false);
+  if (b === 'start') mainKey(panel)?.click();
+  else if (intro) keysOf(panel).at(-1)?.click();
 }
 
 /** What a play component tells `usePad`; the functions are read fresh each time, so they may close over a render. */
@@ -116,8 +136,9 @@ export interface PadUse {
 
 /**
  * A gamepad for a play component, where one is plugged in: its keys once each time they go down (start pauses and
- * resumes; on a panel, the directions move the focus and A presses what has it, at first the panel's main key). Nothing runs until a pad
- * says it is there. Call it once, beside the key listener, and do in `press` what a key press does, or in `hold` what
+ * resumes; on a panel, the directions move the focus, A presses what has it, at first the panel's main key, start
+ * presses the main key and B goes back). A key held since before the game was shown is not a press in it. Nothing runs
+ * until a pad says it is there. Call it once, beside the key listener, and do in `press` what a key press does, or in `hold` what
  * a held key does:
  *
  *   usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'left') turn(-1); } });
@@ -125,7 +146,7 @@ export interface PadUse {
 export function usePad(use: PadUse): void {
   const latest = useRef(use);
   latest.current = use;
-  const was = useRef<Record<PadButton, boolean>>({ a: false, b: false, start: false, left: false, right: false, up: false, down: false });
+  const was = useRef<Record<PadButton, boolean>>({ ...NO_KEYS });
   useEffect(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     let raf = 0;
@@ -139,16 +160,19 @@ export function usePad(use: PadUse): void {
       for (const b of padPressed(pad, was.current)) {
         // (a pad sends the page no event of its own: a result would not know that these keys were meant for the play)
         notePress();
-        if (b === 'start') { padRing(false); if (armed) latest.current.pause(); else if (ph === 'paused') latest.current.resume(); continue; }
+        if (b === 'start' && armed) { padRing(false); latest.current.pause(); continue; }
+        if (ph === 'paused' && (b === 'start' || b === 'b')) { padRing(false); latest.current.resume(); continue; }
         if (armed) { latest.current.press?.(b, ph); continue; }
-        onPanel(b);
+        if (!aslant(pad, b)) onPanel(b, ph === 'intro');
       }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(poll); };
     const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null); } };
     window.addEventListener('gamepadconnected', on);
     window.addEventListener('gamepaddisconnected', off);
-    if (readPad()) on();
+    const pad = readPad();
+    // what is held now was pressed on the page before, or in the level before: it opened this game and does not start it too
+    if (pad) { padPressed(pad, was.current); on(); }
     return () => { cancelAnimationFrame(raf); window.removeEventListener('gamepadconnected', on); window.removeEventListener('gamepaddisconnected', off); };
   }, []);
 }
