@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
@@ -45,7 +45,7 @@ function useJustDone(gameId: string, states: Map<string, PathNodeState>): Set<st
 /** Where the two friends of a unit stand: on the left of the path's first turn, on the right of its second. */
 const FRIEND_SPOTS = [{ side: 'left', top: '16%' }, { side: 'right', top: '64%' }] as const;
 
-export function GamePage({ game, module }: { game: GameMeta; module: GameModule }) {
+export function GamePage({ game, module, Camp }: { game: GameMeta; module: GameModule; Camp?: ComponentType<{ locale: Locale }> }) {
   const { t } = useTranslation('shell');
   const locale = useSettings((s) => s.locale) as Locale;
   const title = game.title[locale];
@@ -109,7 +109,7 @@ export function GamePage({ game, module }: { game: GameMeta; module: GameModule 
         </dl>
       </section>
       {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
-      {module.Camp && <module.Camp locale={locale} />}
+      {Camp && <Camp locale={locale} />}
       <div className="grid gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
         {/* on a phone and a tablet it pins at the very top (the counters scroll away, D-153) and, once pinned, grows

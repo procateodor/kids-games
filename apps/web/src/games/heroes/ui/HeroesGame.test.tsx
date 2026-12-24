@@ -519,7 +519,7 @@ describe('the camp', () => {
 });
 
 describe('Heroes of the Meadow for the registry', () => {
-  test('lists 96 stages in twelve lands, each with its goal, its badge and who joins, in both languages; the tower and the camp', () => {
+  test('lists 96 stages in twelve lands, each with its goal, its badge and who joins, in both languages; the tower and the camp', async () => {
     expect(HEROES_LEVELS).toHaveLength(HEROES_LEVEL_COUNT);
     expect(HEROES_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 12 }, () => 8));
     expect(HEROES_LEVELS[0]!.goal).toEqual({
@@ -530,6 +530,6 @@ describe('Heroes of the Meadow for the registry', () => {
     expect(HEROES_LEVELS[7]!.goal.en).toMatch(/After a win, Zuzu joins the team\.$/);
     expect(heroesModule.units).toHaveLength(12);
     expect(heroesModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
-    expect(heroesModule.Camp).toBe(CampCard);
+    expect(await heroesModule.camp!()).toBe(CampCard);
   });
 });

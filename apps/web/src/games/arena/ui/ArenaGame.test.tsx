@@ -477,7 +477,7 @@ describe('the camp', () => {
 });
 
 describe('the module', () => {
-  test('lists 96 matches in twelve leagues, each with its goal in both languages, the camp, and no endless mode', () => {
+  test('lists 96 matches in twelve leagues, each with its goal in both languages, the camp, and no endless mode', async () => {
     expect(ARENA_LEVEL_COUNT).toBe(96);
     expect(ARENA_LEVELS).toHaveLength(ARENA_LEVEL_COUNT);
     expect(arenaModule.units).toHaveLength(12);
@@ -492,7 +492,7 @@ describe('the module', () => {
     }
     expect(arenaModule.endless).toBeUndefined();
     expect(arenaModule.gentle).toBeUndefined();
-    expect(arenaModule.Camp).toBeDefined();
+    expect(await arenaModule.camp!()).toBeDefined();
     for (const u of arenaModule.units) expect(u.friends).toHaveLength(2);
   });
 });

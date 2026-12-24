@@ -316,7 +316,7 @@ describe('the camp', () => {
 });
 
 describe('Sky Guardians for the registry', () => {
-  test('lists 96 stages in twelve skies, each with its goal in both languages, an endless sky and the camp', () => {
+  test('lists 96 stages in twelve skies, each with its goal in both languages, an endless sky and the camp', async () => {
     expect(GUARDIANS_LEVELS).toHaveLength(GUARDIANS_LEVEL_COUNT);
     expect(GUARDIANS_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 12 }, () => 8));
     expect(GUARDIANS_LEVELS[0]!.goal).toEqual({ ro: 'Înveselește norii din 5 valuri.', en: 'Cheer up the clouds of 5 waves.' });
@@ -330,6 +330,6 @@ describe('Sky Guardians for the registry', () => {
       expect(u.about.en).not.toBe('');
     }
     expect(guardiansModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
-    expect(guardiansModule.Camp).toBeDefined();
+    expect(await guardiansModule.camp!()).toBeDefined();
   });
 });

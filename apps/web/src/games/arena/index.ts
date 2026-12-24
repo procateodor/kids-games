@@ -6,7 +6,6 @@
 import type { UnitLayout } from '@/platform/gamification';
 import type { GameModule, LevelSummary } from '../registry';
 import type { Locale, Text } from '../kit/types';
-import { CampCard } from './camp/CampCard';
 import { LEVELS, UNITS } from './engine/levels';
 import { CHAMPIONS } from './engine/names';
 import { STRINGS } from './strings';
@@ -56,5 +55,5 @@ export const arenaModule: GameModule = {
   levels: ARENA_LEVELS,
   units: UNITS.map((u, i) => ({ ...u, tone: TONES[i % TONES.length]!, friends: FRIENDS[i % FRIENDS.length]! })),
   layout: ARENA_LAYOUT,
-  Camp: CampCard,
+  camp: () => import('./camp/CampCard').then((m) => m.CampCard),
 };

@@ -491,7 +491,7 @@ describe('the camp', () => {
 });
 
 describe('Splash Trail for the registry', () => {
-  test('lists 80 trails in ten places, each with its goal in both languages, the long trail and the camp', () => {
+  test('lists 80 trails in ten places, each with its goal in both languages, the long trail and the camp', async () => {
     expect(SPLASH_LEVELS).toHaveLength(SPLASH_LEVEL_COUNT);
     expect(SPLASH_LAYOUT.map((u) => u.levels.length)).toEqual(Array.from({ length: 10 }, () => 8));
     expect(SPLASH_LEVELS[0]!.goal).toEqual({ ro: 'Spală Noroieții din 6 camere.', en: 'Wash the Mudlings of 6 rooms.' });
@@ -499,7 +499,7 @@ describe('Splash Trail for the registry', () => {
     expect(SPLASH_LEVELS[7]!.goal.en).toContain('waits in the last room.');
     expect(splashModule.units).toHaveLength(10);
     expect(splashModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
-    expect(splashModule.Camp).toBe(CampCard);
+    expect(await splashModule.camp!()).toBe(CampCard);
     expect(new Set(SPLASH_LEVELS.map((l) => l.title.ro)).size).toBe(SPLASH_LEVEL_COUNT);
   });
 });

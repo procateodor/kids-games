@@ -113,8 +113,9 @@ export interface GameModule {
   /**
    * The game's own corner of its page (D-194): where a game with heroes, gear or a shop shows them, between its
    * progress and its path. It reads and keeps the game's save (`kit/save.ts`). Only a game that has such things has one.
+   * It loads with the page, not with the game: a level is played without it.
    */
-  Camp?: ComponentType<{ locale: Locale }>;
+  camp?: () => Promise<ComponentType<{ locale: Locale }>>;
 }
 
 /** Every game, in the order the lists show them. The first is the one the landing's facts name. */

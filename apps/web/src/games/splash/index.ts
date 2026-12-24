@@ -6,7 +6,6 @@
 import type { UnitLayout } from '@/platform/gamification';
 import type { GameModule, LevelSummary } from '../registry';
 import type { Locale, Text } from '../kit/types';
-import { CampCard } from './camp/CampCard';
 import { LEVELS, UNITS } from './engine/levels';
 import { BOSS_NAMES } from './engine/names';
 import { STRINGS } from './strings';
@@ -60,5 +59,5 @@ export const splashModule: GameModule = {
       about: both((loc) => STRINGS[loc].difficulty[id].about),
     })),
   },
-  Camp: CampCard,
+  camp: () => import('./camp/CampCard').then((m) => m.CampCard),
 };
