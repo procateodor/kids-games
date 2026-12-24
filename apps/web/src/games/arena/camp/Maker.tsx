@@ -10,7 +10,8 @@ import { drawPortrait } from '../render/art';
 import { Art } from '../ui/Art';
 import type { CampStrings } from './strings';
 
-const CHIP = 'grid place-items-center rounded-2xl border-2 border-border bg-card p-1 text-caption font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft';
+/** (A picture to choose gives a little under the finger, as every key does.) */
+const CHIP = 'transition-[scale] duration-150 ease-(--ease-spring) active:scale-95 active:duration-75 grid place-items-center rounded-2xl border-2 border-border bg-card p-1 text-caption font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft';
 
 /** One half of the nickname: the word now, with a key to the one before and a key to the next. Nothing is typed. */
 function Picker({ label, word, t, onStep }: { label: string; word: string; t: CampStrings; onStep(by: number): void }) {

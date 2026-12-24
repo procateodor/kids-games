@@ -1,6 +1,7 @@
 import { Suspense, lazy, useId, useState } from 'react';
 import { ChevronDown, ChevronsUp, Droplet } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { shutOnEscape } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
@@ -30,7 +31,9 @@ export function CampCard({ locale }: { locale: Locale }) {
   const titleId = useId();
   const bodyId = useId();
   return (
-    <section aria-labelledby={titleId} className="slab-border overflow-hidden rounded-2xl bg-card" data-camp-card>
+    // (Escape from any key inside; the key that opened the camp shuts it as well)
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <section aria-labelledby={titleId} className="slab-border overflow-hidden rounded-2xl bg-card" data-camp-card data-pad-step="" onKeyDown={shutOnEscape(open, () => setOpen(false))}>
       <div className="flex items-center justify-between gap-3 bg-info-soft py-3 pr-3 pl-5">
         <div className="grid gap-1.5">
           <h2 id={titleId} className="text-h3 font-black text-info-text">{t.intro.camp}</h2>
@@ -48,12 +51,12 @@ export function CampCard({ locale }: { locale: Locale }) {
           {t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b>. {t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}. {t.intro.campAbout}.
           {waits && <b className="block text-success-text">{WAITS[locale]}</b>}
         </p>
-        <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId}
+        <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId} data-pad-back={open ? '' : undefined}
           trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>
           {open ? SHUT[locale] : OPEN[locale]}
         </Button>
         <div id={bodyId}>
-          {open && <Suspense fallback={null}><Camp locale={locale} purse={false} /></Suspense>}
+          {open && <Suspense fallback={null}><div className="animate-in fade-in-0 slide-in-from-top-2 duration-200"><Camp locale={locale} purse={false} /></div></Suspense>}
         </div>
       </div>
     </section>

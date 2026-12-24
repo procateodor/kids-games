@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Coins, Lock, Plus } from 'lucide-react';
 import { Button, SegmentedControl, SegmentedControlItem, StarIcon, TrophyIcon, cn } from '@poiana/ui';
+import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { GEAR, HATS, MAX_LEVEL, SLOT_IDS, TIERS, maxBalance, maxBreath, xpForLevel, type GearItem } from '../engine/data';
@@ -117,7 +118,7 @@ function Gear({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Sav
               <div className="flex basis-full flex-wrap gap-1.5">
                 {mine.map((g) => (
                   <button key={g.id} type="button" aria-pressed={g.tier === worn} aria-label={g.tier === worn ? t.takeOff(t.item(slot, g.tier)) : t.wear(t.item(slot, g.tier))}
-                    className="grid size-12 place-items-center rounded-xl border-2 border-border bg-card aria-pressed:border-blue-400 aria-pressed:bg-info-soft"
+                    className="transition-[scale] duration-150 ease-(--ease-spring) active:scale-95 active:duration-75 grid size-12 place-items-center rounded-xl border-2 border-border bg-card aria-pressed:border-blue-400 aria-pressed:bg-info-soft"
                     onClick={() => { set(wearGear(save, i, g.tier === worn ? -1 : g.tier)); say(g.tier === worn ? `${t.slot[slot]}: ${t.bare}` : `${t.worn}: ${t.item(slot, g.tier)}`); }}>
                     <Art size={36} draw={(ctx, size, pal) => drawGear(ctx, i, g.tier, size, pal)} />
                   </button>
@@ -141,7 +142,7 @@ function Gear({ t, save, set, say }: { t: CampStrings; save: Save; set(next: Sav
               const name = t.hats.name[h.id - 1]!;
               return (
                 <button key={h.id} type="button" aria-pressed={on} aria-label={on ? t.takeOff(name) : t.wear(name)}
-                  className="grid size-12 place-items-center rounded-xl border-2 border-border bg-card aria-pressed:border-blue-400 aria-pressed:bg-info-soft"
+                  className="transition-[scale] duration-150 ease-(--ease-spring) active:scale-95 active:duration-75 grid size-12 place-items-center rounded-xl border-2 border-border bg-card aria-pressed:border-blue-400 aria-pressed:bg-info-soft"
                   onClick={() => { set(wearHat(save, on ? 0 : h.id)); say(`${t.hats.slot}: ${on ? t.bare : name}`); }}>
                   <Art size={36} className={cn('rounded-lg', HAT_TILE)} draw={(ctx, size, pal) => drawHat(ctx, h.kind, size, pal)} />
                 </button>
@@ -199,16 +200,16 @@ function Shop({ t, locale, save, set, say }: { t: CampStrings; locale: Locale; s
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="text-small font-bold text-muted-foreground">{t.shopAbout}</p>
-      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-7" role="group" aria-label={t.tabs.shop}>
+      <div className="grid grid-cols-3 gap-1.5 max-[19rem]:grid-cols-1 sm:grid-cols-7" role="group" aria-label={t.tabs.shop}>
         {SLOT_IDS.map((id, i) => (
           <button key={id} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}
-            className="grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
+            className="transition-[scale] duration-150 ease-(--ease-spring) active:scale-95 active:duration-75 grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
             <Art size={28} draw={(ctx, size, pal) => drawGear(ctx, i, Math.max(0, save.wear[i] ?? 0), size, pal)} />
             <span className="max-w-full truncate">{t.slot[id]}</span>
           </button>
         ))}
         <button type="button" aria-pressed={slot === HAT_SLOT} onClick={() => setSlot(HAT_SLOT)}
-          className="col-span-full sm:col-span-1 grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
+          className="transition-[scale] duration-150 ease-(--ease-spring) active:scale-95 active:duration-75 col-span-full sm:col-span-1 grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
           <Art size={28} draw={(ctx, size, pal) => drawHat(ctx, HATS[0]!.kind, size, pal)} />
           <span className="max-w-full truncate">{t.hats.slot}</span>
         </button>
@@ -277,7 +278,7 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
                 )}
                 {beaten && <p className="text-caption font-bold text-muted-foreground italic">{quoted(locale, champ.bye[locale])}</p>}
                 {reached && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-caption font-extrabold tabular-nums text-warning-text [&_svg]:size-3.5">
+                  <p className="mt-0.5 inline-flex flex-wrap items-center gap-1 text-caption font-extrabold tabular-nums text-warning-text [&_svg]:size-3.5">
                     <StarIcon /> {t.trophies.stars(stars, 24)}{beaten && <span className="ml-1 text-success-text">· {t.trophies.beaten}</span>}
                   </p>
                 )}
@@ -312,6 +313,7 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [tab, setTab] = useState<Tab>(() => first ?? campWaits(save) ?? 'champion');
   const [said, setSaid] = useState('');
+  const keep = useKeepFocus();
   // (goes up when something is put on, bought or changed: the champion over the shelves shows it off)
   const [beat, setBeat] = useState(0);
   const set = (next: Save) => {
@@ -320,7 +322,7 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
   };
   const left = pointsLeft(save);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp={tab}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp={tab} {...keep}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label} className="max-w-full flex-wrap">
           <SegmentedControlItem value="champion" className="max-sm:flex-auto max-sm:px-2">{t.tabs.champion}{left > 0 && <span className="ml-1 rounded-full bg-green-500 px-1.5 text-caption font-black text-white tabular-nums" aria-hidden>{left}</span>}</SegmentedControlItem>

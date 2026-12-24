@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { Check, Droplet, Flame, Feather, Lightbulb, Lock, ShieldHalf, Triangle } from 'lucide-react';
 import { Button, Character, SegmentedControl, SegmentedControlItem, StarIcon, cn } from '@poiana/ui';
 import { LookPicker, useLook } from '../../kit/panels';
+import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { BEAMS_BY_SKY, MAX_TIER, PARTS, PART_IDS, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS, SKIES, type PartId, type PilotId, type RocketId } from '../engine/data';
@@ -34,6 +35,8 @@ function once(last: RefObject<Press>, key: string, buy: () => void): void {
 }
 
 const ROW = 'flex items-center gap-3 rounded-2xl border-2 border-border bg-card p-3';
+/** With the reader's text twice as large, on a phone: a key's words wrap and the key grows. */
+const WRAPS = 'max-[19rem]:h-auto max-[19rem]:min-h-10 max-[19rem]:max-w-full max-[19rem]:shrink max-[19rem]:px-3 max-[19rem]:py-2 max-[19rem]:whitespace-normal';
 const pct = (k: number): number => Math.round(k * 100);
 /** A stage's number along the path as its sky and its place in it. */
 const place = (stage: number): [number, number] => [Math.floor((stage - 1) / 8) + 1, ((stage - 1) % 8) + 1];
@@ -54,9 +57,9 @@ function Choice({ on, open, name, about, locked, pick, onPick, children }: {
   on: boolean; open: boolean; name: string; about: string; locked: string; pick: string; onPick(): void; children: React.ReactNode;
 }) {
   return (
-    <li className={cn(ROW, on && 'border-blue-300 bg-info-soft', !open && 'bg-muted')}>
+    <li className={cn(ROW, 'max-[19rem]:flex-wrap', on && 'border-blue-300 bg-info-soft', !open && 'bg-muted')}>
       <div className={cn('shrink-0', !open && 'opacity-45 grayscale')}>{children}</div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-[19rem]:basis-full">
         <h3 className="text-body font-black text-heading">{name}</h3>
         <p className="text-small font-bold text-muted-foreground">{about}</p>
         {!open && <p className="mt-1 inline-flex items-center gap-1 text-caption font-extrabold text-muted-foreground [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Lock aria-hidden />{locked}</p>}
@@ -83,25 +86,26 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   const [said, setSaid] = useState('');
   // (goes up with each part bought: the rocket over the list takes a turn with it on)
   const [beat, setBeat] = useState(0);
+  const keep = useKeepFocus();
   const last = useRef<Press>({ key: '', at: 0 });
   const rocketArt = (id: RocketId, p: PaintId, pilot: PilotId, size: number) => (
     <Art size={size} draw={(ctx, s, pal) => drawRocket(ctx, id, pal.paint[p], pilot, s * 0.72, pal, 0, save.parts)} />
   );
 
   return (
-    <div className="grid gap-3" data-camp>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp {...keep}>
       {purse && (
         <p className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-info-soft px-3 py-1 text-small font-extrabold tabular-nums text-info-text [&_svg]:size-4 [&_svg]:fill-current">
           <Droplet aria-hidden /> {t.drops(save.drops)}
         </p>
       )}
-      <SegmentedControl size="lg" block value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
-        {(['rocket', 'pilot', 'parts', 'map'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="px-1 text-small">{t.tabs[id]}</SegmentedControlItem>)}
+      <SegmentedControl size="lg" block className="flex-wrap" value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
+        {(['rocket', 'pilot', 'parts', 'map'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-fit flex-auto px-1 text-small">{t.tabs[id]}</SegmentedControlItem>)}
       </SegmentedControl>
 
       {tab === 'rocket' && (
-        <div className="grid gap-3">
-          <ul className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
             {ROCKET_IDS.map((id) => {
               const name = ROCKET_NAMES[id][locale];
               return (
@@ -118,7 +122,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
       )}
 
       {tab === 'pilot' && (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {PILOT_IDS.map((id) => {
             const name = PILOT_NAMES[id][locale];
             return (
@@ -132,11 +136,11 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
       )}
 
       {tab === 'parts' && (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {/* (stays in sight over the list, whose keys can still be pressed under it) */}
           <div className="pointer-events-none sticky top-2 z-10 justify-self-center rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror rocket={save.rocket} paint={paint} pilot={save.pilot} parts={save.parts} beat={beat} /></div>
           <p className="text-small font-bold text-muted-foreground">{t.dropsAbout}</p>
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
             {PART_IDS.map((id) => {
               const tier = save.parts[id];
               const price = partPrice(save, id);
@@ -156,10 +160,10 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     <p className="text-small font-bold text-foreground">{t.now}: {partSays(t, id, tier)}</p>
                     {price !== null && <p className="text-small font-bold text-success-text">{t.next}: {partSays(t, id, tier + 1)}</p>}
                   </div>
-                  <div className="grid basis-full justify-items-stretch gap-1 sm:basis-auto sm:justify-items-end">
+                  <div className="grid basis-full justify-items-stretch gap-1 max-[19rem]:grid-cols-[minmax(0,1fr)] sm:basis-auto sm:justify-items-end">
                     {price === null ? <p className="text-small font-extrabold text-muted-foreground">{t.full}</p> : (
                       <>
-                        <Button type="button" size="sm" variant={short ? 'neutral' : 'primary'} disabled={short} aria-label={t.buy(name, price)} leading={<Droplet aria-hidden className="fill-current" />}
+                        <Button type="button" size="sm" className={WRAPS} variant={short ? 'neutral' : 'primary'} disabled={short} aria-label={t.buy(name, price)} leading={<Droplet aria-hidden className="fill-current" />}
                           onClick={() => once(last, id, () => setSave((s) => { const next = buyPart(s, id); if (next) { setSaid(t.bought(name, next.parts[id])); setBeat((n) => n + 1); } return next ?? s; }))}>
                           {t.price(price)}
                         </Button>
@@ -175,7 +179,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
       )}
 
       {tab === 'map' && (
-        <ol className="grid gap-2">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {SKY_NAMES.map((sky, i) => {
             const reached = save.cleared >= i * 8;
             let stars = 0;
@@ -186,7 +190,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
             const opened = [...ROCKET_IDS.filter((r) => ROCKETS[r].opens > i * 8 && ROCKETS[r].opens <= i * 8 + 8).map((r) => ROCKET_NAMES[r][locale]),
               ...PILOT_IDS.filter((p) => PILOTS[p].opens > i * 8 && PILOTS[p].opens <= i * 8 + 8).map((p) => PILOT_NAMES[p][locale])];
             return (
-              <li key={i} className={cn(ROW, 'items-start', !reached && 'bg-muted')}>
+              <li key={i} className={cn(ROW, 'items-start max-[19rem]:flex-wrap', !reached && 'bg-muted')}>
                 <div className={cn('shrink-0 overflow-hidden rounded-xl', !reached && 'opacity-45 grayscale')}>
                   <Art size={64} draw={(ctx, s, pal) => {
                     drawBackdrop(ctx, i, pal, { l: -s / 2, t: -s / 2, r: s / 2, b: s / 2 }, s / 9, 3, 0);
@@ -194,7 +198,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     drawBoss(ctx, i, s * 0.2, done === 8 ? 1 : 0, pal);
                   }} />
                 </div>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-[19rem]:basis-full">
                   <h3 className="text-body font-black text-heading"><span className="text-muted-foreground">{t.map.sky(i + 1)}.</span> {sky.title[locale]}</h3>
                   {reached ? (
                     <>

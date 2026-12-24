@@ -1,5 +1,6 @@
+import type { KeyboardEvent } from 'react';
 import { act, render, screen } from '@testing-library/react';
-import { usePad, type Pad, type PadUse } from './gamepad';
+import { loadPanels, usePad, type Pad, type PadUse } from './gamepad';
 import { ResultLost } from './Overlays';
 import { SHELL_STRINGS } from './strings';
 import type { Phase } from './types';
@@ -19,6 +20,9 @@ function Game() {
   usePad(use);
   return <button type="button" onClick={clicked}>Go</button>;
 }
+
+// (fetched with the first controller; here it is there from the start, so a press is answered in its own frame)
+beforeAll(async () => { await loadPanels(); });
 
 describe('usePad', () => {
   beforeEach(() => {
@@ -40,6 +44,18 @@ describe('usePad', () => {
     frames();
     expect(use.press).toHaveBeenCalledWith('a', 'playing');
     raf.mockRestore();
+  });
+
+  test('a key held on the way in is not a press in the game: it counts once it was let go', () => {
+    down([A]);
+    render(<Game />);
+    frames(4);
+    expect(use.press).not.toHaveBeenCalled();
+    down();
+    frames();
+    down([A]);
+    frames();
+    expect(use.press.mock.calls).toEqual([['a', 'playing']]);
   });
 
   test('a key is told once each time it goes down, only while the board is live; start pauses and resumes', () => {
@@ -69,6 +85,61 @@ describe('usePad', () => {
     frames();
     expect(clicked).toHaveBeenCalledTimes(1);
     expect(use.press).not.toHaveBeenCalled();
+  });
+
+  test('on the start panel Start starts, B leaves, and the play is told of neither; on a result B does nothing', () => {
+    const start = vi.fn();
+    const leave = vi.fn();
+    function Intro() {
+      usePad(use);
+      return <div data-game="x"><div role="dialog" tabIndex={-1}><button type="button" className="face-primary" onClick={start}>Start</button><button type="button" onClick={leave}>Leave</button></div></div>;
+    }
+    phase = 'intro';
+    down();
+    render(<Intro />);
+    down([START]);
+    frames();
+    expect(start).toHaveBeenCalledTimes(1);
+    down([B]);
+    frames();
+    expect(leave).toHaveBeenCalledTimes(1);
+    phase = 'over';
+    down();
+    frames();
+    down([B]);
+    frames();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(use.press).not.toHaveBeenCalled();
+    expect(use.resume).not.toHaveBeenCalled();
+  });
+
+  test('a window of the app over the start panel: Start presses the key at its foot, B is Escape, and the game stays', () => {
+    const done = vi.fn();
+    const leave = vi.fn();
+    const keys: string[] = [];
+    function Camp() {
+      usePad(use);
+      return (
+        <>
+          <div data-game="x"><div role="dialog"><button type="button" onClick={leave}>Leave</button></div></div>
+          <div role="dialog" tabIndex={-1} data-slot="dialog-content" {...{ onKeyDown: (e: KeyboardEvent) => keys.push(e.key) }}>
+            <button type="button" className="face-primary">Buy</button>
+            <div data-slot="dialog-footer"><button type="button" className="face-primary" onClick={done}>Done</button></div>
+          </div>
+        </>
+      );
+    }
+    phase = 'intro';
+    down();
+    render(<Camp />);
+    screen.getByText('Buy').focus();
+    down([START]);
+    frames();
+    expect(done).toHaveBeenCalledTimes(1);
+    down([B]);
+    frames();
+    expect(keys).toEqual(['Escape']);
+    expect(leave).not.toHaveBeenCalled();
   });
 
   test('what is held is told while the board is live, and null through a pause and once the pad is gone', () => {

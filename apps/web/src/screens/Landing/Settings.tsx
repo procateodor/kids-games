@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
@@ -61,6 +61,10 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   const [diag, setDiag] = useState(() => startOpen && diagnosticsRequested());
   const [open, setOpen] = useState(startOpen && !diag);
   const [confirm, setConfirm] = useState(false);
+  // the two windows opened from the panel close after it has gone, so the key they were opened with is no more: the focus
+  // goes back to the gear (it was left on nothing)
+  const key = useRef<HTMLButtonElement>(null);
+  const toGear = (e: Event) => { e.preventDefault(); key.current?.focus({ preventScroll: true }); };
   const navigate = useNavigate();
   const offline = useOfflineStore((o) => o.state);
   const noVoice = !useCanSpeak(s.locale);
@@ -88,7 +92,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
     <>
       <Sheet open={open} onOpenChange={setOpen}>
         {/* the gear is the trigger, so focus goes back to it on close */}
-        <SheetTrigger asChild>{gear}</SheetTrigger>
+        <SheetTrigger ref={key} asChild>{gear}</SheetTrigger>
         <SheetContent data-testid="settings-sheet" closeLabel={t('common:dialog.close')}>
           <SheetHeader>
             <SheetTitle>{t('header.settings')}</SheetTitle>
@@ -139,14 +143,14 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
         </SheetContent>
       </Sheet>
       <Dialog open={diag} onOpenChange={setDiag}>
-        <DialogContent size="lg" closeLabel={t('common:dialog.close')} aria-describedby={undefined}>
+        <DialogContent size="lg" onCloseAutoFocus={toGear} closeLabel={t('common:dialog.close')} aria-describedby={undefined}>
           <DialogTitle className="sr-only">{t('diag.title')}</DialogTitle>
           <Diagnostics />
         </DialogContent>
       </Dialog>
       {/* the reset's confirmation opens as the panel closes */}
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={toGear}>
           {/* a sign over the words from a tablet up; a phone keeps the panel short */}
           <DialogIllustration tone="danger" className="size-20 max-sm:hidden [&_svg]:size-10"><Trash2 /></DialogIllustration>
           <AlertDialogHeader>

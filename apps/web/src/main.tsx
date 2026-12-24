@@ -27,6 +27,8 @@ declare global { interface Window { __poianaUnsupported?: boolean } }
 async function start() {
   if (window.__poianaUnsupported) return; // floor-check.js already showed its message
   if (swEscapeHatch()) return; // ?sw=off: clean up and reload without the parameter (doc 11 §A.7)
+  // a game controller moves about the pages too; its code comes with the first one (screens/pagePad.ts)
+  window.addEventListener('gamepadconnected', () => { void import('@/screens/pagePad').then((m) => m.startPagePad()); }, { once: true });
   watchKeyboardFocus(); // the focus ring shows only to Tab navigation (D-133)
   initPerf(location.search, DEV_TOOLS); // ?perf= in a development build (doc 11 §D.3)
   diagnosticsRequested(location.search); // ?diag=1 on any URL shows the diagnostics panel in Settings (doc 11 §D.4)

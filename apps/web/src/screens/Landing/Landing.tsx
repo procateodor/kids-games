@@ -218,7 +218,7 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
           {/* the main key and the grown-ups' quiet key on one line (a short label, so both fit beside the picture); stacked,
               full width, on a phone, and wrapping rather than overlapping wherever the column is narrower */}
           <div className="flex w-full flex-col gap-3 pt-1 stack:justify-center sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
-            <Button size="lg" leading={<Play />} className="w-full sm:w-auto" onClick={onEnter}>{t('welcome.enter')}</Button>
+            <Button size="lg" leading={<Play />} className="w-full sm:w-auto" data-pad-main="" data-pad-start="" onClick={onEnter}>{t('welcome.enter')}</Button>
             <Button asChild size="lg" variant="quiet" trailing={<ArrowDown />} className="w-full sm:w-auto"><a href="#adulti" onClick={glideTo}>{t('welcome.adultsShort')}</a></Button>
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground stack:justify-center">

@@ -9,7 +9,11 @@ import { Camp } from '../camp/Camp';
 export function CampDialog({ open, onOpenChange, locale, title, about }: { open: boolean; onOpenChange(open: boolean): void; locale: Locale; title: string; about: string }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
+      <DialogContent size="lg" onEscapeKeyDown={(e) => {
+        // from a hero's page one step back is the team, not out of the camp
+        const back = document.querySelector<HTMLElement>('[data-hero-page] [data-pad-back]');
+        if (back) { e.preventDefault(); back.click(); }
+      }}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{about}</DialogDescription>

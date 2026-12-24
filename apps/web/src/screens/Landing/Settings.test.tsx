@@ -33,6 +33,17 @@ describe('the settings panel', () => {
     expect(useHub.getState().favourites).toEqual(['sarpele']);
   });
 
+  it('the question about the progress gives the focus back to the settings\' key: the panel it was asked from has closed', async () => {
+    await open();
+    const ask = await screen.findByRole('button', { name: 'Șterge progresul' });
+    ask.focus();
+    fireEvent.click(ask);
+    await screen.findByRole('alertdialog');
+    fireEvent.click(screen.getByRole('button', { name: 'Renunță' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(screen.getByText('Setări', { selector: 'button' })).toHaveFocus());
+  });
+
   it('takes the focus as it opens (it stayed on the page behind)', async () => {
     await open();
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
