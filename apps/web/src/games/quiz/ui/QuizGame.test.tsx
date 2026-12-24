@@ -121,8 +121,10 @@ describe('QuizGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     const wrong = (q!.right + 1) % 4;
+    answers()[wrong]!.focus();
     fireEvent.click(answers()[wrong]!);
     wait(200);
+    expect(heading()).toHaveFocus();
     expect(said()).toBe(STRINGS.ro.saidSpared(q!.options[wrong]!));
     expect(answers()[wrong]).toBeDisabled();
     expect(heading()).toHaveTextContent(q!.text);

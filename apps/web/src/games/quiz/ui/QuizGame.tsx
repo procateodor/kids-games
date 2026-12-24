@@ -216,6 +216,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
             break;
           case 'spared':
             sound.almost();
+            // (its key goes out: the focus it held goes to the question, not to nowhere)
+            question.current?.focus({ preventScroll: true });
             io.shout(t.shop.chanceUsed, 'super');
             io.say(t.saidSpared(q.options[e.option] ?? ''), true);
             break;

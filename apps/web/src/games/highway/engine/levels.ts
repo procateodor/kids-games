@@ -94,7 +94,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Zid de camioane', en: 'Wall of Trucks' },
       goal: { kind: 'distance', cells: 320 }, speed: [8.5, 9.5], traffic: { gap: 9.5, block: [3, 4], trucks: 0.7 }, carrots: 0.75, par: [1020, 22] },
     { title: { ro: 'Slalom', en: 'Slalom' },
-      goal: { kind: 'pass', count: 40 }, speed: [9, 10.5, 0.05], traffic: { gap: 8.5, block: [2, 3], movers: 0.35 }, carrots: 0.7, par: [1010, 24] },
+      goal: { kind: 'pass', count: 40 }, speed: [9, 10.5, 0.05], traffic: { gap: 8.5, block: [2, 3], movers: 0.35 }, carrots: 0.7, par: [950, 22] },
     { title: { ro: 'Vânătoarea de aur', en: 'Gold Hunt' }, tip: { ro: 'Un morcov auriu valorează cât cinci.', en: 'A golden carrot is worth five.' },
       goal: { kind: 'score', score: 3000 }, speed: [9, 10.5], traffic: { gap: 8.5, block: [2, 3], trucks: 0.3 }, carrots: 0.85, golden: 0.25, powers: ['double'], every: 60, par: [3000, 30] },
     { title: { ro: 'Viteză', en: 'Speed' },
