@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { EarnedXp } from './help';
 import { ResultWon } from './Overlays';
 import { SHELL_STRINGS } from './strings';
 
@@ -18,5 +19,15 @@ describe('the card of a level won', () => {
     card();
     expect(document.querySelector('b.block')).toBeNull();
     expect(screen.getByRole('dialog')).toHaveAccessibleName(/First steps$/);
+  });
+
+  it('tells all the XP the run brought, as the counter takes it, where the play screen keeps count', () => {
+    render(
+      <EarnedXp.Provider value={40}>
+        <ResultWon t={SHELL_STRINGS.en} title="First steps" stars={3} score={120} xp={25} still hasNext onNext={vi.fn()} onRetry={vi.fn()} />
+      </EarnedXp.Provider>,
+    );
+    expect(screen.getByRole('dialog')).toHaveTextContent(/\+40/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/\+25/);
   });
 });

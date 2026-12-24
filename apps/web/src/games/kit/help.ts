@@ -30,3 +30,6 @@ export const NextHelp = createContext(0);
 
 /** The hearts left, for the same panel (`HeartsRow`, drawn by the play screen); null where a level costs none. */
 export const HeartsLeft = createContext<ReactNode>(null);
+
+/** All the XP the run just ended brought, the first win's and the three stars' extra with it, for the cards that end a run well; null where nothing keeps count (then the game's own number shows). */
+export const EarnedXp = createContext<number | null>(null);

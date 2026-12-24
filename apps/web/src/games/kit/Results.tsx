@@ -1,8 +1,9 @@
-import { useDeferredValue, useEffect, useId, useRef } from 'react';
+import { useContext, useDeferredValue, useEffect, useId, useRef } from 'react';
 import { motion } from 'motion/react';
 import { RotateCcw } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, useFocusOnMount, type ResultEndlessProps, type ResultWonProps } from './Overlays';
+import { EarnedXp } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
@@ -12,6 +13,7 @@ export function Won({ t, title, news, boss = false, stars, score, xp, extra, sti
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const celebrate = useThrown(!still);
+  const earned = useContext(EarnedXp) ?? xp;
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
     <Panel labelledBy={id} sudden="result">
@@ -27,7 +29,7 @@ export function Won({ t, title, news, boss = false, stars, score, xp, extra, sti
           className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
           stats={[
             { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
-            { label: t.stats.xp, value: <>+<Count n={xp} /></>, icon: <BoltIcon />, tone: 'purple' },
+            { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },
             ...(extra ? [extra] : []),
           ]}
           onContinue={onNext}
@@ -45,6 +47,7 @@ export function Endless({ t, subtitle, stars, score, xp, newBest, best, who = 't
   const id = useId();
   const again = useFocusOnMount<HTMLButtonElement>();
   const record = Math.max(best, score);
+  const earned = useContext(EarnedXp) ?? xp;
   const celebrate = useThrown(newBest && !still);
   return (
     <Panel labelledBy={id} sudden="result">
@@ -69,7 +72,7 @@ export function Endless({ t, subtitle, stars, score, xp, newBest, best, who = 't
         <dl className={STATS}>
           <Stat label={t.stats.score} value={<Count n={score} />} />
           <Stat label={t.stats.best} value={<Count n={record} />} />
-          <Stat label={t.stats.xp} value={<>+<Count n={xp} /></>} />
+          <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} />
         </dl>
         <div className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>

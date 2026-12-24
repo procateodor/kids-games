@@ -327,6 +327,9 @@ test('a level won on the play screen pops its sign in the middle of the screen w
   await goInApp(page, '/joaca/sarpele/nivel/u1-1?bot=1');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
+  // the card tells the XP the counter takes, the first win's extra with it (it said „+25” and the counter rose by 40)
+  const total = await page.evaluate(() => JSON.parse(localStorage.getItem('poiana.gamification.v1')!).state.data.xp.total as number);
+  await expect(page.locator('[data-game] [role=dialog]')).toContainText(`+${total}`);
   await goInApp(page, '/jocuri/sarpele/');
   const done = page.locator('[data-path-id=u1-1] [data-slot=path-node]');
   await expect(done).toHaveAttribute('data-node-state', /completed|perfect/);

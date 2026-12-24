@@ -7,7 +7,7 @@ import { BoltIcon, Button, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORD
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
+import { EarnedXp, HeartsLeft, NextHelp, helpFor, noteResult } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -53,6 +53,9 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const now = useNow(15_000);
   const padWords = usePadWords(game.id, locale);
   const [summary, setSummary] = useState<OutcomeSummary | null>(null);
+  // the last run's XP as the counter and the day's goal take it, for its result card: the card said the game's own part
+  // alone („+25”) while the counter rose by 40. It stays after the pills over the board have gone
+  const [earnedXp, setEarnedXp] = useState<number | null>(null);
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
   // the difficulty asked for in the address, when the game has it
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
@@ -82,11 +85,13 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const finish = (o: GameOutcome) => {
     if (level) noteResult(game.id, level.id, o.won);
     const { recordOutcome } = gamificationActions();
-    setSummary(recordOutcome({
+    const earned = recordOutcome({
       // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
       foodEaten: 0, maxLength: 0, powerUpsUsed: 0,
       ...o, stars: Math.max(0, Math.min(3, Math.round(o.stars))) as Stars, gameId: game.id, levelId: level ? o.levelId : undefined,
-    }));
+    });
+    setSummary(earned);
+    setEarnedXp(earned.xp.total);
   };
   const next = () => {
     const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
@@ -106,6 +111,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <HudRewards.Provider value={<Rewards summary={summary} locale={locale} onGone={() => setSummary(null)} />}>
         <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
+        <EarnedXp.Provider value={earnedXp}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
@@ -128,6 +134,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         />
         </ShopGame.Provider>
         </HeartsLeft.Provider>
+        </EarnedXp.Provider>
         </NextHelp.Provider>
         </PadWords.Provider>
         </HudRewards.Provider>
