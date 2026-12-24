@@ -434,6 +434,9 @@ function drop(s: GameState, e: Enemy, kind: HazardKind): void {
   events.push({ type: 'haz', kind, x: e.x, y });
 }
 
+/** How far beside its place a zigzag is; `k`: how much of it, so it neither starts nor stops with a jump. */
+const zig = (s: GameState, e: Enemy, k: number): number => Math.sin(s.formT * 0.07 + e.id * 1.3) * 0.55 * k;
+
 /** What a cloud does in its place: drop something now and then, and its own trick. */
 function trick(s: GameState, e: Enemy, k: number): void {
   const def = CLOUDS[e.kind];
@@ -445,7 +448,7 @@ function trick(s: GameState, e: Enemy, k: number): void {
     }
   } else if (e.fireIn > 0) e.fireIn -= k;
   switch (e.kind) {
-    case 'zigzag': e.x += Math.sin(s.formT * 0.07 + e.id * 1.3) * 0.55; break;
+    case 'zigzag': e.x += zig(s, e, Math.min(1, Math.max(0, e.t - TIME.entry) / 40)); break;
     case 'shy': e.aux = (e.aux + k) % SHY.turn; e.hid = e.aux > SHY.hides; break;
     case 'mirror': e.aux = (e.aux + k) % MIRROR.turn; break;
     case 'orbiter': e.aux += 0.045 * k; break;
@@ -516,7 +519,7 @@ function clouds(s: GameState): void {
         break;
       case 'tell':
         slotOf(s, e);
-        e.x = P.x + Math.sin(e.t * 0.9) * 0.07;
+        e.x = P.x + Math.sin(e.t * 0.9) * 0.07 + (e.kind === 'zigzag' ? zig(s, e, Math.max(0, 1 - e.t / 30)) : 0);
         e.y = P.y;
         if (e.t >= TIME.tell) { e.st = 'dive'; e.t = 0; e.ax = e.x; e.ay = e.y; }
         break;
@@ -639,7 +642,8 @@ function falling(s: GameState): void {
     }
     let vx = h.vx;
     if (h.kind === 'snow') vx += Math.sin(h.t * 0.06) * 1.1 * (h.vx < 0 ? -1 : 1);
-    else if (h.kind === 'bolt') vx = (Math.floor(h.t / 10) % 2 ? 1 : -1) * 2.6;
+    // (half a zig first: it winds about the middle of its lane)
+    else if (h.kind === 'bolt') vx = (Math.floor((h.t + 4) / 10) % 2 ? 1 : -1) * 2.6;
     h.x += vx * DT * k;
     h.y += h.vy * DT * k;
     if (h.y > FIELD.h + 0.6 || h.y < -1.6 || h.x < -1 || h.x > FIELD.w + 1) { h.on = false; continue; }
