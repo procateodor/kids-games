@@ -24,7 +24,7 @@ interface Row {
   golden?: number;
   powers?: PowerKind[];
   every?: number;
-  /** The score for the third star, and for the second the berries to gather (or, on a level whose goal is to gather them, the seconds to finish in). */
+  /** The score for the third star, and for the second the berries to gather (or, on a level whose goal is to gather them or to make points, which gives them too, the seconds to finish in). */
   par: [score: number, berriesOrSeconds: number];
 }
 
@@ -46,7 +46,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     berries: r.berries,
     ...(r.golden ? { goldenChance: r.golden } : {}),
     ...(r.powers ? { powerUps: r.powers, powerEvery: r.every ?? 80 } : {}),
-    par: r.goal.kind === 'berries' ? { score: r.par[0], berries: 0, seconds: r.par[1] } : { score: r.par[0], berries: r.par[1], seconds: 0 },
+    par: r.goal.kind === 'berries' || r.goal.kind === 'score' ? { score: r.par[0], berries: 0, seconds: r.par[1] } : { score: r.par[0], berries: r.par[1], seconds: 0 },
   }));
 }
 
@@ -79,7 +79,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Pe drum drept ține amândouă motoarele pornite, ca să câștigi timp.', en: 'On a straight stretch keep both thrusters on to gain time.' },
       goal: { kind: 'distance', cells: 230 }, time: 50, speed: [5.5, 6.2], course: { gap: 11.5, open: [2.6, 3], swing: 0.35, rocks: 0.3 }, berries: 0.75, par: [1250, 29] },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare căpșună valorează dublu.', en: 'With ×2 every strawberry counts twice.' },
-      goal: { kind: 'score', score: 4000 }, speed: [5.5, 6.2], course: { gap: 10.5, open: [2.4, 2.8], swing: 0.45, rocks: 0.4 }, berries: 0.9, golden: 0.08, powers: ['double'], every: 45, par: [4000, 27] },
+      goal: { kind: 'score', score: 4000 }, speed: [5.5, 6.2], course: { gap: 10.5, open: [2.4, 2.8], swing: 0.45, rocks: 0.4 }, berries: 0.9, golden: 0.08, powers: ['double'], every: 45, par: [4000, 38] },
     { title: { ro: 'Strâmt', en: 'Narrow' }, tip: { ro: 'Porțile sunt strâmte: îndreaptă mașina înainte de ele.', en: 'The gates are narrow: straighten the car before them.' },
       goal: { kind: 'distance', cells: 220 }, speed: [5.5, 6.2], course: { gap: 11, open: [1.9, 2.2], swing: 0.4, rocks: 0.3 }, berries: 0.75, powers: ['shield'], every: 70, par: [1000, 23] },
     { title: { ro: 'Recolta', en: 'The Crop' },
@@ -101,7 +101,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Recolta cea mare', en: 'The Big Crop' },
       goal: { kind: 'berries', count: 45 }, speed: [6.5, 7.5], course: { gap: 10.5, open: [2.5, 2.9], swing: 0.45, rocks: 0.3, sliders: 0.2 }, berries: 0.9, golden: 0.1, powers: ['magnet', 'double'], every: 50, par: [2200, 48] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
-      goal: { kind: 'score', score: 4000 }, time: 70, speed: [6.8, 7.8], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.5, rocks: 0.4, sliders: 0.2 }, berries: 0.9, golden: 0.1, powers: ['double', 'magnet'], every: 40, par: [4000, 27] },
+      goal: { kind: 'score', score: 4000 }, time: 70, speed: [6.8, 7.8], course: { gap: 10.5, open: [2.2, 2.6], swing: 0.5, rocks: 0.4, sliders: 0.2 }, berries: 0.9, golden: 0.1, powers: ['double', 'magnet'], every: 40, par: [4000, 30] },
     { title: { ro: 'Marea cursă', en: 'The Great Race' },
       goal: { kind: 'distance', cells: 270 }, speed: [6, 7.2, 0.04], course: { gap: 10.5, open: [2.5, 2.9], swing: 0.42, rocks: 0.45, sliders: 0.25 }, berries: 0.8, golden: 0.08, powers: ['shield', 'magnet', 'slow', 'double'], every: 70, par: [1650, 32] },
   ]),
