@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift, contrastSink } from '@/platform/settings/theme';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light for its sheen. */
 export interface Tone { face: string; edge: string; light: string }
@@ -82,10 +83,12 @@ export function readPalette(el: Element): Palette {
   const night = hue.night[900];
   // at night everything is the same picture, a step dimmer and cooler
   const dim = (c: RGB, by = 0.3): RGB => (dark ? mixRGB(c, night, by) : c);
-  const coat = (c: RGB): Coat => ({ fur: rgb(dim(c, 0.14)), belly: rgb(dim(mixRGB(c, WHITE, 0.6), 0.14)), mark: rgb(dim(mixRGB(c, BLACK, 0.22), 0.14)), dark: rgb(dim(mixRGB(c, BLACK, 0.5), 0.14)) });
+  // the palest bank any of them stands before: the cloud pool's
+  const pale = mixRGB(contrastSink(SCENES[9]![1]!), night, 0.5);
+  const coat = (c: RGB): Coat => ({ fur: rgb(contrastLift(dim(c, 0.14), pale, 3.28)), belly: rgb(dim(mixRGB(c, WHITE, 0.6), 0.14)), mark: rgb(dim(mixRGB(c, BLACK, 0.22), 0.14)), dark: rgb(dim(mixRGB(c, BLACK, 0.5), 0.14)) });
   const wood: RGB = [176, 122, 76];
   const scenes = SCENES.map((s): Scene => {
-    const [sky, far, mid, water, a, b] = s as [RGB, RGB, RGB, RGB, RGB, RGB];
+    const [sky, far, mid, water, a, b] = s.map((c, i) => (i === 1 || i === 2 ? contrastSink(c) : c)) as [RGB, RGB, RGB, RGB, RGB, RGB];
     const k = dark ? 0.5 : 0;
     const d = (c: RGB, extra = 0): RGB => mixRGB(c, night, Math.min(0.9, k + extra));
     return {

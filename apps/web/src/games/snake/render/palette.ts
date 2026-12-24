@@ -5,6 +5,7 @@
  * (D-143); Snake's colours are built on it here.
  */
 import { WHITE, BLACK, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift } from '@/platform/settings/theme';
 import type { PlacedPalette } from '../../kit/place';
 
 export { mixRGB, parseColor, rgb, type RGB } from '../../kit/palette';
@@ -72,8 +73,8 @@ export function readPalette(el: Element): Palette {
   const { red, green, gold, purple, blue, orange, pink } = t.hue;
   const brand3 = t.brand[300];
   const { card, dark, brand } = t;
-  // a wall is laid stones (they were plain grey slabs): each place has its own rock
-  const rock = (c: RGB) => ({
+  // a wall is laid stones (they were plain grey slabs): each place has its own rock, on its own lawn
+  const rock = (stone: RGB, lawn: RGB, c = contrastLift(stone, lawn, 3.4)) => ({
     wallTop: rgb(c),
     wallEdge: rgb(mixRGB(c, BLACK, dark ? 0.45 : 0.36)),
     wallLight: rgb(mixRGB(c, WHITE, dark ? 0.18 : 0.42)),
@@ -140,7 +141,7 @@ export function readPalette(el: Element): Palette {
     speck: rgb(dark ? mixRGB(card, brand[700], 0.48) : mixRGB(brand[100], brand3, 0.3)),
     shade: dark ? 'rgb(0 0 0 / 0.26)' : 'rgb(20 60 20 / 0.11)',
     bloom: dark ? [rgb(mixRGB(pink[500], card, 0.35)), rgb(mixRGB(WHITE, card, 0.35))] : [rgb(mixRGB(pink[500], WHITE, 0.3)), rgb(WHITE)],
-    ...rock(dark ? mixRGB(card, slate, 0.62) : mixRGB(slate, WHITE, 0.22)),
+    ...rock(dark ? mixRGB(card, slate, 0.62) : mixRGB(slate, WHITE, 0.22), mixRGB(card, brand[700], 0.34)),
     growth: rgb(dark ? mixRGB(card, brand[500], 0.55) : mixRGB(brand[500], brand[700], 0.25)),
     growthLight: rgb(dark ? mixRGB(card, brand3, 0.62) : brand3),
     portalDeep: rgb(mixRGB(t.hue.night[900], purple[700], 0.3)),
@@ -157,7 +158,7 @@ export function readPalette(el: Element): Palette {
         hedge: soft(mixRGB(purple[700], blue[700], 0.35), 0.18, 0.72), hedgeLight: soft(mixRGB(purple[500], blue[300], 0.35), 0.12, 0.72),
         hedgeFoot: rgb(mixRGB(mixRGB(purple[700], blue[700], 0.35), BLACK, dark ? 0.62 : 0.3)),
         bloom: [soft(gold[500], 0.35, 0.8), soft(WHITE, 0, 0.75)], wrapMark: soft(purple[500], 0.3, 0.6),
-        ...rock(dark ? mixRGB(card, mauve, 0.7) : mixRGB(mauve, WHITE, 0.3)),
+        ...rock(dark ? mixRGB(card, mauve, 0.7) : mixRGB(mauve, WHITE, 0.3), mixRGB(card, purple[500], 0.31)),
         growth: soft(blue[500], 0.12, 0.8), growthLight: soft(blue[300], 0.45, 0.9),
       },
       {
@@ -167,7 +168,7 @@ export function readPalette(el: Element): Palette {
         shade: dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(10 40 60 / 0.13)',
         hedge: soft(mixRGB(teal, BLACK, 0.22), 0.02, 0.8), hedgeLight: soft(teal, 0.28, 0.82), hedgeFoot: rgb(mixRGB(teal, BLACK, dark ? 0.7 : 0.52)),
         bloom: [soft(red[500], 0.1, 0.7), soft(red[500], 0.1, 0.7)], wrapMark: soft(teal, 0.35, 0.6),
-        ...rock(dark ? mixRGB(card, flint, 0.62) : mixRGB(flint, WHITE, 0.12)),
+        ...rock(dark ? mixRGB(card, flint, 0.62) : mixRGB(flint, WHITE, 0.12), mixRGB(card, teal, 0.36)),
         growth: soft(green[700], 0.05, 0.75), growthLight: soft(green[500], 0.2, 0.7),
       },
     ],

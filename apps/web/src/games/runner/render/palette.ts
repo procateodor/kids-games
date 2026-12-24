@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift } from '@/platform/settings/theme';
 import type { Place } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
@@ -98,9 +99,11 @@ export function readPalette(el: Element): Palette {
   const sand = mixRGB(hue.orange[500], WHITE, 0.72);
   // (by day a pale sand: Țup's fur is the darker of the two, so he stands out on it)
   const path = dark ? mixRGB(mixRGB(sand, BLACK, 0.55), card, 0.25) : mixRGB(sand, WHITE, 0.42);
-  const wood = dark ? mixRGB(hue.orange[700], card, 0.3) : mixRGB(hue.orange[700], BLACK, 0.08);
+  const pathSun = mixRGB(path, WHITE, dark ? 0.07 : 0.5);
+  const wood = contrastLift(dark ? mixRGB(hue.orange[700], card, 0.3) : mixRGB(hue.orange[700], BLACK, 0.08), pathSun);
   const stone = dark ? mixRGB(card, WHITE, 0.32) : mixRGB(t.ink, WHITE, 0.6);
-  const shrub = dark ? mixRGB(brand[700], card, 0.1) : brand[500];
+  const shrub = contrastLift(dark ? mixRGB(brand[700], card, 0.1) : brand[500], pathSun);
+  const water = contrastLift(dark ? mixRGB(hue.blue[700], card, 0.15) : hue.blue[300], pathSun);
   // under the trees the ground is deeper, and deeper again in the forest; the crowns stand out from it by day and by night
   const shade = dark ? mixRGB(brand[700], hue.night[900], 0.72) : mixRGB(mixRGB(brand[100], brand[500], 0.3), hue.green[700], 0.06);
   const deep = dark ? mixRGB(mixRGB(brand[700], hue.blue[700], 0.25), hue.night[900], 0.74) : mixRGB(mixRGB(brand[100], brand[700], 0.42), hue.blue[700], 0.08);
@@ -111,7 +114,7 @@ export function readPalette(el: Element): Palette {
     ground: { 1: rgb(grass), 2: rgb(shade), 3: rgb(deep) },
     grove: {
       sun: rgb(dark ? mixRGB(shade, brand[500], 0.1) : mixRGB(shade, mixRGB(hue.gold[500], WHITE, 0.6), 0.45)),
-      pathSun: rgb(mixRGB(path, WHITE, dark ? 0.07 : 0.5)),
+      pathSun: rgb(pathSun),
       pathShade: rgb(dark ? mixRGB(path, BLACK, 0.12) : mixRGB(path, brand[700], 0.1)),
       trees: [crown(mixRGB(brand[500], brand[700], 0.2), brand[300], 0.34), crown(mixRGB(brand[500], brand[700], 0.7), brand[500], 0.3), crown(mixRGB(brand[300], hue.gold[500], 0.22), mixRGB(brand[300], WHITE, 0.45), 0.25)],
       cap: [rgb(dark ? mixRGB(hue.orange[700], card, 0.35) : mixRGB(hue.orange[700], BLACK, 0.12)), rgb(mixRGB(hue.orange[700], WHITE, dark ? 0.12 : 0.35))],
@@ -143,13 +146,13 @@ export function readPalette(el: Element): Palette {
     leaf: rgb(dark ? mixRGB(brand[700], brand[500], 0.2) : brand[500]),
     leafLight: rgb(dark ? mixRGB(brand[700], brand[500], 0.6) : mixRGB(brand[300], WHITE, 0.15)),
     shrub: rgb(shrub),
-    shrubLight: rgb(dark ? mixRGB(brand[700], brand[500], 0.5) : brand[300]),
+    shrubLight: rgb(contrastLift(dark ? mixRGB(brand[700], brand[500], 0.5) : brand[300], shrub, 1.4)),
     shrubLip: rgb(mixRGB(shrub, BLACK, dark ? 0.35 : 0.25)),
     rock: rgb(stone),
     rockLight: rgb(mixRGB(stone, WHITE, dark ? 0.14 : 0.38)),
     rockLip: rgb(mixRGB(stone, BLACK, dark ? 0.35 : 0.25)),
-    water: rgb(dark ? mixRGB(hue.blue[700], card, 0.15) : hue.blue[300]),
-    waterLight: rgb(dark ? mixRGB(hue.blue[500], card, 0.2) : mixRGB(hue.blue[300], WHITE, 0.55)),
+    water: rgb(water),
+    waterLight: rgb(contrastLift(dark ? mixRGB(hue.blue[500], card, 0.2) : mixRGB(hue.blue[300], WHITE, 0.55), water, 1.4)),
     waterLip: rgb(dark ? mixRGB(hue.blue[700], BLACK, 0.3) : mixRGB(hue.blue[300], hue.blue[700], 0.5)),
     wet: rgb(dark ? mixRGB(path, BLACK, 0.22) : mixRGB(path, hue.orange[700], 0.2)),
     hog: rgb(mixRGB(hue.orange[700], BLACK, dark ? 0.3 : 0.2)),

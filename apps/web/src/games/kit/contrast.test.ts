@@ -11,6 +11,13 @@ const lin = (c: number) => { const s = Math.max(0, c) / 255; return s <= 0.04045
 const light = (c: RGB) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]) + 0.05;
 const ratio = (a: RGB, b: RGB) => Math.max(light(a), light(b)) / Math.min(light(a), light(b));
 
+const lab = (c: RGB) => {
+  const [r, g, b] = c.map(lin) as [number, number, number];
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505); const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b); const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+};
+
 const root = document.documentElement;
 afterEach(() => { root.removeAttribute('data-theme'); root.removeAttribute('style'); });
 
@@ -68,29 +75,32 @@ describe('a board’s palette', () => {
 });
 
 /**
- * What is played with, and what lies behind it, by the names in each game's palette (`*`: every entry). Left out, because
- * they fall short (they need a colour of their own in the game): the runner's logs, shrubs and puddles, the hills' logs and
- * mud, the snake's walls, the pantry's grey button, the heroes' two darkest clouds, the tournament's three darkest coats.
+ * What is played with, and what lies behind it, by the names in each game's palette (`*`: every entry; a space after a
+ * game's name: its second row). The highway's drain covers are left faint on purpose: they are painted on the road, and a
+ * child must not steer round them.
  */
 const PAIRS: Record<string, readonly [things: string, grounds: string]> = {
-  snake: ['snakeHead snakeTail apple gold poison gem hazard shield', 'lawn lawnAlt'],
-  runner: ['cast.fur cast.frog cast.cat cast.bear carrot berry acorn gold rock hog hogFace', 'path'],
-  highway: ['player paints.*.body carrot gold wood barkLight steel stone', 'road roads.*'],
+  snake: ['snakeHead snakeTail apple gold poison gem hazard shield wallTop wallLight wallTones.*', 'lawn lawnAlt'],
+  runner: ['cast.fur cast.frog cast.cat cast.bear carrot berry acorn gold rock hog hogFace log logLight shrub shrubLight water waterLight', 'path grove.pathSun'],
+  highway: ['player paints.*.body carrot gold wood bark barkLight steel stone', 'road roads.*'],
   jet: ['player berry gold barrier cone rock', 'road roads.*'],
   rocket: ['rocket firefly burr ring rock', 'sky far hill'],
   cloud: ['nori drop gold storm bolt', 'sky far farHill'],
   hills: ['car acorn boost logEnd', 'sky haze near far grass'],
+  'hills ': ['log mud mudLight', 'grass'],
   catch: ['golden rotten looks.*.face hue.red.500 hue.green.500 umbrella.face', 'sky hill'],
   match: ['kinds.*.face', 'looks.*.well'],
   moles: ['mole.face quick.face gold.face paw', 'hole soil'],
-  stack: ['wood.*.face hues.*.face gold.face', 'sky.*'],
+  stack: ['wood.*.face hues.*.face log.face gift.face gold.face', 'sky.* hill'],
   bricks: ['hues.*.face ball.face looks.*.face stone.face gift.face power.*.face', 'field'],
   bubbles: ['hues.1.face hues.2.face hues.3.face hues.4.face hues.5.face hues.6.face stone.face', 'field water'],
   blocks: ['face.1 face.2 face.3 face.4 face.5 face.6 face.7', 'soil lawn'],
   tidy: ['hues.*.face lid.face', 'cloth wall'],
+  'tidy ': ['grey.face', 'label'],
   care: ['places.*.tub.face hue.pink.500 drop.face foam', 'places.wood.wall places.tiles.wall places.gold.wall'],
   guardians: ['paint.sun.body.face happy.face sulk.grey.face beam.*.face hazard.*.face', 'skies.*.top skies.*.low'],
-  heroes: ['fam.*.face sulk.grey.face gold.face', 'lands.*.ground lands.*.ground2'],
+  heroes: ['fam.*.face sulk.*.face gold.face', 'lands.*.ground lands.*.ground2 lands.*.far'],
+  arena: ['natural.*.fur coats.*.fur', 'scenes.*.sky scenes.*.far scenes.*.mid scenes.*.water'],
   splash: ['mud.face sprite.face water.face stone.face', 'grounds.*.floor grounds.*.alt'],
 };
 const palettes = import.meta.glob<{ readPalette(el: Element): object }>('../*/render/palette.ts', { eager: true });
@@ -107,12 +117,22 @@ describe.each(BRANDS)('what is played with stands out on the black boards (%s)',
   it.each(Object.entries(PAIRS))('%s', (game, [things, grounds]) => {
     root.dataset.theme = 'contrast';
     wear(ramp);
-    const pal = palettes[`../${game}/render/palette.ts`]!.readPalette(root) as { places?: unknown };
+    const pal = palettes[`../${game.trim()}/render/palette.ts`]!.readPalette(root) as { places?: unknown };
     const looks = Array.isArray(pal.places) ? pal.places.map((p: object) => ({ ...pal, ...p })) : [pal];
     const weak = looks.flatMap((look) => grounds.split(' ').flatMap((g) => colours(look, g.split('.')))
       .flatMap(([ground, b]) => things.split(' ').flatMap((t) => colours(look, t.split('.')))
         .map(([thing, a]) => [thing, ground, ratio(a, b)] as const)))
       .filter(([, , r]) => r < least).map(([thing, ground, r]) => `${thing} on ${ground}: ${r.toFixed(2)}`);
     expect([...new Set(weak)]).toEqual([]);
+  });
+
+  // things that ask for different answers, lifted off the same ground, must not end up one colour (in Lab: 10 is plain to see)
+  it.each([['hills', 'log', 'mud'], ['runner', 'water', 'shrub'], ['runner', 'water', 'log'], ['runner', 'water', 'rock'], ['runner', 'shrub', 'log'],
+    ['heroes', 'sulk.storm.face', 'sulk.plum.face'], ['heroes', 'sulk.storm.face', 'sulk.rain.face'], ['stack', 'log.face', 'gift.face']])('%s: %s is not %s', (game, a, b) => {
+    root.dataset.theme = 'contrast';
+    wear(ramp);
+    const pal = palettes[`../${game}/render/palette.ts`]!.readPalette(root);
+    const [x, y] = [a, b].map((k) => lab(colours(pal, k.split('.'))[0]![1]));
+    expect(Math.hypot(...x!.map((v, i) => v - y![i]!))).toBeGreaterThanOrEqual(10);
   });
 });

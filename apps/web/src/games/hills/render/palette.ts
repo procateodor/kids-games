@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift } from '@/platform/settings/theme';
 import type { PlacedPalette } from '../../kit/place';
 import type { PowerKind } from '../engine/types';
 
@@ -95,6 +96,9 @@ export function readPalette(el: Element): Palette {
   const boulder = (c: RGB) => [soft(c, 0.42, 0.45), soft(c, 0.62, 0.56), soft(c, 0.24, 0.34)] as const;
   const pine = mixRGB(hue.green[700], hue.blue[700], 0.28);
   const log = dark ? mixRGB(hue.orange[700], BLACK, 0.35) : mixRGB(hue.orange[700], BLACK, 0.12);
+  // the grass is a step darker than the car, so the car's lime stands on it and not in it
+  const grass = dark ? mixRGB(brand[700], card, 0.2) : mixRGB(brand[500], brand[700], 0.2);
+  const bark = contrastLift(log, grass, 5);
   return {
     ...t,
     sky: rgb(dark ? mixRGB(card, hue.blue[700], 0.14) : mixRGB(WHITE, hue.blue[300], 0.2)),
@@ -102,17 +106,16 @@ export function readPalette(el: Element): Palette {
     sun: rgb(dark ? mixRGB(card, WHITE, 0.72) : mixRGB(hue.gold[500], WHITE, 0.25)),
     far: rgb(dark ? mixRGB(card, brand[700], 0.16) : mixRGB(brand[100], WHITE, 0.5)),
     near: rgb(dark ? mixRGB(card, brand[700], 0.3) : mixRGB(brand[100], brand[300], 0.12)),
-    // the grass is a step darker than the car, so the car's lime stands on it and not in it
-    grass: rgb(dark ? mixRGB(brand[700], card, 0.2) : mixRGB(brand[500], brand[700], 0.2)),
+    grass: rgb(grass),
     tuft: rgb(dark ? mixRGB(brand[700], brand[500], 0.4) : brand[300]),
     flowers: [rgb(hue.pink[500]), rgb(hue.gold[500]), rgb(dark ? mixRGB(card, WHITE, 0.8) : WHITE)],
     // pale, like the hills behind: a tree stands behind the road and must not read as something in the way
     trunk: rgb(mixRGB(dark ? mixRGB(card, brand[700], 0.3) : mixRGB(brand[100], brand[300], 0.12), log, dark ? 0.45 : 0.4)),
-    mud: rgb(dark ? mixRGB(hue.orange[700], BLACK, 0.55) : mixRGB(hue.orange[700], BLACK, 0.4)),
+    mud: rgb(contrastLift(dark ? mixRGB(hue.orange[700], BLACK, 0.55) : mixRGB(hue.orange[700], BLACK, 0.4), grass)),
     mudSpot: rgb(dark ? mixRGB(hue.orange[700], BLACK, 0.4) : mixRGB(hue.orange[700], BLACK, 0.25)),
     boost: rgb(hue.gold[500]),
-    log: rgb(log),
-    logEnd: rgb(mixRGB(log, WHITE, dark ? 0.3 : 0.45)),
+    log: rgb(bark),
+    logEnd: rgb(mixRGB(bark, WHITE, dark ? 0.3 : 0.45)),
     // the car wears the snake's and the rocket's lime: the lighter step of the brand's ramp (D-137), so "you" are the same green in every game
     car: brand[300],
     carShade: rgb(dark ? brand[500] : brand[700]),

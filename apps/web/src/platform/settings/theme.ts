@@ -87,3 +87,22 @@ export function contrastMix(a: Colour, b: Colour, t: number): Colour | null {
   const mix = (i: 0 | 1 | 2) => (from ? b[i] * step : Math.max(0, a[i] - (a[i] + 160) * step));
   return [mix(0), mix(1), mix(2)];
 }
+
+const light = (c: Colour) => c.reduce((sum, v, i) => { const s = v / 255; return sum + (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i]!; }, 0.05);
+
+/**
+ * A thing's colour in the high-contrast theme, made brighter, its hue kept as long as it can be, until it reads on the
+ * dark ground it lies on (3:1 and a little for the rounding); in every other theme the colour itself. For the few things
+ * the bend above leaves too near their ground: wood, water, stone.
+ */
+export function contrastLift(c: Colour, ground: Colour, least = 3.1): Colour {
+  if (document.documentElement.dataset.theme !== 'contrast') return c;
+  for (const enough = Math.min(1.05, least * light(ground)); light(c) < enough;) c = [Math.min(255, c[0] * 1.03 + 1), Math.min(255, c[1] * 1.03 + 1), Math.min(255, c[2] * 1.03 + 1)];
+  return c;
+}
+
+/** The other way about: a scene's palest ground (a white cloud) made darker there, so that dark things stand out on it with little lift of their own. */
+export function contrastSink(c: Colour, most = 0.5): Colour {
+  if (document.documentElement.dataset.theme === 'contrast') while (light(c) > most) c = [c[0] * 0.97, c[1] * 0.97, c[2] * 0.97];
+  return c;
+}

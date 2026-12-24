@@ -1,4 +1,5 @@
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
+import { contrastLift, contrastSink } from '@/platform/settings/theme';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light. */
 export interface Tone { face: string; edge: string; light: string }
@@ -45,6 +46,8 @@ export function readPalette(el: Element): Palette {
     top: air(top), low: air(low), far: air(far), mid: air(mid), ground: air(ground), ground2: air(mixRGB(ground, BLACK, 0.1)), accent: rgb(accent), night: isNight || dark,
   });
   const w = (c: RGB, k: number): RGB => mixRGB(c, WHITE, k);
+  // (the palest thing a Grump stands before, at night, is the wheat)
+  const lift = (c: RGB, least: number) => contrastLift(c, mixRGB(w(hue.gold[500], 0.25), night, 0.5), least);
   const grass = w(hue.green[500], 0.3);
   const deep = mixRGB(night, hue.blue[700], 0.42);
   // (the ink is light in the night theme: what is mixed dark keeps a dark of its own there)
@@ -76,7 +79,7 @@ export function readPalette(el: Element): Palette {
       // the mountain meadow
       land(w(hue.blue[500], 0.3), w(hue.blue[300], 0.7), w(hue.blue[700], 0.5), w(mixRGB(hue.blue[700], soot, 0.3), 0.3), w(hue.green[500], 0.45), WHITE),
       // the cloud tops
-      land(w(hue.blue[500], 0.2), w(hue.pink[500], 0.7), WHITE, w(hue.blue[300], 0.6), w(hue.blue[300], 0.8), yellow),
+      land(w(hue.blue[500], 0.2), w(hue.pink[500], 0.7), contrastSink(WHITE), w(hue.blue[300], 0.6), w(hue.blue[300], 0.8), yellow),
       // the night sky
       land(mixRGB(deep, hue.blue[700], 0.2), mixRGB(hue.purple[700], hue.blue[700], 0.5), mixRGB(deep, hue.blue[700], 0.1), mixRGB(deep, night, 0.4), mixRGB(deep, hue.purple[700], 0.45), yellow, true),
       // the wind's castle
@@ -87,9 +90,9 @@ export function readPalette(el: Element): Palette {
       rain: tone(w(mixRGB(hue.blue[700], grey, 0.45), 0.2), dark, 0.2),
       warm: tone(w(mixRGB(brown, grey, 0.55), 0.3), dark, 0.2),
       moss: tone(w(mixRGB(hue.green[700], grey, 0.6), 0.25), dark, 0.2),
-      storm: tone(mixRGB(mixRGB(hue.blue[700], soot, 0.6), WHITE, 0.14), dark, 0.2),
+      storm: tone(lift(mixRGB(mixRGB(hue.blue[700], soot, 0.6), WHITE, 0.14), 3.4), dark, 0.2),
       ice: tone(w(hue.blue[300], 0.5), dark, 0.2),
-      plum: tone(mixRGB(mixRGB(hue.purple[700], soot, 0.35), WHITE, 0.2), dark, 0.2),
+      plum: tone(lift(mixRGB(mixRGB(hue.purple[700], soot, 0.35), WHITE, 0.2), 6.4), dark, 0.2),
       sand: tone(w(mixRGB(hue.gold[600], grey, 0.6), 0.35), dark, 0.2),
     },
     happy: { face: rgb(dark ? mixRGB(card, WHITE, 0.92) : WHITE), edge: rgb(w(hue.gold[500], 0.35)), light: '#ffffff' },
