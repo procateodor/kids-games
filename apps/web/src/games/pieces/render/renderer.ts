@@ -34,6 +34,8 @@ export class PiecesRenderer {
   private look: LookId = 'paper';
   private unit = 1;
   private horizon: number | undefined;
+  /** Where the board begins, from the screen's top. */
+  private top = 0;
   private cssW = 0;
   private cssH = 0;
   private dpr = 1;
@@ -79,8 +81,19 @@ export class PiecesRenderer {
     this.cssW = fullW;
     this.cssH = fullH;
     this.horizon = overTheCards(fullW, fullH, bleed, fullH > 700 ? 60 : 36);
+    this.top = bleed.top;
     this.dirty = true;
   }
+
+  /**
+   * Whether the board lies over a place of the land (it is as wide as ui/Board.tsx makes it: 64rem at most). On a
+   * tablet or a laptop a house or a mill behind the card and the half-clear tray showed as a slice of itself; it
+   * stands beside the board, whole, or not at all. On a phone held upright the land looks out over the cards instead.
+   */
+  private readonly covered = (left: number, top: number, right: number, bottom: number): boolean => {
+    const side = (this.cssW - Math.min(1024, this.cssW - 16)) / 2;
+    return this.cssW >= 600 && right > side - 6 && left < this.cssW - side + 6 && bottom > this.top && top < this.cssH - 8;
+  };
 
   /** Called every frame by the loop; paints only when the size, the theme or the look has changed since the last time. */
   draw(): void {
@@ -106,7 +119,7 @@ export class PiecesRenderer {
         this.mark(x, y, k, what < 0.4);
       }
     }
-    paintScenery(ctx, this.cssW, this.cssH, placeOf(this.look, this.unit), this.pal.scenery, { landOnly: true, horizon: this.horizon });
+    paintScenery(ctx, this.cssW, this.cssH, placeOf(this.look, this.unit), this.pal.scenery, { landOnly: true, horizon: this.horizon, taken: this.covered });
   }
 
   /** The look's own small mark: a dot or a small square on the paper, a tuft, a wave, a star. */

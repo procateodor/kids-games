@@ -106,16 +106,19 @@ function OutlineArt({ slot, i, l, colour, glow, pulse }: { slot: Slot; i: number
   const c = toBoard(l, slot.x, slot.y);
   const pad = 6 / l.k;
   const d = pathOf(slot.shape, slot.w, slot.h);
-  const body = PAINT[slot.hue][0];
+  const [body, lip] = PAINT[slot.hue];
+  // (cream on a white card is next to nothing: its outline takes the piece's own darker edge and a fuller bed)
+  const pale = slot.hue === 'cream';
   return (
     <svg aria-hidden data-outline={i} data-glow={glow ? '' : undefined} viewBox={`${-b.w / 2 - pad} ${-b.h / 2 - pad} ${b.w + 2 * pad} ${b.h + 2 * pad}`}
       className="pointer-events-none absolute overflow-visible" style={{ left: c.x - (b.w * l.k) / 2 - 6, top: c.y - (b.h * l.k) / 2 - 6, width: b.w * l.k + 12, height: b.h * l.k + 12, zIndex: 10 + 2 * i }}>
       <g transform={`rotate(${slot.rot * 90})`} strokeLinejoin="round">
         {/* (an outline that lies on a piece already placed, a window on a wall, needs a bed of its own to be seen) */}
         <path d={d} fill="var(--color-card)" opacity={0.8} />
-        <path d={d} fill={colour ? body : 'var(--color-muted)'} fillOpacity={colour ? 0.22 : 1} stroke={colour ? body : 'var(--color-muted-foreground)'} strokeOpacity={colour ? 1 : 0.7}
+        {/* pointed out: a gold ring round the outline, under its own colour and dashes, which are what the piece is matched to */}
+        {glow && <path d={d} fill={colour ? 'none' : GOLD} fillOpacity={0.3} stroke={GOLD} strokeWidth={13} strokeOpacity={0.85} vectorEffect="non-scaling-stroke" className={cn(pulse && 'animate-pulse')} />}
+        <path d={d} fill={colour ? body : 'var(--color-muted)'} fillOpacity={colour ? (pale ? 0.55 : 0.22) : glow ? 0.4 : 1} stroke={colour ? (pale ? lip : body) : 'var(--color-muted-foreground)'} strokeOpacity={colour ? 1 : 0.7}
           strokeWidth={3} strokeDasharray="8 6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        {glow && <path d={d} fill={GOLD} fillOpacity={0.25} stroke={GOLD} strokeWidth={6} vectorEffect="non-scaling-stroke" className={cn(pulse && 'animate-pulse')} />}
       </g>
     </svg>
   );

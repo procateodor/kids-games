@@ -56,6 +56,25 @@ describe('Bits and Pieces’ backdrop', () => {
     }
   });
 
+  it('stands nothing behind the board on a tablet or a laptop: a house shows whole beside it, or not at all', () => {
+    let stood = 0;
+    for (const [w, h] of [[820, 1000], [1024, 660], [1180, 720], [1366, 670], [1536, 760], [1920, 980]] as const) {
+      for (let unit = 1; unit <= 8; unit++) {
+        const { r, calls } = make();
+        r.setUnit(unit);
+        r.resize(w, h, 1, BLEED);
+        r.draw();
+        const side = (w - Math.min(1024, w - 16)) / 2;
+        // (each thing on the land is drawn about its foot)
+        for (const [, [x]] of calls.filter(([what]) => what === 'translate') as Array<[string, number[]]>) {
+          stood++;
+          expect(x! < side || x! > w - side, `unit ${unit} ${w}: ${x}`).toBe(true);
+        }
+      }
+    }
+    expect(stood).toBeGreaterThan(20);
+  });
+
   it('is painted once for a size, a theme and a look, not once a frame: nothing runs behind a panel', () => {
     const { r } = make();
     r.resize(390, 700, 2, BLEED);
