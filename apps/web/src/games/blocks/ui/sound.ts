@@ -18,4 +18,6 @@ export class BlocksSound extends GameSound {
   /** A boost comes to help: something sprouts, and a small bell. */
   rescue() { this.tone(330, 0.22, { type: 'sine', to: 740, gain: 0.12 }); [988, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: 0.2 + i * 0.09, gain: 0.12 })); }
   sweep() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: 0.2 + i * 0.06, gain: 0.14 })); }
+  /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
+  record() { [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
 }
