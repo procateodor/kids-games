@@ -220,7 +220,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
           {eyebrow}
           {badge && <Badge variant="streak" size="sm"><Zap aria-hidden />{badge}</Badge>}
         </p>
-        <h2 id={id} className={cn(TITLE, 'leading-tight')}>{said && <span className="sr-only">{said}</span>}{title.slice(said.length)}</h2>
+        <h2 id={id} className={cn(TITLE, 'leading-tight')}>{said && <><span className="sr-only">{said.trim()}</span>{' '}</>}{title.slice(said.length)}</h2>
       </div>
     </div>
   );
