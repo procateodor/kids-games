@@ -1,5 +1,5 @@
 import { botMove, newMind, type Hand } from './bot';
-import { AFTER_STEPS, ENTER_STEPS, MERCY, POINTS, TUNE, WAVE, configFromLevel, createGame, heldLine, newThing, nextLine, offered, tick } from './game';
+import { AFTER_STEPS, ENTER_STEPS, FREE, MERCY, POINTS, TUNE, WAVE, configFromLevel, createGame, heldLine, newThing, nextLine, offered, tick } from './game';
 import { applyBoosts, configForEndless } from './endless';
 import { LEVELS, levelById, thingsOf } from './levels';
 import { STRINGS } from '../strings';
@@ -10,7 +10,7 @@ const HANDS: readonly Hand[] = ['drag', 'stick', 'key'];
 const KIND: Record<Rule, ThingSpec> = {
   plain: { kind: 'grisina', rule: 'plain' }, brisk: { kind: 'creanga', rule: 'brisk' }, gentle: { kind: 'turture', rule: 'gentle' },
   hold: { kind: 'ciocolata', rule: 'hold' }, order: { kind: 'ciocolata', rule: 'order', lines: [2, 1] }, beat: { kind: 'turture', rule: 'beat' },
-  fro: { kind: 'verde', rule: 'fro' }, spring: { kind: 'nuia', rule: 'spring' },
+  fro: { kind: 'verde', rule: 'fro' }, spring: { kind: 'nuia', rule: 'spring' }, pile: { kind: 'creanga', rule: 'pile' }, heave: { kind: 'morcov', rule: 'heave' },
 };
 /** A game with things of one rule, its first thing ready to be bent. */
 function ready(rule: Rule, n = 2, crumbs = 5, way: Way = 0): GameState {
@@ -48,7 +48,8 @@ describe('every rule, with a finger, a stick and one key', () => {
     const s = ready(rule, 3, 5, way);
     const m = newMind();
     play(s, 60 * 60, () => botMove(s, m, hand));
-    expect(s).toMatchObject({ status: 'won', slips: 0, maxStreak: 3 });
+    // (every line of the ordered ones counts)
+    expect(s).toMatchObject({ status: 'won', slips: 0, maxStreak: rule === 'order' ? 6 : 3 });
   });
 });
 
@@ -62,7 +63,10 @@ describe('plain', () => {
     expect(kinds(play(s, 40, pull(2)))).toContain('snap');
     play(s, AFTER_STEPS + ENTER_STEPS + 4, free);
     const up = play(s, 40, pull(2, -1.6)).find((e) => e.type === 'snap');
-    expect(up).toMatchObject({ side: -1, clean: true, streak: 2, points: POINTS.clean + POINTS.streak });
+    // (the one before was not at the first go, so this is the first in a row)
+    expect(up).toMatchObject({ side: -1, clean: true, first: true, streak: 1, points: POINTS.clean });
+    play(s, AFTER_STEPS + ENTER_STEPS + 4, free);
+    expect(play(s, 40, pull(2)).find((e) => e.type === 'snap')).toMatchObject({ streak: 2, points: POINTS.clean + POINTS.streak });
   });
   test('taps add up; a held key does it in under a second', () => {
     const s = ready('plain');
@@ -420,12 +424,12 @@ describe('the levels', () => {
       // a friend who asks, and guests that change from one level to the next
       for (let i = 1; i < 8; i++) { expect(of[i]!.who[0]).toBe(of[0]!.who[0]); expect(of[i]!.who[1]).not.toBe(of[i - 1]!.who[1]); expect(of[i]!.who[1]).not.toBe(of[i]!.who[0]); }
     }
-    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(10); expect(l.streak).toBeLessThanOrEqual(l.things.length); }
+    for (const l of LEVELS) { expect(l.title.ro && l.title.en).toBeTruthy(); expect(l.things.length).toBeGreaterThanOrEqual(3); expect(l.things.length).toBeLessThanOrEqual(10); expect(l.streak).toBeLessThanOrEqual(l.things.reduce((n, x) => n + (x.lines?.length ?? 1), 0)); }
   });
   test('what is new (a rule, a turn of one, two rules in one good, a choice) comes with a tip, and one new thing at a time', () => {
     const known = new Set<string>();
     for (const l of LEVELS) {
-      const met = l.things.flatMap((x) => [...(x.lines ? ['order'] : []), ...newThing(x).lines.map((q) => `${q.rule}${q.way}`), ...(x.each ? ['each'] : [])]);
+      const met = l.things.flatMap((x) => [...(x.lines ? ['order'] : []), ...(x.sizes ? ['sizes'] : []), ...(x.veil ? ['veil'] : []), ...(x.lines && new Set(x.lines).size < x.lines.length ? ['any'] : []), ...newThing(x).lines.map((q) => `${q.rule}${q.way}`), ...(x.each ? ['each'] : [])]);
       const now = [...new Set([...met, ...(l.pick > 1 ? [`pick${l.pick}`] : [])])].filter((r) => !known.has(r) && r !== 'plain0');
       expect(now.length, `${l.id} ${now.join()}`).toBeLessThanOrEqual(1);
       if (now.length) expect(l.tip, l.id).toBeTruthy();
@@ -434,7 +438,8 @@ describe('the levels', () => {
   });
   test('sixty-four of them, and the slope goes one way: later units have fewer crumbs to spare and less patient rules', () => {
     expect(LEVELS).toHaveLength(64);
-    const mean = (unit: number, f: (l: (typeof LEVELS)[number]) => number) => LEVELS.filter((l) => l.unit === unit).reduce((n, l) => n + f(l), 0) / 8;
+    // (a table where no slip is counted is a rest on the way, not a step of it)
+    const mean = (unit: number, f: (l: (typeof LEVELS)[number]) => number) => { const of = LEVELS.filter((l) => l.unit === unit && l.crumbs < FREE); return of.reduce((n, l) => n + f(l), 0) / of.length; };
     for (let unit = 2; unit <= 8; unit++) { expect(mean(unit, (l) => l.ease)).toBeLessThan(mean(unit - 1, (l) => l.ease)); expect(mean(unit, (l) => l.crumbs)).toBeLessThanOrEqual(mean(unit - 1, (l) => l.crumbs)); }
   });
 });

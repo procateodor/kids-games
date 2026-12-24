@@ -8,7 +8,7 @@ import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
-import { STEP_MS, configFromLevel, createGame, helped, offered, tableOf, tick } from '../engine/game';
+import { FREE, STEP_MS, configFromLevel, createGame, helped, offered, tableOf, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { FOOD, type GameEvent, type GameState } from '../engine/types';
@@ -16,7 +16,7 @@ import { readPalette } from '../render/palette';
 import { artHere, fetchArt } from '../render/packs';
 import { SnapRenderer } from '../render/renderer';
 import { LOOKS, type LookId } from '../looks';
-import { STRINGS, ruleWords, type SnapStrings } from '../strings';
+import { STRINGS, linesWords, ruleWords, type SnapStrings } from '../strings';
 import { Hands, pushKey, readTriggers } from './hands';
 import { SnapSound } from './sound';
 
@@ -37,7 +37,7 @@ export const leftOf = (s: GameState): number => Math.max(0, s.cfg.crumbs - s.sli
 function readHud(s: GameState, t: SnapStrings): StandardHudState {
   const { unit } = tableOf(s);
   return {
-    ...EMPTY_STANDARD_HUD, score: s.score, goal: { ...goalProgress(s), label: t.goalShort[unit - 1] ?? t.goalShort[0]! }, combo: s.streak, lives: leftOf(s),
+    ...EMPTY_STANDARD_HUD, score: s.score, goal: { ...goalProgress(s), label: t.goalShort[unit - 1] ?? t.goalShort[0]! }, combo: s.streak, lives: s.cfg.crumbs < FREE ? leftOf(s) : null,
     ...(isEndless(s) ? { spare: s.spare, detail: t.table(s.wave).replace('!', '') } : {}),
   };
 }
@@ -49,7 +49,7 @@ const choice = (s: GameState, t: SnapStrings): string => {
 };
 function describe(s: GameState, t: SnapStrings, paused: boolean): string {
   const at = goalProgress(s); const on = s.phase === 'pick';
-  return t.boardLabel({ table: isEndless(s) ? s.wave : 0, done: at.value, of: at.max, thing: on ? choice(s, t) : `${t.thing[s.thing.spec.kind]}.`, rule: on ? '' : ruleWords(t, s.thing.rule, s.thing.way), left: leftOf(s), score: s.score, paused });
+  return t.boardLabel({ table: isEndless(s) ? s.wave : 0, done: at.value, of: at.max, thing: on ? choice(s, t) : `${t.thing[s.thing.spec.kind]}.`, rule: on ? '' : ruleWords(t, s.thing.rule, s.thing.way), left: s.cfg.crumbs < FREE ? leftOf(s) : null, score: s.score, paused });
 }
 
 /** Snap!: the kit's session (kit/session.ts) run on this game's engine, picture, words, sounds and hands (hands.ts). */
@@ -110,7 +110,7 @@ export function SnapGame(props: SnapGameProps) {
       // what a screen reader hears of this step, in one line
       let words = '';
       const tell = (text: string) => { words = words ? `${words} ${text}` : text; };
-      const { kind, big } = s.thing.spec; const many = s.thing.lines.length > 1;
+      const { kind, big, sizes } = s.thing.spec; const many = s.thing.lines.length > 1;
       for (const e of events) {
         switch (e.type) {
           case 'enter': sound.come(); break;
@@ -118,15 +118,15 @@ export function SnapGame(props: SnapGameProps) {
           case 'eye': sound.eye(); tell(t.thing[s.cfg.things[offered(s)[e.at]!]!.kind]); break;
           case 'picked': sound.picked(e.wished); if (e.wished) { io.shout(t.chosenWish, 'gold'); io.cheer(); } break;
           case 'wave': sound.table(); io.shout(t.table(e.wave), 'super'); io.cheer(); tell(t.table(e.wave)); break;
-          case 'ready': tell(`${big ? t.giant(t.thing[kind]) : t.thing[kind]}. ${many ? t.rule.order : ''}${many && s.thing.rule !== 'plain' ? ' ' : ''}${many && s.thing.rule === 'plain' ? '' : ruleWords(t, s.thing.rule, s.thing.way)}`); break;
+          case 'ready': tell(`${big ? t.giant(t.thing[kind]) : t.thing[kind]}. ${many ? linesWords(t, s.thing.spec) : ''}${many && s.thing.rule !== 'plain' ? ' ' : ''}${many && s.thing.rule === 'plain' ? '' : ruleWords(t, s.thing.rule, s.thing.way)}`); break;
           case 'creak': sound.creak(kind, e.level); break;
           case 'warn': sound.warn(kind); break;
           case 'mark': sound.mark(); tell(s.thing.byPush ? t.atMarkKey : t.atMark); break;
-          case 'light': sound.light(); tell(t.light); break;
-          case 'wear': sound.wear(e.n, kind); break;
-          case 'notyet': sound.notyet(); tell(t.notyet); break;
-          case 'line': sound.snap(kind, true, s.streak + 1, big); sound.after(kind, FOOD.has(kind), !FOOD.has(kind)); tell(t.lineOff(e.left)); { const n = s.thing.lines.find((q) => !q.done && q.order === Math.min(...s.thing.lines.filter((z) => !z.done).map((z) => z.order))); if (n && n.rule !== 'plain') tell(ruleWords(t, n.rule, n.way)); } break;
-          case 'slip': sound.slip(kind, e.kind === 'swing'); io.shout(t.slip[e.kind].brief, 'danger'); tell(t.slip[e.kind].line); if (e.spare) tell(t.shop.chanceUsed); else if (e.spoiled) tell(t.spoiled(leftOf(s))); break;
+          case 'light': if (s.thing.rule === 'heave') sound.heave(); else sound.light(); tell(t.light); break;
+          case 'wear': if (s.thing.rule === 'pile') sound.stick(e.n, kind); else sound.wear(e.n, kind); break;
+          case 'notyet': sound.notyet(); tell(sizes ? t.lines.other : t.notyet); break;
+          case 'line': sound.snap(kind, true, s.streak, big); sound.after(kind, FOOD.has(kind), !FOOD.has(kind)); tell(t.lineOff(e.left)); { const n = s.thing.lines.find((q) => !q.done && q.order === Math.min(...s.thing.lines.filter((z) => !z.done).map((z) => z.order))); if (n && n.rule !== 'plain') tell(ruleWords(t, n.rule, n.way)); } break;
+          case 'slip': sound.slip(kind, e.kind === 'swing'); io.shout(t.slip[e.kind].brief, 'danger'); tell(sizes && e.kind === 'wrong' ? t.lines.other : t.slip[e.kind].line); if (e.spare) tell(t.shop.chanceUsed); else if (e.spoiled) tell(t.spoiled(leftOf(s))); break;
           case 'snap':
             sound.snap(kind, e.clean, e.streak, big);
             sound.after(kind, FOOD.has(kind), true);
@@ -202,7 +202,7 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud
           goals={level ? [
-            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Cookie aria-hidden />, text: t.slipsAllowed(level.crumbs) },
+            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Cookie aria-hidden />, text: level.crumbs < FREE ? t.slipsAllowed(level.crumbs) : t.slipsFree },
             ...(level.pick > 1 ? [{ icon: <HandHeart aria-hidden />, text: t.pickRule }] : []),
           ] : undefined} who={host}
           about={t.difficulty[difficulty].about} best={bestScore} boosts={game.offers}

@@ -3,7 +3,7 @@ import { paintScenery, type SceneSpec } from '../../kit/scenery';
 import type { FriendId } from '../../kit/cast';
 import { linesOf } from '../engine/game';
 import type { ThingKind, ThingSpec } from '../engine/types';
-import { artOf, drawThing, outline, type Body, type G } from './brush';
+import { artOf, drawThing, outline, type Body, type G, type Strain } from './brush';
 import { Curve } from './curve';
 import { homeOf, type Hold } from './homes';
 import { drawChip } from './signs';
@@ -108,7 +108,14 @@ function table(g: G, l: Layout, p: Palette, place: Place, look: string, x0: numb
 /* ---------------- the goods: what is ready so far ---------------- */
 
 /** A piece: what it is of, its part of the whole (`a` to `b`), and how thick its kind is here (a giant's is thicker). */
-export interface Stored { kind: ThingKind; right: boolean; seed: number; lines: readonly number[]; a: number; b: number; fat: number }
+export interface Stored { kind: ThingKind; right: boolean; seed: number; lines: readonly number[]; a: number; b: number; fat: number; /** A bundle of its kind. */ pile?: boolean }
+
+/** What the ways to play that change a level need drawn: a bundle (`gone`: its sticks that gave), the piece a friend asks for, a friend's paws at the other end. Plain, or nothing, until its pack is here (ideas.ts). */
+export const IDEAS: {
+  bundle(g: G, o: Body, strain: Readonly<Strain> | null, sway: number, gone: number, many: number): void;
+  want(g: G, w: Readonly<Stored>, x: number, y: number, A: number, H: number, p: Palette): void;
+  paws(g: G, o: Body, end: -1 | 1, wind: number, color: string): void;
+} = { bundle: (g, o, strain, sway) => { drawThing(g, o, strain, sway); }, want: (g, w, x, y, A) => { drawPiece(g, w, x, y, A, 0); }, paws: () => {} };
 
 /** Makes `o` this piece at half the whole's length `A`. */
 export function wear(o: Body, w: Readonly<Stored>, A: number): Body {
@@ -128,7 +135,7 @@ export function drawPiece(g: G, w: Readonly<Stored>, x: number, y: number, A: nu
   curve.bend(A, 0, mid, 0, w.a, w.b).at(mid, 0);
   g.save();
   g.translate(x, y); g.rotate(turn); g.translate(-curve.x, -curve.y);
-  drawThing(g, piece, null, 0);
+  if (w.pile) IDEAS.bundle(g, piece, null, 0, 0, 3); else drawThing(g, piece, null, 0);
   g.restore();
 }
 
@@ -146,10 +153,10 @@ function drawSlot(g: G, w: Readonly<Stored>, x: number, y: number, A: number, tu
   g.restore();
 }
 /** A thing whole and straight, its middle at (x, y) and half as long as `half`. */
-export function drawWholeThing(g: G, spec: Pick<ThingSpec, 'kind' | 'lines' | 'big'>, lines: readonly number[], x: number, y: number, half: number, turn = 0): void {
+export function drawWholeThing(g: G, spec: Pick<ThingSpec, 'kind' | 'rule' | 'lines' | 'big'>, lines: readonly number[], x: number, y: number, half: number, turn = 0): void {
   const art = artOf(spec.kind); const [pl, pr] = art.past ?? [0, 0]; const from = art.from ?? -1;
   const A = half / (1 + (art.thick * (pl + pr)) / 2);
-  drawPiece(g, { kind: spec.kind, right: false, seed: 5 + (spec.lines?.length ?? 0) * 3, lines, a: from, b: 1, fat: spec.big ? 1.25 : 1 }, x + ((pl - pr) * art.thick * A) / 2, y, A, turn);
+  drawPiece(g, { kind: spec.kind, right: false, seed: 5 + (spec.lines?.length ?? 0) * 3, lines, a: from, b: 1, fat: spec.big ? 1.25 : 1, pile: spec.rule === 'pile' }, x + ((pl - pr) * art.thick * A) / 2, y, A, turn);
 }
 
 /** One of several that lie there to choose from: where, and how it is drawn. */
