@@ -9,6 +9,7 @@ import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
 import { drawMotorway, drawTown, noise, type View } from './scenery';
+import { DAISIES, daisyAt, daisyLane, drawBunting, drawDaisies, drawFans, drawPhew, type Mood } from './verge';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
@@ -143,6 +144,20 @@ export class HighwayRenderer {
   private readonly look: CarLook = { steer: 0, flap: 0, dizzy: false, glad: false };
   private readonly road: Road = { u0: 0, u1: 0, top: 0, lane: 0, lanes: 0, zero: 0, cell: 1 };
   private puffAt = 0;
+  private readonly mood: Mood = { now: 0, still: false, dist: 0, carX: 0, carY: 0, cheer: 0, gasp: false, won: false };
+  /** The lane the car was last heading for, and when it changed: the friends beside the road hop for it. */
+  private lane = -1;
+  private steerAt = -1e9;
+  /** The chalk daisies driven over (render/verge.ts), and what tells the game's sound of one. */
+  private readonly daisies: number[] = [];
+  onDaisy: ((i: number) => void) | null = null;
+  /** A near miss: a small sign beside the car and a soft sound (`onNear`), worth nothing. The least room there was to the cars beside it, and on which side. */
+  onNear: (() => void) | null = null;
+  private nearAt = -1e9;
+  private nearSide = 1;
+  private beside = false;
+  private closest = 1;
+  private closeSide = 1;
   private seed = 1;
   /** The camera's place along the road at this frame. */
   private cam = 0;
@@ -176,7 +191,10 @@ export class HighwayRenderer {
     this.pops.clear();
     this.shake = 0;
     this.steer = 0;
-    this.bumpAt = this.hurtAt = this.crashAt = -1e9;
+    this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = this.steerAt = -1e9;
+    this.lane = -1;
+    this.beside = false;
+    this.daisies.length = 0;
     this.tilt = 0;
     this.layout();
   }
@@ -343,6 +361,11 @@ export class HighwayRenderer {
     this.across = prev ? mix(prev.y, s.y, share) : s.y;
     const drift = s.speed * cfg.ratio * back;
 
+    if (live) this.watch(s, now);
+    const { mood } = this;
+    mood.now = now; mood.still = this.reducedMotion; mood.dist = this.cam; mood.carX = this.sy(this.across); mood.carY = this.cssH - this.sx(this.cam);
+    mood.cheer = clamp01(1 - (now - this.steerAt) / 1000); mood.won = s.status === 'won'; mood.gasp = s.status === 'lost' || now - this.hurtAt < 900;
+
     // the box's top left corner is the drawing's origin, wherever the canvas begins (D-177)
     const { bleed } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, bleed.left * this.dpr, bleed.top * this.dpr);
@@ -399,6 +422,7 @@ export class HighwayRenderer {
     }
     ctx.fill();
 
+    this.box(() => { drawDaisies(ctx, pal, this.lay(top, roadH), cfg.lanes, this.daisies); drawFans(ctx, pal, this.view, this.place, mood); });
     this.drawMark(top, roadH, now);
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
@@ -417,6 +441,7 @@ export class HighwayRenderer {
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawTraffic(v, s, drift, now);
     this.drawPlayer(s, now, dt);
+    if (this.cam < this.at + 6) this.box(() => drawBunting(ctx, pal, this.lay(top, roadH), mood));
 
     // sparks
     for (const p of this.particles) {
@@ -447,6 +472,14 @@ export class HighwayRenderer {
       ctx.restore();
     }
 
+    const near = (now - this.nearAt) / 700;
+    if (near >= 0 && near < 1) {
+      ctx.save();
+      ctx.translate(this.sx(this.cam), this.sy(this.across));
+      this.level();
+      drawPhew(ctx, pal, this.nearSide, PLAYER.wid * cell * 0.5, cell * 0.36, near, this.reducedMotion);
+      ctx.restore();
+    }
     this.drawPopups(now);
     ctx.restore();
 
@@ -456,6 +489,43 @@ export class HighwayRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** What the picture itself takes note of, and the rules know nothing of: a turn of the wheel, a daisy driven over, and how close the car came to those beside it. */
+  private watch(s: GameState, now: number) {
+    const cfg = this.cfg!;
+    if (this.lane >= 0 && this.lane !== s.lane) this.steerAt = now;
+    this.lane = s.lane;
+    for (let i = 0; i < DAISIES; i++) {
+      if (this.daisies[i] !== undefined || Math.abs(s.dist - daisyAt(i)) > 0.45 || Math.abs(s.y - daisyLane(i, cfg.lanes)) > 0.4) continue;
+      this.daisies[i] = now;
+      // its petals, in the air behind the car
+      for (let k = this.reducedMotion ? 3 : 9; k > 0; k--) this.petal(daisyAt(i) - s.dist, daisyLane(i, cfg.lanes));
+      this.onDaisy?.(i);
+    }
+    let beside = false;
+    for (const v of s.vehicles) {
+      const along = Math.abs(v.x - s.dist) - (v.len + PLAYER.len) / 2;
+      const room = Math.max(along, Math.abs(v.y - s.y) - PLAYER.wid);
+      if (along > 0.5 || room > 0.5) continue;
+      if (!this.beside) { this.closest = 1; this.beside = true; }
+      beside = true;
+      if (room < this.closest) { this.closest = room; this.closeSide = v.y > s.y ? 1 : v.y < s.y ? -1 : s.vy > 0 ? -1 : 1; }
+    }
+    if (beside || !this.beside) return;
+    this.beside = false;
+    // (a car driven past in the next lane is 0.3 away: only one dodged at the last moment comes under this)
+    if (this.closest > 0.17 || now - this.nearAt < 1500 || now - this.hurtAt < 900) return;
+    this.nearAt = now; this.nearSide = this.closeSide;
+    this.onNear?.();
+  }
+  private petal(x: number, y: number) {
+    for (const p of this.particles) {
+      if (p.on) continue;
+      p.on = true; p.paper = true; p.keep = 0.12; p.x = x; p.y = y + (this.rand() - 0.5) * 0.4; p.vx = -1.2 - this.rand() * 2.2; p.vy = (this.rand() - 0.5) * 4.4;
+      p.max = p.life = 600 + this.rand() * 500; p.size = 0.11; p.color = this.pal.white;
+      return;
+    }
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
@@ -540,12 +610,22 @@ export class HighwayRenderer {
 
   /** The town or the motorway beside the road (render/scenery.ts), in the box's own frame: the quarter turn undone. */
   private drawPlace(top: number, roadH: number) {
-    const { ctx, view: v } = this;
+    const v = this.lay(top, roadH);
+    this.box(() => (this.place === 2 ? drawTown : drawMotorway)(this.ctx, this.pal, v));
+  }
+  /** What is on screen, for what is drawn in the box's own frame. */
+  private lay(top: number, roadH: number): View {
+    const { view: v } = this;
     v.x0 = this.v0; v.x1 = this.v1; v.y0 = this.cssH - this.u1; v.y1 = this.cssH - this.u0;
     v.left = top; v.right = top + roadH; v.zero = this.cssH - this.sx(0); v.cell = this.cell;
+    return v;
+  }
+  /** Draws in the box's own frame, the road's quarter turn undone. */
+  private box(draw: () => void) {
+    const { ctx } = this;
     ctx.save();
     ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
-    (this.place === 2 ? drawTown : drawMotorway)(ctx, this.pal, v);
+    draw();
     ctx.restore();
   }
 

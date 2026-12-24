@@ -6,6 +6,8 @@ import { createGame } from '../engine/game';
 import { readPalette } from './palette';
 import { KEY_SIDE, clearOfKeys, keyRoom } from '../../kit/overKeys';
 import { PLAYER } from '../engine/game';
+import type { GameState } from '../engine/types';
+import { daisyAt, daisyLane } from './verge';
 import { HighwayRenderer, roadLayout, roadTakesKeys } from './renderer';
 
 /** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
@@ -169,5 +171,38 @@ describe('the places (D-205)', () => {
   it('gives an endless run the place of its difficulty', () => {
     const kinds = (['calm', 'classic', 'turbo'] as const).map((d) => JSON.stringify(frame(configForEndless(d, 7), false, 1280, 680).map(([k]) => k)));
     expect(new Set(kinds).size).toBe(3);
+  });
+});
+
+describe('what the picture notes and the rules do not', () => {
+  const cfg = configFromLevel(LEVELS[0]!, 7);
+  const make = () => {
+    const r = new HighwayRenderer(fakeCanvas().canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 560, 2);
+    const heard: string[] = [];
+    r.onNear = () => { heard.push('near'); };
+    r.onDaisy = (i) => { heard.push(`daisy ${i}`); };
+    const s = createGame(cfg);
+    s.items = []; s.vehicles = [];
+    return { r, s, heard };
+  };
+  const car = (y: number) => ({ id: 1, kind: 'car', x: 30, y, vy: 0, to: -1, len: 1.5, paint: 0, passed: false }) as unknown as GameState['vehicles'][number];
+
+  it('marks a car dodged at the last moment once, and a car passed in the next lane not at all', () => {
+    for (const [y, want] of [[1 + PLAYER.wid + 0.1, 1], [2, 0]] as const) {
+      const { r, s, heard } = make();
+      s.vehicles = [car(1)]; s.y = y; s.lane = 2;
+      for (let i = 0; i < 90; i++) { s.dist = 25 + i * 0.12; r.draw(s, 1, 2000 + i * 16); }
+      expect(heard.filter((h) => h === 'near')).toHaveLength(want);
+      expect([s.score, s.status]).toEqual([0, 'playing']);
+    }
+  });
+
+  it('gives each daisy of the start one note, and no points', () => {
+    const { r, s, heard } = make();
+    for (let i = 0; i < 200; i++) { s.dist = i * 0.1; s.y = s.lane = daisyLane(Math.min(3, Math.max(0, Math.round((s.dist - daisyAt(0)) / 2.7))), cfg.lanes); r.draw(s, 1, 2000 + i * 16); }
+    expect(heard).toEqual(['daisy 0', 'daisy 1', 'daisy 2', 'daisy 3']);
+    expect(s.score).toBe(0);
   });
 });

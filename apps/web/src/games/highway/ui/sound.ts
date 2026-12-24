@@ -16,5 +16,9 @@ export class HighwaySound extends GameSound {
   }
   /** A soft swish: up for a lane up, down for a lane down. */
   lane(dir: -1 | 1) { this.tone(dir < 0 ? 420 : 520, 0.07, { type: 'sine', to: dir < 0 ? 560 : 400, gain: 0.07 }); }
+  /** Past a car by a hair: a small breath let out, falling. */
+  near() { this.tone(900, 0.13, { type: 'sine', to: 560, gain: 0.07, delay: 0.03 }); }
+  /** Over a chalk daisy at the start: four notes, one up from the other. */
+  daisy(i: number) { this.tone([523, 659, 784, 1047][i & 3]!, 0.14, { type: 'sine', gain: 0.09 }); }
   pass() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
 }
