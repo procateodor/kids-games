@@ -100,7 +100,7 @@ function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings;
       {/* (on the narrowest phones the camp's key takes a line of its own) */}
       <div className="flex flex-wrap items-center gap-3">
         {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
-        <Art size={56} className="slim:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
+        <Art size={56} className="slim:hidden max-[359px]:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
         <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
           <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
@@ -110,8 +110,8 @@ function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings;
       {clouds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
         <div className="short:hidden">
-          <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase">{t.intro.clouds}</p>
-          <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase max-sm:sr-only">{t.intro.clouds}</p>
+          <ul className="mt-1 max-sm:mt-0 flex flex-wrap gap-x-3 gap-y-1">
             {clouds.map((k) => (
               <li key={k} className="flex items-center gap-1 text-caption font-bold text-foreground">
                 <Art size={30} draw={(ctx, size, pal) => drawCloud(ctx, k, size * 0.25, 0, pal)} />

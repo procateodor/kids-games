@@ -145,9 +145,9 @@ function tickle(s: GameState, e: Enemy, dmg: number, x: number, y: number, kind:
   if (!ticklish(e)) return false;
   const k = e.kind;
   if (k === 'mirror' && e.aux < MIRROR.lifts && (kind === 'sun' || kind === 'spark')) {
-    // the mirror sends beams back as a slow snowflake, now and then
+    // the mirror sends beams back as a slow snowflake, now and then (and, as all that falls, less often once the game has eased)
     if (e.fireIn <= 0) {
-      e.fireIn = 40;
+      e.fireIn = 40 * (1 + s.ease);
       spawnHazard(s, 'flake', e.x, e.y + e.r, (rand(s) - 0.5) * 1.2, HAZARDS.flake.v * fallK(s));
       events.push({ type: 'block', x, y, how: 'mirror' });
     }
@@ -467,7 +467,8 @@ function trick(s: GameState, e: Enemy, k: number): void {
       break;
     }
     case 'gloomer':
-      e.aux += k;
+      // (it, too, is slower once the game has eased)
+      e.aux += k / (1 + s.ease);
       if (e.aux >= 110) {
         e.aux = 0;
         for (const o of s.enemies) {
