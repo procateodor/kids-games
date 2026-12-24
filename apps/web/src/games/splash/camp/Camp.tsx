@@ -75,7 +75,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
         </p>
       )}
       <SegmentedControl size="lg" block className="flex-wrap" value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
-        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-fit flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small">{t.tabs[id]}</SegmentedControlItem>)}
+        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className={cn(id === 'hero' ? 'min-w-11' : 'min-w-fit', 'flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small')}>{t.tabs[id]}</SegmentedControlItem>)}
       </SegmentedControl>
 
       {tab === 'hero' && (
@@ -85,9 +85,9 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
             const open = heroOpen(save, id);
             const on = save.hero === id;
             return (
-              <li key={id} className={cn(ROW, on && 'border-blue-300 bg-info-soft', !open && 'bg-muted')}>
+              <li key={id} className={cn(ROW, 'max-[19rem]:flex-wrap', on && 'border-blue-300 bg-info-soft', !open && 'bg-muted')}>
                 <div className={cn('shrink-0', !open && 'opacity-45 grayscale')}><Character who={id} pose={on ? 'wave' : 'idle'} size={64} shadow={false} aria-hidden /></div>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-[19rem]:basis-full">
                   <h3 className="text-body font-black text-heading">{name}</h3>
                   <p className="text-small font-bold text-muted-foreground">{t.hero[id]}</p>
                   {!open && <p className="mt-1 inline-flex items-center gap-1 text-caption font-extrabold text-muted-foreground [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Lock aria-hidden />{t.opensAt(...place(HEROES[id].opens))}</p>}
@@ -131,9 +131,9 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     const on = save.gear[slot] === id;
                     const item = ITEM_NAMES[id][locale];
                     return (
-                      <li key={id} className={cn(ROW, 'p-2', on && 'border-blue-300 bg-info-soft', !has && 'bg-muted')}>
+                      <li key={id} className={cn(ROW, 'p-2 max-[19rem]:flex-wrap', on && 'border-blue-300 bg-info-soft', !has && 'bg-muted')}>
                         <div className={cn('shrink-0', !has && 'opacity-45 grayscale')}>{itemArt(id)}</div>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 max-[19rem]:basis-full">
                           <h4 className="text-small font-black text-heading">{item}</h4>
                           <p className="text-caption font-bold text-muted-foreground">{t.item[id]}</p>
                           {!has && <p className="mt-0.5 inline-flex items-start gap-1 text-caption font-extrabold text-muted-foreground [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[3]"><Lock aria-hidden />{how(id)}</p>}

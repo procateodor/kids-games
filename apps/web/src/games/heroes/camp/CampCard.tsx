@@ -41,7 +41,7 @@ export function CampCard({ locale }: { locale: Locale }) {
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <section aria-labelledby={titleId} className="slab-border overflow-hidden rounded-2xl bg-card" data-camp-card data-pad-step="" onKeyDown={shutOnEscape(open, () => setOpen(false))}>
       <div className="flex items-center justify-between gap-3 bg-info-soft py-3 pr-3 pl-5">
-        <div className="grid gap-1.5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
           <h2 id={titleId} className="text-h3 font-black text-info-text">{t.intro.camp}</h2>
           <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4 [&_svg]:text-gold-600">
             <Coins aria-hidden /> {t.intro.coins(save.coins)}
@@ -52,7 +52,7 @@ export function CampCard({ locale }: { locale: Locale }) {
           {waits && <span data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>
-      <div className="grid gap-3 p-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
           {LINE[locale](owned.length, HERO_IDS.length, save.level, totalStars(save))} {t.intro.campAbout}.
           {(waits || choicesDue(save) > 0) && <b className="block text-success-text">{choicesDue(save) > 0 ? CHOICE[locale] : WAITS[locale]}</b>}

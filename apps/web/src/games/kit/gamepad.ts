@@ -7,6 +7,7 @@
  * component of its own calls it itself.
  */
 
+import type * as PadPanel from './padPanel';
 import { useEffect, useRef } from 'react';
 import { notePress } from './strayPress';
 import type { Phase } from './types';
@@ -95,8 +96,8 @@ export const aslant = (pad: Pad, b: PadButton): boolean => {
 };
 
 /** The part that moves about a panel (kit/padPanel.ts): fetched with the first controller, so a game does not carry it. */
-let panels: typeof import('./padPanel') | null = null;
-export const loadPanels = async (): Promise<typeof import('./padPanel')> => (panels ??= await import('./padPanel'));
+let panels: typeof PadPanel | null = null;
+export const loadPanels = async (): Promise<typeof PadPanel> => (panels ??= await import('./padPanel'));
 const onPanel = (b: PadButton, intro: boolean): void => {
   const at = document.activeElement;
   // A presses what has the focus and waits for nothing. (A window of the app over the game keeps the ring: the focus stays among its keys.)

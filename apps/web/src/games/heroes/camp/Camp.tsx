@@ -31,6 +31,8 @@ function once(last: RefObject<Press>, key: string, buy: () => void): void {
   if (!again) buy();
 }
 
+/** With the reader's text twice as large, on a phone: a key's words wrap and the key grows. */
+const WRAPS = 'max-[19rem]:h-auto max-[19rem]:min-h-10 max-[19rem]:max-w-full max-[19rem]:shrink max-[19rem]:px-3 max-[19rem]:py-2 max-[19rem]:whitespace-normal';
 const ROW = 'rounded-2xl border-2 border-border bg-card p-3';
 const HEAD = 'text-caption font-extrabold tracking-wide text-muted-foreground uppercase';
 /** What a special does, without its name where the words begin with it (the name stands above). */
@@ -60,7 +62,7 @@ function Pay({ c, price, have, label, verb, points = false, onBuy }: { c: CampSt
       </span>
       {short
         ? <span className="text-caption font-bold text-muted-foreground">{points ? c.shortPoints(price - have) : c.short(price - have)}</span>
-        : <Button type="button" variant="primary" size="sm" aria-label={label} onClick={onBuy}>{verb ?? c.buy}</Button>}
+        : <Button type="button" variant="primary" size="sm" className={WRAPS} aria-label={label} onClick={onBuy}>{verb ?? c.buy}</Button>}
     </div>
   );
 }
@@ -86,7 +88,7 @@ function GearCard({ c, locale, save, slot, onBuy }: { c: CampStrings; locale: Lo
           ))}
         </div>
       </div>
-      <div className="grid gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
         {price === null
           ? <span className="inline-flex items-center gap-1 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{c.max}</span>
           : (
@@ -116,7 +118,7 @@ function HeroPage({ c, locale, save, id, onBack, onRaise }: { c: CampStrings; lo
   return (
     // (Escape from any key inside, as the key back does)
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-    <div className="grid gap-3" data-hero-page={id} data-pad-step="" onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onBack(); } }}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3" data-hero-page={id} data-pad-step="" onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onBack(); } }}>
       <Button type="button" variant="ghost" size="sm" className="justify-self-start px-2" data-pad-back="" onClick={onBack}><ChevronLeft aria-hidden />{c.team.back}</Button>
       <div className="flex items-center gap-3">
         <div className={cn('shrink-0', !mine && 'opacity-50 grayscale')}>
@@ -133,7 +135,7 @@ function HeroPage({ c, locale, save, id, onBack, onRaise }: { c: CampStrings; lo
             : <p className="inline-flex items-center gap-1 text-small font-extrabold text-muted-foreground [&_svg]:size-4 [&_svg]:stroke-[3]"><Lock aria-hidden />{join >= 0 ? c.team.joinsAfter(join + 1, UNIT_NAMES[join]![locale]) : c.team.byChoice(STARS_PER_CHOICE)}</p>}
         </div>
       </div>
-      <dl className="grid gap-2">
+      <dl className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div className={ROW}>
           <dt className={HEAD}>{c.team.move}</dt>
           <dd className="text-small font-bold text-foreground">{ROLE_MOVE[d.role][locale]}{TRICK_MOVE[id] ? ` ${TRICK_MOVE[id][locale]}` : ''}</dd>
@@ -152,7 +154,7 @@ function HeroPage({ c, locale, save, id, onBack, onRaise }: { c: CampStrings; lo
         </div>
       </dl>
       {mine && (
-        <div className={cn(ROW, 'grid gap-1')} data-friendship>
+        <div className={cn(ROW, 'grid grid-cols-[minmax(0,1fr)] gap-1')} data-friendship>
           <h4 className={HEAD}>{c.team.friendship}</h4>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small font-bold text-muted-foreground">
             <Stars n={stars} label={c.stars(stars)} />
@@ -162,7 +164,7 @@ function HeroPage({ c, locale, save, id, onBack, onRaise }: { c: CampStrings; lo
           {price === null
             ? <p className="text-small font-extrabold text-success-text">{c.team.topStars}</p>
             : badges >= price
-              ? <Button type="button" variant="primary" size="sm" className="justify-self-start" onClick={onRaise}>{c.team.raise(stars + 1, price)}</Button>
+              ? <Button type="button" variant="primary" size="sm" className={cn(WRAPS, 'justify-self-start')} onClick={onRaise}>{c.team.raise(stars + 1, price)}</Button>
               : <p className="text-small font-bold text-foreground">{c.team.raise(stars + 1, price)}. {c.team.needBadges(price - badges)}</p>}
           <p className="text-caption font-bold text-muted-foreground">{from ? c.team.badgeFrom(from.unit, from.index, from.title[locale]) : c.team.badgeNone}</p>
         </div>
@@ -214,9 +216,9 @@ export function Camp({ locale }: { locale: Locale }) {
   const opens = ownedIds(save).filter((id) => HEROES[id].traitAt === save.level + 1).map((id) => HERO_NAMES[id][locale]);
 
   const gear = (compactTitle?: string) => (
-    <section className="grid gap-2">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
       {compactTitle && <h3 className={HEAD}>{compactTitle}</h3>}
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {ROLES.map((role, slot) => (
           <GearCard key={role} c={c} locale={locale} save={save} slot={slot}
             onBuy={() => once(last, role, () => { setSave((s) => buyGear(s, slot) ?? s); setSaid(c.gear.got(gearName(slot, (save.gear[slot] ?? 0) + 1, locale))); })} />
@@ -226,7 +228,7 @@ export function Camp({ locale }: { locale: Locale }) {
   );
 
   return (
-    <div ref={box} className="grid gap-3" data-camp {...keep}>
+    <div ref={box} className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp {...keep}>
       <p className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-small font-extrabold tabular-nums text-gold-700 dark:text-gold-500 [&_svg]:size-4" data-purse>
           <Coins aria-hidden /> {c.coins(save.coins)}
@@ -236,8 +238,8 @@ export function Camp({ locale }: { locale: Locale }) {
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-small font-extrabold tabular-nums text-heading">{c.shop.levelNow(save.level)}</span>
       </p>
-      <SegmentedControl size="lg" block value={tab} onValueChange={(v) => { if (v) { setTab(v as Tab); setPage(null); } }} aria-label={c.tabs.label}>
-        {(['team', 'gear', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="px-1 text-small">{c.tabs[id]}</SegmentedControlItem>)}
+      <SegmentedControl size="lg" block className="flex-wrap" value={tab} onValueChange={(v) => { if (v) { setTab(v as Tab); setPage(null); } }} aria-label={c.tabs.label}>
+        {(['team', 'gear', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className="min-w-fit flex-auto px-1 text-small">{c.tabs[id]}</SegmentedControlItem>)}
       </SegmentedControl>
 
       {tab === 'team' && page && (
@@ -246,12 +248,12 @@ export function Camp({ locale }: { locale: Locale }) {
       )}
 
       {tab === 'team' && !page && (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {due > 0 && on.length > 0 ? (
-            <section className="grid gap-2 rounded-2xl border-2 border-success bg-success-soft p-3" data-choice>
+            <section className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border-2 border-success bg-success-soft p-3" data-choice>
               <h3 className="text-body font-black text-success-text">{c.team.choiceTitle}</h3>
               <p className="text-small font-bold text-foreground">{c.team.choiceAbout}</p>
-              <ul className="grid gap-2 sm:grid-cols-3">
+              <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
                 {on.map((id) => (
                   <li key={id} className={cn(ROW, 'flex flex-wrap items-center gap-2 sm:flex-col sm:flex-nowrap sm:text-center')}>
                     <HeroArt id={id} size={64} />
@@ -260,7 +262,7 @@ export function Camp({ locale }: { locale: Locale }) {
                       <p className="flex items-center gap-1 text-caption font-bold text-muted-foreground sm:justify-center"><FamSign fam={HEROES[id].fam} className="size-3.5" />{ROLE_NAMES[HEROES[id].role][locale]} · {FAMILY_NAMES[HEROES[id].fam]![locale]}</p>
                       <p className="text-caption font-bold text-foreground"><b className="text-heading">{SPECIAL_NAMES[id][locale]}.</b> {specialAbout(id, locale)}</p>
                     </div>
-                    <Button type="button" variant="primary" size="sm" className="w-full sm:w-auto" onClick={() => once(last, 'choose', () => { turn.current = { id, joined: true }; setSave((s) => chooseHero(s, id) ?? s); setSaid(c.team.chose(HERO_NAMES[id][locale])); })}>{c.team.choose(HERO_NAMES[id][locale])}</Button>
+                    <Button type="button" variant="primary" size="sm" className={cn(WRAPS, 'w-full sm:w-auto')} onClick={() => once(last, 'choose', () => { turn.current = { id, joined: true }; setSave((s) => chooseHero(s, id) ?? s); setSaid(c.team.chose(HERO_NAMES[id][locale])); })}>{c.team.choose(HERO_NAMES[id][locale])}</Button>
                   </li>
                 ))}
               </ul>
@@ -268,9 +270,9 @@ export function Camp({ locale }: { locale: Locale }) {
           ) : (
             <p className="text-small font-bold text-muted-foreground" data-next-choice>{nextAt > 0 ? c.team.nextChoice(nextAt, stars) : c.team.noChoice}</p>
           )}
-          <section className="grid gap-2">
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
             <h3 className={HEAD}>{c.team.roster}</h3>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2" data-roster>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] gap-2" data-roster>
               {HERO_IDS.map((id) => {
                 const mine = owns(save, id);
                 const join = JOINS.indexOf(id);
@@ -309,16 +311,16 @@ export function Camp({ locale }: { locale: Locale }) {
       )}
 
       {tab === 'gear' && (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           <p className="text-small font-bold text-muted-foreground">{c.gear.about}</p>
           {gear()}
         </div>
       )}
 
       {tab === 'shop' && (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <p className="text-small font-bold text-muted-foreground">{c.shop.earn}</p>
-          <section className={cn(ROW, 'grid gap-1')} data-level>
+          <section className={cn(ROW, 'grid grid-cols-[minmax(0,1fr)] gap-1')} data-level>
             <h3 className={HEAD}>{c.shop.level}</h3>
             <p className="text-h3 font-black text-heading tabular-nums">{c.shop.levelNow(save.level)} <span className="text-small font-bold text-muted-foreground">/ {MAX_LEVEL}</span></p>
             <p className="text-small font-bold text-muted-foreground">{c.shop.levelAbout}</p>
@@ -329,24 +331,24 @@ export function Camp({ locale }: { locale: Locale }) {
               : <Pay c={c} price={levelPrice} have={save.coins} verb={c.shop.levelUp(save.level + 1)} label={`${c.shop.levelUp(save.level + 1)}, ${c.price(levelPrice)}`} onBuy={() => once(last, 'level', () => { setSave((s) => buyLevel(s) ?? s); setSaid(c.shop.levelGot(save.level + 1)); })} />}
           </section>
           {gear(c.shop.gear)}
-          <section className="grid gap-2" data-talents>
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-2" data-talents>
             <h3 className={HEAD}>{c.shop.talents}</h3>
             <p className="flex flex-wrap items-center gap-2 text-small font-bold text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-super-soft px-3 py-1 font-extrabold tabular-nums text-purple-700 dark:text-purple-200 [&_svg]:size-4" data-points><Sparkles aria-hidden /> {c.points(save.sparks)}</span>
               <span className="min-w-0 flex-1 basis-48">{c.shop.talentsAbout}</span>
             </p>
-            <div className="grid gap-2 md:grid-cols-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-3">
               {TALENT_PATHS.map((path, p) => (
                 <section key={p} className="grid content-start gap-1.5">
                   <h4 className="text-small font-black text-heading">{path[locale]}</h4>
-                  <ol className="grid gap-1.5">
+                  <ol className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                     {TALENTS.slice(p * 4, p * 4 + 4).map((talent, k) => {
                       const i = p * 4 + k;
                       const has = hasTalent(save, i);
                       const can = talentOpen(save, i);
                       const price = TALENT_PRICES[talentTier(i)]!;
                       return (
-                        <li key={i} className={cn(ROW, 'grid gap-0.5 p-2.5', has && 'border-success bg-success-soft', !has && !can && 'bg-muted')} data-talent={i}>
+                        <li key={i} className={cn(ROW, 'grid grid-cols-[minmax(0,1fr)] gap-0.5 p-2.5', has && 'border-success bg-success-soft', !has && !can && 'bg-muted')} data-talent={i}>
                           <h5 className="text-small font-black text-heading">{talent.name[locale]}</h5>
                           <p className="text-caption font-bold text-foreground">{talent.about[locale]}</p>
                           {has

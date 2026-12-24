@@ -200,7 +200,7 @@ function Shop({ t, locale, save, set, say }: { t: CampStrings; locale: Locale; s
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="text-small font-bold text-muted-foreground">{t.shopAbout}</p>
-      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-7" role="group" aria-label={t.tabs.shop}>
+      <div className="grid grid-cols-3 gap-1.5 max-[19rem]:grid-cols-1 sm:grid-cols-7" role="group" aria-label={t.tabs.shop}>
         {SLOT_IDS.map((id, i) => (
           <button key={id} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}
             className="grid min-h-12 place-items-center rounded-xl border-2 border-border bg-card px-1 py-1 text-caption leading-tight font-extrabold text-foreground aria-pressed:border-blue-400 aria-pressed:bg-info-soft">
@@ -278,7 +278,7 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
                 )}
                 {beaten && <p className="text-caption font-bold text-muted-foreground italic">{quoted(locale, champ.bye[locale])}</p>}
                 {reached && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-caption font-extrabold tabular-nums text-warning-text [&_svg]:size-3.5">
+                  <p className="mt-0.5 inline-flex flex-wrap items-center gap-1 text-caption font-extrabold tabular-nums text-warning-text [&_svg]:size-3.5">
                     <StarIcon /> {t.trophies.stars(stars, 24)}{beaten && <span className="ml-1 text-success-text">· {t.trophies.beaten}</span>}
                   </p>
                 )}
