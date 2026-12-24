@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { useDeferredValue, type ReactNode, type RefObject } from 'react';
 import { Check, Scissors, X } from 'lucide-react';
 import { Button, Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { SayAgain, type Voice } from '../../kit/voice';
@@ -227,6 +227,8 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   const short = useShortScreen();
   const total = s.cfg.questions.length;
   const friendName = WHO[friend] ?? friend;
+  // the friends round the table come once the table is on the screen: START then shows it sooner
+  const laid = useDeferredValue(true, false);
 
   if (s.phase === 'review') {
     const facts = missed(s);
@@ -276,7 +278,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   const pose: Pose = shown ? (right ? 'cheer' : 'talk') : wondering ? 'point' : 'think';
   return (
     <>
-    <Audience host={host} friend={friend} mood={mood} stage={`${s.index}:${s.phase}:${s.hint >= 0}`} still={still} />
+    {laid && <Audience host={host} friend={friend} mood={mood} stage={`${s.index}:${s.phase}:${s.hint >= 0}`} still={still} />}
     <div data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
       <div data-table className={cn(FRAME, 'short:max-w-none short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:content-center short:items-start short:gap-x-3 short:gap-y-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]')}>
         {/* the row of dots and the question */}
