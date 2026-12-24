@@ -198,7 +198,7 @@ export function StreakWeek({ days, message, hint, card = true, stateLabels = DAY
           </div>
         </div>
       )}
-      <ol className="grid grid-cols-7">
+      <ol className="grid grid-cols-7 max-[19rem]:grid-cols-4 max-[19rem]:gap-y-2">
         {days.map((day, i) => {
           const played = isPlayed(day);
           const today = day.state === 'today' || day.state === 'today-played';

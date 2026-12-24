@@ -225,11 +225,11 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
           <DialogTitle>{unit.title[locale]}</DialogTitle>
           <DialogDescription>{unit.about[locale]}</DialogDescription>
         </DialogHeader>
-        <DialogBody className="grid gap-3">
+        <DialogBody className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <h3 className="text-body font-extrabold text-heading">{s.game.guideLevels}</h3>
           <ol className="grid gap-2">
             {levels.map((l) => (
-              <li key={l.id} className="flex items-start gap-3 rounded-xl bg-muted p-3">
+              <li key={l.id} className="flex items-start gap-3 rounded-xl bg-muted p-3 max-[19rem]:flex-col max-[19rem]:gap-1">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-small font-black tabular-nums text-heading [&_svg]:size-4">
                   {l.boss ? <Trophy aria-hidden className="text-gold-600" /> : l.index}
                 </span>

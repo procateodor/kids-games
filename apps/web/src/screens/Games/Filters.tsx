@@ -195,7 +195,7 @@ function SortMenu({ locale, value, onChange }: { locale: Locale; value: GameSort
       <PopoverContent align="start" arrow={false} collisionPadding={8} aria-labelledby="sort-title"
         className="grid max-h-(--radix-popover-content-available-height) grid-cols-[minmax(0,1fr)] w-[min(21rem,calc(100vw-2rem))] gap-2 overflow-y-auto overscroll-contain p-3">
         <h2 id="sort-title" className={cn(groupHeading, 'pt-1')}>{s.menu}</h2>
-        <RadioGroup aria-labelledby="sort-title" value={value} onValueChange={(v) => onChange(v as GameSort)} className="gap-0"
+        <RadioGroup aria-labelledby="sort-title" value={value} onValueChange={(v) => onChange(v as GameSort)} className="grid-cols-[minmax(0,1fr)] gap-0"
           onKeyDown={(e) => { arrowed.current = e.key.startsWith('Arrow'); }}>
           {HUB_SORTS.map((k) => (
             <RadioGroupItem key={k} value={k} rowClassName={cn(rowLook, 'min-h-14 rounded-xl px-2 hover:bg-muted')}
@@ -275,7 +275,7 @@ export function GameToolbar({ locale, filters, onFilters, sort, onSort, shown, t
           {/* the way out: how many games the choice leaves, and clearing the drawer's filters beside it */}
           {/* side by side where both fit; one under the other where they do not (D-153): measured by the words themselves,
               not by the screen's width („Arată 22 de jocuri” pushed „Șterge tot” past the drawer's edge at 390 px) */}
-          <SheetFooter className="flex flex-wrap gap-2 [&>*]:w-auto [&>*]:flex-auto max-sm:[&>*]:px-3.5">
+          <SheetFooter className="flex flex-wrap gap-2 [&>*]:w-auto [&>*]:flex-auto max-sm:[&>*]:px-3.5 max-[19rem]:[&>:disabled]:hidden">
             <Button className="grow-[3]!" onClick={() => setOpen(false)}>{s.show(shown)}</Button>
             <Button variant="quiet" disabled={on === 0} onClick={() => onFilters({ ...NO_FILTERS, favourites: filters.favourites })}>{s.clearAll}</Button>
           </SheetFooter>

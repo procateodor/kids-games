@@ -123,7 +123,7 @@ export function DialogIllustration({ className, tone = 'info', ...props }: React
 
 /** Title and description, centred. */
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="dialog-header" className={cn('grid gap-1.5 px-6 text-center sm:gap-2', className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn('grid gap-1.5 px-6 text-center max-[19rem]:px-0 max-[19rem]:pt-6 sm:gap-2', className)} {...props} />;
 }
 
 /** The big friendly title. */
