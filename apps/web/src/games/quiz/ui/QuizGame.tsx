@@ -16,7 +16,7 @@ import { useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { MAX_MULTIPLIER, STEP_MS, answer, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from '../engine/game';
+import { MAX_MULTIPLIER, STEP_MS, answer, applyBoosts, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Lifeline, Question } from '../engine/types';
@@ -58,7 +58,7 @@ function readHud(s: GameState, t: QuizStrings): QuizHud {
     timeLeft: null,
     combo: s.streak >= 2 ? multiplier(s.streak) : 0,
     lives: null,
-    spare: 0,
+    spare: s.spare,
     powers: [],
     rev: s.rev,
   };
@@ -185,6 +185,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       gamificationActions().saveGame('istetii', { asked: [...keysOf(questions)] });
       return createGame(configFromLevel(level, questions, seed));
     },
+    boosts: { kinds: ['chance'], apply: applyBoosts },
     stepMs: STEP_MS,
     unhurried: true,
     tick,
@@ -212,6 +213,11 @@ function Round(props: QuizGameProps & { bank: Bank }) {
               sound.almost();
               io.say(t.saidAlmost(q.options[q.right] ?? '', q.why), true);
             }
+            break;
+          case 'spared':
+            sound.almost();
+            io.shout(t.shop.chanceUsed, 'super');
+            io.say(t.saidSpared(q.options[e.option] ?? ''), true);
             break;
           case 'half':
             sound.lifeline();
