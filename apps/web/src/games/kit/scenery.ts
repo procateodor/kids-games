@@ -1,4 +1,4 @@
-import { WHITE, mixRGB, readThemePalette, rgb, type RGB } from './palette';
+import { WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from './palette';
 import { NO_BLEED, type Bleed } from './run';
 
 /**
@@ -20,7 +20,7 @@ type Hour = 'day' | 'warm' | 'dusk';
 /** One thing of the place: the side it is on, how far in from that edge and how tall (both in things' heights), and whether it stands on the hill behind. */
 export interface Prop { what: PropName; side: -1 | 1; at: number; tall: number; back?: boolean; /** How far off the ground it hangs, in things' heights. */ up?: number; /** Only where the screen is wide. */ wide?: boolean }
 /** `seed` lays the hills and the clouds: another number, another lie of the land. */
-export interface SceneSpec { seed: number; season: Season; hour: Hour; mountains?: boolean; lake?: boolean; props: readonly Prop[] }
+export interface SceneSpec { seed: number; season: Season; hour: Hour; /** Dark in the light theme too, with fireflies. */ night?: boolean; mountains?: boolean; lake?: boolean; props: readonly Prop[] }
 
 export interface SceneryPalette {
   dark: boolean;
@@ -30,11 +30,20 @@ export interface SceneryPalette {
   glow: Record<Hour, string>;
   land: Record<Season, readonly [far: string, mid: string, near: string, tuft: string]>;
   peak: readonly [rock: string, snow: string];
+  /** The same by night, for a place that is dark in the light theme too (`SceneSpec.night`). */
+  night?: SceneryPalette;
 }
 
 /** Reads the colours from `el`'s computed custom properties, so the place follows the brand theme and the night theme. */
 export function readSceneryPalette(el: Element): SceneryPalette {
-  const { card, hue, brand, dark } = readThemePalette(el);
+  const theme = readThemePalette(el);
+  const { card, hue } = theme;
+  const dusk = mixRGB(hue.night[900], hue.purple[700], 0.35);
+  const night = theme.dark ? mixRGB(card, dusk, 0.55) : mixRGB(dusk, hue.blue[700], 0.3);
+  return { ...mixed(theme), night: mixed({ ...theme, card: night, dark: true }) };
+}
+
+function mixed({ card, hue, brand, dark }: ThemePalette): SceneryPalette {
   const soft = (c: RGB, light = 0.4, deep = 0.34): string => rgb(dark ? mixRGB(card, c, deep) : mixRGB(c, WHITE, light));
   const wood: RGB = [176, 116, 62];
   const deepWood: RGB = [133, 84, 40];
@@ -236,39 +245,13 @@ export interface SceneryOptions {
   horizon?: number;
   /** What the game keeps for itself: no tuft and no thing of the near ground is put where this says so. */
   taken?: (left: number, top: number, right: number, bottom: number) => boolean;
+  /** The sky is the caller's own and stays: only the land and what stands on it is painted. */
+  landOnly?: boolean;
 }
 
-/** Paints a chapter's place over `W` × `H` CSS pixels of a context already scaled to them. */
-export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, pal: SceneryPalette, { horizon, taken }: SceneryOptions = {}): void {
-  const inks = pal.inks[spec.season];
-  const [far, mid, near, tuft] = pal.land[spec.season];
-  // the height of a thing at `tall` 1: what the strip under the table has room for, more where the sides are free
+/** The sky, the sun (or the moon and a few stars) and the clouds. `u` is the height of a thing at `tall` 1. */
+function paintSky(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, pal: SceneryPalette, u: number): void {
   const sd = spec.seed * 97;
-  const turn = noise(sd) * 6;
-  const u = Math.max(64, Math.min(W * 0.2, H * 0.17, 190));
-  const foot = H - Math.max(26, u * 0.42);
-  const line = horizon ?? foot - u * 0.34;
-  /** A hill's long soft crest from side to side, and all below it. */
-  const hill = (color: string, y: number, high: number, wave: number, phase: number) => {
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.moveTo(0, H);
-    for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, y - Math.sin((x / wave) * 3.1 + phase) * high);
-    ctx.lineTo(W + 12, H); ctx.fill();
-  };
-  const b = brushOf(ctx, inks);
-  const stand = (p: Prop, y: number) => {
-    // (what only a wide screen has room for stays off a phone)
-    if (p.wide && W < u * 6) return;
-    const k = (u * p.tall) / 100;
-    const x = p.side < 0 ? p.at * u : W - p.at * u;
-    if (!p.back && taken?.(x - k * 46, y - k * 100, x + k * 46, y)) return;
-    ctx.save();
-    ctx.translate(x, y - (p.up ?? 0) * u);
-    ctx.scale(k * -p.side, k);
-    PROPS[p.what](b);
-    ctx.restore();
-  };
-
   ctx.fillStyle = pal.sky[spec.hour];
   ctx.fillRect(0, 0, W, H);
   const sunLeft = noise(sd + 1) < 0.5;
@@ -299,6 +282,41 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.moveTo(x + r * 1.6, y - r * 0.6); ctx.arc(x + r * 0.6, y - r * 0.6, r, 0, TAU);
     ctx.fill();
   }
+}
+
+/** Paints a chapter's place over `W` × `H` CSS pixels of a context already scaled to them. */
+export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number, spec: SceneSpec, palette: SceneryPalette, { horizon, taken, landOnly }: SceneryOptions = {}): void {
+  const pal = (spec.night && palette.night) || palette;
+  const inks = pal.inks[spec.season];
+  const [far, mid, near, tuft] = pal.land[spec.season];
+  // the height of a thing at `tall` 1: what the strip under the table has room for, more where the sides are free
+  const sd = spec.seed * 97;
+  const turn = noise(sd) * 6;
+  const u = Math.max(64, Math.min(W * 0.2, H * 0.17, 190));
+  const foot = H - Math.max(26, u * 0.42);
+  const line = horizon ?? foot - u * 0.34;
+  /** A hill's long soft crest from side to side, and all below it. */
+  const hill = (color: string, y: number, high: number, wave: number, phase: number) => {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, y - Math.sin((x / wave) * 3.1 + phase) * high);
+    ctx.lineTo(W + 12, H); ctx.fill();
+  };
+  const b = brushOf(ctx, inks);
+  const stand = (p: Prop, y: number) => {
+    // (what only a wide screen has room for stays off a phone)
+    if (p.wide && W < u * 6) return;
+    const k = (u * p.tall) / 100;
+    const x = p.side < 0 ? p.at * u : W - p.at * u;
+    if (!p.back && taken?.(x - k * 46, y - k * 100, x + k * 46, y)) return;
+    ctx.save();
+    ctx.translate(x, y - (p.up ?? 0) * u);
+    ctx.scale(k * -p.side, k);
+    PROPS[p.what](b);
+    ctx.restore();
+  };
+
+  if (!landOnly) paintSky(ctx, W, H, spec, pal, u);
   if (spec.mountains) {
     const p = u * 1.5;
     for (let x = -p * 0.4, i = 0; x < W + p; x += p * 0.95, i++) {
@@ -333,6 +351,17 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.beginPath();
     for (let i = 0; i < W / 60; i++) ctx.roundRect(noise(i * 5 + 1) * W, line + u * 0.16 + noise(i * 5 + 2) * (H - line), u * (0.16 + noise(i * 5 + 3) * 0.3), 3, 1.5);
     ctx.fill();
+    // a few lily pads, flat on the water
+    ctx.fillStyle = inks.leaf;
+    ctx.beginPath();
+    for (let i = 0; i < Math.min(9, W / 110); i++) {
+      const x = noise(sd + i * 5 + 301) * W;
+      const y = line + u * 0.3 + noise(sd + i * 5 + 302) * Math.max(0, H - line - u * 0.6);
+      const r = u * (0.08 + noise(sd + i * 5 + 303) * 0.05);
+      if (taken?.(x - r * 2, y - r, x + r * 2, y + r)) continue;
+      ctx.moveTo(x, y); ctx.ellipse(x, y, r * 2, r * 0.7, 0, 0.5, TAU + 0.1); ctx.closePath();
+    }
+    ctx.fill();
     // the shore on this side, for whoever stands under the table
     hill(near, H - u * 0.24, u * 0.05, W, 4.2);
   } else {
@@ -355,7 +384,28 @@ export function paintScenery(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.fill();
   }
   for (const p of spec.props) if (!p.back) stand(p, spec.lake && p.what === 'reeds' ? H + 4 : foot);
+  if (spec.night) {
+    // fireflies over the grass: a glow and its heart
+    for (const [r, alpha] of [[5.5, 0.35], [2, 1]] as const) {
+      ctx.fillStyle = pal.glow.dusk;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (let i = 0; i < W / 90; i++) {
+        const x = noise(sd + i + 401) * W;
+        const y = line - u * 0.3 + noise(sd + i + 431) * Math.max(0, H - line);
+        if (!taken?.(x - 6, y - 6, x + 6, y + 6)) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
 }
+
+/**
+ * For a table whose cards fill a phone held upright: the land begins just under the bar there, so the place looks out
+ * over the cards (`below` the bar by so many pixels); on every other screen it is the strip at the foot.
+ */
+export const overTheCards = (width: number, height: number, bleed: Bleed, below = 22): number | undefined => (width < 600 && height > width ? bleed.top + below : undefined);
 
 /** The place as a board's renderer (kit/session.ts): it paints once, off the screen, and copies that until the size, the theme or the chapter changes. */
 export class SceneryRenderer {
@@ -363,6 +413,9 @@ export class SceneryRenderer {
   reducedMotion = false;
   /** How many times the place was painted (the tests hold it to once per change). */
   paints = 0;
+  /** Where the land begins, for a table that covers the foot of the screen (`SceneryOptions.horizon`). Set before the first `resize`. */
+  horizonAt: ((width: number, height: number, bleed: Bleed) => number | undefined) | null = null;
+  private horizon: number | undefined;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly picture = document.createElement('canvas');
   private cssW = 0;
@@ -389,6 +442,8 @@ export class SceneryRenderer {
     this.dpr = Math.max(0.5, Math.min(2, dpr, Math.sqrt(4_200_000 / (fullW * fullH))));
     const w = Math.max(1, Math.round(fullW * this.dpr));
     const h = Math.max(1, Math.round(fullH * this.dpr));
+    const horizon = this.horizonAt?.(fullW, fullH, bleed);
+    if (horizon !== this.horizon) { this.horizon = horizon; this.stale = true; }
     if (this.canvas.width === w && this.canvas.height === h && this.cssW === fullW && this.cssH === fullH) return;
     if (this.canvas.width !== w) this.canvas.width = w;
     if (this.canvas.height !== h) this.canvas.height = h;
@@ -407,7 +462,7 @@ export class SceneryRenderer {
       const off = picture.getContext('2d');
       if (!off) return;
       off.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      paintScenery(off, this.cssW, this.cssH, this.spec, this.pal);
+      paintScenery(off, this.cssW, this.cssH, this.spec, this.pal, { horizon: this.horizon });
       this.paints++;
     }
     this.stale = this.blank = false;
