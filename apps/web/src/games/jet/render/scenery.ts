@@ -62,6 +62,70 @@ export function drawPlace(ctx: Ctx, pal: Palette, v: View, place: 1 | 2 | 3) {
   }
 }
 
+/** The device pixels a stretch shares with the next at each end, so no seam shows where they meet between two pixels. */
+const SHARED = 2;
+
+/**
+ * The place as it is copied into each frame: a stretch of it at a time (a third of the screen's height), painted once
+ * and kept for as long as it is on the screen. It is some three hundred shapes, half of the whole picture's work, and
+ * all that changes from frame to frame is how far it has gone by. The ground is in it: where two stretches share pixels
+ * a see-through shade would else lie twice.
+ */
+export class Roadside {
+  private readonly tiles: Array<{ canvas: HTMLCanvasElement; n: number }> = [];
+  private pal: Palette | null = null;
+  private place: 1 | 2 | 3 = 1;
+  private dpr = 0;
+  private readonly was: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
+  private readonly part: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
+
+  draw(ctx: Ctx, pal: Palette, v: View, place: 1 | 2 | 3, dpr: number) {
+    const w = this.was;
+    if (pal !== this.pal || place !== this.place || dpr !== this.dpr || v.cell !== w.cell || v.left !== w.left || v.right !== w.right || v.x0 !== w.x0 || v.x1 !== w.x1 || v.y0 !== w.y0 || v.y1 !== w.y1) {
+      this.pal = pal; this.place = place; this.dpr = dpr;
+      Object.assign(w, v);
+      this.tiles.length = 0;
+    }
+    // (whole device pixels, so nothing is stretched)
+    const high = Math.max(1, Math.ceil(((v.y1 - v.y0) / 3) * dpr)) / dpr;
+    const last = Math.floor((v.zero - v.y0) / high);
+    const first = Math.floor((v.zero - v.y1) / high);
+    for (let n = first; n <= last; n++) {
+      const c = this.stretch(n, high, first, last);
+      if (!c) { drawPlace(ctx, pal, v, place); return; }
+      const y = v.zero - (n + 1) * high - SHARED / dpr;
+      const h = c.height / dpr;
+      const left = Math.min(c.width, Math.ceil((v.left - v.x0) * dpr));
+      const right = Math.max(0, Math.floor((v.right - v.x0) * dpr));
+      if (left > 0) ctx.drawImage(c, 0, 0, left, c.height, v.x0, y, left / dpr, h);
+      if (right < c.width) ctx.drawImage(c, right, 0, c.width - right, c.height, v.x0 + right / dpr, y, (c.width - right) / dpr, h);
+    }
+  }
+
+  /** The place's `n`th stretch from the road's start, painted if it is not kept; null where there is no second canvas. */
+  private stretch(n: number, high: number, first: number, last: number): HTMLCanvasElement | null {
+    const { tiles, was: v, dpr, part } = this;
+    let t = tiles.find((o) => o.n === n);
+    if (t) return t.canvas;
+    // (one that has gone by gives its canvas to the one that comes)
+    t = tiles.find((o) => o.n < first || o.n > last);
+    if (!t) tiles.push(t = { canvas: document.createElement('canvas'), n });
+    const { canvas } = t;
+    const g = canvas.getContext('2d');
+    if (!g) { tiles.length = 0; return null; }
+    canvas.width = Math.max(1, Math.round((v.x1 - v.x0) * dpr));
+    canvas.height = Math.round(high * dpr) + SHARED * 2;
+    t.n = n;
+    g.setTransform(dpr, 0, 0, dpr, -v.x0 * dpr, SHARED);
+    Object.assign(part, v);
+    part.y0 = -SHARED / dpr; part.y1 = high + SHARED / dpr; part.zero = (n + 1) * high;
+    g.fillStyle = this.pal!.ground[this.place];
+    g.fillRect(v.x0, part.y0, v.x1 - v.x0, part.y1 - part.y0);
+    drawPlace(g, this.pal!, part, this.place);
+    return canvas;
+  }
+}
+
 /* ---------------- the test track ---------------- */
 
 /** The test track: a kerb and a ruler painted along a paved strip, stacks of tyres, then pads with skid marks, workshops and trees. */
