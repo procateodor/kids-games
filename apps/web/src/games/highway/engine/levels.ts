@@ -82,7 +82,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Punctaj dublu', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare morcov valorează dublu.', en: 'With ×2 every carrot counts twice.' },
       goal: { kind: 'score', score: 4500 }, time: 75, speed: [7, 8], traffic: { gap: 9, block: [1, 3], trucks: 0.2 }, carrots: 0.85, golden: 0.08, powers: ['double', 'magnet'], every: 50, par: [4500, 14] },
     { title: { ro: 'Grăbit', en: 'In a Hurry' },
-      goal: { kind: 'pass', count: 26 }, time: 70, speed: [7.5, 9, 0.06], traffic: { gap: 8.5, block: [2, 3], trucks: 0.2, movers: 0.15 }, carrots: 0.7, par: [360, 9] },
+      goal: { kind: 'pass', count: 26 }, speed: [7.5, 9, 0.06], traffic: { gap: 8.5, block: [2, 3], trucks: 0.2, movers: 0.15 }, carrots: 0.7, par: [360, 9] },
     { title: { ro: 'Traversarea', en: 'Crossing Town' },
       goal: { kind: 'distance', cells: 460 }, speed: [7, 9, 0.05], traffic: { gap: 8.5, block: [2, 3], trucks: 0.35, movers: 0.25 }, carrots: 0.75, golden: 0.08, powers: ['shield', 'magnet'], every: 90, par: [1920, 27] },
   ]),

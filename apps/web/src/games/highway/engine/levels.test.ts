@@ -68,6 +68,18 @@ describe('the adventure', () => {
   });
 });
 
+describe('the clock', () => {
+  it('is only where it can run out: the pace is not the child\'s to set, so a clock belongs to gathering and points', () => {
+    const timed = LEVELS.filter((l) => l.timeLimitSec);
+    expect(timed.length).toBeGreaterThan(0);
+    for (const def of timed) {
+      const s = createGame(configFromLevel(def));
+      while (s.status === 'playing') { const d = botSteer(s); if (d) steer(s, d); s.items = s.items.filter((it) => it.id % 3 === 0); tick(s); }
+      expect(s.cause, def.id).toBe('time');
+    }
+  });
+});
+
 describe('endless', () => {
   it.each(['calm', 'classic', 'turbo'] as const)('%s: leaves room to weave even at its tightest', (d) => {
     const cfg = configForEndless(d, 1);

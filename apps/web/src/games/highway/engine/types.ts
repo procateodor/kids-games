@@ -128,6 +128,12 @@ export interface GameState {
   rng: number;
   tick: number;
   timeMs: number;
+  /**
+   * How fast the world moves: 1, eased down to `SLOW_FACTOR` by slow-motion and back up after it. Everything that
+   * moves goes by it, as its words say: the road, the traffic and the cars that change lane
+   * (so a crossing car is met where it always is, with longer to see it).
+   */
+  pace: number;
   /** The player's place along the road, in cells. */
   dist: number;
   /** Cells a second now (slow-motion included). */
@@ -150,6 +156,8 @@ export interface GameState {
   spawnDone: boolean;
   /** Driving distance at which the next power-up is due. */
   nextPowerAt: number;
+  /** The kinds of power-up still to come before any comes again. */
+  powersDue: PowerKind[];
   score: number;
   carrots: number;
   passed: number;

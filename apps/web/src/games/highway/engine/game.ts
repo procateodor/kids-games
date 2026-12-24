@@ -36,12 +36,12 @@ export function createGame(cfg: GameConfig): GameState {
   const lane = Math.floor((cfg.lanes - 1) / 2);
   return {
     cfg, status: 'playing', cause: null, crashId: -1,
-    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1,
     dist: 0, speed: cfg.speed.start, lane, y: lane, vy: 0,
     vehicles: [], items: [], nextId: 1,
     nextWaveX: FIRST_WAVE, prevWaveX: 0, freeLane: lane, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
-    score: 0, carrots: 0, passed: 0, hurt: 0, powerUpsUsed: 0,
+    score: 0, carrots: 0, passed: 0, hurt: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
@@ -95,6 +95,12 @@ function gapNow(s: GameState): number {
   return Math.max(s.cfg.gapMin, gap * (1 - s.cfg.tighten * (s.dist / 100)));
 }
 
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
+}
+
 /**
  * The next wave: some lanes taken, one always open. The open lane moves from the last wave's by no more lanes than
  * the car can cross in the room between the two, at the fastest the road gets, so every road can be driven.
@@ -137,7 +143,7 @@ function spawnWave(s: GameState) {
   // carrots along the open way, from the last wave's lane to this one's, and one in the gap itself
   const place = (at: number, lane: number, chance: number) => {
     if (s.dist >= s.nextPowerAt && cfg.powerUps.length) {
-      const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+      const power = nextPower(s);
       s.items.push({ id: s.nextId++, kind: 'power', power, x: at, y: lane, bornMs: s.timeMs });
       s.nextPowerAt = s.dist + cfg.powerEvery * (0.8 + rand(s) * 0.4);
       return;
@@ -169,10 +175,16 @@ export function tick(s: GameState): HighwayEvent[] {
   for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
+  const was = s.pace;
+  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 4);
+  const slow = s.pace;
+  s.speed *= slow / was;
+  // (the next carrot is as many cells away as ever and longer on its way: the combo waits for it)
+  if (s.combo) s.comboUntilMs += STEP_MS * (1 - slow);
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // the road: the speed eases towards what the level asks for (slow-motion is a soft brake, not a jolt)
-  const want = roadSpeed(s) * (powerOn(s, 'slow') ? SLOW_FACTOR : 1);
+  const want = roadSpeed(s) * slow;
   s.speed += (want - s.speed) * Math.min(1, DT * 4);
   const drive = s.speed * DT;
   const drift = drive * cfg.ratio;
@@ -192,7 +204,7 @@ export function tick(s: GameState): HighwayEvent[] {
     const ahead = v.x - s.dist;
     if (v.vy === 0 && v.y !== v.to && ahead < MOVE_AT) { v.vy = v.to > v.y ? 1 : -1; }
     if (v.vy !== 0) {
-      v.y += v.vy * MOVER_SPEED * DT;
+      v.y += v.vy * MOVER_SPEED * slow * DT;
       if ((v.vy > 0 && v.y >= v.to) || (v.vy < 0 && v.y <= v.to)) { v.y = v.to; v.vy = 0; v.to = -1; }
     }
   }
