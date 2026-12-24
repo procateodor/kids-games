@@ -188,14 +188,15 @@ function Medal({ place }: { place: number }) {
 type Zoned = 'promote' | 'demote' | 'safe';
 const YOU: Record<Zoned, { row: string; text: string }> = {
   promote: { row: 'bg-success-soft', text: 'text-success-text' },
-  demote: { row: 'bg-danger-soft', text: 'text-danger-text' },
+  // (never red: the place and the zone's own words say where the row is; a child's own name is no alarm)
+  demote: { row: 'bg-info-soft', text: 'text-info-text' },
   safe: { row: 'bg-info-soft', text: 'text-info-text' },
 };
 
 /**
  * The week's league table, as an open list on the page: the first three on medals, then every place numbered in its
  * zone's colour (green: moves up, red: moves down), each zone marked by its words between arrows, and the child's own
- * row tinted in the colour of the zone it is in.
+ * row tinted: green in the zone that moves up, a calm blue anywhere else.
  */
 export function LeagueTable({
   rows, promote = 0, demote = 0, promoteLabel = 'Zona de promovare', demoteLabel = 'Zona de retrogradare',
