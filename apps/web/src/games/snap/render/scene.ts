@@ -110,12 +110,21 @@ function table(g: G, l: Layout, p: Palette, place: Place, look: string, x0: numb
 /** A piece: what it is of, its part of the whole (`a` to `b`), and how thick its kind is here (a giant's is thicker). */
 export interface Stored { kind: ThingKind; right: boolean; seed: number; lines: readonly number[]; a: number; b: number; fat: number; /** A bundle of its kind. */ pile?: boolean }
 
+/** A friend's snack: what it eats now, since when, how many bites it has had, and what came meanwhile. */
+export interface Meal { what: Stored | null; at: number; bites: number; next: Stored[] }
+/** What friends do with their paws (mates.ts): `meal` eats on, says at each new bite that crumbs fall, and takes the next piece; `cheer` waves both. `end`: which friend, -1 the left one. */
+export const MATES: {
+  meal(g: G, m: Meal, x: number, y: number, u: number, paw: string, now: number, still: boolean): boolean;
+  cheer(g: G, x: number, y: number, u: number, end: -1 | 1, paw: string, joy: number, now: number, still: boolean): void;
+} = { meal: (_g, m) => { m.what = m.next.shift() ?? null; return false; }, cheer: () => {} };
+
 /** What the ways to play that change a level need drawn: a bundle (`gone`: its sticks that gave), the piece a friend asks for, a friend's paws at the other end. Plain, or nothing, until its pack is here (ideas.ts). */
 export const IDEAS: {
   bundle(g: G, o: Body, strain: Readonly<Strain> | null, sway: number, gone: number, many: number): void;
-  want(g: G, w: Readonly<Stored>, x: number, y: number, A: number, H: number, p: Palette): void;
+  /** (`foot`: how low it may reach.) Returns its upper corner, where the rule's sign may sit. */
+  want(g: G, w: Readonly<Stored>, x: number, foot: number, A: number, H: number, p: Palette): readonly [number, number];
   paws(g: G, o: Body, end: -1 | 1, wind: number, color: string): void;
-} = { bundle: (g, o, strain, sway) => { drawThing(g, o, strain, sway); }, want: (g, w, x, y, A) => { drawPiece(g, w, x, y, A, 0); }, paws: () => {} };
+} = { bundle: (g, o, strain, sway) => { drawThing(g, o, strain, sway); }, want: (g, w, x, foot, A, H) => { drawPiece(g, w, x, foot - H, A, 0); return [x + A * 0.5, foot - H * 2]; }, paws: () => {} };
 
 /** Makes `o` this piece at half the whole's length `A`. */
 export function wear(o: Body, w: Readonly<Stored>, A: number): Body {

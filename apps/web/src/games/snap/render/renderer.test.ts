@@ -6,7 +6,7 @@ import { fetchArt } from './packs';
 import { layoutFor, type GoodsId } from './layout';
 import { readPalette } from './palette';
 import { SnapRenderer } from './renderer';
-import type { Stored } from './scene';
+import { MATES, type Meal, type Stored } from './scene';
 
 /** A context that takes every call and refuses a number that is not one: a picture drawn at NaN is drawn nowhere. */
 function fakeCanvas(): { canvas: HTMLCanvasElement; calls: () => number } {
@@ -29,7 +29,7 @@ function fakeCanvas(): { canvas: HTMLCanvasElement; calls: () => number } {
 afterEach(() => { vi.restoreAllMocks(); });
 
 /** Rules and things no level has yet. */
-const BENCH = { ...LEVELS[0]!, id: 'bench', things: thingsOf('v n i* k< h_ u12 V21') };
+const BENCH = { ...LEVELS[0]!, id: 'bench', things: thingsOf("v n i* k< h_ u12 V21 c11 V1>2> u21/312' a#") };
 beforeAll(async () => { await fetchArt({ ...configForEndless('turbo', 1), cloth: true }); });
 
 test.each([BENCH, ...LEVELS].flatMap((l): (readonly [string, boolean])[] => (l.id === 'bench' || l.boss ? [[l.id, false], [l.id, true]] : [[l.id, false]])))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
@@ -56,7 +56,7 @@ test.each([BENCH, ...LEVELS].flatMap((l): (readonly [string, boolean])[] => (l.i
   vi.unstubAllGlobals();
 });
 
-test.each(['u4-8', 'u6-7'])('%s: what is chosen comes to rest in the shape that waits for it', (id) => {
+test.each(['u4-8', 'u6-7', 'u5-5', 'u7-4', 'u8-6'])('%s: what is chosen comes to rest in the shape that waits for it', (id) => {
   vi.stubGlobal('Path2D', class { addPath() {} });
   const r = new SnapRenderer(fakeCanvas().canvas, readPalette(document.body));
   r.resize(390, 844, 1); r.reset();
@@ -78,6 +78,17 @@ test.each(['u4-8', 'u6-7'])('%s: what is chosen comes to rest in the shape that 
   }
   expect(s.status).toBe('won');
   expect(seen).toBeGreaterThan(6);
+  vi.unstubAllGlobals();
+});
+
+test('a friend eats up what it has before it takes the next piece: no snack is gone in the middle of a bite', () => {
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const g = fakeCanvas().canvas.getContext('2d')!;
+  const piece = (seed: number): Stored => ({ kind: 'grisina', right: false, seed, lines: [0], a: -1, b: 0, fat: 1 });
+  const m: Meal = { what: piece(1), at: 0, bites: 0, next: [piece(2), piece(3)] };
+  const bites: number[] = [];
+  for (let now = 0; m.what && now < 9000; now += 16) { const { seed } = m.what; if (MATES.meal(g, m, 50, 50, 40, '#fff', now, false)) bites.push(seed); }
+  expect(bites).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3]);
   vi.unstubAllGlobals();
 });
 

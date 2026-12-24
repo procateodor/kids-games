@@ -28,8 +28,8 @@ IDEAS.bundle = (g, o, strain, sway, gone, many) => {
 };
 
 /** A cloud with the piece in it, just as long as it is on the thing, and the thought's own dots (in the middle: they tell no end). */
-IDEAS.want = (g, w, x, y, A, H, p) => {
-  const half = ((w.b - w.a) / 2) * A + H * 0.9 + 8; const high = H * 1.15 + 9;
+IDEAS.want = (g, w, x, foot, A, H, p) => {
+  const half = ((w.b - w.a) / 2) * A + H * 0.5 + 6; const high = H * 1.1 + 6; const y = Math.max(high * 1.24 + 3, foot - high * 1.24);
   const puff = (grow: number, dy: number) => {
     g.beginPath(); g.roundRect(x - half - grow, y - high - grow + dy, (half + grow) * 2, (high + grow) * 2, high + grow);
     const n = Math.max(2, Math.round(half / high));
@@ -39,6 +39,7 @@ IDEAS.want = (g, w, x, y, A, H, p) => {
   g.fillStyle = p.chipLip; puff(2.5, 3); g.fillStyle = p.chip; puff(0, 0);
   for (const [d, r] of [[1.75, 0.24], [2.3, 0.15]] as const) { const px = x + (d - 1.75) * high * 0.4; const py = y - high * d; g.fillStyle = p.chipLip; g.beginPath(); g.arc(px, py + 2, high * r + 1.5, 0, TAU); g.fill(); g.fillStyle = p.chip; g.beginPath(); g.arc(px, py, high * r, 0, TAU); g.fill(); }
   drawPiece(g, w, x, y, A, 0);
+  return [x + half, y - high * 0.8];
 };
 
 /** Two paws over the end, tight while it pulls. */

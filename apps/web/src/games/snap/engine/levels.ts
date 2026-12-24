@@ -85,7 +85,7 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
   ]],
   ['oac', [
     ['x c21 x d b123 x', 'Bețe care luminează', 'Sticks That Shine', 1, 0.88, 8, 0, 'Așteaptă licuriciul: împinge când trece peste linie.', 'Wait for the firefly: push when it passes over the line.'],
-    ['x c1_2 x d u1~2! x c21', 'Lumini în iarbă', 'Lights in the Grass', 1, 0.95, 8, 0],
+    ['x c1_2 x d u1~2! x c21', 'Lumini în iarbă', 'Lights in the Grass', 1, 0.95, 9, 0],
     ['x& d c21 x& d x&', 'Încoace și încolo', 'Back and Forth', 1, 0.78, 6, 0, 'Licuriciul se întoarce: vine din amândouă părțile.', 'The firefly turns back: it comes from both sides.'],
     ["x c21' x& b132' d c231'", 'Ține minte', 'Remember the Dots', 1, 0.9, 8, 0, 'Punctele se sting când îndoi: ține minte de unde rupi întâi. Dacă aștepți, se aprind iar.', 'The dots go out while you bend: remember which comes first. Wait a little, and they light up again.'],
     ['x: c12* x: d u2~1! x:', 'Licuriciul sare', 'The Firefly Hops', 1, 0.86, 7, 0, 'Acum sare din loc în loc: așteaptă să se așeze la linie.', 'Now it hops from place to place: wait until it sits at the line.'],
@@ -104,7 +104,7 @@ const UNITS: ReadonlyArray<readonly [FriendId, readonly Row[]]> = [
     ['?2 a r a= r2!1~ a r A2!4~3!1_', 'Placa uriașă', 'The Giant Tile', 1, 0.8, 7, 0],
   ]],
   ['tup', [
-    ['z c1!2_ o z b21 o', 'Paste și alune', 'Pasta and Hazelnuts', 1, 0.88, 5, 0, 'Pastele sar înapoi: până la capăt! Aluna se ține la semn până se deschide.', 'Pasta springs back: go all the way! Hold the hazelnut at the mark until it opens.'],
+    ['z c1!2_ o z b21 o', 'Paste și alune', 'Pasta and Hazelnuts', 1, 0.88, 6, 0, 'Pastele sar înapoi: până la capăt! Aluna se ține la semn până se deschide.', 'Pasta springs back: go all the way! Hold the hazelnut at the mark until it opens.'],
     ['z1!2^ o= m1_2! z2^1! p o l', 'Oala cea mare', 'The Big Pot', 1, 0.85, 7, 0],
     ['?2 z# m1~2! c1*2! d1!2~ o= l1<2! u2~1!', 'Toți aduc ceva', 'Everybody Brings Something', 1, 0.85, 9, 0],
     ['?2 z# c111 g> b1111 l1<1< g# u11 m>', 'Vin prietenii', 'Friends Are Coming', FREE, 0.8, 8, 0, 'O masă de bucurie: aici nu se numără nicio scăpare.', 'A table just for joy: no slips are counted here.'],

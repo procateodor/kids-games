@@ -343,7 +343,8 @@ function work(s: GameState, t: Thing): void {
     return;
   }
   // let go or turned back half way: the next go is not the first
-  t.peak = Math.max(t.peak, a);
+  // (what a stroke that took the last line still does to this one is no go of its own)
+  if (t.peak >= 0) t.peak = Math.max(t.peak, a); else if (a < 0.1 && !pushing && !gripping) t.peak = 0;
   if (a < t.peak - 0.3 && ONE_GO.has(rule)) t.first = false;
   switch (rule) {
     case 'plain':
@@ -535,7 +536,8 @@ function lineGives(s: GameState, t: Thing): void {
   s.score += POINTS.line;
   EVENTS.push({ type: 'line', at: line.at, side, left: t.lines.filter((l) => !l.done).length, points: POINTS.line, bend: t.bend, first: t.first });
   // the next line starts afresh
-  t.drive = t.nudge = t.bend = t.was = t.pace = t.crack = t.rise = t.fray = t.stress = t.stay = t.wear = t.last = t.clock = t.wind = t.strain = t.litAt = t.peak = 0;
+  t.drive = t.nudge = t.bend = t.was = t.pace = t.crack = t.rise = t.fray = t.stress = t.stay = t.wear = t.last = t.clock = t.wind = t.strain = t.litAt = 0;
+  t.peak = -1;
   t.met = t.first = true;
   t.lit = false;
   t.base = s.input.raw;

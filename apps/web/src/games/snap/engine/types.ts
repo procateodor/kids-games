@@ -132,7 +132,7 @@ export interface Thing {
   /** Dots to remember: whether they are gone, and steps they are shown all the same. */
   veiled: boolean;
   peek: number;
-  /** Whether this line is still at its first go (it was not let go or turned back half way, slipped, or its moment missed), and how far it has been bent. */
+  /** Whether this line is still at its first go (it was not let go or turned back half way, slipped, or its moment missed), and how far it has been bent (below 0: only by the stroke that took the last line). */
   first: boolean;
   peak: number;
   /** order: the wrong line was tried and told. */

@@ -7,7 +7,7 @@ import type { Table, ThingKind, ThingSpec } from '../engine/types';
  */
 const PACKS = {
   meadow: () => import('./goods/meadow'), wood: () => import('./goods/wood'), garden: () => import('./goods/garden'), winter: () => import('./goods/winter'),
-  nest: () => import('./goods/nest'), night: () => import('./goods/night'), craft: () => import('./goods/craft'), feast: () => import('./goods/feast'), covers: () => import('./covers'), choice: () => import('./choice'), ideas: () => import('./ideas'),
+  nest: () => import('./goods/nest'), night: () => import('./goods/night'), craft: () => import('./goods/craft'), feast: () => import('./goods/feast'), covers: () => import('./covers'), choice: () => import('./choice'), ideas: () => import('./ideas'), cracks: () => import('./cracks'), mates: () => import('./mates'),
 } as const;
 type Pack = keyof typeof PACKS;
 const OF: Record<ThingKind, Pack> = {
@@ -21,6 +21,7 @@ const here = new Set<Pack>();
 /** What is drawn of a level: its things, its tables, its choices and, where the child has another cloth, that. */
 export interface Wanted { pick: number; things: readonly ThingSpec[]; tables: readonly Table[]; cloth: boolean }
 const packsOf = ({ pick, things, tables, cloth }: Wanted): Pack[] => [...new Set<Pack>([
+  'cracks', 'mates',
   ...tables.map((t) => PLACE[t.unit - 1]!), ...things.map((t) => OF[t.kind]), ...(things.some((t) => linesOf(t).some((l) => l.rule === 'beat')) ? ['night' as const] : []), ...(cloth ? ['covers' as const] : []), ...(pick > 1 ? ['choice' as const] : []),
   ...(things.some((t) => t.sizes || linesOf(t).some((l) => l.rule === 'pile' || l.rule === 'heave')) ? ['ideas' as const] : []),
 ])].filter((p) => !here.has(p));
