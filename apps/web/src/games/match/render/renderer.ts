@@ -3,6 +3,7 @@ import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, glint } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
+import { StillPicture } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { BOOST, goalCount } from '../engine/game';
 import { BIG, BURST, COL, CRATE, HOLE, KINDS, RAINBOW, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
@@ -55,6 +56,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private strip = 48;
   private look: LookId = 'crate';
   private readonly surface: Surface;
+  /** The orchard behind the crate, painted once for a size, a place and a crate (nothing in it moves). */
+  private readonly orchard = new StillPicture();
   private readonly sprites: CollectibleSprites;
   private font = 'system-ui, sans-serif';
   private tokenFont = '';
@@ -117,6 +120,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.font = font;
     this.tokenSize = 0;
     this.sprites.setPalette(pal.fruit);
+    this.orchard.forget();
   }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
@@ -323,8 +327,14 @@ export class MatchRenderer implements StageRenderer<Palette> {
   /* ---------------- the orchard ---------------- */
 
   private backdrop(ctx: CanvasRenderingContext2D): void {
+    const { surface: sf } = this;
+    this.orchard.draw(ctx, `${this.place} ${this.cols} ${this.rows} ${sf.w} ${sf.h} ${sf.left} ${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, this.trees);
+  }
+
+  private readonly trees = (ctx: CanvasRenderingContext2D): void => {
     const { surface: sf, pal, unit: u } = this;
-    sf.fill(pal.sky);
+    ctx.fillStyle = pal.sky;
+    ctx.fillRect(sf.left, sf.top, sf.fullW, sf.fullH);
     // the trees stand beside the crate where the sides leave them room; on a phone the crate covers the middle of the
     // picture, so the orchard begins above it and goes on below
     const room = this.x0 - sf.left;
@@ -357,7 +367,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.band(ctx, ground + u * 0.1, u * 0.2, u * 3.9, 1.3, pal.grassDark);
     this.band(ctx, ground + u * 0.55, u * 0.16, u * 4.6, 2.6, pal.grass);
     this.meadow(ctx, ground + u * 1.15, beside);
-  }
+  };
 
   /** What grows and lies in the grass from `from` down, clear of the crate: tufts, flowers and windfalls, a path a colour. */
   private meadow(ctx: CanvasRenderingContext2D, from: number, beside: boolean): void {
