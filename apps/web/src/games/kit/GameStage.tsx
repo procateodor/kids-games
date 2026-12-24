@@ -1,6 +1,5 @@
-import { useEffect, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import type { HTMLAttributes, ReactNode, RefObject } from 'react';
 import { cn } from '@poiana/ui';
-import { tapsBeside } from './fingers';
 
 export interface GameStageProps {
   /** The game's id, on the root as `data-game` (tests and styles find the game by it). */
@@ -59,17 +58,6 @@ const SPLIT_COLS = 'landscape:grid-cols-[calc(72px_+_max(8px,env(safe-area-inset
  * screen, bar and all, not on the board under the bar.
  */
 export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said, bleed = false }: GameStageProps) {
-  // a pinch on a laptop's trackpad comes as a wheel with Ctrl: over a board in play it zoomed the whole page, as two
-  // fingers on a touch screen do not (`touch-none`). Over a panel, whose words someone may want larger, it zooms.
-  // (React's own wheel handlers are passive: they cannot stop it)
-  useEffect(() => {
-    const el = wrapRef.current?.closest<HTMLElement>('[data-game]');
-    const onWheel = (e: WheelEvent) => { if (e.ctrlKey && !(e.target as Element).closest('[role=dialog]')) e.preventDefault(); };
-    if (!el) return undefined;
-    el.addEventListener('wheel', onWheel, { passive: false });
-    const stop = tapsBeside(el);
-    return () => { el.removeEventListener('wheel', onWheel); stop(); };
-  }, [wrapRef]);
   const split = controlsAt === 'split' && !!controls;
   const over = controlsAt === 'over' && !!controls;
   const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
