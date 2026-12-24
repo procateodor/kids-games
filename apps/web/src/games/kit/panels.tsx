@@ -1,14 +1,13 @@
-import { useContext, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Lock } from 'lucide-react';
-import { StarIcon, TargetIcon, TrophyIcon, cn, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
-import { selectGameTotals, useGamification } from '@/platform/gamification';
+import { TargetIcon, TrophyIcon, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, SpareChip, useShopStart, type BoostOffer } from './BoostShop';
 import { ComboChip, Hud, PowerChip, scoreChip, timeChip, type HudChip, type HudProps, type PowerLook } from './Hud';
 import {
   GoalTile, IntroButtons, IntroFrame, IntroHeader, IntroTip, KeysHint, ResultEndless, ResultLost, ResultWon, StarRows, bestLine,
   type IntroLine, type KeyCaps,
 } from './Overlays';
+import { useNewLook } from './looks';
 import type { ShellStrings } from './strings';
 import { useVoice } from './voice';
 import type { BoostKind, GameOutcome, Locale, Text } from './types';
@@ -109,8 +108,10 @@ export const cardRules = (t: ShellStrings, rules: string[] | undefined, helped =
 
 /** The end of a run: a level won, a level lost, or an endless run over. */
 export function StandardResult({ t, outcome, title, news, rules, boss, subtitle, best, still, goal, lost, extra, who, hasNext, onNext, onRetry, onExit }: StandardResultProps) {
+  // what the stars brought in a game with looks, unless the game tells its own news
+  const look = useNewLook(outcome.mode === 'adventure' && outcome.won, t);
   if (outcome.mode === 'adventure' && outcome.won) {
-    return <ResultWon t={t} title={title} news={news} boss={!!boss} stars={outcome.stars} rules={rules} kept={outcome.kept} score={outcome.score} xp={outcome.xp} extra={extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
+    return <ResultWon t={t} title={title} news={news ?? look?.line} boss={!!boss} stars={outcome.stars} rules={rules} kept={outcome.kept} score={outcome.score} xp={outcome.xp} extra={(news === undefined && look?.tile) || extra} still={still} hasNext={hasNext} onNext={onNext} onRetry={onRetry} />;
   }
   if (outcome.mode === 'adventure') {
     return <ResultLost t={t} title={title} heading={lost.heading} icon={lost.icon} hint={lost.hint} who={who} pose={lost.pose ?? 'sad'} score={outcome.score} goal={goal} still={still} more={lost.more} onRetry={onRetry} onExit={onExit} />;
@@ -189,85 +190,5 @@ export function StandardHud({ hud, combo, lives, powers, spare, moreChips, t, st
   );
 }
 
-/* ---------------- a look to play with, won by playing ---------------- */
-
-/** A look of the game's own (a ball, a paddle, a colour scheme): its name and the stars of the game's adventure that open it. */
-export interface Look { id: string; name: Text; stars: number }
-
-/** The look chosen in each game for this visit. Kept in memory only: nothing new is stored on the device. */
-const chosen = new Map<string, string>();
-
-/**
- * The looks a child has opened in a game and the one in use (D-183). A look opens with the stars won in that game's
- * adventure, never with gems or money, and stays open. Until the child picks one, the newest look opened is in use.
- */
-export function useLook(gameId: string, looks: readonly Look[]): { look: string; stars: number; open(id: string): boolean; pick(id: string): void } {
-  const stars = useGamification((d) => selectGameTotals(d, gameId).stars);
-  const [, bump] = useState(0);
-  const open = (id: string) => (looks.find((l) => l.id === id)?.stars ?? Infinity) <= stars;
-  const picked = chosen.get(gameId);
-  let look = picked && open(picked) ? picked : '';
-  if (!look) for (const l of looks) if (l.stars <= stars) look = l.id;
-  return { look: look || looks[0]!.id, stars, open, pick: (id) => { if (open(id)) { chosen.set(gameId, id); bump((n) => n + 1); } } };
-}
-
-export interface LookPickerProps {
-  title: string;
-  locale: Locale;
-  looks: readonly Look[];
-  look: string;
-  /** The stars won so far in the game. */
-  stars: number;
-  /** A look's small picture on its key. */
-  swatch(id: string): ReactNode;
-  /** What a closed look says („Se deschide la 12 stele”). */
-  locked(stars: number): string;
-  onPick(id: string): void;
-}
-
-/**
- * The looks as keys in a row, one of them chosen (a group of radio buttons: Tab comes to the chosen one, the arrows
- * move the choice among the open ones). A closed look shows a lock and the stars it asks for, and is read out with them.
- */
-export function LookPicker({ title, locale, looks, look, stars, swatch, locked, onPick }: LookPickerProps) {
-  const id = useId();
-  const keys = useRef<Array<HTMLButtonElement | null>>([]);
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    for (let n = 1; n <= looks.length; n++) {
-      const to = (i + step * n + looks.length * n) % looks.length;
-      if (looks[to]!.stars > stars) continue;
-      onPick(looks[to]!.id);
-      keys.current[to]?.focus({ preventScroll: true });
-      return;
-    }
-  };
-  return (
-    <div className="grid gap-2 short:hidden">
-      <p id={id} className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
-      <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-2">
-        {looks.map((l, i) => {
-          const on = l.id === look;
-          const shut = l.stars > stars;
-          return (
-            <button key={l.id} ref={(el) => { keys.current[i] = el; }} type="button" role="radio" aria-checked={on} aria-disabled={shut || undefined}
-              aria-label={shut ? `${l.name[locale]}. ${locked(l.stars)}` : l.name[locale]} title={l.name[locale]}
-              tabIndex={on ? 0 : -1} data-look={l.id} onClick={() => { if (!shut) onPick(l.id); }} onKeyDown={(e) => onKey(e, i)}
-              className={cn('relative grid size-14 shrink-0 place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out',
-                shut ? 'cursor-default border-border bg-muted' : 'cursor-pointer active:translate-y-0.5 active:border-b-2',
-                on ? 'border-blue-300 bg-info-soft' : !shut && 'border-border-strong bg-card hover:bg-muted')}>
-              <span aria-hidden className={cn('pointer-events-none grid size-9 place-items-center [&>svg]:size-9', shut && 'opacity-35 grayscale')}>{swatch(l.id)}</span>
-              {shut && (
-                <span aria-hidden className="absolute -right-1.5 -bottom-2 inline-flex h-5 items-center gap-0.5 rounded-full bg-card px-1 text-[0.6875rem] leading-none font-black text-heading shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3">
-                  <Lock className="stroke-[3] text-muted-foreground" />{l.stars}<StarIcon />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+export { LookPicker, type LookPickerProps } from './LookPicker';
+export { useLook, type Look } from './looks';

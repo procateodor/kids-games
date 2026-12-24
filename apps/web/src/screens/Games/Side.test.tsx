@@ -9,11 +9,27 @@ import { GAMES_STRINGS } from './strings';
 describe('the achievements', () => {
   it('say their step in the page’s language (the English page read „Blocat”)', () => {
     const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.getAllByText('Locked').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Blocat')).toBeNull();
+    expect(screen.getAllByText('On to bronze').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Spre bronz')).toBeNull();
     first.unmount();
     render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    expect(screen.getAllByText('Blocat').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Spre bronz').length).toBeGreaterThan(0);
+  });
+
+  it('show the badge each bar leads to, and one won since the child last looked says it is new, once', () => {
+    const data = { ...emptyData(), achievements: { levels: 1 } };
+    const tile = () => screen.getByText('Explorer').closest<HTMLElement>('[data-slot=achievement]')!;
+    const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
+    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'bronze');
+    expect(screen.queryByText('New!')).toBeNull();
+    first.unmount();
+    const second = render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
+    expect(tile()).toHaveTextContent('New!');
+    expect(screen.getAllByText('New!')).toHaveLength(1);
+    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'silver');
+    second.unmount();
+    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
+    expect(screen.queryByText('New!')).toBeNull();
   });
 });
 

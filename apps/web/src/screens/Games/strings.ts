@@ -44,7 +44,7 @@ export interface GamesStrings {
   /** The hub's orders (D-168): the menu's key, its heading, and each order's name, short name and a line about it. */
   sort: { label: string; menu: string; names: Record<GameSort, string>; short: Record<GameSort, string>; about: Record<GameSort, string> };
   /** A game's own page: the way back and its progress. */
-  game: { back: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string; /** Every level done: what is left to do (stars still to gather, an endless mode). */ finished: (starsLeft: number, endless: boolean) => string };
+  game: { back: string; /** Over the looks a game's stars win. */ prizes: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string; /** Every level done: what is left to do (stars still to gather, an endless mode). */ finished: (starsLeft: number, endless: boolean) => string };
   /** The dialog a claimed chest opens. */
   chest: { title: string; got: (gems: number) => string; gems: string; continue: string; close: string };
   /** What a key greyed for want of gems says. */
@@ -77,7 +77,9 @@ export interface GamesStrings {
   };
   /** The quests' own page: today's quests and the achievements. */
   questsPage: { title: string; lead: string; seeAll: string };
-  achievements: { title: string; tier: (t: number, n: number) => string; labels: AchievementLabels };
+  /** What the child has gathered in every game. */
+  collection: { title: string; stars: string; levels: string; prizes: string; empty: string; records: string; record: (game: string, n: number) => string };
+  achievements: { title: string; /** Every tier reached. */ top: string; labels: AchievementLabels };
   noHearts: { title: string; lead: (points: number) => string; leadLevels: string; practice: string; other: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
   rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; passed: (name: string) => string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
@@ -143,7 +145,7 @@ const ro: GamesStrings = {
       newest: 'Jocurile venite de curând',
     },
   },
-  game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus',
+  game: { back: 'Toate jocurile', prizes: 'Premiile tale', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus',
     finished: (left, endless) => `Ai terminat toate nivelurile! ${left > 0 ? `${left === 1 ? 'Mai e o stea' : `Mai sunt ${roCount(left, 'stea', 'stele')}`} de adunat.` : endless ? 'Ai și toate stelele. Hai la un record nou!' : 'Ai și toate stelele. Bravo!'}` },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
   short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`,
@@ -191,7 +193,7 @@ const ro: GamesStrings = {
     ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Săptămâna trecută ai terminat pe locul ${n}.`, gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
   },
   quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', play: (game) => `Joacă ${game}`, allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`) },
-  achievements: { title: 'Realizări', tier: (t, n) => `Treapta ${t} din ${n}`, labels: { locked: 'Blocat', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
+  achievements: { title: 'Realizări', top: 'Ai ajuns până sus. Bravo!', labels: { locked: 'Spre bronz', fresh: 'Nou!', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
     gemsTitle: 'Pietre prețioase',
     gemsHave: (n) => `Ai ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`,
@@ -215,6 +217,11 @@ const ro: GamesStrings = {
     invented: 'Animalele din ligă sunt prieteni inventați, nu copii adevărați.',
     placeIs: 'Ești pe locul',
     moveUp: (n) => `Primii ${n} urcă în liga următoare`,
+  },
+  collection: {
+    title: 'Colecția ta', stars: 'Stele', levels: 'Niveluri', prizes: 'Premii',
+    empty: 'Joacă un nivel și aici vine prima ta stea!',
+    records: 'Recordurile tale', record: (game, n) => `${game}, record: ${n.toLocaleString('ro-RO')}`,
   },
   questsPage: { title: 'Misiuni', lead: 'Termină misiunile și deschide cuferele. În fiecare zi vin altele noi.', seeAll: 'Vezi toate' },
   noHearts: {
@@ -303,7 +310,7 @@ const en: GamesStrings = {
       newest: 'The games added most recently',
     },
   },
-  game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top',
+  game: { back: 'All games', prizes: 'Your prizes', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top',
     finished: (left, endless) => `You finished every level! ${left > 0 ? `${enCount(left, 'star', 'stars')} left to gather.` : endless ? 'You have every star too. Let’s go for a new best!' : 'You have every star too. Well done!'}` },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
   short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`,
@@ -351,7 +358,7 @@ const en: GamesStrings = {
     ack: 'OK!', ackUp: 'Great!', finished: (n) => `Last week you finished in place ${n}.`, gems: (n) => enCount(n, 'gem', 'gems'),
   },
   quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', play: (game) => `Play ${game}`, allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`) },
-  achievements: { title: 'Achievements', tier: (t, n) => `Level ${t} of ${n}`, labels: { locked: 'Locked', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
+  achievements: { title: 'Achievements', top: 'You reached the very top. Well done!', labels: { locked: 'On to bronze', fresh: 'New!', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {
     gemsTitle: 'Gems',
     gemsHave: (n) => `You have ${n} ${n === 1 ? 'gem' : 'gems'}.`,
@@ -375,6 +382,11 @@ const en: GamesStrings = {
     invented: 'The animals in the league are made-up friends, not real children.',
     placeIs: "You're ranked",
     moveUp: (n) => `The top ${n} move up to the next league`,
+  },
+  collection: {
+    title: 'Your collection', stars: 'Stars', levels: 'Levels', prizes: 'Prizes',
+    empty: 'Play a level and your first star lands here!',
+    records: 'Your best scores', record: (game, n) => `${game}, best: ${n.toLocaleString('en-GB')}`,
   },
   questsPage: { title: 'Quests', lead: 'Finish quests and open the chests. New ones come every day.', seeAll: 'See all' },
   noHearts: {

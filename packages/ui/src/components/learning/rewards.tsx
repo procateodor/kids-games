@@ -235,8 +235,8 @@ const GLIDE = 'transition-[translate] duration-500 ease-(--ease-out) motion-redu
 const TIER_NAME: Record<BadgeTier, string> = { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' };
 
 /** The words on an achievement's bar, in another language (Romanian by default). */
-export interface AchievementLabels { locked: string; tiers: Record<BadgeTier, string> }
-const RO_ACHIEVEMENT_LABELS: AchievementLabels = { locked: 'Blocat', tiers: TIER_NAME };
+export interface AchievementLabels { locked: string; tiers: Record<BadgeTier, string>; /** The tag of one just won. */ fresh?: string }
+const RO_ACHIEVEMENT_LABELS: AchievementLabels = { locked: 'Blocat', tiers: TIER_NAME, fresh: 'Nou!' };
 
 export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode;
@@ -249,13 +249,15 @@ export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivE
   level?: number;
   /** Progress to the next tier. */
   progress?: { value: number; max: number };
+  /** The badge the bar leads to: drawn at its end, in its own colours. */
+  next?: BadgeTier;
   labels?: AchievementLabels;
   /** Play the unlock: the badge pops and shines, a "NOU!" tag appears. */
   justUnlocked?: boolean;
 }
 
-/** An achievement: an SVG badge in its tier (bronze, silver, gold, legendary purple; grey with a lock when locked), its title and the way to the next tier. */
-export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, labels = RO_ACHIEVEMENT_LABELS, justUnlocked = false, className, ...props }: AchievementTileProps) {
+/** An achievement: an SVG badge in its tier (bronze, silver, gold, legendary purple; grey when locked, with a lock or, when its bar leads to the badge itself, with its emblem), its title and the way to the next tier. */
+export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, next, labels = RO_ACHIEVEMENT_LABELS, justUnlocked = false, className, ...props }: AchievementTileProps) {
   const reduce = useReducedMotionConfig();
   const pop = justUnlocked && !locked && !reduce;
   return (
@@ -266,7 +268,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={pop ? SPRING_POP : INSTANT}
       >
-        <BadgeArt tier={tier} locked={locked} size={68} icon={locked ? <Lock aria-hidden /> : icon} />
+        <BadgeArt tier={tier} locked={locked} size={68} icon={locked && !next ? <Lock aria-hidden /> : icon} />
         {pop && (
           <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]">
             <span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-white/60 animate-shine dark:bg-white/20" />
@@ -275,14 +277,17 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
       </motion.div>
       <div className="grid min-w-0 flex-1 gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <p className={cn('text-h3 font-extrabold', locked ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
-          {justUnlocked && !locked && <span className="rounded-full bg-super-soft px-2 py-0.5 text-caption font-black uppercase tracking-[0.06em] text-super-text">Nou!</span>}
+          <p className={cn('text-h3 font-extrabold', locked && !next ? 'text-muted-foreground' : 'text-heading')}>{title}</p>
+          {justUnlocked && !locked && <span className="rounded-full bg-super-soft px-2 py-0.5 text-caption font-black uppercase tracking-[0.06em] text-super-text">{labels.fresh ?? RO_ACHIEVEMENT_LABELS.fresh}</span>}
         </div>
         {description && <p className="text-small text-muted-foreground">{description}</p>}
         {progress && (
-          <ProgressBar className="mt-1" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
-            label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? labels.locked : labels.tiers[tier]}</span>}
-            valueLabel={`${progress.value} / ${progress.max}`} />
+          <div className="mt-1 flex items-end gap-2">
+            <ProgressBar className="min-w-0 flex-1" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
+              label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? labels.locked : labels.tiers[tier]}</span>}
+              valueLabel={`${progress.value} / ${progress.max}`} />
+            {next && <BadgeArt aria-hidden data-next-badge={next} tier={next} size={30} icon={icon} className="-mb-1.5" />}
+          </div>
         )}
       </div>
     </div>
