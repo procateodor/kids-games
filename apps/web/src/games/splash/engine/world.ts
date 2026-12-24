@@ -40,6 +40,32 @@ export function moveBody(room: Room, b: { x: number; y: number }, dx: number, dy
   return hit;
 }
 
+/**
+ * A round body caught by a corner goes round it: stopped on its way (dx, dy) by something its middle is clear of, it
+ * steps aside, never further than it walks in a step, until the way is free. A way that leans to a side by itself
+ * slides already (`moveBody`), and past the middle a block is a block. Returns whether it moved.
+ */
+export function roundCorner(room: Room, b: { x: number; y: number }, dx: number, dy: number, r: number): boolean {
+  const down = Math.abs(dy) > Math.abs(dx);
+  const main = down ? dy : dx;
+  const lean = down ? dx : dy;
+  const ahead = main + Math.sign(main) * r;
+  if (Math.abs(lean) > Math.abs(main) * 0.4 || blocked(room, b.x + (down ? 0 : ahead), b.y + (down ? ahead : 0), 0.001, true)) return false;
+  for (let off = 0.04; off <= r; off += 0.04) {
+    for (const way of lean < 0 ? [-1, 1] : [1, -1]) {
+      const x = (k: number): number => b.x + (down ? way * k : 0);
+      const y = (k: number): number => b.y + (down ? 0 : way * k);
+      const step = Math.min(off, Math.abs(main));
+      if (blocked(room, x(off) + (down ? 0 : dx), y(off) + (down ? dy : 0), r, true) || blocked(room, x(step), y(step), r, true)) continue;
+      const [nx, ny] = [x(step), y(step)];
+      b.x = nx;
+      b.y = ny;
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Whether nothing solid stands between two places (a stream's way; ponds and bushes do not count). */
 export function sight(room: Room, x0: number, y0: number, x1: number, y1: number): boolean {
   const d = Math.hypot(x1 - x0, y1 - y0);

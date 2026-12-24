@@ -64,6 +64,30 @@ describe('splash engine: walking and spraying', () => {
     expect(s.hero.moving).toBe(false);
   });
 
+  it('walks round the corner of a block its middle is clear of, and stops at one it walks into', () => {
+    const past = (beside: number, dx: number, dy: number, held = false): { far: number; off: number; moving: boolean } => {
+      const s = bare();
+      put(s, 'pic', 1, 1, 9999);
+      s.muds[0]!.state = 'rest'; s.muds[0]!.t = 9999;
+      s.room.cells[5 * s.room.w + 5] = WALL;
+      const h = s.hero;
+      // (the block is from 5 to 6 both ways: `beside` is how far past its edge the hero's middle is)
+      h.x = h.px = dy ? 6 + beside : dx > 0 ? 3.5 : 7.5;
+      h.y = h.py = dy ? (dy > 0 ? 3.5 : 7.5) : 6 + beside;
+      const x0 = h.x; const y0 = h.y;
+      run(s, 60, (g) => { if (held) walkTo(g, x0 + dx * 4, y0 + dy * 4); else steer(g, dx, dy); expect(blocked(g.room, h.x, h.y, 0.33, true)).toBe(false); });
+      return { far: dy ? Math.abs(h.y - y0) : Math.abs(h.x - x0), off: dy ? h.x - x0 : h.y - y0, moving: h.moving };
+    };
+    for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [0.2, -1]] as const) {
+      const round = past(0.03, dx, dy);
+      expect(round.far, `${dx} ${dy}`).toBeGreaterThan(2.5);
+      expect(past(-0.06, dx, dy).far, `${dx} ${dy}`).toBeLessThan(dx && dy ? 4 : 1.7);
+    }
+    expect(past(0.03, 0, -1).off).toBeCloseTo(0.31, 1);
+    // a held pointer may rest against a block: the hero stands there and sprays
+    expect(past(0.03, 0, -1, true).moving).toBe(false);
+  });
+
   it('a pond stops feet but not water, a wall stops both, and a bush hides', () => {
     const s = bare();
     s.room.cells[8 * s.room.w + 5] = POND;
