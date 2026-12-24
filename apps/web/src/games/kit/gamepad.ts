@@ -75,16 +75,27 @@ export function padPressed(pad: Pad, was: Record<PadButton, boolean>): readonly 
   return PRESSED;
 }
 
+/**
+ * The page's focus ring for a pad (the library's `data-focus-ring`, which Tab sets and a pointer clears): a push on a
+ * panel lights it, as nothing else told that „De la capăt” had the focus and no longer „Continuă”; any other key of the
+ * pad puts it out, so no ring comes up by itself on the next panel (D-133). A ring that Tab lit is left alone.
+ */
+function padRing(on: boolean): void {
+  const mark = document.documentElement.dataset;
+  if (on) mark.focusRing ??= 'pad'; else if (mark.focusRing === 'pad') delete mark.focusRing;
+}
+
 /** A pad's key on a panel: the directions go from key to key, round and round; A presses the one that has the focus. */
 function onPanel(b: PadButton): void {
   const panel = topPanel();
   const at = document.activeElement;
-  if (b === 'a' && (at instanceof HTMLButtonElement || at instanceof HTMLAnchorElement)) { at.click(); return; }
+  if (b === 'a' && (at instanceof HTMLButtonElement || at instanceof HTMLAnchorElement)) { padRing(false); at.click(); return; }
   if (!panel || b === 'b') return;
   const stops = focusStops(panel);
   if (!stops.length) return;
   const i = at instanceof HTMLElement ? stops.indexOf(at) : -1;
   const step = b === 'left' || b === 'up' ? -1 : 1;
+  padRing(true);
   stops[i < 0 ? 0 : (i + step + stops.length) % stops.length]!.focus();
 }
 
@@ -128,7 +139,7 @@ export function usePad(use: PadUse): void {
       for (const b of padPressed(pad, was.current)) {
         // (a pad sends the page no event of its own: a result would not know that these keys were meant for the play)
         notePress();
-        if (b === 'start') { if (armed) latest.current.pause(); else if (ph === 'paused') latest.current.resume(); continue; }
+        if (b === 'start') { padRing(false); if (armed) latest.current.pause(); else if (ph === 'paused') latest.current.resume(); continue; }
         if (armed) { latest.current.press?.(b, ph); continue; }
         onPanel(b);
       }

@@ -389,6 +389,9 @@
   :root:not([data-focus-ring]) :focus-visible,
   :root:not([data-focus-ring]) :focus-visible::after,
   :root:not([data-focus-ring]) :focus-visible::before { outline-style: none !important; }
+  /* ...and to someone going from key to key with a game controller, which the page marks itself: `pad`. A browser hears
+     no key of a controller, so after a click it would not call that focus visible. */
+  :root[data-focus-ring='pad'] :is(button, a, input, [tabindex]):focus { outline: 3px solid var(--ring) !important; outline-offset: 2px; }
   [data-ui] ::selection { background: var(--color-blue-100); color: var(--color-grey-900); }
   @media (prefers-reduced-motion: reduce) {
     /* (unless the app's own setting says that motion stays on) */
