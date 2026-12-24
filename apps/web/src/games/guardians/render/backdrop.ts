@@ -1,4 +1,5 @@
 import { TAU, noise, starPath } from '../../kit/canvas';
+import type { FriendId } from '../../kit/cast';
 import type { Palette, SkyTones } from './palette';
 
 /**
@@ -14,8 +15,11 @@ export interface Box { l: number; t: number; r: number; b: number }
 
 type Ctx = CanvasRenderingContext2D;
 
+/** What those on the ground see: the rocket on the screen, how glad they are of the last wave (1 to 0), a bump, and how much of the way is done (0 to 1), which hangs a rainbow in the sky by day and joins the stars by night. `side`: how far from the left edge they have the ground to themselves where the rocket flies as low as they stand (0: it stays above them; under 0: no room). */
+export interface Life { x: number; y: number; joy: number; gasp: boolean; still: boolean; done: number; grows: boolean; pilot: FriendId; side: number }
+
 /** What a sky is drawn from: one object, filled again for each picture. */
-export interface Scene { sky: number; pal: Palette; sk: SkyTones; box: Box; u: number; time: number; sway: number; w: number; h: number; far: number; near: number; b: number }
+export interface Scene { sky: number; pal: Palette; sk: SkyTones; box: Box; u: number; time: number; sway: number; w: number; h: number; far: number; near: number; b: number; life: Life | null }
 /** A sky's own things: what hangs in it (a rainbow, a moon, a planet) and what stands at its horizon. */
 export interface FarSkies { feature(ctx: Ctx, sc: Scene): void; horizon(ctx: Ctx, sc: Scene): void }
 
@@ -73,7 +77,7 @@ export function hills(ctx: Ctx, sc: Scene): void {
 
 const SCENE = {} as Scene;
 
-export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: number, time: number, sway: number, across = false): void {
+export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: number, time: number, sway: number, across = false, life: Life | null = null): void {
   const sk = pal.skies[sky % pal.skies.length]!;
   const w = box.r - box.l;
   const h = box.b - box.t;
@@ -82,7 +86,7 @@ export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: n
   const near = cx - sway * u * 0.6;
   const b = box.b;
   const sc = SCENE;
-  sc.sky = sky % 12; sc.pal = pal; sc.sk = sk; sc.box = box; sc.u = u; sc.time = time; sc.sway = sway; sc.w = w; sc.h = h; sc.far = far; sc.near = near; sc.b = b;
+  sc.sky = sky % 12; sc.pal = pal; sc.sk = sk; sc.box = box; sc.u = u; sc.time = time; sc.sway = sway; sc.w = w; sc.h = h; sc.far = far; sc.near = near; sc.b = b; sc.life = life;
   ctx.fillStyle = sk.top;
   ctx.fillRect(box.l, box.t, w, h);
   // the lower air, its edge scalloped like a bank of cloud

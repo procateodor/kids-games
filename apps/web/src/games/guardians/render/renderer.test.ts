@@ -192,7 +192,7 @@ describe('Sky Guardians’ picture', () => {
     for (const id of ROCKET_IDS) for (const l of LOOKS) for (const p of PILOT_IDS) drawRocket(ctx, id, pal.paint[l.id as PaintId], p, 48, pal);
     for (const g of ['sun', 'spark', 'bubble', 'firefly', 'ribbon', 'shield', 'magnet', 'slow', 'double'] as const) drawGift(ctx, g, 16, pal, 'sans-serif');
     for (const h of ['hail', 'snow', 'bolt', 'meteor', 'flake', 'pebble', 'puff', 'icicle', 'star'] as const) drawHazard(ctx, h, 10, pal);
-    for (let sky = 0; sky < 12; sky++) drawBackdrop(ctx, sky, pal, { l: 0, t: -40, r: 390, b: 700 }, 30, sky * 3.3, 0.4);
+    for (let sky = 0; sky < 12; sky++) drawBackdrop(ctx, sky, pal, { l: 0, t: -40, r: 390, b: 700 }, 30, sky * 3.3, 0.4, false, { x: 195, y: 500, joy: 0.5, gasp: false, still: false, done: 0.6, grows: true, pilot: 'sori', side: sky % 2 ? 200 : 0 });
     expect(calls.length).toBeGreaterThan(5000);
     // flat shapes only: no gradients, no blur, no pictures from files
     expect(calls.some(([k]) => /Gradient|createPattern/.test(k))).toBe(false);

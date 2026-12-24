@@ -9,7 +9,7 @@ import type { CloudKind, Enemy, GameEvent, GameState, GiftKind, HazardKind } fro
 import type { PaintId } from '../looks';
 import { artVersion, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, wantParts, type Mood } from './art';
 import type { drawBoss as DrawBoss, drawHand as DrawHand } from './bossArt';
-import { drawBackdrop, wantFarSkies, type Box } from './backdrop';
+import { drawBackdrop, wantFarSkies, type Box, type Life } from './backdrop';
 import type { Palette } from './palette';
 
 type Ctx = CanvasRenderingContext2D;
@@ -71,6 +71,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private bossIn = -1e9;
   private bossSeen = -1;
   private bumpAt = -1e9;
+  private waveAt = -1e9;
+  private readonly life: Life = { x: 0, y: 0, joy: 0, gasp: false, still: false, done: 0, grows: false, pilot: 'sori', side: 0 };
   private fireAt = -1e9;
   private partyAt = -1e9;
   private party = 0;
@@ -165,7 +167,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    this.flashAt = this.endAt = this.bossIn = this.bumpAt = this.fireAt = -1e9;
+    this.flashAt = this.endAt = this.bossIn = this.bumpAt = this.waveAt = this.fireAt = -1e9; this.life.done = 0;
     this.lift = 0; this.bossSeen = -1; this.party = 0;
   }
 
@@ -209,6 +211,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
           // a puffball bursts: a puff of it is seen
           if (e.kind === 'puff') sparks.burst(x, y, pal.hazard.puff.light, 8, u * 4, u * 0.13, { life: 360 });
           break;
+        case 'wave': this.waveAt = now; break;
         case 'phase': this.shake.kick(u * 0.14); break;
         case 'won': case 'lost': this.endAt = now; break;
         default:
@@ -332,7 +335,19 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const ry = lerp(r.py, r.y, alpha);
 
     BOX.l = sf.left; BOX.t = sf.top; BOX.r = sf.right; BOX.b = sf.bottom;
-    drawBackdrop(ctx, s.sky, pal, BOX, u, this.time, this.turned ? (ROCKET.home - ry) / 6 : (rx - FIELD.w / 2) / (FIELD.w / 2), this.turned);
+    // what the ground sees of it: the rocket, a wave made glad, a bump, and how much of the way is done
+    const { life } = this;
+    const done = s.status === 'won' ? 1 : Math.min(1, s.wave / (s.cfg.waves?.length ?? 10));
+    if (still || done < life.done) life.done = done;
+    life.grows = done - life.done > 0.004;
+    life.done += (done - life.done) * Math.min(1, dt * 1.6);
+    life.x = this.X(rx, ry); life.y = this.Y(rx, ry); life.still = still; life.pilot = this.pilot;
+    life.joy = s.status === 'won' ? 1 : Math.max(0, 1 - (now - this.waveAt) / 1800);
+    life.gasp = s.status === 'lost' || now - this.bumpAt < 900;
+    // (friends on the ground never stand where the rocket flies: it is as big as they are)
+    const side = this.turned ? this.X(0, ROCKET.home) - u * 0.8 - sf.left : this.Y(0, ROCKET.bottom) + u * 0.4 < sf.bottom - u * 1.5 ? 0 : this.x0 - sf.left;
+    life.side = side === 0 || side > u * 2 ? side : -1;
+    drawBackdrop(ctx, s.sky, pal, BOX, u, this.time, this.turned ? (ROCKET.home - ry) / 6 : (rx - FIELD.w / 2) / (FIELD.w / 2), this.turned, life);
 
     const fw = FIELD.w * u;
     // beside an upright field the sky is a shade deeper: the rocket and the clouds keep to the lighter lane
