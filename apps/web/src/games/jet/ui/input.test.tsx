@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setThrust } from '../engine/game';
 import type * as Engine from '../engine/game';
+import { FirstKeys } from '../../kit/firstKeys';
 import { JetGame } from './JetGame';
 
 // what the loop hands to the engine at each step is read from the engine's own function
@@ -86,4 +87,21 @@ describe('held keys', () => {
     pad.pull();
     expect(held()).toEqual([false, false]);
   });
+});
+
+test('the first level waits, the hint up, for a child who only looks; the first press sets it going', () => {
+  localStorage.clear();
+  vi.useFakeTimers();
+  // (no canvas here, so the board that keeps the hint's clock says it has been up long enough)
+  const begin = vi.spyOn(FirstKeys.prototype, 'begin').mockImplementation(function (this: FirstKeys, on) { this.on = this.waits = on; });
+  render(<JetGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  pass(20_000);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.keyDown(window, { key: 'ArrowLeft' });
+  fireEvent.keyUp(window, { key: 'ArrowLeft' });
+  pass(20_000);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  begin.mockRestore();
+  vi.useRealTimers();
 });

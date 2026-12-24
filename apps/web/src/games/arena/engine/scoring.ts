@@ -45,5 +45,11 @@ export function outcomeOf(s: GameState): GameOutcome {
   };
 }
 
-/** How the turns stand against the match's length (the referee calls it when they run out). */
-export const goalProgress = (s: GameState): { value: number; max: number } => ({ value: Math.min(s.turns, s.cfg.limit), max: s.cfg.limit });
+/**
+ * How the turns stand against the match's length (the referee calls it when they run out). A match won is over, however
+ * few turns it took: its bar is full, as every other game's is on a win.
+ */
+export const goalProgress = (s: GameState): { value: number; max: number } => {
+  const value = Math.min(s.turns, s.cfg.limit);
+  return { value, max: s.status === 'won' && value > 0 ? value : s.cfg.limit };
+};

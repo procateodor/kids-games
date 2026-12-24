@@ -251,7 +251,16 @@ describe('how a match ends', () => {
     expect(adventureStars(s)).toBe(2);
     s.turns = s.cfg.par + 1;
     expect(adventureStars(s)).toBe(1);
-    expect(goalProgress(s)).toEqual({ value: s.cfg.par + 1, max: s.cfg.limit });
+  });
+
+  it('the bar counts the turns towards the whistle, and stands full once the match is won', () => {
+    const s = createGame(config());
+    s.turns = 5;
+    expect(goalProgress(s)).toEqual({ value: 5, max: s.cfg.limit });
+    s.status = 'lost';
+    expect(goalProgress(s)).toEqual({ value: 5, max: s.cfg.limit });
+    s.status = 'won';
+    expect(goalProgress(s)).toEqual({ value: 5, max: 5 });
   });
 });
 

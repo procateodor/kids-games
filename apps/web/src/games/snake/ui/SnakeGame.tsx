@@ -284,7 +284,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   useGameLoop({
     clock: () => run.current,
-    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing',
+    // (on the first level the game waits, the hint up, for a child who only looks)
+    running: () => phaseRef.current === 'playing' && run.current?.s.status === 'playing' && !first.keys.waits,
     covered: () => phaseRef.current === 'intro' || phaseRef.current === 'paused' || phaseRef.current === 'over',
     stepMs: () => run.current!.s.stepMs,
     step: (now) => {

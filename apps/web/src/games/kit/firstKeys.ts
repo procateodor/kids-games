@@ -13,6 +13,8 @@ let hand: Path2D | null = null;
 const TURN = { up: 0, right: 1, down: 2, left: 3, both: 0 } as const;
 /** One press, or one stroke, from its start to the next. */
 const CYCLE_MS = 1500;
+/** How long the hint is up before play waits for it. */
+const PATIENCE_MS = 1000;
 
 /**
  * The first key (for a child who cannot read what to do): on a game's first level, until it is won, the arrow key to
@@ -28,26 +30,39 @@ export class FirstKeys {
   private done = false;
   private need: Way | null = null;
   private since = 0;
+  private pressed = false;
+  /**
+   * Play stands still for a child who only looks: the hint has been up for a while and nothing was pressed yet in this
+   * run. Any press ends it for the run. For the games that are lost within seconds with nobody at the keys; they ask
+   * before each frame, and `draw` keeps it.
+   */
+  waits = false;
 
   /** `press`: a finger rests on the board (a pedal, a puff); otherwise it strokes the board the way it wants to go. */
   constructor(private readonly press: boolean) {}
 
   /** A new run: `on` when this is the first level and it has not been won. */
-  begin(on: boolean): void { this.on = on && !this.done; this.need = null; }
+  begin(on: boolean): void { this.on = on && !this.done; this.need = null; this.pressed = this.waits = false; }
 
   /** What the child plays with now (a gamepad's keys are read by the game, so the game says that one: `pad`). */
   with(by: 'touch' | 'keys' | 'pad'): void { this.by = by; }
   pad(): void { this.by = 'pad'; }
 
   /** The child did this: when it was what the game needed, the hint has done its work. */
-  did(way: Way): void { if (this.on && way === this.need) { this.done = true; this.on = false; } }
+  did(way: Way): void {
+    this.pressed = true;
+    this.waits = false;
+    if (this.on && way === this.need) { this.done = true; this.on = false; }
+  }
 
   /** `need` now (null: nothing), about (x, y); two fingers stand `apart` to each side of it. */
   draw(ctx: CanvasRenderingContext2D, need: Way | null, x: number, y: number, size: number, now: number, still: boolean, apart = size): void {
     if (!this.on) return;
     if (need !== this.need) { this.need = need; this.since = now; }
+    this.waits = false;
     if (!need || this.by === 'pad') return;
     const age = now - this.since;
+    this.waits = !this.pressed && age >= PATIENCE_MS;
     const k = still ? 0.5 : (age % CYCLE_MS) / CYCLE_MS;
     ctx.save();
     ctx.globalAlpha = still ? 1 : clamp01(age / 200);
