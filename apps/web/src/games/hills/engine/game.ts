@@ -349,6 +349,12 @@ function sizeNow(s: GameState): number {
 /** The steepest a hill of this size gets, as a slope (rise over run): about 22° when small, 34° at the largest. */
 const steep = (z: number) => 0.2 + 0.26 * z;
 
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
+}
+
 /** One stretch: a flat run (plain, mud, or ending in arrows; perhaps a power-up over it), then a shape with its acorns. */
 function layStretch(s: GameState) {
   const { cfg } = s;
@@ -364,7 +370,7 @@ function layStretch(s: GameState) {
   if (mud) s.land.patches.push({ id: s.nextId++, kind: 'mud', x0: from + 0.5, x1: from + 2.9 });
   if (boost) s.land.patches.push({ id: s.nextId++, kind: 'boost', x0: at - 1.8, x1: at - 0.2 });
   if (cfg.powerUps.length && from >= s.nextPowerAt) {
-    const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+    const power = nextPower(s);
     s.items.push({ id: s.nextId++, kind: 'power', power, x: from + lead / 2, y: s.base - ACORN_UP - 0.1, bornMs: s.timeMs });
     s.nextPowerAt = from + cfg.powerEvery * (0.8 + rand(s) * 0.4);
   }
@@ -479,7 +485,7 @@ export function createGame(cfg: GameConfig): GameState {
     nextId: 1, base: 0, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.5,
     score: 0, acorns: 0, jumps: 0, metres: 0,
-    thudAtMs: -1e9, airMs: 0, roofMs: 0, stuckMs: 0, hurt: 0, powerUpsUsed: 0,
+    thudAtMs: -1e9, airMs: 0, roofMs: 0, stuckMs: 0, hurt: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },

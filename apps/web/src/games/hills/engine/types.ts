@@ -170,6 +170,8 @@ export interface GameState extends Body {
   spawnDone: boolean;
   /** Driving distance at which the next power-up is due. */
   nextPowerAt: number;
+  /** The kinds of power-up still to come before any comes again. */
+  powersDue: PowerKind[];
   score: number;
   acorns: number;
   jumps: number;
