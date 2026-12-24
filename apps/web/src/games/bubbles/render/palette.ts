@@ -88,7 +88,8 @@ export function readPalette(el: Element): Palette {
     clear: { face: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.16) : mixRGB(pond, WHITE, 0.45)), light: rgb(WHITE) },
     rainbowEdge: rgb(mixRGB(hue.purple[700], BLACK, 0.25)),
     looks: {
-      pad: tone(hue.green[500], dark),
+      // (deeper than Oac's own green, so that he stands out on his leaf)
+      pad: tone(mixRGB(hue.green[700], hue.blue[700], 0.28), dark),
       flower: tone(mixRGB(hue.green[500], hue.blue[500], 0.25), dark),
       shell: tone(mixRGB(hue.pink[500], WHITE, 0.3), dark),
       gold: tone(hue.gold[500], dark),
