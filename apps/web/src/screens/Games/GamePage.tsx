@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
 import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
@@ -63,6 +63,9 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const s = GAMES_STRINGS[locale];
   const p = gameProgress(data, game, module);
   const play = (d: Difficulty) => navigate(playEndlessPath(game.slug, d));
+  // back from an endless run: at which pace
+  const from = (useLocation().state as { endless?: Difficulty } | null)?.endless;
+  const pace = module.endless?.difficulties.find((d) => d.id === from)?.id;
   const units = useRef<Array<HTMLDivElement | null>>([]);
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
@@ -75,8 +78,20 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
   // As the page arrives it glides to where the child is on the path (D-154): the level just finished, which pops as the
-  // path comes back, or else the level to play next. A level already in view (the first one, on a new game) moves nothing.
+  // path comes back, or else the level to play next. Back from an endless run it stands at the endless card instead, so
+  // „one more” is there: on a phone the page went down the path, a long scroll from it. A level already in view (the first one, on a new game) moves nothing.
   useEffect(() => {
+    if (pace) {
+      const back = requestAnimationFrame(() => requestAnimationFrame(() => {
+        // (a laptop has one in the column too, already in view)
+        const cards = [...document.querySelectorAll<HTMLElement>('[data-endless-card]')].filter((el) => el.offsetHeight > 0);
+        if (cards.some((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight / 2; })) return;
+        const r = cards[0]?.getBoundingClientRect();
+        // its foot over the tabs and the key that goes back up, where the screen has the room
+        if (r) window.scrollBy({ top: r.bottom - window.innerHeight + Math.max(0, Math.min(150, window.innerHeight - r.height - 8)), behavior: 'instant' });
+      }));
+      return () => cancelAnimationFrame(back);
+    }
     const first = [...justDone][0];
     const next = unitsItems.flat().find((i) => i.state === 'current')?.id;
     const id = first ?? next;
@@ -101,7 +116,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   return (
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
       // a game made of levels only has no endless card, and no best score among its facts (D-193)
-      asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="max-lg:hidden" />}>
+      asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" />}>
       <header className="grid gap-2">
         <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
         <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>
@@ -115,7 +130,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         </dl>
       </section>
       {finished && <NextUp game={game} module={module} data={data} locale={locale} />}
-      {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className="lg:hidden" />}
+      {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="lg:hidden" />}
       {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
       {Camp && <Camp locale={locale} />}
       {/* a game with looks shows what its stars have won and what comes next, to try on here as in its start panel (D-183) */}
@@ -170,7 +185,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         </div>
       </div>
       {/* after the levels: the endless mode, then a way back up (it shows once the page has scrolled) */}
-      {module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} className={cn(finished && 'max-lg:hidden')} />}
+      {module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className={cn(finished && 'max-lg:hidden')} />}
       <BackToTop label={s.game.top} still={still} />
       <UnitGuide open={guide} onOpenChange={setGuide} title={title} unit={shown} levels={module.levels.filter((l) => l.unit === shown.unit)} locale={locale} />
     </GamesFrame>

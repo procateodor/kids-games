@@ -1,12 +1,15 @@
 import { useContext, useDeferredValue, useEffect, useId, useRef } from 'react';
 import { motion } from 'motion/react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, useFocusOnMount, type ResultEndlessProps, type ResultWonProps } from './Overlays';
-import { EarnedXp, HeartWon } from './help';
+import { BackToPath, EarnedXp, HeartWon, RivalPassed } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
+
+/** The line of a rival passed: their face, then the words. */
+const RIVAL = 'flex items-center justify-center gap-2 text-foreground short:text-small [&_svg]:size-7 [&_svg]:shrink-0 short:[&_svg]:size-6';
 
 /** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
 export function Won({ t, title, news, boss = false, stars, rules, kept, score, xp, ms, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
@@ -20,19 +23,24 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   // a star of time missed: how long the child took stands beside what it asks (rounded up, so it never reads as kept)
   const slow = !news && !!ms && !!missed && missed === t.starTime(Number(/\d+/.exec(missed)?.[0]));
   const third = slow ? { label: t.stats.time, value: `${Math.ceil(ms / 1000)} s`, tone: 'green' as const } : extra;
+  // a rival passed takes the place of the game's own news when there is none: one good line at most
+  const rival = useContext(RivalPassed);
+  const good = news ? <b className="block text-foreground short:text-small">{news}</b>
+    : rival && <b data-rival-passed="" className={RIVAL}>{rival}</b>;
+  const leave = useContext(BackToPath);
   const told = `${title}${news ? `. ${news}` : ''}`;
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
     <Panel labelledBy={missed ? `${id} ${id}star` : id} sudden="result">
-      <Card ref={box} padding="lg" className={CARD}>
+      <Card ref={box} padding="lg" className={cn('relative', CARD)}>
         <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {told}{missed && !/[.!?…]$/.test(told) && '.'}</span>
         <LevelCompleteCard
           title={boss ? t.wonBoss : t.won}
-          subtitle={news || missed ? (
+          subtitle={good || missed ? (
             <>
-              {/* (beside news on a phone on its side there is no room for the name: the bar over the board has it) */}
-              {news ? <span className="short:hidden">{title}</span> : title}
-              {news && <b className="block text-foreground short:text-small">{news}</b>}
+              {/* (beside good news on a phone on its side there is no room for the name: the bar over the board has it) */}
+              {good ? <span className="short:hidden">{title}</span> : title}
+              {good}
               {missed && (
                 <span id={`${id}star`} className="mt-1 flex items-start justify-center gap-1.5 text-small font-bold">
                   <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon empty className="size-5" /></span>
@@ -58,6 +66,12 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
           onReplay={onRetry}
           replayLabel={t.playAgain}
         />
+        {/* the way back to the path, to see the star land there or to stop: the card had none, and the bar's own lies
+            under it. Last in the tab order: the focus and Enter stay with the next level. (With none left the main key leads there) */}
+        {leave && hasNext && (
+          <Button variant="ghost" size="icon" aria-label={t.backToMap} title={t.backToMap} data-back-to-path="" onClick={leave}
+            className="absolute top-1 right-1 size-11 min-h-11! text-muted-foreground hover:text-heading"><X aria-hidden /></Button>
+        )}
       </Card>
     </Panel>
   );
@@ -70,6 +84,9 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const record = Math.max(best, score);
   const earned = useContext(EarnedXp) ?? xp;
   const heart = useContext(HeartWon);
+  // (one good line at most: a heart first, else a rival passed)
+  const passed = useContext(RivalPassed);
+  const rival = !heart && passed;
   const celebrate = useThrown(newBest && !still);
   return (
     <Panel labelledBy={id} sudden="result">
@@ -91,8 +108,9 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           </h2>
           {why && <p className="text-body font-extrabold text-heading short:text-small">{why}</p>}
           {/* (beside a heart won, a phone on its side has no room for the mode: the bar over the board has it) */}
-          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', heart && 'short:hidden')}>{subtitle}</p>}
+          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (heart || rival) && 'short:hidden')}>{subtitle}</p>}
           {heart && <p className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
+          {rival && <p data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
         </div>
         <dl className={STATS}>
           <Stat label={t.stats.score} value={<Count n={score} />} />
