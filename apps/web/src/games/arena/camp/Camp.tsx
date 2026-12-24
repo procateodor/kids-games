@@ -11,6 +11,7 @@ import { STAT_IDS } from '../engine/types';
 import { drawGear, drawHat, drawPortrait } from '../render/art';
 import { Art } from '../ui/Art';
 import { Maker } from './Maker';
+import { Mirror } from './Mirror';
 import { CAMP_STRINGS, type CampStrings } from './strings';
 
 const GAME_ID = 'turnirul';
@@ -310,7 +311,12 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [tab, setTab] = useState<Tab>(() => first ?? campWaits(save) ?? 'champion');
   const [said, setSaid] = useState('');
-  const set = (next: Save) => setSave(() => next);
+  // (goes up when something is put on, bought or changed: the champion over the shelves shows it off)
+  const [beat, setBeat] = useState(0);
+  const set = (next: Save) => {
+    if (next.wear.some((tier, i) => tier >= 0 && tier !== save.wear[i]) || (next.hat > 0 && next.hat !== save.hat)) setBeat((n) => n + 1);
+    setSave(() => next);
+  };
   const left = pointsLeft(save);
   return (
     <div className="grid gap-3" data-camp={tab}>
@@ -324,6 +330,10 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
         {purse && <Purse t={t} save={save} />}
       </div>
       {tab === 'champion' && <Champion t={t} locale={locale} save={save} set={set} say={setSaid} />}
+      {(tab === 'gear' || tab === 'shop') && (
+        // (stays in sight over a long shelf; the shelf under it can still be pressed)
+        <div className="pointer-events-none sticky top-2 z-10 justify-self-center rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror look={cornerOf(save).look} beat={beat} /></div>
+      )}
       {tab === 'gear' && <Gear t={t} save={save} set={set} say={setSaid} />}
       {tab === 'shop' && <Shop t={t} locale={locale} save={save} set={set} say={setSaid} />}
       {tab === 'trophies' && <Trophies t={t} locale={locale} save={save} />}

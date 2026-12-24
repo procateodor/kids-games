@@ -1,8 +1,8 @@
 import { TAU, noise } from '../../kit/canvas';
 import type { GrumpId } from '../engine/types';
-import { blob, cloudBody, crown, dot, grumpFace, oval, registerFarArt, shapeBody, type Ctx, type Look, type Mood, type Shape } from './art';
-import { hills, registerMotifs, scatter, type Box, type Motif } from './backdrop';
-import type { LandTones, Palette, Tint } from './palette';
+import { blob, cloudBody, dot, grumpFace, oval, registerFarArt, shapeBody, type Ctx, type Look, type Mood, type Shape } from './art';
+import { hills, registerMotifs, type Box, type Motif } from './backdrop';
+import type { LandTones, Palette, Tint, Tone } from './palette';
 
 /**
  * What the road brings after its first land (D-197): the thirteen later kinds of Grump, each told apart by its own
@@ -179,7 +179,38 @@ const BOSS_SHAPE: Readonly<Record<number, { shape: Shape; k?: number; x?: number
   2: { shape: HEAP, y: 0.1 }, 4: { shape: BOULDER }, 5: { shape: APPLE }, 6: { shape: FUNNEL, k: 1.12, y: -0.36 }, 7: { shape: CONE }, 8: { shape: EARS, k: 1.12 }, 9: { shape: ANVIL }, 10: { shape: MOON, x: -0.36 },
 };
 
+const CROWN: Readonly<Record<number, readonly [x: number, up: number]>> = { 0: [0, 0.14], 2: [0, 0.14], 3: [0, 0.3], 5: [-0.52, 0], 7: [0, 0.3], 9: [0.36, 0.28], 11: [0, -0.04] };
 const BOSS_TINT: readonly Tint[] = ['warm', 'rain', 'moss', 'sand', 'grey', 'moss', 'rain', 'moss', 'ice', 'storm', 'plum', 'storm'];
+
+function crown(ctx: Ctx, x: number, y: number, w: number, pal: Palette): void {
+  ctx.fillStyle = pal.gold.face;
+  ctx.beginPath();
+  ctx.moveTo(x - w, y); ctx.lineTo(x - w, y - w * 0.9); ctx.lineTo(x - w * 0.45, y - w * 0.4); ctx.lineTo(x, y - w * 1.05); ctx.lineTo(x + w * 0.45, y - w * 0.4); ctx.lineTo(x + w, y - w * 0.9); ctx.lineTo(x + w, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = pal.gold.edge;
+  ctx.fillRect(x - w, y - w * 0.16, w * 2, w * 0.2);
+}
+
+/** How far out a boss's hands are, for those wider or narrower than a cloud. */
+const REACH: Readonly<Record<number, number>> = { 2: 1.42, 4: 1.4, 5: 1.36, 6: 1.16, 7: 1.28, 8: 1.14, 9: 1.24, 10: 1.3 };
+/** The hands' height, 0 at its sides and 1 up: it goes there smoothly from one frame to the next. */
+let lift = 0;
+let liftAt = 0;
+
+/** Its two soft hands: they sway at its sides, go up while it tells a move, and wave when it is glad. */
+function hands(ctx: Ctx, id: number, r: number, mood: Mood, tone: Tone, t: number): void {
+  const to = mood === 0 ? 0 : 1;
+  // (a small picture that stands still has them where they belong)
+  const k = t === 0 ? to : (lift += (to - lift) * Math.min(1, Math.max(0, t - liftAt) / 90));
+  if (t !== 0) liftAt = t;
+  const x = (REACH[id] ?? 1.22) * r;
+  for (const d of [-1, 1]) {
+    const y = (0.42 - 1.05 * k + Math.sin(t / (mood === 1 ? 110 : 420) + d) * (mood === 1 ? 0.12 : 0.04)) * r;
+    for (const [c, q] of [[tone.edge, 0.05], [tone.face, 0]] as const) { ctx.fillStyle = c; ctx.beginPath(); dot(ctx, d * x, y, (0.24 + q) * r); dot(ctx, d * (x - 0.16 * r), y - 0.14 * r, (0.12 + q) * r); dot(ctx, d * x, y - 0.22 * r, (0.12 + q) * r); dot(ctx, d * (x + 0.18 * r), y - 0.12 * r, (0.12 + q) * r); ctx.fill(); }
+    blob(ctx, tone.light, d * x - 0.05 * r, y - 0.06 * r, 0.07 * r, 0.06 * r);
+  }
+}
 
 /** A boss: a big cloud of its land's tint with a bigger face, a crown, and the thing its land gave it. */
 function boss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: number): void {
@@ -190,6 +221,7 @@ function boss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: numb
   if (id === 11) { stroke(ctx, tone.light, Math.max(3, 0.09 * r)); const k = Math.sin(t / 400) * 0.1 * r; ctx.moveTo(-1.7 * r + k, -0.2 * r); ctx.quadraticCurveTo(-1.2 * r, -0.5 * r, -0.9 * r + k, -0.1 * r); ctx.moveTo(1.7 * r - k, 0.3 * r); ctx.quadraticCurveTo(1.2 * r, 0, 0.9 * r - k, 0.4 * r); ctx.stroke(); }
   const own = BOSS_SHAPE[id];
   if (own) shapeBody(ctx, r * (own.k ?? 1), t, own.shape, tone); else cloudBody(ctx, r, 1.12, 1.14, tone);
+  hands(ctx, id, r, mood, tone, t);
   ctx.save(); ctx.translate((own?.x ?? 0) * r, 0); grumpFace(ctx, r * (own?.x ? 0.95 : 1.15), mood, pal, (0.14 + (own?.y ?? 0)) * r); ctx.restore();
   const top = -1.0 * r;
   switch (id) {
@@ -217,7 +249,7 @@ function boss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: numb
       ctx.fillStyle = pal.wood.face; ctx.beginPath(); for (let j = 0; j < 2; j++) for (let i = 0; i < 3 - j; i++) { const x = (-0.3 + i * 0.3 + j * 0.15) * r; const y = top - j * 0.2 * r; ctx.moveTo(x - 0.17 * r, y + 0.1 * r); ctx.lineTo(x, y - 0.2 * r); ctx.lineTo(x + 0.17 * r, y + 0.1 * r); } ctx.fill();
       break;
     case 9: // two bolts for horns
-      if (sulky) { bolt(ctx, -0.4 * r, top - 0.1 * r, 0.32 * r, pal.gold.face); bolt(ctx, 0.46 * r, top - 0.06 * r, 0.32 * r, pal.gold.face); }
+      if (sulky) { bolt(ctx, -0.98 * r, top - 0.22 * r, 0.42 * r, pal.gold.face); bolt(ctx, 1.06 * r, top - 0.22 * r, 0.42 * r, pal.gold.face); }
       break;
     case 10: { // a nightcap with a little moon
       ctx.fillStyle = pal.fam[3]!.edge; ctx.beginPath(); ctx.moveTo(-0.56 * r, top + 0.14 * r); ctx.quadraticCurveTo(0.1 * r, top - 0.9 * r, 0.9 * r, top - 0.3 * r); ctx.quadraticCurveTo(0.3 * r, top - 0.3 * r, 0.56 * r, top + 0.14 * r); ctx.closePath(); ctx.fill();
@@ -226,7 +258,8 @@ function boss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette, t: numb
     }
     default:
   }
-  if (id !== 10 && id !== 1) crown(ctx, 0, top - (id === 0 || id === 2 ? 0.14 : id === 3 || id === 7 ? 0.46 : 0.02) * r, 0.3 * r, pal);
+  // (each one's crown sits on the top of its own outline; the last boss wears the great one)
+  if (id !== 10 && id !== 1) crown(ctx, (CROWN[id]?.[0] ?? 0) * r, top - (CROWN[id]?.[1] ?? 0.02) * r, (id === 11 ? 0.46 : 0.32) * r, pal);
 }
 
 /* ---------------- the lands past the meadow ---------------- */
@@ -261,7 +294,6 @@ const pondFar: Motif = (ctx, land, box, horizon, u) => {
   // reeds
   row(box, 9, 37, (x, k) => { ctx.fillStyle = land.far; ctx.fillRect(x, horizon - u * 0.9 * k, Math.max(2, u * 0.05), u * 0.9 * k); blob(ctx, '#8a5f40', x + u * 0.025, horizon - u * 0.9 * k, u * 0.07, u * 0.17); });
 };
-const pondNear: Motif = (ctx, _l, box, horizon, u, pal) => { scatter(ctx, pal.fam[0]!.edge, box, horizon + u * 0.3, 7, u * 0.16, 41); scatter(ctx, pal.white, box, horizon + u * 0.3, 7, u * 0.06, 41); };
 const birchFar: Motif = (ctx, land, box, horizon, u) => {
   hills(ctx, land.far, box, horizon, u * 1.2, 4, 43);
   row(box, 8, 47, (x, k) => {
@@ -271,7 +303,6 @@ const birchFar: Motif = (ctx, land, box, horizon, u) => {
     blob(ctx, land.mid, x + u * 0.1, horizon - h, u * 0.7 * k, u * 0.5 * k);
   });
 };
-const leavesNear: Motif = (ctx, land, box, horizon, u, pal) => { scatter(ctx, pal.gold.face, box, horizon + u * 0.2, 12, u * 0.06, 51); scatter(ctx, land.mid, box, horizon + u * 0.2, 8, u * 0.07, 53); };
 const wheatFar: Motif = (ctx, land, box, horizon, u, pal) => {
   hills(ctx, land.far, box, horizon, u * 0.8, 3, 57);
   // the mill on the hill
@@ -284,7 +315,6 @@ const wheatFar: Motif = (ctx, land, box, horizon, u, pal) => {
   for (let i = 0; i < n; i++) { const sx = box.l + i * u * 0.22; const h = u * (0.5 + noise(60 + i) * 0.3); ctx.rect(sx, horizon - h, u * 0.1, h); oval(ctx, sx + u * 0.05, horizon - h, u * 0.07, u * 0.16); }
   ctx.fill();
 };
-const poppies: Motif = (ctx, land, box, horizon, u) => scatter(ctx, land.accent, box, horizon + u * 0.2, 12, u * 0.08, 61);
 const hillsFar: Motif = (ctx, land, box, horizon, u, pal) => {
   hills(ctx, land.far, box, horizon, u * 2.6, 2, 67); hills(ctx, land.mid, box, horizon, u * 1.5, 3, 71); hills(ctx, land.ground2, box, horizon, u * 0.6, 4, 73);
   // sheep on the far slope
@@ -297,7 +327,6 @@ const orchardFar: Motif = (ctx, land, box, horizon, u) => {
     ctx.fillStyle = land.accent; ctx.beginPath(); for (let j = 0; j < 4; j++) dot(ctx, x + (noise(83 + j + x) - 0.5) * u * k, horizon - u * (1.0 + noise(87 + j + x) * 0.7) * k, u * 0.08); ctx.fill();
   });
 };
-const apples: Motif = (ctx, land, box, horizon, u) => scatter(ctx, land.accent, box, horizon + u * 0.2, 8, u * 0.09, 89);
 const riverFar: Motif = (ctx, land, box, horizon, u) => {
   hills(ctx, land.far, box, horizon - u * 0.3, u * 1.3, 3, 91);
   // the river bends across
@@ -307,13 +336,11 @@ const riverFar: Motif = (ctx, land, box, horizon, u) => {
   // willows
   row(box, 4, 93, (x, k) => { tree(ctx, x, horizon - u * 0.1, u * 1.9 * k, land.far, '#8a5f40'); stroke(ctx, land.far, Math.max(2, u * 0.06)); for (let j = -2; j <= 2; j++) { ctx.moveTo(x + j * u * 0.2 * k, horizon - u * 1.3 * k); ctx.lineTo(x + j * u * 0.26 * k, horizon - u * 0.5 * k); } ctx.stroke(); });
 };
-const pebbles: Motif = (ctx, land, box, horizon, u, pal) => { scatter(ctx, pal.sulk.grey.light, box, horizon + u * 0.2, 10, u * 0.09, 95); scatter(ctx, land.accent, box, horizon + u * 0.2, 5, u * 0.05, 97); };
 const pinesFar: Motif = (ctx, land, box, horizon, u) => {
   hills(ctx, land.far, box, horizon, u * 0.8, 3, 99);
   row(box, 7, 101, (x, k) => tree(ctx, x, horizon, u * 1.1 * k, land.far, '#5d4037', false));
   row(box, 5, 103, (x, k) => tree(ctx, x, horizon + u * 0.1, u * 1.6 * k, land.mid, '#5d4037', false));
 };
-const cones: Motif = (ctx, land, box, horizon, u, pal) => { scatter(ctx, pal.wood.face, box, horizon + u * 0.2, 9, u * 0.08, 105); scatter(ctx, land.accent, box, horizon + u * 0.2, 5, u * 0.06, 107); };
 const peaksFar: Motif = (ctx, land, box, horizon, u, pal) => {
   row(box, 4, 109, (x, k) => {
     const h = u * 2.3 * k; const w = u * 2 * k;
@@ -337,7 +364,6 @@ const nightFar: Motif = (ctx, land, box, horizon, u, pal) => {
   blob(ctx, land.accent, x, y, u * 0.6, u * 0.6); blob(ctx, land.top, x + u * 0.24, y - u * 0.12, u * 0.5, u * 0.5);
   puffs(ctx, land.far, box, horizon, u * 1.5, 5, 123);
 };
-const glow: Motif = (ctx, land, box, horizon, u) => scatter(ctx, land.accent, box, horizon + u * 0.2, 10, u * 0.04, 127);
 const castleFar: Motif = (ctx, land, box, horizon, u, pal) => {
   stars(ctx, pal.white, box, horizon, u, 30);
   // towers, the tallest with the wind's flag
@@ -362,8 +388,8 @@ const tiles: Motif = (ctx, land: LandTones, box, horizon, u) => {
 
 export function register(): void {
   registerMotifs([
-    [pondFar, pondNear], [birchFar, leavesNear], [wheatFar, poppies], [hillsFar, null], [orchardFar, apples], [riverFar, pebbles],
-    [pinesFar, cones], [peaksFar, null], [cloudsFar, cloudsNear], [nightFar, glow], [castleFar, tiles],
+    [pondFar, null], [birchFar, null], [wheatFar, null], [hillsFar, null], [orchardFar, null], [riverFar, null],
+    [pinesFar, null], [peaksFar, null], [cloudsFar, cloudsNear], [nightFar, null], [castleFar, tiles],
   ]);
   registerFarArt(LOOKS, boss);
 }

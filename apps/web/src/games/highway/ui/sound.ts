@@ -7,17 +7,13 @@ import { GameSound } from '../../kit/sound';
 export class HighwaySound extends GameSound {
   carrot(multiplier: number) {
     const base = 520 * Math.pow(1.122, Math.min(8, multiplier - 1) * 2);
-    this.tone(base, 0.09, { type: 'triangle', to: base * 1.5, gain: 0.18 });
-    // the crunch under it
-    this.tone(base * 0.42, 0.035, { type: 'sawtooth', to: base * 0.25, gain: 0.05 });
+    // two bites, the second one higher
+    this.tone(base * 1.2, 0.05, { type: 'triangle', to: base * 0.8, gain: 0.14 });
+    this.tone(base * 1.5, 0.08, { type: 'triangle', to: base * 1.12, delay: 0.06, gain: 0.155 });
   }
   golden() {
     [660, 880, 1320].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.06, gain: 0.16 }));
   }
-  power() {
-    [440, 660, 990].forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 }));
-  }
-  shield() { this.tone(900, 0.25, { type: 'triangle', to: 300, gain: 0.18 }); this.tone(1400, 0.15, { type: 'sine', to: 600, gain: 0.08 }); }
   /** A soft swish: up for a lane up, down for a lane down. */
   lane(dir: -1 | 1) { this.tone(dir < 0 ? 420 : 520, 0.07, { type: 'sine', to: dir < 0 ? 560 : 400, gain: 0.07 }); }
   pass() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }

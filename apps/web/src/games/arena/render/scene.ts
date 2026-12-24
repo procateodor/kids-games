@@ -191,12 +191,19 @@ export function drawCrowd(ctx: Ctx, league: number, f: Frame, pal: Palette, now:
   const w = Math.min(f.r - f.l, S * 13);
   const left = f.cx - w / 2;
   // the small onlookers behind: a head and two ears each
-  for (let i = 0; i < 9; i++) {
-    const x = left + w * ((i + 0.5) / 9);
+  for (let i = 0; i < 7; i++) {
+    // (between the friends, and one at each end)
+    const x = left + w * (i === 0 ? 0.02 : i === 6 ? 0.98 : i / 6) + (i % 2 ? 0 : S * 0.08);
     const hop = still ? 0 : Math.abs(Math.sin(now / 150 + i * 1.7)) * cheer * S * 0.14;
     const c = pal.natural[(i * 5 + league) % 12]!;
     const y = bankY - S * 0.62 - hop;
+    // (its body, a paw up when it is glad, and a little flag for some)
+    ctx.fillStyle = c.fur; ell(ctx, x, y + S * 0.34, S * 0.17, S * 0.24);
+    ctx.fillStyle = c.belly; ell(ctx, x, y + S * 0.38, S * 0.1, S * 0.16);
+    if (cheer > 0.2) { ctx.strokeStyle = c.fur; ctx.lineWidth = S * 0.07; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - S * 0.12, y + S * 0.26); ctx.lineTo(x - S * 0.27, y + S * 0.02); ctx.moveTo(x + S * 0.12, y + S * 0.26); ctx.lineTo(x + S * 0.27, y + S * 0.02); ctx.stroke(); }
+    if (i % 3 === 1) { const wave = still ? 0 : Math.sin(now / 260 + i) * S * (0.03 + cheer * 0.07); const px = x + S * 0.27; const py = y + S * (cheer > 0.2 ? 0.02 : 0.2); ctx.strokeStyle = pal.pole; ctx.lineWidth = Math.max(1, S * 0.035); ctx.beginPath(); ctx.moveTo(px, py + S * 0.08); ctx.lineTo(px, py - S * 0.42); ctx.stroke(); ctx.fillStyle = pal.confetti[(i + league) % 6]!; tri(ctx, px, py - S * 0.42, px + S * 0.24 + wave, py - S * 0.33, px, py - S * 0.22); }
     ctx.fillStyle = c.fur; ell(ctx, x - S * 0.13, y - S * 0.2, S * 0.08, S * 0.1); ell(ctx, x + S * 0.13, y - S * 0.2, S * 0.08, S * 0.1); ell(ctx, x, y, S * 0.2, S * 0.19);
+    ctx.fillStyle = c.belly; ell(ctx, x, y + S * 0.07, S * 0.09, S * 0.07);
     ctx.fillStyle = pal.eye; ell(ctx, x - S * 0.07, y - S * 0.02, S * 0.025, S * 0.032); ell(ctx, x + S * 0.07, y - S * 0.02, S * 0.025, S * 0.032);
   }
   const fu = S * 0.33;

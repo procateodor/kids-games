@@ -9,6 +9,7 @@ import {
   tierPrice, wear, type ItemId, type Save,
 } from '../engine/save';
 import { Art } from '../ui/Art';
+import { Mirror } from './Mirror';
 import { drawItem } from './itemArt';
 import { CAMP_STRINGS, type CampStrings } from './strings';
 
@@ -56,6 +57,10 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
   // (with drops for a tier or a talent, that is what the child came for)
   const [tab, setTab] = useState<Tab>(() => campWaits(save) ?? 'hero');
   const [said, setSaid] = useState('');
+  // (goes up with each thing bought or put on, by its slot: the hero beside it hops)
+  const [beat, setBeat] = useState<{ slot: string; n: number }>({ slot: '', n: 0 });
+  const hop = (slot: string) => setBeat((b) => ({ slot, n: b.n + 1 }));
+  const beatOf = (slot: string): number => (beat.slot === slot ? beat.n : 0);
   const last = useRef<Press>({ key: '', at: 0 });
   const how = (id: ItemId): string => {
     const d = ITEMS[id];
@@ -105,6 +110,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
             return (
               <section key={slot} className="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label={name}>
                 <div className="flex flex-wrap items-center gap-3">
+                  <Mirror save={save} beat={beatOf(slot)} />
                   <div className="min-w-0 flex-1 basis-40">
                     <h3 className="flex flex-wrap items-center gap-x-2 text-body font-black text-heading">
                       {name}
@@ -116,7 +122,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                   </div>
                   {price === null ? <p className="text-small font-extrabold text-muted-foreground">{t.full}</p> : (
                     <Pay t={t} save={save} price={price} label={t.raise(name, price)}
-                      onPay={() => once(last, slot, () => setSave((s) => { const next = buyTier(s, slot); if (next) setSaid(t.raised(name, next.tiers[slot])); return next ?? s; }))} />
+                      onPay={() => once(last, slot, () => setSave((s) => { const next = buyTier(s, slot); if (next) { setSaid(t.raised(name, next.tiers[slot])); hop(slot); } return next ?? s; }))} />
                   )}
                 </div>
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
@@ -133,7 +139,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                           {!has && <p className="mt-0.5 inline-flex items-start gap-1 text-caption font-extrabold text-muted-foreground [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[3]"><Lock aria-hidden />{how(id)}</p>}
                           {on && <p className="mt-0.5 inline-flex items-center gap-1 text-caption font-extrabold text-info-text [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Check aria-hidden />{t.worn}</p>}
                         </div>
-                        {has && !on && <Button type="button" variant="secondary" size="sm" aria-label={t.wear(item)} onClick={() => setSave((s) => wear(s, id))}><Check aria-hidden /></Button>}
+                        {has && !on && <Button type="button" variant="secondary" size="sm" aria-label={t.wear(item)} onClick={() => { setSave((s) => wear(s, id)); hop(slot); }}><Check aria-hidden /></Button>}
                       </li>
                     );
                   })}

@@ -171,6 +171,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
           break;
         case 'ring': sound.ring(); setCheers((n) => n + 1); break;
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': {
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;

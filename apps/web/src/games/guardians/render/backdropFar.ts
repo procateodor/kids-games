@@ -3,10 +3,10 @@ import { BODY, blob, dot, drop, line, registerWear, snowflake, zig, type Wear } 
 import { disc, hill, hills, peak, registerFarSkies, type Scene } from './backdrop';
 
 /**
- * What the eleven skies past the first have of their own (D-200): the lake, the orchard's trees, the great sun at
+ * What the twelve skies have of their own (D-200): the meadow's mill, the lake, the orchard's trees, the great sun at
  * dusk, the moon and the pines, the rainbow, the mountains, the northern lights, the moon's ground, the comet, the
- * ringed planet and the sun's palace. A file apart from backdrop.ts, fetched when a run in one of them begins (and
- * with the camp's map): the first sky never draws any of it. With them, what the clouds of those skies wear and
+ * ringed planet and the sun's palace. A file apart from backdrop.ts, fetched as a run begins (and
+ * with the camp's map). With them, what the clouds of those skies wear and
  * carry (goggles, an umbrella, a spyglass, a cloud of their own). It gives its painters to backdrop.ts and art.ts as
  * it loads.
  */
@@ -27,77 +27,148 @@ function feature(ctx: Ctx, sc: Scene): void {
     }
     case 5: {
       // the rainbow, from one side of the sky to the other
-      ctx.lineWidth = u * 0.42;
-      ctx.globalAlpha = 0.62;
-      pal.rainbow.forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(far, b + u * 1.5, Math.max(w * 0.42, u * 6.2) - i * u * 0.42, Math.PI, TAU); ctx.stroke(); });
+      const R = Math.max(w * 0.44, u * 6.2);
+      ctx.lineWidth = u * 0.5;
+      ctx.globalAlpha = pal.dark ? 0.5 : 0.8;
+      pal.rainbow.forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(far, b + u * 0.6, R - i * u * 0.48, Math.PI, TAU); ctx.stroke(); });
       ctx.globalAlpha = 1;
       break;
     }
     case 7: {
-      // the northern lights: three slow ribbons
-      ctx.lineCap = 'round';
+      // the northern lights: three slow curtains, each a soft band with a brighter hem
+      ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
       for (let i = 0; i < 3; i++) {
-        ctx.strokeStyle = i === 1 ? sk.glow : sk.far;
-        ctx.globalAlpha = 0.2;
-        ctx.lineWidth = u * (1.5 - i * 0.3);
-        ctx.beginPath();
-        for (let k = 0; k <= 8; k++) {
-          const x = box.l + (w * k) / 8;
-          const y = box.t + h * (0.18 + i * 0.13) + Math.sin(k * 0.9 + i * 2 + time * 0.12) * u * 1.3;
-          if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        const at = (k: number): number => box.t + h * (0.16 + i * 0.13) + (Math.sin(k * 5.2 + i * 2 + time * 0.12) + 0.5 * Math.sin(k * 11 + i * 4 - time * 0.09)) * u * 0.9;
+        ctx.fillStyle = i === 1 ? sk.glow : sk.far;
+        for (let q = 0; q < 3; q++) {
+          ctx.globalAlpha = 0.1;
+          ctx.beginPath(); ctx.moveTo(box.l, at(0));
+          for (let k = 1; k <= 28; k++) ctx.lineTo(box.l + (w * k) / 28, at(k / 28));
+          for (let k = 28; k >= 0; k--) ctx.lineTo(box.l + (w * k) / 28, at(k / 28) - u * (0.7 + q * 0.75) * (0.8 + 0.3 * Math.sin(k * 0.9 + i)));
+          ctx.fill();
         }
-        ctx.stroke();
+        ctx.strokeStyle = ctx.fillStyle; ctx.globalAlpha = 0.4; ctx.lineWidth = u * 0.1;
+        ctx.beginPath(); for (let k = 0; k <= 28; k++) { if (k) ctx.lineTo(box.l + (w * k) / 28, at(k / 28)); else ctx.moveTo(box.l, at(0)); } ctx.stroke();
       }
       ctx.globalAlpha = 1;
       break;
     }
+    case 8: {
+      // home, far away: the blue planet over the moon's ground
+      const x = box.l + w * 0.78 - sway * u * 0.12;
+      const y = box.t + h * 0.6;
+      const r = Math.max(u * 1.3, w * 0.05);
+      ctx.fillStyle = pal.beam.bubble.face; ctx.globalAlpha = 0.16; disc(ctx, x, y, r * 1.3);
+      ctx.globalAlpha = 0.6; ctx.fillStyle = pal.drop.face; disc(ctx, x, y, r);
+      ctx.fillStyle = pal.beam.firefly.face; ctx.beginPath(); ctx.ellipse(x - r * 0.36, y - r * 0.24, r * 0.42, r * 0.3, 0.5, 0, TAU); ctx.ellipse(x + r * 0.34, y + r * 0.34, r * 0.34, r * 0.22, -0.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.white; ctx.beginPath(); ctx.roundRect(x - r * 0.1, y - r * 0.5, r * 0.8, r * 0.14, r * 0.07); ctx.roundRect(x - r * 0.8, y + r * 0.2, r * 0.7, r * 0.13, r * 0.06); ctx.fill();
+      ctx.globalAlpha = 1;
+      break;
+    }
     case 9: {
-      // the comet, its tail across the sky
+      // the comet: a bright head, and three tails that thin out across the sky
       const x = box.l + w * 0.76 - sway * u * 0.2;
       const y = box.t + h * 0.2;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = sk.far;
-      for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.16 + i * 0.1; ctx.lineWidth = u * (1.5 - i * 0.5); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - w * (0.7 - i * 0.12), y + h * (0.34 - i * 0.05)); ctx.stroke(); }
+      const r = u * 0.72;
+      ctx.fillStyle = sk.far;
+      for (let i = 0; i < 3; i++) {
+        const tx = x - w * (0.78 - i * 0.2);
+        const ty = y + h * (0.34 - i * 0.03) + (i - 1) * u * 0.9;
+        const n = Math.hypot(tx - x, ty - y) || 1;
+        const px = (-(ty - y) / n) * r * (1.15 - i * 0.24);
+        const py = ((tx - x) / n) * r * (1.15 - i * 0.24);
+        ctx.globalAlpha = 0.16 + i * 0.08;
+        ctx.beginPath(); ctx.moveTo(x + px, y + py); ctx.quadraticCurveTo((x + tx) / 2 + px * 0.9, (y + ty) / 2 + py * 0.9 + u * 0.4, tx, ty); ctx.quadraticCurveTo((x + tx) / 2 - px * 0.7, (y + ty) / 2 - py * 0.7 + u * 0.4, x - px, y - py); ctx.fill();
+      }
+      ctx.globalAlpha = 0.25; disc(ctx, x, y, r * 1.6);
+      ctx.globalAlpha = 1; ctx.fillStyle = sk.near; disc(ctx, x, y, r);
+      ctx.fillStyle = sk.drift; ctx.globalAlpha = 0.8; disc(ctx, x + r * 0.2, y - r * 0.2, r * 0.6);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = sk.near; disc(ctx, x, y, u * 0.7);
       break;
     }
     case 10: {
-      // the ringed planet, low at one side
-      const x = box.l + w * 0.2 - sway * u * 0.3;
-      const y = b - h * 0.2;
-      const r = Math.max(u * 3, w * 0.14);
-      ctx.strokeStyle = sk.near; ctx.lineWidth = r * 0.16;
-      ctx.beginPath(); ctx.ellipse(x, y, r * 1.8, r * 0.5, -0.3, Math.PI, TAU); ctx.stroke();
+      // the ringed planet, low at one side: its bands, its shaded side and its ring in two tones
+      const x = box.l + w * 0.24 - sway * u * 0.3;
+      const y = b - h * 0.18;
+      const r = Math.max(u * 2.7, w * 0.12);
+      const ring = (from: number, to: number): void => {
+        ctx.strokeStyle = sk.near; ctx.lineWidth = r * 0.17; ctx.beginPath(); ctx.ellipse(x, y, r * 1.75, r * 0.46, -0.3, from, to); ctx.stroke();
+        ctx.strokeStyle = sk.drift; ctx.globalAlpha = 0.35; ctx.lineWidth = r * 0.05; ctx.beginPath(); ctx.ellipse(x, y, r * 1.52, r * 0.38, -0.3, from, to); ctx.stroke(); ctx.globalAlpha = 1;
+      };
+      ctx.lineCap = 'butt';
+      ring(Math.PI, TAU);
       ctx.fillStyle = sk.far; disc(ctx, x, y, r);
-      ctx.fillStyle = sk.glow; ctx.globalAlpha = 0.4;
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
-      ctx.fillRect(x - r, y - r * 0.3, r * 2, r * 0.22); ctx.fillRect(x - r, y + r * 0.28, r * 2, r * 0.14);
+      ctx.translate(x, y); ctx.rotate(-0.3);
+      ctx.fillStyle = sk.glow; ctx.globalAlpha = 0.4;
+      ctx.fillRect(-r, -r * 0.62, r * 2, r * 0.18); ctx.fillRect(-r, -r * 0.12, r * 2, r * 0.26); ctx.fillRect(-r, r * 0.46, r * 2, r * 0.14);
+      ctx.fillStyle = sk.top; ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(0, 0, r * 1.02, 0, TAU); ctx.arc(-r * 0.3, -r * 0.24, r * 1.05, 0, TAU, true); ctx.fill();
       ctx.restore(); ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.ellipse(x, y, r * 1.8, r * 0.5, -0.3, 0, Math.PI); ctx.stroke();
+      ring(0, Math.PI);
       break;
     }
     case 4: {
       // a thin moon, high up
-      ctx.fillStyle = sk.glow; disc(ctx, box.l + w * 0.8 - sway * u * 0.1, box.t + h * 0.16, u * 0.9);
-      ctx.fillStyle = sk.top; disc(ctx, box.l + w * 0.8 - sway * u * 0.1 + u * 0.4, box.t + h * 0.16 - u * 0.2, u * 0.8);
+      const x = box.l + w * 0.8 - sway * u * 0.1;
+      const y = box.t + h * 0.16;
+      ctx.fillStyle = sk.glow; ctx.globalAlpha = 0.1; disc(ctx, x, y, u * 1.7); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(x, y, u * 0.95, -0.9, Math.PI * 0.95); ctx.quadraticCurveTo(x + u * 0.5, y + u * 0.36, x + Math.cos(-0.9) * u * 0.95, y + Math.sin(-0.9) * u * 0.95); ctx.fill();
+      break;
+    }
+    case 0: case 1: case 2: case 6: {
+      // by day, a pale sun high at one side
+      const x = box.l + w * 0.84 - sway * u * 0.1;
+      const y = box.t + h * 0.13;
+      ctx.fillStyle = pal.beam.sun.light;
+      // (by night the moon in its place: quieter, so what flies over it stays clear)
+      const k = pal.dark ? 0.4 : 0.75;
+      ctx.globalAlpha = 0.24 * k; disc(ctx, x, y, u * 1.7); ctx.globalAlpha = 0.4 * k; disc(ctx, x, y, u * 1.25); ctx.globalAlpha = k; disc(ctx, x, y, u * 0.85);
+      ctx.globalAlpha = 1;
       break;
     }
     default:
   }
 }
 
+/** A round tree of three puffs on its trunk, a lighter side to the sun. */
+function tree(ctx: Ctx, x: number, y: number, r: number, leaf: string, trunk: string, light: string): void {
+  ctx.fillStyle = trunk; ctx.fillRect(x - r * 0.12, y - r * 0.8, r * 0.24, r * 0.8);
+  ctx.fillStyle = leaf; ctx.beginPath();
+  for (const [dx, dy, q] of [[-0.45, -0.95, 0.5], [0.45, -0.95, 0.5], [0, -1.4, 0.62]] as const) { ctx.moveTo(x + dx * r + q * r, y + dy * r); ctx.arc(x + dx * r, y + dy * r, q * r, 0, TAU); }
+  ctx.fill();
+  ctx.fillStyle = light; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.ellipse(x - r * 0.16, y - r * 1.62, r * 0.3, r * 0.18, -0.4, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+}
+/** A pine of three steps. */
+function pine(ctx: Ctx, x: number, y: number, h: number): void { for (let i = 0; i < 3; i++) peak(ctx, x, y - h * i * 0.26, h * (0.3 - i * 0.07), h * 0.46); }
+/** A little house with a lit window. */
+function house(ctx: Ctx, x: number, y: number, s: number, wall: string, roof: string, lamp: string): void {
+  ctx.fillStyle = wall; ctx.fillRect(x - s * 0.5, y - s * 0.62, s, s * 0.62);
+  ctx.fillStyle = roof; peak(ctx, x, y - s * 0.58, s * 0.72, s * 0.5);
+  ctx.fillStyle = lamp; ctx.fillRect(x - s * 0.12, y - s * 0.42, s * 0.24, s * 0.24);
+}
+
 /** What stands at the horizon. */
 function horizon(ctx: Ctx, sc: Scene): void {
-  const { sky, sk, box, u, sway, w, far, near, b } = sc;
+  const { sky, pal, sk, box, u, sway, time, w, far, near, b } = sc;
   switch (sky) {
+    case 0: {
+      // the meadow's mill, its sails turning slowly, and two trees
+      const x = near - Math.min(w * 0.3, u * 4.2);
+      const y = b - u * 1;
+      ctx.fillStyle = sk.drift; ctx.beginPath(); ctx.moveTo(x - u * 0.42, y); ctx.lineTo(x - u * 0.26, y - u * 1.3); ctx.lineTo(x + u * 0.26, y - u * 1.3); ctx.lineTo(x + u * 0.42, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal.warn; peak(ctx, x, y - u * 1.26, u * 0.4, u * 0.42);
+      ctx.fillStyle = pal.hazard.pebble.edge; ctx.fillRect(x - u * 0.11, y - u * 0.4, u * 0.22, u * 0.4);
+      for (let i = 0; i < 4; i++) { const a = time * 0.5 + (i * Math.PI) / 2; line(ctx, pal.hazard.pebble.edge, u * 0.05, x, y - u * 1.3, x + Math.cos(a) * u * 0.95, y - u * 1.3 + Math.sin(a) * u * 0.95); line(ctx, pal.white, u * 0.17, x + Math.cos(a + 0.12) * u * 0.38, y - u * 1.3 + Math.sin(a + 0.12) * u * 0.38, x + Math.cos(a + 0.05) * u * 0.88, y - u * 1.3 + Math.sin(a + 0.05) * u * 0.88); }
+      tree(ctx, near + Math.min(w * 0.3, u * 4), b - u * 0.95, u * 0.7, sk.near, pal.hazard.pebble.edge, sk.drift); tree(ctx, near + Math.min(w * 0.4, u * 5.2), b - u * 0.7, u * 0.9, sk.near, pal.hazard.pebble.edge, sk.drift);
+      break;
+    }
     case 2: case 5:
       hills(ctx, sc);
       if (sky === 2) for (let i = 0; i < 7; i++) {
         // the orchard's round trees, with their apples
         const x = near + (i - 3) * Math.max(u * 2.3, w / 8);
-        const y = b - u * (1.5 + 0.4 * noise(i + 40));
-        ctx.fillStyle = sk.far; disc(ctx, x, y, u * 0.8);
+        const y = b - u * (1.1 + 0.4 * noise(i + 40));
+        tree(ctx, x, y + u * 0.7, u * 0.86, sk.near, pal.hazard.pebble.edge, sk.drift);
         ctx.fillStyle = sk.glow; disc(ctx, x - u * 0.3, y - u * 0.1, u * 0.12); disc(ctx, x + u * 0.24, y + u * 0.22, u * 0.12); disc(ctx, x + u * 0.1, y - u * 0.36, u * 0.12);
       }
       break;
@@ -107,21 +178,37 @@ function horizon(ctx: Ctx, sc: Scene): void {
       ctx.fillStyle = sk.drift; ctx.globalAlpha = 0.4;
       for (let i = 0; i < 8; i++) ctx.fillRect(box.l + noise(i + 60) * w + sway * u * 0.4, b - u * (0.2 + noise(i + 70) * 1), u * (0.8 + noise(i + 80)), u * 0.07);
       ctx.globalAlpha = 1;
+      // two sails out on the water
+      for (const [k, s] of [[-0.24, 0.8], [0.3, 0.55]] as const) {
+        const x = far + k * w + Math.sin(time * 0.1 + k * 9) * u * 0.8;
+        const y = b - u * 1.05;
+        ctx.fillStyle = pal.white; ctx.beginPath(); ctx.moveTo(x - u * 0.06, y - u * 0.16 * s); ctx.lineTo(x - u * 0.06, y - u * 1.4 * s); ctx.lineTo(x - u * 0.66 * s, y - u * 0.16 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = pal.warn; ctx.beginPath(); ctx.moveTo(x + u * 0.04, y - u * 0.16 * s); ctx.lineTo(x + u * 0.04, y - u * 1.1 * s); ctx.lineTo(x + u * 0.5 * s, y - u * 0.16 * s); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = pal.hazard.pebble.edge; ctx.beginPath(); ctx.moveTo(x - u * 0.7 * s, y - u * 0.1 * s); ctx.lineTo(x + u * 0.66 * s, y - u * 0.1 * s); ctx.lineTo(x + u * 0.42 * s, y + u * 0.18 * s); ctx.lineTo(x - u * 0.46 * s, y + u * 0.18 * s); ctx.closePath(); ctx.fill();
+      }
       break;
     case 3:
+      // birds going home in a row
+      ctx.strokeStyle = sk.near; ctx.lineWidth = u * 0.07; ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { const x = box.l + ((((time * 0.25 + i * 0.75) * u) % (w + u * 4)) - u * 2); const y = b - u * (3.6 + Math.abs(i - 2) * 0.3); const f = 0.12 + 0.08 * Math.sin(time * 5 + i); ctx.beginPath(); ctx.moveTo(x - u * 0.24, y - u * f); ctx.quadraticCurveTo(x - u * 0.1, y - u * f, x, y); ctx.quadraticCurveTo(x + u * 0.1, y - u * f, x + u * 0.24, y - u * f); ctx.stroke(); }
       ctx.fillStyle = sk.far; hill(ctx, far - w * 0.26, b, w * 0.42, u * 2.5); hill(ctx, far + w * 0.3, b, w * 0.5, u * 2);
       ctx.fillStyle = sk.near; hill(ctx, near - w * 0.1, b, w * 0.5, u * 1.3); hill(ctx, near + w * 0.44, b, w * 0.4, u * 1.05);
       break;
     case 4: case 7:
       ctx.fillStyle = sk.near; hill(ctx, near - w * 0.24, b, w * 0.5, u * 1.7); hill(ctx, near + w * 0.34, b, w * 0.46, u * 1.3);
       // pines on the ridge
-      for (let i = 0; i < 9; i++) peak(ctx, near + (noise(i + 30) - 0.5) * w * 0.95, b - u * (0.7 + 0.7 * noise(i + 31)), u * 0.3, u * (0.9 + 0.5 * noise(i + 32)));
+      for (let i = 0; i < 11; i++) pine(ctx, near + ((i + noise(i + 30)) / 11 - 0.5) * w, b - u * (0.5 + 0.5 * noise(i + 31)), u * (1.4 + 0.8 * noise(i + 32)));
+      if (sky === 4) { house(ctx, near + w * 0.1, b - u * 0.5, u * 0.9, sk.far, sk.top, sk.glow); house(ctx, near - w * 0.28, b - u * 0.3, u * 0.75, sk.far, sk.top, sk.glow); }
       break;
     case 6:
       ctx.fillStyle = sk.far;
       for (let i = 0; i < 5; i++) peak(ctx, far + (i - 2) * Math.max(u * 3.4, w / 5), b, Math.max(u * 2.6, w / 6.5), u * (3.4 + 1.6 * noise(i + 50)));
       ctx.fillStyle = sk.drift;
-      for (let i = 0; i < 5; i++) { const hh = u * (3.4 + 1.6 * noise(i + 50)); peak(ctx, far + (i - 2) * Math.max(u * 3.4, w / 5), b - hh * 0.72, Math.max(u * 2.6, w / 6.5) * 0.28, hh * 0.28); }
+      for (let i = 0; i < 5; i++) { const hh = u * (3.4 + 1.6 * noise(i + 50)); const x = far + (i - 2) * Math.max(u * 3.4, w / 5); const q = Math.max(u * 2.6, w / 6.5); ctx.beginPath(); ctx.moveTo(x, b - hh); ctx.lineTo(x + q * 0.34, b - hh * 0.66); ctx.lineTo(x + q * 0.16, b - hh * 0.73); ctx.lineTo(x + q * 0.02, b - hh * 0.6); ctx.lineTo(x - q * 0.14, b - hh * 0.73); ctx.lineTo(x - q * 0.34, b - hh * 0.66); ctx.closePath(); ctx.fill(); }
+      // (their side away from the sun)
+      ctx.fillStyle = sk.near; ctx.globalAlpha = 0.24;
+      for (let i = 0; i < 5; i++) { const hh = u * (3.4 + 1.6 * noise(i + 50)); const x = far + (i - 2) * Math.max(u * 3.4, w / 5); const q = Math.max(u * 2.6, w / 6.5); ctx.beginPath(); ctx.moveTo(x, b - hh); ctx.lineTo(x - q, b); ctx.lineTo(x - q * 0.1, b); ctx.closePath(); ctx.fill(); }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = sk.near;
       for (let i = 0; i < 4; i++) peak(ctx, near + (i - 1.5) * Math.max(u * 4.2, w / 4), b, Math.max(u * 3, w / 5.4), u * (1.6 + noise(i + 55)));
       break;
@@ -129,7 +216,16 @@ function horizon(ctx: Ctx, sc: Scene): void {
       // the moon's own ground, with its craters
       ctx.fillStyle = sk.far; hill(ctx, far, b + u * 0.4, Math.max(w * 0.7, u * 8), u * 2.6);
       ctx.fillStyle = sk.near;
-      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(far + (noise(i + 90) - 0.5) * Math.max(w * 0.8, u * 9), b - u * (0.3 + noise(i + 91) * 1.3), u * (0.4 + noise(i + 92) * 0.5), u * 0.16, 0, 0, TAU); ctx.fill(); }
+      for (let i = 0; i < 6; i++) {
+        const x = far + ((i + 0.3 + noise(i + 90) * 0.4) / 6 - 0.5) * Math.max(w * 0.86, u * 9);
+        const y = b - u * (0.35 + (i % 2) * 0.75 + noise(i + 91) * 0.2);
+        const q = u * (0.34 + noise(i + 92) * 0.4);
+        ctx.fillStyle = sk.near; ctx.beginPath(); ctx.ellipse(x, y, q, q * 0.36, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = sk.drift; ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.ellipse(x, y + q * 0.08, q, q * 0.36, 0, 0.2, Math.PI - 0.2); ctx.ellipse(x, y - q * 0.04, q, q * 0.36, 0, Math.PI - 0.2, 0.2, true); ctx.fill(); ctx.globalAlpha = 1;
+      }
+      // a little flag somebody left
+      line(ctx, sk.drift, u * 0.06, far - w * 0.12, b - u * 2.5, far - w * 0.12, b - u * 3.4);
+      ctx.fillStyle = pal.warn; ctx.beginPath(); ctx.moveTo(far - w * 0.12, b - u * 3.4); ctx.lineTo(far - w * 0.12 + u * 0.6, b - u * 3.2); ctx.lineTo(far - w * 0.12, b - u * 3); ctx.closePath(); ctx.fill();
       break;
     case 11:
       // the palace: towers with pointed roofs
@@ -139,7 +235,10 @@ function horizon(ctx: Ctx, sc: Scene): void {
         ctx.fillStyle = sk.far; ctx.fillRect(x - u * 0.5, b - hh, u, hh);
         ctx.fillStyle = sk.near; peak(ctx, x, b - hh, u * 0.66, u * 1.1);
         ctx.fillStyle = sk.drift; disc(ctx, x, b - hh * 0.62, u * 0.17);
+        line(ctx, sk.near, u * 0.05, x, b - hh - u, x, b - hh - u * 1.6);
+        ctx.fillStyle = pal.warn; const wave = Math.sin(time * 2 + i) * u * 0.05; ctx.beginPath(); ctx.moveTo(x, b - hh - u * 1.6); ctx.lineTo(x + u * 0.42, b - hh - u * 1.45 + wave); ctx.lineTo(x, b - hh - u * 1.3); ctx.closePath(); ctx.fill();
       }
+      ctx.fillStyle = sk.near; ctx.beginPath(); ctx.arc(near, b - u * 0.5, u * 0.32, Math.PI, 0); ctx.lineTo(near + u * 0.32, b); ctx.lineTo(near - u * 0.32, b); ctx.closePath(); ctx.fill();
       break;
     default:
   }
@@ -172,18 +271,26 @@ const wear: Wear = (ctx, kind, r, pal, t, mood, back, turn) => {
       break;
     case 'diver':
       if (!back) {
-        // flying goggles
-        line(ctx, pal.hazard.pebble.edge, r * 0.12, -r * 0.7, -r * 0.08, r * 0.7, -r * 0.08);
-        for (const d of [-1, 1]) { dot(ctx, d * r * 0.27, -r * 0.04, r * 0.27, pal.gold.face); dot(ctx, d * r * 0.27, -r * 0.04, r * 0.19, pal.glass); }
+        // flying goggles: up on its brow, and down over its eyes as it is about to swoop
+        const down = mood === 2;
+        const y = down ? -0.02 : -0.46;
+        line(ctx, pal.hazard.pebble.edge, r * 0.13, -r * (down ? 0.78 : 0.6), y * r, r * (down ? 0.78 : 0.62), y * r);
+        for (const d of [-1, 1]) { dot(ctx, d * r * 0.27, y * r, r * 0.27, pal.gold.edge); dot(ctx, d * r * 0.27, (y - 0.03) * r, r * 0.25, pal.gold.face); dot(ctx, d * r * 0.27, (y - 0.03) * r, r * 0.18, pal.glass); if (down) { dot(ctx, d * r * 0.27, r * 0.02, r * 0.09, pal.eye); } line(ctx, pal.white, r * 0.05, d * r * 0.27 - r * 0.08, (y - 0.06) * r, d * r * 0.27 - r * 0.01, (y - 0.12) * r); }
       }
       break;
     case 'umbrella':
       if (back) {
         // an umbrella held under it, open downwards: beams from straight below stop here
-        line(ctx, pal.hazard.pebble.edge, r * 0.1, 0, r * 0.3, 0, r * 0.98);
-        ctx.fillStyle = pal.hazard.meteor.edge; ctx.beginPath(); ctx.ellipse(0, r * 0.74 + lip, r * 0.74, r * 0.46, 0, 0, Math.PI); ctx.fill();
-        ctx.fillStyle = pal.warn; ctx.beginPath(); ctx.ellipse(0, r * 0.74, r * 0.74, r * 0.46, 0, 0, Math.PI); ctx.fill();
-        ctx.fillStyle = pal.white; ctx.beginPath(); ctx.ellipse(0, r * 0.74, r * 0.25, r * 0.46, 0, 0, Math.PI); ctx.fill();
+        // (five ribs, the cloth hanging in scallops between them, and the spike at its middle)
+        const y = r * 0.78;
+        line(ctx, pal.hazard.pebble.edge, r * 0.1, 0, y + r * 0.3, 0, y + r * 0.86);
+        ctx.fillStyle = pal.hazard.meteor.edge; ctx.beginPath(); ctx.ellipse(0, y + lip, r * 0.98, r * 0.68, 0, 0, Math.PI); ctx.ellipse(0, y, r * 0.98, r * 0.16, 0, 0, TAU); ctx.fill();
+        for (let i = 0; i < 5; i++) {
+          const a = r * (-0.98 + i * 0.392);
+          const c = a + r * 0.392;
+          ctx.fillStyle = i % 2 ? pal.white : pal.warn;
+          ctx.beginPath(); ctx.moveTo(a, y); ctx.quadraticCurveTo((a + c) / 2, y + r * 0.24, c, y); ctx.quadraticCurveTo(c * 0.94, y + r * 0.5, 0, y + r * 0.7); ctx.quadraticCurveTo(a * 0.94, y + r * 0.5, a, y); ctx.fill();
+        }
       }
       break;
     case 'snowy':

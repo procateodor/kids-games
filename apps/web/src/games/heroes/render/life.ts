@@ -1,0 +1,195 @@
+import { TAU, clamp, noise, starPath, type Particles } from '../../kit/canvas';
+import { GONE_STEPS } from '../engine/game';
+import type { GameState, Unit } from '../engine/types';
+import { blob, dot, oval, registerLife, type Ctx, type Pose, type Show } from './art';
+import type { Dress } from './backdrop';
+import { drawGear } from './gearArt';
+import type { Palette } from './palette';
+
+/**
+ * What makes the lands and the team look lived in (D-197), a file apart fetched as a match is made ready: what grows
+ * and lies on each land's ground, the clouds of its sky and a few things far off (drawn once into the kept backdrop),
+ * the camp's gear on the heroes who carry it, and how everyone moves beyond their places (a move begun, a hit felt, the
+ * Grumps coming on and going, the stage's end). Quiet beside what matters for play; without it the lands are plain,
+ * the heroes empty-handed and everyone only walks and stands: nothing of the match is missing.
+ */
+
+/** A hero's gear at its back foot: a cushion, bells, a pouch, a basket or a hat, at the tier the camp has. */
+function worn(ctx: Ctx, slot: number, tier: number, x: number, feet: number, size: number, pal: Palette): void {
+  ctx.save();
+  ctx.translate(x - size * 0.45, feet - size * 0.19);
+  ctx.rotate(-0.16);
+  drawGear(ctx, slot, tier, size * 0.46, pal);
+  ctx.restore();
+}
+
+/* ---------------- the lands ---------------- */
+
+const line = (ctx: Ctx, color: string, w: number, ...p: number[]): void => {
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(p[0]!, p[1]!);
+  for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i]!, p[i + 1]!);
+  ctx.stroke();
+};
+type Thing = (ctx: Ctx, x: number, y: number, s: number, i: number, pal: Palette) => void;
+
+const flower = (color: (pal: Palette, i: number) => string): Thing => (ctx, x, y, s, i, pal) => {
+  line(ctx, pal.fam[0]!.edge, s * 0.05, x, y, x + s * 0.03, y - s * 0.26);
+  blob(ctx, pal.fam[0]!.edge, x + s * 0.08, y - s * 0.08, s * 0.08, s * 0.04, -0.5);
+  ctx.fillStyle = color(pal, i); ctx.beginPath();
+  for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU - 0.3; dot(ctx, x + s * 0.03 + Math.cos(a) * s * 0.09, y - s * 0.32 + Math.sin(a) * s * 0.08, s * 0.065); }
+  ctx.fill();
+  blob(ctx, pal.gold.face, x + s * 0.03, y - s * 0.32, s * 0.055, s * 0.05);
+};
+const poppy: Thing = (ctx, x, y, s, _i, pal) => {
+  line(ctx, pal.fam[0]!.edge, s * 0.05, x, y, x - s * 0.03, y - s * 0.3);
+  blob(ctx, pal.cloud.mark, x - s * 0.03, y - s * 0.36, s * 0.14, s * 0.11); blob(ctx, '#3b3b45', x - s * 0.03, y - s * 0.36, s * 0.045, s * 0.04);
+};
+const mushroom: Thing = (ctx, x, y, s, i, pal) => {
+  ctx.fillStyle = '#f3e4cf'; ctx.beginPath(); ctx.roundRect(x - s * 0.06, y - s * 0.18, s * 0.12, s * 0.2, s * 0.05); ctx.fill();
+  ctx.fillStyle = i % 2 ? pal.wood.face : pal.cloud.mark; ctx.beginPath(); ctx.ellipse(x, y - s * 0.16, s * 0.18, s * 0.17, 0, Math.PI, TAU); ctx.fill();
+  ctx.fillStyle = pal.white; ctx.beginPath(); dot(ctx, x - s * 0.08, y - s * 0.22, s * 0.025); dot(ctx, x + s * 0.04, y - s * 0.26, s * 0.03); dot(ctx, x + s * 0.1, y - s * 0.19, s * 0.02); ctx.fill();
+};
+const leaf: Thing = (ctx, x, y, s, i, pal) => { const a = noise(i + 7) * 3; blob(ctx, i % 2 ? pal.gold.face : pal.fam[2]!.face, x, y, s * 0.13, s * 0.06, a); line(ctx, pal.gold.edge, s * 0.02, x - Math.cos(a) * s * 0.1, y - Math.sin(a) * s * 0.1, x + Math.cos(a) * s * 0.16, y + Math.sin(a) * s * 0.16); };
+const pad: Thing = (ctx, x, y, s, i, pal) => {
+  ctx.fillStyle = pal.fam[0]!.edge; ctx.beginPath(); ctx.moveTo(x, y); ctx.ellipse(x, y, s * 0.24, s * 0.1, 0, -0.3, TAU - 0.8); ctx.closePath(); ctx.fill();
+  if (i % 2) { ctx.fillStyle = pal.white; ctx.beginPath(); for (let k = -1; k <= 1; k++) oval(ctx, x + k * s * 0.05, y - s * 0.05, s * 0.035, s * 0.08, k * 0.5); ctx.fill(); }
+};
+const stone: Thing = (ctx, x, y, s, i, pal) => { const k = 0.7 + noise(i + 3) * 0.6; blob(ctx, pal.sulk.grey.edge, x, y, s * 0.17 * k, s * 0.09 * k); blob(ctx, pal.sulk.grey.light, x, y - s * 0.025, s * 0.16 * k, s * 0.08 * k); };
+const apple: Thing = (ctx, x, y, s, i, pal) => { blob(ctx, pal.shade, x, y, s * 0.12, s * 0.04); blob(ctx, i % 3 ? pal.cloud.mark : pal.fam[0]!.face, x, y - s * 0.08, s * 0.1, s * 0.09); line(ctx, pal.wood.edge, s * 0.03, x, y - s * 0.16, x + s * 0.03, y - s * 0.22); blob(ctx, pal.fam[0]!.edge, x + s * 0.08, y - s * 0.2, s * 0.06, s * 0.03, -0.4); };
+const cone: Thing = (ctx, x, y, s, i, pal) => { const a = (noise(i + 9) - 0.5) * 1.4; ctx.save(); ctx.translate(x, y - s * 0.07); ctx.rotate(a); blob(ctx, pal.wood.edge, 0, 0, s * 0.08, s * 0.12); ctx.fillStyle = pal.wood.light; ctx.beginPath(); for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k += 2) dot(ctx, k * s * 0.03, j * s * 0.05, s * 0.018); ctx.fill(); ctx.restore(); };
+const spark: Thing = (ctx, x, y, s, _i, pal) => { ctx.fillStyle = pal.gold.light; ctx.globalAlpha = 0.25; ctx.beginPath(); dot(ctx, x, y - s * 0.2, s * 0.13); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); starPath(ctx, x, y - s * 0.2, s * 0.07); ctx.fill(); };
+
+const white = flower((p) => p.white);
+const pink = flower((p, i) => (i % 3 === 0 ? p.white : p.lands[0]!.accent));
+/** What lies on each land's ground; the clouds' land has none (its ground is cloud), nor the castle's tiles. */
+const ON_GROUND: ReadonlyArray<readonly Thing[]> = [
+  [pink, pink, white], [pad, white], [leaf, leaf, mushroom], [poppy, poppy, leaf], [white, stone, pink], [apple, white], [stone, stone, white], [cone, mushroom, cone], [stone, white], [], [spark, spark, white], [],
+];
+
+const cloudAt = (ctx: Ctx, x: number, y: number, r: number): void => {
+  ctx.beginPath(); ctx.roundRect(x - r * 1.5, y - r * 0.3, r * 3, r * 0.7, r * 0.35); dot(ctx, x - r * 0.5, y - r * 0.3, r * 0.6); dot(ctx, x + r * 0.35, y - r * 0.45, r * 0.75); ctx.fill();
+};
+
+const dress: Dress = (ctx, land, box, horizon, u, pal, index, sky) => {
+  const w = box.r - box.l;
+  if (sky) {
+    // (a few clouds, the same each time; by night there are stars instead)
+    if (index > 8) return;
+    ctx.fillStyle = pal.white; ctx.globalAlpha = land.night ? 0.12 : 0.55;
+    const n = Math.max(2, Math.round(w / (u * 4.5)));
+    for (let i = 0; i < n; i++) cloudAt(ctx, box.l + ((i + 0.15 + noise(index * 9 + i) * 0.7) / n) * w, box.t + (horizon - box.t) * (0.16 + noise(index * 5 + i + 40) * 0.42), u * (0.26 + noise(i + index + 60) * 0.24));
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (index === 9 || index === 11) return;
+  // tufts of grass and the land's own things, on a loose lattice, larger as they come nearer
+  const things = ON_GROUND[index] ?? [];
+  const step = u * 1.5;
+  const rows = Math.ceil((box.b - horizon) / (step * 0.8));
+  const cols = Math.ceil(w / step);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * 31 + c * 7 + index * 13;
+      const y = horizon + (r + 0.25 + noise(i) * 0.6) * step * 0.8;
+      const x = box.l + (c + 0.1 + noise(i + 1) * 0.8) * step;
+      if (y > box.b) continue;
+      const s = u * (0.62 + (0.6 * (y - horizon)) / Math.max(1, box.b - horizon));
+      const roll = noise(i + 2);
+      if (roll < 0.42) { for (let k = -1; k <= 1; k++) line(ctx, land.ground2, s * 0.06, x + k * s * 0.05, y, x + k * s * 0.13, y - s * (k ? 0.16 : 0.24)); }
+      else if (roll < 0.72 && things.length && y < (box.low ?? box.b)) things[(r + c) % things.length]!(ctx, x, y, s, i, pal);
+    }
+  }
+};
+
+/* ---------------- how everyone moves ---------------- */
+
+const POSE: Pose = { dx: 0, dy: 0, k: 1, mood: null };
+class Motion implements Show {
+  private dt = 0;
+  private now = 0;
+  private calm = false;
+  /** How far each one leans into its move just now (heroes by their portrait, then Grumps by their number): a step back, then forward. */
+  private readonly lunge = new Float32Array(24);
+  /** When the Grumps came on (they walk in; below 0: not yet), when the run ended, and the confetti still to come. */
+  private enterAt = -1;
+  private thud = false;
+  private endAt = -1e9;
+  private won = false;
+  private party = 0;
+  private partyAt = 0;
+  private x = 0;
+  private y = 0;
+
+  reset(): void { this.enterAt = -1; this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
+  come(): void { this.enterAt = -1; }
+  end(won: boolean, x: number, y: number, now: number): void { this.endAt = now; this.won = won; if (won) this.cheer(x, y, now); }
+  cheer(x: number, y: number, now: number): void { this.party = 3; this.partyAt = now + 120; this.x = x; this.y = y; }
+
+  frame(s: GameState, dt: number, now: number, calm: boolean): void {
+    this.dt = dt; this.now = now; this.calm = calm;
+    if (this.enterAt < 0 && s.units.length > 0) { this.enterAt = now; this.thud = !calm && s.units.some((u) => u.boss >= 0); }
+  }
+  landed(): boolean {
+    if (!this.thud || this.now - this.enterAt < 520) return false;
+    this.thud = false;
+    return true;
+  }
+  /** Three handfuls of confetti, one after another. */
+  confetti(sparks: Particles, pal: Palette, S: number): void {
+    if (this.party <= 0 || this.now < this.partyAt) return;
+    this.party--; this.partyAt = this.now + 200;
+    if (!this.calm) sparks.burst(this.x + (1 - this.party) * S * 1.5, this.y - (this.party & 1) * S * 0.6, pal.rainbow[this.party * 2]!, 10, S * 4.4, S * 0.1, { life: 850, gravity: S * 5, square: true });
+  }
+
+  /** Whoever begins a move draws a little back, then goes into it, and comes back softly. */
+  private reach(i: number, act: number): number {
+    const to = act <= 0 ? 0 : 1 - act / 14 < 0.45 ? -0.5 : 1.3;
+    return (this.lunge[i] = this.lunge[i]! + (to - this.lunge[i]!) * Math.min(1, this.dt * 16));
+  }
+
+  hero(u: Unit, at: number, slot: number, S: number): Pose {
+    const p = POSE;
+    p.dx = p.dy = 0; p.k = 1; p.mood = null;
+    const over = this.now - this.endAt;
+    if (over < 4000) p.mood = this.won ? 1 : 0.1;
+    if (this.calm) return p;
+    const since = at - u.hitAt;
+    if (since < 12) p.k = 1 - 0.16 * Math.cos(since * 0.8) * (1 - since / 12);
+    const go = this.reach(slot % 8, u.act);
+    p.dx = S * 0.2 * go;
+    p.k *= 1 + 0.05 * go;
+    if (over < 4000 && this.won) {
+      // the stage is won: they jump for joy, one after another
+      const k = Math.abs(Math.sin(Math.max(0, over / 190 - slot * 0.5)));
+      p.dy = k * S * 0.34;
+      p.k *= 0.94 + 0.12 * k;
+    } else if (u.act <= 0 && Math.abs(u.x - u.px) > 0.002) p.dy = Math.abs(Math.sin(this.now / 90 + slot)) * S * 0.06;
+    return p;
+  }
+
+  grump(u: Unit, at: number, S: number): Pose {
+    const p = POSE;
+    p.dx = p.dy = 0; p.k = 1; p.mood = null;
+    if (this.calm) return p;
+    const boss = u.boss >= 0;
+    if (!u.alive) {
+      // cheered up: it dances off its own way
+      const k = GONE_STEPS - u.goneT + (at - Math.floor(at));
+      p.dy = Math.abs(Math.sin(k * 0.24)) * S * 0.36;
+      p.dx = (k / GONE_STEPS) ** 2 * S * 1.6;
+      return p;
+    }
+    const since = at - u.hitAt;
+    if (since < 12) p.k = 1 - (boss ? 0.08 : 0.16) * Math.cos(since * 0.8) * (1 - since / 12);
+    p.dx = -S * 0.2 * this.reach(8 + (u.id % 16), u.act);
+    if (u.act <= 0) p.dy = Math.abs(Math.sin(this.now / 260 + u.id)) * S * 0.03;
+    // it comes on from its own side: in small hops, a boss in one jump that lands with a thud
+    const come = clamp((this.now - this.enterAt - (u.id % 4) * (boss ? 0 : 60)) / (boss ? 520 : 420), 0, 1);
+    if (come < 1) { p.dx += (1 - come) * S * 3; p.dy = Math.abs(Math.sin(come * Math.PI * (boss ? 1 : 2))) * S * (boss ? 1.3 : 0.4); }
+    else if (boss) { const k = (this.now - this.enterAt - 520) / 360; if (k < 1) p.k *= 1 - 0.16 * Math.cos(k * Math.PI * 1.5) * (1 - k); }
+    return p;
+  }
+}
+
+registerLife({ worn, dress, Show: Motion });

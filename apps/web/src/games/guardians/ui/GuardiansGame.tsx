@@ -100,7 +100,7 @@ function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings;
       {/* (on the narrowest phones the camp's key takes a line of its own) */}
       <div className="flex flex-wrap items-center gap-3">
         {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
-        <Art size={56} className="slim:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal)} />
+        <Art size={56} className="slim:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
         <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
           <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
           <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
@@ -158,9 +158,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot); });
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); });
   const coarse = useCoarsePointer();
-  useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot); }, [renderer, paint, save.rocket, save.pilot]);
+  useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot, save.parts); }, [renderer, paint, save.rocket, save.pilot, save.parts]);
 
   const short = useShortScreen();
   // the sun flash's key lies over the lower right corner on a touch screen: the field keeps clear of it

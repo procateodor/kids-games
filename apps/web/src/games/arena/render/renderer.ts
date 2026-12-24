@@ -1,15 +1,19 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutCubic, lerp, starPath } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, starPath } from '../../kit/canvas';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
 import { showing, weary } from '../engine/game';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
-import { drawContestant, lily, newRig, setPose, type PoseId, type Rig } from './art';
+import { drawContestant, lily, newRig, onFine, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
 import { CONTACT, drawSig, setSig, sigAt } from './sig';
 import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
+/** How far through its showing a nudge is as it lands (its sparks go off then). */
+const HIT = 0.45;
+/** How long the two take to come onto the log at a match's start, in ms of the match. */
+const COME = 620;
 interface Ripple { on: boolean; x: number; born: number }
 
 /**
@@ -59,11 +63,22 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   private confetti = 0;
   private confettiAt = 0;
 
+  /** The place's still picture, kept for a league, a size and a theme (render/fine.ts). */
+  private back: HTMLCanvasElement | null = null;
+  private backFor = -1;
+  private canCache = true;
+  /** The rigs as last drawn: a pose flows into the next one. */
+  private readonly was: [Rig, Rig] = [newRig(), newRig()];
+  private settled = false;
+  private landed = false;
+
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
+    onFine(() => { this.backFor = -1; });
+    wantFine();
   }
 
-  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.barSize = 0; }
+  setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.barSize = 0; this.backFor = -1; }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     this.surface.resize(width, height, dpr, bleed);
@@ -92,6 +107,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   get stand(): readonly [number, number] { return this.x; }
 
   private layout(): void {
+    this.backFor = -1;
     const sf = this.surface;
     const f = this.f;
     const fw = Math.max(120, sf.w - this.trayR);
@@ -124,6 +140,41 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     for (const r of this.ripples) r.on = false;
     this.fxN = -1; this.fxStage = 0; this.cheer = 0; this.gasp = 0; this.confetti = 0;
     this.shown[0] = this.shown[1] = this.shown[2] = this.shown[3] = 1;
+    this.settled = false; this.landed = false;
+  }
+
+  /** The place behind the log: its kept picture with what moves over it, or the plain drawing until that has come. */
+  private place0(ctx: Ctx, league: number, now: number): void {
+    const { f, pal, surface: sf } = this;
+    const fine = theFine();
+    if (fine && this.canCache && this.backFor !== league) {
+      try {
+        const cv = this.back ?? document.createElement('canvas');
+        cv.width = Math.round(sf.fullW * sf.dpr); cv.height = Math.round(sf.fullH * sf.dpr);
+        const c = cv.getContext('2d');
+        if (!c) throw new Error('no second canvas');
+        c.setTransform(sf.dpr, 0, 0, sf.dpr, -sf.left * sf.dpr, -sf.top * sf.dpr);
+        fine.place(c, league, f, pal);
+        this.back = cv; this.backFor = league;
+      } catch { this.canCache = false; this.back = null; }
+    }
+    if (!fine || !this.back || this.backFor !== league) { drawBackdrop(ctx, league, f, pal, now, this.reducedMotion); return; }
+    // (a shake moves the picture a few pixels: its edges are drawn out under it)
+    if (this.shake.x || this.shake.y) ctx.drawImage(this.back, sf.left - 8, sf.top - 8, sf.fullW + 16, sf.fullH + 16);
+    ctx.drawImage(this.back, sf.left, sf.top, sf.fullW, sf.fullH);
+    fine.live(ctx, league, f, pal, now, this.reducedMotion);
+  }
+
+  /** A pose flows into the next one instead of jumping to it: what the hands and the body do is drawn a little behind (still: at once). */
+  private flow(i: Who, r: Rig, dt: number): void {
+    const w = this.was[i];
+    if (this.settled && !this.reducedMotion && r.wet === w.wet && r.ball === w.ball && r.flip === w.flip) {
+      const k = 1 - Math.exp(-dt * 26);
+      r.arm = w.arm + (r.arm - w.arm) * (Math.abs(r.arm - w.arm) > 3 ? 1 : k);
+      r.reach = w.reach + (r.reach - w.reach) * k; r.up = w.up + (r.up - w.up) * k; r.lean = w.lean + (r.lean - w.lean) * k;
+      r.squash = w.squash + (r.squash - w.squash) * k; r.sit = w.sit + (r.sit - w.sit) * k;
+    }
+    w.arm = r.arm; w.reach = r.reach; w.up = r.up; w.lean = r.lean; w.squash = r.squash; w.sit = r.sit; w.wet = r.wet; w.ball = r.ball; w.flip = r.flip;
   }
 
   /** What a step reported: the crowd's mood at a signature move and at the end. */
@@ -161,7 +212,9 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   private stage(s: GameState, alpha: number): number {
     const a = s.last;
     const acting = s.phase === 'act' && a.n > 0;
-    const p = acting ? clamp01((showing(s) - s.wait + alpha) / Math.max(1, showing(s))) : 1;
+    let p = acting ? clamp01((showing(s) - s.wait + alpha) / Math.max(1, showing(s))) : 1;
+    // (a nudge that lands is held for a few frames: it is felt, not only seen)
+    if (a.ok && p > HIT && p < 1 && specOf(a.move, s.cfg.rival.sig).kind === 'nudge') p = p < HIT + 0.05 ? HIT : HIT + ((p - HIT - 0.05) / (0.95 - HIT)) * (1 - HIT);
     const over = s.out !== null && !acting;
     this.sig = acting && a.move === 'sig' ? s.cfg.rival.sig : -1;
     for (let i = 0; i < 2; i++) {
@@ -254,7 +307,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const mx = this.x[m];
     const ox = this.x[o];
     const chest = f.logY - u * 1.3;
-    if (this.fxStage === 0 && p >= (this.sig >= 0 ? CONTACT : spec.kind === 'nudge' ? 0.44 : 0.25)) {
+    if (this.fxStage === 0 && p >= (this.sig >= 0 ? CONTACT : spec.kind === 'nudge' ? HIT : 0.25)) {
       this.fxStage = 1;
       if (spec.kind === 'nudge') {
         if (a.ok) {
@@ -356,7 +409,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
-    drawBackdrop(ctx, league, f, pal, now, still);
+    this.place0(ctx, league, now);
     drawCrowd(ctx, league, f, pal, now, this.cheer, this.gasp, still);
     if (s.out?.cause === 'call') {
       // the final whistle: the referee comes up where the two leave the bank clear, its pennant toward the winner
@@ -386,11 +439,22 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       const rig = own ? setSig(this.rigs[i], this.sig, this.prog[i], still ? 0 : now) : setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
       if (still && this.pose[i] !== 'hop' && this.pose[i] !== 'fall') rig.dy = 0;
       if (!own && this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
-      const x = this.x[i];
+      let x = this.x[i];
+      if (!own) this.flow(i, rig, dt);
       const look = i === 0 ? s.cfg.player.look : s.cfg.rival.look;
+      // the match begins: each hops onto its spot from its own side; a champion drops in from above, and the crowd is glad
+      if (s.last.n === 0 && s.timeMs < COME && s.status === 'playing' && !still) {
+        const k = clamp01(s.timeMs / COME);
+        const big = i === 1 && s.cfg.rival.sig >= 0;
+        if (big) { const q = Math.min(1, k / 0.62); rig.dy = -(1 - q * q) * 4.2; rig.squash = q < 1 ? 1.12 : 1 - 0.24 * (1 - easeOutBack((k - 0.62) / 0.38)); rig.eyes = 1; if (q === 1 && !this.landed) { this.landed = true; this.cheer = 1; this.shake.kick(4); this.sparks.burst(x, f.logY, pal.puff, 12, u * 5, u * 0.14, { life: 520 }); } }
+        else { x += (i === 0 ? -1 : 1) * (1 - easeInOut(k)) * f.S * 1.7; rig.dy = -Math.abs(Math.sin(k * TAU)) * 0.55; rig.eyes = 1; }
+      }
       if (this.deep[i] === 0 && this.pose[i] !== 'fall') { ctx.fillStyle = pal.shade; ctx.beginPath(); ctx.ellipse(x, f.logY, u * 0.6, u * 0.1, 0, 0, TAU); ctx.fill(); }
       drawContestant(ctx, look, rig, x, this.deep[i] ? f.waterY + f.S * 0.25 : f.logY, u, i === 0 ? 1 : -1, pal, still ? 0 : now, i * 1.3);
+      // the water about one who bobs in it
+      if (this.deep[i]) { ctx.strokeStyle = pal.splash; ctx.lineCap = 'round'; for (let q = 0; q < 2; q++) { ctx.globalAlpha = q ? 0.45 : 0.9; ctx.lineWidth = Math.max(1.5, u * (q ? 0.05 : 0.08)); ctx.beginPath(); ctx.ellipse(x, f.waterY + f.S * 0.25, u * (0.92 + q * 0.34 + (still ? 0 : 0.04 * Math.sin(now / 300))), u * (0.2 + q * 0.08), 0, -0.35, Math.PI + 0.35); ctx.stroke(); } ctx.globalAlpha = 1; }
     }
+    this.settled = true;
 
     if (this.sig >= 0) {
       const m = s.last.who;
