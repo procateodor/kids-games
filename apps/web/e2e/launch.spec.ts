@@ -99,3 +99,19 @@ test('an unknown route shows the not-found panel', async ({ page }) => {
   await page.goto('/nu-exista');
   await expect(page.getByText('Pagina aceasta nu există.')).toBeVisible();
 });
+
+test('on a first visit the news that Poiana works offline waits for the way out of the game: it came down over the pause key', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/joaca/sarpele/nivel/u1-1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  // (the precache ends at no fixed moment; the notice is sent as this is written)
+  await page.waitForFunction(() => !!localStorage.getItem('poiana.offline.v1'), undefined, { timeout: 60_000 });
+  const notice = page.getByTestId('toast');
+  await page.waitForTimeout(600);
+  await expect(notice).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pauză', exact: true }).last().click();
+  await page.getByRole('dialog', { name: 'Pauză' }).getByRole('button', { name: 'Ieși', exact: true }).click();
+  await expect(page).toHaveURL(/\/jocuri\/sarpele\/?$/);
+  await expect(notice).toBeVisible();
+});
