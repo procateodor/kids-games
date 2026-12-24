@@ -19,6 +19,7 @@ import { useRouteFocus } from './useRouteFocus';
 import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
 import { GAMES, type GameMeta } from '@/games/registry';
+import { SNAP_PREVIEW } from '@/games/snap/preview';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -140,6 +141,8 @@ export const routes = [
       { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
       { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
       ...GAMES.flatMap(gameRoutes),
+      // a game still being made: at its addresses with the dev tools only, in no list
+      ...(DEV_TOOLS ? gameRoutes(SNAP_PREVIEW) : []),
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
         // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.

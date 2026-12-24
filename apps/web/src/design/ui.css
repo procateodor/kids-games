@@ -46,6 +46,7 @@
 @source '../games/heroes';
 @source '../games/howmany';
 @source '../games/pieces';
+@source '../games/snap';
 /* the notices (ui/Toast.tsx, D-151): a card of the library's make */
 @source '../ui/Toast.tsx';
 /* the search palette (ui/commands): its rows' signs */
