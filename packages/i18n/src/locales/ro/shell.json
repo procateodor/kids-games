@@ -177,7 +177,7 @@
   },
   "reset": {
     "title": "Ștergeți tot progresul de pe acest dispozitiv?",
-    "body": "Se pierd toate abțibildurile din album și tot raportul, pentru fiecare copil care se joacă pe acest dispozitiv. Ștergerea nu poate fi anulată.",
+    "body": "Se pierd nivelurile, stelele, pietrele prețioase și tot ce s-a strâns în taberele jocurilor, pentru fiecare copil care se joacă pe acest dispozitiv. Ștergerea nu poate fi anulată.",
     "cancel": "Renunță",
     "confirm": "Șterge progresul",
     "done": "Progresul a fost șters."
@@ -245,7 +245,7 @@
   },
   "commands": {
     "title": "Caută și mergi",
-    "placeholder": "Un joc, un nivel, o pagină sau o setare…",
+    "placeholder": "Un joc, o pagină sau o setare…",
     "empty": "Nimic găsit. Încearcă alt cuvânt.",
     "button": "Caută",
     "shortcut": "Ctrl K",

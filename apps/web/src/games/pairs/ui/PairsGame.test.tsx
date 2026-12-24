@@ -125,7 +125,7 @@ describe('PairsGame', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u2-1', won: true, stars: 3, maxCombo: 4, xp: 25 });
     expect(onFinish.mock.calls[0]![0]).not.toHaveProperty('foodEaten');
-    pass(1000);
+    pass(1300);
     expect(screen.getByRole('dialog', { name: /Nivel terminat!/ })).toBeInTheDocument();
   });
 

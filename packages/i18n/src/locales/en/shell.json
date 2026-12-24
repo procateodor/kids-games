@@ -177,7 +177,7 @@
   },
   "reset": {
     "title": "Delete all progress on this device?",
-    "body": "All the stickers in the album and the whole report are lost, for every child who plays on this device. This cannot be undone.",
+    "body": "The levels, the stars, the gems and everything gathered in the games’ camps are lost, for every child who plays on this device. This cannot be undone.",
     "cancel": "Cancel",
     "confirm": "Delete progress",
     "done": "Progress has been deleted."
@@ -245,7 +245,7 @@
   },
   "commands": {
     "title": "Search and go",
-    "placeholder": "A game, a level, a page or a setting…",
+    "placeholder": "A game, a page or a setting…",
     "empty": "Nothing found. Try another word.",
     "button": "Search",
     "shortcut": "Ctrl K",
