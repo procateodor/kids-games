@@ -3,7 +3,7 @@ import { SKILLS, SKILL_IDS, TIER_WEIGHT } from './data';
 import { HERO_R, SHIELD_ARC, defOf, shielded, spawnMud, stepHazards, stepMuds, targetable } from './mud';
 import type { Shape } from './config';
 import { buildRoom, roomDice } from './rooms';
-import { aheadOf, blocked, cellAt, entryOf, inBush, inGate, moveBody, sight, turn } from './world';
+import { aheadOf, blocked, cellAt, entryOf, inBush, inGate, moveBody, roundCorner, sight, turn } from './world';
 import { WALL, type GameConfig, type GameEvent, type GameState, type KindDef, type Mud, type SkillId, type Stats } from './types';
 
 export { HERO_R } from './mud';
@@ -391,7 +391,9 @@ function stepHero(s: GameState, ev: GameEvent[]): void {
     if (!s.cfg.loadout.mudproof) for (const p of s.puddles) if (!p.water && Math.hypot(p.x - h.x, p.y - h.y) < p.r + 0.1) { v *= 0.6; break; }
     const x0 = h.x;
     const y0 = h.y;
-    moveBody(s.room, h, dx * v, dy * v, HERO_R, true);
+    const hit = moveBody(s.room, h, dx * v, dy * v, HERO_R, true);
+    // (keys and a stick: a held pointer leans towards its place by itself, and must be able to rest against a block)
+    if (hit && inp.tx === null && Math.hypot(h.x - x0, h.y - y0) < push * v * 0.5) roundCorner(s.room, h, dx * v, dy * v, HERO_R);
     const went = Math.hypot(h.x - x0, h.y - y0);
     h.moving = went > 0.004;
     if (h.moving) {

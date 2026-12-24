@@ -376,9 +376,10 @@ export function tick(s: GameState): readonly GameEvent[] {
     b.px = b.x;
     b.py = b.y;
     if (b.stuck) {
+      // (from where the paddle was: drawn between two steps, the ball stays on it)
+      b.px = p.px;
       b.x = p.x;
       b.y = PADDLE.y - BALL_R;
-      b.px = b.x;
       if (--s.serveIn <= 0 || s.input.serve) letGo(s, b);
       continue;
     }

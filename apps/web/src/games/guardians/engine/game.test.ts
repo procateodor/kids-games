@@ -431,6 +431,34 @@ describe('what falls', () => {
     expect(s.enemies.some((e) => e.on && e.kind === 'courier' && e.gift === 'shield')).toBe(true);
   });
 
+  it('a zigzag winds about the middle of its lit lane and does not leave it', () => {
+    const s = game();
+    steerTo(s, 9.4, ROCKET.bottom);
+    addMark(s, 'lane', 4, 0, 0.9, 2, 3);
+    let least = 0;
+    let most = 0;
+    run(s, 150, undefined, () => { for (const h of s.hazards) if (h.on && h.kind === 'bolt') { least = Math.min(least, h.x - 4); most = Math.max(most, h.x - 4); } });
+    expect(most).toBeGreaterThan(0.15);
+    expect(most + least).toBeCloseTo(0, 1);
+    // (the bolt is 0.2 round, its lane 0.45 to each side)
+    expect(Math.max(most, -least) + 0.2).toBeLessThanOrEqual(0.451);
+  });
+
+  it('no cloud is suddenly somewhere else: a marching block glides at each step, a zigzag starts and stops winding gently', () => {
+    for (const motion of ['march', 'still'] as const) {
+      const s = game([formWave('rows', motion, kinds('zigzag', 8), { dive: 120 })]);
+      let most = 0;
+      let dived = false;
+      run(s, 1400, undefined, () => {
+        s.rocket.bubbles = 9;
+        for (const e of s.enemies) if (e.st !== 'happy') e.hp = 99;
+        for (const e of s.enemies) if (e.on && (e.st === 'form' || e.st === 'tell')) { most = Math.max(most, Math.hypot(e.x - e.px, e.y - e.py)); dived ||= e.st === 'tell'; }
+      });
+      expect(dived).toBe(true);
+      expect(most, motion).toBeLessThan(0.2);
+    }
+  });
+
   it('snow drifts, a zigzag zigzags, and all of it leaves the field', () => {
     const s = game();
     steerTo(s, 9.4, ROCKET.bottom);
