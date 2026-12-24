@@ -182,7 +182,7 @@ export function NumberFace({ n, boxed, ghost = false, small = false, stack = fal
   return (
     <span data-face={n} style={em ? { fontSize: em } : undefined} className={cn('pointer-events-none flex items-center justify-center leading-none',
       small ? 'gap-[0.4em] text-[9px] lg:text-[11px]' : cn('flex-col gap-[0.375em] text-[16px] lg:text-[20px] [@media(min-width:700px)_and_(min-height:900px)]:text-[24px]', !stack && 'short:flex-row short:gap-[0.6em] short:text-[13px] [@media(max-height:640px)_and_(orientation:portrait)]:text-[12px]'), className)}>
-      <span aria-hidden className={cn('font-heading text-[2.25em] font-black tabular-nums', ghost && 'invisible')}>{n}</span>
+      <span aria-hidden className={cn('font-heading text-[2.25em] leading-none font-black tabular-nums', ghost && 'invisible')}>{n}</span>
       <Dots n={n} boxed={boxed} className={cn('max-w-full shrink', n > 10 ? 'h-[3.5em]' : box ? 'h-[1.75em]' : 'size-[2.75em]')} />
     </span>
   );
