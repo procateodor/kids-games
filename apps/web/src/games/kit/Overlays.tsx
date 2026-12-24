@@ -405,9 +405,10 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
   return (
     <motion.span key={id} aria-hidden data-callout initial={{ x: 16, opacity: 0, scale: 0.8 }} animate={{ x: 0, opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.16, ease: 'easeOut' } }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-      // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204)
-      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-3 short:py-1', paint)}>
-      <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-caption short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
+      // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204; and enlarged
+      // text grows only as far as that place holds a word: it lay over the readings)
+      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-[min(0.75rem,1.6vw)] short:py-1 short:text-[length:min(var(--text-small),2.4vw)] short:tracking-normal short:leading-[1.15]', paint)}>
+      <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-[length:min(var(--text-caption),2.3vw)] short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
     </motion.span>
   );
 }
@@ -458,6 +459,7 @@ export function ResultWon({ t, title, boss = false, stars, score, xp, extra, sti
           title={boss ? t.wonBoss : t.won}
           subtitle={title}
           stars={stars}
+          starsLabel={t.starsOf}
           celebrate={!still}
           // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it)
           className={cn('grid-cols-[minmax(0,1fr)] short:[&_h2]:text-h1 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
@@ -562,7 +564,7 @@ export function ResultEndless({ t, subtitle, stars, score, xp, newBest, best, wh
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {newBest && !still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
         <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
-        <div className="flex max-w-full items-end gap-2" role="img" aria-label={`${stars} / 3`}>
+        <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
           {[0, 1, 2].map((i) => (
             <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
               transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useAnimationControls, useInView, useReducedMotion, type MotionStyle, type Transition } from 'motion/react';
+import { motion, useAnimationControls, useInView, useReducedMotionConfig, type MotionStyle, type Transition } from 'motion/react';
 import { cn } from '../lib/cn';
 import { CAST } from './cast';
 import { Cheeks, Eyes, MouthShape, eyesOpen } from './face';
@@ -118,7 +118,7 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
 ) {
   const spec = CAST[who];
   const def = POSE_DEFS[pose];
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionConfig();
   const local = React.useRef<SVGSVGElement>(null);
   React.useImperativeHandle(forwarded, () => local.current as SVGSVGElement);
   const inView = useInView(local, { margin: '120px' });

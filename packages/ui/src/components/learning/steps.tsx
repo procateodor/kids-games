@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { ChestArt, StarIcon, type ChestState } from './art';
@@ -22,7 +22,7 @@ export interface StepTrackerProps extends React.HTMLAttributes<HTMLOListElement>
 
 /** A horizontal stepper for multi-step flows: done (green check), current (blue ring that breathes), upcoming, locked; with connectors that fill. */
 export function StepTracker({ steps, stateLabels, className, ...props }: StepTrackerProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const sr = { ...STEP_SR, ...stateLabels };
   return (
     <ol data-slot="step-tracker" className={cn('flex w-full items-start', className)} {...props}>
@@ -90,7 +90,7 @@ const TONE_RING: Record<Tone, string> = { brand: 'border-brand-300', green: 'bor
 
 /** A compact row of level stones: done (gold, with its stars), current (in a ring, bobbing), upcoming; a chest at the end. */
 export function LevelTrailMini({ levels, chest, tone = 'brand', className, ...props }: LevelTrailMiniProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <ol data-slot="level-trail" className={cn('flex max-w-full items-start gap-1 overflow-x-auto px-2.5 pb-1 pt-3.5 [scrollbar-width:none]', className)} {...props}>
       {levels.map((level, i) => {

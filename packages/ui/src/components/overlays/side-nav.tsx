@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
@@ -54,7 +54,7 @@ export interface SideNavItemProps extends Omit<React.ButtonHTMLAttributes<HTMLBu
 
 export function SideNavItem({ icon, label, active = false, dot = false, count, newLabel = 'noutăți', href, className, ...props }: SideNavItemProps) {
   const { id, collapsed } = React.useContext(SideNavContext);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const marker = count !== undefined || dot;
   const cls = cn(
     'relative flex min-h-12 w-full items-center gap-4 rounded-xl text-button font-extrabold uppercase tracking-[0.06em] transition-colors duration-150',

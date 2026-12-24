@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 
 /**
@@ -34,7 +34,7 @@ export interface SpinnerProps extends Omit<React.HTMLAttributes<HTMLSpanElement>
 const DOTS_WIDTH = { sm: 'w-6', md: 'w-10', lg: 'w-14', xl: 'w-20' } as const;
 
 export function Spinner({ kind = 'ring', size, tone, label = 'Se încarcă', className, ...props }: SpinnerProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <span role="status" data-slot="spinner" data-kind={kind} className={cn(spinnerVariants({ size, tone }), kind === 'dots' && cn('aspect-[2/1] h-auto', DOTS_WIDTH[size ?? 'md']), className)} {...props}>
       {kind === 'ring' ? (

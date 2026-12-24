@@ -26,16 +26,16 @@ export function QuestsPage() {
   const s = GAMES_STRINGS[locale];
   return (
     <GamesFrame titleId="quests-title" page="quests" data={data} now={now} locale={locale} still={still}>
-      <header className="flex items-center gap-4 overflow-hidden rounded-3xl bg-purple-700 p-5 text-white sm:p-6">
-        <div className="grid flex-1 gap-2">
-          <h1 id="quests-title" tabIndex={-1} className="text-display font-black text-white outline-none">{s.questsPage.title}</h1>
+      <header className="flex items-center gap-4 overflow-hidden rounded-3xl bg-purple-700 p-5 max-[19rem]:p-3 text-white sm:p-6">
+        <div className="grid min-w-0 flex-1 gap-2">
+          <h1 id="quests-title" tabIndex={-1} className="text-display font-black text-white outline-none max-[12rem]:text-h2">{s.questsPage.title}</h1>
           <p className="text-body font-bold text-white">{s.questsPage.lead}</p>
         </div>
         <ChestArt size={104} state="ready" aria-hidden className="max-sm:hidden" />
       </header>
       <section aria-labelledby="daily-title" className="grid gap-3">
         <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
-        <div className="slab-border rounded-2xl bg-card px-5 py-4"><QuestList data={data} now={now} locale={locale} s={s} /></div>
+        <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} /></div>
       </section>
       <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>

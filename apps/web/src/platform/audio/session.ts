@@ -26,17 +26,28 @@ export const IDLE_MS = 1500;
 export class AudioSleeper {
   private timer = 0;
   private sleeping = false;
+  /** The context that has been seen running: one never started still waits for a gesture. */
+  private ran: AudioContext | null = null;
 
   constructor(private readonly ctx: () => AudioContext | null | undefined, private readonly busy: () => boolean = () => false) {}
 
-  /** Whether the context is suspended by the sleeper (and so may be woken without a gesture), not locked. */
-  get asleep(): boolean { return this.sleeping && this.ctx()?.state === 'suspended'; }
+  /**
+   * Whether the context has run before and stands still now, so it may be woken without a gesture: put to sleep here, or
+   * stopped by the device (a call takes the sound, and iOS leaves the context `interrupted`, or suspended, after it).
+   */
+  get asleep(): boolean {
+    const ctx = this.ctx();
+    return !!ctx && ctx === this.ran && ctx.state !== 'running' && ctx.state !== 'closed';
+  }
 
   /** Before a sound of `ms` (0 when not known): wakes the context and keeps it awake until the sound has ended. */
   awake(ms = 0): void {
     const ctx = this.ctx();
     if (!ctx) return;
-    if (this.sleeping) { this.sleeping = false; if (ctx.state === 'suspended') void ctx.resume?.().catch(() => {}); }
+    // (just put to sleep, it may still say that it runs)
+    if (this.sleeping || this.asleep) void ctx.resume?.().catch(() => {});
+    if (ctx.state === 'running') this.ran = ctx;
+    this.sleeping = false;
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.idle(), ms + IDLE_MS);
   }
@@ -46,6 +57,7 @@ export class AudioSleeper {
     clearTimeout(this.timer);
     const ctx = this.ctx();
     if (!ctx || ctx.state !== 'running') return;
+    this.ran = ctx;
     this.sleeping = true;
     void ctx.suspend?.().catch(() => {});
   }

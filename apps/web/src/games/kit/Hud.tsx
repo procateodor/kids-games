@@ -119,7 +119,9 @@ function nameRoom(row: HTMLElement): number {
   const text = document.createRange();
   text.selectNodeContents(name);
   const beside = count.getBoundingClientRect().width;
-  return beside > 1 ? text.getBoundingClientRect().width + beside + 14 : 0;
+  // (a phone on its side gives the name two lines: one that would need a third is cut, so it asks for all there is)
+  if (text.getClientRects().length > 2) return row.clientWidth;
+  return beside > 1 ? Math.min(row.clientWidth / 2, text.getBoundingClientRect().width + beside + 14) : 0;
 }
 
 /** The same on a phone held on its side, where the name shares its line with the goal's count (15rem). */
@@ -149,11 +151,11 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
       const taken = others.reduce((sum, w) => sum + w, 0) + gap * others.length;
       if (window.matchMedia?.(SHORT_SCREEN).matches) {
         if (!hasProgress) { setRoom('plenty'); return; }
-        if (shown.current !== 'tight') { full.current = taken; name.current = Math.min(el.clientWidth / 2, nameRoom(el)); }
+        if (shown.current !== 'tight') { full.current = taken; name.current = nameRoom(el); }
         setRoom(el.clientWidth - Math.max(full.current, taken) < Math.max(READABLE_SHORT, name.current) ? 'tight' : 'plenty');
         return;
       }
-      setRoom(el.clientWidth - taken < Math.max(READABLE, Math.min(el.clientWidth / 2, nameRoom(el))) ? 'crowded' : 'plenty');
+      setRoom(el.clientWidth - taken < Math.max(READABLE, nameRoom(el)) ? 'crowded' : 'plenty');
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -195,14 +197,19 @@ function useBandFit() {
       const css = getComputedStyle(box);
       const gaps = (parseFloat(getComputedStyle(pills).columnGap) || 0) * Math.max(0, here.length - 1);
       const room = box.clientWidth - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0);
-      return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps), count: here.length };
+      // (what the finished run earned stands after them on the same line)
+      const earned = ([...(pills.nextElementSibling?.firstElementChild?.children ?? [])] as HTMLElement[]).reduce((sum, c) => sum + c.offsetWidth + 8, 0);
+      return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps) - earned, count: here.length, earned, room };
     };
     const fit = () => {
-      for (const g of GIVES) band.removeAttribute(g);
+      for (const g of [...GIVES, 'data-over', 'data-earned']) band.removeAttribute(g);
       if (!box.clientWidth) return; // not shown (the smallest phones on their side, D-204)
       for (const g of GIVES) { if (spare().left >= 0) return; band.setAttribute(g, ''); }
       // the last to give way: each pill over the end of the one before it, by as much as it takes
-      const { left, count } = spare();
+      // (the run is over once something was earned: its pills then leave the line to that, which gives up its own words
+      // where it is too long as well)
+      const { left, count, earned, room } = spare();
+      if (left < 0 && earned) { band.setAttribute('data-over', ''); band.toggleAttribute('data-earned', earned - 8 > room); return; }
       pills.style.setProperty('--lap', `${left < 0 && count > 1 ? Math.ceil(-left / (count - 1)) : 0}px`);
     };
     fit();
@@ -218,7 +225,7 @@ function useBandFit() {
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
 function Band({ children }: { children: ReactNode }) {
   return (
-    <div ref={useBandFit()} data-band="" className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:h-11 slim:w-40 slim:justify-start">
+    <div ref={useBandFit()} data-band="" className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:m-0 slim:h-11 slim:w-[min(10rem,30vw)] slim:justify-start">
       {children}
     </div>
   );
@@ -251,7 +258,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           {progress ? (
             <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
               // (on a phone on its side a long name takes two lines, which the bar's height has room for)
-              label={<span data-hud-name="" className="block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal">{title}</span>}
+              label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[0.7rem] tracking-tight')}>{title}</span>}
               valueLabel={(
                 // (room for the count's digits from the start, so the line never changes as it grows)
                 <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
@@ -284,7 +291,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         <div className={cn('flex shrink-0 items-center gap-[6px] sm:gap-[8px]', crowded && 'ml-auto max-w-full flex-wrap justify-end short:ml-0 short:flex-nowrap')}>
           {chips.map((c) => (
             // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205)
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
               {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]">{c.label}</span>}
@@ -293,7 +300,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             </Chip>
           ))}
           {hearts !== undefined && (
-            <Chip className={cn('max-sm:hidden', tight && 'hidden')} aria-label={`${hearts} ${t.hud.hearts}`}>
+            <Chip className={cn('max-sm:hidden', tight && 'hidden')} aria-label={t.hud.hearts(hearts)}>
               <HeartIcon /><Reading value={hearts} digits={1} still={still} />
             </Chip>
           )}
@@ -319,10 +326,10 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // those phones there is no such place either: the callout stands where the level's name does, for its moment.
         <Band>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
+            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
-            {rewards !== null && <div className="hidden shrink-0 has-[>:not(:empty)]:flex">{rewards}</div>}
+            {rewards !== null && <div className="hidden min-w-0 has-[>:not(:empty)]:flex">{rewards}</div>}
           </div>
           {/* (the message fades as it goes; a new one takes the old one's place at once) */}
           <div className="flex min-w-0 items-center justify-end pr-2 empty:hidden">

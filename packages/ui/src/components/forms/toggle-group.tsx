@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { SMALL_TARGET } from '../button';
 import { useFieldControl } from './field';
@@ -70,7 +70,7 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
   ref,
 ) {
   const ctx = React.useContext(SegmentedContext);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const active = ctx?.value === value;
   const size = ctx?.size ?? 'md';
   return (

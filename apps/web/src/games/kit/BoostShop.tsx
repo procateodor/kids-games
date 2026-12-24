@@ -160,9 +160,10 @@ export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly Boo
 
   const tap = (o: BoostOffer) => {
     const item = view.items.find((i) => i.kind === o.kind);
-    if (!item || item.ready || !item.canBuy) return;
+    if (!item || item.ready) return;
     window.clearTimeout(timer.current);
-    if (asking !== o.kind) {
+    // (out of reach, the tap is answered with how many gems are missing)
+    if (asking !== o.kind || !item.canBuy) {
       setAsking(o.kind);
       timer.current = window.setTimeout(() => setAsking(null), 5000);
       return;
@@ -216,7 +217,7 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
   const layer = (shown: boolean) => cn('col-start-1 row-start-1 transition-opacity duration-150', shown ? 'opacity-100' : 'invisible opacity-0');
   return (
     <button type="button" onClick={onTap} aria-disabled={ready || off || undefined} aria-pressed={ready}
-      aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
+      aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking && !off ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
       className={cn(
         'flex h-full min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border-color,translate] duration-150 ease-out select-none',
         ready ? 'cursor-default border-green-500 bg-success-soft'
@@ -241,9 +242,9 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
           </span>
         </span>
         <span className={cn('grid text-small leading-snug font-bold', tone)}>
-          {/* (how many gems are missing is only read out: the grey card and its grey price say it to the eye, D-174) */}
+          {/* (how many gems are missing is said once the child taps; until then the grey card and its price say it, D-174) */}
           <span className={layer(!asking)}>{offer.about}</span>
-          <span className={layer(asking)}>{t.shop.confirm}</span>
+          <span className={layer(asking)}>{off ? t.shop.short(short) : t.shop.confirm}</span>
         </span>
       </span>
     </button>

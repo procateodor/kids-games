@@ -41,6 +41,8 @@ export interface ShellStrings {
   boss: string;
   timeLimit: (sec: number) => string;
   starsTitle: string;
+  /** The stars won, read out. */
+  starsOf(n: number): string;
   starFinish: string;
   starTime: (sec: number) => string;
   start: string;
@@ -52,9 +54,9 @@ export interface ShellStrings {
     timeLeft: string;
     pause: string;
     exit: string;
+    hearts: (n: number) => string;
     soundOn: string;
     soundOff: string;
-    hearts: string;
     progress: string;
   };
   dpad: { label: string; up: string; down: string; left: string; right: string };
@@ -125,6 +127,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       return `Ai ${min === 0 ? roCount(rest, 'secundă', 'secunde') : rest === 0 ? m : rest === 30 ? `${min === 1 ? 'un minut' : `${min} minute`} și jumătate` : `${m} și ${roCount(rest, 'secundă', 'secunde')}`}.`;
     },
     starsTitle: 'Stele',
+    starsOf: (n) => `${n} din 3 stele`,
     starFinish: 'Termină nivelul',
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     start: 'Start',
@@ -135,9 +138,9 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       timeLeft: 'Timp rămas',
       pause: 'Pauză',
       exit: 'Ieși din joc',
+      hearts: (n) => roCount(n, 'inimă', 'inimi'),
       soundOn: 'Pornește sunetul',
       soundOff: 'Oprește sunetul',
-      hearts: 'inimi',
       progress: 'Progresul nivelului',
     },
     dpad: { label: 'Direcții', up: 'Sus', down: 'Jos', left: 'Stânga', right: 'Dreapta' },
@@ -202,6 +205,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       return `You have ${min === 0 ? enCount(rest, 'second', 'seconds') : rest === 0 ? m : rest === 30 ? `${min === 1 ? 'one' : min} and a half minutes` : `${m} and ${enCount(rest, 'second', 'seconds')}`}.`;
     },
     starsTitle: 'Stars',
+    starsOf: (n) => `${n} of 3 stars`,
     starFinish: 'Finish the level',
     starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
     start: 'Start',
@@ -212,9 +216,9 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       timeLeft: 'Time left',
       pause: 'Pause',
       exit: 'Leave the game',
+      hearts: (n) => enCount(n, 'heart', 'hearts'),
       soundOn: 'Turn sound on',
       soundOff: 'Turn sound off',
-      hearts: 'hearts',
       progress: 'Level progress',
     },
     dpad: { label: 'Directions', up: 'Up', down: 'Down', left: 'Left', right: 'Right' },
@@ -245,7 +249,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       confirm: 'Tap again to buy',
       ready: 'Ready',
       readyLong: 'Ready for this run',
-      short: (n) => `${n} more needed`,
+      short: (n) => `You need ${n} more`,
       bought: (name, left) => `Bought: ${name}. You have ${enCount(left, 'gem', 'gems')} left.`,
       boostsOn: (names) => (names.length === 1 ? `Help: ${names[0]}` : `Help: ${names.join(', ')}`),
       chanceUsed: 'One more chance!',

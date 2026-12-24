@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { INSTANT } from './tones';
 
@@ -205,7 +205,7 @@ const CHEST_BORDER: React.CSSProperties = { strokeWidth: 'calc(var(--sticker-bor
  * it there with a bounce in a burst of sparkles.
  */
 export function ChestArt({ state = 'closed', size = 64, muted = false, fit = false, className, ...props }: ChestArtProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const lifted = state === 'open' || state === 'opening';
   // open, the lid tips straight back (seen from the front it is shorter, its darker underside towards us): no crooked lid
   const lid = lifted ? { y: -11, scaleY: 0.7 } : { y: 0, scaleY: 1 };

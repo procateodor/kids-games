@@ -123,13 +123,13 @@ export function DialogIllustration({ className, tone = 'info', ...props }: React
 
 /** Title and description, centred. */
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="dialog-header" className={cn('grid gap-1.5 px-6 text-center sm:gap-2', className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn('grid grid-cols-[minmax(0,1fr)] gap-1.5 px-6 text-center [overflow-wrap:anywhere] max-[19rem]:px-0 max-[19rem]:pt-6 sm:gap-2', className)} {...props} />;
 }
 
 /** The big friendly title. */
 export const DialogTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>>(
   function DialogTitle({ className, ...props }, ref) {
-    return <DialogPrimitive.Title ref={ref} data-slot="dialog-title" className={cn('text-h2 font-black tracking-tight text-heading sm:text-h1', className)} {...props} />;
+    return <DialogPrimitive.Title ref={ref} data-slot="dialog-title" className={cn('text-h2 font-black tracking-tight text-heading max-[19rem]:text-[length:min(var(--text-h2),11vw)] sm:text-h1', className)} {...props} />;
   },
 );
 

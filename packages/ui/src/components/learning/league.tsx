@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { ArrowBigDown, ArrowBigUp } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { formatCount } from '../../lib/numbers';
@@ -201,7 +201,7 @@ export function LeagueTable({
   rows, promote = 0, demote = 0, promoteLabel = 'Zona de promovare', demoteLabel = 'Zona de retrogradare',
   xpText = (xp) => `${formatCount(xp, 'ro')} XP`, label = 'Clasamentul ligii', className, ...props
 }: LeagueTableProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const demoteFrom = demote > 0 ? rows.length - demote : rows.length;
   const zoneAt = (i: number): Zoned => (i < promote ? 'promote' : i >= demoteFrom ? 'demote' : 'safe');
   return (

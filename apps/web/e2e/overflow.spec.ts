@@ -265,7 +265,7 @@ for (const locale of ['ro', 'en'] as const) {
  * WCAG 1.4.4 on a phone: the browser's text set twice as large (32 px). The settings key ran off the bar, the third tab off
  * the screen, and the numbers out of their tiles.
  */
-for (const [w, h] of [[390, 844], [844, 390]] as const) {
+for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`text twice as large, ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
     test('the pages', async ({ page }) => {
@@ -297,6 +297,9 @@ for (const [w, h] of [[390, 844], [844, 390]] as const) {
         return [...el.querySelectorAll(sel)].filter((k) => k.checkVisibility()).map((k) => ({ k, q: k.getBoundingClientRect() }))
           .filter(({ q }) => q.left < r.left - 1 || q.right > r.right + 1).map(({ k }) => k.getAttribute('aria-label') ?? k.textContent);
       }, keys);
+      // the one-time „works offline” notice may come while the question is open, over its keys on so small a screen, and it
+      // stays as long as the mouse rests on it: it is closed, as a person would
+      await page.addLocatorHandler(page.getByTestId('toast'), (notice) => notice.getByRole('button').last().click());
       await page.goto('/jocuri/');
       await page.getByTestId('header-settings').click();
       await expect(page.getByRole('dialog')).toBeVisible();

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Checkbox as CheckboxPrimitive } from 'radix-ui';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { ControlRow } from './control-row';
@@ -47,7 +47,7 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(funct
   const base = React.useId();
   const descriptionId = description ? `${base}-description` : undefined;
   const field = useFieldControl({ id, disabled, required, invalid, 'aria-describedby': [describedBy, descriptionId].filter(Boolean).join(' ') || undefined });
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const box = (
     <CheckboxPrimitive.Root
       ref={ref}

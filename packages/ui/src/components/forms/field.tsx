@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Label as LabelPrimitive } from 'radix-ui';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
@@ -118,7 +118,7 @@ export function FieldMessage({ tone = 'error', className, children, ...props }: 
 }
 
 function AnimatedMessage({ id, error, success, reserve = false }: { id: string; error?: React.ReactNode; success?: React.ReactNode; reserve?: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const content = error || success;
   const tone = error ? 'error' : 'success';
   return (

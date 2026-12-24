@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { Lightbulb, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { closeKeyClass } from './internal';
@@ -39,7 +39,7 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 
 export function Alert({ tone = 'info', title, icon, action, onDismiss, dismissLabel = 'Închide', className, children, role, ...props }: AlertProps) {
   const [open, setOpen] = React.useState(true);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const t: AlertTone = tone ?? 'info';
   const Icon = t === 'tip' ? Lightbulb : toneIcon[t as FeedbackTone];
   return (

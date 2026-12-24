@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useAnimate, useReducedMotion } from 'motion/react';
+import { useAnimate, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { useFieldControl } from './field';
 import { useComposedRefs, useControllable } from './utils';
@@ -50,7 +50,7 @@ export const PinInput = React.forwardRef<HTMLDivElement, PinInputProps>(function
   const inputs = React.useRef<Array<HTMLInputElement | null>>([]);
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const refs = useComposedRefs(ref, scope);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const allowed = type === 'numeric' ? /[0-9]/ : /[0-9a-zA-Z]/;
   const chars = Array.from({ length }, (_, i) => value[i] ?? '');
   // the latest value, ahead of React's re-render: focus moves to the next box inside the same keystroke, and that

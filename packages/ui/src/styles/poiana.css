@@ -391,7 +391,10 @@
   :root:not([data-focus-ring]) :focus-visible::before { outline-style: none !important; }
   [data-ui] ::selection { background: var(--color-blue-100); color: var(--color-grey-900); }
   @media (prefers-reduced-motion: reduce) {
-    [data-ui] *, [data-ui] *::before, [data-ui] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+    /* (unless the app's own setting says that motion stays on) */
+    :root:not([data-reduced-motion='false']) [data-ui] *,
+    :root:not([data-reduced-motion='false']) [data-ui] *::before,
+    :root:not([data-reduced-motion='false']) [data-ui] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
   }
 }
 

@@ -51,17 +51,17 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
     // past a 320 px phone and squeezed the signs to nothing)
     <div className={cn('flex flex-wrap items-center justify-between gap-1 [container-type:inline-size]',
       '[&_[data-slot=stat-pill]]:text-[clamp(1.0625rem,6.5cqi,var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[clamp(1.375rem,8.5cqi,1.75rem)]', className)}>
-      <StatMenu label={`${streak.current} ${s.stats.streak}`} tone="orange"
+      <StatMenu label={s.stats.streak(streak.current)} tone="orange"
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${gems} ${s.stats.gems}`} tone="blue" pill={<StatPill kind="gems" value={gems} announce={false} />}>
+      <StatMenu label={s.stats.gems(gems)} tone="blue" pill={<StatPill kind="gems" value={gems} announce={false} />}>
         <GemsPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${hearts.hearts} ${s.stats.hearts}`} tone="red" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
+      <StatMenu label={s.stats.hearts(hearts.hearts)} tone="red" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
         <HeartsPanel {...p} />
       </StatMenu>
-      <StatMenu label={`${goal.xpToday} ${s.stats.xp}`} tone="gold" pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
+      <StatMenu label={s.stats.xp(goal.xpToday)} tone="gold" pill={<StatPill kind="xp" value={goal.xpToday} inactive={goal.xpToday === 0} announce={false} />}>
         <XpPanel {...p} />
       </StatMenu>
     </div>
@@ -100,10 +100,12 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
         {/* a counter is a key: it sinks a little under the finger and springs back (D-180); the key's own box stays put */}
         <span className="grid place-items-center transition-[scale] duration-150 ease-(--ease-spring) group-active/stat:scale-92 group-active/stat:duration-75 motion-reduce:transition-none">{pill}</span>
       </PopoverTrigger>
-      <PopoverContent arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
+      <PopoverContent aria-label={label} arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
         onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
-        onOpenAutoFocus={(e) => e.preventDefault()}
+        // (opened by a key or a tap, the card takes the focus, so Tab goes on to its shop's keys: from the counter it went on
+        // to the page, and the card at the end of the page could not be reached)
+        onOpenAutoFocus={(e) => { e.preventDefault(); if (!hovered.current) (e.currentTarget as HTMLElement).focus({ preventScroll: true }); }}
         onCloseAutoFocus={(e) => { if (hovered.current) e.preventDefault(); }}>
         {/* the card's corners clip its band (the arrow stays outside, pointing at the counter in the band's colour). The
             card's line is an inset shadow in the band's own colour: over the band it disappears into it, and round the
@@ -117,11 +119,11 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
 
 /** A counter's own icon, big, on its card's coloured band (the same sticker as the counter, with its white border). */
 function BandIcon({ children, dim = false }: { children: ReactNode; dim?: boolean }) {
-  return <span aria-hidden className={cn('grid shrink-0 place-items-center [&_svg]:size-16', STICKER_BORDER, dim && 'opacity-70 grayscale')}>{children}</span>;
+  return <span aria-hidden className={cn('grid shrink-0 place-items-center max-[19rem]:hidden [&_svg]:size-16', STICKER_BORDER, dim && 'opacity-70 grayscale')}>{children}</span>;
 }
 
 /** The streak's card: an orange band with the streak, a word about it and a big flame, the week on white, then the freezes. */
-function StreakPanel({ data, now, s }: Part) {
+function StreakPanel({ data, now, locale, s }: Part) {
   const streak = selectStreak(data, now);
   const gems = selectGems(data, now);
   const { buyStreakFreeze } = gamificationActions();
@@ -139,7 +141,7 @@ function StreakPanel({ data, now, s }: Part) {
       </div>
       <div className="p-5">
         <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
-          buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
+          buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
       </div>
     </div>
   );
@@ -165,9 +167,9 @@ function GemsPanel({ data, now, locale, s }: Part) {
       <p className="text-small text-muted-foreground">{s.pop.gemsEarn}</p>
       <div className="grid gap-2">
         <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(until(hearts.nextHeartAt, now, locale))}
-          buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
+          buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} gems={gems.gems} full={hearts.hearts >= hearts.max} locale={locale} onBuy={() => buyHeartRefill()} />
         <ShopLine icon={<Snowflake />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
-          buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} disabled={!gems.canBuyFreeze} onBuy={() => buyStreakFreeze()} />
+          buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
       </div>
       </div>
     </div>
@@ -198,7 +200,7 @@ function HeartsPanel({ data, now, locale, s }: Part) {
         </div>
         <p className="text-small text-muted-foreground">{s.pop.heartsAbout}</p>
         <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(until(hearts.nextHeartAt, now, locale))}
-          buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} disabled={!hearts.canBuyRefill} onBuy={() => buyHeartRefill()} />
+          buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} gems={selectGems(data, now).gems} full={hearts.hearts >= hearts.max} locale={locale} onBuy={() => buyHeartRefill()} />
       </div>
     </div>
   );
@@ -210,7 +212,7 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
   return (
     <div className="grid gap-2">
       {/* the icon sits at the top of the row, by the title (as the quests') */}
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
         <BoltIcon className="size-10 shrink-0" />
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
@@ -225,7 +227,7 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
 /** The daily goal's card in the panel: its title, then the goal row. */
 function GoalBody(p: Part) {
   return (
-    <div className="grid gap-3 p-5">
+    <div className="grid gap-3 p-5 max-[19rem]:p-3">
       <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
       <GoalRow {...p} />
     </div>
@@ -279,7 +281,7 @@ export function SidePanel({ data, now, locale, page, brief = false }: SideProps 
 
 function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="slab-border grid gap-4 rounded-2xl bg-card p-5">
+    <section className="slab-border grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl bg-card p-5 max-[19rem]:p-3">
       <header className="flex items-center justify-between gap-3 max-[19rem]:flex-wrap">
         <h2 className="text-h3 font-black text-heading">{title}</h2>
         {aside}
@@ -311,7 +313,7 @@ function LeagueCard({ data, now, locale, s }: Part) {
     : zone === 'demote' ? s.leaguePage.demoteZone : s.leaguePage.middle;
   return (
     <Card title={s.league.title(g.league[league.tierId])} aside={<SeeLink to={LEAGUE_PATH}>{s.leaguePage.see}</SeeLink>}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 max-[19rem]:flex-col max-[19rem]:items-start">
         <span className="relative shrink-0">
           <LeagueEmblem tier={league.tierId} size={52} />
           {zone === 'demote' && (
@@ -352,16 +354,24 @@ function weekDays(week: StreakDay[], s: GamesStrings): WeekDay[] {
   });
 }
 
-/** One line of the shop: what you have, and a small key with the price that buys more (named in full for screen readers). */
-function ShopLine({ icon, text, detail, buy, cost, disabled, onBuy }: { icon: ReactNode; text: string; /** A second line under it (how many). */ detail?: string; buy: string; cost: number; disabled: boolean; onBuy(): void }) {
+/**
+ * One line of the shop: what you have, and a small key with the price that buys more (named in full for screen readers).
+ * A key greyed for want of gems says how many are missing: it was grey with no reason beside it.
+ */
+function ShopLine({ icon, text, detail, buy, cost, gems, full, locale, onBuy }: {
+  icon: ReactNode; text: string; /** A second line under it (how many). */ detail: string; buy: string; cost: number;
+  /** The gems there are. */ gems: number; /** There is nothing left to buy. */ full: boolean; locale: Locale; onBuy(): void;
+}) {
+  const short = !full && gems < cost;
   return (
     <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3 max-[19rem]:flex-wrap">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&_svg]:size-6">{icon}</span>
       <p className="grid min-w-0 flex-1 leading-snug">
         <span className="text-small font-extrabold text-heading">{text}</span>
-        {detail && <span className="text-small font-bold text-muted-foreground">{detail}</span>}
+        <span className="text-small font-bold text-muted-foreground">{detail}</span>
+        {short && <span className="text-small font-bold text-muted-foreground">{GAMES_STRINGS[locale].short(cost - gems)}</span>}
       </p>
-      <Button size="sm" variant="secondary" className="max-[19rem]:w-full" disabled={disabled} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
+      <Button size="sm" variant="secondary" className="max-[19rem]:w-full" disabled={full || short} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
         {cost}
       </Button>
     </div>
@@ -408,7 +418,7 @@ export function LeagueBoard({ data, now, locale, titleId }: SideProps & { titleI
       </header>
       {pending && (
         <div className="grid gap-3 rounded-xl bg-muted p-4">
-          <p className="text-body font-extrabold text-heading">{g.leagueOutcome[pending.outcome](g.leagueName(league.tierId))}</p>
+          <p className="text-body font-extrabold text-heading">{g.leagueOutcome[pending.outcome](g.league[league.tierId])}</p>
           <Button size="sm" onClick={acknowledgeLeagueResult}>{s.league.ack}</Button>
         </div>
       )}

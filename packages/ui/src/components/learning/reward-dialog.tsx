@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../overlays/dialog';
@@ -49,7 +49,7 @@ export function RewardDialog({ open, onOpenChange, title, description, rewards, 
 
 /** Mounted with each opening of the dialog, so every chest starts closed. */
 function OpeningChest({ rewards }: { rewards: RewardDialogItem[] }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [state, setState] = React.useState<ChestState>(reduce ? 'open' : 'ready');
   const [fire, setFire] = React.useState(0);
   React.useEffect(() => {

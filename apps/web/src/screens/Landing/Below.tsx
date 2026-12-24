@@ -271,7 +271,7 @@ function HowItPlays({ still }: { still: boolean }) {
           <SectionHead id="path-title" align="start" eyebrow={t('welcome.pathEyebrow')} title={t('welcome.pathTitle')} lead={t('welcome.pathLead')} />
           <ol className="grid gap-5">
             {steps.map(([icon, title, text], i) => (
-              <li key={title} className="flex gap-4">
+              <li key={title} className="flex gap-4 max-[19rem]:flex-col max-[19rem]:gap-2">
                 <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700 [&_svg]:size-6 dark:bg-night-700 dark:text-brand-300">{icon}</span>
                 <div>
                   <h3 className="text-lg"><span className="sr-only">{i + 1}. </span>{title}</h3>
@@ -280,7 +280,7 @@ function HowItPlays({ still }: { still: boolean }) {
               </li>
             ))}
           </ol>
-          <Card variant="success" className="mt-8 flex gap-3 p-5">
+          <Card variant="success" className="mt-8 flex gap-3 p-5 max-[19rem]:flex-col">
             <Smile className="mt-0.5 size-6 shrink-0" aria-hidden />
             <div>
               <h3 className="text-lg text-inherit">{t('welcome.calmTitle')}</h3>
@@ -316,10 +316,10 @@ function Grownups() {
           {cards.map((c) => (
             <li key={c.title} className="flex">
               <Card padding="none" className="flex w-full overflow-hidden max-lg:items-stretch lg:flex-col lg:text-center">
-                <div aria-hidden className={cn('grid shrink-0 place-items-center max-lg:w-20 sm:max-lg:w-24 lg:h-24', c.band)}>
+                <div aria-hidden className={cn('grid shrink-0 place-items-center max-lg:w-20 sm:max-lg:w-24 max-[19rem]:hidden lg:h-24', c.band)}>
                   <span className={cn('grid size-12 place-items-center rounded-2xl bg-card sm:size-14 [&_svg]:size-6 sm:[&_svg]:size-7', c.sign)}>{c.icon}</span>
                 </div>
-                <div className="grid content-center gap-1 p-4 sm:px-5 lg:content-start lg:gap-1.5 lg:p-5">
+                <div className="grid min-w-0 content-center gap-1 p-4 sm:px-5 lg:content-start lg:gap-1.5 lg:p-5">
                   <h3 className="text-xl max-sm:text-lg">{c.title}</h3>
                   <p className="text-small text-muted-foreground lg:text-balance">{c.text}</p>
                 </div>
@@ -387,7 +387,7 @@ function Ready({ onEnter, still }: { onEnter(): void; still: boolean }) {
     <section aria-labelledby="ready-title" className="px-5 pb-16 sm:pb-24">
       <div className="mx-auto max-w-6xl rounded-3xl bg-brand-50 dark:bg-night-800">
         <div className="flex flex-col items-center gap-4 px-6 pt-10 pb-12 text-center">
-          <div aria-hidden className="flex items-end">
+          <div aria-hidden className="flex max-w-full items-end [&>*]:min-w-0 [&>*]:shrink">
             <Character who="martinel" pose="wave" size={120} motion={!still} className="h-auto w-30" />
             <Character who="tup" pose="cheer" size={132} motion={!still} className="-mx-3 h-auto w-33" />
             <Character who="ilinca" pose="wave" size={100} motion={!still} className="h-auto w-25" />

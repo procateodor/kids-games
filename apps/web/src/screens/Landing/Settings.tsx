@@ -21,7 +21,7 @@ import { Swatches } from './Swatches';
 import '@/design/ui.css';
 
 /** The three loudness steps to pick from (in place of a slider, which a menu's keys cannot reach). */
-const LEVELS = [['low', 0.4], ['mid', 0.8], ['high', 1]] as const;
+const LEVELS = [['low', 0.3], ['mid', 0.6], ['high', 1]] as const;
 /**
  * Whether anything can speak in this language: the recorded lines, or a voice of the device where the app uses one (the
  * games for the smallest read their lines aloud with it, games/kit/voice.tsx). It decides whether the voice's rows can be
@@ -39,7 +39,8 @@ function useCanSpeak(locale: Locale): boolean {
 }
 
 type Level = (typeof LEVELS)[number][0];
-const levelOf = (v: number): Level => LEVELS.reduce<(typeof LEVELS)[number]>((best, l) => (Math.abs(l[1] - v) < Math.abs(best[1] - v) ? l : best), LEVELS[0])[0];
+/** The step a saved volume shows as: 0.8 (what a new device has) and 0.4 are the middle and the low step of before. */
+const levelOf = (v: number): Level => (v <= 0.45 ? 'low' : v <= 0.8 ? 'mid' : 'high');
 
 /** A switch as a row of a group's card: its name (and a note) on the left, the switch at the end. */
 const ROW = 'min-h-13 items-center justify-between gap-4 px-4 py-2';

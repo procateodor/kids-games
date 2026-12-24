@@ -23,11 +23,11 @@ const STACK = {
   },
   md: {
     shell: 'max-md:flex-wrap max-md:gap-y-1 max-md:px-1.5 max-md:py-1.5 max-md:[&>[data-slot=input]]:h-10 max-md:[&>[data-slot=input-leading]]:pl-2.5 max-md:[&>[data-slot=input-trailing]]:basis-full',
-    key: 'max-md:w-full',
+    key: 'max-md:w-full max-[19rem]:h-auto max-[19rem]:min-h-10 max-[19rem]:flex-wrap max-[19rem]:whitespace-normal',
   },
   lg: {
     shell: 'max-lg:flex-wrap max-lg:gap-y-1 max-lg:px-1.5 max-lg:py-1.5 max-lg:[&>[data-slot=input]]:h-10 max-lg:[&>[data-slot=input-leading]]:pl-2.5 max-lg:[&>[data-slot=input-trailing]]:basis-full',
-    key: 'max-lg:w-full',
+    key: 'max-lg:w-full max-[19rem]:h-auto max-[19rem]:min-h-10 max-[19rem]:flex-wrap max-[19rem]:whitespace-normal',
   },
 } as const;
 

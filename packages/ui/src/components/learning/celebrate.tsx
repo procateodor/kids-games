@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
 import { BoltIcon } from './art';
 import { SPRING_POP, seeded } from './tones';
@@ -56,7 +56,7 @@ export interface ConfettiProps extends React.HTMLAttributes<HTMLDivElement> {
  * falling away in ~1.5 s. Decorative (aria-hidden, pointer-events none). Under reduced motion it does not fire at all.
  */
 export function Confetti({ fire, count = 32, spread = 180, className, ...props }: ConfettiProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   if (reduce) return null;
   return (
     <div aria-hidden data-slot="confetti" className={cn('pointer-events-none absolute inset-0 z-30 overflow-visible', className)} {...props}>
@@ -77,7 +77,7 @@ export interface XpBurstProps extends React.HTMLAttributes<HTMLDivElement> {
  * politely to screen readers. Under reduced motion it fades in place.
  */
 export function XpBurst({ fire, children, className, ...props }: XpBurstProps) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <div data-slot="xp-burst" className={cn('pointer-events-none absolute inset-0 z-30 grid place-items-center', className)} {...props}>
       <span className="sr-only" aria-live="polite">{fire > 0 ? children : null}</span>

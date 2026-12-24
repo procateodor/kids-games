@@ -185,7 +185,7 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
       still ? 'transition-none' : shown ? 'duration-300 ease-(--ease-spring)' : 'ease-out',
       'max-lg:[body:has([data-slot=level-card][data-state=open])_&]:invisible',
       shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
-      <Button variant="quiet" size="icon" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
+      <Button variant="quiet" size="icon" className="max-[359px]:-mr-2 max-[359px]:size-11" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
         onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
         <ArrowUp aria-hidden />
       </Button>
@@ -225,11 +225,11 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
           <DialogTitle>{unit.title[locale]}</DialogTitle>
           <DialogDescription>{unit.about[locale]}</DialogDescription>
         </DialogHeader>
-        <DialogBody className="grid gap-3">
+        <DialogBody className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <h3 className="text-body font-extrabold text-heading">{s.game.guideLevels}</h3>
           <ol className="grid gap-2">
             {levels.map((l) => (
-              <li key={l.id} className="flex items-start gap-3 rounded-xl bg-muted p-3">
+              <li key={l.id} className="flex items-start gap-3 rounded-xl bg-muted p-3 max-[19rem]:flex-col max-[19rem]:gap-1">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-small font-black tabular-nums text-heading [&_svg]:size-4">
                   {l.boss ? <Trophy aria-hidden className="text-gold-600" /> : l.index}
                 </span>

@@ -92,7 +92,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   return (
     <div data-ui className="fixed inset-0 bg-background text-foreground">
       {!entered && !canPlay ? (
-        <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
+        <NoHearts locale={locale} nextHeartAt={hearts.nextHeartAt} now={now} gems={data.gems} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
           onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, DEFAULT_DIFFICULTY), { replace: true }) : undefined}
           onBack={() => navigate(page)} />
@@ -152,9 +152,11 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
     for (const a of summary.achievements) top.set(a.id, Math.max(top.get(a.id) ?? 0, a.tier));
     for (const [id, tier] of top) chips.push({ key: `a-${id}-${tier}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[id as AchievementId].name}`, tone: PILL.purple });
   }
-  // pills of the band's own height, one after another
+  // pills of the band's own height, one after another. Where they do not all fit (a first win earns six) those after the
+  // XP keep only their sign (`data-earned`, kit/Hud.tsx), and one with no room for that either goes to a second line,
+  // which the band does not show: half a pill at a phone's edge was all there was of them
   return (
-    <div aria-live="polite" className="flex shrink-0 items-center gap-2 empty:hidden">
+    <div aria-live="polite" className="flex h-14 min-w-0 flex-wrap content-start gap-x-2 gap-y-10 overflow-hidden py-2.5 empty:hidden">
       <AnimatePresence>
         {chips.map((c, i) => (
           <motion.span
@@ -162,9 +164,9 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
             initial={{ opacity: 0, x: -12, scale: 0.9 }}
             animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 24 } }}
             exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className={cn('inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-extrabold whitespace-nowrap [&_svg]:size-5', STICKER_BORDER, c.tone)}
+            className={cn('inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-extrabold whitespace-nowrap [&_svg]:size-5', i > 0 && 'group-data-earned/band:px-2', STICKER_BORDER, c.tone)}
           >
-            {c.icon}{c.text}
+            {c.icon}<span className={i > 0 ? 'group-data-earned/band:sr-only' : undefined}>{c.text}</span>
           </motion.span>
         ))}
       </AnimatePresence>
@@ -175,11 +177,12 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
 /* ---------- no hearts left ---------- */
 
 interface NoHeartsProps {
-  locale: Locale; nextHeartAt: number | null; now: number; canRefill: boolean; refillCost: number;
+  locale: Locale; nextHeartAt: number | null; now: number; gems: number; refillCost: number;
   onPractice?: () => void; onBack(): void;
 }
 
-function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice, onBack }: NoHeartsProps) {
+function NoHearts({ locale, nextHeartAt, now, gems, refillCost, onPractice, onBack }: NoHeartsProps) {
+  const short = refillCost - gems;
   const s = GAMES_STRINGS[locale].noHearts;
   const { buyHeartRefill } = gamificationActions();
   return (
@@ -193,11 +196,12 @@ function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice,
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
         <p className="text-body text-muted-foreground">{onPractice ? s.lead : s.leadLevels}</p>
         {nextHeartAt !== null && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
+        {short > 0 && <p className="text-small font-bold text-muted-foreground">{s.short(short)}</p>}
         <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
           // (side by side while the words have room: with enlarged text they go one under another)
           onPractice ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
           {onPractice && <Button size="lg" block onClick={onPractice}>{s.practice}</Button>}
-          <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
+          <Button size="lg" block variant="secondary" disabled={short > 0} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
             {s.refill(refillCost)}
           </Button>
           <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} onClick={onBack}>{s.back}</Button>

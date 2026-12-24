@@ -1,6 +1,6 @@
 import type { Locale } from '@poiana/shared';
 import type { AchievementLabels, PathLabels } from '@poiana/ui';
-import { roCount } from '@/games/kit/strings';
+import { enCount, roCount } from '@/games/kit/strings';
 import type { GameSort } from './progress';
 
 /** The games pages' words (D-128), beside each game's own (the registry and its strings) and the gamification's. */
@@ -35,7 +35,10 @@ export interface GamesStrings {
   game: { back: string; lead: string; /** For a game made of levels only (D-193). */ leadLevels: string; progress: string; levels: string; stars: string; best: string; guide: string; guideLevels: string; top: string };
   /** The dialog a claimed chest opens. */
   chest: { title: string; got: (gems: number) => string; gems: string; continue: string; close: string };
-  stats: { streak: string; gems: string; hearts: string; xp: string };
+  /** What a key greyed for want of gems says. */
+  short: (gems: number) => string;
+  /** The counters, read out. */
+  stats: Record<'streak' | 'gems' | 'hearts' | 'xp', (n: number) => string>;
   unit: (n: number) => string;
   level: (i: number, n: number) => string;
   boss: string;
@@ -62,7 +65,7 @@ export interface GamesStrings {
   /** The quests' own page: today's quests and the achievements. */
   questsPage: { title: string; lead: string; seeAll: string };
   achievements: { title: string; tier: (t: number, n: number) => string; labels: AchievementLabels };
-  noHearts: { title: string; lead: string; leadLevels: string; practice: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
+  noHearts: { title: string; lead: string; leadLevels: string; practice: string; refill: (cost: number) => string; short: (gems: number) => string; wait: (left: string) => string; back: string };
   rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
@@ -78,7 +81,7 @@ const ro: GamesStrings = {
     continue: 'Continuă',
     levels: (d, t) => `${d} din ${roCount(t, 'nivel', 'niveluri')}`,
     levelCount: (n) => roCount(n, 'nivel', 'niveluri'),
-    stars: (n, m) => `${n} din ${m} stele`,
+    stars: (n, m) => `${n} din ${roCount(m, 'stea', 'stele')}`,
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     soonTitle: 'Mai multe, în curând',
     soonLead: 'Pregătim și alte jocuri. Le vei găsi aici, cu potecile și recordurile lor.',
@@ -107,7 +110,8 @@ const ro: GamesStrings = {
   },
   game: { back: 'Toate jocurile', lead: 'Urcă pe potecă nivel cu nivel sau joacă fără sfârșit și bate-ți recordul.', leadLevels: 'Urcă pe potecă nivel cu nivel și adună toate stelele.', progress: 'Progresul tău', levels: 'Niveluri', stars: 'Stele', best: 'Record', guide: 'Ghid', guideLevels: 'Nivelurile unității', top: 'Înapoi sus' },
   chest: { title: 'Cufărul s-a deschis!', got: (n) => `Ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`, gems: 'pietre prețioase', continue: 'Continuă', close: 'Închide' },
-  stats: { streak: 'zile la rând', gems: 'pietre prețioase', hearts: 'inimi', xp: 'puncte XP azi' },
+  short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`,
+  stats: { streak: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`), gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'), hearts: (n) => roCount(n, 'inimă', 'inimi'), xp: (n) => `${roCount(n, 'punct', 'puncte')} XP azi` },
   unit: (n) => `Unitatea ${n}`,
   level: (i, n) => `Nivelul ${i} din ${n}`,
   boss: 'Provocarea unității',
@@ -124,7 +128,7 @@ const ro: GamesStrings = {
   },
   goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${n} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${n} XP` },
   streak: {
-    title: (n) => (n === 1 ? 'O zi la rând' : `${n} zile la rând`),
+    title: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`),
     zero: 'Joacă azi și aprinzi flacăra.',
     atRisk: 'Joacă azi ca să nu pierzi seria!',
     safe: 'Ai jucat azi. Ne vedem mâine!',
@@ -178,6 +182,7 @@ const ro: GamesStrings = {
     leadLevels: 'Fiecare nivel pierdut costă o inimă. Umple-le cu pietre sau așteaptă puțin.',
     practice: 'Joacă fără sfârșit',
     refill: (c) => `Umple inimile · ${c}`,
+    short: (n) => `Ca să umpli inimile, îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`,
     wait: (left) => `O inimă nouă în ${left}`,
     back: 'Înapoi la potecă',
   },
@@ -236,7 +241,8 @@ const en: GamesStrings = {
   },
   game: { back: 'All games', lead: 'Climb the path level by level, or play Endless and beat your best.', leadLevels: 'Climb the path level by level and gather every star.', progress: 'Your progress', levels: 'Levels', stars: 'Stars', best: 'Best', guide: 'Guide', guideLevels: "The unit's levels", top: 'Back to top' },
   chest: { title: 'The chest is open!', got: (n) => `You got ${n} ${n === 1 ? 'gem' : 'gems'}.`, gems: 'gems', continue: 'Continue', close: 'Close' },
-  stats: { streak: 'day streak', gems: 'gems', hearts: 'hearts', xp: 'XP today' },
+  short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`,
+  stats: { streak: (n) => `${n} day streak`, gems: (n) => enCount(n, 'gem', 'gems'), hearts: (n) => enCount(n, 'heart', 'hearts'), xp: (n) => `${n} XP today` },
   unit: (n) => `Unit ${n}`,
   level: (i, n) => `Level ${i} of ${n}`,
   boss: 'The unit’s challenge',
@@ -307,6 +313,7 @@ const en: GamesStrings = {
     leadLevels: 'Each lost level costs a heart. Refill them with gems or wait a little.',
     practice: 'Play Endless',
     refill: (c) => `Refill hearts · ${c}`,
+    short: (n) => `To refill your hearts you need ${enCount(n, 'more gem', 'more gems')}.`,
     wait: (left) => `A new heart in ${left}`,
     back: 'Back to the path',
   },

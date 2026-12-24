@@ -98,14 +98,14 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
   return (
     <nav aria-label={s.nav.label} data-slot="tab-bar"
       className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] short:hidden lg:hidden">
-      <ul className="mx-auto flex max-w-md gap-1">
+      <ul className="mx-auto flex max-w-md gap-1 max-[12rem]:-mx-2 max-[12rem]:gap-0">
         {items.map((it) => {
           const here = it.id === page;
           return (
             <li key={it.id} className="flex-1">
               <Link to={it.to} aria-current={here ? 'page' : undefined}
                 className={cn(
-                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal',
+                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal max-[12rem]:border-0',
                   here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
                 )}>
                 {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
-import { motion, useReducedMotion, useReducedMotionConfig, type Transition } from 'motion/react';
+import { motion, useReducedMotionConfig, type Transition } from 'motion/react';
 import { Check, Crown, Dumbbell, Lock, NotebookText, Star, Trophy } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -85,7 +85,7 @@ const LEVEL_POP: Record<LevelPop, { from: { scale: number; rotate?: number; opac
  * moment a child finishes it. Still on first paint and under reduced motion.
  */
 function GlyphPop({ state, pop: style, onMount = false, children }: { state: PathNodeState; pop: LevelPop; /** Pop once as it appears (a level finished elsewhere). */ onMount?: boolean; children: React.ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   // count the times the level turns done while shown (the "previous props" pattern: no effect, no ref read in render);
   // a level finished on the play screen starts at one, so it pops as the path appears
   const [prev, setPrev] = React.useState(state);
