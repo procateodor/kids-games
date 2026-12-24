@@ -1,5 +1,5 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, groundShadow, lerp, slab, starPath } from '../../kit/canvas';
-import { blinkAt, drawFriend, newFace } from '../../kit/cast';
+import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { CollectibleSprites, drawGlints } from '../../kit/collectibles';
 import { HAND } from '../../kit/firstKeys';
 import type { Bleed } from '../../kit/run';
@@ -56,6 +56,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
   private look: LookId = 'jars';
   private unitNo = 1;
   private chapter: RoomSpec = roomOf(1);
+  /** Who looks on: Ilinca, or the level's guest. */
+  private watcher: FriendId = 'ilinca';
   /** The wall and the table, painted once and copied into each frame. */
   private readonly still = new StillPicture();
   private readonly surface: Surface;
@@ -118,6 +120,9 @@ export class TidyRenderer implements StageRenderer<Palette> {
 
   /** The chapter being played: whose pantry it is (rooms.ts). */
   setUnit(unit: number): void { this.unitNo = unit; this.chapter = roomOf(unit); }
+
+  /** Who looks on while the child tidies. */
+  setGuest(who: FriendId): void { this.watcher = who; }
 
   setPalette(pal: Palette, font: string): void {
     this.still.forget();
@@ -214,7 +219,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
   /** A thing's own place: on the table by its slot, on the shelf by how far along it is (it stands on the belt). */
   private place(s: GameState, t: Thing, alpha: number): void {
     if (s.shelf > 0) {
-      this.px = lerp(this.shelfX0, this.shelfX1, lerp(t.px, t.x, alpha));
+      const along = lerp(t.px, t.x, alpha);
+      this.px = lerp(this.shelfX0, this.shelfX1, s.back ? 1 - along : along);
       this.py = this.beltTop - this.radius(s, t) * 0.96;
     } else {
       this.px = this.gridX + ((t.slot % this.cols) + 0.5) * this.cell;
@@ -365,10 +371,10 @@ export class TidyRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.cloth(ctx, s);
-    this.ilinca(ctx, s, now);
+    this.friend(ctx, s, now);
     if (s.shelf > 0) this.belt(ctx, s, alpha);
     this.things(ctx, s, alpha, now);
-    if (s.shelf > 0) this.tunnels(ctx);
+    if (s.shelf > 0) this.tunnels(ctx, s.back ? -1 : 1);
     // between two rounds the containers sink off the table and come back with their new signs
     const turn = s.phase === 'turn' ? s.turnIn + 1 - alpha : -1;
     const sunk = turn < 0 || this.reducedMotion ? 0
@@ -539,7 +545,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
     ctx.fill();
   }
 
-  private ilinca(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+  /** Ilinca, or the level's guest, looks on. */
+  private friend(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const f = this.face;
     const glad = now - this.cheerAt;
     const oh = now - this.gaspAt < 700;
@@ -553,7 +560,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     f.lookY = clamp(((held ? this.hand.y : this.areaY + this.areaH * 0.6) - this.ilY) / (this.surface.h * 0.35), -1, 1);
     f.stretch = 1 + hop * 0.1;
     if (this.wide) groundShadow(ctx, this.ilX + u * 0.2, this.ilY + u * 1.02, u * 1.3, u * 0.22, this.pal.shadow);
-    drawFriend(ctx, 'ilinca', this.ilX, this.ilY - hop * u * 0.3, u, f, now);
+    drawFriend(ctx, this.watcher, this.ilX, this.ilY - hop * u * 0.3, u, f, now);
   }
 
   /** The moving shelf: a band across the table with marks that ride along at the things' pace. */
@@ -566,17 +573,19 @@ export class TidyRenderer implements StageRenderer<Palette> {
     const len = this.shelfX1 - this.shelfX0;
     const gap = (len * SPACING) / 2;
     const ride = s.phase === 'play' && s.status === 'playing' ? alpha : 0;
-    const off = (((s.step + ride) / (s.shelf * 60)) * len) % gap;
+    const gone = (((s.step + ride) / (s.shelf * 60)) * len) % gap;
+    const off = s.back ? gap - gone : gone;
+    const way = s.back ? -1 : 1;
     ctx.fillStyle = pal.beltMark;
     for (let x = x0 + off + th; x < x1 - th; x += gap) {
       ctx.beginPath();
-      ctx.moveTo(x - th * 0.22, this.beltTop + th * 0.22); ctx.lineTo(x + th * 0.26, this.beltTop + th * 0.5); ctx.lineTo(x - th * 0.22, this.beltTop + th * 0.78);
+      ctx.moveTo(x - th * 0.22 * way, this.beltTop + th * 0.22); ctx.lineTo(x + th * 0.26 * way, this.beltTop + th * 0.5); ctx.lineTo(x - th * 0.22 * way, this.beltTop + th * 0.78);
       ctx.fill();
     }
   }
 
-  /** The two boxes at the shelf's ends: things ride out of the left one and into the right one. */
-  private tunnels(ctx: CanvasRenderingContext2D): void {
+  /** The two boxes at the shelf's ends: things ride out of the left one and into the right one (`way` -1: the other way about). */
+  private tunnels(ctx: CanvasRenderingContext2D, way: 1 | -1): void {
     const { pal, cell, tunnelW } = this;
     const top = this.beltTop - cell * 0.92;
     const hgt = cell * 0.92 + Math.max(8, cell * 0.17) + 4;
@@ -593,7 +602,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
       const cy = top + hgt * 0.5;
       const a = Math.min(w * 0.2, hgt * 0.16);
       ctx.fillStyle = pal.tunnel.light;
-      ctx.beginPath(); ctx.moveTo(cx - a * 0.7, cy - a); ctx.lineTo(cx + a * 0.8, cy); ctx.lineTo(cx - a * 0.7, cy + a); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - a * 0.7 * way, cy - a); ctx.lineTo(cx + a * 0.8 * way, cy); ctx.lineTo(cx - a * 0.7 * way, cy + a); ctx.fill();
     }
   }
 
@@ -1014,6 +1023,26 @@ export class TidyRenderer implements StageRenderer<Palette> {
       ctx.moveTo(-m * 0.13, -m * 0.13); ctx.lineTo(m * 0.13, m * 0.13);
       ctx.moveTo(m * 0.13, -m * 0.13); ctx.lineTo(-m * 0.13, m * 0.13);
       ctx.stroke();
+      return;
+    }
+    if (r.each) {
+      // one of each: a small picture of every kind it wants, two in a row; what it has already goes pale
+      const { by, values } = r.each;
+      const n = values.length;
+      const cols = Math.min(2, n);
+      const rows = Math.ceil(n / cols);
+      const q = Math.min((lw * 0.9) / cols, (lh * 0.9) / rows) / 2;
+      const a0 = ctx.globalAlpha;
+      values.forEach((v, k) => {
+        // (three: two and one under them)
+        const x = k === n - 1 && n % 2 ? 0 : ((k % cols) - (cols - 1) / 2) * q * 2;
+        const y = (Math.floor(k / cols) - (rows - 1) / 2) * q * 2;
+        ctx.globalAlpha = b.pile.some((t) => t[by] === v) ? a0 * 0.22 : a0;
+        if (by === 'food') this.sprites.draw(ctx, FOODS[v]!, 'plain', x, y, q * 0.66);
+        else if (by === 'hue') this.toy(ctx, CARD, pal.hues[v]!, v, x, y, q * 0.68);
+        else this.toy(ctx, by === 'shape' ? v : Math.max(0, s.base.shape), pal.grey, -1, x, y, q * (by === 'size' ? 0.8 * SIGN_SIZE[v]! : 0.76));
+      });
+      ctx.globalAlpha = a0;
       return;
     }
     let cy = 0;

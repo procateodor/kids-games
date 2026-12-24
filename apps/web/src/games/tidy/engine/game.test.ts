@@ -199,6 +199,41 @@ describe('a round on the table', () => {
     expect(rightBin(s, t)).toBe(1 - small);
   });
 
+  it('a container that shares out takes one of each kind and says so; any order of filling them works out', () => {
+    for (const by of ['hue', 'shape', 'food'] as const) {
+      const s = game([{ by: [], each: by, bins: 3, things: 9 }]);
+      expect(new Set(s.things.map((t) => t[by])).size).toBe(3);
+      for (const b of s.bins) expect(b.rule).toMatchObject({ count: 3, each: { by, values: [...new Set(s.things.map((t) => t[by]))].sort() } });
+      const [first] = s.things;
+      const twin = s.things.find((t) => t !== first && t[by] === first![by])!;
+      lift(s, first!.id); expect(dropInto(s, 1)).toBe(true); step(s);
+      lift(s, twin.id); expect(dropInto(s, 1)).toBe(false);
+      expect(step(s).at(-1)).toEqual({ type: 'wrong', id: twin.id, bin: 1, full: false, twice: true, hint: false });
+      expect(rightBin(s, twin)).toBe(0);
+      sortAll(s);
+      expect(s.bins.map((b) => b.pile.length)).toEqual([3, 3, 3]);
+    }
+  });
+
+  it('a recipe asks for the numbers the level names; signs that only count stand as steps', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = game([{ by: ['food'], bins: 3, things: 9, counts: [4, 3, 2] }], seed);
+      expect(s.bins.map((b) => b.rule.count).sort()).toEqual([2, 3, 4]);
+      for (const b of s.bins) expect(s.things.filter((t) => matches(t, b.rule))).toHaveLength(b.rule.count);
+      expect(game([{ by: [], bins: 4, things: 10, counts: [1, 2, 3, 4] }], seed).bins.map((b) => b.rule.count)).toEqual([1, 2, 3, 4]);
+    }
+  });
+
+  it('things can come alike together, or in turn like beads; and share what the level names', () => {
+    const hues = (march: 'blocks' | 'turns', seed: number) => game([{ by: ['hue'], bins: 3, things: 9, march, as: { shape: 0 } }], seed).things.map((t) => { expect(t.shape).toBe(0); return t.hue; });
+    for (let seed = 1; seed <= 10; seed++) {
+      const [a, b, c] = [0, 3, 6].map((i) => hues('blocks', seed)[i]!);
+      expect(new Set([a, b, c]).size).toBe(3);
+      expect(hues('blocks', seed)).toEqual([a, a, a, b, b, b, c, c, c]);
+      expect(hues('turns', seed)).toEqual([a, b, c, a, b, c, a, b, c]);
+    }
+  });
+
   it('signs that count the same thing twice share it out, and every thing still has a home', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const s = game([{ by: ['hue'], bins: 3, things: 9, count: true }], seed);
@@ -543,6 +578,21 @@ describe('the keys and the gamepad', () => {
     // the ringed thing rode off: the ring is on the one furthest along that is still in view
     steps(s, 200);
     expect(inReach(s, cursorThing(s)!)).toBe(true);
+  });
+});
+
+describe('a shelf that runs backwards', () => {
+  it('the arrows still go where they look: right is towards where things come in', () => {
+    const s = game([{ by: ['hue'], bins: 2, things: 6, shelf: 10, back: true }]);
+    expect(s.back).toBe(true);
+    steps(s, 60 * 7);
+    const near = s.things.filter((t) => inReach(s, t)).sort((a, b) => b.x - a.x);
+    expect(near.length).toBeGreaterThan(1);
+    s.cursor = near[0]!.id;
+    moveCursor(s, 1, 0);
+    expect(s.cursor).toBe(near[1]!.id);
+    moveCursor(s, -1, 0);
+    expect(s.cursor).toBe(near[0]!.id);
   });
 });
 

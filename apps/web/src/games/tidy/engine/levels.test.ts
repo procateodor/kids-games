@@ -3,9 +3,9 @@ import { TIDY_LEVEL_COUNT } from '../count';
 import { botMove } from './bot';
 import { cleanScore, configFromLevel, levelThings, parScore } from './config';
 import { accepts, createGame, matches, rightBin, tick } from './game';
-import { LEVELS, PLANS, UNITS, UNIT_COUNT, levelById } from './levels';
+import { LEVELS, UNITS, UNIT_COUNT, levelById } from './levels';
 import { adventureStars, outcomeOf } from './scoring';
-import type { Bin, GameState, LevelDef, Thing } from './types';
+import type { Bin, GameState, LevelDef, RoundDef, Thing } from './types';
 
 // the bot plays all 64 levels here, some on several seeds: more than vitest's five seconds on a busy machine
 vi.setConfig({ testTimeout: 120_000 });
@@ -43,8 +43,8 @@ describe('the path', () => {
       expect(levelById(l.id)).toBe(l);
       expect(l.title.ro.length).toBeGreaterThan(0);
       expect(l.title.en.length).toBeGreaterThan(0);
-      // the taught units: every level but the bosses of units 2 to 4; the built ones: their first
-      if (l.unit <= 4 ? !l.boss || l.unit === 1 : l.index === 1) { expect(l.tip?.ro, l.id).toBeTruthy(); expect(l.tip?.en, l.id).toBeTruthy(); }
+      // every level but the bosses of units 2 to 4
+      if (!l.boss || l.unit === 1 || l.unit > 4) { expect(l.tip?.ro, l.id).toBeTruthy(); expect(l.tip?.en, l.id).toBeTruthy(); }
       expect(l.misses, l.id).toBeGreaterThanOrEqual(0);
       expect(l.misses, l.id).toBeLessThanOrEqual(2);
     }
@@ -64,30 +64,53 @@ describe('the path', () => {
     expect(LEVELS[2]!.rounds[0]!.fixed).toEqual([0, 1]);
   });
 
-  it('builds units 5 to 8 from their numbers: each level at least as big as the one before, the boss the largest, the shelf ever quicker', () => {
-    expect(PLANS).toHaveLength(4);
-    PLANS.forEach((p, i) => {
-      const own = LEVELS.filter((l) => l.unit === 5 + i);
+  it('grows gently through units 5 to 8: no level leaps ahead of the one before, the boss is the largest, the shelf never gets slower', () => {
+    for (const unit of [5, 6, 7, 8]) {
+      const own = LEVELS.filter((l) => l.unit === unit);
       const totals = own.map(levelThings);
-      for (let k = 1; k < 8; k++) expect(totals[k]!, own[k]!.id).toBeGreaterThanOrEqual(totals[k - 1]!);
-      expect(totals[7]!).toBeGreaterThan(totals[6]!);
-      expect(totals[7]!).toBeGreaterThan(totals[0]!);
-      const paces = own.map((l) => l.rounds.find((d) => d.shelf)?.shelf ?? 0);
-      if (p.shelfEvery) {
-        for (let k = 1; k < 8; k++) { expect(paces[k]!).toBeGreaterThan(0); expect(paces[k]!).toBeLessThanOrEqual(paces[k - 1]!); }
-        expect(paces[7]!).toBeLessThan(paces[0]!);
-        expect(Math.min(...paces)).toBeGreaterThanOrEqual(9);
-      } else expect(paces.every((x) => x === 0)).toBe(true);
-      // every idea of the plan turns up somewhere in the unit
-      expect(own.some((l) => l.rounds.some((d) => d.same))).toBe(p.ideas.includes('again'));
-      expect(own.some((l) => l.rounds.some((d) => d.count))).toBe(p.ideas.includes('count'));
-    });
+      for (let k = 1; k < 8; k++) expect(totals[k]!, own[k]!.id).toBeGreaterThanOrEqual(totals[k - 1]! - 2);
+      expect(Math.max(...totals), `u${unit}`).toBe(totals[7]);
+      expect(totals[7]!).toBeLessThanOrEqual(40);
+      const paces = own.map((l) => l.rounds.map((d) => d.shelf ?? 0).filter(Boolean));
+      if (unit === 5) expect(paces.flat()).toEqual([]);
+      else if (unit === 6) expect(own.every((l) => l.rounds.every((d) => d.shelf))).toBe(true);
+      const each = paces.flat();
+      for (let k = 1; k < each.length; k++) expect(each[k]!, `u${unit}`).toBeLessThanOrEqual(each[k - 1]!);
+      if (each.length) expect(Math.min(...each)).toBeGreaterThanOrEqual(9);
+    }
+    // the numbers a round names fit it: a recipe adds up, a share is whole, a shelf that runs back is a shelf
+    for (const l of LEVELS) {
+      for (const d of l.rounds) {
+        if (d.counts) { expect(d.counts, l.id).toHaveLength(d.bins); expect(d.counts.reduce((a, n) => a + n, 0), l.id).toBe(d.things); }
+        if (d.each) expect(d.things % d.bins, l.id).toBe(0);
+        if (d.back) expect(d.shelf, l.id).toBeGreaterThan(0);
+      }
+    }
   });
 
-  it('gives every built level a name of its own, short enough for a phone’s bar', () => {
-    const built = LEVELS.filter((x) => x.unit > 4);
-    for (const p of PLANS) expect(p.names).toHaveLength(8);
-    for (const l of built) for (const loc of ['ro', 'en'] as const) expect(l.title[loc].length, `${l.id} ${l.title[loc]}`).toBeLessThanOrEqual(30);
+  it('no level feels like the one before it: another idea every time, and few of the same sorts', () => {
+    // what a round is about, numbers left out
+    const idea = (d: RoundDef): string => [d.each ? `one of each ${d.each}` : d.by.join('+') || 'any', d.same && 'again', d.other && 'odd', (d.count || d.counts) && 'count',
+      d.shelf && 'shelf', d.back && 'back', d.march, (d.golden ?? 0) > 2 && 'much gold', d.as && 'all one'].filter(Boolean).join(' ');
+    // what it asks to be told apart by
+    const sort = (d: RoundDef): string => (d.each ? `one of each ${d.each}` : d.by.join('+') || 'any');
+    const shares: number[] = [];
+    LEVELS.forEach((l, i) => {
+      const last = LEVELS[i - 1];
+      if (l.boss || !last) return;
+      const near = new Set([...last.rounds, ...(LEVELS[i - 2]?.rounds ?? [])].map(idea));
+      if (l.unit > 1) expect(l.rounds.map(idea).filter((x) => !near.has(x)), `${l.id} ${l.title.en}`).not.toEqual([]);
+      if (l.unit < 5 || l.index === 1) return;
+      const before = new Set(last.rounds.map(sort));
+      const share = l.rounds.filter((d) => before.has(sort(d))).length / l.rounds.length;
+      expect(share, `${l.id} ${l.title.en}`).toBeLessThanOrEqual(0.5);
+      shares.push(share);
+    });
+    expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeLessThan(0.3);
+  });
+
+  it('gives every level a name of its own, short enough for a phone’s bar', () => {
+    for (const l of LEVELS.filter((x) => x.unit > 4)) for (const loc of ['ro', 'en'] as const) expect(l.title[loc].length, `${l.id} ${l.title[loc]}`).toBeLessThanOrEqual(30);
     for (const loc of ['ro', 'en'] as const) expect(new Set(LEVELS.map((l) => l.title[loc])).size, loc).toBeGreaterThanOrEqual(LEVELS.length - 1);
   });
 

@@ -67,6 +67,7 @@ export function TidyGame(props: TidyGameProps) {
   const t = STRINGS[locale];
   const level = levelById(levelId ?? '') ?? LEVELS[0]!;
   const title = level.title[locale];
+  const who = level.guest ?? 'ilinca';
   const plan = configFromLevel(level);
 
   const wrap = useRef<HTMLDivElement>(null);
@@ -76,8 +77,8 @@ export function TidyGame(props: TidyGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new TidyRenderer(cv, pal), readPalette, (r) => { r.setLook(look); r.setUnit(level.unit); });
-  useEffect(() => { renderer.current?.setLook(look); renderer.current?.setUnit(level.unit); }, [renderer, look, level.unit]);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new TidyRenderer(cv, pal), readPalette, (r) => { r.setLook(look); r.setUnit(level.unit); r.setGuest(who); });
+  useEffect(() => { renderer.current?.setLook(look); renderer.current?.setUnit(level.unit); renderer.current?.setGuest(who); }, [renderer, look, level.unit, who]);
 
   const signs = (s: GameState): string[] => s.bins.map((b) => t.sign(b.rule));
 
@@ -125,9 +126,10 @@ export function TidyGame(props: TidyGameProps) {
             sound.wrong();
             const th = thingById(s, e.id);
             const bin = s.bins[e.bin];
-            if (e.full) io.shout(t.short.full, 'info');
+            if (e.twice) io.shout(t.short.twice, 'info');
+            else if (e.full) io.shout(t.short.full, 'info');
             else if (e.hint) io.shout(t.short.look, 'info');
-            if (th && bin) io.say(e.hint && !e.full ? `${t.wrong(t.thing(th, s.sized), t.sign(bin.rule), false)} ${t.hinted(rightBin(s, th) + 1)}` : t.wrong(t.thing(th, s.sized), t.sign(bin.rule), e.full), true);
+            if (th && bin) io.say(e.hint && !e.full ? `${t.wrong(t.thing(th, s.sized), t.sign(bin.rule), false, e.twice)} ${t.hinted(rightBin(s, th) + 1)}` : t.wrong(t.thing(th, s.sized), t.sign(bin.rule), e.full, e.twice), true);
             break;
           }
           case 'lap': sound.lap(); io.say(t.lap); break;
@@ -263,13 +265,13 @@ export function TidyGame(props: TidyGameProps) {
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: (e) => release(e, false), onPointerCancel: (e) => release(e, true) }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
-          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'ilinca' }}
+          onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who }}
           combo={t.combo}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who="ilinca"
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={who}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.total) },
             ...(level.rounds.length > 1 ? [{ icon: <Tags aria-hidden />, text: t.rounds(level.rounds.length) }] : []),
@@ -287,7 +289,7 @@ export function TidyGame(props: TidyGameProps) {
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
-        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who="ilinca"
+        <StandardResult t={t} outcome={outcome} title={title} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={who}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Tags aria-hidden /> }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />

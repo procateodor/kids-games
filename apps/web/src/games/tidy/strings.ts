@@ -24,11 +24,11 @@ export interface TidyStrings extends ShellStrings {
   sign: (rule: Rule) => string;
   thing: (t: Thing, sized: boolean) => string;
   /** What is shouted beside the bar: a word or two. */
-  short: { clean: string; labels: string; full: string; look: string; golden: string };
+  short: { clean: string; labels: string; full: string; twice: string; look: string; golden: string };
   /** What a screen reader is told, in whole sentences. */
   lifted: (thing: string) => string;
   sorted: (left: number) => string;
-  wrong: (thing: string, sign: string, full: boolean) => string;
+  wrong: (thing: string, sign: string, full: boolean, twice?: boolean) => string;
   hinted: (n: number) => string;
   lap: string;
   roundDone: (clean: boolean) => string;
@@ -64,7 +64,11 @@ const EN_FOOD = ['apple', 'carrot', 'strawberry', 'acorn'];
 /** „un loc”, „două locuri”, „3 locuri”: a label is read aloud, and a voice says „doi” for a bare 2. */
 const roRoom = (n: number): string => (n === 1 ? 'un loc' : n === 2 ? 'două locuri' : roCount(n, 'loc', 'locuri'));
 
+const RO_EACH = { hue: 'câte una din fiecare culoare', shape: 'câte una din fiecare formă', food: 'câte una din fiecare bunătate', size: 'câte una din fiecare mărime' };
+const EN_EACH = { hue: 'one of every colour', shape: 'one of every shape', food: 'one of every treat', size: 'one of every size' };
+
 function roSign(r: Rule): string {
+  if (r.each) return RO_EACH[r.each.by];
   if (r.other) return 'ce nu se potrivește nicăieri';
   const noun = r.shape >= 0 ? RO_SHAPES[r.shape]! : r.food >= 0 ? RO_FOODS[r.food]! : r.hue >= 0 || r.size >= 0 ? 'cele' : '';
   const words = [r.hue >= 0 ? RO_HUES[r.hue]! : '', r.size >= 0 ? RO_SIZES[r.size]! : ''].filter(Boolean);
@@ -73,6 +77,7 @@ function roSign(r: Rule): string {
   return r.count ? `${what}, ${roRoom(r.count)}` : what;
 }
 function enSign(r: Rule): string {
+  if (r.each) return EN_EACH[r.each.by];
   if (r.other) return 'whatever fits no label';
   const noun = r.shape >= 0 ? EN_SHAPES[r.shape]! : r.food >= 0 ? EN_FOODS[r.food]! : r.hue >= 0 || r.size >= 0 ? 'things' : '';
   if (!noun) return `anything, room for ${r.count}`;
@@ -104,10 +109,10 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     controlsTouch: 'Trage fiecare lucru în borcanul cu eticheta potrivită. Sau atinge lucrul, apoi atinge borcanul.',
     sign: roSign,
     thing: roThing,
-    short: { clean: 'Rundă curată!', labels: 'Etichete noi!', full: 'E plin!', look: 'Uite unde!', golden: 'Auriu!' },
+    short: { clean: 'Rundă curată!', labels: 'Etichete noi!', full: 'E plin!', twice: 'Are deja!', look: 'Uite unde!', golden: 'Auriu!' },
     lifted: (thing) => `În mână: ${thing}.`,
     sorted: (left) => (left === 0 ? 'Bine! Totul e la locul lui.' : left === 1 ? 'Bine! A mai rămas un lucru.' : left === 2 ? 'Bine! Au mai rămas două lucruri.' : `Bine! Au mai rămas ${roCount(left, 'lucru', 'lucruri')}.`),
-    wrong: (thing, sign, full) => (full ? 'Borcanul acesta e plin. Numără punctele și caută altul.' : `Nu acolo: eticheta cere ${sign}, iar tu ai ${thing}. Încearcă alt borcan.`),
+    wrong: (thing, sign, full, twice) => (twice ? 'Borcanul acesta are deja una la fel. Caută unul care încă nu are.' : full ? 'Borcanul acesta e plin. Numără punctele și caută altul.' : `Nu acolo: eticheta cere ${sign}, iar tu ai ${thing}. Încearcă alt borcan.`),
     hinted: (n) => `Uite unde merge: borcanul ${n} luminează.`,
     lap: 'Un lucru a ajuns la capătul raftului și mai vine o dată.',
     roundDone: (clean) => (clean ? 'Rundă curată, fără nicio greșeală!' : 'Runda e gata.'),
@@ -134,10 +139,10 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     controlsTouch: 'Drag each thing into the jar with the right label. Or tap the thing, then tap the jar.',
     sign: enSign,
     thing: enThing,
-    short: { clean: 'Clean round!', labels: 'New labels!', full: 'Full!', look: 'Look here!', golden: 'Golden!' },
+    short: { clean: 'Clean round!', labels: 'New labels!', full: 'Full!', twice: 'Has one!', look: 'Look here!', golden: 'Golden!' },
     lifted: (thing) => `In hand: ${thing}.`,
     sorted: (left) => (left === 0 ? 'Good! Everything is in its place.' : `Good! ${enCount(left, 'thing', 'things')} left.`),
-    wrong: (thing, sign, full) => (full ? 'This jar is full. Count the dots and find another.' : `Not there: the label asks for ${sign}, and you have ${thing}. Try another jar.`),
+    wrong: (thing, sign, full, twice) => (twice ? 'This jar has one like it already. Find one that has none yet.' : full ? 'This jar is full. Count the dots and find another.' : `Not there: the label asks for ${sign}, and you have ${thing}. Try another jar.`),
     hinted: (n) => `Look where it goes: jar ${n} is glowing.`,
     lap: 'A thing reached the end of the shelf and comes round again.',
     roundDone: (clean) => (clean ? 'A clean round, not a single slip!' : 'The round is done.'),
