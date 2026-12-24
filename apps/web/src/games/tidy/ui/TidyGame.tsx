@@ -76,8 +76,8 @@ export function TidyGame(props: TidyGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new TidyRenderer(cv, pal), readPalette, (r) => r.setLook(look));
-  useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new TidyRenderer(cv, pal), readPalette, (r) => { r.setLook(look); r.setUnit(level.unit); });
+  useEffect(() => { renderer.current?.setLook(look); renderer.current?.setUnit(level.unit); }, [renderer, look, level.unit]);
 
   const signs = (s: GameState): string[] => s.bins.map((b) => t.sign(b.rule));
 

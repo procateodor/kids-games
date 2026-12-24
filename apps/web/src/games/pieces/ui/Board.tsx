@@ -165,6 +165,31 @@ function Guide({ from, to, glide, still }: { from: { x: number; y: number }; to:
   );
 }
 
+/** The sparks that fly from a piece that has found its place: a short way out from its middle, once, and gone in half a second. */
+function Sparks({ at, from, reach }: { at: number; from: { x: number; y: number }; reach: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    [...ref.current.children].forEach((el, i) => {
+      if (typeof el.animate !== 'function') return;
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      const to = (k: number, scale: number) => `translate(${Math.round(Math.cos(a) * reach * k - 8)}px, ${Math.round(Math.sin(a) * reach * k - 8)}px) scale(${scale})`;
+      el.animate([{ transform: to(0.5, 0.3), opacity: 1 }, { transform: to(1, 1), opacity: 1, offset: 0.6 }, { transform: to(1.15, 0.2), opacity: 0 }], { duration: 620, delay: 200, easing: EASE });
+    });
+    // (once for each piece that comes home: `at` is the moment it did)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at]);
+  return (
+    <span ref={ref} aria-hidden data-sparks className="pointer-events-none absolute z-[75]" style={{ left: from.x, top: from.y }}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <svg key={i} viewBox="0 0 24 24" className="absolute top-0 left-0 size-4 opacity-0">
+          <path d="M12 1.5c1.6 6.6 3.9 8.9 10.5 10.5-6.6 1.600-8.900 3.900-10.500 10.500C10.400 15.900 8.100 13.600 1.500 12 8.100 10.400 10.400 8.100 12 1.500Z" fill={i % 2 ? GOLD : 'var(--color-pink-500)'} />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
 export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on }: BoardProps) {
   const [area, box] = useBox();
   const pieces = useRef(new Map<number, HTMLButtonElement>());
@@ -337,7 +362,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
 
         {/* the picture's card and the tray */}
         <div aria-hidden data-card className="absolute rounded-3xl bg-card slab-border" style={rect(l.card)} />
-        <div aria-hidden data-tray className="absolute rounded-3xl border-2 border-dashed border-border-strong bg-card/70" style={rect(l.tray)} />
+        <div aria-hidden data-tray className="absolute rounded-3xl border-2 border-dashed border-border-strong bg-card/90" style={rect(l.tray)} />
 
         {/* the outlines still waiting */}
         {s.outline === 'shadow'
@@ -400,6 +425,12 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
         })()}
 
         {guide && guideTo && <Guide key={`${guide.id}:${guideTurns}`} from={mid(l.cells[guide.cell]!)} to={toBoard(l, guideTo.x, guideTo.y)} glide={!guideTurns} still={still} />}
+
+        {!still && !idle && s.last.what === 'right' && picture.slots[s.last.slot] && (() => {
+          const home = picture.slots[s.last.slot]!;
+          const b = boxOf(home);
+          return <Sparks at={s.last.at} from={toBoard(l, home.x, home.y)} reach={(Math.max(b.w, b.h) * l.k) / 2 + 14} />;
+        })()}
 
         {/* the piece being dragged: a little raised, at the size it has in the picture */}
         {ghost && dragged && (

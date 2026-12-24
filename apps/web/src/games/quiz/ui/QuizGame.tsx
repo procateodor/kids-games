@@ -3,11 +3,11 @@ import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
 import { gamificationActions } from '@/platform/gamification';
 import { GameStage } from '../../kit/GameStage';
-import { GroundRenderer, readGroundPalette, type GroundId } from '../../kit/ground';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave } from '../../kit/save';
+import { SceneryRenderer, readSceneryPalette } from '../../kit/scenery';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps, Locale } from '../../kit/types';
@@ -20,6 +20,7 @@ import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Lifeline } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
+import { placeOf } from '../places';
 import { EMPTY_BANK, loadBank, type Bank } from '../questions/bank';
 import { drawRound, keysOf, readSave } from '../questions/draw';
 import { spoken } from '../questions/words';
@@ -37,10 +38,6 @@ const askedAloud = (s: GameState): string => {
   const q = current(s);
   return [q.text, ...q.options.flatMap((o, i) => (s.hidden[i] ? [] : [`${LETTERS[i]}: ${o}.`]))].join(' ');
 };
-
-/** Each chapter's ground, by what it asks about (D-206). Not the night one: here some words stand on the ground itself. */
-const GROUNDS: readonly GroundId[] = ['meadow', 'autumn', 'pond', 'meadow', 'autumn', 'meadow', 'autumn', 'pond', 'autumn', 'pond', 'meadow', 'autumn'];
-const groundOf = (unit: number): GroundId => GROUNDS[(unit - 1) % GROUNDS.length]!;
 
 /** The bar's readings, and the count of things that happened in the round: the table is drawn again when it grows. */
 type QuizHud = StandardHudState & { rev: number };
@@ -182,9 +179,9 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const [byKeys, setByKeys] = useState(false);
 
   const still = useStill();
-  const ground = groundOf(level.unit);
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GroundRenderer(cv, pal), readGroundPalette, (r) => r.setLook(ground));
-  useEffect(() => { renderer.current?.setLook(ground); }, [renderer, ground]);
+  const place = placeOf(level.unit);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SceneryRenderer(cv, pal, place), readSceneryPalette, (r) => r.setScene(place));
+  useEffect(() => { renderer.current?.setScene(place); }, [renderer, place]);
 
   const game = useGameSession<GameState, GameEvent, QuizHud>({
     props, t, sound,
@@ -240,7 +237,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       // the table follows at once, not at the bar's next reading
       session.current?.refresh();
     },
-    // the table is the page's own elements; the ground under it is painted once (kit/ground.ts)
+    // the table is the page's own elements; the chapter's place under it is painted once (kit/scenery.ts)
     draw: () => renderer.current?.draw(),
     onKeyDown: (e, s, ph) => {
       if (ph !== 'playing') return false;

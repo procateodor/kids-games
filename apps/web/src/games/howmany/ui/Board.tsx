@@ -100,12 +100,12 @@ function Pointer({ move }: { move: boolean }) {
 }
 
 /** A group's things as pictures (not to touch), each with the number the game has counted it by. */
-function Laid({ g, zone, at, t, told = 0, from = 0, pop, slide = false }: { g: Group; zone: Box; at: readonly Spot[]; t: HowManyStrings; told?: number; from?: number; pop: boolean; slide?: boolean }) {
+function Laid({ g, zone, at, t, told = 0, from = 0, pop, glad = false, slide = false }: { g: Group; zone: Box; at: readonly Spot[]; t: HowManyStrings; told?: number; from?: number; pop: boolean; /** The right answer was given: the things hop once, one after another, as they are counted. */ glad?: boolean; slide?: boolean }) {
   return (
     <>
       {at.map((p, i) => (
-        <span key={i} role="img" aria-label={t.thing(g.what)} data-seen style={{ ...place(zone, p), animationDelay: pop ? `${Math.min(i, 12) * 35}ms` : undefined }}
-          className={cn('absolute grid place-items-center', slide && SLIDE, pop && 'animate-pop')}>
+        <span key={i} role="img" aria-label={t.thing(g.what)} data-seen style={{ ...place(zone, p), animationDelay: pop ? `${Math.min(i, 12) * 35}ms` : glad ? `${Math.min(from + i, 12) * 45}ms` : undefined }}
+          className={cn('absolute grid place-items-center', slide && SLIDE, pop && 'animate-pop', glad && 'animate-nod [animation-duration:420ms] [animation-iteration-count:1]')}>
           <ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} />
           {from + i < told && <Mark n={from + i + 1} told small={p.size < 44} />}
         </span>
@@ -165,6 +165,7 @@ const CARD = 'absolute inset-0 rounded-3xl slab-border bg-card';
 function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
   const pop = !still && s.phase === 'in';
   const move = !still && !idle && s.phase === 'ask';
+  const glad = !still && !idle && s.phase === 'out';
   const whole: Box = { x: 0, y: 0, w, h };
   const big = grown(w, h);
   const g = task.groups[0];
@@ -180,9 +181,9 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
           const mark = s.marks[i] ?? 0;
           return (
             <button key={i} type="button" data-nav data-thing={i} aria-label={t.label.counted(t.thing(g.what), mark)} onClick={() => on.thing(i)}
-              style={{ ...place(zone, p), animationDelay: pop ? `${i * 35}ms` : undefined }}
+              style={{ ...place(zone, p), animationDelay: pop ? `${i * 35}ms` : glad ? `${220 + (mark - 1) * 45}ms` : undefined }}
               className={cn('absolute grid place-items-center rounded-2xl transition-colors', KEY, mark ? 'bg-success-soft' : 'hover:bg-muted', pop && 'animate-pop',
-                !still && mark > 0 && mark === s.count && 'animate-settle', !still && shook(s, 'thing', i) && 'animate-shake')}>
+                glad && mark > 0 ? 'animate-nod [animation-duration:420ms] [animation-iteration-count:1]' : !still && mark > 0 && mark === s.count && 'animate-settle', !still && shook(s, 'thing', i) && 'animate-shake')}>
               <ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} />
               {mark > 0 && <Mark n={mark} />}
               {s.hint && i === next && <Pointer move={move} />}
@@ -304,7 +305,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
               {/* the one that was not it steps back: its card stays whole (the meadow never shows through), what is on it fades */}
               <span className={cn('absolute inset-0 transition-opacity', off && 'opacity-50')}>
                 {sg
-                  ? <Laid g={sg} zone={room} at={at} t={t} pop={false} />
+                  ? <Laid g={sg} zone={room} at={at} t={t} pop={false} glad={glad && i === task.answer} />
                   : (
                     // (after a wrong try the two numbers grow: it is their dots that say which is more)
                     <span className="absolute inset-0 grid place-items-center">
@@ -342,7 +343,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
       <>
         <div className={CARD} />
         <div role="group" aria-label={t.label.table(t.things(g.what, g.n))}>
-          <Laid g={g} zone={room} at={stay} t={t} told={s.told} pop={pop} />
+          <Laid g={g} zone={room} at={stay} t={t} told={s.told} pop={pop} glad={glad} />
         </div>
         {!more && <span aria-hidden style={place(room, last)} className="absolute rounded-full border-2 border-dashed border-border-strong" />}
         <span aria-hidden className={cn('absolute h-full border-l-2 border-dashed border-border')} style={{ left: w - 10 - door - GAP / 2, top: 0 }} />
@@ -381,7 +382,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
           return (
             <div key={i} role="group" aria-label={t.label.side(i, t.things(sg.what, sg.n))}>
               <span aria-hidden style={rect(zone)} className={cn('absolute rounded-2xl', !still && SLIDE, i === 0 ? 'bg-info-soft' : 'bg-warning-soft')} />
-              <Laid g={sg} zone={room} at={at} t={t} told={s.told} from={from} pop={false} slide={!still} />
+              <Laid g={sg} zone={room} at={at} t={t} told={s.told} from={from} pop={false} glad={glad} slide={!still} />
             </div>
           );
         })}
@@ -409,7 +410,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     <>
       <div className={CARD} />
       <div role="group" aria-label={t.label.table(t.things(g.what, g.n))}>
-        <Laid g={g} zone={zone} at={at} t={t} told={s.told} pop={pop} />
+        <Laid g={g} zone={zone} at={at} t={t} told={s.told} pop={pop} glad={glad} />
       </div>
     </>
   );
@@ -478,9 +479,22 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
   const g = task.groups[0]!;
   const n = s.basket.length;
   const slots = s.paired ? Math.max(task.n, n) : n;
+  // the basket gives a little under each thing put in, and hops when it is the right number
+  const art = useRef<HTMLSpanElement>(null);
+  const had = useRef(n);
+  const done = s.phase === 'out';
+  useEffect(() => {
+    const more = n > had.current;
+    had.current = n;
+    const el = art.current;
+    if (still || !el || typeof el.animate !== 'function' || !(more || done)) return;
+    if (done) el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-9px) scale(0.98, 1.04)' }, { transform: 'translateY(0) scale(1.04, 0.95)' }, { transform: 'translateY(0)' }], { duration: 460, easing: 'ease-out' });
+    else el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03, 0.94)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
+  }, [n, done, still]);
   return (
     <button ref={drag.basket} type="button" data-nav data-basket={n} aria-label={t.label.basket(t.things(g.what, n))} {...drag.thing(-1)}
       className={cn('relative h-32 max-w-60 min-w-28 flex-1 rounded-2xl short:h-24 lg:h-40 lg:max-w-72 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
+      <span ref={art} className="absolute inset-0 origin-bottom">
       <BasketArt className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
       <span className="absolute inset-x-2 top-0 bottom-[30%] flex flex-wrap content-end items-end justify-center gap-0.5">
         {Array.from({ length: slots }, (_, k) => {
@@ -495,6 +509,7 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
             </span>
           );
         })}
+      </span>
       </span>
       {s.hint && n > task.n && <Pointer move={move} />}
     </button>
