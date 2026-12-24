@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **New places, cars and celebrations (D-210).** Șarpele, Autostrada, Racheta, Dealuri, Bolidul, Norișor and Goana are redrawn, with a place of its own for each chapter. Winning is now seen on the board in Zidul, Culesul, Turnul, Cârtițele, Bulele, Livada and Peticele: a rainbow, a fruit fountain, dancing moles, a garden in bloom.
+- **Nobody stays stuck (D-210).** After losing, Paznicii, Turnirul, Poteca Stropilor and Eroii lend the gear that is missing for the next try, and the camp opens straight from the loss panel. The extra chance works for every way of losing. Coșurile helps after losses too.
+- **Tidier screens and texts (D-210).** „Șterge progresul” now also deletes the games' levels, stars, gems and camps, and says so. Text set twice as large fits the settings and dialogs, small keys are easier to press, and dozens of questions in Isteții no longer give the answer away.
 - **Better controls and pictures (D-210).** After a pause, Space plays again instead of pausing; held keys press once; a game controller works in more games and moves between a panel's keys. The pictures of Bucățele come alive when finished, and the things in Câte sunt?, Baia, Cămara and Isteții are redrawn.
 - **The keyboard stays in the panel, and names are whole (D-209).** Tab goes round inside a game's start, pause and result panels. On the narrowest phones the header of a game's page wraps instead of cutting its words.
 - **A calmer calm, and an endless bar that fits (D-208).** The calm endless pace of Norișor and Bolidul forgives two bumps and starts more gently, and the steepest late levels of the two are softer. In endless on a phone, the pace, the record and the count are shown whole, on a row of their own.
