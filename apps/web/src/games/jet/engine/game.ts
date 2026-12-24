@@ -57,12 +57,12 @@ export function createGame(cfg: GameConfig): GameState {
   const mid = cfg.width / 2;
   return {
     cfg, status: 'playing', cause: null,
-    rng: cfg.seed | 0, tick: 0, timeMs: 0,
+    rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
     dist: 0, speed: cfg.speed.start, y: mid, vy: 0, a: 0, w: 0, left: false, right: false,
     gates: [], rocks: [], items: [], nextId: 1,
     nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
-    score: 0, berries: 0, passed: 0, hurt: 0, kerbs: 0, powerUpsUsed: 0,
+    score: 0, berries: 0, passed: 0, hurt: 0, kerbs: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
@@ -103,6 +103,9 @@ export function powerLeft(s: GameState, p: PowerKind): number {
   return (s.power[p] - s.timeMs) / Math.max(1, s.power[p] - s.powerFrom[p]);
 }
 
+/** The world's own clock at a frame, `share` of the way from the last step to this one (for the picture between two steps). */
+export const flowAt = (s: GameState, share: number) => s.flowMs - (1 - share) * STEP_MS * s.pace;
+
 /** The speed the level asks for now, before slow-motion and the thrusters' push. */
 function roadSpeed(s: GameState): number {
   const { start, max, accel } = s.cfg.speed;
@@ -114,7 +117,7 @@ const tight = (s: GameState) => Math.max(0, 1 - s.cfg.tighten * (s.dist / 100));
 /** Cells between gates now. */
 const gapNow = (s: GameState) => Math.max(s.cfg.gapMin, s.cfg.course.gap * tight(s));
 
-/** Where a gate's opening is at `timeMs`. */
+/** Where a gate's opening is at `timeMs` of the world's own clock (`flowMs`). */
 export function openingAt(g: Gate, timeMs: number, width: number): { lo: number; hi: number } {
   const half = g.open / 2;
   const mid = g.amp ? clamp(g.mid + g.amp * Math.sin(g.phase + (g.rate * timeMs) / 1000), half + 0.1, width - half - 0.1) : g.mid;
@@ -129,6 +132,12 @@ export function openingAt(g: Gate, timeMs: number, width: number): { lo: number;
 export function reachAcross(cfg: GameConfig, gap: number): number {
   const time = (gap - GATE_LEN - PLAYER.len) / cfg.speed.max - 0.55;
   return Math.max(0, time) * cfg.speed.max * Math.sin(LEAN) * ACROSS * 0.5;
+}
+
+/** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
+function nextPower(s: GameState): PowerKind {
+  if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
+  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
 }
 
 /**
@@ -176,7 +185,7 @@ function spawnGate(s: GameState) {
   // strawberries along the way through: two between the gates, one in the opening itself
   const place = (at: number, y: number, chance: number) => {
     if (s.dist >= s.nextPowerAt && cfg.powerUps.length) {
-      const power = cfg.powerUps[randInt(s, cfg.powerUps.length)]!;
+      const power = nextPower(s);
       s.items.push({ id: s.nextId++, kind: 'power', power, x: at, y, bornMs: s.timeMs });
       s.nextPowerAt = s.dist + cfg.powerEvery * (0.8 + rand(s) * 0.4);
       return;
@@ -208,25 +217,34 @@ export function tick(s: GameState): JetEvent[] {
   for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
+  const was = s.pace;
+  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 4);
+  const slow = s.pace;
+  s.speed *= slow / was;
+  s.vy *= slow / was;
+  const flow = DT * slow;
+  s.flowMs += STEP_MS * slow;
+  // (the next strawberry is as many cells away as ever and longer on its way: the combo waits for it)
+  if (s.combo) s.comboUntilMs += STEP_MS * (1 - slow);
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // the nose: a thruster alone turns it (the left one to the right) and keeps turning it; both, or none, let it come
   // back to the road's line
   const both = s.left && s.right;
   const turn = s.left !== s.right ? TURN * (s.left ? 1 : -1) : -STRAIGHTEN * (both ? 2 : 1) * s.a;
-  s.w = (s.w + turn * DT) * (1 - TURN_CALM * DT);
-  s.a += s.w * DT;
+  s.w = (s.w + turn * flow) * (1 - TURN_CALM * flow);
+  s.a += s.w * flow;
   if (Math.abs(s.a) > NOSE_MAX) { s.a = Math.sign(s.a) * NOSE_MAX; s.w = 0; }
 
   // along the road: the speed eases towards what the level asks for, and both thrusters push the car on; a car that
   // points across the road gets on less
-  const want = roadSpeed(s) * (powerOn(s, 'slow') ? SLOW_FACTOR : 1) * (both ? BOOST : 1);
+  const want = roadSpeed(s) * slow * (both ? BOOST : 1);
   s.speed += (want - s.speed) * Math.min(1, DT * 4);
   s.dist += s.speed * Math.cos(s.a) * DT;
 
   // across it: where the nose points, with a little slide, and a thruster's own shove
-  const push = s.left !== s.right ? PUSH * (s.left ? 1 : -1) : 0;
-  s.vy += (s.speed * Math.sin(s.a) * ACROSS + push - s.vy) * Math.min(1, SLIDE * DT);
+  const push = s.left !== s.right ? PUSH * slow * (s.left ? 1 : -1) : 0;
+  s.vy += (s.speed * Math.sin(s.a) * ACROSS + push - s.vy) * Math.min(1, SLIDE * flow);
   s.y += s.vy * DT;
   const lowest = HALF + 0.06;
   const highest = cfg.width - HALF - 0.06;
@@ -243,7 +261,7 @@ export function tick(s: GameState): JetEvent[] {
   // the gates' openings, where they slide
   for (const g of s.gates) {
     if (!g.amp) continue;
-    const o = openingAt(g, s.timeMs, cfg.width);
+    const o = openingAt(g, s.flowMs, cfg.width);
     g.lo = o.lo; g.hi = o.hi;
   }
   if (powerOn(s, 'magnet')) {
