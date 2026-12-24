@@ -26,19 +26,37 @@ function Burst({ seed, count, spread }: { seed: number; count: number; spread: n
       };
     });
   }, [seed, count, spread]);
+  const box = React.useRef<HTMLSpanElement>(null);
+  // Thrown by the browser's own animations, a few keyframes a piece. (As Motion values they were sampled into some fifty
+  // keyframes each, twice: most of a second on a slow tablet, just as the result came up.)
+  React.useLayoutEffect(() => {
+    const thrown = pieces.flatMap((p, i) => {
+      const el = box.current?.children[i];
+      if (typeof el?.animate !== 'function') return [];
+      const duration = p.duration * 1000;
+      const timing = { duration, delay: p.delay * 1000, fill: 'both' } as const;
+      return [
+        el.animate([
+          { translate: '0px 0px', opacity: 1, easing: 'ease-out' },
+          { translate: `${p.x * 0.8}px ${p.up}px`, opacity: 1, offset: 0.4, easing: 'ease-in' },
+          { translate: `${p.x}px ${p.up + p.fall}px`, opacity: 0 },
+        ], timing),
+        el.animate([{ rotate: '0deg' }, { rotate: `${p.spin}deg` }], { ...timing, easing: 'ease-out' }),
+        el.animate([{ scale: 0.4 }, { scale: 1 }], { ...timing, duration: 200, easing: 'ease-out' }),
+      ];
+    });
+    return () => thrown.forEach((a) => a.cancel());
+  }, [pieces]);
   return (
-    <>
+    <span ref={box}>
       {pieces.map((p, i) => (
-        <motion.span
+        <span
           key={i}
           className={cn('absolute left-1/2 top-1/2', p.colour, p.round ? 'rounded-full' : 'rounded-[2px]')}
           style={{ width: p.w, height: p.round ? p.w : p.h, marginLeft: -p.w / 2, marginTop: -p.h / 2 }}
-          initial={{ x: 0, y: 0, rotate: 0, opacity: 1, scale: 0.4 }}
-          animate={{ x: [0, p.x * 0.8, p.x], y: [0, p.up, p.up + p.fall], rotate: p.spin, opacity: [1, 1, 0], scale: 1 }}
-          transition={{ duration: p.duration, delay: p.delay, ease: ['easeOut', 'easeIn'], times: [0, 0.4, 1], scale: { duration: 0.2 } }}
         />
       ))}
-    </>
+    </span>
   );
 }
 
@@ -60,7 +78,7 @@ export function Confetti({ fire, count = 32, spread = 180, className, ...props }
   if (reduce) return null;
   return (
     <div aria-hidden data-slot="confetti" className={cn('pointer-events-none absolute inset-0 z-30 overflow-visible', className)} {...props}>
-      <AnimatePresence>{fire > 0 && <Burst key={fire} seed={fire} count={count} spread={spread} />}</AnimatePresence>
+      {fire > 0 && <Burst key={fire} seed={fire} count={count} spread={spread} />}
     </div>
   );
 }
