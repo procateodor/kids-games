@@ -33,6 +33,18 @@ describe('the settings panel', () => {
     expect(useHub.getState().favourites).toEqual(['sarpele']);
   });
 
+  it('a volume saved before is shown as the step it was picked as, and a new device as the middle one', async () => {
+    const { useSettings } = await import('@/platform/settings/settingsStore');
+    for (const [saved, step] of [[0.4, 0], [0.8, 1], [1, 2], [0.3, 0], [0.6, 1]] as const) {
+      useSettings.setState({ sfxVolume: saved, muted: false });
+      const view = await open();
+      await screen.findByText('Setări', { selector: 'h2' });
+      const steps = [...document.querySelectorAll('[role="radiogroup"], [data-slot="segmented-control"]')].map((g) => [...g.querySelectorAll('[role="radio"]')]).find((r) => r.length === 3)!;
+      expect(steps.map((r) => r.getAttribute('aria-checked'))).toEqual([0, 1, 2].map((i) => String(i === step)));
+      view.unmount();
+    }
+  });
+
   it('the voice can be turned off where a voice of the device speaks, and says there is none where none does', async () => {
     vi.spyOn(audio, 'hasVoice').mockReturnValue(false);
     const can = vi.spyOn(audio, 'voiceAvailable').mockResolvedValue(true);
