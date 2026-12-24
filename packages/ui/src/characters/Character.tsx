@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { motion, useAnimationControls, useInView, useReducedMotionConfig, type MotionStyle, type Transition } from 'motion/react';
+import { useInView, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../lib/cn';
 import { CAST } from './cast';
 import { Cheeks, Eyes, MouthShape, eyesOpen } from './face';
 import { Effects } from './fx';
-import { POSE_DEFS, REST, type Loop, type Move, type MoveKey, type Part, type PartPose } from './poses';
+import { POSE_DEFS, REST, type Loop, type Move, type Part, type PartPose } from './poses';
 import type { ArmKind, CharacterId, CharacterSpec, Drawing, Expression, Pose, Pt } from './types';
 
 export interface CharacterProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref' | 'children'> {
@@ -31,44 +31,90 @@ export interface CharacterProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref
   react?: number;
 }
 
-/**
- * Turn about a point of the 120 × 120 drawing: with `transform-box: view-box` the origin is a fraction of the viewBox,
- * so Motion's own originX/originY carry it (a raw transform-origin in style would be overwritten by Motion's default).
+/*
+ * The rig moves by the browser's own animations (CSS transitions and Web Animations), not by a script that writes every
+ * part on every frame: seven friends on the screen were most of what a slow tablet did all day.
  */
-const pivot = ([x, y]: Pt): MotionStyle => ({ transformBox: 'view-box', originX: x / 120, originY: y / 120 });
-const NEUTRAL: Required<Move> = { x: 0, y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1 };
-// a pose arrives smoothly and settles with barely an overshoot (calmer since D-131)
-const SPRING: Transition = { type: 'spring', stiffness: 220, damping: 24, mass: 0.9 };
-const SETTLE: Transition = { type: 'spring', stiffness: 200, damping: 22 };
-const INSTANT: Transition = { duration: 0 };
 
-function loopTransition(p: PartPose, loop: Loop): Transition {
-  const t: Transition = {
-    duration: p.duration ?? 2,
-    times: p.times,
-    delay: p.delay ?? 0,
-    repeatDelay: p.repeatDelay ?? 0,
-    repeat: Infinity,
-    ease: p.ease ?? 'easeInOut',
-  };
-  const perKey: Record<string, Transition> = {};
-  for (const k of Object.keys(loop) as MoveKey[]) perKey[k] = t;
-  return { default: SETTLE, ...perKey } as Transition;
+/** Turn about a point of the 120 × 120 drawing. */
+const pivot = ([x, y]: Pt): React.CSSProperties => ({ transformBox: 'view-box', transformOrigin: `${x}px ${y}px` });
+const NEUTRAL: Required<Move> = { x: 0, y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1 };
+/** Where a pose holds a part: always the same functions in the same order, so a turn goes by its degrees and not the short way. */
+const toTransform = (m: Move): string => {
+  const { x, y, rotate, scale, scaleX, scaleY } = { ...NEUTRAL, ...m };
+  return `translate(${x}px, ${y}px) scale(${scale * scaleX}, ${scale * scaleY}) rotate(${rotate}deg)`;
+};
+/** A loop's move as a keyframe: the three apart, so the turn a loop has come to can be read back in degrees. */
+const toFrame = (m: Move) => {
+  const { x, y, rotate, scale, scaleX, scaleY } = { ...NEUTRAL, ...m };
+  return { translate: `${x}px ${y}px`, rotate: `${rotate}deg`, scale: `${scale * scaleX} ${scale * scaleY}` };
+};
+// a pose arrives smoothly and settles with barely an overshoot (calmer since D-131): the curves of two springs, 220/24/0.9 and 200/22
+const ARRIVE = 'transform 343ms cubic-bezier(0.23, 0.09, 0.273, 1.053)';
+const SETTLE = { duration: 447, easing: 'cubic-bezier(0.246, 0.174, 0.201, 1.215)' };
+
+/** Keyframes of a movement: `at(i)` for each time, each step eased; `rest` (s) holds the last one before it comes round again. */
+function framesOf(at: (i: number) => Move, times: readonly number[], duration: number, rest = 0, easing = 'ease-in-out'): Keyframe[] {
+  const share = duration / (duration + rest);
+  const frames: Keyframe[] = times.map((t, i) => ({ ...toFrame(at(i)), offset: t * share, easing }));
+  if (rest) frames.push({ ...toFrame(at(times.length - 1)), offset: 1 });
+  return frames;
+}
+
+interface Loops { key: string; frames: Keyframe[]; options: KeyframeAnimationOptions }
+const LOOPS = new WeakMap<PartPose, Loops>();
+/** A part's loop as the browser plays it (made once for each pose of a part); `key` tells two that are the same movement. */
+function loopOf(p: PartPose, loop: Loop): Loops {
+  let made = LOOPS.get(p);
+  if (!made) {
+    const lists = Object.entries(loop) as [keyof Move, number[]][];
+    const n = lists[0]?.[1].length ?? 1;
+    const { duration = 2, repeatDelay = 0, delay = 0, ease = 'easeInOut' } = p;
+    const times = p.times ?? Array.from({ length: n }, (_, i) => i / (n - 1));
+    const frames = framesOf((i) => Object.fromEntries(lists.map(([k, v]) => [k, v[i]])), times, duration, repeatDelay, ease === 'linear' ? 'linear' : 'ease-in-out');
+    const options: KeyframeAnimationOptions = { duration: (duration + repeatDelay) * 1000, delay: delay * 1000, iterations: Infinity };
+    made = { key: JSON.stringify([frames, options.duration, delay]), frames, options };
+    LOOPS.set(p, made);
+  }
+  return made;
+}
+
+/** Plays `loop` on a part while it is given, and lets the part down softly from wherever it is when it ends (`animated`), or at once. */
+function useLoop(loop: Loops | undefined, animated: boolean) {
+  const ref = React.useRef<SVGGElement>(null);
+  const playing = React.useRef<Animation | null>(null);
+  const latest = React.useRef(loop);
+  latest.current = loop;
+  const key = loop?.key;
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (typeof el?.animate !== 'function') return;
+    const was = playing.current;
+    let left: Keyframe | null = null;
+    if (was?.playState === 'running' && animated && !key) {
+      const { translate, rotate, scale } = getComputedStyle(el);
+      left = { translate, rotate, scale };
+    }
+    was?.cancel();
+    const next = latest.current;
+    playing.current = key && next ? el.animate(next.frames, next.options) : left && el.animate([left, toFrame(NEUTRAL)], SETTLE);
+  }, [key, animated]);
+  React.useLayoutEffect(() => () => { playing.current?.cancel(); playing.current = null; }, []);
+  return ref;
 }
 
 /**
- * One moving part: an outer group springs to the pose's resting place, an inner group plays its loop on top. Both
+ * One moving part: an outer group goes to the pose's resting place, an inner group plays its loop on top. Both
  * turn about the same pivot (in rig units).
  */
 function Rigged({ part, at, p, rest, animated, children }: { part: Part; at: Pt; p?: PartPose; rest?: Move; animated: boolean; children: React.ReactNode }) {
-  const base = { ...NEUTRAL, ...REST[part], ...rest, ...p?.base };
-  const loop = animated ? p?.loop : undefined;
+  const loop = useLoop(animated && p?.loop ? loopOf(p, p.loop) : undefined, animated);
   return (
-    <motion.g data-part={part} style={pivot(at)} initial={false} animate={base} transition={animated ? SPRING : INSTANT}>
-      <motion.g style={pivot(at)} initial={false} animate={loop ? { ...NEUTRAL, ...loop } : NEUTRAL} transition={loop && p ? loopTransition(p, loop) : animated ? SETTLE : INSTANT}>
+    <g data-part={part} style={{ ...pivot(at), transform: toTransform({ ...REST[part], ...rest, ...p?.base }), transition: animated ? ARRIVE : 'none' }}>
+      <g ref={loop} style={pivot(at)}>
         {children}
-      </motion.g>
-    </motion.g>
+      </g>
+    </g>
   );
 }
 
@@ -105,14 +151,30 @@ function Feet({ feet, color }: { feet: CharacterSpec['feet']; color: string }) {
 }
 
 const BLINK_OFFSET: Record<CharacterId, number> = { tup: 0, martinel: 1.3, ilinca: 0.6, oac: 2.1, mimi: 0.9, nori: 1.7, sori: 2.6 };
+const BLINK: Record<string, Loops> = {};
+/** The eyes shut about their own middle. */
+const EYES: React.CSSProperties = { transformBox: 'fill-box', transformOrigin: 'center' };
+/** The blink, each friend's at its own moment. */
+const blinkOf = (who: CharacterId): Loops => BLINK[who] ??= {
+  key: who,
+  frames: framesOf((i) => ({ scaleY: i === 2 ? 0.08 : 1 }), [0, 0.9, 0.93, 0.96, 1], 4.4),
+  options: { duration: 4400, delay: BLINK_OFFSET[who] * 1000, iterations: Infinity },
+};
+
+/** The hop of a reaction, and what the shadow under it does. */
+const HOP_TIMES = [0, 0.16, 0.46, 0.76, 0.9, 1];
+const hopFrames = (y: number[], scaleX: number[], scaleY: number[]) => framesOf((i) => ({ y: y[i], scaleX: scaleX[i], scaleY: scaleY[i] }), HOP_TIMES, 0.75, 0, 'ease-out');
+const HOP_BODY = hopFrames([0, 1.5, -15, 0, -1.5, 0], [1, 1.12, 0.93, 1.12, 0.98, 1], [1, 0.84, 1.12, 0.86, 1.03, 1]);
+const HOP_SHADOW = hopFrames([0, 0, 0, 0, 0, 0], [1, 1.06, 0.65, 1.08, 1, 1], [1, 1.06, 0.65, 1.08, 1, 1]);
 
 /**
- * A member of the cast (D-125), drawn in code on a shared rig and animated with Motion: `<Character who="tup"
+ * A member of the cast (D-125), drawn in code on a shared rig and animated by the browser: `<Character who="tup"
  * pose="wave" />`. Poses move parts (body, head, arms, ears) with springs and gentle loops; the eyes blink; effects
  * (sparkles, thought dots, Zs) sit around the pose; `react` plays a one-off hop with squash and stretch. Static when
- * `motion={false}`, under reduced motion, or off screen.
+ * `motion={false}`, under reduced motion, or off screen. Drawn again only when something about it changed: it stands in
+ * bars and panels that are drawn many times a second.
  */
-export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(function Character(
+export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterProps>(function Character(
   { who, pose = 'idle', expression, size = 160, motion: motionOn = true, flip = false, shadow = true, label, react = 0, className, style, ...props },
   forwarded,
 ) {
@@ -124,8 +186,8 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
   const inView = useInView(local, { margin: '120px' });
   const animated = motionOn && !reduced && inView;
   // a reaction: the body hops (squash and stretch) and the face beams for a moment
-  const hop = useAnimationControls();
-  const hopShadow = useAnimationControls();
+  const hop = React.useRef<SVGGElement>(null);
+  const hopShadow = React.useRef<SVGGElement>(null);
   const [beaming, setBeaming] = React.useState(false);
   const reacted = React.useRef(react);
   React.useEffect(() => {
@@ -134,12 +196,14 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
     setBeaming(true);
     const done = window.setTimeout(() => setBeaming(false), 1000);
     if (motionOn && !reduced) {
-      const times = [0, 0.16, 0.46, 0.76, 0.9, 1];
-      void hop.start({ y: [0, 1.5, -15, 0, -1.5, 0], scaleY: [1, 0.84, 1.12, 0.86, 1.03, 1], scaleX: [1, 1.12, 0.93, 1.12, 0.98, 1] }, { duration: 0.75, times, ease: 'easeOut' });
-      void hopShadow.start({ scale: [1, 1.06, 0.65, 1.08, 1, 1] }, { duration: 0.75, times, ease: 'easeOut' });
+      for (const [g, frames] of [[hop.current, HOP_BODY], [hopShadow.current, HOP_SHADOW]] as const) {
+        if (typeof g?.animate !== 'function') continue;
+        for (const a of g.getAnimations()) a.cancel();
+        g.animate(frames, 750);
+      }
     }
     return () => window.clearTimeout(done);
-  }, [react, motionOn, reduced, hop, hopShadow]);
+  }, [react, motionOn, reduced]);
   const posed: Expression = def.forceExpression ? def.expression : (expression ?? def.expression);
   const face: Expression = beaming && !def.forceExpression ? 'excited' : posed;
   const rawId = React.useId();
@@ -150,7 +214,7 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
   const rest: Partial<Record<Part, Move>> = spec.arms.rest === undefined ? {} : { armL: { rotate: spec.arms.rest }, armR: { rotate: -spec.arms.rest } };
   // the character's own idle movement lies over the shared idle
   const parts = pose === 'idle' && spec.idle ? { ...def.parts, ...spec.idle } : def.parts;
-  const blink = animated && eyesOpen(face);
+  const blink = useLoop(animated && eyesOpen(face) ? blinkOf(who) : undefined, false);
   const gaze = def.gaze ?? [0, 0];
   // behind the body the shoulders sit 2 px further out, so a resting hand peeks past the silhouette
   const front = { armL: def.armsInFront?.includes('armL') ?? false, armR: def.armsInFront?.includes('armR') ?? false };
@@ -182,13 +246,13 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
       {...props}
     >
       {shadow && (
-        <motion.g style={pivot([60, 109])} initial={false} animate={hopShadow}>
+        <g ref={hopShadow} style={pivot([60, 109])}>
           {R('shadow', [60, 110], (
             <ellipse cx={60} cy={108.5} rx={26} ry={3.6} className="fill-[#8f8fbd]/40 dark:fill-black/45" />
           ))}
-        </motion.g>
+        </g>
       )}
-      <motion.g style={pivot([60, 108])} initial={false} animate={hop}>
+      <g ref={hop} style={pivot([60, 108])}>
       {R('root', [60, 72], (
         <g>
           {/* the character: flat shapes in three tones, what is behind one tone darker, no outlines (D-129) */}
@@ -210,13 +274,9 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
                     {spec.faceExtras}
                     <Cheeks spec={spec} />
                     {/* the eyes blink, and turn to the pose's gaze (or glance about when idle) */}
-                    <motion.g
-                      initial={false}
-                      animate={blink ? { scaleY: [1, 1, 0.08, 1, 1] } : { scaleY: 1 }}
-                      transition={blink ? { duration: 4.4, times: [0, 0.9, 0.93, 0.96, 1], repeat: Infinity, delay: BLINK_OFFSET[who] } : INSTANT}
-                    >
+                    <g ref={blink} style={EYES}>
                       <Eyes spec={spec} expression={face} look={gaze} glance={animated} />
-                    </motion.g>
+                    </g>
                     <MouthShape spec={spec} expression={face} mouth={def.mouth} talking={animated && def.mouth === 'talk'} />
                     {spec.accessory}
                   </>
@@ -228,11 +288,11 @@ export const Character = React.forwardRef<SVGSVGElement, CharacterProps>(functio
           </g>
         </g>
       ))}
-      </motion.g>
+      </g>
       <Effects fx={def.fx} anchor={spec.fxAnchor} flip={flip} animated={animated} />
     </svg>
   );
-});
+}));
 
 /** A character's display name and one-line blurb (for captions, alt text, pickers). */
 export function characterInfo(who: CharacterId): { name: string; blurb: string } {
