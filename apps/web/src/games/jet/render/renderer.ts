@@ -34,8 +34,10 @@ const POP = { back: 0.15, gap: PLAYER.wid / 2 + 0.12, drift: 0.7, out: 0.22 } as
 /**
  * The least the board shows along the road, in cells (a taller board shows more), and how far from its bottom the car
  * sits: high enough that the car and the gate it is passing stand clear of the two on-screen keys in the corners.
+ * (On a screen wider than tall it showed 10.5: at the turbo pace's top speed, reached within a minute, a gate then came
+ * into sight 0.7 s before the car, and 0.9 s before it on a phone held upright. Now it is 0.9 s on both.)
  */
-const VIEW = { cells: 10.5, at: 2.7 } as const;
+const VIEW = { cells: 12.5, at: 2.7 } as const;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
