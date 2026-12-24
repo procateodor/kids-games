@@ -6,7 +6,7 @@ import { usePad } from '../../kit/gamepad';
 import { placeOf } from '../../kit/place';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -511,7 +511,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
         setSeeking(false);
         apply(s, takeHint(s), liftedNow(s));
       }
-      if (steps && now - lastHud.current > 60) {
+      if (steps && now - lastHud.current > hudEvery()) {
         lastHud.current = now;
         const next = readHud(s);
         setHud((hs) => (sameHud(hs, next) ? hs : next));

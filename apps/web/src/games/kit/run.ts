@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
@@ -81,22 +81,31 @@ const COVERED_EVERY = 6;
  */
 export function createGovernor(): { frame(gapMs: number): number | null } {
   let warm: number[] = [];
+  let warmed = 0;
+  let prev = 0;
   let trial: { pace: number; share: number } | null = null;
   let tried = false;
   let base = 0;
   let frames = 0;
+  let spent = 0;
   let late = 0;
   let strikes = 0;
   let share = 1;
   return {
     frame(gap) {
-      // a pause, a tab left and come back to, a frame's time that makes no sense
-      if (!(gap > 0) || gap > 120) return null;
+      // a pause, a tab left and come back to, a frame's time that makes no sense. (A long frame after a slow one is no
+      // pause but a device at its slowest, the one that needs this most: its frames were all passed over.)
+      const slow = prev > SLOW_PACE_MS * 2;
+      prev = gap;
+      if (!(gap > 0) || gap > (slow ? 600 : 120)) return null;
       if (!base) {
         warm.push(gap);
-        if (warm.length < 40) return null;
-        base = warm.toSorted((a, b) => a - b)[8]!;
+        warmed += gap;
+        // forty frames, or two seconds of them where they are few
+        if (warm.length < 40 && (warmed < 2000 || warm.length < 12)) return null;
+        base = warm.toSorted((a, b) => a - b)[Math.floor(warm.length / 5)]!;
         warm = [];
+        warmed = 0;
         if (trial) {
           const helped = base < trial.pace * 0.9;
           const before = trial.share;
@@ -112,10 +121,12 @@ export function createGovernor(): { frame(gapMs: number): number | null } {
         return null;
       }
       frames++;
+      spent += gap;
       if (gap > base * 1.6) late++;
-      if (frames < Math.round(2000 / base)) return null;
+      if (spent < 2000) return null;
       const bad = late / frames > 1 / 7;
       frames = 0;
+      spent = 0;
       late = 0;
       strikes = bad ? strikes + 1 : 0;
       if (strikes < 2 || share <= 0.5) return null;
@@ -235,6 +246,50 @@ export function inStep(acc: number, step: number, period: number): number {
   return Math.max(-most, Math.min(most, want));
 }
 
+/*
+ * A device that cannot keep up gives way in two steps, and never back within a visit (one shared rule for every game).
+ * First the bar rests: the friend in it breathes and blinks by script, some fifteen parts written, laid out and painted
+ * again every frame, which on a slow tablet takes about as long as the whole board does; he then stands still, and the
+ * goal's bar moves without its spring. Only if frames still come late is the board drawn with fewer pixels. Both are
+ * remembered until the page is loaded again, so the next level does not start slow to find it out anew.
+ */
+let restful = false;
+const restHeard = new Set<() => void>();
+const hearRest = (cb: () => void) => { restHeard.add(cb); return () => { restHeard.delete(cb); }; };
+const restNow = () => restful;
+/** True once frames have been coming late: what only decorates the bar stands still. */
+export const useRestful = (): boolean => useSyncExternalStore(hearRest, restNow, restNow);
+
+/** How long the bar's readings stand before they are read again (ms): sixteen times a second, five where frames come late (each time is a render of the whole bar). */
+export const hudEvery = (): number => (restful ? 200 : 60);
+
+/** Each game's governor and the share of the pixels it has come to. */
+const governed = new Map<string, { governor: ReturnType<typeof createGovernor>; share: number }>();
+
+/** A running frame's time told to the game's governor; the new share of the pixels, or null for no change. */
+export function giveWay(game: string, gapMs: number): number | null {
+  const g = governedOf(game);
+  const next = g.governor.frame(gapMs);
+  if (next === null) return null;
+  if (!restful) {
+    // (measured afresh from here: the pixels are touched only if this was not enough)
+    restful = true;
+    g.governor = createGovernor();
+    for (const cb of [...restHeard]) cb();
+    return null;
+  }
+  return (g.share = next);
+}
+function governedOf(game: string) {
+  let g = governed.get(game);
+  if (!g) governed.set(game, g = { governor: createGovernor(), share: 1 });
+  return g;
+}
+/** The share of the screen's pixels a game's board starts at: 1, or what it came down to earlier in this visit. */
+export const pixelShare = (game: string): number => governedOf(game).share;
+/** Test hook: a page just loaded. */
+export function resetGivingWay(): void { restful = false; governed.clear(); }
+
 /** The mounted board's way to hear of each running frame's time (one game is on the screen at a time). */
 let onFrameGap: ((gapMs: number) => void) | null = null;
 
@@ -285,6 +340,11 @@ export function useGameLoop(loop: GameLoop) {
           l.step(now);
           steps++;
         }
+        // what a frame could not take is let go: a slow device gets a slower game, and after a hitch the game goes on at
+        // its own pace. (Kept, it was run through at four steps a frame as soon as frames came quicker: a game at four
+        // times its speed, and a player thrown into what came during the hitch.)
+        const step = l.stepMs();
+        if (c.acc >= step) c.acc = step - slack(step);
         const over = !l.running();
         if (over) { c.acc = 0; l.ended(); }
         else c.acc += inStep(c.acc, l.stepMs(), steady.period());
@@ -401,7 +461,8 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     const board = make.current(cv, el);
     if (!board) return;
     // the share of the screen's pixel ratio the board is drawn at: 1, less where frames have been coming late (D-156)
-    let share = 1;
+    const game = el.closest<HTMLElement>('[data-game]')?.dataset.game ?? '';
+    let share = pixelShare(game);
     // the canvas may cover more than the box (a game drawn full screen, D-177): how far past it on each side
     const bleed = (): Bleed => {
       const b = el.getBoundingClientRect();
@@ -410,8 +471,7 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
       return { top: edge(b.top - c.top), right: edge(c.right - b.right), bottom: edge(c.bottom - b.bottom), left: edge(b.left - c.left) };
     };
     const size = () => board.resize(el.clientWidth, el.clientHeight, (window.devicePixelRatio || 1) * share, bleed());
-    const governor = createGovernor();
-    const heard = (gap: number) => { const next = governor.frame(gap); if (next !== null) { share = next; size(); } };
+    const heard = (gap: number) => { const next = giveWay(game, gap); if (next !== null) { share = next; size(); } };
     onFrameGap = heard;
     size();
     const ro = new ResizeObserver(size);

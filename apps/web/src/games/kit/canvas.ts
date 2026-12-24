@@ -49,13 +49,13 @@ export class Surface {
     this.ctx = ctx;
   }
 
-  /** The screen's edges in the box's own frame (the box's when the canvas does not bleed). */
-  get left(): number { return 0 - this.bleed.left; }
-  get top(): number { return 0 - this.bleed.top; }
-  get right(): number { return this.w + this.bleed.right; }
-  get bottom(): number { return this.h + this.bleed.bottom; }
-  get fullW(): number { return this.w + this.bleed.left + this.bleed.right; }
-  get fullH(): number { return this.h + this.bleed.top + this.bleed.bottom; }
+  /** The screen's edges in the box's own frame (the box's when the canvas does not bleed), set with the size: a board reads them hundreds of times a frame. */
+  left = 0;
+  top = 0;
+  right = 1;
+  bottom = 1;
+  fullW = 1;
+  fullH = 1;
   get bleeds(): boolean { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
 
   /** True when the size or the ratio changed (a board then lays itself out again). */
@@ -70,6 +70,8 @@ export class Surface {
     const b = this.bleed;
     const same = w === this.w && h === this.h && ratio === this.dpr && b.top === bleed.top && b.right === bleed.right && b.bottom === bleed.bottom && b.left === bleed.left;
     this.w = w; this.h = h; this.dpr = ratio; this.bleed = bleed;
+    this.left = 0 - bleed.left; this.top = 0 - bleed.top; this.right = w + bleed.right; this.bottom = h + bleed.bottom;
+    this.fullW = fullW; this.fullH = fullH;
     // (setting a canvas's size clears it and makes its store anew, even to the size it has: only when it changes)
     const pw = Math.round(fullW * ratio);
     const ph = Math.round(fullH * ratio);

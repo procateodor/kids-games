@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
@@ -300,7 +300,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     ended: () => finish(run.current!),
     after: (now, steps) => {
       const r = run.current!;
-      if (steps && now - lastHud.current > 60) {
+      if (steps && now - lastHud.current > hudEvery()) {
         lastHud.current = now;
         const next = readHud(r.s);
         setHud((h) => (sameHud(h, next) ? h : next));

@@ -8,7 +8,7 @@ import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, usePauseOnLeave,
+  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, recordFalls, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -314,7 +314,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     after: (now, steps) => {
       const r = run.current!;
       const l = latest.current;
-      if (steps && now - lastHud.current > 60) {
+      if (steps && now - lastHud.current > hudEvery()) {
         lastHud.current = now;
         api.current.refresh();
       }
