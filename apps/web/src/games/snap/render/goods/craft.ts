@@ -3,7 +3,7 @@ import { ARTS, band, mark, ring, stuff, within, type Body, type G, type Stuff } 
 import { HOMES, oval } from '../homes';
 import type { Layout } from '../layout';
 import type { Palette } from '../palette';
-import { PLACES, check } from '../scene';
+import { PLACES } from '../scene';
 import { VOICES } from '../../ui/sound';
 
 /** The workshop: chalk and dried clay, the board that is drawn on with one, the mosaic that is laid with the other. */
@@ -125,7 +125,7 @@ function bench(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: numb
   for (let i = 0; i < wide / (s * 9); i++) { const x = x0 + (i + noise(i + 70)) * s * 9; const y = back + (front - back) * (0.12 + 0.8 * noise(i + 80)); const c = p.party[i % p.party.length]!; g.globalAlpha = 0.6; for (let k = 0; k < 4; k++) oval(g, x + (noise(i * 5 + k) - 0.5) * s * 3, y + (noise(i * 5 + k + 2) - 0.5) * s * 1.2, s * (0.2 + 0.5 * noise(i * 5 + k + 3)), s * (0.12 + 0.26 * noise(i * 5 + k + 3)), c); g.globalAlpha = 1; }
 }
 PLACES[7] = {
-  cover: check, hue: 'gold', ground: bench,
+  hue: 'gold', ground: bench,
   homes: { ciocolata: 'plate', biscuit: 'plate', covrig: 'plate', grisina: 'plate' },
   scenes: [
     { seed: 71, season: 'autumn', hour: 'day', props: [{ what: 'barn', side: 1, at: 0.8, tall: 1.2, back: true }, { what: 'kite', side: -1, at: 0.7, tall: 0.6, back: true, up: 1 }, { what: 'fence', side: -1, at: 0.8, tall: 0.5, back: true }, { what: 'hay', side: 1, at: 1.9, tall: 0.6, back: true, wide: true }, { what: 'apple', side: -1, at: 1.8, tall: 1.4, back: true, wide: true }] },

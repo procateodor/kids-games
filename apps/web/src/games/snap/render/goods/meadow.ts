@@ -2,7 +2,7 @@ import { TAU, noise } from '../../../kit/canvas';
 import { HOMES, oval, six } from '../homes';
 import { vessel, wicker } from '../vessels';
 import type { Layout } from '../layout';
-import { PLACES, check } from '../scene';
+import { PLACES } from '../scene';
 import { ARTS, band, mark, outline, radius, ring, stuff, within, type Body, type G, type Stuff } from '../brush';
 import { VOICES } from '../../ui/sound';
 
@@ -282,7 +282,7 @@ export function butterfly(g: G, l: Layout, now: number, still: boolean, color: s
 }
 
 PLACES[1] = {
-  cover: check, hue: 'red',
+  hue: 'red',
   scenes: [
     { seed: 11, season: 'summer', hour: 'day', mountains: true, props: [{ what: 'tree', side: -1, at: 0.5, tall: 1.5, back: true }, { what: 'house', side: 1, at: 0.72, tall: 1.05, back: true }, { what: 'birch', side: 1, at: 1.75, tall: 1.3, back: true, wide: true }, { what: 'bush', side: -1, at: 1.5, tall: 0.55, back: true, wide: true }] },
     { seed: 14, season: 'summer', hour: 'warm', lake: true, props: [{ what: 'apple', side: 1, at: 0.55, tall: 1.4, back: true }, { what: 'windmill', side: -1, at: 0.7, tall: 1.5, back: true }, { what: 'sunflowers', side: 1, at: 1.7, tall: 0.75, back: true, wide: true }, { what: 'hay', side: -1, at: 1.7, tall: 0.6, back: true, wide: true }] },

@@ -6,7 +6,7 @@ import { NO_BLEED, type Bleed } from '../../kit/run';
 import { ENTER_STEPS, TUNE, answer, linesOf, nextLine, offered, ready, tableOf, tableThings } from '../engine/game';
 import { FOOD, KINDS, type GameEvent, type GameState, type Line, type Rule, type Table, type Thing, type ThingKind, type ThingSpec } from '../engine/types';
 import { Curve } from './curve';
-import { Crumbs, WORD_LINE_MS, WORD_MS, crumb, drawBurst, drawWord } from './effects';
+import { BREAK, WORD_LINE_MS, WORD_MS, type Flakes } from './effects';
 import { WIDE, layoutFor, type GoodsId, type Layout } from './layout';
 import { homeOf, type Hold } from './homes';
 import type { Palette } from './palette';
@@ -55,7 +55,7 @@ export class SnapRenderer {
 
   private readonly surface: Surface;
   private readonly place = new StillPicture();
-  private readonly crumbs = new Crumbs();
+  private bits: Flakes | null = null;
   private readonly shake = new Shake();
   private readonly party = new Particles(64);
   private readonly curve = new Curve();
@@ -118,15 +118,16 @@ export class SnapRenderer {
     this.surface = new Surface(canvas);
   }
 
-  set reducedMotion(on: boolean) { this.still = on; this.shake.reduced = on; this.crumbs.still = on; this.party.reduced = on; }
+  set reducedMotion(on: boolean) { this.still = on; this.shake.reduced = on; this.bits = null; this.party.reduced = on; }
   get reducedMotion(): boolean { return this.still; }
+  private get crumbs(): Flakes { return this.bits ??= BREAK.crumbs(this.still); }
   setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.paint++; }
   resize(w: number, h: number, dpr: number, bleed: Bleed = NO_BLEED): void {
     if (this.surface.resize(w, h, dpr, bleed)) this.layout = layoutFor(this.surface.w, this.surface.h);
   }
 
   /** The art of the level has come: the place is painted again with it. */
-  refresh(): void { this.paint++; this.table = null; }
+  refresh(): void { this.paint++; this.table = null; this.bits = null; }
   /** The cloth the child has chosen (scene.ts, `LOOKS`). */
   setLook(look: string): void { if (look !== this.look) { this.look = look; this.paint++; } }
 
@@ -313,7 +314,7 @@ export class SnapRenderer {
       // over the break, where the falling halves leave the air free (and over the dots of the lines that are left); on an upright screen between the two friends
       const size = l.low ? 40 : clamp(l.half * 0.3, 44, 96);
       const [x0, x1] = l.upright ? [l.friends[0].x + l.friends[0].u * 0.8, l.friends[1].x - l.friends[1].u * 0.8] : [sf.left, sf.right];
-      drawWord(g, this.snapWord, l.upright ? l.cx : this.snapX, l.upright ? l.friends[0].y - l.friends[0].u * 0.2 : Math.max(size * 1.25, this.snapY - l.half * (l.low ? 0.42 : 0.5) - (this.snapLife < WORD_MS ? size * 0.4 : 0)), size, since - HOLD_MS * 0.5, this.font, p, this.still, x0, x1, this.snapInk, this.snapLife);
+      BREAK.word(g, this.snapWord, l.upright ? l.cx : this.snapX, l.upright ? l.friends[0].y - l.friends[0].u * 0.2 : Math.max(size * 1.25, this.snapY - l.half * (l.low ? 0.42 : 0.5) - (this.snapLife < WORD_MS ? size * 0.4 : 0)), size, since - HOLD_MS * 0.5, this.font, p, this.still, x0, x1, this.snapInk, this.snapLife);
     }
     if (there && s.phase === 'work') this.drawSigns(g, s, t, now);
   }
@@ -453,7 +454,7 @@ export class SnapRenderer {
     const show = s.status === 'won' && !this.still ? 1 : 0;
     // crumbs of the slips stay on the cloth: how near it is to too many is seen, not only counted
     const { crumbs } = artOf(s.thing.spec.kind).s;
-    for (let i = 0; i < Math.min(60, s.slips * 6); i++) crumb(g, l.cx + (noise(i * 3 + 7) - 0.5) * l.half * 1.9, lerp(l.back + 10, l.front - 6, noise(i * 3 + 8)), l.half * (0.012 + 0.016 * noise(i * 3 + 9)), 1.2, i, noise(i), crumbs[i % crumbs.length]!);
+    for (let i = 0; i < Math.min(60, s.slips * 6); i++) this.crumbs.one(g, l.cx + (noise(i * 3 + 7) - 0.5) * l.half * 1.9, lerp(l.back + 10, l.front - 6, noise(i * 3 + 8)), l.half * (0.012 + 0.016 * noise(i * 3 + 9)), 1.2, i, noise(i), crumbs[i % crumbs.length]!);
     if (s.phase !== 'after' && s.phase !== 'pick') { const c = this.body.curve; const x0 = c.at(this.body.a, 0).x; const x1 = c.at(this.body.b, 0).x; thingShadow(g, l, p, (x1 - x0) / 2, this.lift / 60); }
     for (let i = 0; i < wanted.length; i++) {
       const id = wanted[i]!;
@@ -515,7 +516,7 @@ export class SnapRenderer {
   private drawFlying(g: G, now: number): void {
     const { layout: l, pal: p } = this;
     const since = now - this.snapAt;
-    drawBurst(g, this.snapX, this.snapY, l.half * 0.4, this.clean ? since : -1, p, this.still);
+    BREAK.burst(g, this.snapX, this.snapY, l.half * 0.4, this.clean ? since : -1, p, this.still);
     for (const f of this.fly) {
       if (!f.on) continue;
       const age = now - f.born;

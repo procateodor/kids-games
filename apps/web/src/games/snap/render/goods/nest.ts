@@ -3,7 +3,7 @@ import type { G } from '../brush';
 import { HOMES, oval, six, type Hold } from '../homes';
 import type { Layout } from '../layout';
 import type { Palette, Tone } from '../palette';
-import { PLACES, check } from '../scene';
+import { PLACES } from '../scene';
 
 /** The nest's place: the grass under the trees in blossom, the nest the twigs are for, and who lives in it. */
 
@@ -71,7 +71,7 @@ function grass(g: G, l: Layout, p: Palette, x0: number, x1: number, bottom: numb
   }
 }
 PLACES[5] = {
-  cover: check, hue: 'green', ground: grass,
+  hue: 'green', ground: grass,
   homes: { creanga: 'nest', scoarta: 'nest', covrig: 'basket', grisina: 'basket', biscuit: 'basket' },
   scenes: [
     { seed: 52, season: 'spring', hour: 'day', mountains: true, props: [{ what: 'birch', side: -1, at: 0.5, tall: 1.6, back: true }, { what: 'treehouse', side: 1, at: 0.75, tall: 1.6, back: true }, { what: 'bush', side: -1, at: 1.6, tall: 0.6, back: true, wide: true }, { what: 'birch', side: 1, at: 1.9, tall: 1.2, back: true, wide: true }] },

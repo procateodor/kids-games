@@ -5,7 +5,7 @@ import { LEVELS } from '../engine/levels';
 import type * as Watchers from '../../kit/watchers';
 import type * as Brush from './brush';
 import type { Body } from './brush';
-import type * as Effects from './effects';
+import { BREAK } from './effects';
 import { fetchArt } from './packs';
 import { readPalette } from './palette';
 import { SnapRenderer } from './renderer';
@@ -15,7 +15,6 @@ import type * as Signs from './signs';
 interface Shot { word: number; chip: number; friends: { x: number; y: number; u: number }[]; over: { x: number; y: number; rx: number; ry: number }[] }
 const { shot, reach } = vi.hoisted(() => ({ shot: { word: 0, chip: 0, friends: [], over: [] } as Shot, reach: { flying: false, on: false, x0: 0, x1: 0 } }));
 vi.mock('./signs', async (real) => ({ ...await real<typeof Signs>(), drawChip: (g: CanvasRenderingContext2D) => { shot.chip = Math.max(shot.chip, g.globalAlpha); } }));
-vi.mock('./effects', async (real) => ({ ...await real<typeof Effects>(), drawBurst: () => {}, drawWord: (...a: Parameters<typeof Effects.drawWord>) => { shot.word = a[1] && a[5] >= 0 ? Math.min(1, ((a[12] ?? 820) - a[5]) / 140) : 0; } }));
 // the ends of what flies, as wide as the thing is there
 vi.mock('./brush', async (real) => {
   const own = await real<typeof Brush>();
@@ -39,7 +38,10 @@ function plane(): void {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
 }
 
-beforeAll(async () => { await fetchArt({ ...configForEndless('turbo', 1), cloth: true }); });
+beforeAll(async () => {
+  await fetchArt({ ...configForEndless('turbo', 1), cloth: true });
+  BREAK.burst = () => {}; BREAK.word = (...a) => { shot.word = a[1] && a[5] >= 0 ? Math.min(1, (a[12] - a[5]) / 140) : 0; };
+});
 beforeEach(() => { vi.stubGlobal('Path2D', class { addPath() {} }); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 

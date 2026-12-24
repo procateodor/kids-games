@@ -6,7 +6,7 @@ import { HOMES, oval, six, type Hold } from '../homes';
 import { flame, glow } from '../vessels';
 import type { Palette, Tone } from '../palette';
 import type { Layout } from '../layout';
-import { PLACES, check } from '../scene';
+import { PLACES } from '../scene';
 import { VOICES } from '../../ui/sound';
 
 /** Out of the wood: the dry twig, the birch's bark, the green twig and the willow switch. */
@@ -244,7 +244,7 @@ export function earth(g: G, l: Layout, p: Palette, x0: number, x1: number, botto
 }
 
 PLACES[2] = {
-  cover: check, hue: 'gold', ground: earth, bare: true,
+  hue: 'gold', ground: earth, bare: true,
   scenes: [
     { seed: 41, season: 'autumn', hour: 'dusk', mountains: true, props: [{ what: 'tent', side: 1, at: 0.75, tall: 1, back: true }, { what: 'pine', side: -1, at: 0.5, tall: 1.6, back: true }, { what: 'pine', side: 1, at: 1.9, tall: 1.4, back: true, wide: true }, { what: 'mushroom', side: -1, at: 1.5, tall: 0.45, back: true, wide: true }] },
     { seed: 44, season: 'autumn', hour: 'dusk', night: true, lake: true, props: [{ what: 'tent', side: -1, at: 0.75, tall: 1, back: true }, { what: 'pine', side: 1, at: 0.5, tall: 1.6, back: true }, { what: 'lantern', side: -1, at: 1.7, tall: 0.8, back: true, wide: true }, { what: 'pine', side: 1, at: 1.7, tall: 1.2, back: true, wide: true }] },

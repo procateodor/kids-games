@@ -1,7 +1,9 @@
-import { clamp, clamp01, lerp, noise } from '../../kit/canvas';
+import { TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise } from '../../kit/canvas';
 import { CRACKS, artOf, band, radius } from './brush';
+import { BREAK, WORD_MS } from './effects';
+import './crumbs';
 
-/** How a thing cracks as it is bent; it comes with the first goods (packs.ts). */
+/** How a thing cracks as it is bent, and what pops when it gives; it comes with the first goods (packs.ts). */
 
 /** Fine cracks in the skin, inside its outline: from the crease outwards as it bends, all over when it is hurried. */
 CRACKS.skin = (g, o, k, s) => {
@@ -84,4 +86,73 @@ CRACKS.mouth = (g, o, k, s) => {
     t.strands?.gap(g, o, k, s, open, wide, r);
   }
   if (k.fray > 0) t.strands?.tuft(g, o, k, s);
+};
+
+/** The burst behind the break: a star that opens at once and is gone in a third of a second, and a few strokes flying out of it. */
+BREAK.burst = (g, x, y, r, age, p, still) => {
+  if (age < 0 || age > 420) return;
+  const star = (size: number, thin: number, turn: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    const n = 11;
+    for (let i = 0; i < n * 2; i++) {
+      const a = turn + (i / (n * 2)) * TAU;
+      const d = size * (i % 2 ? thin : 0.78 + 0.22 * Math.sin(i * 2.4));
+      if (i) g.lineTo(x + Math.cos(a) * d * 1.15, y + Math.sin(a) * d * 0.9); else g.moveTo(x + Math.cos(a) * d * 1.15, y + Math.sin(a) * d * 0.9);
+    }
+    g.closePath(); g.fill();
+  };
+  const a0 = g.globalAlpha;
+  // it closes again instead of fading: yellow seen through on the green meadow would be a third colour
+  const grow = still ? 0.8 : (0.45 + 0.55 * easeOutCubic(clamp01(age / 90))) * (1 - easeInOut(clamp01((age - 130) / 170)));
+  if (still) g.globalAlpha = a0 * clamp01((330 - age) / 170);
+  if (age < 300) { star(r * grow, 0.52, 0.2, p.burst); star(r * grow * 0.72, 0.56, 0.36, p.burstHot); }
+  if (!still) {
+    const k = clamp01((age - 30) / 390);
+    if (k > 0 && k < 1) {
+      g.globalAlpha = a0 * (1 - k);
+      g.strokeStyle = p.burstHot; g.lineCap = 'round'; g.lineWidth = r * 0.055 * (1 - k * 0.6);
+      g.beginPath();
+      for (let i = 0; i < 9; i++) { const a = 0.35 + (i / 9) * TAU; const d0 = r * (0.8 + easeOutCubic(k) * 0.75); const d1 = d0 + r * 0.3 * (1 - k); g.moveTo(x + Math.cos(a) * d0 * 1.15, y + Math.sin(a) * d0 * 0.9); g.lineTo(x + Math.cos(a) * d1 * 1.15, y + Math.sin(a) * d1 * 0.9); }
+      g.stroke();
+    }
+  }
+  g.globalAlpha = a0;
+};
+
+/** The word of the break („TROSC!”): its letters pop one after another on a slant, hold for `life`, and go. */
+BREAK.word = (g, text, x, y, size, age, font, p, still, minX, maxX, rim, life) => {
+  if (!text || age < 0 || age > life) return;
+  const a0 = g.globalAlpha;
+  g.save();
+  g.font = `900 ${Math.round(size)}px ${font}`;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const wide = g.measureText(text).width;
+  const fit = Math.min(1, (maxX - minX - 20) / (wide * 1.1));
+  const half = (wide * fit) / 2 + 10;
+  g.translate(Math.max(minX + half, Math.min(maxX - half, x)), y - (still ? 0 : easeOutCubic(age / WORD_MS) * size * 0.35));
+  g.rotate(-0.09);
+  g.scale(fit, fit);
+  g.globalAlpha = a0 * clamp01((life - age) / 140);
+  // all the rims first, so no letter's rim lies over its neighbour
+  for (let pass = 0; pass < 3; pass++) {
+    g.lineWidth = size * (pass === 0 ? 0.42 : 0.24);
+    g.strokeStyle = pass === 0 ? p.word : rim;
+    g.fillStyle = p.word;
+    let at = -wide / 2;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i]!;
+      const w = g.measureText(ch).width;
+      const k = still ? 1 : easeOutBack(clamp01((age - i * 16) / 150));
+      if (k > 0.01) {
+        g.save();
+        g.translate(at + w / 2, Math.sin((i / Math.max(1, text.length - 1)) * Math.PI) * -size * 0.13);
+        g.scale(k, k); g.rotate((i / Math.max(1, text.length - 1) - 0.5) * 0.22);
+        if (pass < 2) g.strokeText(ch, -w / 2, pass === 0 ? size * 0.03 : 0); else g.fillText(ch, -w / 2, 0);
+        g.restore();
+      }
+      at += w;
+    }
+  }
+  g.restore();
 };
