@@ -22,6 +22,8 @@ export interface RocketStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   softLanding: string;
+  /** A flight against the clock that begins with help has more time (beside the chances, which the bar shows). */
+  moreTime: string;
   combo: (m: number) => string;
   thrusters: { label: string; left: string; right: string };
   boardLabel: (p: { metres: number; score: number; goal: string | null; paused: boolean }) => string;
@@ -66,6 +68,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     },
     shieldBroke: 'Scutul te-a salvat!',
     softLanding: 'Aterizare lină!',
+    moreTime: 'Ai mai mult timp!',
     combo: (m) => `Combo x${m}`,
     thrusters: { label: 'Motoarele rachetei', left: 'Motorul stâng', right: 'Motorul drept' },
     boardLabel: ({ metres, score, goal, paused }) =>
@@ -107,6 +110,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     },
     shieldBroke: 'The shield saved you!',
     softLanding: 'Gentle landing!',
+    moreTime: 'You have more time!',
     combo: (m) => `Combo x${m}`,
     thrusters: { label: 'The rocket’s thrusters', left: 'Left thruster', right: 'Right thruster' },
     boardLabel: ({ metres, score, goal, paused }) =>

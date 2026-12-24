@@ -525,7 +525,7 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
 }
 
 /** How much longer a clock runs for each step of help (ms). */
-const HELP_TIME_MS = 10_000;
+export const HELP_TIME_MS = 10_000;
 
 /** The help of a run (`help` steps of it, kit/help.ts), before its first step: a steadier car, and more time where there is a clock. */
 export function steady(s: GameState, help: number): void {

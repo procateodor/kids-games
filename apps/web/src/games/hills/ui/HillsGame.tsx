@@ -16,7 +16,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botDrive } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setPedal, steady, tick } from '../engine/game';
+import { BOOSTS, HELP_TIME_MS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setPedal, steady, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type HillsEvent } from '../engine/types';
@@ -405,7 +405,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       {coarse && canPause && <Pedals t={t} held={down} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
-        <Intro t={t} locale={locale} level={level} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
+        <Intro t={t} locale={locale} level={level} seconds={level?.timeLimitSec && level.timeLimitSec + (help * HELP_TIME_MS) / 1000} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}

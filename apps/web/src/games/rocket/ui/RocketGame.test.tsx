@@ -55,6 +55,21 @@ describe('RocketGame', () => {
     expect(screen.getByText('Narrow openings, and many burrs that move.')).toBeInTheDocument();
   });
 
+  test('with help, a flight against the clock says the time it really has, and tells of it as it starts', () => {
+    vi.useFakeTimers();
+    const { container, unmount } = render(<RocketGame mode="adventure" levelId="u1-7" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Ai un minut.');
+    unmount();
+    const again = render(<RocketGame mode="adventure" levelId="u1-7" locale="ro" help={2} onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Ai un minut și 40 de secunde.');
+    expect(container).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    // (each number of the countdown sets the next one's timer)
+    for (let i = 0; i < 60 && !again.container.textContent!.includes('Ai mai mult timp!'); i++) act(() => { vi.advanceTimersByTime(50); });
+    expect(again.container).toHaveTextContent('Ai mai mult timp!');
+    vi.useRealTimers();
+  });
+
   test('an unknown level is an error, not a blank sky', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<RocketGame mode="adventure" levelId="nope" locale="ro" onExit={() => {}} onFinish={() => {}} />)).toThrow(/unknown level/);

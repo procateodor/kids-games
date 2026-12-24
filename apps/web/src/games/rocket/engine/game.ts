@@ -116,7 +116,7 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
 }
 
 /** How much longer a flight against the clock lasts for each step of help (ms): twice as much as in Dealuri, as a small child flies slower than it drives. */
-const HELP_TIME_MS = 20_000;
+export const HELP_TIME_MS = 20_000;
 /** The help of a run (`help` steps of it, kit/help.ts), before its first step: a crash forgiven for each, and more time where there is a clock. */
 export function helped(s: GameState, help: number): void {
   s.spare += help;
