@@ -154,6 +154,8 @@ export class GameSound {
   lose() { this.big(); [392, 330, 262].forEach((f, i) => this.tone(f, 0.25, { type: 'triangle', delay: i * 0.14, gain: 0.14 })); }
   /** The record falls in the middle of a run: three short notes and a long high one, as a trumpet would. */
   record() { this.big(); [784, 784, 784].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', delay: 0.06 + i * 0.11, gain: 0.14 })); this.tone(1175, 0.4, { type: 'triangle', delay: 0.42, gain: 0.16 }); }
+  /** A mark goes by in a long run (kit/milestone.ts): two soft notes, as a bell on a gate. */
+  mark() { this.tone(988, 0.16, { type: 'sine', gain: 0.09 }); this.tone(1319, 0.28, { type: 'sine', delay: 0.1, gain: 0.08 }); }
   count(final: boolean) { this.tone(final ? 880 : 440, final ? 0.25 : 0.12, { type: 'square', gain: 0.07 }); }
   click() { this.tone(660, 0.04, { type: 'square', gain: 0.04 }); }
   /** A power gathered: three quick notes up, the same in every game that has them. */

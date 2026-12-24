@@ -1,6 +1,7 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, groundShadow, lerp, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, drawGlints } from '../../kit/collectibles';
+import { HAND } from '../../kit/firstKeys';
 import type { Bleed } from '../../kit/run';
 import { StillPicture, paintView, paintWallpaper, signPath, type RoomSpec } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
@@ -25,8 +26,7 @@ const DOWN = 2;
 /** Where the first six things put into a container show, in container widths across and rows up. */
 const HEAP: ReadonlyArray<readonly [number, number]> = [[-0.25, 0], [0.25, 0], [0, 0], [-0.13, 1], [0.13, 1], [0, 2]];
 
-/** The hand that shows the way (as in Câte sunt? and Bucățele), its fingertip at (18, 5); how long it waits (seconds) for a child who does nothing, at the very start and later; and how long one showing takes. */
-const HAND = 'M14 5a4 4 0 0 1 8 0v15l10 2.5c3 .8 5 3.5 4.6 6.6l-1.3 9.6A8 8 0 0 1 27.4 46H17a8 8 0 0 1-6.6-3.5L4 33c-1.5-2.2-.8-5 1.4-6.2 1.7-.9 3.8-.6 5.1.8L14 31Z';
+/** How long the hand that shows the way (kit/firstKeys.ts `HAND`) waits (seconds) for a child who does nothing, at the very start and later; and how long one showing takes. */
 const HAND_WAIT = [1, 9] as const;
 const HAND_SEC = 2.4;
 /** The first things of the first level are shown the whole way: from the table into their container. */

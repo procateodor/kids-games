@@ -294,7 +294,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       if (auto.current) { r.s.queue.length = 0; queueTurn(r.s, botDirection(r.s)); }
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
-      if (renderer.current?.marks.pass(run.current!.s.snake.length, now)) sound.count(true);
+      if (renderer.current?.marks.pass(run.current!.s.snake.length, now)) sound.mark();
       if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),

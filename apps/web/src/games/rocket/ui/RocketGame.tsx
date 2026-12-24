@@ -286,7 +286,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       setThrust(r.s, fire.left, fire.right);
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
-      if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.count(true);
+      if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();
       if (recordFalls(run.current!, mode, bestScore)) { renderer.current?.record(now); sound.record(); shout(t.newBest, 'gold', true); say(t.newBest, true); setCheers((n) => n + 1); }
     },
     ended: () => finish(run.current!),
