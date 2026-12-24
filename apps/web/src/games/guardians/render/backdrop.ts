@@ -7,8 +7,8 @@ import type { Palette, SkyTones } from './palette';
  * small things drifting down past the rocket at their own speeds, so the sky has depth. The horizon leans a little
  * against the rocket's own way. Nothing is made while drawing: every place comes from the kit's `noise`.
  *
- * The first sky is drawn here. What the other eleven have of their own (backdropFar.ts) is a file apart, fetched when
- * a run in one of them begins: until it has come, a sky past the first shows the first one's hills in its own colours.
+ * The first sky's hills are drawn here. What each of the twelve has of its own (backdropFar.ts) is a file apart, fetched
+ * as a run begins: until it has come, a sky shows the first one's hills in its own colours.
  */
 export interface Box { l: number; t: number; r: number; b: number }
 
@@ -54,8 +54,11 @@ function drift(ctx: Ctx, sk: SkyTones, box: Box, u: number, time: number, layer:
     } else {
       ctx.globalAlpha = layer ? 0.5 : 0.34;
       const r = size * (0.2 + 0.16 * noise(k + 5));
-      disc(ctx, x - r * 0.9, y + r * 0.2, r * 0.7); disc(ctx, x, y, r); disc(ctx, x + r * 0.95, y + r * 0.24, r * 0.66);
-      ctx.fillRect(x - r * 0.9, y + r * 0.2, r * 1.85, r * 0.72);
+      const y1 = y + r * 0.92;
+      // (one outline, so its puffs do not show through each other)
+      ctx.beginPath();
+      ctx.moveTo(x - r * 1.6, y1); ctx.arc(x - r * 0.95, y1 - r * 0.62, r * 0.62, Math.PI * 0.6, Math.PI * 1.5); ctx.arc(x - r * 0.1, y1 - r * 0.95, r * (0.86 + 0.2 * noise(k + 6)), Math.PI * 1.05, Math.PI * 1.85); ctx.arc(x + r * 1.05, y1 - r * 0.55, r * 0.55, Math.PI * 1.4, Math.PI * 0.5);
+      ctx.lineTo(x - r * 1.1, y1); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -90,13 +93,14 @@ export function drawBackdrop(ctx: Ctx, sky: number, pal: Palette, box: Box, u: n
   for (let x = box.l - lobe + ((far - cx) % lobe); x < box.r + lobe; x += lobe) disc(ctx, x, edge + lobe * 0.2, lobe * 0.62);
 
   const own = sc.sky !== 0 ? farSkies : null;
-  own?.feature(ctx, sc);
+  farSkies?.feature(ctx, sc);
   drift(ctx, sk, box, u, time, 0, sway, across);
   if (own) own.horizon(ctx, sc);
   else {
     hills(ctx, sc);
     // the meadow's flowers
     if (sc.sky === 0) { ctx.fillStyle = sk.glow; for (let i = 0; i < 9; i++) disc(ctx, near + (noise(i + 9) - 0.5) * w * 0.8, b - u * (0.2 + noise(i + 20) * 0.6), u * 0.09); }
+    farSkies?.horizon(ctx, sc);
   }
   drift(ctx, sk, box, u, time, 1, sway, across);
 }

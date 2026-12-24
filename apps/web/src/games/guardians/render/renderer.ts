@@ -1,12 +1,14 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp } from '../../kit/canvas';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { beamShot, type PilotId, type RocketId } from '../engine/data';
+import { bossMove } from '../engine/boss';
+import { beamShot, type PartId, type PilotId, type RocketId } from '../engine/data';
 import { FIELD, MIRROR, ROCKET } from '../engine/game';
 import { FUSE, LANE_KIND } from '../engine/world';
 import type { CloudKind, Enemy, GameEvent, GameState, GiftKind, HazardKind } from '../engine/types';
 import type { PaintId } from '../looks';
-import { artVersion, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, type Mood } from './art';
+import { artVersion, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, wantParts, type Mood } from './art';
+import type { drawBoss as DrawBoss, drawHand as DrawHand } from './bossArt';
 import { drawBackdrop, wantFarSkies, type Box } from './backdrop';
 import type { Palette } from './palette';
 
@@ -62,7 +64,18 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private dpr = 1;
   private keyW = 0;
   private sideW = 0;
-  private bossArt: ((ctx: Ctx, id: number, r: number, mood: Mood, pal: Palette) => void) | null = null;
+  private bossArt: { drawBoss: typeof DrawBoss; drawHand: typeof DrawHand } | null = null;
+  private parts: Record<PartId, number> | undefined;
+  /** A big cloud's hands: 0 at its sides, 1 lifted, under 0 on its belly; and when it was first in its place. */
+  private lift = 0;
+  private bossIn = -1e9;
+  private bossSeen = -1;
+  private bumpAt = -1e9;
+  private fireAt = -1e9;
+  private partyAt = -1e9;
+  private party = 0;
+  private partyX = 0;
+  private partyY = 0;
   private bossAsked = false;
   private bossDue = false;
   private farAsked = false;
@@ -85,12 +98,13 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
     this.name();
+    wantParts();
   }
 
   /** The rocket's paint (looks.ts), the rocket and its pilot (the camp). */
   setLook(paint: PaintId): void { this.paint = paint; this.name(); }
-  setCrew(rocket: RocketId, pilot: PilotId): void { this.rocket = rocket; this.pilot = pilot; this.name(); }
-  private name(): void { this.rocketKey = `rocket-${this.rocket}-${this.paint}-${this.pilot}`; this.homeKey = `${this.rocketKey}-home`; }
+  setCrew(rocket: RocketId, pilot: PilotId, parts?: Record<PartId, number>): void { this.rocket = rocket; this.pilot = pilot; this.parts = parts; this.name(); }
+  private name(): void { this.rocketKey = `rocket-${this.rocket}-${this.paint}-${this.pilot}-${this.parts ? Object.values(this.parts).join('') : ''}`; this.homeKey = `${this.rocketKey}-home`; }
 
   setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.cache.clear(); }
 
@@ -151,7 +165,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    this.flashAt = this.endAt = -1e9;
+    this.flashAt = this.endAt = this.bossIn = this.bumpAt = this.fireAt = -1e9;
+    this.lift = 0; this.bossSeen = -1; this.party = 0;
   }
 
   /** What a step reported, as sparks, numbers and a small shake. */
@@ -161,6 +176,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       const x = 'x' in e ? this.X(e.x, e.y) : 0;
       const y = 'x' in e ? this.Y(e.x, e.y) : 0;
       switch (e.type) {
+        case 'fire': this.fireAt = now; break;
         case 'hit': sparks.burst(x, y, pal.beam.sun.light, 2, u * 3, u * 0.07, { life: 220 }); break;
         case 'block': sparks.burst(x, y, e.how === 'ice' ? pal.hazard.flake.face : pal.white, 3, u * 3.5, u * 0.08, { life: 260, angle: Math.PI / 2 - this.tilt, fan: 1.2 }); break;
         case 'cheer': {
@@ -180,11 +196,14 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
           // a shield bubble pops
           sparks.burst(x, y, pal.beam.bubble.face, 14, u * 6, u * 0.13, { life: 520 });
           this.shake.kick(u * 0.28);
+          this.bumpAt = now;
           break;
         case 'flash': this.flashAt = now; this.flashX = x; this.flashY = y; break;
         case 'bossDown':
           for (let i = 0; i < 6; i++) sparks.burst(x, y, pal.rainbow[i]!, 8, u * 9, u * 0.16, { life: 1100, gravity: u * 6, square: true });
           this.shake.kick(u * 0.2);
+          // (and three more handfuls of stars as it floats away)
+          this.party = this.reducedMotion ? 0 : 3; this.partyAt = now + 260; this.partyX = x; this.partyY = y;
           break;
         case 'haz':
           // a puffball bursts: a puff of it is seen
@@ -225,7 +244,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private readonly paintCloud = (c: Ctx): void => {
     c.rotate(this.tilt);
     if (this.pKind !== 'boss') drawCloud(c, this.pKind, this.pR, this.pMood, this.pal, this.pTurn);
-    else if (this.bossArt) this.bossArt(c, this.pBoss, this.pR, this.pMood, this.pal);
+    else if (this.bossArt) this.bossArt.drawBoss(c, this.pBoss, this.pR, this.pMood, this.pal);
     // (its own picture is still on its way: a plain big cloud meanwhile)
     else drawCloud(c, 'grump', this.pR * 1.25, this.pMood, this.pal);
   };
@@ -243,9 +262,9 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     }
     if (!this.bossAsked && (this.bossDue || s.boss)) {
       this.bossAsked = true;
-      void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; this.cache.clear(); }, () => { this.bossAsked = false; });
+      void import('./bossArt').then((m) => { this.bossArt = m; this.cache.clear(); }, () => { this.bossAsked = false; });
     }
-    if (s.sky % 12 !== 0 && !this.farAsked) { this.farAsked = true; void wantFarSkies(); }
+    if (!this.farAsked) { this.farAsked = true; void wantFarSkies(); }
     // what the later skies' clouds wear has come: their small pictures are made again
     if (this.artSeen !== artVersion) { this.artSeen = artVersion; this.cache.clear(); }
   }
@@ -256,7 +275,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   };
   private readonly paintGift = (c: Ctx): void => { c.rotate(this.tilt); drawGift(c, this.pGift, this.pR, this.pal, this.font); };
   private readonly paintDrop = (c: Ctx): void => { c.rotate(this.tilt); drop(c, 0, 0, this.pR, this.pal); };
-  private readonly paintRocket = (c: Ctx): void => drawRocket(c, this.rocket, this.pal.paint[this.paint], this.pilot, this.unit, this.pal, this.pHome ? 0 : this.tilt);
+  private readonly paintRocket = (c: Ctx): void => drawRocket(c, this.rocket, this.pal.paint[this.paint], this.pilot, this.unit, this.pal, this.pHome ? 0 : this.tilt, this.parts);
+  private readonly paintHand = (c: Ctx): void => { c.rotate(this.tilt); this.bossArt?.drawHand(c, this.pBoss, this.pR, this.pMood, this.pal); };
   private readonly paintChute = (c: Ctx): void => { c.rotate(this.tilt); drawChute(c, this.unit, this.pal); };
   private readonly paintPresent = (c: Ctx): void => {
     c.rotate(this.tilt);
@@ -348,6 +368,12 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       ctx.lineWidth = u * (0.7 - 0.5 * f);
       ctx.beginPath(); ctx.arc(this.flashX, this.flashY, u * (0.6 + 11 * f), 0, TAU); ctx.stroke();
       ctx.globalAlpha = 1;
+    }
+    if (this.party > 0 && now >= this.partyAt) {
+      this.party--;
+      this.partyAt = now + 240;
+      const a = this.party * 2.1;
+      this.sparks.burst(this.partyX + Math.cos(a) * u * 1.4, this.partyY - u * (2.4 - this.party * 0.8), pal.gold.face, 9, u * 5, u * 0.15, { life: 800, gravity: u * 4 });
     }
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.shade, still, this.x0, this.x0 + (this.turned ? FIELD.h * u : fw));
@@ -486,7 +512,9 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const r = e.r * u;
     const boss = e.kind === 'boss';
     const laughing = boss && !!s.boss && s.boss.weak > 0;
-    const mood: Mood = e.st === 'happy' ? (e.bored ? 0 : 1) : e.st === 'tell' ? 2 : laughing ? 3 : 0;
+    // (a big cloud's face says a move is coming: an "oh" while it is told, its hands up)
+    const move = boss && s.boss && e.st !== 'happy' && s.boss.t < 200 ? bossMove(s) : null;
+    const mood: Mood = e.st === 'happy' ? (e.bored ? 0 : 1) : e.st === 'tell' || (move && s.boss!.t < 38) ? 2 : laughing ? 3 : 0;
     let sx = 1;
     let sy = 1;
     let a = e.hid ? 0.22 : 1;
@@ -497,8 +525,14 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       if (!still) { const k = Math.sin(e.t * 0.5) * 0.1; sx = 1 + k; sy = 1 - k; }
     } else if (hit < 9 && !still) {
       // a giggle: it squashes for a moment
-      const k = 0.14 * (1 - hit / 9);
+      // (a big cloud, tickled without a pause, only a little: it keeps its own shape)
+      const k = (boss ? 0.05 : 0.14) * (1 - hit / 9);
       sx = 1 + k; sy = 1 - k;
+    } else if (boss && !still && now - this.bossIn < 420) {
+      // it has come to its place: it sinks a little on the air, and is itself again
+      const k = 0.16 * Math.cos(((now - this.bossIn) / 420) * Math.PI * 2.5) * (1 - (now - this.bossIn) / 420);
+      sx = 1 + k; sy = 1 - k;
+    } else if (move && !still && s.boss!.t < 34) { const k = Math.sin((s.boss!.t / 34) * Math.PI) * 0.09; sx = 1 - k * 0.4; sy = 1 + k;
     } else if (laughing && !still) { const k = Math.sin(now / 60) * 0.04; sx = 1 + k; sy = 1 - k; }
     if (a < 1) ctx.globalAlpha = a;
     if (e.kind === 'mirror' && e.st !== 'happy' && e.aux < MIRROR.lifts) {
@@ -512,6 +546,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const back = e.kind === 'streaker' && e.dir < 0;
     this.pTurn = -this.tilt + (back ? Math.PI : 0);
     this.stamp(ctx, back ? BACK_KEY[mood]! : this.keyOf(e.kind, mood, this.pBoss), x, y, r * (boss ? 1.8 : 2), this.paintCloud, sx, sy);
+    if (boss && this.bossArt) this.hands(ctx, s, e, x, y, r, mood, move !== null && s.boss!.t < 60, laughing, now, a);
     if (e.st !== 'happy') {
       if (e.ice > 0) {
         // the frost round it melts hit by hit
@@ -542,6 +577,28 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** A big cloud's two hands: they sway at its sides, go up as a move is told, and hold its belly while it laughs. */
+  private hands(ctx: Ctx, s: GameState, e: Enemy, x: number, y: number, r: number, mood: Mood, up: boolean, laughing: boolean, now: number, a: number): void {
+    const still = this.reducedMotion;
+    if (this.bossSeen !== e.id && e.st === 'form') {
+      this.bossSeen = e.id; this.bossIn = now;
+      this.shake.kick(this.unit * 0.12);
+    }
+    const to = e.st === 'happy' || up ? 1 : laughing ? -1 : 0;
+    this.lift += (to - this.lift) * (still ? 1 : 0.14);
+    const k = this.lift;
+    const sway = still ? 0 : Math.sin(now / (laughing ? 70 : 420)) * (laughing ? 0.05 : 0.06);
+    this.pBoss = s.boss ? s.boss.id : s.sky; this.pMood = mood === 1 ? 1 : 0; this.pR = r;
+    ctx.globalAlpha = a;
+    for (const d of [-1, 1]) {
+      // (in the cloud's own upright frame, turned with the field)
+      const hx = d * r * (k >= 0 ? 1.16 - 0.1 * k : 1.16 + 0.62 * k);
+      const hy = r * (k >= 0 ? 0.34 - 1.06 * k : 0.34 - 0.2 * k) + sway * d * r;
+      const [sx, sy] = this.turned ? [hy, -hx] : [hx, hy];
+      this.stamp(ctx, this.pMood ? 'hand-1' : 'hand-0', x + sx, y + sy, r * 0.45, this.paintHand);
+    }
   }
 
   private shots(ctx: Ctx, s: GameState, alpha: number): void {
@@ -597,7 +654,12 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     let y = ry * u;
     const since = Math.max(0, (now - this.endAt) / 1000);
     const lost = s.status === 'lost';
-    if (s.status === 'won') y -= since * since * u * 9;
+    if (s.status === 'won') {
+      // it gathers itself, then up and away, stars behind it
+      const k = Math.max(0, since - 0.16);
+      y += (still ? 0 : Math.sin(Math.min(1, since / 0.16) * Math.PI) * u * 0.25) - k * k * u * 11;
+      if (!still && k > 0 && k < 1.2) this.sparks.emit(this.turned ? this.x0 + FIELD.h * u - y : this.x0 + x, this.turned ? this.y0 + x : this.y0 + y + u * 0.7, (Math.random() - 0.5) * u * 3, u * 1.5, Math.random() < 0.5 ? pal.gold.face : pal.white, u * 0.12, 600);
+    }
     else if (lost) {
       // down the screen on its parachute, swinging a little
       const down = Math.min(since, 4) * u * 0.9;
@@ -608,7 +670,9 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     else {
       // the engine's flame
       const k = still ? 1 : 0.85 + 0.25 * Math.sin(now / 45);
-      const len = u * (s.status === 'won' ? 0.9 : 0.42) * k;
+      const tier = this.parts?.engine ?? 0;
+      const len = u * (s.status === 'won' ? 0.9 : 0.42 + tier * 0.035) * k;
+      if (tier > 0) for (const d of [-1, 1]) { const ex = x + d * u * (this.rocket === 'bondar' ? 0.38 : this.rocket === 'sapunel' ? 0.3 : this.rocket === 'randunica' ? 0.24 : 0.28); ctx.fillStyle = pal.flameHot; ctx.beginPath(); ctx.moveTo(ex - u * 0.045, y + u * 0.52); ctx.lineTo(ex, y + u * 0.52 + len * 0.7); ctx.lineTo(ex + u * 0.045, y + u * 0.52); ctx.closePath(); ctx.fill(); }
       ctx.fillStyle = pal.flame; ctx.beginPath(); ctx.moveTo(x - u * 0.14, y + u * 0.5); ctx.lineTo(x, y + u * 0.5 + len); ctx.lineTo(x + u * 0.14, y + u * 0.5); ctx.closePath(); ctx.fill();
       ctx.fillStyle = pal.flameHot; ctx.beginPath(); ctx.moveTo(x - u * 0.07, y + u * 0.5); ctx.lineTo(x, y + u * 0.5 + len * 0.6); ctx.lineTo(x + u * 0.07, y + u * 0.5); ctx.closePath(); ctx.fill();
     }
@@ -616,7 +680,12 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     if (r.safe > 0 && !lost) ctx.globalAlpha = still ? 0.55 : 0.5 + 0.3 * Math.sin(now / 70);
     const lean = lost ? this.tilt : clamp((r.x - r.px) * 1.6, -0.22, 0.22);
     this.pHome = lost;
-    this.stamp(ctx, lost ? this.homeKey : this.rocketKey, x, y, u * 1.0, this.paintRocket, 1, 1, lean);
+    const hurt = (now - this.bumpAt) / 260;
+    const give = still || hurt < 0 || hurt >= 1 ? 0 : 0.2 * Math.sin(hurt * Math.PI * 2) * (1 - hurt);
+    this.stamp(ctx, lost ? this.homeKey : this.rocketKey, x, y, u * 1.15, this.paintRocket, 1 + give, 1 - give, lean);
+    // the beam leaves its nose with a small glow
+    const shot = (now - this.fireAt) / 90;
+    if (shot >= 0 && shot < 1 && !still && s.status === 'playing') { ctx.fillStyle = pal.beam[r.beam].light; ctx.globalAlpha = 0.7 * (1 - shot); ctx.beginPath(); ctx.arc(x, y - u * 0.66, u * (0.1 + 0.1 * shot), 0, TAU); ctx.fill(); }
     ctx.globalAlpha = 1;
     if (r.bubbles > 1 && s.status === 'playing') {
       // the shield bubble round it (the last one is the hull itself: no ring)

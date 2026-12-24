@@ -1,7 +1,7 @@
 import { TAU, starPath } from '../../kit/canvas';
 import { drawFriend, type FriendId } from '../../kit/cast';
 import { drawPowerToken } from '../../kit/token';
-import type { PilotId, RocketId } from '../engine/data';
+import type { PartId, PilotId, RocketId } from '../engine/data';
 import type { BeamKind, CloudKind, GiftKind, HazardKind } from '../engine/types';
 import type { Palette, Tint, Tone } from './palette';
 
@@ -123,7 +123,25 @@ export type Wear = (ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone,
  */
 let farWear: Wear | null = null;
 export let artVersion = 0;
-export function registerWear(wear: Wear): void { farWear = wear; artVersion++; }
+const waiting = new Set<() => void>();
+/** Calls back when more art has come (a small picture then draws itself again); returns the way to stop. */
+export const onArt = (cb: () => void): (() => void) => { waiting.add(cb); return () => { waiting.delete(cb); }; };
+export const artCount = (): number => artVersion;
+function came(): void { artVersion++; for (const cb of waiting) cb(); }
+export function registerWear(wear: Wear): void { farWear = wear; came(); }
+
+/** A rocket's own proportions, in units: half-width, top, bottom, the window's radius and height, the wings' reach. */
+export interface Hull { w: number; top: number; bot: number; win: number; winY: number; wing: number }
+/** Draws the hangar's parts on a rocket, behind its hull or over it (parts.ts, a file apart). */
+export type Parts = (ctx: Ctx, g: Hull, tiers: Record<PartId, number>, u: number, trim: Tone, pal: Palette, back: boolean) => void;
+let partArt: Parts | null = null;
+let partsAsked = false;
+export function registerParts(parts: Parts): void { partArt = parts; came(); }
+export function wantParts(): void {
+  if (partsAsked) return;
+  partsAsked = true;
+  void import('./parts').then(undefined, () => { partsAsked = false; });
+}
 
 function wear(ctx: Ctx, kind: CloudKind, r: number, pal: Palette, t: Tone, mood: Mood, back: boolean, turn: number): void {
   const lip = r * 0.1;
@@ -172,11 +190,10 @@ const PILOT_FRIEND: Record<PilotId, FriendId> = { sori: 'sori', nori: 'nori', tu
  * `tilt` turns the pilot about the window's middle: on a field that lies on its side the rocket flies to the right and
  * its pilot still sits upright.
  */
-export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof Palette['paint']], pilot: PilotId, u: number, pal: Palette, tilt = 0): void {
+export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof Palette['paint']], pilot: PilotId, u: number, pal: Palette, tilt = 0, tiers?: Record<PartId, number>): void {
   const { body, trim } = paint;
   const lip = u * 0.05;
-  // each rocket's own proportions: half-width, top, bottom, the window's radius and height, the wings' reach
-  const g = id === 'bondar' ? { w: 0.33, top: -0.52, bot: 0.44, win: 0.17, winY: -0.1, wing: 0.5 }
+  const g: Hull = id === 'bondar' ? { w: 0.33, top: -0.52, bot: 0.44, win: 0.17, winY: -0.1, wing: 0.5 }
     : id === 'randunica' ? { w: 0.19, top: -0.7, bot: 0.46, win: 0.12, winY: -0.2, wing: 0.62 }
       : id === 'sapunel' ? { w: 0.25, top: -0.56, bot: 0.42, win: 0.2, winY: -0.16, wing: 0.42 }
         : { w: 0.23, top: -0.62, bot: 0.44, win: 0.14, winY: -0.16, wing: 0.46 };
@@ -190,6 +207,7 @@ export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof
     else if (id === 'sapunel') { dot(ctx, d * g.wing * u * 0.86, u * 0.3 + lip, u * 0.15, trim.edge); dot(ctx, d * g.wing * u * 0.86, u * 0.3, u * 0.15, trim.face); }
     else { poly(ctx, trim.edge, d * w * 0.7, u * 0.06, d * g.wing * u, u * 0.52, d * w * 0.7, u * 0.5); poly(ctx, trim.face, d * w * 0.7, 0, d * g.wing * u, u * 0.46, d * w * 0.7, u * 0.44); }
   }
+  if (tiers) partArt?.(ctx, g, tiers, u, trim, pal, true);
   // the hull: a capsule with a pointed nose
   const hull = (dy: number, color: string): void => {
     ctx.fillStyle = color;
@@ -226,6 +244,7 @@ export function drawRocket(ctx: Ctx, id: RocketId, paint: Palette['paint'][keyof
   ctx.restore();
   // the engine's bell
   ctx.fillStyle = pal.sulk.storm.face; ctx.beginPath(); ctx.roundRect(-w * 0.6, bot + w * 0.1, w * 1.2, u * 0.1, u * 0.03); ctx.fill();
+  if (tiers) partArt?.(ctx, g, tiers, u, trim, pal, false);
 }
 
 /** The parachute a rocket glides home on, over (0, 0). */
@@ -277,9 +296,10 @@ export function drawHazard(ctx: Ctx, kind: HazardKind, r: number, pal: Palette):
       break;
     case 'puff':
       // a round puffball, plainly about to burst
-      blob(ctx, BODY.round, r * 0.92 + rim * 0.5, 0, pal.rim);
-      blob(ctx, BODY.round, r * 0.92, 0, t.face);
-      dot(ctx, -r * 0.28, -r * 0.3, r * 0.24, pal.white);
+      for (const k of [0, 1]) for (let i = 0; i < 9; i++) { const a = (i * TAU) / 9 - Math.PI / 2; dot(ctx, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, r * 0.27 + (k ? 0 : rim * 0.6), k ? t.edge : pal.rim); }
+      dot(ctx, 0, 0, r * 0.86, t.face);
+      dot(ctx, -r * 0.3, -r * 0.34, r * 0.22, pal.white);
+      for (const [x, y] of [[0.3, -0.24], [0.02, 0.12], [0.42, 0.3], [-0.38, 0.32]] as const) dot(ctx, x * r, y * r, r * 0.1, t.edge);
       break;
     case 'icicle':
       poly(ctx, pal.rim, -r * 0.95 - rim * 0.5, -r * 1.5 - rim * 0.5, r * 0.95 + rim * 0.5, -r * 1.5 - rim * 0.5, 0, r * 1.7 + rim);
