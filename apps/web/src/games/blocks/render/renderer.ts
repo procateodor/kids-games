@@ -14,7 +14,7 @@ import type { Palette } from './palette';
  * changes size or the theme changes) and stamped from there, so a frame is a few dozen stamps and nothing is built
  * while it is drawn.
  *
- * Nothing moves by itself here, so a frame is drawn only when something has changed (`View.rev`) or while something
+ * Nothing moves by itself while it is played, so a frame is drawn only when something has changed (`View.rev`) or while something
  * is still moving (a patch settling, a bed in bloom, a patch gliding back): a garden that is being looked at costs
  * nothing.
  */
@@ -47,7 +47,7 @@ export interface View {
 export const newView = (): View => ({ rev: 1, slot: -1, holdId: 0, carried: false, px: 0, py: 0, lifted: false, gx: -1, gy: 0, fits: false, lit: 0, planting: false, keys: false });
 
 const TAU = Math.PI * 2;
-const SETTLE_MS = 150;
+const SETTLE_MS = 260;
 const BLOOM_MS = 440;
 const BLOOM_STAGGER_MS = 24;
 const DEAL_MS = 230;
@@ -55,7 +55,13 @@ const DEAL_STAGGER_MS = 55;
 const GLIDE_MS = 170;
 const LIFT_MS = 90;
 const POPUP_MS = 950;
-const MAX_PETALS = 48;
+const MAX_PETALS = 96;
+/** The light that runs along a bed as it is picked, the ring round a rescue; at a win the whole garden flowers, and at a loss what is left over shakes its head. */
+const RUN_MS = 420;
+const RESCUE_MS = 900;
+const FLOWER_MS = 420;
+const PARTY_MS = 6000;
+const LOSS_MS = 700;
 /** Full screen (D-177): the lawn round the garden is laid out on a lattice of this many CSS pixels, from the screen's top left corner. */
 const LAWN_CELL = 74;
 /** A tuft's three blades: how far each leans and how tall it is, in CSS pixels. */
@@ -73,7 +79,7 @@ const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
 interface Bloom { on: boolean; x: number; y: number; cell: number; from: number }
-interface Petal { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number }
+interface Petal { on: boolean; color: string; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number }
 interface Popup { on: boolean; x: number; y: number; text: string; born: number; big: boolean }
 interface Glide { on: boolean; shape: number; x: number; y: number; scale: number; slot: number; from: number }
 
@@ -112,7 +118,7 @@ export class BlocksRenderer {
   private lastX = 3.5;
   private lastY = 3.5;
   private readonly blooms: Bloom[] = Array.from({ length: N * N }, () => ({ on: false, x: 0, y: 0, cell: 0, from: 0 }));
-  private readonly petals: Petal[] = Array.from({ length: MAX_PETALS }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1 }));
+  private readonly petals: Petal[] = Array.from({ length: MAX_PETALS }, () => ({ on: false, color: '', x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1 }));
   private readonly popups: Popup[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, text: '', born: 0, big: false }));
   private readonly glides: Glide[] = Array.from({ length: 3 }, () => ({ on: false, shape: 0, x: 0, y: 0, scale: 1, slot: 0, from: 0 }));
   /** When the tray's patches were dealt, by their ids: a patch not seen before grows in. */
@@ -120,6 +126,17 @@ export class BlocksRenderer {
   private readonly dealtAt: number[] = [-1e9, -1e9, -1e9];
   private holdId = -1;
   private heldAt = 0;
+  /** The patch in hand leans after the hand: how far, and where it was. */
+  private tilt = 0;
+  private handX = 0;
+  /** The beds being picked (the engine's bits), where from, since when, and whether the pick is one of a chain or of several. */
+  private readonly run = { at: -1e9, rows: 0, cols: 0, x: 3.5, y: 3.5, big: false };
+  private rescueAt = -1e9;
+  private rescueSlot = -1;
+  private wonAt = -1e9;
+  private lostAt = -1e9;
+  /** A garden left bare: flowers open over all of it, from the middle out. */
+  private sweptAt = -1e9;
 
   constructor(private readonly canvas: HTMLCanvasElement, palette: Palette) {
     const ctx = canvas.getContext('2d', { desynchronized: true });
@@ -166,6 +183,8 @@ export class BlocksRenderer {
     this.seen.fill(0);
     this.dealtAt.fill(-1e9);
     this.busyUntil = 0;
+    this.run.at = this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = -1e9;
+    this.tilt = 0;
     this.dirty = true;
   }
 
@@ -534,7 +553,10 @@ export class BlocksRenderer {
             const i = (e.y + cy) * N + e.x + cx;
             // (a cell planted again while its last bloom is still closing: the bloom gives way)
             this.blooms[i]!.on = false;
-            if (!this.reducedMotion) this.settled[i] = now;
+            if (this.reducedMotion) continue;
+            this.settled[i] = now;
+            // crumbs of earth fly from under it
+            this.puff(e.x + cx + 0.15 + this.rand() * 0.7, e.y + cy + 0.85, 0, this.pal.soilDeep, 0.7);
           }
           this.busy(now + SETTLE_MS);
           break;
@@ -542,6 +564,12 @@ export class BlocksRenderer {
         case 'pick': {
           let sx = 0;
           let sy = 0;
+          const big = e.beds > 1 || e.chain > 1;
+          if (!this.reducedMotion) {
+            const q = this.run;
+            q.at = now; q.rows = e.rows; q.cols = e.cols; q.x = this.lastX + 0.5; q.y = this.lastY + 0.5; q.big = big;
+            this.busy(now + RUN_MS);
+          }
           for (let i = 0; i < e.cells.length; i++) {
             const c = e.cells[i]!;
             sx += c.x; sy += c.y;
@@ -551,15 +579,34 @@ export class BlocksRenderer {
             const far = Math.max(Math.abs(c.x - this.lastX), Math.abs(c.y - this.lastY));
             b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + far * BLOOM_STAGGER_MS;
             this.busy(b.from + BLOOM_MS);
-            if (i % 3 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now);
+            // (the longer the chain, the more petals, and golden ones among them)
+            const many = Math.min(3, Math.max(e.beds, e.chain));
+            for (let k = 0; k < many; k++) if ((i + k) % 2 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now, k % 2 ? this.pal.heart : this.pal.petal, 1 + k * 0.2);
           }
-          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, e.beds > 1 || e.chain > 1);
+          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, big);
           break;
         }
         case 'sweep':
           this.popup(N / 2, N / 2 - 1.2, `+${e.points}`, now + 1, true);
+          if (!this.reducedMotion) { this.sweptAt = now + 260; this.busy(this.sweptAt + 1500); }
+          break;
+        case 'win':
+          this.wonAt = now;
+          if (!this.reducedMotion) this.busy(now + PARTY_MS);
+          break;
+        case 'lose':
+          this.lostAt = now;
+          if (!this.reducedMotion) this.busy(now + LOSS_MS);
           break;
         case 'rescue': {
+          if (!this.reducedMotion) {
+            this.rescueAt = now; this.rescueSlot = e.kind === 'seedling' ? e.slot : -1;
+            this.busy(now + RESCUE_MS);
+            if (e.kind === 'clearing') {
+              const q = this.run;
+              q.at = now; q.rows = 1 << e.row; q.cols = 0; q.x = 0; q.y = e.row + 0.5; q.big = true;
+            }
+          }
           // a row cleared by the boost (D-174): its cells bloom away as a pick's do, with no points to show
           if (e.kind !== 'clearing') break;
           for (let i = 0; i < e.cells.length; i++) {
@@ -569,7 +616,7 @@ export class BlocksRenderer {
             const b = this.blooms[c.y * N + c.x]!;
             b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + c.x * BLOOM_STAGGER_MS;
             this.busy(b.from + BLOOM_MS);
-            if (i % 3 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now);
+            this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now);
           }
           break;
         }
@@ -579,12 +626,12 @@ export class BlocksRenderer {
   }
 
   /** A petal flying off a picked cell, `wait` ms from now (its life counts down from before it shows). */
-  private puff(x: number, y: number, wait: number) {
+  private puff(x: number, y: number, wait: number, color = this.pal.petal, force = 1) {
     for (const p of this.petals) {
       if (p.on) continue;
       const a = this.rand() * TAU;
-      const v = 1.4 + this.rand() * 1.8;
-      p.on = true; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 1.2;
+      const v = (1.4 + this.rand() * 1.8) * force;
+      p.on = true; p.color = color; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v - 1.2 * force;
       p.max = 520 + this.rand() * 260; p.life = p.max + Math.max(0, wait); p.size = 0.09 + this.rand() * 0.06;
       this.busy(this.lastNow + p.life + 400);
       return;
@@ -628,6 +675,18 @@ export class BlocksRenderer {
     if (t) this.ctx.drawImage(t, x, y, size, size);
   }
 
+  /** What a pick, a sweep or the win grows over the plot: a flower about (x, y) of the plot in cells, `k` (0 to 1 and a little over) open. */
+  private bloomAt(x: number, y: number, k: number, turn: number) {
+    if (!this.flower || k <= 0.02) return;
+    const { ctx } = this;
+    const { cell, plotX, plotY } = this.layout;
+    ctx.save();
+    ctx.translate(plotX + x * cell, plotY + y * cell);
+    ctx.rotate(turn); ctx.scale(k, k);
+    ctx.drawImage(this.flower, -cell / 2, -cell * 0.46, cell, cell);
+    ctx.restore();
+  }
+
   private patch(shape: Shape, x: number, y: number, size: number) {
     for (let i = 0; i < shape.cells.length; i++) {
       const c = shape.cells[i]!;
@@ -649,6 +708,7 @@ export class BlocksRenderer {
     }
     if (!this.dirty && view.rev === this.lastRev && now > this.busyUntil) { this.lastNow = now; return; }
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
+    const before = this.lastNow;
     this.lastNow = now;
     this.lastRev = view.rev;
     this.dirty = false;
@@ -670,6 +730,10 @@ export class BlocksRenderer {
     if (!this.lawn) ctx.clearRect(-ax, -ay, l.w + ax + this.bleed.right, l.h + ay + this.bleed.bottom);
     if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h);
 
+    const moving = !this.reducedMotion;
+    const won = s.status === 'won' && moving ? now - this.wonAt : -1;
+    const lost = s.status === 'lost' && moving ? (now - this.lostAt) / LOSS_MS : -1;
+    const lift = view.slot >= 0 && view.fits && !view.planting ? view.lit : 0;
     // what is planted (a cell just planted settles from a little larger)
     for (let i = 0; i < N * N; i++) {
       const kind = s.cells[i]!;
@@ -678,8 +742,24 @@ export class BlocksRenderer {
       const y = plotY + ((i / N) | 0) * cell;
       const age = now - this.settled[i]!;
       if (age < SETTLE_MS && age >= 0) {
-        const grow = 1 + 0.14 * (1 - easeOut(age / SETTLE_MS));
-        this.stamp(kind, x - (cell * (grow - 1)) / 2, y - (cell * (grow - 1)) / 2, cell * grow);
+        // it drops into the earth, gives and springs back
+        const t = age / SETTLE_MS;
+        const e = Math.cos(t * Math.PI * 2.5) * (1 - t) * (1 - t);
+        const w = cell * (1 + 0.12 * e);
+        const h = cell * (1 - 0.1 * e) * (1 + 0.1 * (1 - t));
+        const tile = this.tiles[kind];
+        if (tile) ctx.drawImage(tile, x + (cell - w) / 2, y + cell - h, w, h);
+      } else if (won >= 0) {
+        // at the win every plant hops as the flowers reach it
+        const t = (won - this.wave(i)) / 420;
+        const hop = t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0;
+        this.stamp(kind, x, y - hop * cell * 0.22, cell);
+      } else if (lost >= 0 && lost < 1) {
+        const t = clamp01(lost * 1.8 - ((i / N) | 0) * 0.1);
+        this.stamp(kind, x, y + Math.sin(t * Math.PI) * cell * 0.07, cell);
+      } else if (lift && ((lift & (1 << ((i / N) | 0))) || ((lift >> N) & (1 << (i % N))))) {
+        // the plants of a bed that is about to be picked stand up a little
+        this.stamp(kind, x - cell * 0.03, y - cell * 0.05, cell * 1.06);
       } else this.stamp(kind, x, y, cell);
     }
 
@@ -744,6 +824,42 @@ export class BlocksRenderer {
       ctx.globalAlpha = 1;
     }
 
+    // the light that runs along the beds as they are picked, both ways from the patch that completed them
+    const run = (now - this.run.at) / RUN_MS;
+    if (run >= 0 && run < 1) {
+      const q = this.run;
+      const k = easeOut(run) * N * 1.1;
+      ctx.fillStyle = q.big ? pal.heart : pal.petal;
+      ctx.globalAlpha = 0.75 * (1 - run);
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const thick = cell * (q.big ? 0.62 : 0.4) * (1 - run);
+        if (q.rows & (1 << i)) { const a = Math.max(0, q.x - k); const b = Math.min(N, q.x + k); ctx.roundRect(plotX + a * cell, plotY + (i + 0.5) * cell - thick / 2, (b - a) * cell, thick, thick / 2); }
+        if (q.cols & (1 << i)) { const a = Math.max(0, q.y - k); const b = Math.min(N, q.y + k); ctx.roundRect(plotX + (i + 0.5) * cell - thick / 2, plotY + a * cell, thick, (b - a) * cell, thick / 2); }
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // a garden left bare: a ring of flowers opens from its middle to its edges and closes again
+    const swept = now - this.sweptAt;
+    if (swept >= 0 && swept < 1500 && s.status === 'playing') for (let i = 0; i < N * N; i++) {
+      if (s.cells[i] !== FREE) continue;
+      const t = (swept - this.wave(i) * 0.8) / 760;
+      if (t > 0 && t < 1) this.bloomAt((i % N) + 0.5, ((i / N) | 0) + 0.5, t < 0.5 ? easeOutBack(t * 2) : 1 - ((t - 0.5) * 2) ** 2, (t - 0.5) * 0.8);
+    }
+    // the win: every bare cell flowers, and the flowers sway
+    if (s.status === 'won') for (let i = 0; i < N * N; i++) {
+      if (s.cells[i] !== FREE || this.blooms[i]!.on) continue;
+      const k = won < 0 ? 1 : easeOutBack(clamp01((won - this.wave(i)) / FLOWER_MS));
+      const calm = won < 0 ? 0 : clamp01((PARTY_MS - won) / 900);
+      this.bloomAt((i % N) + 0.5, ((i / N) | 0) + 0.5, k * (0.82 + noise(i + 5) * 0.18), noise(i) * TAU + Math.sin(now / 420 + i) * 0.16 * calm);
+    }
+    if (won >= 0) for (let k = 0; k < 3; k++) {
+      const at = this.wonAt + 120 + k * 520;
+      if (before < at && now >= at) for (let i = 0; i < 26; i++) this.puff(this.rand() * N, this.rand() * N * 0.8, 0, i % 3 ? this.pal.face[1 + (i % 7)] : this.pal.petal, 1.7);
+    }
+
     // the tray: its three places, each a worn round of the lawn (D-178: no card) with its patch (dim when it fits
     // nowhere), the one in hand ringed; the places are taken hold of by their boxes, as before (layout.ts)
     const stuck = s.status === 'lost';
@@ -777,9 +893,33 @@ export class BlocksRenderer {
         ctx.lineWidth = Math.max(3, Math.min(6, l.trayCell * 0.12));
         const m = ctx.lineWidth / 2;
         ctx.beginPath(); ctx.ellipse(mx, my, box.w / 2 - m, box.h / 2 - m, 0, 0, TAU); ctx.stroke();
-      } else if (stuck || !this.fitsAnywhere(s, shape)) ctx.globalAlpha *= 0.38;
-      this.patch(shape, box.x + (box.w - shape.w * size) / 2, box.y + (box.h - shape.h * size) / 2, size);
+      } else if (stuck) ctx.globalAlpha *= lost >= 0 ? 1 - 0.62 * clamp01(lost * 1.6 - 0.6) : 0.38;
+      else if (!this.fitsAnywhere(s, shape)) ctx.globalAlpha *= 0.38;
+      // (at a loss it shakes its head before it dims: there is no room for it; one lifted by the keys bobs up)
+      const no = lost >= 0 && lost < 1 ? Math.sin(lost * Math.PI * 6) * (1 - lost) * size * 0.28 : 0;
+      this.patch(shape, box.x + (box.w - shape.w * size) / 2 + no, box.y + (box.h - shape.h * size) / 2, size);
       ctx.globalAlpha = 1;
+    }
+    // a seedling that came to help: rings and sparks round its place
+    const help = (now - this.rescueAt) / RESCUE_MS;
+    if (help >= 0 && help < 1 && this.rescueSlot >= 0) {
+      const box = l.slots[this.rescueSlot]!;
+      const mx = box.x + box.w / 2;
+      const my = box.y + box.h / 2;
+      ctx.strokeStyle = pal.heart;
+      for (let k = 0; k < 2; k++) {
+        const t = clamp01(help * 1.5 - k * 0.3);
+        if (t <= 0 || t >= 1) continue;
+        ctx.globalAlpha = 1 - t;
+        ctx.lineWidth = Math.max(2, cell * 0.16 * (1 - t));
+        ctx.beginPath(); ctx.ellipse(mx, my, box.w * (0.16 + 0.42 * easeOut(t)), box.h * (0.16 + 0.42 * easeOut(t)), 0, 0, TAU); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (this.flower) for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU + help * 1.6;
+        const fs = cell * 0.5 * Math.sin(help * Math.PI);
+        ctx.drawImage(this.flower, mx + Math.cos(a) * box.w * 0.4 - fs / 2, my + Math.sin(a) * box.h * 0.4 - fs / 2, fs, fs);
+      }
     }
 
     // patches gliding back to the tray
@@ -801,13 +941,32 @@ export class BlocksRenderer {
     // the patch in hand, over everything
     if (heldShape && view.carried && !view.planting) {
       this.carriedAt(view, heldShape, now, this.at);
-      this.patch(heldShape, this.at.x, this.at.y, this.at.scale);
-    }
+      const { x, y, scale } = this.at;
+      // it leans after the hand, and casts its shadow on the garden
+      if (moving) {
+        const speed = dt > 0 ? (view.px - this.handX) / dt : 0;
+        const want = Math.max(-0.09, Math.min(0.09, speed / 9000));
+        this.tilt += (want - this.tilt) * Math.min(1, dt * 16);
+        if (Math.abs(this.tilt) > 0.004) this.busy(now + 40); else this.tilt = 0;
+      } else this.tilt = 0;
+      this.handX = view.px;
+      const w = (heldShape.w * scale) / 2;
+      const h = (heldShape.h * scale) / 2;
+      ctx.save();
+      ctx.translate(x + w, y + h); ctx.rotate(this.tilt); ctx.translate(-w, -h);
+      ctx.fillStyle = pal.shadow;
+      ctx.beginPath();
+      const off = scale * 0.16;
+      for (let i = 0; i < heldShape.cells.length; i++) { const c = heldShape.cells[i]!; ctx.rect(c[0] * scale + off * 0.6, c[1] * scale + off, scale, scale); }
+      ctx.fill();
+      this.patch(heldShape, 0, 0, scale);
+      ctx.restore();
+    } else { this.tilt = 0; this.handX = view.px; }
 
     // petals
-    ctx.fillStyle = pal.petal;
     for (const p of this.petals) {
       if (!p.on) continue;
+      ctx.fillStyle = p.color;
       p.life -= dt * 1000;
       if (p.life <= 0) { p.on = false; continue; }
       if (p.life > p.max) continue;
@@ -844,6 +1003,9 @@ export class BlocksRenderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, ax * this.dpr, ay * this.dpr);
     ctx.globalAlpha = 1;
   }
+
+  /** How long (ms) something that spreads from the plot's middle takes to reach cell `i`. */
+  private wave(i: number): number { return Math.hypot((i % N) - 3.5, ((i / N) | 0) - 3.5) * 95; }
 
   /** Whether `shape` fits anywhere on the plot (read from the bits: a few ANDs, nothing built). */
   private fitsAnywhere(s: GameState, shape: Shape): boolean {

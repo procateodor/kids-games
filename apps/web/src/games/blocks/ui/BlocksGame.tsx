@@ -263,7 +263,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'rescue': {
           // a boost came to help as nothing fitted (D-174)
           const said = e.kind === 'seedling' ? t.rescued.seedling : t.rescued.clearing;
-          sound.deal(); shout(said, 'super'); words.push(said);
+          sound.rescue(); shout(said, 'super'); words.push(said);
           break;
         }
         case 'win': sound.win(); setWon(true); break;

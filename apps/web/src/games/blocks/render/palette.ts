@@ -23,6 +23,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The beds a patch would complete, lit before it is planted; and the outline of a place it does not fit. */
   lit: string;
   blocked: string;
+  /** What the patch in hand casts on the garden under it. */
+  shadow: string;
   /** The points that rise from a pick. */
   points: string;
   pointsEdge: string;
@@ -92,6 +94,7 @@ export function readPalette(el: Element): Palette {
     hint: rgb(mixRGB(card, ink, 0.5)),
     lit: rgb(dark ? WHITE : WHITE, dark ? 0.32 : 0.5),
     blocked: rgb(hue.red[500]),
+    shadow: rgb(BLACK, dark ? 0.3 : 0.15),
     points: rgb(dark ? hue.gold[500] : hue.gold[600]),
     pointsEdge: rgb(card),
     wicker: [rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.55))), rgb(dim(mixRGB(hue.orange[700], hue.gold[500], 0.22)))],

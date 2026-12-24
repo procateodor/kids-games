@@ -15,5 +15,7 @@ export class BlocksSound extends GameSound {
     const base = 523 * Math.pow(1.122, Math.min(6, chain - 1));
     [1, 1.26, 1.5, 2].slice(0, Math.min(4, beds + 1)).forEach((k, i) => this.tone(base * k, 0.16, { type: 'triangle', delay: i * 0.07, gain: 0.17 }));
   }
+  /** A boost comes to help: something sprouts, and a small bell. */
+  rescue() { this.tone(330, 0.22, { type: 'sine', to: 740, gain: 0.12 }); [988, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: 0.2 + i * 0.09, gain: 0.12 })); }
   sweep() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: 0.2 + i * 0.06, gain: 0.14 })); }
 }
