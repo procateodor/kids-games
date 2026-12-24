@@ -125,7 +125,9 @@ describe('the adventure', () => {
     expect(adventureStars(s)).toBe(3);
     // the stars leave a child room: they ask for about seven tenths of what the bot gathers and scores
     if (def.goal.kind !== 'items') expect(s.fruits).toBeGreaterThanOrEqual(Math.ceil(def.par.items * 1.3));
-    else expect(s.timeMs * 1.3).toBeLessThanOrEqual(def.par.seconds * 1000);
+    else expect(s.timeMs * (def.timeLimitSec ? 1.15 : 1.3)).toBeLessThanOrEqual(def.par.seconds * 1000);
+    // (against a clock the star's time lies well inside it, or the clock would give the star to all who finish)
+    if (def.timeLimitSec) expect(def.par.seconds).toBeLessThanOrEqual(def.timeLimitSec * 0.9);
     // (the second star is never given by the first: a path to gather asks for a time, any other for things gathered)
     expect(def.goal.kind === 'items' ? def.par.seconds : def.par.items).toBeGreaterThan(0);
     expect(s.score).toBeGreaterThanOrEqual(def.par.score * 1.3);

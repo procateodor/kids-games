@@ -108,7 +108,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Ghinde de aur', en: 'Golden Acorns' },
       goal: gather(170), speed: [9.2, 10.4], every: [1.3, 1.7], rows: { side: 2, pair: 2, logs: 2, bough: 2, hop: 1, duck: 1, roller: 1, hog: 1 }, items: 1, golden: 0.2, powers: ['magnet', 'double'], powerEvery: 110, par: [8050, 75] },
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Adună ghindele înainte să se termine timpul. Bălțile și poticnelile te costă secunde.', en: 'Gather the acorns before the time runs out. Puddles and stumbles cost you seconds.' },
-      goal: gather(118), time: 60, speed: [10, 11.5], every: [1.25, 1.6], rows: { side: 2, pair: 2, logs: 2, bough: 2, puddles: 3, roller: 2 }, powers: ['shield'], powerEvery: 170, par: [3800, 59] },
+      goal: gather(118), time: 60, speed: [10, 11.5], every: [1.25, 1.6], rows: { side: 2, pair: 2, logs: 2, bough: 2, puddles: 3, roller: 2 }, powers: ['shield'], powerEvery: 170, par: [3800, 53] },
     { title: { ro: 'Marea goană', en: 'The Great Dash' },
       goal: m(700), speed: [9.6, 12], every: [1.15, 1.6], rows: { side: 2, pair: 3, logs: 2, hop: 2, bough: 2, duck: 2, pick: 3, puddles: 2, roller: 3, hog: 3 }, golden: 0.1, powers: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, par: [10400, 147] },
   ]),
