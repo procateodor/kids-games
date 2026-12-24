@@ -152,9 +152,11 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
     for (const a of summary.achievements) top.set(a.id, Math.max(top.get(a.id) ?? 0, a.tier));
     for (const [id, tier] of top) chips.push({ key: `a-${id}-${tier}`, icon: <TrophyIcon />, text: `${s.achievement}: ${g.achievement[id as AchievementId].name}`, tone: PILL.purple });
   }
-  // pills of the band's own height, one after another
+  // pills of the band's own height, one after another. Where they do not all fit (a first win earns six) those after the
+  // XP keep only their sign (`data-earned`, kit/Hud.tsx), and one with no room for that either goes to a second line,
+  // which the band does not show: half a pill at a phone's edge was all there was of them
   return (
-    <div aria-live="polite" className="flex shrink-0 items-center gap-2 empty:hidden">
+    <div aria-live="polite" className="flex h-14 min-w-0 flex-wrap content-start gap-x-2 gap-y-10 overflow-hidden py-2.5 empty:hidden">
       <AnimatePresence>
         {chips.map((c, i) => (
           <motion.span
@@ -162,9 +164,9 @@ function Rewards({ summary, locale, onGone }: { summary: OutcomeSummary | null; 
             initial={{ opacity: 0, x: -12, scale: 0.9 }}
             animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 24 } }}
             exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className={cn('inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-extrabold whitespace-nowrap [&_svg]:size-5', STICKER_BORDER, c.tone)}
+            className={cn('inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-extrabold whitespace-nowrap [&_svg]:size-5', i > 0 && 'group-data-earned/band:px-2', STICKER_BORDER, c.tone)}
           >
-            {c.icon}{c.text}
+            {c.icon}<span className={i > 0 ? 'group-data-earned/band:sr-only' : undefined}>{c.text}</span>
           </motion.span>
         ))}
       </AnimatePresence>
