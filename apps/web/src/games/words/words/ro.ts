@@ -1,3 +1,5 @@
+import type { Classes } from './forms';
+
 /**
  * The Romanian words the game knows, written by hand for it: what a child of four to ten hears at home, in the yard and
  * in stories. Small letters, one space between. The first list is what the friends point at and what the endless crate
@@ -19,14 +21,14 @@ tobă pian chitară vioară fluier trompetă nai clopot clopoțel cântec dans m
 soare lună stea stele cer nor nori ploaie zăpadă vânt fulger tunet curcubeu ceață gheață fulg fulgi brumă rouă umbră lumină aer foc fum scânteie
 munte deal câmp pădure poiană luncă râu plajă val valuri insulă izvor cascadă peșteră potecă drum piatră pietre pământ noroi
 copac tei stejar brad salcie plop mesteacăn frunză frunze ramură creangă rădăcină floare flori lalea trandafir ghiocel narcisă zambilă crin mac margaretă păpădie iarbă trifoi mușchi ciupercă spic grâu sămânță boboc petală tulpină
-mamă tată bunic bunică frate soră bebe copil copii fată băiat prieten vecin oameni unchi mătușă văr rege regină prinț prințesă zână pitic uriaș cavaler castel coroană dragon balaur vrăjitor baghetă comoară cufăr
+familie jucărie jucării părinți mamă tată bunic bunică frate soră bebe copil copii fată băiat prieten vecin oameni unchi mătușă văr rege regină prinț prințesă zână pitic uriaș cavaler castel coroană dragon balaur vrăjitor baghetă comoară cufăr
 păr ochi ureche gură dinte dinți limbă gât mână mâini deget degete burtă spate picior picioare genunchi umăr cot talpă obraz frunte gene inimă barbă
 haină haine rochie fustă pantaloni cămașă tricou bluză pulover geacă palton fular mănuși căciulă șapcă pălărie șosete pantofi ghete cizme papuci curea buzunar umbrelă rucsac ochelari pijama
 bun bună mici mică nou nouă vechi înalt scund lung scurt lat gras slab greu ușor cald rece dulce acru amar sărat moale tare curat murdar plin gol frumos urât vesel trist cuminte harnic leneș iute încet rapid blând
 roșu verde galben albastru alb negru maro roz mov gri auriu
 unu doi două trei patru cinci șase șapte opt zece sută
 zi zile noapte seară dimineață prânz azi ieri mâine ani oră ore vară iarnă toamnă primăvară
-merge vine fuge zboară înoată cade urcă coboară doarme mănâncă bea râde plânge cântă dansează desenează scrie citește vede aude miroase gustă simte spune strigă ascultă dă ia pune ține caută găsește face taie lipește coace spală udă crește sapă plantă
+iubește ajută deschide închide aduce pleacă sărută zâmbește merge vine fuge zboară înoată cade urcă coboară doarme mănâncă bea râde plânge cântă dansează desenează scrie citește vede aude miroase gustă simte spune strigă ascultă dă ia pune ține caută găsește face taie lipește coace spală udă crește sapă plantă
 parc curte grădină sat oraș stradă bloc fermă grajd coteț cuib vizuină stup fân gard poartă fântână moară tractor căruță plug
 autobuz tramvai metrou camion taxi gară port far semafor pilot marinar doctor bucătar brutar pompier fermier pictor cosmonaut rachetă planetă
 cadou colind urare glob steluță sărbătoare lumânare
@@ -48,7 +50,7 @@ la laci lacrimi lacrimă lacul lacuri lampa lanț lanțuri laptele larg largă l
 mai mal malul maluri mama mami mari marionetă marți masa masca mască matur maturi mea meci mei melci mele melodie meniu mere merg meri mers mesaj mese meu mi mia miau mie miei miercuri mierlă miez mii mijloc mil milă mine minte minune minut mirare mire mireasă mișcă mod modă mop mopuri morcovi moș moși moț muc multe mulți muncește muncă munți mure mut mută mușcată mușcă mușețel muște mâl mâțe mâță mărul mătase
 naiuri nani nap napi nară nasturi naș nea neam neted nicio nimic ninge nins ninsoare ninsori nisipul nod noduri nopți nora normă noroc norul nostim note nouri nuca nuci nufăr numai nume numere nuntă nutreț nări
 oaia oala oale oare oase oaspeți obiect oblu obosit obraji ocean ochean ochelar ocol oferă ogor oi olar omleta omletă omul omuleț omăt opri or orar orașe ordine orice orz os ospăț ouat ouăle oval ovăz oțet
-pace pachet pagini pagină palat palme palmă pandă panglică panou pantof pantă papuc par pari parte pas pasă patrat paturi pată pași pene pepeni pere perete pereți peri perle perlă perne pernă pete petec petic petrecere picur picătură piele piese piesă pieton piftie pilaf pilă pin pini pirat pirați pisic pisici pisoi pită piure plan plante planuri plase plasă plată plic plicuri plimbare plină plisc ploaia ploi plopi plus plută poame poamă poate poduri poet poezie pol poli pomi pompă pomul popas popice popor porci porți pot potcoavă poze poză poșta poștă poți praf praz prea preș pricină prieteni primul prin prinde prins prun prune pruni pun punct puncte pungi pungă punte punți pup pupic pupici pupă pur purice purici pură putere puțin puțină pâlnie pâlnii pânze pânză păduri păpuși părți pătrat păturică pătură păun păuni
+pace pachet pagini pagină palat palme palmă pandă panglică panou pantof pantă papuc par pari parte pas pasă pătrat paturi pată pași pene pepeni pere perete pereți peri perle perlă perne pernă pete petec petic petrecere picur picătură piele piese piesă pieton piftie pilaf pilă pin pini pirat pirați pisic pisici pisoi pită piure plan plante planuri plase plasă plată plic plicuri plimbare plină plisc ploaia ploi plopi plus plută poame poamă poate poduri poet poezie pol poli pomi pompă pomul popas popice popor porci porți pot potcoavă poze poză poșta poștă poți praf praz prea preș pricină prieteni primul prin prinde prins prun prune pruni pun punct puncte pungi pungă punte punți pup pupic pupici pupă pur purice purici pură putere puțin puțină pâlnie pâlnii pânze pânză păduri păpuși părți pătrat păturică pătură păun păuni
 rachete raci raclete radieră radio raft rafturi rag rai rama rame ramuri ramă ranița rană ranță rar rară ras rasă raze rază rața rațe rea reci regi rele ren reni repede rest rezervă rețetă roade rochii rod roi rol romb ros roze roză roșii roți rufe rufă rugină runc rup rupe rută rând rândul rânduri râs râsete rât râul râuri rădăcini răsărit rățușcă
 sa saci sale salt salturi salut sală sar sari sate scai scama scame scaune scenă sclipici scoabă scoarță scoate scoici scoică scop scor scorbură scufiță scut scute scuturi scări se seacă seamă sec semn semne sendviș senin serbare sere seri serial sertar seră set sete sfat sfaturi sfârșit sirop sită slabă slănină smoală smochină snop snopi soarele sodă soi solzi somn somnoros somon sorbet sorcovă sori sos sosuri spațiu spice spin spini sport spumă spăl stai stat stau steag steaguri steaua stejari stivă stol strop stropi strung struț struți stuf stupi stânci stâncă stânga stă sucuri suflă sul suluri sun sunt suntem sună supe sur surori surpriză surâde surâs sute să săgeată sălbatic săli sănii sănătos săptămână sărut său
 ta tabără tac tace taci tacâm tai talc tale tapet tari tata tați te teacă teatru telefon telescop televizor teme tenis tigri timbru timp tine tip toacă toamna toarce toate tobe toc tocană ton toni top topor tors torturi tot toți trage traistă treabă treaptă trec trece trenuri trepte trio tristă triunghi triști troc trompete trup trupă tub tuburi tuna tunel tuns tur turn turnuri tură tuse tușă tânăr târg târziu tăciune tău
@@ -58,4 +60,80 @@ zahar zale zar zare zaruri zbor zboruri zebre zgomot zic zicală zice zid ziduri
 îmi în îngheț întreb învață îți
 șa șal șaluri școli șef șes șir șiruri șnur șnururi șoc șold șop șopti șopârlă șorț șosea știe știu știucă ștrand șuier șura șurub șuruburi șură șă
 țarc țară țeapă țeavă țel țepi țestoasă țintă țipă țipăt țuguiată țurțur țurțuri țăran țări
+`;
+
+/** The endings: masculine nouns, neuter ones in -uri and in -e, feminine ones in -e and in -i; adjectives; verbs as „adun”, „desenez”, „citesc”, „locuiesc”. */
+export const CLASSES: Classes = {
+  M: ['', 'i', 'ul', 'ii'], N: ['', 'uri', 'ul', 'urile'], R: ['', 'ri', 'l', 'rile'], E: ['', 'e', 'ul', 'ele'], F: ['ă', 'e', 'a', 'ele'], G: ['ă', 'i', 'a', 'ile'], I: ['ie', 'ii', 'ia', 'iile'],
+  A: ['', 'ă', 'i', 'e'], T: ['t', 'tă', 'ți', 'te'], O: ['os', 'oasă', 'oși', 'oase'],
+  VA: ['', 'i', 'ă', 'ăm', 'ați', 'e', 'at', 'a'], VT: ['t', 'ți', 'tă', 'tăm', 'tați', 'te', 'tat', 'ta'], VZ: ['ez', 'ezi', 'ează', 'ăm', 'ați', 'eze', 'at', 'a'],
+  VS: ['esc', 'ești', 'ește', 'im', 'iți', 'ească', 'it', 'i'], VI: ['iesc', 'iești', 'iește', 'im', 'iți', 'iască', 'it', 'i'],
+};
+export const FORMS = `
+M pom lup corb cerb porc melc papagal pinguin delfin cocoș morcov copac stejar nuc prieten vecin elev bunic pitic uriaș cavaler doctor bucătar pompier fermier pictor covrig cartof pantof rechin țânțar păianjen
+greier nor fulg vultur crab rac cuc trandafir crin mac plop fag arțar ciorap prinț balaur dragon moș an ban sac struț cocor ursuleț iepuraș căluț castor hamster cozonac stup colac cireș prun măslin
+brutar marinar grădinar actor scriitor sportiv călător campion jucător țăran cosmonaut/,ul motan cârlionț ghiocel/,ul nap cuișor/,i crap/,i,ul,ii bujor ied/,ul umăr/,ul curcan gândac pelican iepuri/,i
+arici/,ul,i tei/,ul,i pui/,ul,i ardei/,ul,i licurici/,ul,i pisoi/,ul,i unchi/,ul,i ochi/,ul,i tigr/u,i,ul,ii le/u,i,ul,ii mie/l,i,lul,ii iezi/,i mânz/,ul mânji/,i ca/l,i,lul,ii ur/s,și,sul,șii câin/e,i,ele,ii bo/u,i,ul,ii
+porumbe/l,i,lul,ii căț/el,ei,elul,eii miț/ă,e,a,ele iepur/e,i,ele,ii șoarec/e,i,ele,ii peșt/e,i,ele,ii flutur/e,i,ele,ii bra/d,zi,dul,zii strugur/e,i,ele,ii pepen/e,i,ele,ii nastur/e,i,ele,ii pa/s,și,sul,șii
+elefan/t,ți,tul,ții pantaloni/,i fra/te,ți,tele,ții băia/t,tul băie/ți,ții ta/tă,ți,ta,ții re/ge,gi,gele,gii pira/t,ți,tul,ții robo/t,ți,tul,ții zme/u,i,ul,ii,ie,iele pilo/t,ți,tul,ții pere/te,ți,tele,ții mun/te,ți,tele,ții
+din/te,ți,tele,ții om/,ul oameni/,i copi/l,i,lul,ii genunchi/,ul,i umeri/,i părin/te,ți,tele,ții nepo/t,ți,tul,ții poe/t,ți,tul,ții arti/st,ști,stul,știi turi/st,ști,stul,știi domn/,i,ul,ii vițe/l,i,lul,ii purce/l,i,lul,ii gușter/,i
+N drum gard lac câmp cort pat pod tort foc nas gât loc lanț parc bloc vânt joc lift raft tren turn val vis zid somn plic ceas ceai ham sirop deal gem suc bec cub nod fus mal steag ștrand șnur târg tub tur salt set
+sport stol trup iaz iaurt dar dans gând gust grup cuib dulap dop corp săpun arc coș pix glob grajd lucru/,l tunel/,ul,uri,urile halat/,ul,e,ele lup/ă,e,a,ele ghivec/i,iul,e,ele vânt gând râs/,ul,ete zbor șir șort gong/,ul,uri,urile
+hanorac/,ul,e,ele chec cotlon/,ul meci/,ul,uri,urile troleu/ noroc/,ul zahăr/,ul unt/,ul fum/,ul lapte/,le orez/,ul grâu/,l porumb/,ul usturoi/,ul nisip/,ul,uri cer/,ul,uri fân/,ul aer/,ul lemn/,ul,e,ele
+R râu tricou stilou cadou birou metrou panou tablou
+E caiet cuțit clopot castel scaun pulover fular pătrat desen cântec animal autobuz pian fluier deget spital oraș sat ghiozdan pahar borcan vas ac act hambar bilet costum ecran robinet ciocan penar manual braț zgomot colind
+felinar zâmbet sunet secret coteț lacăt sertar pachet leagăn tobogan titirez inel semn tunet fulger fruct muzeu/,l teatru/,l ghem spic burete/,le bureți/,i cerc/,uri,ul,urile coridor/,ul aliment instrument prânz/,ul,uri măr/,ul mere/,le
+cov/or,oare,orul,oarele crei/on,oane,onul,oanele pici/or,oare,orul,oarele vap/or,oare,orul,oarele tract/or,oare,orul,oarele avi/on,oane,onul,oanele bal/on,oane,onul,oanele cami/on,oane,onul,oanele vag/on,oane,onul,oanele
+izv/or,oare,orul,oarele palt/on,oane,onul,oanele telef/on,oane,onul,oanele ogor/,ul ogoare/,le stadi/on,oane,onul,oanele pros/op,oape,opul,oapele o/s,ase,sul,asele c/orn,oarne,ornul,oarnele cap/,ete,ul,etele cuv/ânt,inte,ântul,intele ou/,ă,l,ăle
+cui/,e,ul,ele triunghi/,uri,ul,urile obraz/,ul obraji/,i cufăr/,ul cufere/,le mot/or,oare,orul,oarele bob/,ul boabe/,le tramvai/,e,ul,ele televizor/,ul autocar/,e,ul,ele fier/,ul fir/,e,ul,ele jurnal joi/ ajutor/,ul câștig/,ul,uri,urile
+F cas mas oal albin raț capr balen maimuț girafă/ giraf zebr libelul veveriț bufniț prun alun castan banan portocal căpșun mur afin vișin cais salat sup ciorb plăcint turt clătit bomboan ciocolat/ă,a înghețat vaz sob furculiț sticl
+gum tabl cret pensul rigl liter clas tem pauz biciclet trotinet rachet planet tob chitar trompet not umbr plaj insul frunz narcis zambil margaret petal mam regin prințes zân coroan baghet lab hain fust bluz șoset cizm umbrel toamn ferm căruț
+pern camer plas undiț țestoas plant ghind aț bul ap ram pagin/ă,i,a,ile rim steluț fetiț căsuț pălărioar/ă,a bărcuț/ă,e,a,ele rândunic/ă,a rândunele/,le siren cascad galerie/ stânc/ă,i,a,ile ferestr/uică,uica
+barier vitrin pist/ă,e,a,ele carot carapac/e,ea bărbuț carameluță/ hart/ă,a hărți/,le tren/uț,uțul mes/e,ele roab trus lecți/e,i,a,ile lanternă/ lantern cârp roi/,ul viță/ codiț fundiț picătur/ă,i,a,ile
+G pisic furnic vac foc nuc piersic prăjitur uș lingur păpuș mașin lun lumin peșter potec ramur rădăcin ciuperc mătuș gur limb inim arip căciul mănuș grădin fântân pătur găin curc scoic lacrim bunic omletă/ mătur foarfec inimioar/ă,a
+aventur/ă,i,a,ile întrecer/e,i,ea,ile pietricic/ă,a bucur/ie,ii,ia,iile
+I per farfur cut hârt familie/ famil jucăr pălăr roș rochie/ roch fel fun bucătăr prăvăl librăr cop corabie/ prieten câmp
+gâs/că,ca,te,tele broas/că,ca broaște/,le b/arză,erze,arza,erzele leb/ădă,ede,ăda,edele mus/că,ca muște/,le omi/dă,zi,da,zile pas/ăre,ărea păsări/,le vulp/e,i,ea,ile vrab/ie,ia vrăbii/,le p/ară,ere,ara,erele lămâ/ie,i,ia,ile
+cire/ș cireaș/ă,a cireșe/,le cea/pă,pa cepe/,le v/arză,erze,arza,erzele gogoaș/ă,a gogoși/,le sc/ară,ări,ara,ările perde/a,le,aua,lele oglin/dă,zi,da,zile c/adă,ăzi,ada,ăzile c/ană,ăni,ana,ănile tiga/ie,ia tigăi/,le găle/ată,ata,ți,țile
+che/ie,i,ia,ile lop/ată,ata,eți,ețile car/te,tea cărți/,le fo/aie,i,aia,ile culo/are,ri,area,rile pove/ste,stea,ști,știle șco/ală,li,ala,lile b/ancă,ănci,anca,ăncile ming/e,i,ea,ile ro/ată,ți,ata,țile b/arcă,ărci,arca,ărcile
+s/anie,ania,ănii,ăniile vio/ară,ri,ara,rile stea/,ua stele/,le plo/aie,i,aia,ile pădur/e,i,ea,ile pi/atră,etre,atra,etrele cre/angă,ngi,anga,ngile flo/are,ri,area,rile lale/a,le,aua,lele sămânț/ă,a semințe/,le f/ată,ete,ata,etele
+s/oră,urori,ora,urorile urech/e,i,ea,ile mâ/nă,na mâini/,le bur/tă,ta,ți,țile t/alpă,ălpi,alpa,ălpile b/arbă,ărbi,arba,ărbile co/adă,zi,ada,zile cămaș/ă,a cămăși/,le ge/acă,ci,aca,cile ș/apcă,epci,apca,epcile ghe/ată,te,ata,tele
+cure/a,le,aua,lele noap/te,tea nopți/,le zi/,le,ua,lele se/ară,ri,ara,rile i/arnă,erni,arna,ernile v/ară,eri,ara,erile primăv/ară,ara,eri cur/te,tea,ți,țile str/adă,ăzi,ada,ăzile po/artă,rți,arta,rțile mo/ară,ri,ara,rile
+g/ară,ări,ara,ările l/adă,ăzi,ada,ăzile lumân/are,ări,area,ările l/ampă,ămpi,ampa,ămpile pode/a,le,aua,lele fere/astră,stre,astra,strele c/ască,ăști,asca,ăștile pâin/e,i,ea,ile lân/ă,a zăp/adă,ada,ezi clădir/e,i,ea,ile
+m/are,ări,area,ările va/le,lea văi/,le sar/e,ea mier/e,ea carn/e,ea brânz/ă,a făin/ă,a caf/ea,ele,eaua,elele felin/ă smântân/ă,a mazăr/e,ea fasol/e,ea iarb/ă,a ierburi/ ceaț/ă,a gheaț/ă,a rou/ă,a soare/,le statu/ie,i,ia,ile câmpi/e,i,a
+jum/ătate dimine/ață,ața,ți săptămân/ă,a,i jumăt/ăți ur/mă,me,ma,mele or/ă,e,a,ele nou/ă plimb/are,area,ări mânc/are,area,ăruri cânt/are înt/âmplare muzic/ă,a nin/soare,sori,soarea
+A alb galben mic/,ă,i bun plin slab amar murdar gol/ vesel harnic leneș sărac bolnav bătrân strâmb darnic singur puternic/,ă,i,e drăgălaș simplu/ isteț/ țepos/ gustos/ blondă/ blond/ gălbui/ albăstrui/ străin/,ă,i,e senin puțin viclean/ voinic/,ă,i,e
+T înal scur la săra cura urâ  usca ferici supăra obosi pătra colora speria mira aluneca/ cinsti liniști grăbi deosebi/ cop/t,ți,tul
+O frum curaj bucur sănăt gust somnor călduros/ friguros/ prietenos/
+= neagră negri negre negru roșu roșie roșii verde verzi albastru albastră albaștri albastre maro nou nouă noi vechi veche scund scundă scunzi scunde lung lungă lungi gras grasă grași grase greu grea grei grele ușor ușoară ușori ușoare
+cald caldă calzi calde rece reci dulce dulci acru acră acri acre moale moi tare tari goală goi goale tristă triști triste trist cuminte cuminți iute iuți încet înceată înceți încete rapid rapidă rapizi rapide blând blândă blânzi blânde
+deștept deșteaptă deștepți deștepte bogat bogată bogați bogate rotund rotundă rotunzi rotunde proaspăt proaspătă proaspeți proaspete ud udă uzi ude coaptă coapte crud crudă cruzi crude isteț isteață isteți istețe
+mândru mândră mândri mândre tânăr tânără tineri tinere sătul sătulă sătui sătule larg largă largi drept dreaptă drepți drepte adânc adâncă adânci gros groasă groși groase subțire subțiri auriu aurie aurii argintiu argintie argintii
+mari simplu simplă simpli simple întreg întreagă întregi viu vie vii alt altă alți alte tot toată toți toate prim prima primul primii unu una unul multă mulți multe
+VA adun strig urc culc ridic gâdil pup arunc repar bucur termin explic coafă/ mir apuc/,i,ă,ăm,ați,e,at,a sper murmur/,i,ă,ăm,ați,e,at,a scutur/,i,ă,ăm,ați,at,a separ adăug/ urmăr/
+VT cân ascul aju săru mu ui salu cau/t,ți,tă,te cău/tăm,tați,tat,ta imi tres/ arăta/ ară/t,ți,tăm,tați,tat,ta ara/tă,te în/ot,oți,oată,oate înot/a,at,ăm,ați gu/st,ști,stă,stăm,stați,ste,stat,sta aștep/t,ți,tăm,tați,te,tat,ta așteap/tă
+VZ desen lucr dans pict color not vis păstr salv form plant lumin vizit pedal balans decor patin aranj invent telefon jongl galop 
+VS cit vorb povest iub prim gând glum găs hrăn lip mulțum opr păz clăd clip găt grăb îngrij ocol odihn plut pregăt priv sfârș top trez zâmb învârt/,im,iți,it,i învelesc/ învel împlet mirosi/ ghic păș coborî/ ghici/
+bucurăm/ rostogol urmăr înverz  stropi/ strop rot păcăl foșn cirip/esc,i,ește,it topăi/ sosesc/ sos chicot ascuți/ curăț/,ă,at,a,ăm cureți/
+VI dăru locu constru tră
+= plimb/,i,ă,ăm,ați,e,at,a latră/ sp/ăl,eli,ală,ălăm,ălați,ele,ălat,ăla num/ăr,eri,ără,ărăm,ărați,ere,ărat,ăra plec/,i,ăm,ați,e,at,a pleacă aplec/,i,ăm,at,a apleacă aler/g,gi,găm,gați,ge,gat,ga aleargă sar/,i,e,ă săr/im,iți,it,i zbo/r,ri,ară,are zbur/ăm,ați,at,a
+jo/c,ci,acă,ace juc/ăm,ați,at,a mușc/,ă,ăm,ați,at,a muști muște usuc/,i,ă,e car/,i,ă,e căr/ăm,ați,at,a sap/,i,ă,e săp/ăm,ați,at,a u/d,zi,dă,dăm,dați,de,dat,da ta/i,ie tăi/em,ați,at,a înv/ăț,eți,ață,ețe învăț/ăm,ați,at,a
+cump/ăr,eri,ără,ărăm,ărați,ere,ărat,ăra intr/u,i,ă,ăm,ați,e,at,a sufl/u,i,ă,ăm,ați,e,at,a afl/u,i,ă,ăm,ați,e,at,a umbl/u,i,ă,ăm,ați,e,at,a așez/,i,ăm,ați,e,at,a așază legăn/,at,a leagănă legene
+merg/,i,e,em,eți meargă mers fug/,i,e,im,iți,ă,it vi/n,i,ne,nă ven/im,iți,it,i dorm/,i,im,iți,it doarm/e,ă văd ve/zi,de,dem,deți,dea vadă văzut au/d,zi,de,zim,ziți,dă,zit râ/d,zi,de,dem,deți,dă plâng/,i,e,em,eți,ă plâns
+scri/u,i,e,em,eți,s fa/c,ci,ce,cem,ceți,că făcut pu/n,i,ne,nem,neți,nă,s ți/n,i,ne,nem,neți,nă ținut co/s,și,ase,asem,aseți,asă cusut co/c,ci,ace,acem,aceți,acă ca/d,zi,de,dă căd/em,eți,ea căzut cobo/r,ri,ară,are cobor/âm,âți,ât,î
+be/au,i,a,m,ți băut da/u,i,,ți,t dă dăm dea ia/u,,să iei luăm lua/ți,t, sta/u,i,,ți,t stă stăm mănânc/,i,ă,e mânc/ăm,ați,at,a spu/n,i,ne,nem,neți,nă,s zi/c,ci,ce,cem,ceți,că,s ști/u,i,e,m,ți,ut vre/au,i,a,m,ți vrut po/t,ți,ate put/em,eți,ut,ea
+am ai are ave/m,ți,a aibă avut sunt/,em,eți ești este fie fost fi eram erai era erau deschi/d,zi,de,dem,deți,dă,s închi/d,zi,de,dem,deți,dă,s aprin/d,zi,de,dem,deți,dă,s stin/g,gi,ge,gem,geți,gă,s prin/d,zi,de,dem,deți,dă,s
+tra/g,gi,ge,gem,geți,gă,s împin/g,gi,ge,gem,geți,gă,s adu/c,ci,ce,cem,ceți,că,s du/c,ci,ce,cem,ceți,că,s cre/sc,ști,ște,ștem,ască,scut cunosc cunoaște ninge plouă nins plouat ie/s,și,se,șim,șiți,șit iasă
+sim/t,ți,te,țim,țiți,tă,țit spar/g,gi,ge,gem,gă,t rup/,i,e,em,eți,ă,t ba/t,ți,te,tem,teți,tă bătut fier/b,bi,be,bem,t umpl/u,i,e,em,eți,ut ascun/d,zi,de,dem,deți,dă,s răspun/d,zi,de,dem,dă,s ajung/,i,e,em,eți,ă ajuns
+strâng/,i,e,em,eți,ă strâns alegi aleg alege alegem alegeți ales culeg culegi culege culegem culegeți cules înțeleg înțelegi înțelege înțeles întreb/,i,ăm,ați,e,at,a întreabă joace încep/,i,e,em,eți început încape încap
+miros/,i,im,it,i miroase sforăi/,e,t țopăi/,e,t,m topăi/e latră lătrat miaună miorlăi/e,t mugește behăie cârâie vâslesc vâslește vâsli desfac desface desfăcut găsit pierd pierde pierdut întind întinde întins ating atinge atins
+bea bem mănâncă doarme sună bagă bag scoate scot scos pornește porni pornit oprit culcat trezit zboară mișc mișcă mișcat pictat atârnă picură clipi curge curg spală speli taie lustruit ferit încălță încălțat îmbracă îmbrăcat dezbracă
+ajunge caut găsesc iubesc mingi mașini familie părinți câini copaci
+`;
+
+/** The animals, for the crate where they count twice. */
+export const ANIMALS = `
+cal cai câine câini pisică pisici pisoi motan porc porci purcel vacă vaci bou boi vițel găină găini cocoș pui rață rațe gâscă gâște capră capre ied iezi oaie oi miel miei berbec urs urși ursuleț vulpe vulpi lup lupi leu lei tigru zebră
+bufniță cuc cuci corb barză berze vrabie broască broaște pește pești crap știucă rac raci melc melci crab râmă albină albine furnică fluture gândac țânțar omidă greier arici iepure iepuri șoarece veveriță castor cerb căprioară elefant
+maimuță girafă cămilă panda koala pinguin focă foci balenă delfin rechin șarpe șerpi papagal lebădă măgar ponei muscă muște viespe cârtiță bizon ren vidră pelican struț curcan
 `;

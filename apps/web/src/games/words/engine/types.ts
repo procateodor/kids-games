@@ -25,16 +25,37 @@ export interface Cell {
   told: boolean;
 }
 
-/** A word of the crossing: its cells in reading order, whether it runs down, and the cell of its picture. */
-export interface Slot { word: string; cells: readonly number[]; down: boolean; px: number; py: number; got: boolean }
+/** What stands beside a word and helps to find it: its picture, its family's sign, the mirror between two words, a friend's words above the board, or nothing. */
+export type Card = 'picture' | 'family' | 'mirror' | 'none';
+/** A word of the board: its cells in reading order, whether it runs down, and the cell of its card. */
+export interface Slot { word: string; cells: readonly number[]; down: boolean; px: number; py: number; card: Card; got: boolean }
 
 /** A letter on its way to its place: from which stone, when it leaves and when it lands (steps). */
 export interface Flight { from: number; ch: Letter; cell: number; slot: number; at: number; lands: number; last: boolean }
 
-/** Written by hand in a level: the word, the column and row of its first letter, and whether it runs down. */
+/** A word on the board: the word (its syllables parted by a hyphen where each is one stone; in a gap round the letter it lacks is a capital), the column and row of its first letter, and whether it runs down. */
 export type Put = readonly [word: string, x: number, y: number, down?: 1];
 
-export interface Board { letters: string; put: readonly Put[] }
+/**
+ * What is played (rounds.ts says how each is written): words that cross; words that lack a letter; any words at all;
+ * a friend's sentence that lacks a word; words and their mirrors; a ladder where one letter changes; the crate.
+ */
+export type Kind = 'cross' | 'gap' | 'free' | 'say' | 'mirror' | 'ladder' | 'crate';
+/** What is asked in the crate: words; words of four letters or more; the golden letters let out; the heap made low enough for a friend to climb out; words, of which a family's count twice. */
+export type Aim = 'words' | 'long' | 'gold' | 'low' | 'animals';
+export interface Round {
+  kind: Kind;
+  letters: readonly string[];
+  put: readonly Put[];
+  /** Which of the letters has a golden rim (-1: none), and how many words or stones are asked for where there are no places. */
+  gold: number;
+  need: number;
+  family?: string;
+  text?: string;
+  aim?: Aim;
+  stones?: number;
+  sack?: number;
+}
 
 export interface LevelDef {
   id: string;
@@ -44,16 +65,15 @@ export interface LevelDef {
   title: Text;
   tip: Text;
   boss?: boolean;
-  board: Record<Locale, Board>;
   /** Tries that may find nothing before the twig is bare. A word found grows a leaf back. */
   leaves: number;
-  /** The second star: so many of them at most. */
-  misses: number;
-  /** The third star: so many words more than the board asks for; 0 asks to do without a friend's help instead. */
+  /** The second star: so many words for the jar; 0 asks to do without a friend's help instead. */
   more: number;
+  /** The third star: so many tries that found nothing at most. */
+  misses: number;
   /** Seconds of quiet before a friend points at the first letters. */
   patience: number;
-  /** How many letters each word begins with, already there. */
+  /** How many letters each word begins with, already there (never all of them, and none in the rounds that show a word already). */
   given: number;
 }
 
@@ -63,18 +83,21 @@ export interface GameConfig {
   locale: Locale;
   difficulty?: Difficulty;
   seed: number;
-  board: Board | null;
+  /** A level's rounds, one after another; none in the endless crate. */
+  rounds: readonly Round[];
   leaves: number;
   misses: number;
   more: number;
   patience: number;
   given: number;
   crate: Crate | null;
+  /** Words of the family that counts twice in a crate that asks for them. */
+  family?: ReadonlySet<string>;
   starsAt?: readonly number[];
 }
 
 /** The endless crate: how many stones lie in it, how many letters wait in the sack, what a word brings back into it by its length, and what an empty try costs. */
-export interface Crate { stones: number; sack: number; back: readonly number[]; miss: number }
+export interface Crate { stones: number; sack: number; back: readonly number[]; miss: number; aim?: Aim }
 
 export type GameEvent =
   /** A letter joined the line (`n` letters long now), or was taken back. */
@@ -86,6 +109,8 @@ export type GameEvent =
   | { type: 'found'; word: string; ids: readonly number[]; slot: number; points: number; gold: boolean }
   /** A word that is not on the board. */
   | { type: 'jar'; word: string; ids: readonly number[]; points: number }
+  /** A word where any will do: the `n`th on the list. */
+  | { type: 'listed'; word: string; ids: readonly number[]; n: number; points: number; gold: boolean }
   /** A word found before. */
   | { type: 'again'; word: string; ids: readonly number[]; slot: number }
   /** Letters that make no word the game knows. `cost`: a leaf fell, or a letter from the sack. */
@@ -104,6 +129,10 @@ export type GameEvent =
   | { type: 'point'; ids: readonly number[]; slot: number; asked: boolean }
   /** The sack is empty: these are the last letters. */
   | { type: 'last' }
+  /** What a level's crate asks for has come nearer (a golden letter is out, the heap is lower, a word counted twice). */
+  | { type: 'nearer'; by: number }
+  /** The next round of the level is on the table. */
+  | { type: 'round'; n: number }
   | { type: 'won' }
   | { type: 'lost' };
 
@@ -127,6 +156,17 @@ export interface GameState {
   cells: Cell[];
   slots: Slot[];
   flights: Flight[];
+  /** Which round is on the table, and what of its aim is done where there are no places to fill. */
+  round: number;
+  got: number;
+  /** Words found where any will do. */
+  list: { word: string; gold: boolean }[];
+  /** The crate on the table, or null when it is a board. */
+  crate: Crate | null;
+  /** How often in a row letters were changed because no word reached a golden one. */
+  stirs: number;
+  /** What was typed of the line (a syllable is chosen by its first letters). */
+  typed: string;
   /** Words found that the board does not ask for. */
   jar: string[];
   /** Words found, all told; and the longest. */

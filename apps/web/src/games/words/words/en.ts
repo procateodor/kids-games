@@ -1,3 +1,5 @@
+import type { Classes } from './forms';
+
 /**
  * The English words the game knows, written by hand for it: what a child of four to ten hears at home, in the yard and
  * in stories. Small letters, one space between. The first list is what the friends point at and what the endless crate
@@ -44,4 +46,59 @@ vast veil vein very vest view village visit voice vote
 wag wags wake wand want ward ware was way ways we weak wed week weep weigh welcome went were west wheat which while whip whisk whole wig will win wing wings wins wipe wire with woke wolves won wonder wool word words wore work world wrap wren
 yak yam yarn year yell yet yolk you your yum
 zone zoom
+`;
+
+/** The endings: nouns with -s and with -es, verbs as "jump", "bake" and "brush", words in -y, and describing words as "tall" and "nice". */
+export const CLASSES: Classes = {
+  S: ['', 's'], X: ['', 'es'], V: ['', 's', 'ed', 'ing'], E: ['e', 'es', 'ed', 'ing'], C: ['', 'es', 'ed', 'ing'], Y: ['y', 'ies'], T: ['y', 'ies', 'ied', 'ying'], Z: ['', 's', 'ing'], A: ['', 'er', 'est'], R: ['e', 'er', 'est'], I: ['y', 'ier', 'iest'],
+};
+export const FORMS = `
+S ant ape bat bear bee beetle bird bug bull calf/ calves/ camel cat chick cow crab cub duck eagle eel elk/ emu flea frog goat hen horse kitten lamb lion lizard mole monkey moth mule newt otter owl panda parrot penguin pig pony/
+rabbit ram rat robin seal shark shrimp skunk sloth slug snail snake spider squid/ swan tiger toad turkey turtle wasp whale worm zebra koala giraffe hippo puffin badger beaver ladybug ladybird hamster gerbil lobster
+seagull pelican peacock flamingo cheetah leopard gorilla dolphin walrus/ octopus/ octopuses/ squirrel hedgehog dragonfly/ insect kangaroo dog doe stag piglet duckling gosling cockerel/ rooster chicken
+apple banana bean berry/ berries/ bun cake carrot cheese cookie egg fig grape kiwi lemon lime melon muffin nut olive onion orange pea peanut pear pepper pie pizza plum salad sandwich/ snack soup tart tea toast/ waffle pancake
+biscuit burger sausage noodle pumpkin cucumber cabbage lettuce crumb cracker doughnut lolly/ lollies/ raisin sprout turnip parsnip pickle nugget omelette crisp loaf/ loaves/
+arm bone cheek chin ear elbow eye finger hand head heart heel hip knee leg lip nail neck nose palm shin thumb toe wrist eyebrow freckle
+bag basket bath bed bell blanket book boot bottle bowl broom bucket button candle card carpet chair clock coat comb cot curtain cushion desk door drum fan flag floor fork frame gate glove hat hook house jacket jar jug key
+ladder lamp lid lock map mat mirror mug nest net oven pan pen pencil pillow pin plate pocket pot purse ring roof room rope rug ruler sack shirt skirt sock sofa spoon stool table tap tent tile towel tray tub vase wall zip
+cardigan jumper sweater trouser/ trousers bracelet necklace poster drawer freezer heater kettle saucer teapot teacup picture sticker letter envelope parcel present candle doormat blind bookcase
+toy ball balloon bike block boat cab car cart crane doll game kite marble mask piano plane puppet puzzle robot rocket ship skate sled slide swing taxi top tractor train truck van wagon wheel violin flute guitar trumpet song
+scooter tricycle ferry/ ferries/ tram tanker lorry/ lorries/ digger dumper helicopter submarine trolley sailboat engine whistle/ whistles/ trampoline/ seesaw sandpit
+beach/ beaches/ cave cliff cloud day desert field fire flower forest garden hill hole island jungle lake land leaf/ log moon mountain night ocean park path petal planet plant pond pool puddle river road rock root rose seed shell
+star stem stone storm stream tree tulip twig valley vine wave wood acorn sunflower daffodil bluebell mushroom pebble pinecone icicle snowball rainbow raindrop sunbeam thorn meadow stick bush/ bushes/ branch/ branches/
+aunt boy brother chef cousin dad doctor driver farmer father friend giant girl king mother mum nurse painter pirate prince queen sailor sister teacher uncle vet wizard castle crown dragon treasure baker builder singer
+dancer gardener astronaut/ explorer neighbour/ neighbor grandson princess/ knight dentist postman/ postmen/ farmhand/ pupil player helper swimmer runner rider writer hero/ heroes/ gnome troll mermaid unicorn
+barn town school shop zoo bridge tower street home yard well mill/ hospital hotel theatre theater museum airport station harbour/ harbor market bakery/ library/ playground/ farmhouse/ cottage tunnel lighthouse/ castle igloo
+second minute hour week month year number word page story/ stories/ line circle triangle square colour color sound smell thing place part side piece pair row corner end inch/ letter lesson pattern joke surprise question/ answer
+wing tail beak claw paw feather whisker shadow secret idea dream adventure/ holiday weekend birthday party/ parties/ costume prize medal team coach/ race winner
+X box fox bus glass dress brush dish bench couch peach watch lunch wish kiss class match torch witch/ six walrus/ sandwich/ patch
+Y lad bab berr cherr bunn pupp pon daisy/ dais fair cit fl jell famil strawberr lil part bell/ lorr teddy/ tedd kitt pupp jell
+= mice geese teeth feet children child men women wolves wolf calves leaves knives knife shelves shelf scarf scarves loaves thieves/ elves elf hooves family families ladybugs ladybirds cities fishes sheep deer people person
+V add ask bark blink block boil bounce/ bump call chew clean climb cook count crawl discover dream fill float follow garden/ growl help hoot howl hunt jump kick knock land/ laugh learn lick lift listen look melt mix/ moo/ need open
+pack paint peel peep pick plant play point pour pull quack rain rest roar roll sail scream shout snow snore/ sort spell squeak stay talk thank tick toast touch/ turn
+visit wait walk want warm water whisper wink work yawn yell zoom allow answer brighten/ clap/ clear cough crawl croak chirp cheer draw/ enjoy explain hook invent/ juggle/ load lock mail/ march/ match/ mend munch/ mow
+cover crack row sew splash/ sprinkle/ start stroll/ swallow/ tuck tickl/e,es,ed,ing wander wonder fold gallop hammer iron/ jog/ kneel peek polish/ rattl/e,es,ed,ing remember search/ shovel soak stack subtract/ trick
+E bak bounc carv/e,es chas danc clos/e,es,ed,ing div hid/e,es,ing hik hop/e,es,ed,ing invit juggl lik liv lov mov nam past/ plac race/ rac rak shar smil sneez snor squeez tast tidy/ tun us wav whistl wip glu arriv giggl nibbl wiggl jingl
+cuddl bubbl/e,es,ed,ing sprinkl skat slic stor trac scor behav/e shad/e,es,ed,ing sav car/e,es,ed,ing
+C brush catch/,es,ing teach/,es,ing splash wash wish push reach stretch touch search scratch mix fix kiss miss pass dress guess munch crunch rush watch march match polish finish hatch fetch patch pinch buzz relax
+T cr dr fr tr carr hurr stud tid cop worr empt
+A tall small short long old young cold warm cool dark light/ bright/ deep fast slow/ quick quiet loud/ soft hard high low new neat clean clear green/ kind near rich poor/ smart smooth soon/ strong sweet thick great light sharp slow loud bright
+R nic larg wid wis cut brav clos lat saf pal fin/e,er
+I happ sunn funn sill bus/y,ier hungr sleep eas heav nois earl angr/y muddy/ dirt fluff wind luck prett ros/y tin tid shin craz/y cloud/y rain/y snow/y frost/y dust/y salt/y sand/y stick/y curl/y furr/y hair/y juic/y tast/y cream/y
+= big bigger biggest hot hotter hottest wet wetter wettest fat fatter thin thinner sad sadder red redder good better best bad worse worst many more most little less far farther
+hop/,s,ped,ping skip/,s,ped,ping stop/,s,ped,ping clap/,s,ped,ping drop/,s,ped,ping hug/,s,ged,ging jog/,s,ged,ging hum/,s,med,ming nap/,s,ped,ping pat/,s,ted,ting pop/,s,ped,ping run/,s,ning ran sit/,s,ting sat swim/,s,ming swam swum
+dig/,s,ging dug cut/,s,ting put/,s,ting get/,s,ting got win/,s,ning won rub/,s,bed,bing plan/,s,ned,ning grin/,s,ned,ning wag/,s,ged,ging tap/,s,ped,ping step/,s,ped,ping trip/,s,ped,ping zip/,s,ped,ping wrap/,s,ped,ping
+snap/,s,ped,ping chop/,s,ped,ping mop/,s,ped,ping flip/,s,ped,ping flap/,s,ped,ping sip/,s,ped,ping spot/,s,ted,ting shut/,s,ting let/,s beg/,s,ged,ging bat/,ted,ting fit/,s,ted,ting hit/,s,ting knit/,s,ted,ting pin/,s,ned
+bring/,s,ing brought build/,s,ing built buy/,s,ing bought come/,s com/ing came draw/,s,n,ing drew drink/,s,ing drank driv/e,es,ing,en,er drove eat/,s,ing,en ate fall/,s,ing,en fell feed/,s,ing fed feel/,s,ing felt find/,s,ing found
+fly/,ing flies flew flown giv/e,es,ing,en gave go/,es,ing gone went grow/,s,ing,n grew hold/,s,ing held keep/,s,ing kept know/,s,n,ing knew leav/e,es,ing left mak/e,es,ing made meet/,s,ing met read/,s,ing,er rid/e,es,ing,den rode ring/,s,ing rang rung
+say/,s,ing said see/,s,n,ing saw sell/,s,ing sold send/,s,ing sent shin/e,es,ing shone sing/,s,ing sang sung sleep/,s,ing slept speak/,s,ing spoke spin/,s,ning spun stand/,s,ing stood swing/,s,ing swung tak/e,es,ing,en took tell/,s,ing told
+think/,s,ing thought throw/,s,n,ing threw wak/e,es,ing woke wear/,s,ing wore write/,s writ/ing,ten wrote blow/,s,n,ing blew bend/,s,ing bent catch caught teach taught do does did done doing am is are was were be being been has have had having
+hid/den los/e,es,ing lost hang/,s,ing hung lay/,s,ing laid lie lies lying pay/,s,ing paid stick/,s,ing stuck sweep/,s,ing swept hear/,s,ing heard bit/e,es,ing,ten shak/e,es,ing shook slid/e,es,ing slid br/eak,eaks,oke,oken freez/e,es,ing froze frozen
+ladybug apples moons stars suns eaten playing played jumping
+`;
+
+/** The animals, for the crate where they count twice. */
+export const ANIMALS = `
+ant ants ape bat bats bear bears bee bees bird birds bug bugs bull calf camel cat cats chick cow cows crab cub deer dog dogs doe duck ducks eagle eel elk emu fish flea fly fox frog frogs goat goats goose geese hare hen hens horse kitten lamb lion lions
+mole monkey moose moth mouse mice mule newt otter owl owls panda parrot pig pigs pony puppy rabbit ram rat rats robin seal seals shark sheep skunk sloth slug snail snake spider squid stag swan tiger toad toads turkey turtle wasp whale wolf worm zebra
 `;

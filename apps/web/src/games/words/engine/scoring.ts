@@ -1,11 +1,12 @@
 import { starsFor, type GameOutcome, type RulesKept } from '../../kit/types';
+import { asks, doneOf } from './game';
 import type { GameState } from './types';
 
 /** XP: 10 for a finished level and 5 per star, as in the other games; in endless a point per 40 score, at most 50. */
 export const XP = { base: 10, perStar: 5, endlessDivisor: 40, endlessCap: 50 } as const;
 
-/** Stars, each earned on its own: ★ every word of the board; ★ few tries that found nothing; ★ some words for the jar, or no help asked for. */
-export const rulesKept = (s: GameState): RulesKept => [s.misses <= s.cfg.misses, s.cfg.more ? s.jar.length >= s.cfg.more : s.asked === 0];
+/** Stars, each earned on its own: ★ every round to its end; ★ some words for the jar, or no help asked for; ★ few tries that found nothing. */
+export const rulesKept = (s: GameState): RulesKept => [s.cfg.more ? s.jar.length >= s.cfg.more : s.asked === 0, s.misses <= s.cfg.misses];
 export const adventureStars = (s: GameState): number => (s.status === 'won' ? starsFor(rulesKept(s)) : 0);
 export const endlessStars = (s: GameState): number => (s.cfg.starsAt ?? []).filter((n) => s.score >= n).length;
 
@@ -27,4 +28,10 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
   };
 }
 
-export const goalProgress = (s: GameState): { value: number; max: number } | null => (s.cfg.board ? { value: s.slots.filter((q) => q.got).length, max: s.slots.length } : null);
+/** How far a level has come, all its rounds together. */
+export function goalProgress(s: GameState): { value: number; max: number } | null {
+  if (s.cfg.crate) return null;
+  let value = doneOf(s); let max = 0;
+  s.cfg.rounds.forEach((r, i) => { const n = asks(r); max += n; if (i < s.round) value += n; });
+  return { value, max };
+}

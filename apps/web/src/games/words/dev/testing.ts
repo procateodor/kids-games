@@ -2,14 +2,20 @@
 import { configForEndless, configFromLevel } from '../engine/config';
 import { createGame, tick, type as typeLetter } from '../engine/game';
 import { levelById } from '../engine/levels';
-import { Lexicon, readWords } from '../engine/lexicon';
-import type { GameEvent, GameState } from '../engine/types';
+import type { GameConfig, GameEvent, GameState, Round } from '../engine/types';
 import type { Difficulty, Locale } from '../../kit/types';
-import * as en from '../words/en';
-import * as ro from '../words/ro';
+import { bind, type Book } from '../words';
+import * as enRounds from '../rounds/en';
+import * as roRounds from '../rounds/ro';
+import * as enWords from '../words/en';
+import * as roWords from '../words/ro';
 
-export const LEX: Record<Locale, Lexicon> = { ro: new Lexicon(readWords(ro.COMMON), readWords(ro.ALSO)), en: new Lexicon(readWords(en.COMMON), readWords(en.ALSO)) };
-export const level = (id: string, locale: Locale = 'ro', seed = 3): GameState => createGame(configFromLevel(levelById(id)!, locale, seed), LEX[locale]);
+export const BOOK: Record<Locale, Book> = { ro: bind([roWords, roRounds]), en: bind([enWords, enRounds]) };
+export const LEX = { ro: BOOK.ro.lex, en: BOOK.en.lex };
+export const configOf = (id: string, locale: Locale = 'ro', seed = 3): GameConfig => configFromLevel(levelById(id)!, locale, BOOK[locale].rounds.get(id)!, seed, BOOK[locale].animals);
+export const level = (id: string, locale: Locale = 'ro', seed = 3): GameState => createGame(configOf(id, locale, seed), LEX[locale]);
+/** A level of these rounds alone. */
+export const table = (rounds: readonly Round[], over: Partial<GameConfig> = {}, locale: Locale = 'ro'): GameState => createGame({ ...configOf('u3-1', locale), rounds, ...over }, LEX[locale]);
 export const crate = (d: Difficulty = 'classic', locale: Locale = 'ro', seed = 3): GameState => createGame(configForEndless(d, locale, seed), LEX[locale]);
 /** Runs so many steps and returns what happened. */
 export function run(s: GameState, steps: number): GameEvent[] {

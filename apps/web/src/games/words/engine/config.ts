@@ -1,9 +1,10 @@
 import { hashString } from '../../kit/rng';
 import type { Difficulty, Locale } from '../../kit/types';
-import type { Crate, GameConfig, LevelDef } from './types';
+import type { Crate, GameConfig, LevelDef, Round } from './types';
 
-export function configFromLevel(l: LevelDef, locale: Locale, seed = hashString(l.id)): GameConfig {
-  return { mode: 'adventure', levelId: l.id, locale, seed, board: l.board[locale], leaves: l.leaves, misses: l.misses, more: l.more, patience: l.patience, given: l.given, crate: null };
+/** A level with its rounds, which each language has its own of (rounds/). */
+export function configFromLevel(l: LevelDef, locale: Locale, rounds: readonly Round[], seed = hashString(l.id), family?: ReadonlySet<string>): GameConfig {
+  return { mode: 'adventure', levelId: l.id, locale, seed, rounds, leaves: l.leaves, misses: l.misses, more: l.more, patience: l.patience, given: l.given, crate: null, family };
 }
 
 /**
@@ -19,5 +20,5 @@ export const ENDLESS: Record<Difficulty, Crate & { patience: number; starsAt: re
 
 export function configForEndless(difficulty: Difficulty, locale: Locale, seed: number): GameConfig {
   const { patience, starsAt, ...crate } = ENDLESS[difficulty];
-  return { mode: 'endless', levelId: `endless-${difficulty}`, locale, difficulty, seed, board: null, leaves: 0, misses: 0, more: 0, patience, given: 0, crate, starsAt };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, locale, difficulty, seed, rounds: [], leaves: 0, misses: 0, more: 0, patience, given: 0, crate, starsAt };
 }

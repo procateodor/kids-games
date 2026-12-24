@@ -40,15 +40,17 @@ export function rudeIn(net: Net, lex: Lexicon, fresh?: readonly boolean[]): numb
   return net.ch.some((c, i) => !!c && go(i, '')) ? way : null;
 }
 
-/** A way through the net that spells `text` letter by letter (`same` says whether a letter will do), or null. `full`: every place is every other's neighbour. */
-export function wayFor(net: Net, text: string, same: (want: string, ch: string) => boolean): number[] | null {
+/** A way through the net that spells `text` (`same` says whether a letter will do), or null. `open`: the last stone may say more than the text does yet, as a syllable does when its first letter is typed. */
+export function wayFor(net: Net, text: string, same: (want: string, ch: string) => boolean, open = false): number[] | null {
   const used = net.ch.map(() => false);
   const way: number[] = [];
   const go = (i: number, k: number): boolean => {
-    if (!same(text[k]!, net.ch[i]!)) return false;
+    const ch = net.ch[i]!; const n = Math.min(ch.length, text.length - k);
+    if (!ch || (n < ch.length && !open)) return false;
+    for (let j = 0; j < n; j++) if (!same(text[k + j]!, ch[j]!)) return false;
     used[i] = true; way.push(i);
-    if (k === text.length - 1) return true;
-    for (const j of net.next[i]!) if (!used[j] && go(j, k + 1)) return true;
+    if (k + n === text.length) return true;
+    for (const j of net.next[i]!) if (!used[j] && go(j, k + n)) return true;
     used[i] = false; way.pop();
     return false;
   };

@@ -1,36 +1,56 @@
+import type { Text } from '../../kit/types';
 import type { LevelDef } from './types';
 
 /**
- * The levels of the first stage: the first one, one of four letters and one as the third unit's will be. Each language
- * has its own letters and its own crossing (dev/weave.mts lays them); a word's place is its first letter's column and row.
+ * The path: eight units of eight, each unit with an idea of its own (picture words; the crossing; the missing letter;
+ * the golden letter; words of syllables; families; a friend's sentence; mirrors and ladders), a visit to the crate in
+ * the middle and a feast at its end. What is on the table is written a language at a time in rounds/; here is what both
+ * have the same: the names and what a level asks.
  */
-export const LEVELS: readonly LevelDef[] = [
-  {
-    id: 'u1-1', unit: 1, index: 1, title: { ro: 'Primul cuvânt', en: 'The First Word' },
-    tip: { ro: 'Trage o linie prin litere, de la prima la ultima.', en: 'Draw a line through the letters, from the first to the last.' },
-    board: {
-      ro: { letters: 'cal', put: [['cal', 1, 1], ['lac', 3, 1, 1]] },
-      en: { letters: 'top', put: [['top', 1, 1], ['pot', 3, 1, 1]] },
-    },
-    leaves: 12, misses: 4, more: 0, patience: 1.2, given: 1,
-  },
-  {
-    id: 'u1-4', unit: 1, index: 4, title: { ro: 'Patru litere', en: 'Four Letters' },
-    tip: { ro: 'Un cuvânt care nu e pe tablă sare în borcan.', en: 'A word that is not on the board hops into the jar.' },
-    board: {
-      ro: { letters: 'ceas', put: [['ceas', 1, 2], ['sac', 3, 1, 1], ['ace', 1, 1, 1]] },
-      en: { letters: 'star', put: [['star', 1, 1], ['art', 3, 1, 1], ['rat', 1, 3]] },
-    },
-    leaves: 12, misses: 4, more: 1, patience: 8, given: 1,
-  },
-  {
-    id: 'u3-1', unit: 3, index: 1, title: { ro: 'Castelul de cuvinte', en: 'The Planet of Words' },
-    tip: { ro: 'Cuvintele se ajută: unde se întâlnesc, litera e aceeași.', en: 'Words help each other: where they meet, the letter is the same.' },
-    board: {
-      ro: { letters: 'castel', put: [['castel', 1, 3], ['ceas', 2, 1], ['stea', 5, 1, 1], ['cal', 1, 3, 1], ['sac', 3, 3, 1], ['lac', 1, 5]] },
-      en: { letters: 'planet', put: [['planet', 1, 3], ['plant', 3, 1, 1], ['pan', 1, 3, 1], ['ant', 6, 1, 1], ['tap', 1, 1], ['net', 1, 5]] },
-    },
-    leaves: 10, misses: 5, more: 2, patience: 12, given: 0,
-  },
+
+/** The seconds of quiet before a friend points, by unit: a child who reads has found the word by then, a child who is learning has tried. */
+const PATIENCE = [9, 14, 16, 18, 20, 22, 24, 26];
+/** The leaves of the twig: hard to lose them all at first, and possible later. */
+const LEAVES = [12, 12, 10, 8, 8, 7, 7, 6];
+/** Tries that may find nothing, for the star. */
+const MISSES = [4, 4, 4, 4, 4, 4, 3, 3];
+const GIVEN = [1, 1, 0, 0, 0, 1, 0, 1];
+
+/** What an idea is, said once where it is new and again where it comes back alone. */
+const TIPS = {
+  draw: { ro: 'Trage o linie prin litere, de la prima la ultima.', en: 'Draw a line through the letters, from the first to the last.' },
+  jar: { ro: 'Un cuvânt bun care nu e pe tablă sare în borcan.', en: 'A good word that is not on the board hops into the jar.' },
+  crate: { ro: 'În ladă se leagă doar literele care se ating.', en: 'In the crate only letters that touch can join.' },
+  cross: { ro: 'Unde se întâlnesc două cuvinte, litera e aceeași.', en: 'Where two words meet, the letter is the same.' },
+  low: { ro: 'Fiecare cuvânt scoate pietre. Cele lungi scot mai multe.', en: 'Every word takes stones away. Long ones take more.' },
+  gap: { ro: 'Fiecărui cuvânt îi lipsește o literă. Atinge-o pe cea bună.', en: 'Each word lacks one letter. Tap the right one.' },
+  gold: { ro: 'Orice cuvânt e bun. Cel cu litera aurie face cât două.', en: 'Any word will do. One with the golden letter counts as two.' },
+  out: { ro: 'Fă cuvinte care trec prin literele aurii.', en: 'Make words that go through the golden letters.' },
+  parts: { ro: 'Pe fiecare piatră stă o silabă. Leagă-le pe rând.', en: 'Each stone holds a part of a word. Join them in order.' },
+  long: { ro: 'Aici se numără cuvintele de patru litere sau mai lungi.', en: 'Here words of four letters or more are counted.' },
+  family: { ro: 'Semnul spune din ce familie sunt cuvintele.', en: 'The sign tells which family the words belong to.' },
+  animals: { ro: 'Orice cuvânt e bun, iar un animal face cât două.', en: 'Any word will do, and an animal counts as two.' },
+  say: { ro: 'Citește propoziția și fă cuvântul care lipsește.', en: 'Read the sentence and make the word that is missing.' },
+  mirror: { ro: 'Citește cuvântul de la coadă la cap, ca în oglindă.', en: 'Read the word from its end to its beginning, as in a mirror.' },
+  ladder: { ro: 'Pe scară se schimbă o singură literă la fiecare treaptă.', en: 'On the ladder one letter changes at every step.' },
+  feast: { ro: 'O tablă mare: când e plină, se deschide o poză.', en: 'A big board: when it is full, a picture opens.' },
+} as const satisfies Record<string, Text>;
+
+/** Name, tip, and words for the jar (0: the star asks to do without help). */
+type Row = readonly [ro: string, en: string, tip: keyof typeof TIPS, more: number];
+const ROWS: readonly (readonly Row[])[] = [
+  [['Primul cuvânt', 'The First Word', 'draw', 0], ['Încă două', 'Two More', 'draw', 0], ['Patru pietre', 'Four Stones', 'jar', 0], ['Două table', 'Two Boards', 'draw', 0], ['Pietre și poze', 'Stones and Pictures', 'jar', 0], ['Lada cu litere', 'The Crate of Letters', 'crate', 0], ['Pe potecă', 'Along the Path', 'draw', 0], ['Sărbătoarea poienii', 'The Meadow Feast', 'feast', 0]],
+  [['Trei se întâlnesc', 'Three Meet', 'cross', 0], ['Pe malul apei', 'By the Water', 'cross', 0], ['Litera de la colț', 'The Corner Letter', 'jar', 1], ['Ieși din ladă!', 'Out of the Crate!', 'low', 0], ['Podul de cuvinte', 'The Bridge of Words', 'jar', 1], ['Pietre ude', 'Wet Stones', 'cross', 0], ['Sar broaștele', 'Hopping Frogs', 'jar', 1], ['Sărbătoarea pârâului', 'The Stream Feast', 'feast', 1]],
+  [['Litera pierdută', 'The Lost Letter', 'gap', 0], ['La început sau în mijloc', 'First or Middle', 'gap', 0], ['Coșul cu fructe', 'The Fruit Basket', 'gap', 1], ['Semne mici', 'Small Signs', 'gap', 0], ['Lada din livadă', 'The Orchard Crate', 'low', 0], ['Sub măr', 'Under the Tree', 'gap', 1], ['Frunze și litere', 'Leaves and Letters', 'gap', 1], ['Sărbătoarea livezii', 'The Orchard Feast', 'feast', 1]],
+  [['Litera aurie', 'The Golden Letter', 'gold', 0], ['Spice și cuvinte', 'Wheat and Words', 'gold', 0], ['Aur pe câmp', 'Gold in the Field', 'gold', 1], ['Scoate aurul', 'Let the Gold Out', 'out', 0], ['De două ori', 'Twice as Good', 'gold', 0], ['Moara de vânt', 'The Windmill', 'gold', 1], ['Căpița de fân', 'The Haystack', 'gold', 1], ['Sărbătoarea câmpului', 'The Field Feast', 'feast', 1]],
+  [['Bucăți de cuvinte', 'Parts of Words', 'parts', 0], ['Pas cu pas', 'Step by Step', 'parts', 0], ['Cuvinte lungi', 'Long Words', 'parts', 0], ['Lada din pădure', 'The Forest Crate', 'long', 0], ['Trei odată', 'Three at Once', 'parts', 0], ['Luminiș', 'The Glade', 'parts', 0], ['Pe sub brazi', 'Under the Firs', 'parts', 0], ['Sărbătoarea pădurii', 'The Forest Feast', 'feast', 0]],
+  [['Cine locuiește aici?', 'Who Lives Here?', 'family', 1], ['Cerul și masa', 'Sky and Table', 'family', 1], ['De la cap la talpă', 'From Head to Toe', 'family', 1], ['Animale în ladă', 'Animals in the Crate', 'animals', 0], ['Haine și cozi', 'Coats and Tails', 'family', 1], ['Afară ninge', 'Snow Outside', 'family', 0], ['Ghiozdanul', 'The School Bag', 'family', 1], ['Sărbătoarea fermei', 'The Farm Feast', 'feast', 2]],
+  [['Vorba prietenului', 'A Friend Says', 'say', 0], ['Ce lipsește?', 'What Is Missing?', 'say', 0], ['Povești la sobă', 'Stories by the Stove', 'say', 1], ['Lada din zăpadă', 'The Snowy Crate', 'long', 0], ['Fulgi și vorbe', 'Flakes and Words', 'say', 0], ['Lână moale', 'Soft Wool', 'say', 0], ['La masă', 'At the Table', 'say', 1], ['Sărbătoarea iernii', 'The Winter Feast', 'feast', 2]],
+  [['Oglinda', 'The Mirror', 'mirror', 1], ['Scara din turn', 'The Tower Stairs', 'ladder', 1], ['Ușa secretă', 'The Secret Door', 'mirror', 0], ['Comoara', 'The Treasure', 'out', 0], ['O literă altfel', 'One Letter Changed', 'ladder', 1], ['Regele spune', 'The King Says', 'say', 1], ['Turnul cel înalt', 'The Tall Tower', 'ladder', 1], ['Sărbătoarea cea mare', 'The Great Feast', 'feast', 2]],
 ];
+
+export const LEVELS: readonly LevelDef[] = ROWS.flatMap((rows, u) => rows.map(([ro, en, tip, more], i): LevelDef => ({
+  id: `u${u + 1}-${i + 1}`, unit: u + 1, index: i + 1, title: { ro, en }, tip: TIPS[tip], ...(i === 7 ? { boss: true } : {}),
+  leaves: LEAVES[u]!, misses: MISSES[u]!, more, patience: u + i ? PATIENCE[u]! : 1.2, given: GIVEN[u]!,
+})));
 export const levelById = (id: string): LevelDef | undefined => LEVELS.find((l) => l.id === id);
