@@ -71,6 +71,32 @@ test.describe('Romanian at 200 % zoom (960×540)', () => {
 });
 
 /**
+ * The four counters of a child who has played for some weeks: together they are wider than a new child's zeros, and the
+ * XP stood alone on a second line on phones up to 390 px, on a tablet and in a laptop's narrow column.
+ */
+test('the four counters stay on one line after weeks of play', async ({ page }) => {
+  await seed(page, 'ro');
+  await page.goto('/jocuri/');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'poiana.gamification.v1';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    const day = (ago: number) => { const d = new Date(Date.now() - ago * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    Object.assign(saved.state.data, { gems: 12_400, xp: { total: 9000, byDay: { [day(0)]: 140 } } });
+    Object.assign(saved.state.data.streak, { current: 123, longest: 123, coveredThrough: day(0) });
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844], [1024, 768], [1280, 800]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.reload();
+    const keys = page.getByRole('button', { name: /zile la rând|pietre prețioase|inimi$|puncte XP azi/ }).filter({ visible: true });
+    await expect(keys).toHaveCount(4);
+    const tops = await keys.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `${w}×${h}: ${tops.join(', ')}`).toBe(1);
+  }
+});
+
+/**
  * A game with the reader's text at twice its size, on a phone: the bar's and the pad's keys grew with the text and stood
  * past the screen's edge (the pause key, two of the four arrows), and the panels' titles and keys ran out of their card.
  */

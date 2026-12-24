@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Apple, Crown, Flame, Footprints, Ruler, Trophy, Zap } from 'lucide-react';
 import { QUEST_ICON } from './QuestIcons';
@@ -45,12 +45,17 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const hearts = selectHearts(data, now);
   const goal = selectDailyGoal(data, now);
   const gems = selectGems(data, now).gems;
+  // how much of the row's width a number's size may take: less once the four numbers are long together. After some weeks
+  // of play („23”, „1,2 K”, „120”) the XP stood alone on a second line on every phone up to 390 px and on a tablet
+  const signs = [streak.current, gems, hearts.hearts, goal.xpToday].map((n) => formatCount(n, locale)).join('').length;
+  const fit = Math.min(6.5, 68 / signs);
   return (
     // the counters' numbers and signs shrink a little with the row (a 320 px phone, the laptop's narrow column), and in
     // the last resort the row wraps instead of running off the screen (D-176: a long streak and many gems pushed it 80 px
     // past a 320 px phone and squeezed the signs to nothing)
-    <div className={cn('flex flex-wrap items-center justify-between gap-1 [container-type:inline-size]',
-      '[&_[data-slot=stat-pill]]:text-[clamp(1.0625rem,6.5cqi,var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[clamp(1.375rem,8.5cqi,1.75rem)]', className)}>
+    <div style={{ '--fit': `${fit.toFixed(2)}cqi` } as CSSProperties}
+      className={cn('flex flex-wrap items-center justify-between gap-y-1 [container-type:inline-size]',
+      '[&_[data-slot=stat-pill]]:text-[clamp(1.0625rem,var(--fit),var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[clamp(1.375rem,var(--fit)*1.3,1.75rem)]', className)}>
       <StatMenu label={s.stats.streak(streak.current)} tone="orange"
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
@@ -85,6 +90,9 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
   const timer = useRef<number | undefined>(undefined);
   // opened by a mouse's hover: closing does not hand the focus back to the key (no stray focus ring)
   const hovered = useRef(false);
+  // the mouse has come onto the key and not moved on it yet: a page that scrolls or changes under a mouse at rest also
+  // „enters” it, and opened a card over the levels that nobody had asked for
+  const arrived = useRef(false);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const later = (next: boolean, ms: number) => {
     window.clearTimeout(timer.current);
@@ -94,8 +102,11 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
   return (
     <Popover open={open} onOpenChange={(o) => { if (o) hovered.current = false; setOpen(o); }}>
       <PopoverTrigger aria-label={label}
-        onPointerEnter={(e) => { if (mouse(e)) later(true, 120); }}
-        onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}
+        onPointerEnter={(e) => { arrived.current = mouse(e); }}
+        onPointerMove={() => { if (arrived.current) { arrived.current = false; later(true, 120); } }}
+        onPointerLeave={(e) => { arrived.current = false; if (mouse(e)) later(false, 220); }}
+        // a click on a key whose card the hover has just opened keeps the card (it shut in the child's face); the next one closes it
+        onClick={(e) => { window.clearTimeout(timer.current); if (open && hovered.current) { e.preventDefault(); hovered.current = false; } }}
         className="group/stat grid min-h-11 place-items-center rounded-xl px-1.5 outline-offset-2 transition-colors hover:bg-muted data-[state=open]:bg-muted min-[360px]:px-2">
         {/* a counter is a key: it sinks a little under the finger and springs back (D-180); the key's own box stays put */}
         <span className="grid place-items-center transition-[scale] duration-150 ease-(--ease-spring) group-active/stat:scale-92 group-active/stat:duration-75 motion-reduce:transition-none">{pill}</span>

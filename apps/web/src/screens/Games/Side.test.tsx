@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '@/platform/gamification';
 import { AchievementGrid, LeagueBoard, StatsRow } from './Side';
@@ -55,5 +55,31 @@ describe('the counters', () => {
     render(<StatsRow data={of(1, 5)} now={Date.now()} locale="ro" />);
     fireEvent.click(screen.getByRole('button', { name: '5 pietre prețioase' }));
     expect((await screen.findAllByText(/^Îți mai trebuie \d+ de pietre prețioase$/)).length).toBeGreaterThan(0);
+  });
+
+  describe('with a mouse', () => {
+    const key = () => screen.getByRole('button', { name: '500 de pietre prețioase' });
+    const wait = (ms: number) => act(() => new Promise<void>((r) => { setTimeout(r, ms); }));
+    const mouse = { pointerType: 'mouse' };
+
+    it('stay shut when the page brings one under a mouse at rest, and open once the mouse moves on it', async () => {
+      render(<StatsRow data={of(1, 500)} now={Date.now()} locale="ro" />);
+      fireEvent.pointerEnter(key(), mouse);
+      await wait(250);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.pointerMove(key(), mouse);
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('keep the card the hover has opened when the key is clicked, and shut it on the next click', async () => {
+      render(<StatsRow data={of(1, 500)} now={Date.now()} locale="ro" />);
+      fireEvent.pointerEnter(key(), mouse);
+      fireEvent.pointerMove(key(), mouse);
+      await screen.findByRole('dialog');
+      fireEvent.click(key());
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      fireEvent.click(key());
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });
