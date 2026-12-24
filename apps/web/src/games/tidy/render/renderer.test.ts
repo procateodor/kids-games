@@ -14,6 +14,8 @@ vi.setConfig({ testTimeout: 120_000 });
 
 // jsdom has no 2D canvas: the foods' sprites stay blank, and the picture is drawn on the canvas below
 beforeAll(() => {
+  // (nor a Path2D: what is seen from the window is made of them)
+  globalThis.Path2D ??= class {} as unknown as typeof Path2D;
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 

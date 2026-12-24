@@ -1,4 +1,5 @@
 import { collectiblePalette, type CollectiblePalette } from '../../kit/collectibles';
+import { readSceneryPalette, type SceneryPalette } from '../../kit/scenery';
 import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalette } from '../../kit/palette';
 
 /** A flat thing's three tones: its face, the darker lip under it and a light for its pattern and sheen. */
@@ -6,6 +7,8 @@ export interface Tone { face: string; edge: string; light: string }
 
 /** The Pantry's colours: the theme's own (kit) and what the game mixes from them. */
 export interface Palette extends ThemePalette {
+  /** Out of the window, and the chapter's paper on the wall (kit/scenery.ts). */
+  scenery: SceneryPalette;
   wall: string;
   /** The wall's lower band and the faint line over it. */
   wallLow: string;
@@ -73,6 +76,7 @@ export function readPalette(el: Element): Palette {
   const table = night(mixRGB(wood, WHITE, 0.42), 0.34);
   return {
     ...t,
+    scenery: readSceneryPalette(el),
     wall: rgb(wall),
     wallLow: rgb(mixRGB(wall, dark ? WHITE : wood, dark ? 0.04 : 0.1)),
     window: tone(night(mixRGB(wood, WHITE, 0.15), 0.62), dark),
