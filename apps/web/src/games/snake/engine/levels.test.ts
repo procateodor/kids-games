@@ -190,9 +190,12 @@ describe('the star of time', () => {
     }
     return fast / won;
   };
-  test('comes by itself in the first unit, and is to be earned in the others', () => {
-    expect(kept(1)).toBeGreaterThan(0.95);
-    for (const unit of [2, 3]) { expect(kept(unit), `unit ${unit}`).toBeGreaterThan(0.5); expect(kept(unit), `unit ${unit}`).toBeLessThan(0.9); }
+  // (a test for each unit, each played once: together, and twice over, they ran out of time on a slow machine)
+  test('comes by itself in the first unit', () => { expect(kept(1)).toBeGreaterThan(0.95); });
+  test.each([2, 3])('is to be earned in unit %i', (unit) => {
+    const share = kept(unit);
+    expect(share).toBeGreaterThan(0.5);
+    expect(share).toBeLessThan(0.9);
   });
 });
 
