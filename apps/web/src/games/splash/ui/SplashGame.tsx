@@ -547,7 +547,7 @@ export function SplashGame(props: SplashGameProps) {
   const state = game.state();
   const met = level ? level.cast ?? PLACE_KINDS[level.place]!.filter((k) => level.kinds.includes(k)) : [];
   // what each star asks: on the start panel, and on the result's card for the first one missed
-  const starRules = level ? [t.starFinish, t.starShine, t.starTime(level.par)] : undefined;
+  const starRules = level ? [t.starFinish, t.starShine(level.splats), t.starTime(level.par)] : undefined;
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={introLabel ?? game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
