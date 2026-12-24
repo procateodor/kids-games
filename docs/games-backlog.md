@@ -127,6 +127,7 @@ are those games.
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 67.3 kB | 118 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Trosc! (Snap!) | `games/snap` | Hand and eye, ages 3–10 | 64 levels in 8 places | Done (three paces, no clock) | Done | Done, not listened to (controller tried with a fake pad) | Yes (pull anywhere; one key under the thumb) | Yes | Yes | Fixed step; pictures and voices in packs; chunk 67.8 kB | 582 tests; two outside reviews, the lead's browser checks pass; full gate passes | Completed |
 
 **The full gate** (2026-12-23, after the sixth round, D-209, on a clean checkout of 1314258): lint and types clean; 3,206 unit tests pass; the first
 load is 259.5 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
@@ -390,7 +391,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   the longest lines are cut short. Not tried on real devices, with a real controller or a screen reader; sound not
   listened to.
 
-## Trosc! (Snap!)
+## Trosc! (Snap!) — D-215
 
 - **Category**: a game of the hand and the eye, ages 3–10. **Folder**: `apps/web/src/games/snap`. **Id**: `trosc`.
 - **References**: store games where a thing is bent until it breaks; the form only. The goods, their break faces, the
