@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Part, PartPose } from './poses';
+import type { Mouth, Part, PartPose } from './poses';
 
 /** Everyone in the cast: the three friends of the games, then the four Dot buddies. */
 export const CHARACTER_IDS = ['tup', 'martinel', 'ilinca', 'oac', 'mimi', 'nori', 'sori'] as const;
@@ -29,6 +29,9 @@ export interface Swing { pivot: Pt; node: Drawing }
  * One character, drawn on the shared rig (a 120 × 120 box, feet on y ≈ 106). The rig nests:
  * root (hop, spin) › feet + torso (breath, about the feet) › back, arms, body (does not tilt) + head (lean/tilt about
  * `head.pivot`) › ears (behind), head shape, face (extras, cheeks, eyes, mouth), accessory.
+ * A character that is dressed (the child's own, `spec` of `Character`) has a few places more, all optional: `headBack`
+ * (long hair: behind the body, tilting with the head), `front` (over it all, moving with the body), `beside` (next to
+ * it, never hopping with it), and `draw` for its arms, eyes and mouth in place of the rig's own.
  */
 /** Limbs, each one flat piece: a rounded limb, a slim one, or a short nub for round toys. */
 export type ArmKind = 'stick' | 'thin' | 'nub';
@@ -36,7 +39,7 @@ export type ArmKind = 'stick' | 'thin' | 'nub';
 export type FootKind = 'oval' | 'long' | 'tiny' | 'none';
 
 export interface CharacterSpec {
-  id: CharacterId;
+  id: string;
   /** Display name (Romanian). */
   name: string;
   /** One line on who they are and where they show up. */
@@ -51,19 +54,37 @@ export interface CharacterSpec {
   /** Drawn in the torso, under the head; does not tilt (Ilinca's segments). */
   body?: Drawing;
   head: { pivot: Pt; node: ReactNode };
+  /** Behind the body and the arms, in front of `back`, tilting with the head (long hair). */
+  headBack?: Drawing;
   ears?: { l?: Swing; r?: Swing };
   /** Muzzle, nose: drawn on the head under the eyes. */
   faceExtras?: ReactNode;
   /** Beret, flower, bow: drawn over the face. */
-  accessory?: ReactNode;
+  accessory?: Drawing;
+  /** Over everything, moving with the body (a friend on its shoulder). */
+  front?: Drawing;
+  /** Beside it on the ground, or in the air: it stays there while the character hops and spins. */
+  beside?: Drawing;
   /** In front of the body under the arms (a necklace). */
   bodyFront?: ReactNode;
   /** `dot`: a solid oval; `goggle`: a dot on a white ball (the frog). */
-  eyes: { l: Pt; r: Pt; size: number; style: 'dot' | 'goggle' };
-  mouth: { x: number; y: number; w: number };
+  eyes: {
+    l: Pt; r: Pt; size: number; style: 'dot' | 'goggle';
+    /** Both eyes drawn by the character itself, for an expression, turned to `look`; the rig still blinks them. */
+    draw?: (expression: Expression, look: Pt, animated: boolean) => ReactNode;
+  };
+  mouth: {
+    x: number; y: number; w: number;
+    /** The mouth drawn by the character itself, for an expression or for a pose that speaks or ponders. */
+    draw?: (expression: Expression, mouth: Mouth | undefined, animated: boolean) => ReactNode;
+  };
   cheeks?: { l: Pt; r: Pt; r0: number; color: string; opacity?: number };
   /** Shoulders, length and thickness; `kind` shapes them (default `stick`); `rest` is how far out they hang at rest, in degrees (default 26). */
-  arms: { l: Pt; r: Pt; len: number; w: number; kind?: ArmKind; rest?: number };
+  arms: {
+    l: Pt; r: Pt; len: number; w: number; kind?: ArmKind; rest?: number;
+    /** An arm drawn by the character itself, hanging straight down from `at`: a sleeve, what the hand holds. The rig turns it. */
+    draw?: (side: 'l' | 'r', at: Pt, animated: boolean) => ReactNode;
+  };
   /** Where the feet sit and how big; `kind` shapes them (default `oval`; `none` for toys that sit on their base). */
   feet: { l: Pt; r: Pt; rx: number; ry: number; kind?: FootKind };
   /** The character's own small idle movement, laid over the shared idle (an ear flick, a heartbeat, turning rays). */
