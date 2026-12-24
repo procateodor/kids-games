@@ -110,5 +110,32 @@ test.describe('a game with text at 200 % on a phone', () => {
       await page.waitForTimeout(600);
       expect(await panel.evaluate((d) => [d, ...d.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 2).length)).toBe(0);
     });
+    test(`the screen without hearts at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seed(page, 'ro');
+      await page.goto('/jocuri/');
+      await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
+      await page.evaluate(() => {
+        const key = 'poiana.gamification.v1';
+        const saved = JSON.parse(localStorage.getItem(key)!);
+        saved.state.data.hearts = { count: 0, regenFrom: Date.now() };
+        localStorage.setItem(key, JSON.stringify(saved));
+      });
+      await page.goto('/joaca/sarpele/nivel/u1-1');
+      await expect(page.getByRole('heading', { name: 'Ai rămas fără inimi' })).toBeVisible();
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.waitForTimeout(400);
+      expect(await page.evaluate(() => {
+        const m = document.querySelector('main')!;
+        const card = m.querySelector('section')!.getBoundingClientRect();
+        const out = [...m.querySelectorAll('h1, p, button')].filter((e) => {
+          const words = document.createRange(); words.selectNodeContents(e);
+          const box = (e.matches('button') ? e : m.querySelector('section')!).getBoundingClientRect();
+          const r = words.getBoundingClientRect();
+          return r.left < box.left - 1 || r.right > box.right + 1;
+        }).map((e) => e.textContent);
+        return { sideways: m.scrollWidth - m.clientWidth, card: card.right <= innerWidth, out };
+      })).toEqual({ sideways: 0, card: true, out: [] });
+    });
   }
 });

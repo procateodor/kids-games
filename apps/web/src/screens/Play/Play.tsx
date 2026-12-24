@@ -184,12 +184,14 @@ function NoHearts({ locale, nextHeartAt, now, canRefill, refillCost, onPractice,
     // Centred only while it fits (`safe`): taller than the screen, it starts at the top and scrolls. On a phone on its
     // side the heart goes and the three keys stand side by side, so they are in view without a scroll
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
-      <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 justify-items-center gap-5 rounded-3xl bg-card p-5 text-center sm:p-8 short:gap-3 short:p-5">
-        <span className="grid size-24 place-items-center rounded-full bg-red-500/10 short:hidden [&_svg]:size-14"><HeartIcon /></span>
+      <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-3 max-[359px]:p-[14px] sm:p-[32px] short:gap-3 short:p-[20px]">
+        <span className="grid size-24 place-items-center rounded-full bg-red-500/10 max-[359px]:size-16 short:hidden [&_svg]:size-14 max-[359px]:[&_svg]:size-10"><HeartIcon /></span>
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
         <p className="text-body text-muted-foreground">{onPractice ? s.lead : s.leadLevels}</p>
         {nextHeartAt !== null && <p className="text-small font-extrabold text-red-600 dark:text-red-500">{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
-        <div className={cn('grid w-full gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-4 short:[&_button]:px-3', onPractice ? 'short:grid-cols-3' : 'short:grid-cols-2')}>
+        <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
+          // (side by side while the words have room: with enlarged text they go one under another)
+          onPractice ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
           {onPractice && <Button size="lg" block onClick={onPractice}>{s.practice}</Button>}
           <Button size="lg" block variant="secondary" disabled={!canRefill} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
             {s.refill(refillCost)}
