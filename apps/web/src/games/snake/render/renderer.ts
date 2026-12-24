@@ -7,6 +7,7 @@ import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } fr
 import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
 import { mixRGB, rgb, type Palette } from './palette';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
+import { Milestones, clothOf } from '../../kit/milestone';
 
 /**
  * The Canvas 2D board. It draws a state between two ticks (`alpha` 0..1 from the previous body to the current one), so
@@ -83,6 +84,8 @@ export class SnakeRenderer {
   private base: Palette;
   private pal: Palette;
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(10);
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
   private dpr = 1;
@@ -163,6 +166,7 @@ export class SnakeRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.pal = inPlace(this.base, this.place);
     this.layerDirty = true;
     this.bornAt.clear();
@@ -625,6 +629,14 @@ export class SnakeRenderer {
     ctx.beginPath();
     for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot, 0, TAU); }
     ctx.fill();
+    // every ten pieces a ring of a new colour: how long a long run has made it
+    if (cfg.mode === 'endless') for (let i = this.marks.every; i < n - 1; i += this.marks.every) {
+      if (passing(i)) continue;
+      ctx.fillStyle = clothOf(i / this.marks.every);
+      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * 2.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * 1.05, 0, TAU); ctx.fill();
+    }
     if (!still) {
       const party = won ? clamp01((now - this.wonAt) / 300) : 0;
       for (let i = 1; i < n - 1; i++) {
@@ -669,7 +681,7 @@ export class SnakeRenderer {
     ctx.globalAlpha = Math.min(1, seen + 0.15);
     ctx.save();
     ctx.translate(hx, hy);
-    drawHead(ctx, this.pal, cell * 0.465, look);
+    drawHead(ctx, this.pal, cell * 0.465 * this.marks.hop(now, still), look);
     ctx.restore();
     ctx.globalAlpha = 1;
 

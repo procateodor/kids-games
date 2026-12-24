@@ -10,6 +10,7 @@ import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from '
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Rocket's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -66,6 +67,8 @@ export class RocketRenderer {
   /** The theme's palette, the place this run is drawn in, and the palette as it is there. */
   private theme: Palette;
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(100);
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
@@ -149,6 +152,7 @@ export class RocketRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.pal = inPlace(this.theme, this.place);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -407,6 +411,7 @@ export class RocketRenderer {
 
     // the grass over the rocks' feet, then what stands on it
     this.drawGrass(ground);
+    this.drawMark(ground, now);
     this.drawLaunch(ground);
     if (s.pad) this.drawPad(s.pad, now);
 
@@ -457,6 +462,19 @@ export class RocketRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(ground: number, now: number) {
+    const { ctx, cell, marks } = this;
+    const from = this.cam - START_X;
+    const n = marks.seen(from + this.x0 / cell - 1, from + this.x1 / cell + 1);
+    if (!n) return;
+    const at = START_X + n * marks.every;
+    const x = this.sx(at);
+    const y = ground;
+    marks.write(ctx, n, x, y + cell * 0.45, cell * 0.5, this.font, '#fff', 0.85);
+    drawFlag(ctx, n, x, y, cell * 1.5, now, this.reducedMotion);
   }
 
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the rocket. */
@@ -872,6 +890,8 @@ export class RocketRenderer {
     // it tips over where it met the burr
     if (fallen) ctx.rotate(0.55 * (still ? 1 : easeOut(clamp01((now - this.crashAt) / 380))));
     ctx.rotate(tilt);
+    const hop = this.marks.hop(now, still);
+    ctx.scale(hop, hop);
     // a knock squeezes it, and it springs back
     const since = (now - this.bumpAt) / 380;
     if (since >= 0 && since < 1 && !still) { const give = Math.sin(since * Math.PI * 2.4) * (1 - since) * (0.05 + 0.12 * this.bumpBy); ctx.scale(1 + give, 1 - give); }

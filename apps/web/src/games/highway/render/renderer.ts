@@ -11,6 +11,7 @@ import { placeOf, type Place } from '../../kit/place';
 import { drawMotorway, drawTown, noise, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Highway's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -97,6 +98,8 @@ export class HighwayRenderer {
   private cfg: GameConfig | null = null;
   /** Where the road is (kit/place.ts, D-205): the country, the town or the motorway; and what of it is on screen. */
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(500);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
   private cssW = 0;
   private cssH = 0;
@@ -167,6 +170,7 @@ export class HighwayRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -395,6 +399,7 @@ export class HighwayRenderer {
     }
     ctx.fill();
 
+    this.drawMark(top, roadH, now);
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
@@ -451,6 +456,23 @@ export class HighwayRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(top: number, roadH: number, now: number) {
+    const { ctx, cell, marks } = this;
+    const from = this.cam - this.at;
+    const n = marks.seen(from + this.u0 / cell - 1, from + this.u1 / cell + 1);
+    if (!n) return;
+    ctx.save();
+    ctx.translate(this.sx(n * marks.every), top + roadH / 2); ctx.rotate(Math.PI / 2);
+    marks.write(ctx, n, 0, 0, cell * 0.72, this.font, this.pal.mark, 0.6);
+    // (as tall as lets the whole cloth be seen in the grass there is)
+    const tall = clamp(top * 1.4, cell * 0.5, cell * 0.95);
+    const out = roadH / 2 + tall * 0.08;
+    drawFlag(ctx, n, -out, 0, tall, now, this.reducedMotion, -1);
+    drawFlag(ctx, n, out, 0, tall, now, this.reducedMotion);
+    ctx.restore();
   }
 
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the car. */
@@ -634,7 +656,8 @@ export class HighwayRenderer {
     ctx.save();
     ctx.translate(x, this.sy(y));
     ctx.rotate(turn);
-    ctx.scale(1 + bump * 0.06, 1 + bump * 0.1);
+    const hop = this.marks.hop(now, still);
+    ctx.scale(hop * (1 + bump * 0.06), hop * (1 + bump * 0.1));
     // its shadow on the road, always to the screen's lower right
     ctx.save();
     ctx.rotate(-turn); ctx.translate(-wid * 0.12, wid * 0.14); ctx.rotate(turn);

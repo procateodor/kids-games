@@ -10,6 +10,7 @@ import { Foliage, drawGate, drawNori, drawStorm, type NoriLook } from './actors'
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Little Cloud's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -56,6 +57,8 @@ export class CloudRenderer {
   /** The theme's palette, the place this run is drawn in, and the palette as it is there. */
   private theme: Palette;
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(200);
   private pal: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
@@ -119,6 +122,7 @@ export class CloudRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.pal = inPlace(this.theme, this.place);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -341,6 +345,7 @@ export class CloudRenderer {
 
     drawGround(ctx, pal, see, this.place, ground, this.cam - this.at);
 
+    this.drawMark(ground, now);
     // the finish line, where the sky has one: a chequered post from the top to the grass
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + NORI_R);
@@ -399,6 +404,19 @@ export class CloudRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(ground: number, now: number) {
+    const { ctx, cell, marks } = this;
+    const from = this.cam - this.at;
+    const n = marks.seen(from + this.x0 / cell - 1, from + this.x1 / cell + 1);
+    if (!n) return;
+    const at = n * marks.every;
+    const x = this.sx(at);
+    const y = ground;
+    marks.write(ctx, n, x, y + cell * 0.45, cell * 0.5, this.font, '#fff', 0.85);
+    drawFlag(ctx, n, x, y, cell * 1.5, now, this.reducedMotion);
   }
 
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about Nori. */
@@ -625,7 +643,8 @@ export class CloudRenderer {
     ctx.rotate(still ? 0 : crashed ? 0.25 * clamp01((now - this.crashAt) / 260) : Math.max(-0.35, Math.min(0.45, s.vy * 0.05)));
     // (a knock flattens him, and he comes back)
     const knock = still ? 0 : clamp01(1 - (now - this.crashAt) / 420) * Math.sin((now - this.crashAt) / 55) * 0.14;
-    ctx.scale(1 + bump * 0.06 + puffed * 0.08 + knock, 1 + bump * 0.08 - puffed * 0.06 - knock);
+    const hop = this.marks.hop(now, still);
+    ctx.scale(hop * (1 + bump * 0.06 + puffed * 0.08 + knock), hop * (1 + bump * 0.08 - puffed * 0.06 - knock));
     // (while he cannot be lost after a rescue he is see-through, coming and going softly)
     if (safe) ctx.globalAlpha = still ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
     this.lag += ((still ? 0 : clamp(-s.vy * 0.05, -0.32, 0.32)) - this.lag) * Math.min(1, dt * 11);

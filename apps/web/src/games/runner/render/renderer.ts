@@ -11,6 +11,7 @@ import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, dra
 import { drawDapples, drawForest, drawGrove, drawMeadow, Plants, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
+import { Milestones, drawFlag } from '../../kit/milestone';
 
 /**
  * The Dash's picture (D-167, in place of D-165's 3D one): Canvas 2D, flat as the cast and the icons are, the sibling
@@ -101,6 +102,8 @@ export class RunnerRenderer {
   private cfg: GameConfig | null = null;
   /** Where the path is (kit/place.ts, D-205): the glade, the grove or the forest; and what of it is on screen. */
   private place: Place = 1;
+  /** How far a long run has come (kit/milestone.ts). */
+  readonly marks = new Milestones(400);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, run: 0, cam: 0, m: 0, cell: 0 };
   private readonly plants = new Plants();
   private fruit: Fruit = 'carrot';
@@ -180,6 +183,7 @@ export class RunnerRenderer {
   setConfig(cfg: GameConfig) {
     this.cfg = cfg;
     this.place = placeOf(cfg);
+    this.marks.begin(cfg.mode === 'endless');
     this.fruit = cfg.fruit;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -386,6 +390,7 @@ export class RunnerRenderer {
     this.drawPlace();
     this.drawPath(s, now);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
+    this.drawMark(now);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
     // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
     // blinks he can be seen through, so then nothing of it is drawn where his body is
@@ -416,6 +421,19 @@ export class RunnerRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
+  private drawMark(now: number) {
+    const { ctx, cell, m, marks, pathL } = this;
+    const n = marks.seen(this.cam - (this.y1 - this.runY) / m - 1, this.cam + (this.runY - this.y0) / m + 1);
+    if (!n) return;
+    const y = this.sy(n * marks.every);
+    marks.write(ctx, n, pathL + cell * 1.5, y, cell * 0.6, this.font, this.pal.pathEdge, 0.75);
+    // (as tall as lets the whole cloth be seen in the grass there is)
+    const tall = clamp((pathL - this.x0) * 1.35, cell * 0.4, cell * 0.8);
+    drawFlag(ctx, n, pathL - tall * 0.12, y, tall, now, this.reducedMotion, -1);
+    drawFlag(ctx, n, pathL + cell * 3 + tall * 0.12, y, tall, now, this.reducedMotion);
   }
 
   /** The record falls in the middle of a run (kit/run.ts `recordFalls`): a burst of gold about the runner. */
@@ -610,7 +628,7 @@ export class RunnerRenderer {
     if (over) pose.run = 0;
     // a jump lifts it and draws it a little bigger; a slide presses it low and wide, its feet still on the ground
     // (about the share of its height the engine gives a slide, `SLIDE_H` of `STAND_H`), so a bough clears its head
-    const scale = 1 + 0.24 * k;
+    const scale = (1 + 0.24 * k) * this.marks.hop(now, still);
     // (and gives a little as it lands)
     const give = still ? 0 : pulse((now - this.landAt) / 210) * (1 - d);
     const sx = scale * (1 + 0.2 * d + 0.1 * squash - 0.07 * stretch + 0.16 * give);
