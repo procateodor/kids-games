@@ -65,6 +65,13 @@ export interface Look {
 
 export interface Corner { stats: Stats; look: Look }
 
+/**
+ * What is different about a match, the same for both: they start at the log's two ends, or side by side; the
+ * log is wet; the crowd is in the mood; the air is fresh; both come out of breath; both come cheered on.
+ */
+export const TWISTS = ['far', 'near', 'wet', 'loud', 'air', 'tired', 'spur'] as const;
+export type Twist = (typeof TWISTS)[number];
+
 export interface GameConfig {
   mode: 'adventure';
   levelId: string;
@@ -78,6 +85,8 @@ export interface GameConfig {
   rival: Corner & { personality: Personality; wit: number; sig: number };
   /** The moves the child has in this match. */
   moves: readonly MoveId[];
+  /** What is different about this match (one thing or two), if anything. */
+  twists?: readonly Twist[];
   /** The turns the third star allows. */
   par: number;
   /** The match's length: after this many turns each, the referee calls it. */

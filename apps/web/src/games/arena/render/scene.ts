@@ -253,7 +253,7 @@ export function drawReferee(ctx: Ctx, f: Frame, pal: Palette, spot: number, towa
 }
 
 /** The log across the pond on its two padded posts, with its nine spots; the spots the two stand on wear their colours. */
-export function drawLog(ctx: Ctx, f: Frame, pal: Palette, mine: number, theirs: number): void {
+export function drawLog(ctx: Ctx, f: Frame, pal: Palette, mine: number, theirs: number, wet = false): void {
   const { S, logY } = f;
   const x0 = spotX(f, 0) - S * 0.62;
   const x1 = spotX(f, LOG_SPOTS - 1) + S * 0.62;
@@ -276,5 +276,17 @@ export function drawLog(ctx: Ctx, f: Frame, pal: Palette, mine: number, theirs: 
     // (the two that are stood on are thicker, so they show beside the feet)
     const tall = i === mine || i === theirs ? 0.3 : 0.17;
     ctx.beginPath(); ctx.roundRect(spotX(f, i) - S * 0.42, logY - S * 0.07, S * 0.84, S * tall, S * 0.08); ctx.fill();
+  }
+  // a wet log: a drop hanging under it by every other spot, and a shine of water along its side
+  if (wet) {
+    for (let i = 0; i < LOG_SPOTS; i++) {
+      const x = spotX(f, i) + S * 0.1;
+      ctx.fillStyle = pal.bar.breath;
+      ctx.beginPath(); ctx.roundRect(x - S * 0.3, logY + S * 0.1, S * 0.5, S * 0.1, S * 0.05); ctx.fill();
+      if (i % 2) continue;
+      const y = logY + S * (0.62 + (i % 4) * 0.05);
+      ctx.beginPath(); ctx.moveTo(x, y - S * 0.24); ctx.quadraticCurveTo(x + S * 0.2, y + S * 0.12, x, y + S * 0.12); ctx.quadraticCurveTo(x - S * 0.2, y + S * 0.12, x, y - S * 0.24); ctx.fill();
+      ctx.fillStyle = pal.white; ell(ctx, x - S * 0.03, y + S * 0.02, S * 0.025, S * 0.04);
+    }
   }
 }

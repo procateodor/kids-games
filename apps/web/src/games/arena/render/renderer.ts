@@ -428,7 +428,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     for (let i = 0; i < 3; i++) lily(ctx, spotX(f, 1.6 + i * 2.6), f.waterY + f.S * (0.5 + (i % 2) * 0.5), f.S * 0.7, pal);
     const a0 = Math.round(this.at[0]);
     const a1 = Math.round(this.at[1]);
-    drawLog(ctx, f, pal, a0, a1);
+    drawLog(ctx, f, pal, a0, a1, s.cfg.twists?.includes('wet'));
 
     // the two contestants: the one who is not moving first, so the mover is in front
     const first: Who = s.last.who === 0 ? 1 : 0;

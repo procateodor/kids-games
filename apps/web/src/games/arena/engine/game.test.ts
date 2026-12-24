@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LOG_SPOTS, MOVES, START, maxBalance, maxBreath } from './data';
-import { callFor, canUse, chanceOf, choose, createGame, endsBy, gap, ground, nudgeOf, tick, turnsLeft, weary, whyNot, wobbly } from './game';
+import { callFor, canUse, chanceOf, choose, createGame, endsBy, equip, gap, ground, nudgeOf, restOf, tick, turnsLeft, weary, whyNot, wobbly } from './game';
 import { LEVELS, configFromLevel, limitOf } from './levels';
 import { EMPTY_SAVE, cornerOf } from './save';
 import { adventureStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import { bestMove } from './bot';
 import { carelessPicker } from './sim';
-import type { Action, Corner, GameConfig, GameEvent, GameState, MoveId, Stats } from './types';
+import type { Action, Corner, GameConfig, GameEvent, GameState, MoveId, Stats, Twist } from './types';
 
 const FAST = { act: 1, think: 1, end: 1 } as const;
 const look = { animal: 0, palette: 0, pattern: 0, hat: 0, gear: [-1, -1, -1, -1, -1, -1] };
@@ -30,6 +30,51 @@ function play(s: GameState, move: MoveId): Action {
 }
 /** The rival with no breath to nudge with: it can only step, rest or brace. */
 function still(s: GameState): void { s.side[1].breath = 0; s.side[1].maxBreath = 0; }
+
+describe('what is different about a match', () => {
+  const plain = createGame(config());
+  const alike = (twist: Twist): GameState => createGame(config({ twists: [twist] }));
+
+  it('the two start at the ends or side by side, and keep it when the camp changes the champion', () => {
+    for (const [twist, at] of [['far', [1, 7]], ['near', [4, 5]]] as const) {
+      const s = alike(twist);
+      expect(s.side.map((c) => c.pos)).toEqual(at);
+      equip(s, corner([9, 9, 9, 9, 9, 9]), 0);
+      expect(s.side.map((c) => c.pos)).toEqual(at);
+    }
+  });
+
+  it('out of breath and cheered on are for both alike', () => {
+    for (const c of alike('tired').side) expect(c.breath).toBe(Math.ceil(c.maxBreath / 2));
+    expect(alike('spur').side.map((c) => c.pumped)).toEqual([true, true]);
+    expect(plain.side.map((c) => c.pumped)).toEqual([false, false]);
+  });
+
+  it('a merry crowd helps every cheer, fresh air doubles every rest', () => {
+    for (const who of [0, 1] as const) {
+      const loud = alike('loud');
+      const quiet = createGame(config());
+      loud.side[who].balance = quiet.side[who].balance = 5;
+      expect(chanceOf(loud, who, 'cheer')).toBeGreaterThan(chanceOf(quiet, who, 'cheer') + 15);
+      expect(restOf(alike('air'), who)).toBe(2 * restOf(plain, who));
+    }
+    const s = alike('air');
+    s.side[0].breath = 0;
+    expect(play(s, 'rest').gain).toBe(Math.min(s.side[0].maxBreath, restOf(s, 0)));
+  });
+
+  it('on a wet log a nudge moves one spot more, but the water never ends a match by itself', () => {
+    for (const who of [0, 1] as const) for (let room = 0; room < 6; room++) {
+      const dry = createGame(config());
+      const wet = alike('wet');
+      for (const s of [dry, wet]) { s.side[who === 0 ? 1 : 0].pos = who === 0 ? LOG_SPOTS - 1 - room : room; s.side[who === 0 ? 1 : 0].balance = Math.ceil(s.side[who === 0 ? 1 : 0].maxBalance / 2); }
+      const [a, b] = [nudgeOf(dry, who, 'shove').shift, nudgeOf(wet, who, 'shove').shift];
+      expect(a).toBeGreaterThan(0);
+      expect(b).toBe(a < room ? a + 1 : a);
+      expect(endsBy(wet, who, 'shove')).toBe(endsBy(dry, who, 'shove'));
+    }
+  });
+});
 
 describe('the log', () => {
   it('starts with both in their places, whole, and the quicker one first', () => {

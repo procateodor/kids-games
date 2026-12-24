@@ -1,5 +1,5 @@
 import type { Text } from '../../kit/types';
-import type { Personality } from './types';
+import type { Personality, Twist } from './types';
 
 /**
  * The Tournament's names (D-199), Romanian first and English second: the two lists a nickname is put together from
@@ -105,6 +105,31 @@ export const LESSONS: readonly { title: Text; tip: Text }[] = [
 export const CHAMPION_TIP: Text = {
   ro: 'Campionul are o mișcare numai a lui. Privește-o prima dată, apoi găsește-i răspunsul.',
   en: 'The champion has a move of its own. Watch it the first time, then find your answer to it.',
+};
+
+/** What is different about a match: a name, said as the match begins, and what it means, on the start panel. */
+export const TWIST_NAMES: Record<Twist, Text> = {
+  far: { ro: 'De la capete', en: 'From the ends' },
+  near: { ro: 'Umăr la umăr', en: 'Side by side' },
+  wet: { ro: 'Buștean ud', en: 'A wet log' },
+  loud: { ro: 'Public vesel', en: 'A merry crowd' },
+  air: { ro: 'Aer proaspăt', en: 'Fresh air' },
+  tired: { ro: 'Pe fugă', en: 'Out of breath' },
+  spur: { ro: 'Cu avânt', en: 'A flying start' },
+};
+const TWIST_ABOUT: Record<Twist, Text> = {
+  far: { ro: 'porniți de la capetele bușteanului, așa că ai timp de un salut sau de un salt.', en: 'you start at the ends of the log, so there is time for a cheer or a hop.' },
+  near: { ro: 'porniți unul lângă altul: poți împinge din prima tură.', en: 'you start next to each other: you can push from the very first turn.' },
+  wet: { ro: 'cine e împins alunecă un pas în plus, dar nu cade din buștean de la asta.', en: 'whoever is pushed slides one spot further, but never off the log for it.' },
+  loud: { ro: '„Salută” reușește mult mai des, și la tine, și la rival.', en: 'Cheer works far more often, for you and for your rival.' },
+  air: { ro: '„Odihnă” dă de două ori mai mult suflu, amândurora.', en: 'Rest gives twice the breath, to both of you.' },
+  tired: { ro: 'ați venit alergând și porniți cu jumătate din suflu. Odihnește-te la timp.', en: 'you both came running and start with half your breath. Rest in good time.' },
+  spur: { ro: 'publicul v-a aclamat deja: primul ghiont al fiecăruia are +20%.', en: 'the crowd has cheered you both already: the first nudge of each has +20%.' },
+};
+/** „De la capete: …” for a match's twists, one sentence each. */
+export const twistTip = (twists: readonly Twist[]): Text => {
+  const say = (loc: 'ro' | 'en') => twists.map((t) => `${TWIST_NAMES[t][loc]}: ${TWIST_ABOUT[t][loc]}`).join(' ');
+  return { ro: say('ro'), en: say('en') };
 };
 
 /** Somebody's words inside a line, in the quotation marks of the language. */

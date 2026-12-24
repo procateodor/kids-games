@@ -11,7 +11,7 @@ import type { GameProps, Locale } from '../../kit/types';
 import { SIG_PACE, SUPPORT, specOf } from '../engine/data';
 import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, tick, whyNot } from '../engine/game';
 import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
-import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, nickname, quoted } from '../engine/names';
+import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, TWIST_NAMES, nickname, quoted } from '../engine/names';
 import { applyRewards, campWaits, cornerFor, cornerOf, lends, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf, scoreOf } from '../engine/scoring';
 import type { GameEvent, GameState, MoveId } from '../engine/types';
@@ -163,8 +163,8 @@ export function ArenaGame(props: ArenaGameProps) {
     });
   };
 
-  /** The match's first line: who moves first, after a champion's greeting. */
-  const opening = (s: GameState): string => `${sig ? `${rival}: ${quoted(locale, sig.hello[locale])} ` : ''}${t.line.start(s.turn === 0, rival)}`;
+  /** The match's first line: who moves first, after a champion's greeting or what is different about the match. */
+  const opening = (s: GameState): string => `${sig ? `${rival}: ${quoted(locale, sig.hello[locale])} ` : ''}${(level.twists ?? []).map((w) => `${TWIST_NAMES[w][locale]}! `).join('')}${t.line.start(s.turn === 0, rival)}`;
 
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
