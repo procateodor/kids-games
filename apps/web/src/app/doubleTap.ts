@@ -7,6 +7,8 @@ import { useLayoutEffect } from 'react';
  * opened and shut again, and a window closed by its own backdrop. So a tap that follows another at once, in the same
  * place, does not press a page or a window that has only just come, nor undo what the first one opened. Any other key may
  * be tapped as fast as one likes.
+ *
+ * Only on the children's pages: a grown-up's forms (account, school, plans, back office) take every press as it is made.
  */
 
 /** Taps closer than this, in time and in place, are one burst. */
@@ -23,11 +25,15 @@ let burst = -Infinity;
 let began: Element | null = null;
 let again = false;
 let turned = -Infinity;
+let childs = true;
+
+/** The front page, the games' pages and the games. */
+const CHILDS = /^\/($|jocuri|joaca)/;
 
 const windowOf = (el: EventTarget | null) => (el instanceof Element ? el.closest('[role="dialog"], [role="alertdialog"]') : null);
 
 const stray = (target: EventTarget | null, now: number): boolean => {
-  if (!again || now - burst > MOST_MS || !(target instanceof Element)) return false;
+  if (!childs || !again || now - burst > MOST_MS || !(target instanceof Element)) return false;
   const over = windowOf(target);
   return burst < turned || (over !== null && over !== began)
     || !!target.closest('[aria-haspopup="dialog"][aria-expanded="true"], [data-slot$="-overlay"]');
@@ -59,5 +65,5 @@ export function useDoubleTap(pathname: string): void {
     window.addEventListener('click', onClick, { capture: true });
     return () => { window.removeEventListener('pointerdown', onDown, { capture: true }); window.removeEventListener('click', onClick, { capture: true }); };
   }, []);
-  useLayoutEffect(() => { turned = performance.now(); }, [pathname]);
+  useLayoutEffect(() => { turned = performance.now(); childs = CHILDS.test(pathname); }, [pathname]);
 }

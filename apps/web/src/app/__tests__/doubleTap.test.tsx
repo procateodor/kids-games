@@ -16,13 +16,13 @@ const tap = (el: Element, ms = 1000, at = { clientX: 40, clientY: 40 }) => {
   press(createEvent.click(el, { ...at, detail: 1 }));
 };
 
-function App({ onLogo }: { onLogo: () => void }) {
-  const [page, setPage] = useState('/jocuri/sarpele/');
+function App({ onLogo, from = '/jocuri/sarpele/', to = '/jocuri/' }: { onLogo: () => void; from?: string; to?: string }) {
+  const [page, setPage] = useState(from);
   const [guide, setGuide] = useState(false);
   useDoubleTap(page);
-  return page === '/jocuri/' ? <button type="button" onClick={onLogo}>Poiana</button> : (
+  return page === to ? <button type="button" onClick={onLogo}>Poiana</button> : (
     <>
-      <button type="button" onClick={() => setPage('/jocuri/')}>Înapoi</button>
+      <button type="button" onClick={() => setPage(to)}>Înapoi</button>
       <button type="button" onClick={() => setGuide(true)}>Ghid</button>
       <Popover><PopoverTrigger>Nivelul 1</PopoverTrigger><PopoverContent>Cardul</PopoverContent></Popover>
       <Dialog open={guide} onOpenChange={setGuide}><DialogContent aria-describedby={undefined}><DialogTitle>Unitatea</DialogTitle><button type="button" onClick={onLogo}>Alege</button></DialogContent></Dialog>
@@ -43,6 +43,14 @@ describe('the second half of a double tap', () => {
     expect(logo).not.toHaveBeenCalled();
     tap(screen.getByText('Poiana'), 600);
     expect(logo).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes every press on a grown-up’s form, however soon the page has come', () => {
+    const send = vi.fn();
+    render(<App onLogo={send} from="/cont/date" to="/planuri/scoala" />);
+    tap(screen.getByText('Înapoi'));
+    tap(screen.getByText('Poiana'), 60);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('waits out an impatient second tap when the page was slow to come', () => {
