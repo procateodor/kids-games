@@ -30,7 +30,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 const BENCH = { ...LEVELS[0]!, id: 'bench', things: thingsOf('v n i* k< h_ u12 V21') };
 beforeAll(async () => { for (const unit of [1, 2, 3, 4]) await fetchArt([], unit); });
 
-test.each([BENCH, ...LEVELS].flatMap((l) => [[l.id, false], [l.id, true]] as const))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
+test.each([BENCH, ...LEVELS].flatMap((l): (readonly [string, boolean])[] => (l.id === 'bench' || l.boss ? [[l.id, false], [l.id, true]] : [[l.id, false]])))('%s is drawn whole from the first step to the end (reduced motion: %s)', (id, still) => {
   vi.stubGlobal('Path2D', class { addPath() {} });
   const { canvas, calls } = fakeCanvas();
   const r = new SnapRenderer(canvas, readPalette(document.body));

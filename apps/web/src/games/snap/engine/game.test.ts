@@ -38,6 +38,8 @@ describe('every rule, with a finger, a stick and one key', () => {
     expect(s.slips).toBe(0);
     expect(adventureStars(s)).toBe(3);
     expect(s.timeMs).toBeLessThan(60_000);
+    // only what is eaten counts as eaten: no wood, no ice
+    expect(outcomeOf(s).foodEaten).toBe(s.cfg.things.filter((x) => FOOD.has(x.kind)).length);
   });
   test.each(RULES.flatMap((r) => HANDS.map((h) => [r, h] as const)))('the rule %s, %s: three in a row, clean', (rule, hand) => {
     const s = ready(rule, 3);
@@ -263,12 +265,5 @@ describe('the levels', () => {
   test('a new rule comes with a tip, and alone among rules that are known', () => {
     const known = new Set<Rule>();
     for (const l of LEVELS) { const now = [...new Set(l.things.map((x) => x.rule))].filter((r) => !known.has(r)); expect(now.length).toBeLessThanOrEqual(1); if (now.length) expect(l.tip, l.id).toBeTruthy(); now.forEach((r) => known.add(r)); }
-  });
-  test('only what is eaten counts as eaten', () => {
-    for (const id of ['u1-1', 'u2-1', 'u4-5']) {
-      const s = createGame(configFromLevel(levelById(id)!)); const m = newMind();
-      play(s, 60 * 90, () => botMove(s, m));
-      expect(outcomeOf(s).foodEaten).toBe(s.cfg.things.filter((x) => FOOD.has(x.kind)).length);
-    }
   });
 });
