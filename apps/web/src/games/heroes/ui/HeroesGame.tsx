@@ -76,7 +76,7 @@ function readHud(s: GameState, t: HeroesStrings): HudState {
   const slots = s.status === 'playing' && s.stage === 'match' ? slotsOf(s) : [];
   const grid = s.grid.join(',');
   // the clock counts what the child plays for: the third star's time while it lasts, then what is left of the match
-  const star = s.status === 'playing' ? Math.max(0, Math.ceil(s.cfg.parSec - s.timeMs / 1000)) : 0;
+  const star = Math.max(0, Math.ceil(s.cfg.parSec - s.timeMs / 1000));
   return {
     score: s.score,
     goal: g ? { ...g, label: t.goalShort } : null,

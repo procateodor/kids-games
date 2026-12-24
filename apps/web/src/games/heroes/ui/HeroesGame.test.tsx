@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
 import { Camp } from '../camp/Camp';
@@ -278,6 +278,18 @@ describe('HeroesGame', () => {
     expect(container.querySelector('[data-place]')).toBeNull();
   }, 60_000);
 
+  test('once the third star\'s time is over the clock shows what is left of the match', () => {
+    vi.useFakeTimers();
+    begin(<HeroesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    wait(3000);
+    expect(screen.getByRole('timer', { name: /^Time for the third star: 5\d$/ })).toBeInTheDocument();
+    wait(54_000);
+    expect(screen.queryByRole('timer', { name: /third star/ })).toBeNull();
+    expect(Number(screen.getByRole('timer').textContent)).toBeGreaterThan(80);
+    expect(Number(screen.getByRole('timer').textContent)).toBeLessThan(96);
+  });
+
   test('a team far too weak sits down to rest: the result says so kindly and points to the camp', async () => {
     await import('../engine/bot');
     vi.useFakeTimers();
@@ -299,8 +311,12 @@ describe('HeroesGame', () => {
     // the retry is first and in focus, and the camp is one press away
     expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
     vi.useRealTimers();
-    fireEvent.click(screen.getByRole('button', { name: 'The camp' }));
-    expect(await screen.findByRole('dialog', { name: 'The camp' })).toBeInTheDocument();
+    // (a result takes no press in its first moments, kit/strayPress.ts, and it came up on the clock of the test: the real
+    // one may read just as much, by chance, so the press is made again until it is taken)
+    await waitFor(() => {
+      if (!screen.queryByRole('dialog', { name: 'The camp' })) fireEvent.click(screen.getByRole('button', { name: 'The camp' }));
+      expect(screen.getByRole('dialog', { name: 'The camp' })).toBeInTheDocument();
+    }, { timeout: 5000 });
   }, 60_000);
 
   test('a stage not won names the one thing in the camp that would help most, with its price and what the child has', async () => {
