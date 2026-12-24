@@ -194,7 +194,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       else if (e.type === 'chance') {
         this.cheerAt = now;
         if (swell) this.swellAt = now;
-        else { this.moreAt = now; this.points.say(x0 + SHOOT.x * u, y0 + (SHOOT.y - 1.4) * u, `+${MORE_SHOTS}`, pal.gold, now); }
+        else { this.moreAt = now; this.points.say(x0 + SHOOT.x * u, y0 + (SHOOT.y - 1.4) * u, `+${MORE_SHOTS}`, pal.inkText, now); }
       } else if (e.type === 'won' || e.type === 'cleared') {
         this.cheerAt = now;
         if (e.type === 'won') this.wonAt = now; else this.clearedAt = now;
