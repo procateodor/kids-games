@@ -112,19 +112,26 @@ describe('the adventure', () => {
     expect(won / runs).toBeGreaterThan(0.75);
   });
 
-  it('unit 2 opens no harder than a clumsy player can follow: four in five of its first levels are won at the first try', () => {
+  describe('unit 2 opens no harder than a clumsy player can follow', () => {
     // (a run counted from another shot has other whims, on the same bubbles: the level a child meets)
-    let won = 0;
-    for (const id of ['u2-1', 'u2-3', 'u2-4', 'u2-6']) {
+    const FIRST = ['u2-1', 'u2-3', 'u2-4', 'u2-6'];
+    const won = new Map<string, number>();
+    it.each(FIRST)('%s, played twenty times', (id) => {
+      let n = 0;
       for (let k = 0; k < 20; k++) {
         const s = createGame(configFromLevel(levelById(id)!));
         s.fired = k * 1000;
         while (s.status === 'playing') { botMove(s, false); tick(s); }
-        if (s.status === 'won') won++;
+        if (s.status === 'won') n++;
       }
-    }
-    expect(won / 80).toBeGreaterThanOrEqual(0.8);
-  }, 30_000);
+      won.set(id, n);
+      expect(n).toBeGreaterThan(0);
+    }, 30_000);
+    it('four in five of them are won at the first try', () => {
+      expect(won.size).toBe(FIRST.length);
+      expect([...won.values()].reduce((a, b) => a + b, 0) / (FIRST.length * 20)).toBeGreaterThanOrEqual(0.8);
+    });
+  });
 
   it('plays the same level the same way every time', () => {
     const a = play(configFromLevel(levelById('u2-8')!));

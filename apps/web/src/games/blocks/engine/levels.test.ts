@@ -177,20 +177,21 @@ describe('the adventure', () => {
     expect(threeStars).toBeLessThanOrEqual(3);
   });
 
-  it('a level deals itself no worse than chance would, to a child who looks at one patch at a time', () => {
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s deals itself no worse than chance would, to a child who looks at one patch at a time', (_id, def) => {
     // each level deals the same patches on every try, so a seed that deals badly is a wall however often one tries
     // (D-210: The Ruffled Garden, The Nest of Weeds and Weeds Everywhere were won a quarter less often than on other seeds)
-    const wins = (def: LevelDef, seed?: number) => {
+    const wins = (seed?: number) => {
       let won = 0;
       for (let k = 0; k < 40; k++) if (play(configFromLevel(def, seed), oneAtATime({ rng: k * 31 + 7 })).status === 'won') won++;
       return won / 40;
     };
-    for (const def of LEVELS) {
-      const others = [11, 12, 13, 14, 15].map((seed) => wins(def, seed)).sort((a, b) => a - b);
-      const own = wins(def);
-      expect(own, `${def.id} beside ${others.join(' ')}`).toBeGreaterThanOrEqual(others[2]! - 0.1);
-      expect(own, def.id).toBeGreaterThanOrEqual(0.4);
-    }
+    const own = wins();
+    expect(own).toBeGreaterThanOrEqual(0.4);
+    // no worse than the middle one of five other seeds: so, than three of them (the rest need not be played)
+    const others: number[] = [];
+    const near = () => others.filter((w) => own >= w - 0.1).length;
+    for (const seed of [11, 12, 13, 14, 15]) if (near() < 3) others.push(wins(seed));
+    expect(near(), `${own} beside ${others.join(' ')}`).toBeGreaterThanOrEqual(3);
   }, 30_000);
 
   it('the bot thinks quickly enough for a step of the loop', () => {

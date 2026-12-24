@@ -81,25 +81,34 @@ describe('the journey, played from an empty save', () => {
     expect(slowStars.filter((n) => n >= 1).length).toBeGreaterThanOrEqual(86);
   });
 
-  it('the score star is no gift: a careful middling player has it on most wins, not all, and one who steers without looking seldom', () => {
+  describe('the score star is no gift', () => {
     const shares = { middling: [0, 0], blind: [0, 0] };
-    LEVELS.forEach((def, i) => {
-      // two stages of each sky, others in the next one, with the rocket of two stages ago
-      if (i % 4 !== def.unit % 4) return;
-      const loadout = loadoutOf(before[Math.max(0, i - 2)]!);
-      for (let k = 0; k < 6; k++) {
-        const rnd = { rng: k * 7919 + 3 };
-        let step = 0, x = 5, y = 12;
-        const blind = (s: GameState): void => { if (step++ % 50 === 0) { x = 1 + rand(rnd) * 8; y = 11 + rand(rnd) * 3; } steerTo(s, x, y); };
-        for (const [who, bot] of [['middling', makeBot({ every: 16 + k, wobble: 0.2 + k * 0.03 })], ['blind', blind]] as const) {
-          const s = playStage(def, loadout, bot);
-          if (s.status === 'won') { shares[who][0]! += enoughScore(s) ? 1 : 0; shares[who][1]!++; }
+    const ROUNDS = [0, 2, 4];
+    const played = new Set<number>();
+    it.each(ROUNDS)('two careful middling players and two who steer without looking (from %i on)', (from) => {
+      LEVELS.forEach((def, i) => {
+        // two stages of each sky, others in the next one, with the rocket of two stages ago
+        if (i % 4 !== def.unit % 4) return;
+        const loadout = loadoutOf(before[Math.max(0, i - 2)]!);
+        for (let k = from; k < from + 2; k++) {
+          const rnd = { rng: k * 7919 + 3 };
+          let step = 0, x = 5, y = 12;
+          const blind = (s: GameState): void => { if (step++ % 50 === 0) { x = 1 + rand(rnd) * 8; y = 11 + rand(rnd) * 3; } steerTo(s, x, y); };
+          for (const [who, bot] of [['middling', makeBot({ every: 16 + k, wobble: 0.2 + k * 0.03 })], ['blind', blind]] as const) {
+            const s = playStage(def, loadout, bot);
+            if (s.status === 'won') { shares[who][0]! += enoughScore(s) ? 1 : 0; shares[who][1]!++; }
+          }
         }
-      }
+      });
+      played.add(from);
+      expect(shares.middling[1]).toBeGreaterThan(0);
+    }, 120_000);
+    it('the careful ones have it on most wins, not all, and the others seldom', () => {
+      expect(played.size).toBe(ROUNDS.length);
+      const of = ([had, wins]: number[]): number => had! / wins!;
+      expect(of(shares.middling), JSON.stringify(shares)).toBeGreaterThan(0.6);
+      expect(of(shares.middling), JSON.stringify(shares)).toBeLessThan(0.88);
+      expect(of(shares.blind), JSON.stringify(shares)).toBeLessThan(0.35);
     });
-    const of = ([had, wins]: number[]): number => had! / wins!;
-    expect(of(shares.middling), JSON.stringify(shares)).toBeGreaterThan(0.6);
-    expect(of(shares.middling), JSON.stringify(shares)).toBeLessThan(0.88);
-    expect(of(shares.blind), JSON.stringify(shares)).toBeLessThan(0.35);
-  }, 120_000);
+  });
 });

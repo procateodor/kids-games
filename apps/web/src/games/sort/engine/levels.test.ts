@@ -138,19 +138,16 @@ describe('the adventure', () => {
     }
   }, 60_000);
 
-  it('pressing at random does not get through a counted or clocked level, and seldom earns two stars anywhere', () => {
-    // (measured with 200 players each: counted levels with one spare 0 to 5 in a hundred, with two 10; two stars by
-    // luck 0 to 17 in a hundred. A level with no limit, unit 1's and the first cloths', is finished by luck in the end,
-    // with one star: the stars are what skill earns there. A cap on the moves was measured and dropped, D-166: with two
-    // spare baskets random moves sort a small deal in about twice the par, so a cap tight enough to stop them would
-    // fail a child at the second star's mark)
-    for (const def of LEVELS) {
-      const { won, two } = luck(def);
-      if (def.limited || def.timed) expect(won, def.id).toBeLessThanOrEqual(def.spares === 1 ? 0.08 : 0.15);
-      expect(two, def.id).toBeLessThanOrEqual(0.2);
-    }
-    // (4 800 random runs: about a minute here, over two on the CI's machines, which ran out of the two minutes it had)
-  }, 360_000);
+  // (measured with 200 players each: counted levels with one spare 0 to 5 in a hundred, with two 10; two stars by
+  // luck 0 to 17 in a hundred. A level with no limit, unit 1's and the first cloths', is finished by luck in the end,
+  // with one star: the stars are what skill earns there. A cap on the moves was measured and dropped, D-166: with two
+  // spare baskets random moves sort a small deal in about twice the par, so a cap tight enough to stop them would
+  // fail a child at the second star's mark. 4 800 random runs in all: a test for each level, as a slow machine needs minutes)
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s: pressing at random does not get through it if counted or clocked, and seldom earns two stars', (_id, def) => {
+    const { won, two } = luck(def);
+    if (def.limited || def.timed) expect(won).toBeLessThanOrEqual(def.spares === 1 ? 0.08 : 0.15);
+    expect(two).toBeLessThanOrEqual(0.2);
+  }, 60_000);
 });
 
 describe('the dealer', () => {
