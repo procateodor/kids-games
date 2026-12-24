@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { randInt } from '../../kit/rng';
+import { botPress } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { board, createGame, judgeNow, press } from '../engine/game';
 import { levelById } from '../engine/levels';
@@ -113,6 +114,46 @@ describe('SortGame', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-1', won: true, stars: 3 });
     expect(screen.getByRole('dialog', { name: /Level complete!/ })).toBeInTheDocument();
+    raf.mockRestore();
+  });
+
+  /** The presses of a game played at random until its moves are spent (the first seed that does not get stuck before). */
+  const wasted = (levelId: string): number[] => {
+    for (let seed = 1; ; seed++) {
+      const g = createGame(configFromLevel(levelById(levelId)!));
+      const r = { rng: seed };
+      const made: number[] = [];
+      while (g.status === 'playing') {
+        const b = board(g);
+        const options = b.flatMap((_, from) => b.flatMap((__, to) => (carried(b, from, to) ? [[from, to] as const] : [])));
+        if (!options.length) break;
+        for (const basket of options[randInt(r, options.length)]!) { press(g, basket); made.push(basket); }
+      }
+      if (g.status === 'lost') return made;
+    }
+  };
+  // between the frames, as a finger does: the bot plays inside the loop, which sees the end by itself
+  test.each([['won', 'u1-1'], ['lost', 'u2-2']] as const)('the player’s own last press ends the run too (%s), and its result shows', (status, levelId) => {
+    vi.useFakeTimers();
+    let now = 0;
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb((now += 16.7)), 16) as unknown as number);
+    const onFinish = vi.fn();
+    render(<SortGame mode="adventure" levelId={levelId} locale="en" onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    start();
+    const g = createGame(configFromLevel(levelById(levelId)!));
+    const waste = status === 'lost' ? wasted(levelId) : [];
+    while (g.status === 'playing') {
+      const b = waste.shift() ?? botPress(g)!;
+      press(g, b);
+      fireEvent.pointerDown(baskets()[b]!, { pointerId: 1, button: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(baskets()[b]!, { pointerId: 1, button: 0, pointerType: 'touch' });
+      act(() => { vi.advanceTimersByTime(50); });
+    }
+    expect(g.status).toBe(status);
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ levelId, won: status === 'won' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     raf.mockRestore();
   });
 
