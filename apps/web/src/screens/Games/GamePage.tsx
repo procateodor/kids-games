@@ -194,19 +194,30 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
 
 /** A round key pinned at the bottom right of the column, once the page has scrolled well down: back to the top. On a
  *  phone and a tablet it stands clear of the tabs at the bottom (and of the home bar under them), and steps aside while a
- *  level's card is open: it lay over the end of the card's START key. */
+ *  level's card is open, or the endless card's PLAY key is under it: it lay over the end of either key. */
 function BackToTop({ label, still }: { label: string; still: boolean }) {
   const [shown, setShown] = useState(false);
+  const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const read = () => setShown(window.scrollY > 600);
+    // (its place without the small move it hides by, or it would come and go at the edge)
+    const over = () => {
+      const el = place.current;
+      const top = (el?.offsetParent?.getBoundingClientRect().top ?? 0) + (el?.offsetTop ?? 0);
+      return !!el && [...document.querySelectorAll('[data-endless-play]')].some((key) => {
+        const r = key.getBoundingClientRect();
+        return r.right > el.getBoundingClientRect().left && r.bottom > top && r.top < top + el.offsetHeight;
+      });
+    };
+    const read = () => setShown(window.scrollY > 600 && !over());
     read();
     window.addEventListener('scroll', read, { passive: true });
-    return () => window.removeEventListener('scroll', read);
+    window.addEventListener('resize', read);
+    return () => { window.removeEventListener('scroll', read); window.removeEventListener('resize', read); };
   }, []);
   return (
     // it comes up with a small spring as it appears and sinks away as it goes (D-180), by transform and opacity only,
     // and holds still once it is there
-    <div className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-[opacity,translate,scale] duration-200 max-lg:short:bottom-6 lg:bottom-6',
+    <div ref={place} className={cn('sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 justify-self-end transition-[opacity,translate,scale] duration-200 max-lg:short:bottom-6 lg:bottom-6',
       still ? 'transition-none' : shown ? 'duration-300 ease-(--ease-spring)' : 'ease-out',
       'max-lg:[body:has([data-slot=level-card][data-state=open])_&]:invisible',
       shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
