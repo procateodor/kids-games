@@ -35,7 +35,7 @@ const RUNS = {
   bulele: { run: 'fara-sfarsit/calm', from: 1, bare: true }, baia: { run: 'nivel/u2-4', from: 0 }, camara: { run: 'nivel/u1-6', from: 1, bare: true },
   istetii: { run: 'nivel/u1-2', from: 0.5, words: true }, paznicii: { run: 'nivel/u1-3', from: 4, bare: true }, turnirul: { run: 'nivel/u1-3', from: 2, words: true },
   stropii: { run: 'nivel/u1-3', from: 2, bare: true }, eroii: { run: 'nivel/u1-4', from: 4, words: true }, catesunt: { run: 'nivel/u1-4', from: 0.5, words: true },
-  bucatele: { run: 'nivel/u3-6', from: -3, words: true }, trosc: { run: 'fara-sfarsit/calm', from: 1, bare: true },
+  cuvintel: { run: 'nivel/u1-4', from: -3, words: true }, bucatele: { run: 'nivel/u3-6', from: -3, words: true }, trosc: { run: 'fara-sfarsit/calm', from: 1, bare: true },
 };
 
 const PACK = `

@@ -61,7 +61,7 @@ describe('a first meeting with a game', () => {
   it('the pictures are light, and each is of a game there is', () => {
     const dir = join(import.meta.dirname, 'clips');
     const files = readdirSync(dir);
-    expect(files.length).toBeGreaterThanOrEqual(26);
+    for (const g of GAMES) expect(files.includes(`${g.id}.avif`) || (files.includes(`${g.id}.ro.avif`) && files.includes(`${g.id}.en.avif`)), g.id).toBe(true);
     for (const f of files) {
       expect(GAMES.map((g) => g.id), f).toContain(f.split('.')[0]);
       expect(f).toMatch(/^[a-z]+(\.(ro|en))?\.avif$/);
