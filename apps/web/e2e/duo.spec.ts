@@ -79,6 +79,26 @@ test('a stray tap does not take the next turn: a finger holds, and the way out a
   await context.close();
 });
 
+test('the child’s own character is the first player, and the wardrobe comes only for a child who has one', async ({ page }) => {
+  const wardrobe: string[] = [];
+  page.on('request', (r) => { if (/\/closet-/.test(r.url())) wardrobe.push(r.url()); });
+  await page.goto('/jocuri/sarpele/');
+  await page.getByRole('link', { name: /^În doi/ }).filter({ visible: true }).click();
+  await expect(page.locator('[data-player="left"]').getByRole('radio', { name: 'Țup' })).toBeChecked();
+  expect(wardrobe).toEqual([]);
+  await page.addInitScript(() => localStorage.setItem('poiana.avatar.v1', JSON.stringify({ version: 1, state: {
+    look: { pieces: { kind: 'fox', marks: 'none', eyes: 'dots', mouth: 'smile', hair: 'none', hat: 'cap', glasses: 'none', clothes: 'shirt', back: 'cape', hand: 'none', pal: 'none', scene: 'meadow' }, tints: { body: 'orange', hair: 'brown', hat: 'red', clothes: 'blue', back: 'red' }, stance: 'idle' },
+    name: { noun: 'fox', word: 'brave' }, past: [], future: [], won: [] } })));
+  await page.goto('/joaca/sarpele/in-doi?bot=1&turn=1&played=5');
+  await expect(page.locator('[data-player="left"]').getByRole('radio', { name: 'Vulpița Curajoasă' })).toBeChecked();
+  expect(wardrobe).toHaveLength(1);
+  await expect(page.locator('[data-player="right"]').getByRole('radio', { name: 'Vulpița Curajoasă' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Întrecere/ }).click();
+  await take(page);
+  await stage(page, 'end');
+  await expect(page.locator('[data-praise]').first()).toBeVisible();
+});
+
 test('axe: the hand-over, the turn and the end of a match', async ({ page }) => {
   await page.goto('/joaca/perechile/in-doi?bot=1&turn=1&played=5');
   await page.getByRole('button', { name: /^Împreună/ }).click();
