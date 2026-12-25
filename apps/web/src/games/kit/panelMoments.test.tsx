@@ -6,7 +6,7 @@ import { BoostShop, ShopGame, SpareChip, boostOffers } from './BoostShop';
 import { ComboChip, Hud, PowerChip } from './Hud';
 import { Countdown, IntroButtons, IntroFrame, ResultLost } from './Overlays';
 import { HeartsRow } from './HeartsRow';
-import { HeartsLeft, NextHelp } from './help';
+import { HeartHint, HeartWon, HeartsLeft, NextHelp, RivalPassed } from './help';
 import { StandardIntro } from './panels';
 import { Endless } from './Results';
 import { SHELL_STRINGS } from './strings';
@@ -86,6 +86,16 @@ describe('a panel', () => {
     card.unmount();
     render(endless({ newBest: true, still: false }));
     expect(screen.getByRole('dialog', { name: t.newBest })).toHaveAccessibleDescription(/^Scor 640 XP \+9$/);
+  });
+
+  it('says how a heart comes back in the place of a rival passed, and after a heart won only that one', () => {
+    const say = (won: boolean) => <RivalPassed.Provider value="Ai trecut de Leul Leneș!"><HeartWon.Provider value={won}><HeartHint.Provider value="La 50 de puncte primești o inimă înapoi.">{endless()}</HeartHint.Provider></HeartWon.Provider></RivalPassed.Provider>;
+    const { rerender } = render(say(false));
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^La 50 de puncte primești o inimă înapoi\. Scor/);
+    expect(screen.queryByText(/Ai trecut/)).toBeNull();
+    rerender(say(true));
+    expect(document.querySelector('[data-heart-hint]')).toBeNull();
+    expect(screen.getByText(t.heartWon)).toBeInTheDocument();
   });
 
   it('that comes in another’s place finds the screen dimmed: the light went up between a result and the next level’s start', () => {

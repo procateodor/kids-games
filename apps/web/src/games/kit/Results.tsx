@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn, formatCount } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
-import { BackToPath, CalmPace, EarnedXp, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
+import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
@@ -109,9 +109,10 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const again = useFocusOnMount<HTMLButtonElement>();
   const earned = useContext(EarnedXp) ?? xp;
   const heart = useContext(HeartWon);
-  // (one good line at most: a heart first, else a rival passed)
+  // (one good line at most: a heart first, else how one comes back, else a rival passed)
   const passed = useContext(RivalPassed);
-  const rival = !heart && passed;
+  const hint = useContext(HeartHint);
+  const rival = !heart && !hint && passed;
   const celebrate = useThrown(newBest && !still);
   const calm = useContext(CalmPace);
   return (
@@ -139,8 +140,9 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           </h2>
           {why && <p id={`${id}why`} className="text-body font-extrabold text-heading short:text-small">{why}</p>}
           {/* (beside a heart won, a phone on its side has no room for the mode: the bar over the board has it) */}
-          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (heart || rival) && 'short:hidden')}>{subtitle}</p>}
+          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (heart || hint || rival) && 'short:hidden')}>{subtitle}</p>}
           {heart && <p id={`${id}good`} className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
+          {!heart && hint && <p id={`${id}good`} data-heart-hint="" className="flex items-center justify-center gap-2 text-body text-muted-foreground short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{hint}</p>}
           {rival && <p id={`${id}good`} data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
         </div>
         <dl id={`${id}stats`} className={STATS}>

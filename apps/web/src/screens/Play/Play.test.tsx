@@ -2,19 +2,19 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
+import { HeartHint, LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
-import { dailyQuests, dayKey, emptyData, useGamificationStore } from '@/platform/gamification';
+import { dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
 import { Play } from './Play';
 
 const game = GAMES[0]!;
 const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: false, title: { ro: `N${n}`, en: `N${n}` }, goal: { ro: '', en: '' } }));
 
 /** A game that ends at a press. */
-function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
+function Stub({ levelId, help, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
   const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 3 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? 25 : 0 });
-  return <><p>level {levelId}</p><p data-rival="">{use(RivalPassed)}</p><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+  return <><p>level {levelId}</p><p data-help="">{help}</p><p data-hint="">{use(HeartHint)}</p><p data-rival="">{use(RivalPassed)}</p><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
 }
 const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
@@ -158,6 +158,42 @@ describe('no hearts left', () => {
     open('/joaca/sarpele/nivel/u1-1');
     press(/Umple inimile/);
     expect(screen.getByText('level u1-1')).toBeInTheDocument();
+  });
+});
+
+describe('what the card of a run promises', () => {
+  const help = () => document.querySelector('[data-help]')!.textContent;
+  const hint = () => document.querySelector('[data-hint]')!.textContent;
+  const readAgain = () => { const kept = JSON.stringify(useGamificationStore.getState().data); act(() => useGamificationStore.setState({ data: parseData(JSON.parse(kept)) })); };
+
+  it('a level lost begins with help the next time, on a page loaded again too, until it is won (D-246)', () => {
+    const page = open('/joaca/sarpele/nivel/u1-1', { ...module(), eases: true });
+    expect(help()).toBe('0');
+    press('lose');
+    expect(help()).toBe('1');
+    page.unmount();
+    readAgain();
+    const next = open('/joaca/sarpele/nivel/u1-1', { ...module(), eases: true });
+    expect(help()).toBe('1');
+    press('win');
+    next.unmount();
+    readAgain();
+    open('/joaca/sarpele/nivel/u1-1', { ...module(), eases: true });
+    expect(help()).toBe('0');
+  });
+
+  it('an endless run that won no heart back says how one comes, only to a child who has none left (D-246)', () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: 0, regenFrom: Date.now() } } }));
+    const page = open('/joaca/sarpele/fara-sfarsit/calm');
+    press('lose');
+    expect(hint()).toBe('La 50 de puncte primești o inimă înapoi.');
+    press('win'); // (60 points)
+    expect(hint()).toBe('');
+    page.unmount();
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: 1, regenFrom: Date.now() } } }));
+    open('/joaca/sarpele/fara-sfarsit/calm');
+    press('lose');
+    expect(hint()).toBe('');
   });
 });
 
