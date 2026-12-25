@@ -157,7 +157,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     start: 'Start',
     go: 'Hai!',
-    best: (n) => `Cel mai bun: ${n}`,
+    best: (n) => `Record: ${n}`,
     hud: {
       score: 'Scor',
       timeLeft: 'Timp rămas',
@@ -214,7 +214,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       chance: { name: 'Încă o șansă', about: 'Prima lovitură e iertată.' },
       peek: { name: 'Privire', about: 'Vezi toate cărțile o clipă.' },
       time: { name: 'Timp în plus', about: 'Mai mult timp pe ceas.' },
-      mistakes: { name: 'Greșeli în plus', about: 'Încă două greșeli voie.' },
+      mistakes: { name: 'Greșeli în plus', about: 'Ai voie încă două greșeli.' },
       moves: { name: 'Mutări în plus', about: 'Mai multe mutări la primele 3 runde.' },
       hints: { name: 'Indicii în plus', about: 'Două indicii în plus la primele 3 runde.' },
       seedling: { name: 'Răsad', about: 'Un răsad mic când nimic nu încape.' },
