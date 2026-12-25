@@ -91,7 +91,7 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
           <div className={cn('relative flex min-h-11 max-w-full items-center gap-2 rounded-2xl border-2 border-border bg-card py-1 pr-3 pl-4 transition-transform has-[button:active]:scale-[0.97]', tryOn && 'sr-only')}>
             <h1 id={titleId} tabIndex={-1} className="min-w-0 text-h3 leading-tight font-black text-balance text-heading outline-none max-[19rem]:text-small short:text-body"><span className="sr-only">{s.title}: </span>{name}</h1>
             <button type="button" data-rename="" aria-label={s.rename} title={s.rename} onClick={onRename}
-              className="shrink-0 cursor-pointer text-link after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ring [&_svg]:size-5"><Pencil aria-hidden /></button>
+              className="shrink-0 cursor-pointer text-link after:absolute after:-inset-0.5 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ring [&_svg]:size-5"><Pencil aria-hidden /></button>
           </div>
         </div>
       </div>
