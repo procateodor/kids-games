@@ -126,7 +126,7 @@ locașul lucitor lucitoare lucrare lucrări lucrarea luminiș luminișuri luntre
 măsuță măsuțe mieuna mieunat mila milion milioane miorlăi mireasmă mititel mititică mititei mititele moțul moțuri mulțime mulțimea mulțimi mușamale musaca nervos nervoasă nervoși niște noile nuia nuiele nuiaua
 oac cotcodac cucurigu piu mu groh chiț bâz bau pleosc oarecare odată omușor paie paiele palate palatul pana penele pansament pardon partener pasta pastă paza pază păcăleală păru părut permis permite perus petice
 peticul picnic pieptăn piaptănă pieptănat pieptăna pieptănăm pilotă piranha pivniță pivnițe plastilină plat plați plate platou platouri povară poznaș poznașă poznași prăjitor presă priveliște puntea pustiu
-pustie puteri puterea purtăm purtați poarte purtat purta on oane răbdare răbdător rabdă răceală răcoare răget rămurică rămurele răsar răsare răsări răstoarnă răsturna răsturnat remorcă remorci rogvaiv role
+pustie puteri puterea purtăm purtați poarte purtat purta raion raioane răbdare răbdător rabdă răceală răcoare răget rămurică rămurele răsar răsare răsări răstoarnă răsturna răsturnat remorcă remorci rogvaiv role
 ronron rotocol rotocoale rucsacuri saltea saltele salteaua sapa scoală scoli scol sculat scutec scutece scenariu schimbare seif sfârșitul soluție soluții socoteală speranță speranțe sprijină sprijini sprijinit
 supărare șade șed șezi ședem ședea șezut șnițel șnițele șopron știre știri știrea știință tacâmuri târâie târî tăcere tăcerea tăiței tăietor telecabină telegraf termometru tetină tiptil tocător tonă tone trăsnet
 trăsnete trecere trecerea trecut trecută tremurici tunsă tunde tunsoare turturea turturele tusea uimire ulcică urale urcior văpaie velier vâsc vâslaș velur venire venirea violoncel viorea viorele vorbăreț
