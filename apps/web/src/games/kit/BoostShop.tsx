@@ -133,7 +133,7 @@ function Balance({ n, label }: { n: number; label: string }) {
   return (
     <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-body font-black text-heading tabular-nums">
       <GemIcon aria-hidden className={cn('size-5', STICKER_BORDER)} />
-      {/* short from a thousand up („1,5 K”, D-176); the label read out has the whole number */}
+      {/* short from ten thousand up („12,5 K”, D-176, D-216); the label read out has the whole number */}
       <span aria-hidden>{formatCount(n)}</span>
       <span className="sr-only">{label}</span>
     </span>

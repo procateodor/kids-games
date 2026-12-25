@@ -316,7 +316,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
                   (the line wrapped into four lines and pushed the bar's keys down, D-165) */}
               <p className={cn('flex min-w-0 items-center gap-1.5 whitespace-nowrap text-small font-extrabold text-heading [&_svg]:size-5 [&_svg]:shrink-0', crowded && 'shrink-0 short:shrink')}>
                 {/* on a phone, either way up, the trophy says „record” and the bare number follows; the words are read out all the same */}
-                {/* the record stands still for most of a run: short from a thousand up („1,5 K”, D-176), whole when read out */}
+                {/* the record stands still for most of a run: short from ten thousand up („12,5 K”, D-176, D-216), whole when read out */}
                 <TrophyIcon /><span className="min-w-0 truncate max-sm:hidden short:hidden"><span aria-hidden>{t.best(formatCount(top ?? 0))}</span><span className="sr-only">{t.best(top ?? 0)}</span></span>
                 <span className="shrink-0 tabular-nums sm:hidden short:inline"><span aria-hidden>{formatCount(top ?? 0)}</span><span className="sr-only">{t.best(top ?? 0)}</span></span>
                 {detail !== undefined && <><span aria-hidden className="mx-1 shrink-0 text-muted-foreground">·</span><span className="min-w-0 shrink-[100] truncate">{detail}</span></>}
