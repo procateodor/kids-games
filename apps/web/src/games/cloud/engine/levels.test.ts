@@ -58,6 +58,13 @@ describe('the adventure', () => {
     }
   });
 
+  // (D-234: these two were won by an older child at the first try in 64 and 65 of a hundred flights, those beside them in 75 to 93)
+  it.each(['u3-4', 'u3-6'])('%s: a sky with everything in it leaves more room in its openings than the one before it', (id) => {
+    const at = LEVELS.findIndex((l) => l.id === id);
+    expect(LEVELS[at]!.course.open[0]).toBeGreaterThan(LEVELS[at - 1]!.course.open[0]);
+    expect(LEVELS[at]!.course.storms!).toBeLessThanOrEqual(0.2);
+  });
+
   it('no sky can be flown by doing nothing, nor by tapping without looking', () => {
     for (const def of LEVELS) {
       expect(fly(configFromLevel(def), () => false).status, def.id).toBe('lost');
