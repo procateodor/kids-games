@@ -12,7 +12,7 @@ import { placeOf, type Place } from '../../kit/place';
 import { drawMotorway, drawTown, type View } from './scenery';
 import { DAISIES, daisyAt, daisyLane, drawBunting, drawDaisies, newFans } from './verge';
 import { drawPhew } from '../../kit/phew';
-import type { Watched } from '../../kit/watchers';
+import { drawWatcher, type Feeling, type Watched } from '../../kit/watchers';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
@@ -86,6 +86,10 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
+/** Where the last endless run of each difficulty ended, as long as the app is open: a friend waits there in the next one. A run shorter than `WAITS_FROM` leaves him where he was. */
+const lastEnd = new Map<string, number>();
+const WAITS_FROM = 40;
+
 export class HighwayRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -99,6 +103,10 @@ export class HighwayRenderer {
   private cfg: GameConfig | null = null;
   /** Where the road is (kit/place.ts, D-205): the country, the town or the motorway; and what of it is on screen. */
   private place: Place = 1;
+  /** Where the last endless run ended a friend waits in this one (0: nobody), and when he was passed. */
+  private waits = 0;
+  private metAt = -Infinity;
+  private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(500);
   private readonly view: View = { x0: 0, x1: 0, y0: 0, y1: 0, left: 0, right: 0, zero: 0, cell: 0 };
@@ -193,6 +201,8 @@ export class HighwayRenderer {
     this.cfg = cfg;
     this.place = placeOf(cfg);
     this.marks.begin(cfg.mode === 'endless');
+    this.waits = (cfg.mode === 'endless' && lastEnd.get(cfg.levelId)) || 0;
+    this.metAt = -Infinity;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -447,6 +457,7 @@ export class HighwayRenderer {
 
     this.box(() => { drawDaisies(ctx, pal, this.lay(top, roadH), cfg.lanes, this.daisies); if (this.place < 3) this.fans.draw(ctx, mood, pal.roadShade); });
     this.drawMark(top, roadH, now);
+    this.drawWaiting(top, roadH, now);
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
@@ -549,6 +560,40 @@ export class HighwayRenderer {
       p.max = p.life = 600 + this.rand() * 500; p.size = 0.11; p.color = this.pal.white;
       return;
     }
+  }
+
+  /** The run ended `at` so far along: in an endless one a friend waits there next time. */
+  ended(at: number): void { if (this.cfg?.mode === 'endless' && at >= WAITS_FROM) lastEnd.set(this.cfg.levelId, at); }
+  /** True at the step that passes the friend who waits where the last run ended, once. */
+  meets(at: number, now: number): boolean {
+    if (!this.waits || this.metAt > 0 || at < this.waits) return false;
+    this.metAt = now;
+    return true;
+  }
+  /** The friend who waits where the last run ended, in the grass beside the road with a flag. A picture only. */
+  private drawWaiting(top: number, roadH: number, now: number) {
+    const { ctx, cell, feel } = this;
+    const x = this.sx(this.waits);
+    if (!this.waits || x < this.u0 - cell || x > this.u1 + cell) return;
+    // the place itself, in dots of chalk across the road
+    const r = cell * 0.07;
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = this.pal.mark;
+    ctx.beginPath();
+    for (let y = top + r * 3; y < top + roadH - r * 2; y += r * 4.5) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    ctx.fill();
+    ctx.restore();
+    // (a phone held upright has no grass wide enough for him)
+    const u = Math.min(cell * 0.42, top * 0.32);
+    if (u < 11) return;
+    feel.now = now; feel.still = this.reducedMotion;
+    feel.joy = this.metAt > 0 ? 1 : clamp01(1.4 - Math.abs(this.waits - this.cam) / 5);
+    ctx.save();
+    ctx.translate(x, top - u * 1.5); ctx.rotate(Math.PI / 2);
+    drawFlag(ctx, 3, -u * 0.95, u, u * 2.6, now, this.reducedMotion, -1);
+    drawWatcher(ctx, 'ilinca', 0, 0, u, 2, feel, 0.8, 0.3, 'rgba(20, 30, 40, 0.16)');
+    ctx.restore();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */

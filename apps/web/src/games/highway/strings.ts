@@ -20,6 +20,8 @@ export interface HighwayStrings extends ShellStrings {
   stats: ShellStrings['stats'] & { carrots: string };
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
+  /** Past where the last endless run ended. */
+  further: string;
   combo: (m: number) => string;
   lanes: { label: string; left: string; right: string };
   boardLabel: (p: { lane: number; lanes: number; score: number; goal: string | null; paused: boolean }) => string;
@@ -64,6 +66,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
       double: { name: 'Puncte duble', about: 'Fiecare morcov valorează dublu.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
+    further: 'Mai departe ca data trecută!',
     combo: (m) => `Combo x${m}`,
     lanes: { label: 'Schimbă banda', left: 'O bandă la stânga', right: 'O bandă la dreapta' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
@@ -105,6 +108,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
       double: { name: 'Double points', about: 'Every carrot is worth twice as much.' },
     },
     shieldBroke: 'The shield saved you!',
+    further: 'Further than last time!',
     combo: (m) => `Combo x${m}`,
     lanes: { label: 'Change lane', left: 'One lane left', right: 'One lane right' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>

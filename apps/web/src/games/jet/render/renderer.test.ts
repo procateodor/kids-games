@@ -245,3 +245,26 @@ describe('a crash', () => {
     for (const ms of [0, 300, 700, 1090]) { const c = calm(ms); expect(c.turn).toBeLessThan(0.5); expect(c.feet).toBe(2); }
   });
 });
+
+describe('the friend who waits where the last endless run ended', () => {
+  it('is passed once; a very short run leaves him where he was, and a level has nobody', () => {
+    const r = new JetRenderer(fakeCanvas().canvas, readPalette(document.body));
+    const classic = configForEndless('classic', 1);
+    r.setConfig(classic);
+    expect(r.meets(500, 10)).toBe(false);
+    r.ended(300);
+    r.setConfig(classic);
+    expect([299, 300, 301].map((at) => r.meets(at, 20))).toEqual([false, true, false]);
+    r.ended(12);
+    r.setConfig(classic);
+    expect(r.meets(299, 30)).toBe(false);
+    expect(r.meets(310, 30)).toBe(true);
+    // each pace has its own, and a level none
+    r.setConfig(configForEndless('calm', 1));
+    expect(r.meets(9999, 40)).toBe(false);
+    r.setConfig(configFromLevel(LEVELS[0]!, 1));
+    r.ended(300);
+    r.setConfig(configFromLevel(LEVELS[0]!, 1));
+    expect(r.meets(9999, 50)).toBe(false);
+  });
+});

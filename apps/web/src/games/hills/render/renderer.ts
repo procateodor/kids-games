@@ -10,6 +10,7 @@ import { Stamps, drawBehind } from './scenery';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
+import { drawFlags, drawWatcher, type Feeling } from '../../kit/watchers';
 import { drawPhew } from '../../kit/phew';
 
 /**
@@ -59,6 +60,12 @@ function noise(n: number): number {
   return (h >>> 0) / 4294967296;
 }
 
+/** Where the last endless run of each difficulty ended, as long as the app is open: a friend waits there in the next one. A run shorter than `WAITS_FROM` leaves him where he was. */
+const lastEnd = new Map<string, number>();
+const WAITS_FROM = 40;
+/** Who waits on the top of a range. */
+const SUMMIT_FRIENDS = ['martinel', 'mimi', 'oac', 'sori'] as const;
+
 export class HillsRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -73,6 +80,10 @@ export class HillsRenderer {
   /** The theme's colours, and the place this drive is in: the rolling hills, the forest, the mountain. */
   private base: Palette;
   private place: Place = 1;
+  /** Where the last endless run ended a friend waits in this one (0: nobody), and when he was passed. */
+  private waits = 0;
+  private metAt = -Infinity;
+  private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(250);
   private readonly stamps = new Stamps();
@@ -154,6 +165,8 @@ export class HillsRenderer {
     this.cfg = cfg;
     this.place = placeOf(cfg);
     this.marks.begin(cfg.mode === 'endless');
+    this.waits = (cfg.mode === 'endless' && lastEnd.get(cfg.levelId)) || 0;
+    this.metAt = -Infinity;
     this.pal = inPlace(this.base, this.place);
     this.bands = [];
     for (const p of this.particles) p.on = false;
@@ -320,6 +333,9 @@ export class HillsRenderer {
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.2);
           this.burst(e.x, e.y, pal.power.shield, 18, 5, 0.12);
           break;
+        case 'summit':
+          this.confetti(e.x - 2, e.y - 0.8, 24); this.confetti(e.x + 2, e.y - 0.8, 24);
+          break;
         case 'saved':
           this.savedAt = now;
           break;
@@ -393,8 +409,10 @@ export class HillsRenderer {
     drawBehind(ctx, this.stamps, this.place, cell, this.cam + this.x0 / cell, this.cam + this.x1 / cell, (x) => this.sx(x), (x) => this.sy(groundAt(land, x)), this.reducedMotion ? 0 : now);
     this.drawLand(land, now);
     this.drawMark(land, now);
+    this.drawWaiting(land, now);
     for (const log of s.logs) this.drawLog(log.x, groundAt(land, log.x - log.half - 0.05), log.half, log.tall);
     if (s.finish) this.drawFinish(s.finish.x, s.finish.y, now);
+    if (s.summit) this.drawSummit(s.summit, s, now);
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     this.drawCar(s, b, now, dt);
@@ -438,6 +456,27 @@ export class HillsRenderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pal.frame;
     ctx.stroke();
+  }
+
+  /** The run ended `at` so far along: in an endless one a friend waits there next time. */
+  ended(at: number): void { if (this.cfg?.mode === 'endless' && at >= WAITS_FROM) lastEnd.set(this.cfg.levelId, at); }
+  /** True at the step that passes the friend who waits where the last run ended, once. */
+  meets(at: number, now: number): boolean {
+    if (!this.waits || this.metAt > 0 || at < this.waits) return false;
+    this.metAt = now;
+    return true;
+  }
+  /** The friend who waits where the last run ended, with a flag. A picture only: nothing to run into. */
+  private drawWaiting(land: Land, now: number) {
+    const { ctx, cell, feel } = this;
+    const x = this.sx(this.waits);
+    if (!this.waits || x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
+    const y = this.sy(groundAt(land, this.waits)) + 2;
+    const u = cell * 0.36;
+    feel.now = now; feel.still = this.reducedMotion;
+    feel.joy = this.metAt > 0 ? 1 : clamp01(1.4 - Math.abs(this.waits - this.drawn.x) / 5);
+    drawFlag(ctx, 3, x + u * 1.15, y, u * 3, now, this.reducedMotion);
+    drawWatcher(ctx, 'ilinca', x, y - u, u, 2, feel, -0.7, -0.2, 'rgba(20, 30, 40, 0.16)');
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
@@ -546,7 +585,9 @@ export class HillsRenderer {
         const x = (k * gap + 5 + noise(k * 5) * 8 - far) * cell;
         this.stamps.draw(ctx, 'balloon', x, (sky * 0.62 + noise(k * 5 + 1) * 1.2) * cell + Math.sin(t * 0.8 + k) * cell * 0.12, 0.72, Math.sin(t * 0.6 + k) * 0.03);
       }
-    } else if (place === 3) {
+    }
+    if (sky > 4) this.drawKites(sky, t);
+    if (place !== 1) {
       // birds: two strokes that open and close, a few in a flock
       const far = this.cam * 0.2 - t * 0.5;
       ctx.strokeStyle = pal.far; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, cell * 0.06);
@@ -613,6 +654,30 @@ export class HillsRenderer {
         const h = k >> 1; const x0 = at(h); const b = big(h); const off = (noise(k * 13) - 0.5) * 1.1 * b;
         this.stamps.draw(ctx, place === 3 ? 'tallFir' : noise(k * 13 + 1) < 0.5 ? 'round' : 'poplar', x0 + off, round(h) - Math.sqrt(b * b - off * off) + cell * 0.05, 0.3 + noise(k * 13 + 2) * 0.12);
       }
+    }
+  }
+
+  /** Kites high over the hills, where a tall screen has much sky: a square of two colours on its corner, a tail of bows. */
+  private drawKites(sky: number, t: number) {
+    const { ctx, pal, cell } = this;
+    const far = this.cam * 0.17;
+    const gap = 11;
+    for (let k = Math.floor((far + this.x0 / cell) / gap) - 1; (k * gap - far) * cell < this.x1 + cell * 3; k++) {
+      const u = cell * (0.42 + noise(k * 7 + 61) * 0.16);
+      const x = (k * gap + 3 + noise(k * 7 + 60) * 5 - far) * cell + Math.sin(t * 0.5 + k * 2) * u * 0.5;
+      const y = (1.8 + noise(k * 7 + 62) * (sky - 2.6)) * cell + Math.sin(t * 0.9 + k) * u * 0.25;
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(0.45 + Math.sin(t * 0.7 + k) * 0.12);
+      ctx.strokeStyle = pal.farThing; ctx.lineWidth = Math.max(1, u * 0.07); ctx.lineCap = 'round';
+      const swing = Math.sin(t * 1.6 + k) * u * 0.3;
+      ctx.beginPath(); ctx.moveTo(0, u * 1.15); ctx.quadraticCurveTo(swing, u * 1.8, -swing * 0.6, u * 2.7); ctx.stroke();
+      ctx.fillStyle = pal.farThing;
+      ctx.beginPath(); ctx.moveTo(0, -u); ctx.lineTo(u * 0.72, -u * 0.1); ctx.lineTo(0, u * 1.15); ctx.lineTo(-u * 0.72, -u * 0.1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal.farThingLight;
+      ctx.beginPath(); ctx.moveTo(0, -u); ctx.lineTo(u * 0.72, -u * 0.1); ctx.lineTo(0, -u * 0.1); ctx.closePath(); ctx.moveTo(0, -u * 0.1); ctx.lineTo(0, u * 1.15); ctx.lineTo(-u * 0.72, -u * 0.1); ctx.closePath();
+      for (let i = 0; i < 2; i++) { const by = u * (1.75 + i * 0.55); const bx = swing * (0.55 - i * 0.45); ctx.moveTo(bx, by); ctx.lineTo(bx - u * 0.2, by - u * 0.12); ctx.lineTo(bx - u * 0.2, by + u * 0.12); ctx.closePath(); ctx.moveTo(bx, by); ctx.lineTo(bx + u * 0.2, by - u * 0.12); ctx.lineTo(bx + u * 0.2, by + u * 0.12); ctx.closePath(); }
+      ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -807,6 +872,28 @@ export class HillsRenderer {
     ctx.beginPath();
     for (let i = 0; i < 3; i++) { const a = -Math.PI * (0.62 + i * 0.09); const r = cell * (0.075 - Math.abs(i - 1) * 0.018); const mx = px + Math.cos(a) * half * cell * 0.97; const my = py + Math.sin(a) * tall * cell * 0.97; ctx.moveTo(mx + r, my); ctx.arc(mx, my, r, 0, TAU); }
     ctx.fill();
+  }
+
+  /** The top of a range in an endless run: bunting over the road, a tall flag, and friends who came up to cheer. */
+  private drawSummit(top: { x: number; y: number; n: number; done?: boolean }, s: GameState, now: number) {
+    const { ctx, cell, feel, pal } = this;
+    const x = this.sx(top.x);
+    if (x < this.x0 - cell * 6 || x > this.x1 + cell * 6) return;
+    const y = this.sy(top.y) + 2;
+    const u = cell * 0.36;
+    drawFlag(ctx, top.n, x, y, cell * 3.4, now, this.reducedMotion);
+    ctx.fillStyle = pal.pole;
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.beginPath(); ctx.roundRect(x + side * cell * 4.4 - cell * 0.05, y - cell * 2.7, cell * 0.1, cell * 2.7, cell * 0.05); ctx.fill();
+    }
+    drawFlags(ctx, x - cell * 4.4, x, y - cell * 2.7, cell * 0.35, 9, cell * 0.24, cell, pal.pole, [pal.flag, pal.power.shield, pal.boost], now, this.reducedMotion);
+    drawFlags(ctx, x, x + cell * 4.4, y - cell * 2.7, cell * 0.35, 9, cell * 0.24, cell, pal.pole, [pal.flag, pal.power.shield, pal.boost], now, this.reducedMotion);
+    feel.now = now; feel.still = this.reducedMotion;
+    feel.joy = top.done ? 1 : clamp01(1.5 - Math.abs(top.x - this.drawn.x) / 9);
+    for (let i = 0; i < SUMMIT_FRIENDS.length; i++) {
+      const at = x + (i - 1.5) * cell * 2.1;
+      drawWatcher(ctx, SUMMIT_FRIENDS[i]!, at, y - u, u, i + 3, feel, (this.sx(s.x) - at) / (cell * 2), -0.3, 'rgba(20, 30, 40, 0.16)');
+    }
   }
 
   /** The finish: squares laid across the road, and over it a gate: two poles, a banner of the same squares, a flag on each that waves. */

@@ -29,6 +29,18 @@ describe('sinking and puffing', () => {
     expect(s.vy).toBeLessThanOrEqual(SINK_MAX);
   });
 
+  it('he touches the grass with his belly and never sinks into it', () => {
+    const s = empty();
+    let low = 0;
+    let bumps = 0;
+    for (let i = 0; i < 400; i++) {
+      bumps += tick(s).filter((e) => e.type === 'grass').length;
+      low = Math.max(low, s.y);
+    }
+    expect(bumps).toBeGreaterThan(1);
+    expect(low).toBeCloseTo(SKY - NORI_R, 5);
+  });
+
   it('a puff lifts him about a cell, and is counted', () => {
     const s = empty();
     const y0 = s.y;

@@ -253,6 +253,18 @@ describe('gifts, coins and the net', () => {
     expect(s.balls.length).toBeLessThanOrEqual(MAX_BALLS);
   });
 
+  it('sends the two new balls off to either side of the one they came from, as fast as it', () => {
+    const s = createGame(level(['a.........']));
+    fly(s, 5, 8, 0.2, -1);
+    const was = Math.atan2(s.balls[0]!.dy, s.balls[0]!.dx);
+    s.drops.push({ id: 90, kind: 'multi', x: s.paddle.x, y: PADDLE.y, py: PADDLE.y });
+    tick(s);
+    const turned = s.balls.map((b) => Math.atan2(b.dy, b.dx) - was).sort((a, b) => a - b);
+    expect(turned).toHaveLength(3);
+    [-0.5, 0, 0.5].forEach((a, i) => expect(turned[i]).toBeCloseTo(a, 5));
+    for (const b of s.balls) { expect(Math.hypot(b.dx, b.dy)).toBeCloseTo(1, 5); expect(b.speed).toBeCloseTo(s.balls[0]!.speed, 5); }
+  });
+
   it('makes three balls of the one still waiting on the paddle', () => {
     // the last ball was lost while the gift was on its way down
     const s = createGame(level(['M........a']));

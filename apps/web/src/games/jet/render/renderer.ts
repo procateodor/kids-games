@@ -13,6 +13,7 @@ import { drawPhew } from '../../kit/phew';
 import { Roadside, drawLife, type Mood, type View } from './scenery';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
+import { drawWatcher, type Feeling } from '../../kit/watchers';
 
 /**
  * The Jet Car's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -50,6 +51,10 @@ interface Popup { on: boolean; side: number; value: number; text: string; color:
 /** The fastest the nose is seen to turn, in radians a second (steering turns it at under two; only a kerb asks for more). */
 const SWING = 14;
 
+/** Where the last endless run of each difficulty ended, as long as the app is open: a friend waits there in the next one. A run shorter than `WAITS_FROM` leaves him where he was. */
+const lastEnd = new Map<string, number>();
+const WAITS_FROM = 40;
+
 export class JetRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -63,6 +68,10 @@ export class JetRenderer {
   private cfg: GameConfig | null = null;
   /** Where the road is (kit/place.ts, D-205): the test track, the stony road or the big race; and what of it is on screen. */
   private place: Place = 1;
+  /** Where the last endless run ended a friend waits in this one (0: nobody), and when he was passed. */
+  private waits = 0;
+  private metAt = -Infinity;
+  private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(400);
   /** The place beside the road, painted a stretch at a time; those who watch are drawn over it. */
@@ -154,6 +163,8 @@ export class JetRenderer {
     this.cfg = cfg;
     this.place = placeOf(cfg);
     this.marks.begin(cfg.mode === 'endless');
+    this.waits = (cfg.mode === 'endless' && lastEnd.get(cfg.levelId)) || 0;
+    this.metAt = -Infinity;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -410,6 +421,7 @@ export class JetRenderer {
     ctx.globalAlpha = 1;
 
     this.drawMark(top, roadH, now);
+    this.drawWaiting(top, roadH, now);
     // the finish line, where the road has one
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + PLAYER.len / 2);
@@ -510,6 +522,40 @@ export class JetRenderer {
     if (this.closest > 0.17 || now - this.nearAt < 1500 || now - this.hurtAt < 600) return;
     this.nearAt = now; this.nearSide = this.closeSide;
     this.onNear?.();
+  }
+
+  /** The run ended `at` so far along: in an endless one a friend waits there next time. */
+  ended(at: number): void { if (this.cfg?.mode === 'endless' && at >= WAITS_FROM) lastEnd.set(this.cfg.levelId, at); }
+  /** True at the step that passes the friend who waits where the last run ended, once. */
+  meets(at: number, now: number): boolean {
+    if (!this.waits || this.metAt > 0 || at < this.waits) return false;
+    this.metAt = now;
+    return true;
+  }
+  /** The friend who waits where the last run ended, in the grass beside the road with a flag. A picture only. */
+  private drawWaiting(top: number, roadH: number, now: number) {
+    const { ctx, cell, feel } = this;
+    const x = this.sx(this.waits);
+    if (!this.waits || x < this.u0 - cell || x > this.u1 + cell) return;
+    // the place itself, in dots of chalk across the road
+    const r = cell * 0.07;
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = this.pal.mark;
+    ctx.beginPath();
+    for (let y = top + r * 3; y < top + roadH - r * 2; y += r * 4.5) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    ctx.fill();
+    ctx.restore();
+    // (a phone held upright has no grass wide enough for him)
+    const u = Math.min(cell * 0.42, top * 0.32);
+    if (u < 11) return;
+    feel.now = now; feel.still = this.reducedMotion;
+    feel.joy = this.metAt > 0 ? 1 : clamp01(1.4 - Math.abs(this.waits - this.cam) / 5);
+    ctx.save();
+    ctx.translate(x, top - u * 1.5); ctx.rotate(Math.PI / 2);
+    drawFlag(ctx, 3, -u * 0.95, u, u * 2.6, now, this.reducedMotion, -1);
+    drawWatcher(ctx, 'ilinca', 0, 0, u, 2, feel, 0.8, 0.3, 'rgba(20, 30, 40, 0.16)');
+    ctx.restore();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */
