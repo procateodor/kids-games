@@ -1,5 +1,6 @@
 import { TAU, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise, starPath } from '../../kit/canvas';
 import { HEROES } from '../engine/data';
+import { GONE_STEPS, STEP_MS } from '../engine/game';
 import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
 import { blob, dot, heart, oval, type Ctx, type Field, type Pose } from './art';
 import type { Palette } from './palette';
@@ -19,6 +20,8 @@ interface Scene {
   ctx: Ctx; pal: Palette; S: number; font: string;
   /** When it lands and when it is over (its look's own), and how strongly all of it is painted (calm: it comes and goes softly). */
   hit: number; end: number; all: number;
+  /** How much later each further one is reached (ms). */
+  every: number;
   /** Since the press (ms); the way to the moment it lands (0 to 1); since that moment (ms, below 0 before it); from there to the end (0 to 1). */
   t: number; k: number; a: number; e: number;
   /** The hero's own place: the middle of its body and its ground. */
@@ -324,7 +327,7 @@ export const ACTS: Record<HeroId, Look> = {
       const n = Math.max(1, c.to.length);
       for (let i = 0; i < n; i++) {
         const m = c.to[i] ?? c.one;
-        const land = c.hit + i * 85; const go = land - 200;
+        const land = c.hit + i * c.every; const go = land - 200;
         if (c.t >= land) { rays(c, m.x, m.y, m.r * 1.3, pal.gold.face, c.t - land, 240); continue; }
         if (c.t < go) { const a = c.t / 95 + (i / n) * TAU; px = c.x + Math.cos(a) * S * 0.5; py = c.y - S * 1.05 + Math.sin(a) * S * 0.32; } else arc((c.t - go) / 200, c.x + S * 0.2, c.y - S, m.x, m.y, S * 0.9);
         fill(c, pal.white); dot(ctx, px, py, S * 0.21); ctx.fill(); fill(c, pal.rainbow[(i * 2 + 1) % 6]!); dot(ctx, px, py, S * 0.165); ctx.fill();
@@ -509,8 +512,10 @@ function text(c: Scene, word: string, x: number, y: number, size: number, color:
 
 /* ---------------- the acts of a match ---------------- */
 
-interface Act { hero: HeroId; id: number; at: number; look: Look; marks: Mark[]; one: Mark; mid: Mark; late: Array<{ at: number; e: GameEvent }>; landed: boolean; x: number; y: number }
+interface Act { hero: HeroId; id: number; at: number; look: Look; every: number; marks: Mark[]; one: Mark; mid: Mark; late: Array<{ at: number; e: GameEvent }>; landed: boolean; x: number; y: number }
 const DIM_EVERY = 5000;
+/** How long a Grump cheered up is still plain to see, at the game's own speed (ms): then it is fading. */
+const SEEN = GONE_STEPS * STEP_MS * 0.7;
 const INK = '#0d1b3e';
 
 /** The specials on the field just now: their heroes' poses, what is under and over everyone, and what each has still to tell. */
@@ -528,7 +533,7 @@ export class Acts {
 
   constructor(private readonly field: Field) {
     const m: Mark = { id: -1, side: 1, x: 0, y: 0, ground: 0, r: 0, dome: false };
-    this.scene = { ctx: null as unknown as Ctx, pal: null as unknown as Palette, S: 0, font: '', hit: 0, end: 0, all: 1, t: 0, k: 0, a: 0, e: 0, x: 0, y: 0, ground: 0, to: [], one: m, mid: m, wide: 0 };
+    this.scene = { ctx: null as unknown as Ctx, pal: null as unknown as Palette, S: 0, font: '', hit: 0, end: 0, all: 1, every: 0, t: 0, k: 0, a: 0, e: 0, x: 0, y: 0, ground: 0, to: [], one: m, mid: m, wide: 0 };
   }
 
   clear(): void { this.acts.length = 0; this.thud = false; this.got.fill(-1e9); this.dimAt = -1e9; }
@@ -544,7 +549,7 @@ export class Acts {
     const told = events.slice(0, i + 1);
     const look = ACTS[e.hero];
     const u = s.units.find((o) => o.side === 0 && o.hero === e.hero);
-    const act: Act = { hero: e.hero, id: u?.id ?? -1, at: now, look, marks: [], one: null!, mid: null!, late: [], landed: false, x: e.x, y: e.y };
+    const act: Act = { hero: e.hero, id: u?.id ?? -1, at: now, look, every: look.every ?? 0, marks: [], one: null!, mid: null!, late: [], landed: false, x: e.x, y: e.y };
     const reach = (id: number, dome = false): number => {
       let n = act.marks.findIndex((m) => m.id === id);
       const o = s.units.find((v) => v.id === id);
@@ -558,8 +563,11 @@ export class Acts {
       if (w.type === 'caught' || w.type === 'ready') { told.push(w); continue; }
       if (w.type !== 'cheer' && w.type !== 'restore' && w.type !== 'cloud' && w.type !== 'gone' && w.type !== 'wake' && w.type !== 'hush') break;
       const n = w.type === 'gone' ? reach(w.id) : w.type === 'wake' || w.type === 'hush' ? 0 : reach(w.to, w.type === 'cloud' && w.what === 'shield');
-      act.late.push({ at: now + look.hit + n * (look.every ?? 0), e: w });
+      act.late.push({ at: n, e: w });
     }
+    // (at double speed a Grump cheered up is off the field in half the time: the last ball is there while it can still be seen to land)
+    if (act.every && s.speed > 1 && act.marks.length > 1) act.every = Math.min(act.every, (SEEN / s.speed - look.hit) / (act.marks.length - 1));
+    for (const l of act.late) l.at = now + look.hit + l.at * act.every;
     // (the lantern's light goes to the whole team: a gift of spark is not among the reports)
     if (e.hero === 'lici') for (const o of s.units) if (o.side === 0 && o.alive && o.id !== act.id) reach(o.id);
     const blank = (side: 0 | 1): Mark => ({ id: -1, side, x: 0, y: 0, ground: 0, r: 0, dome: false });
@@ -609,7 +617,7 @@ export class Acts {
   private set(a: Act, now: number): Scene {
     const c = this.scene;
     const S = c.S = this.field.size;
-    c.font = this.field.font; c.hit = a.look.hit; c.end = a.look.end;
+    c.font = this.field.font; c.hit = a.look.hit; c.end = a.look.end; c.every = a.every;
     c.all = 1; c.t = now - a.at;
     if (this.calm) { c.all = Math.min(1, c.t / 140, (a.look.end - c.t) / 260); c.t = a.look.hit + 170; }
     c.k = clamp01(c.t / a.look.hit); c.a = c.t - a.look.hit; c.e = clamp01(c.a / (a.look.end - a.look.hit));

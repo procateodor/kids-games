@@ -78,6 +78,47 @@ describe('the two thrusters', () => {
 });
 
 describe('gates and rocks', () => {
+  it('a rock does nothing to a racer still safe after a bump, and hits him once that is over', () => {
+    const s = empty({ width: 6 });
+    s.safeUntilMs = s.timeMs + SAFE_MS;
+    const n = Math.floor(SAFE_MS / STEP_MS) - 1;
+    for (let i = 0; i < n; i++) {
+      s.rocks = [{ id: 1, x: s.dist, y: s.y, r: 0.4, passed: false }];
+      expect(steps(s, 1)).toEqual([]);
+    }
+    expect(s.status).toBe('playing');
+    s.rocks = [{ id: 1, x: s.dist + 1.5, y: s.y, r: 0.4, passed: false }];
+    steps(s, 60);
+    expect(s.status).toBe('lost');
+  });
+
+  it('every opening is between the least and the widest its run asks for, however far it has come', () => {
+    for (const d of ['calm', 'classic', 'turbo'] as const) {
+      const s = createGame(configForEndless(d, 11));
+      const { openMin, course } = s.cfg;
+      const seen = new Map<number, number>();
+      for (let i = 0; i < 4000; i++) {
+        s.status = 'playing'; s.safeUntilMs = Infinity;
+        tick(s);
+        for (const g of s.gates) seen.set(g.id, g.hi - g.lo);
+      }
+      expect(seen.size).toBeGreaterThan(8);
+      for (const w of seen.values()) { expect(w).toBeGreaterThanOrEqual(openMin - 1e-6); expect(w).toBeLessThanOrEqual(course.open[1] + 1e-6); }
+    }
+  });
+
+  it('while time runs slow the combo waits as much longer as the next strawberry is on its way', () => {
+    const s = empty();
+    s.power.slow = s.timeMs + 60_000;
+    steps(s, 60);
+    s.combo = 3;
+    s.comboUntilMs = s.timeMs + 1000;
+    const from = s.timeMs;
+    for (let i = 0; i < 400 && s.combo; i++) tick(s);
+    expect((s.timeMs - from) / (1000 / SLOW_FACTOR)).toBeGreaterThan(0.95);
+    expect((s.timeMs - from) / (1000 / SLOW_FACTOR)).toBeLessThan(1.05);
+  });
+
   /** A game with one gate ahead, open between `lo` and `hi`. */
   const gated = (lo: number, hi: number): GameState => {
     const s = empty();

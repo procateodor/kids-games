@@ -20,6 +20,8 @@ export interface CloudStrings extends ShellStrings {
   stats: ShellStrings['stats'] & { drops: string };
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
+  /** Past where the last endless run ended. */
+  further: string;
   /** Endless at the classic and turbo pace: the first bump, when it comes in the first seconds. */
   firstFree: string;
   combo: (m: number) => string;
@@ -68,6 +70,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
       double: { name: 'Puncte duble', about: 'Fiecare picătură valorează dublu.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
+    further: 'Mai departe ca data trecută!',
     firstFree: 'Prima nu se pune!',
     combo: (m) => `Combo x${m}`,
     puff: 'Urcă',
@@ -110,6 +113,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
       double: { name: 'Double points', about: 'Every raindrop is worth twice as much.' },
     },
     shieldBroke: 'The shield saved you!',
+    further: 'Further than last time!',
     firstFree: 'The first one doesn’t count!',
     combo: (m) => `Combo x${m}`,
     puff: 'Climb',

@@ -227,9 +227,11 @@ export function paintWrapMarks(g: CanvasRenderingContext2D, b: FieldBox, cfg: Ga
   g.fill();
 }
 
+/** A glint of four points. */
+const glint = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => { g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); };
 /**
  * What makes the floor this place's own, in tones between the two of the chequer, so nothing on it is ever taken for a
- * thing: spots of sun that come through leaves and clover in the garden, rings of small stars in the glade, slabs with
+ * thing: spots of sun that come through leaves and clover in the garden, pools of moonlight, constellations and ferns in the glade, slabs with
  * cracks in the pass; and along the upper and the left edge the shade of the hedge.
  */
 function paintFloor(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameConfig, pal: Palette, place: Place) {
@@ -253,11 +255,31 @@ function paintFloor(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameConfig, p
       }
       g.fill();
     } else if (place === 2) {
-      const R = cell * (0.5 + n * 0.55);
-      g.strokeStyle = pal.floor; g.lineWidth = cell * 0.07;
-      g.arc(x, y, R, 0, TAU); g.stroke();
-      g.fillStyle = pal.speck;
-      g.beginPath(); for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + n * 6; dot(g, x + Math.cos(a) * R, y + Math.sin(a) * R, cell * (k % 2 ? 0.045 : 0.075)); } g.fill();
+      g.strokeStyle = pal.speck; g.lineWidth = cell * 0.06; g.lineCap = g.lineJoin = 'round';
+      if (i % 3 === 0) {
+        // a pool of moonlight in a ring of small stars
+        const R = cell * (0.75 + n * 0.55);
+        g.fillStyle = pal.floor; g.globalAlpha = 0.75;
+        g.arc(x, y, R * 0.8, 0, TAU); g.fill();
+        g.globalAlpha = 1;
+        g.fillStyle = pal.speck;
+        g.beginPath(); for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU + n * 6; if (k % 3) dot(g, x + Math.cos(a) * R, y + Math.sin(a) * R, cell * 0.06); else glint(g, x + Math.cos(a) * R, y + Math.sin(a) * R, cell * 0.24); } g.fill();
+      } else if (i % 3 === 1) {
+        // a constellation: stars joined by a thread
+        const at = (k: number) => [x + (k - 2) * cell * 0.62, y + (noise(i * 9 + k) - 0.5) * cell * 1.5] as const;
+        for (let k = 0; k < 5; k++) { const [px, py] = at(k); if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+        g.stroke();
+        g.fillStyle = pal.speck;
+        g.beginPath(); for (let k = 0; k < 5; k++) glint(g, ...at(k), cell * (k % 2 ? 0.2 : 0.32)); g.fill();
+      } else {
+        // a fern's leaf that unrolls
+        const a = n * TAU;
+        for (let k = 0; k < 6; k++) {
+          const px = x + Math.cos(a) * cell * 0.24 * (k - 2.5); const py = y + Math.sin(a) * cell * 0.24 * (k - 2.5); const l = cell * (0.44 - k * 0.055);
+          for (const turn of [-0.95, 0.95]) { g.moveTo(px, py); g.lineTo(px + Math.cos(a + turn) * l, py + Math.sin(a + turn) * l); }
+        }
+        g.stroke();
+      }
     } else {
       // a crack that runs through a slab and forks once
       g.strokeStyle = pal.floor; g.lineWidth = Math.max(1.5, cell * 0.06); g.lineCap = g.lineJoin = 'round';
@@ -295,8 +317,7 @@ export function paintLawn(g: CanvasRenderingContext2D, b: FieldBox, cfg: GameCon
     if (place === 1) tuft(g, x, y, u * 0.72);
     else if (place === 2) {
       // a glint of four points
-      const r = cell * (0.07 + n * 0.4);
-      g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r);
+      glint(g, x, y, cell * (0.07 + n * 0.4));
     } else {
       // two pebbles
       g.moveTo(x + 5 * u, y); g.ellipse(x, y, 5 * u, 3.4 * u, 0, 0, TAU); g.moveTo(x + 10.5 * u, y + 3 * u); g.ellipse(x + 8 * u, y + 3 * u, 2.6 * u, 1.9 * u, 0, 0, TAU);

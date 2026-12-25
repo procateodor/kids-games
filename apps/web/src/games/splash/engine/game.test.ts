@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { makeBot } from './bot';
 import { configForEndless, configFromLevel } from './config';
-import { BOSSES, KIND_IDS, SKILL_IDS, SKILLS } from './data';
+import { BOSSES, KINDS, KIND_IDS, SKILL_IDS, SKILLS } from './data';
 import { FADE_STEPS, choose, createGame, dealOffer, equip, recalc, steer, targetOf, tick, walkTo, xpShare } from './game';
 import { LEVELS, levelById } from './levels';
-import { spawnMud, splat } from './mud';
+import { currentMove, spawnMud, splat } from './mud';
 import { buildRoom, endlessPlan, turnRoom } from './rooms';
 import { BASE_LOADOUT } from './save';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -303,6 +303,22 @@ describe('splash engine: shine', () => {
     expect(s.picks.some((p) => p.kind === 'bubble')).toBe(true);
   });
 
+  it('a washed Mudling leaves its drops where it stood, and one that has none leaves nothing', () => {
+    for (const worth of [KINDS.clump.coins, 0]) {
+      const s = bare();
+      s.hero.shine = s.hero.maxShine;
+      s.hero.safe = 1e9;
+      const m = spawnMud(s, 'clump', -1, s.hero.x + 1.5, s.hero.y, 1, 1);
+      m.hp = 0.01;
+      m.coins = worth;
+      // (another one far away: the room is not clean yet, so nothing is drawn to the hero)
+      put(s, 'pic', s.hero.x > 5 ? 1 : 9, 1.5, 1e6);
+      while (s.washed === 0 && s.step < 600) tick(s);
+      expect(s.washed).toBe(1);
+      expect(s.picks.map((k) => [k.kind, k.value])).toEqual(worth ? [['coin', worth]] : []);
+    }
+  });
+
   it('a heart on the ground gives a shine back, a drop is a coin', () => {
     const s = bare();
     s.hero.shine = 2;
@@ -408,6 +424,38 @@ describe('splash engine: the Mudlings and the big ones', () => {
       expect(ev.some((e) => e.type === 'wash'), kind).toBe(true);
       expect(s.status === 'playing' || s.status === 'won', kind).toBe(true);
     }
+  });
+
+  it('one rests as long as its move says: less at a quicker pace, longer for a struggling hero, and a big one less the less mud it has left', () => {
+    /** The mean pause between two moves, as a share of what the move itself says, and the mean wind-up. */
+    const measure = (o: { pace?: number; ease?: number; boss?: number; phase?: number }): { pause: number; wind: number } => {
+      const s = bare();
+      s.cfg = { ...s.cfg, paceK: o.pace ?? 1 };
+      s.ease = o.ease ?? 0;
+      s.hero.safe = 1e9;
+      const m = spawnMud(s, 'clump', o.boss ?? -1, 5, 3, 1, 1);
+      if (o.boss !== undefined) { m.phase = o.phase ?? 0; s.bossId = m.id; }
+      let pause = 0; let wind = 0; let n = 0; let w = 0;
+      let was = m.state;
+      for (let i = 0; i < 9000; i++) {
+        // (it is let be: no water, and its mud never lands)
+        m.hp = m.maxHp * (1 - (o.phase ?? 0) / 3) - 0.01; s.hero.cool = 1e9; s.shots.length = 0;
+        const mv = currentMove(m)!;
+        tick(s);
+        if (was === 'rest' && m.state === 'idle') { const k = KINDS[m.kind].moves; const ended = o.boss === undefined ? k[0]! : mv; pause += m.t / (ended.cool ?? 100); n++; }
+        if (was === 'idle' && m.state === 'wind') { wind += m.total / currentMove(m)!.wind; w++; }
+        was = m.state;
+      }
+      expect(n).toBeGreaterThan(12);
+      return { pause: pause / n, wind: wind / w };
+    };
+    const plain = measure({});
+    expect(plain.pause).toBeGreaterThan(0.9); expect(plain.pause).toBeLessThan(1.1);
+    expect(measure({ pace: 1.25 }).pause).toBeLessThan(0.9);
+    const eased = measure({ ease: 2 });
+    expect(eased.pause).toBeGreaterThan(1.35);
+    expect(eased.wind).toBeGreaterThan(plain.wind * 1.4);
+    expect(measure({ boss: 0, phase: 2 }).pause).toBeLessThan(measure({ boss: 0 }).pause * 0.75);
   });
 
   it('every big one tells each move before it comes and gives way in three parts', () => {

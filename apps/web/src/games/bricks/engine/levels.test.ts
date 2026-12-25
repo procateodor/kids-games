@@ -76,6 +76,18 @@ describe('the adventure', () => {
 });
 
 describe('endless', () => {
+  it('a wall that is a frame is closed at its foot as at its top', () => {
+    let frames = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const rows = waveLayout({ rng: seed * 7919 }, 2 + (seed % 12));
+      const inner = rows.slice(1, -1);
+      if (rows[0]!.includes('.') || !inner.length || !inner.every((row) => /^[^.]\.{3}[^.]{2}\.{3}[^.]$/.test(row))) continue;
+      frames++;
+      expect(rows.at(-1)).not.toContain('.');
+    }
+    expect(frames).toBeGreaterThan(3);
+  });
+
   it('builds walls that mirror, hold a gift and a golden block, and never shut a block in', () => {
     for (let seed = 1; seed <= 40; seed++) {
       for (const wave of [1, 2, 5, 9, 14]) {

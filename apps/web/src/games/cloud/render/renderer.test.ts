@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel } from '../engine/config';
 import { NORI_R, SKY, createGame, puff, tick } from '../engine/game';
-import { levelById } from '../engine/levels';
+import { LEVELS, levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { CloudRenderer } from './renderer';
 
@@ -102,5 +102,30 @@ describe('a knock (RESULT_DELAY_MS.lost: a second until the panel)', () => {
     expect(landed).toHaveLength(0);
     // (nothing is drawn as low as where he lands; the trees and the far clouds are not his)
     expect(lowest).toBeLessThan(SKY - NORI_R - 1);
+  });
+});
+
+describe('the friend who waits where the last endless run ended', () => {
+  it('is passed once; a very short run leaves him where he was, and a level has nobody', () => {
+    const cv = document.createElement('canvas');
+    cv.getContext = (() => new Proxy({}, { get: () => () => undefined, set: () => true })) as unknown as HTMLCanvasElement['getContext'];
+    const r = new CloudRenderer(cv, readPalette(document.body));
+    const classic = configForEndless('classic', 1);
+    r.setConfig(classic);
+    expect(r.meets(500, 10)).toBe(false);
+    r.ended(300);
+    r.setConfig(classic);
+    expect([299, 300, 301].map((at) => r.meets(at, 20))).toEqual([false, true, false]);
+    r.ended(12);
+    r.setConfig(classic);
+    expect(r.meets(299, 30)).toBe(false);
+    expect(r.meets(310, 30)).toBe(true);
+    // each pace has its own, and a level none
+    r.setConfig(configForEndless('calm', 1));
+    expect(r.meets(9999, 40)).toBe(false);
+    r.setConfig(configFromLevel(LEVELS[0]!, 1));
+    r.ended(300);
+    r.setConfig(configFromLevel(LEVELS[0]!, 1));
+    expect(r.meets(9999, 50)).toBe(false);
   });
 });
