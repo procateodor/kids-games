@@ -65,7 +65,7 @@ export interface GamesStrings {
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; /** The boosts of the endless runs, the third thing gems buy. */ boosts: string; boostsAbout: string; boostsPlay: (game: string) => string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
-  nav: { label: string; games: string; league: string; quests: string };
+  nav: { label: string; games: string; league: string; quests: string; me: string };
   /** The league's own page and its short card on the other pages. */
   leaguePage: {
     tiers: string; see: string;
@@ -218,7 +218,7 @@ const ro: GamesStrings = {
     xpTitle: 'Puncte XP',
     xpToday: (n) => `${n} XP azi`,
   },
-  nav: { label: 'Jocuri, clasament și misiuni', games: 'Jocuri', league: 'Clasament', quests: 'Misiuni' },
+  nav: { label: 'Jocuri, clasament, misiuni și profil', games: 'Jocuri', league: 'Clasament', quests: 'Misiuni', me: 'Eu' },
   leaguePage: {
     tiers: 'Ligile',
     see: 'Vezi liga',
@@ -396,7 +396,7 @@ const en: GamesStrings = {
     xpTitle: 'XP',
     xpToday: (n) => `${n} XP today`,
   },
-  nav: { label: 'Games, leaderboard and quests', games: 'Games', league: 'Leaderboard', quests: 'Quests' },
+  nav: { label: 'Games, leaderboard, quests and profile', games: 'Games', league: 'Leaderboard', quests: 'Quests', me: 'Me' },
   leaguePage: {
     tiers: 'The leagues',
     see: 'See league',
