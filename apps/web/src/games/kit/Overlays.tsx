@@ -1,10 +1,10 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
+import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { HeartsLeft, LastHeart, NextHelp, endlessRun } from './help';
+import { endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -38,7 +38,7 @@ export const KEY = 'h-auto min-h-[56px] py-1 leading-tight whitespace-normal max
 /** Keys side by side on a phone on its side; one goes under the others where enlarged text needs it. */
 export const KEY_ROW = 'grid w-full grid-cols-[minmax(0,1fr)] gap-2 short:flex short:flex-wrap short:[&>button]:flex-auto';
 /** A panel's title: on a phone it never grows past what its longest word has room for. */
-const TITLE = 'text-h1 font-black text-heading [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),10vw)] max-sm:leading-[1.2] short:text-h2';
+export const TITLE = 'text-h1 font-black text-heading [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),10vw)] max-sm:leading-[1.2] short:text-h2';
 /** A panel's card: its padding and the gap between its rows. */
 export const CARD = 'grid-cols-[minmax(0,1fr)] shadow-[0_8px_0_var(--card-edge)] max-sm:p-4 short:p-3';
 
@@ -544,46 +544,6 @@ export interface ResultLostProps {
   onExit(): void;
 }
 
-/**
- * A level lost: the friend takes it to heart for a moment; the cause keeps its small sign beside the words. The friend
- * stays out on a screen under 560 px tall, as on a phone on its side (D-176: at 150 % zoom on a laptop, 853 × 533, the
- * panel scrolled by 25 px for it).
- */
-export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, more, onRetry, onExit }: ResultLostProps) {
-  const id = useId();
-  const retry = useFocusOnMount<HTMLButtonElement>();
-  const help = useContext(NextHelp);
-  const hearts = useContext(HeartsLeft);
-  // „Mai încearcă” with the last heart gone opened the screen that says there are none: the key said one thing and did another
-  const last = useContext(LastHeart);
-  return (
-    <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">
-      <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
-        <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden')} />
-        <div className="grid gap-1">
-          {/* (the sign goes with the first word: beside a heading of two lines it stood at the card's edge, far from it) */}
-          <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{heading}</h2>
-          <div id={`${id}level`} className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
-            {hearts}
-          </div>
-          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
-          {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
-        </div>
-        <dl className={STATS}>
-          <Stat label={t.stats.score} value={<Count n={score} />} />
-          {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
-        </dl>
-        <div className={KEY_ROW}>
-          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
-          {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
-          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
-        </div>
-      </Card>
-    </Panel>
-  );
-}
-
 export interface ResultEndlessProps {
   t: ShellStrings;
   /** The small line under the heading: the mode and the difficulty. */
@@ -605,7 +565,7 @@ export interface ResultEndlessProps {
 }
 
 /**
- * The two cards that end a run well live in a file of their own (Results.tsx), asked for as a game loads: they are first
+ * The three cards that end a run live in a file of their own (Results.tsx), asked for as a game loads: they are first
  * needed a whole run later, and each game's weight is counted (D-212). Should the file not come, or take too long, a
  * plain card with the same words and keys stands in, so no one is left before an empty board.
  */
@@ -648,6 +608,20 @@ export function ResultWon(props: ResultWonProps) {
     <PlainResult heading={`${boss ? t.wonBoss : t.won} ${t.starsOf(stars)}`}>
       <Button size="lg" className={KEY} onClick={onNext}>{hasNext ? t.next : t.backToMap}</Button>
       <Button size="lg" variant="quiet" className={KEY} onClick={onRetry}>{t.playAgain}</Button>
+    </PlainResult>
+  );
+}
+
+/** A level lost. */
+export function ResultLost(props: ResultLostProps) {
+  const card = useResults();
+  const { t, heading, hint, more, onRetry, onExit } = props;
+  if (card !== 'plain') return card && <card.Lost {...props} />;
+  return (
+    <PlainResult heading={`${heading} ${hint}`}>
+      <Button size="lg" className={KEY} onClick={onRetry}>{t.retry}</Button>
+      {more && <Button size="lg" variant="quiet" className={KEY} onClick={more.onPress}>{more.label}</Button>}
+      <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
     </PlainResult>
   );
 }
