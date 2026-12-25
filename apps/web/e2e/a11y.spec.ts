@@ -78,6 +78,7 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
 // pointer rests on it, so its five seconds wait (sonner pauses while hovered) and it cannot start to leave mid-scan.
 for (const theme of ['light', 'dark', 'contrast'] as const) {
   test(`axe: offline notice (${theme})`, async ({ page }) => {
+    await playedBefore(page);
     await seed(page, { theme, welcomed: true });
     await page.goto('/jocuri');
     await expect(page.getByTestId('offline-badge')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });

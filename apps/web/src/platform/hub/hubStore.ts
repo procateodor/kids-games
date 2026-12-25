@@ -26,9 +26,16 @@ export interface HubMemory {
    * gamification record keeps no dates, so a game whose number moved since then was played since: see `noteActivity`.
    */
   seen: Record<string, number>;
+  /** How many things stood in the child's meadow when the hub last showed it, so what has come since springs up once. */
+  grown: number | null;
+  /** The child's totals as the week began (screens/Games/week.ts), and the picture of a week just gone until it is seen. */
+  week: WeekMark | null;
+  news: WeekNews | null;
 }
+export interface WeekMark { start: string; stars: number; levels: number; seen: Record<string, number> }
+export interface WeekNews { start: string; stars: number; levels: number; xp: number; days: number; games: string[] }
 
-export const defaultHubMemory: HubMemory = { favourites: [], sort: 'progress', played: {}, seen: {} };
+export const defaultHubMemory: HubMemory = { favourites: [], sort: 'progress', played: {}, seen: {}, grown: null, week: null, news: null };
 
 interface HubStore extends HubMemory {
   toggleFavourite(id: string): void;
@@ -37,6 +44,7 @@ interface HubStore extends HubMemory {
   notePlayed(id: string, at: number): void;
   /** The hub's look at every game's activity: a game whose number moved since the last look was played (at `at`). */
   noteActivity(activity: Record<string, number>, at: number): void;
+  remember(what: Partial<Pick<HubMemory, 'grown' | 'week' | 'news'>>): void;
 }
 
 export const HUB_KEY = 'poiana.hub.v1';
@@ -53,6 +61,11 @@ export function cleanHubMemory(stored: unknown): Partial<HubMemory> {
   if (HUB_SORTS.includes(p.sort as HubSort)) out.sort = p.sort as HubSort;
   if (isNumberMap(p.played)) out.played = p.played;
   if (isNumberMap(p.seen)) out.seen = p.seen;
+  if (Number.isFinite(p.grown)) out.grown = p.grown as number;
+  const week = p.week as WeekMark | null;
+  if (week && typeof week.start === 'string' && isNumberMap({ s: week.stars, l: week.levels }) && isNumberMap(week.seen)) out.week = week;
+  const news = p.news as WeekNews | null;
+  if (news && typeof news.start === 'string' && isNumberMap({ s: news.stars, l: news.levels, x: news.xp, d: news.days }) && Array.isArray(news.games)) out.news = news;
   return out;
 }
 
@@ -81,12 +94,13 @@ export const useHub = create<HubStore>()(
         const next = foldActivity(s, activity, at);
         return next.played === s.played && next.seen === s.seen ? s : next;
       }),
+      remember: (what) => set(what),
     }),
     {
       name: HUB_KEY,
       version: HUB_VERSION,
       storage: createJSONStorage(safeStorage),
-      partialize: ({ favourites, sort, played, seen }) => ({ favourites, sort, played, seen }),
+      partialize: ({ favourites, sort, played, seen, grown, week, news }) => ({ favourites, sort, played, seen, grown, week, news }),
       migrate: (persisted) => ({ ...defaultHubMemory, ...cleanHubMemory(persisted) }) as HubStore,
       merge: (persisted, current) => ({ ...current, ...cleanHubMemory(persisted) }),
     },

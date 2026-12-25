@@ -1,18 +1,25 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAMES } from '@/games/registry';
+import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
 import { dailyQuests, dayKey, emptyData, gamificationStrings, useGamificationStore, type GamificationData, type LeagueRow } from '@/platform/gamification';
 import { EndlessCard } from './EndlessCard';
 import { TodayCard } from './TodayCard';
+import { Buddy } from './Buddy';
+import { greeting } from './greetings';
+import { growthOf, skyAt } from './growth';
 import { notePassed } from './passed';
 import { hubProgress } from './progress';
 
+// (the meadow's drawing is a part of its own: here before the first card is)
+const { Meadow } = await import('./Meadow');
+
 const NOW = new Date(2026, 11, 23, 16).getTime();
-const show = (data: GamificationData, locale: 'ro' | 'en' = 'ro') => render(
+const show = (data: GamificationData, locale: 'ro' | 'en' = 'ro', last: Record<string, number> = {}) => render(
   <MemoryRouter>
     <TodayCard data={data} now={NOW} locale={locale} still onOpen={() => {}}
-      entries={GAMES.map((game, index) => ({ game, index, progress: hubProgress(data, game), title: game.title[locale], lastPlayed: 0 }))} />
+      entries={GAMES.map((game, index) => ({ game, index, progress: hubProgress(data, game), title: game.title[locale], lastPlayed: last[game.id] ?? 0 }))} />
   </MemoryRouter>,
 );
 const played = (xpToday = 0) => {
@@ -83,6 +90,80 @@ describe('the hub’s first card', () => {
     unmount();
     show(played());
     expect(document.querySelector('[data-passed]')).toBeNull();
+  });
+});
+
+describe('the meadow over the first card', () => {
+  /** A child with so many stars, all of one game. */
+  const withStars = (stars: number, xpToday = 0) => {
+    const d = played(xpToday);
+    d.games = { sarpele: { levels: Object.fromEntries(Array.from({ length: Math.ceil(stars / 3) }, (_, i) => [`u${1 + Math.floor(i / 8)}-${1 + (i % 8)}`, { stars: Math.min(3, stars - i * 3) as 1 | 2 | 3, bestScore: 1, completed: true, plays: 1 }])), endlessBest: {} } };
+    return d;
+  };
+  const grew = () => document.querySelector('[data-grew]');
+  afterEach(() => act(() => useHub.setState({ ...defaultHubMemory })));
+
+  it('what has come since the last look is told once, in place of the everyday line', async () => {
+    useHub.setState({ grown: 3 });
+    const first = show(withStars(21));
+    expect(await screen.findByText('Uite ce e nou în poiana ta: un iaz cu o rățușcă!')).toHaveAttribute('data-grew', 'pond');
+    expect(screen.queryByText(/până la ținta de azi/)).toBeNull();
+    expect(useHub.getState().grown).toBe(4);
+    first.unmount();
+    show(withStars(21), 'en');
+    expect(grew()).toBeNull();
+    expect(screen.getByText(/to today’s goal/)).toBeInTheDocument();
+  });
+
+  it('a child who played before there was a meadow finds it grown, with nothing to announce; so does one whose progress was wiped', () => {
+    show(withStars(48)).unmount();
+    expect(useHub.getState().grown).toBe(6);
+    show(emptyData()).unmount();
+    expect(grew()).toBeNull();
+    expect(useHub.getState().grown).toBe(0);
+    show(withStars(3));
+    expect(grew()).toHaveAttribute('data-grew', 'flowers');
+  });
+
+  it('says what comes next and how many stars it takes, and leads to the meadow; not on a first visit, nor on a rest without hearts', () => {
+    const next = () => document.querySelector('[data-meadow-next]');
+    const view = show(withStars(41));
+    expect(next()).toHaveTextContent('Încă o stea și poiana ta primește o băncuță!');
+    expect(next()).toHaveAttribute('href', '/jocuri/misiuni/#poiana');
+    view.unmount();
+    for (const d of [emptyData(), { ...withStars(41), hearts: { count: 0, regenFrom: NOW } }]) {
+      const v = show(d);
+      expect(next()).toBeNull();
+      v.unmount();
+    }
+  });
+
+  it('the friend in it is the one of the game played last, and says a line of their own', () => {
+    const who = () => document.querySelector('[data-meadow] [data-character]')?.getAttribute('data-character');
+    const d = withStars(12);
+    d.games.livada = { levels: { 'u1-1': { stars: 1, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
+    show(d, 'ro', { sarpele: 1000, livada: 5000 });
+    expect(who()).toBe('mimi');
+    expect(screen.getByRole('heading')).toHaveTextContent(greeting('mimi', NOW, 'ro'));
+  });
+
+  it('a press on the friend, or on something in the meadow, is answered; the keyboard is not led there', () => {
+    show(withStars(12), 'ro').unmount();
+    const hop = vi.fn();
+    Element.prototype.animate = hop;
+    try {
+      render(<MemoryRouter><Meadow sky={skyAt(NOW)} growth={growthOf(12)} dark={false} still={false}><Buddy who="oac" pose="wave" size={90} still /></Meadow></MemoryRouter>);
+      const face = document.querySelector('[data-buddy=oac] [data-part=head]')!;
+      const before = face.innerHTML;
+      fireEvent.click(document.querySelector('[data-buddy=oac]')!);
+      expect(face.innerHTML).not.toBe(before);
+      hop.mockClear();
+      fireEvent.click(document.querySelector('[data-thing=mushroom] path')!);
+      expect(hop).toHaveBeenCalledTimes(1);
+      fireEvent.click(document.querySelector('[data-meadow] rect')!);
+      expect(hop).toHaveBeenCalledTimes(1);
+      expect(document.querySelectorAll('[data-meadow] :is(button, a, [tabindex])')).toHaveLength(0);
+    } finally { delete (Element.prototype as Partial<Element>).animate; }
   });
 });
 
