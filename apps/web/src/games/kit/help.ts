@@ -53,3 +53,23 @@ export const RivalPassed = createContext<ReactNode>(null);
 
 /** The way from a level won back to the path, for its card; null where nothing keeps one. */
 export const BackToPath = createContext<(() => void) | null>(null);
+
+/**
+ * The way to the calm pace, for the card of an endless run that ended before it had begun (D-233): a small child who
+ * pressed „Turbo” crashed after three seconds, again and again, and nothing on the card said there is a gentler way.
+ * Null where it is not offered: at the calm pace, in a game without one, and after a run that had some length or a star.
+ */
+export const CalmPace = createContext<(() => void) | null>(null);
+/** A run shorter than this has not really begun. */
+export const SHORT_RUN_MS = 30_000;
+/** How many short runs one after another are offered it, in a game: a child who plays on past it three times knows it is there. */
+const OFFERS = 3;
+const passedBy = new Map<string, number>();
+/** Whether the card of this run offers the calm pace; called once for each run that ended. */
+export function offersCalm(gameId: string, difficulty: string, run: { stars: number; durationMs: number }): boolean {
+  if (difficulty === 'calm') return false;
+  if (run.stars > 0 || run.durationMs >= SHORT_RUN_MS) { passedBy.delete(gameId); return false; }
+  const n = (passedBy.get(gameId) ?? 0) + 1;
+  passedBy.set(gameId, n);
+  return n <= OFFERS;
+}

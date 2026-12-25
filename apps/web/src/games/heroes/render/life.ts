@@ -134,11 +134,17 @@ class Motion implements Show {
   /** How close the picture is (0: the whole field), what it looks at (across, and by rows), and the view it gives. */
   private close = 0;
   private readonly at = [0, 12, 0, 2];
+  /** How far the whole field's picture has slid across, in steps of the field, to have those who play in the middle. */
+  private slid = 0;
   private readonly view: View = { size: 48, unitX: 32, x0: 0, gap: 40, top: 0, push: 0 };
   /**
    * While only a few are on the field (at most seven, no boss) the picture comes closer: taller bodies, the rows they
    * stand in spread over the meadow, and across only as much of the field as they need. It eases there and back; with
    * the motion off it goes there at once and does not follow them about.
+   *
+   * With more of them, or a big Grump, the picture stays as wide as the field and only slides (D-233): a big Grump drives
+   * the team to the field's edge, where on a phone held upright they stood in a heap with their bars cut off, and half
+   * the meadow empty. With the motion off it moves by whole strides, once they have gone far.
    */
   near(s: GameState, land: Land): View {
     const { at, view, calm } = this;
@@ -150,7 +156,11 @@ class Motion implements Show {
     }
     const few = s.stage === 'match' && n > 0 && n <= FEW && !boss && s.cfg.mode !== 'endless';
     const ease = (rate: number): number => (calm ? 1 : 1 - Math.exp(-this.dt * rate));
-    if (!few && this.close < 0.004) { this.close = 0; at[0] = 0; at[1] = 12; return land; }
+    const aside = s.stage === 'match' && n > 0 ? 6 - (l + r) / 2 : 0;
+    if (!calm) this.slid += (aside - this.slid) * ease(1.2);
+    else if (Math.abs(aside - this.slid) > 1.5) this.slid = aside;
+    const x0 = land.x0 + this.slid * land.unitX;
+    if (!few && this.close < 0.004) { this.close = 0; at[0] = 0; at[1] = 12; return Object.assign(view, land, { x0 }); }
     this.close += ((few ? 1 : 0) - this.close) * ease(3);
     if (few && s.status === 'playing') {
       const want = [calm ? 1.2 : l, calm ? 10.8 : r, a, b];
@@ -169,11 +179,11 @@ class Motion implements Show {
     const push = clamp((size * 1.3 - step) / 2, 0, size * 0.32);
     const mix = (from: number, to: number): number => from + (to - from) * this.close;
     view.size = mix(land.size, size); view.unitX = mix(land.unitX, step); view.gap = mix(land.gap, gap); view.top = mix(land.top, top); view.push = mix(land.push, push);
-    view.x0 = mix(land.x0, land.left + land.w / 2 - ((x1 + x2) / 2) * step);
+    view.x0 = mix(x0, land.left + land.w / 2 - ((x1 + x2) / 2) * step);
     return view;
   }
 
-  reset(): void { this.close = 0; this.at[0] = this.at[2] = 0; this.at[1] = 12; this.at[3] = 2; this.come(); this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
+  reset(): void { this.close = this.slid = 0; this.at[0] = this.at[2] = 0; this.at[1] = 12; this.at[3] = 2; this.come(); this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
   come(): void { this.enterAt = -1; this.acts.clear(); this.had.fill(NaN); }
   end(won: boolean, x: number, y: number, now: number): void { this.endAt = now; this.won = won; this.acts.over(); if (won) this.cheer(x, y, now); }
   told(events: readonly GameEvent[], now: number, calm: boolean): readonly GameEvent[] { return this.acts.start(events, now, calm); }
