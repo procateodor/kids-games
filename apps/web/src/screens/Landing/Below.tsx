@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Hand, Mail, MapPin, Play, ShieldCheck, Smile, Sparkles, Star, Trophy, WifiOff } from 'lucide-react';
+import { ArrowRight, Hand, Mail, MapPin, Play, ShieldCheck, Smile, Sparkles, Star, WifiOff } from 'lucide-react';
 import {
   ActionInput, Alert, Badge, Button, Card, Character, Field, PathNode, cn,
   type CharacterId, type PathNodeState,
@@ -262,7 +262,7 @@ function HowItPlays({ still }: { still: boolean }) {
   const steps: Array<[ReactNode, string, string]> = [
     [<Hand key="1" />, t('welcome.step1Title'), t('welcome.step1')],
     [<MapPin key="2" />, t('welcome.step2Title'), t('welcome.step2')],
-    [<Trophy key="3" />, t('welcome.step3Title'), t('welcome.step3')],
+    [<Star key="3" />, t('welcome.step3Title'), t('welcome.step3')],
   ];
   return (
     <section aria-labelledby="path-title" className="py-16 sm:py-24">
@@ -371,6 +371,8 @@ function News() {
               leading={<Mail />} value={address}
               onChange={(e) => { setAddress(e.target.value); if (invalid && EMAIL.test(e.target.value.trim())) setInvalid(false); }}
               onBlur={() => setInvalid(address.trim() !== '' && !valid)}
+              // (the key is off until the address is whole, so Enter sent nothing and said nothing)
+              onKeyDown={(e) => { if (e.key === 'Enter' && !valid) setInvalid(address.trim() !== ''); }}
               actionLabel={t('welcome.newsSubmit')} actionIcon={<ArrowRight />} actionDisabled={!valid} />
           </Field>
         </form>

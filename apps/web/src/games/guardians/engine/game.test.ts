@@ -278,6 +278,33 @@ describe('the clouds', () => {
     expect(s.push).not.toBe(0);
   });
 
+  it('a wind blows the way its arrow said to its end, though the clouds that blow it cross the middle meanwhile', () => {
+    const s = createGame(configFromLevel(levelById('u7-3')!));
+    let said = 0;
+    let pushed = 0;
+    for (let i = 0; i < 60 * 240 && pushed < 1500 && s.status === 'playing'; i++) {
+      s.rocket.bubbles = 3;
+      botMove(s);
+      for (const e of tick(s)) if (e.type === 'wind') said = e.dir;
+      if (Math.abs(s.push) > 1) { pushed++; expect(Math.sign(s.push)).toBe(said); }
+    }
+    expect(pushed).toBeGreaterThan(600);
+  });
+
+  it('under the snow globe a puffball\'s ring waits for it: it is there until the puffball bursts', () => {
+    const s = createGame(configFromLevel(levelById('u3-8')!));
+    let seen = 0;
+    for (let i = 0; i < 60 * 300 && seen < 200 && s.status === 'playing'; i++) {
+      if (s.boss) { s.power.slow = 500; s.rocket.bubbles = 3; }
+      botMove(s);
+      const ball = s.hazards.find((h) => h.on && h.kind === 'puff');
+      tick(s);
+      // (the ring may go in the step the puffball bursts, not before)
+      if (s.boss && ball?.on && ball.kind === 'puff') { seen++; expect(s.marks.some((m) => m.on && m.kind === 'ring')).toBe(true); }
+    }
+    expect(seen).toBe(200);
+  });
+
   it('an orbiter\'s pebbles stop sunbeams', () => {
     const s = settled([formWave('rows', 'still', ['orbiter'])]);
     steerTo(s, s.enemies.find((o) => o.on)!.x);

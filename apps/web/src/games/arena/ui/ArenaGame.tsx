@@ -133,6 +133,9 @@ export function ArenaGame(props: ArenaGameProps) {
   const [line, setLine] = useState('');
   // (what the line says now, for the events' handler, which is made once)
   const shown = useRef('');
+  /** What an action's outcome has the screen say: kept until the picture shows it land. */
+  const later = useRef<Array<() => void>>([]);
+  const tellNow = () => { const all = later.current; later.current = []; for (const f of all) f(); };
   useEffect(() => { shown.current = line; }, [line]);
   /** The arrows or a gamepad are moving the focus: the key in focus wears a ring until a finger or a mouse takes over. */
   const [byKeys, setByKeys] = useState(false);
@@ -183,25 +186,30 @@ export function ArenaGame(props: ArenaGameProps) {
     sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
     settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
     describe,
-    onRun: (s) => { renderer.current?.reset(); setGave(NO_REWARDS); setNews(null); sigFirst.current = false; setLine(opening(s)); },
+    onRun: (s) => { renderer.current?.reset(); setGave(NO_REWARDS); setNews(null); sigFirst.current = false; later.current = []; setLine(opening(s)); },
     onEvents: (events, s, now, io) => {
+      tellNow();
+      const after = (f: () => void) => { if (later.current.length) later.current.push(f); else f(); };
       renderer.current?.onEvents(events, now);
       for (const e of events) {
         switch (e.type) {
           case 'sig': sigFirst.current = true; sound.sig(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
-          case 'wobbly': io.shout(t.call.wobbly, 'danger'); break;
+          case 'wobbly': after(() => io.shout(t.call.wobbly, 'danger')); break;
           case 'turn': if (e.who === 0) { sound.turn(); } break;
           case 'soon': {
             // the referee's call is near: said in time, so nobody is surprised by it
             const text = t.line.soon(e.left);
-            sound.soon();
-            io.shout(t.call.soon(e.left), 'info');
-            // (the line shows this alone: with the rival's move before it, it did not fit a phone; read out, both are kept)
-            io.say(`${shown.current} ${text}`.trim(), true);
-            setLine(text);
+            after(() => {
+              sound.soon();
+              io.shout(t.call.soon(e.left), 'info');
+              // (the line shows this alone: with the rival's move before it, it did not fit a phone; read out, both are kept)
+              io.say(`${shown.current} ${text}`.trim(), true);
+              setLine(text);
+            });
             break;
           }
           case 'call': {
+            tellNow();
             const text = t.line.refCall(e.winner === 0, rival, e.by);
             sound.whistle();
             io.shout(t.call.whistle, e.winner === 0 ? 'gold' : 'info');
@@ -220,18 +228,19 @@ export function ArenaGame(props: ArenaGameProps) {
             const first = sigFirst.current && a.move === 'sig';
             const long = a.move === 'sig' ? SIG_PACE : 1;
             let text: string;
+            const says: Array<() => void> = [];
             if (spec.kind === 'walk') { text = t.line.walk(mine, rival, a.move as 'fwd'); if (a.move === 'hop') sound.hop(); else sound.step(); }
             else if (spec.kind === 'rest') { text = t.line.rest(mine, rival, a.gain); sound.rest(); }
             else if (spec.kind === 'brace') { text = t.line.brace(mine, rival, a.gain); sound.brace(); }
             else if (spec.kind === 'cheer') {
               text = t.line.cheer(mine, rival, a.ok);
-              if (a.ok) { sound.cheer(); if (mine) { io.shout(t.call.cheer, 'gold'); io.cheer(); } } else sound.shrug();
+              if (a.ok) { sound.cheer(); if (mine) says.push(() => { io.shout(t.call.cheer, 'gold'); io.cheer(); }); } else sound.shrug();
             } else {
               text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
               if (a.ok) {
                 if (a.blocked) sound.block(0.38 * long); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, 0.38 * long);
-                if (mine) { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); }
-              } else { sound.miss(0.3 * long); if (mine) io.shout(t.call.miss, 'info'); }
+                if (mine) says.push(() => { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); });
+              } else { sound.miss(0.3 * long); if (mine) says.push(() => io.shout(t.call.miss, 'info')); }
             }
             if (first && sig) { text = `${t.line.sig(sig.sig[locale], sig.sigAbout[locale])} ${text}`; sigFirst.current = false; }
             // (at the end the line keeps to the ending: there is no room for both, and the ending is what matters)
@@ -239,10 +248,11 @@ export function ArenaGame(props: ArenaGameProps) {
             if (a.out) {
               seen = `${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: ${quoted(locale, (a.out === 'flag' && sig.tired ? sig.tired : sig.bye)[locale])}` : ''}`;
               text = `${text} ${seen}`;
-              if (a.out === 'pond') { sound.splash(0.72 * long); io.shout(t.call.splash, mine ? 'gold' : 'info'); } else { sound.flag(0.5 * long); io.shout(t.call.flag, mine ? 'gold' : 'info'); }
+              if (a.out === 'pond') { sound.splash(0.72 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
             } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) { text = `${text} ${t.line.wobbly}`; if (!first) seen = text; }
-            setLine(seen);
-            io.say(text, true);
+            // (told as it lands: before that the line gave the ending away)
+            says.push(() => { setLine(seen); io.say(text, true); });
+            later.current.push(...says);
             break;
           }
           case 'won': case 'lost': {
@@ -266,7 +276,10 @@ export function ArenaGame(props: ArenaGameProps) {
         }
       }
     },
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => {
+      renderer.current?.draw(s, alpha, now);
+      if (later.current.length && (renderer.current?.struck ?? true)) tellNow();
+    },
     onKeyDown: (e, s, phase) => {
       const axis = AXIS[e.key];
       if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return true; }

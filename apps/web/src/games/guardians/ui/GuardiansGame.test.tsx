@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
+import { GameSound } from '../../kit/sound';
 import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { GUARDIANS_LEVEL_COUNT } from '../count';
@@ -96,6 +97,18 @@ describe('GuardiansGame', () => {
     expect(board()).toMatch(/^The game’s sky\. Wave 1, 0 clouds left\. 5 shield bubbles\./);
   });
 
+  test('Space in the 3-2-1 wastes no sun flash on an empty sky', () => {
+    vi.useFakeTimers();
+    render(<GuardiansGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    act(() => { vi.advanceTimersByTime(400); });
+    fireEvent.keyDown(window, { key: ' ' });
+    countDown();
+    wait(500);
+    expect(screen.getByText('×2')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   test('the arrows fly the rocket and Space sets off the sun flash; the pills say the beam’s power and the flashes left', () => {
     vi.useFakeTimers();
     render(<GuardiansGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
@@ -112,6 +125,9 @@ describe('GuardiansGame', () => {
     fireEvent.keyUp(window, { key: 'd' });
     fireEvent.keyDown(window, { key: ' ' });
     wait(500);
+    expect(screen.getByText('×1')).toBeInTheDocument();
+    // held down it is still one press: the key's own repeats used to spend them all
+    for (let i = 0; i < 12; i++) { fireEvent.keyDown(window, { key: ' ', repeat: true }); wait(250); }
     expect(screen.getByText('×1')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(board()).toContain('1 sun flash.');
@@ -143,6 +159,8 @@ describe('GuardiansGame', () => {
   }, 60_000);
 
   test('the hangar opens from the start panel, and a part bought there counts for the run that waits', async () => {
+    // (the hangar is a file apart, fetched at its first opening: here it is at hand, so the wait below is the dialog's own)
+    await import('./HangarDialog');
     keep({ drops: 100 });
     render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText(/100 de stropi/)).toBeInTheDocument();
@@ -268,15 +286,20 @@ describe('the camp', () => {
   });
 
   test('one press buys one tier: a double tap or a key held down does not buy the next as well', async () => {
+    const rung = vi.spyOn(GameSound.prototype, 'unlock');
     keep({ drops: 1000 });
     render(<Camp locale="ro" />);
     const hull = () => screen.getByRole('button', { name: /^Cumpără Carcasa: / });
     fireEvent.click(hull());
     fireEvent.click(hull());
     expect(kept()).toMatchObject({ drops: 940, parts: { hull: 1 } });
+    // (what is paid for rings, once each time)
+    expect(rung).toHaveBeenCalledTimes(1);
     await rest();
     fireEvent.click(hull());
     expect(kept()).toMatchObject({ drops: 790, parts: { hull: 2 } });
+    expect(rung).toHaveBeenCalledTimes(2);
+    rung.mockRestore();
   });
 
   test('rockets and pilots open at their stages and are chosen; the paints open with stars', () => {

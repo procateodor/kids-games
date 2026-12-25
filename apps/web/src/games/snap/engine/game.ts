@@ -207,13 +207,23 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (!i.push) t.spent = false; else if (t.pushAge >= 0 || s.phase === 'after') t.spent = true;
   s.wait--;
   if (s.wait > 0) return EVENTS;
-  if (s.phase === 'enter') { s.phase = 'work'; EVENTS.push({ type: 'ready', index: s.index }); return EVENTS; }
+  // (a finger still down from the thing before: its way back up does not bend this one the other way)
+  if (s.phase === 'enter') { s.phase = 'work'; t.back = i.grip && t.rule !== 'plain' && t.rule !== 'fro'; EVENTS.push({ type: 'ready', index: s.index }); return EVENTS; }
   if (!s.left.length) { s.status = 'won'; EVENTS.push({ type: 'won' }); return EVENTS; }
   s.index++;
   if (endless(s) && s.index - s.from >= WAVE) { s.from = s.index; s.wave++; EVENTS.push({ type: 'wave', wave: s.wave }); }
   next(s);
   EVENTS.push((s.phase as GameState['phase']) === 'pick' ? { type: 'pick', n: offered(s).length } : { type: 'enter', index: s.index });
   return EVENTS;
+}
+
+/** The game is set down for a while: the thing in the hand lies straight again, and nothing has slipped. */
+export function layDown(s: GameState): void {
+  const t = s.thing;
+  if (s.phase !== 'work') return;
+  t.drive = t.nudge = t.pace = t.rise = t.strain = 0;
+  if (t.peak > 0) t.peak = 0;
+  t.byPush = false;
 }
 
 /** Several lie there: one is touched, or marked with the arrows (or the stick) and taken with a push. */
@@ -300,14 +310,16 @@ function work(s: GameState, t: Thing): void {
   } else {
     // let go: back towards straight, at once from a finger, slowly after a tap so the next one adds to it
     const slow = t.byPush && !t.lock && (rule === 'plain' || rule === 'gentle' || rule === 'hold' || rule === 'pile');
-    const back = slow ? 0.07 * DT : (t.byPush ? 2.6 : 5.5) * DT;
+    // (so slowly that a tap every two seconds still gets there; what was bent past its mark is back at it sooner)
+    const back = slow ? (rule === 'hold' && before > t.mark ? 0.07 : 0.03) * DT : (t.byPush ? 2.6 : 5.5) * DT;
     t.drive = Math.abs(t.drive) <= back ? 0 : t.drive - Math.sign(t.drive) * back;
   }
 
   /* ---- the light, before the thing answers ---- */
 
   if (rule === 'beat') {
-    const lit = shine(t, TUNE.beat.window * ease);
+    // (it waits for a push that was begun in it: pressed in the light, it gives)
+    const lit = shine(t, TUNE.beat.window * ease) || (t.lit && t.byPush && pushing && t.nudge >= 0);
     if (lit && !t.lit) { t.litAt = before; EVENTS.push({ type: 'light' }); }
     // (the first light may pass while it is looked at)
     if (!lit && t.lit && ++t.wear > 1) t.first = false;

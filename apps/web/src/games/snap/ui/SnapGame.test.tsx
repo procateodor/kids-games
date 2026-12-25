@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { STRINGS } from '../strings';
-import { configFromLevel, createGame, tick } from '../engine/game';
+import { configFromLevel, createGame, nextLine, tick } from '../engine/game';
 import { configForEndless } from '../engine/endless';
 import { LEVELS } from '../engine/levels';
 import { fetchArt } from '../render/packs';
 import { SNAP_LEVEL_COUNT } from '../count';
 import { snapModule } from '..';
-import { Hands } from './hands';
+import { Hands, clickSteps } from './hands';
 import { PAD_KEY } from '../../kit/TouchPad';
 import { KEY, leftOf, SnapGame } from './SnapGame';
 
@@ -15,6 +15,8 @@ beforeAll(async () => { HTMLCanvasElement.prototype.getContext = () => null; awa
 const nop = () => {};
 const board = () => screen.getByRole('img', { name: /^(Trosc|Snap)!/ });
 const go = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+/** The same in small pieces: React hears of a new phase only between them (a countdown, then the play after it). */
+const goOn = (ms: number) => { for (let n = 0; n < ms; n += 50) go(50); };
 
 test('endless counts the spoiled orders down to none, and only then is it over', () => {
   // (a key held through whatever comes, let go now and then: careless enough to spoil three)
@@ -65,6 +67,16 @@ describe('Snap! on the page', () => {
     expect(board().getAttribute('aria-label')).toContain('5 slips left');
   });
 
+  test('an endless run over says why in its own words: the orders, not the crumbs', () => {
+    render(<SnapGame mode="endless" difficulty="turbo" locale="ro" onExit={nop} onFinish={nop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    go(1800);
+    for (let i = 0; i < 120 && screen.queryByRole('button', { name: STRINGS.ro.push }); i++) { fireEvent.keyDown(window, { key: ' ', code: 'Space' }); go(1900); fireEvent.keyUp(window, { key: ' ', code: 'Space' }); go(100); }
+    go(4000);
+    expect(screen.getByText(STRINGS.ro.lostOrders)).toBeTruthy();
+    expect(screen.queryByText(STRINGS.ro.lost)).toBeNull();
+  });
+
   test('a lost level says what to try next: the line of the last slip', () => {
     render(<SnapGame mode="adventure" levelId="u4-1" locale="ro" onExit={nop} onFinish={nop} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -76,6 +88,28 @@ describe('Snap! on the page', () => {
     expect(screen.getAllByText(STRINGS.ro.slip.crumble.line).some((q) => !q.closest('[aria-live]'))).toBe(true);
   });
 
+  test('a pause in the middle of a bend costs nothing: the willow lies straight again, and has not slipped', () => {
+    render(<SnapGame mode="adventure" levelId="u5-2" locale="en" onExit={nop} onFinish={nop} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    // (its pictures are waited for a few seconds, no longer)
+    goOn(8000);
+    const label = () => board().getAttribute('aria-label')!;
+    const left = /\d+ slips? left/.exec(label())![0];
+    // (paused a little later each time: somewhere among these it is bent far, and has not given yet)
+    for (let held = 500; held < 900; held += 40) {
+      fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+      go(held);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyUp(window, { key: ' ', code: 'Space' });
+      if (!label().includes(' 0 of')) break;
+      fireEvent.click(screen.getByRole('button', { name: STRINGS.en.resume }));
+      goOn(1500);
+      expect([held, label()]).toEqual([held, expect.stringContaining(left)]);
+    }
+    // (the last of them was long enough to snap it)
+    expect(label()).toContain(' 1 of');
+  });
+
   test('a pause lets go of what was held', () => {
     render(<SnapGame mode="adventure" levelId="u1-1" locale="en" onExit={nop} onFinish={nop} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -85,7 +119,7 @@ describe('Snap! on the page', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: STRINGS.en.push })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: STRINGS.en.resume }));
-    go(5000);
+    goOn(5000);
     expect(board().getAttribute('aria-label')).toContain('0 of 4');
   });
 });
@@ -104,6 +138,30 @@ test('pictures that never come do not hold a level up: it is played plain', asyn
   expect(never).toHaveBeenCalled();
   expect(board().getAttribute('aria-label')).toContain('1 of 6');
   vi.useRealTimers(); never.mockRestore();
+});
+
+/** Someone who can only click (a screen reader's double tap, a switch): one click each `every` steps, and none while what is asked is to wait. */
+function clicks(id: string, every: number): void {
+  const s = createGame(configFromLevel(LEVELS.find((l) => l.id === id)!));
+  const h = new Hands(); let last = -every;
+  for (let n = 0; n < 60 * 400 && s.status === 'playing'; n++) {
+    const t = s.thing;
+    // (the firefly's light is said, and so is the mark)
+    const wait = s.phase !== 'pick' && t.at === nextLine(t) && ((t.rule === 'beat' && !t.lit) || (t.rule === 'hold' && t.last === 1));
+    if (n - last >= every && !wait) { last = n; h.click(clickSteps(s), t.spent); }
+    h.write(s.input, 90, null, 0);
+    tick(s);
+  }
+  expect([id, s.status]).toEqual([id, 'won']);
+}
+test.each([20, 30, 50, 60, 120])('every level can be won with clicks alone, one each %s steps', (every) => { for (const l of LEVELS) clicks(l.id, every); });
+test('a click while the last still pushes lets it push; when that one is spent it starts over; after each there is a step of rest', () => {
+  const h = new Hands(); const i = { grip: false, raw: 0, push: 0 as -1 | 0 | 1, auto: true, side: 0 as -1 | 0 | 1, take: -1 };
+  const run = (n: number) => Array.from({ length: n }, () => { h.write(i, 100, null, 0); return i.push; }).join('');
+  h.click(4); expect(run(2)).toBe('11');
+  h.click(4); expect(run(4)).toBe('1100');
+  h.click(4); run(2); h.click(4, true); expect(run(6)).toBe('011110');
+  h.click(2); run(2); h.click(2); expect(run(4)).toBe('0110');
 });
 
 test('the board’s own key is as big as the kit’s', () => { expect(KEY).toBe(PAD_KEY); });

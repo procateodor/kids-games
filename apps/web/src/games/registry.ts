@@ -34,6 +34,7 @@ import { HEROES_LEVEL_COUNT } from './heroes/count';
 import { HOWMANY_LEVEL_COUNT } from './howmany/count';
 import { PIECES_LEVEL_COUNT } from './pieces/count';
 import { SNAP_LEVEL_COUNT } from './snap/count';
+import { WORDS_LEVEL_COUNT } from './words/count';
 
 export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
@@ -542,6 +543,22 @@ export const GAMES: readonly GameMeta[] = [
     landing: { scene: 'trosc', host: { who: 'tup', pose: 'wave' }, tint: 'bg-orange-50 dark:bg-night-800' },
     seoDescription: 'seo.snapDescription',
     load: () => import('./snap').then((m) => m.snapModule),
+  },
+  {
+    // Pebble Words: letters on stones make words, drawn through with a finger or typed; 64 levels in eight places, each with an idea of its own (words that meet, a missing letter, syllables, mirrors), and an endless crate of stones that fall
+    id: 'cuvintel',
+    slug: 'cuvintel',
+    title: { ro: 'Cuvințel', en: 'Pebble Words' },
+    tagline: {
+      ro: 'Trage o linie prin litere și cuvântul sare la locul lui: poze, silabe, vorbe în oglindă și o ladă plină cu litere.',
+      en: 'Draw a line through the letters and the word hops into place: pictures, word parts, mirror words and a crate full of letters.',
+    },
+    keywords: ['cuvintel', 'cuvant', 'cuvinte', 'word', 'words', 'litera', 'litere', 'letter', 'letters', 'alfabet', 'alphabet', 'abc', 'citit', 'citire', 'citeste', 'read', 'reading', 'scris', 'scrie', 'write', 'spell', 'spelling', 'silabe', 'syllables', 'vocabular', 'vocabulary', 'pietre', 'pietricele', 'pebbles', 'stones', 'poze', 'pictures', 'oglinda', 'mirror', 'limba', 'romana', 'engleza', 'invata', 'learn'],
+    levelCount: WORDS_LEVEL_COUNT,
+    facets: { ages: ['3-6', '7-10'], domains: ['reading'], modes: ['levels', 'endless'] },
+    landing: { scene: 'cuvintel', host: { who: 'mimi', pose: 'talk' }, tint: 'bg-green-50 dark:bg-night-800' },
+    seoDescription: 'seo.wordsDescription',
+    load: () => import('./words').then((m) => m.wordsModule),
   },
 ];
 

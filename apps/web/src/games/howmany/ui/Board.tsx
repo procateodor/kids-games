@@ -8,6 +8,7 @@ import type { GameState, Group, Task } from '../engine/types';
 import type { HowManyStrings } from '../strings';
 import { Arrow, BasketArt, Dots, Hand, NumberFace, ThingArt, boxedDots, faceSize } from './art';
 import { GAP, TOUCH, halves, inset, spots, type Box, type Spot } from './layout';
+import { Cloth, Feast, Flyer, Hop, Peg, Sparks, Yard, lineAt, type At, type Flight, type Line } from './life';
 
 /**
  * The table of How Many? (D-202), in the page's own elements: everything a child can touch is a real button, so a
@@ -21,7 +22,8 @@ import { GAP, TOUCH, halves, inset, spots, type Box, type Spot } from './layout'
  * no two things touch.
  *
  * A wrong try is never shamed: what was touched wobbles and steps back, the game counts aloud or pairs things with
- * dots, and the child tries again. Nothing moves once a task is waiting or the level is over.
+ * dots, and the child tries again. Nothing moves by itself while a child is counting; what is touched answers
+ * (ui/life.tsx): a thing counted jumps, one put somewhere flies there, one let go over nothing goes home.
  */
 
 export interface BoardActions {
@@ -37,6 +39,8 @@ export interface BoardActions {
 export interface BoardProps {
   s: GameState;
   t: HowManyStrings;
+  /** The chapter: its cloth has its colour. */
+  unit: number;
   host: CharacterId;
   /** What says the friend's line aloud, where it can. */
   voice: Voice;
@@ -46,6 +50,8 @@ export interface BoardProps {
   still: boolean;
   /** Not being played now (the countdown, a pause, the result): nothing takes a press or the focus, nothing moves. */
   idle: boolean;
+  /** The last task is done and the result is on its way: the friend who asked is glad in the middle of the table. */
+  feast: boolean;
   /** The focus is moved with the arrows or a gamepad: the key in focus wears a ring. */
   byKeys: boolean;
   on: BoardActions;
@@ -100,13 +106,13 @@ function Pointer({ move }: { move: boolean }) {
 }
 
 /** A group's things as pictures (not to touch), each with the number the game has counted it by. */
-function Laid({ g, zone, at, t, told = 0, from = 0, pop, glad = false, slide = false }: { g: Group; zone: Box; at: readonly Spot[]; t: HowManyStrings; told?: number; from?: number; pop: boolean; /** The right answer was given: the things hop once, one after another, as they are counted. */ glad?: boolean; slide?: boolean }) {
+function Laid({ g, zone, at, t, still, told = 0, from = 0, pop, glad = false, slide = false }: { g: Group; zone: Box; at: readonly Spot[]; t: HowManyStrings; still: boolean; told?: number; from?: number; pop: boolean; /** The right answer was given: the things hop once, one after another, as they are counted. */ glad?: boolean; slide?: boolean }) {
   return (
     <>
       {at.map((p, i) => (
         <span key={i} role="img" aria-label={t.thing(g.what)} data-seen style={{ ...place(zone, p), animationDelay: pop ? `${Math.min(i, 12) * 35}ms` : glad ? `${Math.min(from + i, 12) * 45}ms` : undefined }}
           className={cn('absolute grid place-items-center', slide && SLIDE, pop && 'animate-pop', glad && 'animate-nod [animation-duration:420ms] [animation-iteration-count:1]')}>
-          <ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} />
+          <Hop n={from + i < told ? 1 : 0} still={still}><ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} /></Hop>
           {from + i < told && <Mark n={from + i + 1} told small={p.size < 44} />}
         </span>
       ))}
@@ -115,7 +121,7 @@ function Laid({ g, zone, at, t, told = 0, from = 0, pop, glad = false, slide = f
 }
 
 /** A box of ten (or two): two rows of five places, filled from the upper left. */
-function Boxes({ boxes, n, what, cell, told = 0, want = -1, free = false }: { boxes: number; n: number; what: number; cell: number; told?: number; want?: number; /** It is the empty places that are counted aloud. */ free?: boolean }) {
+function Boxes({ boxes, n, what, cell, told = 0, want = -1, free = false, flying }: { boxes: number; n: number; what: number; cell: number; told?: number; want?: number; /** It is the empty places that are counted aloud. */ free?: boolean; /** The places things are still on their way to. */ flying?: ReadonlySet<string> }) {
   return (
     <span className="flex flex-col gap-2">
       {Array.from({ length: boxes }, (_, b) => (
@@ -128,7 +134,7 @@ function Boxes({ boxes, n, what, cell, told = 0, want = -1, free = false }: { bo
               <span key={k} data-cell={full ? 'full' : 'empty'} style={{ width: cell, height: cell }}
                 className={cn('relative grid place-items-center rounded-md bg-[#F6E6C8]', want >= 0 && i < want && !full && 'outline-2 -outline-offset-4 outline-blue-500 outline-dashed',
                   want >= 0 && full && i >= want && 'bg-[#FFD0A8] outline-2 -outline-offset-2 outline-orange-500')}>
-                {full && <ThingArt what={what} />}
+                {full && !flying?.has(`cell-${i}`) && <ThingArt what={what} />}
                 {full && !free && i < told && <Mark n={i + 1} told small />}
                 {!full && free && i - n < told && <Mark n={i - n + 1} told small />}
               </span>
@@ -142,11 +148,13 @@ function Boxes({ boxes, n, what, cell, told = 0, want = -1, free = false }: { bo
 
 /** How much larger than on a phone things may be drawn in a room `w` by `h`: a tablet's room is filled, not left bare round small things. */
 const grown = (w: number, h: number): number => Math.max(1, Math.min(1.8, Math.min(w, h) / 380));
+/** A few things are drawn larger than many: the youngest count to three on a cloth with room for twenty. */
+const few = (n: number): number => (n < 3 ? 1.45 : n < 5 ? 1.25 : 1);
 
 /** How large a place of the box of ten may be in a room `w` by `h`. */
 const cellFor = (w: number, h: number, boxes: number): number => Math.max(12, Math.min(56 * grown(w, h), Math.floor(w / 5 - 6), Math.floor((h - (boxes - 1) * 8) / (2 * boxes) - 8)));
 
-interface SceneProps extends Pick<BoardProps, 's' | 't' | 'still' | 'idle' | 'on'> {
+interface SceneProps extends Pick<BoardProps, 's' | 't' | 'unit' | 'still' | 'idle' | 'on'> {
   task: Task;
   w: number;
   h: number;
@@ -155,15 +163,15 @@ interface SceneProps extends Pick<BoardProps, 's' | 't' | 'still' | 'idle' | 'on
 
 /** A drag in progress, and the handlers a thing and the basket take for it. */
 interface Drag {
-  ghost: { i: number; x: number; y: number } | null;
+  /** The thing in the hand (its number), or null; and the places things are flying to (`pool-3`, `slot-0`, `cell-7`). */
+  ghost: number | null;
+  flying: ReadonlySet<string>;
   basket: RefObject<HTMLButtonElement | null>;
   thing(i: number): { onPointerDown(e: PointerEvent<HTMLButtonElement>): void; onPointerMove(e: PointerEvent<HTMLButtonElement>): void; onPointerUp(e: PointerEvent<HTMLButtonElement>): void; onPointerCancel(e: PointerEvent<HTMLButtonElement>): void; onClick(e: MouseEvent<HTMLButtonElement>): void };
 }
 
-const CARD = 'absolute inset-0 rounded-3xl slab-border bg-card';
-
 /** The picture of the task: what is on the table. */
-function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
+function Scene({ s, t, unit, task, w, h, still, idle, on, drag }: SceneProps) {
   const pop = !still && s.phase === 'in';
   const move = !still && !idle && s.phase === 'ask';
   const glad = !still && !idle && s.phase === 'out';
@@ -173,19 +181,20 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
 
   if (task.kind === 'count' && g) {
     const zone = inset(whole, 10);
-    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 108 * big);
+    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 108 * big * few(g.n));
     const next = s.marks.indexOf(0);
     return (
       <>
-        <div className={CARD} />
+        <Cloth unit={unit} />
         {at.map((p, i) => {
           const mark = s.marks[i] ?? 0;
           return (
             <button key={i} type="button" data-nav data-thing={i} aria-label={t.label.counted(t.thing(g.what), mark)} onClick={() => on.thing(i)}
               style={{ ...place(zone, p), animationDelay: pop ? `${i * 35}ms` : glad ? `${220 + (mark - 1) * 45}ms` : undefined }}
               className={cn('absolute grid place-items-center rounded-2xl transition-colors', KEY, mark ? 'bg-success-soft' : 'hover:bg-muted', pop && 'animate-pop',
-                glad && mark > 0 ? 'animate-nod [animation-duration:420ms] [animation-iteration-count:1]' : !still && mark > 0 && mark === s.count && 'animate-settle', !still && shook(s, 'thing', i) && 'animate-shake')}>
-              <ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} />
+                glad && mark > 0 && 'animate-nod [animation-duration:420ms] [animation-iteration-count:1]', !still && shook(s, 'thing', i) && 'animate-shake')}>
+              <Hop n={mark ? 1 : 0} still={still}><ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} /></Hop>
+              <Sparks fire={mark} still={still} reach={p.size * 0.68} />
               {mark > 0 && <Mark n={mark} />}
               {s.hint && i === next && <Pointer move={move} />}
             </button>
@@ -197,19 +206,19 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
 
   if (task.form === 'give' && g) {
     const zone = inset(whole, 12);
-    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 96 * big);
+    const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, TOUCH, 96 * big * few(g.n));
     const next = s.hint && s.basket.length < task.n ? at.findIndex((_, i) => !s.basket.includes(i)) : -1;
     return (
       <>
-        <div className={CARD} />
+        <Cloth unit={unit} />
         {at.map((p, i) => {
           const gone = s.basket.includes(i);
           return (
             <button key={i} type="button" data-nav={gone ? undefined : ''} data-pool={i} disabled={gone} aria-label={t.label.toBasket(t.thing(g.what))} {...drag.thing(i)}
               style={{ ...place(zone, p), animationDelay: pop ? `${i * 35}ms` : undefined }}
-              className={cn('absolute grid place-items-center rounded-2xl transition-[background-color,opacity]', KEY, pop && 'animate-pop',
-                gone ? 'opacity-0' : 'hover:bg-muted', drag.ghost?.i === i && 'opacity-30')}>
-              <ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} />
+              className={cn('absolute grid place-items-center rounded-2xl transition-colors', KEY, pop && 'animate-pop',
+                gone ? 'opacity-0' : 'hover:bg-muted', (drag.ghost === i || drag.flying.has(`pool-${i}`)) && 'opacity-30')}>
+              <Hop n={gone || drag.flying.has(`pool-${i}`) ? 0 : 1} still={still}><ThingArt what={g.what} tint={g.tints[i]} size={g.sizes[i]} /></Hop>
               {i === next && <Pointer move={move} />}
             </button>
           );
@@ -223,11 +232,11 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     const cell = wide ? cellFor(w - 44 - 96 * big, h - 28, task.boxes) : cellFor(w - 24, h - 40 - 80 * big, task.boxes);
     return (
       <>
-        <div className={CARD} />
+        <Cloth unit={unit} />
         <div className={cn('absolute inset-0 flex items-center justify-center gap-3 p-2.5', !wide && 'flex-col')}>
           <button type="button" data-nav data-boxes aria-label={t.label.box(t.things(task.what, s.placed))} onClick={on.back}
             className={cn('relative rounded-2xl', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
-            <Boxes boxes={task.boxes} n={s.placed} what={task.what} cell={cell} want={s.paired ? task.n : -1} />
+            <Boxes boxes={task.boxes} n={s.placed} what={task.what} cell={cell} want={s.paired ? task.n : -1} flying={drag.flying} />
             {s.hint && s.placed > task.n && <Pointer move={move} />}
           </button>
           <button type="button" data-nav data-heap aria-label={t.label.heap(task.what)} onClick={on.add}
@@ -249,7 +258,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     const cell = cellFor(w - 24, h - 28, task.boxes);
     return (
       <>
-        <div className={CARD} />
+        <Cloth unit={unit} />
         <div role="group" aria-label={t.label.table(t.things(g.what, g.n))} className={cn('absolute inset-0 grid place-items-center', pop && 'animate-pop')}>
           <Boxes boxes={task.boxes} n={g.n} what={g.what} cell={cell} told={s.told} free={task.form === 'empty'} />
         </div>
@@ -257,34 +266,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     );
   }
 
-  if (task.kind === 'next') {
-    const len = task.row.length;
-    const cw = Math.floor(Math.min(112 * big, (w - 20 - (len - 1) * GAP) / len));
-    const ch = Math.floor(Math.min(h - 20, cw * 1.3, 150 * big));
-    // the row and the cards under it show their dots the same way
-    const boxed = boxedDots([...task.row, ...task.cards]);
-    // the digit and its dots are as large as the card holds whole: a dot cut off would be a wrong number
-    const em = faceSize(cw - 12, ch - 12, Math.max(...task.row), boxed);
-    const done = s.phase === 'out';
-    return (
-      <>
-        <div className={CARD} />
-        <div role="group" aria-label={t.label.row} className="absolute inset-0 flex items-center justify-center gap-2">
-          {task.row.map((n, i) => {
-            const hole = i === task.hole && !done;
-            return (
-              <span key={i} role="img" aria-label={hole ? t.label.hole : String(n)} data-row={hole ? 'hole' : n} style={{ width: cw, height: ch, animationDelay: pop ? `${i * 60}ms` : undefined }}
-                className={cn('grid place-items-center overflow-hidden rounded-2xl border-2 border-b-4', pop && 'animate-pop',
-                  hole ? 'border-dashed border-blue-500 bg-info-soft text-info-text' : i === task.hole ? 'border-green-600 bg-success-soft text-success-text' : 'border-border-strong bg-card text-heading',
-                  !still && i === task.hole && done && 'animate-settle')}>
-                {hole && s.teach < 0 ? <span aria-hidden className="font-heading text-4xl font-black">?</span> : <NumberFace n={n} boxed={boxed} ghost={hole} stack em={em} className="w-full" />}
-              </span>
-            );
-          })}
-        </div>
-      </>
-    );
-  }
+  if (task.kind === 'next') return <Hung s={s} t={t} task={task} w={w} h={h} still={still} pop={pop} big={big} />;
 
   if (task.kind === 'compare') {
     const sides = halves(w, h);
@@ -306,7 +288,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
               {/* the one that was not it steps back: its card stays whole (the meadow never shows through), what is on it fades */}
               <span className={cn('absolute inset-0 transition-opacity', off && 'opacity-50')}>
                 {sg
-                  ? <Laid g={sg} zone={room} at={at} t={t} pop={false} glad={glad && i === task.answer} />
+                  ? <Laid g={sg} zone={room} at={at} t={t} still={still} pop={false} glad={glad && i === task.answer} />
                   : (
                     // (after a wrong try the two numbers grow: it is their dots that say which is more)
                     <span className="absolute inset-0 grid place-items-center">
@@ -342,9 +324,9 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     const from = more ? { x: door, y: 0 } : { x: room.x + last.x - there.x, y: room.y + last.y - there.y };
     return (
       <>
-        <div className={CARD} />
+        <Cloth unit={unit} />
         <div role="group" aria-label={t.label.table(t.things(g.what, g.n))}>
-          <Laid g={g} zone={room} at={stay} t={t} told={s.told} pop={pop} glad={glad} />
+          <Laid g={g} zone={room} at={stay} t={t} still={still} told={s.told} pop={pop} glad={glad} />
         </div>
         {!more && <span aria-hidden style={place(room, last)} className="absolute rounded-full border-2 border-dashed border-border-strong" />}
         <span aria-hidden className={cn('absolute h-full border-l-2 border-dashed border-border')} style={{ left: w - 10 - door - GAP / 2, top: 0 }} />
@@ -373,7 +355,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
     const { zones, laid } = cut(beside, apart);
     return (
       <>
-        <div className={CARD} />
+        <Cloth unit={unit} />
         {zones.map((zone, i) => {
           const sg = task.groups[i]!;
           const room = inset(zone, 8);
@@ -383,7 +365,7 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
           return (
             <div key={i} role="group" aria-label={t.label.side(i, t.things(sg.what, sg.n))}>
               <span aria-hidden style={rect(zone)} className={cn('absolute rounded-2xl', !still && SLIDE, i === 0 ? 'bg-info-soft' : 'bg-warning-soft')} />
-              <Laid g={sg} zone={room} at={at} t={t} told={s.told} from={from} pop={false} glad={glad} slide={!still} />
+              <Laid g={sg} zone={room} at={at} t={t} still={still} told={s.told} from={from} pop={false} glad={glad} slide={!still} />
             </div>
           );
         })}
@@ -406,12 +388,76 @@ function Scene({ s, t, task, w, h, still, idle, on, drag }: SceneProps) {
   // how many: one group to look at
   if (!g) return null;
   const zone = inset(whole, 12);
-  const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, 24, 104 * big);
+  const at = spots(g.lay, g.n, zone.w, zone.h, g.seed, 24, 104 * big * few(g.n));
   return (
     <>
-      <div className={CARD} />
+      <Cloth unit={unit} />
       <div role="group" aria-label={t.label.table(t.things(g.what, g.n))}>
-        <Laid g={g} zone={zone} at={at} t={t} told={s.told} pop={pop} glad={glad} />
+        <Laid g={g} zone={zone} at={at} t={t} still={still} told={s.told} pop={pop} glad={glad} />
+      </div>
+    </>
+  );
+}
+
+/**
+ * A row of numbers with one missing: cards pegged to a line across the yard. They swing a little as they are hung up;
+ * the card that was chosen flies from its key to the empty peg, and the whole line feels it.
+ */
+function Hung({ s, t, task, w, h, still, pop, big }: Pick<SceneProps, 's' | 't' | 'task' | 'w' | 'h' | 'still'> & { pop: boolean; big: number }) {
+  const len = task.row.length;
+  const cw = Math.floor(Math.min(112 * big, (w - 52 - (len - 1) * GAP) / len));
+  const ch = Math.floor(Math.min(h - 56, cw * 1.3, 150 * big));
+  // the row and the cards under it show their dots the same way
+  const boxed = boxedDots([...task.row, ...task.cards]);
+  // the digit and its dots are as large as the card holds whole: a dot cut off would be a wrong number
+  const em = faceSize(cw - 12, ch - 12, Math.max(...task.row), boxed);
+  const done = s.phase === 'out';
+  const sag = Math.min(24, h * 0.07);
+  const line: Line = { w, top: Math.max(18, Math.min(h - ch - sag - 14, (h - ch - sag) * 0.4)), sag };
+  const x0 = (w - len * cw - (len - 1) * GAP) / 2;
+  const row = useRef<HTMLDivElement>(null);
+  // hung up, each card swings on its peg and comes to rest; so do all of them when the missing one is pegged
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (still || !el || !(pop || done)) return;
+    const cards = [...el.children] as HTMLElement[];
+    const swing = (card: HTMLElement, wide: number, delay: number) => {
+      if (typeof card.animate !== 'function') return;
+      card.animate([1, -0.7, 0.42, -0.2, 0].map((k) => ({ transform: `rotate(${(wide * k).toFixed(1)}deg)`, easing: 'ease-in-out' })), { duration: 1100, delay, fill: 'backwards' });
+    };
+    if (!done) { cards.forEach((card, i) => swing(card, i % 2 ? 7 : -7, i * 60)); return; }
+    const hole = cards[task.hole];
+    const key = el.closest('[data-board]')?.querySelector(`[data-card="${task.row[task.hole]}"]`);
+    if (!hole || !key || typeof hole.animate !== 'function') return;
+    const a = key.getBoundingClientRect();
+    const b = hole.getBoundingClientRect();
+    const hung = (deg: number, offset: number) => ({ transform: `translate(0px, 0px) scale(1, 1) rotate(${deg}deg)`, offset, easing: 'ease-in-out' });
+    hole.animate([
+      { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top - b.top}px) scale(${a.width / (b.width || 1)}, ${a.height / (b.height || 1)}) rotate(-5deg)`, offset: 0, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+      hung(6, 0.26), hung(-4, 0.46), hung(2.4, 0.66), hung(-1, 0.84), hung(0, 1),
+    ], { duration: 1340 });
+    cards.forEach((card, i) => { const d = Math.abs(i - task.hole); if (d) swing(card, (i < task.hole ? -8 : 8) / (0.6 + d * 0.4), 320 + d * 60); });
+    // (as the row comes, and once it is whole)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pop, done, still]);
+  return (
+    <>
+      <Yard line={line} h={h} />
+      <div ref={row} role="group" aria-label={t.label.row} className="absolute inset-0">
+        {task.row.map((n, i) => {
+          const hole = i === task.hole && !done;
+          const x = x0 + i * (cw + GAP);
+          return (
+            <span key={i} style={{ left: x, top: lineAt(line, x + cw / 2) + 5, width: cw, height: ch, animationDelay: pop ? `${i * 60}ms` : undefined }} className={cn('absolute origin-[50%_-8px]', pop && 'animate-pop')}>
+              <Peg />
+              <span role="img" aria-label={hole ? t.label.hole : String(n)} data-row={hole ? 'hole' : n}
+                className={cn('grid size-full place-items-center overflow-hidden rounded-2xl border-2 border-b-4',
+                  hole ? 'border-dashed border-blue-500 bg-info-soft text-info-text' : i === task.hole ? 'border-green-600 bg-success-soft text-success-text' : 'border-border-strong bg-card text-heading')}>
+                {hole && s.teach < 0 ? <span aria-hidden className="font-heading text-4xl font-black">?</span> : <NumberFace n={n} boxed={boxed} ghost={hole} stack em={em} className="w-full" />}
+              </span>
+            </span>
+          );
+        })}
       </div>
     </>
   );
@@ -478,8 +524,10 @@ function DoneKey({ s, t, still, move, onDone }: { s: GameState; t: HowManyString
 /** The basket: a key that gives its last thing back. Its things lie in its mouth; once paired, each on a dot of the card. */
 function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStrings; task: Task; still: boolean; move: boolean; drag: Drag }) {
   const g = task.groups[0]!;
-  const n = s.basket.length;
-  const slots = s.paired ? Math.max(task.n, n) : n;
+  const all = s.basket.length;
+  const slots = s.paired ? Math.max(task.n, all) : all;
+  // (what is still on its way over the table does not lie in it yet)
+  const n = s.basket.filter((_, k) => !drag.flying.has(`slot-${k}`)).length;
   // the basket gives a little under each thing put in, and hops when it is the right number
   const art = useRef<HTMLSpanElement>(null);
   const had = useRef(n);
@@ -493,9 +541,9 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
     else el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03, 0.94)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
   }, [n, done, still]);
   return (
-    <button ref={drag.basket} type="button" data-nav data-basket={n} aria-label={t.label.basket(t.things(g.what, n))} {...drag.thing(-1)}
-      className={cn('relative h-32 max-w-60 min-w-28 flex-1 rounded-2xl short:h-24 lg:h-40 lg:max-w-72 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
-      <span ref={art} className="absolute inset-0 origin-bottom">
+    <button ref={drag.basket} type="button" data-nav data-basket={all} aria-label={t.label.basket(t.things(g.what, all))} {...drag.thing(-1)}
+      className={cn('group/basket relative h-32 max-w-60 min-w-28 flex-1 rounded-2xl short:h-24 lg:h-40 lg:max-w-72 [@media(max-height:640px)_and_(orientation:portrait)]:h-24', KEY, !still && shook(s, 'basket') && 'animate-shake')}>
+      <span ref={art} className={cn('absolute inset-0 origin-bottom group-data-[under]/basket:scale-[1.06]', !still && 'transition-[scale] duration-150')}>
       <BasketArt className="absolute inset-x-0 bottom-0 h-[62%] w-full" />
       <span className="absolute inset-x-2 top-0 bottom-[30%] flex flex-wrap content-end items-end justify-center gap-0.5">
         {Array.from({ length: slots }, (_, k) => {
@@ -504,21 +552,20 @@ function Basket({ s, t, task, still, move, drag }: { s: GameState; t: HowManyStr
           return (
             // (paired with the card's dots: a ring where a thing is still wanted, a warm one round a thing too many)
             <span key={k} data-slot={i === undefined ? 'wanted' : extra ? 'extra' : 'in'}
-              className={cn('grid place-items-center rounded-full', slots > 4 ? 'size-8 short:size-7 lg:size-11 [@media(max-height:640px)_and_(orientation:portrait)]:size-7' : 'size-10 short:size-8 lg:size-13 [@media(max-height:640px)_and_(orientation:portrait)]:size-8', s.paired && (i === undefined ? 'border-2 border-dashed border-blue-500' : extra ? 'bg-[#FFD0A8] outline-2 outline-orange-500' : 'bg-success-soft'),
-                !still && i !== undefined && k === n - 1 && 'animate-pop')}>
-              {i !== undefined && <ThingArt what={g.what} tint={g.tints[i]} size={2} />}
+              className={cn('grid place-items-center rounded-full', slots > 4 ? 'size-8 short:size-7 lg:size-11 [@media(max-height:640px)_and_(orientation:portrait)]:size-7' : 'size-10 short:size-8 lg:size-13 [@media(max-height:640px)_and_(orientation:portrait)]:size-8', s.paired && (i === undefined ? 'border-2 border-dashed border-blue-500' : extra ? 'bg-[#FFD0A8] outline-2 outline-orange-500' : 'bg-success-soft'))}>
+              {i !== undefined && !drag.flying.has(`slot-${k}`) && <ThingArt what={g.what} tint={g.tints[i]} size={2} />}
             </span>
           );
         })}
       </span>
       </span>
-      {s.hint && n > task.n && <Pointer move={move} />}
+      {s.hint && all > task.n && <Pointer move={move} />}
     </button>
   );
 }
 
 /** What answers: the number cards, or the basket and the green key, or the count so far. */
-function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | 'h'>) {
+function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | 'h' | 'unit'>) {
   const move = !still && !idle && s.phase === 'ask';
   if (task.form === 'give' || task.form === 'fill') {
     return (
@@ -557,50 +604,150 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
   );
 }
 
-export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: BoardProps) {
+/** How a thing hangs in the hand: over the finger by this share of its size (a mouse hides nothing), and it comes up to it within this long (ms). */
+const RAISE = 0.62;
+const GRIP_MS = 120;
+
+export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byKeys, on }: BoardProps) {
   const task = current(s);
+  const counted = task.form === 'countAsk' && s.count >= task.n;
+  const done = s.phase === 'out';
+  const line = done ? t.yes(task) : s.wrongs > 0 ? `${t.help(task, s.over)} ${t.ask(task, counted)}` : t.ask(task, counted);
+  const pose: Pose = done ? 'cheer' : s.wrongs > 0 || s.teach >= 0 ? 'talk' : task.kind === 'count' || task.form === 'give' || task.form === 'fill' ? 'point' : 'think';
+  const bare = task.kind === 'compare' && task.form !== 'find';
+  const [scene, box] = useBox(`${bare}:${line.length > 40}`);
   const root = useRef<HTMLDivElement>(null);
   const basket = useRef<HTMLButtonElement>(null);
   // a drag in progress: the thing that has left its place (-1: the basket's last one)
   const fingers = useRef(new Fingers());
   const dragging = useRef<number | null>(null);
   const skipClick = useRef(false);
-  const [ghost, setGhost] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [ghost, setGhost] = useState<number | null>(null);
+  // the thing in the hand is written straight to its element: where the finger is, where it was taken from, how it leans
+  const hand = useRef<HTMLSpanElement>(null);
+  const hold = useRef({ fx: 0, fy: 0, raise: 0, x0: 0, y0: 0, x: 0, y: 0, lean: 0, swing: 0, t0: 0, last: 0 });
+  /** Where a thing was let go, for it to go on from there. */
+  const letGo = useRef<{ at: At; lean: number } | null>(null);
+  // the things on their way over the table, by the place they go to
+  const [flights, setFlights] = useState<ReadonlyArray<Flight & { key: string }>>([]);
+  const flown = useRef(0);
+  const land = useRef((id: number) => setFlights((all) => all.filter((f) => f.id !== id))).current;
 
+  const size = 72 * grown(box.w, box.h);
+  /** The middle and the size of an element on the table, in the table's pixels. */
+  const middle = (el: Element | null | undefined, share = 1): At | null => {
+    const b = root.current?.getBoundingClientRect();
+    if (!el || !b) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2, size: Math.max(8, r.width * share) };
+  };
+  const find = (what: string) => root.current?.querySelector(what) ?? null;
+  /** The size a thing of the group is drawn at in its place. */
+  const shareOf = (i: number) => [0.62, 0.82, 1][task.groups[0]?.sizes[i] ?? 1]!;
+  const placeFor = (key: string): At | null => {
+    const [kind, n] = key.split('-') as [string, string];
+    if (kind === 'pool') return middle(find(`[data-pool="${n}"]`), shareOf(Number(n)));
+    if (kind === 'slot') return middle(basket.current?.querySelectorAll('[data-slot]')[Number(n)]);
+    return middle(root.current?.querySelectorAll('[data-cell]')[Number(n)], 0.82);
+  };
+  const launch = (key: string, i: number, from: At | null, lean = 0) => {
+    const to = placeFor(key);
+    if (still || !from || !to || typeof root.current?.animate !== 'function') return;
+    const g0 = task.groups[0];
+    setFlights((all) => [...all.filter((f) => f.key !== key), { id: ++flown.current, key, what: g0?.what ?? task.what, tint: g0?.tints[i], from, to, lean }]);
+  };
+
+  /** One frame of the thing in the hand: it comes up over the finger, follows it to the pixel, and leans as it is carried. */
+  const carry = (now: number) => {
+    const el = hand.current;
+    const d = hold.current;
+    const dt = Math.min(0.05, Math.max(0, (now - d.last) / 1000));
+    d.last = now;
+    const k = still ? 0 : Math.max(0, 1 - (now - d.t0) / GRIP_MS) ** 2;
+    const x = d.fx + (d.x0 - d.fx) * k;
+    const y = d.fy - d.raise + (d.y0 - d.fy + d.raise) * k;
+    if (dt > 0 && !still) {
+      const want = Math.max(-0.35, Math.min(0.35, -(x - d.x) / dt / 1500));
+      d.swing += ((want - d.lean) * 180 - d.swing * 13) * dt;
+      d.lean += d.swing * dt;
+    }
+    d.x = x;
+    d.y = y;
+    if (el) el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${d.lean.toFixed(3)}rad)`;
+  };
+  const carryRef = useRef(carry);
+  carryRef.current = carry;
+  useEffect(() => {
+    if (ghost === null || still) return undefined;
+    let raf = requestAnimationFrame(function frame(now) { carryRef.current(now); raf = requestAnimationFrame(frame); });
+    return () => cancelAnimationFrame(raf);
+  }, [ghost, still]);
+  useLayoutEffect(() => { if (ghost !== null) carryRef.current(hold.current.last); }, [ghost]);
+
+  /** Whether the thing in the hand (what is seen of it, or the finger itself) is over the basket. */
   const overBasket = (e: PointerEvent): boolean => {
     const b = basket.current?.getBoundingClientRect();
-    return !!b && e.clientX >= b.left - 12 && e.clientX <= b.right + 12 && e.clientY >= b.top - 12 && e.clientY <= b.bottom + 12;
+    const over = (y: number) => !!b && e.clientX >= b.left - 12 && e.clientX <= b.right + 12 && y >= b.top - 12 && y <= b.bottom + 12;
+    return over(e.clientY) || over(e.clientY - hold.current.raise);
   };
+  const lights = (over: boolean) => { if (over) basket.current?.setAttribute('data-under', ''); else basket.current?.removeAttribute('data-under'); };
   const drag: Drag = {
     ghost,
+    flying: new Set(flights.map((f) => f.key)),
     basket,
     thing: (i) => ({
       onPointerDown: (e) => {
         // (a new press starts afresh: the click a drag left unanswered, on a thing that had gone into the basket, is forgotten)
         skipClick.current = false;
+        letGo.current = null;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         fingers.current.press(e);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
       },
       onPointerMove: (e) => {
         if (!fingers.current.move(e)?.moved) return;
-        dragging.current = i;
         const b = root.current?.getBoundingClientRect();
         const last = s.basket[s.basket.length - 1];
         const which = i >= 0 ? i : last;
-        if (b && which !== undefined) setGhost({ i: which, x: e.clientX - b.left, y: e.clientY - b.top });
+        if (!b || which === undefined) return;
+        const d = hold.current;
+        d.fx = e.clientX - b.left;
+        d.fy = e.clientY - b.top;
+        if (dragging.current !== i) {
+          // it leaves its place now
+          const from = placeFor(i >= 0 ? `pool-${i}` : `slot-${s.basket.length - 1}`);
+          const now = performance.now();
+          Object.assign(d, { raise: e.pointerType === 'mouse' ? 0 : size * RAISE, x0: from?.x ?? d.fx, y0: from?.y ?? d.fy, x: from?.x ?? d.fx, y: from?.y ?? d.fy, lean: 0, swing: 0, t0: now, last: now });
+          dragging.current = i;
+          setGhost(which);
+        }
+        carry(performance.now());
+        lights(overBasket(e));
       },
       onPointerUp: (e) => {
         if (!fingers.current.lift(e) || dragging.current !== i) return;
         dragging.current = null;
+        const d = hold.current;
+        const was = { at: { x: d.x, y: d.y, size }, lean: d.lean };
+        const over = overBasket(e);
+        lights(false);
         setGhost(null);
         // let go after a drag: over the basket a thing goes in, away from it the basket's last comes out; the click that follows is not a tap
         skipClick.current = true;
-        if (i >= 0 ? overBasket(e) : !overBasket(e)) { if (i >= 0) on.put(i); else on.back(); }
+        const had = s.basket.length;
+        if (i >= 0 ? over : !over) {
+          letGo.current = was;
+          if (i >= 0) on.put(i); else on.back();
+        }
+        // anywhere else (or where it was not taken) it goes home
+        if (s.basket.length === had && ghost !== null) { letGo.current = null; launch(i >= 0 ? `pool-${i}` : `slot-${had - 1}`, ghost, was.at, was.lean); }
       },
       onPointerCancel: (e) => {
         if (!fingers.current.lift(e)) return;
+        const d = hold.current;
+        if (dragging.current === i && ghost !== null) launch(i >= 0 ? `pool-${i}` : `slot-${s.basket.length - 1}`, ghost, { x: d.x, y: d.y, size }, d.lean);
         dragging.current = null;
+        lights(false);
         setGhost(null);
       },
       onClick: (e) => {
@@ -613,20 +760,34 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
     }),
   };
 
+  // what was put into the basket or the box, or taken back, goes there over the table: from where the hand let it go, or from where it lay
+  const seen = useRef({ at: s.at, basket: [...s.basket], placed: s.placed, last: null as At | null });
+  useLayoutEffect(() => {
+    const was = seen.current;
+    const lastOf = () => (s.basket.length ? placeFor(`slot-${s.basket.length - 1}`) : null);
+    if (was.at === s.at && !idle) {
+      const from = letGo.current;
+      const more = s.basket.length - was.basket.length;
+      if (more > 0) { const i = s.basket[s.basket.length - 1]!; launch(`slot-${s.basket.length - 1}`, i, from?.at ?? placeFor(`pool-${i}`), from?.lean); }
+      else if (more < 0) { const i = was.basket[was.basket.length - 1]!; launch(`pool-${i}`, i, from?.at ?? was.last, from?.lean); }
+      else if (s.placed > was.placed) launch(`cell-${s.placed - 1}`, 0, middle(find('[data-heap]'), 0.4));
+      letGo.current = null;
+    }
+    seen.current = { at: s.at, basket: [...s.basket], placed: s.placed, last: lastOf() };
+    // (whatever changes the picture grows `rev`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.rev]);
+
   // a pause, the next task, or the thing put into the basket some other way ends the drag: its finger may lift where nothing hears it
-  const gone = idle || (ghost !== null && dragging.current !== -1 && s.basket.includes(ghost.i));
+  const gone = idle || (ghost !== null && dragging.current !== -1 && s.basket.includes(ghost));
   useEffect(() => {
     fingers.current.clear();
     dragging.current = null;
+    basket.current?.removeAttribute('data-under');
     setGhost(null);
   }, [gone, s.at]);
+  useEffect(() => setFlights((all) => (all.length ? [] : all)), [s.at]);
 
-  const counted = task.form === 'countAsk' && s.count >= task.n;
-  const done = s.phase === 'out';
-  const line = done ? t.yes(task) : s.wrongs > 0 ? `${t.help(task, s.over)} ${t.ask(task, counted)}` : t.ask(task, counted);
-  const pose: Pose = done ? 'cheer' : s.wrongs > 0 || s.teach >= 0 ? 'talk' : task.kind === 'count' || task.form === 'give' || task.form === 'fill' ? 'point' : 'think';
-  const bare = task.kind === 'compare' && task.form !== 'find';
-  const [scene, box] = useBox(`${bare}:${line.length > 40}`);
   // the level's own steps: one brought back for practice keeps the number of the step it follows
   const total = s.cfg.tasks;
   const step = Math.min(s.done + (done ? 0 : 1), total);
@@ -641,7 +802,7 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
         {/* the host and the line that asks */}
         <div className={cn('flex min-w-0 items-center gap-2', bare ? 'short:col-span-2' : 'short:col-start-2 short:row-start-1')}>
           <SayAgain voice={voice} line={line} label={t.sayAgain}>
-            <Character who={host} pose={pose} size={64} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0 short:size-10" />
+            <Character who={host} pose={pose} size={64} motion={!still && !idle} shadow={false} react={cheers} className={cn('shrink-0 short:size-10', feast && 'invisible')} />
           </SayAgain>
           <h2 data-line className={cn('grid min-h-[3.875rem] min-w-0 flex-1 content-center rounded-2xl px-3 py-2 text-base leading-snug font-extrabold slab-border sm:min-h-0 sm:text-xl short:min-h-[3.5625rem] short:px-2.5 short:py-1.5 short:text-sm',
             done ? 'border-green-600 bg-success-soft text-success-text' : 'bg-card text-heading')}>
@@ -653,8 +814,9 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
         {/* the picture of the task: its room stays (it is measured), what is in it is keyed by the task, so a new one arrives fresh */}
         <div ref={scene} data-scene className={cn('relative min-h-0 min-w-0', bare ? 'short:col-span-2' : 'short:col-start-1 short:row-span-2 short:row-start-1')}>
           <div key={s.at} className="absolute inset-0">
-            <Scene s={s} t={t} task={task} w={box.w} h={box.h} still={still} idle={idle} on={on} drag={drag} />
+            <Scene s={s} t={t} unit={unit} task={task} w={box.w} h={box.h} still={still} idle={idle} on={on} drag={drag} />
           </div>
+          {feast && <Feast who={host} size={Math.round(Math.max(72, Math.min(box.w * 0.55, box.h * 0.62, 260)))} still={still} />}
         </div>
 
         {!bare && (
@@ -663,12 +825,13 @@ export function Board({ s, t, voice, host, cheers, still, idle, byKeys, on }: Bo
           </div>
         )}
       </div>
-      {/* the thing being dragged, under the finger */}
-      {ghost && g && (
-        <span aria-hidden data-ghost className="pointer-events-none absolute z-30 grid -translate-1/2 place-items-center" style={{ left: ghost.x, top: ghost.y, width: 72 * grown(box.w, box.h), height: 72 * grown(box.w, box.h) }}>
-          <ThingArt what={g.what} tint={g.tints[ghost.i]} size={2} />
+      {/* the thing in the hand, a little over the finger, and those on their way */}
+      {ghost !== null && g && (
+        <span ref={hand} aria-hidden data-ghost className="pointer-events-none absolute top-0 left-0 z-30 block" style={{ width: size, height: size }}>
+          <ThingArt what={g.what} tint={g.tints[ghost]} size={2} />
         </span>
       )}
+      {flights.map((f) => <Flyer key={f.id} f={f} onEnd={land} />)}
     </div>
   );
 }

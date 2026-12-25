@@ -99,6 +99,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const [denied, setDenied] = useState<{ basket: number; n: number } | null>(null);
   const [cheer, setCheer] = useState<{ basket: number; n: number } | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
+  // the basket a dragged run is held over: it leans out to take it
+  const [under, setUnder] = useState(-1);
   const [party, setParty] = useState(false);
   const [seeking, setSeeking] = useState(false);
   // Oac in the bar: a hop for each basket done, a celebration for a win
@@ -192,6 +194,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     judgeRef.current = null;
     wantHint.current = false;
     drag.current = null;
+    setUnder(-1);
     view.clear();
     relayout();
     show(s);
@@ -402,7 +405,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const r = run.current;
     // a run that was lifted is put back: the pause menu takes the focus, and nothing hangs over the board meanwhile
     if (r && r.s.held !== null) apply(r.s, press(r.s, r.s.held), liftedNow(r.s));
-    if (drag.current) { drag.current = null; view.drag(null); }
+    if (drag.current) { drag.current = null; setUnder(-1); view.drag(null); }
     setPhase('paused');
     if (r) setBoardLabel(describe(r.s, true));
   };
@@ -602,6 +605,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     if (drag.current?.on) {
       // a run follows a finger: another one that lands does nothing (unless the first is gone and nobody heard it lift)
       if (!e.isPrimary || drag.current.type !== e.pointerType) return;
+      setUnder(-1);
       view.drag(null);
     }
     drag.current = null;
@@ -621,12 +625,16 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     if (!d || d.id !== e.pointerId) return;
     if (!d.on && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_FROM) return;
     d.on = true;
-    view.drag({ x: e.clientX - d.left, y: e.clientY - d.top });
+    const at = { x: e.clientX - d.left, y: e.clientY - d.top };
+    view.drag(at);
+    const over = layoutRef.current ? basketAt(layoutRef.current, at.x, at.y) : -1;
+    setUnder(over === d.basket ? -1 : over);
   };
   const onUp = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
+    setUnder(-1);
     const s = run.current?.s;
     if (!d.on) { if (d.again && s?.held === d.basket) act(d.basket); return; }
     const l = layoutRef.current;
@@ -639,6 +647,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
+    setUnder(-1);
     view.drag(null);
   };
   /** A press on the board between the baskets puts a lifted run back. */
@@ -678,7 +687,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       >
       {s && (
         <Board t={t} snap={s.snap} layout={layout} view={view} still={still} cursor={Math.min(cursor, s.snap.baskets.length - 1)} keys={keys}
-          denied={denied} cheer={cheer} fresh={fresh} party={party} live={live}
+          denied={denied} cheer={cheer} fresh={fresh} under={under} party={party} live={live}
           keyRef={(i, el) => { keyEls.current[i] = el; }} onDown={onDown} onMove={onMove} onUp={onUp} onCancel={onCancel} onAct={act}
           onFocusBasket={onFocusBasket} />
       )}

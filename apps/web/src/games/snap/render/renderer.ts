@@ -498,8 +498,8 @@ export class SnapRenderer {
   private drawGhost(g: G, t: Thing, now: number): void {
     const o = this.body;
     const art = artOf(t.spec.kind);
-    const a = Math.abs(t.drive); const { hold: h, wander: w } = TUNE;
-    const at = t.way ? Math.abs(a - t.mark) <= w.room : a >= h.low && a <= h.high;
+    // (as the rule itself measured it, with a level's own patience)
+    const at = t.last === 1;
     const keep = o.curve;
     // (the mark is on the side it is being bent to)
     const bend = answer(t, t.mark);

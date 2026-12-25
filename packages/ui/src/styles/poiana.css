@@ -373,6 +373,8 @@
   }
   /* (0,1,1): above the reset's `font-weight: inherit` on headings, and above an older stylesheet's plain h1 rule */
   [data-ui] :is(h1, h2, h3, h4) { color: var(--heading); font-weight: 800; font-family: var(--font-heading); }
+  /* no word left alone on a text's last line, where the browser can see to it */
+  [data-ui] :where(p, li, dd, h1, h2, h3, h4) { text-wrap: pretty; }
   /* everything clickable shows the hand (Tailwind v4 leaves buttons on the default arrow); disabled shows "not allowed" */
   [data-ui] :where(button, [role='button'], [role='option'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='tab'],
     [role='switch'], [role='checkbox'], [role='radio'], [role='slider'], [role='combobox'], summary, select, label[for], a[href], [cmdk-item]) {

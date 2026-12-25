@@ -15,6 +15,7 @@ import { Art } from '../ui/Art';
 import { Maker } from './Maker';
 import { Mirror } from './Mirror';
 import { CAMP_STRINGS, type CampStrings } from './strings';
+import { useTill } from './till';
 
 const GAME_ID = 'turnirul';
 type Tab = 'champion' | 'gear' | 'shop' | 'trophies';
@@ -311,6 +312,7 @@ function Trophies({ t, locale, save }: { t: CampStrings; locale: Locale; save: S
 export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: boolean; first?: Tab }) {
   const t = CAMP_STRINGS[locale];
   const [save, setSave] = useGameSave(GAME_ID, readSave);
+  useTill(save.coins);
   const [tab, setTab] = useState<Tab>(() => first ?? campWaits(save) ?? 'champion');
   const [said, setSaid] = useState('');
   const keep = useKeepFocus();

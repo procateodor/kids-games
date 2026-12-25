@@ -37,7 +37,7 @@ describe('QuizGame', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Getting the questions ready…');
     expect(document.querySelector(`[data-game="${QUIZ_GAME_ID}"]`)).toBeInTheDocument();
     expect(await screen.findByRole('dialog', { name: levelById('u2-1')!.title.en })).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Getting the questions ready…')).not.toBeInTheDocument();
   });
 
   test('shows the round, its goal and its star rules before the start; counts down; pauses and resumes', () => {

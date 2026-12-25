@@ -39,6 +39,8 @@ export const BIG_AT: readonly number[] = [600, 1380];
 export const GONE_STEPS = 80;
 export const WALK_STEPS = 110;
 const MAX_UNITS = 16;
+/** How many are on the meadow: one that danced off no longer takes up a place (a caller's call would come to nothing). */
+const about = (s: GameState): number => { let n = 0; for (const u of s.units) if (u.alive) n++; return n; };
 /** In the tower a boss has this share of its sulk: a floor among others, not a land's last stage. */
 const TOWER_BOSS = 0.6;
 /** A hero that sat down gets up after this many steps (and so many more each further time) with this share of its pep. */
@@ -216,7 +218,7 @@ export function ready(s: GameState): boolean {
   for (const u of s.units) {
     if (u.side) continue;
     u.max = Math.round(u.max * pep); u.hp = u.max; u.pow *= pow;
-    if (t[T.start]) u.spark = 30;
+    u.spark = Math.max(t[T.start] ? 30 : 0, (s.cfg.lead ?? 0) * (u.role === 'cheer' ? 1 : 0.5));
     if (t[T.shield]) { u.shield = u.max * 0.12; u.shieldT = 600; }
     if (u.trait && u.hero === 'testi') { u.shield = u.max * 0.2; u.shieldT = 900; }
     if (u.trait && u.hero === 'rica') u.cd = 0;
@@ -312,7 +314,7 @@ function gone(s: GameState, t: Unit): void {
   if (t.grump !== 'mini') s.cheered++;
   EVENTS.push({ type: 'gone', id: t.id, x: t.x, y: t.y, grump: t.grump as GrumpId, boss: t.boss, fam: t.fam, points });
   // a Twin leaves two little ones behind
-  if (t.grump === 'geaman' && s.units.length < MAX_UNITS - 1) {
+  if (t.grump === 'geaman' && about(s) < MAX_UNITS - 1) {
     const k = t.max / GRUMPS.geaman.hp / (s.cfg.heft ?? 1);
     for (const dy of [-0.45, 0.45]) { const m = addGrump(s, 'mini', t.x + 0.2, Math.max(0, Math.min(2, t.y + dy)), k); m.cd = 40; }
   }
@@ -396,8 +398,10 @@ function run(s: GameState, u: Unit, ops: readonly Op[], k: number): void {
   const side = u.side ? k : 1;
   for (const [op, who, amount, sec = 0] of ops) {
     if (op === 'call') {
-      for (let i = 0; i < amount && s.units.length < MAX_UNITS; i++) {
-        const m = addGrump(s, 'mini', u.x - 0.9, i ? 2 : 0, (u.max / (GRUMPS.boss.hp * (BOSSES[u.boss]?.hp ?? 1))) * 1.6);
+      for (let i = 0; i < amount && about(s) < MAX_UNITS; i++) {
+        // (late in a long match the caller is short of breath: whoever comes then is small and soon merry)
+        const late = s.units.length < MAX_UNITS ? 1 : 0.15;
+        const m = addGrump(s, 'mini', u.x - 0.9, i ? 2 : 0, late * (u.max / (GRUMPS.boss.hp * (BOSSES[u.boss]?.hp ?? 1))) * 1.6);
         m.cd = 50;
       }
       continue;

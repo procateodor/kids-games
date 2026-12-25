@@ -15,8 +15,8 @@ const MODES: Record<Difficulty, Pick<GameConfig, 'ease' | 'mercy' | 'pick' | 'st
   classic: { ease: 1.15, grow: [0.05, 0.6], mercy: 1, pick: 1, starsAt: [1500, 4000, 9000] },
   turbo: { ease: 0.95, grow: [0.05, 0.5], mercy: 1, pick: 2, starsAt: [1500, 4000, 8000] },
 };
-/** Tables laid ahead: more than anybody plays at a sitting. */
-const TABLES = 64;
+/** Tables laid ahead: hours of them, so that only spoiled orders end a run. */
+const TABLES = 500;
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   const { grow, ...mode } = MODES[difficulty];
