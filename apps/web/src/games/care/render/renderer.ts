@@ -5,16 +5,29 @@ import type { Bleed } from '../../kit/run';
 import { StillPicture, paintGarland, paintScenery, paintView, paintWallpaper, type RoomSpec, type SceneSpec } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { ARRIVE_STEPS, GLAD_STEPS, STEP_MS, hintFood, hintTool, needOf, spotDone, spotOpen, trayTools } from '../engine/game';
-import { STAGE, type Food, type GameEvent, type GameState, type Spot, type Tool } from '../engine/types';
+import { STAGE, type Food, type GameEvent, type GameState, type Spot, type Tool, type Who } from '../engine/types';
 import type { LookId } from '../looks';
 import { roomOf } from '../rooms';
 import type { Palette, Place, Tone } from './palette';
+import { Float, drawToy, toyOf } from './toys';
 
 /** What lies under a point of the board: a tool or a treat on the tray, the tray's own wood, or the wash place. */
 export interface Hit { kind: 'tool' | 'food' | 'tray' | 'board'; i: number; x: number; y: number }
 
 /** How long a spot that plays tag is in the air. */
 const HOP_MS = 420;
+/** A friend comes running for the first part of its arrival; the rest is the leap into the tub. */
+const RUN = 0.52;
+/** Washed, it first shakes itself dry (steps of its gladness), and from the second of these on it is on its way out. */
+const SHAKE_STEPS = 30;
+const OUT_AT = GLAD_STEPS * 0.62;
+/** The tub gives as a friend lands in it, for so long (ms). */
+const LAND_MS = 300;
+/** The last friend is done: its friends come to see, the first after so long, each a little after the other; soap bubbles rise (ms). */
+const FEAST = { at: 420, next: 130, up: 340, bubbles: 16, each: 110, life: 1900 } as const;
+/** Where the tub's toy floats: its middle and its size, in the friend's units; and beside the lily pad. At the left, where no friend has a spot (Ilinca's tail is at the right). */
+const TOY = { x: -1.27, y: 0.98, r: 0.27 } as const;
+const TOY_POND = { x: -1.24, y: 1.56, r: 0.27 } as const;
 
 interface Heart { on: boolean; x: number; y: number; born: number; size: number }
 
@@ -193,6 +206,15 @@ export class CareRenderer implements StageRenderer<Palette> {
   private sunsetAt = -1e9;
   /** When a tool last landed on a spot that is not its own, while it has spots of its own: those show for a moment. */
   private hereAt = -1e9;
+  /** The tub's toy on its water; when somebody last landed in the tub, whether somebody is on the way in, or has leapt out. */
+  private readonly toy = new Float();
+  private landAt = -1e9;
+  private inAir = false;
+  private outside = false;
+  /** Who has been washed in this level, in order, and when the last one was done. */
+  private readonly washed: Who[] = [];
+  private feastAt = Infinity;
+  private readonly guest = newFace();
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
@@ -287,7 +309,38 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.shake.clear();
     for (const h of this.hearts) h.on = false;
     this.fly.on = false;
-    this.nopeAt = this.ohAt = this.wetAt = this.rubAt = this.toolAt = this.askAt = this.refuseAt = this.sunsetAt = this.hereAt = -1e9;
+    this.nopeAt = this.ohAt = this.wetAt = this.rubAt = this.toolAt = this.askAt = this.refuseAt = this.sunsetAt = this.hereAt = this.landAt = -1e9;
+    this.toy.rest();
+    this.inAir = this.outside = false;
+    this.washed.length = 0;
+    this.feastAt = Infinity;
+  }
+
+  /** The tub's toy (or the pond's): where it floats, in the box's pixels. */
+  toySpot(): { x: number; y: number; r: number } {
+    const t = this.look === 'pond' ? TOY_POND : TOY;
+    return { x: this.cx + t.x * this.unit, y: this.cy + t.y * this.unit, r: t.r * this.unit };
+  }
+  /** Touched, the toy hops out of the water and falls back in: true where the point is on it. */
+  poke(px: number, py: number): boolean {
+    const { x, y, r } = this.toySpot();
+    if (Math.hypot(px - x, py - (y - r * 0.5)) > Math.max(24, r * 1.3)) return false;
+    if (this.reducedMotion) return true;
+    this.toy.push(3.4, px < x ? 3 : -3);
+    this.sparks.burst(x, y, this.pal.drop.face, 7, this.unit * 2.2, this.unit * 0.04, { angle: -Math.PI / 2, fan: 1.1, gravity: this.unit * 9, life: 480 });
+    return true;
+  }
+
+  /** Something heavy in the water, `x` from the middle: drops and suds over the rim, and the toy rides the wave. */
+  private splash(x: number, big: number): void {
+    const { unit: u, cx, cy, pal, sparks } = this;
+    if (this.reducedMotion) return;
+    const y = cy + 0.92 * u;
+    for (const side of [-1, 1]) {
+      sparks.burst(cx + (x + side * 0.85) * u, y, pal.drop.face, Math.round(9 * big), u * 4.4 * big, u * 0.055, { angle: -Math.PI / 2 + side * 0.45, fan: 0.7, gravity: u * 11, life: 640 });
+      sparks.burst(cx + (x + side * 0.8) * u, y, pal.foam, Math.round(5 * big), u * 3.2 * big, u * 0.075, { angle: -Math.PI / 2 + side * 0.6, fan: 0.6, gravity: u * 9, life: 560 });
+    }
+    this.toy.push(2.6 * big, 2.4 * big);
   }
 
   /** What a step reported, as sparks, numbers, hearts and a small shake. */
@@ -303,9 +356,12 @@ export class CareRenderer implements StageRenderer<Palette> {
         } else if (e.to === STAGE.foam) this.sparks.burst(x, y, pal.foam, 7, u * 1.6, u * 0.07, { life: 520 });
         else this.sparks.burst(x, y, pal.drop.face, 7, u * 2.2, u * 0.045, { gravity: u * 9, life: 480 });
         this.pops.add(x, y - u * 0.3, e.points, e.combo >= 8 ? pal.sun.face : pal.inkText, now, e.combo >= 12, u * 0.9);
-      } else if (e.type === 'work') {
+      } else if (e.type === 'arrive') this.outside = false;
+      else if (e.type === 'work') {
         this.rubAt = now;
         if (e.tool === 'shower') { if (now - this.wetAt > 1600) this.ohAt = now; this.wetAt = now; }
+        // the toy feels the washing too
+        if (!this.reducedMotion) this.toy.push(e.tool === 'shower' ? 0.5 : 0.25, noise(s.step) - 0.5);
       } else if (e.type === 'reveal') {
         for (const sp of s.friend.spots) if (sp.at === s.step && sp.stage === s.cfg.first) this.sparks.burst(cx + sp.x * u, cy + sp.y * u, pal.mud.face, 6, u * 1.8, u * 0.05, { gravity: u * 6, life: 520 });
         this.ohAt = now;
@@ -329,6 +385,8 @@ export class CareRenderer implements StageRenderer<Palette> {
         f.on = true; f.food = e.food; f.x = this.sx; f.y = this.sy; f.born = now;
         this.pops.add(cx, cy - u * 0.5, e.points, pal.sun.face, now, false, u);
       } else if (e.type === 'friend') {
+        this.washed.push(e.who);
+        if (e.last) this.feastAt = now;
         let n = this.reducedMotion ? 3 : 6;
         for (const h of this.hearts) {
           if (h.on || n <= 0) continue;
@@ -360,13 +418,21 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.sparks.reduced = this.reducedMotion;
     this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
+    this.toy.step(dt);
+    // whoever was in the air has landed
+    if (s.phase === 'arrive') this.inAir = true;
+    else if (this.inAir) { this.inAir = false; this.landAt = now; this.splash(0, 1); }
 
     this.backdrop(ctx, now);
     if (s.cfg.sunSec > 0) this.sun(ctx, s, now);
-    if (this.look !== 'pond') this.tubBack(ctx);
+    const tub = this.look !== 'pond';
+    if (tub) this.tubBack(ctx, now);
     this.friend(ctx, s, alpha, now);
-    if (this.look !== 'pond') this.tubFront(ctx, now);
+    if (tub) this.floating(ctx, now);
+    if (tub) this.tubFront(ctx, now);
+    else this.floating(ctx, now);
     this.bubbles(ctx, s, alpha, now);
+    if (this.washed.length) this.feast(ctx, now - this.feastAt, now);
     // (what it had stays on the bubble a moment, unless it has been washed since)
     if (s.phase === 'feed' || (s.phase === 'glad' && s.friend.wants.length > 0 && !s.friend.early && s.friend.spots.every((sp) => sp.shows !== 'meal') && s.timer > GLAD_STEPS * 0.5)) this.thought(ctx, s, now);
     this.tray(ctx, s, now);
@@ -517,21 +583,11 @@ export class CareRenderer implements StageRenderer<Palette> {
     ctx.beginPath(); ctx.roundRect(x + u * 0.74, y - u * 0.4, u * 0.24, u * 0.26, u * 0.05); ctx.fill();
     ctx.fillStyle = b.face;
     ctx.beginPath(); ctx.moveTo(x + u * 0.86, y - u * 0.37); ctx.quadraticCurveTo(x + u * 0.94, y - u * 0.25, x + u * 0.86, y - u * 0.18); ctx.quadraticCurveTo(x + u * 0.78, y - u * 0.25, x + u * 0.86, y - u * 0.37); ctx.fill();
-    // the duck: its tail up, its wing folded
-    for (let pass = 0; pass < 2; pass++) {
-      const d = pass ? u * 0.03 : 0;
-      ctx.fillStyle = pass ? pal.duck.face : pal.duck.edge;
-      ctx.beginPath();
-      oval(ctx, x + u * 1.4, y - u * 0.15 - d, u * 0.25, u * 0.15);
-      oval(ctx, x + u * 1.55, y - u * 0.37 - d, u * 0.14, u * 0.14);
-      ctx.moveTo(x + u * 1.18, y - u * 0.17 - d); ctx.lineTo(x + u * 1.12, y - u * 0.34 - d); ctx.lineTo(x + u * 1.32, y - u * 0.27 - d);
-      ctx.fill();
-    }
-    ctx.beginPath(); ctx.ellipse(x + u * 1.35, y - u * 0.19, u * 0.13, u * 0.07, 0.15, 0, TAU); ctx.fillStyle = pal.duck.edge; ctx.fill();
-    ctx.fillStyle = pal.beak;
-    ctx.beginPath(); ctx.moveTo(x + u * 1.66, y - u * 0.44); ctx.lineTo(x + u * 1.82, y - u * 0.38); ctx.lineTo(x + u * 1.66, y - u * 0.33); ctx.fill();
-    ctx.fillStyle = pal.pupil;
-    ctx.beginPath(); ctx.arc(x + u * 1.59, y - u * 0.43, u * 0.03, 0, TAU); ctx.fill();
+    // the next chapter's toy waits here
+    ctx.save();
+    ctx.translate(x + u * 1.44, y - u * 0.07);
+    drawToy(ctx, toyOf(this.unitNo + 1), u * 0.3, pal);
+    ctx.restore();
     slab(ctx, x, y, w, Math.max(5, u * 0.12), 3, pal.wood.face, pal.wood.edge, lip);
   }
 
@@ -581,10 +637,29 @@ export class CareRenderer implements StageRenderer<Palette> {
     ctx.beginPath(); ctx.moveTo(x + rx * 0.45, y); ctx.lineTo(x + rx * 1.02, y - ry * 0.34); ctx.lineTo(x + rx * 1.02, y + ry * 0.2); ctx.fill();
   }
 
+  /** The toy that floats in the tub (or by the pad): it rides the waves, and rocks a little when there are none. */
+  private floating(ctx: CanvasRenderingContext2D, now: number): void {
+    const { x, y, r } = this.toySpot();
+    const still = this.reducedMotion;
+    const { toy } = this;
+    ctx.fillStyle = this.pal.waterLight;
+    ctx.beginPath(); ctx.ellipse(x, y + r * 0.12, r * (1.2 - toy.y * 0.4), r * 0.26, 0, 0, TAU); ctx.fill();
+    ctx.save();
+    ctx.translate(x, y + (toy.y + (still ? 0 : Math.sin(now / 640) * 0.018)) * this.unit);
+    ctx.rotate(toy.turn + (still ? 0 : Math.sin(now / 830) * 0.06));
+    // (it looks at the friend)
+    ctx.scale(-1, 1);
+    drawToy(ctx, toyOf(this.unitNo), r, this.pal);
+    ctx.restore();
+  }
+
+  /** How much the tub gives under who has just landed in it. */
+  private give(now: number): number { return this.reducedMotion ? 0 : Math.sin(clamp01((now - this.landAt) / LAND_MS) * Math.PI) * 0.09; }
+
   /** The tub's inside, behind the friend: its far wall and the water. */
-  private tubBack(ctx: CanvasRenderingContext2D): void {
+  private tubBack(ctx: CanvasRenderingContext2D, now: number): void {
     const { pal, unit: u, cx, cy } = this;
-    const top = cy + 0.98 * u;
+    const top = cy + (0.98 + this.give(now) * 0.6) * u;
     ctx.fillStyle = pal.places[this.look].tub.edge;
     ctx.beginPath(); ctx.ellipse(cx, top, 1.62 * u, 0.27 * u, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = pal.water;
@@ -610,6 +685,9 @@ export class CareRenderer implements StageRenderer<Palette> {
     const { pal, unit: u, cx, cy } = this;
     const P = pal.places[this.look];
     const top = cy + 0.98 * u;
+    const give = this.give(now);
+    ctx.save();
+    if (give) { ctx.translate(cx, cy + 1.6 * u); ctx.scale(1 + give * 0.5, 1 - give); ctx.translate(-cx, -cy - 1.6 * u); }
     ctx.fillStyle = P.tub.edge;
     this.tubShape(ctx, Math.max(3, u * 0.07)); ctx.fill();
     ctx.fillStyle = P.tub.face;
@@ -640,6 +718,48 @@ export class CareRenderer implements StageRenderer<Palette> {
       ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
     }
     ctx.fill();
+    ctx.restore();
+  }
+
+  /**
+   * The last friend is done (`ms` ago): whoever was washed before it comes to see, one head after another over the
+   * near edge, and soap bubbles rise from the tub over the whole room.
+   */
+  private feast(ctx: CanvasRenderingContext2D, ms: number, now: number): void {
+    if (ms < 0) return;
+    const { surface: sf, pal, unit: u, cx, cy, guest: f } = this;
+    const still = this.reducedMotion;
+    const top = cy + 0.9 * u;
+    for (let i = 0; i < FEAST.bubbles && !still; i++) {
+      const k = (ms - i * FEAST.each) / (FEAST.life * (0.75 + noise(i * 5 + 1) * 0.5));
+      if (k <= 0 || k >= 1) continue;
+      const r = u * (0.09 + noise(i * 5 + 2) * 0.15) * (k > 0.93 ? 1 + (k - 0.93) * 6 : easeOutBack(clamp01(k * 6)));
+      const x = cx + (noise(i * 5 + 3) - 0.5) * lerp(2.4 * u, Math.min(sf.fullW, 6 * u), k) + Math.sin(now / 420 + i * 2) * u * 0.1;
+      const y = lerp(top, sf.top + u * (0.2 + noise(i * 5 + 4) * 1.1), k * (2 - k));
+      ctx.globalAlpha = k > 0.93 ? (1 - k) * 9 : 0.62;
+      ctx.fillStyle = pal.bubble;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.6);
+      ctx.strokeStyle = pal.bubbleLight;
+      ctx.lineWidth = Math.max(1.5, r * 0.13);
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, y, r * 0.72, Math.PI * 1.05, Math.PI * 1.5); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const n = Math.min(4, this.washed.length - 1);
+    if (n <= 0) return;
+    const size = Math.min(0.46 * u, this.aw / (n * 2.3 + 0.6));
+    const foot = (this.row ? this.trayY + 8 : sf.bottom) + size * 0.55;
+    for (let i = 0; i < n; i++) {
+      const t = ms - FEAST.at - i * FEAST.next;
+      if (t <= 0) continue;
+      const up = still ? 1 : easeOutBack(clamp01(t / FEAST.up));
+      const hop = still || t < FEAST.up ? 0 : Math.abs(Math.sin((t - FEAST.up) / 210)) * 0.3;
+      const x = this.aw / 2 + (i - (n - 1) / 2) * (this.aw / n);
+      f.mood = 1; f.blink = 0; f.lookX = clamp((cx - x) / (u * 2), -0.7, 0.7); f.lookY = -0.6;
+      f.stretch = 1 + hop * 0.2;
+      drawFriend(ctx, this.washed[i]!, x, foot + (1 - up) * size * 2 - size - hop * size, size, f, still ? 0 : now);
+    }
   }
 
   /** The sun on its way down, along a bar at the top: what is left of the bar is the time left. Never red, never loud. */
@@ -670,27 +790,44 @@ export class CareRenderer implements StageRenderer<Palette> {
   /* ---------------- the friend and what is on it ---------------- */
 
   private friend(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
-    const { surface: sf, unit: u, cx, cy } = this;
+    const { surface: sf, unit: u, cx, cy, pal } = this;
     const still = this.reducedMotion;
     const fr = s.friend;
     const f = this.face;
     let dx = 0;
     let hop = 0;
     let fade = 1;
+    let turn = 0;
     if (s.phase === 'arrive') {
-      // in from the left, with a hop or two
+      // in from the left with two hops, then over the rim and down into the water
       const k = clamp01(1 - (s.timer - alpha) / ARRIVE_STEPS);
-      const e = easeOutCubic(k);
-      if (still) fade = e; else { dx = -(1 - e) * (cx - sf.left + 2.4 * u); hop = Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 0.3; }
+      if (still) fade = easeOutCubic(k);
+      else if (k < RUN) {
+        dx = -lerp(cx - sf.left + 2.4 * u, 2.2 * u, k / RUN);
+        hop = Math.abs(Math.sin((k / RUN) * Math.PI * 2)) * 0.2;
+      } else {
+        const a = (k - RUN) / (1 - RUN);
+        dx = -2.2 * u * (1 - a);
+        hop = 4 * a * (1 - a) * 0.7;
+        turn = Math.sin(a * Math.PI) * 0.16;
+      }
     } else if (s.phase === 'glad') {
       const t = GLAD_STEPS - s.timer + (s.status === 'playing' ? alpha : 0);
-      hop = s.status === 'won' ? Math.abs(Math.sin(now / 190)) * 0.16 : Math.abs(Math.sin(t / 10)) * 0.2;
-      if (s.done < s.cfg.friends.length) {
-        // clean and fed, off to the right; the next friend is on its way
-        const out = clamp01((t - GLAD_STEPS * 0.62) / (GLAD_STEPS * 0.38));
-        if (still) fade = 1 - out; else dx = out * out * (sf.right - cx + 2.4 * u);
-      }
-      if (still) hop = 0;
+      if (still) { if (s.done < s.cfg.friends.length) fade = 1 - clamp01((t - OUT_AT) / (GLAD_STEPS - OUT_AT)); }
+      else if (t < SHAKE_STEPS) {
+        // first it shakes itself: what is left on it flies off to both sides
+        const calm = 1 - t / SHAKE_STEPS;
+        turn = Math.sin(t * 1.35) * 0.13 * calm;
+        const side = this.frame % 2 ? 1 : -1;
+        if (s.status === 'playing') this.sparks.emit(cx + side * u * 0.85, cy + (noise(this.frame) * 1.5 - 0.9) * u, side * u * (2.4 + noise(this.frame + 7) * 2) * calm, -u * 1.6, s.cfg.last === STAGE.foam ? pal.foam : pal.drop.face, u * 0.045, 520, u * 8);
+      } else if (s.done < s.cfg.friends.length && t >= OUT_AT) {
+        // clean and fed, over the rim and off to the right; the next friend is on its way
+        const a = clamp01((t - OUT_AT) / (GLAD_STEPS - OUT_AT));
+        if (!this.outside) { this.outside = true; this.splash(0.4, 0.6); }
+        dx = a * (sf.right - cx + 2.4 * u);
+        hop = a < 0.5 ? 4 * a * 2 * (1 - a * 2) * 0.55 : Math.abs(Math.sin((a - 0.5) * Math.PI * 4)) * 0.16;
+        turn = a < 0.5 ? Math.sin(a * 2 * Math.PI) * 0.14 : 0;
+      } else hop = Math.abs(Math.sin((s.status === 'won' ? now / 190 : (t - SHAKE_STEPS) / 9.5))) * 0.2;
     }
     const nope = clamp01(1 - (now - this.nopeAt) / 520);
     const wag = still ? 0 : Math.sin((now - this.nopeAt) / 38) * nope * u * 0.07;
@@ -704,10 +841,12 @@ export class CareRenderer implements StageRenderer<Palette> {
     f.lookX = seen ? clamp(lerp(s.hand.px, s.hand.x, alpha) / 1.1, -1, 1) : 0;
     f.lookY = seen ? clamp((lerp(s.hand.py, s.hand.y, alpha) + 0.3) / 1.1, -1, 1) : 0;
     const sway = still ? 0 : Math.sin(now / 150) * rub * 0.022;
-    f.stretch = 1 + hop * 0.35;
+    const give = this.give(now);
+    f.stretch = 1 + hop * 0.35 - give * 1.4;
     ctx.save();
     ctx.globalAlpha = fade;
-    ctx.translate(cx + dx + wag + this.shake.x + Math.sin(sway) * 1.1 * u, cy - hop * u + this.shake.y);
+    ctx.translate(cx + dx + wag + this.shake.x + Math.sin(sway) * 1.1 * u, cy - hop * u + this.shake.y + give * u * 0.9);
+    if (turn) { ctx.translate(0, u); ctx.rotate(turn); ctx.translate(0, -u); }
     drawFriend(ctx, fr.who, 0, 0, u, f, still ? 0 : now);
     for (let i = 0; i < fr.spots.length; i++) this.spot(ctx, s, fr.spots[i]!, i, alpha, now);
     const here = (now - this.hereAt) / 1100;
@@ -824,7 +963,8 @@ export class CareRenderer implements StageRenderer<Palette> {
     // a spot that has just changed (or just shown) pops a little
     const pop = still || since > 260 ? 1 : 0.6 + 0.4 * easeOutBack(clamp01(since / 260));
     const worked = s.step - sp.workAt < 3 && !still;
-    const r = sp.r * u * pop;
+    // rubbed, the dirt gets smaller and smaller under the suds
+    const r = sp.r * u * pop * (sp.stage === STAGE.mud && sp.kind === 'mud' ? 1 - sp.work * 0.34 : 1);
     if (sp.kind === 'leaf') {
       const turn = noise(i * 9 + 4) * TAU + (worked ? Math.sin(now / 45) * 0.25 : 0);
       ctx.save();
@@ -873,16 +1013,16 @@ export class CareRenderer implements StageRenderer<Palette> {
         ctx.moveTo(x - r * 0.1, y); ctx.lineTo(x + r * 0.45, y - r * 0.25);
         ctx.stroke();
       }
-      // the sponge's work shows as the first suds
-      const suds = Math.ceil(sp.work * 5);
-      if (suds > 0) {
+      // the sponge's work shows as suds that grow over it, one after another
+      if (sp.work > 0) {
         ctx.fillStyle = pal.foam;
         ctx.beginPath();
-        for (let k = 0; k < suds; k++) {
+        for (let k = 0; k < 7; k++) {
+          const rr = sp.r * u * 0.3 * easeOutCubic(clamp01(sp.work * 4.5 - k * 0.55));
+          if (rr <= 0) continue;
           const a = noise(i * 17 + k) * TAU;
-          const px = x + Math.cos(a) * r * 0.45;
-          const py = y + Math.sin(a) * r * 0.45;
-          ctx.moveTo(px + r * 0.2, py); ctx.arc(px, py, r * 0.2, 0, TAU);
+          const d = sp.r * u * (k ? 0.52 : 0);
+          oval(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, rr, rr);
         }
         ctx.fill();
       }

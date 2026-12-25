@@ -1,5 +1,5 @@
 import { configForEndless } from '../engine/endless';
-import { createGame, configFromLevel, offered, tick } from '../engine/game';
+import { createGame, configFromLevel, newThing, offered, tick } from '../engine/game';
 import { botMove, newMind } from '../engine/bot';
 import { LEVELS, thingsOf } from '../engine/levels';
 import { fetchArt } from './packs';
@@ -78,6 +78,31 @@ test.each(['u4-8', 'u6-7', 'u5-5', 'u7-4', 'u8-6'])('%s: what is chosen comes to
   }
   expect(s.status).toBe('won');
   expect(seen).toBeGreaterThan(6);
+  vi.unstubAllGlobals();
+});
+
+test.each([1, 1.35])('the mark to hold at lights up exactly where the rule counts the stay (ease %s)', (ease) => {
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const { canvas } = fakeCanvas();
+  const g = canvas.getContext('2d')!;
+  const dashed: unknown[] = [];
+  // (of all that is dashed, the mark is what has one of these two colours)
+  g.setLineDash = (d) => { if ([...d].length && /^#0b0b0/.test(String(g.strokeStyle))) dashed.push(g.strokeStyle); };
+  const r = new SnapRenderer(canvas, { ...readPalette(document.body), burst: '#0b0b01', hint: '#0b0b02' });
+  r.resize(390, 844, 1); r.reset();
+  const seen = new Set<string>();
+  for (const bent of [0.4, 0.49, 0.52, 0.56, 0.8]) {
+    const s = createGame({ ...configFromLevel(LEVELS[0]!), things: thingsOf('h_'), pick: 1, ease });
+    s.thing = newThing(thingsOf('h_')[0]!); s.phase = 'work';
+    // (come to rest there, then one step more)
+    for (let n = 0; n < 12; n++) { s.input.grip = true; s.input.raw = bent; tick(s); }
+    dashed.length = 0;
+    const { stay } = s.thing; tick(s); r.draw(s, 1, 1000);
+    const counts = s.thing.stay > stay;
+    expect([bent, dashed]).toEqual([bent, [counts ? '#0b0b01' : '#0b0b02']]);
+    seen.add(`${counts}`);
+  }
+  expect(seen.size).toBe(2);
   vi.unstubAllGlobals();
 });
 

@@ -3,9 +3,9 @@ import { ATTRS, type Bin, type GameConfig, type GameEvent, type GameState, type 
 
 /** The simulation's fixed step: 60 a second. */
 export const STEP_MS = 1000 / 60;
-/** The pause between two rounds, in steps, and the moment in it when the signs turn over. */
-export const TURN_STEPS = 108;
-export const SWAP_AT = 62;
+/** The pause between two rounds, in steps, and the moment in it when the signs turn over (by then the full containers stand on the wall's shelf: render/row.ts). */
+export const TURN_STEPS = 124;
+export const SWAP_AT = 60;
 /** A thing put right, a golden one, and a round without a single miss. */
 export const POINTS = { thing: 10, golden: 30, clean: 50 } as const;
 export const MAX_MULT = 5;

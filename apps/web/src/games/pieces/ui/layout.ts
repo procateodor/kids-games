@@ -153,6 +153,24 @@ export function layout(box: { w: number; h: number }, picture: Pick<Picture, 'w'
   return best!;
 }
 
+/**
+ * Where a whole picture goes: its place opens over the card and the empty tray (sideways over the friend's line as
+ * well, which then lies on it), and the picture draws back into it, small enough to leave air on every side. `scene`
+ * is the place on the board; the rest is in the place's own pixels.
+ */
+export interface Opened { scene: Box; view: { x: number; y: number; w: number; h: number; k: number } }
+export function opened(l: Layout, picture: Pick<Picture, 'w' | 'h'>, free: boolean): Opened {
+  const { card, tray } = l;
+  const scene: Box = { x: card.x, y: card.y, w: tray.x + tray.w - card.x, h: tray.y + tray.h - card.y };
+  const k = Math.min(l.k * 1.15, (l.wide ? Math.min(card.w * 0.84, scene.w * 0.5) : scene.w * 0.74) / picture.w, (scene.h * (l.wide ? 0.64 : 0.5)) / picture.h);
+  const w = picture.w * k;
+  const h = picture.h * k;
+  // (sideways it stays where the child put it together: the friend's line is on the right)
+  const x = (l.wide ? card.w : scene.w) / 2 - w / 2;
+  const y = free ? scene.h * (l.wide ? 0.52 : 0.46) - h / 2 : scene.h * (l.wide ? 0.88 : 0.8) - h;
+  return { scene, view: { x, y, w, h, k } };
+}
+
 /** A point of the board in the picture's own units. */
 export const toPicture = (l: Layout, x: number, y: number): { x: number; y: number } => ({ x: (x - l.picture.x) / l.k, y: (y - l.picture.y) / l.k });
 /** A point of the picture on the board. */

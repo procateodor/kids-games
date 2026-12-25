@@ -10,7 +10,7 @@ import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, us
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { STEP_MS, ask, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
+import { STEP_MS, ask, peek, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
@@ -122,7 +122,11 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
   // the pictures of the units so far, in files of their own
   const unit = level?.unit ?? 0;
-  useEffect(() => { if (unit) void fetchPictures(locale, unit); }, [locale, unit]);
+  useEffect(() => { void fetchPictures(locale, unit || 8); }, [locale, unit]);
+  // what a touched picture says of itself, over the letters for a while: the device's voice reads it too, where it is on
+  const [told, setTold] = useState<Pick<NoteView, 'text' | 'more' | 'x' | 'y' | 'w' | 'size'> | null>(null);
+  const toldNow = useRef(0);
+  const hush = () => { if (toldNow.current) { toldNow.current = 0; setTold(null); } };
   const hand = useRef(new Hand());
   const fingers = useRef(new Fingers());
   // the autopilot of the dev tools is fetched when it is asked for
@@ -152,10 +156,11 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
     describe: (s, paused) => describe(s, t, book, paused),
-    onRun: (s) => { hand.current.drop(null, renderer.current); fingers.current.clear(); renderer.current?.reset(s); lettersNow.current = ''; noteNow.current = ''; scale.current = textScale(); },
+    onRun: (s) => { hush(); hand.current.drop(null, renderer.current); fingers.current.clear(); renderer.current?.reset(s); lettersNow.current = ''; noteNow.current = ''; scale.current = textScale(); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       let hit = 0;
+      if (events.some((e) => e.type === 'pick' || e.type === 'round' || e.type === 'shuffle' || e.type === 'won')) hush();
       for (const e of events) {
         switch (e.type) {
           case 'pick': sound.letter(e.n); io.say(spaced(spelt(s, s.path)), true); break;
@@ -183,6 +188,14 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           case 'pop': sound.pop(e.n); break;
           case 'hit': hit = Math.max(hit, e.force); break;
           case 'shuffle': sound.shuffle(); if (!s.crate) io.say(t.say.shuffled(inOrder(s).map((a) => upper(a.ch)).join(', ')), true); break;
+          case 'tell': {
+            const q = s.slots[e.slot]!; const r = roundOf(s)!; const at = renderer.current?.layout;
+            const clue = q.got ? upper(q.word) : clues[q.word] ?? (r.family ? t.note.family[r.family] ?? '' : t.note.mirror);
+            const first = e.first ? t.say.hint(upper(e.first)) : '';
+            sound.letter(1); voice.say(q.got ? q.word : clue); io.say(`${clue} ${first}`, true);
+            if (at) { toldNow.current = now + 2600 + clue.length * 55; setTold({ text: clue, more: first, x: at.word.x, y: at.word.y, w: Math.min(at.word.wide, 420), size: Math.max(16, Math.min(20, at.word.size * 0.52)) * Math.min(1.5, scale.current) }); }
+            break;
+          }
           case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids)))}`, true); break;
           case 'last': sound.last(); io.shout(t.lastLetters, 'gold'); io.say(t.lastLetters); break;
           case 'won': sound.win(); break;
@@ -199,6 +212,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
         const n = noteOf(s, t, book);
         r.setNote(n && { chars: n.chars, scale: scale.current });
         r.draw(s, alpha, now);
+        if (toldNow.current && now > toldNow.current) hush();
         if (r.layout.keyLeft !== keyLeft) setKeyLeft(r.layout.keyLeft);
         if (r.layout.keyRight !== keyRight) setKeyRight(r.layout.keyRight);
         const at = r.layout.note; const is = n && at && !r.covered ? `${n.text}|${n.word ?? ''}|${n.more ?? ''}|${at.x}|${at.y}|${at.w}|${at.h}` : '';
@@ -246,7 +260,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     const { x, y } = boardPoint(e);
     if (hand.current.press(s, r, x, y)) return;
     const slot = r.pictureAt(s, x, y);
-    if (slot !== null) { ask(s, slot); return; }
+    if (slot !== null) { peek(s, slot); return; }
     clear(s);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -281,6 +295,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       {open && (
         <>
           {note && <Note {...note} can={voice.can} again={t.note.again} onSay={() => voice.say(note.say)} />}
+          {told && <p data-told="" aria-hidden className="pointer-events-none absolute w-max -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-border-strong bg-card px-3 py-1.5 text-center leading-[1.2] font-extrabold text-balance text-heading" style={{ left: told.x, top: told.y, maxWidth: told.w, fontSize: told.size }}>{told.text}{told.more && <span className="block text-success-text">{told.more}</span>}</p>}
           {/* the two keys in the lower corners: the letters mixed, a friend asked */}
           <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />

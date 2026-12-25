@@ -112,7 +112,10 @@ describe('PairsGame', () => {
       }
       throw new Error(`the cursor never reached slot ${slot}`);
     };
+    const cheering = () => container.querySelectorAll('[data-card] [data-pose="cheer"]').length;
     for (let pair = 0; pair < 4; pair++) {
+      // (the friends of the pairs before are quiet again)
+      if (pair === 3) { pass(1800); expect(cheering()).toBe(0); }
       const [a, b] = s.cards.filter((c) => c.pair === pair) as [Card, Card];
       goTo(a.slot);
       fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
@@ -125,8 +128,18 @@ describe('PairsGame', () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u2-1', won: true, stars: 3, maxCombo: 4, xp: 25 });
     expect(onFinish.mock.calls[0]![0]).not.toHaveProperty('foodEaten');
-    pass(1300);
+    // before the result covers them, every friend on the board cheers, those near the last pair first; behind it they keep still again
+    const friends = container.querySelectorAll('[data-card] [data-character]').length;
+    pass(100);
+    expect(cheering()).toBe(2);
+    pass(600);
+    expect(friends).toBeGreaterThanOrEqual(8);
+    expect(cheering()).toBe(friends);
+    expect(screen.queryByRole('dialog', { name: /Nivel terminat!/ })).not.toBeInTheDocument();
+    pass(700);
     expect(screen.getByRole('dialog', { name: /Nivel terminat!/ })).toBeInTheDocument();
+    pass(1500);
+    expect(cheering()).toBe(0);
   });
 
   test('a board with a peek shows every card at the start, and a press ends the peek', () => {
