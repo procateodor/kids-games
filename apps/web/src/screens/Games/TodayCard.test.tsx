@@ -147,6 +147,22 @@ describe('the meadow over the first card', () => {
     expect(screen.getByRole('heading')).toHaveTextContent(greeting('mimi', NOW, 'ro'));
   });
 
+  it('the sign over what comes next stays whole inside the narrowest picture, wherever that thing stands', () => {
+    // (every thing in turn is the next one; the narrowest picture shows the middle half of the drawing)
+    for (const stars of [0, 12, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 424, 449, 470, 520]) {
+      const { unmount } = render(<Meadow sky={skyAt(NOW)} growth={growthOf(stars)} dark={false} still />);
+      const sign = document.querySelector('[data-left]');
+      if (sign) {
+        const x = Number(/translate\(([-\d.]+)/.exec(sign.getAttribute('transform')!)![1]);
+        const half = Number(sign.querySelector('rect')!.getAttribute('width')) / 2;
+        const [left, , width] = document.querySelector('[data-meadow] > svg')!.getAttribute('viewBox')!.split(' ').map(Number);
+        expect(x - half, `${stars}`).toBeGreaterThanOrEqual(left!);
+        expect(x + half, `${stars}`).toBeLessThanOrEqual(left! + width!);
+      }
+      unmount();
+    }
+  });
+
   it('a press on the friend, or on something in the meadow, is answered; the keyboard is not led there', () => {
     show(withStars(12), 'ro').unmount();
     const hop = vi.fn();
