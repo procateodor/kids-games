@@ -566,10 +566,12 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   letter that is missing; any words you like, with a golden letter; syllables; families; a friend's sentence that lacks
   a word; mirrors and ladders. A level in the crate in every place, with an aim (letters let out, stones lowered so
   that a friend climbs out, golden letters, long words, animals). From the third place a level is two to five short boards.
-- **Stars**: finishing; words for the jar, or little or no help asked; few tries that found nothing.
+- **Stars**: finishing; words for the jar, or the light bulb pressed little or not at all; few tries that found nothing.
+- **Pictures**: a touched picture tells what it is (in the first place its first letter too) and costs nothing; the bulb
+  then helps with that word. A found word shows its picture, whatever its form, where there is a drawing of it (D-227).
 - **Losing**: leaves fall for tries that found nothing, from the fourth place on a level can be lost; no leaf falls
   while a friend helps, nor after two misses in a row. A friend points by itself after a quiet while (9 s in the first
-  place, 26 s in the last), a letter at a time.
+  place, 26 s in the last), a letter at a time; on the last leaf it comes soon.
 - **Infinite mode**: calm, classic, turbo: a sack of letters, ending when it is empty; longer words bring letters back.
   No boosts: help and shaking are free, and more letters would only make it longer.
 - **Words**: `words/ro.ts` and `words/en.ts`, by hand (see D-222); common ones are used in the levels, the others are only
