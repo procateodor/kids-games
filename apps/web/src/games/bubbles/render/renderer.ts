@@ -595,6 +595,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const lost = s.status === 'lost' && !still ? now - this.lostAt : -1;
     const sag = lost >= 0 ? easeInOut(clamp01(lost / 700)) : 0;
     const deep = won ? lowestRow(s.grid) : 0;
+    // (they hung quite still between two shots; a few hundredths of a bubble, so an aim is never put out by it)
+    const idle = !still && s.status === 'playing';
     for (let r = 0; r < ROWS; r++) {
       const cy = R + (r + s.ceiling) * ROW_H;
       const y = cy * u + dy + sag * (r + 1) * u * 0.02;
@@ -616,6 +618,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
           const d = Math.hypot(dx, ly);
           if (d < 0.3) grow = 1 - e * 0.16;
           else if (d < JOLT.far) { const w = ((1 - d / JOLT.far) * e * 0.2 * u) / d; ox += dx * w; oy += ly * w; }
+        }
+        if (idle) {
+          // a slow swell runs through them from side to side, and each lifts and grows a little as it goes by
+          const w = Math.sin(now / 520 - cx * 0.55 - r * 0.3);
+          oy -= w * u * 0.022;
+          if (w > 0.8 && grow === 1) grow = 1 + (w - 0.8) * 0.2;
         }
         this.bubble(ctx, k, cx * u + ox, y + oy, R * u * grow, now, r * COLS + c);
       }
