@@ -77,14 +77,18 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   let level: OutcomeSummary['level'] = null;
   let endless: OutcomeSummary['endless'] = null;
   let firstClear = false;
+  // the first loss at a level is on the house: a small child meets a new level by losing it once (D-241)
+  let free = false;
   if (o.mode === 'adventure' && o.levelId) {
     const prev = game.levels[o.levelId] ?? emptyLevelRecord();
     firstClear = o.won && !prev.completed;
+    free = !o.won && !prev.lost;
     const stars = (o.won ? Math.max(prev.stars, o.stars) : prev.stars) as Stars;
     if (o.won && o.stars > prev.stars) gems.push({ source: 'level', amount: LEVEL_GEMS_BY_STARS[o.stars] });
     level = { levelId: o.levelId, previousStars: prev.stars, stars, firstClear, newBestScore: o.score > prev.bestScore };
     d = { ...d, games: { ...d.games, [o.gameId]: { ...game, levels: { ...game.levels, [o.levelId]: {
       stars, bestScore: Math.max(prev.bestScore, o.score), completed: prev.completed || o.won, plays: prev.plays + 1,
+      ...((prev.lost || !o.won) && { lost: true as const }),
     } } } } };
   } else if (o.mode === 'endless') {
     const difficulty = o.difficulty || DEFAULT_DIFFICULTY;
@@ -116,7 +120,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   let hearts = d.hearts;
   let lost = 0;
   let gained = 0;
-  if (o.mode === 'adventure' && !o.won && hearts.count > 0) { hearts = loseHeart(hearts, now); lost = 1; }
+  if (o.mode === 'adventure' && !o.won && !free && hearts.count > 0) { hearts = loseHeart(hearts, now); lost = 1; }
   if (o.mode === 'endless' && o.score >= (opts.practiceMinScore ?? DEFAULT_PRACTICE_MIN_SCORE) && hearts.count < MAX_HEARTS) {
     hearts = gainHeart(hearts);
     gained = 1;

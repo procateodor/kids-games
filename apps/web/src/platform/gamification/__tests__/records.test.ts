@@ -38,7 +38,7 @@ describe('game records and unlocks', () => {
     let d: GamificationData = applyOutcome(emptyData(), win({ stars: 2, score: 300 }), now).data;
     d = applyOutcome(d, win({ stars: 1, score: 500 }), now).data;
     d = applyOutcome(d, loss({ score: 900 }), now).data;
-    expect(selectLevelRecord(d, 'sarpele', 'u1-l1')).toEqual({ stars: 2, bestScore: 900, completed: true, plays: 3 });
+    expect(selectLevelRecord(d, 'sarpele', 'u1-l1')).toEqual({ stars: 2, bestScore: 900, completed: true, plays: 3, lost: true });
     expect(selectLevelStatus(d, 'sarpele', UNITS, 'u1-l2')).toBe('unlocked');
     expect(selectLevelRecord(d, 'sarpele', 'u1-l2')).toBeNull();
   });

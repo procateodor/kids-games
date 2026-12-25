@@ -61,6 +61,9 @@ describe('the hearts left after a level lost', () => {
     const { unmount } = render(<HeartsLeft.Provider value={<HeartsRow count={1} max={5} label={t.heartsLeft(1)} />}>{lost(() => {})}</HeartsLeft.Provider>);
     expect(screen.getByRole('img', { name: 'Ți-a rămas o inimă' }).children).toHaveLength(5);
     unmount();
+    // the one just lost fades; after a loss that cost none nothing does (D-241)
+    const drawn = (spent: boolean) => { const { container, unmount: away } = render(<HeartsRow count={3} max={5} label="" spent={spent} />); const n = container.querySelectorAll('svg').length; away(); return n; };
+    expect([drawn(true), drawn(false)]).toEqual([6, 5]);
     render(lost(() => {}));
     expect(document.querySelector('[data-hearts]')).toBeNull();
   });

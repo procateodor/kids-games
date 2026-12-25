@@ -30,7 +30,7 @@ afterEach(() => { vi.useRealTimers(); act(() => useGamificationStore.getState().
 it('the goal reached, then the last heart lost: on the way to the endless run the news is told', () => {
   act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, hearts: { count: 1, regenFrom: Date.now() } } })));
   open('/joaca/sarpele/nivel/u1-1');
-  press('win'); press('lose'); press('again');
+  press('win'); press('lose'); press('lose'); press('again'); // (the first loss takes no heart, D-241)
   expect(screen.getByRole('heading', { name: 'Inimile se odihnesc' })).toBeInTheDocument();
   press('Joacă fără sfârșit');
   expect(document.querySelector('output')!.textContent).toBe('/joaca/sarpele/nivel/u1-1');

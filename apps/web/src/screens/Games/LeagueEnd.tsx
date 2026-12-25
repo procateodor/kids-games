@@ -30,7 +30,7 @@ export function leagueEnd(now: number, locale: Locale) {
 export function LeagueEnd({ now, locale, week = false }: { now: number; locale: Locale; week?: boolean }) {
   const { day, tone, text, hours } = leagueEnd(now, locale);
   return (
-    <div data-league-end={tone} className={cn('grid max-w-full gap-2', week ? 'justify-items-center' : 'justify-items-start')}>
+    <div data-league-end={tone} className={cn('grid max-w-full grid-cols-[minmax(0,auto)] gap-2', week ? 'justify-items-center' : 'justify-items-start')}>
       <p className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-small font-extrabold max-[359px]:px-2.5 max-[359px]:text-caption', TONES[tone].chip)}>
         <Clock3 aria-hidden className="size-4 shrink-0 stroke-3" />
         <span className="min-w-0">{text}{hours && ` · ${hours}`}</span>

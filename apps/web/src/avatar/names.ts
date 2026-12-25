@@ -36,6 +36,12 @@ const NOUN_LIST: readonly Noun[] = [
   ['swan', 'Lebăda', 'f', 'Swan'],
   ['otter', 'Vidra', 'f', 'Otter'],
   ['comet', 'Cometa', 'f', 'Comet'],
+  ['lamb', 'Mielușelul', 'm', 'Lamb'],
+  ['monkey', 'Maimuțica', 'f', 'Monkey'],
+  ['elephant', 'Elefantul', 'm', 'Elephant'],
+  ['axolotl', 'Axolotlul', 'm', 'Axolotl'],
+  ['dino', 'Dinozaurul', 'm', 'Dinosaur'],
+  ['monster', 'Monstrulețul', 'm', 'Monster'],
 ];
 
 const WORD_LIST: readonly Word[] = [
@@ -93,5 +99,10 @@ export function turnName(name: NickName, part: keyof NickName, step: number): Ni
   return { ...name, [part]: list[(at + step + list.length) % list.length]! };
 }
 
-/** The name a character has until the child turns one: a fox is „Vulpița Veselă”; who is no creature of the list is a firefly. */
-export const nameFor = (kind: string): NickName => ({ noun: NOUNS.includes(kind) ? kind : 'firefly', word: WORDS[0]! });
+/** The kinds that go by the bear's name („ursul panda”, „ursul koala”). */
+const BEARS: readonly string[] = ['panda', 'koala'];
+/** The name a character has until the child turns one: a fox is „Vulpița Veselă”; the child kind, no creature, is a firefly. */
+export const nameFor = (kind: string): NickName => {
+  const noun = BEARS.includes(kind) ? 'bear' : kind;
+  return { noun: NOUNS.includes(noun) ? noun : 'firefly', word: WORDS[0]! };
+};

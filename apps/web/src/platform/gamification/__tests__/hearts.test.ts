@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEART_REFILL_COST, HEART_REGEN_MS, MAX_HEARTS } from '../constants';
 import { applyOutcome, buyHeartRefill } from '../engine';
 import { fullHeartsAt, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from '../hearts';
+import { parseData } from '../schema';
 import { selectHearts } from '../selectors';
 import { emptyData } from '../state';
 import type { GamificationData } from '../types';
@@ -49,13 +50,28 @@ describe('hearts', () => {
   });
 
   it('a lost adventure level costs a heart; at 0 adventure locks until one comes back', () => {
-    let d = emptyData();
+    let d = applyOutcome(emptyData(), loss(), T).data;  // (the level's first loss is free, D-241)
     for (let i = 0; i < MAX_HEARTS; i++) d = applyOutcome(d, loss(), T + i * MIN).data;
     const v = selectHearts(d, T + 5 * MIN);
     expect(v).toMatchObject({ hearts: 0, adventureLocked: true, nextHeartAt: T + HEART_REGEN_MS });
     const sixth = applyOutcome(d, loss(), T + 6 * MIN);
     expect(sixth.summary.hearts).toMatchObject({ lost: 0, count: 0 });
     expect(selectHearts(d, T + HEART_REGEN_MS)).toMatchObject({ hearts: 1, adventureLocked: false });
+  });
+
+  it('the first loss at a level costs none, once and for good; the next ones cost one each (D-241)', () => {
+    const cost = (d: GamificationData, o: Parameters<typeof applyOutcome>[1]) => { const r = applyOutcome(d, o, T); return { d: r.data, lost: r.summary.hearts.lost }; };
+    const one = cost(emptyData(), loss({ levelId: 'u1-1' }));
+    expect(one.lost).toBe(0);
+    const won = cost(one.d, { ...loss({ levelId: 'u1-1' }), won: true, stars: 2 });
+    expect(cost(won.d, loss({ levelId: 'u1-1' })).lost).toBe(1);  // won since: it has still been lost once
+    expect(cost(one.d, loss({ levelId: 'u1-1' })).lost).toBe(1);
+    expect(cost(one.d, loss({ levelId: 'u1-2' })).lost).toBe(0);  // another level, its own first
+    // a level won at the first try has not been lost yet
+    expect(cost(cost(emptyData(), { ...loss({ levelId: 'u1-3' }), won: true, stars: 3 }).d, loss({ levelId: 'u1-3' })).lost).toBe(0);
+    // kept, and read back
+    expect(parseData(JSON.parse(JSON.stringify(one.d))).games).toEqual(one.d.games);
+    expect(parseData({ games: { g: { levels: { a: { stars: 1, bestScore: 1, completed: true, plays: 2, lost: 'x' } }, endlessBest: {} } } }).games.g!.levels.a).toMatchObject({ stars: 1, completed: true, plays: 2 });
   });
 
   it('a practice run over the threshold gives one back (caller sets the threshold)', () => {

@@ -138,6 +138,8 @@ describe('no hearts left', () => {
   it('the card of a level lost is told when that was the last heart, and only then', () => {
     act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: 2, regenFrom: Date.now() } } }));
     open('/joaca/sarpele/nivel/u1-1');
+    press('lose'); // (the level's first loss takes none, D-241)
+    expect(useGamificationStore.getState().data.hearts.count).toBe(2);
     press('lose');
     expect(screen.queryByText('last heart')).toBeNull();
     press('lose');

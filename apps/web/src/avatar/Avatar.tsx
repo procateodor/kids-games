@@ -2,7 +2,10 @@ import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from 'rea
 import { Character, type CharacterProps } from '@poiana/ui';
 import { DRAWN, dyesOf } from './catalog';
 import { e, p } from './catalog/draw';
-import { TORSO } from './catalog/kinds';
+import { MOUTH_AT } from './catalog/faces';
+import { UNDER } from './catalog/clothes';
+import { KIND_BOX, TORSO } from './catalog/kinds';
+import { CHILD } from './dress';
 import { dressOf, specOf } from './spec';
 import type { DrawerId, Look } from './types';
 
@@ -65,6 +68,18 @@ const bare = (look: Look, keep: Partial<Look['pieces']>): Look => ({
   ...look, pieces: { ...look.pieces, marks: 'none', hair: 'none', hat: 'none', glasses: 'none', clothes: 'none', back: 'none', hand: 'none', pal: 'none', ...keep },
 });
 
+type Box = readonly [number, number, number];
+/** The smallest square round two others, on the same middle line. */
+const round = ([ax, ay, a]: Box, [bx, by, c]: Box): Box => {
+  const left = Math.min(ax, bx), top = Math.min(ay, by);
+  const side = Math.max(Math.max(ax + a, bx + c) - left, Math.max(ay + a, by + c) - top);
+  return [(Math.min(ax, bx) + Math.max(ax + a, bx + c) - side) / 2, top, side];
+};
+/** Keys of the face come near and are cut out of it, so they are softly rounded. */
+const NEAR: CSSProperties = { borderRadius: '26%', overflow: 'hidden' };
+const EYES_BOX: Box = [38, 33, 44];
+const MOUTH_BOX: Box = [43, 47, 34];
+
 /** One piece alone on a square, for its key: what goes on the face is shown on a small head in the child's own colours. */
 export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ...rest }: PictureProps & { drawer: DrawerId; id: string; look: Look }) {
   const d = dressOf(look);
@@ -72,10 +87,16 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
   if (drawer === 'kind') {
     const own = dyesOf('body', { ...look, pieces: { ...look.pieces, kind: id } });
     const body = own.some((c) => c.id === look.tints.body) ? look.tints.body : own[0]!.id;
-    return <Picture box={[14, 6, 92]} size={size} {...rest}><Head look={{ ...bare(look, { kind: id, eyes: 'dots', mouth: 'smile', hair: id === 'child' ? 'short' : 'none' }), tints: { ...look.tints, body } }} /></Picture>;
+    return <Picture box={of('kind')?.box ?? KIND_BOX} size={size} {...rest}><Head look={{ ...bare(look, { kind: id, eyes: 'dots', mouth: 'smile', hair: id === 'child' ? 'short' : 'none' }), tints: { ...look.tints, body } }} /></Picture>;
   }
-  if (drawer === 'eyes' || drawer === 'mouth' || drawer === 'marks') return <Picture box={[24, 22, 72]} size={size} {...rest}><Head look={bare(look, { [drawer]: id })} /></Picture>;
-  if (drawer === 'hair') return <Picture box={[14, 8, 92]} size={size} {...rest}><Head look={bare(look, { hair: id })} /></Picture>;
+  const kind = DRAWN.kind.find((k) => k.id === look.pieces.kind);
+  if (drawer === 'eyes' || drawer === 'mouth' || drawer === 'marks') {
+    // the mouth is a small thing on a face: its key goes where this kind has it, and shows little else
+    const [x, y, side] = drawer === 'eyes' ? EYES_BOX : drawer === 'mouth' ? of('mouth')?.box ?? MOUTH_BOX : [24, 22, 72] as const;
+    const [mx, my] = (drawer === 'mouth' && kind?.mouth) || MOUTH_AT;
+    return <Picture box={[x + mx - MOUTH_AT[0], y + my - MOUTH_AT[1], side]} size={size} {...rest} style={{ ...NEAR, ...rest.style }}><Head look={bare(look, { [drawer]: id })} /></Picture>;
+  }
+  if (drawer === 'hair') return <Picture box={round(kind?.box ?? KIND_BOX, of('hair')?.box ?? KIND_BOX)} size={size} {...rest}><Head look={bare(look, { hair: id })} /></Picture>;
   if (drawer === 'scene') return <Picture box={[0, 0, 200]} size={size} {...rest}>{of('scene')?.art}</Picture>;
   if (drawer === 'hat') return <Picture box={of('hat')?.box ?? [17, -15, 86]} size={size} {...rest}>{of('hat')?.back?.(d)}{of('hat')?.art(d)}</Picture>;
   if (drawer === 'glasses') return <Picture box={of('glasses')?.box ?? [28, 25, 64]} size={size} {...rest}>{of('glasses')?.lens?.(d)}{of('glasses')?.art(d)}</Picture>;
@@ -85,10 +106,10 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
   const spec = specOf(bare(look, { clothes: id }));
   const arm = (side: 'l' | 'r', x: number, turn: number) => <g transform={`rotate(${turn} ${x} 81)`}>{spec.arms.draw?.(side, [x, 81], false)}</g>;
   return (
-    <Picture box={[28, 58, 64]} size={size} {...rest}>
+    <Picture box={of('clothes')?.box ?? [28, 58, 64]} size={size} {...rest}>
       {arm('l', 42, 26)}{arm('r', 78, -26)}
       {e(50, 104, 8.5, 4.8, spec.colors.shade)}{e(70, 104, 8.5, 4.8, spec.colors.shade)}
-      {p(TORSO, d.body.c)}{of('clothes')?.art(d)}
+      {p(TORSO, d.body.c)}{of('clothes')?.over && look.pieces.kind === CHILD && UNDER.art(d)}{of('clothes')?.art(d)}
     </Picture>
   );
 });

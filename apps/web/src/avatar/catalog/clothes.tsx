@@ -9,6 +9,8 @@ export interface ClothesArt {
   art: Art;
   sleeve?: (d: Dress) => { c: string; cuff?: string; long?: boolean };
   foot?: (d: Dress) => string;
+  /** Worn over the body and no garment of its own: the child kind has the plain ones under it (`UNDER`). */
+  over?: true;
 }
 /** A garment cut like the body itself, a little wider; one that ends at the waist; and what is worn under that. */
 const COAT = 'M46.5 73h27c6.5 7 9 15.5 9 24.5q0 7.5-7.5 7.5h-30q-7.5 0-7.5-7.5c0-9 2.5-17.5 9-24.5Z';
@@ -18,6 +20,11 @@ const NAVY = '#3f5488';
 const BOOT = '#3a4668';
 /** Trousers under a top: the body's own shape, two legs. */
 const trousers = (c: string, seam: string) => <>{p(TORSO, c)}{l('M60 99.5v5', seam, 1.8)}</>;
+/** What the child kind wears under a scarf, a bow tie or a swimming ring: a pale top and trousers, unlike any skin. */
+export const UNDER: ClothesArt = {
+  art: () => <>{trousers(NAVY, BOOT)}{p(SHIRT, '#dcebf8')}{l('M50 79.5q10 6 20 0', '#a9c8e4', 2.6)}</>,
+  sleeve: () => ({ c: '#b7d2ea' }), foot: () => BOOT,
+};
 const GOLD = '#ffc928';
 /** A small stitched diamond of the traditional blouse. */
 const DIAMOND = 'M0-2.3 1.9 0 0 2.3-1.9 0Z';
@@ -111,20 +118,20 @@ export const CLOTHES: readonly Item<ClothesArt>[] = [
     art: () => <>{both(<>{e(38.5, 92, 9, 11.5, '#e06d00')}{e(47, 92, 10.5, 13.5, '#ff8a1f')}</>)}{e(60, 92.5, 9.5, 14, '#ffa347')}{both(p('M60 77c-5-1-12-2-17 .5 1 3 4 5 7 5 0 2 1 4 3 5.5 3-1 5-3 7-6Z', '#5fae34'))}{l('M60 80v7M49 80l5 2M71 80l-5 2', '#3f8420', 1.6)}</>,
     foot: () => '#3f8420',
   }),
-  piece('ring', 'Colac de înot', 'Swimming ring', {
+  piece('ring', 'Colac de înot', 'Swimming ring', { over: true,
     art: () => <>{l('M35.5 90.5Q60 103 84.5 90.5', '#d8404a', 12)}{l('M35.5 89.5Q60 102 84.5 89.5', '#ff6b6b', 10)}<path d="M35.5 89.5Q60 102 84.5 89.5" fill="none" stroke={PAPER} strokeWidth={10} strokeDasharray="8.5 9.3" strokeDashoffset={-9} />{l('M37 87.5Q60 98.5 83 87.5', '#ffffff', 1.6)}</>,
   }),
-  piece('scarf', 'Fular', 'Scarf', { tinted: true,
+  piece('scarf', 'Fular', 'Scarf', { over: true, tinted: true,
     art: ({ clothes }) => <>{p('M63 82l9-1.5 4 17-9 2Z', clothes.d)}{l('M67.5 100.5l.5 2.5M71 99.7l.7 2.5M74.5 98.8l.7 2.5', clothes.d, 1.5)}{l('M68 91l7-1.6', clothes.l, 2.4)}{l('M44.5 79Q60 88.5 75.5 79', clothes.c, 7.5)}{l('M50.5 79.5l-1.5 4M59 81.5v5M68 80.5l1 4', clothes.l, 2.2)}</>,
   }),
-  piece('bowtie', 'Papion', 'Bow tie', { tinted: true,
+  piece('bowtie', 'Papion', 'Bow tie', { over: true, tinted: true,
     art: ({ clothes }) => <>{both(p('M60 80 48.5 77.5q-3 4 0 8.5l6-1Z', PAPER))}{at(60, 84.5, <>{p('M0 0-9.5-5q-2.5-.5-2.5 2v6q0 2.5 2.5 2ZM0 0l9.5-5q2.5-.5 2.5 2v6q0 2.5-2.5 2Z', clothes.c)}{l('M-9-1.5v3M9-1.5v3', clothes.d, 1.8)}{b(-2.8, -3.3, 5.6, 6.6, 2.2, clothes.d)}</>)}</>,
   }),
   piece('car', 'Mașină de carton', 'Cardboard car', { tinted: true, need: { game: 'autostrada', stars: 9 },
     art: ({ clothes }) => <>{trousers(NAVY, BOOT)}{p(SHIRT, clothes.c)}{both(l('M45 88l2-13', '#a8743d', 3.5))}{p('M30 90q0-5 5-5h50q5 0 5 5v9q0 5-5 5H35q-5 0-5-5Z', '#e2b173')}{p('M30 96.5h60V99q0 5-5 5H35q-5 0-5-5Z', '#c28d4e')}{both(<>{o(38, 91.5, 4, '#fff3c2')}{o(38, 91.5, 2, GOLD)}{e(41, 104, 6.5, 4.8, '#3d455b')}{e(41, 104, 2.8, 2.1, PAPER_D)}</>)}{b(50, 88, 20, 6, 3, '#a8743d')}{l('M54 91h12', '#e2b173', 1.6)}{b(54, 98, 12, 4.6, 1.4, PAPER)}{l('M57 100.3h6', '#8ea0b3', 1.5)}</>,
     sleeve: ({ clothes }) => ({ c: clothes.d }), foot: () => BOOT,
   }),
-  piece('runner', 'Tricou și ghete cu aripi', 'Running kit with winged shoes', { need: { game: 'goana', stars: 9 },
+  piece('runner', 'Tricou și ghete cu aripi', 'Running kit with winged shoes', { box: [23, 48, 74], need: { game: 'goana', stars: 9 },
     art: () => <>{trousers('#2f3f73', '#1f2b55')}{p(SHIRT, '#ff7a2f')}{both(<>{l('M43.5 82l-2.5 11', '#ffd23f', 2.8)}{p('M42.5 102.5c-6 3-14 1.5-18-4.5 2.5.5 4.5.3 6-.5-2.5-1-4-3-4.8-5.5 2.5.8 4.8.7 6.3 0-1-1.5-1.5-3.5-1.3-5.5 6 2 11 7 11.8 16Z', '#ffe28a')}{l('M40 101q-4 0-7.5-2M40 98q-3-1-5-3.5', '#e9b22e', 1.5)}</>)}{l('M50 79.5q10 6 20 0', '#d95a12', 2.6)}{b(51.5, 84, 17, 9.5, 2, PAPER)}{l('M58.5 87l2-1.2v5.7', '#2f3f73', 2.2)}</>,
     sleeve: () => ({ c: '#d95a12' }), foot: () => '#f5b821',
   }),

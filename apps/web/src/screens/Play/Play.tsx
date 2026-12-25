@@ -73,6 +73,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [earnedXp, setEarnedXp] = useState<number | null>(null);
   // a heart the run won back: a child with none played for it, and only a pill in the bar behind the card told
   const [heartWon, setHeartWon] = useState(false);
+  const [heartSpent, setHeartSpent] = useState(false);
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   // the highest rival the last run passed, for its pill
   const [passed, setPassed] = useState<LeagueRow | null>(null);
@@ -144,6 +145,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     setSummary(earned);
     setEarnedXp(earned.xp.total);
     setHeartWon(earned.hearts.gained > 0);
+    setHeartSpent(earned.hearts.lost > 0);
     const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
     setPassed(climbed[0] ?? null);
     notePassed(climbed);
@@ -193,7 +195,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <CalmPace.Provider value={calmer ? toCalm : null}>
-        <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
+        <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow spent={heartSpent} count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <LastHeart.Provider value={!!level && !module.gentle && hearts.hearts === 0}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
         <module.Game
