@@ -49,6 +49,13 @@ describe('putting things on', () => {
     expect(putOn(blue, 'kind', 'fox', w, [])).toEqual(blue);
   });
 
+  it('a child comes with hair, unless it is taken off after', () => {
+    const child = putOn(lookWith(), 'kind', 'child', w);
+    expect(child.pieces.hair).toBe('bob');
+    expect(putOn(lookWith({ hair: 'curls' }), 'kind', 'child', w).pieces.hair).toBe('curls');
+    expect(putOn(child, 'hair', NONE, w).pieces.hair).toBe(NONE);
+  });
+
   it('a ready-made set changes the clothes; the child’s own face, glasses, friend and place stay', () => {
     const mine = lookWith({ kind: 'frog', hair: 'curls', glasses: 'sun', pal: 'chick', scene: 'beach', back: 'wings', hand: 'kite' }, { body: 'yellow' });
     const gardener = dressIn(mine, w.outfits[0]!);

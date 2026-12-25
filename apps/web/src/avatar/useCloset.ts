@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import type * as closet from './closet';
 
-export type Closet = typeof import('./closet');
+export type Closet = typeof closet;
 
 let loaded: Closet | null = null;
 let loading: Promise<Closet> | null = null;

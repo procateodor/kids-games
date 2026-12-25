@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyData, type GamificationData } from '@/platform/gamification';
 import { testWardrobe as w } from '@/test/wardrobe';
-import { newlyWon, nextPiece, ownedBy, pieceKey, starsInAll, wayTo } from './unlock';
+import { canCome, newlyWon, nextPiece, ownedBy, pieceKey, starsInAll, wayTo } from './unlock';
 
 /** A child with so many levels of three stars in each game. */
 const child = (levels: Record<string, number>): GamificationData => ({
@@ -27,6 +27,18 @@ describe('the way to a piece', () => {
     data.games.racheta!.levels['u1-1']!.completed = false;
     expect(wayTo({ game: 'racheta', stars: 6 }, data).have).toBe(3);
     expect(wayTo({ game: 'a-game-of-tomorrow', stars: 6 }, data).have).toBe(0);
+  });
+
+  it('counts gems for what is bought, which never comes by itself, however many there are', () => {
+    const rich = { ...emptyData(), gems: 500 };
+    expect(wayTo({ gems: 60 }, { ...rich, gems: 25 })).toEqual({ have: 25, of: 60, gems: true });
+    expect(newlyWon(w, rich, [])).toEqual([]);
+    expect(ownedBy(rich, [])('glasses', w.drawers.glasses[2]!)).toBe(false);
+    expect(ownedBy(emptyData(), ['glasses/threeD'])('glasses', w.drawers.glasses[2]!)).toBe(true);
+  });
+
+  it('is not there for a piece of a game this version does not have', () => {
+    expect(['racheta', 'a-game-of-tomorrow'].map((game) => canCome({ id: 'x', name: { ro: 'x', en: 'x' }, need: { game, stars: 9 } }))).toEqual([true, false]);
   });
 });
 

@@ -11,7 +11,7 @@ const drawers: Record<DrawerId, readonly Piece[]> = {
   mouth: [piece('smile'), piece('teeth')],
   hair: [piece('bob'), piece('curls')],
   hat: [piece('cap'), piece('beanie'), piece('helmet', { game: 'racheta', stars: 6 }), piece('crown', { stars: 20 })],
-  glasses: [piece('round'), piece('sun')],
+  glasses: [piece('round'), piece('sun'), piece('threeD', { gems: 60 })],
   clothes: [piece('shirt'), piece('coat'), piece('apron', { game: 'baia', stars: 6 })],
   back: [piece('cape'), piece('wings'), piece('jetpack', { game: 'bolidul', stars: 6 })],
   hand: [piece('flower'), piece('kite')],

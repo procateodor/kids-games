@@ -42,6 +42,8 @@ export function putOn(look: Look, drawer: DrawerId, id: string, w: Wardrobe, bef
   const colours = w.colours('body', next);
   const once = before.findLast((l) => l.pieces.kind === id && colours.some((c) => c.id === l.tints.body));
   const body = once?.tints.body ?? colours[0]?.id;
+  // (a child comes with a head of hair, as most do; none is a choice of its own in that drawer)
+  if (id === 'child' && next.pieces.hair === NONE) next.pieces.hair = w.drawers.hair[0]?.id ?? NONE;
   return body ? { ...next, tints: { ...next.tints, body } } : next;
 }
 

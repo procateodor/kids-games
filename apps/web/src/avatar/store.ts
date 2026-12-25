@@ -28,7 +28,7 @@ export interface AvatarMemory {
   /** The looks before this one, the latest last, and those gone back from, the nearest first. */
   past: Look[];
   future: Look[];
-  /** The pieces won by playing that the page has told of (`unlock.ts`): won once, they stay the child's. */
+  /** The pieces that are the child's for good: won by playing and told of by the page (`unlock.ts`), or bought (`buy.ts`). */
   won: string[];
 }
 
@@ -41,6 +41,8 @@ interface AvatarStore extends AvatarMemory {
   forward(): void;
   rename(name: NickName): void;
   tellWon(pieces: readonly string[]): void;
+  /** Takes back a piece that could not be kept or paid for (`buy.ts`); a piece that is the child's never goes. */
+  letGo(piece: string): void;
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 40;
@@ -70,6 +72,13 @@ export function cleanAvatar(stored: unknown): AvatarMemory {
   };
 }
 
+/** Whether a piece is really on the device, read back from it: a write that fails (no room left) says nothing by itself. */
+export function isKept(piece: string): boolean {
+  const { storage, name } = useAvatar.persist.getOptions();
+  const stored = storage?.getItem(name ?? avatarKey());
+  return !!stored && 'state' in stored && cleanAvatar(stored.state).won.includes(piece);
+}
+
 export const sameLook = (a: Look, b: Look): boolean =>
   a === b || (a.stance === b.stance && DRAWERS.every((d) => a.pieces[d] === b.pieces[d]) && TINTS.every((t) => a.tints[t] === b.tints[t]));
 
@@ -87,6 +96,7 @@ export const useAvatar = create<AvatarStore>()(
       forward: () => set((s) => (s.look && s.future.length ? { look: s.future[0]!, past: [...s.past, s.look].slice(-STEPS_BACK), future: s.future.slice(1) } : s)),
       rename: (name) => set({ name }),
       tellWon: (pieces) => set((s) => (pieces.every((p) => s.won.includes(p)) ? s : { won: [...new Set([...s.won, ...pieces])] })),
+      letGo: (piece) => set((s) => ({ won: s.won.filter((p) => p !== piece) })),
     }),
     {
       name: avatarKey(),
@@ -99,6 +109,9 @@ export const useAvatar = create<AvatarStore>()(
     },
   ),
 );
+
+// the page open twice (two tabs): what one writes the other reads, so an old copy never writes over a piece just won or bought
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === useAvatar.persist.getOptions().name) void useAvatar.persist.rehydrate(); });
 
 /** Opens another child's character: from here on it is that one that is shown and kept. */
 export function openAvatar(child?: string): void {
