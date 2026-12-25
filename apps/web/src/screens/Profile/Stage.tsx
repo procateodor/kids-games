@@ -64,7 +64,7 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
 
   const calm = !!look && CALM.includes(look.stance);
   const poke = () => { setPokes((n) => n + 1); setShowing(!calm); onPoke(); };
-  const step = (can: boolean) => cn('bg-card', !can && 'opacity-45');
+  const step = (can: boolean) => cn('bg-card max-[19rem]:size-[52px]', !can && 'opacity-45');
   return (
     <div data-stage="" className={cn('bg-background pt-2 split:pt-0', className)}>
       <div className="relative isolate h-full overflow-hidden rounded-3xl border-2 border-border bg-info-soft [container-type:size]">
@@ -84,11 +84,11 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
           <Button variant="neutral" size="icon" aria-label={s.back} title={s.back} aria-disabled={!canBack || undefined} data-back="" className={step(canBack)} onClick={onBack}><Undo2 aria-hidden /></Button>
           <Button variant="neutral" size="icon" aria-label={s.forward} title={s.forward} aria-disabled={!canForward || undefined} data-forward="" className={step(canForward)} onClick={onForward}><Redo2 aria-hidden /></Button>
         </div>
-        <Button variant="gold" size="icon-lg" aria-label={s.surprise} title={s.surprise} data-surprise="" data-pad-main="" className="absolute top-2 right-2" onClick={onSurprise}><WandSparkles aria-hidden /></Button>
+        <Button variant="gold" size="icon-lg" aria-label={s.surprise} title={s.surprise} data-surprise="" data-pad-main="" className="absolute top-2 right-2 max-[19rem]:size-[60px]" onClick={onSurprise}><WandSparkles aria-hidden /></Button>
         <div className="absolute inset-x-2 bottom-2 flex justify-center">
           {tryOn}
           <div className={cn('relative flex min-h-11 max-w-full items-center gap-2 rounded-2xl border-2 border-border bg-card py-1 pr-3 pl-4 transition-transform has-[button:active]:scale-[0.97]', tryOn && 'sr-only')}>
-            <h1 id={titleId} tabIndex={-1} className="min-w-0 text-h3 leading-tight font-black text-balance text-heading outline-none max-[19rem]:text-body short:text-body"><span className="sr-only">{s.title}: </span>{name}</h1>
+            <h1 id={titleId} tabIndex={-1} className="min-w-0 text-h3 leading-tight font-black text-balance text-heading outline-none max-[19rem]:text-small short:text-body"><span className="sr-only">{s.title}: </span>{name}</h1>
             <button type="button" data-rename="" aria-label={s.rename} title={s.rename} onClick={onRename}
               className="shrink-0 cursor-pointer text-link after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ring [&_svg]:size-5"><Pencil aria-hidden /></button>
           </div>

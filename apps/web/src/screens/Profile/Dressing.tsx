@@ -206,7 +206,12 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
     sound()[id === NONE ? 'off' : 'wear']();
     change((from, all) => putOn(from, drawer, id, all, now.current.past));
   }, [change, sound, setTrying]);
-  const onTry = useCallback((key: string) => { sound().wear(); setLost(false); setTrying(key); }, [sound, setTrying, setLost]);
+  const onTry = useCallback((key: string) => {
+    sound().wear(); setLost(false); setTrying(key);
+    // (very large text on a low screen: the stage scrolls away with the page, and with it the figure and the price)
+    const stage = section.current?.firstElementChild;
+    if (stage && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [sound, setTrying, setLost]);
   const buy = () => {
     if (!tried || !w) return;
     const name = tried.piece.name[locale];
@@ -222,13 +227,13 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const pickStance = useCallback((id: string) => { sound().wear(); change((from) => stand(from, id as Stance)); }, [change, sound]);
 
   return (
-    <section ref={section} aria-label={s.signs.label} data-dressing="" className="grid grid-cols-[minmax(0,1fr)] content-start [--stage:clamp(172px,calc(60svh-180px),416px)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]">
+    <section ref={section} aria-label={s.signs.label} data-dressing="" className="grid grid-cols-[minmax(0,1fr)] content-start [--stage:clamp(172px,calc(60svh-180px),416px)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]!">
       <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
         tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
-        className="sticky top-0 z-20 h-(--stage) max-[19rem]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
+        className="sticky top-0 z-20 h-(--stage) [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
       <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--stage) z-20 max-[19rem]:static split:static short:sticky short:top-0" />
       <div role="tabpanel" id="drawer" aria-labelledby={`sign-${open}`} data-drawer={open} className="grid min-h-60 grid-cols-[minmax(0,1fr)] content-start gap-3 pt-1 split:px-1">
         {closet && look && <Drawer key={open} open={open} closet={closet} look={look} gifts={gifts} owns={owns} data={data} locale={locale} s={s} past={past} pick={pick} pickSet={pickSet} pickStance={pickStance} trying={trying} onTry={onTry}

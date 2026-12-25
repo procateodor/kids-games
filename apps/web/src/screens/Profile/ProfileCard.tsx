@@ -50,7 +50,7 @@ export function ProfileCard({ closet, data, now, locale }: { closet: Closet | nu
           {stars > 0 ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body font-extrabold text-heading [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_svg]:size-7 [&_svg]:shrink-0">
               <li><StarIcon aria-hidden />{s.card.stars(stars)}</li>
-              {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="rounded-sm underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
+              {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="-my-2 rounded-lg py-2.5 underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
             </ul>
           ) : <p className="text-body font-bold text-foreground">{s.card.empty}</p>}
           {best.length > 0 && (
