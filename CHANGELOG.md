@@ -185,6 +185,8 @@
 - **A meadow of the child's own (D-224).** The games page opens on a meadow that grows with the stars won: flowers, a pond, a kite, a windmill, up to a castle. It follows the season, the hour and the weather, and another friend visits each day; a new week starts with a picture of the last one. Nothing in it is ever lost.
 - **New games invite by picture (D-224).** Three other games are suggested each day; a game not played yet shows its picture instead of zeros, and its page four seconds of it moving. A card opens wherever it is pressed, and quests lead beginners to the calm pace.
 - **A solid header whose colours blend (D-232).** In the browser and on the Home Screen the top of the screen is one solid colour; on a game's page it fades from one unit's colour to the next, together with the unit's bar.
+- **Every hill can be climbed (D-230).** Dealuri without an end no longer stops at a hill too steep for any car: the crests come closer instead, and friends cheer on a summit about every 600 m. Rolling slowly over a ramp no longer tips the car on its nose.
+- **Further than last time (D-230).** In Dealuri, Norișor, Autostrada and Bolidul a friend with a flag, or a chalk line, marks where the last endless run ended. The bubbles in Bulele sway gently, and Șarpele's glade has moonlight and ferns.
 
 ## v0.1.0-prototype (2026-12-11)
 
