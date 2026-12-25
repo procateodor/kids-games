@@ -1,0 +1,26 @@
+/* „În doi” (screens/Duo): the pond's water and banks in each theme, and what moves on it by itself. It loads with the
+   page, so no other page carries it. Transform and opacity only; reduced motion stops them all (design/ui.css). */
+.duo-pond {
+  --water: #a9e1fa; --deep: #93d7f6; --shine: #ffffff; --grass: #a4e272; --turf: #86cf50; --sand: #f4e2b4;
+  --leaf: #62c23c; --leaf-edge: #3f9728; --rock: #cfd6dc; --rock-edge: #aab4bd;
+}
+.dark .duo-pond {
+  --water: #1c425b; --deep: #17374d; --shine: #5b93b5; --grass: #2f6541; --turf: #265135; --sand: #6b6144;
+  --leaf: #3f9139; --leaf-edge: #286429; --rock: #5a6a75; --rock-edge: #43515b;
+}
+/* high contrast: pale ground, and every edge a dark line */
+[data-theme='contrast'] .duo-pond {
+  --water: #ffffff; --deep: #ececec; --shine: #767676; --grass: #e3f7cf; --turf: #2f5f00; --sand: #1b1b1b;
+  --leaf: #2f6f00; --leaf-edge: #000000; --rock: #767676; --rock-edge: #000000;
+}
+
+@keyframes duo-fade { from { opacity: 0; } }
+@keyframes duo-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 2px; } }
+@keyframes duo-jump { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -9%; } }
+@keyframes duo-shine { 0%, 100% { opacity: 0.25; translate: -4px 0; } 50% { opacity: 0.75; translate: 4px 0; } }
+@keyframes duo-sway { 0%, 100% { rotate: -2.5deg; } 50% { rotate: 2.5deg; } }
+@keyframes duo-swim { 0% { translate: -14% 0; } 100% { translate: 114% 0; } }
+@keyframes duo-flutter { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
+@keyframes duo-ripple { 0% { opacity: 0.7; scale: 0.3; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes duo-press { 0%, 45%, 100% { translate: 0 0; scale: 1; } 60%, 85% { translate: -5px -6px; scale: 0.9; } }
+@keyframes duo-say { 0% { opacity: 0; scale: 0.5; translate: 0 6px; } 18% { opacity: 1; scale: 1.08; } 30%, 75% { opacity: 1; scale: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -8px; } }

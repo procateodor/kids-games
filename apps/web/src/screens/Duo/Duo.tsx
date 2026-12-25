@@ -1,0 +1,224 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@poiana/ui';
+import type { Locale } from '@poiana/shared';
+import { DuelTurn, turnWatch, type Duel } from '@/games/kit/duel';
+import { PadWords } from '@/games/kit/padWords';
+import { useGameSound } from '@/games/kit/run';
+import { useCoarsePointer } from '@/games/kit/useCoarsePointer';
+import '@/games/kit/strayPress';
+import '@/games/kit/guards';
+import type { GameOutcome } from '@/games/kit/types';
+import { gamePath, type GameMeta, type GameModule } from '@/games/registry';
+import { DEV_TOOLS } from '@/platform/devTools';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { useLibraryPage } from '@/design/useLibraryPage';
+import { usePadWords } from '@/screens/Play/usePadWords';
+import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import '@/design/ui.css';
+import './duo.css';
+import { LilyIcon } from './art';
+import { INK } from './lily';
+import { End } from './End';
+import { HandOver } from './HandOver';
+import { createLive } from './live';
+import { FRESH, LILIES, SIDES, across, isOver, liliesFor, newMatch, nextTime, whoseTurn, withCheers, withTurn, type Match, type Played, type Side, type Way } from './match';
+import { DUO_PATH } from './paths';
+import { Setup, type PlayerChoice } from './Setup';
+import { DuoSound } from './sound';
+import { useDuo, type Faces } from './store';
+import { DUO_STRINGS, type DuoStrings } from './strings';
+import { TurnBar } from './TurnBar';
+import { HELP, isTurnOver, playedIn, pointsOf, shortened, spent, type Run, type TurnRule } from './turns';
+
+/** „Gata!” over the end of a turn, with its lilies, while the game's own friend is still glad behind it. */
+const DONE_MS = 1300;
+
+/** The two are asked, a turn is handed over, played, over; and after the last the picnic. */
+type Stage = 'setup' | 'pond' | 'play' | 'done' | 'end';
+
+const PLAYERS: Readonly<Record<Side, PlayerChoice>> = { left: { pace: 'calm', help: false }, right: { pace: 'calm', help: false } };
+const chance = () => Math.floor(Math.random() * 0x7fffffff);
+const query = (name: string) => (DEV_TOOLS && typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null);
+
+/**
+ * `/joaca/<slug>/in-doi`: two children, one device, three turns each at a game without end. The match and all that goes
+ * on from one to the next live here and end with the page: no run played on it reaches the store that keeps the child's
+ * points, hearts, quests, records and league, because the half of the runs are another child's. Only the two friends
+ * they chose stay on the device (store.ts).
+ */
+export function Duo({ game, module, rule: whole }: { game: GameMeta; module: GameModule; rule: TurnRule }) {
+  const { t } = useTranslation('shell');
+  useLibraryPage();
+  const navigate = useNavigate();
+  const locale = useSettings((s) => s.locale) as Locale;
+  const s = DUO_STRINGS[locale];
+  const title = game.title[locale];
+  useDocumentTitle(`${s.title} · ${t('seo.game', { title })}`);
+  const still = useReducedMotionSetting(useSettings((x) => x.reducedMotion));
+  const coarse = useCoarsePointer();
+  const padWords = usePadWords(game.id, locale);
+  const { sound } = useGameSound((level) => new DuoSound(level));
+  const rule = useMemo(() => { const n = Number(query('turn')); return n > 0 ? shortened(whole, n) : whole; }, [whole]);
+
+  const [left, right, choose] = [useDuo((d) => d.left), useDuo((d) => d.right), useDuo((d) => d.choose)];
+  const faces = useMemo<Faces>(() => ({ left, right }), [left, right]);
+  const [players, setPlayers] = useState(PLAYERS);
+  const [between, setBetween] = useState(FRESH);
+  const [stage, setStage] = useState<Stage>('setup');
+  const [match, setMatch] = useState<Match | null>(null);
+  /** How many matches have begun on this page, and the course of the one being played. */
+  const [nth, setNth] = useState(0);
+  const [course, setCourse] = useState(chance);
+
+  const begin = (way: Way, from = between) => {
+    // a butterfly chooses who begins the first; after that they take turns at it
+    const first = match ? across(match.first) : SIDES[chance() % 2]!;
+    sound.unlock();
+    sound.chosen();
+    setCourse(chance());
+    setNth((n) => n + 1);
+    setMatch(newMatch(way, first, { left: players.left.help, right: players.right.help }, from));
+    setStage('pond');
+  };
+  const leave = () => navigate(gamePath(game.slug));
+
+  /* ---------- the turn in play ---------- */
+
+  const side = match ? whoseTurn(match) : 'left';
+  const pace = players[side].pace;
+  const [live] = useState(createLive);
+  const startKey = useRef(() => {});
+  const run = useRef<Run | null>(null);
+  const claps = useRef(0);
+  const [played, setPlayed] = useState<Played | null>(null);
+  const start = () => {
+    run.current = null;
+    claps.current = 0;
+    live.reset();
+    setStage('play');
+    startKey.current();
+  };
+  useEffect(() => {
+    if (stage !== 'play') return;
+    const marks = rule.marks[pace];
+    let score = 0;
+    let open = 1;
+    turnWatch.step = (now) => {
+      const r = now as Run;
+      run.current = r;
+      const gain = (r.score ?? 0) - score;
+      score = r.score ?? 0;
+      const lilies = liliesFor(marks, pointsOf(rule, r));
+      live.tell(lilies, spent(rule, r));
+      for (; open < lilies; open++) sound.bloom(open + 1, side);
+      // the turn ends as a run that is won: the game's friend is glad, and the game closes it as it closes any other
+      if (r.status === 'playing' && isTurnOver(rule, r, gain)) r.status = 'won';
+    };
+    return () => { turnWatch.step = null; };
+  }, [stage, rule, pace, side, live, sound]);
+  // (a run that is left reports as well, and a turn is counted once: only the one being played has a say)
+  const finish = (o: GameOutcome) => {
+    if (stage !== 'play') return;
+    setPlayed(playedIn(rule, pace, run.current, o));
+    setStage('done');
+  };
+  useEffect(() => {
+    if (stage !== 'done' || !played) return;
+    const id = window.setTimeout(() => {
+      setMatch((m) => m && withTurn(withCheers(m, across(whoseTurn(m)), claps.current), played));
+      setStage('pond');
+    }, DONE_MS);
+    return () => window.clearTimeout(id);
+  }, [stage, played]);
+
+  /* ---------- what the game's own bar and start panel are told (kit/duel.ts) ---------- */
+
+  const [how, setHow] = useState<Element | null>(null);
+  const turn = match?.turns.length ?? 0;
+  const key = `${nth}-${turn}`;
+  const duel = useMemo<Duel>(() => ({
+    ready: (go) => { startKey.current = go; },
+    how,
+    bar: <TurnBar key={key} live={live} side={side} faces={faces} s={s} still={still} onCheer={() => { claps.current++; sound.clap(); }} />,
+  }), [how, key, live, side, faces, s, still, sound]);
+
+  /* ---------- the end ---------- */
+
+  const picnic = () => {
+    if (!match || stage !== 'pond') return;
+    setBetween(nextTime(match, between));
+    sound.feast();
+    setStage('end');
+  };
+
+  const player = (who: Side, choice: PlayerChoice) => {
+    // (a head start and a bridge were measured on the two as they played: with another pace they begin anew)
+    if (choice.pace !== players[who].pace || choice.help !== players[who].help) setBetween(FRESH);
+    setPlayers({ ...players, [who]: choice });
+    sound.unlock();
+    sound.chosen();
+  };
+  const paces = (module.endless?.difficulties ?? []).map((d) => ({ id: d.id, name: d.name[locale] }));
+
+  return (
+    <div data-ui data-duo={stage} className="fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none">
+      {stage === 'setup' || !match ? (
+        <Setup game={title} paces={paces} faces={faces} players={players} s={s} still={still}
+          onFace={(who, face) => { choose(who, face); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
+      ) : stage === 'end' ? (
+        <End match={match} next={between} game={game.id} faces={faces} s={s} still={still}
+          onAgain={() => begin(match.way)} onChange={() => setStage('setup')} onOther={() => navigate(DUO_PATH)} onClose={leave} />
+      ) : (
+        <>
+          {!isOver(match) && (
+            <div className="size-full" inert={stage !== 'play'}>
+              <DuelTurn.Provider value={duel}>
+                <PadWords.Provider value={padWords}>
+                  <module.Game
+                    key={key}
+                    mode="endless"
+                    difficulty={pace}
+                    boosts={players[side].help ? HELP : undefined}
+                    // both meet the same course in a round, but where the second would have seen it
+                    seed={(course + Math.floor(turn / 2) * 7919 + (rule.own ? (turn % 2) * 104729 : 0)) >>> 0}
+                    autopilot={query('bot') === '1'}
+                    locale={locale}
+                    className="size-full"
+                    onExit={leave}
+                    onFinish={finish}
+                  />
+                </PadWords.Provider>
+              </DuelTurn.Provider>
+            </div>
+          )}
+          {stage !== 'pond' && <div aria-hidden data-duo-frame={side} className="pointer-events-none absolute inset-0 z-20 rounded-[18px] border-[5px] shadow-[0_0_0_40px_var(--ring)]" style={{ borderColor: INK[side].face, '--ring': INK[side].face } as React.CSSProperties} />}
+          {stage === 'done' && played && <Done played={played} side={side} s={s} still={still} />}
+          {stage === 'pond' && (
+            <HandOver key={key} match={match} chance={nth === 1 && turn === 0} faces={faces} s={s} still={still} coarse={coarse} sound={sound} how={setHow} onStart={start} onPicnic={picnic} onLeave={leave} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The end of a turn, however it came: „Gata!”, and the lilies it opened. */
+function Done({ played, side, s, still }: { played: Played; side: Side; s: DuoStrings; still: boolean }) {
+  return (
+    <div role="status" data-duo-done={played.lilies} className="pointer-events-none absolute inset-0 z-30 grid place-items-center p-6">
+      <div className={cn('slab-border grid w-full max-w-[20rem] grid-cols-[minmax(0,1fr)] justify-items-center gap-1 rounded-3xl bg-card px-4 pt-3 pb-4 text-center', !still && 'animate-pop')} style={{ borderColor: INK[side].face }}>
+        <p className="text-h1 font-black text-heading">{played.lilies >= LILIES ? s.allFive : s.over}</p>
+        <span className="flex w-full items-center justify-center">
+          {Array.from({ length: LILIES }, (_, i) => (
+            <LilyIcon key={i} open={i < played.lilies} side={side} className={cn('w-1/5 min-w-0', i < played.lilies && !still && 'animate-pop')} style={{ animationDelay: `${120 + i * 80}ms` }} />
+          ))}
+        </span>
+        <span className="sr-only">{s.liliesOf(played.lilies, LILIES)}</span>
+      </div>
+    </div>
+  );
+}
+
