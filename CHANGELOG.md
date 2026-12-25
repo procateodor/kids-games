@@ -190,6 +190,7 @@
 - **Easier to steer, kinder trails (D-231).** In Paznicii Cerului a short press of a key moves the rocket a little and a long one quickens. Poteca Stropilor's shop shows the frog, what is bought is put on at once, and two hard trails, Țopăilă and Fuguță, are kinder. In Eroii Poienii Lulu's last balls reach the Grump at double speed too.
 - **„Profilul meu” (D-235).** Every child makes a character of their own: who it is, hair, clothes, hats, glasses, a friend, a place, a way to stand, and a name turned out of kind words. Whole costumes and a „Surprinde-mă” key dress it at once, and one can always go back. Pieces are won with stars or bought with gems at a price that is always shown. The child's face is in the tab and in the league.
 - **A level's card stays whole.** The part over a game's path that greets a new player comes with the page, and a card already open is brought back into view if anything above it grows.
+- **„În doi” (D-237).** Two children play 17 of the games by turns on one device, building a bridge together or racing across the pond. Each chooses a friend and a pace of their own, and it always ends in a picnic for both.
 
 ## v0.1.0-prototype (2026-12-11)
 

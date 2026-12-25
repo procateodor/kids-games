@@ -125,9 +125,9 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
         <div className="flex shrink-0 items-center">
           <Link to="/" aria-label={t('nav.home')} className="flex min-h-11 shrink-0 items-center rounded-lg outline-offset-4 max-sm:min-w-11"><Logo compact className="-translate-y-[0.12em]" /></Link>
           {/* from a laptop up, and on a phone held sideways, where the games pages drop their tab bar (D-176) */}
-          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 max-lg:short:ml-2 short:flex lg:flex">
+          <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 max-lg:short:ml-2 max-sm:short:ml-1 max-sm:short:gap-0 short:flex lg:flex">
             {NAV.map(([to, key]) => (
-              <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text max-lg:short:px-2 max-lg:short:tracking-[0.03em]">
+              <Button key={key} asChild variant="ghost" size="sm" className="aria-[current=page]:bg-info-soft aria-[current=page]:text-info-text max-lg:short:min-w-11 max-lg:short:px-2 max-sm:short:px-1.5 max-lg:short:tracking-[0.03em]">
                 <Link to={to} onClick={onNavigate} aria-current={tab === key ? 'page' : undefined}>{t(key)}</Link>
               </Button>
             ))}
