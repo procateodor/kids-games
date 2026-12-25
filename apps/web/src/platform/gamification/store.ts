@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
+import { keyOf } from '@/platform/storage/who';
 import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
 import { parseData } from './schema';
@@ -98,7 +99,7 @@ export const useGamificationStore = create<GamificationStore>()(
       reset: () => set({ data: emptyData(), chestsLeft: 0 }),
     }),
     {
-      name: STORAGE_KEY,
+      name: keyOf(STORAGE_KEY),
       version: STORAGE_VERSION,
       storage: createJSONStorage(safeStorage),
       partialize: (s) => ({ data: s.data }),

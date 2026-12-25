@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Locale } from '@poiana/shared';
 import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
+import { keyOf } from '@/platform/storage/who';
 import type { ThemeId } from '@poiana/ui';
 import type { ThemeSetting } from './theme';
 
@@ -83,7 +84,7 @@ export const useSettings = create<SettingsStore>()(
       reset: () => set({ ...defaultSettings, welcomed: true }),
     }),
     {
-      name: SETTINGS_KEY,
+      name: keyOf(SETTINGS_KEY),
       version: SETTINGS_VERSION,
       storage: createJSONStorage(safeStorage),
       partialize: ({ set: _set, reset: _reset, ...data }) => data,

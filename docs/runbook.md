@@ -45,7 +45,7 @@ newest migration (`apps/api/src/lib/readiness.ts`). Not yet tested against stagi
 
 ### 3a. Static web app on GitHub Pages
 
-The `off` build (no accounts, nothing sent anywhere) is published by the `pages-build` and `pages-deploy` jobs of
+The `off` build (no accounts on a server, nothing sent anywhere) is published by the `pages-build` and `pages-deploy` jobs of
 `.github/workflows/ci.yml` on a push to main, once the web checks (`web`, `web-e2e`) have passed. It can also be
 started by hand on main: Actions → ci → Run workflow.
 

@@ -159,7 +159,7 @@
     "reset": "Delete progress",
     "groupAbout": "About",
     "version": "Poiana · version {{version}}",
-    "privacy": "No accounts and no ads. Progress stays on this device.",
+    "privacy": "No ads. Progress stays on this device.",
     "privacyPlatform": "No ads. Progress stays on this device.",
     "iphone": "On iPhone, add Poiana to the home screen so that it opens full screen.",
     "voiceUnavailable": "The English voice is not available yet.",
@@ -179,13 +179,6 @@
       "mid": "Medium",
       "high": "Loud"
     }
-  },
-  "reset": {
-    "title": "Delete all progress on this device?",
-    "body": "The levels, the stars, the gems and everything gathered in the games’ camps are lost, for every child who plays on this device. The character and its clothes stay. This cannot be undone.",
-    "cancel": "Cancel",
-    "confirm": "Delete progress",
-    "done": "Progress has been deleted."
   },
   "classroomPrompt": {
     "title": "Are you at an interactive whiteboard?",

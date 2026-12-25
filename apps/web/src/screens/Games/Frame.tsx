@@ -6,6 +6,7 @@ import { ChestArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { selectLeague, selectQuests, type GamificationData } from '@/platform/gamification';
 import { SkipLink } from '@/ui/SkipLink';
+import { FootSlot } from '@/screens/Family/foot';
 import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
 import { GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
@@ -79,6 +80,7 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
         <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4 [@media(orientation:landscape)_and_(max-height:27em)]:gap-4', !still && 'rise-stagger')}>{children}</main>
         {!fresh && !own && <Aside data={data} now={now} locale={locale} page={page} top={asideTop} still={still} />}
+        <FootSlot fresh={fresh} />
       </div>
       <TabBar page={page} data={data} now={now} locale={locale} still={still} />
     </div>

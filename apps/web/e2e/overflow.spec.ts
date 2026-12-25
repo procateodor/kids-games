@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { passGate } from './support/gate';
 import { controlsPastPadding, textOverflows } from './support/overflow';
 import { playedBefore } from './support/visit';
 
@@ -18,7 +19,7 @@ const seed = (page: Page, locale: 'ro' | 'en') => page.addInitScript((l) => {
  */
 const DESIGNED_TRUNCATION = ['[data-truncate]'];
 
-const SHELL = ['/jocuri', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/trosc/', '/jocuri/cuvintel/', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista'];
+const SHELL = ['/jocuri', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/trosc/', '/jocuri/cuvintel/', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista', '/cine/', '/cont/'];
 
 for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseudo=1']] as const) {
   for (const [w, h] of [[1024, 768], [1920, 1080]] as const) {
@@ -356,6 +357,9 @@ for (const locale of ['ro', 'en'] as const) {
         await expect(page.getByRole('dialog')).toBeVisible();
         await fits(page);
         await page.getByRole('button', { name: /^(Șterge progresul|Delete progress|Reset progress)/ }).click();
+        await passGate(page);
+        await fits(page);
+        await page.getByRole('button', { name: /^(Șterge progresul|Delete the progress): / }).click();
         await expect(page.getByRole('alertdialog')).toBeVisible();
         await fits(page);
       });
@@ -447,6 +451,8 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
       expect(await body.evaluate((el) => [...el.querySelectorAll('section')].filter((s) => s.checkVisibility())
         .flatMap((s) => { const right = s.getBoundingClientRect().right; return [...s.querySelectorAll('[role=radio], [role=switch]')].filter((k) => k.getBoundingClientRect().right > right).map((k) => k.textContent || k.id); }))).toEqual([]);
       await page.getByRole('button', { name: /^Șterge progresul/ }).click();
+      await passGate(page);
+      await page.getByRole('button', { name: /^Șterge progresul: / }).click();
       const ask = page.getByRole('alertdialog');
       await expect(ask).toBeVisible();
       await page.waitForTimeout(500);

@@ -28,7 +28,7 @@ let turned = -Infinity;
 let childs = true;
 
 /** The front page, the games' pages and the games. */
-const CHILDS = /^\/($|jocuri|joaca)/;
+const CHILDS = /^\/($|jocuri|joaca|cine)/;
 
 const windowOf = (el: EventTarget | null) => (el instanceof Element ? el.closest('[role="dialog"], [role="alertdialog"]') : null);
 

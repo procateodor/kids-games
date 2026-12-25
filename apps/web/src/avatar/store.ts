@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { safeStorage, storageStatus, takeKept } from '@/platform/storage/safeStorage';
+import { keepTogether, safeStorage, storageStatus } from '@/platform/storage/safeStorage';
+import { keyOf, who } from '@/platform/storage/who';
 import type { NickName } from './names';
 import { DRAWERS, STANCES, TINTS, type DrawerId, type Look, type Stance } from './types';
 
@@ -11,11 +12,8 @@ import { DRAWERS, STANCES, TINTS, type DrawerId, type Look, type Stance } from '
  * character is drawn, so this store takes any id and `fitLook` (dress.ts) finds the ones it does not know.
  */
 
-/**
- * Where a character is kept, the one place that makes the key: today the device has one child; with several, each has a
- * key of their own (the first keeps the plain one, so what is on the device stays theirs). `openAvatar` goes from one to another.
- */
-export const avatarKey = (child?: string) => (child ? `poiana.avatar.v1.${child}` : 'poiana.avatar.v1');
+/** Each child of the device has a character of their own (storage/who.ts); the first child's stands under the plain key. */
+export const AVATAR_KEY = 'poiana.avatar.v1';
 export const AVATAR_VERSION = 1;
 /** How many looks back the child can go. */
 export const STEPS_BACK = 20;
@@ -73,13 +71,13 @@ export function cleanAvatar(stored: unknown): AvatarMemory {
 }
 
 /**
- * Whether a piece is really on the device, read back from it: a write that fails (no room left) says nothing by itself,
+ * Whether a piece is really on the device with the child of this page, read back from it: a write that fails (no room left) says nothing by itself,
  * and the store goes on from memory. On a device that keeps nothing at all, the gems live as long as the piece does.
  */
 export function isKept(piece: string): boolean {
   if (!storageStatus.available) return useAvatar.getState().won.includes(piece);
   try {
-    const stored = JSON.parse(window.localStorage.getItem(useAvatar.persist.getOptions().name ?? avatarKey()) ?? '') as { state?: unknown };
+    const stored = JSON.parse(window.localStorage.getItem(keyOf(AVATAR_KEY)) ?? '') as { state?: unknown };
     return cleanAvatar(stored.state).won.includes(piece);
   } catch {
     return false;
@@ -106,7 +104,7 @@ export const useAvatar = create<AvatarStore>()(
       letGo: (piece) => set((s) => ({ won: s.won.filter((p) => p !== piece) })),
     }),
     {
-      name: avatarKey(),
+      name: keyOf(AVATAR_KEY),
       version: AVATAR_VERSION,
       storage: createJSONStorage(safeStorage),
       partialize: ({ look, name, past, future, won }) => ({ look, name, past, future, won }),
@@ -117,11 +115,14 @@ export const useAvatar = create<AvatarStore>()(
   ),
 );
 
-// the page open twice (two tabs): what one writes the other reads, so an old copy never writes over a piece just won or bought
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === useAvatar.persist.getOptions().name) takeKept(useAvatar); });
+keepTogether(useAvatar);
 
-/** Opens another child's character: from here on it is that one that is shown and kept. */
-export function openAvatar(child?: string): void {
-  useAvatar.persist.setOptions({ name: avatarKey(child) });
-  void useAvatar.persist.rehydrate();
+/** The character of any child of the device, to be shown and not changed: another child's is read from what is kept. */
+export function avatarOf(child: string): AvatarMemory {
+  if (child === who) return useAvatar.getState();
+  try {
+    return cleanAvatar((JSON.parse(window.localStorage.getItem(keyOf(AVATAR_KEY, child)) ?? '{}') as { state?: unknown }).state);
+  } catch {
+    return emptyAvatar;
+  }
 }

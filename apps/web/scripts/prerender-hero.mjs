@@ -69,7 +69,9 @@ async function photographCard() {
   }
 }
 
-const gate = `(function(){var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('poiana.settings.v1')||'{}').state||{}}catch(e){}`
+// (whose settings: the child who plays on this device now, as src/design/theme-init.js reads it)
+const gate = `(function(){var d=document.documentElement,s={},w='';try{w=JSON.parse(localStorage.getItem('poiana.who.v1')).now||''}catch(e){}`
+  + `try{s=JSON.parse(localStorage.getItem('poiana.settings.v1'+(w&&'@'+w))||'{}').state||{}}catch(e){}`
   + `var rm=s.reducedMotion==='on'||(s.reducedMotion!=='off'&&window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);`
   + `if(location.pathname===${JSON.stringify(base)}&&!s.welcomed&&s.locale!=='en'&&!s.classroomMode&&!rm){window.__poianaPrerender=performance.now()}`
   + `else d.setAttribute('data-prerender','off')})()`;

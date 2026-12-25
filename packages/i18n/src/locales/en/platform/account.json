@@ -4,28 +4,11 @@
     "back": "Back to the games",
     "draftNote": "The text of these pages is a first version and will be reviewed."
   },
-  "gate": {
-    "title": "For adults",
-    "intro": "Answer the question to continue.",
-    "question": "What is {{a}} × {{b}}?",
-    "honest": "This question keeps young children away from the pages for adults. It does not check anyone's age.",
-    "answer": "Your answer",
-    "empty": "No digits yet",
-    "keypad": "Digits",
-    "delete": "Delete the last digit",
-    "confirm": "Continue",
-    "wrong_one": "That is not right. You have one more try.",
-    "wrong_other": "That is not right. You have {{count}} more tries.",
-    "locked_one": "Too many tries. You can try again in one second.",
-    "locked_other": "Too many tries. You can try again in {{count}} seconds.",
-    "unlocked": "You can try again. Here is a new question."
-  },
   "fields": {
     "name": "Display name",
     "nameHelper": "Only you see it, on the pages for adults.",
     "email": "E-mail address",
     "password": "Password",
-    "newPassword": "New password",
     "passwordHelper": "At least 10 characters. A phrase that is easy to remember is a good choice.",
     "code": "Code from your authenticator app",
     "codeHelper": "Six digits."
@@ -72,49 +55,18 @@
     "unsupportedType": "The request could not be read. Reload the page.",
     "internal": "The server ran into an error. Try again in a few minutes."
   },
-  "signIn": {
-    "title": "Sign in",
-    "intro": "Accounts are for teachers and parents. Children play without an account.",
-    "submit": "Sign in",
-    "magicLink": "E-mail me a sign-in link",
-    "magicSent": "If there is an account with this address, we have sent it a sign-in link. Check your e-mail.",
-    "google": "Continue with Google",
-    "or": "or",
-    "forgot": "I forgot my password",
-    "noAccount": "No account yet?",
-    "create": "Create an account",
-    "secondFactorTitle": "Confirm with your second factor",
-    "secondFactorIntro": "Open your authenticator app and enter the code for Poiana.",
-    "secondFactorSubmit": "Confirm",
-    "board": "Is this a class board?",
-    "boardLink": "Connect the board"
-  },
   "create": {
-    "title": "Create an account",
-    "intro": "Accounts are for adults. Children have no account and need none to play.",
     "acceptTerms": "I have read and accept the terms of use.",
     "acceptPrivacy": "I have read the information about personal data.",
-    "documentPending": "The document is being prepared.",
-    "submit": "Create the account",
-    "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "documentPending": "The document is being prepared."
   },
   "verify": {
-    "title": "Check your e-mail",
-    "body": "We have sent you a confirmation message. Open the link in it to use your account. If you cannot see it, look in your spam folder too.",
     "resend": "Send the message again",
     "resent": "If the address is registered and not confirmed, we have sent the message again.",
     "done": "Your e-mail address is confirmed. Welcome!"
   },
   "reset": {
-    "title": "Reset your password",
-    "intro": "Enter your account's address. We will send you a link to choose a new password.",
-    "submit": "Send the link",
-    "sent": "If there is an account with this address, we have sent it a link. Check your e-mail.",
-    "newTitle": "Choose a new password",
-    "newSubmit": "Save the password",
-    "newDone": "Your password was changed and your other sessions were signed out. Sign in with the new password.",
-    "missingToken": "The link is incomplete. Open the link in the e-mail again or ask for a new one."
+    "title": "Reset your password"
   },
   "home": {
     "title": "Your account",
@@ -139,6 +91,7 @@
     "classesHelper": "Create classes and choose which one this device plays for.",
     "classesLink": "My classes",
     "childrenLink": "Children's profiles",
+    "playersLink": "Who plays on this device",
     "devicesLink": "Devices (class boards)",
     "schoolLink": "My school",
     "plans": "Plan",

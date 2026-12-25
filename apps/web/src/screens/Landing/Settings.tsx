@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
-  AlertDialogTitle, Button, Dialog, DialogContent, DialogIllustration, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
+  Button, Dialog, DialogContent, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -14,9 +13,9 @@ import { useOfflineStore } from '@/platform/offline/sw-register';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import { audio } from '@/platform/audio/recorded';
 import { Diagnostics } from '@/ui/Diagnostics';
-import { deleteProgress } from '@/ui/deleteProgress';
 import type { Locale } from '@poiana/shared';
-import { showToast } from '@/ui/toastStore';
+import { several } from '@/platform/storage/who';
+import { CONT_PATH, FRESH_PATH } from '@/screens/Family/words';
 import { Swatches } from './Swatches';
 import '@/design/ui.css';
 
@@ -60,11 +59,10 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   // `?diag=1` opens the diagnostics (doc 11 §D.4) in place of the panel; they are a table, not rows
   const [diag, setDiag] = useState(() => startOpen && diagnosticsRequested());
   const [open, setOpen] = useState(startOpen && !diag);
-  const [confirm, setConfirm] = useState(false);
-  // What the panel leads to (the reset's question, the diagnostics) opens once the panel has slid away: it came up while
+  // What the panel leads to (the diagnostics) opens once the panel has slid away: it came up while
   // the panel was still leaving, one's words over the other's. Not over the panel: a sheet and a dialog each keep their
   // own list of open windows, so Escape closes the lower one, and the page under both stays dead once they are gone.
-  // (a clock as well: should the panel's way out never be reported as over, the question must still come. After it, some
+  // (a clock as well: should the panel's way out never be reported as over, they must still come. After it, some
   // drawn frames too while the panel is still there: on a slow tablet the way out took longer than the clock, and both stood)
   const next = useRef<{ open(): void; late: number } | null>(null);
   const openNext = () => { const n = next.current; next.current = null; if (n) { window.clearTimeout(n.late); n.open(); } };
@@ -91,9 +89,10 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
     if (on) setLookBefore(theme === 'dark' ? 'dark' : 'light');
     s.set('theme', on ? 'contrast' : lookBefore);
   };
-  // the adult area: the platform build only, never in classroom mode (doc 21 T21)
-  const adults = import.meta.env.VITE_PLATFORM === 'on' && !s.classroomMode;
-  const reset = s.activeClassId === 'local';
+  // the adults' corner, never in classroom mode (doc 21 T21)
+  const adults = !s.classroomMode;
+  // (behind the adults' gate; where several children play it stands only there, each child by their face)
+  const reset = s.activeClassId === 'local' && !several();
   const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
   const volume = (key: 'sfxVolume' | 'voiceVolume', kind: 'sfx' | 'voice', label: string, disabled: boolean) => (
     <Steps label={label} disabled={disabled} value={levelOf(s[key])}
@@ -149,8 +148,8 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
             {(diagnosticsRequested() || adults || reset) && (
               <div className="grid gap-2">
                 {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => leadTo(() => setDiag(true))}>{t('diag.title')}</Button>}
-                {adults && <Button variant="quiet" block leading={<Lock />} onClick={() => navigate('/cont')}>{t('settings.adultsLabel')}</Button>}
-                {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => leadTo(() => setConfirm(true))}>{t('settings.reset')}</Button>}
+                {adults && <Button variant="quiet" block leading={<Lock />} onClick={() => navigate(CONT_PATH)}>{t('settings.adultsLabel')}</Button>}
+                {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => navigate(FRESH_PATH)}>{t('settings.reset')}</Button>}
               </div>
             )}
             {/* no version line (product owner); only the notes that matter, when they apply */}
@@ -164,23 +163,6 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
           <Diagnostics />
         </DialogContent>
       </Dialog>
-      <AlertDialog open={confirm} onOpenChange={setConfirm}>
-        <AlertDialogContent onCloseAutoFocus={toGear}>
-          {/* a sign over the words from a tablet up; a phone keeps the panel short */}
-          <DialogIllustration tone="danger" className="size-20 max-sm:hidden [&_svg]:size-10"><Trash2 /></DialogIllustration>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('reset.title')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('reset.body')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction variant="danger"
-              onClick={() => { deleteProgress(); showToast({ text: t('reset.done'), tone: 'success' }); }}>
-              {t('reset.confirm')}
-            </AlertDialogAction>
-            <AlertDialogCancel>{t('reset.cancel')}</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

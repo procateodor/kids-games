@@ -1,5 +1,5 @@
 import { newId } from '@poiana/shared';
-import { loadClass, PROGRESS_KEY, useProgress } from '@/platform/progress/progressStore';
+import { loadClass, PROGRESS_KEY, progressKey, useProgress } from '@/platform/progress/progressStore';
 import type { AttemptRecord, ProgressState } from '@/platform/progress/types';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { toSyncEvent } from './convert';
@@ -18,7 +18,7 @@ export async function switchClass(classId: string, name = ''): Promise<void> {
 export function localHistory(): AttemptRecord[] {
   if (useProgress.getState().profile.id === 'local') return useProgress.getState().history;
   try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
+    const raw = localStorage.getItem(progressKey('local'));
     const h = raw ? (JSON.parse(raw) as { state?: Partial<ProgressState> }).state?.history : null;
     return Array.isArray(h) ? h : [];
   } catch { return []; }

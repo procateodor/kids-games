@@ -4,30 +4,11 @@
     "back": "Înapoi la jocuri",
     "draftNote": "Textele acestor pagini sunt o primă versiune și vor fi revizuite."
   },
-  "gate": {
-    "title": "Pentru adulți",
-    "intro": "Răspunde la întrebare ca să mergi mai departe.",
-    "question": "Cât fac {{a}} × {{b}}?",
-    "honest": "Întrebarea ține copiii mici departe de paginile pentru adulți. Nu verifică vârsta nimănui.",
-    "answer": "Răspunsul tău",
-    "empty": "Încă nicio cifră",
-    "keypad": "Cifre",
-    "delete": "Șterge ultima cifră",
-    "confirm": "Continuă",
-    "wrong_one": "Răspunsul nu este corect. Mai ai o încercare.",
-    "wrong_few": "Răspunsul nu este corect. Mai ai {{count}} încercări.",
-    "wrong_other": "Răspunsul nu este corect. Mai ai {{count}} de încercări.",
-    "locked_one": "Prea multe încercări. Poți încerca din nou peste o secundă.",
-    "locked_few": "Prea multe încercări. Poți încerca din nou peste {{count}} secunde.",
-    "locked_other": "Prea multe încercări. Poți încerca din nou peste {{count}} de secunde.",
-    "unlocked": "Poți încerca din nou. Iată o întrebare nouă."
-  },
   "fields": {
     "name": "Numele afișat",
     "nameHelper": "Îl vezi doar tu, în paginile pentru adulți.",
     "email": "Adresa de e-mail",
     "password": "Parola",
-    "newPassword": "Parola nouă",
     "passwordHelper": "Cel puțin 10 caractere. O frază ușor de ținut minte e o alegere bună.",
     "code": "Codul din aplicația de autentificare",
     "codeHelper": "Șase cifre."
@@ -74,49 +55,18 @@
     "unsupportedType": "Cererea nu a putut fi citită. Reîncarcă pagina.",
     "internal": "A apărut o eroare la server. Încearcă din nou peste câteva minute."
   },
-  "signIn": {
-    "title": "Intră în cont",
-    "intro": "Contul este pentru profesori și părinți. Copiii joacă fără cont.",
-    "submit": "Intră în cont",
-    "magicLink": "Trimite-mi un link de conectare",
-    "magicSent": "Dacă există un cont cu această adresă, ți-am trimis un link de conectare. Verifică-ți e-mailul.",
-    "google": "Continuă cu Google",
-    "or": "sau",
-    "forgot": "Am uitat parola",
-    "noAccount": "Nu ai cont?",
-    "create": "Creează un cont",
-    "secondFactorTitle": "Confirmă cu al doilea factor",
-    "secondFactorIntro": "Deschide aplicația de autentificare și scrie codul pentru Poiana.",
-    "secondFactorSubmit": "Confirmă",
-    "board": "Este tabla unei clase?",
-    "boardLink": "Conectează tabla"
-  },
   "create": {
-    "title": "Creează un cont",
-    "intro": "Contul este pentru adulți. Copiii nu au cont și nu le trebuie unul ca să joace.",
     "acceptTerms": "Am citit și accept termenii de utilizare.",
     "acceptPrivacy": "Am citit informarea privind datele personale.",
-    "documentPending": "Documentul este în pregătire.",
-    "submit": "Creează contul",
-    "haveAccount": "Ai deja cont?",
-    "signIn": "Intră în cont"
+    "documentPending": "Documentul este în pregătire."
   },
   "verify": {
-    "title": "Verifică-ți e-mailul",
-    "body": "Ți-am trimis un mesaj de confirmare. Deschide linkul din el ca să folosești contul. Dacă nu-l vezi, uită-te și în dosarul de spam.",
     "resend": "Trimite din nou mesajul",
     "resent": "Dacă adresa este înregistrată și neconfirmată, am trimis din nou mesajul.",
     "done": "Adresa de e-mail este confirmată. Bine ai venit!"
   },
   "reset": {
-    "title": "Resetează parola",
-    "intro": "Scrie adresa contului. Îți trimitem un link pentru o parolă nouă.",
-    "submit": "Trimite linkul",
-    "sent": "Dacă există un cont cu această adresă, ți-am trimis un link. Verifică-ți e-mailul.",
-    "newTitle": "Alege o parolă nouă",
-    "newSubmit": "Salvează parola",
-    "newDone": "Parola a fost schimbată. Celelalte sesiuni au fost închise. Intră în cont cu parola nouă.",
-    "missingToken": "Linkul nu este complet. Deschide din nou linkul din e-mail sau cere unul nou."
+    "title": "Resetează parola"
   },
   "home": {
     "title": "Contul tău",
@@ -141,6 +91,7 @@
     "classesHelper": "Creează clase și alege pentru care joacă acest dispozitiv.",
     "classesLink": "Clasele mele",
     "childrenLink": "Profilurile copiilor",
+    "playersLink": "Cine se joacă pe acest dispozitiv",
     "devicesLink": "Dispozitive (table ale clasei)",
     "schoolLink": "Școala mea",
     "plans": "Plan",

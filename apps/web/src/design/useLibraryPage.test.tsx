@@ -37,8 +37,13 @@ it('the script before the first paint puts on the theme that the page asks for, 
   const was = location.pathname;
   const seen = (path: string) => { history.replaceState(null, '', path); html.removeAttribute('data-brand'); html.removeAttribute('data-ui-page'); run(); return [html.dataset.brand, html.hasAttribute('data-ui-page')]; };
   localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { brand: 'marea' } }));
-  for (const path of ['/', '/jocuri/', '/jocuri/sarpele/', '/joaca/sarpele/nivel/u1-1']) expect([path, ...seen(path)]).toEqual([path, 'marea', true]);
+  for (const path of ['/', '/jocuri/', '/jocuri/sarpele/', '/joaca/sarpele/nivel/u1-1', '/cine']) expect([path, ...seen(path)]).toEqual([path, 'marea', true]);
   expect(seen('/altceva')).toEqual([undefined, false]);
+  // (the child whose turn it is has a theme of their own)
+  localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: 'abc234' }));
+  localStorage.setItem('poiana.settings.v1@abc234', JSON.stringify({ state: { brand: 'cosmos' } }));
+  expect(seen('/')).toEqual(['cosmos', true]);
+  localStorage.removeItem('poiana.who.v1'); localStorage.removeItem('poiana.settings.v1@abc234');
   localStorage.removeItem('poiana.settings.v1');
   expect(seen('/')).toEqual(['poiana', true]);
   html.classList.remove('theme-switching');

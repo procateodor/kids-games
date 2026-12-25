@@ -3,11 +3,11 @@ import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { storageStatus } from '@/platform/storage/safeStorage';
 import { testWardrobe as w } from '@/test/wardrobe';
 import { buyPiece } from './buy';
-import { avatarKey, emptyAvatar, useAvatar } from './store';
+import { AVATAR_KEY, emptyAvatar, useAvatar } from './store';
 
 const have = (gems: number) => useGamificationStore.setState({ data: { ...emptyData(), gems } });
 const gems = () => useGamificationStore.getState().data.gems;
-const kept = () => (JSON.parse(localStorage.getItem(avatarKey()) ?? '{"state":{"won":[]}}') as { state: { won: string[] } }).state.won;
+const kept = () => (JSON.parse(localStorage.getItem(AVATAR_KEY) ?? '{"state":{"won":[]}}') as { state: { won: string[] } }).state.won;
 
 beforeEach(() => { localStorage.clear(); useAvatar.setState(emptyAvatar); });
 afterEach(() => { vi.restoreAllMocks(); useGamificationStore.getState().reset(); });
@@ -37,7 +37,7 @@ describe('a piece bought with gems', () => {
     have(100);
     const set = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
-      if (key === avatarKey()) throw new DOMException('full', 'QuotaExceededError');
+      if (key === AVATAR_KEY) throw new DOMException('full', 'QuotaExceededError');
       set.call(this, key, value);
     });
     expect(buyPiece(w, 'glasses', 'threeD')).toBe('not-kept');

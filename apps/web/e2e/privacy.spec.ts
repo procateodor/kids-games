@@ -18,7 +18,8 @@ test('every screen: own origin only, no cookies, documented storage keys only', 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Intră în poiană' }).click();
-  for (const path of ['/jocuri', '/nu-exista']) {
+  // (who plays and the adults' corner write nothing of their own until an adult makes something there: family.spec.ts lists what then is)
+  for (const path of ['/jocuri', '/cine/', '/cont/', '/nu-exista']) {
     await page.goto(path);
     await expect(page.locator('h1').first()).toBeVisible();
   }

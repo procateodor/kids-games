@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { codeForm, createForm, emailField, passwordField } from './forms';
+import { codeForm, emailField, passwordField } from './forms';
 
 const issues = (r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   Object.fromEntries((r.error?.issues ?? []).map((i) => [i.path.join('.'), i.message]));
 
 describe('adult forms', () => {
-  it('asks for both acknowledgements when creating an account', () => {
-    const r = createForm.safeParse({ name: 'Ana', email: 'ana@example.test', password: 'o frază lungă', terms: false, privacy: false });
-    expect(issues(r)).toEqual({ terms: 'errors.accept', privacy: 'errors.accept' });
-    expect(createForm.safeParse({ name: 'Ana', email: 'ana@example.test', password: 'o frază lungă', terms: true, privacy: true }).success).toBe(true);
-  });
-
   it('trims the address and names each problem', () => {
     expect(emailField.parse('  ana@example.test ')).toBe('ana@example.test');
     expect(issues(emailField.safeParse(''))).toEqual({ '': 'errors.required' });

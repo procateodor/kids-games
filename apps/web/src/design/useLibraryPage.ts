@@ -15,7 +15,7 @@ let shown = 0;
  * monitor shows the page at a readable size instead of a narrow strip. The pages ask for it; the play screen does not
  * (its board sizes itself). theme-init.js sets it before the first paint on every address but play's, so a large screen
  * does not see the page jump; this keeps it in step as the app moves between pages. The same script puts the theme and the
- * ground on for the landing, the games' pages and play, so that the first page is not styled twice.
+ * ground on for the landing, the games' pages, „Cine se joacă?” and play, so that the first page is not styled twice.
  */
 export function useLibraryPage({ fluid = false }: { fluid?: boolean } = {}): void {
   const brand = useSettings((s) => s.brand);

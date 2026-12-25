@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import roAccount from '@poiana/i18n/locales/ro/platform/account.json';
 import enAccount from '@poiana/i18n/locales/en/platform/account.json';
 import { getI18n } from '@/platform/i18n/init';
-import { AdultGate } from '@/screens/account/AdultGate';
+import { Gate as TheGate } from '@/screens/Family/Gate';
 import { AccountMenu } from './AccountMenu';
 import { ConsentCheckbox } from './ConsentCheckbox';
 import { ErrorBanner, StatusBanner } from './ErrorBanner';
@@ -53,7 +53,7 @@ const withAccount: Decorator = (Story) => <WithAccountCatalogue><Story /></WithA
 const meta: Meta = { title: 'Adult/Components', decorators: [withAccount] };
 export default meta;
 
-export const Gate: StoryObj = { render: () => <main><AdultGate /></main> };
+export const Gate: StoryObj = { render: () => <main><TheGate /></main> };
 
 export const Banners: StoryObj = {
   render: () => (

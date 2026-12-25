@@ -1,22 +1,20 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import roAccount from '@poiana/i18n/locales/ro/platform/account.json';
-import { getI18n, initI18n } from '@/platform/i18n/init';
+import { initI18n } from '@/platform/i18n/init';
 import { GATE_LOCK_MS, useGate } from '@/platform/session/gate';
 import { renderWithI18n } from '@/test/i18n';
-import { AdultGate } from './AdultGate';
+import { Gate } from './Gate';
 
 const press = (digits: string) => { for (const d of digits) fireEvent.click(screen.getByRole('button', { name: d })); };
 const product = () => { const { a, b } = useGate.getState().question; return a * b; };
 
-describe('AdultGate', () => {
+describe('the adult gate', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     await initI18n('ro');
-    getI18n().addResourceBundle('ro', 'account', roAccount);
     useGate.getState().close(); useGate.getState().unlock();
-    await renderWithI18n(<MemoryRouter><AdultGate /></MemoryRouter>);
+    await renderWithI18n(<MemoryRouter><Gate /></MemoryRouter>);
   });
   afterEach(() => vi.useRealTimers());
 

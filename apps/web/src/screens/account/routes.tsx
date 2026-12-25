@@ -9,6 +9,8 @@ const area = async () => {
   await getI18n().loadNamespaces('account');
   return import('./screens');
 };
+/** The way in, the same screens as the static site's (screens/Family), with the server behind them. */
+const family = async () => (await Promise.all([import('../Family/server'), import('@/platform/account/load').then((m) => m.loadAccounts())]))[0];
 /** The back office, a chunk of its own that the service worker never precaches (Phase 19). */
 const admin = async () => {
   await getI18n().loadNamespaces('account');
@@ -26,11 +28,14 @@ export const accountRoutes: RouteObject = {
       path: '/cont',
       children: [
         { index: true, lazy: async () => ({ Component: (await area()).AccountHome }) },
-        { path: 'autentificare', lazy: async () => ({ Component: (await area()).SignIn }) },
-        { path: 'creare', lazy: async () => ({ Component: (await area()).CreateAccount }) },
-        { path: 'verificare', lazy: async () => ({ Component: (await area()).CheckEmail }) },
-        { path: 'resetare', lazy: async () => ({ Component: (await area()).ResetRequest }) },
-        { path: 'parola-noua', lazy: async () => ({ Component: (await area()).NewPassword }) },
+        { path: 'autentificare', lazy: async () => ({ Component: (await family()).SignIn }) },
+        { path: 'creare', lazy: async () => ({ Component: (await family()).SignUp }) },
+        { path: 'verificare', lazy: async () => ({ Component: (await family()).CheckEmail }) },
+        { path: 'resetare', lazy: async () => ({ Component: (await family()).Forgot }) },
+        { path: 'parola-noua', lazy: async () => ({ Component: (await family()).Renew }) },
+        { path: 'inapoi', lazy: async () => ({ Component: (await family()).ComeBack }) },
+        { path: 'jucatori', lazy: async () => ({ Component: (await family()).Players }) },
+        { path: 'progres', lazy: async () => ({ Component: (await family()).Fresh }) },
         { path: 'clase', lazy: async () => ({ Component: (await area()).Classes }) },
         { path: 'copii', lazy: async () => ({ Component: (await area()).Children }) },
         { path: 'asociaza', lazy: async () => ({ Component: (await area()).Pair }) },

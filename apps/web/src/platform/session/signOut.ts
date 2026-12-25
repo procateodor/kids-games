@@ -37,6 +37,8 @@ export async function signOut(): Promise<boolean> {
       } catch { /* storage unavailable: the rest of the sign-out still runs */ }
     });
     removeSyncedClasses();
+    // (every child of this device has a class of their own choosing: the others' go back to the local one too)
+    (await import('@/platform/storage/family').catch(() => null))?.leaveClasses();
   } finally {
     for (const k of ACCOUNT_KEYS) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
     try { (await import('@/platform/sync/outbox').catch(() => null))?.forgetMemory(); } catch { /* ignore */ }

@@ -1,14 +1,15 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { newId } from '@poiana/shared';
-import { safeStorage } from '@/platform/storage/safeStorage';
+import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
+import { keyOf } from '@/platform/storage/who';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { AttemptInput, AttemptRecord, LevelProgress, ProgressState } from './types';
 
 export const PROGRESS_KEY = 'poiana.progress.v1';
 export const HISTORY_MAX = 500;
-/** The local class is stored under `poiana.progress.v1`, a synced class under `poiana.progress.v1:<classId>` (doc 10 §7.1). */
-export const progressKey = (classId: string) => (classId === 'local' ? PROGRESS_KEY : `${PROGRESS_KEY}:${classId}`);
+/** The local class is stored under `poiana.progress.v1` (each child's its own, storage/who.ts), a synced class under `poiana.progress.v1:<classId>` (doc 10 §7.1). */
+export const progressKey = (classId: string) => (classId === 'local' ? keyOf(PROGRESS_KEY) : `${PROGRESS_KEY}:${classId}`);
 
 export const emptyProgress = (name = 'Clasa mea'): ProgressState => ({
   version: 1,
@@ -143,8 +144,8 @@ function record(state: ProgressState, input: AttemptInput, outcome: AttemptRecor
 
 const removeCorruptCopies = () => {
   try {
-    localStorage.removeItem(`${PROGRESS_KEY}.corrupt`);
-    localStorage.removeItem('poiana.settings.v1.corrupt');
+    localStorage.removeItem(`${keyOf(PROGRESS_KEY)}.corrupt`);
+    localStorage.removeItem(`${keyOf('poiana.settings.v1')}.corrupt`);
   } catch { /* storage unavailable */ }
 };
 
@@ -169,7 +170,7 @@ export const useProgress = create<ProgressStore>()(
         set({ ...emptyProgress(get().profile.name), profile: get().profile });
         removeCorruptCopies();
         // The album's last-visit mark (screens/Album.tsx ALBUM_KEY) goes with the progress it was about.
-        try { localStorage.removeItem('poiana.album.v1'); } catch { /* storage blocked: nothing kept */ }
+        try { localStorage.removeItem(keyOf('poiana.album.v1')); } catch { /* storage blocked: nothing kept */ }
       },
       onAttemptRecorded: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
       applyRemote: (changes) => set(mergeRemote(get(), changes)),
@@ -196,6 +197,7 @@ export const useProgress = create<ProgressStore>()(
     },
   ),
 );
+keepTogether(useProgress);
 
 /**
  * Points the store at another class's storage key and loads it (doc 10 §7.1). Called only by `switchClass` in
@@ -228,7 +230,7 @@ export async function dropToLocalClass(name: string): Promise<void> {
   useProgress.setState({ ...emptyProgress(name), resetAt: null });
   try { localStorage.removeItem(scratch); } catch { /* storage unavailable: the sweep tries again */ }
   current = { id: 'local', name };
-  useProgress.persist.setOptions({ name: PROGRESS_KEY });
+  useProgress.persist.setOptions({ name: progressKey('local') });
   await useProgress.persist.rehydrate().catch(() => {});
 }
 

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AVATAR_VERSION, STEPS_BACK, avatarKey, cleanAvatar, emptyAvatar, openAvatar, useAvatar } from './store';
+import { AVATAR_KEY as KEY, AVATAR_VERSION, STEPS_BACK, cleanAvatar, emptyAvatar, useAvatar } from './store';
 import { DRAWERS, TINTS, type Look } from './types';
 
-const KEY = avatarKey();
+/** The page as it reads what is kept. */
+const openAvatar = () => void useAvatar.persist.rehydrate();
 const look = (hat = 'none', kind = 'fox'): Look => ({
   pieces: { ...(Object.fromEntries(DRAWERS.map((d) => [d, 'none'])) as Look['pieces']), kind, eyes: 'dots', mouth: 'smile', scene: 'meadow', hat },
   tints: Object.fromEntries(TINTS.map((t) => [t, 'red'])) as Look['tints'],
@@ -105,17 +106,5 @@ describe('the character kept on the device', () => {
     useAvatar.getState().wear(look('cap'), first);
     expect(hat()).toBe('cap');
     full.mockRestore();
-  });
-
-  it('each child on the device has a key of their own, the first the plain one', () => {
-    useAvatar.getState().wear(look('cap'), first);
-    openAvatar('ana');
-    expect(useAvatar.getState()).toMatchObject(emptyAvatar);
-    useAvatar.getState().wear(look('crown'), first);
-    openAvatar();
-    expect(hat()).toBe('cap');
-    openAvatar('ana');
-    expect(hat()).toBe('crown');
-    expect([avatarKey(), avatarKey('ana')].map((k) => localStorage.getItem(k) !== null)).toEqual([true, true]);
   });
 });
