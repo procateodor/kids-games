@@ -139,7 +139,7 @@ describe('the match', () => {
   it('in the first four stages a special is ready within five seconds, later the whole team starts from nothing', () => {
     const first = (n: number): number => {
       const s = createGame(configFromLevel(LEVELS[n]!));
-      s.grid.some(Boolean) || bestTeam(s);
+      if (!s.grid.some(Boolean)) bestTeam(s);
       ready(s);
       const head = Math.max(...s.units.filter((u) => !u.side).map((u) => u.spark));
       until(s, 'ready');
@@ -279,6 +279,21 @@ describe('the Grumps\' habits and the bosses', () => {
     const hushed = until(b, 'hush', 10);
     expect(hushed.at(-1)).toMatchObject({ type: 'hush' });
     expect(grump(b).tell).toBe(0);
+  });
+
+  it('a caller is still answered after many of those it called have danced off', () => {
+    const s = createGame(cfg([{ kind: 'boss', col: 1, lane: 1 }], BASE_TEAM, { boss: 2, clockSec: 600 }));
+    bestTeam(s);
+    ready(s);
+    let came = 0;
+    for (let i = 0; i < 60 * 400 && came < 16 && s.status === 'playing'; i++) {
+      const before = s.units.length;
+      tick(s);
+      came += s.units.length - before;
+      // (nobody is cheered up but the little ones, at once; the team never tires)
+      for (const u of s.units) { if (u.side === 0 || u.boss >= 0) u.hp = u.max; else if (u.alive) u.hp = Math.min(u.hp, 0.01); }
+    }
+    expect(came).toBe(16);
   });
 
   it('every boss and every kind of Grump plays to an end without a hitch', () => {

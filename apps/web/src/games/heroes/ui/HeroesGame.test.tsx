@@ -182,6 +182,9 @@ describe('HeroesGame', () => {
     expect(kept()).toMatchObject({ auto: true, fast: true });
     fireEvent.keyDown(window, { key: 'a' });
     expect(kept().auto).toBe(false);
+    // held down, each is one press
+    for (const key of ['a', 's']) fireEvent.keyDown(window, { key, repeat: true });
+    expect(kept()).toMatchObject({ auto: false, fast: true });
   }, 60_000);
 
   test('a Grump puffing up is said beside the bar; a second into it a full spark’s sign turns to „Acum!”, and released then it is well caught', () => {
