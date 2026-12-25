@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Pointer } from 'lucide-react';
-import type { CharacterId } from '@poiana/ui';
 import { useStrayPress } from '@/games/kit/strayPress';
 import { INK, KEY_PAINT } from './lily';
 import { PlayerFace } from './Face';
 import type { Side } from './match';
+import type { Who } from './store';
 
 /** Held this long, a finger means it. */
 export const HOLD_MS = 480;
@@ -12,6 +12,8 @@ export const HOLD_MS = 480;
 const LET_GO_MS = 450;
 /** A second tap this soon after the first means it as well. */
 const AGAIN_MS = 2500;
+/** Taps no farther apart than this are one hand that has not stopped. */
+const STREAK_MS = 550;
 /** Nothing begins this soon after the key has come up. */
 const SETTLE_MS = 450;
 
@@ -20,21 +22,28 @@ const ROUND = 2 * Math.PI * R;
 
 /**
  * The key that starts a turn: the friend whose turn it is. A finger holds it for half a second while the ring round it
- * fills, or taps it twice: a stray tap, the last of the game before or a hand put down, only makes the friend wink. A
+ * fills, or taps it twice. A stray tap, the last of the game before or a hand put down, only makes the friend wink. A
  * mouse, a keyboard, a controller and a screen reader press it once; what they were still pressing in the game before
  * does not count (kit/strayPress.ts).
  */
-export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Side; who: CharacterId; label: string; still: boolean; /** A finger lands: a gesture, for the sound. */ onHold(): void; onStart(): void }) {
+export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Side; who: Who; label: string; still: boolean; /** A finger lands: a gesture, for the sound. */ onHold(): void; onStart(): void }) {
   const [held, setHeld] = useState<'no' | 'yes' | 'full'>('no');
   const [winks, setWinks] = useState(0);
   const key = useRef<HTMLButtonElement>(null);
   const dropStray = useStrayPress(true);
-  const state = useRef({ shown: 0, timer: 0, tapped: -Infinity, finger: false, done: false });
+  const state = useRef({ shown: 0, landed: -Infinity, tapping: false, timer: 0, tapped: -Infinity, finger: false, done: false });
   useEffect(() => {
     const now = state.current;
     now.shown = performance.now();
     key.current?.focus({ preventScroll: true });
-    return () => window.clearTimeout(now.timer);
+    // (whoever was tapping as the key came up, and has not stopped, still plays the turn before)
+    const landed = () => {
+      const at = performance.now();
+      now.tapping = at - now.landed < STREAK_MS ? now.tapping : at - now.shown < SETTLE_MS;
+      now.landed = at;
+    };
+    window.addEventListener('pointerdown', landed, true);
+    return () => { window.clearTimeout(now.timer); window.removeEventListener('pointerdown', landed, true); };
   }, []);
   const start = () => {
     const now = state.current;
@@ -69,6 +78,7 @@ export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Si
     const finger = now.finger && e.detail > 0;
     now.finger = false;
     if (!finger) { start(); return; }
+    if (now.tapping) { setWinks((n) => n + 1); return; }
     if (performance.now() - now.tapped < AGAIN_MS) { start(); return; }
     now.tapped = performance.now();
     setWinks((n) => n + 1);

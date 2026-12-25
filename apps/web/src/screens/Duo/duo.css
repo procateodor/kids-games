@@ -28,6 +28,7 @@ main.duo-pond, [role='dialog'].duo-pond {
 @keyframes duo-shine { 0%, 100% { opacity: 0.25; translate: -4px 0; } 50% { opacity: 0.75; translate: 4px 0; } }
 @keyframes duo-sway { 0%, 100% { rotate: -2.5deg; } 50% { rotate: 2.5deg; } }
 @keyframes duo-swim { 0% { translate: -14% 0; } 100% { translate: 114% 0; } }
+@keyframes duo-wind { 0% { opacity: 0; transform: translateX(0); } 20%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(125%); } }
 @keyframes duo-flutter { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 @keyframes duo-ripple { 0% { opacity: 0.7; scale: 0.3; } 100% { opacity: 0; scale: 1.5; } }
 @keyframes duo-press { 0%, 45%, 100% { translate: 0 0; scale: 1; } 60%, 85% { translate: -5px -6px; scale: 0.9; } }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BRIDGE, FRESH, GIFT, LILIES, MOST_HEAD_START, ROUNDS, SIDES, across, crowned, isOver, laid, liliesFor, newMatch, nextTime, praise, roundOf, total, whoseTurn, withCheers, withTurn,
+  BRIDGE, FRESH, GIFT, LILIES, MOST_HEAD_START, ROUNDS, SIDES, across, crowned, isOver, laid, liliesFor, marksFor, newMatch, nextTime, praise, roundOf, total, whoseTurn, windOf, withCheers, withTurn,
   type Match, type Played, type Praise, type Side, type Way,
 } from './match';
 
 const NONE = { left: false, right: false };
-const turn = (lilies: number, count = 0, row = 0): Played => ({ lilies, count, row });
+const turn = (lilies: number, count = 0, row = 0): Played => ({ lilies, plain: lilies, points: lilies * 100, count, row });
 /** A match in which the left one opened these many a turn and the right one those; the left one begins. */
 const match = (left: readonly number[], right: readonly number[], way: Way = 'race', start = newMatch(way, 'left', NONE)): Match =>
   left.reduce((m, n, i) => withTurn(withTurn(m, turn(n)), turn(right[i]!)), start);
@@ -46,9 +46,48 @@ describe('a match', () => {
   it('crowns the one farther along, and both when they are level', () => {
     expect(crowned(match([3, 3, 3], [2, 2, 2]))).toEqual(['left']);
     expect(crowned(match([1, 1, 1], [5, 1, 1]))).toEqual(['right']);
-    expect(crowned(match([2, 3, 4], [4, 3, 2]))).toEqual(SIDES);
-    expect(total(match([2, 3, 4], [4, 3, 2]), 'left')).toBe(9);
-    expect(laid(match([2, 3, 4], [4, 3, 1]))).toBe(17);
+    expect(crowned(match([2, 3, 4], [2, 3, 4]))).toEqual(SIDES);
+    expect(total(match([2, 3, 4], [2, 3, 4]), 'left')).toBe(10); // (one of them the wind's)
+    expect(total(match([2, 3, 4], [4, 3, 2], 'together'), 'left')).toBe(9);
+    expect(laid(match([2, 3, 4], [4, 3, 1], 'together'))).toBe(17);
+  });
+});
+
+describe('the last round of a race', () => {
+  const two = (left: readonly [number, number], right: readonly [number, number], start = newMatch('race', 'left', NONE)) => match(left, right, start.way, start);
+
+  it('begins with a wind for both, which brings the one behind nearer and never past the other', () => {
+    for (let a = 2; a <= 10; a++) for (let b = 2; b <= 10; b++) {
+      const m = two([Math.ceil(a / 2), Math.floor(a / 2)], [Math.ceil(b / 2), Math.floor(b / 2)]);
+      const wind = windOf(m);
+      expect(Math.min(wind.left, wind.right)).toBe(1);
+      const gap = total(m, 'left') - total(m, 'right');
+      expect(Math.abs(gap)).toBe(Math.floor(Math.abs(a - b) / 2));
+      expect(gap * (a - b)).toBeGreaterThanOrEqual(0);
+    }
+    expect(windOf(two([5, 5], [1, 1]))).toEqual({ left: 1, right: 5 });
+  });
+
+  it('has none before it is there, nor on a bridge, and what it brought is no part of the next head start', () => {
+    expect(windOf(withTurn(withTurn(withTurn(newMatch('race', 'left', NONE), turn(5)), turn(1)), turn(5)))).toEqual({ left: 0, right: 0 });
+    expect(windOf(match([5, 5, 5], [1, 1, 1], 'together'))).toEqual({ left: 0, right: 0 });
+    expect(nextTime(match([4, 4, 3], [2, 2, 3]), FRESH).headStart).toBe(-2);
+  });
+
+  it('is played by whoever opened two fewer to marks of their own: what brought them 1 and 2 brings as many as the other had', () => {
+    const marks = [100, 200, 300, 400];
+    const m = two([4, 4], [1, 2]);
+    expect(marksFor(m, marks)).toBe(marks); // the one ahead: the game's own
+    const eased = marksFor(withTurn(m, turn(4)), marks);
+    expect(liliesFor(eased, 150)).toBeGreaterThan(liliesFor(marks, 150));
+    eased.forEach((mark, i) => { expect(mark).toBeGreaterThanOrEqual(marks[i]! / 2); expect(mark).toBeLessThan(marks[i]!); });
+    // not before it, not for one lily fewer, not on a bridge, not after the end
+    for (const other of [withTurn(two([4, 4], [4, 3]), turn(4)), withTurn(withTurn(newMatch('race', 'left', NONE), turn(5)), turn(1)), withTurn(match([4, 4], [1, 1], 'together'), turn(4)), match([4, 4, 4], [1, 1, 1])]) expect(marksFor(other, marks)).toBe(marks);
+  });
+
+  it('praises no growth that only the eased marks made', () => {
+    const m = withTurn(withTurn(two([4, 4], [1, 1]), turn(4)), { ...turn(5), plain: 1, points: 100 });
+    expect(praise(m).right).toEqual({ kind: 'played' });
   });
 });
 
@@ -57,7 +96,7 @@ describe('the next match of the same two', () => {
     const after = nextTime(match([2, 2, 2], [4, 4, 4]), FRESH);
     expect(after.headStart).toBe(3); // for the left one, who was six behind
     const m = match([2, 2, 2], [4, 4, 4], 'race', newMatch('race', 'left', NONE, after));
-    expect(total(m, 'left')).toBe(9);
+    expect(total(m, 'left')).toBe(11); // 6, the head start of 3, and 2 of the wind's
     expect(nextTime(m, after).headStart).toBe(5);
     expect(nextTime(match([4, 4, 4], [2, 2, 2]), after).headStart).toBe(0);
   });
@@ -114,9 +153,9 @@ describe('what is told at the end', () => {
       switch (p.kind) {
         case 'most': return p.n === best(m, side, 'count') && p.n > best(m, across(side), 'count');
         case 'row': return p.n === best(m, side, 'row') && p.n > best(m, across(side), 'row');
-        case 'grew': return p.from === mine[0]!.lilies && p.to === mine.at(-1)!.lilies && p.to > p.from;
+        case 'grew': return p.from === mine[0]!.plain && p.to === mine.at(-1)!.plain && p.to > p.from;
         case 'cheers': return p.n === m.cheers[side] && p.n > m.cheers[across(side)];
-        case 'full': return mine.some((t) => t.lilies === LILIES);
+        case 'full': return mine.some((t) => t.plain === LILIES);
         case 'best': return p.n > 0 && p.n === best(m, side, 'count');
         case 'played': return mine.length === ROUNDS;
       }

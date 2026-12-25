@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NOUNS, nameParts } from '@/avatar/names';
+import { emptyAvatar, useAvatar } from '@/avatar/store';
+import { openCloset } from '@/avatar/useCloset';
 import { turnWatch } from '@/games/kit/duel';
 import { Hud } from '@/games/kit/Hud';
 import { IntroButtons, IntroFrame, KeysHint, PauseMenu } from '@/games/kit/Overlays';
@@ -13,7 +16,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { Duo } from './Duo';
 import { HOLD_MS } from './HoldKey';
 import { FIRST_FACES, useDuo } from './store';
-import { DUO_STRINGS } from './strings';
+import { DUO_STRINGS, called, isShe, of } from './strings';
 import { TURN_MS, ruleOf } from './turns';
 
 const game = GAMES[0]!;
@@ -74,7 +77,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.4); // the left one begins
   runs = [];
-  act(() => { useDuo.setState(FIRST_FACES); useSettings.getState().set('muted', true); });
+  act(() => { useDuo.setState({ ...FIRST_FACES, mine: true }); useAvatar.setState(emptyAvatar); useSettings.getState().set('muted', true); });
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -175,8 +178,8 @@ describe('a match', () => {
     expect(screen.getByRole('heading', { name: 'Țup a ajuns primul!' })).toHaveFocus();
     const [tup, martinel] = screen.getAllByRole('listitem');
     expect(tup).toHaveTextContent('Țup');
-    expect(within(tup!).getByRole('img', { name: '10 nuferi' })).toBeInTheDocument();
-    expect(within(martinel!).getByRole('img', { name: '3 nuferi' })).toBeInTheDocument();
+    expect(within(tup!).getByRole('img', { name: '11 nuferi' })).toBeInTheDocument();
+    expect(within(martinel!).getByRole('img', { name: '7 nuferi' })).toBeInTheDocument();
     expect(martinel).toHaveTextContent(/Bravo|!/);
     expect(document.body.textContent).not.toMatch(/pierd|învins|ultimul loc|mai slab/);
     expect(screen.getByText(/Data viitoare Țup îi dă avans lui Martinel: 4 nuferi/)).toBeInTheDocument();
@@ -236,6 +239,86 @@ describe('a match', () => {
   });
 });
 
+describe('the wind before the last round of a race', () => {
+  it('blows for both with the same words, and says nothing of who is behind', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    for (const score of [2500, 100, 2500, 100]) { expect(document.querySelector('[data-wind]')).toBeNull(); fireEvent.click(ready()); play(score); wait(1300); }
+    const said = new Set<string>();
+    for (let i = 0; i < 60 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) { said.add(screen.getByRole('heading').textContent!); wait(100); }
+    said.add(screen.getByRole('heading').textContent!);
+    expect([...said]).toEqual(['Bravo, Martinel!', 'Vântul vă duce mai departe!', 'Acum e rândul lui Țup!']);
+    expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('Vântul vă duce mai departe! Acum e rândul lui Țup! Țup: 11 nuferi. Martinel: 7 nuferi.');
+  });
+
+  it('does not blow over a bridge', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Împreună/ }));
+    for (let i = 0; i < 4; i++) { fireEvent.click(ready()); play(100); wait(1300); }
+    ready();
+    expect(screen.getAllByRole('status').at(-1)).not.toHaveTextContent('Vântul');
+  });
+});
+
+describe('the child’s own character', () => {
+  const look = { pieces: { kind: 'cat', marks: 'none', eyes: 'dots', mouth: 'smile', hair: 'none', hat: 'none', glasses: 'none', clothes: 'shirt', back: 'none', hand: 'none', pal: 'none', scene: 'meadow' }, tints: { body: 'orange', hair: 'brown', hat: 'red', clothes: 'blue', back: 'red' }, stance: 'idle' as const };
+
+  it('is the first player’s from the start, by its name, all through the match; the second one picks among the friends', async () => {
+    await act(async () => { await openCloset(); });
+    act(() => useAvatar.setState({ look, name: { noun: 'cat', word: 'brave' } }));
+    open();
+    const left = within(screen.getByRole('region', { name: 'Jucătorul din stânga' }));
+    expect(left.getByRole('radio', { name: 'Pisica Curajoasă' })).toBeChecked();
+    expect(within(screen.getByRole('region', { name: 'Jucătorul din dreapta' })).queryByRole('radio', { name: /Pisica/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(ready()).toHaveAccessibleName('Începe tura Pisicii');
+    expect(document.querySelector('[data-hold] [data-piece="clothes"]')).not.toBeNull();
+    for (const score of [2500, 100, 2500, 100, 2500, 100]) { fireEvent.click(ready()); play(score); wait(1300); }
+    wait(6000);
+    expect(screen.getByRole('heading', { name: 'Pisica a ajuns prima!' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Schimbați' }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Jucătorul din stânga' })).getByRole('radio', { name: 'Oac' }));
+    expect(within(screen.getByRole('region', { name: 'Jucătorul din stânga' })).getByRole('radio', { name: 'Oac' })).toBeChecked();
+  });
+
+  it('a child who has made none sees the friends alone', () => {
+    open();
+    expect(within(screen.getByRole('region', { name: 'Jucătorul din stânga' })).getAllByRole('radio')).toHaveLength(7 + 3);
+  });
+
+  it('has a name that every Romanian sentence takes in the form it asks for', () => {
+    const said = NOUNS.map((noun) => nameParts({ noun, word: 'merry' }, 'ro').noun).map((n) => [n, of(n), called(n), isShe(n) ? 'prima' : 'primul'].join(' '));
+    expect(said).toMatchInlineSnapshot(`
+      [
+        "Vulpița Vulpiței Vulpiță prima",
+        "Ursulețul Ursulețului Ursuleț primul",
+        "Iepurașul Iepurașului Iepuraș primul",
+        "Pisica Pisicii Pisică prima",
+        "Cățelul Cățelului Cățel primul",
+        "Bufnița Bufniței Bufniță prima",
+        "Dragonul Dragonului Dragon primul",
+        "Unicornul Unicornului Unicorn primul",
+        "Broscuța Broscuței Broscuță prima",
+        "Robotul Robotului Robot primul",
+        "Ariciul Ariciului Arici primul",
+        "Veverița Veveriței Veveriță prima",
+        "Leul Leului Leule primul",
+        "Buburuza Buburuzei Buburuză prima",
+        "Delfinul Delfinului Delfin primul",
+        "Țestoasa Țestoasei Țestoasă prima",
+        "Lupul Lupului Lup primul",
+        "Albina Albinei Albină prima",
+        "Pinguinul Pinguinului Pinguin primul",
+        "Căprioara Căprioarei Căprioară prima",
+        "Licuriciul Licuriciului Licurici primul",
+        "Lebăda Lebedei Lebădă prima",
+        "Vidra Vidrei Vidră prima",
+        "Cometa Cometei Cometă prima",
+      ]
+    `);
+  });
+});
+
 describe('the key of a turn', () => {
   const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true };
   const begin = () => { open(); fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ })); return ready(); };
@@ -265,6 +348,21 @@ describe('the key of a turn', () => {
     wait(HOLD_MS);
     expect(stage()).toBe('pond');
     fireEvent.pointerUp(key, touch);
+    expect(stage()).toBe('play');
+  });
+
+  it('is not started by a finger that has not stopped tapping since the game before, until it has paused', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    for (let i = 0; i < 100 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) wait(50);
+    const key = screen.getByRole('button', { name: /^Începe tura/ });
+    const tap = () => { fireEvent.pointerDown(key, touch); wait(60); fireEvent.pointerUp(key, touch); fireEvent.click(key, { detail: 1 }); };
+    for (let i = 0; i < 12; i++) { tap(); wait(180); }
+    expect(stage()).toBe('pond');
+    wait(700);
+    tap();
+    wait(300);
+    tap();
     expect(stage()).toBe('play');
   });
 

@@ -96,11 +96,14 @@ export function isTurnOver(rule: TurnRule, run: Run, gain: number): boolean {
   return (time >= MOST_MS || actsIn(rule, run) >= rule.acts.of) && (rule.acts.rest?.(run) ?? true);
 }
 
-/** What the turn just played leaves behind. */
-export function playedIn(rule: TurnRule, pace: Difficulty, run: Run | null, outcome: Pick<GameOutcome, 'score' | 'foodEaten' | 'maxCombo' | 'maxLength'>): Played {
+/** What the turn just played leaves behind; `marks`: those it was played to (match.ts, `marksFor`). */
+export function playedIn(rule: TurnRule, pace: Difficulty, marks: readonly number[], run: Run | null, outcome: Pick<GameOutcome, 'score' | 'foodEaten' | 'maxCombo' | 'maxLength'>): Played {
   const told = rule.opens ?? rule.tells;
+  const points = run ? pointsOf(rule, run) : rule.opens ? 0 : outcome.score;
   return {
-    lilies: liliesFor(rule.marks[pace], run ? pointsOf(rule, run) : rule.opens ? 0 : outcome.score),
+    lilies: liliesFor(marks, points),
+    plain: liliesFor(rule.marks[pace], points),
+    points,
     count: told ? (run ? numberIn(run, told) : 0) : outcome.foodEaten ?? 0,
     row: rule.row ? outcome[rule.row] ?? 0 : 0,
   };

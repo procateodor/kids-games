@@ -1,4 +1,4 @@
-import { ROUNDS, LILIES, SIDES, across, total, type Match, type Side, type Way } from './match';
+import { LAST_ROUND, ROUNDS, LILIES, SIDES, across, total, windOf, type Match, type Side, type Way } from './match';
 
 /*
  * Where everything stands on the pond, for a pond of any size: the bank the two set off from, the lilies they hop on
@@ -109,16 +109,19 @@ export interface Standing {
 /** Before the match: both on the bank. */
 export const ASHORE: Standing = { at: { left: 0, right: 0 }, laid: [] };
 
-/** How long the lanes, or the bridge, of a match are: a lane has room for the best three turns there are, and for what was given. */
-export const lengthOf = (m: Match): number => (m.way === 'together' ? m.bridge : ROUNDS * LILIES + Math.max(m.given.left, m.given.right));
+/** How long the lanes, or the bridge, of a match are: a lane has room for the best three turns there are, for what was given and for the wind's one. */
+export const lengthOf = (m: Match): number => (m.way === 'together' ? m.bridge : ROUNDS * LILIES + Math.max(m.given.left, m.given.right) + 1);
 
 /**
  * Where the two friends stand after the turns played. In a race each is as far along their own lane as they have
  * lilies. On a bridge the one who played last stands on its newest lily and the other a little behind; once it is
- * whole, both are across.
+ * whole, both are across. `blown`: the wind before the last round has already carried them on.
  */
-export function standing(m: Match): Standing {
-  if (m.way === 'race') return { at: { left: total(m, 'left'), right: total(m, 'right') }, laid: [] };
+export function standing(m: Match, blown = true): Standing {
+  if (m.way === 'race') {
+    const wind = blown ? { left: 0, right: 0 } : windOf(m);
+    return { at: { left: total(m, 'left') - wind.left, right: total(m, 'right') - wind.right }, laid: [] };
+  }
   const all: LaidBy[] = [...SIDES.flatMap((side) => Array<Side>(m.given[side]).fill(side)), ...m.turns.flatMap((t) => Array<Side>(t.lilies).fill(t.side))];
   const laid = all.slice(0, m.bridge);
   if (all.length >= m.bridge) return { at: { left: m.bridge + 1, right: m.bridge + 1 }, laid };
@@ -126,6 +129,9 @@ export function standing(m: Match): Standing {
   if (!front) return ASHORE;
   return { at: { [front]: laid.length, [across(front)]: Math.max(0, laid.length - 2) } as Record<Side, number>, laid };
 }
+
+/** The wind blows in the hand-over before the last round of a race. */
+export const isWindy = (m: Match): boolean => m.way === 'race' && m.turns.length === LAST_ROUND;
 
 /** From one lily to the next takes this long; a long way goes quicker, so nobody waits for it. */
 export const HOP_MS = 250;

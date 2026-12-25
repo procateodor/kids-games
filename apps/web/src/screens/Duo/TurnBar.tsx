@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { cn, type CharacterId } from '@poiana/ui';
+import { cn } from '@poiana/ui';
 import { ClapSign, LilyIcon } from './art';
 import { INK, KEY_PAINT, SIDE } from './lily';
 import { PlayerFace, playerName } from './Face';
 import type { Live } from './live';
 import { LILIES, across, type Side } from './match';
-import type { Faces } from './store';
+import type { Faces, Who } from './store';
 import type { DuoStrings } from './strings';
 
 /** The claps are heard no closer together than this. */
@@ -36,7 +36,7 @@ export function TurnBar({ live, side, faces, s, still, onCheer }: { live: Live; 
 const R = 20;
 const ROUND = 2 * Math.PI * R;
 /** The player's face in the ring of the turn: full at its start, empty at its end; no number and no tick. */
-function TurnRing({ live, side, who, still, beam }: { live: Live; side: Side; who: CharacterId; still: boolean; beam: number }) {
+function TurnRing({ live, side, who, still, beam }: { live: Live; side: Side; who: Who; still: boolean; beam: number }) {
   const ring = useRef<SVGCircleElement>(null);
   useEffect(() => {
     const draw = (spent: number) => { if (ring.current) ring.current.style.strokeDashoffset = String(ROUND * spent); };
@@ -56,7 +56,7 @@ function TurnRing({ live, side, who, still, beam }: { live: Live; side: Side; wh
 }
 
 /** The friend of the one who waits: a tap, and it hops, claps and calls out. The game is not touched by it. */
-function CheerKey({ who, side, s, still, onCheer }: { who: CharacterId; side: Side; s: DuoStrings; still: boolean; onCheer(): void }) {
+function CheerKey({ who, side, s, still, onCheer }: { who: Who; side: Side; s: DuoStrings; still: boolean; onCheer(): void }) {
   const [cheers, setCheers] = useState(0);
   const last = useRef(-Infinity);
   const cheer = () => {

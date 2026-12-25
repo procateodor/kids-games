@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
 import { RotateCcw, X } from 'lucide-react';
-import { Button, CHARACTER_IDS, Confetti, cn, type CharacterId } from '@poiana/ui';
+import { Button, CHARACTER_IDS, Confetti, cn } from '@poiana/ui';
 import { BasketPart, BlanketPart, BuntingPart, BushPart, ButterflyPart, DuckPart, FlowerPart, TreePart, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE, WHITE_LILY } from './lily';
 import { PlayerFace, playerName } from './Face';
 import { SIDES, across, crowned, laid, praise, total, type Between, type Match, type Side } from './match';
 import { speck, waves } from './pondPlan';
 import { Tally } from './Pond';
-import { helperFor, type Faces } from './store';
+import { helperFor, type Faces, type Who } from './store';
 import { told, type DuoStrings } from './strings';
 import { useSize } from './useSize';
 
@@ -33,7 +33,7 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
     ? next.headStart ? s.end.nextHeadStart(playerName(faces[across(ahead)]), playerName(faces[ahead]), Math.abs(next.headStart)) : null
     : next.bridge !== match.bridge ? s.end.nextBridge(next.bridge, next.bridge > match.bridge) : null;
   return (
-    <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(176px,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] short:grid-rows-[minmax(0,1fr)]">
+    <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(176px,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] short:grid-rows-[minmax(0,1fr)]">
       <Picnic match={match} missing={missing} first={race ? first : SIDES} faces={faces} still={still} />
       <Button variant="quiet" size="icon" aria-label={s.close} onClick={onClose}
         className="absolute top-[max(12px,env(safe-area-inset-top))] left-[max(12px,env(safe-area-inset-left))] z-10 size-[48px] [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
@@ -43,8 +43,8 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
           <ul className="grid grid-cols-2 gap-2 sm:gap-4 max-[17rem]:grid-cols-1">
             {SIDES.map((side) => (
               <li key={side} data-praise={side} className={cn('grid min-w-0 content-start justify-items-center gap-1 rounded-2xl p-2.5 text-center [overflow-wrap:anywhere] short:p-2', SIDE[side].soft)}>
-                <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2">
-                  <span className="text-h3 font-black text-heading short:text-body">{playerName(faces[side])}</span>
+                <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2 short:gap-x-1.5">
+                  <span className="text-h3 font-black text-heading short:text-small">{playerName(faces[side])}</span>
                   <span role="img" aria-label={s.lilies(total(match, side))}><Tally side={side} n={total(match, side)} /></span>
                 </span>
                 <span className="text-small leading-snug font-bold text-foreground short:text-caption">{told(s, game, good[side])}</span>
@@ -144,7 +144,7 @@ function Picnic({ match, missing, first, faces, still }: { match: Match; missing
   );
 }
 
-function Guest({ side, who, wears, size, x, y, still }: { side: Side; who: CharacterId; wears: 'crown' | Side; size: number; x: number; y: number; still: boolean }) {
+function Guest({ side, who, wears, size, x, y, still }: { side: Side; who: Who; wears: 'crown' | Side; size: number; x: number; y: number; still: boolean }) {
   return (
     <div data-guest={side} className={cn('absolute', !still && 'animate-pop')} style={{ left: x - size / 2, top: y - size * 0.92, width: size, height: size, transformOrigin: '50% 90%', animationDelay: side === 'left' ? '60ms' : '160ms' }}>
       <PlayerFace who={who} size={size} still={still} pose={wears === 'crown' ? 'celebrate' : 'cheer'} expression="excited" wears={wears} flip={side === 'right'} />

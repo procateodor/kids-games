@@ -161,6 +161,16 @@ export const LanesSign = (props: Picture) => (
 );
 
 /** Two hands that clap, for the one who waits. */
+/** The wind, for the panel under the pond: three strokes that curl, with a petal of each player's colour in them. */
+export const WindSign = (props: Picture) => (
+  <Svg viewBox="0 0 120 80" {...props}>
+    <g fill="none" stroke="var(--color-blue-400)" strokeWidth="8" strokeLinecap="round">
+      <path d="M10 30H74a13 13 0 1 0 -13 -13" /><path d="M26 48H100a13 13 0 1 0 -13 -13" /><path d="M14 64H66" />
+    </g>
+    <ellipse cx="86" cy="64" rx="9" ry="5.500" transform="rotate(-18 86 64)" fill={INK.left.face} /><ellipse cx="22" cy="14" rx="9" ry="5.500" transform="rotate(24 22 14)" fill={INK.right.face} />
+  </Svg>
+);
+
 export const ClapSign = (props: Picture) => (
   <Svg viewBox="0 0 24 24" {...props}>
     <path d="M12.500 2.500 v2.500 M17 3.500 l-1.200 2.200 M8 3.500 l1.200 2.200" stroke={c('gold-500')} strokeWidth="2" strokeLinecap="round" />

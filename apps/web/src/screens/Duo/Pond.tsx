@@ -5,7 +5,7 @@ import { INK, LeafPart, LilyPart, SIDE, WHITE_LILY } from './lily';
 import { PlayerFace } from './Face';
 import { SIDES, type Side, type Way } from './match';
 import { hopMs, leaps, planPond, speck, stopAt, waves, type LaidBy, type PondPlan, type Spot, type Standing } from './pondPlan';
-import type { Faces } from './store';
+import type { Faces, Who } from './store';
 import { useSize } from './useSize';
 
 /*
@@ -25,6 +25,8 @@ export interface PondProps extends Standing {
   butterfly?: 'flies' | Side | null;
   /** The friend who brings what the bridge lacks. */
   helper?: CharacterId | null;
+  /** It blows across, before the last round of a race. */
+  wind?: boolean;
   still: boolean;
   /** A friend comes down on a lily: the how-manieth of this walk. */
   onHop?(n: number): void;
@@ -32,7 +34,7 @@ export interface PondProps extends Standing {
   className?: string;
 }
 
-export function Pond({ way, lilies, faces, at, laid, forward, butterfly = null, helper = null, still, onHop, className }: PondProps) {
+export function Pond({ way, lilies, faces, at, laid, forward, butterfly = null, helper = null, wind = false, still, onHop, className }: PondProps) {
   const box = useRef<HTMLDivElement>(null);
   const [w, h, top] = useSize(box);
   const plan = w > 0 && h > 0 ? planPond(way, lilies, w, h, top) : null;
@@ -46,6 +48,7 @@ export function Pond({ way, lilies, faces, at, laid, forward, butterfly = null, 
             <Hopper key={side} side={side} who={faces[side]} plan={plan} at={at[side]} still={still} forward={forward} onHop={onHop} />
           ))}
           {helper && <Helper who={helper} plan={plan} at={laid.lastIndexOf('friend')} still={still} />}
+          {wind && !still && <Wind tall={plan.tall} w={w} h={h} />}
           {butterfly && <Butterfly plan={plan} on={butterfly} still={still} />}
         </>
       )}
@@ -59,7 +62,7 @@ export function Pond({ way, lilies, faces, at, laid, forward, butterfly = null, 
 const FEET = 106 / 120;
 const place = (x: number, y: number, sx: number, sy: number) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
 
-function Hopper({ side, who, plan, at, still, forward, onHop }: { side: Side; who: CharacterId; plan: PondPlan; at: number; still: boolean; forward: Side | null; onHop?(n: number): void }) {
+function Hopper({ side, who, plan, at, still, forward, onHop }: { side: Side; who: Who; plan: PondPlan; at: number; still: boolean; forward: Side | null; onHop?(n: number): void }) {
   const el = useRef<HTMLDivElement>(null);
   const stops = plan.stops[side];
   const stop = Math.min(at, stops.length - 1);
@@ -99,7 +102,7 @@ function Hopper({ side, who, plan, at, still, forward, onHop }: { side: Side; wh
 }
 
 /** Another of the friends, in the water beside the lilies they have brought. */
-function Helper({ who, plan, at, still }: { who: CharacterId; plan: PondPlan; at: number; still: boolean }) {
+function Helper({ who, plan, at, still }: { who: Who; plan: PondPlan; at: number; still: boolean }) {
   const spot = plan.stops.left[Math.max(1, at)]!;
   const size = plan.friend * 0.84;
   const x = Math.max(size * 0.6, Math.min(spot.x + plan.friend * (plan.tall && spot.x > plan.friend * 2 ? -0.9 : 0.9), plan.tall ? spot.x + plan.friend : plan.far - size * 0.3));
@@ -128,6 +131,24 @@ function Butterfly({ plan, on, still }: { plan: PondPlan; on: 'flies' | Side; st
     <div ref={el} data-butterfly={on} className={cn('absolute top-0 left-0', !still && 'transition-transform duration-500 ease-(--ease-out)')} style={{ transform: `translate(${at.x}px, ${at.y}px)`, zIndex: 9999 }}>
       <svg viewBox="-34 -30 68 60" className="absolute max-w-none" style={{ width: plan.friend * 0.56, height: plan.friend * 0.5, left: -plan.friend * 0.28, top: -plan.friend * 0.26 }}><ButterflyPart flutter={!still} /></svg>
     </div>
+  );
+}
+
+/** The wind: long strokes that curl at their end, and a few petals, from the near bank to the far one. */
+function Wind({ tall, w, h }: { tall: boolean; w: number; h: number }) {
+  const [long, broad] = tall ? [h, w] : [w, h];
+  return (
+    <svg data-wind="" viewBox={`0 0 ${long} ${broad}`} className="absolute top-0 left-0 overflow-visible" style={{ width: long, height: broad, zIndex: 9998, transformOrigin: '0 0', transform: tall ? `translateY(${h}px) rotate(-90deg)` : undefined }}>
+      {Array.from({ length: 7 }, (_, i) => {
+        const y = ((i + 0.5) / 7) * broad;
+        return (
+          <g key={i} style={{ animation: `duo-wind 1.15s cubic-bezier(.3,.1,.4,1) ${(speck(i, 9) * 420).toFixed(0)}ms both` }}>
+            <path d={`M${-long * 0.34} ${y}q${long * 0.09} -14 ${long * 0.17} 0t${long * 0.13} -4a9 9 0 1 0 -10 -10`} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".9" />
+            <ellipse cx={-long * 0.02} cy={y + 14} rx="7" ry="4" transform={`rotate(${i * 50} ${-long * 0.02} ${y + 14})`} fill={i % 2 ? INK.left.face : INK.right.face} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

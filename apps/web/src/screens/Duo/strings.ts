@@ -40,6 +40,8 @@ export interface DuoStrings {
   score(name: string, n: number): string;
   bridge(n: number, of: number): string;
   headStart(name: string, n: number): string;
+  /** Before the last round of a race: both go on a little. */
+  wind: string;
   leave: { title: string; stay: string; go: string };
   end: {
     first(name: string): string; both: string; bridge: string; bridgeHelped: string; helped(name: string, n: number): string;
@@ -65,12 +67,17 @@ export function told(s: DuoStrings, game: string, praise: Praise): string {
   }
 }
 
-/** „lui Țup”, „Ilincăi”: whose, and to whom. */
-const OF: Readonly<Record<string, string>> = { Ilinca: 'Ilincăi' };
-const of = (name: string) => OF[name] ?? `lui ${name}`;
-
-/** The two friends who are girls. */
-const SHE: ReadonlySet<string> = new Set(['Ilinca', 'Mimi']);
+/*
+ * A friend's name, or that of the child's own character, which is a creature with its article („Vulpița”, „Ursulețul”:
+ * avatar/names.ts), in the forms a Romanian sentence asks for. A test goes through them all.
+ */
+/** Whose, and to whom: „lui Țup”, „Ilincăi”, „Vulpiței”, „Ursulețului”. */
+const OF: Readonly<Record<string, string>> = { Ilinca: 'Ilincăi', Pisica: 'Pisicii', Lebăda: 'Lebedei' };
+export const of = (name: string) => OF[name] ?? (name.endsWith('ul') ? `${name}ui` : name.endsWith('a') ? `${name.slice(0, -1)}ei` : `lui ${name}`);
+/** Called out: „Bravo, Vulpiță!”, „Bravo, Ursuleț!”. */
+const CALLED: Readonly<Record<string, string>> = { Ilinca: 'Ilinca', Leul: 'Leule' };
+export const called = (name: string) => CALLED[name] ?? (name.endsWith('ul') ? name.slice(0, -2) : name.endsWith('a') ? `${name.slice(0, -1)}ă` : name);
+export const isShe = (name: string) => name.endsWith('a') || name === 'Mimi';
 
 /** `m`: the thing is masculine in Romanian („cei mai mulți morcovi”). */
 const ro = (one: string, many: string, row?: (n: number) => string, m = false): Thing => ({
@@ -110,16 +117,17 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     cheers: ['Hai!', 'Bravo!', 'Ura!', 'Așa!'],
     over: 'Gata!',
     allFive: 'Toți cinci!',
-    wellDone: (name) => `Bravo, ${name}!`,
+    wellDone: (name) => `Bravo, ${called(name)}!`,
     on: 'Mai departe',
     lilies: roLilies,
     liliesOf: (n, max) => `${n} din ${roLilies(max)}`,
     score: (name, n) => `${name}: ${roLilies(n)}`,
     bridge: (n, max) => `Podul: ${n} din ${roLilies(max)}`,
+    wind: 'Vântul vă duce mai departe!',
     headStart: (name, n) => `${name} pornește cu ${roLilies(n)} în față`,
     leave: { title: 'Vă opriți aici?', stay: 'Mai jucăm', go: 'Ieșim' },
     end: {
-      first: (name) => `${name} a ajuns ${SHE.has(name) ? 'prima' : 'primul'}!`,
+      first: (name) => `${name} a ajuns ${isShe(name) ? 'prima' : 'primul'}!`,
       both: 'Ați ajuns deodată!',
       bridge: 'Ați făcut podul!',
       bridgeHelped: 'Podul e gata!',
@@ -186,6 +194,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     liliesOf: (n, max) => `${n} of ${enLilies(max)}`,
     score: (name, n) => `${name}: ${enLilies(n)}`,
     bridge: (n, max) => `The bridge: ${n} of ${enLilies(max)}`,
+    wind: 'The wind carries you on!',
     headStart: (name, n) => `${name} starts ${enLilies(n)} ahead`,
     leave: { title: 'Stop here?', stay: 'Keep playing', go: 'Leave' },
     end: {

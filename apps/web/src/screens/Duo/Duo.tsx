@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@poiana/ui';
+import { useAvatar } from '@/avatar/store';
+import { useCloset } from '@/avatar/useCloset';
 import type { Locale } from '@poiana/shared';
 import { DuelTurn, turnWatch, type Duel } from '@/games/kit/duel';
 import { PadWords } from '@/games/kit/padWords';
@@ -25,11 +27,11 @@ import { INK } from './lily';
 import { End } from './End';
 import { HandOver } from './HandOver';
 import { createLive } from './live';
-import { FRESH, LILIES, SIDES, across, isOver, liliesFor, newMatch, nextTime, whoseTurn, withCheers, withTurn, type Match, type Played, type Side, type Way } from './match';
+import { FRESH, LILIES, SIDES, across, isOver, liliesFor, marksFor, newMatch, nextTime, whoseTurn, withCheers, withTurn, type Match, type Played, type Side, type Way } from './match';
 import { DUO_PATH } from './paths';
 import { Setup, soundToAsk, type PlayerChoice } from './Setup';
 import { DuoSound } from './sound';
-import { useDuo, type Faces } from './store';
+import { facesOf, useDuo } from './store';
 import { DUO_STRINGS, type DuoStrings } from './strings';
 import { TurnBar } from './TurnBar';
 import { HELP, isTurnOver, playedIn, pointsOf, shortened, spent, type Run, type TurnRule } from './turns';
@@ -64,8 +66,12 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const { sound } = useGameSound((level) => new DuoSound(level));
   const rule = useMemo(() => { const n = Number(query('turn')); return n > 0 ? shortened(whole, n) : whole; }, [whole]);
 
-  const [left, right, choose] = [useDuo((d) => d.left), useDuo((d) => d.right), useDuo((d) => d.choose)];
-  const faces = useMemo<Faces>(() => ({ left, right }), [left, right]);
+  // (settled as the page comes: nobody's friend changes in the middle of a match)
+  const made = useAvatar((a) => !!a.look);
+  const closet = useCloset(made);
+  const [own] = useState(made && !!closet);
+  const { left, right, mine, choose } = useDuo();
+  const faces = useMemo(() => facesOf({ left, right, mine }, own), [left, right, mine, own]);
   const [players, setPlayers] = useState(PLAYERS);
   const [between, setBetween] = useState(FRESH);
   const [stage, setStage] = useState<Stage>('setup');
@@ -88,7 +94,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     setNth((n) => n + 1);
     let m = newMatch(way, first, { left: players.left.help, right: players.right.help }, from);
     // (a dev-tools build: `?played=4` opens a match with its first turns behind it, to look at how it ends)
-    for (let i = Number(query('played')); i > 0; i--) m = withTurn(m, { lilies: 2, count: 2, row: 0 });
+    for (let i = Number(query('played')); i > 0; i--) m = withTurn(m, { lilies: i % 2 + 2, plain: i % 2 + 2, points: 1, count: 2, row: 0 });
     setMatch(m);
     setStage('pond');
   };
@@ -98,6 +104,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
 
   const side = match ? whoseTurn(match) : 'left';
   const pace = players[side].pace;
+  const marks = useMemo(() => (match ? marksFor(match, rule.marks[pace]) : rule.marks[pace]), [match, rule, pace]);
   const [live] = useState(createLive);
   const startKey = useRef(() => {});
   const run = useRef<Run | null>(null);
@@ -112,7 +119,6 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   };
   useEffect(() => {
     if (stage !== 'play') return;
-    const marks = rule.marks[pace];
     let score = 0;
     let open = 1;
     turnWatch.step = (now) => {
@@ -127,11 +133,11 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
       if (r.status === 'playing' && isTurnOver(rule, r, gain)) r.status = 'won';
     };
     return () => { turnWatch.step = null; };
-  }, [stage, rule, pace, side, live, sound]);
+  }, [stage, rule, marks, side, live, sound]);
   // (a run that is left reports as well, and a turn is counted once: only the one being played has a say)
   const finish = (o: GameOutcome) => {
     if (stage !== 'play') return;
-    setPlayed(playedIn(rule, pace, run.current, o));
+    setPlayed(playedIn(rule, pace, marks, run.current, o));
     setStage('done');
   };
   useEffect(() => {
@@ -175,7 +181,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   return (
     <div data-ui data-duo={stage} className="fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none">
       {stage === 'setup' || !match ? (
-        <Setup game={title} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still}
+        <Setup game={title} own={own} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still}
           onFace={(who, face) => { choose(who, face); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
       ) : stage === 'end' ? (
         <End match={match} next={between} game={game.id} faces={faces} s={s} still={still}

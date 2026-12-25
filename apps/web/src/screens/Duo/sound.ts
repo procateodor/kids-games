@@ -32,6 +32,9 @@ export class DuoSound extends GameSound {
 
   chosen() { this.tone(620, 0.07, { type: 'sine', to: 780, gain: 0.09 }); }
 
+  /** A breath of wind over the water, up and down again. */
+  wind() { [[392, 587, 0], [523, 784, 0.2], [784, 494, 0.45]].forEach(([from, to, delay]) => this.tone(from!, 0.5, { type: 'sine', to: to!, gain: 0.07, delay: delay! })); }
+
   /** Everyone at the picnic. */
   feast() { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => this.tone(f, i === 5 ? 0.5 : 0.18, { type: 'triangle', delay: i * 0.13, gain: 0.15 })); }
 }

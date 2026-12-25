@@ -86,11 +86,13 @@ describe('what a turn leaves', () => {
   it('its lilies by the marks of the pace it was played at', () => {
     const run = (score: number): Run => ({ status: 'won', score, timeMs: 1 });
     const outcome = { score: 0, foodEaten: 6, maxLength: 9 };
-    expect(playedIn(moves, 'calm', run(1700), outcome)).toEqual({ lilies: 3, count: 6, row: 9 });
-    expect(playedIn(moves, 'classic', run(1700), outcome)).toEqual({ lilies: 5, count: 6, row: 9 });
+    expect(playedIn(moves, 'calm', moves.marks.calm, run(1700), outcome)).toEqual({ lilies: 3, plain: 3, points: 1700, count: 6, row: 9 });
+    expect(playedIn(moves, 'classic', moves.marks.classic, run(1700), outcome)).toEqual({ lilies: 5, plain: 5, points: 1700, count: 6, row: 9 });
+    // (eased marks open more, and how many the game's own would have is kept beside them)
+    expect(playedIn(moves, 'calm', moves.marks.calm.map((m) => m / 2), run(1700), outcome)).toMatchObject({ lilies: 5, plain: 3 });
     // (a run that ended before its first step is known by its report alone)
-    expect(playedIn(moves, 'calm', null, { score: 1650 })).toEqual({ lilies: 3, count: 0, row: 0 });
-    expect(playedIn(ruleOf('perechile')!, 'calm', null, { score: 900 })).toEqual({ lilies: 1, count: 0, row: 0 });
+    expect(playedIn(moves, 'calm', moves.marks.calm, null, { score: 1650 })).toEqual({ lilies: 3, plain: 3, points: 1650, count: 0, row: 0 });
+    expect(playedIn(ruleOf('perechile')!, 'calm', ruleOf('perechile')!.marks.calm, null, { score: 900 })).toEqual({ lilies: 1, plain: 1, points: 0, count: 0, row: 0 });
   });
 
   it('a shortened turn is the same turn, shorter', () => {
@@ -160,6 +162,6 @@ describe.each(ids)('a turn of %s', (id) => {
     expect(s.timeMs).toBeLessThanOrEqual(rule.acts ? MOST_MS + GRACE_MS + 1000 : TURN_MS + GRACE_MS + 1000);
     if (!rule.acts) expect(s.timeMs).toBeGreaterThanOrEqual(TURN_MS);
     expect(spent(rule, s)).toBe(1);
-    expect(playedIn(rule, 'calm', s, { score }).lilies).toBeGreaterThan(1);
+    expect(playedIn(rule, 'calm', rule.marks.calm, s, { score }).lilies).toBeGreaterThan(1);
   });
 });

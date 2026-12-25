@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGE, LILIES, MOST_HEAD_START, GIFT, ROUNDS, SIDES, newMatch, withTurn, type Way } from './match';
-import { ASHORE, HOP_MS, hopMs, leaps, lengthOf, planPond, standing, stopAt } from './pondPlan';
+import { ASHORE, HOP_MS, hopMs, leaps, isWindy, lengthOf, planPond, standing, stopAt } from './pondPlan';
 
 /** The pond's own box on the screens the app is looked at on: what the panel beside or under it leaves. */
 const PONDS: ReadonlyArray<readonly [string, number, number, number]> = [
@@ -47,13 +47,24 @@ describe.each(PONDS)('the pond of %s (%i x %i)', (_, w, h, top) => {
 
 describe('where the two stand', () => {
   const none = { left: false, right: false };
-  const played = (lilies: number) => ({ lilies, count: 0, row: 0 });
+  const played = (lilies: number) => ({ lilies, plain: lilies, points: 0, count: 0, row: 0 });
 
   it('in a race: each as far along as the lilies they have, the head start with them', () => {
     const start = newMatch('race', 'left', none, { headStart: -3, bridge: 18 });
     expect(standing(start)).toEqual({ at: { left: 0, right: 3 }, laid: [] });
     expect(standing(withTurn(start, played(4))).at).toEqual({ left: 4, right: 3 });
-    expect(lengthOf(start)).toBe(18);
+    expect(lengthOf(start)).toBe(19);
+  });
+
+  it('before the last round: first as they have hopped, then as the wind has carried them, and never past the end of the lane', () => {
+    let m = newMatch('race', 'left', none, { headStart: 5, bridge: 18 });
+    for (const n of [5, 1, 5, 1]) { expect(isWindy(m)).toBe(false); m = withTurn(m, played(n)); }
+    expect(isWindy(m)).toBe(true);
+    expect(standing(m, false).at).toEqual({ left: 15, right: 2 });
+    expect(standing(m).at).toEqual({ left: 16, right: 10 });
+    for (const n of [5, 5]) m = withTurn(m, played(n));
+    expect(isWindy(m)).toBe(false);
+    expect(standing(m).at.left).toBe(lengthOf(m));
   });
 
   it('on a bridge: the one who played last in front, the other a little behind, each lily in the colour of who laid it', () => {
