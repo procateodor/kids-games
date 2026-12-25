@@ -28,8 +28,6 @@ export interface ProfileStrings {
   stances: Record<Stance, string>;
   name: { noun: string; word: string; before: string; after: string; listen: string };
   card: { title: string; stars: (n: number) => string; best: string; empty: string; next: string };
-  /** On the league's page: what the child's own row and the card over the table lead to. */
-  invite: string; mine: string;
 }
 
 const ro: ProfileStrings = {
@@ -48,13 +46,12 @@ const ro: ProfileStrings = {
   left: ({ have, of, game }, title) => `Încă ${of - have === 1 ? 'o stea' : roCount(of - have, 'stea', 'stele')} ${game ? `la ${title}` : 'în orice joc'}`,
   goThere: (title) => `Hai la ${title}`, play: 'Hai la joacă',
   forGems: 'Cu pietre prețioase', trying: (name, price) => `Probezi: ${name}. Costă ${price}.`, takeOff: 'Dă jos', buy: (price) => `Cumpără cu ${price}`, sure: 'Atinge iar ca să cumperi',
-  short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`, bought: (name, left) => `E a ta pentru totdeauna: ${name}. Îți rămân ${left}.`, notKept: 'Nu am putut-o păstra pe tabletă, așa că nu ai plătit nimic.',
+  short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`, bought: (name, left) => `Ai cumpărat: ${name}. Rămâne pentru totdeauna. Mai ai ${left}.`, notKept: 'Nu s-a putut păstra. Nu ai plătit nimic.',
   won: (names) => (names.length === 1 ? `Bravo! Ai câștigat: ${names[0]}` : `Bravo! Ai câștigat ${roCount(names.length, 'lucru nou', 'lucruri noi')}`), fresh: 'Nou',
   toSee: (n) => (n === 1 ? 'un lucru nou' : roCount(n, 'lucru nou', 'lucruri noi')),
   stances: { idle: 'Stă liniștit', wave: 'Face cu mâna', cheer: 'Sare de bucurie', celebrate: 'Face o piruetă', think: 'Se gândește', point: 'Arată ceva', sleep: 'Doarme' },
   name: { noun: 'Cine', word: 'Cum', before: 'Numele dinainte', after: 'Alt nume', listen: 'Ascultă numele' },
   card: { title: 'Cartonașul meu', stars: (n) => roCount(n, 'stea', 'stele'), best: 'Cele mai frumoase trofee', empty: 'Joacă un nivel și aici vin stelele tale!', next: 'Urmează' },
-  invite: 'Fă-ți personajul', mine: 'Personajul tău',
 };
 
 const en: ProfileStrings = {
@@ -73,13 +70,12 @@ const en: ProfileStrings = {
   left: ({ have, of, game }, title) => `${enCount(of - have, 'more star', 'more stars')} in ${game ? title : 'any game'}`,
   goThere: (title) => `Play ${title}`, play: 'Go and play',
   forGems: 'For gems', trying: (name, price) => `Trying on: ${name}. It costs ${price}.`, takeOff: 'Take it off', buy: (price) => `Buy for ${price}`, sure: 'Tap again to buy',
-  short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`, bought: (name, left) => `Yours for good: ${name}. You have ${left} left.`, notKept: 'It could not be kept on this device, so you paid nothing.',
+  short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`, bought: (name, left) => `Yours for good: ${name}. You have ${left} left.`, notKept: 'It could not be kept. You paid nothing.',
   won: (names) => (names.length === 1 ? `Well done! You won: ${names[0]}` : `Well done! You won ${names.length} new things`), fresh: 'New',
   toSee: (n) => enCount(n, 'new thing', 'new things'),
   stances: { idle: 'Stands still', wave: 'Waves', cheer: 'Jumps for joy', celebrate: 'Does a twirl', think: 'Thinks', point: 'Points', sleep: 'Sleeps' },
   name: { noun: 'Who', word: 'What', before: 'The name before', after: 'Another name', listen: 'Hear the name' },
   card: { title: 'My card', stars: (n) => enCount(n, 'star', 'stars'), best: 'Best trophies', empty: 'Play a level and your stars land here!', next: 'Up next' },
-  invite: 'Make your character', mine: 'Your character',
 };
 
 export const PROFILE_STRINGS: Record<Locale, ProfileStrings> = { ro, en };

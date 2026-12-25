@@ -135,6 +135,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const [bursts, setBursts] = useState(0);
   /** Something for gems that is only tried on: shown, never kept, gone with the next choice. */
   const [trying, setTrying] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
   const [said, setSaid] = useState('');
   const sound = useDressingSound();
   const voice = useVoice('', false, locale);
@@ -205,27 +206,27 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
     sound()[id === NONE ? 'off' : 'wear']();
     change((from, all) => putOn(from, drawer, id, all, now.current.past));
   }, [change, sound, setTrying]);
-  const onTry = useCallback((key: string) => { sound().wear(); setTrying(key); }, [sound, setTrying]);
+  const onTry = useCallback((key: string) => { sound().wear(); setLost(false); setTrying(key); }, [sound, setTrying, setLost]);
   const buy = () => {
     if (!tried || !w) return;
     const name = tried.piece.name[locale];
     const got = buyPiece(w, tried.drawer, tried.piece.id);
-    if (got === 'not-kept') setSaid(s.notKept);
+    setLost(got === 'not-kept');
     if (got !== 'bought' && got !== 'owned') return;
     setSaid(s.bought(name, count(useGamificationStore.getState().data.gems)));
     setBursts((n) => n + 1);
     change((from, all) => putOn(from, tried.drawer, tried.piece.id, all));
     sound().win();
   };
-  const pickSet = useCallback((id: string) => { sound().mix(); change((from, all) => dressIn(from, all.outfits.find((o) => o.id === id)!)); }, [change, sound]);
+  const pickSet = useCallback((id: string) => { sound().mix(); change((from, all) => dressIn(from, all.outfits.find((o) => o.id === id)!, all)); }, [change, sound]);
   const pickStance = useCallback((id: string) => { sound().wear(); change((from) => stand(from, id as Stance)); }, [change, sound]);
 
   return (
-    <section ref={section} aria-label={s.signs.label} data-dressing="" className="grid grid-cols-[minmax(0,1fr)] content-start [--stage:clamp(150px,calc(60svh-180px),416px)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-1rem)]">
+    <section ref={section} aria-label={s.signs.label} data-dressing="" className="grid grid-cols-[minmax(0,1fr)] content-start [--stage:clamp(172px,calc(60svh-180px),416px)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-4.75rem)]">
       <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
-        tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); }} />}
+        tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
         className="sticky top-0 z-20 h-(--stage) max-[19rem]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
       <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--stage) z-20 max-[19rem]:static split:static short:sticky short:top-0" />
@@ -234,7 +235,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
           onPaint={(id) => { const tint = open === 'name' || open === 'new' || open === 'sets' || open === 'stance' ? undefined : TINT_OF[open]; if (tint) { sound().paint(); change((from) => paint(from, tint, id)); } }}
           turner={<NameTurner name={name} locale={locale} s={s} voice={voice} onName={(next) => { sound().open(); useAvatar.getState().rename(next); voice.say(nameText(next, locale)); }} />} />}
       </div>
-      <p role="status" className={said === s.notKept ? 'text-small font-bold text-foreground split:col-start-2' : 'sr-only'}>{said}</p>
+      <p role="status" className="sr-only">{said}</p>
     </section>
   );
 }
@@ -250,9 +251,9 @@ function Drawer({ open, closet, look, gifts, owns, data, locale, s, past, pick, 
   const { pieces, tints } = look;
   // the figure on a stance's key: everything it wears, and the same object from one stance to the next
   const posed = useMemo<Look>(() => ({ pieces, tints, stance: 'idle' }), [pieces, tints]);
-  const sets = useMemo(() => w.outfits.map((o) => dressIn({ ...shown, pieces: { ...shown.pieces, hair: pieces.hair } }, o)), [w, shown, pieces.hair]);
+  const sets = useMemo(() => w.outfits.map((o) => dressIn({ ...shown, pieces: { ...shown.pieces, hair: pieces.hair } }, o, w)), [w, shown, pieces.hair]);
   const title = (worn?: string) => (
-    <h2 className="flex flex-wrap items-baseline gap-x-2 text-body leading-tight font-black text-heading short:sr-only">{s.signs.names[open]}
+    <h2 className="flex flex-wrap items-baseline gap-x-2 text-body leading-tight font-black text-heading short:sr-only [@media(max-height:600px)]:sr-only">{s.signs.names[open]}
       <span aria-live="polite" className="text-small font-bold text-muted-foreground">{worn}</span></h2>
   );
   if (open === 'name') return <>{title()}{turner}</>;
@@ -282,7 +283,7 @@ function Drawer({ open, closet, look, gifts, owns, data, locale, s, past, pick, 
       {title(worn?.name[locale] ?? s.none[open])}
       {tint && <Colours label={s.colour} colours={w.colours(tint, look)} chosen={tints[tint]} locale={locale} asleep={open !== 'kind' && !worn?.tinted} onPaint={onPaint} />}
       <Choice label={s.signs.names[open]} className={SHELF}>
-        {mayBeEmpty(open) && <NoneKey id={pieceKey(open, NONE)} name={s.none[open] ?? ''} on={!worn} onPick={pick} />}
+        {mayBeEmpty(open, pieces.kind) && <NoneKey id={pieceKey(open, NONE)} name={s.none[open] ?? ''} on={!worn} onPick={pick} />}
         {own.map((p) => (
           <PieceKey key={p.id} closet={closet} drawer={open} piece={p} shown={shown} locale={locale} on={p.id === worn?.id} onPick={pick}
             body={open === 'kind' ? putOn(look, 'kind', p.id, w, past).tints.body : undefined} fresh={isNew.has(pieceKey(open, p.id)) ? s.fresh : undefined} />

@@ -1,0 +1,154 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { emptyAvatar, useAvatar } from '@/avatar/store';
+import { openCloset, type Closet } from '@/avatar/useCloset';
+import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { Dressing } from './Dressing';
+
+let closet: Closet;
+beforeAll(async () => { closet = await openCloset(); });
+beforeEach(() => { localStorage.clear(); useAvatar.setState(emptyAvatar); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); act(() => useGamificationStore.getState().reset()); });
+
+function Page() {
+  const data = useGamificationStore((s) => s.data);
+  return <Dressing closet={closet} data={data} locale="ro" still titleId="t" />;
+}
+const show = (record: Partial<ReturnType<typeof emptyData>> = {}) => {
+  act(() => useGamificationStore.setState({ data: { ...emptyData(), ...record } }));
+  return render(<MemoryRouter><Page /></MemoryRouter>);
+};
+const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const open = (name: string | RegExp) => fireEvent.click(screen.getByRole('tab', { name }));
+const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+const worn = (drawer: 'hat' | 'kind' | 'clothes') => useAvatar.getState().look?.pieces[drawer];
+const gems = () => useGamificationStore.getState().data.gems;
+
+describe('dressing up', () => {
+  it('keeps each choice at once, steps back and forward, and leaves the device alone until something is chosen', () => {
+    show();
+    expect(useAvatar.getState().look).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cum era înainte' })).toHaveAttribute('aria-disabled', 'true');
+    open('Pălării');
+    choose('Șapcă');
+    expect(worn('hat')).toBe('cap');
+    expect(JSON.parse(localStorage.getItem('poiana.avatar.v1')!)).toMatchObject({ state: { look: { pieces: { hat: 'cap' } } } });
+    tap('Cum era înainte');
+    expect(worn('hat')).toBe('none');
+    tap('Înapoi la ce ai schimbat');
+    expect(worn('hat')).toBe('cap');
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(worn('hat')).toBe('none');
+  });
+
+  it('a child has no key that takes the clothes off; an animal has', () => {
+    show();
+    open('Haine');
+    expect(screen.getByRole('radio', { name: 'Fără haine' })).toBeInTheDocument();
+    choose('Fără haine');
+    open('Cine sunt');
+    choose('Copil');
+    expect(worn('clothes')).toBe('shirt');
+    open('Haine');
+    expect(screen.queryByRole('radio', { name: 'Fără haine' })).toBeNull();
+  });
+
+  it('„Surprinde-mă” only mixes what is the child’s', () => {
+    show();
+    const free = new Set(Object.entries(closet.WARDROBE.drawers).flatMap(([d, all]) => all.filter((p) => !p.need).map((p) => `${d}/${p.id}`)));
+    for (let i = 0; i < 12; i++) {
+      tap('Surprinde-mă');
+      const pieces = Object.entries(useAvatar.getState().look!.pieces).map(([d, id]) => `${d}/${id}`);
+      expect(pieces.filter((k) => !free.has(k) && !k.endsWith('/none'))).toEqual([]);
+    }
+  });
+
+  it('turns the name, both words agreeing', () => {
+    show();
+    open('Nume');
+    const [noun, word] = screen.getAllByRole('button', { name: /Alt nume/ });
+    fireEvent.click(noun!); fireEvent.click(word!);
+    const name = useAvatar.getState().name!;
+    expect(name).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^\S+ .+$/);
+  });
+});
+
+describe('what is won by playing', () => {
+  it('says its way and leads there; once won it is told once and is the child’s', () => {
+    const { unmount } = show();
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: /Cască de astronaut.*9 stele la Racheta/ }));
+    const way = screen.getByRole('dialog', { name: 'Cască de astronaut' });
+    expect(within(way).getByRole('link', { name: /Racheta/ })).toHaveAttribute('href', expect.stringContaining('/jocuri/racheta'));
+    expect(worn('hat')).toBeUndefined();
+    unmount();
+
+    useAvatar.setState({ look: closet.WARDROBE.first });
+    const levels = Object.fromEntries([1, 2, 3].map((i) => [`l${i}`, { stars: 3 as const, bestScore: 1, completed: true, plays: 1 }]));
+    const second = show({ games: { racheta: { levels, endlessBest: {} } } });
+    expect(screen.getByRole('tab', { name: /Nou/ })).toHaveAttribute('aria-selected', 'true');
+    choose('Cască de astronaut');
+    expect(worn('hat')).toBe(closet.WARDROBE.drawers.hat.find((p) => p.name.ro === 'Cască de astronaut')!.id);
+    second.unmount();
+    render(<MemoryRouter><Page /></MemoryRouter>);
+    expect(screen.queryByRole('tab', { name: /Nou/ })).toBeNull();
+  });
+});
+
+describe('what is bought with gems', () => {
+  const KEY = /^Pălărie de hrib\. 100 de pietre prețioase$/;
+
+  it('is tried on for free, bought by a second, calm tap, and paid once', () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    show({ gems: 130 });
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    expect([gems(), useAvatar.getState().look]).toEqual([130, null]);
+    tap('Cumpără cu 100 de pietre prețioase');
+    tap('Atinge iar ca să cumperi'); // (a double tap)
+    expect(gems()).toBe(130);
+    act(() => vi.advanceTimersByTime(700));
+    const key = screen.getByRole('button', { name: 'Atinge iar ca să cumperi' });
+    fireEvent.click(key); fireEvent.click(key);
+    expect([gems(), worn('hat')]).toEqual([30, 'mushroom']);
+    expect(screen.getByRole('radio', { name: 'Pălărie de hrib' })).toBeChecked();
+    expect(screen.getByText(/Ai cumpărat: Pălărie de hrib.*30 de pietre/)).toBeInTheDocument();
+  });
+
+  it('the question goes away by itself, and taking it off leaves everything as it was', () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    show({ gems: 130 });
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    tap('Cumpără cu 100 de pietre prețioase');
+    act(() => vi.advanceTimersByTime(5100));
+    expect(screen.queryByRole('button', { name: 'Atinge iar ca să cumperi' })).toBeNull();
+    tap('Dă jos');
+    expect(screen.queryByRole('button', { name: /Cumpără/ })).toBeNull();
+    expect([gems(), useAvatar.getState().look]).toEqual([130, null]);
+  });
+
+  it('short of gems, says kindly how many are missing', () => {
+    show({ gems: 60 });
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    expect(screen.getByText('Îți mai trebuie 40 de pietre prețioase')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Îți mai trebuie 40/ }));
+    expect([gems(), useAvatar.getState().look]).toEqual([60, null]);
+  });
+
+  it('that cannot be kept is said, and not paid', () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    show({ gems: 130 });
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    tap('Cumpără cu 100 de pietre prețioase');
+    act(() => vi.advanceTimersByTime(700));
+    tap('Atinge iar ca să cumperi');
+    expect(screen.getByText('Nu s-a putut păstra. Nu ai plătit nimic.')).toBeInTheDocument();
+    expect(gems()).toBe(130);
+  });
+});
