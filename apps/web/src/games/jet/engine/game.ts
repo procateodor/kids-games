@@ -69,7 +69,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    safeUntilMs: 0, spare: 0, fresh: true,
+    safeUntilMs: 0, spare: 0, fresh: true, ease: 0, calm: 0, lentMs: 0,
   };
 }
 
@@ -89,6 +89,34 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
       s.powerFrom[b] = s.timeMs;
     }
   }
+}
+
+/**
+ * The help of a level lost before (kit/help.ts, D-239), beside its chances: a road that lets go. A bump on such a try
+ * makes the rest of it calmer, a step for each and as many at once as there were losses: the world runs slower and the
+ * openings still ahead part. One more chance alone was no help to a small child: it met the same tight opening
+ * with the same hands. Nothing changes before the first bump, and the third star asks for none, so a level lost on
+ * purpose is not a hair easier for whoever wants that star.
+ */
+export function ease(s: GameState, help: number): void { s.ease = clamp(help, 0, CALM_PACE.length - 1); }
+/** The world's pace at each step of calm, and how much wider the openings stand for a step. */
+export const CALM_PACE: readonly number[] = [1, 0.88, 0.78, 0.7];
+export const CALM_WIDER = 0.12;
+/** How fast an opening parts, in cells a second: seen, and never a jump. */
+const PARTING = 1.6;
+
+/** The opening a gate comes to in a calm road: never past the edges, nor out of the room its swing needs. */
+function parted(s: GameState, g: Gate): number {
+  const most = 2 * (Math.min(g.mid, s.cfg.width - g.mid) - 0.15 - g.amp);
+  return Math.max(g.open, Math.min(most, (g.built ??= g.open) * (1 + CALM_WIDER * s.calm)));
+}
+
+/** A bump of a helped run: the rest is a step calmer. False where there is no help, or no calmer to go. */
+function calmDown(s: GameState): boolean {
+  if (!s.ease || s.calm >= CALM_PACE.length - 1) return false;
+  s.calm = Math.min(CALM_PACE.length - 1, Math.max(s.calm + 1, s.ease));
+  for (const g of s.gates) if (!g.passed) g.wide = parted(s, g);
+  return true;
 }
 
 /** Which thrusters fire from now on. True when that changed. */
@@ -180,6 +208,7 @@ function spawnGate(s: GameState) {
   s.middleOpen = Math.abs(mid - width / 2) - amp < clearOf(half) - 0.001;
   if (!s.middleOpen) s.asideTo = mid > width / 2 ? -1 : 1;
   const gate: Gate = { id: s.nextId++, x, mid, open, amp, rate: 0.9 + rand(s) * 0.4, phase: rand(s) * Math.PI * 2, lo: mid - half, hi: mid + half, passed: false };
+  if (s.calm) { gate.open = parted(s, gate); gate.lo = mid - gate.open / 2; gate.hi = mid + gate.open / 2; }
   s.gates.push(gate);
 
   const along = x - s.prevGateX;
@@ -270,7 +299,9 @@ export function tick(s: GameState): JetEvent[] {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
   const was = s.pace;
-  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 4);
+  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) * CALM_PACE[s.calm]! - was) * Math.min(1, DT * 4);
+  // (the time a calm road takes longer is lent: neither the clock nor the star of time counts it)
+  s.lentMs += STEP_MS * (1 - CALM_PACE[s.calm]!);
   const slow = s.pace;
   s.speed *= slow / was;
   s.vy *= slow / was;
@@ -312,6 +343,7 @@ export function tick(s: GameState): JetEvent[] {
 
   // the gates' openings, where they slide
   for (const g of s.gates) {
+    if (g.wide && g.open < g.wide) { g.open = Math.min(g.wide, g.open + PARTING * DT); g.lo = g.mid - g.open / 2; g.hi = g.mid + g.open / 2; }
     if (!g.amp) continue;
     const o = openingAt(g, s.flowMs, cfg.width);
     g.lo = o.lo; g.hi = o.hi;
@@ -371,8 +403,9 @@ export function tick(s: GameState): JetEvent[] {
       if (!spare) s.power.shield = 0; else if (first) s.fresh = false; else s.spare--;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
-      if (spare) ev.push({ type: 'shieldBreak', x, y, spare, ...(first ? { first } : {}) });
-      else ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
+      const calmer = calmDown(s) ? { calmer: true } : {};
+      if (spare) ev.push({ type: 'shieldBreak', x, y, spare, ...(first ? { first } : {}), ...calmer });
+      else ev.push({ type: 'shieldBreak', x, y, ...calmer }, { type: 'powerEnd', power: 'shield' });
       return false;
     }
     s.status = 'lost';
@@ -412,7 +445,7 @@ export function tick(s: GameState): JetEvent[] {
   }
 
   if (goalMet(s)) { s.status = 'won'; ev.push({ type: 'win' }); return ev; }
-  if (cfg.timeLimitMs && s.timeMs >= cfg.timeLimitMs) {
+  if (cfg.timeLimitMs && s.timeMs - s.lentMs >= cfg.timeLimitMs) {
     s.status = 'lost';
     s.cause = 'time';
     ev.push({ type: 'lose', cause: 'time' });

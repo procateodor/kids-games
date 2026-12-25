@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel } from './config';
-import { COMBO_MS, GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, SLOW_FACTOR, STEP_MS, createGame, openingAt, puff, tick } from './game';
+import { CALM_PACE, COMBO_MS, GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, SLOW_FACTOR, STEP_MS, applyBoosts, createGame, ease, openingAt, puff, tick } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, goalProgress, outcomeOf } from './scoring';
 import type { CloudEvent, GameConfig, GameState } from './types';
@@ -253,5 +253,67 @@ describe('slow-motion', () => {
     for (let i = 0; i < 300; i++) { s.y = SKY / 2; s.vy = 0; tick(s); }
     expect(s.drops).toBe(2);
     expect(s.maxCombo).toBe(2);
+  });
+});
+
+describe('the help of a level lost before (D-239)', () => {
+  /** A run whose first gate stands in the way, with what the app forgives and `help` steps of help; held level until the bump is over. */
+  const bumped = (help: number, over: Partial<GameConfig> = {}) => {
+    const s = createGame(cfg({ goal: null, ...over }));
+    applyBoosts(s, ['chance', 'chance', 'chance']);
+    ease(s, help);
+    const ev = [];
+    while (!s.hurt) {
+      for (const g of s.gates) if (!g.passed && g.x - s.dist < 2 && g.open > 1.5) { g.amp = 0; g.mid = 1.2; g.lo = 0.2; g.hi = 2.2; g.open = 2; s.y = SKY - 1; }
+      s.vy = 0; ev.push(...tick(s));
+    }
+    return { s, ev };
+  };
+  const later = (s: GameState, sec: number) => { for (let i = 0; i < sec * 60 && s.status === 'playing'; i++) { s.safeUntilMs = s.timeMs + 1000; tick(s); } };
+
+  it('a bump makes the rest calmer: the world runs slower and every opening ahead is wider, inside the edges', () => {
+    const help = bumped(1);
+    const none = bumped(0);
+    expect(help.ev.some((e) => e.type === 'shieldBreak' && e.calmer)).toBe(true);
+    expect(none.ev.some((e) => e.type === 'shieldBreak' && e.calmer)).toBe(false);
+    later(help.s, 2);
+    later(none.s, 2);
+    expect(none.s.pace).toBeCloseTo(1, 2);
+    expect(help.s.pace).toBeCloseTo(CALM_PACE[1]!, 2);
+    const wide = new Map(none.s.gates.filter((g) => !g.passed).map((g) => [g.id, g.open]));
+    const both = help.s.gates.filter((g) => !g.passed && wide.has(g.id));
+    expect(both.length).toBeGreaterThan(0);
+    expect(both.some((g) => g.open > wide.get(g.id)! + 0.05)).toBe(true);
+    for (const g of both) {
+      expect(g.open).toBeGreaterThanOrEqual(wide.get(g.id)! - 1e-9);
+      expect(g.lo).toBeGreaterThan(0);
+      expect(g.hi).toBeLessThan(SKY);
+    }
+  });
+
+  it('more losses calm it more at once, and never past the last step', () => {
+    const s = bumped(3).s;
+    expect(s.calm).toBe(3);
+    ease(s, 9);
+    expect(s.ease).toBe(CALM_PACE.length - 1);
+  });
+
+  it('until a bump the run is the same, step for step, so the star that asks for none is no easier after a loss', () => {
+    const a = createGame(cfg({ goal: null }));
+    const b = createGame(cfg({ goal: null }));
+    ease(b, 3);
+    for (let i = 0; i < 240 && !a.hurt && a.status === 'playing'; i++) { tick(a); tick(b); }
+    expect({ ...b, ease: 0 }).toEqual(a);
+  });
+
+  it('the time a calm run takes longer is lent: the clock does not run out on it', () => {
+    const { s } = bumped(3, { timeLimitMs: 60_000 });
+    const lent0 = s.lentMs;
+    later(s, 10);
+    expect(s.lentMs - lent0).toBeCloseTo(10_000 * (1 - CALM_PACE[3]!), -1);
+    s.timeMs = 60_000 + s.lentMs - 100;
+    expect(tick(s).some((e) => e.type === 'lose')).toBe(false);
+    s.timeMs += 200;
+    expect(tick(s).some((e) => e.type === 'lose' && e.cause === 'time')).toBe(true);
   });
 });

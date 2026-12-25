@@ -129,7 +129,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
 
   const mode = level ? 'adventure' : 'endless';
 
-  // a level lost twice running begins with a little help, in the games that take it (kit/help.ts, D-206)
+  // a level lost begins with a little help the next time, in the games that take it (kit/help.ts, D-206)
   const help = level && module.eases ? helpFor(game.id, level.id) : 0;
 
   const finish = (o: GameOutcome) => {
