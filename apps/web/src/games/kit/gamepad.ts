@@ -33,6 +33,9 @@ const PAD: Pad = { x: 0, y: 0, a: false, b: false, start: false };
 const axis = (v: number | undefined): number => (v === undefined || Math.abs(v) < DEAD_ZONE ? 0 : Math.max(-1, Math.min(1, v)));
 const down = (b: GamepadButton | undefined): boolean => !!b && (b.pressed || b.value > 0.5);
 
+/** Which of the pads the last reading was of. */
+let read = -1;
+
 /** The connected pad as it is now (of several, the first one in use), or null when there is none. The object returned is reused: read it, do not keep it. */
 export function readPad(): Pad | null {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return null;
@@ -51,6 +54,7 @@ export function readPad(): Pad | null {
     PAD.b = down(b[1]) || down(b[2]);
     PAD.start = down(b[9]);
     found = true;
+    read = g.index;
     if (PAD.x || PAD.y || PAD.a || PAD.b || PAD.start) break; // an idle pad does not hide the one that is played with
   }
   return found ? PAD : null;
@@ -137,8 +141,8 @@ export function usePad(use: PadUse): void {
   const latest = useRef(use);
   latest.current = use;
   const was = useRef<Record<PadButton, boolean>>({ ...NO_KEYS });
-  // the pad is what the run is played with (a key of it was the last thing pressed in the play)
-  const held = useRef(false);
+  // the pad the run is played with (a key of it was the last thing pressed in the play), or null
+  const held = useRef<number | null>(null);
   useEffect(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     let raf = 0;
@@ -154,18 +158,21 @@ export function usePad(use: PadUse): void {
         notePress();
         if (b === 'start' && armed) { padRing(false); latest.current.pause(); continue; }
         if (ph === 'paused' && (b === 'start' || b === 'b')) { padRing(false); latest.current.resume(); continue; }
-        if (armed) { held.current = true; latest.current.press?.(b, ph); continue; }
+        if (armed) { held.current = read; latest.current.press?.(b, ph); continue; }
         if (!aslant(pad, b)) onPanel(b, ph === 'intro');
       }
     };
     const on = () => { void loadPanels().catch(() => undefined); if (!raf) raf = requestAnimationFrame(poll); };
-    const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null);
+    const off = (e: Event) => {
+      const none = !readPad();
+      if (none) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null); }
       // its battery is flat, or its cable came out: the run waits for the child instead of going on without a hand on it
+      // (another pad may still lie there: it is the one in the hand that counts)
       const ph = latest.current.phase();
-      if (held.current && (ph === 'playing' || ph === 'countdown')) latest.current.pause();
-    } };
+      if (held.current !== null && (none || (e as GamepadEvent).gamepad?.index === held.current) && (ph === 'playing' || ph === 'countdown')) latest.current.pause();
+    };
     // (a finger or a key since: the pad only lies there)
-    const other = () => { held.current = false; };
+    const other = () => { held.current = null; };
     window.addEventListener('pointerdown', other, true);
     window.addEventListener('keydown', other, true);
     window.addEventListener('gamepadconnected', on);

@@ -6,6 +6,7 @@ import {
   aimAt, aimToward, applyBoosts, around, cellX, cellY, colorsNow, createGame, fire, goalMet, isShort, lowestRow, missLimit, multiplier,
   newTrace, nudge, pathPoint, previewOf, rowLen, swap, tick, trace, turn,
 } from './game';
+import { LEVELS } from './levels';
 import { XP, adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import type { GameConfig, GameEvent, GameState } from './types';
 
@@ -51,20 +52,37 @@ function put(s: GameState, kind: number, r: number, c: number): GameEvent[] {
 const kinds = (events: GameEvent[], type: 'pop' | 'drop') => of(events, type).map((e) => e.kind).sort((a, b) => a - b);
 const of = <K extends GameEvent['type']>(events: GameEvent[], type: K) => events.filter((e): e is Extract<GameEvent, { type: K }> => e.type === type);
 
-it('a bubble asked for just before the last one lands goes as soon as it has; a double tap is still one (D-243)', () => {
+it('a bubble asked for just before the last one lands goes as soon as it has, once the flight is longer than a double tap (D-243)', () => {
   const s = game(['a.........']);
-  aimAt(s, 0.1);
+  // (off both walls: a flight of more than half a second)
+  aimAt(s, 1.2);
   fire(s); tick(s);
   for (let i = 0; i < 8; i++) tick(s);
   fire(s); tick(s); // the second half of a double tap
-  while (s.shot.on) tick(s);
-  for (let i = 0; i < 20; i++) tick(s);
-  expect(s.fired).toBe(1);
-  fire(s); tick(s);
   while (s.shot.len - s.shot.at > 1) tick(s);
+  expect(s.step - s.firedAt).toBeGreaterThan(24);
+  expect(s.shot.on).toBe(true);
   fire(s);
   for (let i = 0; i < 20; i++) tick(s);
-  expect(s.fired).toBe(3);
+  expect(s.fired).toBe(2);
+});
+
+it('a second tap up to 0.3 s after the first, with the bubble still on its way, blows no second one, whatever the aim and the level (D-243)', () => {
+  const two: string[] = [];
+  let taps = 0;
+  for (const l of LEVELS) for (let aim = -1.2; aim <= 1.2; aim += 0.3) for (const gap of [6, 9, 12, 15, 18]) {
+    const s = createGame(configFromLevel(l));
+    aimAt(s, aim);
+    fire(s);
+    for (let i = 0; i < gap; i++) tick(s);
+    if (!s.shot.on) continue;
+    taps++;
+    fire(s);
+    for (let i = 0; i < 60; i++) tick(s);
+    if (s.fired !== 1) two.push(`${l.id} ${aim.toFixed(1)} ${gap}`);
+  }
+  expect(taps).toBeGreaterThan(500);
+  expect(two).toEqual([]);
 });
 
 describe('the honeycomb', () => {

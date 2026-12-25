@@ -202,8 +202,8 @@ export function tick(s: GameState): SnakeEvent[] {
   const ahead = nextCell(s.cfg, s.snake[0]!, wish === opposite(heading(s)) ? s.dir : wish, s.power.ghost > 0).cell;
   for (let i = s.items.length - 1; i >= 0; i--) {
     const it = s.items[i]!;
-    // (one the head is about to take is not whisked away from under its nose)
-    if (!it.expiresMs || it.expiresMs > t || it.cell === ahead) continue;
+    // (a treat the head is about to take is not whisked away from under its nose; poison is, and gladly)
+    if (!it.expiresMs || it.expiresMs > t || (it.cell === ahead && it.kind !== 'poison')) continue;
     s.items.splice(i, 1);
     ev.push({ type: 'expire', item: it });
     if (it.kind === 'poison') spawnItem(s, 'poison', ev);

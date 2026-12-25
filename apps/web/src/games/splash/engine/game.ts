@@ -407,7 +407,8 @@ function stepHero(s: GameState, ev: GameEvent[]): void {
     // (keys and a stick: a held pointer leans towards its place by itself, and must be able to rest against a block)
     if (hit && Math.hypot(h.x - x0, h.y - y0) < push * v * 0.5) {
       const toGate = s.clear && !s.ending && (inp.tx === null || Math.hypot(inp.tx - gate.x, inp.ty - gate.y) < 1.5);
-      if (wish) h.round = true;
+      // (a hero that sees the gate is only pushed a little aside: it slips along the corner below)
+      if (wish && !open(s.room, h.x, h.y, gate.x, gate.y, HERO_R)) h.round = true;
       else if (!(toGate && roundToGate(s.room, h, dx * v, dy * v, HERO_R)) && inp.tx === null) roundCorner(s.room, h, dx * v, dy * v, HERO_R);
     }
     const went = Math.hypot(h.x - x0, h.y - y0);

@@ -432,6 +432,8 @@ export function pathPoint(pts: readonly number[], n: number, dist: number, out: 
 
 /** How long before the bubble in flight arrives the next one can already be asked for, in steps. */
 const ASK_STEPS = 15;
+/** Not so soon after the last one, though: that is the second half of a double tap. */
+const DOUBLE_STEPS = 24;
 
 const events: GameEvent[] = [];
 const RES = newResult();
@@ -604,8 +606,8 @@ export function tick(s: GameState): readonly GameEvent[] {
       if (sh.seg <= sh.bounces) events.push({ type: 'bounce', x: sh.pts[sh.seg * 2]!, y: sh.pts[sh.seg * 2 + 1]! });
     }
     if (sh.at >= sh.len) land(s);
-    // asked for a moment before the way is free, the next one goes as soon as it is (a double tap is still one)
-    inp.fire &&= (sh.len - sh.at) / (SHOT_SPEED * DT) < ASK_STEPS;
+    // asked for a moment before the way is free, the next one goes as soon as it is
+    inp.fire &&= s.step - s.firedAt > DOUBLE_STEPS && (sh.len - sh.at) / (SHOT_SPEED * DT) < ASK_STEPS;
   } else {
     if (inp.fire) shoot(s);
     inp.fire = false;
