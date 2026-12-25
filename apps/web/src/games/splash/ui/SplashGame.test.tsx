@@ -502,9 +502,17 @@ describe('the camp', () => {
     expect(screen.getByRole('button', { name: 'Cumpără Butoiașul, pentru 340 de stropi' })).toBeDisabled();
     expect(screen.getByText('Mai trebuie 40 de stropi')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cumpără Cizmele de cauciuc, pentru 220 de stropi' }));
-    expect(kept()).toMatchObject({ coins: 80, owned: ['wellies'] });
+    // (on the hero at once: the picture of it is in the shop as well)
+    expect(kept()).toMatchObject({ coins: 80, owned: ['wellies'], gear: { boots: 'wellies' } });
     expect(screen.getByText('Ai cumpărat: Cizmele de cauciuc.')).toBeInTheDocument();
-    expect(screen.getByText('Îl ai deja')).toBeInTheDocument();
+    expect(document.querySelectorAll('canvas[data-mirror]')).toHaveLength(1);
+    expect(screen.getAllByText('Purtat')).toHaveLength(1);
+    // what is owned and not worn goes back on from here too
+    keep({ owned: ['wellies'], gear: { ...EMPTY_SAVE.gear, boots: 'sandals' } });
+    expect(screen.queryByText('Purtat')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Poartă: Cizmele de cauciuc' }));
+    expect(kept().gear.boots).toBe('wellies');
+    expect(screen.getByText('Purtat')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'De pe potecă' }).querySelectorAll('li')).toHaveLength(10);
   });
 });

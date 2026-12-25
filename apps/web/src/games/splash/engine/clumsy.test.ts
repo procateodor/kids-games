@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeClumsyBot } from './bot';
 import { LEVELS } from './levels';
-import { BASE_LOADOUT } from './save';
+import { BASE_LOADOUT, BRANCHES, EMPTY_SAVE, TREE, loadoutOf } from './save';
 import { playStage } from './sim';
 
 /**
@@ -32,4 +32,12 @@ describe('splash trail: a clumsy player in the first three places', () => {
     console.log(rows.join('\n'), sum.map((w) => w.toFixed(2)).join(' '));
     least.forEach((share, i) => { expect(sum[i]!, `${i} losses before`).toBeGreaterThanOrEqual(share); });
   }, 120_000);
+
+  it.each(['u4-4', 'u5-4'])('%s, where a new Mudling comes among all the others, is won by most at the first try, in the first gear raised as far as the path pays for by then', (id) => {
+    const def = LEVELS.find((l) => l.id === id)!;
+    const gear = loadoutOf({ ...EMPTY_SAVE, tiers: { sprayer: 2, hat: 2, boots: 2, pack: 2 }, talents: BRANCHES.flatMap((b) => TREE[b].slice(0, 2)) });
+    let won = 0;
+    for (let k = 1; k <= 12; k++) if (playStage(def, gear, makeClumsyBot(k)).status === 'won') won++;
+    expect(won).toBeGreaterThanOrEqual(7);
+  });
 });
