@@ -81,21 +81,21 @@ _ cțid Cheie Dulap arIci
 * nasture n 4
 + turnoc nor23 turn41d cort11
 u4-3
-+ cartehăo carte31d cort31 hartă13
++ carteo carte14 rac12d cort41d
 * cartos o 4
 u4-4
 o gold 3 16 8
-+ parățc rac32 pară41d rață14
++ parățc pară41d rac32 rață14
 u4-5
 * castel c 4
 * soarele r 5
 u4-6
-+ munter turn14 tren41d munte11
++ munter tren31d turn12 munte14
 * sacrie s 5
 u4-7
 * marecu m 4
 _ gjrb minGe soaRe Bec
-+ cortal rac34 cort32d arc12 cal11d
++ cortal rac13 cal33d cort11d arc34
 u4-8
 + cartepă carte12 capră21d ceapă51d arc14
 + mingeor minge11 nor31d
@@ -110,8 +110,8 @@ u5-2
 ~ lu,nă,vul,pe lu-nă10 vul-pe11
 u5-3
 ~ mă,tu,ră,flu,re,lin,gu mă-tu-ră10 flu-tu-re11 lin-gu-ră12
-+ trenmu munte11 turn41d tren14
-+ dulapi dulap11 pui51d lup31d
++ trenmu munte14 tren31d turn12
++ dulapi dulap11 lup31d pui33
 u5-4
 o long 3 18 16
 ~ co,pac,clo,pot co-pac10 clo-pot11
@@ -130,30 +130,30 @@ u5-8
 ~ ie,pu,re,vul,pe,pi,si,că ie-pu-re10 vul-pe11 pi-si-că12
 ~ e,le,fant,te,fon,ba,nă,lon e-le-fant10 te-le-fon11 ba-le-nă12 ba-lon13
 u6-1
-# animals porcaă porc13 rac41d capră11
-# food mureeă mure12 mere41d măr12d
+# animals porcaă rac41d capră11 porc13
+# food mureeă mere14 mure21d măr21
 u6-2
 # sky soarent soare13 stea51d nor22d
-# food meerpi miere12 pere51d mere24
+# food meerpi mere51d miere14 pere22
 u6-3
-# body caplmăt palmă13 talpă31d cap11d
+# body caplmăt talpă13 palmă31d cap11
 * pastei s 5
 u6-4
 o animals 7 20 13
 u6-5
-# clothes vestăfu vestă15 fes33d fustă51d
-# animals vulpei vulpe13 lup41d leu33d pui25
+# clothes vestăfu vestă15 fustă51d fes33
+# animals vulpei vulpe13 leu33d lup41d pui25
 u6-6
 # winter sanieră sanie12 iarnă21d nea51d
 ~ mă,nu,șă,că,ciu,lă mă-nu-șă10 că-ciu-lă11
 _ lmșz căciuLă ciZmă mănuȘă Mână
 u6-7
-# school carteiă caiet31d cretă14 carte22
-# food ceapăsu ceapă14 supă51d
+# school carteiă carte31d cretă15 caiet22
+# food ceapăsu ceapă13 supă41d
 _ aăâi mÂnă cizmĂ arIci
 u6-8
-# sky norsae nor41d soare13
-# animals piiscăar arici41d pisică13 capră11d rac31
+# sky norsae soare13 nor41d
+# animals piiscăar arici41d pisică13 rac31 capră11d
 u7-1
 " lapter lapte Pisica bea ____ din castron.
 " cartei carte Seara, mama îmi citește o ____.
@@ -168,7 +168,7 @@ u7-2
 u7-3
 " mieret miere Ursului îi place mult să mănânce ____.
 " dinția dinți Seara mă spăl pe ____.
-+ trenumo munte13 nor33d turn15 tren51d
++ trenumo munte13 turn22d nor25 tren51d
 u7-4
 o long 4 20 17
 " scarăe scară Urc în pom pe o ____.
@@ -186,7 +186,7 @@ u7-7
 " peșter pește În apă înoată un ____.
 " masae masa Mâncăm toți la ____.
 " torta tort De ziua mea am un ____ cu lumânări.
-+ steacrhă hartă13 carte31d stea15 casă31
++ steacrhă hartă13 carte31d casă31 stea15
 u7-8
 + ieepurch iepure13 ureche21d perie16 cheie61d cui42d pui11
 u8-1
@@ -213,11 +213,11 @@ u8-6
 < raampod rama amar pod dop
 u8-7
 = ccuib cui cuc cub
-# animals caprăl capră11 cal11d rac41d
+# animals caprăl capră11 rac41d cal11d
 _ eiua balEnă fUrnică avIon
 u8-8
 + barcăots casă15 barcă41d cort44 rac13d tobă21 roată71d
-+ steaclu castel11 stea31d ceas14 leu61d
++ steaclu castel11 ceas11d stea31d leu61d
 `;
 
 /** What each word is, told without saying it: read out for who does not see its picture, shown on the ladder, said by the friend when a picture is touched. A word a line. */

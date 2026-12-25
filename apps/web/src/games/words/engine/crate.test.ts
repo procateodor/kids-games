@@ -77,7 +77,8 @@ describe('the crate’s stones', () => {
     run(s, 3);
     expect(s.lying?.length).toBeGreaterThan(0);
     say(s, s.lying![0]!.ids);
-    run(s, 3);
+    // (a fifth of a second: where the new stones say something rude one is changed, and the heap lies again)
+    run(s, 12);
     expect(s.lying).not.toBeNull();
     expect(s.stones).toHaveLength(23);
   });
@@ -162,9 +163,11 @@ describe('words in the crate', () => {
     rest(s);
     ask(s);
     expect(s.lying!.some((w) => w.ids.join() === s.hint!.ids.join())).toBe(true);
-    const was = s.stones.map((a) => a.ch).join('');
-    shuffle(s); rest(s);
-    expect(s.stones.map((a) => a.ch).join('')).toBe(was);
+    const said = () => s.stones.map((a) => a.ch).join('');
+    const was = said();
+    shuffle(s); run(s, 30);
+    expect(said()).toBe(was);
+    rest(s);
     expect(s.lying!.length).toBeGreaterThan(0);
   });
 

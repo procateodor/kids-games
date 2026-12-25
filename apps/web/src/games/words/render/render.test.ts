@@ -55,6 +55,8 @@ describe('where everything stands', () => {
       // and the board is all on the screen
       const t = lay.tray;
       if (!t) continue;
+      // a picture is as large as a cell: who begins to read can tell it on the smallest phone too
+      if (+id[1]! < 6) want(t.cell >= 32, `pictures of ${t.cell}`);
       for (const c of [...cells, ...slots.filter((s) => s.card !== 'none').map((s) => ({ x: s.px, y: s.py }))]) {
         const x = t.x + (t.flip ? c.y : c.x) * t.cell; const y = t.y + (t.flip ? c.x : c.y) * t.cell;
         want(x - t.cell / 2 >= 0 && x + t.cell / 2 <= w && y - t.cell / 2 >= 0 && y + t.cell / 2 <= h, 'a cell off the screen');
@@ -73,6 +75,15 @@ describe('where everything stands', () => {
 });
 
 describe('the picture', () => {
+  it('a stage folded away has no size for a moment: nothing is drawn smaller than nothing', () => {
+    for (const s of [level('u3-8'), level('u7-1'), level('u4-1'), crate()]) {
+      const { r } = make(s, 0, 0);
+      r.draw(s, 1, 0);
+      const { field, tray, crate: box } = r.layout;
+      expect(Math.min(field?.r ?? 9, field?.rx ?? 9, field?.ry ?? 9, tray?.cell ?? 9, box?.unit ?? 9)).toBeGreaterThan(0);
+    }
+  });
+
   it('draws a whole level: the line, the flight, the pictures, a try that finds nothing, help and the win', () => {
     for (const still of [false, true]) {
       const s = table(readRounds('u1-1\n+ ceas ceas10 sac40d').get('u1-1')!); const { r, calls } = make(s);

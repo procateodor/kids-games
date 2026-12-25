@@ -100,8 +100,10 @@ export class WordsRenderer {
   }
   private arrange(): void {
     this.perch = [];
-    const s = this.s; const { w, h } = this.surface;
+    const s = this.s;
     if (!s) return;
+    // (a stage folded away has no size for a moment: it is laid out as on a phone, not smaller than nothing)
+    const { w, h } = this.surface.w < 120 || this.surface.h < 120 ? { w: 360, h: 600 } : this.surface;
     const r = roundOf(s);
     this.layout = s.crate ? layoutCrate(w, h, s.crate.stones, this.note) : layoutLevel(w, h, s.cells, s.slots, s.stones.length, { note: this.note, tags: r?.kind === 'free' ? r.need : 0 });
     for (const a of s.stones) { const q = this.poses.get(a.id); if (q && !s.crate) { const p = this.home(s, a.id); q.x = p.x; q.y = p.y; q.vx = q.vy = 0; } }
