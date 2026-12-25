@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configFromLevel, configForEndless } from '../engine/config';
-import { createGame } from '../engine/game';
+import { createGame, queueTurn, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { SnakeRenderer, fieldCell, fieldTurns, leads } from './renderer';
@@ -45,6 +45,41 @@ describe('the board drawn full screen (D-177)', () => {
 function recorder(log: Array<[string, unknown[]]>): CanvasRenderingContext2D {
   return new Proxy({}, { get: (_, name) => (...args: unknown[]) => { log.push([String(name), args]); }, set: () => true }) as unknown as CanvasRenderingContext2D;
 }
+
+describe('a crash (crumple.ts)', () => {
+  /** A snake driven straight into the hedge: how far each piece is drawn from its cell at some moments after it, in cells. */
+  const bumped = (still: boolean, moments: readonly number[]) => {
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    const r = new SnakeRenderer(fakeCanvas(), readPalette(document.body));
+    r.reducedMotion = still;
+    r.setConfig(cfg);
+    r.resize(390, 640, 1);
+    const s = createGame(cfg);
+    let prev = s.snake.slice();
+    let now = 1000;
+    // (up from where it begins, so the whole of it lies in a line when it meets the hedge)
+    queueTurn(s, 0);
+    for (let i = 0; i < 60 && s.status === 'playing'; i++) { prev = s.snake.slice(); r.onEvents(tick(s), s, (now += 100)); r.draw(s, prev, 1, now); }
+    expect([s.status, s.cause]).toEqual(['lost', 'wall']);
+    const at = r as unknown as { px: number[]; py: number[]; cx(c: number): number; cy(c: number): number };
+    return moments.map((ms) => { r.draw(s, prev, 1, now + ms); return s.snake.map((c, i) => Math.hypot(at.px[i]! - at.cx(c), at.py[i]! - at.cy(c)) / r.cell); });
+  };
+
+  it('runs down the body from the head, which is thrown back, and the snake lies straight again before the panel comes', () => {
+    const moments = Array.from({ length: 23 }, (_, k) => k * 50);
+    const frames = bumped(false, moments);
+    const most = frames[0]!.map((_, i) => Math.max(...frames.map((f) => f[i]!)));
+    expect(most[0]!).toBeGreaterThan(0.25);
+    for (const m of most.slice(1)) expect(m).toBeGreaterThan(0.15);
+    const when = (i: number) => frames.findIndex((f) => f[i]! > 0.1);
+    expect(when(most.length - 1)).toBeGreaterThanOrEqual(when(1));
+    for (const m of frames[22]!.slice(1)) expect(m).toBeLessThan(0.05);
+  });
+
+  it('is not drawn with reduced motion', () => {
+    for (const f of bumped(true, [50, 200, 400])) for (const m of f) expect(m).toBeLessThan(1e-9);
+  });
+});
 
 describe('the field is part of the meadow, not a card on it (D-178)', () => {
   afterEach(() => { vi.restoreAllMocks(); });
