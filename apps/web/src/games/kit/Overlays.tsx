@@ -1,6 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
-import { DuelTurn } from './duel';
+import { DuelTurn, useHandOver, useStartKey } from './duel';
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
@@ -328,15 +327,9 @@ const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
  * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them. With a controller
  * connected, its own line instead (kit/padHints.ts).
  */
-export function KeysHint(props: KeysHintProps) {
-  const duel = useContext(DuelTurn);
-  return duel ? duel.how && createPortal(<Steering {...props} />, duel.how) : <Steering {...props} />;
-}
-interface KeysHintProps { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }
-function Steering({ coarse, touch, keys, caps }: KeysHintProps) {
+export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
   const pad = useContext(PadWords);
-  if (pad !== null || coarse) return <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p>;
-  return (
+  return useHandOver(pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p> : (
     <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
       <div aria-hidden className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
         {caps.flatMap((group, g) => [
@@ -355,14 +348,13 @@ function Steering({ coarse, touch, keys, caps }: KeysHintProps) {
       </div>
       <p>{keys}</p>
     </div>
-  );
+  ));
 }
 
 /** START (it takes the focus) beside the way out, and on the first starts the question about the sound: the start panel's foot, always in view. */
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
-  const duel = useContext(DuelTurn);
-  useEffect(() => { duel?.ready(onStart); });
+  useStartKey(onStart);
   const go = () => {
     const s = useSettings.getState();
     if (s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS) s.set('soundAsked', s.soundAsked + 1);
@@ -370,7 +362,7 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
   };
   return (
     <>
-      {!duel && <SoundAsk t={t} />}
+      <SoundAsk t={t} />
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button ref={start} data-start="" size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={go}>{t.start}</Button>
         <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>

@@ -1,4 +1,5 @@
-import { createContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
  * A turn of „În doi” (screens/Duo): two children on one device, a run each. The screen that leads the match gives this
@@ -15,6 +16,17 @@ export interface Duel {
   bar: ReactNode;
 }
 export const DuelTurn = createContext<Duel | null>(null);
+
+/** What a start panel says of steering: where it stands, or in the hand-over's place for it. */
+export function useHandOver(steering: ReactNode): ReactNode {
+  const duel = useContext(DuelTurn);
+  return duel ? duel.how && createPortal(steering, duel.how) : steering;
+}
+/** Hands the start key over, as it is now. */
+export function useStartKey(start: () => void): void {
+  const duel = useContext(DuelTurn);
+  useEffect(() => { duel?.ready(start); });
+}
 
 /**
  * Looks at the run after every step of the loop (kit/run.ts). A turn has a length of its own, and ends as a run that is
