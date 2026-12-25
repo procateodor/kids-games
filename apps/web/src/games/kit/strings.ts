@@ -121,7 +121,7 @@ export interface ShellStrings {
     /** The callout when one more chance saves the run. */
     chanceUsed: string;
   };
-  /** A level lost twice running begins with a little help (kit/help.ts, D-206): the callout as it starts, and the word of it on the panel before. */
+  /** A level lost begins with a little help the next time (kit/help.ts, D-206): the callout as it starts, and the word of it on the panel before. */
   /** The key that says a friend's line again, where a voice can (kit/voice.tsx, D-207). */
   sayAgain: string;
   easier: {

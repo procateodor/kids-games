@@ -16,7 +16,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botPuff } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, SKY, STEP_MS, applyBoosts, createGame, powerLeft, puff, tick } from '../engine/game';
+import { BOOSTS, SKY, STEP_MS, applyBoosts, createGame, ease, powerLeft, puff, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type CloudEvent } from '../engine/types';
@@ -97,7 +97,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
       spare: s.spare,
-      timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
+      timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs + s.lentMs - s.timeMs) / 1000)) : null,
     };
   };
 
@@ -119,6 +119,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
     applyBoosts(s, chances(forgiven));
+    ease(s, help);
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: 0 } };
     renderer.current?.setConfig(cfg);
     first.start();
@@ -144,7 +145,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': {
-          const words = e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          const words = e.calmer ? t.calmer : e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
         case 'gate': sound.gate(); break;

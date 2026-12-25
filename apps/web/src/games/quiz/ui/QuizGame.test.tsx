@@ -114,7 +114,7 @@ describe('QuizGame', () => {
     vi.useRealTimers();
   });
 
-  test('a round lost twice begins with a chance: a wrong answer goes and the question waits', async () => {
+  test('a round lost begins the next time with a chance: a wrong answer goes and the question waits', async () => {
     const [q] = await roundOf('u1-1', 'ro', 3);
     vi.useFakeTimers();
     render(<QuizGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} seed={3} help={1} />);

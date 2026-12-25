@@ -194,6 +194,8 @@
 - **A calmer pace, one press away (D-233).** After a very short endless run the card offers the calm pace, with a snail to show it. On a calm run in Dealuri the car's nose comes down each time the gas is let go, and a finger lifting off the pedal shows when.
 - **Out of the room without getting stuck (D-233).** In Poteca Stropilor the frog walks round what stands before the open gate; in Eroii Poienii the picture follows the team on an upright phone.
 - **No level much harder than its neighbours (D-234).** Poteca Stropilor has six trails with fewer Mudlings, Paznicii Cerului two stages with fewer clouds and three big clouds that tire sooner, and Turnirul's champions of leagues 4 and 9 get less balance back. Șarpele's „Coridoare” has gates in its walls, Goana lends a shield, and Norișor and Bolidul leave more room on two levels each. Șarpele's win card shows the length that was reached.
+- **Clearer numbers, and when the league ends (D-240).** On the games' cards and pages the icon and the number stand on one row from the left, and what a number is out of is greyer. The league says when it ends: orange from Friday, red on Sunday, with the week's days under it. Game names no longer break mid-word on a 320 px phone, nor numbers run out of their tiles.
+- **Help from the next try (D-239).** A level you lost now starts with a little help on the very next try. In Norișor and Bolidul, after a bump on such a try the sky or the road calms down: a slower pace and wider openings.
 
 ## v0.1.0-prototype (2026-12-11)
 

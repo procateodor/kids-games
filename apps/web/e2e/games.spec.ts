@@ -334,12 +334,23 @@ test('a level won on the play screen pops its sign in the middle of the screen w
   // the card tells the XP the counter takes, the first win's extra with it (it said „+25” and the counter rose by 40)
   const total = await page.evaluate(() => JSON.parse(localStorage.getItem('poiana.gamification.v1')!).state.data.xp.total as number);
   await expect(page.locator('[data-game] [role=dialog]')).toContainText(`+${total}`);
+  // (the page itself keeps the sign's smallest size, frame by frame: on a busy machine a question asked from here came
+  // after the spring had ended)
+  await page.evaluate(() => {
+    const seen = window as unknown as { smallest: number }; seen.smallest = 9;
+    const look = () => {
+      const sign = document.querySelector('[data-path-id=u1-1] [data-slot=path-node] > span.grid');
+      if (sign) seen.smallest = Math.min(seen.smallest, new DOMMatrix(getComputedStyle(sign).transform).a);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
   await goInApp(page, '/jocuri/sarpele/');
   const done = page.locator('[data-path-id=u1-1] [data-slot=path-node]');
   await expect(done).toHaveAttribute('data-node-state', /completed|perfect/);
   // its sign starts small, then springs to size
   const scale = () => done.locator(':scope > span.grid').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
-  expect(await scale()).toBeLessThan(0.5);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { smallest: number }).smallest)).toBeLessThan(0.5);
   await expect.poll(scale, { timeout: 3000 }).toBeGreaterThan(0.98);
   // and it was brought to the middle of the screen to be seen
   const box = await done.boundingBox();

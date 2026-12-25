@@ -107,6 +107,9 @@ export interface Gate {
   lo: number;
   hi: number;
   passed: boolean;
+  /** In a run that grew calmer (`ease` in game.ts): its opening as the course had it, and the one it is parting to. */
+  built?: number;
+  wide?: number;
 }
 
 /** A small storm cloud hanging in the sky. */
@@ -195,6 +198,10 @@ export interface GameState {
   spare: number;
   /** The early bump that does not count (`freshMs`) has not come yet. */
   fresh: boolean;
+  /** The help of a level lost before (`ease` in game.ts): 0 none, to 3; how calm its bumps have made the run so far; and the time that calm has lent, which no clock counts. */
+  ease: number;
+  calm: number;
+  lentMs: number;
 }
 
 export type CloudEvent =
@@ -204,8 +211,8 @@ export type CloudEvent =
   | { type: 'gate'; x: number; y: number; points: number }
   | { type: 'puff'; x: number; y: number }
   | { type: 'grass'; x: number; y: number }
-  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174), or (`first` as well) it came so early that it does not count. */
-  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean; first?: boolean }
+  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174), or (`first` as well) it came so early that it does not count. `calmer`: the run lets go a little from here (`ease` in game.ts). */
+  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean; first?: boolean; calmer?: boolean }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win' }
