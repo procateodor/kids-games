@@ -5,6 +5,8 @@ export const storageStatus = {
   available: true,
   corrupt: new Set<string>(),
   writeFailed: false,
+  /** This page keeps nothing any more: its child was taken off the device (family.ts). */
+  closed: false,
 };
 
 function probe(): Storage | null {
@@ -43,6 +45,7 @@ export function safeStorage(): StateStorage {
       }
     },
     setItem(name, value) {
+      if (storageStatus.closed) return;
       if (!s) { memory.set(name, value); return; }
       try { s.setItem(name, value); } catch { storageStatus.writeFailed = true; memory.set(name, value); }
     },

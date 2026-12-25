@@ -1,0 +1,223 @@
+import type { CharacterId } from '@poiana/ui';
+import { SETTINGS_KEY, SETTINGS_VERSION, defaultSettings, useSettings, type Settings } from '@/platform/settings/settingsStore';
+import { CHILD_KEYS } from './keys';
+import { storageStatus } from './safeStorage';
+import { WHO_KEY, keyOf, who } from './who';
+
+/**
+ * The children of this device: „Cine se joacă?”. Up to six, each with a record of their own (who.ts). Every change is one
+ * write of `poiana.who.v1`, so it is either made or not made, whatever interrupts it; the records themselves are never
+ * moved or copied. Nothing here is about a person: a child is an id made at random and the face of a friend.
+ */
+
+export const KIDS_MAX = 6;
+/** The faces there are to choose from; no two children have the same one. */
+export const FACES: readonly CharacterId[] = ['tup', 'martinel', 'ilinca', 'oac', 'mimi', 'nori', 'sori'];
+
+export interface Kid {
+  /** `''` is the first child, whose keys are the plain ones. */
+  id: string;
+  face: CharacterId;
+  /** Only for a child the server knows (the build with accounts): the nickname and the picture chosen there. */
+  name?: string;
+  sticker?: string;
+}
+
+export interface Family {
+  /** Who plays on the device now. (Who plays on this page is `who`: another tab may have changed it since.) */
+  now: string;
+  kids: Kid[];
+  /** Written by a newer version of the app: read, never changed. */
+  newer: boolean;
+}
+
+/** Why a change was not made. */
+export type Refusal = 'full' | 'last' | 'newer' | 'storage';
+
+const VERSION = 1;
+type Stored = Record<string, unknown>;
+const isObject = (v: unknown): v is Stored => !!v && typeof v === 'object' && !Array.isArray(v);
+const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]*$/.test(v);
+const isFace = (v: unknown): v is CharacterId => (FACES as readonly unknown[]).includes(v);
+
+/** What is stored: nothing yet, something that cannot be read, or the list. */
+function stored(): Stored | 'none' | 'broken' {
+  let raw: string | null;
+  try { raw = localStorage.getItem(WHO_KEY); } catch { return 'none'; }
+  if (raw === null) return 'none';
+  try { const v = JSON.parse(raw) as unknown; return isObject(v) ? v : 'broken'; } catch { return 'broken'; }
+}
+
+const allKeys = (): string[] => {
+  try { return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!); } catch { return []; }
+};
+const RECORD = /^(poiana\.[\w.]+)@([\w-]+)(\.corrupt)?$/;
+const goneOf = (s: Stored | string): string[] => (isObject(s) && Array.isArray(s.gone) ? s.gone.filter(isId).filter(Boolean) : []);
+
+/** The list with what this version does not know left in each entry, and everyone who has a record in it. */
+function kidsOf(s: Stored | string): Kid[] {
+  const kids: Kid[] = [];
+  const join = (id: string, more: Partial<Kid> = {}) => {
+    if (kids.some((k) => k.id === id)) return;
+    const free = (f: unknown): f is CharacterId => isFace(f) && !kids.some((k) => k.face === f);
+    kids.push({ ...more, id, face: free(more.face) ? more.face : FACES.find(free) ?? FACES[0]! });
+  };
+  const gone = goneOf(s);
+  const listed = isObject(s) && Array.isArray(s.kids) ? s.kids.filter(isObject).filter((k) => isId(k.id) && !gone.includes(k.id)) : [];
+  // (the first child is there unless a list that can be read says otherwise)
+  if (!listed.length) join('');
+  for (const k of listed) join(k.id as string, k as Partial<Kid>);
+  if (isObject(s) && isId(s.now) && !gone.includes(s.now)) join(s.now);
+  // a child whose place in the list was lost (a broken value, two tabs at once) is found again by their record
+  for (const key of allKeys()) {
+    const id = RECORD.exec(key)?.[2];
+    if (id && !gone.includes(id)) join(id);
+  }
+  return kids;
+}
+
+/** The children as they are now, read afresh each time: another tab may have changed them. */
+export function family(): Family {
+  const s = stored();
+  const kids = kidsOf(s);
+  const now = isObject(s) && isId(s.now) && kids.some((k) => k.id === s.now) ? s.now : kids[0]!.id;
+  return { now, kids, newer: isObject(s) && typeof s.v === 'number' && s.v > VERSION };
+}
+
+/** The one write behind every change; what this version does not know in the record stays. Whether it was made. */
+function commit(change: { now?: string; kids?: Kid[]; gone?: string[] }): boolean {
+  const s = stored();
+  const { now, kids, newer } = family();
+  try {
+    if (s === 'broken') localStorage.setItem(`${WHO_KEY}.corrupt`, localStorage.getItem(WHO_KEY)!);
+  } catch { /* the copy is a courtesy: without room for it the list is still put right */ }
+  try {
+    // (of a newer version's list only whose turn it is may change: its other parts may mean something else by then)
+    localStorage.setItem(WHO_KEY, JSON.stringify({ ...(isObject(s) ? s : {}), ...(newer ? {} : { v: VERSION, now, kids, gone: goneOf(s) }), ...change }));
+    return true;
+  } catch { return false; }
+}
+
+/** Everything a child has on the device goes, their own keys only. */
+function sweep(id: string): void {
+  const own = id
+    ? allKeys().filter((k) => RECORD.exec(k)?.[2] === id)
+    : CHILD_KEYS.flatMap((k) => [k, `${k}.corrupt`]);
+  for (const k of own) { try { localStorage.removeItem(k); } catch { /* storage blocked: nothing kept */ } }
+}
+
+/** Of the settings, those that are the tablet's: they stay as they are whoever plays (the rest are each child's). */
+export const TABLET_SETTINGS = ['muted', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed'] as const satisfies readonly (keyof Settings)[];
+
+/** Hands the tablet's settings on to the child whose turn comes. A new child also starts in the language and the look of now. */
+function handOver(id: string, isNew = false): boolean {
+  const mine = useSettings.getState();
+  const key = keyOf(SETTINGS_KEY, id);
+  const tablet = Object.fromEntries(TABLET_SETTINGS.map((k) => [k, mine[k]]));
+  let theirs: Stored = {};
+  try { const v = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown; if (isObject(v) && isObject(v.state)) theirs = v; } catch { /* unreadable: it starts again */ }
+  // (high contrast is for one pair of eyes, not for the next child's)
+  const first = isNew ? { locale: mine.locale, theme: mine.theme === 'contrast' ? 'system' : mine.theme, brand: mine.brand } : {};
+  try {
+    localStorage.setItem(key, JSON.stringify({ version: SETTINGS_VERSION, ...theirs, state: { ...defaultSettings, ...first, ...(theirs.state as Stored | undefined), ...tablet } }));
+    return true;
+  } catch { return false; }
+}
+
+/** An id that was never used here. */
+function newId(): string {
+  const taken = new Set([...allKeys().map((k) => RECORD.exec(k)?.[2]), ...goneOf(stored()), ...family().kids.map((k) => k.id)]);
+  for (;;) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
+    if (!taken.has(id)) return id;
+  }
+}
+
+/** One more child, with a record of their own from the first minute. */
+export function addKid(face: CharacterId): Kid | Refusal {
+  const f = family();
+  if (f.newer) return 'newer';
+  if (f.kids.length >= KIDS_MAX) return 'full';
+  const kid: Kid = { id: newId(), face: f.kids.some((k) => k.face === face) ? FACES.find((x) => !f.kids.some((k) => k.face === x))! : face };
+  if (handOver(kid.id, true) && commit({ kids: [...f.kids, kid] })) return kid;
+  sweep(kid.id);
+  return 'storage';
+}
+
+/** Another face for a child. */
+export function changeFace(id: string, face: CharacterId): Refusal | null {
+  const f = family();
+  if (f.newer) return 'newer';
+  if (f.kids.some((k) => k.face === face)) return null;
+  return commit({ kids: f.kids.map((k) => (k.id === id ? { ...k, face } : k)) }) ? null : 'storage';
+}
+
+/**
+ * Takes a child off the device with everything they have (the screen has asked first). The list lets go of them before
+ * their record does, so an interruption never leaves a child with half a record. If it is the one who plays on this page,
+ * the page keeps nothing from here on, and the caller loads another.
+ */
+export function removeKid(id: string): Refusal | null {
+  const f = family();
+  const kids = f.kids.filter((k) => k.id !== id);
+  if (f.newer) return 'newer';
+  if (!kids.length) return 'last';
+  if (kids.length === f.kids.length) return null;
+  const now = f.now === id ? kids[0]!.id : f.now;
+  if (f.now === id) handOver(now);
+  if (!commit({ now, kids, gone: [...goneOf(stored()), ...(id ? [id] : [])] })) return 'storage';
+  if (id === who) storageStatus.closed = true;
+  sweep(id);
+  return null;
+}
+
+/** Everything of every child goes and one new child is left, as on a new device; the language, the look and the sound stay. */
+export function removeAll(): Refusal | null {
+  const f = family();
+  if (f.newer) return 'newer';
+  const gone = [...goneOf(stored()), ...f.kids.map((k) => k.id).filter(Boolean)];
+  if (!commit({ now: '', kids: [{ id: '', face: FACES[0]! }], gone })) return 'storage';
+  storageStatus.closed = true;
+  for (const id of ['', ...gone]) sweep(id);
+  handOver('', true);
+  return null;
+}
+
+/** Loads a page of the app from its start (apart, so tests can stand in for the browser). */
+export const page = {
+  load: (path: string) => { location.replace(import.meta.env.BASE_URL + path); },
+  again: () => { location.reload(); },
+  /** Whether a page can be loaded at all: always once the app is saved on the device, else only with the internet. */
+  async can(): Promise<boolean> {
+    try { if ((await navigator.serviceWorker?.getRegistration())?.active) return true; } catch { /* no worker here */ }
+    try { await fetch(import.meta.env.BASE_URL, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) }); return true; } catch { return false; }
+  },
+};
+
+/**
+ * Whose turn it is. `here`: the one who already plays on this page. `away`: another child's page is on its way (this one
+ * is over). Otherwise nothing has changed: `gone` (taken off in another tab), `offline` (the app is not saved on the
+ * device yet and there is no internet, so the new page could not come), `storage` (no room to keep who plays).
+ */
+export async function play(id: string): Promise<'here' | 'away' | 'gone' | 'offline' | 'storage'> {
+  const f = family();
+  if (!f.kids.some((k) => k.id === id)) return 'gone';
+  if (id === who) return f.now === id || commit({ now: id }) ? 'here' : 'storage';
+  if (!(await page.can())) return 'offline';
+  handOver(id);
+  if (!commit({ now: id })) return 'storage';
+  page.load('jocuri/');
+  return 'away';
+}
+
+/**
+ * At every start: a list that cannot be read, or that lost someone, is put right; what a tab wrote for a child after they
+ * were taken off goes. On a device with one child there is nothing to do and nothing is written.
+ */
+export function mend(): void {
+  const s = stored();
+  for (const id of goneOf(s)) sweep(id);
+  const kids = kidsOf(s);
+  const listed = isObject(s) && Array.isArray(s.kids) ? s.kids.length : 0;
+  if (s === 'broken' || (kids.length > Math.max(1, listed) && !family().newer)) commit({});
+}

@@ -1,0 +1,294 @@
+import { describe, expect, it, vi } from 'vitest';
+import { openPage, playOnce, runsOf } from '@/test/pages';
+
+const WHO = 'poiana.who.v1';
+const list = () => JSON.parse(localStorage.getItem(WHO)!) as { v: number; now: string; kids: { id: string; face: string }[]; gone: string[] };
+const settingsOf = (id: string) => (JSON.parse(localStorage.getItem(id ? `poiana.settings.v1@${id}` : 'poiana.settings.v1')!) as { state: Record<string, unknown> }).state;
+/** A device where the first child has played, and a second has been added. */
+async function two() {
+  const p = await openPage();
+  playOnce(p); playOnce(p);
+  const kid = p.family.addKid('mimi');
+  if (typeof kid === 'string') throw new Error(kid);
+  return { p, id: kid.id };
+}
+/** Storage that takes no more: every write, or only those of one key. */
+const full = (only?: string) => {
+  const real = Storage.prototype.setItem;
+  return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+    if (!only || k === only) throw new DOMException('full', 'QuotaExceededError');
+    real.call(this, k, v);
+  });
+};
+
+describe('one child (every device until a grown-up adds another)', () => {
+  it('plays under the very keys there always were, and nothing new is written', async () => {
+    const p = await openPage();
+    p.follow.startFollowing()();
+    playOnce(p);
+    expect(p.who).toBe('');
+    expect(p.keyOf('poiana.avatar.v1')).toBe('poiana.avatar.v1');
+    expect(p.several()).toBe(false);
+    expect(p.family.family()).toEqual({ now: '', kids: [{ id: '', face: 'tup' }], newer: false });
+    expect(Object.keys(localStorage)).toEqual(['poiana.gamification.v1']);
+  });
+
+  it('keeps what an older version of the app stored: it is the first child’s, before and after another is added', async () => {
+    const old = await openPage();
+    playOnce(old);
+    const before = localStorage.getItem('poiana.gamification.v1');
+    const p = await openPage();
+    expect(p.game.getState().data.stats.runs).toBe(1);
+    p.family.addKid('oac');
+    expect(localStorage.getItem('poiana.gamification.v1')).toBe(before);
+    expect(list()).toMatchObject({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { face: 'oac' }] });
+  });
+});
+
+describe('several children', () => {
+  it('has at most six, each with another face and an id made at random', async () => {
+    const p = await openPage();
+    for (const f of ['mimi', 'mimi', 'mimi', 'nori', 'tup'] as const) expect(p.family.addKid(f)).toMatchObject({ id: expect.stringMatching(/^[a-z2-9]{6}$/) as string });
+    expect(p.family.addKid('sori')).toBe('full');
+    const { kids } = p.family.family();
+    expect(kids).toHaveLength(6);
+    expect(new Set(kids.map((k) => k.face)).size).toBe(6);
+    expect(new Set(kids.map((k) => k.id)).size).toBe(6);
+  });
+
+  it('gives each a record of their own: a switch is one page over and another begun', async () => {
+    const { p, id } = await two();
+    p.hub.getState().toggleFavourite('racheta');
+    expect(await p.family.play(id)).toBe('away');
+    expect(p.loads).toEqual(['jocuri/']);
+    const q = await openPage();
+    expect(q.who).toBe(id);
+    expect(q.game.getState().data.stats.runs).toBe(0);
+    expect(q.hub.getState().favourites).toEqual([]);
+    playOnce(q);
+    expect([runsOf(''), runsOf(id)]).toEqual([2, 1]);
+    expect(await q.family.play('')).toBe('away');
+    const r = await openPage();
+    expect([r.who, r.game.getState().data.stats.runs, r.hub.getState().favourites]).toEqual(['', 2, ['racheta']]);
+  });
+
+  it('keeps each child’s own settings, and the tablet’s sound and class mode whoever plays', async () => {
+    const p = await openPage();
+    p.settings.getState().set('locale', 'en');
+    p.settings.getState().set('theme', 'contrast');
+    const kid = p.family.addKid('ilinca') as { id: string };
+    // (the new child starts in the language of now, without the contrast one pair of eyes needs)
+    expect(settingsOf(kid.id)).toMatchObject({ locale: 'en', theme: 'system' });
+    p.settings.getState().set('muted', false);
+    p.settings.getState().set('sfxVolume', 0.3);
+    await p.family.play(kid.id);
+    const q = await openPage();
+    expect(q.settings.getState()).toMatchObject({ locale: 'en', theme: 'system', muted: false, sfxVolume: 0.3 });
+    q.settings.getState().set('locale', 'ro');
+    q.settings.getState().set('muted', true);
+    await q.family.play('');
+    const r = await openPage();
+    expect(r.settings.getState()).toMatchObject({ locale: 'en', theme: 'contrast', muted: true });
+  });
+
+  it('tells the one who plays here from the one who played last', async () => {
+    const { p, id } = await two();
+    expect(await p.family.play('')).toBe('here');
+    expect(await p.family.play(id)).toBe('away');
+    // still this page: a press on its own face takes the turn back without a new page
+    expect(p.family.family().now).toBe(id);
+    expect(await p.family.play('')).toBe('here');
+    expect(p.family.family().now).toBe('');
+    expect(await p.family.play('nobody')).toBe('gone');
+  });
+
+  it('changes a face, never to one another child has', async () => {
+    const { p, id } = await two();
+    expect(p.family.changeFace(id, 'sori')).toBeNull();
+    expect(p.family.changeFace(id, 'tup')).toBeNull();
+    expect(p.family.family().kids).toEqual([{ id: '', face: 'tup' }, { id, face: 'sori' }]);
+  });
+});
+
+describe('a switch that cannot be made is not made', () => {
+  it('without the internet and before the app is saved on the device, the child stays and nothing changes', async () => {
+    const { p, id } = await two();
+    p.family.page.can = async () => false;
+    const before = { ...localStorage };
+    expect(await p.family.play(id)).toBe('offline');
+    expect({ ...localStorage }).toEqual(before);
+    expect(p.loads).toEqual([]);
+  });
+
+  it('with no room for who plays, the same', async () => {
+    const { p, id } = await two();
+    const spy = full(WHO);
+    expect(await p.family.play(id)).toBe('storage');
+    spy.mockRestore();
+    expect(p.loads).toEqual([]);
+    expect(p.family.family().now).toBe('');
+  });
+
+  it('interrupted before its one write, the next start finds the one who played; after it, the other', async () => {
+    const { p, id } = await two();
+    // (the power goes as who plays is about to be written: the tablet's settings had already been handed on)
+    const spy = full(WHO);
+    await p.family.play(id);
+    spy.mockRestore();
+    expect((await openPage()).who).toBe('');
+    // (the page dies right after the write, before another is asked for)
+    const q = await openPage();
+    q.family.page.load = () => { throw new Error('gone'); };
+    await expect(q.family.play(id)).rejects.toThrow('gone');
+    const r = await openPage();
+    expect([r.who, runsOf(''), runsOf(id)]).toEqual([id, 2, 0]);
+  });
+});
+
+describe('adding a child when the device is full', () => {
+  it('leaves nothing behind, at whichever write the room ends', async () => {
+    const p = await openPage();
+    playOnce(p);
+    const before = { ...localStorage };
+    for (const only of [undefined, WHO]) {
+      const spy = full(only);
+      expect(p.family.addKid('nori')).toBe('storage');
+      spy.mockRestore();
+      expect({ ...localStorage }).toEqual(before);
+    }
+  });
+});
+
+describe('taking a child off', () => {
+  it('removes everything they had and nothing of the others’', async () => {
+    const { p, id } = await two();
+    await p.family.play(id);
+    const q = await openPage();
+    playOnce(q);
+    q.hub.getState().toggleFavourite('oricare');
+    localStorage.setItem(`poiana.gamification.v1@${id}.corrupt`, 'x');
+    localStorage.setItem(`poiana.avatar.v1@${id}`, '{}');
+    localStorage.setItem(`poiana.goana.runner@${id}`, 'oac');
+    // the page of that very child: it writes nothing more, so the record does not come back
+    expect(q.family.removeKid(id)).toBeNull();
+    playOnce(q);
+    q.settings.getState().set('locale', 'en');
+    expect(Object.keys(localStorage).filter((k) => k.includes(id))).toEqual([]);
+    expect(list()).toMatchObject({ now: '', gone: [id] });
+    expect(runsOf('')).toBe(2);
+  });
+
+  it('may be the first one too: only their keys go, and the next child plays on', async () => {
+    const { p, id } = await two();
+    localStorage.setItem('poiana.goana.runner', 'oac');
+    localStorage.setItem('poiana.offline.v1', 'b1');
+    expect(p.family.removeKid('')).toBeNull();
+    expect(Object.keys(localStorage).sort()).toEqual(['poiana.offline.v1', `poiana.settings.v1@${id}`, WHO].sort());
+    const q = await openPage();
+    expect(q.who).toBe(id);
+    expect(q.family.family().kids).toEqual([{ id, face: 'mimi' }]);
+  });
+
+  it('never leaves the device without a child', async () => {
+    const p = await openPage();
+    expect(p.family.removeKid('')).toBe('last');
+  });
+
+  it('is not half done when the device is full: the list lets go first, or nothing does', async () => {
+    const { p, id } = await two();
+    const spy = full(WHO);
+    expect(p.family.removeKid(id)).toBe('storage');
+    spy.mockRestore();
+    expect(p.family.family().kids).toHaveLength(2);
+    expect(localStorage.getItem(`poiana.settings.v1@${id}`)).not.toBeNull();
+  });
+
+  it('what a sleeping tab writes for them afterwards goes at the next start', async () => {
+    const { p, id } = await two();
+    p.family.removeKid(id);
+    localStorage.setItem(`poiana.gamification.v1@${id}`, localStorage.getItem('poiana.gamification.v1')!);
+    const q = await openPage();
+    expect(q.family.family().kids).toHaveLength(1);
+    q.follow.startFollowing()();
+    expect(localStorage.getItem(`poiana.gamification.v1@${id}`)).toBeNull();
+  });
+
+  it('everyone at once: one new child is left, with the language and the look of now', async () => {
+    const { p, id } = await two();
+    p.settings.getState().set('locale', 'en');
+    expect(p.family.removeAll()).toBeNull();
+    playOnce(p);
+    expect(Object.keys(localStorage).sort()).toEqual(['poiana.settings.v1', WHO].sort());
+    expect(list()).toMatchObject({ now: '', kids: [{ id: '' }], gone: [id] });
+    const q = await openPage();
+    expect([q.who, q.game.getState().data.stats.runs, q.settings.getState().locale]).toEqual(['', 0, 'en']);
+  });
+});
+
+describe('a list that is broken, lost or not of this version', () => {
+  it('broken: the first child plays, the others are found by their records, the broken value is kept aside', async () => {
+    const { id } = await two();
+    for (const bad of ['{', '5', '"x"', 'null', '[]', '{"now":7,"kids":"x"}', '{"now":"../x","kids":[{"id":"a b"}]}']) {
+      localStorage.setItem(WHO, bad);
+      const p = await openPage();
+      expect(p.who).toBe('');
+      expect(p.family.family().kids.map((k) => k.id)).toEqual(['', id]);
+      p.follow.startFollowing()();
+      expect(list().kids.map((k) => k.id)).toEqual(['', id]);
+      expect(p.several()).toBe(true);
+    }
+    expect(localStorage.getItem(`${WHO}.corrupt`)).toBe('[]');
+    expect(runsOf('')).toBe(2);
+  });
+
+  it('two tabs that add a child at the same time: both children are there after the next start', async () => {
+    const { p, id } = await two();
+    const before = localStorage.getItem(WHO)!;
+    const other = p.family.addKid('nori') as { id: string };
+    localStorage.setItem(WHO, before);                   // the other tab wrote the list it had read a moment before
+    const q = await openPage();
+    expect(q.family.family().kids.map((k) => k.id)).toEqual(['', id, other.id]);
+  });
+
+  it('newer: whose turn it is may change, and nothing else of it', async () => {
+    const { id } = await two();
+    const newer = { v: 2, now: '', kids: [{ id: '', face: 'tup', age: 'x' }, { id, face: 'mimi' }], gone: [], groups: { a: [id] } };
+    localStorage.setItem(WHO, JSON.stringify(newer));
+    const p = await openPage();
+    expect(p.family.family().newer).toBe(true);
+    expect([p.family.addKid('nori'), p.family.removeKid(id), p.family.removeAll(), p.family.changeFace(id, 'nori')]).toEqual(['newer', 'newer', 'newer', 'newer']);
+    expect(await p.family.play(id)).toBe('away');
+    expect(JSON.parse(localStorage.getItem(WHO)!)).toEqual({ ...newer, now: id });
+  });
+
+  it('what this version does not know in an entry stays when another entry changes', async () => {
+    const { p, id } = await two();
+    localStorage.setItem(WHO, JSON.stringify({ ...list(), kids: [{ id: '', face: 'tup', later: 1 }, { id, face: 'mimi' }], later: 2 }));
+    p.family.changeFace(id, 'sori');
+    expect(list()).toMatchObject({ later: 2, kids: [{ later: 1 }, { face: 'sori' }] });
+  });
+
+  it('no storage at all: one child, and nobody can be added', async () => {
+    const p = await openPage();
+    const spies = (['getItem', 'setItem'] as const).map((m) => vi.spyOn(Storage.prototype, m).mockImplementation(() => { throw new DOMException('blocked', 'SecurityError'); }));
+    expect(p.family.family().kids).toEqual([{ id: '', face: 'tup' }]);
+    expect(p.family.addKid('oac')).toBe('storage');
+    expect(p.several()).toBe(false);
+    spies.forEach((s) => s.mockRestore());
+  });
+});
+
+describe('the first paint', () => {
+  it('takes the look of the child who plays, and the first child’s when who plays cannot be read', async () => {
+    const { readFileSync } = await import('node:fs');
+    const script = readFileSync('src/design/theme-init.js', 'utf8');
+    const paint = () => { document.documentElement.removeAttribute('data-theme'); new Function(script)(); return document.documentElement.getAttribute('data-theme'); };
+    localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { theme: 'dark' }, version: 1 }));
+    localStorage.setItem('poiana.settings.v1@abc234', JSON.stringify({ state: { theme: 'contrast' }, version: 1 }));
+    expect(paint()).toBe('dark');
+    localStorage.setItem(WHO, JSON.stringify({ v: 1, now: 'abc234' }));
+    expect(paint()).toBe('contrast');
+    for (const bad of ['{', 'null', '7']) { localStorage.setItem(WHO, bad); expect(paint()).toBe('dark'); }
+    document.documentElement.classList.remove('dark');
+  });
+});

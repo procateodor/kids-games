@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from '@/platform/storage/safeStorage';
+import { keyOf } from '@/platform/storage/who';
 
 /**
  * What the games hub remembers on the device (D-168): the child's favourite games, the order last chosen for the list,
@@ -83,7 +84,7 @@ export const useHub = create<HubStore>()(
       }),
     }),
     {
-      name: HUB_KEY,
+      name: keyOf(HUB_KEY),
       version: HUB_VERSION,
       storage: createJSONStorage(safeStorage),
       partialize: ({ favourites, sort, played, seen }) => ({ favourites, sort, played, seen }),
