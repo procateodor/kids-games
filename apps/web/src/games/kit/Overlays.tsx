@@ -5,11 +5,13 @@ import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { HeartsLeft, LastHeart, NextHelp, endlessRun } from './help';
+import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
 import type * as Results from './Results';
 import { focusBoard } from './run';
 import { BIG_SCREEN } from './screen';
+import { SoundAsk } from './SoundAsk';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { RulesKept } from './types';
@@ -347,14 +349,22 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
   );
 }
 
-/** START (it takes the focus) beside the way out: the start panel's foot, always in view. */
+/** START (it takes the focus) beside the way out, and on the first starts the question about the sound: the start panel's foot, always in view. */
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
+  const go = () => {
+    const s = useSettings.getState();
+    if (s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS) s.set('soundAsked', s.soundAsked + 1);
+    onStart();
+  };
   return (
-    <div className="flex shrink-0 flex-wrap gap-2">
-      <Button ref={start} size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
-      <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
-    </div>
+    <>
+      <SoundAsk t={t} />
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Button ref={start} data-start="" size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={go}>{t.start}</Button>
+        <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
+      </div>
+    </>
   );
 }
 
