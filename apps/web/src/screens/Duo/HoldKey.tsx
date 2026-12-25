@@ -13,7 +13,9 @@ const LET_GO_MS = 450;
 /** A second tap this soon after the first means it as well. */
 const AGAIN_MS = 2500;
 /** Taps no farther apart than this are one hand that has not stopped. */
-const STREAK_MS = 550;
+const STREAK_MS = 800;
+/** So long after the key has come up, whoever still taps means it: nobody is left tapping at a key that never answers. */
+const PATIENCE_MS = 4000;
 /** Nothing begins this soon after the key has come up. */
 const SETTLE_MS = 450;
 
@@ -78,7 +80,7 @@ export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Si
     const finger = now.finger && e.detail > 0;
     now.finger = false;
     if (!finger) { start(); return; }
-    if (now.tapping) { setWinks((n) => n + 1); return; }
+    if (now.tapping && performance.now() - now.shown < PATIENCE_MS) { setWinks((n) => n + 1); return; }
     if (performance.now() - now.tapped < AGAIN_MS) { start(); return; }
     now.tapped = performance.now();
     setWinks((n) => n + 1);

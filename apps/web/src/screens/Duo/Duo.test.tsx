@@ -357,12 +357,33 @@ describe('the key of a turn', () => {
     for (let i = 0; i < 100 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) wait(50);
     const key = screen.getByRole('button', { name: /^Începe tura/ });
     const tap = () => { fireEvent.pointerDown(key, touch); wait(60); fireEvent.pointerUp(key, touch); fireEvent.click(key, { detail: 1 }); };
-    for (let i = 0; i < 12; i++) { tap(); wait(180); }
+    for (let i = 0; i < 5; i++) { tap(); wait(600); }
     expect(stage()).toBe('pond');
-    wait(700);
+    wait(300);
     tap();
     wait(300);
     tap();
+    expect(stage()).toBe('play');
+  });
+
+  it('answers a finger that will not stop tapping after four seconds, and a hold at once', () => {
+    const come = () => { for (let i = 0; i < 200 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) wait(50); return screen.getByRole('button', { name: /^Începe tura/ }); };
+    const tap = (key: HTMLElement) => { fireEvent.pointerDown(key, touch); wait(60); fireEvent.pointerUp(key, touch); fireEvent.click(key, { detail: 1 }); };
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    let key = come();
+    let taps = 0;
+    for (; stage() === 'pond' && taps < 40; taps++) { tap(key); wait(180); }
+    expect(taps * 240).toBeGreaterThan(4000);
+    expect(taps * 240).toBeLessThan(5000);
+    play(100);
+    wait(1300);
+    key = come();
+    tap(key);
+    wait(200);
+    fireEvent.pointerDown(key, touch);
+    wait(HOLD_MS + 300);
+    fireEvent.pointerUp(key, touch);
     expect(stage()).toBe('play');
   });
 
