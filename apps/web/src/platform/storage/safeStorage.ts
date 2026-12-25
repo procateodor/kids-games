@@ -58,8 +58,14 @@ export function safeStorage(): StateStorage {
  * One record, two pages: a second tab, or the installed app beside the browser. What the other one wrote is taken here at
  * once; kept as it was, this page's older copy went back over it at its next change, and a day's stars, XP and gems with it.
  */
-export function keepTogether(store: { persist: { getOptions(): { name?: string }; rehydrate(): Promise<void> | void } }): void {
+export function keepTogether(store: Kept): void {
   if (typeof window === 'undefined') return;
   const { name } = store.persist.getOptions();
-  window.addEventListener('storage', (e) => { if (e.key === name && e.newValue !== null) void store.persist.rehydrate(); });
+  window.addEventListener('storage', (e) => { if (e.key === name) takeKept(store); });
+}
+interface Kept { persist: { getOptions(): { name?: string; storage?: { getItem(name: string): unknown } }; rehydrate(): Promise<void> | void } }
+/** Takes what is kept; when nothing is (the storage emptied, or unreadable), what the page still knows stays. */
+export function takeKept(store: Kept): void {
+  const { name = '', storage } = store.persist.getOptions();
+  if (storage?.getItem(name)) void store.persist.rehydrate();
 }

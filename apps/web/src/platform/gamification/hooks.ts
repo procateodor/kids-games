@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { takeKept } from '@/platform/storage/safeStorage';
 import { useGamificationStore } from './store';
 import type { GamificationData } from './types';
 
@@ -30,7 +31,7 @@ export function useNow(periodMs = 30_000): number {
 export function useGamificationSync(): void {
   useEffect(() => {
     // (a page that slept while another one played reads what is kept before it writes)
-    const run = () => { if (document.visibilityState === 'hidden') return; void useGamificationStore.persist.rehydrate(); useGamificationStore.getState().sync(); };
+    const run = () => { if (document.visibilityState === 'hidden') return; takeKept(useGamificationStore); useGamificationStore.getState().sync(); };
     run();
     document.addEventListener('visibilitychange', run);
     return () => document.removeEventListener('visibilitychange', run);

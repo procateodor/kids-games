@@ -96,8 +96,7 @@ export const useGamificationStore = create<GamificationStore>()(
       partialize: (s) => ({ data: s.data }),
       // every load goes through the schema, whatever the version said: version 1 (before D-174) gains an empty `boosts`
       migrate: (persisted) => ({ data: parseData((persisted as { data?: unknown } | null)?.data) }) as GamificationStore,
-      // (nothing kept, the storage emptied behind the page's back: what this page still knows stays)
-      merge: (persisted, current) => (persisted ? { ...current, data: parseData((persisted as { data?: unknown }).data) } : current),
+      merge: (persisted, current) => ({ ...current, data: parseData((persisted as { data?: unknown } | null)?.data) }),
     },
   ),
 );
