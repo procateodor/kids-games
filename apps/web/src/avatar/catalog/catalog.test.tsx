@@ -6,7 +6,6 @@ import { Avatar, AvatarFace, PieceArt, Scene } from '../Avatar';
 import { DrawerIcon, type SignId } from '../icons';
 import { specOf } from '../spec';
 import { DRAWERS, STANCES, TINTS, type DrawerId, type Look } from '../types';
-import { LETTERS } from './clothes';
 import { WARDROBE } from '.';
 
 const { drawers, first, outfits, colours } = WARDROBE;
@@ -102,8 +101,7 @@ describe('the wardrobe', () => {
 
   it('gives every game one piece of its own', () => {
     const won = all.flatMap((x) => (x.need && 'game' in x.need ? [x.need.game] : []));
-    expect([...won].sort()).toEqual(GAMES.map((g) => g.id).filter((id) => id !== 'words' || won.includes(id)).sort());
-    expect(LETTERS.need).toEqual({ game: 'words', stars: 9 });
+    expect([...won].sort()).toEqual(GAMES.map((g) => g.id).sort());
     const inAll = all.flatMap((x) => (x.need && 'stars' in x.need && !('game' in x.need) ? [x.drawer] : []));
     expect(new Set(inAll).size).toBe(8);
   });

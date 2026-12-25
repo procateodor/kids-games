@@ -24,8 +24,8 @@ const DIAMOND = 'M0-2.3 1.9 0 0 2.3-1.9 0Z';
 /** Bibs with braces: dungarees over what is worn below. */
 const bibs = (c: string) => <>{p('M37 98q1-4 6-4h5V86q0-2 2-2h20q2 0 2 2v8h5q5 0 6 4 .5 7.5-7.5 7.5h-31Q36.5 105.5 37 98Z', c)}{both(l('M50.5 86l-4-11', c, 4))}</>;
 
-/** The word game's own piece. It joins the list below in the change that puts `words` in the registry of the games. */
-export const LETTERS: Item<ClothesArt> = piece('letters', 'Pulover cu litere', 'Letter jumper', { need: { game: 'words', stars: 9 },
+/** The word game's own piece. */
+const LETTERS: Item<ClothesArt> = piece('letters', 'Pulover cu litere', 'Letter jumper', { need: { game: 'cuvintel', stars: 9 },
   art: () => <>{trousers('#5f43b8', '#472f92')}{p(SHIRT, '#fff1d6')}{p(HEM, '#ffcf4a')}{l('M49 79q11 6 22 0', '#ffcf4a', 4)}{l('M43.5 92l3.3-8 3.3 8M45 89.8h3.6', '#ff5c7c', 2.6)}{l('M57 84v8M57 84q5 0 5 2t-5 2q6 0 6 2t-6 2', '#2f9fe0', 2.6)}{l('M76 85.5q-5.500-3-6.500 2.500t6.500 3', '#5fae34', 2.6)}</>,
   sleeve: () => ({ c: '#f0d9ab', cuff: '#ff5c7c', long: true }), foot: () => '#ff5c7c',
 });
@@ -136,4 +136,5 @@ export const CLOTHES: readonly Item<ClothesArt>[] = [
     art: () => <>{trousers('#8b1f33', '#6d1426')}{p('M49 73h22c2 6 6 9 10.5 11l1.3 10H37.2l1.3-10C43 82 47 79 49 73Z', '#e8364f')}{p('M36.8 89.5q23.2 4 46.4 0 .8 5 .3 9.5-23.5 4.5-47 0-.5-4.5.3-9.5Z', '#33405f')}{both(<>{b(40, 91.3, 6.5, 8.4, 2.2, '#ffdf7a')}{o(43.2, 95.5, 1.5, '#e39a1a')}</>)}{p('M60 85.5c3 2.5 8 1.5 10.5 3 2 3 2 11-1.5 13.5-3.5 1-6 3-9 4-3-1-5.5-3-9-4-3.5-2.5-3.5-10.5-1.5-13.5 2.5-1.5 7.5-.5 10.5-3Z', GOLD)}{at(60, 95.5, p(STAR, '#fff3c2'), 0, 1.35)}</>,
     foot: () => '#6d1426',
   }),
+  LETTERS,
 ];
