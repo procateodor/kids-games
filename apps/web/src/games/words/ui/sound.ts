@@ -30,6 +30,12 @@ export class WordsSound extends GameSound {
   }
   /** Into the jar: a throw, a plop and the ring of the glass. */
   jar() { this.tone(420, 0.16, { type: 'sine', to: 880, gain: 0.12 }); this.clack(0.1, 0.5); [1760, 2217].forEach((f, i) => this.tone(f, 0.3, { type: 'sine', gain: 0.06, delay: 0.52 + i * 0.09 })); [330, 392, 494].forEach((f) => this.tone(f, 0.4, { type: 'triangle', gain: 0.07, delay: 0.54 })); }
+  /** What the crate asks for is a step nearer. */
+  nearer() { [784, 988].forEach((f, i) => this.tone(f, 0.18, { type: 'triangle', gain: 0.07, delay: 0.3 + i * 0.08 })); }
+  /** The next board: a page of stones laid out. */
+  round() { [0, 2, 4].forEach((n, i) => { this.clack(0.09, i * 0.07); this.bar(note(n), 0.08, i * 0.07, 0.18); }); }
+  /** The feast's picture opens. */
+  feast() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.5, { type: 'triangle', gain: 0.1, delay: i * 0.1 })); [262, 392].forEach((f) => this.tone(f, 0.9, { type: 'triangle', gain: 0.07 })); }
   again() { [587, 587].forEach((f, i) => this.tone(f, 0.09, { type: 'triangle', gain: 0.1, delay: i * 0.12 })); }
   /** „Mm-mm”: soft and round, never a buzzer. */
   no() { this.tone(247, 0.13, { type: 'sine', to: 233, gain: 0.14 }); this.tone(208, 0.2, { type: 'sine', to: 196, gain: 0.14, delay: 0.15 }); this.tone(494, 0.08, { type: 'sine', to: 440, gain: 0.03 }); }

@@ -25,8 +25,10 @@ export class Hand {
     const id = r.stoneAt(s, x, y, TAP);
     if (id === null) return false;
     this.down = true;
-    r.cursor = null;
+    r.hideCursor();
     if (s.path[s.path.length - 1] === id) this.again = true; else tap(s, id);
+    // (where one letter is all that lacks it has been said already)
+    if (!s.path.length) this.down = false;
     return true;
   }
   move(s: GameState, r: WordsRenderer, x: number, y: number): void {

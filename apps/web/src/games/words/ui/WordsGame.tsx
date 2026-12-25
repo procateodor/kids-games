@@ -1,26 +1,27 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Leaf, Lightbulb, ShoppingBag, Shuffle } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { Leaf, Lightbulb, ShoppingBag, Shuffle, Volume2 } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
-import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
+import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
-import { CLUES } from '../clues';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { STEP_MS, ask, back, clear, createGame, reshape, shuffle, spelt, submit, tap, tick, type } from '../engine/game';
+import { STEP_MS, ask, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
-import type { Lexicon } from '../engine/lexicon';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
+import { LOOKS, materialOf, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
+import { fetchPictures } from '../render/pictures';
 import { placeOf } from '../render/places';
 import { WordsRenderer } from '../render/renderer';
-import { STRINGS, type WordsStrings } from '../strings';
-import { fetchWords, wordsHere } from '../words';
+import { STRINGS, type Idea, type WordsStrings } from '../strings';
+import { SWATCH } from '../Swatch';
+import { bookHere, fetchBook, type Book } from '../words';
 import { Hand } from './hand';
 import { WordsSound } from './sound';
 
@@ -36,38 +37,71 @@ const upper = (t: string): string => t.toLocaleUpperCase('ro');
 const spaced = (t: string): string => [...upper(t)].join(', ');
 const seen = (s: GameState, i: number): string => s.slots[i]!.cells.map((c) => (s.cells[c]!.open || s.cells[c]!.told ? upper(s.cells[c]!.ch) : '_')).join(' ');
 /** The letters as they are met: round the clearing, or down the crate a row at a time. */
-const inOrder = (s: GameState) => s.stones.slice().sort((a, b) => (s.cfg.crate ? Math.round(a.y) - Math.round(b.y) || a.x - b.x : a.seat - b.seat));
+const inOrder = (s: GameState) => s.stones.slice().sort((a, b) => (s.crate ? Math.round(a.y) - Math.round(b.y) || a.x - b.x : a.seat - b.seat));
 
 function readHud(s: GameState, t: WordsStrings): StandardHudState {
   const g = goalProgress(s);
   return { ...EMPTY_STANDARD_HUD, score: s.score, goal: g && { ...g, label: t.goalShort }, lives: s.cfg.crate ? s.sack : Math.max(0, s.leaves) };
 }
-function describe(s: GameState, t: WordsStrings, clues: Record<string, string>, paused: boolean): string {
+/** A round without pictures says in a line over the table what it asks. `chars`: the room it needs at most, so that the board under it stays where it is; `say`: what a voice reads. */
+interface NoteText { text: string; word?: string; more?: string; say: string; chars: number }
+function noteOf(s: GameState, t: WordsStrings, { clues }: Book): NoteText | null {
+  const r = roundOf(s);
+  if (!r) return null;
+  if (r.kind === 'crate') { const text = t.note.aim[r.aim!]; return { text, more: t.inSack(s.sack), say: text, chars: text.length + 12 }; }
+  if (r.kind === 'say') return { text: r.text!, word: s.slots[0]!.got ? s.slots[0]!.word : undefined, say: r.text!.replace('____', '…'), chars: r.text!.length + s.slots[0]!.word.length };
+  if (r.kind === 'ladder') {
+    const at = turnOf(s); const line = clues[s.slots[at < 0 ? s.slots.length - 1 : at]!.word] ?? '';
+    return { text: line, say: line, chars: Math.max(...s.slots.slice(1).map((q) => clues[q.word]?.length ?? 0)) };
+  }
+  const text = r.family ? t.note.family[r.family] ?? '' : r.kind === 'mirror' ? t.note.mirror : r.kind === 'free' ? t.note.free(r.need) : '';
+  return text ? { text, say: text, chars: text.length } : null;
+}
+const said = (t: string): string => t.replace(/____/g, '…');
+
+function describe(s: GameState, t: WordsStrings, { clues }: Book, paused: boolean): string {
   const letters = inOrder(s).map((a) => upper(a.ch)).join(', ');
-  if (s.cfg.crate) return t.crateLabel({ letters, sack: s.sack, score: s.score, paused });
-  const words = s.slots.map((q, i) => (q.got ? '' : t.slot(seen(s, i), clues[q.word] ?? '', i + 1))).filter(Boolean).join(' ');
-  const g = goalProgress(s)!;
-  return t.boardLabel({ letters, words, done: g.value, of: g.max, leaves: Math.max(0, s.leaves), score: s.score, paused });
+  const r = roundOf(s); const g = goalProgress(s); const leaves = Math.max(0, s.leaves);
+  if (s.crate) return `${t.crateLabel({ letters, sack: s.sack, score: s.score, paused })}${r?.aim && g ? ` ${t.note.aim[r.aim]} ${t.say.aim(g.value, g.max)}` : ''}`;
+  const left = s.slots.map((q, i) => ({ q, i })).filter(({ q }) => !q.got);
+  const words = (() => {
+    const at = turnOf(s);
+    switch (r?.kind) {
+      case 'free': return t.asks.list(s.list.map((q) => upper(q.word)).join(', '), r.need);
+      case 'say': return said(r.text!);
+      case 'mirror': return left.map(({ i }) => t.asks.mirror(upper(s.slots[i - 1]!.word))).join(' ');
+      case 'ladder': return at > 0 ? t.asks.ladder(upper(s.slots[at - 1]!.word), clues[s.slots[at]!.word] ?? '') : '';
+      case 'gap': return at < 0 ? '' : t.slot(seen(s, at), clues[s.slots[at]!.word] ?? '', at + 1);
+      default: return `${r?.family ? `${t.asks.family(t.note.family[r.family] ?? '')} ` : ''}${left.map(({ q, i }) => t.slot(seen(s, i), r?.family ? '' : clues[q.word] ?? '', i + 1)).join(' ')}`;
+    }
+  })();
+  return t.boardLabel({ letters, words: words.trim(), done: g!.value, of: g!.max, leaves, score: s.score, paused });
 }
 
-/** The words of the child's language come first, in a file of their own; without them (no net) only the boards' words are known. */
+/** How much larger than usual the reader has set the text. */
+const textScale = (): number => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+
+/** The words of the child's language come first, in a file of their own. */
 export function WordsGame(props: WordsGameProps) {
   const { locale, className } = props;
-  const [book, setBook] = useState<{ locale: Locale; lex: Lexicon } | null>(() => { const lex = wordsHere(locale); return lex && { locale, lex }; });
+  const [book, setBook] = useState<{ locale: Locale; book: Book } | null>(() => { const it = bookHere(locale); return it && { locale, book: it }; });
   useEffect(() => {
     let on = true;
-    void fetchWords(locale).then((lex) => { if (on) setBook({ locale, lex }); });
+    void fetchBook(locale).then((it) => { if (on) setBook({ locale, book: it }); });
     return () => { on = false; };
   }, [locale]);
   if (!book || book.locale !== locale) return <div data-game="cuvintel" aria-busy className={cn('h-full w-full bg-background', className)} />;
-  return <Table key={locale} {...props} lex={book.lex} />;
+  return <Table key={locale} {...props} book={book.book} />;
 }
 
+/** What is written over the table now, and where. */
+interface NoteView { text: string; word?: string; more?: string; say: string; x: number; y: number; w: number; h: number; size: number }
+
 /** Words from letters: the kit's session (kit/session.ts) run on this game's engine, picture, words, sounds and hand (hand.ts). */
-function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
+function Table({ book, ...props }: WordsGameProps & { book: Book }) {
   const { mode, levelId, difficulty = DEFAULT_DIFFICULTY, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
   const t = STRINGS[locale];
-  const clues = CLUES[locale];
+  const { clues } = book;
   const level = mode === 'adventure' ? levelById(levelId ?? '') ?? LEVELS[0]! : undefined;
   const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
   const host = placeOf(level?.id ?? 'endless').who[0]!;
@@ -75,9 +109,20 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new WordsSound(lvl));
-  const voice = useVoice('', false, locale);
+  const [note, setNote] = useState<NoteView | null>(null);
+  const noteNow = useRef('');
+  const scale = useRef(1);
+  const [reading, setReading] = useState(false);
+  // (a sentence, a riddle, what the crate asks for: read out when it comes, by the device's own voice, over any word still being said)
+  const voice = useVoice(note?.say ?? '', reading && !!note, locale);
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new WordsRenderer(cv, pal), readPalette);
+  const looks = useLook('cuvintel', LOOKS);
+  const look = materialOf(looks.look as LookId);
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new WordsRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
+  // the pictures of the units so far, in files of their own
+  const unit = level?.unit ?? 0;
+  useEffect(() => { if (unit) void fetchPictures(locale, unit); }, [locale, unit]);
   const hand = useRef(new Hand());
   const fingers = useRef(new Fingers());
   // the autopilot of the dev tools is fetched when it is asked for
@@ -92,12 +137,12 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
-    create: (seed) => createGame(level ? configFromLevel(level, locale, seed) : configForEndless(difficulty, locale, seed), lex),
+    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed), book.lex),
     stepMs: STEP_MS,
     tick: (s) => {
       s.swift = still;
       const c = renderer.current?.layout.crate;
-      if (c && s.cfg.crate) reshape(s, c.w);
+      if (c && s.crate) reshape(s, c.w);
       return tick(s);
     },
     bot: (s) => bot.current?.(s),
@@ -106,8 +151,8 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
     readHud: (s) => readHud(s, t),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
-    describe: (s, paused) => describe(s, t, clues, paused),
-    onRun: (s) => { hand.current.drop(null, renderer.current); fingers.current.clear(); renderer.current?.reset(s); lettersNow.current = ''; },
+    describe: (s, paused) => describe(s, t, book, paused),
+    onRun: (s) => { hand.current.drop(null, renderer.current); fingers.current.clear(); renderer.current?.reset(s); lettersNow.current = ''; noteNow.current = ''; scale.current = textScale(); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       let hit = 0;
@@ -122,18 +167,23 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
             if (e.slot < 0) {
               sound.whole(e.word.length * 0.083 + 0.24);
               io.say(t.say.crate(upper(e.word), e.points, s.sack), true);
+              if (roundOf(s)) { const g = goalProgress(s)!; io.say(`${upper(e.word)}! ${t.say.aim(g.value, g.max)}`, true); }
               if (e.word.length > 4) { io.shout(t.super, 'super'); io.cheer(); }
             }
             break;
           case 'land': sound.land(e.n); break;
           case 'whole': sound.whole(); io.cheer(); io.say(e.free ? t.say.free(upper(e.word)) : t.say.found(upper(e.word), s.slots.filter((q) => !q.got).length), true); break;
           case 'jar': sound.jar(); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
+          case 'listed': { const g = goalProgress(s)!; sound.jar(); if (e.gold) sound.whole(0.55); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
+          case 'nearer': sound.nearer(); break;
+          case 'round': sound.round(); io.say(`${t.say.round(e.n + 1, s.cfg.rounds.length)} ${describe(s, t, book, false)}`, true); break;
+          case 'feast': sound.feast(); io.cheer(); io.say(t.say.feast, true); break;
           case 'again': sound.again(); io.say(t.say.again(upper(e.word)), true); break;
           case 'no': sound.no(); io.say(t.say.no(spaced(spelt(s, e.ids)), s.cfg.crate ? null : Math.max(0, s.leaves)), true); break;
           case 'pop': sound.pop(e.n); break;
           case 'hit': hit = Math.max(hit, e.force); break;
-          case 'shuffle': sound.shuffle(); if (!s.cfg.crate) io.say(t.say.shuffled(inOrder(s).map((a) => upper(a.ch)).join(', ')), true); break;
-          case 'point': sound.point(); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids)))}`, true); break;
+          case 'shuffle': sound.shuffle(); if (!s.crate) io.say(t.say.shuffled(inOrder(s).map((a) => upper(a.ch)).join(', ')), true); break;
+          case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids)))}`, true); break;
           case 'last': sound.last(); io.shout(t.lastLetters, 'gold'); io.say(t.lastLetters); break;
           case 'won': sound.win(); break;
           case 'lost': if (!s.cfg.crate) sound.lose(); else sound.win(); break;
@@ -145,21 +195,28 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
     onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => {
       const r = renderer.current;
-      if (r) { r.draw(s, alpha, now); if (r.layout.keyLeft !== keyLeft) setKeyLeft(r.layout.keyLeft); }
+      if (r) {
+        const n = noteOf(s, t, book);
+        r.setNote(n && { chars: n.chars, scale: scale.current });
+        r.draw(s, alpha, now);
+        if (r.layout.keyLeft !== keyLeft) setKeyLeft(r.layout.keyLeft);
+        const at = r.layout.note; const is = n && at && !r.covered ? `${n.text}|${n.word ?? ''}|${n.more ?? ''}|${at.x}|${at.y}|${at.w}|${at.h}` : '';
+        if (is !== noteNow.current) { noteNow.current = is; setNote(n && at && is ? { text: n.text, word: n.word, more: n.more, say: n.say, ...at } : null); }
+      }
       const list = inOrder(s); const is = list.map((a) => `${a.id}${a.ch}${s.path.includes(a.id) ? '!' : ''}`).join();
-      if (is !== lettersNow.current && (!s.cfg.crate || s.lying || s.path.length)) { lettersNow.current = is; setLetters(list.map((a) => ({ id: a.id, ch: a.ch, on: s.path.includes(a.id), gold: a.gold }))); }
+      if (is !== lettersNow.current && (!s.crate || s.lying || s.path.length)) { lettersNow.current = is; setLetters(list.map((a) => ({ id: a.id, ch: a.ch, on: s.path.includes(a.id), gold: a.gold }))); }
     },
     onKeyDown: (e, s, phase) => {
       const r = renderer.current;
       const free = !onButton(e);
-      if (e.key in ARROWS) { const [dx, dy] = ARROWS[e.key]!; if (r) r.cursor = r.beside(s, r.cursor, dx, dy); return true; }
+      if (e.key in ARROWS) { const [dx, dy] = ARROWS[e.key]!; r?.step(s, dx, dy); return true; }
       if (e.key === 'Backspace') { back(s); return true; }
-      if (e.key === 'Enter' && free) { if (!e.repeat && phase === 'playing') { if (s.path.length > 1) submit(s); else if (r?.cursor != null) tap(s, r.cursor); } return true; }
-      if (e.key === ' ' && free) { if (!e.repeat && r) { if (r.cursor === null) r.cursor = r.beside(s, null, 1, 0); else tap(s, r.cursor); } return true; }
+      if (e.key === 'Enter' && free) { if (!e.repeat && phase === 'playing') { if (s.path.length > 1) submit(s); else if (r && r.chosen !== null) tap(s, r.chosen); } return true; }
+      if (e.key === ' ' && free) { if (!e.repeat && r) { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } return true; }
       if (e.key.length === 1 && /\p{L}/u.test(e.key)) {
         if (e.repeat) return true;
         const ch = e.key.toLocaleLowerCase('ro').replace('ş', 'ș').replace('ţ', 'ț');
-        if (type(s, ch)) { if (r) r.cursor = null; } else { sound.far(); game.say(t.say.noLetter(upper(ch)), true); }
+        if (type(s, ch)) { r?.hideCursor(); } else { sound.far(); game.say(t.say.noLetter(upper(ch)), true); }
         return true;
       }
       return false;
@@ -167,7 +224,7 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
     onPad: (button, s) => {
       const r = renderer.current;
       if (!r) return;
-      if (button in ARROWS) { const [dx, dy] = ARROWS[button]!; r.cursor = r.beside(s, r.cursor, dx, dy); } else if (button === 'a') { if (r.cursor === null) r.cursor = r.beside(s, null, 1, 0); else tap(s, r.cursor); } else if (button === 'b') back(s);
+      if (button in ARROWS) { const [dx, dy] = ARROWS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
     },
     spaceActs: true,
     unhurried: true,
@@ -175,6 +232,7 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
 
   const { phase, hud, outcome } = game;
   const open = phase === 'playing' || phase === 'countdown';
+  useEffect(() => { setReading(phase === 'playing'); }, [phase]);
   useEffect(() => { if (!open) { hand.current.drop(game.state(), renderer.current); fingers.current.clear(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -208,7 +266,8 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
   };
   const act = (f: (s: GameState) => void) => () => { const s = game.state(); if (s && game.armed()) { sound.unlock(); f(s); } };
 
-  const starRules = level && [t.starFinish, t.starMisses(level.misses), t.starMore(level.more)];
+  const starRules = level && [t.starFinish, t.starMore(level.more), t.starMisses(level.misses)];
+  const rounds = level ? book.rounds.get(level.id)!.length : 0;
   return (
     <GameStage gameId="cuvintel" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: letGo, onPointerCancel: letGo }}
@@ -220,6 +279,7 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
       )}>
       {open && (
         <>
+          {note && <Note {...note} can={voice.can} again={t.note.again} onSay={() => voice.say(note.say)} />}
           {/* the two keys in the lower corners: the letters mixed, a friend asked */}
           <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
@@ -238,18 +298,43 @@ function Table({ lex, ...props }: WordsGameProps & { lex: Lexicon }) {
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud
-          goals={level ? [{ icon: <TargetIcon />, text: t.goal(level.board[locale].put.length) }, { icon: <Leaf aria-hidden />, text: t.leavesGoal(level.leaves) }] : undefined} who={host}
+          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Leaf aria-hidden />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
-          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} onStart={game.start} onExit={onExit} />
+          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
+          extra={(
+            <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
+              swatch={(id) => <svg viewBox="0 0 36 36" aria-hidden>{SWATCH[id as LookId]}</svg>} locked={t.looks.locked} onPick={looks.pick} />
+          )} onStart={game.start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who={host}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: level ? t.lost.title : t.over, hint: t.lost.hint, icon: <Leaf aria-hidden /> }}
+          lost={{ heading: !level ? t.over : outcome.cause === 'letters' ? t.lost.letters : t.lost.title, hint: outcome.cause === 'letters' ? t.lost.lettersHint : t.lost.hint, icon: <Leaf aria-hidden /> }}
           extra={{ label: t.longest, value: outcome.maxLength ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>
+  );
+}
+
+/** The friend's line over the table; where the device has a voice it is a key that says it again. */
+function Note({ text, word, more, x, y, w, h, size, can, again, onSay }: NoteView & { can: boolean; again: string; onSay(): void }) {
+  const [before, after] = text.split('____');
+  const line: ReactNode = (
+    <span className="min-w-0 text-balance">
+      {before}
+      {after !== undefined && <span className={cn('font-black', word ? 'text-success-text' : 'tracking-tighter')}>{word ?? '____'}</span>}
+      {after}
+      {more && <span className="font-black whitespace-nowrap"> · {more}</span>}
+    </span>
+  );
+  const look = 'absolute flex items-center justify-center gap-2 rounded-2xl border-2 border-border-strong bg-card px-3 text-center leading-[1.2] font-extrabold text-heading';
+  const at = { left: x, top: y, width: w, minHeight: h, fontSize: size };
+  if (!can) return <p data-note="" className={look} style={at}>{line}</p>;
+  return (
+    <button type="button" data-note="" aria-label={`${text.replace('____', '…')} ${again}`} className={cn(look, 'cursor-pointer touch-manipulation')} style={at} onClick={onSay}>
+      <Volume2 aria-hidden className="size-[1.2em] shrink-0 stroke-[3] text-info-text" />{line}
+    </button>
   );
 }

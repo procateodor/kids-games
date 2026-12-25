@@ -1,19 +1,30 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
 import type { Difficulty, Locale } from '../kit/types';
+import type { TIPS } from './engine/levels';
+import type { Aim } from './engine/types';
+
+/** What a level is about (engine/levels.ts): what it asks is said by it. */
+export type Idea = keyof typeof TIPS;
 
 /** The game's own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts). */
 export interface WordsStrings extends ShellStrings {
   game: string;
   difficulty: Record<Difficulty, { name: string; about: string }>;
-  goal: (words: number) => string;
+  goals: Record<Idea, string>;
+  rounds: (n: number) => string;
   goalShort: string;
-  leavesGoal: (n: number) => string;
+  /** What grows a leaf back: every word, every board, or (a level of one board) nothing. */
+  leavesGoal: (n: number, back: 'word' | 'board' | null) => string;
   starMisses: (n: number) => string;
   starMore: (n: number) => string;
   controlsTouch: string;
   controlsKeys: string;
   leaves: string;
   sack: string;
+  inSack: (n: number) => string;
+  /** The friend's line over the table: what a round asks where no picture says it. */
+  note: { free: (n: number) => string; mirror: string; aim: Record<Aim, string>; family: Record<string, string>; again: string };
+  looks: { title: string; locked: (stars: number) => string };
   /** The two keys by the letters, and what a screen reader finds beside them. */
   shuffle: string;
   shake: string;
@@ -35,15 +46,21 @@ export interface WordsStrings extends ShellStrings {
     free: (word: string) => string;
     hint: (letters: string) => string;
     shuffled: (letters: string) => string;
+    listed: (word: string, done: number, of: number) => string;
+    round: (n: number, of: number) => string;
+    aim: (done: number, of: number) => string;
+    feast: string;
     noLetter: (ch: string) => string;
   };
-  lost: { title: string; hint: string };
+  lost: { title: string; hint: string; letters: string; lettersHint: string };
   over: string;
   longest: string;
   boardLabel: (p: { letters: string; words: string; done: number; of: number; leaves: number; score: number; paused: boolean }) => string;
   crateLabel: (p: { letters: string; sack: number; score: number; paused: boolean }) => string;
   /** A word of the board, read out: what is seen of it and what its picture says. */
   slot: (seen: string, clue: string, n: number) => string;
+  /** A round without pictures, read out: what is asked, and what is there. */
+  asks: { family: (name: string) => string; mirror: (word: string) => string; ladder: (word: string, clue: string) => string; list: (words: string, n: number) => string };
 }
 
 export const STRINGS: Record<Locale, WordsStrings> = {
@@ -53,17 +70,30 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     difficulty: {
       calm: { name: 'Liniștit', about: 'Lada e mică și sacul e plin. Litere care se ating fac cuvinte, fără nicio grabă.' },
       classic: { name: 'Clasic', about: 'Cuvintele de patru litere sau mai lungi aduc litere noi în sac. Cât de departe ajungi?' },
-      turbo: { name: 'Turbo', about: 'Multe litere în ladă, puține în sac. O încercare goală costă o literă.' },
+      turbo: { name: 'Turbo', about: 'Lada e plină până sus. O încercare goală costă o literă.' },
     },
-    goal: (n) => `Găsește ${n === 1 ? 'cuvântul' : `cele ${n} cuvinte`} din tablă.`,
+    goals: {
+      draw: 'Găsește cuvintele din poze.', jar: 'Găsește cuvintele din poze.', cross: 'Găsește cuvintele care se întâlnesc.', crate: 'Fă cuvinte din literele care se ating în ladă.',
+      low: 'Scoate pietre din ladă până când prietenul poate sări afară.', gap: 'Pune fiecărui cuvânt litera care îi lipsește.', gold: 'Fă cuvinte cât mai isteț, din literele pe care le ai.', out: 'Scoate literele aurii din ladă.',
+      parts: 'Leagă silabele și fă cuvintele din poze.', long: 'Fă cuvinte lungi, de patru litere sau mai mult.', family: 'Găsește cuvintele din aceeași familie.', animals: 'Fă cuvinte în ladă. Caută mai ales animale.',
+      say: 'Fă cuvântul care lipsește din vorba prietenului.', mirror: 'Găsește ce scrie în oglindă.', ladder: 'Urcă scara: schimbă câte o literă.', feast: 'Umple tabla cea mare și se deschide o poză.',
+    },
+    rounds: (n) => `Sunt ${n} table scurte, una după alta.`,
     goalShort: 'Cuvinte',
-    leavesGoal: (n) => `Ai ${roCount(n, 'frunză', 'frunze')}: una cade la o încercare goală, una crește la loc cu fiecare cuvânt.`,
+    leavesGoal: (n, back) => `Ai ${roCount(n, 'frunză', 'frunze')}: una cade la o încercare goală${back ? `, una crește la loc cu fiecare ${back === 'word' ? 'cuvânt' : 'tablă plină'}` : ''}.`,
     starMisses: (n) => `Cel mult ${roCount(n, 'încercare goală', 'încercări goale')}`,
     starMore: (n) => (n === 0 ? 'Fără să ceri ajutor' : `Pune în borcan ${n === 1 ? 'încă un cuvânt' : `încă ${roCount(n, 'cuvânt', 'cuvinte')}`}`),
     controlsTouch: 'Trage cu degetul prin litere sau atinge-le pe rând; atinge încă o dată ultima literă când cuvântul e gata.',
     controlsKeys: 'Trage cu mouse-ul prin litere sau scrie cuvântul și apasă Enter. Backspace ia înapoi o literă, Esc pune pauză.',
     leaves: 'frunze',
     sack: 'litere în sac',
+    inSack: (n) => `În sac: ${n}`,
+    note: {
+      free: (n) => `Fă ${n} cuvinte, oricare vrei tu.`, mirror: 'Citește de la coadă la cap.', again: 'Ascultă încă o dată',
+      aim: { words: 'Fă cuvinte de trei litere sau mai lungi.', long: 'Se numără cele de patru litere sau mai lungi.', gold: 'Scoate literele aurii!', low: 'Coboară pietrele sub linie!', animals: 'Un animal face cât două cuvinte.' },
+      family: { animals: 'Animale', sky: 'Pe cer', food: 'De mâncat', body: 'Corpul nostru', clothes: 'Haine', winter: 'Iarna', school: 'La școală' },
+    },
+    looks: { title: 'Pietrele tale', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     shuffle: 'Amestecă literele',
     shake: 'Scutură lada',
     help: 'Cere ajutor',
@@ -73,7 +103,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     takeBack: 'Ia înapoi o literă',
     jar: (w) => `Și ${w}!`,
     super: 'Ce cuvânt lung!',
-    lastLetters: 'Ultimele litere!',
+    lastLetters: 'Ultimele pietre!',
     say: {
       line: (l) => l,
       found: (w, left) => `${w}! ${left ? `Mai ${left === 1 ? 'e un cuvânt' : `sunt ${left} cuvinte`}.` : 'Ai găsit toate cuvintele.'}`,
@@ -85,31 +115,49 @@ export const STRINGS: Record<Locale, WordsStrings> = {
       hint: (l) => `Începe cu ${l}.`,
       shuffled: (l) => `Literele acum: ${l}.`,
       noLetter: (ch) => `${ch} nu se poate pune aici.`,
+      listed: (w, done, of) => `${w}! Ai ${done} din ${of}.`,
+      round: (n, of) => `Tabla ${n} din ${of}.`,
+      aim: (done, of) => `${done} din ${of}.`,
+      feast: 'Tabla e plină și s-a deschis poza: toți prietenii dansează!',
     },
-    lost: { title: 'Au căzut toate frunzele', hint: 'Privește poza și spune-i numele rar, literă cu literă. Dacă te oprești puțin, un prieten îți arată de unde să începi.' },
+    lost: { title: 'Au căzut toate frunzele', hint: 'Privește poza și spune-i numele rar, literă cu literă. Becul cheamă un prieten: ajutorul e mereu gratuit.', letters: 'S-au terminat pietrele', lettersHint: 'Mai încearcă: caută întâi cuvintele care te ajută aici și scutură lada când nu mai vezi niciunul.' },
     over: 'Sacul s-a golit',
     longest: 'Cel mai lung',
     boardLabel: ({ letters, words, done, of, leaves, score, paused }) => `Cuvințel${paused ? ', în pauză' : ''}. Litere: ${letters}. Găsite ${done} din ${of}. ${words} ${roCount(leaves, 'frunză', 'frunze')}. Scor ${score}.`,
     crateLabel: ({ letters, sack, score, paused }) => `Lada cu litere${paused ? ', în pauză' : ''}. De sus în jos: ${letters}. ${roCount(sack, 'literă', 'litere')} în sac. Scor ${score}.`,
     slot: (seen, clue, n) => `Cuvântul ${n}: ${seen}. ${clue}`,
+    asks: { family: (name) => `Familia: ${name}.`, mirror: (w) => `Ce iese din ${w} de la coadă la cap?`, ladder: (w, clue) => `Schimbă o literă din ${w}. ${clue}`, list: (words, n) => `Fă ${n} cuvinte, oricare.${words ? ` Găsite: ${words}.` : ''}` },
   },
   en: {
     ...SHELL_STRINGS.en,
-    game: 'Word Hop',
+    game: 'Pebble Words',
     difficulty: {
       calm: { name: 'Calm', about: 'A small crate and a full sack. Letters that touch make words, with no hurry at all.' },
       classic: { name: 'Classic', about: 'Words of four letters or more bring new letters to the sack. How far can you go?' },
-      turbo: { name: 'Turbo', about: 'Many letters in the crate, few in the sack. An empty try costs a letter.' },
+      turbo: { name: 'Turbo', about: 'The crate is full to the brim. An empty try costs a letter.' },
     },
-    goal: (n) => `Find the ${n === 1 ? 'word' : `${n} words`} of the board.`,
+    goals: {
+      draw: 'Find the words of the pictures.', jar: 'Find the words of the pictures.', cross: 'Find the words that meet.', crate: 'Make words from letters that touch in the crate.',
+      low: 'Take stones out of the crate until the friend can hop out.', gap: 'Give each word the letter that it lacks.', gold: 'Make clever words from the letters you have.', out: 'Let the golden letters out of the crate.',
+      parts: 'Join the parts and make the words of the pictures.', long: 'Make long words, of four letters or more.', family: 'Find the words of one family.', animals: 'Make words in the crate. Look for animals most of all.',
+      say: 'Make the word that is missing from what the friend says.', mirror: 'Find what the mirror says.', ladder: 'Climb the ladder: change one letter at a time.', feast: 'Fill the big board and a picture opens.',
+    },
+    rounds: (n) => `There are ${n} short boards, one after another.`,
     goalShort: 'Words',
-    leavesGoal: (n) => `You have ${enCount(n, 'leaf', 'leaves')}: one falls when a try finds nothing, one grows back with every word.`,
+    leavesGoal: (n, back) => `You have ${enCount(n, 'leaf', 'leaves')}: one falls when a try finds nothing${back ? `, one grows back with every ${back === 'word' ? 'word' : 'full board'}` : ''}.`,
     starMisses: (n) => `At most ${enCount(n, 'try', 'tries')} that find nothing`,
     starMore: (n) => (n === 0 ? 'Do it without asking for help' : `Put ${n === 1 ? 'one more word' : `${n} more words`} in the jar`),
     controlsTouch: 'Draw through the letters with a finger, or tap them one by one; tap the last one again when the word is ready.',
     controlsKeys: 'Draw through the letters with the mouse, or type the word and press Enter. Backspace takes a letter back, Esc pauses.',
     leaves: 'leaves',
     sack: 'letters in the sack',
+    inSack: (n) => `In the sack: ${n}`,
+    note: {
+      free: (n) => `Make ${n} words, any you like.`, mirror: 'Read it from end to beginning.', again: 'Hear it again',
+      aim: { words: 'Make words of three letters or more.', long: 'Words of four letters or more count.', gold: 'Let the golden letters out!', low: 'Bring the stones below the line!', animals: 'An animal counts as two words.' },
+      family: { animals: 'Animals', sky: 'In the sky', food: 'Things to eat', body: 'Our body', clothes: 'Clothes', winter: 'Winter', school: 'At school' },
+    },
+    looks: { title: 'Your stones', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     shuffle: 'Mix the letters',
     shake: 'Shake the crate',
     help: 'Ask for help',
@@ -119,7 +167,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     takeBack: 'Take back a letter',
     jar: (w) => `And ${w}!`,
     super: 'What a long word!',
-    lastLetters: 'The last letters!',
+    lastLetters: 'The last stones!',
     say: {
       line: (l) => l,
       found: (w, left) => `${w}! ${left ? `${enCount(left, 'word', 'words')} to go.` : 'You have found all the words.'}`,
@@ -131,12 +179,17 @@ export const STRINGS: Record<Locale, WordsStrings> = {
       hint: (l) => `It begins with ${l}.`,
       shuffled: (l) => `The letters now: ${l}.`,
       noLetter: (ch) => `${ch} cannot go here.`,
+      listed: (w, done, of) => `${w}! You have ${done} of ${of}.`,
+      round: (n, of) => `Board ${n} of ${of}.`,
+      aim: (done, of) => `${done} of ${of}.`,
+      feast: 'The board is full and its picture has opened: all the friends are dancing!',
     },
-    lost: { title: 'All the leaves have fallen', hint: 'Look at the picture and say its name slowly, letter by letter. If you wait a little, a friend shows you where to begin.' },
+    lost: { title: 'All the leaves have fallen', hint: 'Look at the picture and say its name slowly, letter by letter. The light bulb calls a friend: help is always free.', letters: 'No stones are left', lettersHint: 'Try again: look first for the words that help you here, and shake the crate when you see no more.' },
     over: 'The sack is empty',
     longest: 'Longest',
-    boardLabel: ({ letters, words, done, of, leaves, score, paused }) => `Word Hop${paused ? ', paused' : ''}. Letters: ${letters}. Found ${done} of ${of}. ${words} ${enCount(leaves, 'leaf', 'leaves')}. Score ${score}.`,
+    boardLabel: ({ letters, words, done, of, leaves, score, paused }) => `Pebble Words${paused ? ', paused' : ''}. Letters: ${letters}. Found ${done} of ${of}. ${words} ${enCount(leaves, 'leaf', 'leaves')}. Score ${score}.`,
     crateLabel: ({ letters, sack, score, paused }) => `The crate of letters${paused ? ', paused' : ''}. From the top down: ${letters}. ${enCount(sack, 'letter', 'letters')} in the sack. Score ${score}.`,
     slot: (seen, clue, n) => `Word ${n}: ${seen}. ${clue}`,
+    asks: { family: (name) => `The family: ${name}.`, mirror: (w) => `What is ${w} from its end to its beginning?`, ladder: (w, clue) => `Change one letter of ${w}. ${clue}`, list: (words, n) => `Make ${n} words, any you like.${words ? ` Found: ${words}.` : ''}` },
   },
 };

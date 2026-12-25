@@ -8,7 +8,7 @@ import { WORDS_LEVEL_COUNT } from './count';
 export const WORDS_PREVIEW: GameMeta = {
   id: 'cuvintel',
   slug: 'cuvintel',
-  title: { ro: 'Cuvințel', en: 'Word Hop' },
+  title: { ro: 'Cuvințel', en: 'Pebble Words' },
   tagline: { ro: 'Trage o linie prin litere și cuvântul sare la locul lui.', en: 'Draw a line through the letters and the word hops into place.' },
   keywords: [],
   levelCount: WORDS_LEVEL_COUNT,
