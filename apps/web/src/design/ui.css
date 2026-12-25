@@ -65,6 +65,10 @@
 @source '../../../../packages/ui/src/components/card.tsx';
 @source '../../../../packages/ui/src/components/badge.tsx';
 @source '../../../../packages/ui/src/components/forms/field.tsx';
+/* (the landing's news form; `off`: build/uiSources.ts) */
+@source '../../../../packages/ui/src/components/forms/input.tsx'; /* off */
+@source '../../../../packages/ui/src/components/forms/action-input.tsx'; /* off */
+@source '../../../../packages/ui/src/components/overlays/alert.tsx'; /* off */
 @source '../../../../packages/ui/src/components/forms/radio-group.tsx';
 @source '../../../../packages/ui/src/components/forms/toggle-group.tsx';
 @source '../../../../packages/ui/src/components/forms/utils.ts';

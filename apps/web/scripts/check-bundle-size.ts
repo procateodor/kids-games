@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { uiSources } from '../build/uiSources.ts';
 
 const DIST = join(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; css?: string[]; isEntry?: boolean; src?: string; dynamicImports?: string[] };
@@ -51,7 +52,7 @@ if (css > 57 * 1024) fails.push('CSS over budget');
 const LIBRARY = '../../packages/ui/src/components';
 const parts = readdirSync(LIBRARY, { recursive: true, encoding: 'utf8' }).filter((f) => /^[\w/\\-]+\.tsx$/.test(f)).map((f) => f.replaceAll('\\', '/'))
   .map((f) => ({ f, slots: [...new Set([...readFileSync(join(LIBRARY, f), 'utf8').matchAll(/data-slot="([\w-]+)"/g)].map((m) => m[1]!))] }));
-const listed = readFileSync('src/design/ui.css', 'utf8');
+const listed = uiSources(readFileSync('src/design/ui.css', 'utf8'), process.env.VITE_PLATFORM === 'on');
 const scripts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(assets, f), 'utf8')).join('\n') : '';
 const drawn = new Set([...scripts.matchAll(/["'`]data-slot["'`]:["'`]([\w-]+)["'`]/g)].map((m) => m[1]!));
 for (const { f, slots } of parts) {
