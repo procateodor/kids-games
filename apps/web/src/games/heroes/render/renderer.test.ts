@@ -4,7 +4,7 @@ import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { GRUMP_IDS, HERO_IDS } from '../engine/data';
-import { HERO_X, RIVAL_X, bestTeam, createGame, ready, release, tick } from '../engine/game';
+import { GONE_STEPS, HERO_X, RIVAL_X, bestTeam, createGame, ready, release, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { EMPTY_SAVE, applyRewards, teamOf, type Save } from '../engine/save';
 import { spend } from '../engine/sim';
@@ -327,7 +327,7 @@ describe('the picture of a match', () => {
 
 describe('a special is seen', () => {
   /** A hero's special let go in a match, with friends and three Grumps about it: the match and what the step reported. */
-  const cast = (id: HeroId) => {
+  const cast = (id: HeroId, speed: 1 | 2 = 1) => {
     const roster = [id, ...(['martinel', 'tup', 'ilinca'] as const).filter((x) => x !== id)].map((x) => ({ id: x, stars: 1 }));
     const base = configFromLevel(LEVELS[20]!);
     const s = createGame({ ...base, boss: -1, rivals: [{ kind: 'ghem', col: 0, lane: 1 }, { kind: 'ghem', col: 0, lane: 0 }, { kind: 'plici', col: 2, lane: 2 }], team: { ...base.team, roster, level: 10 } });
@@ -336,6 +336,7 @@ describe('a special is seen', () => {
     for (const u of s.units) if (!u.side) u.hp = u.max * 0.5;
     const u = s.units.find((o) => o.hero === id)!;
     u.spark = 100;
+    s.speed = speed;
     expect(release(s, u.slot), id).toBe(true);
     return { s, u, events: [...tick(s)] };
   };
@@ -378,6 +379,30 @@ describe('a special is seen', () => {
       expect(drawn, id).toBeGreaterThan(12);
       expect(calls.length, id).toBe(0);
       expect(acts.busy(u.id), id).toBe(false);
+    }
+  });
+
+  it('the juggler\'s last ball lands on a Grump that is still there at double speed, and at the game\'s own speed the balls keep their time', () => {
+    for (const speed of [1, 2] as const) {
+      const { s, u, events } = cast('lulu', speed);
+      // (all of them cheered up by it: they leave as the special goes)
+      const hit = [...new Set(events.flatMap((e) => (e.type === 'cheer' ? [e.to] : [])))];
+      expect(hit.length).toBeGreaterThan(1);
+      const gone = s.units.filter((o) => hit.includes(o.id));
+      for (const o of gone) { o.alive = false; o.hp = 0; o.goneT = GONE_STEPS; }
+      const { acts, told } = stage();
+      acts.frame(s, 984, false);
+      acts.start(events, 1000, false);
+      for (let now = 1000; now < 2400; now += 16) {
+        const before = told.length;
+        acts.frame(s, now, false);
+        if (told.length > before) for (const o of gone) expect(o.goneT, `speed ${speed} at ${now}`).toBeGreaterThanOrEqual(GONE_STEPS * 0.25);
+        for (const o of gone) o.goneT -= speed;
+      }
+      expect(told.length).toBe(effects(events));
+      expect(acts.busy(u.id)).toBe(false);
+      const times = [...new Set(told.map(([, at]) => at))];
+      if (speed === 1) expect(times[1]! - times[0]!).toBeGreaterThan(70);
     }
   });
 
