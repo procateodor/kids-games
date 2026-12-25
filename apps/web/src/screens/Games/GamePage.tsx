@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
@@ -15,6 +15,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
 import { EndlessCard } from './EndlessCard';
 import { Fact } from './Fact';
+import { usePinnedTint } from './headerTint';
 import { NextUp } from './NextUp';
 import { Pill } from './Pill';
 import { PrizeCard } from './PrizeCard';
@@ -76,7 +77,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const pinnedBottom = usePinnedBottom(banner);
   const tabBar = useTabBarHeight();
   const shown = module.units[unit] ?? module.units[0]!;
-  useStatusTint(pinned, banner, shown.tone, still);
+  usePinnedTint(pinned, banner, shown.tone, still);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
@@ -158,12 +159,11 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
             into a bar from edge to edge with square corners, as the page's own bar is (D-161): its sides and the gap
             over it close and its top pads by the same gap, so its words stay where they were and the page under it does
             not move. On a laptop it floats, with a strip over it hiding what scrolls past */}
-        <div ref={banner} className="sticky top-0 z-20 max-lg:-mx-4 max-lg:pb-3 max-lg:short:pb-1.5 sm:max-lg:-mx-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
+        <div ref={banner} className="sticky top-[env(safe-area-inset-top)] z-20 max-lg:-mx-4 max-lg:pb-3 max-lg:short:pb-1.5 sm:max-lg:-mx-5 lg:top-4 lg:before:absolute lg:before:inset-x-0 lg:before:-top-6 lg:before:h-6 lg:before:bg-background">
         <UnitBanner
           compact
           bright
-          // (beside two keys a long name does not fit a 320 px phone: there the page's title says it, and this line the unit)
-          eyebrow={<><span className={cn(module.endless && !finished && 'max-[359px]:sr-only')}>{title} · </span>{s.unit(shown.unit)}</>}
+          eyebrow={`${title} · ${s.unit(shown.unit)}`}
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
@@ -172,17 +172,17 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
             </Link>
           )}
           // on a phone the endless card lies under every level: a key that stays in sight leads down to it (a laptop has the
-          // card in the column; with the text twice as large the bar has no room for a second key)
+          // card in the column; on a 320 px phone, or with the text twice as large, the units' names need the room)
           trailing={module.endless && !finished && (
             <button type="button" data-endless-down="" aria-label={s.endless.down} title={s.endless.title} onClick={toEndless}
-              className={cn(unitBannerKey(shown.tone), 'ml-auto lg:hidden max-[19rem]:hidden')}>
+              className={cn(unitBannerKey(shown.tone), 'ml-auto lg:hidden max-[359px]:hidden max-[19rem]:hidden')}>
               <InfinityIcon aria-hidden />
             </button>
           )}
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}
           // on a phone held sideways (`short:`, D-176) it is slimmer, pinned or not: it took a third of a 320 px screen
-          className={cn('mb-0 max-lg:transition-[margin,border-radius,padding] max-lg:duration-200 max-lg:ease-out max-lg:short:py-2', still && 'max-lg:transition-none',
+          className={cn('mb-0 transition-[margin,border-radius,padding,background-color,box-shadow,color] [transition-duration:200ms,200ms,200ms,300ms,300ms,300ms] ease-out max-lg:short:py-2', still && 'transition-none',
             pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6 max-lg:short:pt-3' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
         />
         </div>
@@ -331,109 +331,6 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, [units, banner]);
   return at;
-}
-
-/* The status bar's strip (Safari 26 and up, D-176): fixed at the very top, full width and over 10 px tall, so Safari
-   takes its colour; it paints nothing (its background is clipped to its text, and it has none). Class names in full,
-   so Tailwind sees them. */
-const STRIP = 'pointer-events-none fixed inset-x-0 top-0 z-30 h-[max(11px,env(safe-area-inset-top))] text-transparent [-webkit-background-clip:text] [background-clip:text]';
-
-/** The banner's growth (its 200 ms `ease-out`, Tailwind's cubic-bezier(0, 0, 0.2, 1)), as a share of the way at `t`. */
-function easeOut(t: number): number {
-  // x(s) = 0.6 s²(1 − s) + s³, y(s) = 3 s²(1 − s) + s³: find s for x = t by halving, then read y
-  let lo = 0, hi = 1, s = t;
-  for (let i = 0; i < 24; i++) { s = (lo + hi) / 2; const x = 0.6 * s * s * (1 - s) + s * s * s; if (x < t) lo = s; else hi = s; }
-  return 3 * s * s * (1 - s) + s * s * s;
-}
-
-const rgbOf = (c: string): [number, number, number] | null => {
-  const m = c.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-};
-/** The page's own colour: the first of the body and the root that is painted (in WebKit the body reads as clear). */
-const pageColour = (): string => {
-  for (const el of [document.body, document.documentElement]) {
-    const c = getComputedStyle(el).backgroundColor;
-    if (c && !/^rgba\(.*,\s*0\)$/.test(c) && c !== 'transparent') return c;
-  }
-  return 'rgb(255, 255, 255)';
-};
-const between = (a: [number, number, number], b: [number, number, number], k: number) =>
-  `rgb(${a.map((v, i) => Math.round(v + (b[i]! - v) * k)).join(', ')})`;
-
-/**
- * The phone's status bar (D-172, D-176, D-178): the banner's colour while it is pinned on a phone or a tablet; otherwise
- * the page's own, see-through as on every other page (the owner: a strip always there made a solid bar of the page's
- * colour, where the other pages let their content show under the clock). Carried by the browser's theme colour
- * (Chrome) and by a strip fixed at the very top while pinned (Safari 26 and up, which ignores the theme colour, takes
- * its colour from such an element and keeps a colour until a new element is there: a new strip for every colour).
- * The clock's and the signal's colour is not ours: Safari draws them black or white from the colour's brightness.
- *
- * In step with the banner (owner's note: the status bar appeared at once while the banner grew): pinning blends the
- * colour from the page's to the banner's over the banner's own 200 ms and easing, from the same frame, a new strip
- * each frame (the way a page fades the status bar for a dialog). Unpinning is at once (D-181): the strip goes in the
- * same frame, as a blend out showed a solid bar of the page's colour under the clock before it went see-through. A
- * change of unit while pinned is at once, as the banner's own colour is; with motion off everything is at once. The strip and the colour are kept here, outside
- * React, so the page is not drawn again on every frame of a blend.
- */
-function useStatusTint(pinned: boolean, banner: { current: HTMLElement | null }, tone: string, still: boolean): void {
-  const strip = useRef<HTMLDivElement | null>(null);
-  const shown = useRef<string | null>(null);
-  const wasPinned = useRef<boolean | null>(null);
-  const paint = (colour: string | null) => {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (colour === null) {
-      // no strip: the status bar is the page's own, see-through as on every other page
-      strip.current?.remove();
-      strip.current = null;
-      if (meta) meta.content = pageColour();
-    } else {
-      const el = document.createElement('div');
-      el.setAttribute('aria-hidden', 'true');
-      el.dataset.statusTint = '';
-      el.className = STRIP;
-      el.style.backgroundColor = colour;
-      if (strip.current) strip.current.replaceWith(el); else document.body.append(el);
-      strip.current = el;
-      if (meta) meta.content = colour;
-    }
-    shown.current = colour;
-  };
-  useLayoutEffect(() => {
-    const phone = !!window.matchMedia?.('(max-width: 1023.98px)').matches;
-    const flip = wasPinned.current !== null && wasPinned.current !== pinned;
-    wasPinned.current = pinned;
-    if (!phone) { paint(null); return; }
-    const header = banner.current?.querySelector<HTMLElement>('[data-slot="unit-banner"]');
-    // pinned: the banner's colour; not pinned: no strip at all, at once (a blend out would stand a solid strip of the
-    // page's colour under the clock until it ended, D-181)
-    const pinnedColour = pinned && header ? getComputedStyle(header).backgroundColor : null;
-    const from = rgbOf(shown.current ?? pageColour());
-    const to = pinnedColour ? rgbOf(pinnedColour) : null;
-    if (still || !flip || !from || !to) {
-      paint(pinnedColour);
-      // on the first render the page has not yet taken the library's ground (useLibraryPage sets it in an effect that
-      // runs after this one): the theme colour is set again a frame later
-      if (!pinned) { const again = requestAnimationFrame(() => { if (!wasPinned.current) paint(null); }); return () => cancelAnimationFrame(again); }
-      return;
-    }
-    // pinning: the blend starts on this frame, the one whose render changed the banner's classes and so starts its growth
-    const start = performance.now();
-    let frame = 0;
-    const step = (now: number) => {
-      const k = Math.min(1, Math.max(0, (now - start) / 200));
-      paint(k >= 1 ? pinnedColour : between(from, to, easeOut(k)));
-      if (k < 1) frame = requestAnimationFrame(step);
-    };
-    step(start);
-    return () => cancelAnimationFrame(frame);
-  }, [pinned, tone, banner, still]);
-  // the page is left: the strip goes, and the theme colour is the page's again
-  useEffect(() => {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    const before = meta?.content;
-    return () => { strip.current?.remove(); strip.current = null; if (meta && before) meta.content = before; };
-  }, []);
 }
 
 /**

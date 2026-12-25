@@ -21,6 +21,7 @@ import { loadCommands, openCommands } from '@/ui/commands/CommandHost';
 import { Logo } from './Logo';
 import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
 import { useLibraryPage } from '@/design/useLibraryPage';
+import { useSolidHeader } from '@/screens/Games/headerTint';
 import '@/design/ui.css';
 
 const Below = lazy(() => import('./Below'));
@@ -85,6 +86,7 @@ const tabOf = (path: string) => (/^\/jocuri\/clasament\/?$/.test(path) ? 'nav.le
 
 /** The site's bar (the landing and the games page share it). */
 export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean }) {
+  useSolidHeader();
   const { t } = useTranslation(['shell', 'common']);
   const tab = tabOf(useLocation().pathname);
   const set = useSettings((s) => s.set);
@@ -113,7 +115,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
     </Button>
   );
   return (
-    <header data-landing-header className="bg-background">
+    <header data-landing-header className="bg-background pt-[env(safe-area-inset-top)]">
       {/* `max-[19rem]:` here and on the games pages is a phone whose text is set about twice as large (a 320 px phone is
           20 rem wide at the usual size): the bar takes a second row, as its settings key ran off the screen */}
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 max-[19rem]:flex-wrap max-lg:short:max-[30rem]:flex-wrap max-lg:short:gap-1.5 max-lg:short:py-2 sm:px-5">
