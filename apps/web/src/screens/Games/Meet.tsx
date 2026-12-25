@@ -3,12 +3,12 @@ import { Link } from 'react-router';
 import { Play } from 'lucide-react';
 import { Button, FinishIcon, StarIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SayAgain, useVoice } from '@/games/kit/voice';
 import type { GameMeta } from '@/games/registry';
 import { GameScene } from '@/screens/Landing/scenes';
 import { playNextPath } from '@/screens/Play/next';
 import { Buddy } from './Buddy';
 import type { GameProgress } from './progress';
+import { Speaker } from './Speaker';
 import { GAMES_STRINGS } from './strings';
 
 /** A few seconds of each game as it really is, played by its bot (scripts/record-clips.mjs); one for each language where there is something to read. Only the one shown is fetched. */
@@ -23,7 +23,6 @@ const CLIPS = import.meta.glob<string>('./clips/*.avif', { query: '?url', import
 export default function Meet({ game, progress, locale, still }: { game: GameMeta; progress: GameProgress; locale: Locale; still: boolean }) {
   const s = GAMES_STRINGS[locale];
   const line = game.tagline[locale];
-  const voice = useVoice(line, false, locale);
   const [shown, setShown] = useState(false);
   const frame = useRef<HTMLCanvasElement>(null);
   const src = CLIPS[`./clips/${game.id}.avif`] ?? CLIPS[`./clips/${game.id}.${locale}.avif`];
@@ -44,7 +43,7 @@ export default function Meet({ game, progress, locale, still }: { game: GameMeta
           <Link to={playNextPath(game.slug)} data-pad-start="" aria-label={`${s.meet.play} ${game.title[locale]}`}><Play aria-hidden className="fill-current" />{s.meet.play}</Link>
         </Button>
         <div className="flex items-center gap-3 max-[19rem]:flex-col max-[19rem]:items-start">
-          <span className="w-18 shrink-0"><SayAgain voice={voice} line={line} label={s.meadow.say} className="block"><Buddy who={host.who} pose={host.pose} size={72} still={still} className="-my-1" /></SayAgain></span>
+          <span className="w-18 shrink-0"><Speaker line={line} label={s.meadow.say} locale={locale}><Buddy who={host.who} pose={host.pose} size={72} still={still} className="-my-1" /></Speaker></span>
           <div className="grid max-w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 [overflow-wrap:anywhere]">
             <p className="text-small leading-snug font-bold text-foreground">{line}</p>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-small font-extrabold text-heading tabular-nums [&_svg]:size-5">

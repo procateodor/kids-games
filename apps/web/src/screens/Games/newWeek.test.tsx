@@ -21,7 +21,8 @@ const child = (): GamificationData => {
   d.league = { weekStart: '2027-01-04', tier: 1, pending: { weekStart: '2026-12-28', rank: 2, xp: 180, fromTier: 0, toTier: 1, outcome: 'promoted', gems: 50 } };
   return d;
 };
-const page = () => render(<MemoryRouter initialEntries={['/jocuri/']}><Games /></MemoryRouter>);
+// (with only the favourites shown, of which there are none: the list of all the games is not what is looked at here)
+const page = () => render(<MemoryRouter initialEntries={['/jocuri/?favorite=1']}><Games /></MemoryRouter>);
 const card = () => document.querySelector('[data-week]');
 
 describe('the first look of a new week', () => {

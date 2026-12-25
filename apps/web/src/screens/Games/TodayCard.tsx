@@ -4,7 +4,6 @@ import { ChevronRight, Play } from 'lucide-react';
 import { Button, Character, ChestArt, Confetti, cn, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
-import { SayAgain, useVoice } from '@/games/kit/voice';
 import { QUESTS_PATH } from '@/games/paths';
 import { playEndlessPath, type GameMeta } from '@/games/registry';
 import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
@@ -18,6 +17,7 @@ import { forgetPassed, lastPassed } from './passed';
 import { ownPace, type HubEntry } from './progress';
 import { QUEST_ICON } from './QuestIcons';
 import { Scene, Thing, askForMeadow } from './Scene';
+import { Speaker } from './Speaker';
 import { GAMES_STRINGS } from './strings';
 import { todayOf, type TodayMood } from './today';
 
@@ -50,16 +50,15 @@ function TodayQuest({ data, now, locale }: { data: GamificationData; now: number
 function Glade({ who, pose, guest, line, growth, fresh, now, locale, still }: {
   who: CharacterId; pose: Pose; guest: Guest | null; line: string; growth: Growth; fresh: ReadonlySet<ThingId>; now: number; locale: Locale; still: boolean;
 }) {
-  const voice = useVoice(line, false, locale);
   return (
     <Scene sky={skyAt(now)} growth={growth} still={still} fresh={fresh}
       // (as high as the screen allows, so the key under it stays on a phone's first screen, the browser's own bars counted)
       className="h-[clamp(6rem,34dvh-6rem,13rem)] rounded-t-[calc(1rem-2px)] short:hidden [@media(orientation:landscape)_and_(max-height:27em)]:hidden">
       {fresh.size > 0 && !still && <Confetti fire={1} className="top-10 bottom-auto h-0" />}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2">
-        <SayAgain voice={voice} line={line} label={GAMES_STRINGS[locale].meadow.say} className="block">
+        <Speaker line={line} label={GAMES_STRINGS[locale].meadow.say} locale={locale}>
           <Buddy who={who} pose={fresh.size > 0 ? 'celebrate' : pose} size={104} still={still} className="[@media(max-height:700px)]:size-20" />
-        </SayAgain>
+        </Speaker>
       </div>
       {guest && <div className={cn('absolute', guest.up ? 'top-1' : 'bottom-0', guest.side === 'left' ? 'left-[5%]' : 'right-[5%]')}><Buddy who={guest.who} pose={guest.pose} size={64} still className="[@media(max-height:700px)]:size-12" /></div>}
     </Scene>

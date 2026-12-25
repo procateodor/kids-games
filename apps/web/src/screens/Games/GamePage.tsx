@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type Comp
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
-import { Badge, Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
+import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
@@ -16,6 +16,7 @@ import { GamesFrame } from './Frame';
 import { EndlessCard } from './EndlessCard';
 import { Fact } from './Fact';
 import { NextUp } from './NextUp';
+import { Pill } from './Pill';
 import { PrizeCard } from './PrizeCard';
 import { GAMES_STRINGS } from './strings';
 import { activityOf, gameProgress, statusOf, unitItems } from './progress';
@@ -126,7 +127,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       <header className="grid gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
-          {fresh && activityOf(data, game.id) === 0 && <Badge variant="success" size="lg">{s.meet.new}</Badge>}
+          {fresh && activityOf(data, game.id) === 0 && <Pill tone="new" large>{s.meet.new}</Pill>}
         </div>
         {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>}
       </header>

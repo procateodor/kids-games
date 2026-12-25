@@ -20,8 +20,11 @@ describe('the games not played yet', () => {
     expect(tiles()).toEqual(GAMES.map((g) => g.id));
     expect(list().queryByText(/^0\/\d+$/)).toBeNull();
     for (const g of GAMES) {
-      expect(list().getByRole('heading', { name: g.title.ro })).toBeInTheDocument();
-      expect(list().getByRole('link', { name: `Începe ${g.title.ro}` })).toHaveAttribute('href', `/jocuri/${g.slug}/`);
+      // (read off the tile itself: 54 looks through the whole page by role took seconds)
+      const tile = document.querySelector(`[data-new-game="${g.id}"]`)!;
+      expect(tile.querySelector('h2')).toHaveTextContent(g.title.ro);
+      const link = tile.querySelector('a')!;
+      expect([link.getAttribute('aria-label'), link.getAttribute('href')]).toEqual([`Începe ${g.title.ro}`, `/jocuri/${g.slug}/`]);
     }
   });
 

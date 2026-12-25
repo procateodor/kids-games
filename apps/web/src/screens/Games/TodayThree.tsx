@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
-import { Badge, TrophyIcon, cn, formatCount } from '@poiana/ui';
+import { TrophyIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { gamePath } from '@/games/registry';
 import GamePicture from './GamePicture';
+import { Pill } from './Pill';
 import { GAMES_STRINGS } from './strings';
 import type { threeFor } from './three';
 
@@ -28,8 +29,8 @@ export default function TodayThree({ three, locale, still, onOpen }: { three: Re
                 <span className="text-small leading-tight font-black text-balance [overflow-wrap:anywhere] sm:text-body">{title}</span>
                 {/* (one they know: their record, where there is one to pass) */}
                 {why === 'friend' && progress.best > 0
-                  ? <Badge variant="warning"><TrophyIcon aria-hidden /><span aria-hidden>{formatCount(progress.best, locale)}</span><span className="sr-only">{GAMES_STRINGS[locale].hub.best(progress.best)}</span></Badge>
-                  : <Badge variant={why === 'new' ? 'success' : 'info'}>{s[why]}</Badge>}
+                  ? <Pill tone="record"><TrophyIcon aria-hidden /><span aria-hidden>{formatCount(progress.best, locale)}</span><span className="sr-only">{GAMES_STRINGS[locale].hub.best(progress.best)}</span></Pill>
+                  : <Pill tone={why === 'new' ? 'new' : 'known'}>{s[why]}</Pill>}
               </span>
             </Link>
           </li>
