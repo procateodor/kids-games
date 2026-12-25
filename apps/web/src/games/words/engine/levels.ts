@@ -13,11 +13,11 @@ const PATIENCE = [9, 14, 16, 18, 20, 22, 24, 26];
 /** The leaves of the twig: hard to lose them all at first, and possible later. */
 const LEAVES = [12, 12, 10, 5, 4, 4, 3, 3];
 /** Levels where trying is most of the play have a leaf more than their unit. */
-const LEAFIER = ['u7-6', 'u7-7', 'u7-8', 'u8-3', 'u8-5', 'u8-6', 'u8-7', 'u8-8'];
+const LEAFIER = ['u7-6', 'u7-7', 'u7-8', 'u8-3', 'u8-5', 'u8-6', 'u8-7'];
 /** Tries that may find nothing, for the star. */
-const MISSES = [4, 4, 4, 4, 4, 4, 3, 3];
+const MISSES = [4, 4, 4, 4, 4, 4, 4, 5];
 /** Levels where a friend may be asked so often before the star is gone: any word goes there, or the words are long, and a child who learns to read asks. */
-const ASKS: Readonly<Record<string, number>> = { 'u3-1': 1, 'u3-2': 1, 'u3-4': 1, 'u3-5': 1, 'u4-1': 2, 'u4-2': 2, 'u4-4': 2, 'u4-5': 2, 'u5-1': 1, 'u5-3': 1, 'u5-4': 1, 'u5-5': 1, 'u5-6': 2, 'u5-7': 1, 'u5-8': 1, 'u6-4': 3, 'u6-6': 1, 'u7-1': 2, 'u7-2': 2, 'u7-4': 2, 'u7-5': 2, 'u7-6': 2, 'u8-3': 2, 'u8-4': 2 };
+const ASKS: Readonly<Record<string, number>> = { 'u3-1': 1, 'u3-2': 1, 'u3-4': 1, 'u3-5': 1, 'u4-1': 2, 'u4-2': 2, 'u4-4': 2, 'u4-5': 2, 'u5-1': 1, 'u5-3': 1, 'u5-4': 1, 'u5-5': 1, 'u5-6': 2, 'u5-7': 1, 'u5-8': 1, 'u6-4': 3, 'u6-6': 1, 'u7-1': 3, 'u7-2': 2, 'u7-4': 2, 'u7-5': 2, 'u7-6': 2, 'u8-3': 3, 'u8-4': 3 };
 const GIVEN = [1, 1, 0, 0, 0, 1, 0, 1];
 
 /** What an idea is, said once where it is new and again where it comes back alone. */
@@ -49,12 +49,12 @@ const ROWS: readonly (readonly Row[])[] = [
   [['Litera aurie', 'The Golden Letter', 'gold', 0], ['Spice și cuvinte', 'Wheat and Words', 'gold', 0], ['Aur pe câmp', 'Gold in the Field', 'gold', 1], ['Scoate aurul', 'Let the Gold Out', 'out', 0], ['De două ori', 'Twice as Good', 'gold', 0], ['Moara de vânt', 'The Windmill', 'gold', 1], ['Căpița de fân', 'The Haystack', 'gold', 1], ['Sărbătoarea câmpului', 'The Field Feast', 'feast', 1]],
   [['Bucăți de cuvinte', 'Parts of Words', 'parts', 0], ['Pas cu pas', 'Step by Step', 'parts', 0], ['Cuvinte lungi', 'Long Words', 'parts', 0], ['Lada din pădure', 'The Forest Crate', 'long', 0], ['Trei odată', 'Three at Once', 'parts', 0], ['Luminiș', 'The Glade', 'parts', 0], ['Pe sub brazi', 'Under the Firs', 'parts', 0], ['Sărbătoarea pădurii', 'The Forest Feast', 'feast', 0]],
   [['Cine locuiește aici?', 'Who Lives Here?', 'family', 1], ['Cerul și masa', 'Sky and Table', 'family', 1], ['De la cap la talpă', 'From Head to Toe', 'family', 1], ['Animale în ladă', 'Animals in the Crate', 'animals', 0], ['Haine și cozi', 'Coats and Tails', 'family', 1], ['Afară ninge', 'Snow Outside', 'family', 0], ['Ghiozdanul', 'The School Bag', 'family', 1], ['Sărbătoarea fermei', 'The Farm Feast', 'feast', 2]],
-  [['Vorba prietenului', 'A Friend Says', 'say', 0], ['Ce lipsește?', 'What Is Missing?', 'say', 0], ['Povești la sobă', 'Stories by the Stove', 'say', 1], ['Lada din zăpadă', 'The Snowy Crate', 'long', 0], ['Fulgi și vorbe', 'Flakes and Words', 'say', 0], ['Lână moale', 'Soft Wool', 'say', 0], ['La masă', 'At the Table', 'say', 1], ['Sărbătoarea iernii', 'The Winter Feast', 'feast', 2]],
-  [['Oglinda', 'The Mirror', 'mirror', 1], ['Scara din turn', 'The Tower Stairs', 'ladder', 1], ['Ușa secretă', 'The Secret Door', 'mirror', 0], ['Comoara', 'The Treasure', 'out', 0], ['O literă altfel', 'One Letter Changed', 'ladder', 1], ['Regele spune', 'The King Says', 'say', 1], ['Turnul cel înalt', 'The Tall Tower', 'ladder', 1], ['Sărbătoarea cea mare', 'The Great Feast', 'feast', 2]],
+  [['Vorba prietenului', 'A Friend Says', 'say', 0], ['Ce lipsește?', 'What Is Missing?', 'say', 0], ['Povești la sobă', 'Stories by the Stove', 'say', 2], ['Lada din zăpadă', 'The Snowy Crate', 'long', 0], ['Fulgi și vorbe', 'Flakes and Words', 'say', 0], ['Lână moale', 'Soft Wool', 'say', 0], ['La masă', 'At the Table', 'say', 2], ['Sărbătoarea iernii', 'The Winter Feast', 'feast', 3]],
+  [['Oglinda', 'The Mirror', 'mirror', 2], ['Scara din turn', 'The Tower Stairs', 'ladder', 2], ['Ușa secretă', 'The Secret Door', 'mirror', 0], ['Comoara', 'The Treasure', 'out', 0], ['O literă altfel', 'One Letter Changed', 'ladder', 2], ['Regele spune', 'The King Says', 'say', 2], ['Turnul cel înalt', 'The Tall Tower', 'ladder', 2], ['Sărbătoarea cea mare', 'The Great Feast', 'feast', 3]],
 ];
 
 export const LEVELS: readonly LevelDef[] = ROWS.flatMap((rows, u) => rows.map(([ro, en, tip, more], i): LevelDef => ({
   id: `u${u + 1}-${i + 1}`, unit: u + 1, index: i + 1, title: { ro, en }, idea: tip, tip: TIPS[tip], ...(i === 7 ? { boss: true } : {}),
-  leaves: LEAVES[u]! + (LEAFIER.includes(`u${u + 1}-${i + 1}`) ? 1 : 0), grow: u < 6 ? 'word' : 'board', misses: MISSES[u]!, more, asks: ASKS[`u${u + 1}-${i + 1}`] ?? 0, patience: u + i ? PATIENCE[u]! : 1.2, given: GIVEN[u]!,
+  leaves: LEAVES[u]! + (LEAFIER.includes(`u${u + 1}-${i + 1}`) ? 1 : 0), grow: u < 6 ? 'word' : 'board', misses: MISSES[u]!, more, asks: ASKS[`u${u + 1}-${i + 1}`] ?? 0, tells: !u, patience: u + i ? PATIENCE[u]! : 1.2, given: GIVEN[u]!,
 })));
 export const levelById = (id: string): LevelDef | undefined => LEVELS.find((l) => l.id === id);
