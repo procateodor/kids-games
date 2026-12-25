@@ -2,7 +2,7 @@ import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, 
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
-import { PILL } from './pills';
+import { PILL, PILL_IN, PILL_OUT } from './pills';
 import { useRestful } from './run';
 import { BIG_SCREEN, SHORT_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
@@ -235,6 +235,28 @@ const Friend = memo(function Friend({ who, won, cheers, still, tight }: { who: C
   );
 });
 
+/** The browser's close watcher (Chrome on Android; not in every browser, and not in TypeScript's own list yet). */
+type Watcher = { onclose: (() => void) | null; destroy(): void };
+
+/**
+ * A phone's back key, or a finger that came in over the screen's edge, pauses a run under way; from the pause it leaves,
+ * as ever. It threw the child out of the middle of a level. (By the browser's own watcher, as the app's windows do it:
+ * `BackCloses` of @poiana/ui. Where there is none nothing changes; with a mouse it would hear Escape, which the games
+ * hear themselves.)
+ */
+function useBackPauses(live: boolean, pause: () => void) {
+  const latest = useRef(pause);
+  latest.current = pause;
+  useEffect(() => {
+    const Watch = (window as { CloseWatcher?: new () => Watcher }).CloseWatcher;
+    if (!live || !Watch || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    let watcher: Watcher;
+    try { watcher = new Watch(); } catch { return; }
+    watcher.onclose = () => latest.current();
+    return () => { watcher.onclose = null; watcher.destroy(); };
+  }, [live]);
+}
+
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
 function Band({ children }: { children: ReactNode }) {
   return (
@@ -246,6 +268,7 @@ function Band({ children }: { children: ReactNode }) {
 
 export function Hud({ t, title, progress, detail, chips, hearts, best, muted, still, canPause, onPause, onExit, onToggleSound, pauseRef, buddy, extras, extrasLabel, callout }: HudProps) {
   const rewards = useContext(HudRewards);
+  useBackPauses(canPause, onPause);
   // the level's name and its bar take a row of their own under the rest, as wide as the screen, whenever beside the
   // leave key, the readings and the keys they would be left narrower than READABLE (D-178, owner's notes: squeezed
   // between them it was a stub; first with a timer and a score, then on any phone). A phone on its side keeps one line.
@@ -268,7 +291,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           className={cn(BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
           <X aria-hidden />
         </Button>
-        <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
+        <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0', crowded && full && 'max-[359px]:order-none max-[359px]:basis-0')}>
           {progress ? (
             // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
             <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
@@ -304,9 +327,11 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         {buddy && (
           <Friend who={buddy.who ?? 'tup'} won={buddy.won} cheers={buddy.cheers} still={still} tight={tight} />
         )}
-        <div className={cn('flex shrink-0 items-center gap-[6px] sm:gap-[8px]', crowded && 'ml-auto max-w-full flex-wrap justify-end short:ml-0 short:flex-nowrap')}>
+        <div className={cn('flex shrink-0 items-center gap-[6px] sm:gap-[8px]', crowded && 'ml-auto max-w-full flex-wrap justify-end short:ml-0 short:flex-nowrap', crowded && full && 'max-[359px]:basis-full')}>
           {chips.map((c) => (
-            // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205)
+            // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205;
+            // under 360 px wide they do not fit there whatever their size: they and the two keys take the second line, and the
+            // level's name comes up beside the leave key, which stood alone on a line of its own)
             <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
@@ -322,8 +347,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           )}
           {/* 48 px, as the key that leaves (D-176: at 40 they were under the 44 px a finger needs); 40 on a phone under
               360 px wide, where the bar has no room for more, with a reach of 44 past their faces (they stand 6 apart).
-              Their lip's room is taken from above them, so the bar is no taller than the key that leaves */}
-          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} aria-pressed={!muted} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
+              Their lip's room is taken from above them, so the bar is no taller than the key that leaves.
+              (The sound's key is named by what it does next, so it is not also „pressed”: „Oprește sunetul, apăsat”.) */}
+          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
           <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
@@ -368,12 +394,12 @@ export function ComboChip({ combo, label, still, ref }: { combo: number; label: 
   const [, word, times] = /^(.*\s)([x×]\d+)$/u.exec(label) ?? [];
   return (
     // (each step is a pill of its own: the old one goes the moment the next is there, where the two lay over each other
-    // and neither could be read)
+    // and neither could be read; the new one is there whole from its first frame, or the band stood empty between two steps)
     <motion.span ref={ref} layout={still ? false : 'position'} data-combo=""
-      initial={still ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
+      initial={combo > 2 ? { scale: still ? 1 : 0.8 } : still ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      exit={{ opacity: 0, scale: still ? 1 : 0.6 }}
-      transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 520, damping: 20 }}
+      exit={{ opacity: 0, scale: still ? 1 : 0.6, transition: PILL_OUT }}
+      transition={still ? { duration: 0.15 } : PILL_IN(520, 20)}
       className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide whitespace-pre [&:has(~[data-combo])]:invisible',
         combo >= 4 ? [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'] : combo >= 3 ? [PILL.orange, 'shadow-[0_3px_0_var(--color-orange-700)]'] : [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'])}>
       {times ? <><span className="group-data-short/band:sr-only">{word}</span>{times}</> : label}
@@ -392,8 +418,8 @@ export function PowerChip({ icon, name, left, still, look }: { icon: ReactNode; 
   // a name with a number in it („Putere 3”, „0:45”) is a reading, not a name: it stays where the others make way
   const reads = /\d/.test(name);
   return (
-    <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
-      transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
+    <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5, transition: PILL_OUT }}
+      transition={still ? { duration: 0.15 } : PILL_IN(500, 18)}
       className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', !reads && 'group-data-signs/band:pr-0.5', look.soft, ending && !still && 'animate-pulse')}>
       <span className="relative grid size-9 place-items-center">
         <svg viewBox="0 0 44 44" className={cn('absolute inset-0 size-full -rotate-90', look.ring)} aria-hidden>
