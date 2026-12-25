@@ -24,7 +24,7 @@ export function Frame({ children }: { children: ReactNode }) {
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
         </Button>
       </header>
-      <main id="main" className="grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5">{children}</main>
+      <main id="main" className="grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 px-[min(1rem,4vw)] pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5">{children}</main>
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function Sheet({ title, lead, back, backLabel, wide = false, children }: 
   title: string; lead?: ReactNode; back?: string; backLabel?: string; wide?: boolean; children: ReactNode;
 }) {
   return (
-    <section aria-labelledby="page-title" className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border-2 border-border bg-card px-5 py-6 max-[19rem]:px-3 short:py-4 sm:px-8 sm:py-8', wide ? 'max-w-xl' : 'max-w-md')}>
+    <section aria-labelledby="page-title" className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border-2 border-border bg-card px-[min(1.25rem,5vw)] py-6 short:py-4 sm:px-8 sm:py-8', wide ? 'max-w-xl' : 'max-w-md')}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div className="flex min-w-0 items-start gap-1">
           {back && (

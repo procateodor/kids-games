@@ -57,7 +57,7 @@ describe('the way in on the device', () => {
   it('from nothing to a second child: a name, a password, a face', async () => {
     await at('/cont/creare');
     expect(screen.getByLabelText<HTMLInputElement>('Parola').autocomplete).toBe('new-password');
-    type(NAME, 'Ana'); type('Parola', 'parola1234');
+    type(NAME, 'Ana'); type('Parola', 'a'.repeat(12));
     press('Creează contul');
     expect((await screen.findByTestId('error-banner')).textContent).toMatch(/se ghicește ușor/);
     type('Parola', password);

@@ -61,7 +61,7 @@ export function Gate() {
   const digit = (d: string): ReactNode => <Button key={d} variant="quiet" className={KEY} disabled={locked} onClick={() => press(d)}>{d}</Button>;
   return (
     <section aria-labelledby="gate-title" data-testid="adult-gate"
-      className="grid w-full max-w-md grid-cols-[minmax(0,1fr)] gap-4 rounded-3xl border-2 border-border bg-card px-5 py-6 max-[19rem]:px-3 short:max-w-3xl short:grid-cols-2 short:items-center short:gap-x-8 short:py-3 sm:px-8">
+      className="grid w-full max-w-md grid-cols-[minmax(0,1fr)] gap-4 rounded-3xl border-2 border-border bg-card px-[min(1.25rem,5vw)] py-6 short:max-w-3xl short:grid-cols-2 short:items-center short:gap-x-8 short:py-3 sm:px-8">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 short:gap-2">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <Title id="gate-title">{t.title}</Title>

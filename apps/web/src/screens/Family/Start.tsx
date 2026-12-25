@@ -24,7 +24,7 @@ export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }
     <Sheet title={t.start.title} lead={<p className="text-body">{t.start.lead}</p>}>
       {state === 'broken' && <Note>{t.start.broken}</Note>}
       <div aria-hidden className="flex justify-center -space-x-3 short:hidden">
-        {(['mimi', 'tup', 'nori'] as const).map((who) => <Character key={who} who={who} pose="idle" size={84} motion={false} shadow={false} />)}
+        {(['mimi', 'tup', 'nori'] as const).map((who) => <Character key={who} who={who} pose="idle" size={84} motion={false} shadow={false} className="h-auto w-21 min-w-0 shrink" />)}
       </div>
       <Refusal no={no} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
@@ -35,7 +35,7 @@ export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }
         }}>{t.start.trial}</Button>
         <p id="trial-note" className="text-center text-caption text-muted-foreground">{t.start.trialNote}</p>
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-2xl bg-muted p-4 max-[19rem]:p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-2xl bg-muted p-[min(1rem,4vw)]">
         <h2 className="text-small font-extrabold text-heading">{t.start.knows}</h2>
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5 text-small text-foreground">
           {truths.map(([sign, text]) => (

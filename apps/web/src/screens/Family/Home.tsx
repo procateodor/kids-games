@@ -14,7 +14,7 @@ import { Face, FacePicker } from './Faces';
 import { WRAPS, Note, useWords } from './form';
 import { CINE_PATH, NAMES } from './words';
 
-const ROW = 'h-auto min-h-12 justify-start py-2 whitespace-normal text-left';
+const ROW = cn(WRAPS, 'justify-start text-left');
 
 /** The adult's corner once it is open: the children of this device, then the account. */
 export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): void }) {
