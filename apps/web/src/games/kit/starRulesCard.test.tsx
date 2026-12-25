@@ -22,7 +22,10 @@ beforeAll(async () => {
   const { EMPTY_SAVE } = await import('../arena/engine/save');
   await (await import('./Overlays')).resultsAsked;
   // (these fetch their bot when it is asked to play)
-  await Promise.all([import('../arena/engine/bot'), import('../splash/engine/bot'), import('../heroes/engine/bot')]);
+  await Promise.all([import('../arena/engine/bot'), import('../splash/engine/bot'), import('../heroes/engine/bot'), import('../snap/engine/bot')]);
+  // (and Snap! the pictures of its level too)
+  const [packs, snap, { LEVELS }] = await Promise.all([import('../snap/render/packs'), import('../snap/engine/game'), import('../snap/engine/levels')]);
+  await packs.fetchArt({ ...snap.configFromLevel(LEVELS[0]!), cloth: false });
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   act(() => { app.useGamificationStore.getState().saveGame('turnirul', { ...EMPTY_SAVE, made: true }); });
 });

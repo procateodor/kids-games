@@ -276,7 +276,7 @@ export function GameToolbar({ locale, filters, onFilters, sort, onSort, shown, t
           {/* side by side where both fit; one under the other where they do not (D-153): measured by the words themselves,
               not by the screen's width („Arată 22 de jocuri” pushed „Șterge tot” past the drawer's edge at 390 px) */}
           <SheetFooter className="flex flex-wrap gap-2 [&>*]:w-auto [&>*]:flex-auto max-sm:[&>*]:px-3.5 max-[19rem]:[&>:disabled]:hidden">
-            {/* as wide as its longest words („Arată 25 de jocuri”) whatever it says: on a narrow phone „Șterge tot” moved from
+            {/* as wide as its longest words („Arată 26 de jocuri”) whatever it says: on a narrow phone „Șterge tot” moved from
                 its side to under it and back as the count changed, under the finger */}
             <Button className="grow-[3]! flex-col gap-0 after:invisible after:h-0 after:overflow-hidden after:content-[attr(data-widest)]" data-widest={s.show(total)} onClick={() => setOpen(false)}>{s.show(shown)}</Button>
             <Button variant="quiet" disabled={on === 0} onClick={() => onFilters({ ...NO_FILTERS, favourites: filters.favourites })}>{s.clearAll}</Button>

@@ -127,6 +127,7 @@ are those games.
 | Eroii Poienii (Heroes of the Meadow) | `games/heroes` | Hero team adventure, large | 96 stages in 12 lands | Done (the Cloud Tower, three paces) | Done | Done (controller covered by a unit test with a fake pad) | Yes (portraits 64 px, grid cells 56 px) | Yes | Yes | Fixed step; first chunk 67.3 kB | 118 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
+| Trosc! (Snap!) | `games/snap` | Hand and eye, ages 3–10 | 64 levels in 8 places | Done (three paces, no clock) | Done | Done, not listened to (controller tried with a fake pad) | Yes (pull anywhere; one key under the thumb) | Yes | Yes | Fixed step; pictures and voices in packs; chunk 67.8 kB | 582 tests; two outside reviews, the lead's browser checks pass; full gate passes | Completed |
 
 **The full gate** (2026-12-23, after the sixth round, D-209, on a clean checkout of 1314258): lint and types clean; 3,206 unit tests pass; the first
 load is 259.5 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
@@ -389,6 +390,34 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   320×568 they are about 95 px tall and the callouts are left out (the line above the keys says the same); at 568×320
   the longest lines are cut short. Not tried on real devices, with a real controller or a screen reader; sound not
   listened to.
+
+## Trosc! (Snap!) — D-215
+
+- **Category**: a game of the hand and the eye, ages 3–10. **Folder**: `apps/web/src/games/snap`. **Id**: `trosc`.
+- **References**: store games where a thing is bent until it breaks; the form only. The goods, their break faces, the
+  friends, the places and every name are this product's own. What is snapped is shared or used: food, twigs, ice,
+  clay; no glass, blades, tools or anything alive.
+- **Core mechanics**: pull an end, or push, until the thing gives at its line; every thing answers before it goes
+  (creak, fibres, the mark). Ten rules, each with a sign, a word and a sound: plainly, briskly, gently, hold at
+  the mark, several lines in turn, push when the light is over the line, to and fro, right through at one go, a
+  bundle that goes stick by stick in one long pull, together with a friend who pulls the other end. Lines come with
+  dots, with dots to remember, with none (any end), or with a piece a friend asks for by its length. Two tables in
+  units 5 and 8 count no slips at all. Later
+  the child also chooses which thing to snap first. A slip drops crumbs; a level
+  forgives a few; a good that slipped is gentler the next time.
+- **Learning path**: 64 levels in 8 places (the meadow, the wood, the garden, winter, the nest, the night, the
+  workshop, the feasts), each with its own table, a friend who asks and a picture that fills. One idea a level, then
+  mixes, then a feast with a giant. Stars: finishing, so many in a row at the first try, few slips.
+- **Infinite mode**: calm, classic, turbo: orders of seven; three spoiled ones end it. No clock. Boosts from the shop.
+- **Counters**: food is only what was eaten, a combo is lines in a row at the first try; no length, no powers.
+- **Loading**: each place's pictures and voices are packs of their own, fetched behind the start panel; without them
+  (no connection) a level is played plainer, with the same rules and signs.
+- **Controls**: one finger, two fingers, a mouse; one key (tap or hold); arrows; a controller's stick, cross, triggers
+  and A; a key left down stops nothing by itself, the child lets go at the mark (unit-tested and tried in Chromium with a fake pad).
+- **Difficulty**: `engine/fair.test.ts` has simulated children (`child.ts`) play every level: an average one wins at least
+  55 in 100, a small one with all the help at least 75.
+- **Known issues**: difficulty is measured by simulated players, not children. Not tried on real devices, with a real
+  controller or a screen reader; sound not listened to.
 
 ## Bucățele (Bits and Pieces) — D-203
 
