@@ -9,6 +9,8 @@ export const GAMES_PATH = '/jocuri/';
 /** The week's league and today's quests, each a page of its own beside the games (D-128). */
 export const LEAGUE_PATH = '/jocuri/clasament/';
 export const QUESTS_PATH = '/jocuri/misiuni/';
+/** The child's own page: their character, their card, what they gathered. */
+export const PROFILE_PATH = '/jocuri/profil/';
 
 /** A game's own page: its path of levels, its endless mode and its progress. */
 export const gamePath = (slug: string) => `/jocuri/${slug}/`;

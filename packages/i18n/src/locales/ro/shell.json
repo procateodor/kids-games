@@ -4,7 +4,8 @@
     "home": "Poiana — jocuri",
     "games": "Jocuri",
     "league": "Clasament",
-    "quests": "Misiuni"
+    "quests": "Misiuni",
+    "me": "Eu"
   },
   "header": {
     "classroom": "Mod clasă",
@@ -246,6 +247,8 @@
     "leagueDescription": "Clasamentul săptămânii din Poiana: fiecare nivel îți aduce XP, iar XP-ul te urcă în clasament și în liga următoare.",
     "quests": "Misiuni și realizări | Poiana",
     "questsDescription": "Misiunile zilei din Poiana, cu cufere de deschis, și realizările tale, treaptă cu treaptă.",
+    "profile": "Profilul meu | Poiana",
+    "profileDescription": "Personajul tău din Poiana: alege cine ești, îmbracă-l cum îți place și câștigă lucruri noi jucându-te.",
     "game": "{{title}}, joc educativ pentru copii | Poiana",
     "notFound": "Pagina nu există | Poiana"
   },
@@ -270,7 +273,8 @@
       "security": "Securitate",
       "data": "Datele mele",
       "league": "Clasament",
-      "quests": "Misiuni"
+      "quests": "Misiuni",
+      "me": "Profilul meu"
     },
     "settings": {
       "light": "Aspect luminos",
