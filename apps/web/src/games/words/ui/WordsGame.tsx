@@ -266,7 +266,7 @@ function Table({ book, ...props }: WordsGameProps & { book: Book }) {
   };
   const act = (f: (s: GameState) => void) => () => { const s = game.state(); if (s && game.armed()) { sound.unlock(); f(s); } };
 
-  const starRules = level && [t.starFinish, t.starMore(level.more), t.starMisses(level.misses)];
+  const starRules = level && [t.starFinish, t.starMore(level.more, level.asks), t.starMisses(level.misses)];
   const rounds = level ? book.rounds.get(level.id)!.length : 0;
   return (
     <GameStage gameId="cuvintel" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}

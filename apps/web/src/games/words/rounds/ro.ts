@@ -202,7 +202,7 @@ u8-3
 < potera pot top era are
 * scaune s 5
 u8-4
-o gold 5 20 11
+o gold 5 20 14
 < socar soc cos car rac
 u8-5
 = nasvpr nas vas pas par

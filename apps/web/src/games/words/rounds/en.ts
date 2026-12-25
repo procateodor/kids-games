@@ -204,7 +204,7 @@ u8-3
 < starloop star rats loop pool
 * silent l 5
 u8-4
-o gold 5 20 11
+o gold 5 20 14
 < stepar step pets part trap
 u8-5
 = cakelib cake lake like bike

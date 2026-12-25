@@ -99,8 +99,10 @@ describe('what a leaf costs', () => {
   });
   it('the second star asks for a word for the jar, or to do without help', () => {
     const jar = level('u7-3'); expect(jar.cfg.more).toBeGreaterThan(0); expect(rulesKept(jar)[0]).toBe(false);
-    const own = level('u7-1'); expect(own.cfg.more).toBe(0); expect(rulesKept(own)[0]).toBe(true);
+    const own = level('u2-1'); expect(own.cfg.more).toBe(0); expect(rulesKept(own)[0]).toBe(true);
     ask(own); expect(rulesKept(own)[0]).toBe(false);
+    const twice = level('u4-1'); expect(twice.cfg.asks).toBe(2);
+    expect([0, 2, 3].map((n) => { twice.asked = n; return rulesKept(twice)[0]; })).toEqual([true, true, false]);
   });
 });
 

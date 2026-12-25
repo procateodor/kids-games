@@ -81,11 +81,11 @@ describe('WordsGame', () => {
     render(<WordsGame mode="endless" difficulty="calm" bestScore={90} locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Fără sfârșit · Liniștit' })).toBeInTheDocument();
     begin(); go(3000);
-    expect(board()).toMatch(/De sus în jos: .+ 44 de litere în sac/);
+    expect(board()).toMatch(/De sus în jos: .+ 42 de litere în sac/);
     fireEvent.click(screen.getByRole('button', { name: 'Cere ajutor' }));
     fireEvent.click(screen.getByRole('button', { name: 'Scutură lada' }));
     go(3000);
-    expect(board()).toMatch(/44 de litere în sac/);
+    expect(board()).toMatch(/42 de litere în sac/);
   });
 });
 

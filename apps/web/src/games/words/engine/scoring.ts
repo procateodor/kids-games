@@ -6,7 +6,7 @@ import type { GameState } from './types';
 export const XP = { base: 10, perStar: 5, endlessDivisor: 40, endlessCap: 50 } as const;
 
 /** Stars, each earned on its own: ★ every round to its end; ★ some words for the jar, or no help asked for; ★ few tries that found nothing. */
-export const rulesKept = (s: GameState): RulesKept => [s.cfg.more ? s.jar.length >= s.cfg.more : s.asked === 0, s.misses <= s.cfg.misses];
+export const rulesKept = (s: GameState): RulesKept => [s.cfg.more ? s.jar.length >= s.cfg.more : s.asked <= s.cfg.asks, s.misses <= s.cfg.misses];
 export const adventureStars = (s: GameState): number => (s.status === 'won' ? starsFor(rulesKept(s)) : 0);
 export const endlessStars = (s: GameState): number => (s.cfg.starsAt ?? []).filter((n) => s.score >= n).length;
 

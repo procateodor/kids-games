@@ -63,8 +63,9 @@ describe('the crate’s stones', () => {
     rest(s);
     const was = s.stones.map((a) => a.ch).join('');
     reshape(s, 9);
-    rest(s);
+    run(s, 30);
     expect(s.stones.map((a) => a.ch).join('')).toBe(was);
+    rest(s);
     expect(worst(s)).toBeLessThan(0.02);
     reshape(s, 4.2);
     rest(s);

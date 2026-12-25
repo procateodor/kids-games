@@ -13,9 +13,11 @@ const PATIENCE = [9, 14, 16, 18, 20, 22, 24, 26];
 /** The leaves of the twig: hard to lose them all at first, and possible later. */
 const LEAVES = [12, 12, 10, 5, 4, 4, 3, 3];
 /** Levels where trying is most of the play have a leaf more than their unit. */
-const LEAFIER = ['u7-6', 'u7-8', 'u8-3', 'u8-5', 'u8-6', 'u8-7'];
+const LEAFIER = ['u7-6', 'u7-7', 'u7-8', 'u8-3', 'u8-5', 'u8-6', 'u8-7', 'u8-8'];
 /** Tries that may find nothing, for the star. */
 const MISSES = [4, 4, 4, 4, 4, 4, 3, 3];
+/** Levels where a friend may be asked so often before the star is gone: any word goes there, or the words are long, and a child who learns to read asks. */
+const ASKS: Readonly<Record<string, number>> = { 'u3-1': 1, 'u3-2': 1, 'u3-4': 1, 'u3-5': 1, 'u4-1': 2, 'u4-2': 2, 'u4-4': 2, 'u4-5': 2, 'u5-1': 1, 'u5-3': 1, 'u5-4': 1, 'u5-5': 1, 'u5-6': 2, 'u5-7': 1, 'u5-8': 1, 'u6-4': 3, 'u6-6': 1, 'u7-1': 2, 'u7-2': 2, 'u7-4': 2, 'u7-5': 2, 'u7-6': 2, 'u8-3': 2, 'u8-4': 2 };
 const GIVEN = [1, 1, 0, 0, 0, 1, 0, 1];
 
 /** What an idea is, said once where it is new and again where it comes back alone. */
@@ -53,6 +55,6 @@ const ROWS: readonly (readonly Row[])[] = [
 
 export const LEVELS: readonly LevelDef[] = ROWS.flatMap((rows, u) => rows.map(([ro, en, tip, more], i): LevelDef => ({
   id: `u${u + 1}-${i + 1}`, unit: u + 1, index: i + 1, title: { ro, en }, idea: tip, tip: TIPS[tip], ...(i === 7 ? { boss: true } : {}),
-  leaves: LEAVES[u]! + (LEAFIER.includes(`u${u + 1}-${i + 1}`) ? 1 : 0), grow: u < 6 ? 'word' : 'board', misses: MISSES[u]!, more, patience: u + i ? PATIENCE[u]! : 1.2, given: GIVEN[u]!,
+  leaves: LEAVES[u]! + (LEAFIER.includes(`u${u + 1}-${i + 1}`) ? 1 : 0), grow: u < 6 ? 'word' : 'board', misses: MISSES[u]!, more, asks: ASKS[`u${u + 1}-${i + 1}`] ?? 0, patience: u + i ? PATIENCE[u]! : 1.2, given: GIVEN[u]!,
 })));
 export const levelById = (id: string): LevelDef | undefined => LEVELS.find((l) => l.id === id);

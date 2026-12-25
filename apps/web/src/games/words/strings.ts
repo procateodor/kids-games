@@ -16,7 +16,7 @@ export interface WordsStrings extends ShellStrings {
   /** What grows a leaf back: every word, every board, or (a level of one board) nothing. */
   leavesGoal: (n: number, back: 'word' | 'board' | null) => string;
   starMisses: (n: number) => string;
-  starMore: (n: number) => string;
+  starMore: (words: number, asks: number) => string;
   controlsTouch: string;
   controlsKeys: string;
   leaves: string;
@@ -82,7 +82,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     goalShort: 'Cuvinte',
     leavesGoal: (n, back) => `Ai ${roCount(n, 'frunză', 'frunze')}: una cade la o încercare goală${back ? `, una crește la loc cu fiecare ${back === 'word' ? 'cuvânt' : 'tablă plină'}` : ''}.`,
     starMisses: (n) => `Cel mult ${roCount(n, 'încercare goală', 'încercări goale')}`,
-    starMore: (n) => (n === 0 ? 'Fără să ceri ajutor' : `Pune în borcan ${n === 1 ? 'încă un cuvânt' : `încă ${roCount(n, 'cuvânt', 'cuvinte')}`}`),
+    starMore: (n, asks) => (n === 0 ? (asks ? `Cere ajutor cel mult ${asks === 1 ? 'o dată' : `de ${asks} ori`}` : 'Fără să ceri ajutor') : `Pune în borcan ${n === 1 ? 'încă un cuvânt' : `încă ${roCount(n, 'cuvânt', 'cuvinte')}`}`),
     controlsTouch: 'Trage cu degetul prin litere sau atinge-le pe rând; atinge încă o dată ultima literă când cuvântul e gata.',
     controlsKeys: 'Trage cu mouse-ul prin litere sau scrie cuvântul și apasă Enter. Backspace ia înapoi o literă, Esc pune pauză.',
     leaves: 'frunze',
@@ -145,7 +145,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     goalShort: 'Words',
     leavesGoal: (n, back) => `You have ${enCount(n, 'leaf', 'leaves')}: one falls when a try finds nothing${back ? `, one grows back with every ${back === 'word' ? 'word' : 'full board'}` : ''}.`,
     starMisses: (n) => `At most ${enCount(n, 'try', 'tries')} that find nothing`,
-    starMore: (n) => (n === 0 ? 'Do it without asking for help' : `Put ${n === 1 ? 'one more word' : `${n} more words`} in the jar`),
+    starMore: (n, asks) => (n === 0 ? (asks ? `Ask for help ${asks === 1 ? 'once' : asks === 2 ? 'twice' : `${asks} times`} at most` : 'Do it without asking for help') : `Put ${n === 1 ? 'one more word' : `${n} more words`} in the jar`),
     controlsTouch: 'Draw through the letters with a finger, or tap them one by one; tap the last one again when the word is ready.',
     controlsKeys: 'Draw through the letters with the mouse, or type the word and press Enter. Backspace takes a letter back, Esc pauses.',
     leaves: 'leaves',

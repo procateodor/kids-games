@@ -70,8 +70,9 @@ export interface LevelDef {
   /** Tries that may find nothing before the twig is bare; what grows a leaf back: every word, or every board. */
   leaves: number;
   grow: 'word' | 'board';
-  /** The second star: so many words for the jar; 0 asks to do without a friend's help instead. */
+  /** The second star: so many words for the jar; 0 asks to do with little of a friend's help instead, `asks` times at most. */
   more: number;
+  asks: number;
   /** The third star: so many tries that found nothing at most. */
   misses: number;
   /** Seconds of quiet before a friend points at the first letters. */
@@ -92,6 +93,7 @@ export interface GameConfig {
   grow: 'word' | 'board';
   misses: number;
   more: number;
+  asks: number;
   patience: number;
   given: number;
   crate: Crate | null;
