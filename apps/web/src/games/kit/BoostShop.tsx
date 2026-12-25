@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { GemIcon, STICKER_BORDER, cn, formatCount } from '@poiana/ui';
 import { gamificationActions, selectBoostShop, useGamification, useNow } from '@/platform/gamification';
+import { PILL_IN, PILL_OUT } from './pills';
 import type { ShellStrings } from './strings';
 import type { BoostKind } from './types';
 
@@ -165,6 +166,8 @@ export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly Boo
     // (out of reach, the tap is answered with how many gems are missing)
     if (asking !== o.kind || !item.canBuy) {
       setAsking(o.kind);
+      // (the card's own words change under a screen reader that has just read them, and it does not read them again)
+      setSaid(`${o.name}. ${item.canBuy ? t.shop.confirm : t.shop.short(item.short)}.`);
       timer.current = window.setTimeout(() => setAsking(null), 5000);
       return;
     }
@@ -175,8 +178,9 @@ export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly Boo
 
   return (
     <section aria-labelledby={titleId} className="@container grid gap-2">
+      {/* (the title takes two lines before the gems go under it: on the smallest phone they had a line to themselves) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titleId} className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{t.shop.title}</h3>
+        <h3 id={titleId} className="min-w-[min(100%,7rem)] flex-1 text-caption font-extrabold tracking-[0.06em] text-balance text-muted-foreground uppercase">{t.shop.title}</h3>
         <Balance n={view.gems} label={t.shop.gems(view.gems)} />
       </div>
       <ul className="grid grid-cols-1 gap-2 @md:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -272,8 +276,8 @@ function Price({ n, tone }: { n: number; tone: 'plain' | 'asking' | 'off' }): Re
 export function SpareChip({ name, still, kind = 'chance', count = 1 }: { name: string; still: boolean; kind?: BoostKind; count?: number }) {
   const pink = kind === 'chance';
   return (
-    <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5 }}
-      transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 500, damping: 18 }}
+    <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5, transition: PILL_OUT }}
+      transition={still ? { duration: 0.15 } : PILL_IN(500, 18)}
       className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', count > 1 ? 'group-data-signs/band:pr-2.5' : 'group-data-signs/band:pr-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
       <BoostIcon kind={kind} className="size-9" />
       <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}><span className="group-data-signs/band:sr-only">{name}</span>{count > 1 && ` ×${count}`}</span>

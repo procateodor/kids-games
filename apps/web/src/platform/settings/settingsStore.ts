@@ -10,6 +10,8 @@ export interface Settings {
   classroomMode: boolean;
   classroomPromptSeen: boolean;
   muted: boolean;
+  /** How many times a game's start panel has asked „Vrei sunet?” with no answer; `SOUND_ASKS` once someone chose (D-217). */
+  soundAsked: number;
   /** 0..1 */
   sfxVolume: number;
   /** 0..1 */
@@ -35,6 +37,7 @@ export const defaultSettings: Settings = {
   classroomMode: false,
   classroomPromptSeen: false,
   muted: true,                                    // sound off until someone turns it on (product owner, D-119)
+  soundAsked: 0,
   sfxVolume: 0.8,
   voiceVolume: 1,
   voiceEnabled: true,
@@ -57,13 +60,19 @@ interface SettingsStore extends Settings {
 export const SETTINGS_VERSION = 1;
 export const SETTINGS_KEY = 'poiana.settings.v1';
 export const CLASS_NAME_MAX = 30;
+/** A game asks about the sound at most this many times (D-217). */
+export const SOUND_ASKS = 3;
 
 export const useSettings = create<SettingsStore>()(
   persist(
     (set) => ({
       ...defaultSettings,
       set: (key, value) =>
-        set({ [key]: key === 'className' ? String(value).slice(0, CLASS_NAME_MAX) : value } as Pick<Settings, typeof key>),
+        set({
+          [key]: key === 'className' ? String(value).slice(0, CLASS_NAME_MAX) : value,
+          // the sound turned on or off anywhere is an answer: the games do not ask any more
+          ...(key === 'muted' && { soundAsked: SOUND_ASKS }),
+        } as Pick<Settings, typeof key>),
       reset: () => set({ ...defaultSettings, welcomed: true }),
     }),
     {
