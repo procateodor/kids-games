@@ -11,7 +11,7 @@ import { GAMES } from '../registry';
 /** The games where Space is not a key of play: there it pauses. */
 const SPACE_PAUSES = ['sarpele', 'autostrada', 'racheta', 'dealuri', 'bolidul', 'culesul', 'stropii'];
 /** The games where nothing moves until the player does: the phone may be turned under them. */
-const WAIT = ['baia', 'camara', 'istetii', 'turnirul', 'eroii', 'catesunt', 'bucatele', 'trosc'];
+const WAIT = ['baia', 'camara', 'istetii', 'turnirul', 'eroii', 'catesunt', 'bucatele', 'trosc', 'cuvintel'];
 /** What the browser tells once the phone is turned. */
 const turned = new Set<(e: { matches: boolean }) => void>();
 
