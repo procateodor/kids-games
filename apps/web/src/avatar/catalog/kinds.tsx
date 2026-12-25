@@ -33,6 +33,8 @@ export interface KindArt {
   /** Arms and feet, where they are not the body's darker tone. */
   paw?: (d: Parameters<Art>[0]) => string;
   cheeks: string;
+  /** No paler muzzle lies under its mouth. */
+  bare?: true;
   /** Where the mouth sits, when a trunk is in its way. */
   mouth?: Pt;
 }
@@ -50,7 +52,7 @@ const fringe = (d: string, c: string) => <path d={d} fill="none" stroke={c} stro
 const nose = (y: number, w = 3.6, fill = INK) => p(`M${60 - w} ${y - 1.6}q0-1.8 1.8-1.8h${2 * w - 3.6}q1.8 0 1.8 1.8 0 2.6-${w} 4.6-${w}-2-${w}-4.6Z`, fill);
 
 export const KINDS: readonly Item<KindArt>[] = [
-  piece('child', 'Copil', 'Child', {
+  piece('child', 'Copil', 'Child', { bare: true,
     dyes: SKINS, cheeks: ROSY,
     ear: { at: [33, 58], art: ({ body }) => <>{o(32, 58.5, 5.8, body.c)}{o(31.3, 58.5, 2.7, body.d)}</> },
     face: ({ body }) => l('M58.4 63q1.6 1.5 3.2 0', body.d, 2.3),
@@ -107,14 +109,14 @@ export const KINDS: readonly Item<KindArt>[] = [
     face: ({ body }) => <>{both(e(47.5, 58, 8.5, 9.5, body.c, 24))}{nose(65.5, 3.4)}</>,
     belly: () => e(60, 96, 15, 11, '#faf3e6'),
   }),
-  piece('elephant', 'Elefant', 'Elephant', {
+  piece('elephant', 'Elefant', 'Elephant', { bare: true,
     dyes: own('blue', 'grey'), cheeks: ROSY, belly,
     ear: { at: [38, 48], art: ({ body }) => <>{p('M42 34C26 20 5 30 6 52c.5 16 15 26 32 19Z', body.d)}{p('M38 41c-10-8-23-3-23 11 0 10 9 16 20 13Z', '#ffb9cf')}</> },
     face: ({ body }) => <>{l('M59 52c1 9 1 18-6 21.5-5 2.5-10 0-10-4.5', body.d, 12.5)}{l('M59 51c1 9 1 18-6 21.5-4.5 2.2-8.8.5-9.8-2.5', body.c, 10)}{l('M55.5 57.5q3.5 1.3 7-.3M55.8 63q3.5 2 7 .8', body.d, 1.8)}</>,
     mouth: [68, 69],
     tail: ({ body }) => <>{l('M79 98q10 1 13-9', body.d, 3.6)}{e(93, 86.5, 2.6, 4, body.d, 20)}</>,
   }),
-  piece('axolotl', 'Axolotl', 'Axolotl', {
+  piece('axolotl', 'Axolotl', 'Axolotl', { bare: true,
     dyes: own('pink', 'yellow'), cheeks: '#ff5c8a', belly,
     ear: { at: [34, 52], art: ({ body }) => <>{fringe('M40 42C32 38 26 31 23 21', body.d)}{fringe('M36 54q-13-1-23-8', body.d)}{fringe('M37 65q-10 2-18 10', body.d)}{l('M40 42C32 38 26 31 23 21M36 54q-13-1-23-8M37 65q-10 2-18 10', body.l, 2.6)}</> },
     face: ({ body }) => <>{both(o(57, 63, 1, body.d))}{both(<>{o(39.5, 40, 1.8, body.d)}{o(44.5, 36.5, 1.3, body.d)}</>)}</>,

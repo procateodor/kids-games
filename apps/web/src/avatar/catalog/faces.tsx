@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pupils, type Expression, type Mouth, type Pt } from '@poiana/ui';
-import { HEART, INK, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many, o, p, piece, type Art, type Dress, type Item } from './draw';
+import { HEART, INK, PAPER, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many, o, p, piece, type Art, type Dress, type Item } from './draw';
 
 /*
  * Eyes and mouths. Each knows the rig's own expressions, so a character blinks, winks, beams and sleeps with any of
@@ -12,6 +12,9 @@ export const EYE_AT: readonly [Pt, Pt] = [[49, 57], [71, 57]];
 const STATES: Record<Expression, readonly [EyeState, EyeState]> = {
   happy: ['open', 'open'], excited: ['big', 'big'], wink: ['open', 'arc'], surprised: ['wide', 'wide'], sad: ['sad', 'sad'], sleepy: ['shut', 'shut'],
 };
+const inkOf = (body: string, bare?: true) => (bare && isDark(body) ? '#ffeadc' : INK);
+/** A colour on which the near-black of the eyes is hard to see. */
+const isDark = (hex: string) => [1, 3, 5].reduce((sum, i, k) => sum + (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2 * [0.21, 0.72, 0.07][k]!, 0) < 0.14;
 /** How much an open eye grows with what the face says. */
 const GROW: Record<EyeState, number> = { open: 1, big: 1.2, wide: 1.15, sad: 0.95, arc: 1, shut: 1 };
 
@@ -20,33 +23,36 @@ export interface EyeArt {
   dot?: ReactNode;
   /** What stays still behind it (the white of the eye). */
   white?: ReactNode;
+  /** Half the width and height of the white that a dot without one gets on a dark face, where it would be lost. */
+  rim?: Pt;
   /** Over it: a lid. */
   lid?: Art;
   /** Always there, open or shut: lashes, a brow. */
   lash?: Art;
 }
 
-const line = (d: string) => l(d, INK, 2.3);
+/** The lines of a face: near-black, or light where a dark face has no paler muzzle under them (`inkOf`). */
+const line = (d: string) => l(d, 'currentColor', 2.3);
 const HAPPY = line('M-4.3 1.3Q0-4.5 4.3 1.3');
 const SHUT = line('M-4.3-.5Q0 3.8 4.3-.5');
 const iris = (c: string): EyeArt => ({ white: e(0, 0, 6.4, 6.9, WHITE), dot: <>{o(0, 0.3, 4.2, c)}{o(0, 0.3, 2.2, INK)}</> });
 const DOT = e(0, 0, 3.2, 4, INK);
 
 export const EYES: readonly Item<EyeArt>[] = [
-  piece('dots', 'Punctișoare', 'Dots', { dot: DOT }),
-  piece('tiny', 'Mărgeluțe', 'Beads', { dot: o(0, 0, 2.3, INK) }),
-  piece('big', 'Mari', 'Big', { dot: e(0, 0, 4.5, 5.5, INK) }),
-  piece('lashes', 'Cu gene', 'Lashes', { dot: DOT, lash: () => l('M2.2-3.2 5.2-5.5M3.4-1l3.7-1.3', INK, 1.7) }),
-  piece('almond', 'Migdalați', 'Almond', { dot: p('M-4.5.8C-3.8-2.8.5-4.6 5.6-3.3 5 1.3 2.5 3.7-.5 3.7-2.7 3.7-4.1 2.5-4.5.8Z', INK) }),
-  piece('brows', 'Cu sprâncene', 'Eyebrows', { dot: DOT, lash: ({ hair }) => l('M-3.8-8.2Q0-11 4.2-8.4', hair.d, 2.6) }),
-  piece('brave', 'Curajoși', 'Brave', { dot: DOT, lash: () => l('M-3.9-6.6 4.3-9.3', INK, 2.5) }),
+  piece('dots', 'Punctișoare', 'Dots', { dot: DOT, rim: [4.9, 5.8] }),
+  piece('tiny', 'Mărgeluțe', 'Beads', { dot: o(0, 0, 2.3, INK), rim: [4, 4.2] }),
+  piece('big', 'Mari', 'Big', { dot: e(0, 0, 4.5, 5.5, INK), rim: [6.2, 7.2] }),
+  piece('lashes', 'Cu gene', 'Lashes', { dot: DOT, rim: [4.9, 5.8], lash: () => l('M2.2-3.2 5.2-5.5M3.4-1l3.7-1.3', INK, 1.7) }),
+  piece('almond', 'Migdalați', 'Almond', { rim: [6.2, 5.2], dot: p('M-4.5.8C-3.8-2.8.5-4.6 5.6-3.3 5 1.3 2.5 3.7-.5 3.7-2.7 3.7-4.1 2.5-4.5.8Z', INK) }),
+  piece('brows', 'Cu sprâncene', 'Eyebrows', { dot: DOT, rim: [4.9, 5.8], lash: ({ hair }) => l('M-3.8-8.2Q0-11 4.2-8.4', hair.d, 2.6) }),
+  piece('brave', 'Curajoși', 'Brave', { dot: DOT, rim: [4.9, 5.8], lash: ({ hair }) => l('M-3.9-6.6 4.3-9.3', hair.d, 2.6) }),
   piece('round', 'Rotunzi', 'Round', { white: o(0, 0, 6.8, WHITE), dot: o(0, 0, 3.7, INK) }),
   piece('brown', 'Căprui', 'Brown', iris('#a4683a')),
   piece('blue', 'Albaștri', 'Blue', iris('#2fabef')),
   piece('green', 'Verzi', 'Green', iris('#4fb03c')),
   piece('dreamy', 'Visători', 'Dreamy', { white: o(0, 0, 6.8, WHITE), dot: o(0, 1.4, 3.7, INK), lid: ({ body }) => p('M-7.2-1.3a7.3 7.3 0 0 1 14.4 0Q0-3.6-7.2-1.3Z', body.d) }),
   piece('happy', 'Veseli', 'Joyful', { white: HAPPY }),
-  piece('sparkle', 'Sclipitori', 'Sparkling', { dot: <>{e(0, 0, 4.7, 5.7, INK)}{p('M1.3-4.3Q1.7-1.9 4-1.5 1.7-1.1 1.3 1.3.9-1.1-1.4-1.5.9-1.9 1.3-4.3Z', WHITE)}{o(-1.7, 2.6, 1, WHITE)}</> }),
+  piece('sparkle', 'Sclipitori', 'Sparkling', { rim: [6.2, 7.2], dot: <>{e(0, 0, 4.7, 5.7, INK)}{p('M1.3-4.3Q1.7-1.9 4-1.5 1.7-1.1 1.3 1.3.9-1.1-1.4-1.5.9-1.9 1.3-4.3Z', WHITE)}{o(-1.7, 2.6, 1, WHITE)}</> }),
   piece('cat', 'De pisică', 'Cat eyes', { white: e(0, 0, 5.8, 6.4, '#ffd84d'), dot: e(0, 0, 1.7, 5, INK) }),
   piece('buttons', 'Nasturi', 'Buttons', { need: { gems: 15 }, white: <>{o(0, 0.7, 5.6, '#2d4785')}{o(0, 0, 5.6, '#4464ad')}{many([[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]], o(0, 0, 0.95, '#d5dff6'))}</> }),
   piece('lights', 'Beculețe', 'Lights', { white: b(-5, -6, 10, 12, 3.6, '#21476b'), dot: b(-2.7, -3.7, 5.4, 7.4, 2, '#7be0ff') }),
@@ -54,17 +60,17 @@ export const EYES: readonly Item<EyeArt>[] = [
   piece('hearts', 'Inimioare', 'Hearts', { need: { stars: 20 }, white: at(0, 0.3, p(HEART, '#ff4b6e'), 0, 1.3) }),
 ];
 
-export function EyesOf({ art, dress, expression, look, places = EYE_AT }: { art: EyeArt; dress: Dress; expression: Expression; look: Pt; places?: readonly [Pt, Pt] }) {
+export function EyesOf({ art, dress, expression, look, bare, places = EYE_AT }: { bare?: true; art: EyeArt; dress: Dress; expression: Expression; look: Pt; places?: readonly [Pt, Pt] }) {
   const states = STATES[expression];
   return (
-    <g data-piece="eyes">
+    <g data-piece="eyes" color={inkOf(dress.body.c, bare)}>
       {places.map(([x, y], i) => {
         const s = states[i]!;
         return (
           <g key={i} transform={`translate(${x} ${y}) scale(${i ? 1 : -1} 1)`}>
             {s === 'arc' ? HAPPY : s === 'shut' ? SHUT : (
               <g transform={`scale(${GROW[s]})`}>
-                {art.white}
+                {art.white ?? (art.rim && isDark(dress.body.c) && e(0, 0, ...art.rim, PAPER))}
                 <Pupils look={[i ? look[0] : -look[0], look[1]]} glance={dress.live}>{art.dot}</Pupils>
                 {art.lid?.(dress)}
               </g>
@@ -100,7 +106,7 @@ const TOOTH = 'M-4.5-1.6h9v2q0 .9-.9.9h-7.2q-.9 0-.9-.9Z';
 const smile = line('M-4 0Q0 4.8 4 0');
 const teeth = (node: ReactNode) => ({ smile: <g transform="scale(.9)">{GRIN}{node}</g>, grin: <g transform="scale(1.15)">{GRIN}{node}</g> });
 const SHARED: Record<Exclude<MouthState, 'smile' | 'grin'>, ReactNode> = {
-  o: e(0, 1, 2, 2.7, INK), frown: line('M-3 2.2Q0-1.2 3 2.2'), snore: e(0, 1, 1.5, 1.2, INK), hmm: line('M-2.8 1.4Q0-.3 3.2-1.2'), open: e(0, 1.2, 3, 2.8, INK),
+  o: e(0, 1, 2, 2.7, 'currentColor'), frown: line('M-3 2.2Q0-1.2 3 2.2'), snore: e(0, 1, 1.5, 1.2, 'currentColor'), hmm: line('M-2.8 1.4Q0-.3 3.2-1.2'), open: e(0, 1.2, 3, 2.8, 'currentColor'),
 };
 
 export const MOUTHS: readonly Item<MouthArt>[] = [
@@ -123,11 +129,11 @@ export const MOUTHS: readonly Item<MouthArt>[] = [
   piece('breadstick', 'Grisină ronțăită', 'Crunchy breadstick', { need: { game: 'trosc', stars: 9 }, smile, over: () => <>{l('M4 2.5 19-6', '#c98a3c', 5)}{l('M4 1.9 19-6.6', '#eab566', 3.4)}{l('M8.5-2l1.3 2M12.5-4.3l1.3 2', '#c98a3c', 1.3)}{many([[7, 7.5], [11, 5.5, 0, 0.7], [3.5, 9.5, 0, 0.7], [21.5, -10, 0, 0.8], [23, -5, 0, 0.7]], o(0, 0, 1.1, '#eab566'))}</> }),
 ];
 
-export function MouthOf({ art, dress, expression, mouth, place: [x, y] = [60, 68] }: { art: MouthArt; dress: Dress; expression: Expression; mouth?: Mouth; place?: Pt }) {
+export function MouthOf({ art, dress, expression, mouth, bare, place: [x, y] = [60, 68] }: { bare?: true; art: MouthArt; dress: Dress; expression: Expression; mouth?: Mouth; place?: Pt }) {
   const s = mouthState(expression, mouth);
   return (
-    <g data-piece="mouth">
-      {at(x, y, <>{art.under?.(dress)}{s === 'smile' ? art.smile : s === 'grin' ? (art.grin ?? GRIN) : SHARED[s]}{art.over?.(dress)}</>)}
+    <g data-piece="mouth" color={inkOf(dress.body.c, bare)}>
+      {at(x, y, <>{art.under?.(dress)}{s === 'smile' ? art.smile : s === 'grin' ? (art.grin ?? p(LAUGH, 'currentColor')) : SHARED[s]}{art.over?.(dress)}</>)}
     </g>
   );
 }

@@ -80,7 +80,7 @@ export const HATS: readonly Item<HatArt>[] = [
   piece('nest', 'Cuib cu pui', 'Nest with a chick', { need: { gems: 30 },
     art: () => <>{o(61, 21, 9.5, '#ffd84d')}{o(58, 19.5, 1.3, INK)}{o(65, 19.5, 1.3, INK)}{p('M59.5 21.5h4l-2 3Z', '#ff8a2a')}{l('M61 12q-1-3 2-4', '#ffd84d', 2.4)}{o(47, 26, 5, '#bfe6f5')}{o(76, 26, 5, '#bfe6f5')}{p('M35 28q25 8 50 0 1 13-7 17-18 4-36 0-8-4-7-17Z', '#a4703f')}{l('M33 31l15 3M44 28l16 6M58 33l15-4M72 34l15-5M38 38l17 1M52 42l16-3M66 40l16-2M31 26l7 4M89 25l-6 5M44 45l-7-3', '#c9935a', 2.2)}{l('M40 34l12 2M62 37l14-1', '#7d5228', 2)}</>,
   }),
-  piece('astronaut', 'Cască de astronaut', 'Astronaut’s helmet', { ears: 'tuck', need: { game: 'racheta', stars: 9 },
+  piece('astronaut', 'Cască de astronaut', 'Astronaut’s helmet', { box: [12, 3, 96], ears: 'tuck', need: { game: 'racheta', stars: 9 },
     back: () => <>{o(60, 53, 37, PAPER_D)}{o(60, 53, 32, '#cfeafc')}</>,
     art: () => <>{ring(37, 31.5, PAPER)}{l('M37 75q23 14 46 0', '#ff9d33', 4.5)}{both(<>{b(18, 45, 9, 18, 4.5, '#ff9d33')}{b(20, 49, 4, 10, 2, '#ffd0a0')}</>)}{l('M88 25l5-9', PAPER_D, 2.6)}{o(94, 13.5, 3.6, RED)}{l('M35.5 41q4-9 12-13', WHITE, 3.6)}{l('M32.5 50v.1', WHITE, 3.6)}</>,
   }),

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Locale } from '@poiana/shared';
-import type { Look, Need, Piece } from '../types';
+import type { Look, Piece } from '../types';
 
 /*
  * What every drawer draws with. The wardrobe is flat, as the cast is (D-129, D-131): a few shapes in three tones (the
@@ -46,9 +46,9 @@ export const many = (places: ReadonlyArray<readonly [number, number, number?, nu
 );
 
 /** A piece of a drawer with its drawing. */
-export type Item<T> = Piece & T;
+export type Item<T> = Piece & T & { /** The square its key shows (left, top, side), where the drawer's own does not suit it. */ box?: readonly [number, number, number] };
 /** `piece(id, Romanian, English, drawing)`: free from the first minute unless the drawing says what it needs. */
-export const piece = <T extends object>(id: string, ro: string, en: string, art: T & { need?: Need; tinted?: true }): Item<T> => (
+export const piece = <T extends object>(id: string, ro: string, en: string, art: T & Pick<Item<unknown>, 'need' | 'tinted' | 'box'>): Item<T> => (
   { id, name: { ro, en } satisfies Record<Locale, string>, ...art }
 );
 

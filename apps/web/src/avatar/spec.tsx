@@ -108,8 +108,8 @@ export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
       </>
     ),
     beside: (live) => pal?.place !== 'shoulder' && layer('pal', pal && at(104, pal.place ? 32 : 107, pal.art({ ...still, live }))),
-    eyes: { l: EYE_AT[0], r: EYE_AT[1], size: 3.2, style: 'dot', draw: (expression, to, live) => <EyesOf art={eyes} dress={{ ...still, live }} expression={expression} look={to} /> },
-    mouth: { x: 60, y: 68, w: 8, draw: (expression, says) => <MouthOf art={mouth} dress={still} expression={expression} mouth={says} place={kind.mouth} /> },
+    eyes: { l: EYE_AT[0], r: EYE_AT[1], size: 3.2, style: 'dot', draw: (expression, to, live) => <EyesOf bare={kind.bare} art={eyes} dress={{ ...still, live }} expression={expression} look={to} /> },
+    mouth: { x: 60, y: 68, w: 8, draw: (expression, says) => <MouthOf bare={kind.bare} art={mouth} dress={still} expression={expression} mouth={says} place={kind.mouth} /> },
     arms: {
       l: [44, 81], r: [76, 81], len: ARM, w: 9,
       draw: (side, [x, y]) => (

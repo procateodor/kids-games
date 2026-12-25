@@ -77,11 +77,11 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
   if (drawer === 'eyes' || drawer === 'mouth' || drawer === 'marks') return <Picture box={[24, 22, 72]} size={size} {...rest}><Head look={bare(look, { [drawer]: id })} /></Picture>;
   if (drawer === 'hair') return <Picture box={[14, 8, 92]} size={size} {...rest}><Head look={bare(look, { hair: id })} /></Picture>;
   if (drawer === 'scene') return <Picture box={[0, 0, 200]} size={size} {...rest}>{of('scene')?.art}</Picture>;
-  if (drawer === 'hat') return <Picture box={[18, -8, 84]} size={size} {...rest}>{of('hat')?.back?.(d)}{of('hat')?.art(d)}</Picture>;
-  if (drawer === 'glasses') return <Picture box={[28, 25, 64]} size={size} {...rest}>{of('glasses')?.lens?.(d)}{of('glasses')?.art(d)}</Picture>;
-  if (drawer === 'back') return <Picture box={[16, 44, 88]} size={size} {...rest}>{of('back')?.art(d)}{of('back')?.front?.(d)}</Picture>;
-  if (drawer === 'hand') return <Picture box={[-30, -48, 60]} size={size} {...rest}>{of('hand')?.art(d)}</Picture>;
-  if (drawer === 'pal') return <Picture box={[-17, of('pal')?.place ? -17 : -28, 34]} size={size} {...rest}>{of('pal')?.art(d)}</Picture>;
+  if (drawer === 'hat') return <Picture box={of('hat')?.box ?? [17, -15, 86]} size={size} {...rest}>{of('hat')?.back?.(d)}{of('hat')?.art(d)}</Picture>;
+  if (drawer === 'glasses') return <Picture box={of('glasses')?.box ?? [28, 25, 64]} size={size} {...rest}>{of('glasses')?.lens?.(d)}{of('glasses')?.art(d)}</Picture>;
+  if (drawer === 'back') return <Picture box={of('back')?.box ?? [16, 44, 88]} size={size} {...rest}>{of('back')?.art(d)}{of('back')?.front?.(d)}</Picture>;
+  if (drawer === 'hand') return <Picture box={of('hand')?.box ?? [-35, -54, 68]} size={size} {...rest}>{of('hand')?.art(d)}</Picture>;
+  if (drawer === 'pal') return <Picture box={of('pal')?.box ?? [-19, of('pal')?.place ? -19 : -36, 38]} size={size} {...rest}>{of('pal')?.art(d)}</Picture>;
   const spec = specOf(bare(look, { clothes: id }));
   const arm = (side: 'l' | 'r', x: number, turn: number) => <g transform={`rotate(${turn} ${x} 81)`}>{spec.arms.draw?.(side, [x, 81], false)}</g>;
   return (
