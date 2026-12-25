@@ -704,7 +704,7 @@ const SCENES: Record<string, ReactNode> = {
       </g>
     </>
   ),
-  // Pebble Words (D-216): on the left three pebbles with letters and the line drawn through them; on the right a sun on its card, with the places of its word under it, the first one filled (S begins the word in both languages)
+  // Pebble Words (D-220): on the left three pebbles with letters and the line drawn through them; on the right a sun on its card, with the places of its word under it, the first one filled (S begins the word in both languages)
   cuvintel: (
     <>
       <Dots className="fill-green-300/40 dark:fill-night-600" />

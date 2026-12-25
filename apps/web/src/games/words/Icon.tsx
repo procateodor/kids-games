@@ -3,7 +3,7 @@ import { cn } from '@poiana/ui';
 const C = { tile: '#FFFFFF', edge: '#E5E5E5', line: '#FF9600', blue: '#1CB0F6', blueEdge: '#1482B8', gold: '#FFC800', goldEdge: '#CD7900', green: '#58CC02', greenEdge: '#3F8F01', ink: '#4A3426' };
 
 /**
- * Pebble Words' game icon (original art; D-216): three pebbles, two with a letter, and the line a finger draws through
+ * Pebble Words' game icon (original art; D-220): three pebbles, two with a letter, and the line a finger draws through
  * them, on the white tile every game's icon has (D-140). Few, large shapes: it is read at 32 px in the search. Flat: no
  * shading, no highlight. 64 × 64.
  */
