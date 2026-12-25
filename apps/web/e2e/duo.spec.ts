@@ -51,8 +51,17 @@ test('two children play by turns to the end of a match, and nothing of it is wri
   // once more, in one press
   await page.getByRole('button', { name: 'Încă o dată' }).click();
   await stage(page, 'pond');
-  // the friend is remembered; the pace and the help are not
+});
+
+test('the friend is remembered on the device; the pace and the help are not', async ({ page }) => {
+  await page.goto('/joaca/sarpele/in-doi?bot=1');
+  const second = page.locator('[data-player="right"]');
+  await second.getByRole('radio', { name: 'Oac' }).click();
+  await second.getByRole('radio', { name: 'Turbo' }).click();
+  await second.getByRole('switch').click();
+  await expect(second.getByRole('switch')).toBeChecked();
   await page.reload();
+  await expect(second.getByRole('radio', { name: 'Liniștit' })).toBeChecked();
   await expect(second.getByRole('radio', { name: 'Oac' })).toBeChecked();
   await expect(second.getByRole('switch')).not.toBeChecked();
 });
