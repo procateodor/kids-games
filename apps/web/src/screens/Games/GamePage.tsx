@@ -381,7 +381,10 @@ function useStuckAtTop(el: { current: HTMLElement | null }): boolean {
     read();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
+    // (what stands above may still arrive, or open: the bar comes to the top, or leaves it, without a scroll)
+    const grown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onScroll);
+    grown?.observe(document.body);
+    return () => { grown?.disconnect(); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, [el]);
   return stuck;
 }
