@@ -14,7 +14,7 @@ import { changeLocale } from '@/platform/i18n/init';
 import { GAMES } from '@/games/registry';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
-import { WhoSlot } from '@/screens/Family/WhoSlot';
+import { WhoSlot } from '@/screens/Family/slots';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { SyncBadgeSlot } from '@/ui/SyncBadgeSlot';
 import { useLate } from '@/ui/late';

@@ -48,7 +48,7 @@ async function start() {
     </StrictMode>,
   );
   // two tabs of one child never write over each other, and one left with another child makes way
-  void import('@/platform/storage/follow').then((m) => m.startFollowing()).catch(() => {});
+  void import('@/platform/storage/family').then((m) => m.startFollowing()).catch(() => {});
 }
 // A start that throws (the router, the translations) shows a plain message with a reload button, not a blank page.
 start().catch((error: unknown) => showBootError(error));

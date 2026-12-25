@@ -36,6 +36,7 @@ function AccountMode() {
  * after a new release), a plain fallback from the first bundle says so and offers a reload. It is fetched soon after the
  * start (Root), while there still is a net: the page it is needed for most is the one the net did not bring.
  */
+const family = () => import('@/screens/Family/route');
 const loadErrorPage = () => import('./ErrorBoundary').then((m) => ({ default: m.RouteError }));
 const RouteErrorPage = lazy(loadErrorPage);
 function RouteError() {
@@ -159,8 +160,8 @@ export const routes = [
         ],
       },
       // who plays, of the children of this device; then the adults' corner, behind its gate: the server's, or this device's own
-      { path: '/cine', lazy: async () => ({ Component: (await import('@/screens/Family/Who')).Who }) },
-      PLATFORM ? { ...accountRoutes, errorElement: <RouteError /> } : { path: '/cont/*', lazy: () => import('@/screens/Family/route').then((m) => m.corner()) },
+      { path: '/cine', lazy: () => family().then((m) => m.faces) },
+      PLATFORM ? { ...accountRoutes, errorElement: <RouteError /> } : { path: '/cont/*', lazy: () => family().then((m) => m.corner()) },
       // an address that leads nowhere: wholly the library's like the games pages, no shell around it (D-176)
       { path: '*', lazy: async () => ({ Component: (await import('@/screens/NotFound')).NotFound }) },
     ],

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { KeyRound, LogOut, Plus, Smile, Trash2, UserPlus } from 'lucide-react';
+import { CirclePlus, KeyRound, LogOut, SmilePlus, Trash, UsersRound } from 'lucide-react';
 import {
-  Alert, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
   Button, Checkbox, type CharacterId,
 } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
@@ -11,7 +11,7 @@ import { who } from '@/platform/storage/who';
 import { showToast } from '@/ui/toastStore';
 import { Sheet } from './Frame';
 import { Face, FacePicker } from './Faces';
-import { useWords } from './form';
+import { Note, useWords } from './form';
 import { CINE_PATH, NAMES } from './words';
 
 const ROW = 'h-auto min-h-12 justify-start py-2 whitespace-normal text-left';
@@ -37,13 +37,13 @@ export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): voi
   };
   return (
     <Sheet title={t.home.title} wide>
-      {trial && <Alert tone="tip" action={<Button asChild size="sm" variant="primary" className="h-auto min-h-10 whitespace-normal"><Link to="/cont/creare">{t.home.own}</Link></Button>}>{t.home.trial}</Alert>}
+      {trial && <Note><p>{t.home.trial}</p><Button asChild size="sm" variant="primary" className="h-auto min-h-11 justify-self-start whitespace-normal"><Link to="/cont/creare">{t.home.own}</Link></Button></Note>}
       <Kids />
       <section aria-labelledby="account-title" className="grid gap-2 border-t-2 border-border pt-5">
         <h2 id="account-title" className="text-h3 font-extrabold text-heading">{t.home.account}</h2>
         {!trial && <Button asChild variant="quiet" block className={ROW} leading={<KeyRound aria-hidden />}><Link to="/cont/parola-noua">{t.home.change}</Link></Button>}
         <Button variant="quiet" block className={ROW} leading={<LogOut aria-hidden />} onClick={() => void signOut()}>{t.home.out}</Button>
-        <Button variant="quiet" block className={`${ROW} text-danger-text`} leading={<Trash2 aria-hidden />} onClick={() => { setKidsToo(false); setAsk(true); }}>{t.home.gone}</Button>
+        <Button variant="quiet" block className={`${ROW} text-danger-text`} leading={<Trash aria-hidden />} onClick={() => { setKidsToo(false); setAsk(true); }}>{t.home.gone}</Button>
         <p className="text-caption text-muted-foreground">{t.create.truth}</p>
       </section>
       <AlertDialog open={ask} onOpenChange={setAsk}>
@@ -114,8 +114,8 @@ function Kids() {
               <span className="text-body font-extrabold text-heading">{NAMES[k.face]}</span>
               {k.id === who && kids.length > 1 && <span className="text-caption font-bold text-muted-foreground">{t.home.now}</span>}
             </span>
-            <button type="button" className={icon} aria-label={t.home.pickOther(NAMES[k.face])} title={t.home.pickOther(NAMES[k.face])} onClick={() => { setSaid(null); setPick({ for: k.id }); }}><Smile aria-hidden /></button>
-            {kids.length > 1 && <button type="button" className={icon} aria-label={t.home.remove(NAMES[k.face])} title={t.home.remove(NAMES[k.face])} onClick={() => { setSaid(null); setAsked(k); }}><Trash2 aria-hidden /></button>}
+            <button type="button" className={icon} aria-label={t.home.pickOther(NAMES[k.face])} title={t.home.pickOther(NAMES[k.face])} onClick={() => { setSaid(null); setPick({ for: k.id }); }}><SmilePlus aria-hidden /></button>
+            {kids.length > 1 && <button type="button" className={icon} aria-label={t.home.remove(NAMES[k.face])} title={t.home.remove(NAMES[k.face])} onClick={() => { setSaid(null); setAsked(k); }}><Trash aria-hidden /></button>}
           </li>
         ))}
       </ul>
@@ -129,8 +129,8 @@ function Kids() {
         </div>
       ) : (
         <Row>
-          <Button ref={add} variant={kids.length > 1 ? 'quiet' : 'primary'} disabled={kids.length >= KIDS_MAX} className="h-auto min-h-12 py-2 whitespace-normal" leading={<Plus aria-hidden strokeWidth={3} />} onClick={() => { setSaid(null); setPick({ for: null }); }}>{t.home.add}</Button>
-          {kids.length > 1 && <Button asChild className="h-auto min-h-12 py-2 whitespace-normal" leading={<UserPlus aria-hidden />}><Link to={CINE_PATH} data-pad-main="">{t.home.go}</Link></Button>}
+          <Button ref={add} variant={kids.length > 1 ? 'quiet' : 'primary'} disabled={kids.length >= KIDS_MAX} className="h-auto min-h-12 py-2 whitespace-normal" leading={<CirclePlus aria-hidden />} onClick={() => { setSaid(null); setPick({ for: null }); }}>{t.home.add}</Button>
+          {kids.length > 1 && <Button asChild className="h-auto min-h-12 py-2 whitespace-normal" leading={<UsersRound aria-hidden />}><Link to={CINE_PATH} data-pad-main="">{t.home.go}</Link></Button>}
         </Row>
       )}
       {kids.length >= KIDS_MAX && <p className="text-caption text-muted-foreground">{t.home.full}</p>}

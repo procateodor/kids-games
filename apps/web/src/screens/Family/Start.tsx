@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { LockOpen, Smartphone, Trash2, Users } from 'lucide-react';
-import { Alert, Button, Character } from '@poiana/ui';
+import { LockOpen, Smartphone, Trash, UsersRound } from 'lucide-react';
+import { Button, Character } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
 import type { No } from '@/platform/account/types';
 import { Sheet } from './Frame';
-import { Refusal, useWords } from './form';
+import { Note, Refusal, useWords } from './form';
 
 /**
  * Behind the gate, on a device without an account: what one is good for, the two ways to have it, and in plain words
@@ -16,13 +16,13 @@ export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }
   const navigate = useNavigate();
   const [no, setNo] = useState<No | null>(null);
   const state = back.state();
-  if (state === 'newer') return <Sheet title={t.start.title}><Alert tone="warning">{t.start.newer}</Alert></Sheet>;
+  if (state === 'newer') return <Sheet title={t.start.title}><Note>{t.start.newer}</Note></Sheet>;
   const truths: Array<[ReactNode, string]> = [
-    [<Users key="i" />, t.start.truths.apart], [<Smartphone key="i" />, t.start.truths.here], [<LockOpen key="i" />, t.start.truths.open], [<Trash2 key="i" />, t.start.truths.wiped],
+    [<UsersRound key="i" />, t.start.truths.apart], [<Smartphone key="i" />, t.start.truths.here], [<LockOpen key="i" />, t.start.truths.open], [<Trash key="i" />, t.start.truths.wiped],
   ];
   return (
     <Sheet title={t.start.title} lead={<p className="text-body">{t.start.lead}</p>}>
-      {state === 'broken' && <Alert tone="warning">{t.start.broken}</Alert>}
+      {state === 'broken' && <Note>{t.start.broken}</Note>}
       <div aria-hidden className="flex justify-center -space-x-3 short:hidden">
         {(['mimi', 'tup', 'nori'] as const).map((who) => <Character key={who} who={who} pose="idle" size={84} motion={false} shadow={false} />)}
       </div>

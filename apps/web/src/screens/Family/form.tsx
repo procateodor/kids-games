@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Alert, Button, Field, Input, PasswordInput } from '@poiana/ui';
+import { Info, TriangleAlert } from 'lucide-react';
+import { Button, Field, Input, PasswordInput, cn } from '@poiana/ui';
 import { accounts } from '@/platform/account/load';
 import type { No } from '@/platform/account/types';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -69,7 +70,18 @@ export function Form({ sender, submit, children }: { sender: ReturnType<typeof u
 /** Why it was refused, over the fields; read at once, and again with the field it is about. */
 export function Refusal({ no }: { no: No | null }) {
   const locale = useSettings((s) => s.locale);
-  return no && <Alert tone="danger" className="p-3"><span id="refusal" data-testid="error-banner">{sayNo(locale, no, accounts().kind)}</span></Alert>;
+  return no && <Note bad><span id="refusal" data-testid="error-banner">{sayNo(locale, no, accounts().kind)}</span></Note>;
+}
+
+/** Something to know, over what it is about (plain, so the games' chunks stay as they are: the library's Alert shares its signs with them). */
+export function Note({ bad = false, children }: { bad?: boolean; children: ReactNode }) {
+  const Sign = bad ? TriangleAlert : Info;
+  return (
+    <div role={bad ? 'alert' : undefined} className={cn('flex gap-3 rounded-2xl border-2 p-3 text-small font-semibold text-foreground', bad ? 'border-red-200 bg-danger-soft dark:border-red-700/60' : 'border-blue-100 bg-info-soft dark:border-blue-700/50')}>
+      <Sign aria-hidden className={cn('mt-0.5 size-5 shrink-0', bad ? 'text-danger-text' : 'text-info-text')} />
+      <div className="grid min-w-0 flex-1 gap-3">{children}</div>
+    </div>
+  );
 }
 
 export function AddressField({ error, value, help = false }: { error?: string; value?: string; help?: boolean }) {

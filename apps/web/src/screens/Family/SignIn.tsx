@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Globe, KeyRound, Mail, Phone, Smartphone } from 'lucide-react';
+import { AtSign, KeyRound, Mail, Phone, Smartphone } from 'lucide-react';
 import { Button, Field, Input } from '@poiana/ui';
 import { accounts } from '@/platform/account/load';
 import type { Answer, No } from '@/platform/account/types';
@@ -12,7 +12,7 @@ import { AddressField, Form, LINK, Line, PasswordField, checkAddress, useSend, u
 /** Where to go after signing in: only a page of the adult area of this app (no other origin, no protocol-relative path). */
 export const returnTo = (v: string | null) => (v && /^\/(cont|scoala|conecteaza|planuri|admin)(\/[\w-]*)*(\?[\w=&%-]*)?$/.test(v) ? v : '/cont');
 
-const SIGN = { key: KeyRound, mail: Mail, globe: Globe, device: Smartphone, phone: Phone };
+const SIGN = { key: KeyRound, mail: Mail, globe: AtSign, device: Smartphone, phone: Phone };
 /** Leaving for a provider's page (apart, so tests can stand in for the browser). */
 export const leave = { to: (url: string) => { window.location.assign(url); } };
 

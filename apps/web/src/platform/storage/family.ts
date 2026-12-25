@@ -3,6 +3,8 @@ import { SETTINGS_KEY, SETTINGS_VERSION, defaultSettings, useSettings, type Sett
 import { CHILD_KEYS } from './keys';
 import { storageStatus } from './safeStorage';
 import { WHO_KEY, keyOf, who } from './who';
+// (one chunk with the watch over two tabs, which main.tsx starts from here)
+export { startFollowing } from './follow';
 
 /**
  * The children of this device: „Cine se joacă?”. Up to six, each with a record of their own (who.ts). Every change is one
