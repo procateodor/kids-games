@@ -72,7 +72,7 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
           <>
             <div aria-hidden className="absolute inset-0 -z-20"><closet.Scene look={under ?? look} /></div>
             <div aria-hidden ref={place} className="absolute inset-0 -z-10 origin-bottom"><closet.Scene look={look} /></div>
-            <div ref={figure} className="absolute bottom-11 left-1/2 size-[min(100cqw,calc(100cqh-3.75rem))] -translate-x-1/2">
+            <div ref={figure} className="absolute bottom-11 left-1/2 size-[min(100cqw,calc(100cqh-3.75rem))] max-[19rem]:bottom-8 max-[19rem]:size-[min(100cqw,calc(100cqh-2.5rem))] -translate-x-1/2">
               <closet.Avatar look={look} pose={posing || calm || showing ? look.stance : 'idle'} expression={beaming ? 'excited' : undefined} react={calm || still ? pokes : 0} className="size-full" />
               {/* a poke: it hops, or shows what it can do, and its name is said */}
               <button type="button" data-poke="" aria-label={described} onClick={poke} className="absolute inset-x-[18%] inset-y-0 cursor-pointer rounded-3xl focus-visible:outline-3 focus-visible:outline-ring" />

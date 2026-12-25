@@ -33,14 +33,14 @@ export function TryOn({ name, price, gems, note, locale, s, onBuy, onOff }: { na
   };
   const line = note ?? (short > 0 ? s.short(short) : askedAt !== null ? s.sure : null);
   return (
-    <div data-try-on="" className="flex w-full max-w-md items-center gap-2 rounded-2xl border-2 border-purple-500 bg-card p-1.5 max-[19rem]:gap-1 max-[19rem]:p-1">
+    <div data-try-on="" className="flex w-full max-w-md items-center gap-2 rounded-2xl border-2 border-purple-500 bg-card p-1.5 max-[19rem]:flex-wrap max-[19rem]:gap-1 max-[19rem]:p-1.5">
       <Button variant="neutral" size="icon" className="bg-card max-[19rem]:size-[52px]" aria-label={s.takeOff} title={s.takeOff} data-take-off="" onClick={onOff}><X aria-hidden /></Button>
-      <p aria-live="polite" className="min-w-0 flex-1 text-center text-small leading-tight font-black text-balance [overflow-wrap:anywhere] text-heading max-[19rem]:text-[0.75rem]">
+      <p aria-live="polite" className="min-w-0 flex-1 text-center text-small leading-tight font-black text-balance text-heading max-[19rem]:order-first max-[19rem]:basis-full max-[19rem]:text-[0.75rem]">
         <span className="sr-only">{s.trying(name, count(price))} </span>
-        <span className="line-clamp-2 max-[19rem]:line-clamp-3">{line ?? name}</span>
+        <span className="line-clamp-2">{line ?? name}</span>
       </p>
       <Button variant={askedAt !== null && short <= 0 ? 'primary' : 'secondary'} data-buy="" aria-disabled={short > 0 || undefined} aria-label={short > 0 ? `${count(price)}. ${s.short(short)}` : askedAt !== null ? s.sure : s.buy(count(price))}
-        className={cn('min-w-20 gap-1 px-3 tabular-nums max-[19rem]:h-[52px] max-[19rem]:min-w-0 max-[19rem]:px-2', short > 0 && 'opacity-55 grayscale')} onClick={tap}>
+        className={cn('min-w-20 gap-1 px-3 tabular-nums max-[19rem]:h-[52px]! max-[19rem]:flex-1 max-[19rem]:text-body', short > 0 && 'opacity-55 grayscale')} onClick={tap}>
         <GemIcon aria-hidden />{price}
       </Button>
     </div>

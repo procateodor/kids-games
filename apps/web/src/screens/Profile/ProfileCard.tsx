@@ -66,9 +66,9 @@ export function ProfileCard({ closet, data, now, locale }: { closet: Closet | nu
         </div>
       </div>
       {closet && look && next && (
-        <Link to={game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted">
+        <Link to={game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
           <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
-          <span className="grid min-w-0 flex-1 gap-1">
+          <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
             <span className="text-body leading-tight font-black text-heading">{s.card.next}: {next.piece.name[locale]}</span>
             <span className="flex items-center gap-1.5 text-small leading-snug font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">{game && <GameIcon id={game.id} />}{s.left(next.way, title)}</span>
             <span aria-hidden><GoalBar size="sm" value={next.way.have} max={next.way.of} label="" end={<StarIcon className="size-6" />} /></span>
