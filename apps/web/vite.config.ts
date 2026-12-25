@@ -7,6 +7,7 @@ import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 import { themeInit } from './build/themeInit.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
+import { pageStrings } from './build/pageStrings.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
 // The floor is the component library's (Tailwind v4's own), which the app has stood on since it adopted the library (D-160).
@@ -42,6 +43,7 @@ export default defineConfig({
   },
   plugins: [
     noInjectedStyles(),
+    pageStrings(),
     react(),
     // @poiana/ui (D-127): compiles src/design/ui.css, the library without Tailwind's global reset; other sheets pass through
     tailwindcss(),

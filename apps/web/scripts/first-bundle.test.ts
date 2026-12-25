@@ -1,0 +1,41 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { appStrings, pageStrings } from '../build/pageStrings';
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const read = (...path: string[]) => readFileSync(join(ROOT, ...path), 'utf8');
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
+
+/** What keeps weight out of the first bundle without a line of the app saying so (D-222). */
+describe('the first bundle', () => {
+  it.each(['ro', 'en'])('carries the %s shell strings without the descriptions only the static pages use', (locale) => {
+    const json = read('packages', 'i18n', 'src', 'locales', locale, 'shell.json');
+    const { seo: before, ...rest } = JSON.parse(json) as { seo: Record<string, string> };
+    const { seo, ...kept } = JSON.parse(appStrings(json)) as { seo: Record<string, string> };
+    expect(kept).toEqual(rest);
+    expect(Object.keys(before).filter((k) => !(k in seo)).every((k) => k.endsWith('Description'))).toBe(true);
+    expect(seo.games).toBe(before.games);
+    expect(JSON.stringify(seo)).not.toContain('Description');
+    // (the plugin knows the file by its place)
+    const transform = pageStrings().transform as (code: string, id: string) => { code: string } | null;
+    expect(transform(json, `/a/packages/i18n/src/locales/${locale}/shell.json`)?.code).toBe(appStrings(json));
+    expect(transform(json, `/a/packages/i18n/src/locales/${locale}/common.json`)).toBeNull();
+  });
+
+  it('is right to leave them out: no screen reads one', () => {
+    const reading = files(join(ROOT, 'apps', 'web', 'src')).filter((f) => !/\.test\.|games[\\/]registry\.ts$/.test(f) && /seo\.\w*Description|seoDescription/.test(readFileSync(f, 'utf8')));
+    expect(reading).toEqual([]);
+  });
+
+  // The package promises the bundler that a file nothing is taken from may be dropped: every schema of the server's
+  // interface, and zod with them, had come with the one function the first page uses. The promise holds while its files
+  // only declare.
+  it('takes from @poiana/shared only what it uses', () => {
+    expect((JSON.parse(read('packages', 'shared', 'package.json')) as { sideEffects?: unknown }).sideEffects).toBe(false);
+    const doing = files(join(ROOT, 'packages', 'shared', 'src')).filter((f) => !/\.test\./.test(f)).flatMap((f) => readFileSync(f, 'utf8').split('\n')
+      .filter((line) => /^import ['"]/.test(line) || /^(?!import|export|const|function|type|interface|enum|async|class|declare)[a-z$_][\w$.]*\s*[.([=]/i.test(line)).map((line) => `${f.slice(ROOT.length)}: ${line}`));
+    expect(doing).toEqual([]);
+  });
+});
