@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configFromLevel } from '../engine/config';
-import { NORI_R, createGame, puff, tick } from '../engine/game';
+import { NORI_R, SKY, createGame, puff, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { CloudRenderer } from './renderer';
@@ -60,5 +60,47 @@ describe('a near miss', () => {
   it('is marked once when he goes by a hair from a storm, and not with room to spare', () => {
     expect(pass(0.06)).toBe(1);
     expect(pass(0.4)).toBe(0);
+  });
+});
+
+describe('a knock (RESULT_DELAY_MS.lost: a second until the panel)', () => {
+  /** A crash at the height `y`, drawn for the second until the panel: how often he was heard to land, and when; and where his face was drawn last. */
+  const crash = (y: number, still: boolean) => {
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    const at: number[] = [];
+    const ctx = new Proxy({} as Record<string | symbol, unknown>, { get: (t, k) => (k in t ? t[k] : k === 'translate' ? (_x: number, ty: number) => { at.push(ty); } : () => undefined), set: (t, k, v) => { t[k] = v; return true; } });
+    const cv = document.createElement('canvas');
+    cv.getContext = (() => ctx) as unknown as HTMLCanvasElement['getContext'];
+    const r = new CloudRenderer(cv, readPalette(document.body));
+    r.reducedMotion = still;
+    r.setConfig(cfg);
+    r.resize(390, 724, 1);
+    const landed: number[] = [];
+    let now = 5000;
+    r.onLand = () => { landed.push(now - 5000); };
+    const s = createGame(cfg);
+    s.y = y; s.dist = 8;
+    s.gates = []; s.storms = [{ id: 1, x: 8.6, y, r: 0.6, passed: false }];
+    const ev = tick(s);
+    expect(s.status).toBe('lost');
+    r.onEvents(ev, s, now);
+    for (; now <= 6100; now += 16) { at.length = 0; r.draw(s, 1, now); }
+    return { landed, lowest: Math.max(...at) / r.cell };
+  };
+
+  it('Nori comes down onto the grass, once, from high up and from low down', () => {
+    for (const y of [1, 4, SKY - NORI_R]) {
+      const { landed, lowest } = crash(y, false);
+      expect(landed, `from ${y}`).toHaveLength(1);
+      expect(landed[0]).toBeLessThan(900);
+      expect(lowest).toBeCloseTo(SKY - NORI_R, 1);
+    }
+  });
+
+  it('with reduced motion he stays where he is', () => {
+    const { landed, lowest } = crash(3, true);
+    expect(landed).toHaveLength(0);
+    // (nothing is drawn as low as where he lands; the trees and the far clouds are not his)
+    expect(lowest).toBeLessThan(SKY - NORI_R - 1);
   });
 });

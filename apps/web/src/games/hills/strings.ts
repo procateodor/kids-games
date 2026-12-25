@@ -21,6 +21,8 @@ export interface HillsStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   jump: string;
+  /** The car stands on its tail because of the gas, or on its nose because of the brake: which one to let go. */
+  letGo: { gas: string; brake: string };
   /** A run that begins with help: the car stands steadier (beside the chances, which the bar shows). */
   steadier: string;
   combo: (m: number) => string;
@@ -57,7 +59,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
     hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
     lost: {
-      flip: { title: 'Hopa! Te-ai răsturnat.', hint: 'Gazul ridică botul mașinii: nu-l ține apăsat mereu, iar în aer ia degetul de pe el. Frâna coboară botul la loc.' },
+      flip: { title: 'Hopa! Te-ai răsturnat.', hint: 'Gazul ridică botul mașinii. Când e prea sus, ia degetul de pe gaz: mașina cade la loc pe roți. Și în aer ia degetul de pe gaz.' },
       time: { title: 'A expirat timpul!', hint: 'Apasă gazul des, câte puțin, și ia degetul de pe el când se ridică botul. Nu te opri la ghindele care îți scapă.' },
     },
     stats: { ...shell.ro.stats, acorns: 'Ghinde' },
@@ -68,6 +70,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'Scutul te-a pus pe roți!',
     jump: 'Săritură!',
+    letGo: { gas: 'Lasă gazul!', brake: 'Lasă frâna!' },
     steadier: 'Mașina e mai stabilă!',
     combo: (m) => `Combo x${m}`,
     pedals: { label: 'Pedalele mașinii', gas: 'Gaz', brake: 'Frână' },
@@ -100,7 +103,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
     hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },
     lost: {
-      flip: { title: 'Oops! You turned over.', hint: 'The gas lifts the car’s nose: do not hold it down all the time, and let go of it in the air. The brake puts the nose back down.' },
+      flip: { title: 'Oops! You turned over.', hint: 'The gas lifts the car’s nose. When it is too high, let go of the gas: the car drops back on its wheels. Let go of it in the air too.' },
       time: { title: 'Time’s up!', hint: 'Press the gas often, a little at a time, and let go when the nose lifts. Do not stop for an acorn you missed.' },
     },
     stats: { ...shell.en.stats, acorns: 'Acorns' },
@@ -111,6 +114,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'The shield put you back on your wheels!',
     jump: 'Jump!',
+    letGo: { gas: 'Let go of the gas!', brake: 'Let go of the brake!' },
     steadier: 'A steadier car!',
     combo: (m) => `Combo x${m}`,
     pedals: { label: 'The car’s pedals', gas: 'Gas', brake: 'Brake' },

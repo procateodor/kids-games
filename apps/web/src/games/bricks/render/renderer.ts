@@ -7,6 +7,7 @@ import { drawPowerToken } from '../../kit/token';
 import { BALL_R, DANGER_ROW, FIELD, GRID, MAX_BALLS, PADDLE, STEP_MS } from '../engine/game';
 import type { Brick, GameEvent, GameState, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
+import { Air, footOf } from './air';
 import type { Palette, Tone } from './palette';
 
 /** A box lower than this (CSS pixels) is a phone's on its side. */
@@ -25,8 +26,14 @@ const ENDING = 110;
 interface Shard { on: boolean; x: number; y: number; vx: number; vy: number; turn: number; left: boolean; tone: Tone | null; born: number }
 /** A ring that opens where something happened. */
 interface Ring { on: boolean; x: number; y: number; r: number; color: string; born: number }
-/** What the picture keeps of one ball: its heading (a change is a bounce), when and which way it last bounced, and where it was. */
-interface Seen { dx: number; dy: number; flatAt: number; across: boolean; n: number; at: number; xs: Float32Array; ys: Float32Array }
+/** What the picture keeps of one ball: its heading (a change is a bounce), when and which way it last bounced, where it was, and where it was a frame ago (in blocks). */
+interface Seen { dx: number; dy: number; flatAt: number; across: boolean; n: number; at: number; xs: Float32Array; ys: Float32Array; ox: number; oy: number }
+
+/** The lowest row where a block hangs (-1: none does). */
+function lowest(s: GameState): number {
+  for (let i = s.bricks.length - 1; i >= 0; i--) if (s.bricks[i]) return Math.floor(i / GRID.cols);
+  return -1;
+}
 
 /**
  * The Wall's picture: the field fitted into the board's box (10 blocks by 12), the sky on to the screen's edges, the
@@ -53,8 +60,14 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private readonly sparks = new Particles(120);
   private readonly shards: Shard[] = Array.from({ length: 24 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, turn: 0, left: false, tone: null, born: 0 }));
   private readonly rings: Ring[] = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, r: 1, color: '', born: 0 }));
-  private readonly balls6: Seen[] = Array.from({ length: MAX_BALLS }, () => ({ dx: 0, dy: 0, flatAt: -1e9, across: false, n: 0, at: 0, xs: new Float32Array(TAIL), ys: new Float32Array(TAIL) }));
+  private readonly balls6: Seen[] = Array.from({ length: MAX_BALLS }, () => ({ dx: 0, dy: 0, flatAt: -1e9, across: false, n: 0, at: 0, xs: new Float32Array(TAIL), ys: new Float32Array(TAIL), ox: -99, oy: -99 }));
   private readonly dice = new Dice(5);
+  /** What floats between the wall and the paddle; the ball meets it on its way (air.ts). */
+  private readonly air = new Air();
+  /** The foot of the wall as last drawn (when the last block is gone, the air is as it was). */
+  private foot: number = GRID.top;
+  /** For its sound: the ball met one, and which of them it was. */
+  onAir: ((place: Place, i: number) => void) | null = null;
   private readonly pops = new ScorePops(6);
   private readonly shake = new Shake();
   private lastDraw = 0;
@@ -78,6 +91,9 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private joltY = 0;
   private joltAt = -1e9;
   private tail: string | null = null;
+  /** The ball is a comet, and when it last shed a spark. */
+  private hot = false;
+  private shedAt = 0;
   /** When a wall came in, when one was lifted and from how many rows further down, its lowest row as last drawn. */
   private enterAt = 0;
   private liftAt = -1e9;
@@ -111,6 +127,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.base = pal;
     this.surface = new Surface(canvas);
+    this.air.onMet = (x, y, i, dx, dy) => this.met(x, y, i, dx, dy);
   }
 
   /** The paddle the child plays with (looks.ts). */
@@ -144,10 +161,11 @@ export class BricksRenderer implements StageRenderer<Palette> {
     this.dipAt = this.cheerAt = this.gaspAt = this.netAt = this.wonAt = this.netUp = this.joltAt = this.liftAt = this.readyAt = this.fellAt = -1e9;
     for (const g of this.shards) g.on = false;
     for (const g of this.rings) g.on = false;
-    for (const b of this.balls6) { b.n = 0; b.flatAt = -1e9; }
+    for (const b of this.balls6) { b.n = 0; b.flatAt = -1e9; b.ox = -99; }
+    this.air.reset();
     this.dropId.fill(0);
     this.tail = null;
-    this.hadNet = this.wasStuck = false;
+    this.hadNet = this.wasStuck = this.hot = false;
     this.shownW = this.wideV = 0;
     this.enterAt = 0;
     this.lowRow = -1;
@@ -189,6 +207,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
           this.ring(e.x, e.y, 0.5 + Math.min(6, e.combo) * 0.12, e.combo >= 3 ? pal.gold.face : t.light, now);
           this.pops.add(x, y, e.points, e.combo >= 3 ? pal.gold.face : pal.inkText, now, e.combo >= 4, u * 1.6);
           if (e.combo >= 3) this.cheerAt = now;
+          // (a comet does not turn back at a block: the wall feels it go through)
+          if (this.hot) { this.shake.kick(u * 0.07); this.sparks.burst(x, y, pal.gold.light, 4, u * 6, u * 0.08, { life: 420 }); }
         } else {
           this.sparks.burst(x, y, e.kind === 'stone' ? pal.stone.light : pal.band, 3, u * 3, u * 0.06, { life: 260 });
         }
@@ -234,6 +254,18 @@ export class BricksRenderer implements StageRenderer<Palette> {
         this.confetti();
       }
     }
+  }
+
+  /** The ball met something in the air: drops of the bubble, hairs of the seed, sparks of the firefly, thrown on the way it flies. */
+  private met(x: number, y: number, i: number, dx: number, dy: number): void {
+    const { unit: u, pal, place } = this;
+    const px = this.x0 + x * this.unitX;
+    const py = this.y0 + y * u;
+    const way = Math.atan2(dy, dx);
+    if (place === 1) this.sparks.burst(px, py, pal.hues[4]!.face, 6, u * 3.4, u * 0.055, { gravity: u * 10, life: 380 });
+    else if (place === 2) this.sparks.burst(px, py, pal.fieldEdge, 4, u * 2.2, u * 0.05, { angle: way, fan: 0.9, life: 620, gravity: u * 1.5 });
+    else this.sparks.burst(px, py, pal.gold.light, 5, u * 2.4, u * 0.06, { life: 560 });
+    this.onAir?.(place, i);
   }
 
   private confetti(): void {
@@ -283,6 +315,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 1;
     }
 
+    const low = lowest(s);
+    if (low >= 0) this.foot = footOf(low);
+    this.air.step(place, this.foot, now, dt, this.reducedMotion);
+    this.air.draw(ctx, place, pal, u, this.unitX, now, this.reducedMotion);
     this.wall(ctx, s, now);
     this.net(ctx, s, now);
     this.drops(ctx, s, alpha, now);
@@ -670,8 +706,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const lip = Math.max(2, u * 0.09);
     const w = GRID.bw * this.unitX - gap * 2;
     const h = GRID.bh * u - gap * 2 - lip;
-    let low = -1;
-    for (let i = s.bricks.length - 1; i >= 0 && low < 0; i--) if (s.bricks[i]) low = Math.floor(i / GRID.cols);
+    const low = lowest(s);
     // a wall lifted goes up from where it hung, on balloons
     const up = (now - this.liftAt) / LIFT_MS;
     if (this.liftRows < 0) this.liftRows = Math.max(0, this.lowRow - low);
@@ -929,7 +964,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** The signs of the two powers the kit's tokens do not have: a paddle with arrows (wider), three balls. */
+  /** The signs of the powers the kit's tokens do not have: a paddle with arrows (wider), three balls, a star with its tail (the comet). */
   private sign(ctx: CanvasRenderingContext2D, kind: PowerKind, r: number): void {
     ctx.fillStyle = this.pal.white;
     ctx.strokeStyle = this.pal.white;
@@ -942,6 +977,13 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.moveTo(-r * 0.3, -r * 0.26); ctx.lineTo(-r * 0.56, 0); ctx.lineTo(-r * 0.3, r * 0.26);
       ctx.moveTo(r * 0.3, -r * 0.26); ctx.lineTo(r * 0.56, 0); ctx.lineTo(r * 0.3, r * 0.26);
       ctx.stroke();
+    } else if (kind === 'comet') {
+      ctx.lineWidth = Math.max(1.5, r * 0.15);
+      ctx.moveTo(r * 0.04, -r * 0.3); ctx.lineTo(r * 0.36, -r * 0.62);
+      ctx.moveTo(r * 0.2, -r * 0.08); ctx.lineTo(r * 0.6, -r * 0.48);
+      ctx.moveTo(r * 0.32, r * 0.18); ctx.lineTo(r * 0.62, -r * 0.12);
+      ctx.stroke();
+      ctx.beginPath(); starPath(ctx, -r * 0.16, r * 0.18, r * 0.46, -0.3); ctx.fill();
     } else {
       ctx.arc(0, -r * 0.3, r * 0.2, 0, TAU);
       ctx.moveTo(-r * 0.16, r * 0.26); ctx.arc(-r * 0.36, r * 0.26, r * 0.2, 0, TAU);
@@ -1039,11 +1081,21 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const r = BALL_R * u;
     const slow = s.power.slow > 0 && (s.power.slow > ENDING || (s.power.slow >> 3) % 2 === 0);
+    const { comet } = s.power;
+    this.hot = comet > 0;
+    // (it flickers when it is nearly over)
+    const hot = comet > 0 && (still || comet > ENDING || (comet >> 3) % 2 === 0);
+    const shed = this.hot && !still && now - this.shedAt > 45;
+    if (shed) this.shedAt = now;
     for (let i = 0; i < s.balls.length; i++) {
       const b = s.balls[i]!;
       const q = this.balls6[i]!;
-      const x = lerp(b.px, b.x, alpha) * this.unitX;
-      const y = lerp(b.py, b.y, alpha) * u;
+      const bx = lerp(b.px, b.x, alpha);
+      const by = lerp(b.py, b.y, alpha);
+      const x = bx * this.unitX;
+      const y = by * u;
+      if (!b.stuck && s.status === 'playing') this.air.pass(this.place, q.ox, q.oy, bx, by, now);
+      q.ox = b.stuck ? -99 : bx; q.oy = by;
       let grow = 1;
       if (b.stuck) {
         if (!this.wasStuck) this.readyAt = now;
@@ -1061,7 +1113,20 @@ export class BricksRenderer implements StageRenderer<Palette> {
       } else {
         this.lastX = b.x;
         if (b.dx * q.dx < 0 || b.dy * q.dy < 0) { q.flatAt = now; q.across = b.dx * q.dx < 0 && b.dy * q.dy > 0; }
-        if (!still && s.status === 'playing') this.comet(ctx, q, x, y, r, Math.min(TAIL, 7 + s.combo * 2), slow ? pal.power.slow.face : s.combo > 0 && this.tail ? this.tail : pal.ball.edge);
+        if (!still && s.status === 'playing') {
+          if (hot) this.trail(ctx, q, x, y, r * 1.7, TAIL, pal.power.comet.face, pal.gold.light);
+          else this.trail(ctx, q, x, y, r, Math.min(TAIL, 7 + s.combo * 2), slow ? pal.power.slow.face : s.combo > 0 && this.tail ? this.tail : pal.ball.edge);
+          if (shed) this.sparks.burst(this.x0 + x, this.y0 + y, i % 2 ? pal.gold.face : pal.power.comet.light, 1, u * 2, u * 0.07, { life: 420, gravity: u * 3 });
+        }
+      }
+      if (hot && !b.stuck) {
+        // a glow about it: coral, and gold inside
+        const k = still ? 1 : 1 + 0.08 * Math.sin(now / 60);
+        ctx.fillStyle = pal.power.comet.face; ctx.globalAlpha = 0.35;
+        ctx.beginPath(); ctx.arc(x, y, r * 2.3 * k, 0, TAU); ctx.fill();
+        ctx.fillStyle = pal.gold.light; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.arc(x, y, r * 1.55 * k, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
       }
       q.dx = b.dx; q.dy = b.dy;
       if (grow <= 0.02) continue;
@@ -1105,21 +1170,23 @@ export class BricksRenderer implements StageRenderer<Palette> {
     ctx.restore();
   }
 
-  /** The ball's tail: where it has just been, thinner and thinner. It takes the colour of the last block broken and grows with every one in a row. */
-  private comet(ctx: CanvasRenderingContext2D, q: Seen, x: number, y: number, r: number, long: number, color: string): void {
+  /** The ball's tail: where it has just been, thinner and thinner. It takes the colour of the last block broken and grows with every one in a row; a comet's has a bright `core`. */
+  private trail(ctx: CanvasRenderingContext2D, q: Seen, x: number, y: number, r: number, long: number, color: string, core?: string): void {
     // (a ball that is suddenly somewhere else has no tail: another took its place in the row)
     if (q.n && Math.hypot(q.xs[q.at]! - x, q.ys[q.at]! - y) > this.unit * 1.2) q.n = 0;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
     const n = Math.min(q.n, long);
-    for (let k = 0; k < n; k++) {
-      const j = (q.at - k + TAIL) % TAIL;
-      const d = r * 0.86 * (1 - k / long);
-      ctx.moveTo(q.xs[j]! + d, q.ys[j]!);
-      ctx.arc(q.xs[j]!, q.ys[j]!, d, 0, TAU);
+    for (let pass = 0; pass < (core ? 2 : 1); pass++) {
+      ctx.fillStyle = pass ? core! : color;
+      ctx.globalAlpha = pass ? 0.9 : 0.55;
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) {
+        const j = (q.at - k + TAIL) % TAIL;
+        const d = r * (pass ? 0.48 : 0.86) * (1 - k / long);
+        ctx.moveTo(q.xs[j]! + d, q.ys[j]!);
+        ctx.arc(q.xs[j]!, q.ys[j]!, d, 0, TAU);
+      }
+      ctx.fill();
     }
-    ctx.fill();
     ctx.globalAlpha = 1;
     q.at = (q.at + 1) % TAIL;
     q.xs[q.at] = x; q.ys[q.at] = y;

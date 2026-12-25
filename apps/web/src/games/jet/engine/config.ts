@@ -25,6 +25,12 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
   };
 }
 
+/**
+ * A small child's run at these paces was over about ten seconds after it began. The pace, the openings and what lies
+ * between them stay as they were, so records compare (D-208): only a first bump this early is let go.
+ */
+const FRESH_MS = 20_000;
+
 /** Endless: the road never ends; it gets faster, and the gates closer and narrower, the further the car drives. */
 export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | 'difficulty' | 'seed' | 'goal' | 'timeLimitMs' | 'par'>> = {
   calm: {
@@ -35,12 +41,12 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   classic: {
     width: 6, speed: { start: 5.5, max: 9, accel: 0.05 },
     course: whole({ gap: 10.5, open: [2.2, 2.7], swing: 0.4, rocks: 0.3 }), tighten: 0.025, gapMin: 9, openMin: 1.7,
-    berries: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 120, starsAt: [2000, 7000, 15000],
+    berries: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 120, freshMs: FRESH_MS, starsAt: [2000, 7000, 15000],
   },
   turbo: {
     width: 6, speed: { start: 7, max: 11, accel: 0.08 },
     course: whole({ gap: 12, open: [1.9, 2.4], swing: 0.5, rocks: 0.4, sliders: 0.25 }), tighten: 0.03, gapMin: 11, openMin: 1.5,
-    berries: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, starsAt: [2500, 8000, 18000],
+    berries: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, freshMs: FRESH_MS, starsAt: [2500, 8000, 18000],
   },
 };
 
