@@ -69,7 +69,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    safeUntilMs: 0, spare: 0, fresh: true,
+    safeUntilMs: 0, spare: 0, fresh: true, ease: 0, calm: 0, lentMs: 0,
   };
 }
 
@@ -89,6 +89,53 @@ export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
       s.powerFrom[b] = s.timeMs;
     }
   }
+}
+
+/**
+ * The help of a level lost before (kit/help.ts, D-239), beside its chances: a road that lets go. A bump on such a try
+ * makes the rest of it calmer, a step for each and as many at once as there were losses: the world runs slower and the
+ * openings still ahead part. One more chance alone was no help to a small child: it met the same tight opening
+ * with the same hands. Nothing changes before the first bump, and the third star asks for none, so a level lost on
+ * purpose is not a hair easier for whoever wants that star.
+ */
+export function ease(s: GameState, help: number): void { s.ease = clamp(help, 0, CALM_PACE.length - 1); }
+/** The world's pace at each step of calm, and how much wider the openings stand for a step. */
+export const CALM_PACE: readonly number[] = [1, 0.88, 0.78, 0.7];
+export const CALM_WIDER = 0.12;
+/** How fast an opening parts, in cells a second: seen, and never a jump. */
+const PARTING = 1.6;
+
+/** How far from the road's middle an opening `half` wide must stand for a car that nobody steers to meet the barrier. */
+const clearOf = (half: number) => half - HALF + FORGIVE + 0.06;
+
+/**
+ * The opening a gate comes to on a calm road: inside the kerbs, with the room its swing needs. One that shut the middle
+ * of the road still shuts it, or a car nobody steers would win the levels it had lost (`spawnGate`): it grows to its
+ * own side (`part`), and no wider than half the road.
+ */
+function parted(s: GameState, g: Gate): number {
+  const { width } = s.cfg;
+  g.built ??= g.open;
+  const off = Math.abs(g.mid - width / 2);
+  g.shut ??= off - g.amp >= clearOf(g.open / 2) - 0.001;
+  const most = g.shut ? width / 2 - 0.15 - 2 * g.amp - clearOf(0) : 2 * (width / 2 - off - 0.15 - g.amp);
+  return Math.max(g.open, Math.min(most, g.built * (1 + CALM_WIDER * s.calm)));
+}
+/** Sets a gate's opening to `open`. */
+function part(s: GameState, g: Gate, open: number): void {
+  const middle = s.cfg.width / 2;
+  g.open = open;
+  if (g.shut) g.mid = middle + Math.sign(g.mid - middle) * Math.max(Math.abs(g.mid - middle), clearOf(open / 2) + g.amp);
+  g.lo = g.mid - open / 2;
+  g.hi = g.mid + open / 2;
+}
+
+/** A bump of a helped run: the rest is a step calmer. False where there is no help, or no calmer to go. */
+function calmDown(s: GameState): boolean {
+  if (!s.ease || s.calm >= CALM_PACE.length - 1) return false;
+  s.calm = Math.min(CALM_PACE.length - 1, Math.max(s.calm + 1, s.ease));
+  for (const g of s.gates) if (!g.passed) g.wide = parted(s, g);
+  return true;
 }
 
 /** Which thrusters fire from now on. True when that changed. */
@@ -159,7 +206,6 @@ function spawnGate(s: GameState) {
   // it through comes one that does not, now on one side, now on the other. (Every opening of a narrow road could take
   // in the middle, and with its two chances such a car won „Căpșuni” by itself.) On a narrow road that opening is a
   // little less wide, or it could not stand clear of the middle.
-  const clearOf = (half: number) => half - HALF + FORGIVE + 0.06;
   const aside = s.middleOpen && !slides;
   const open = aside ? Math.min(asked, width / 2 - 0.15 + HALF - FORGIVE - 0.06) : asked;
   const half = open / 2;
@@ -180,6 +226,7 @@ function spawnGate(s: GameState) {
   s.middleOpen = Math.abs(mid - width / 2) - amp < clearOf(half) - 0.001;
   if (!s.middleOpen) s.asideTo = mid > width / 2 ? -1 : 1;
   const gate: Gate = { id: s.nextId++, x, mid, open, amp, rate: 0.9 + rand(s) * 0.4, phase: rand(s) * Math.PI * 2, lo: mid - half, hi: mid + half, passed: false };
+  if (s.calm) part(s, gate, parted(s, gate));
   s.gates.push(gate);
 
   const along = x - s.prevGateX;
@@ -270,7 +317,9 @@ export function tick(s: GameState): JetEvent[] {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
   const was = s.pace;
-  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 4);
+  s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) * CALM_PACE[s.calm]! - was) * Math.min(1, DT * 4);
+  // (the time a calm road takes longer is lent: neither the clock nor the star of time counts it)
+  s.lentMs += STEP_MS * (1 - CALM_PACE[s.calm]!);
   const slow = s.pace;
   s.speed *= slow / was;
   s.vy *= slow / was;
@@ -312,6 +361,7 @@ export function tick(s: GameState): JetEvent[] {
 
   // the gates' openings, where they slide
   for (const g of s.gates) {
+    if (g.wide && g.open < g.wide) part(s, g, Math.min(g.wide, g.open + PARTING * DT));
     if (!g.amp) continue;
     const o = openingAt(g, s.flowMs, cfg.width);
     g.lo = o.lo; g.hi = o.hi;
@@ -371,8 +421,9 @@ export function tick(s: GameState): JetEvent[] {
       if (!spare) s.power.shield = 0; else if (first) s.fresh = false; else s.spare--;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
-      if (spare) ev.push({ type: 'shieldBreak', x, y, spare, ...(first ? { first } : {}) });
-      else ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
+      const calmer = calmDown(s) ? { calmer: true } : {};
+      if (spare) ev.push({ type: 'shieldBreak', x, y, spare, ...(first ? { first } : {}), ...calmer });
+      else ev.push({ type: 'shieldBreak', x, y, ...calmer }, { type: 'powerEnd', power: 'shield' });
       return false;
     }
     s.status = 'lost';
@@ -412,7 +463,7 @@ export function tick(s: GameState): JetEvent[] {
   }
 
   if (goalMet(s)) { s.status = 'won'; ev.push({ type: 'win' }); return ev; }
-  if (cfg.timeLimitMs && s.timeMs >= cfg.timeLimitMs) {
+  if (cfg.timeLimitMs && s.timeMs - s.lentMs >= cfg.timeLimitMs) {
     s.status = 'lost';
     s.cause = 'time';
     ev.push({ type: 'lose', cause: 'time' });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { FinishIcon, GoalBar, SparkleIcon, StarIcon, TrophyIcon, cn, formatCount } from '@poiana/ui';
+import { FinishIcon, GoalBar, SparkleIcon, StarIcon, TrophyIcon, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
 import { SHELL_STRINGS } from '@/games/kit/strings';
@@ -42,7 +42,7 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
   return (
     <section aria-labelledby="collection-title" data-collection="" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="collection-title" className="text-h2 font-black text-heading">{s.title}</h2>
-      <dl className={cn('grid gap-3 max-[359px]:gap-2 max-[19rem]:grid-cols-1', started.length > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
+      <dl className="flex flex-wrap gap-3 max-[359px]:gap-2">
         <Fact icon={<StarIcon />} label={s.stars} value={String(sum('stars'))} />
         <Fact icon={<FinishIcon />} label={s.levels} value={String(sum('done'))} />
         {started.length > 0 && <Fact icon={<SparkleIcon />} label={s.prizes} value={String(won.length)} />}

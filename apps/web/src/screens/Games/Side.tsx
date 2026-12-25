@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Apple, Crown, Flame, Footprints, Play, Ruler, Trophy, Zap } from 'lucide-react';
+import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
 import {
   AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
@@ -357,15 +358,18 @@ function LeagueCard({ data, now, locale, s }: Part) {
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
   const ranked = league.playerXp > 0;
+  const end = leagueEnd(now, locale);
   return (
     <Card title={s.league.title(g.league[league.tierId])} aside={<SeeLink to={LEAGUE_PATH}>{s.leaguePage.see}</SeeLink>}>
       <div className="flex items-center gap-4 max-[19rem]:flex-col max-[19rem]:items-start">
         <LeagueEmblem tier={league.tierId} size={52} />
         <div className="grid gap-0.5">
-          <p className="text-body font-extrabold text-heading">{ranked ? `${s.leaguePage.placeIs} ${league.playerRank}` : leagueEnds(now, s)}</p>
+          <p className="text-body font-extrabold text-heading">{ranked ? `${s.leaguePage.placeIs} ${league.playerRank}` : end.text}</p>
           <p className="text-small text-muted-foreground">{ranked ? aheadLine(league, locale) : s.league.unranked}</p>
         </div>
       </div>
+      {/* (from Friday on the short card says it too) */}
+      {ranked && end.tone !== 'calm' && <LeagueEnd now={now} locale={locale} />}
     </Card>
   );
 }
@@ -383,9 +387,6 @@ function aheadLine(league: LeagueView, locale: Locale): string {
   const left = league.lastWeekXp - league.playerXp;
   return `${s.first} ${left >= 0 ? s.lastWeek(left + 1) : s.lastWeekPassed}`;
 }
-
-/** When the week ends, in a child's words: it always ends on Sunday night, so no countdown runs. */
-const leagueEnds = (now: number, s: GamesStrings) => (new Date(now).getDay() === 0 ? s.league.endsToday : s.league.ends);
 
 /* ---------- the day: goal, streak, and the shop ---------- */
 
@@ -465,7 +466,7 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.top}</p>
         {!promote && <p className="text-body text-balance text-muted-foreground">{s.leaguePage.topNext}</p>}
-        <p className="text-small font-bold text-muted-foreground">{leagueEnds(now, s)}</p>
+        <div className="mt-1 max-w-full"><LeagueEnd week now={now} locale={locale} /></div>
       </header>
       <LeagueNews data={data} locale={locale} still={still} focusOnClose={titleId} />
       <AheadCard league={league} locale={locale} />

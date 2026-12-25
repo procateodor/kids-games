@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, useGamificationStore, type GamificationData } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -25,6 +25,9 @@ const child = (): GamificationData => {
 // (with only the favourites shown, of which there are none: the list of all the games is not what is looked at here)
 const page = () => render(<MemoryRouter initialEntries={['/jocuri/?favorite=1']}><Games /></MemoryRouter>);
 const card = () => document.querySelector('[data-week]');
+
+/** The card is a part of its own, asked for when it is due: read before the tests, so that a busy machine does not outlast their second. */
+beforeAll(async () => { await import('./WeekCard'); });
 
 describe('the first look of a new week', () => {
   beforeEach(() => {

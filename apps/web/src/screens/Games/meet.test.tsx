@@ -53,7 +53,7 @@ describe('a first meeting with a game', () => {
     page();
     expect(meet()).toBeNull();
     expect(screen.queryByText('Joc nou')).toBeNull();
-    expect(screen.getByText('1/24')).toBeInTheDocument();
+    expect(screen.getByText('Niveluri').closest('div')).toHaveTextContent('1/24');
     await twoFrames();
     expect(scrolled).toHaveBeenCalled();
   });

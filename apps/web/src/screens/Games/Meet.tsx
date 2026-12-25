@@ -7,6 +7,7 @@ import type { GameMeta } from '@/games/registry';
 import { GameScene } from '@/screens/Landing/scenes';
 import { playNextPath } from '@/screens/Play/next';
 import { Buddy } from './Buddy';
+import { OutOf } from './Fact';
 import type { GameProgress } from './progress';
 import { Speaker } from './Speaker';
 import { GAMES_STRINGS } from './strings';
@@ -47,8 +48,8 @@ export default function Meet({ game, progress, locale, still }: { game: GameMeta
           <div className="grid max-w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 [overflow-wrap:anywhere]">
             <p className="text-small leading-snug font-bold text-foreground">{line}</p>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-small font-extrabold text-heading tabular-nums [&_svg]:size-5">
-              <span className="flex items-center gap-1.5"><FinishIcon aria-hidden /><span>{progress.done}/{progress.total}</span><span className="sr-only"> {s.game.levels}</span></span>
-              <span className="flex items-center gap-1.5"><StarIcon aria-hidden /><span>{progress.stars}/{progress.maxStars}</span><span className="sr-only"> {s.game.stars}</span></span>
+              <span className="flex items-center gap-1.5"><FinishIcon aria-hidden /><span><OutOf n={progress.done} of={progress.total} /></span><span className="sr-only"> {s.game.levels}</span></span>
+              <span className="flex items-center gap-1.5"><StarIcon aria-hidden /><span><OutOf n={progress.stars} of={progress.maxStars} /></span><span className="sr-only"> {s.game.stars}</span></span>
             </p>
           </div>
         </div>

@@ -112,7 +112,7 @@ export interface GameModule {
    * hearts left too (the hearts are every game's, and a small child's game does not wait for an older one's).
    */
   gentle?: boolean;
-  /** A level lost twice running begins with a little help (kit/help.ts, D-206): the game takes `help` from its props. */
+  /** A level lost begins with a little help the next time (kit/help.ts, D-206): the game takes `help` from its props. */
   eases?: boolean;
   /**
    * The game's own corner of its page (D-194): where a game with heroes, gear or a shop shows them, between its

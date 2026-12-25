@@ -14,6 +14,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { DuoCard } from '@/screens/Duo/DuoCard';
+import { OutOf } from './Fact';
 import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { LeagueNews } from './Side';
@@ -175,7 +176,7 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
       <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
       <div className="flex flex-1 items-center gap-2 p-3 max-[359px]:p-2">
         <div className="grid min-w-0 flex-1 gap-1">
-          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere]">{title}</h2>
+          <h2 className="text-body leading-tight font-black text-balance text-heading max-[359px]:text-small max-[359px]:leading-tight [overflow-wrap:anywhere]">{title}</h2>
           {/* (how many levels it has, as on every card: D-157) */}
           <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>
@@ -201,8 +202,9 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
       stats={[
         // how many levels it has: a tile like the stars and the record (it was a line over the name, with „Fără sfârșit”, D-157)
         { icon: <FinishIcon />, value: String(p.total), label: s.hub.levelCount(p.total) },
-        { icon: <StarIcon />, value: `${p.stars}/${p.maxStars}`, label: s.hub.stars(p.stars, p.maxStars) },
-        { icon: <TrophyIcon />, value: formatCount(p.best, locale), label: s.hub.best(p.best) },
+        { icon: <StarIcon />, value: <OutOf n={p.stars} of={p.maxStars} />, label: s.hub.stars(p.stars, p.maxStars) },
+        // (the record is of the runs without end: in a game made of levels it stood at 0 for good, D-240)
+        ...(game.facets.modes.includes('endless') ? [{ icon: <TrophyIcon />, value: formatCount(p.best, locale), label: s.hub.best(p.best) }] : []),
       ]}
       // (nothing is left to „continue” in a game with every level done)
       cta={statusOf(p) === 'done' ? s.endless.play : started ? s.hub.continue : s.hub.start}
@@ -280,7 +282,7 @@ interface GameCardProps {
   favourite: ReactNode;
   progress: { value: number; max: number; label: string };
   /** Its numbers as tiles: a sign and the bare value shown, the whole sentence („17 din 72 stele”) read out. */
-  stats: Array<{ icon: ReactNode; value: string; label: string }>;
+  stats: Array<{ icon: ReactNode; value: ReactNode; label: string }>;
   cta: string;
   onOpen(): void;
   /** Motion is off: the card does not lift under a mouse. */
@@ -315,12 +317,14 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
       </div>
       {/* the tiles and the key are one height and stand on one line (aligned by their tops: the key's foot is a margin).
           The tiles are equal columns (D-178, owner's note): one row however long a number is, each as wide as the widest;
-          on a phone the row spans the card, a little smaller, the key under it. Under 360 px each is as wide as its own
-          number, smaller again: „39/288” ran out of its tile */}
+          on a phone the row spans the card, a little smaller, the key under it, and a tile whose number needs more takes
+          it from the others („180/288” ran out of its own); with very large letters the last one goes on a second row.
+          What is in them starts at the left (D-240): centred, a lone 0 floated in the middle of its tile.
+          (22.4rem, not 359px: Tailwind puts a rule in px before `max-sm`, which then wins) */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <ul className="grid auto-cols-fr grid-flow-col gap-2 max-sm:w-full max-[19rem]:grid-flow-row max-[359px]:auto-cols-auto max-[359px]:gap-1.5">
+        <ul className="grid auto-cols-fr grid-flow-col gap-2 max-sm:flex max-sm:w-full max-sm:flex-wrap max-[359px]:gap-1">
           {stats.map((st) => (
-            <li key={st.label} className="inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums whitespace-nowrap text-heading max-sm:gap-1.5 max-sm:px-2 max-sm:text-body max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-caption [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6 max-[359px]:[&_svg]:size-5">
+            <li key={st.label} className="inline-flex h-12 min-w-max items-center gap-2 max-sm:grow max-sm:basis-0 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums whitespace-nowrap text-heading max-sm:gap-1.5 max-sm:px-2 max-sm:text-body max-[22.4rem]:gap-1 max-[22.4rem]:text-small [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6 max-[22.4rem]:[&_svg]:size-5">
               {st.icon}
               <span aria-hidden>{st.value}</span>
               <span className="sr-only">{st.label}</span>

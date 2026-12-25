@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CLOUD_LEVEL_COUNT } from '../count';
 import { botPuff } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
-import { NORI_R, SKY, createGame, puff, reachBetween, tick } from './game';
+import { NORI_R, SKY, createGame, ease, puff, reachBetween, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars } from './scoring';
 import type { GameConfig, GameState } from './types';
@@ -119,6 +119,16 @@ describe('endless', () => {
       expect(s.score).toBeGreaterThanOrEqual(s.cfg.starsAt![0]);
     }
   }, 30_000);
+
+  it('ends a flight nobody flies on every level, with the help of a level lost before too (D-239)', () => {
+    for (const l of LEVELS) for (const help of [1, 2, 3]) {
+      const s = createGame(configFromLevel(l));
+      s.spare = 2 + help;
+      ease(s, help);
+      while (s.status === 'playing' && s.timeMs < 180_000) tick(s);
+      expect(s.status, `${l.id} help ${help}`).toBe('lost');
+    }
+  });
 
   it('ends a flight nobody flies', () => {
     for (const d of ['calm', 'classic', 'turbo'] as const) expect(fly(configForEndless(d, 5), () => false).status).toBe('lost');

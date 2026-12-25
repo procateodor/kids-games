@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { JET_LEVEL_COUNT } from '../count';
 import { botThrust } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
-import { PLAYER, createGame, reachAcross, setThrust, tick } from './game';
+import { PLAYER, createGame, ease, reachAcross, setThrust, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars } from './scoring';
 import type { GameConfig, GameState } from './types';
@@ -119,6 +119,17 @@ describe('endless', () => {
       expect(s.status, `${cfg.levelId} #${cfg.seed}`).toBe('lost');
     }
   }, 30_000);
+
+  it('ends a drive nobody steers with the help of a level lost before too: no opening parts into the middle of the road (D-239)', () => {
+    for (const l of LEVELS) for (const help of [1, 2, 3]) {
+      const s = createGame(configFromLevel(l));
+      s.spare = 2 + help;
+      ease(s, help);
+      while (s.status === 'playing' && s.timeMs < 180_000) tick(s);
+      // (the first road is a minute with few barriers: four bumps forgiven were always enough for it)
+      if (l.id !== 'u1-1') expect(s.status, `${l.id} help ${help}`).toBe('lost');
+    }
+  });
 
   it('ends a run nobody steers', () => {
     for (const d of ['calm', 'classic', 'turbo'] as const) expect(drive(configForEndless(d, 5), () => NONE).status).toBe('lost');

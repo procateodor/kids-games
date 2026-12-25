@@ -51,7 +51,7 @@ export const answer = (s: GameState, option: number): void => { if (canAnswer(s,
 export const lifeline = (s: GameState, which: Lifeline): void => { if (canUse(s, which)) ask(s, { type: 'lifeline', which }); };
 export const next = (s: GameState): void => { if (canNext(s)) ask(s, { type: 'next' }); };
 
-/** The help after a round was lost twice (kit/help.ts): each chance forgives one wrong answer. */
+/** The help after a round was lost (kit/help.ts): each chance forgives one wrong answer. */
 export function applyBoosts(s: GameState, boosts: readonly BoostKind[]): void {
   for (const b of boosts) if (b === 'chance') s.spare++;
 }
