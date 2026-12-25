@@ -44,7 +44,7 @@ export function Who() {
             <li key={k.id}>
               <button type="button" data-kid={k.face} data-pad-start={now ? '' : undefined} aria-current={now || undefined} aria-label={now ? `${name}, ${t.now}` : name}
                 aria-disabled={picked !== null || undefined} onClick={() => void choose(k)}
-                className={cn('relative grid w-34 grid-cols-[minmax(0,1fr)] justify-items-center gap-1 rounded-3xl border-4 border-b-8 px-2 pt-3 pb-2 transition-[background-color,border-color,opacity,translate] duration-150 active:translate-y-1 active:border-b-4 active:mb-1 max-[19rem]:w-28 short:w-20 short:min-[50rem]:w-28 short:px-0.5 short:border-2 short:border-b-4 short:pt-1.5 sm:w-44',
+                className={cn('relative grid h-full w-34 content-start grid-cols-[minmax(0,1fr)] justify-items-center gap-1 rounded-3xl border-4 border-b-8 px-2 pt-3 pb-2 transition-[background-color,border-color,opacity,translate] duration-150 active:translate-y-1 active:border-b-4 active:mb-1 max-[19rem]:w-28 short:w-20 short:min-[50rem]:w-28 short:px-0.5 short:border-2 short:border-b-4 short:pt-1.5 sm:w-44',
                   now ? 'border-green-500 bg-success-soft' : 'border-border-strong bg-card hover:bg-muted', picked !== null && picked !== k.id && 'opacity-50')}>
                 <KidFace kid={k} size={136} chosen={picked === k.id} still={still} className="h-auto w-full" />
                 <span className={cn('max-w-full font-black text-heading wrap-anywhere short:text-small', name === NAMES[k.face] ? 'text-h3' : 'text-body leading-tight')}>{name}</span>
