@@ -24,7 +24,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
 export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | 'difficulty' | 'seed' | 'goal' | 'timeLimitMs' | 'par'>> = {
   calm: {
     course: whole({ shapes: ['hill', 'hill', 'dip', 'rise', 'fall', 'bumps'], size: 0.7, acorns: 2.6 }),
-    grow: 0.08, sizeMax: 1.8,
+    grow: 0.08, sizeMax: 1.8, patient: true,
     powerUps: ['shield', 'magnet'], powerEvery: 70, starsAt: [1500, 5000, 12000],
   },
   classic: {
