@@ -64,6 +64,7 @@ export const STRINGS: Record<Locale, BricksStrings> = {
       multi: { name: 'Trei mingi' },
       slow: { name: 'Minge domoală' },
       net: { name: 'Plasă' },
+      comet: { name: 'Minge cometă' },
       double: { name: 'Puncte duble' },
     },
     boost: {
@@ -108,6 +109,7 @@ export const STRINGS: Record<Locale, BricksStrings> = {
       multi: { name: 'Three balls' },
       slow: { name: 'Gentle ball' },
       net: { name: 'Net' },
+      comet: { name: 'Comet ball' },
       double: { name: 'Double points' },
     },
     boost: {

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { forwardRef, useRef, useState, type ReactNode, type Ref } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   ArrowDownAZ, ArrowDownUp, BookOpen, Brain, Calculator, ChevronDown, CircleCheck, CircleDashed, CirclePlay,
   Infinity as InfinityIcon, Leaf, ListOrdered, SlidersHorizontal, Sparkles,
@@ -114,24 +114,28 @@ export function writeSort(params: URLSearchParams, sort: GameSort): URLSearchPar
 }
 
 /**
- * The filters, from the address. A choice shows at once and the address follows a moment later (the router's own pace), so
- * a second tap right after the first adds to it: read from the address alone, it undid the one before.
+ * The filters as last chosen, and the address that follows them. The page draws a new address a moment after the tap, and
+ * on a slow tablet a second tap came sooner: it wrote the filters of before the first, which was lost. So a choice counts
+ * at once, until the address says the same (or Back asks for another).
  */
 export function useGameFilters(): [GameFilters, (f: GameFilters) => void] {
   const [params, setParams] = useSearchParams();
-  const address = params.toString();
-  const [picked, setPicked] = useState<GameFilters | null>(null);
-  const [at, setAt] = useState(address);
-  if (at !== address) {
-    setAt(address);
-    setPicked(null);
-  }
+  const [chosen, setChosen] = useState<GameFilters | null>(null);
+  const inAddress = readFilters(params);
+  const there = chosen !== null && sameFilters(chosen, inAddress);
+  useEffect(() => { if (there) setChosen(null); }, [there]);
+  useEffect(() => {
+    const back = () => setChosen(null);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
   const set = (f: GameFilters) => {
-    setPicked(f);
+    setChosen(f);
     setParams((p) => writeFilters(p, f), { replace: true, preventScrollReset: true });
   };
-  return [picked ?? readFilters(params), set];
+  return [chosen ?? inAddress, set];
 }
+const sameFilters = (a: GameFilters, b: GameFilters) => `${writeFilters(new URLSearchParams(), a)}` === `${writeFilters(new URLSearchParams(), b)}`;
 
 /** The list's order: the address's if it names one, else the one last picked on this device (D-168); picking one sets both. */
 export function useGameSort(): [GameSort, (s: GameSort) => void] {

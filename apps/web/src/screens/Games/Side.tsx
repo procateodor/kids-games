@@ -569,8 +569,14 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
     if (from && to) stopFlight.current = flyTo(from, to, { reduce });
   };
   const allDone = quests.every((q) => q.claimed);
+  const late = useGamificationStore((st) => st.chestsLeft);
   return (
     <div className="grid gap-3">
+      {late > 0 && (
+        <p data-chests-left={late} className="flex items-center gap-2 rounded-2xl bg-info-soft p-3 text-body leading-snug font-extrabold text-heading [&_svg]:size-7 [&_svg]:shrink-0">
+          <GemIcon aria-hidden /><span className="min-w-0">{s.quests.late(late)}</span>
+        </p>
+      )}
       {allDone ? (
         // all three chests open: a proud end, said as one (the list was three greyed rows)
         <div data-all-done="" className="flex items-center gap-3 rounded-2xl bg-success-soft p-3">

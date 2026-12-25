@@ -1,6 +1,6 @@
 import type { Pad } from '../../kit/gamepad';
 import { DEAD_ZONE } from '../../kit/gamepad';
-import type { Input } from '../engine/types';
+import type { GameState, Input } from '../engine/types';
 
 /**
  * Every way to play, brought down to the one input the engine reads: up to two fingers (or the mouse) that pull at the
@@ -13,6 +13,9 @@ interface Grip { id: number; x: number; y: number; dx: number; dy: number; side:
 const STICK = 1.5;
 /** Below this many pixels up or down, a pull keeps the way it was going. */
 const TURN = 10;
+
+/** Steps a click pushes for: a click has no length of its own, so what is bent in one go or held against is held long enough to give (not while one thing goes and the next comes). */
+export const clickSteps = ({ phase, thing: { rule } }: GameState): number => ((phase === 'work' || phase === 'enter') && (rule === 'brisk' || rule === 'spring' || rule === 'heave') ? 50 : 6);
 
 /** The keys that push: which way (1 the ends down), which half, and whether to and fro may choose the way itself. */
 export const PUSH_KEYS: Record<string, { push: 1 | -1; side: -1 | 0 | 1; auto: boolean }> = {
@@ -40,12 +43,14 @@ export class Hands {
   private fresh: string[] = [];
   private gone: string[] = [];
   private button = false;
-  /** Steps a click without a press (a screen reader's, a switch's) still counts as a tap. */
+  /** Steps a click without a press (a screen reader's, a switch's) still counts as a push. */
   private tap = 0;
+  /** The step after such a push, or before one that starts over, at which nothing is pressed: the next click is a new push. */
+  private lift = false;
   /** One of several things was touched (its place), for one step. */
   private take = -1;
 
-  clear(): void { this.grips = []; this.keys = []; this.fresh = []; this.gone = []; this.button = false; this.tap = 0; this.take = -1; }
+  clear(): void { this.grips = []; this.keys = []; this.fresh = []; this.gone = []; this.button = false; this.tap = 0; this.lift = false; this.take = -1; }
   get holding(): boolean { return this.grips.length > 0; }
 
   /** A finger takes hold at (x, y); `cx` is the thing's middle. A third finger, or a palm, is not a hand. */
@@ -67,7 +72,8 @@ export class Hands {
   keyDown(name: string): void { if (!this.keys.includes(name)) this.keys.push(name); this.fresh.push(name); this.gone = this.gone.filter((k) => k !== name); }
   keyUp(name: string): void { if (this.fresh.includes(name)) this.gone.push(name); else this.keys = this.keys.filter((k) => k !== name); }
   press(on: boolean): void { this.button = on; }
-  click(): void { this.tap = 6; }
+  /** A click: a push of so many steps. One that comes while the last still runs lets it run, or (`anew`: that one is spent) starts over. */
+  click(steps: number, anew = false): void { if (this.tap > 0 && !anew) return; this.lift ||= this.tap > 0; this.tap = steps; }
   pick(at: number): void { this.take = at; }
 
   /** One finger's pull in bends: up or down, and the two ends brought together. */
@@ -89,7 +95,8 @@ export class Hands {
     if (key) { i.push = key.push; i.side = key.side; i.auto = key.auto; }
     this.fresh = []; if (this.gone.length) { this.keys = this.keys.filter((k) => !this.gone.includes(k)); this.gone = []; }
     if (key) return;
-    if (this.button || this.tap > 0 || pad?.a || pad?.b) { if (this.tap > 0) this.tap--; i.push = 1; return; }
+    if (this.lift) { this.lift = false; return; }
+    if (this.button || this.tap > 0 || pad?.a || pad?.b) { if (this.tap > 0 && --this.tap === 0) this.lift = true; i.push = 1; return; }
     if (trigger) { i.grip = true; i.raw = trigger * STICK; return; }
     if (pad && (pad.x || pad.y)) {
       i.grip = true;

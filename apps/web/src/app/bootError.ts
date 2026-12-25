@@ -21,7 +21,7 @@ export function showBootError(error: unknown, root: HTMLElement | null = documen
   box.dataset.testid = 'boot-error';
   Object.assign(box.style, {
     display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 'var(--space-4, 16px)', minHeight: '100dvh',
-    padding: 'var(--space-5, 24px)', textAlign: 'center', background: 'var(--surface-page)', color: 'var(--text-primary)',
+    padding: 'var(--space-5, 24px)', textAlign: 'center', background: 'var(--background)', color: 'var(--foreground)',
     font: 'var(--type-body-lg, 700 22px/1.5 sans-serif)',
   });
   const text = document.createElement('p');
@@ -31,8 +31,8 @@ export function showBootError(error: unknown, root: HTMLElement | null = documen
   button.type = 'button';
   button.textContent = words.reload;
   Object.assign(button.style, {
-    minHeight: '56px', padding: '0 var(--space-5, 24px)', borderRadius: 'var(--r-pill, 999px)', border: '0',
-    background: 'var(--action-face)', color: 'var(--action-label)', font: 'inherit', fontWeight: '700', cursor: 'pointer',
+    minHeight: '56px', padding: '0 var(--space-5, 24px)', borderRadius: '16px', border: '0',
+    background: 'var(--color-brand-500)', color: '#fff', font: 'inherit', fontWeight: '800', cursor: 'pointer',
   });
   button.addEventListener('click', () => location.reload());
   box.append(text, button);

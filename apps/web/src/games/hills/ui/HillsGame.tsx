@@ -78,6 +78,9 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const [won, setWon] = useState(false);
   // which pedal is down, for the on-screen pedals' look
   const [down, setDown] = useState<-1 | 0 | 1>(0);
+  // the pedal that has put the car up on its tail (or its nose), until it is let go; and how often a drive has said so
+  const [ease, setEase] = useState<Pedal | null>(null);
+  const eased = useRef(0);
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -133,6 +136,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setBoardLabel(describe(s));
     setOutcome(null);
     setWon(false);
+    setEase(null);
+    eased.current = 0;
     clearCallout();
     boostCall.current = level && help ? t.steadier : '';
   };
@@ -154,6 +159,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const w = wanted();
     if (w > 0) first.keys.did('right');
     setDown((d) => (d === w ? d : w));
+    setEase((p) => (p && w === (p === 'gas' ? 1 : -1) ? p : null));
   };
   const letGo = () => {
     const h = held.current;
@@ -185,6 +191,17 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           // where jumps are the goal each one is called out; elsewhere the number that rises says it
           if (countsJumps) { shout(t.jump, 'gold'); say(t.announce.progress(s.score, goalLine(s))); }
           break;
+        case 'rear': {
+          // the first times it is said which pedal to let go; after that the pedal, the car and its driver show it
+          const pedal: Pedal = e.nose ? 'brake' : 'gas';
+          sound.rear();
+          // (at the hill that ends an endless run it goes over whatever the child does: no advice then)
+          if (e.spent) break;
+          if (wanted() === (e.nose ? -1 : 1)) setEase(pedal);
+          if (eased.current++ < 2) { shout(t.letGo[pedal], 'danger'); say(t.letGo[pedal], true); }
+          break;
+        }
+        case 'saved': sound.near(); setCheers((n) => n + 1); break;
         case 'crash': sound.crash(); break;
         case 'win': sound.win(); setWon(true); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
@@ -402,7 +419,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}>
-      {coarse && canPause && <Pedals t={t} held={down} onHold={hold} />}
+      {coarse && canPause && <Pedals t={t} held={down} ease={ease} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} seconds={level?.timeLimitSec && level.timeLimitSec + (help * HELP_TIME_MS) / 1000} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

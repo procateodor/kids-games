@@ -3,7 +3,7 @@ import { DropdownMenu as MenuPrimitive } from 'radix-ui';
 import { Check, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { checkboxBoxVariants } from '../forms/checkbox';
-import { composeRefs, floatingMotion, useMediaQuery } from './internal';
+import { BackCloses, composeRefs, floatingMotion, useMediaQuery } from './internal';
 import { ARROW_CLEAR, FloatingArrow } from './popover';
 
 /**
@@ -63,6 +63,7 @@ export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenu
   const content = (
     <MenuPrimitive.Content ref={ref} data-slot="dropdown-menu-content" sideOffset={sideOffset} arrowPadding={arrow ? ARROW_CLEAR : undefined}
       className={cn(surface, floatingMotion, arrow && 'overflow-visible', className)} {...(focusOnOpen ? undefined : noOpenFocus)} {...props}>
+      <BackCloses />
       {children}
       {arrow && <FloatingArrow as={MenuPrimitive.Arrow} />}
     </MenuPrimitive.Content>

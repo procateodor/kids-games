@@ -1,12 +1,35 @@
 import { useContext, useDeferredValue, useEffect, useId, useRef } from 'react';
 import { motion } from 'motion/react';
 import { RotateCcw, X } from 'lucide-react';
-import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn } from '@poiana/ui';
+import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn, formatCount } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, useFocusOnMount, type ResultEndlessProps, type ResultWonProps } from './Overlays';
 import { BackToPath, EarnedXp, HeartWon, RivalPassed } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
+
+/** How long a result's number takes to run up. */
+const RISE_MS = 550;
+
+/** A score that runs up to where the run brought it, `after` ms from the panel's coming; short for the eye and whole for a screen reader, as `Count`. */
+function Rising({ n, after, still }: { n: number; after: number; still: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || still || n < 10) return;
+    let raf = 0;
+    let from = 0;
+    const step = (now: number) => {
+      from ||= now + after;
+      const left = 1 - Math.min(1, Math.max(0, now - from) / RISE_MS);
+      el.textContent = formatCount(Math.round(n * (1 - left ** 3)));
+      if (left) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); el.textContent = formatCount(n); };
+  }, [n, after, still]);
+  return <><span ref={ref} aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
+}
 
 /** The line of a rival passed: their face, then the words. */
 const RIVAL = 'flex items-center justify-center gap-2 text-foreground short:text-small [&_svg]:size-7 [&_svg]:shrink-0 short:[&_svg]:size-6';
@@ -57,7 +80,7 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
           // there, and on the smallest and on a phone on its side the title, the keys and the stars are smaller too)
           className={cn('grid-cols-[minmax(0,1fr)] max-sm:gap-3 short:gap-2 short:[&_h2]:text-h2 [@media(max-width:639.98px)_and_(max-height:600px)]:[&_h2]:text-[length:min(var(--text-h2),8vw)] [@media(max-width:639.98px)_and_(max-height:600px)]:[&_button]:min-h-[48px] short:[&_[role=img]_svg]:size-9 short:[&_[role=img]>span:nth-child(2)_svg]:size-12 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
           stats={[
-            { label: t.stats.score, value: <Count n={score} />, tone: 'gold' },
+            { label: t.stats.score, value: <Rising n={score} after={700} still={still} />, tone: 'gold' },
             { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },
             ...(third ? [third] : []),
           ]}
@@ -77,11 +100,13 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   );
 }
 
+/** A star of an endless run's card: the middle one is larger. */
+const STAR = (i: number) => cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9');
+
 /** An endless run over: the friend, the three stars landing one by one, the score beside the record and the XP (the friend stays out under 560 px tall, as for a level lost). */
 export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who = 'tup', still, onRetry, onExit }: ResultEndlessProps) {
   const id = useId();
   const again = useFocusOnMount<HTMLButtonElement>();
-  const record = Math.max(best, score);
   const earned = useContext(EarnedXp) ?? xp;
   const heart = useContext(HeartWon);
   // (one good line at most: a heart first, else a rival passed)
@@ -89,32 +114,38 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const rival = !heart && passed;
   const celebrate = useThrown(newBest && !still);
   return (
-    <Panel labelledBy={id} sudden="result">
+    <Panel labelledBy={id} describedBy={`${id}why ${id}good ${id}stats`} sudden="result">
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {celebrate && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
         <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
           {[0, 1, 2].map((i) => (
-            <motion.span key={i} initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
-              transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}
-              className={cn('min-w-0', i === 1 && '-translate-y-2')}>
-              <StarIcon empty={i >= stars} className={cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9')} />
-            </motion.span>
+            // (the three places stand there from the start and the stars won land in them: a grey one sprang up with the same feast as a gold one)
+            <span key={i} className={cn('grid min-w-0 *:col-start-1 *:row-start-1', i === 1 && '-translate-y-2')}>
+              <StarIcon empty className={STAR(i)} />
+              {i < stars && (
+                <motion.span initial={still ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
+                  transition={still ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 17, delay: 0.15 + i * 0.15 }}>
+                  <StarIcon className={STAR(i)} />
+                </motion.span>
+              )}
+            </span>
           ))}
         </div>
         <div className="grid gap-1">
           <h2 id={id} className={cn('text-display font-black [overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h1),12vw)] max-sm:leading-[1.15] short:text-h2', newBest ? 'text-gold-600 dark:text-gold-500' : 'text-heading')}>
             {newBest ? t.newBest : t.endlessOver}
           </h2>
-          {why && <p className="text-body font-extrabold text-heading short:text-small">{why}</p>}
+          {why && <p id={`${id}why`} className="text-body font-extrabold text-heading short:text-small">{why}</p>}
           {/* (beside a heart won, a phone on its side has no room for the mode: the bar over the board has it) */}
           {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (heart || rival) && 'short:hidden')}>{subtitle}</p>}
-          {heart && <p className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
-          {rival && <p data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
+          {heart && <p id={`${id}good`} className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
+          {rival && <p id={`${id}good`} data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
         </div>
-        <dl className={STATS}>
-          <Stat label={t.stats.score} value={<Count n={score} />} />
-          <Stat label={t.stats.best} value={<Count n={record} />} />
+        <dl id={`${id}stats`} className={STATS}>
+          <Stat label={t.stats.score} value={<Rising n={score} after={200} still={still} />} />
+          {/* (a new record is the score itself: the same number stood there twice) */}
+          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} />}
           <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} />
         </dl>
         <div className={KEY_ROW}>

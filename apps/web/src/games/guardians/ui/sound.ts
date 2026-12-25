@@ -31,6 +31,8 @@ export class GuardiansSound extends GameSound {
   warn() { this.tone(494, 0.09, { type: 'triangle', gain: 0.1 }); this.tone(494, 0.09, { type: 'triangle', gain: 0.1, delay: 0.16 }); }
   wave() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.13, { type: 'triangle', delay: i * 0.08, gain: 0.15 })); }
   laugh() { [660, 784, 660, 784].forEach((f, i) => this.tone(f, 0.07, { type: 'triangle', delay: i * 0.08, gain: 0.12 })); }
+  /** Something went by a finger's breadth away: a breath of air. */
+  whoosh() { this.tone(620, 0.13, { type: 'sine', to: 1180, gain: 0.06 }); }
   bossDown() { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: i * 0.09, gain: 0.16 })); }
   /** Something new for the child (a friend, a piece of gear, a look): a small bright run of bells, once the winning tune has had its say. */
   fresh() { [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.2, { type: 'sine', delay: 0.62 + i * 0.09, gain: 0.12 })); }

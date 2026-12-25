@@ -221,6 +221,86 @@ describe('Bath Time’s picture', () => {
     }
   });
 
+  it('a toy floats in the tub, clear of every spot there can be; touched it hops, falls back and lies still, and nothing in the game changes', () => {
+    for (const [w, h] of BOXES) for (const look of LOOKS) {
+      const { r, bad } = make();
+      r.setLook(look.id);
+      r.resize(w, h, 1);
+      const { x, y, r: size } = r.toySpot();
+      expect(x - size).toBeGreaterThanOrEqual(0);
+      const s = game('u2-4', 3);
+      expect(r.hit(x, y - size * 0.5, s).kind).toBe('board');
+      for (const [who, slots] of Object.entries(SLOTS)) for (const [sx, sy, sr] of slots) {
+        const dx = Math.max(0, Math.abs(r.boardX(sx) - x) - size * 1.15);
+        const dy = Math.max(0, Math.abs(r.boardY(sy) - (y - size * 0.6)) - size * 0.9);
+        expect(Math.hypot(dx, dy), `${who} ${look.id}`).toBeGreaterThan(sr * r.unit * 0.95);
+      }
+      const { toy } = r as unknown as { toy: { y: number; turn: number } };
+      const before = JSON.stringify(s);
+      expect(r.poke(r.cx, r.cy)).toBe(false);
+      expect(r.poke(x + size * 0.4, y - size * 0.5)).toBe(true);
+      let high = 0;
+      for (let now = 0; now < 4000; now += 25) { r.draw(s, 0, now); high = Math.min(high, toy.y); }
+      expect(high).toBeLessThan(-0.15);
+      expect(high).toBeGreaterThan(-0.8);
+      expect(Math.abs(toy.y) + Math.abs(toy.turn)).toBeLessThan(0.02);
+      expect(JSON.stringify(s)).toBe(before);
+      expect(bad).toEqual([]);
+    }
+  });
+
+  it('a friend leaps in and the tub gives, water flies and the toy rides the wave; under reduced motion all stands', () => {
+    for (const still of [false, true]) {
+      const { r } = make();
+      r.reducedMotion = still;
+      r.resize(390, 700, 1);
+      const s = game('u2-4', 3);
+      const inside = r as unknown as { toy: { y: number }; give(now: number): number; sparks: { list?: unknown[] } };
+      let now = 0;
+      let moved = 0;
+      let give = 0;
+      for (let i = 0; i < ARRIVE_STEPS + 40; i++) { now += 17; r.onEvents(tick(s), s, now); r.draw(s, 0.5, now); moved = Math.max(moved, Math.abs(inside.toy.y)); give = Math.max(give, inside.give(now)); }
+      if (still) expect([moved, give]).toEqual([0, 0]);
+      else { expect(moved).toBeGreaterThan(0.08); expect(give).toBeGreaterThan(0.05); }
+    }
+  });
+
+  it('mud gets smaller and smaller as it is rubbed, and the suds grow over it', () => {
+    const { r, calls } = make();
+    r.resize(390, 700, 1);
+    const s = game('u1-1', 3);
+    for (let i = 0; i < ARRIVE_STEPS + 30; i++) tick(s);
+    const sp = s.friend.spots[0]!;
+    /** The mud's round middle, as it is drawn with so much of the work done. */
+    const middle = (work: number) => {
+      sp.work = work;
+      calls.length = 0;
+      r.draw(s, 0, 5000 + work);
+      return Math.max(...calls.filter(([k, a]) => k === 'arc' && Math.abs(Number(a[0]) - sp.x * r.unit) < 0.01 && Math.abs(Number(a[1]) - sp.y * r.unit) < 0.01).map(([, a]) => Number(a[2])));
+    };
+    const all = [0, 0.3, 0.6, 0.9].map(middle);
+    for (let i = 1; i < all.length; i++) expect(all[i]!).toBeLessThan(all[i - 1]! * 0.95);
+    expect(all[3]!).toBeGreaterThan(all[0]! * 0.6);
+  });
+
+  it('at the end of a level everybody washed in it comes to see, inside the picture, and a new run begins without them', () => {
+    const def = LEVELS.find((l) => l.friends.length >= 3)!;
+    const { r, bad, calls } = make();
+    r.resize(390, 700, 1);
+    const s = createGame(configFromLevel(def));
+    const inside = r as unknown as { washed: string[] };
+    let now = 0;
+    for (let i = 0; i < 60 * 600 && s.status === 'playing'; i++) { botMove(s); now += 17; r.onEvents(tick(s), s, now); if (i % 20 === 0) r.draw(s, 0.5, now); }
+    expect(s.status).toBe('won');
+    expect(inside.washed).toHaveLength(def.friends.length);
+    calls.length = 0;
+    for (let i = 0; i < 20; i++) { now += 50; r.draw(s, 1, now); }
+    expect(calls.length).toBeGreaterThan(1000);
+    expect(bad).toEqual([]);
+    r.reset();
+    expect(inside.washed).toEqual([]);
+  });
+
   it('draws every first step of every bath on a small phone', () => {
     const { r, bad } = make();
     r.resize(320, 470, 3, BLEED);

@@ -1,8 +1,7 @@
-import { Component, lazy, Suspense, useLayoutEffect, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ToastHost } from '@/ui/Toast';
-import { Loader } from '@/ui/Loader';
+import { loadStage, ToastHost } from '@/ui/Toast';
 import { SettingsEffects } from './providers';
 import { Landing as LandingPage } from '@/screens/Landing/Landing';
 import { OfflineStatus } from '@/platform/offline/OfflineStatus';
@@ -16,6 +15,7 @@ import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
 import { useDoubleTap } from './doubleTap';
 import { useRouteFocus } from './useRouteFocus';
+import { Crossing } from './Crossing';
 import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
 import { GAMES, type GameMeta } from '@/games/registry';
@@ -33,9 +33,11 @@ function AccountMode() {
 /**
  * The error page loads only when a route fails (D-102): its painted vignettes and the error panel stay out of the first
  * bundle. Rendered inside the error boundary, so a Suspense of its own. When its own chunk cannot load either (offline
- * after a new release), a plain fallback from the first bundle says so and offers a reload.
+ * after a new release), a plain fallback from the first bundle says so and offers a reload. It is fetched soon after the
+ * start (Root), while there still is a net: the page it is needed for most is the one the net did not bring.
  */
-const RouteErrorPage = lazy(() => import('./ErrorBoundary').then((m) => ({ default: m.RouteError })));
+const loadErrorPage = () => import('./ErrorBoundary').then((m) => ({ default: m.RouteError }));
+const RouteErrorPage = lazy(loadErrorPage);
 function RouteError() {
   return <ErrorPageGuard><Suspense fallback={null}><RouteErrorPage /></Suspense></ErrorPageGuard>;
 }
@@ -48,10 +50,10 @@ function PlainError() {
   const { t } = useTranslation('shell');
   return (
     <div role="alert" style={{ display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 'var(--space-4)', minHeight: '100dvh', padding: 'var(--space-5)',
-      textAlign: 'center', background: 'var(--surface-page)', color: 'var(--text-primary)', font: 'var(--type-body-lg)' }}>
+      textAlign: 'center', background: 'var(--background)', color: 'var(--foreground)', font: 'var(--type-body-lg)' }}>
       <p style={{ margin: 0 }}>{t('error.crash')}</p>
-      <button type="button" onClick={() => location.reload()} style={{ minHeight: 56, padding: '0 var(--space-5)', borderRadius: 'var(--r-pill)', border: 0,
-        background: 'var(--action-face)', color: 'var(--action-label)', font: 'inherit', fontWeight: 700 }}>{t('error.reload')}</button>
+      <button type="button" onClick={() => location.reload()} style={{ minHeight: 56, padding: '0 var(--space-5)', borderRadius: 16, border: 0,
+        background: 'var(--color-brand-500)', color: '#fff', font: 'inherit', fontWeight: 800 }}>{t('error.reload')}</button>
     </div>
   );
 }
@@ -60,12 +62,13 @@ if (typeof window !== 'undefined') window.addEventListener('vite:preloadError', 
 
 /**
  * The first navigation's lazy routes are still loading when React mounts: main.tsx waits for them, but at most 3 s
- * (App.prepareRouter). Past that the static page in #root is replaced, so the wait shows the app's loader (the same
- * dots and words as the boot loading state), at once, instead of a blank page.
+ * (App.prepareRouter). Past that the static page in #root is replaced, so the wait goes on with the picture the
+ * stylesheet draws before there is any script (global.css), from where it was, instead of a blank page.
  */
 function BootFallback() {
   const { t } = useTranslation('shell');
-  return <Loader text={t('boot.loading')} delayMs={0} />;
+  const [at] = useState(() => `${-Math.round(performance.now())}ms`);
+  return <div role="status" className="boot" style={{ '--boot-at': at } as CSSProperties}><span className="visually-hidden">{t('boot.loading')}</span></div>;
 }
 
 /** `?fps=1` shows the development FPS meter (doc 11 §D.4); absent from production builds. */
@@ -76,6 +79,7 @@ function Root() {
   const { pathname } = useLocation();
   useRouteFocus(pathname);
   useDoubleTap(pathname);
+  useEffect(() => { const id = setTimeout(() => { for (const load of [loadErrorPage, loadStage]) load().catch(() => {}); }, 3000); return () => clearTimeout(id); }, []);
   // A page opened by a link starts at its top (D-154: it kept the scroll of the page it was opened from, so a game's
   // page came up somewhere down its path). Back and forward keep the place the browser remembers.
   const how = useNavigationType();
@@ -87,6 +91,7 @@ function Root() {
       <UpdateToast />
       <StorageNotice />
       <Outlet />
+      <Crossing />
       {/* (a notice waits for the way out of a game: the first „Poiana merge acum și fără internet” came down over its pause key) */}
       <ToastHost paused={pathname.startsWith('/joaca/')} />
       {/* (Ctrl+K opened the search over a running game) */}
@@ -111,7 +116,9 @@ function gameRoutes(game: GameMeta) {
   // one component for both play routes, so going from a level to an endless run changes the screen's key, not its type
   let playing: Promise<{ Component: () => ReactNode }> | undefined;
   const play = () => (playing ??= Promise.all([import('@/screens/Play/Play'), game.load()])
-    .then(([{ Play }, module]) => ({ Component: () => <Play game={game} module={module} /> })));
+    .then(([{ Play }, module]) => ({ Component: () => <Play game={game} module={module} /> }))
+    // (without the internet it failed once and for all: the game did not open when the net was back)
+    .catch((e: unknown) => { playing = undefined; throw e; }));
   return [
     { path: `/jocuri/${game.slug}`, lazy: page },
     { path: `/joaca/${game.slug}/nivel/:levelId`, lazy: play },

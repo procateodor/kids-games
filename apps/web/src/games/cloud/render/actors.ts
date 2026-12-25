@@ -186,7 +186,33 @@ export function drawStorm(ctx: G, pal: Palette, x: number, y: number, R: number,
   ctx.restore();
 }
 
-export interface NoriLook { mood: 'calm' | 'puff' | 'glad' | 'dizzy'; blink: number; /** How far the hat and its pompom lag behind him (radians). */ lag: number }
+export interface NoriLook {
+  mood: 'calm' | 'puff' | 'glad' | 'dizzy';
+  blink: number;
+  /** How far the hat and its pompom lag behind him (radians). */
+  lag: number;
+  /** His beanie is off his head (a knock threw it up: it is drawn on its own), or on it and askew by this much (radians). */
+  bare: boolean;
+  askew: number;
+}
+
+/** Where his beanie sits, from his middle, and how it leans there; in `R`. */
+export const HAT = { x: 0.08, y: -0.62, lean: -0.12 } as const;
+
+/** His beanie, its brim's middle at the origin: a dome with two ribs, a band and a pompom, which lags behind by `lag`. */
+export function drawBeanie(ctx: G, R: number, pal: Palette, lag: number) {
+  ctx.save();
+  ctx.translate(0, -R * 0.4); ctx.rotate(lag);
+  ctx.fillStyle = pal.pompom;
+  ctx.beginPath(); for (let i = 0; i < 6; i++) dot(ctx, Math.cos((i / 6) * TAU) * R * 0.09, -R * 0.13 + Math.sin((i / 6) * TAU) * R * 0.09, R * 0.09); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = pal.hat;
+  ctx.beginPath(); ctx.moveTo(-R * 0.5, 0); ctx.bezierCurveTo(-R * 0.5, -R * 0.6, R * 0.5, -R * 0.6, R * 0.5, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = pal.hatBand; ctx.lineWidth = R * 0.045; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-R * 0.17, -R * 0.36); ctx.quadraticCurveTo(-R * 0.24, -R * 0.22, -R * 0.25, -R * 0.1); ctx.moveTo(R * 0.17, -R * 0.36); ctx.quadraticCurveTo(R * 0.24, -R * 0.22, R * 0.25, -R * 0.1); ctx.stroke();
+  ctx.fillStyle = pal.hatBand;
+  ctx.beginPath(); ctx.roundRect(-R * 0.58, -R * 0.14, R * 1.16, R * 0.26, R * 0.13); ctx.fill();
+}
 
 /** Nori, `R` about his size, at the origin: the cast's little cloud with a light top and a shaded foot, his beanie and his face. */
 export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Readonly<NoriLook>) {
@@ -202,22 +228,14 @@ export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Re
   ctx.fillStyle = pal.noriLight;
   ctx.beginPath(); ctx.ellipse(-R * 0.66, -R * 0.14, R * 0.17, R * 0.1, -0.7, 0, TAU); dot(ctx, -R * 0.84, R * 0.1, R * 0.055); ctx.fill();
 
-  // his beanie: a dome with two ribs, a band and a pompom, tipped a little
-  ctx.save();
-  ctx.translate(R * 0.08, -R * 0.62);
-  ctx.rotate(-0.12 + look.lag * 0.5);
-  ctx.save();
-  ctx.translate(0, -R * 0.4); ctx.rotate(look.lag);
-  ctx.fillStyle = pal.pompom;
-  ctx.beginPath(); for (let i = 0; i < 6; i++) dot(ctx, Math.cos((i / 6) * TAU) * R * 0.09, -R * 0.13 + Math.sin((i / 6) * TAU) * R * 0.09, R * 0.09); ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = pal.hat;
-  ctx.beginPath(); ctx.moveTo(-R * 0.5, 0); ctx.bezierCurveTo(-R * 0.5, -R * 0.6, R * 0.5, -R * 0.6, R * 0.5, 0); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = pal.hatBand; ctx.lineWidth = R * 0.045; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-R * 0.17, -R * 0.36); ctx.quadraticCurveTo(-R * 0.24, -R * 0.22, -R * 0.25, -R * 0.1); ctx.moveTo(R * 0.17, -R * 0.36); ctx.quadraticCurveTo(R * 0.24, -R * 0.22, R * 0.25, -R * 0.1); ctx.stroke();
-  ctx.fillStyle = pal.hatBand;
-  ctx.beginPath(); ctx.roundRect(-R * 0.58, -R * 0.14, R * 1.16, R * 0.26, R * 0.13); ctx.fill();
-  ctx.restore();
+  // his beanie, tipped a little
+  if (!look.bare) {
+    ctx.save();
+    ctx.translate(R * HAT.x, R * HAT.y);
+    ctx.rotate(HAT.lean + look.lag * 0.5 + look.askew);
+    drawBeanie(ctx, R, pal, look.lag);
+    ctx.restore();
+  }
 
   const a = ctx.globalAlpha;
   ctx.fillStyle = pal.cheek;

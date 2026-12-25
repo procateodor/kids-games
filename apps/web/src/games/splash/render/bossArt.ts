@@ -1,4 +1,4 @@
-import { TAU, starPath } from '../../kit/canvas';
+import { TAU, clamp01, easeOutBack, easeOutCubic, starPath } from '../../kit/canvas';
 import { leafShape, type MudPose } from './art';
 import type { Palette, Tone } from './palette';
 
@@ -200,4 +200,70 @@ export function drawBoss(ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, 
   }
   dizzy(ctx, r, p, pal, id === 4 ? -1.2 : id === 9 ? -1.4 : -1.15);
   ctx.restore();
+}
+
+/* ---------------- how a big one comes, and how the place takes it (D-220) ---------------- */
+
+/** A big one here: how dark it has made the place (0 to 1), where it stands (pixels) and its radius, since when it is announced, and since when and where it is clean (ms; below 0: not yet). */
+export interface Omen { dusk: number; x: number; y: number; r: number; since: number; glad: number; gx: number; gy: number }
+/** The screen's edges, in pixels. */
+export interface View { left: number; top: number; right: number; bottom: number }
+/** The name is gone before a big one's first move can be told (its rising and its shortest rest: 104 steps). */
+const NAME_MS = 1700;
+const NIGHT = '#16224f';
+
+/** On the ground, under all that is played with: the light draws in round a big one and comes back as it is washed; three rings run out as it pushes up; and once it is clean, light breaks out where it stood. */
+export function drawOmen(ctx: Ctx, v: Readonly<View>, u: number, o: Readonly<Omen>, pal: Palette, still: boolean): void {
+  const w = v.right - v.left;
+  const h = v.bottom - v.top;
+  if (o.dusk > 0.01) {
+    ctx.fillStyle = NIGHT;
+    ctx.globalAlpha = (pal.dark ? 0.08 : 0.1) * o.dusk;
+    ctx.fillRect(v.left, v.top, w, h);
+    // (a pool of light round it, in two soft steps)
+    for (const k of [2.6, 3.7]) {
+      ctx.globalAlpha = (pal.dark ? 0.12 : 0.13) * o.dusk;
+      ctx.beginPath(); ctx.rect(v.left, v.top, w, h); ctx.ellipse(o.x, o.y + o.r * 0.3, o.r * k, o.r * k * 0.86, 0, 0, TAU); ctx.fill('evenodd');
+    }
+  }
+  if (!still && o.since >= 0 && o.since < 1500) {
+    ctx.strokeStyle = pal.mudDeep;
+    for (let i = 0; i < 3; i++) {
+      const q = (o.since - 250 - i * 260) / 620;
+      if (q <= 0 || q >= 1) continue;
+      ctx.globalAlpha = 0.5 * (1 - q); ctx.lineWidth = u * 0.16 * (1 - q * 0.6);
+      ctx.beginPath(); ctx.ellipse(o.x, o.y + o.r * 0.6, o.r * (0.8 + easeOutCubic(q) * 2.4), o.r * (0.34 + easeOutCubic(q) * 1.3), 0, 0, TAU); ctx.stroke();
+    }
+  }
+  if (o.glad >= 0) {
+    const open = still ? 1 : easeOutCubic(clamp01(o.glad / 520));
+    const turn = still ? 0 : o.glad / 5200;
+    ctx.fillStyle = pal.gold.light;
+    ctx.globalAlpha = 0.4 * open * (1 - clamp01((o.glad - 3200) / 800));
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) { const a = turn + (i / 12) * TAU; const r = u * (i % 2 ? 4.6 : 6) * open; ctx.moveTo(o.gx, o.gy); ctx.lineTo(o.gx + Math.cos(a - 0.12) * r, o.gy + Math.sin(a - 0.12) * r); ctx.lineTo(o.gx + Math.cos(a + 0.12) * r, o.gy + Math.sin(a + 0.12) * r); ctx.closePath(); }
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** A big one's name, large on the ground before it for a moment as it comes: letter by letter it drops in, and goes up again. */
+export function drawName(ctx: Ctx, name: string, x: number, y: number, room: number, u: number, since: number, font: string, still: boolean): void {
+  if (since < 0 || since >= NAME_MS) return;
+  let size = Math.max(26, Math.min(64, u * 1.2));
+  ctx.font = `900 ${size}px ${font}`;
+  let wide = ctx.measureText(name).width;
+  if (wide > room) { size *= room / wide; wide = room; ctx.font = `900 ${size}px ${font}`; }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const out = clamp01((since - (NAME_MS - 240)) / 240);
+  // (all the outlines first, so no letter's lies over its neighbour)
+  for (const pass of [0, 1]) for (let i = 0; i < name.length; i++) {
+    const k = still ? 1 : clamp01((since - 250 - i * 24) / 260);
+    if (k <= 0 || name[i] === ' ') continue;
+    const px = x - wide / 2 + ctx.measureText(name.slice(0, i)).width;
+    const py = y - (still ? 0 : (1 - easeOutBack(k)) * u * 1.4 + out * out * u * 1.2);
+    ctx.globalAlpha = (still ? clamp01(since / 200) : Math.min(1, k * 2)) * (1 - out);
+    if (pass) { ctx.fillStyle = '#ffffff'; ctx.fillText(name[i]!, px, py); } else { ctx.strokeStyle = NIGHT; ctx.lineWidth = size * 0.24; ctx.strokeText(name[i]!, px, py + size * 0.03); }
+  }
+  ctx.globalAlpha = 1;
 }

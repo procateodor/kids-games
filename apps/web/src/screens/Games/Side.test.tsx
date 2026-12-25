@@ -45,6 +45,19 @@ describe('the achievements', () => {
   });
 });
 
+describe('chests left unopened', () => {
+  it('say once, over the day’s quests, that their gems came by themselves (D-216)', () => {
+    const list = () => render(<MemoryRouter><QuestList data={emptyData()} now={Date.now()} locale="ro" s={GAMES_STRINGS.ro} /></MemoryRouter>);
+    useGamificationStore.setState({ chestsLeft: 0 });
+    const none = list();
+    expect(none.container.querySelector('[data-chests-left]')).toBeNull();
+    none.unmount();
+    useGamificationStore.setState({ chestsLeft: 25 });
+    expect(list().container.querySelector('[data-chests-left]')).toHaveTextContent('Din cuferele rămase ai primit 25 de pietre prețioase.');
+    useGamificationStore.setState({ chestsLeft: 0 });
+  });
+});
+
 describe('the week’s league', () => {
   it('in the last league, where nobody moves up, a place on the podium is the good news, on the hub too', () => {
     const news = (rank: number, tier = 9) => {

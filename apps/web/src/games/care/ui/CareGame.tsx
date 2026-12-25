@@ -12,7 +12,7 @@ import type { GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
+import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
@@ -109,7 +109,7 @@ export function CareGame(props: CareGameProps) {
       for (const e of events) {
         switch (e.type) {
           case 'arrive':
-            sound.arrive();
+            sound.arrive((ARRIVE_STEPS * STEP_MS) / 1000);
             if (e.party) io.shout(t.short.party, 'super');
             else if (e.again) io.shout(t.short.again, 'info');
             io.say(t.arrives(e.who, e.spots, e.party, e.what, e.again), true);
@@ -132,7 +132,7 @@ export function CareGame(props: CareGameProps) {
           case 'ask': sound.ask(); io.say(t.asks(e.who, e.food, e.early), true); break;
           case 'fed': sound.munch(); if (e.next) io.say(t.asksNext(e.next), true); break;
           case 'refuse': sound.nope(); io.say(t.refuses(e.want)); break;
-          case 'friend': sound.friend(); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
+          case 'friend': sound.friend(); sound.shake(); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
           case 'pop': sound.pop(e.gem); if (e.gem) { io.shout(t.short.golden, 'gold'); io.say(t.golden); } break;
           case 'sunset': sound.sunset(); io.shout(t.short.sunset, 'info'); io.say(t.sunset, true); break;
           case 'won': sound.win(); break;
@@ -188,6 +188,8 @@ export function CareGame(props: CareGameProps) {
     const p = boardPoint(e);
     const h = r.hit(p.x, p.y, s);
     if (h.kind === 'board') {
+      // (a touch on the tub's toy is only for fun)
+      if (start && r.poke(p.x, p.y)) sound.squeak();
       pointAt(s, h.x, h.y);
       press(s, down);
       return;

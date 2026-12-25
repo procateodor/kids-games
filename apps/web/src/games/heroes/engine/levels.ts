@@ -183,7 +183,7 @@ function build(): LevelDef[] {
         title: boss ? BOSS_NAMES[unit - 1]! : STAGE_NAMES[unit - 1]![index - 1]!,
         ...(tip ? { tip } : {}),
         rivals, rivalK: k, sulkK: sulkK(n), ...(usual !== rivals.length && { heft: usual / rivals.length }), bossId: boss ? unit - 1 : -1,
-        clockSec: boss ? 180 : 150, parSec: PAR_SEC[n - 1]!, ...(great(unit, index) ? { great: true } : {}),
+        clockSec: boss ? 180 : 150, parSec: PAR_SEC[n - 1]!, ...(great(unit, index) ? { great: true } : {}), ...(n < 5 && { lead: 80 - n * 10 }),
         badge: badge[n - 1]!, ...(boss && JOINS[unit - 1] ? { joins: JOINS[unit - 1] } : {}),
         coins: stageCoins(n) * (boss ? 2 : 1),
         power: power(n, boss),

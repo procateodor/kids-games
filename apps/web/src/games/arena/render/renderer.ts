@@ -58,6 +58,10 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   private lastDraw = 0;
   private fxN = -1;
   private fxStage = 0;
+  /** The balance the bars tell: a nudge takes its share as it lands, not as it is chosen. */
+  private readonly told: [number, number] = [-1, -1];
+  /** The action being shown has reached its mark (a fall in the pond: the splash). The screen tells its outcome from here on. */
+  struck = true;
   private cheer = 0;
   private gasp = 0;
   private confetti = 0;
@@ -138,7 +142,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.pops.clear();
     this.shake.clear();
     for (const r of this.ripples) r.on = false;
-    this.fxN = -1; this.fxStage = 0; this.cheer = 0; this.gasp = 0; this.confetti = 0;
+    this.fxN = -1; this.fxStage = 0; this.told[0] = this.told[1] = -1; this.struck = true; this.cheer = 0; this.gasp = 0; this.confetti = 0;
     this.shown[0] = this.shown[1] = this.shown[2] = this.shown[3] = 1;
     this.settled = false; this.landed = false;
   }
@@ -342,7 +346,9 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   private bars(ctx: Ctx, c: Contestant, i: number, x: number, y: number, dt: number, now: number, spentMark: boolean): void {
     const { pal, barW: w, barH: h } = this;
     const k = Math.min(1, dt * 7);
-    const bal = this.shown[i * 2]! + (c.balance / c.maxBalance - this.shown[i * 2]!) * k;
+    if (this.told[i]! < 0 || this.fxStage > 0 || this.struck) this.told[i] = c.balance;
+    const has = this.told[i]!;
+    const bal = this.shown[i * 2]! + (has / c.maxBalance - this.shown[i * 2]!) * k;
     const br = this.shown[i * 2 + 1]! + (c.breath / Math.max(1, c.maxBreath) - this.shown[i * 2 + 1]!) * k;
     this.shown[i * 2] = bal; this.shown[i * 2 + 1] = br;
     const right = i === 1;
@@ -369,7 +375,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     if (size !== this.barSize) { this.barSize = size; this.barFont = `900 ${size}px ${this.font}`; }
     ctx.font = this.barFont; ctx.textBaseline = 'middle'; ctx.textAlign = right ? 'right' : 'left';
     ctx.fillStyle = pal.text;
-    ctx.fillText(String(Math.max(0, Math.round(c.balance))), right ? tx + numW - 2 : tx + 2, y + h / 2 + 1);
+    ctx.fillText(String(Math.max(0, Math.round(has))), right ? tx + numW - 2 : tx + 2, y + h / 2 + 1);
     // the breath: a pip for each
     const n = Math.max(1, c.maxBreath);
     const gap = n > 18 ? 1 : 2;
@@ -407,6 +413,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const p = this.stage(s, alpha);
     this.place();
     this.effects(s, p, now);
+    this.struck = s.phase !== 'act' || s.last.n === 0 || this.fxStage >= (s.last.out === 'pond' ? 2 : 1);
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
@@ -447,7 +454,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       if (s.last.n === 0 && s.timeMs < COME && s.status === 'playing' && !still) {
         const k = clamp01(s.timeMs / COME);
         const big = i === 1 && s.cfg.rival.sig >= 0;
-        if (big) { const q = Math.min(1, k / 0.62); rig.dy = -(1 - q * q) * 4.2; rig.squash = q < 1 ? 1.12 : 1 - 0.24 * (1 - easeOutBack((k - 0.62) / 0.38)); rig.eyes = 1; if (q === 1 && !this.landed) { this.landed = true; this.cheer = 1; this.shake.kick(4); this.sparks.burst(x, f.logY, pal.puff, 12, u * 5, u * 0.14, { life: 520 }); } }
+        if (big) { const q = Math.min(1, k / 0.62); rig.dy = -(1 - q * q) * 4.2; rig.squash = q < 1 ? 1.12 : 1 - 0.24 * (1 - easeOutBack((k - 0.62) / 0.38)); rig.eyes = 1; if (q === 1 && !this.landed) { this.struck = true; this.cheer = 1; this.shake.kick(4); this.sparks.burst(x, f.logY, pal.puff, 12, u * 5, u * 0.14, { life: 520 }); } }
         else { x += (i === 0 ? -1 : 1) * (1 - easeInOut(k)) * f.S * 1.7; rig.dy = -Math.abs(Math.sin(k * TAU)) * 0.55; rig.eyes = 1; }
       }
       if (this.deep[i] === 0 && this.pose[i] !== 'fall') { ctx.fillStyle = pal.shade; ctx.beginPath(); ctx.ellipse(x, f.logY, u * 0.6, u * 0.1, 0, 0, TAU); ctx.fill(); }

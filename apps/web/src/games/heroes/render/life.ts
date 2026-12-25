@@ -2,8 +2,9 @@ import { TAU, clamp, noise, starPath, type Particles } from '../../kit/canvas';
 import { GONE_STEPS } from '../engine/game';
 import type { FriendFace } from '../../kit/cast';
 import { HEROES } from '../engine/data';
-import type { GameState, HeroId, Unit } from '../engine/types';
-import { blob, dot, drawHero, oval, registerLife, type Ctx, type Pose, type Show } from './art';
+import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
+import { Acts } from './acts';
+import { blob, dot, drawHero, oval, registerLife, type Ctx, type Field, type Pose, type Show } from './art';
 import type { Dress } from './backdrop';
 import { drawGear } from './gearArt';
 import type { Palette } from './palette';
@@ -106,8 +107,13 @@ const dress: Dress = (ctx, land, box, horizon, u, pal, index, sky) => {
 
 /* ---------------- how everyone moves ---------------- */
 
-const POSE: Pose = { dx: 0, dy: 0, k: 1, mood: null };
+const POSE: Pose = { dx: 0, dy: 0, row: 0, k: 1, turn: 0, mood: null };
+const rest = (p: Pose): Pose => { p.dx = p.dy = p.row = p.turn = 0; p.k = 1; p.mood = null; return p; };
 class Motion implements Show {
+  private readonly acts: Acts;
+  /** How full each one's bar was drawn last (by its number). */
+  private readonly had = new Float32Array(64).fill(NaN);
+  constructor(field: Field) { this.acts = new Acts(field); }
   private dt = 0;
   private now = 0;
   private calm = false;
@@ -123,22 +129,35 @@ class Motion implements Show {
   private x = 0;
   private y = 0;
 
-  reset(): void { this.enterAt = -1; this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
-  come(): void { this.enterAt = -1; }
-  end(won: boolean, x: number, y: number, now: number): void { this.endAt = now; this.won = won; if (won) this.cheer(x, y, now); }
+  reset(): void { this.come(); this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
+  come(): void { this.enterAt = -1; this.acts.clear(); this.had.fill(NaN); }
+  end(won: boolean, x: number, y: number, now: number): void { this.endAt = now; this.won = won; this.acts.over(); if (won) this.cheer(x, y, now); }
+  told(events: readonly GameEvent[], now: number, calm: boolean): readonly GameEvent[] { return this.acts.start(events, now, calm); }
+  holds(id: number): boolean { return this.acts.holds(id); }
+  share(u: Unit): number {
+    if (this.acts.busy(u.id)) return -1;
+    const k = u.id % 64;
+    const to = clamp(u.hp / u.max, 0, 1);
+    const had = this.had[k]!;
+    return (this.had[k] = Number.isNaN(had) || this.calm ? to : this.acts.holds(u.id) ? had : had + (to - had) * Math.min(1, this.dt * 11));
+  }
+  under(ctx: Ctx, pal: Palette, sf: { left: number; top: number; fullW: number; fullH: number }): void { this.acts.under(ctx, this.now, pal, sf.left, sf.top, sf.fullW, sf.fullH); }
   cheer(x: number, y: number, now: number): void { this.party = 3; this.partyAt = now + 120; this.x = x; this.y = y; }
 
   frame(s: GameState, dt: number, now: number, calm: boolean): void {
     this.dt = dt; this.now = now; this.calm = calm;
+    this.acts.frame(s, now, calm);
     if (this.enterAt < 0 && s.units.length > 0) { this.enterAt = now; this.thud = !calm && s.units.some((u) => u.boss >= 0); }
   }
   landed(): boolean {
+    if (this.acts.thud) { this.acts.thud = false; return true; }
     if (!this.thud || this.now - this.enterAt < 520) return false;
     this.thud = false;
     return true;
   }
-  /** Three handfuls of confetti, one after another. */
-  confetti(sparks: Particles, pal: Palette, S: number): void {
+  /** The specials' acts, and three handfuls of confetti, one after another. */
+  air(ctx: Ctx, sparks: Particles, pal: Palette, S: number): void {
+    this.acts.air(ctx, this.now, pal);
     if (this.party <= 0 || this.now < this.partyAt) return;
     this.party--; this.partyAt = this.now + 200;
     if (!this.calm) sparks.burst(this.x + (1 - this.party) * S * 1.5, this.y - (this.party & 1) * S * 0.6, pal.rainbow[this.party * 2]!, 10, S * 4.4, S * 0.1, { life: 850, gravity: S * 5, square: true });
@@ -151,8 +170,8 @@ class Motion implements Show {
   }
 
   hero(u: Unit, at: number, slot: number, S: number): Pose {
-    const p = POSE;
-    p.dx = p.dy = 0; p.k = 1; p.mood = null;
+    const p = rest(POSE);
+    if (this.acts.pose(u.id, p, this.now)) return p;
     const over = this.now - this.endAt;
     if (over < 4000) p.mood = this.won ? 1 : 0.1;
     if (this.calm) return p;
@@ -161,30 +180,37 @@ class Motion implements Show {
     const go = this.reach(slot % 8, u.act);
     p.dx = S * 0.2 * go;
     p.k *= 1 + 0.05 * go;
+    // a friend's special has just reached it: a hop for joy
+    const gift = (this.now - this.acts.got[u.id % 64]!) / 340;
+    if (gift < 1) { p.dy = Math.sin(gift * Math.PI) * S * 0.3; p.k *= 1 - 0.2 * Math.cos(gift * Math.PI * 2) * (1 - gift); p.mood = 1; }
     if (over < 4000 && this.won) {
       // the stage is won: they jump for joy, one after another
       const k = Math.abs(Math.sin(Math.max(0, over / 190 - slot * 0.5)));
       p.dy = k * S * 0.34;
       p.k *= 0.94 + 0.12 * k;
-    } else if (u.act <= 0 && Math.abs(u.x - u.px) > 0.002) p.dy = Math.abs(Math.sin(this.now / 90 + slot)) * S * 0.06;
+    } else if (gift >= 1 && u.act <= 0 && Math.abs(u.x - u.px) > 0.002) p.dy = Math.abs(Math.sin(this.now / 90 + slot)) * S * 0.06;
     return p;
   }
 
   grump(u: Unit, at: number, S: number): Pose {
-    const p = POSE;
-    p.dx = p.dy = 0; p.k = 1; p.mood = null;
+    const p = rest(POSE);
     if (this.calm) return p;
     const boss = u.boss >= 0;
-    if (!u.alive) {
+    // a special on its way to it: it knows nothing yet. Then it is felt: pressed flat, and pushed back a little
+    const held = this.acts.holds(u.id);
+    const hit = (this.now - this.acts.got[u.id % 64]!) / 16.7;
+    if (!u.alive && !held) {
       // cheered up: it dances off its own way
-      const k = GONE_STEPS - u.goneT + (at - Math.floor(at));
+      const k = Math.min(hit, GONE_STEPS - u.goneT + (at - Math.floor(at)));
       p.dy = Math.abs(Math.sin(k * 0.24)) * S * 0.36;
       p.dx = (k / GONE_STEPS) ** 2 * S * 1.6;
       return p;
     }
-    const since = at - u.hitAt;
-    if (since < 12) p.k = 1 - (boss ? 0.08 : 0.16) * Math.cos(since * 0.8) * (1 - since / 12);
-    p.dx = -S * 0.2 * this.reach(8 + (u.id % 16), u.act);
+    if (held) p.mood = 0;
+    const since = held ? 99 : at - u.hitAt;
+    if (hit < 24) { p.k = 1 - (boss ? 0.14 : 0.3) * Math.cos(hit * 0.55) * (1 - hit / 24); p.dx = S * (boss ? 0.1 : 0.28) * Math.sin((hit / 24) * Math.PI) * (1 - hit / 24); }
+    else if (since < 12) p.k = 1 - (boss ? 0.08 : 0.16) * Math.cos(since * 0.8) * (1 - since / 12);
+    p.dx += -S * 0.2 * this.reach(8 + (u.id % 16), u.act);
     if (u.act <= 0) p.dy = Math.abs(Math.sin(this.now / 260 + u.id)) * S * 0.03;
     // it comes on from its own side: in small hops, a boss in one jump that lands with a thud
     const come = clamp((this.now - this.enterAt - (u.id % 4) * (boss ? 0 : 60)) / (boss ? 520 : 420), 0, 1);

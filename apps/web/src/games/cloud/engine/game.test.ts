@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { configFromLevel } from './config';
+import { configForEndless, configFromLevel } from './config';
 import { COMBO_MS, GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, SLOW_FACTOR, STEP_MS, createGame, openingAt, puff, tick } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, goalProgress, outcomeOf } from './scoring';
@@ -103,6 +103,25 @@ describe('gates and storm clouds', () => {
     expect(s.hurt).toBe(1);
     expect(ev.some((e) => e.type === 'shieldBreak')).toBe(true);
     expect(s.power.shield).toBe(0);
+  });
+
+  it('in endless, at the classic and the turbo pace, the first bump does not count when it comes in the first seconds: one, and never on a level or at the calm pace', () => {
+    const bump = (over: Partial<GameConfig>, at = 0, spare = 0) => {
+      const s = empty(over);
+      s.timeMs = at; s.spare = spare;
+      const met: CloudEvent[] = [];
+      for (let k = 0; k < 2 && s.status === 'playing'; k++) { s.storms.push({ id: k + 1, x: s.dist + 5, y: 4.5, r: 0.5, passed: false }); met.push(...level(s, 4.5)); }
+      return { s, let: met.filter((e) => e.type === 'shieldBreak' && e.first).length, hurt: s.hurt };
+    };
+    for (const d of ['classic', 'turbo'] as const) {
+      const run = configForEndless(d, 5);
+      expect(bump(run)).toMatchObject({ let: 1, hurt: 1, s: { status: 'lost' } });
+      // the child's own chance is kept for the next one
+      expect(bump(run, 0, 1)).toMatchObject({ let: 1, hurt: 2, s: { status: 'playing', spare: 0 } });
+      // later on a bump is a bump
+      expect(bump(run, run.freshMs)).toMatchObject({ let: 0, hurt: 0, s: { status: 'lost' } });
+    }
+    for (const run of [configForEndless('calm', 5), cfg()]) expect(bump(run)).toMatchObject({ let: 0, hurt: 0, s: { status: 'lost' } });
   });
 
   it('a storm cloud in the way ends the run; one well above does not', () => {

@@ -123,6 +123,58 @@ describe('a near miss', () => {
   });
 });
 
+describe('the caught fireflies', () => {
+  /** A canvas that keeps where every ellipse is drawn (the wings and the bodies of the small ones). */
+  const watched = () => {
+    const at: Array<[number, number]> = [];
+    const cv = document.createElement('canvas');
+    cv.getContext = (() => new Proxy({}, { get: (_, k) => (k === 'ellipse' ? (x: number, y: number) => { at.push([x, y]); } : () => undefined), set: () => true })) as unknown as HTMLCanvasElement['getContext'];
+    return { cv, at };
+  };
+  /** A flight along the clear way on which `n` are caught: what is drawn a second after the last, against the same flight with none caught. */
+  const drawn = (n: number) => {
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    const { cv, at } = watched();
+    const r = new RocketRenderer(cv, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(390, 724, 1);
+    const s = createGame(cfg);
+    s.rocks = []; s.items = []; s.y = 5;
+    let from = 0;
+    for (let i = 0; i < 180; i++) {
+      s.x = 3 + i * 0.05;
+      if (i < n * 10 && i % 10 === 5) r.onEvents([{ type: 'firefly', x: s.x + 0.5, y: 5, points: 10, multiplier: 1 }], s, 5000 + i * 16);
+      from = at.length;
+      r.draw(s, 1, 5000 + i * 16);
+    }
+    return { r, s, last: at.slice(from), px: (s.x - (Reflect.get(r, 'cam') as number)) * r.cell };
+  };
+
+  it('fly along behind the rocket, and a new flight begins without them', () => {
+    const none = drawn(0);
+    const five = drawn(5);
+    // (two wings and a body each, all of them behind)
+    const more = five.last.filter(([x, y]) => !none.last.some(([a, b]) => Math.abs(a - x) < 1e-6 && Math.abs(b - y) < 1e-6));
+    expect(more).toHaveLength(15);
+    expect(Math.max(...more.map(([x]) => x))).toBeLessThan(five.px);
+    five.r.setConfig(configFromLevel(levelById('u1-1')!, 1));
+    expect((Reflect.get(five.r, 'swarm') as { n: number }).n).toBe(0);
+  });
+
+  it('gather over the rocket when the flight is won, and about it when a burr ends it', () => {
+    for (const e of [{ type: 'win' }, { type: 'crash', cause: 'burr', x: 12, y: 5 }] as const) {
+      const { r, s } = drawn(10);
+      s.status = e.type === 'win' ? 'won' : 'lost';
+      r.onEvents([e], s, 9000);
+      for (let t = 9000; t < 11_000; t += 16) r.draw(s, 1, t);
+      const swarm = Reflect.get(r, 'swarm') as { n: number; seen(i: number, now: number, still: boolean): { x: number; y: number } };
+      const ys = Array.from({ length: swarm.n }, (_, i) => swarm.seen(i, 11_000, false).y);
+      if (e.type === 'win') expect(Math.max(...ys)).toBeLessThan(s.y - 0.9);
+      else expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(2);
+    }
+  });
+});
+
 it('a rocket turned over on the grass lies on it, not in it', () => {
   const cfg = configFromLevel(levelById('u1-1')!, 1);
   const s = createGame(cfg);

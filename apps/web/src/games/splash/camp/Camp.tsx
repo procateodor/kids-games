@@ -11,6 +11,7 @@ import { Art } from '../ui/Art';
 import { Mirror } from './Mirror';
 import { drawItem } from './itemArt';
 import { CAMP_STRINGS, type CampStrings } from './strings';
+import { useTill } from './till';
 
 const GAME_ID = 'stropii';
 type Tab = 'hero' | 'gear' | 'talents' | 'shop';
@@ -53,6 +54,7 @@ const itemArt = (id: ItemId, size = 48) => <Art size={size} className="rounded-x
 export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean }) {
   const t = CAMP_STRINGS[locale];
   const [save, setSave] = useGameSave(GAME_ID, readSave);
+  useTill(save.coins);
   // (with drops for a tier or a talent, that is what the child came for)
   const [tab, setTab] = useState<Tab>(() => campWaits(save) ?? 'hero');
   const [said, setSaid] = useState('');
