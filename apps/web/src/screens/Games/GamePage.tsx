@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowUp, Trophy } from 'lucide-react';
-import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
+import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
+import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner, unitBannerKey } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
@@ -110,6 +110,11 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [guide, setGuide] = useState(false);
+  const toEndless = () => {
+    const card = [...document.querySelectorAll<HTMLElement>('[data-endless-card]')].find((el) => el.offsetHeight > 0);
+    card?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    card?.querySelector<HTMLElement>('[data-endless-play]')?.focus({ preventScroll: true });
+  };
   // every level done: the page says so, and the endless mode comes before the path (it waited under 24 levels or more)
   const finished = p.done >= p.total;
 
@@ -152,6 +157,14 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
             <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-[background-color,scale] duration-150 hover:bg-black/20 active:scale-92 active:duration-75 [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
+          )}
+          // on a phone the endless card lies under every level: a key that stays in sight leads down to it (a laptop has the
+          // card in the column; with the text twice as large the bar has no room for a second key)
+          trailing={module.endless && !finished && (
+            <button type="button" data-endless-down="" aria-label={s.endless.down} title={s.endless.title} onClick={toEndless}
+              className={cn(unitBannerKey(shown.tone), 'ml-auto lg:hidden max-[19rem]:hidden')}>
+              <InfinityIcon aria-hidden />
+            </button>
           )}
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}

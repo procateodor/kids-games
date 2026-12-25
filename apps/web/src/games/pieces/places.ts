@@ -1,4 +1,5 @@
-import type { Prop, RoomSpec, SceneSpec } from '../kit/scenery';
+import type { RoomSpec } from '../kit/rooms';
+import type { Prop, SceneSpec } from '../kit/scenery';
 import type { LookId } from './looks';
 
 /**

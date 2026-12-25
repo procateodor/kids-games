@@ -56,7 +56,7 @@ export interface GamesStrings {
   level: (i: number, n: number) => string;
   boss: string;
   path: PathLabels;
-  endless: { title: string; best: (n: number) => string; play: string; practice: (points: number) => string; beat: (best: number) => string };
+  endless: { title: string; /** The key at the page's top that leads down to it. */ down: string; best: (n: number) => string; play: string; practice: (points: number) => string; beat: (best: number) => string };
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
@@ -166,6 +166,7 @@ const ro: GamesStrings = {
   },
   endless: {
     title: 'Fără sfârșit',
+    down: 'Mergi la „Fără sfârșit”',
     best: (n) => `Record: ${n.toLocaleString('ro-RO')}`,
     play: 'Joacă',
     practice: (n) => `La ${roDe(n)} puncte primești o inimă înapoi.`,
@@ -344,6 +345,7 @@ const en: GamesStrings = {
   },
   endless: {
     title: 'Endless',
+    down: 'Go to “Endless”',
     best: (n) => `Best: ${n.toLocaleString('en-GB')}`,
     play: 'Play',
     practice: (n) => `${n} points bring a heart back.`,

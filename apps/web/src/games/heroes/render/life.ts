@@ -1,10 +1,10 @@
 import { TAU, clamp, noise, starPath, type Particles } from '../../kit/canvas';
 import { GONE_STEPS } from '../engine/game';
 import type { FriendFace } from '../../kit/cast';
-import { HEROES } from '../engine/data';
+import { BIG_TELL, BOSSES, HEROES, TELL_MIN } from '../engine/data';
 import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
 import { Acts } from './acts';
-import { blob, dot, drawHero, oval, registerLife, type Ctx, type Field, type Pose, type Show } from './art';
+import { blob, dot, drawHero, heart, oval, registerLife, type Ctx, type Field, type Land, type Pose, type Show, type View } from './art';
 import type { Dress } from './backdrop';
 import { drawGear } from './gearArt';
 import type { Palette } from './palette';
@@ -107,6 +107,8 @@ const dress: Dress = (ctx, land, box, horizon, u, pal, index, sky) => {
 
 /* ---------------- how everyone moves ---------------- */
 
+/** Up to so many on the field, the picture comes closer. */
+const FEW = 7;
 const POSE: Pose = { dx: 0, dy: 0, row: 0, k: 1, turn: 0, mood: null };
 const rest = (p: Pose): Pose => { p.dx = p.dy = p.row = p.turn = 0; p.k = 1; p.mood = null; return p; };
 class Motion implements Show {
@@ -129,7 +131,49 @@ class Motion implements Show {
   private x = 0;
   private y = 0;
 
-  reset(): void { this.come(); this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
+  /** How close the picture is (0: the whole field), what it looks at (across, and by rows), and the view it gives. */
+  private close = 0;
+  private readonly at = [0, 12, 0, 2];
+  private readonly view: View = { size: 48, unitX: 32, x0: 0, gap: 40, top: 0, push: 0 };
+  /**
+   * While only a few are on the field (at most seven, no boss) the picture comes closer: taller bodies, the rows they
+   * stand in spread over the meadow, and across only as much of the field as they need. It eases there and back; with
+   * the motion off it goes there at once and does not follow them about.
+   */
+  near(s: GameState, land: Land): View {
+    const { at, view, calm } = this;
+    let n = 0; let l = 12; let r = 0; let a = 2; let b = 0; let boss = false;
+    for (const u of s.units) {
+      if (!u.alive && (u.side || !u.hero) && u.goneT <= 0) continue;
+      n++; if (u.boss >= 0) boss = true;
+      l = Math.min(l, u.x); r = Math.max(r, u.x); a = Math.min(a, u.hy, u.y); b = Math.max(b, u.hy, u.y);
+    }
+    const few = s.stage === 'match' && n > 0 && n <= FEW && !boss && s.cfg.mode !== 'endless';
+    const ease = (rate: number): number => (calm ? 1 : 1 - Math.exp(-this.dt * rate));
+    if (!few && this.close < 0.004) { this.close = 0; at[0] = 0; at[1] = 12; return land; }
+    this.close += ((few ? 1 : 0) - this.close) * ease(3);
+    if (few && s.status === 'playing') {
+      const want = [calm ? 1.2 : l, calm ? 10.8 : r, a, b];
+      for (let i = 0; i < 4; i++) at[i]! += (want[i]! - at[i]!) * ease(i < 2 ? 1.6 : 3);
+    }
+    const [x1, x2, y1, y2] = at as [number, number, number, number];
+    const rows = Math.max(1, y2 - y1);
+    const size = clamp(Math.min(land.size * 1.5, land.h / (rows + 2.4)), land.size, 128);
+    const step = clamp((land.w - size * 2) / Math.max(2.5, x2 - x1), land.unitX, size * 1.1);
+    // the first row stands on the grass with its bar under the bar of the screen, the last above the portraits
+    const first = Math.max(land.horizon + size * 0.5, size * 1.5);
+    const last = land.h - size * 0.4;
+    const gap = Math.min((last - first) / rows, size * 2);
+    const top = first + Math.max(0, last - first - gap * (y2 - y1)) * 0.4 - gap * y1;
+    // two who meet stand clear of each other: a Grump is wider than a hero
+    const push = clamp((size * 1.3 - step) / 2, 0, size * 0.32);
+    const mix = (from: number, to: number): number => from + (to - from) * this.close;
+    view.size = mix(land.size, size); view.unitX = mix(land.unitX, step); view.gap = mix(land.gap, gap); view.top = mix(land.top, top); view.push = mix(land.push, push);
+    view.x0 = mix(land.x0, land.left + land.w / 2 - ((x1 + x2) / 2) * step);
+    return view;
+  }
+
+  reset(): void { this.close = 0; this.at[0] = this.at[2] = 0; this.at[1] = 12; this.at[3] = 2; this.come(); this.endAt = -1e9; this.party = 0; this.thud = false; this.lunge.fill(0); }
   come(): void { this.enterAt = -1; this.acts.clear(); this.had.fill(NaN); }
   end(won: boolean, x: number, y: number, now: number): void { this.endAt = now; this.won = won; this.acts.over(); if (won) this.cheer(x, y, now); }
   told(events: readonly GameEvent[], now: number, calm: boolean): readonly GameEvent[] { return this.acts.start(events, now, calm); }
@@ -220,6 +264,56 @@ class Motion implements Show {
   }
 }
 
+/** The little clouds and gifts beside someone's bar, and the stars round a dazzled head. */
+function signs(ctx: Ctx, u: Unit, x: number, top: number, S: number, now: number, calm: boolean, pal: Palette): void {
+  const r = S * 0.09;
+  if (u.dazeT > 0) {
+    ctx.fillStyle = pal.cloud.daze;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) { const a = (calm ? 0 : now / 260) + (i / 3) * TAU; starPath(ctx, x + Math.cos(a) * S * 0.34, top - S * 0.02 + Math.sin(a) * S * 0.09, r * 1.3, a); }
+    ctx.fill();
+  }
+  let at = x + S * 0.5;
+  const sign = (color: string): void => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(at, top + S * 0.3, r, 0, TAU); ctx.fill(); at -= r * 2.4; };
+  if (u.slowT > 0) sign(pal.cloud.slow);
+  if (u.gloomT > 0) sign(pal.cloud.gloom);
+  if (u.markT > 0) sign(pal.cloud.mark);
+  if (u.boostT > 0) sign(pal.cloud.boost);
+  if (u.hasteT > 0) sign(pal.cloud.haste);
+}
+
+/**
+ * A Grump that tells its move: a ring round it that closes as the move comes (the moment to catch), thicker for a
+ * boss and for a great move, in the shield's colour once a shield has gone up in time; and an exclamation mark.
+ */
+function telling(ctx: Ctx, u: Unit, x: number, y: number, tall: number, step: number, S: number, font: string, pal: Palette): void {
+  const all = u.boss >= 0 ? Math.max(BOSSES[u.boss]?.tell ?? TELL_MIN, TELL_MIN) : BIG_TELL;
+  const left = clamp((u.tell - (step - Math.floor(step))) / all, 0, 1);
+  const great = u.boss >= 0 || u.great;
+  const r = tall * 0.62 + S * (great ? 1.1 : 0.7) * left;
+  ctx.strokeStyle = u.soft < 1 ? pal.shield : great ? pal.sulk.storm.face : pal.cloud.mark;
+  ctx.lineWidth = Math.max(2, S * (great ? 0.09 : 0.06));
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  // (what is left of the telling, as an arc: it reads with the motion off too)
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = Math.max(3, S * 0.14);
+  ctx.beginPath(); ctx.arc(x, y, tall * 0.62, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = pal.inkText;
+  ctx.font = `900 ${Math.round(S * (great ? 0.5 : 0.38))}px ${font}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('!', x, y - tall * 0.62 - S * 0.42);
+}
+
+/** What a hero throws, `k` of the way: a heart, a star, a ball. */
+function thrown(ctx: Ctx, u: Unit, k: number, x: number, y: number, S: number, pal: Palette): void {
+  ctx.fillStyle = u.role === 'help' ? pal.pep : u.role === 'toss' ? pal.fam[u.fam]!.face : pal.fam[u.fam]!.light;
+  ctx.beginPath();
+  if (u.role === 'help') heart(ctx, x, y, S * 0.12); else if (u.role === 'trick') starPath(ctx, x, y, S * 0.14, k * 6); else ctx.arc(x, y, S * 0.1, 0, TAU);
+  ctx.fill();
+}
+
 /** A special's banner: the hero's portrait and the special's name, for a second, at the top of the field. */
 function banner(ctx: Ctx, id: HeroId, name: string, left: number, right: number, y: number, h: number, k: number, font: string, now: number, pal: Palette): void {
   ctx.font = `900 ${Math.round(Math.max(15, h * 0.4))}px ${font}`;
@@ -242,4 +336,4 @@ function banner(ctx: Ctx, id: HeroId, name: string, left: number, right: number,
 }
 const GLAD: FriendFace = { blink: 0, mood: 1, lookX: 0, lookY: 0, stretch: 1 };
 
-registerLife({ worn, dress, banner, Show: Motion });
+registerLife({ worn, dress, banner, signs, telling, thrown, Show: Motion });

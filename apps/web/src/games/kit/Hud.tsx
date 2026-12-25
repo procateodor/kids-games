@@ -72,7 +72,7 @@ export interface HudProps {
   /** The level's name, or the mode and the difficulty. */
   title: string;
   /** The goal's count, drawn as the bar under the name; null when the run has no goal (endless). */
-  progress: { value: number; max: number; label: string } | null;
+  progress: { value: number; max: number; label: string; /** How far the bar is filled, where what is half done shows too. */ shown?: number } | null;
   /** With no goal: a short reading after the best score („Lungime 7”). */
   detail?: string;
   /** The readings, left to right, before the hearts. */
@@ -238,18 +238,30 @@ const Friend = memo(function Friend({ who, won, cheers, still, tight }: { who: C
 /** The browser's close watcher (Chrome on Android; not in every browser, and not in TypeScript's own list yet). */
 type Watcher = { onclose: (() => void) | null; destroy(): void };
 
+/** So near the screen's side a finger that comes in is the phone's own „back” (iOS). */
+const EDGE_PX = 24;
+
 /**
  * A phone's back key, or a finger that came in over the screen's edge, pauses a run under way; from the pause it leaves,
  * as ever. It threw the child out of the middle of a level. (By the browser's own watcher, as the app's windows do it:
- * `BackCloses` of @poiana/ui. Where there is none nothing changes; with a mouse it would hear Escape, which the games
- * hear themselves.)
+ * `BackCloses` of @poiana/ui; with a mouse it would hear Escape, which the games hear themselves.) Safari has no such
+ * watcher and tells of the stroke only once the page is gone: there the stroke is not begun at all while the run goes on
+ * (D-228), and the board still hears the finger. The keys at the edge keep their press.
  */
 function useBackPauses(live: boolean, pause: () => void) {
   const latest = useRef(pause);
   latest.current = pause;
   useEffect(() => {
     const Watch = (window as { CloseWatcher?: new () => Watcher }).CloseWatcher;
-    if (!live || !Watch || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    if (!live || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    if (!Watch) {
+      const hold = (e: TouchEvent) => {
+        const x = e.touches[0]?.clientX ?? EDGE_PX;
+        if (e.cancelable && (x < EDGE_PX || x > window.innerWidth - EDGE_PX) && !(e.target instanceof Element && e.target.closest('button, a, input'))) e.preventDefault();
+      };
+      document.addEventListener('touchstart', hold, { passive: false });
+      return () => document.removeEventListener('touchstart', hold);
+    }
     let watcher: Watcher;
     try { watcher = new Watch(); } catch { return; }
     watcher.onclose = () => latest.current();
@@ -295,7 +307,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           {progress ? (
             // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
             <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
-              <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
+              <ProgressBar value={progress.shown ?? progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
                 // (on a phone on its side a long name takes two lines, which the bar's height has room for)
                 label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[0.7rem] tracking-tight')}>{title}</span>}
                 valueLabel={(

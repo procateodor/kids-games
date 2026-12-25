@@ -1,5 +1,5 @@
 import { TAU, clamp01, easeInOut, easeOutCubic, lerp, starPath } from '../../kit/canvas';
-import { setPose, type Rig } from './art';
+import { CONTACT, setPose, type Rig } from './art';
 import type { Palette } from './palette';
 
 /**
@@ -10,8 +10,6 @@ import type { Palette } from './palette';
  */
 type Ctx = CanvasRenderingContext2D;
 
-/** How far through its showing a champion's own move lands. */
-export const CONTACT = 0.5;
 /** Those that come from afar and only then step up (the flour, the splash, the gust), and those that travel in one go (the flap, the leap, the charge). */
 const FROM_AFAR: readonly number[] = [1, 7, 9];
 const TRAVELS: readonly number[] = [0, 2, 11];

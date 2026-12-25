@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { safeStorage } from '@/platform/storage/safeStorage';
+import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
 import { parseData } from './schema';
@@ -108,3 +108,4 @@ export const useGamificationStore = create<GamificationStore>()(
     },
   ),
 );
+keepTogether(useGamificationStore);

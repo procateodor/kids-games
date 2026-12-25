@@ -4,9 +4,9 @@ import type { StageRenderer } from '../../kit/session';
 import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
 import { showing, weary } from '../engine/game';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
-import { drawContestant, lily, newRig, onFine, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
+import { CONTACT, drawContestant, lily, newRig, onFine, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
-import { CONTACT, drawSig, setSig, sigAt } from './sig';
+import type * as Sig from './sig';
 import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
@@ -14,6 +14,11 @@ type Ctx = CanvasRenderingContext2D;
 const HIT = 0.45;
 /** How long the two take to come onto the log at a match's start, in ms of the match. */
 const COME = 620;
+
+/** The champions' own moves (render/sig.ts), a file apart: the first champion is met seven matches in. Until it has come theirs look like a plain move of the same kind. */
+let sigs: typeof Sig | null = null;
+export const wantSigs = (): Promise<void> => (sigs ? Promise.resolve() : import('./sig').then((m) => { sigs = m; }, () => {}));
+
 interface Ripple { on: boolean; x: number; born: number }
 
 /**
@@ -80,6 +85,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.surface = new Surface(canvas);
     onFine(() => { this.backFor = -1; });
     wantFine();
+    void wantSigs();
   }
 
   setPalette(pal: Palette, font: string): void { this.pal = pal; this.font = font; this.barSize = 0; this.backFor = -1; }
@@ -220,7 +226,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     // (a nudge that lands is held for a few frames: it is felt, not only seen)
     if (a.ok && p > HIT && p < 1 && specOf(a.move, s.cfg.rival.sig).kind === 'nudge') p = p < HIT + 0.05 ? HIT : HIT + ((p - HIT - 0.05) / (0.95 - HIT)) * (1 - HIT);
     const over = s.out !== null && !acting;
-    this.sig = acting && a.move === 'sig' ? s.cfg.rival.sig : -1;
+    this.sig = acting && a.move === 'sig' && sigs ? s.cfg.rival.sig : -1;
     for (let i = 0; i < 2; i++) {
       const c = s.side[i as Who];
       this.at[i] = clamp(c.pos, -1.2, LOG_SPOTS + 0.2);
@@ -285,7 +291,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.at[o] = a.from[o];
     // (a move that keeps its maker where it is: the curl, the wise look)
     if (specOf('sig', this.sig).kind !== 'nudge') return;
-    this.at[m] = sigAt(this.sig, p, a.from[m], a.from[o] - (m === 0 ? 1 : -1), a.to[m]);
+    this.at[m] = sigs!.sigAt(this.sig, p, a.from[m], a.from[o] - (m === 0 ? 1 : -1), a.to[m]);
     if (p < CONTACT) return;
     if (!a.ok) { if (p < 0.82) { this.pose[o] = 'dodge'; this.prog[o] = (p - CONTACT) / 0.32; } return; }
     const q = clamp01((p - CONTACT) / 0.42);
@@ -444,7 +450,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       const i: Who = k === 0 ? first : first === 0 ? 1 : 0;
       const c = s.side[i];
       const own = this.sig >= 0 && i === s.last.who;
-      const rig = own ? setSig(this.rigs[i], this.sig, this.prog[i], still ? 0 : now) : setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
+      const rig = own ? sigs!.setSig(this.rigs[i], this.sig, this.prog[i], still ? 0 : now) : setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
       if (still && this.pose[i] !== 'hop' && this.pose[i] !== 'fall') rig.dy = 0;
       if (!own && this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
       let x = this.x[i];
@@ -467,7 +473,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     if (this.sig >= 0) {
       const m = s.last.who;
       const o: Who = m === 0 ? 1 : 0;
-      drawSig(ctx, this.sig, p, this.rigs[m], this.x[m], this.x[o], f.logY, u, m === 0 ? 1 : -1, pal, still);
+      sigs!.drawSig(ctx, this.sig, p, this.rigs[m], this.x[m], this.x[o], f.logY, u, m === 0 ? 1 : -1, pal, still);
     }
 
     // rings on the water where someone went in

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SOUND_ASKS, defaultSettings, useSettings } from '@/platform/settings/settingsStore';
-import { IntroButtons } from './Overlays';
+import { IntroButtons, loadSoundAsk } from './Overlays';
 import { SHELL_STRINGS } from './strings';
 
 const t = SHELL_STRINGS.ro;
@@ -9,6 +9,7 @@ const panel = () => render(<IntroButtons t={t} onStart={() => {}} onExit={() => 
 const asked = () => screen.queryByText(t.sound.ask) !== null;
 
 describe('„Vrei sunet?” on the first starts (D-217)', () => {
+  beforeAll(loadSoundAsk);
   beforeEach(() => useSettings.setState({ ...defaultSettings }));
   afterEach(() => useSettings.setState({ ...defaultSettings }));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEX, level, run, table, typed } from '../dev/testing';
 import { WORDS_LEVEL_COUNT } from '../count';
-import { ask, back, reach, shuffle, spelt, submit, tap } from './game';
+import { ask, peek, back, reach, shuffle, spelt, submit, tap } from './game';
 import { LEVELS } from './levels';
 import { readRounds } from './rounds';
 import { rulesKept } from './scoring';
@@ -124,5 +124,16 @@ describe('a friend’s help', () => {
     expect(s.hint!.n).toBe(2);
     expect(s.slots[slot]!.cells.map((c) => s.cells[c]!.told).slice(0, 3)).toEqual([true, true, false]);
     expect(s.asked).toBe(2);
+  });
+  it('a picture may be touched for nothing: it tells what it is, in the first unit its first letter too, and the bulb then helps with it', () => {
+    const s = level('u1-2'); s.cfg.patience = 99; run(s, 1);
+    peek(s, 1); peek(s, 1);
+    expect(run(s, 1).filter((e) => e.type === 'tell')).toEqual([{ type: 'tell', slot: 1, first: s.cells[s.slots[1]!.cells[0]!]!.ch }, { type: 'tell', slot: 1, first: s.cells[s.slots[1]!.cells[0]!]!.ch }]);
+    expect([s.asked, s.misses, s.hint, s.cells[s.slots[1]!.cells[0]!]!.told || s.cells[s.slots[1]!.cells[0]!]!.open, s.slots[1]!.cells.slice(1).some((c) => s.cells[c]!.told)]).toEqual([0, 0, null, true, false]);
+    ask(s);
+    expect([s.asked, s.hint!.slot]).toEqual([1, 1]);
+    const later = level('u5-1'); peek(later, 0);
+    expect(run(later, 1)).toContainEqual({ type: 'tell', slot: 0, first: '' });
+    expect(later.cells.some((c) => c.told)).toBe(false);
   });
 });

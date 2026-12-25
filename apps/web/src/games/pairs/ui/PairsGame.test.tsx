@@ -136,7 +136,8 @@ describe('PairsGame', () => {
     expect(friends).toBeGreaterThanOrEqual(8);
     expect(cheering()).toBe(friends);
     expect(screen.queryByRole('dialog', { name: /Nivel terminat!/ })).not.toBeInTheDocument();
-    pass(700);
+    // (two seconds of it, D-228)
+    pass(1400);
     expect(screen.getByRole('dialog', { name: /Nivel terminat!/ })).toBeInTheDocument();
     pass(1500);
     expect(cheering()).toBe(0);

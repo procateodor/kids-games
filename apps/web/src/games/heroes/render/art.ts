@@ -62,6 +62,10 @@ export const wantFarArt = (): Promise<unknown> => (farAsked ??= import('./artFar
 export interface Pose { dx: number; dy: number; row: number; k: number; turn: number; mood: number | null }
 /** What the show asks of the picture: how tall a body stands, where whoever is at a place is drawn, a row's ground; and it tells it what a special did, as it lands. */
 export interface Field { readonly size: number; readonly font: string; spot(x: number, y: number, id?: number): number; py(y: number): number; onEvents(events: readonly GameEvent[], now: number): void }
+/** Where the field stands on the picture: how tall a body is, a step across and where the first one is, how far apart the rows are and where the first one is, and how far each team is drawn back so two who meet stand face to face. */
+export interface View { size: number; unitX: number; x0: number; gap: number; top: number; push: number }
+/** The view of the whole field, and the room it has: from the left, across, down, and where the land begins. */
+export interface Land extends View { left: number; w: number; h: number; horizon: number }
 /** Everyone's motion: how a move is begun, a hit felt, a special acted out, the Grumps come on and go, and the stage's end. */
 export interface Show {
   /** A step's reports on their way to the picture: gives back what is told now (what a special did waits until it lands). */
@@ -73,6 +77,8 @@ export interface Show {
   /** What lies under everyone. */
   under(ctx: Ctx, pal: Palette, sf: { left: number; top: number; fullW: number; fullH: number }): void;
   frame(s: GameState, dt: number, now: number, calm: boolean): void;
+  /** The view now: closer while only a few are on the field. */
+  near(s: GameState, land: Land): View;
   hero(u: Unit, at: number, slot: number, S: number): Pose;
   grump(u: Unit, at: number, S: number): Pose;
   reset(): void; come(): void; end(won: boolean, x: number, y: number, now: number): void; cheer(x: number, y: number, now: number): void;
@@ -87,6 +93,10 @@ export interface Life {
   banner(ctx: Ctx, id: HeroId, name: string, left: number, right: number, y: number, h: number, k: number, font: string, now: number, pal: Palette): void;
   worn(ctx: Ctx, slot: number, tier: number, x: number, feet: number, size: number, pal: Palette): void;
   dress: Dress;
+  /** The little signs beside someone's bar, what a Grump that tells its move wears, and what a hero throws. */
+  signs(ctx: Ctx, u: Unit, x: number, top: number, S: number, now: number, calm: boolean, pal: Palette): void;
+  telling(ctx: Ctx, u: Unit, x: number, y: number, tall: number, step: number, S: number, font: string, pal: Palette): void;
+  thrown(ctx: Ctx, u: Unit, k: number, x: number, y: number, S: number, pal: Palette): void;
 }
 export let life: Life | null = null;
 export function registerLife(more: Life): void { life = more; came(); }

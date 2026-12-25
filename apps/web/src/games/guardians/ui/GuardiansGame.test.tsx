@@ -18,6 +18,8 @@ beforeAll(async () => {
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
 afterEach(() => { vi.useRealTimers(); });
+/** What a press has just asked for is here and drawn: no wait below is then a race of the machine against a second. */
+const fetched = () => act(async () => { await import('./HangarDialog'); });
 
 const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('paznicii', { ...EMPTY_SAVE, ...save }); });
 const kept = () => readGameSave('paznicii', readSave);
@@ -159,12 +161,11 @@ describe('GuardiansGame', () => {
   }, 60_000);
 
   test('the hangar opens from the start panel, and a part bought there counts for the run that waits', async () => {
-    // (the hangar is a file apart, fetched at its first opening: here it is at hand, so the wait below is the dialog's own)
-    await import('./HangarDialog');
     keep({ drops: 100 });
     render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText(/100 de stropi/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Hangarul' }));
+    await fetched();
     expect(await screen.findByRole('dialog', { name: 'Hangarul' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('radio', { name: 'Piese' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cumpără Carcasa: 60 de stropi' }));
@@ -265,6 +266,7 @@ describe('the camp', () => {
     const open = screen.getByRole('button', { name: 'Open the hangar' });
     expect(open).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(open);
+    await fetched();
     expect(await screen.findByRole('radio', { name: 'Rocket' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the hangar' })).toHaveAttribute('aria-expanded', 'true');
   });
