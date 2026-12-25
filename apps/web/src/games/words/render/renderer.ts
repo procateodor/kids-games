@@ -5,6 +5,7 @@ import { StillPicture, paintScenery } from '../../kit/scenery';
 import { joins, roundOf, stoneById, turnOf } from '../engine/game';
 import type { Flight, GameEvent, GameState } from '../engine/types';
 import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
+import { beside } from './beside';
 import { layoutCrate, layoutLevel, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
 import type { Material, Palette } from './palette';
 import { drawPicture } from './pictures';
@@ -150,15 +151,7 @@ export class WordsRenderer {
   /** The stone next to this one in a direction (arrows, a pad's cross). */
   beside(s: GameState, id: number | null, dx: number, dy: number): number | null {
     if (id === null || !stoneById(s, id)) { return s.path[s.path.length - 1] ?? s.stones[0]?.id ?? null; }
-    const a = this.home(s, id); let best: number | null = null; let least = Infinity;
-    for (const b of s.stones) {
-      if (b.id === id) continue;
-      const p = this.home(s, b.id); const along = (p.x - a.x) * dx + (p.y - a.y) * dy; const off = Math.abs((p.x - a.x) * dy) + Math.abs((p.y - a.y) * dx);
-      if (along < 4) continue;
-      const far = along + off * 1.8;
-      if (far < least) { least = far; best = b.id; }
-    }
-    return best;
+    return beside(s.stones.map((b) => ({ id: b.id, ...this.home(s, b.id) })), id, dx, dy);
   }
 
   /* ---------------- what happened ---------------- */

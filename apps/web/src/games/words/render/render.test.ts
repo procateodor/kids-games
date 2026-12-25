@@ -4,6 +4,7 @@ import { ask, reach, submit, tap } from '../engine/game';
 import { layBoard } from '../engine/board';
 import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
+import { beside } from './beside';
 import { layoutCrate, layoutLevel, seatAt } from './layout';
 import { readPalette } from './palette';
 import { WordsRenderer } from './renderer';
@@ -75,6 +76,34 @@ describe('where everything stands', () => {
 });
 
 describe('the picture', () => {
+  it('with the text set twice as large the friend’s line leaves the board and the crate their room', () => {
+    for (const [w, h] of [[320, 250], [320, 330], [390, 600], [844, 280]] as const) {
+      const say = { chars: 45, scale: 2 };
+      const box = layoutCrate(w, h, 20, say);
+      expect(box.crate!.unit).toBeGreaterThan(18);
+      expect(box.crate!.floor - box.crate!.rim * box.crate!.unit).toBeGreaterThan(box.note!.y + box.note!.h - 1);
+      for (const q of ['u3-8', 'u7-3', 'u8-8'].flatMap((id) => BOOK.ro.rounds.get(id)!)) {
+        const { cells, slots } = layBoard(q); const l = layoutLevel(w, h, cells, slots, q.letters.length, { note: say });
+        expect(l.tray!.cell).toBeGreaterThan(8);
+        expect(l.tray!.y - l.tray!.cell).toBeGreaterThan(l.note!.y + l.note!.h - l.tray!.cell);
+        expect(l.field!.y - l.field!.ry - l.field!.r).toBeGreaterThan(l.upright ? l.tray!.y : 0);
+      }
+    }
+  });
+
+  it('the arrows lead from any letter to any other, in a heap too, and stay where they are at the edge', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = crate('turbo', 'ro', seed); rest(s);
+      for (const a of s.stones) {
+        const been = new Set([a.id]);
+        for (const id of been) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) been.add(beside(s.stones, id, dx, dy));
+        expect(been.size).toBe(s.stones.length);
+      }
+    }
+    const row = [{ id: 1, x: 0, y: 0 }, { id: 2, x: 40, y: 2 }, { id: 3, x: 12, y: 60 }];
+    expect([beside(row, 1, 1, 0), beside(row, 1, 0, 1), beside(row, 1, -1, 0), beside(row, 2, 1, 0)]).toEqual([2, 3, 1, 2]);
+  });
+
   it('a stage folded away has no size for a moment: nothing is drawn smaller than nothing', () => {
     for (const s of [level('u3-8'), level('u7-1'), level('u4-1'), crate()]) {
       const { r } = make(s, 0, 0);

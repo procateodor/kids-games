@@ -26,15 +26,19 @@ export interface Layout {
   jar: Spot | null;
 }
 
-const isUpright = (w: number, h: number): boolean => h > w * 1.02;
+/** (a small phone with the text set twice as large has a bar so tall that the rest is square: still one under the other) */
+const isUpright = (w: number, h: number): boolean => h > w * (w < 420 ? 0.8 : 1.02);
 
 /** A line over the table: how many letters it has at most, and how much larger than usual the reader has set the text. */
 export interface Note { chars: number; scale: number }
-function noteBox(note: Note | null, x: number, y: number, w: number, upright: boolean): Layout['note'] {
+/** The line's box in a stage `tall` high: enlarged text grows as far as the letters under it keep their room. */
+function noteBox(note: Note | null, x: number, y: number, w: number, upright: boolean, tall: number): Layout['note'] {
   if (!note?.chars) return null;
-  const wide = Math.min(w, 640); const size = clamp(wide * 0.05, 16, 23) * Math.min(1.7, note.scale);
-  const lines = Math.min(4, Math.ceil(note.chars / Math.floor((wide - 28) / (size * 0.53))));
-  return { x: x + (w - wide) / 2, y, w: wide, h: lines * size * 1.24 + (upright ? 12 : 10), size };
+  const wide = Math.min(w, 640); const usual = clamp(wide * 0.05, 16, 23);
+  const box = (size: number) => ({ x: x + (w - wide) / 2, y, w: wide, h: Math.min(4, Math.ceil(note.chars / Math.floor((wide - 28) / (size * 0.53)))) * size * 1.24 + (upright ? 12 : 10), size });
+  let size = usual * Math.min(1.7, note.scale);
+  while (size > usual && box(size).h > tall * 0.17) size = Math.max(usual, size - 1);
+  return box(size);
 }
 
 /** Where the `i`th of `n` stones lies: round the clearing, each a little off the ring, so that a straight line between any two passes no third. */
@@ -68,9 +72,9 @@ export function layoutLevel(w: number, h: number, cells: readonly Cell[], slots:
   const row = size * (tight ? 1.6 : 1.75);
   const top = tight ? 0 : small ? (upright ? 12 : 4) : 26;
   const room = upright ? { x: 10, w: w - 20 } : { x: 14, w: w * 0.5 - 20 };
-  const note = noteBox(o.note ?? null, room.x, top, room.w, upright);
+  const note = noteBox(o.note ?? null, room.x, top, room.w, upright, h);
   const over = note ? note.h + 6 : 0;
-  const zone = { ...room, y: top + over, h: (upright ? Math.min(h * (tight ? (letters > 7 ? 0.46 : 0.52) : 0.47), h - row - 186) : h - 14) - top - over };
+  const zone = { ...room, y: top + over, h: (upright ? Math.min(h * (tight ? (letters > 7 ? 0.46 : 0.52) : 0.47), h - row - Math.min(186, h * 0.42)) : h - 14) - top - over };
   const pad = tight ? 6 : 10;
   let tray: Layout['tray'] = null; let tags: Layout['tags'] = null; let th = 0;
   if (o.tags) {
@@ -116,15 +120,18 @@ export function layoutCrate(w: number, h: number, stones: number, note: Note | n
   const upright = isUpright(w, h);
   const key = w >= 768 && h >= 500 ? 72 : 64;
   const size = clamp(Math.min(w, h) * 0.085, 28, 50);
-  const beside = !upright && w - h * 1.25 > key * 2 + 40;
-  const line = noteBox(note, 10, upright ? 8 : 4, w - 20, upright);
-  const foot = beside ? 16 : key + 26;
-  const room = Math.min(w - 24, 1160) - (beside ? key * 2 + 40 : 0);
-  const over = size * 2.3 + (upright ? 14 : 4) + (line ? line.h : 0);
-  let unit = 0; let wide = 4.2;
-  for (let q = 4.2; q <= 9; q += 0.2) {
-    const s = Math.min(room / q, (h - foot - over) / rimOf(stones, q), 122);
-    if (s > unit + 0.3) { unit = s; wide = q; }
+  const line = noteBox(note, 10, upright ? 8 : 4, w - 20, upright, h);
+  // (what lies over the crate: the line, the friend and the word being made; in a very low stage the word lies over the friend)
+  const over = size * (h < 330 ? 1.3 : 2.3) + (upright ? 14 : 4) + (line ? line.h : 0);
+  // the two buttons stand beside the crate where there is width for them, or no height
+  const flat = !upright && w - h * 1.25 > key * 2 + 40;
+  let unit = 0; let wide = 4.2; let foot = 16;
+  for (const beside of flat ? [true] : h < 330 ? [false, true] : [false]) {
+    const under = beside ? 16 : key + 26; const room = Math.min(w - 24, 1160) - (beside ? key * 2 + 40 : 0);
+    for (let q = 4.2; q <= 9; q += 0.2) {
+      const s = Math.min(room / q, (h - under - over) / rimOf(stones, q), 122);
+      if (s > unit + 0.3) { unit = s; wide = q; foot = under; }
+    }
   }
   const rim = rimOf(stones, wide);
   const free = h - foot - over - rim * unit;
