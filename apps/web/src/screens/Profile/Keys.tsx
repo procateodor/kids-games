@@ -114,10 +114,10 @@ export const LockedKey = memo(function LockedKey({ closet, drawer, piece, shown,
 });
 
 /** A piece for gems, its price on it before anything is tapped: a tap tries it on, free, and the price stands at the character's feet. */
-export const GemKey = memo(function GemKey({ closet, drawer, piece, shown, locale, price, on, onTry }: { closet: Closet; drawer: DrawerId; piece: Piece; shown: Look; locale: Locale; /** Read out: „60 de pietre prețioase”. */ price: string; on: boolean; onTry(key: string): void }) {
+export const GemKey = memo(function GemKey({ closet, drawer, piece, shown, locale, price, on, onTry }: { closet: Closet; drawer: DrawerId; piece: Piece; shown: Look; locale: Locale; /** Read out: „60 de pietre prețioase”. */ price: string; on: boolean; onTry(key: string, byKeys: boolean): void }) {
   const name = piece.name[locale];
   return (
-    <button type="button" aria-pressed={on} data-gems={piece.id} aria-label={`${name}. ${price}`} title={name} onClick={() => onTry(pieceKey(drawer, piece.id))}
+    <button type="button" aria-pressed={on} data-gems={piece.id} aria-label={`${name}. ${price}`} title={name} onClick={(e) => onTry(pieceKey(drawer, piece.id), e.detail === 0)}
       className={cn(KEY, 'border-dashed', on ? 'border-purple-500 bg-super-soft' : 'border-border-strong bg-muted hover:bg-track')}>
       <closet.PieceArt drawer={drawer} id={piece.id} look={shown} className={cn('mb-2', drawer === 'scene' ? 'size-[74%] rounded-xl' : 'size-[72%]')} />
       <span aria-hidden className="absolute inset-x-0 -bottom-2 mx-auto flex w-max items-center gap-0.5 rounded-full bg-card px-1.5 py-0.5 text-[0.75rem] leading-none font-black text-heading tabular-nums shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3.5">

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { safeStorage } from '@/platform/storage/safeStorage';
+import { safeStorage, storageStatus, takeKept } from '@/platform/storage/safeStorage';
 import type { NickName } from './names';
 import { DRAWERS, STANCES, TINTS, type DrawerId, type Look, type Stance } from './types';
 
@@ -72,11 +72,18 @@ export function cleanAvatar(stored: unknown): AvatarMemory {
   };
 }
 
-/** Whether a piece is really on the device, read back from it: a write that fails (no room left) says nothing by itself. */
+/**
+ * Whether a piece is really on the device, read back from it: a write that fails (no room left) says nothing by itself,
+ * and the store goes on from memory. On a device that keeps nothing at all, the gems live as long as the piece does.
+ */
 export function isKept(piece: string): boolean {
-  const { storage, name } = useAvatar.persist.getOptions();
-  const stored = storage?.getItem(name ?? avatarKey());
-  return !!stored && 'state' in stored && cleanAvatar(stored.state).won.includes(piece);
+  if (!storageStatus.available) return useAvatar.getState().won.includes(piece);
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(useAvatar.persist.getOptions().name ?? avatarKey()) ?? '') as { state?: unknown };
+    return cleanAvatar(stored.state).won.includes(piece);
+  } catch {
+    return false;
+  }
 }
 
 export const sameLook = (a: Look, b: Look): boolean =>
@@ -111,7 +118,7 @@ export const useAvatar = create<AvatarStore>()(
 );
 
 // the page open twice (two tabs): what one writes the other reads, so an old copy never writes over a piece just won or bought
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === useAvatar.persist.getOptions().name) void useAvatar.persist.rehydrate(); });
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === useAvatar.persist.getOptions().name) takeKept(useAvatar); });
 
 /** Opens another child's character: from here on it is that one that is shown and kept. */
 export function openAvatar(child?: string): void {

@@ -193,12 +193,15 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
     sound()[id === NONE ? 'off' : 'wear']();
     change((from, all) => putOn(from, drawer, id, all, now.current.past));
   }, [change, sound, setTrying]);
-  const onTry = useCallback((key: string) => {
+  /** By keyboard or controller the focus goes along: to the way back beside the price, and then to the piece again. */
+  const focusOn = useCallback((selector: string) => { requestAnimationFrame(() => section.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })); }, []);
+  const onTry = useCallback((key: string, byKeys: boolean) => {
+    if (byKeys) focusOn('[data-take-off]');
     sound().wear(); setLost(false); setTrying(key);
     // (very large text on a low screen: the stage scrolls away with the page, and with it the figure and the price)
     const stage = section.current?.firstElementChild;
     if (stage && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
-  }, [sound, setTrying, setLost]);
+  }, [sound, focusOn, setTrying, setLost]);
   const buy = () => {
     if (!tried || !w) return;
     const name = tried.piece.name[locale];
@@ -208,6 +211,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
     setSaid(s.bought(name, count(useGamificationStore.getState().data.gems)));
     setBursts((n) => n + 1);
     change((from, all) => putOn(from, tried.drawer, tried.piece.id, all));
+    focusOn(`[data-key="${pieceKey(tried.drawer, tried.piece.id)}"]`);
     sound().win();
   };
   const pickSet = useCallback((id: string) => { sound().mix(); change((from, all) => dressIn(from, all.outfits.find((o) => o.id === id)!, all)); }, [change, sound]);
@@ -218,7 +222,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
       <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
-        tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); }} />}
+        tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); focusOn(`[data-gems="${tried.piece.id}"]`); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
         className="sticky top-0 z-20 h-(--stage) [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
       <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--stage) z-20 max-[19rem]:static split:static short:sticky short:top-0" />
@@ -235,7 +239,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
 /** The drawer that is open: its name and what is worn from it, its colours, the child's own things, those still to be won. */
 function Drawer({ open, closet, look, gifts, owns, data, locale, s, past, pick, pickSet, pickStance, onPaint, turner, trying, onTry }: {
   open: OpenId; closet: Closet; look: Look; gifts: readonly Won[]; owns: ReturnType<typeof ownedBy>; data: GamificationData; locale: Locale; s: ProfileStrings; past: readonly Look[];
-  pick(key: string): void; pickSet(id: string): void; pickStance(id: string): void; onPaint(id: string): void; turner: ReactNode; trying: string | null; onTry(key: string): void;
+  pick(key: string): void; pickSet(id: string): void; pickStance(id: string): void; onPaint(id: string): void; turner: ReactNode; trying: string | null; onTry(key: string, byKeys: boolean): void;
 }) {
   const w = closet.WARDROBE;
   const { shop } = SHELL_STRINGS[locale];

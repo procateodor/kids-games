@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyAvatar, useAvatar } from '@/avatar/store';
@@ -128,6 +128,15 @@ describe('what is bought with gems', () => {
     tap('Dă jos');
     expect(screen.queryByRole('button', { name: /Cumpără/ })).toBeNull();
     expect([gems(), useAvatar.getState().look]).toEqual([130, null]);
+  });
+
+  it('by keyboard the focus goes along: to the way back beside the price, then to the piece again', async () => {
+    show({ gems: 130 });
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: KEY }), { detail: 0 });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Dă jos' })).toHaveFocus());
+    tap('Dă jos');
+    await waitFor(() => expect(screen.getByRole('button', { name: KEY })).toHaveFocus());
   });
 
   it('short of gems, says kindly how many are missing', () => {

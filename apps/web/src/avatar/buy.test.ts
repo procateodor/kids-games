@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { storageStatus } from '@/platform/storage/safeStorage';
 import { testWardrobe as w } from '@/test/wardrobe';
 import { buyPiece } from './buy';
 import { avatarKey, emptyAvatar, useAvatar } from './store';
@@ -41,6 +42,14 @@ describe('a piece bought with gems', () => {
     });
     expect(buyPiece(w, 'glasses', 'threeD')).toBe('not-kept');
     expect([gems(), useAvatar.getState().won]).toEqual([100, []]);
+  });
+
+  it('on a device that keeps nothing is bought like everything else there: for this visit', () => {
+    have(100);
+    storageStatus.available = false;
+    expect(buyPiece(w, 'glasses', 'threeD')).toBe('bought');
+    storageStatus.available = true;
+    expect(gems()).toBe(40);
   });
 
   it('that cannot be paid after all is not given', () => {

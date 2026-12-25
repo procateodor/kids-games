@@ -8,9 +8,9 @@ interface Note { to?: number; gain?: number; delay?: number; type?: OscillatorTy
 
 /**
  * The sounds of dressing up: small, round and never the same as a game's win, so ten hats in a row stay pleasant. Its
- * own few lines and not the games' `GameSound`: a page outside the games that shared that module split it out of the
- * chunk every game loads, and each of them grew by half a kilobyte. Same rules as there: made on the first tap, quiet
- * while the app is muted, asleep between sounds and while the page is hidden (D-182).
+ * own few lines and not the games' `GameSound`, which comes with the whole kit of the games (10 kB) for eight notes. Same
+ * rules as there: made on the first tap, quiet while the app is muted, asleep between sounds and while the page is
+ * hidden (D-182).
  */
 export class DressingSound {
   private ctx: AudioContext | null = null;
