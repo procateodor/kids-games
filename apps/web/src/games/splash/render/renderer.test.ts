@@ -199,6 +199,22 @@ describe('Splash Trail’s picture', () => {
     }
   });
 
+  it('the line of a straight ball is drawn as far as the ball flies: to the wall, however wide the room', () => {
+    const { r, calls } = make();
+    r.resize(844, 330, 2, { top: 60, right: 0, bottom: 0, left: 0 });
+    const s = createGame(configFromLevel(levelById('u1-8')!, BASE_LOADOUT, undefined, 'low'));
+    r.draw(s, 1, 16);
+    s.room.cells.fill(0);
+    s.muds.length = 0;
+    const m = spawnMud(s, 'longshot', -1, 1, 4, 1, 1);
+    m.state = 'wind'; m.t = 10; m.total = 60; m.aim = 0; m.move = 0;
+    calls.length = 0;
+    r.draw(s, 1, 32);
+    const far = Math.max(...calls.filter(([k]) => k === 'lineTo').map(([, a]) => a[0]!));
+    expect(s.room.w).toBeGreaterThan(11);
+    expect(far).toBeGreaterThan(r.X(s.room.w - 1.5));
+  });
+
   it('where it follows the hero, what is about to come from past the edge has a mark there', () => {
     const { r, calls } = make();
     r.resize(300, 300, 2, { top: 60, right: 0, bottom: 0, left: 0 });
@@ -276,6 +292,7 @@ describe('Splash Trail’s picture', () => {
 
 describe('what the child does is seen on the trail', () => {
   const FLOOR = 0;
+  const WALL = 1;
   /** A room of a trail, empty, and a hero standing in the middle of it. */
   const quiet = (id = 'u2-3') => { const s = createGame(configFromLevel(levelById(id)!)); s.muds.length = 0; s.marks.length = 0; return s; };
   const garden = () => {
@@ -289,7 +306,7 @@ describe('what the child does is seen on the trail', () => {
     show(0);
     return { s, g, bed, show, calls, baked: () => baked };
   };
-  const washed = (x: number, y: number, boss = -1): GameEvent => ({ type: 'wash', x, y, r: 0.4, boss, kind: 'blob', points: 10 } as GameEvent);
+  const washed = (x: number, y: number, boss = -1): GameEvent => ({ type: 'wash', x, y, r: 0.4, boss, kind: 'pic', points: 10 } as GameEvent);
   const floorOf = (s: GameState) => { const at: Array<[number, number]> = []; for (let r = 0; r < s.room.h; r++) for (let c = 0; c < s.room.w; c++) if (s.room.cells[r * s.room.w + c] === FLOOR) at.push([c + 0.5, r + 0.5]); return at; };
 
   it('something grows where a Mudling was washed, on the bare floor only, and is painted once into the room’s kept picture', () => {
@@ -297,8 +314,8 @@ describe('what the child does is seen on the trail', () => {
     const [x, y] = floorOf(s)[20]!;
     g.told([washed(x, y)], 1000);
     expect(g.size).toBe(1);
-    const wall = s.room.cells.findIndex((c) => c !== FLOOR);
-    g.told([washed((wall % s.room.w) + 0.5, Math.floor(wall / s.room.w) + 0.5)], 1000);
+    s.room.cells[3 * s.room.w + 4] = WALL;
+    g.told([washed(4.5, 3.5), washed(4.5, -0.5)], 1000);
     expect(g.size).toBe(1);
     expect(show(1400)).toBeGreaterThan(5);
     expect(baked()).toBe(0);
@@ -331,7 +348,7 @@ describe('what the child does is seen on the trail', () => {
     const { r, calls } = make();
     r.resize(390, 620, 2, BLEED);
     const s = quiet('u1-8');
-    spawnMud(s, 'blob', 0, 5, 3, 1);
+    spawnMud(s, 'pic', 0, 5, 3, 1);
     r.draw(s, 1, 0);
     // (its picture has not come yet: the screen says the name beside the bar)
     expect(r.announce('Balta', 0)).toBe(false);

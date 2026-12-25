@@ -814,7 +814,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
         const w = Math.max(3, u * 0.08);
         for (let i = 0; i < n; i++) {
           const ang = m.aim + (i - (n - 1) / 2) * 0.34;
-          const far = this.reach(s.room, m.x, m.y, ang, 0.15, 9) * u;
+          const far = this.reach(s.room, m.x, m.y, ang, 0.15, s.room.w + s.room.h) * u; // (as far as the ball flies: to the wall)
           ctx.beginPath();
           ctx.moveTo(x + Math.cos(ang) * m.r * u, y + Math.sin(ang) * m.r * u);
           ctx.lineTo(x + Math.cos(ang) * far, y + Math.sin(ang) * far);

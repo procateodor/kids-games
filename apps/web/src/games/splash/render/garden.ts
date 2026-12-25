@@ -95,7 +95,7 @@ export class Garden {
     const { room } = this;
     if (!room || this.blooms.length >= MOST) return;
     // (on the bare floor only: nothing grows on a wall, in a bush or on the water)
-    if (room.cells[Math.floor(y) * room.w + Math.floor(x)]) return;
+    if (room.cells[Math.floor(y) * room.w + Math.floor(x)] !== 0) return;
     this.blooms.push({ x, y, at, size, plant: Math.floor(noise(this.blooms.length * 3 + room.index * 17 + 5) * 97), patch, baked: false });
   }
   /** The green runs over the room: thin on the way, thick at a trail's end. */
