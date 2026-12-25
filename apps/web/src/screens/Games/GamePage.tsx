@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
@@ -16,13 +16,12 @@ import { GamesFrame } from './Frame';
 import { EndlessCard } from './EndlessCard';
 import { Fact } from './Fact';
 import { usePinnedTint } from './headerTint';
+import Meet from './Meet';
 import { NextUp } from './NextUp';
 import { Pill } from './Pill';
 import { PrizeCard } from './PrizeCard';
 import { GAMES_STRINGS } from './strings';
 import { activityOf, gameProgress, statusOf, unitItems } from './progress';
-
-const Meet = lazy(() => import('./Meet'));
 
 /*
  * `/jocuri/<slug>/`, a game's own page (D-128; any game of the registry since D-143): its name, how far the child is (levels, stars, record), then the level path
@@ -137,7 +136,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         </div>
         {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>}
       </header>
-      {fresh ? <Suspense fallback={<div className="h-96" />}><Meet game={game} progress={p} locale={locale} still={still} /></Suspense> : (
+      {fresh ? <Meet game={game} progress={p} locale={locale} still={still} /> : (
         <section aria-labelledby="progress-title" className="grid gap-3">
           <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
           <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2', 'max-[19rem]:grid-cols-1')}>
