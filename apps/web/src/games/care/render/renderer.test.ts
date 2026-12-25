@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { CollectibleSprites } from '../../kit/collectibles';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
@@ -313,5 +314,21 @@ describe('Bath Time’s picture', () => {
       r.draw(s, 0.5, 900);
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('the food pictures come in a file of their own (D-225)', () => {
+  it('draws the feast without them, and with them as soon as they are here', async () => {
+    const draw = vi.spyOn(CollectibleSprites.prototype, 'draw');
+    const { r, calls } = make();
+    r.resize(390, 600, 2, BLEED);
+    const s = game('u3-1', 4);
+    for (let i = 0; i < 60 * 60 && s.phase !== 'feed'; i++) { botMove(s); tick(s); }
+    expect(s.phase).toBe('feed');
+    r.draw(s, 0, 0);
+    expect(calls.length).toBeGreaterThan(50);
+    expect(draw).not.toHaveBeenCalled();
+    await vi.waitFor(() => { r.draw(s, 0, 16); expect(draw).toHaveBeenCalled(); });
+    draw.mockRestore();
   });
 });

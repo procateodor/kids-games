@@ -1,4 +1,4 @@
-import { AudioSleeper, setAmbientSession } from '@/platform/audio/session';
+import { GameSound } from '@/games/kit/sound';
 import type { Side } from './match';
 
 /** The five lilies of a turn, one step up each: a small tune that a good turn plays to its end. */
@@ -9,64 +9,8 @@ const CALL: Readonly<Record<Side, { notes: readonly [number, number]; type: Osci
   right: { notes: [554.37, 830.61], type: 'triangle', gain: 0.13 },
 };
 
-interface Tone { type?: OscillatorType; to?: number; gain?: number; delay?: number }
-
-/**
- * The pond's sounds: whose turn it is, a lily that opens, a hop, a clap. Synthesized, in a context made on the first
- * gesture that sleeps between them (D-182). Not built on the games' own class (kit/sound.ts): taken from there alone, it
- * stood in a file of its own and every game's download grew by it, and a few soft notes need none of its care for
- * many at once.
- */
-export class DuoSound {
-  private ctx: AudioContext | null = null;
-  private readonly sleeper = new AudioSleeper(() => this.ctx);
-  private unwatch: (() => void) | null = null;
-
-  /** `level()` returns 0 when muted, else the effects volume 0..1. */
-  constructor(private readonly level: () => number) {}
-
-  /** From a gesture: a browser lets no page sound before one. */
-  unlock() {
-    if (this.ctx) { this.wake(); return; }
-    if (typeof window === 'undefined' || !window.AudioContext) return;
-    setAmbientSession();
-    try { this.ctx = new AudioContext(); } catch { return; }
-    this.unwatch = this.sleeper.watch();
-    this.wake();
-  }
-
-  /** Asks for the context to run, whatever holds it: a finger that has only landed is not yet the gesture a phone waits for. */
-  private wake(ms = 0) {
-    this.sleeper.awake(ms);
-    if (this.ctx?.state !== 'running') void this.ctx?.resume?.()?.catch(() => {});
-  }
-
-  dispose() {
-    this.unwatch?.();
-    this.unwatch = null;
-    void this.ctx?.close?.();
-    this.ctx = null;
-  }
-
-  private tone(freq: number, dur: number, { type = 'sine', to, gain = 0.18, delay = 0 }: Tone = {}) {
-    const { ctx } = this;
-    const vol = this.level();
-    if (!ctx || vol <= 0) return;
-    this.wake((delay + dur) * 1000);
-    const from = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, from);
-    if (to) osc.frequency.exponentialRampToValueAtTime(to, from + dur);
-    g.gain.setValueAtTime(0.0001, from);
-    g.gain.exponentialRampToValueAtTime(gain * vol, from + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, from + dur);
-    osc.connect(g).connect(ctx.destination);
-    osc.start(from);
-    osc.stop(from + dur + 0.02);
-  }
-
+/** The pond's sounds, beside the ones every game has: whose turn it is, a lily that opens, a hop, a clap. */
+export class DuoSound extends GameSound {
   call(side: Side) {
     const { notes: [a, b], type, gain } = CALL[side];
     this.tone(a, 0.16, { type, gain });

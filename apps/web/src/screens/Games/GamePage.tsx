@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
-import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
+import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
+import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner, unitBannerKey } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
@@ -17,9 +17,12 @@ import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
 import { Fact } from './Fact';
 import { NextUp } from './NextUp';
+import { Pill } from './Pill';
 import { PrizeCard } from './PrizeCard';
 import { GAMES_STRINGS } from './strings';
-import { gameProgress, unitItems } from './progress';
+import { activityOf, gameProgress, statusOf, unitItems } from './progress';
+
+const Meet = lazy(() => import('./Meet'));
 
 /*
  * `/jocuri/<slug>/`, a game's own page (D-128; any game of the registry since D-143): its name, how far the child is (levels, stars, record), then the level path
@@ -78,6 +81,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
   const justDone = useJustDone(game.id, useStableMap(states));
+  // not won once yet: the page opens with a first meeting (Meet.tsx) in place of its zeros
+  const fresh = statusOf(p) === 'new';
   // As the page arrives it glides to where the child is on the path (D-154): the level just finished, which pops as the
   // path comes back, or else the level to play next. Back from an endless run it stands at the endless card instead, so
   // „one more” is there: on a phone the page went down the path, a long scroll from it. A level already in view (the first one, on a new game) moves nothing.
@@ -93,6 +98,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       }));
       return () => cancelAnimationFrame(back);
     }
+    // (nor on a first meeting: its key is at the top)
+    if (fresh) return;
     const first = [...justDone][0];
     const next = unitsItems.flat().find((i) => i.state === 'current')?.id;
     const id = first ?? next;
@@ -124,25 +131,22 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       // a game made of levels only has no endless card, and no best score among its facts (D-193)
       asideTop={module.endless && <><EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" /><DuoCard game={game} locale={locale} still={still} className="max-lg:hidden" /></>}>
       <header className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
-          {/* on a phone the endless card lies under every level: a key at the top leads down to it (a laptop has it in the column) */}
-          {module.endless && !finished && (
-            <Button variant="quiet" size="sm" data-endless-down="" className="lg:hidden" aria-label={s.endless.down} leading={<InfinityIcon aria-hidden />} onClick={toEndless}>
-              {s.endless.title} <ArrowDown aria-hidden />
-            </Button>
-          )}
+          {fresh && activityOf(data, game.id) === 0 && <Pill tone="new" large>{s.meet.new}</Pill>}
         </div>
-        <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>
+        {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>}
       </header>
-      <section aria-labelledby="progress-title" className="grid gap-3">
-        <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-        <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2', 'max-[19rem]:grid-cols-1')}>
-          <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
-          <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
-          {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
-        </dl>
-      </section>
+      {fresh ? <Suspense fallback={<div className="h-96" />}><Meet game={game} progress={p} locale={locale} still={still} /></Suspense> : (
+        <section aria-labelledby="progress-title" className="grid gap-3">
+          <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
+          <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2', 'max-[19rem]:grid-cols-1')}>
+            <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
+            <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
+            {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
+          </dl>
+        </section>
+      )}
       {finished && <NextUp game={game} module={module} data={data} locale={locale} />}
       {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="lg:hidden" />}
       <DuoCard game={game} locale={locale} still={still} className="lg:hidden" />
@@ -160,13 +164,22 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         <UnitBanner
           compact
           bright
-          eyebrow={`${title} · ${s.unit(shown.unit)}`}
+          // (beside two keys a long name does not fit a 320 px phone: there the page's title says it, and this line the unit)
+          eyebrow={<><span className={cn(module.endless && !finished && 'max-[359px]:sr-only')}>{title} · </span>{s.unit(shown.unit)}</>}
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
             <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-[background-color,scale] duration-150 hover:bg-black/20 active:scale-92 active:duration-75 [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
+          )}
+          // on a phone the endless card lies under every level: a key that stays in sight leads down to it (a laptop has the
+          // card in the column; with the text twice as large the bar has no room for a second key)
+          trailing={module.endless && !finished && (
+            <button type="button" data-endless-down="" aria-label={s.endless.down} title={s.endless.title} onClick={toEndless}
+              className={cn(unitBannerKey(shown.tone), 'ml-auto lg:hidden max-[19rem]:hidden')}>
+              <InfinityIcon aria-hidden />
+            </button>
           )}
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}

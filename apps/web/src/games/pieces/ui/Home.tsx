@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Character, type CharacterId } from '@poiana/ui';
-import { readSceneryPalette, type RoomSpec, type SceneryPalette } from '../../kit/scenery';
+import type { RoomSpec } from '../../kit/rooms';
+import { readSceneryPalette, type SceneryPalette } from '../../kit/scenery';
 import { pathOf } from '../engine/shapes';
 import type { Picture } from '../engine/types';
 import { drawLife, paintHome, type Home as HomeSpec } from '../render/home';

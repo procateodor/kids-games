@@ -1,4 +1,4 @@
-import type { RoomSpec } from '../kit/scenery';
+import type { RoomSpec } from '../kit/rooms';
 
 /**
  * The wash place of each chapter: the season and the place outside its window, the sign on its wall and on its string of

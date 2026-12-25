@@ -231,3 +231,27 @@ describe('the body beside a portal points into it', () => {
     expect(leads(cfg, at(4, 7), at(4, 0))).toBe(2);
   });
 });
+
+describe('the first level’s hand (D-228)', () => {
+  it('is right at the moment it is shown: whoever does at once as it says eats the first apple, wherever it lies', () => {
+    let turns = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const cfg = configFromLevel(levelById('u1-1')!, seed);
+      const s = createGame(cfg);
+      const r = new SnakeRenderer(fakeCanvas(), readPalette(document.body));
+      r.setConfig(cfg);
+      r.resize(390, 640, 1);
+      let way: string | null = null;
+      const keys = { on: true, draw: (_: unknown, need: string | null) => { way = need; } } as unknown as Parameters<SnakeRenderer['first']>[0];
+      const apple = s.items[0]!.id;
+      for (let i = 0; i < 60 && s.items.some((it) => it.id === apple); i++) {
+        r.first(keys, s, 1000);
+        if (way) { turns++; queueTurn(s, (['up', 'right', 'down', 'left'].indexOf(way)) as 0 | 1 | 2 | 3); }
+        tick(s);
+        expect(s.status, `seed ${seed}`).toBe('playing');
+      }
+      expect(s.items.some((it) => it.id === apple), `seed ${seed}`).toBe(false);
+    }
+    expect(turns).toBeGreaterThan(80);
+  });
+});

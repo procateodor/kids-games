@@ -1,8 +1,9 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
-import { CollectibleSprites, collectiblePalette } from '../../kit/collectibles';
+import type * as Collectibles from '../../kit/collectibles';
 import type { Bleed } from '../../kit/run';
-import { StillPicture, paintGarland, paintScenery, paintView, paintWallpaper, type RoomSpec, type SceneSpec } from '../../kit/scenery';
+import { paintGarland, paintView, paintWallpaper, type RoomSpec } from '../../kit/rooms';
+import { StillPicture, paintScenery, type SceneSpec } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { ARRIVE_STEPS, GLAD_STEPS, STEP_MS, hintFood, hintTool, needOf, spotDone, spotOpen, trayTools } from '../engine/game';
 import { STAGE, type Food, type GameEvent, type GameState, type Spot, type Tool, type Who } from '../engine/types';
@@ -186,7 +187,9 @@ export class CareRenderer implements StageRenderer<Palette> {
   private readonly sparks = new Particles(150);
   private readonly pops = new ScorePops(6);
   private readonly shake = new Shake();
-  private readonly sprites: CollectibleSprites;
+  /** The food and the gems: a file of its own, asked for with the room (most visits begin with a wash) and drawn once it is here. */
+  private sprites: Collectibles.CollectibleSprites | null = null;
+  private stock: typeof Collectibles | null = null;
   private readonly face = newFace();
   private readonly hearts: Heart[] = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0, born: 0, size: 1 }));
   private readonly fly = { on: false, food: 'carrot' as Food, x: 0, y: 0, born: 0 };
@@ -218,7 +221,20 @@ export class CareRenderer implements StageRenderer<Palette> {
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
-    this.sprites = new CollectibleSprites(collectiblePalette(pal, this.font));
+    this.askStock();
+  }
+
+  private askStock(): void {
+    void import('../../kit/collectibles').then((m) => { this.stock = m; this.lay(); }, () => { setTimeout(() => this.askStock(), 10_000); }); // (asked again in a while)
+  }
+
+  private lay(): void {
+    if (!this.stock) return;
+    this.sprites = new this.stock.CollectibleSprites(this.stock.collectiblePalette(this.pal, this.font), this.surface.dpr);
+  }
+
+  private food(ctx: CanvasRenderingContext2D, kind: Collectibles.CollectibleKind, x: number, y: number, r: number): void {
+    this.sprites?.draw(ctx, kind, 'plain', x, y, r);
   }
 
   /** A finger (not the mouse) is what points now. */
@@ -234,13 +250,13 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.still.forget();
     this.pal = pal;
     this.font = font;
-    this.sprites.setPalette(collectiblePalette(pal, font));
+    this.lay();
   }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
     const sf = this.surface;
     sf.resize(width, height, dpr, bleed);
-    this.sprites.setScale(sf.dpr);
+    this.sprites?.setScale(sf.dpr);
     const { w, h } = sf;
     this.row = h >= w * 0.9;
     // on a tablet the friend is much larger than on a phone, and so are the keys
@@ -1077,7 +1093,7 @@ export class CareRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.bubble;
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
-      if (b.gem) this.sprites.draw(ctx, 'gem', 'plain', x, y, r * 0.5);
+      if (b.gem) this.food(ctx, 'gem', x, y, r * 0.5);
       ctx.strokeStyle = pal.bubbleLight;
       ctx.lineWidth = Math.max(1.5, r * 0.12);
       ctx.lineCap = 'round';
@@ -1110,7 +1126,7 @@ export class CareRenderer implements StageRenderer<Palette> {
       const fx = x + (i - (n - 1) / 2) * u * 0.72;
       const bob = i === fr.fed && !this.reducedMotion ? Math.sin(now / 300) * u * 0.02 : 0;
       ctx.globalAlpha = i < fr.fed ? 0.28 : 1;
-      this.sprites.draw(ctx, fr.wants[i]!, 'plain', fx, y + bob, i === fr.fed ? r * 1.1 : r * 0.9);
+      this.food(ctx, fr.wants[i]!, fx, y + bob, i === fr.fed ? r * 1.1 : r * 0.9);
     }
     ctx.globalAlpha = 1;
   }
@@ -1142,7 +1158,7 @@ export class CareRenderer implements StageRenderer<Palette> {
         ctx.strokeStyle = pal.plate.light;
         ctx.lineWidth = Math.max(2, R * 0.06);
         ctx.beginPath(); ctx.arc(x, y, (R - 3) * 0.76, 0, TAU); ctx.stroke();
-        this.sprites.draw(ctx, s.friend.choices[i]!, 'plain', x, y, R * 0.42);
+        this.food(ctx, s.friend.choices[i]!, x, y, R * 0.42);
       }
       return;
     }
@@ -1251,7 +1267,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     const e = easeOutCubic(clamp01(k));
     const x = lerp(f.x, this.cx, e);
     const y = lerp(f.y, this.cy + this.unit * 0.1, e) - Math.sin(e * Math.PI) * this.unit * 0.5;
-    this.sprites.draw(ctx, f.food, 'plain', x, y, this.keyR * 0.42 * (1 - e * 0.5));
+    this.food(ctx, f.food, x, y, this.keyR * 0.42 * (1 - e * 0.5));
   }
 
   private heartsUp(ctx: CanvasRenderingContext2D, now: number): void {

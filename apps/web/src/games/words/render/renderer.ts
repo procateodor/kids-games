@@ -174,10 +174,11 @@ export class WordsRenderer {
           if (e.slot < 0) this.shows.push({ letters: [], of: e.ids.length, points: e.points, gold: e.gold, full: 0, hurry: 0, paid: false }); else this.due[e.slot] = e.points;
           break;
         case 'pop': {
-          const c = this.layout.crate!; const show = this.shows[this.shows.length - 1];
+          // (the oldest that still lacks letters: a quick child says the next word while this one's stones are popping)
+          const c = this.layout.crate!; const show = this.shows.find((q) => q.letters.length < q.of);
           const at = { x: c.x + e.x * c.unit, y: c.floor + e.y * c.unit };
           // (a stone that goes back into the sack has no word to stand in)
-          if (show && show.of === e.of && show.letters.length < e.of && show.letters.length === e.n) show.letters.push({ ch: e.ch, gold: e.gold, id: e.id, ...at, at: now });
+          if (show && show.of === e.of && show.letters.length === e.n) show.letters.push({ ch: e.ch, gold: e.gold, id: e.id, ...at, at: now });
           this.sparks.burst(at.x, at.y, p.sand.light, 5, 130, c.unit * 0.05);
           this.sparks.burst(at.x, at.y, p.lineLight, 5, 190, c.unit * 0.06);
           break;

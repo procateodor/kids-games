@@ -58,6 +58,20 @@ describe('the crate’s stones', () => {
     expect(look()).toBe(look());
   });
 
+  it('after the crate changes shape the friend points at a word that lies there now, not at one of the old heap', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = crate('classic', 'ro', seed);
+      rest(s);
+      ask(s);
+      reshape(s, 8.2);
+      rest(s);
+      ask(s);
+      const way = s.hint?.ids.map((id) => s.stones.find((a) => a.id === id)!) ?? [];
+      expect(way.length).toBeGreaterThan(2);
+      expect(way.every((a, k) => !k || near(way[k - 1]!, a))).toBe(true);
+    }
+  });
+
   it('takes the screen’s shape when it is turned, letters and all', () => {
     const s = crate('classic', 'ro', 4);
     rest(s);

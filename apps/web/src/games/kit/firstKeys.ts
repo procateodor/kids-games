@@ -37,6 +37,8 @@ export class FirstKeys {
    * before each frame, and `draw` keeps it.
    */
   waits = false;
+  /** Something was pressed since the hint came up. */
+  private answered = false;
 
   /** `press`: a finger rests on the board (a pedal, a puff); otherwise it strokes the board the way it wants to go. */
   constructor(private readonly press: boolean) {}
@@ -50,19 +52,22 @@ export class FirstKeys {
 
   /** The child did this: when it was what the game needed, the hint has done its work. */
   did(way: Way): void {
-    this.pressed = true;
+    this.pressed = this.answered = true;
     this.waits = false;
     if (this.on && way === this.need) { this.done = true; this.on = false; }
   }
 
-  /** `need` now (null: nothing), about (x, y); two fingers stand `apart` to each side of it. */
-  draw(ctx: CanvasRenderingContext2D, need: Way | null, x: number, y: number, size: number, now: number, still: boolean, apart = size): void {
+  /**
+   * `need` now (null: nothing), about (x, y); two fingers stand `apart` to each side of it. `now or never`: the moment
+   * asked for is this one alone, so play stands still with the hint, every time, until something is pressed.
+   */
+  draw(ctx: CanvasRenderingContext2D, need: Way | null, x: number, y: number, size: number, now: number, still: boolean, apart = size, nowOrNever = false): void {
     if (!this.on) return;
-    if (need !== this.need) { this.need = need; this.since = now; }
+    if (need !== this.need) { this.need = need; this.since = now; this.answered = false; }
     this.waits = false;
     if (!need || this.by === 'pad') return;
     const age = now - this.since;
-    this.waits = !this.pressed && age >= PATIENCE_MS;
+    this.waits = nowOrNever ? !this.answered : !this.pressed && age >= PATIENCE_MS;
     const k = still ? 0.5 : (age % CYCLE_MS) / CYCLE_MS;
     ctx.save();
     ctx.globalAlpha = still ? 1 : clamp01(age / 200);

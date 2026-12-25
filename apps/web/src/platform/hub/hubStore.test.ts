@@ -42,4 +42,17 @@ describe('hub store', () => {
     expect(cleanHubMemory({ favourites: ['a', 3, 'a', 'b'], sort: 'sideways', played: { a: 'x' }, seen: { a: 4 } })).toEqual({ favourites: ['a', 'b'], seen: { a: 4 } });
     expect(cleanHubMemory(null)).toEqual({});
   });
+
+  it('keeps how grown the meadow was, the week’s mark and its picture across visits, and drops them when stored badly', () => {
+    const week = { start: '2027-01-04', stars: 60, levels: 20, seen: { sarpele: 12 } };
+    const news = { start: '2026-12-28', stars: 36, levels: 12, xp: 95, days: 3, games: ['baia'] };
+    useHub.getState().remember({ grown: 4, week, news });
+    const stored = JSON.parse(localStorage.getItem(HUB_KEY)!).state as unknown;
+    expect(cleanHubMemory(stored)).toMatchObject({ grown: 4, week, news });
+    useHub.getState().remember({ news: null });
+    expect(useHub.getState()).toMatchObject({ grown: 4, week, news: null });
+    expect(cleanHubMemory({ grown: 'x', week: { start: 5 }, news: { start: '2026-12-28', stars: 'a' } })).toEqual({});
+    // a memory from before there was a meadow: nothing of it is known
+    expect(cleanHubMemory({ favourites: ['a'] })).toEqual({ favourites: ['a'] });
+  });
 });

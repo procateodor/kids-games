@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ChevronsUp, Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
+import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { Button, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -20,7 +21,7 @@ import { readPalette } from '../render/palette';
 import { ArenaRenderer } from '../render/renderer';
 import { STRINGS, type ArenaStrings } from '../strings';
 import { Art } from './Art';
-import { MoveTray, type TrayKey } from './MoveTray';
+import { MoveTray, PLACES, type TrayKey } from './MoveTray';
 import type { News, newsOf as NewsOf } from './news';
 import { ArenaSound } from './sound';
 import { LOW_AND_WIDE, ROOF, SMALL_UPRIGHT, useMedia } from './useMedia';
@@ -39,6 +40,8 @@ const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.C
 /** The keys that choose a move, as the start panel shows them. */
 const KEY_CAPS = [['1', '2', '3', '…', '9'], ['←', '→', '↑', '↓'], ['Enter']] as const;
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+/** The first matches: only the keys that help, no chances yet, and a hand on the one that helps now (match 3 is about the chances). */
+const FIRST = 2;
 const NO_REWARDS: Rewards = { coins: 0, xp: 0, levels: 0, points: 0, first: false };
 
 /** The bar's readings, and a number that changes whenever the tray has something new to show. */
@@ -49,6 +52,13 @@ const revOf = (s: GameState): number => s.last.n * 32 + (s.phase === 'choose' ? 
 function readHud(s: GameState, t: ArenaStrings): HudState {
   return { score: scoreOf(s), goal: { ...goalProgress(s), label: t.goalShort }, timeLeft: null, combo: 0, lives: null, spare: 0, powers: [], rev: revOf(s) };
 }
+
+/** The moves in the order of their keys: what the number keys press too. */
+const placed = (s: GameState): MoveId[] => PLACES.filter((id) => s.cfg.moves.includes(id));
+const can = (s: GameState, id: MoveId): boolean => { const why = whyNot(s, 0, id); return s.cfg.moves.includes(id) && (!why || why === 'none'); };
+/** The one move that helps now: a new one first (the tap), then the push, a step nearer, or a rest when the breath is short. */
+export const helps = (s: GameState, known: ReadonlySet<MoveId>): MoveId =>
+  (can(s, 'tap') && !known.has('tap') ? 'tap' : can(s, 'push') ? 'push' : can(s, 'fwd') ? 'fwd' : 'rest');
 
 const navKeys = (root: HTMLElement | null): HTMLButtonElement[] => Array.from(root?.querySelectorAll<HTMLButtonElement>('button[data-nav]') ?? []);
 /** The focus moved to the nearest key of the tray in a direction (the next or the one before where the keys have no places, as in a test). */
@@ -135,7 +145,13 @@ export function ArenaGame(props: ArenaGameProps) {
   const shown = useRef('');
   /** What an action's outcome has the screen say: kept until the picture shows it land. */
   const later = useRef<Array<() => void>>([]);
-  const tellNow = () => { const all = later.current; later.current = []; for (const f of all) f(); };
+  const tellNow = () => { const all = later.current; later.current = []; for (const f of all) f(); if (all.length) session.current?.refresh(); };
+  /** The bar's count as it was before the move being shown: it takes the points as the move lands. */
+  const before = useRef<HudState>(EMPTY_HUD);
+  // the first matches, until they are won: the keys that help and no others, and the hand
+  const plain = level.stage <= FIRST;
+  const [first] = useState(() => plain && !selectLevelRecord(useGamificationStore.getState().data, GAME_ID, level.id)?.completed);
+  const known = useRef(new Set<MoveId>());
   useEffect(() => { shown.current = line; }, [line]);
   /** The arrows or a gamepad are moving the focus: the key in focus wears a ring until a finger or a mouse takes over. */
   const [byKeys, setByKeys] = useState(false);
@@ -171,6 +187,7 @@ export function ArenaGame(props: ArenaGameProps) {
 
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
+    feasted: true, // (the splash and the crowd are over when the match is)
     create: (seed) => {
       const kept = readGameSave(GAME_ID, readSave);
       return createGame(configFromLevel(level, cornerFor(kept, level.stage), seed, supportFor(kept, level.stage)));
@@ -182,7 +199,11 @@ export function ArenaGame(props: ArenaGameProps) {
     bot: (s) => bot.current?.(s),
     outcome: outcomeOf,
     emptyHud: EMPTY_HUD,
-    readHud: (s) => readHud(s, t),
+    readHud: (s) => {
+      const h = readHud(s, t);
+      if (later.current.length) return { ...h, score: before.current.score, goal: before.current.goal };
+      return (before.current = h);
+    },
     sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
     settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
     describe,
@@ -284,7 +305,7 @@ export function ArenaGame(props: ArenaGameProps) {
       const axis = AXIS[e.key];
       if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return true; }
       if (e.key >= '1' && e.key <= '9') {
-        const move = s.cfg.moves[Number(e.key) - 1];
+        const move = placed(s)[Number(e.key) - 1];
         if (move && !e.repeat && phase === 'playing') pick(move);
         return true;
       }
@@ -318,7 +339,7 @@ export function ArenaGame(props: ArenaGameProps) {
     if (s.turn !== 0 || s.phase !== 'choose' || s.pick) { g.say(t.why.wait, true); return; }
     const why = whyNot(s, 0, move);
     if (why && why !== 'none') { g.say(t.why[why], true); setLine(`${t.move[move as 'fwd'].name}: ${t.why[why]}.`); return; }
-    if (choose(s, move)) { sound.click(); g.refresh(); }
+    if (choose(s, move)) { known.current.add(move); sound.click(); g.refresh(); }
   }
 
   // the match waiting behind the start panel takes the champion as the camp has it now
@@ -356,15 +377,17 @@ export function ArenaGame(props: ArenaGameProps) {
 
   const s = game.state();
   const waiting = !s || phase !== 'playing' || s.turn !== 0 || s.phase !== 'choose' || !!s.pick || s.status !== 'playing';
-  const keys: TrayKey[] = !s ? [] : s.cfg.moves.map((id) => {
+  const keys: TrayKey[] = !s ? [] : placed(s).map((id) => {
     const why = whyNot(s, 0, id);
     const chance = chanceOf(s, 0, id);
     const cost = specOf(id, -1).cost;
     const reason = why && why !== 'none' ? t.why[why] : null;
     const name = t.move[id as 'fwd'].name;
     const ends = why || waiting ? null : endsBy(s, 0, id);
-    return { id, name, chance, cost, why: reason, ends, label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : t.move[id as 'fwd'].about}` };
+    return { id, name, chance, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : t.move[id as 'fwd'].about}` };
   });
+
+  const point = first && s && !waiting ? helps(s, known.current) : null;
 
   // a turn-based board is described as it stands at every change (the champion may change behind the start panel too),
   // not a moment later: whose turn it is must never lag
@@ -397,7 +420,7 @@ export function ArenaGame(props: ArenaGameProps) {
           callout={game.callout && phase === 'playing' && !small ? <Callout {...game.callout} /> : null} />
       )}>
       {trayOn && (
-        <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray}
+        <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
           turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
           count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)} / ${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
       )}

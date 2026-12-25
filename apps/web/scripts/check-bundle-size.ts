@@ -29,12 +29,18 @@ if (initial > 265 * 1024) fails.push('initial JS over budget');
 const GAME_BUDGET_KB = 70;
 const playKey = Object.keys(manifest).find((k) => /src\/screens\/Play\/Play\.tsx$/.test(k));
 const loaded = new Set([...closure(entry), ...(playKey ? closure(playKey) : [])]);
+// The start panel, the pause menu, the stage and the sound are one chunk for all the games (D-225, build/kitChunk.ts): it
+// counts with each of them, whatever else comes to load it, so moving code between chunks cannot make a game look lighter.
+const kits = Object.keys(manifest).filter((k) => /^assets\/kit-[\w-]+\.js$/.test(manifest[k]!.file));
+if (kits.length !== 1) fails.push(`the games' kit is ${kits.length} chunks, not one`);
+const kit = kits.reduce((s, k) => s + gz(manifest[k]!.file), 0);
 for (const [key, chunk] of Object.entries(manifest)) {
   const m = key.match(/src\/games\/([^/]+)\/index\.ts$/);
   if (!m) continue;
-  const own = [...closure(key)].filter((k) => !loaded.has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
+  const alone = [...closure(key)].filter((k) => !loaded.has(k) && !kits.includes(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0);
+  const own = alone + kit;
   const budget = GAME_BUDGET_KB;
-  console.log(`game ${m[1]}  ${kb(own)} (budget ${budget} kB)  ${chunk.file}`);
+  console.log(`game ${m[1]}  ${kb(own)} = ${kb(alone)} + kit ${kb(kit)} (budget ${budget} kB)  ${chunk.file}`);
   if (own > budget * 1024) fails.push(`game ${m[1]} over budget`);
 }
 const assets = join(DIST, 'assets');

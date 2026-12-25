@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type R
 import { DuelTurn, useHandOver, useStartKey } from './duel';
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
+import { ArrowRight, House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { HeartsLeft, LastHeart, NextHelp, endlessRun } from './help';
@@ -12,7 +12,7 @@ import { PILL } from './pills';
 import type * as Results from './Results';
 import { focusBoard } from './run';
 import { BIG_SCREEN } from './screen';
-import { SoundAsk } from './SoundAsk';
+import type { SoundAsk } from './SoundAsk';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { RulesKept } from './types';
@@ -117,6 +117,13 @@ function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
   }, [panel]);
 }
 
+/**
+ * A start panel stands on the same line on every level (D-228): START was at another height on each card, so a finger
+ * that pressed where it had been before missed it. On a phone that line is the screen's foot, by the thumb; on a larger
+ * screen it lies a little up, and a card that needs that room has it before anything of it scrolls.
+ */
+const FOOT = 'flex-col items-center justify-end after:shrink sm:after:h-[14vh] short:after:h-0 [&>*]:shrink-0';
+
 /** The panels on the screen now. */
 let standing = 0;
 
@@ -143,7 +150,7 @@ export function Panel({ labelledBy, describedBy, children, wide = false, sudden 
   useEffect(() => { standing++; return () => { standing--; }; }, []);
   return (
     <motion.div ref={scrim} data-scrim="" onClickCapture={sudden ? dropStray : undefined} initial={dimmed ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }}
-      className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
+      className={cn('fixed inset-0 z-30 flex justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]', sudden === 'start' ? FOOT : 'items-center')}>
       <motion.div ref={inside} role="dialog" aria-labelledby={labelledBy} aria-describedby={describedBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
         // (the padding under it is the room for the card's lip, which a scrolling box would cut)
@@ -351,18 +358,30 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
   ));
 }
 
+/**
+ * „Vrei sunet?” is a file of its own, asked for as a game loads on a device where it may still be asked: most starts never
+ * need it, and each game's weight is counted (D-228). Should it not come, START is there without it.
+ */
+let Ask: typeof SoundAsk | null = null;
+const mayAsk = () => { const s = useSettings.getState(); return s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS; };
+export const loadSoundAsk = (): Promise<void> => import('./SoundAsk').then((m) => { Ask = m.SoundAsk; }, () => {});
+if (mayAsk()) void loadSoundAsk();
+
 /** START (it takes the focus) beside the way out, and on the first starts the question about the sound: the start panel's foot, always in view. */
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
   useStartKey(onStart);
+  // (asked or not is settled as the panel comes: an answer must not take the line away)
+  const [ask] = useState(mayAsk);
+  const [, came] = useState(false);
+  useEffect(() => { if (ask && !Ask) void loadSoundAsk().then(() => came(true)); }, [ask]);
   const go = () => {
-    const s = useSettings.getState();
-    if (s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS) s.set('soundAsked', s.soundAsked + 1);
+    if (mayAsk()) { const s = useSettings.getState(); s.set('soundAsked', s.soundAsked + 1); }
     onStart();
   };
   return (
     <>
-      <SoundAsk t={t} />
+      {ask && Ask && <Ask t={t} />}
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button ref={start} data-start="" size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={go}>{t.start}</Button>
         <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
@@ -437,7 +456,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
         <div className={KEY_ROW}>
           <Button ref={resume} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
           {!duel && <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
-          <Button size="lg" variant="ghost" className={KEY} onClick={onExit}>{t.exit}</Button>
+          <Button size="lg" variant="quiet" className={KEY} leading={<House aria-hidden />} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
     </Panel>

@@ -85,11 +85,14 @@ const textScale = (): number => (parseFloat(getComputedStyle(document.documentEl
 export function WordsGame(props: WordsGameProps) {
   const { locale, className } = props;
   const [laid, setLaid] = useState<Laid | null>(() => tableHere(locale));
+  // (no net: the route's error page says so and offers a way on; an empty table would stand here for ever)
+  const [failed, setFailed] = useState<{ why: unknown } | null>(null);
   useEffect(() => {
     let on = true;
-    void fetchTable(locale).then((it) => { if (on) setLaid(it); });
+    void fetchTable(locale).then((it) => { if (on) setLaid(it); }, (why: unknown) => { if (on) setFailed({ why }); });
     return () => { on = false; };
   }, [locale]);
+  if (failed) throw failed.why;
   if (!laid || laid.locale !== locale) return <div data-game="cuvintel" aria-busy className={cn('h-full w-full bg-background', className)} />;
   return <Table key={locale} {...props} book={laid.book} Drawing={laid.Drawing} />;
 }
@@ -141,6 +144,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
+    feasted: true, // (the last picture has jumped, the friend has danced)
     create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed), book.lex),
     stepMs: STEP_MS,
     tick: (s) => {

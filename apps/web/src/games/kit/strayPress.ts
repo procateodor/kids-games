@@ -44,6 +44,9 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => press(presses, performance.now(), e.repeat), { capture: true, passive: true });
 }
 
+/** No press seen yet, as on a page just opened. For the tests (test/setup.ts), which move the clock back between them. */
+export const forgetPresses = (): void => { Object.assign(presses, newPresses()); };
+
 /**
  * A press the page is told of in no event of its own: a controller's key, which presses a panel's key through
  * `click()`. Whoever reads the controller says so here, before that click.

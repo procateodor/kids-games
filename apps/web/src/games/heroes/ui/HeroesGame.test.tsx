@@ -9,8 +9,11 @@ import { HERO_IDS } from '../engine/data';
 import { EMPTY_SAVE, readSave, type Save } from '../engine/save';
 import { HEROES_LAYOUT, HEROES_LEVELS, heroesModule } from '../index';
 import type { HeroId } from '../engine/types';
+import { bestTeam, createGame, ready, release, tick } from '../engine/game';
+import { configFromLevel } from '../engine/config';
+import { LEVELS } from '../engine/levels';
 import { STRINGS } from '../strings';
-import { HeroesGame } from './HeroesGame';
+import { HeroesGame, cheerOf, readHud } from './HeroesGame';
 import { PlaceBoard } from './PlaceBoard';
 
 // jsdom has no 2D canvas: the land stays blank and the rest of the game still works
@@ -18,10 +21,13 @@ beforeAll(async () => {
   // (the camp's dialog is fetched when first opened: on a busy machine that alone can outlast a test's patience)
   await import('./CampDialog');
   await import('./Portraits');
+  await import('./news');
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
 afterEach(() => { vi.useRealTimers(); });
+/** What a press has just asked for is here and drawn: no wait below is then a race of the machine against a second. */
+const fetched = () => act(async () => { await import('./CampDialog'); });
 
 const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('eroii', { ...EMPTY_SAVE, ...save }); });
 const kept = () => readGameSave('eroii', readSave);
@@ -282,7 +288,7 @@ describe('HeroesGame', () => {
     expect(container.querySelector('[data-place]')).toBeNull();
   }, 60_000);
 
-  test('once the third star\'s time is over the clock shows what is left of the match', () => {
+  test('once the third star\'s time is over there is no clock until the match\'s own last fifteen seconds: it never jumps up', () => {
     vi.useFakeTimers();
     begin(<HeroesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Go!' }));
@@ -290,9 +296,50 @@ describe('HeroesGame', () => {
     expect(screen.getByRole('timer', { name: /^Time for the third star: 5\d$/ })).toBeInTheDocument();
     wait(54_000);
     expect(screen.queryByRole('timer', { name: /third star/ })).toBeNull();
-    expect(Number(screen.getByRole('timer').textContent)).toBeGreaterThan(80);
-    expect(Number(screen.getByRole('timer').textContent)).toBeLessThan(96);
+    expect(screen.queryByRole('timer')).toBeNull();
+    const hud = (clock: number, timeMs: number) => { const s = createGame(configFromLevel(LEVELS[2]!)); s.clock = clock * 60; s.timeMs = timeMs; return readHud(s, STRINGS.en); };
+    expect(hud(80, 200_000).timeLeft).toBeNull();
+    expect(hud(15, 200_000).timeLeft).toBe(15);
+    expect(hud(120, 1000)).toMatchObject({ timeLeft: null });
   });
+
+  test('the bar moves with every move that cheers, and is full when nobody sulks', () => {
+    const s = createGame(configFromLevel(LEVELS[0]!));
+    bestTeam(s); ready(s);
+    expect(cheerOf(s)).toBe(0);
+    let had = 0;
+    for (let i = 0; i < 60 * 6; i++) { tick(s); had = Math.max(had, cheerOf(s)); }
+    expect(s.cheered).toBe(0);
+    expect(had).toBeGreaterThan(5);
+    expect(readHud(s, STRINGS.en).goal).toMatchObject({ value: cheerOf(s), max: 100 });
+    expect(cheerOf(s)).toBeGreaterThan(0);
+    for (let i = 0; i < 60 * 180 && s.status === 'playing'; i++) { for (let k = 0; k < s.team.length; k++) release(s, k); tick(s); }
+    expect(s.status).toBe('won');
+    expect(cheerOf(s)).toBe(100);
+  });
+
+  test('the first stage: a hand is on the first face that glows until it is pressed, and comes back only to a child who waits; none in the third stage', () => {
+    vi.useFakeTimers();
+    const hand = () => document.querySelector('[data-point]');
+    const up = () => portraits().some((p) => p.dataset.ready !== undefined);
+    const { unmount } = begin(<HeroesGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    for (let i = 0; i < 60 && !up(); i++) wait(250);
+    const face = hand()!.closest('button')!;
+    expect(face.dataset.ready).toBeDefined();
+    fireEvent.click(face);
+    expect(hand()).toBeNull();
+    for (let i = 0; i < 100 && !up(); i++) wait(250);
+    expect(hand()).toBeNull();
+    wait(6500);
+    expect(hand()).not.toBeNull();
+    unmount();
+    begin(<HeroesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Go!' }));
+    for (let i = 0; i < 100 && !up(); i++) wait(250);
+    expect(up()).toBe(true);
+    expect(hand()).toBeNull();
+  }, 60_000);
 
   test('a team far too weak sits down to rest: the result says so kindly and points to the camp', async () => {
     await import('../engine/bot');
@@ -357,6 +404,7 @@ describe('HeroesGame', () => {
     expect(screen.getByText('100 de bănuți')).toBeInTheDocument();
     const before = Number(/\d+/.exec(document.querySelector('[data-power]')!.textContent ?? '')![0]);
     fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    await fetched();
     const camp = await screen.findByRole('dialog', { name: 'Tabăra' });
     fireEvent.click(await within(camp).findByRole('radio', { name: 'Magazin' }));
     fireEvent.click(within(camp).getByRole('button', { name: 'Urcă la nivelul 2, 45 de bănuți' }));
@@ -421,6 +469,7 @@ describe('the camp', () => {
     const open = screen.getByRole('button', { name: 'Open the camp' });
     expect(open).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(open);
+    await fetched();
     expect(await screen.findByRole('radio', { name: 'Team' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
   });
@@ -517,6 +566,7 @@ describe('the camp', () => {
   test('a hero’s page takes the focus along and gives it back; Escape goes back to the team, not out of the camp', async () => {
     render(<CampCard locale="en" />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the camp' }));
+    await fetched();
     await screen.findByRole('radio', { name: 'Team' });
     fireEvent.click(screen.getByRole('button', { name: /^Țup Cheerer/ }));
     expect(screen.getByRole('heading', { name: /^Țup/ })).toHaveFocus();

@@ -4,13 +4,13 @@ import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { GRUMP_IDS, HERO_IDS } from '../engine/data';
-import { HERO_X, RIVAL_X, createGame, ready, release, tick } from '../engine/game';
-import { LEVELS } from '../engine/levels';
+import { HERO_X, RIVAL_X, bestTeam, createGame, ready, release, tick } from '../engine/game';
+import { LEVELS, levelById } from '../engine/levels';
 import { EMPTY_SAVE, applyRewards, teamOf, type Save } from '../engine/save';
 import { spend } from '../engine/sim';
 import type { GameEvent, HeroId } from '../engine/types';
 import { Acts } from './acts';
-import { drawBoss, drawGrump, drawHero, famSign, hasHeroArt, wantFarArt, wantHeroArt } from './art';
+import { drawBoss, drawGrump, drawHero, famSign, hasHeroArt, wantFarArt, wantHeroArt, wantLife } from './art';
 import { drawBackdrop } from './backdrop';
 import { drawGear } from './gearArt';
 import { readPalette } from './palette';
@@ -38,6 +38,7 @@ beforeAll(async () => {
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   await wantHeroArt();
   await wantFarArt();
+  await wantLife();
 });
 
 describe('the field’s shape', () => {
@@ -71,6 +72,37 @@ describe('the field’s shape', () => {
         expect(r.px(RIVAL_X[2], lane) + r.size * 0.6, name).toBeLessThanOrEqual(w + 1);
         expect(r.px(HERO_X[2], lane), name).toBeLessThan(r.px(RIVAL_X[0], lane));
       }
+    }
+  });
+
+  it('comes closer while only a few are on the field: taller, spread over the meadow, everyone whole and clear of the portraits; it eases there, and a full field is seen whole', () => {
+    for (const [name, w, h, room] of SCREENS) {
+      const { r } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setRooms(0, room);
+      const size = r.size; const horizon = r.horizon;
+      const s = createGame(configFromLevel(levelById('u1-1')!));
+      bestTeam(s); ready(s);
+      let now = 0; let last = r.size;
+      for (let i = 0; i < 60 * 9; i++) {
+        tick(s); r.draw(s, 1, now += 16.7);
+        expect(Math.abs(r.size - last), name).toBeLessThan(size * 0.04);
+        last = r.size;
+      }
+      if (h > w) expect(r.size, name).toBeGreaterThan(size * 1.25);
+      expect(r.horizon, name).toBe(horizon);
+      for (const u of s.units) {
+        if (!u.alive) continue;
+        expect(r.py(u.y), name).toBeLessThanOrEqual(h - room);
+        expect(r.py(u.y), name).toBeGreaterThan(horizon);
+        expect(r.py(u.y) - r.size * 1.4, name).toBeGreaterThanOrEqual(-8);
+        expect(r.spot(u.x, u.y, u.id), name).toBeGreaterThanOrEqual(r.size * 0.4);
+        expect(r.spot(u.x, u.y, u.id), name).toBeLessThanOrEqual(w - r.size * 0.4);
+      }
+      const full = createGame(configFromLevel(levelById('u12-8')!));
+      bestTeam(full); ready(full); r.reset();
+      for (let i = 0; i < 60; i++) { tick(full); r.draw(full, 1, now += 16.7); }
+      expect(r.size, name).toBe(size);
     }
   });
 
@@ -154,13 +186,16 @@ describe('the field’s shape', () => {
       ball = now.length ? now[0]![1][0]! : null;
     }
     expect(landed).toBeGreaterThanOrEqual(3);
-    // a gust: three steps of the field at once
-    const u = s.units.find((o) => o.side === 1 && o.alive)!;
+    // a gust: three steps of the field at once (on a full field: the picture follows a few, and would hide how far)
+    const full = createGame(configFromLevel(levelById('u12-8')!));
+    bestTeam(full); ready(full); r.reset();
+    for (let i = 0; i < 60; i++) { tick(full); r.draw(full, 1, at += 17); }
+    const u = full.units.find((o) => o.side === 1 && o.alive && o.boss < 0)!;
     const before = r.spot(u.x, u.y, u.id);
     u.x = u.px = Math.max(1, u.x - 3);
     let was = before;
     for (let i = 0; i < 60; i++) {
-      r.draw(s, 1, at += 17);
+      r.draw(full, 1, at += 17);
       const x = r.spot(u.x, u.y, u.id);
       expect(Math.abs(x - was)).toBeLessThan(r.size * 0.5);
       was = x;

@@ -9,7 +9,7 @@ import { onBoard, onButton, useGameSession, useRenderer, useStill } from '../../
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, STEP_MS, applyBoosts, createGame, drop, height, multiplier, tick } from '../engine/game';
+import { BOOST, BOOSTS, STEP_MS, applyBoosts, createGame, drop, height, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -44,7 +44,8 @@ function readHud(s: GameState, t: StackStrings): StandardHudState {
     score: s.score,
     goal: g && s.cfg.goal ? { ...g, label: t.goalShort[s.cfg.goal.kind] } : null,
     timeLeft: null,
-    combo: s.streak > 1 ? multiplier(s) : 0,
+    // (the row itself, not the multiplier it stops at: „Perfect x5” stood beside „10 la rând!”)
+    combo: s.streak > 1 ? s.streak : 0,
     lives: s.lives,
     spare: s.spare,
     powers,

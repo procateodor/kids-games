@@ -138,8 +138,19 @@ const PAIRS: Record<string, readonly [things: string, grounds: string]> = {
   heroes: ['fam.*.face sulk.*.face gold.face', 'lands.*.ground lands.*.ground2 lands.*.far'],
   arena: ['natural.*.fur coats.*.fur', 'scenes.*.sky scenes.*.far scenes.*.mid scenes.*.water'],
   splash: ['mud.face sprite.face water.face stone.face', 'grounds.*.floor grounds.*.alt'],
+  // (what is snapped hangs over the place, above the table and its stones; the signs on it are this gold and this paper)
+  snap: ['plate.face snow.face chip burst', 'scenery.sky.* scenery.land.*.0 scenery.land.*.1 scenery.land.*.2'],
+  words: ['stones.*.vowel.*.face stones.*.other.*.face lit.face gold.face paper.face', 'sand.face tray.face letter'],
 };
 const palettes = import.meta.glob<{ readPalette(el: Element): object }>('../*/render/palette.ts', { eager: true });
+/** Bucățele's canvas is only what lies behind its page: its board and its pieces are measured with the panels, above. */
+const IN_THE_PAGE = ['pieces'];
+
+it('every game with a palette of its own is measured: a new one is written into the list above', () => {
+  const games = Object.keys(palettes).map((path) => path.split('/')[1]!);
+  expect(games.length).toBeGreaterThan(20);
+  expect(games.sort()).toEqual([...new Set([...Object.keys(PAIRS).map((game) => game.trim()), ...IN_THE_PAGE])].sort());
+});
 
 const colours = (from: unknown, [key, ...rest]: string[], name = ''): Array<[string, RGB]> => {
   if (key === undefined) { const c = typeof from === 'string' ? parseColor(from) : (from as RGB | undefined); expect(c, name).toBeTruthy(); return [[name, c!]]; }

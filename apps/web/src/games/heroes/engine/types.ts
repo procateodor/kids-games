@@ -178,6 +178,8 @@ export interface GameState extends HasRng {
   team: number[];
   /** Steps left on the clock. */
   clock: number;
+  /** Steps left of the feast after the last Grump of a stage is cheered up: nothing is played any more, everyone is glad. The stage is won when it ends. */
+  feast: number;
   score: number;
   /** Grumps cheered up, and how many the stage has (endless: this floor); and all those cheered up in the run. */
   cheered: number;
@@ -232,5 +234,6 @@ export type GameEvent =
   | { type: 'rest'; slot: number; hero: HeroId; x: number; y: number }
   | { type: 'wake'; slot: number; hero: HeroId; x: number; y: number }
   | { type: 'floor'; floor: number; rest: boolean }
+  | { type: 'clear' }
   | { type: 'won' }
   | { type: 'lost'; cause: LostCause };

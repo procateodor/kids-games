@@ -6,7 +6,7 @@ import { usePad } from '../../kit/gamepad';
 import { placeOf } from '../../kit/place';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, focusBoard, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -372,11 +372,11 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const o = outcomeOf(r.s, bestScore);
     show(r.s);
     onFinish(o);
-    window.setTimeout(() => {
+    resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+    });
   };
 
   /* ---------- phases ---------- */

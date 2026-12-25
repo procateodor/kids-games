@@ -188,6 +188,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
     boosts: { kinds: ['chance'], apply: applyBoosts },
     stepMs: STEP_MS,
     unhurried: true,
+    feasted: true,
     tick,
     bot: botMove,
     outcome: outcomeOf,

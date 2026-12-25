@@ -133,6 +133,7 @@ export function PiecesGame(props: PiecesGameProps) {
     create: (seed) => createGame(configFromLevel(level, seed)),
     stepMs: STEP_MS,
     unhurried: true,
+    feasted: true,
     tick,
     bot: (s) => botMove(s),
     outcome: outcomeOf,
