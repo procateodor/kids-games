@@ -1,0 +1,71 @@
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { GAMES, type GameModule } from '@/games/registry';
+import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { GamePage } from './GamePage';
+
+const game = GAMES.find((g) => g.id === 'livada')!;
+let module: GameModule;
+const scrolled = vi.fn();
+beforeAll(async () => {
+  Element.prototype.scrollIntoView = scrolled;
+  [module] = await Promise.all([game.load(), import('./Meet')]);
+});
+afterEach(() => act(() => { useGamificationStore.getState().reset(); useSettings.setState({ reducedMotion: 'system' }); }));
+
+const page = () => render(<MemoryRouter initialEntries={['/jocuri/livada/']}><GamePage game={game} module={module} /></MemoryRouter>);
+const meet = () => document.querySelector('[data-meet=livada]');
+const twoFrames = () => act(async () => { for (let i = 0; i < 3; i++) await new Promise((go) => requestAnimationFrame(go)); });
+
+describe('a first meeting with a game', () => {
+  it('shows it moving and one key that starts it, in place of the zeros; the page stays at its top', async () => {
+    page();
+    await waitFor(() => expect(meet()).not.toBeNull());
+    expect(screen.getByText('Joc nou')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Joacă Livada' })).toHaveAttribute('href', '/joaca/livada/nivel/urmatorul');
+    expect(meet()).toHaveTextContent(game.tagline.ro);
+    expect(screen.queryByRole('heading', { name: 'Progresul tău' })).toBeNull();
+    const picture = document.querySelector<HTMLImageElement>('[data-clip]')!;
+    expect(picture.className).toContain('opacity-0');
+    fireEvent.load(picture);
+    expect(picture.className).not.toContain('opacity-0');
+    await twoFrames();
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it('with motion off the picture stands still', async () => {
+    const draw = vi.fn();
+    HTMLCanvasElement.prototype.getContext = (() => ({ drawImage: draw })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    act(() => useSettings.setState({ reducedMotion: 'on' }));
+    page();
+    await waitFor(() => expect(meet()).not.toBeNull());
+    expect(document.querySelector('[data-clip]')).toBeNull();
+    fireEvent.load(meet()!.querySelector('img')!);
+    expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives way to the child’s own progress once a level is won', async () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { livada: { levels: { 'u1-1': { stars: 2, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} } } } }));
+    page();
+    expect(meet()).toBeNull();
+    expect(screen.queryByText('Joc nou')).toBeNull();
+    expect(screen.getByText('1/24')).toBeInTheDocument();
+    await twoFrames();
+    expect(scrolled).toHaveBeenCalled();
+  });
+
+  it('the pictures are light, and each is of a game there is', () => {
+    const dir = join(import.meta.dirname, 'clips');
+    const files = readdirSync(dir);
+    expect(files.length).toBeGreaterThanOrEqual(26);
+    for (const f of files) {
+      expect(GAMES.map((g) => g.id), f).toContain(f.split('.')[0]);
+      expect(f).toMatch(/^[a-z]+(\.(ro|en))?\.avif$/);
+      expect(statSync(join(dir, f)).size, f).toBeLessThan(100 * 1024);
+    }
+  });
+});
