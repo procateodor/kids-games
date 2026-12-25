@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Award, Coins, Moon, Sparkles, Tent, Timer } from 'lucide-react';
+import { Award, Coins, Moon, Tent, Timer, UserPlus } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { Button, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
@@ -523,7 +523,7 @@ export function HeroesGame(props: HeroesGameProps) {
           goals={level ? [
             { icon: level.boss ? <TrophyIcon /> : <TargetIcon />, text: level.boss ? t.goalBoss(BOSS_NAMES[level.bossId]![locale]) : t.goal(level.rivals.length) },
             { icon: <Award aria-hidden />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
-            ...(level.joins ? [{ icon: <Sparkles aria-hidden />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
+            ...(level.joins ? [{ icon: <UserPlus aria-hidden />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
