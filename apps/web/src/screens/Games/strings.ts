@@ -61,7 +61,7 @@ export interface GamesStrings {
   streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
   league: { title: (tier: string) => string; ends: string; endsToday: string; promote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; /** Among the first three of the last league, where nobody moves up. */ podium: (place: number, tier: string) => string; gems: (n: number) => string };
-  quests: { title: string; claim: string; claimed: string; resets: string; /** The key to the game a quest is done in. */ play: (game: string) => string; /** All three chests open. */ allDone: string; ready: (n: number) => string };
+  quests: { title: string; claim: string; claimed: string; resets: string; /** The key to the game a quest is done in. */ play: (game: string) => string; /** All three chests open. */ allDone: string; ready: (n: number) => string; /** Yesterday's unopened chests gave their gems by themselves. */ late: (gems: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; /** The boosts of the endless runs, the third thing gems buy. */ boosts: string; boostsAbout: string; boostsPlay: (game: string) => string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
@@ -197,7 +197,7 @@ const ro: GamesStrings = {
     unranked: 'Termină un nivel și intri în clasament.',
     ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Săptămâna trecută ai terminat pe locul ${n}.`, podium: (n, t) => (n === 1 ? `Bravo! Ai câștigat săptămâna în Liga de ${t}!` : `Bravo! Ai urcat pe podium în Liga de ${t}!`), gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
   },
-  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', play: (game) => `Joacă ${game}`, allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`) },
+  quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', play: (game) => `Joacă ${game}`, allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`), late: (n) => `Din cuferele rămase ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.` },
   achievements: { title: 'Realizări', top: {
     length: (n) => `Cel mai lung șarpe al tău: ${n.toLocaleString('ro-RO')}`,
     levels: (n) => `Ai terminat ${count(n, 'nivel', 'niveluri')}`,
@@ -375,7 +375,7 @@ const en: GamesStrings = {
     unranked: 'Finish a level to join the table.',
     ack: 'OK!', ackUp: 'Great!', finished: (n) => `Last week you finished in place ${n}.`, podium: (n, t) => (n === 1 ? `Well done! You won the week in the ${t} League!` : `Well done! You’re on the podium in the ${t} League!`), gems: (n) => enCount(n, 'gem', 'gems'),
   },
-  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', play: (game) => `Play ${game}`, allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`) },
+  quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', play: (game) => `Play ${game}`, allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`), late: (n) => `The chests you left gave you ${n} ${n === 1 ? 'gem' : 'gems'}.` },
   achievements: { title: 'Achievements', top: {
     length: (n) => `Your longest snake: ${n.toLocaleString('en-GB')}`,
     levels: (n) => `You finished ${enTotal(n, 'level', 'levels')}`,
