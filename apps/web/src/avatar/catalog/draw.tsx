@@ -51,3 +51,12 @@ export type Item<T> = Piece & T;
 export const piece = <T extends object>(id: string, ro: string, en: string, art: T & { need?: Need; tinted?: true }): Item<T> => (
   { id, name: { ro, en } satisfies Record<Locale, string>, ...art }
 );
+
+/** A five-pointed star with soft corners about 0, 0, its points 5 out. */
+export const STAR = 'M0-5.2q.5 0 .8.7L2-1.9l2.9.4q1.3.3.4 1.2L3.2 1.7l.5 2.9q.1 1.2-1 .7L0 4l-2.7 1.3q-1.1.5-1-.7l.5-2.9-2.1-2q-.9-.9.4-1.2L-2-1.9l1.2-2.6q.3-.7.8-.7Z';
+/** A heart about 0, 0, 10 across. */
+export const HEART = 'M0 4.7C-3.2 2.4-5.2.5-5.2-1.9c0-1.7 1.2-2.9 2.7-2.9 1.2 0 2 .6 2.5 1.7C.5-4.2 1.3-4.8 2.5-4.8c1.5 0 2.7 1.2 2.7 2.9 0 2.4-2 4.3-5.2 6.6Z';
+/** A round flower about 0, 0: five petals of `r` round a yellow eye. */
+export const flower = (petal: string, r = 2.2, eye = '#ffd23f') => <>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={0} cy={-r * 1.3} r={r} fill={petal} transform={`rotate(${a})`} />)}{o(0, 0, r * 0.85, eye)}</>;
+/** A piece of a puzzle about 0, 0, 8 across: a knob above and on the right, a hollow below and on the left. */
+export const PUZZLE = 'M-4-3.2q0-.8.8-.8h2C-1.9-5-1.5-6.8 0-6.8S1.9-5 1.2-4h2q.8 0 .8.8v2C5-1.9 6.8-1.5 6.8 0S5 1.9 4 1.2v2q0 .8-.8.8h-2C1.9 3 1.5 1.2 0 1.2S-1.9 3-1.2 4h-2q-.8 0-.8-.8v-2C-3 1.9-1.2 1.5-1.2 0S-3-1.9-4-1.2Z';

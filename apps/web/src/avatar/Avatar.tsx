@@ -26,14 +26,12 @@ const Picture = ({ box: [x, y, side], size, label, children, ...rest }: PictureP
 function Head({ look, shoulders = false }: { look: Look; shoulders?: boolean }) {
   const s = useMemo(() => specOf(look), [look]);
   const draw = (d: CharacterSpecDrawing) => (typeof d === 'function' ? d(false) : d);
-  const ch = s.cheeks!;
   return (
     <>
       {draw(s.headBack)}
       {shoulders && draw(s.body)}
       {draw(s.ears?.l?.node)}{draw(s.ears?.r?.node)}
       {s.head.node}
-      <g opacity={ch.opacity}>{e(ch.l[0], ch.l[1], ch.r0, ch.r0 * 0.620, ch.color)}{e(ch.r[0], ch.r[1], ch.r0, ch.r0 * 0.620, ch.color)}</g>
       {s.eyes.draw?.('happy', [0, 0], false)}
       {s.mouth.draw?.('happy', undefined, false)}
       {draw(s.accessory)}
@@ -76,11 +74,11 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
     const body = own.some((c) => c.id === look.tints.body) ? look.tints.body : own[0]!.id;
     return <Picture box={[14, 6, 92]} size={size} {...rest}><Head look={{ ...bare(look, { kind: id, eyes: 'dots', mouth: 'smile' }), tints: { ...look.tints, body } }} /></Picture>;
   }
-  if (drawer === 'eyes' || drawer === 'mouth' || drawer === 'marks') return <Picture box={[28, 26, 64]} size={size} {...rest}><Head look={bare(look, { [drawer]: id })} /></Picture>;
+  if (drawer === 'eyes' || drawer === 'mouth' || drawer === 'marks') return <Picture box={[24, 22, 72]} size={size} {...rest}><Head look={bare(look, { [drawer]: id })} /></Picture>;
   if (drawer === 'hair') return <Picture box={[14, 8, 92]} size={size} {...rest}><Head look={bare(look, { hair: id })} /></Picture>;
   if (drawer === 'scene') return <Picture box={[0, 0, 200]} size={size} {...rest}>{of('scene')?.art}</Picture>;
   if (drawer === 'hat') return <Picture box={[18, -8, 84]} size={size} {...rest}>{of('hat')?.back?.(d)}{of('hat')?.art(d)}</Picture>;
-  if (drawer === 'glasses') return <Picture box={[28, 25, 64]} size={size} {...rest}>{of('glasses')?.art(d)}</Picture>;
+  if (drawer === 'glasses') return <Picture box={[28, 25, 64]} size={size} {...rest}>{of('glasses')?.lens?.(d)}{of('glasses')?.art(d)}</Picture>;
   if (drawer === 'back') return <Picture box={[16, 44, 88]} size={size} {...rest}>{of('back')?.art(d)}{of('back')?.front?.(d)}</Picture>;
   if (drawer === 'hand') return <Picture box={[-30, -48, 60]} size={size} {...rest}>{of('hand')?.art(d)}</Picture>;
   if (drawer === 'pal') return <Picture box={[-17, of('pal')?.place ? -17 : -28, 34]} size={size} {...rest}>{of('pal')?.art(d)}</Picture>;
@@ -89,7 +87,7 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
   return (
     <Picture box={[28, 58, 64]} size={size} {...rest}>
       {arm('l', 42, 26)}{arm('r', 78, -26)}
-      {e(50, 104, 8.500, 4.800, spec.colors.shade)}{e(70, 104, 8.500, 4.800, spec.colors.shade)}
+      {e(50, 104, 8.5, 4.8, spec.colors.shade)}{e(70, 104, 8.5, 4.8, spec.colors.shade)}
       {p(TORSO, d.body.c)}{of('clothes')?.art(d)}
     </Picture>
   );
