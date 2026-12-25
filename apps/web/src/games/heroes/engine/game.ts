@@ -216,7 +216,7 @@ export function ready(s: GameState): boolean {
   for (const u of s.units) {
     if (u.side) continue;
     u.max = Math.round(u.max * pep); u.hp = u.max; u.pow *= pow;
-    if (t[T.start]) u.spark = 30;
+    u.spark = Math.max(t[T.start] ? 30 : 0, (s.cfg.lead ?? 0) * (u.role === 'cheer' ? 1 : 0.5));
     if (t[T.shield]) { u.shield = u.max * 0.12; u.shieldT = 600; }
     if (u.trait && u.hero === 'testi') { u.shield = u.max * 0.2; u.shieldT = 900; }
     if (u.trait && u.hero === 'rica') u.cd = 0;

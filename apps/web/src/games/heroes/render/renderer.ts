@@ -53,7 +53,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private roomL = 0;
   private roomB = 0;
   private readonly surface: Surface;
-  private font = 'system-ui, sans-serif';
+  font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(200);
   private readonly pops = new ScorePops(10);
   private readonly shake = new Shake();
@@ -169,7 +169,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       if (this.reducedMotion || Number.isNaN(by)) late[k] = 0;
       else if (Math.abs(by) > this.size * 0.12) late[k] = late[k]! - by;
       stood[k] = at[i]!;
-      late[k] = late[k]! * Math.exp(-dt * 12);
+      // (pushed by a special that is still on its way: when it lands, not before)
+      if (!this.show?.holds(u.id)) late[k] = late[k]! * Math.exp(-dt * 12);
       at[i] = at[i]! + late[k]!;
     });
   }
@@ -194,7 +195,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   /** What a step reported, as sparks, rings and numbers. */
   onEvents(events: readonly GameEvent[], now: number): void {
     const { pal, sparks, size: S } = this;
-    for (const e of events) {
+    for (const e of this.show?.told(events, now, this.reducedMotion) ?? events) {
       switch (e.type) {
         case 'move': {
           const tx = this.spot(e.tx, e.ty, e.to); const ty = this.py(e.ty) - S * 0.5;
@@ -223,9 +224,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
           const x = this.spot(e.x, e.y); const y = this.py(e.y) - S * 0.5;
           // (into nothing: no banner, a small grey puff)
           if (e.weak) { this.ring(x, y, S * 0.8, pal.white, now, 380); sparks.burst(x, y, pal.white, 5, S * 1.6, S * 0.07, { life: 380 }); break; }
+          // (what its hero does is the show's: render/acts.ts)
           this.bannerAt = now; this.bannerHero = e.hero;
-          this.ring(x, y, S * 1.6, pal.gold.face, now, 520);
-          for (let i = 0; i < 3; i++) sparks.burst(x, y, i ? pal.fam[e.fam]!.face : pal.gold.face, 8, S * 4, S * 0.09, { life: 620, square: i === 1, gravity: i === 1 ? S * 3 : 0 });
+          this.ring(x, y, S * 1.2, pal.gold.face, now, 380);
           break;
         }
         case 'mirror': this.ring(this.spot(e.x, e.y), this.py(e.y) - S * 0.5, S * 1.2, pal.white, now); break;
@@ -415,7 +416,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     f.lookY = 0;
     let stretch = 1;
     const p = u && !resting ? this.show?.hero(u, step + alpha, slot, S) : null;
-    if (p) { x += p.dx; stretch = p.k; if (p.mood !== null) f.mood = p.mood; }
+    if (p) { x += p.dx; feet += p.row; stretch = p.k; if (p.mood !== null) f.mood = p.mood; }
     f.stretch = resting ? 0.78 : stretch;
     ctx.fillStyle = pal.shade;
     ctx.beginPath(); ctx.ellipse(x, feet, S * 0.4, S * 0.1, 0, 0, TAU); ctx.fill();
@@ -427,7 +428,10 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     // what the camp gave its role, at its side (at the very edge of the screen tucked further behind the hero, not cut)
     if (life) { const role = ROLES.indexOf(HEROES[id].role); const tier = gear[role]!; if (tier > 0) life.worn(ctx, role, tier, Math.max(x, S * 0.67), feet, S, pal); }
     if (p) feet -= p.dy;
+    ctx.save();
+    if (p?.turn) { ctx.translate(x, feet - S * 0.5); ctx.rotate(p.turn); ctx.translate(-x, S * 0.5 - feet); }
     drawHero(ctx, id, x, feet, S, f, now, pal);
+    ctx.restore();
     if (resting) {
       // it has sat down for a breather
       ctx.fillStyle = pal.inkText;
@@ -450,9 +454,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     const p = this.show?.grump(u, step + alpha, S);
     if (p) x += p.dx;
     if (!u.alive) {
-      // cheered up: bright, and dancing off
-      mood = 1;
-      a = clamp(u.goneT / GONE_STEPS, 0, 1);
+      // cheered up: bright, and dancing off (once what cheered it up has landed)
+      mood = p?.mood === 0 ? 0 : 1;
+      a = clamp(u.goneT / (GONE_STEPS * 0.7), 0, 1);
     } else if (u.tell > 0) { mood = 2; if (!calm) r *= 1 + 0.1 * Math.abs(Math.sin(now / 110)); }
     if (u.hideT > 0) a *= 0.3;
     ctx.globalAlpha = a;
@@ -476,7 +480,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   draw(s: GameState, alpha: number, now: number): void {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
-    if (!this.show && life) this.show = new life.Show();
+    if (!this.show && life) this.show = new life.Show(this);
     this.show?.frame(s, dt, now, this.reducedMotion);
     const { pal, sparks, size: S } = this;
     sparks.reduced = this.shake.reduced = this.reducedMotion;
@@ -487,6 +491,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.backdrop(ctx, land);
+    this.show?.under(ctx, pal, this.surface);
 
     if (s.stage === 'place') {
       // the grid's nine places on the ground, and whoever stands on them already
@@ -544,7 +549,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         const tall = u.side === 1 ? (S / 1.8) * (u.boss >= 0 ? 1.9 : u.grump === 'mini' ? 0.62 : 1) * 1.9 : S * 1.16;
         const w = S * (u.boss >= 0 ? 1.7 : 0.86);
         const top = u.hideT > 0 ? feet - tall - S * 0.26 : this.clear(u.id, x, feet - tall - S * 0.26, w, dt);
-        const share = clamp(u.hp / u.max, 0, 1);
+        const share = this.show?.share(u) ?? clamp(u.hp / u.max, 0, 1);
+        if (share < 0) continue;
         if (u.hideT <= 0) this.bar(ctx, x, top, w, share, u.side ? pal.sulkBar : share < 0.35 ? pal.pepLow : pal.pep, u.shield / u.max, u.fam, u.side ? -1 : u.spark / 100);
         this.clouds(ctx, u, x, top, now);
         if (u.side === 1 && u.tell > 0) this.telling(ctx, u, x, feet - tall * 0.5, tall, s.step + alpha);
@@ -563,7 +569,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(g.x, g.y, g.r * (this.reducedMotion ? 0.8 : 0.3 + 0.7 * k), 0, TAU); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    this.show?.confetti(sparks, pal, S);
+    this.show?.air(ctx, sparks, pal, S);
     sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, Math.max(13, S * 0.36), this.font, pal.board, this.reducedMotion, this.roomL + 16, this.surface.w - 16);
     ctx.restore();

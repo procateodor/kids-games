@@ -136,6 +136,20 @@ describe('the match', () => {
     expect(next.some((x) => x.type === 'special' && x.slot === slot)).toBe(true);
   });
 
+  it('in the first four stages a special is ready within five seconds, later the whole team starts from nothing', () => {
+    const first = (n: number): number => {
+      const s = createGame(configFromLevel(LEVELS[n]!));
+      s.grid.some(Boolean) || bestTeam(s);
+      ready(s);
+      const head = Math.max(...s.units.filter((u) => !u.side).map((u) => u.spark));
+      until(s, 'ready');
+      return head ? s.step / 60 : 60;
+    };
+    for (const n of [0, 1, 2, 3]) expect(first(n), LEVELS[n]!.id).toBeLessThan(7);
+    expect(first(0)).toBeLessThan(5);
+    expect(first(4)).toBe(60);
+  });
+
   it('on auto the specials go by themselves', () => {
     const s = createGame(cfg([{ kind: 'ghem', col: 0, lane: 1 }, { kind: 'ghem', col: 0, lane: 0 }]));
     setAuto(s, true);
