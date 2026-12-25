@@ -31,7 +31,7 @@ export const GLASSES: readonly Item<GlassesArt>[] = [
     lens: () => both(<>{Array.from({ length: 8 }, (_, i) => <circle key={i} cx={49} cy={47} r={3.7} fill={i % 2 ? '#ffb02e' : '#ffcf4a'} transform={`rotate(${i * 45} 49 57)`} />)}{o(49, 57, 8.3, '#fff6dc')}</>),
     art: () => frame(outline(ROUND, '#ff8a2a', 3), '#ff8a2a'),
   }),
-  piece('threeD', 'Ochelari 3D', '3D glasses', { need: { gems: 15 },
+  piece('threeD', 'Ochelari 3D', '3D glasses', { need: { gems: 100 },
     lens: () => <>{pane('M40 52l.8 12h13l3-12Z', '#ff6474', 0.9)}{pane('M80 52l-.8 12h-13l-3-12Z', '#45b8f5', 0.9)}</>,
     art: () => <>{<path fillRule="evenodd" d="M34 48.5q26-3 52 0 1.7 0 1.5 2l-1 13q-.3 3-3 3H66q-2 0-3-2l-1.5-3q-1.5-2-3 0l-1.5 3q-1 2-3 2H36.5q-2.7 0-3-3l-1-13q-.2-2 1.5-2ZM40 52.5l.8 11h13l2.7-10.5ZM80 52.5l-16.5.5 2.7 10.5h13Z" fill="#e9f0f7" />}{l('M34 48.5q26-3 52 0M60.5 61.5', '#b9c8d8', 2)}{l('M36.5 66.5h16M67.5 66.5h16', '#b9c8d8', 1.6)}</>,
   }),
@@ -44,7 +44,7 @@ export const GLASSES: readonly Item<GlassesArt>[] = [
   </> }),
   piece('patch', 'Ochelari cu plasture', 'Glasses with a patch', { lens: () => pane(ROUND, '#e2f7f5'), art: () => <>{o(71, 57, 8.3, '#ff8fbb')}{at(71, 57.5, p(STAR, '#ffe28a'), 8, 1.2)}{frame(outline(ROUND, '#158d88'), '#158d88')}</> }),
   piece('monocle', 'Monoclu', 'Monocle', { box: [47, 41, 46], lens: () => o(71, 57, 8.6, '#eef8ff'), art: () => <>{l('M79 61c5 5 6 12 3 19', '#e39a1a', 1.5)}{o(82, 80, 1.5, '#e39a1a')}<circle cx={71} cy={57} r={8.6} fill="none" stroke="#f5b821" strokeWidth={3} /></> }),
-  piece('disguise', 'Ochelari cu nas și mustață', 'Nose and moustache glasses', { need: { gems: 20 }, lens: () => both(pane(ROUND, '#ffffff')), art: () => <>{frame(outline(ROUND, '#2b2733', 3.2), '#2b2733')}{l('M44 46.5q5-3 9-.5M67 46q4-2.5 9 .5', '#2b2733', 3)}{p('M60 63.5c3.5-1.5 8-1 11 1 1.5 1 3 1 4.5.3-.5 3.2-3.5 4.7-7 4.2-3.5-.4-6-1.5-8.5-3-2.5 1.5-5 2.6-8.5 3-3.5.5-6.5-1-7-4.2 1.5.7 3 .7 4.5-.3 3-2 7.5-2.5 11-1Z', '#2b2733')}{p('M57 56h6l1.5 4.5q0 4.5-4.5 4.5t-4.5-4.5Z', '#f2a37e')}{both(o(58.5, 61, 0.8, '#d47f5b'))}</> }),
+  piece('disguise', 'Ochelari cu nas și mustață', 'Nose and moustache glasses', { need: { gems: 140 }, lens: () => both(pane(ROUND, '#ffffff')), art: () => <>{frame(outline(ROUND, '#2b2733', 3.2), '#2b2733')}{l('M44 46.5q5-3 9-.5M67 46q4-2.5 9 .5', '#2b2733', 3)}{p('M60 63.5c3.5-1.5 8-1 11 1 1.5 1 3 1 4.5.3-.5 3.2-3.5 4.7-7 4.2-3.5-.4-6-1.5-8.5-3-2.5 1.5-5 2.6-8.5 3-3.5.5-6.5-1-7-4.2 1.5.7 3 .7 4.5-.3 3-2 7.5-2.5 11-1Z', '#2b2733')}{p('M57 56h6l1.5 4.5q0 4.5-4.5 4.5t-4.5-4.5Z', '#f2a37e')}{both(o(58.5, 61, 0.8, '#d47f5b'))}</> }),
   piece('goggles', 'Ochelari de raliu', 'Rally goggles', { need: { game: 'dealuri', stars: 9 }, lens: () => pane(RALLY, '#ffe9a8', 0.85), art: () => <>
     {both(<>{l('M32.5 53.5q3 1 6 1.5', '#2b3550', 7)}{l('M33 53q3 1 6 1.5', '#ff7a2f', 2.4)}{o(37, 63.5, 1.5, '#2b3550')}</>)}
     {outline(RALLY, '#ff7a2f', 4.4)}{l('M41.5 53q.5-2 3-2.5', '#ffffff', 2)}{l('M52 45.5h16', '#ffc18f', 2.4)}

@@ -47,7 +47,7 @@ export const BACKS: readonly Item<BackArt>[] = [
   piece('feathers', 'Aripi cu pene', 'Feather wings', { box: WIDE,
     art: ({ live }) => fluttering(live, SHOULDERS, both(<>{fan(['#c3d2e0', '#cfdbe7', '#c3d2e0', '#cfdbe7', '#c3d2e0'], 52, -18, 50, 26, 6)}{fan(['#e9f0f7', '#f4f8fc', '#e9f0f7', '#f4f8fc'], 48, -10, 34, 20, 6)}</>)),
   }),
-  piece('dragon', 'Aripi de dragon', 'Dragon wings', { box: WIDE, need: { gems: 40 }, tinted: true,
+  piece('dragon', 'Aripi de dragon', 'Dragon wings', { box: WIDE, need: { gems: 300 }, tinted: true,
     art: ({ back, live }) => fluttering(live, SHOULDERS, both(<>{p('M54 82C46 62 30 46 10 38c1 7-1 12-6 16 6 2 9 7 8 14 5-2 10 1 11 7 5-3 10-1 12 5 6-2 12 0 19 5Z', back.c)}{l('M52 80C44 64 30 50 12 41M50 80C38 72 26 68 13 67M50 81Q36 77 24 75', back.d, 2.6)}{p('M10 38q-1-5-5-7-1 6 2 9Z', back.l)}</>)),
   }),
   piece('ladybird', 'Aripi de buburuză', 'Ladybird wings', { box: WIDE,

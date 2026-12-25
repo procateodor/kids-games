@@ -11,8 +11,8 @@ import { KINDS } from './kinds';
 import { PALS } from './pals';
 import { SCENES } from './scenes';
 
-/** Free pieces first, then the ones for gems, then the ones for stars; within each, the order they are drawn in. */
-const rank = ({ need }: Piece) => (!need ? 0 : 'gems' in need ? 1 : 2);
+/** Free pieces first, then the ones for stars, then the ones for gems; within each, the order they are drawn in. */
+const rank = ({ need }: Piece) => (!need ? 0 : 'gems' in need ? 2 : 1);
 const sorted = <T extends Piece>(list: readonly T[]): readonly T[] => [...list].sort((a, b) => rank(a) - rank(b));
 
 /** Every drawer with its pieces and their drawings. */
