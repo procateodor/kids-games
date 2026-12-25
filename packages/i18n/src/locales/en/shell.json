@@ -46,7 +46,9 @@
     "crash": "Oops, something went wrong.",
     "reload": "Reload the page",
     "notFoundLead": "Maybe the address has a typo. The games are waiting in the glade.",
-    "crashLead": "It's not your fault. Reload the page and we'll try again."
+    "crashLead": "It's not your fault. Reload the page and we'll try again.",
+    "offline": "No internet right now.",
+    "offlineLead": "This page is not on your device yet. It opens by itself when the internet is back."
   },
   "welcome": {
     "title": "Welcome to Poiana!",

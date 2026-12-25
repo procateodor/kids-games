@@ -553,7 +553,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   browser. Resting keys are paler and so a little harder to find; on phones the Highway's look differs between
   three-lane roads (keys over) and wider ones (keys beside).
 - **Status**: Testing.
-## Cuvințel (Pebble Words) — D-220
+## Cuvințel (Pebble Words) — D-222
 
 - **Category**: reading and spelling, ages 5–10 (the first place for who has just met the letters). **Folder**:
   `apps/web/src/games/words`. **Id**: `cuvintel`. It is row 11 of the ranking, built much larger.
@@ -572,7 +572,7 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   place, 26 s in the last), a letter at a time.
 - **Infinite mode**: calm, classic, turbo: a sack of letters, ending when it is empty; longer words bring letters back.
   No boosts: help and shaking are free, and more letters would only make it longer.
-- **Words**: `words/ro.ts` and `words/en.ts`, by hand (see D-220); common ones are used in the levels, the others are only
+- **Words**: `words/ro.ts` and `words/en.ts`, by hand (see D-222); common ones are used in the levels, the others are only
   known when a child finds them. `words.test.ts` and `forms.test.ts` hold them to their letters, to the block list and
   to what the endings may do; `rounds/*.test.ts` play every board of both languages.
 - **Making levels**: a plan of words goes through `dev/lay.mts`, which lays the crossing; `engine/rounds.ts` says how a

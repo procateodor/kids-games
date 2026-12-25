@@ -2,7 +2,7 @@ import type { Look } from '../kit/panels';
 import type { Material } from './render/palette';
 
 /**
- * What the letters are written on (D-220): at first each place's own (river stones, shells, apples…); the others open
+ * What the letters are written on (D-222): at first each place's own (river stones, shells, apples…); the others open
  * with the stars won on the path and stay open. Nothing here is bought.
  */
 export type LookId = 'place' | 'cookie' | 'button' | 'moon';

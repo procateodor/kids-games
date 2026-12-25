@@ -95,6 +95,50 @@ test('the header and the settings sheet apply changes at once; dark theme passes
   expect(await axe(page)).toEqual([]);
 });
 
+test('the first load on a slow net: the leaf and a bar on the page’s own ground, not a blank cream sheet', async ({ page }) => {
+  await page.route('**/assets/index-*.js', () => {}); // the script never comes while we look
+  await page.goto('/jocuri/', { waitUntil: 'commit' });
+  await expect.poll(() => page.evaluate(() => {
+    const root = document.getElementById('root');
+    const sign = root && getComputedStyle(root, '::before');
+    return { ground: getComputedStyle(document.documentElement).backgroundColor, leaf: sign?.content === '""' && sign.opacity === '1' };
+  })).toEqual({ ground: 'rgb(255, 255, 255)', leaf: true });
+});
+
+test('Ctrl K over the open settings leaves the page alive', async ({ page }) => {
+  await returningVisit(page);
+  await page.goto('/jocuri');
+  const gear = page.getByRole('button', { name: 'Setări' });
+  const sheet = page.getByRole('dialog', { name: 'Setări' });
+  await gear.click();
+  await expect(sheet).toBeFocused();
+  // (the palette came up over the sheet, Escape closed the sheet under it, and nothing could be pressed any more)
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await gear.click({ timeout: 1500 });
+  await expect(sheet).toBeVisible();
+});
+
+test('the reset’s question comes once the settings have gone, and the page answers after it', async ({ page }) => {
+  await returningVisit(page);
+  await page.goto('/jocuri');
+  const gear = page.getByRole('button', { name: 'Setări' });
+  await gear.click();
+  await page.evaluate(() => {
+    const seen = window as unknown as { both?: boolean };
+    new MutationObserver(() => { seen.both ||= !!document.querySelector('[data-slot="sheet-content"]') && !!document.querySelector('[role="alertdialog"]'); }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('dialog', { name: 'Setări' }).getByRole('button', { name: 'Șterge progresul' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Renunță' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(await page.evaluate(() => !!(window as unknown as { both?: boolean }).both)).toBe(false);
+  await gear.click({ timeout: 1500 });
+  await expect(page.getByRole('dialog', { name: 'Setări' })).toBeVisible();
+});
+
 test('an unknown route shows the not-found panel', async ({ page }) => {
   await page.goto('/nu-exista');
   await expect(page.getByText('Pagina aceasta nu există.')).toBeVisible();

@@ -7,7 +7,9 @@ import type { SonnerToast } from './toast/SonnerHost';
 import './Toast.module.css';
 import '@/design/ui.css';
 
-const SonnerHost = lazy(() => import('./toast/SonnerHost'));
+/** The notices' stage (fetched soon after the start too, app/router.tsx: a notice about the net has to come up without it). */
+export const loadStage = () => import('./toast/SonnerHost');
+type Stage = Awaited<ReturnType<typeof loadStage>>['default'];
 
 // A friend's head is drawn only when a notice brings one, so it is not part of the first bundle.
 const MascotHead = lazy(() => import('./scenery/MascotHead').then((m) => ({ default: m.MascotHead })));
@@ -107,10 +109,11 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
   const toast = useToasts((s) => s.queue[0]);
   const dismiss = useToasts((s) => s.dismiss);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [Stage, setStage] = useState<Stage | null>(null);
   useClearOfFocus(box);
   const placement = usePlacement();
-  useEffect(() => { if (toast) setLoaded(true); }, [toast]);
+  // (when it cannot come the notice stays untold; as a `lazy` part it took the whole page down with it)
+  useEffect(() => { if (toast && !Stage) loadStage().then((m) => setStage(() => m.default), () => dismiss(toast.key)); }, [toast, Stage, dismiss]);
 
   const front: SonnerToast | null = useMemo(() => {
     if (!toast || paused) return null;
@@ -159,5 +162,5 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
     dismiss(key);
   };
 
-  return loaded ? <Suspense fallback={null}><SonnerHost front={front} onClosed={onClosed} placement={placement} /></Suspense> : null;
+  return Stage && <Stage front={front} onClosed={onClosed} placement={placement} />;
 }

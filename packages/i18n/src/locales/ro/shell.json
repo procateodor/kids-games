@@ -46,7 +46,9 @@
     "crash": "Hopa, ceva n-a mers.",
     "reload": "Reîncarcă pagina",
     "notFoundLead": "Poate adresa are o greșeală. Jocurile te așteaptă în poiană.",
-    "crashLead": "Nu e vina ta. Reîncarcă pagina și încercăm din nou."
+    "crashLead": "Nu e vina ta. Reîncarcă pagina și încercăm din nou.",
+    "offline": "Nu e internet acum.",
+    "offlineLead": "Pagina aceasta nu e încă pe dispozitivul tău. Se deschide singură când revine internetul."
   },
   "welcome": {
     "title": "Bun venit în Poiana!",
@@ -107,7 +109,7 @@
     "step2": "Nivelurile urcă pas cu pas, de la ușor la mai greu.",
     "step3Title": "Strânge stele",
     "step3": "Fiecare nivel îți dă până la trei stele, iar misiunile zilei deschid cufere.",
-    "calmTitle": "Joc cu miză, fără reclame",
+    "calmTitle": "O provocare, fără reclame",
     "calm": "Inimi, zile la rând și o ligă a săptămânii îi țin în joc. Fără reclame și fără nimic de cumpărat.",
     "themeDark": "Temă întunecată",
     "themeContrast": "Contrast mare",
