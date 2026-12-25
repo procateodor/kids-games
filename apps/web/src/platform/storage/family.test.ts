@@ -215,7 +215,18 @@ describe('leaving a page on a full device', () => {
     // even if the word of whose turn it is came last, the page is for a child there is
     localStorage.setItem(WHO, JSON.stringify({ ...list(), now: id }));
     const q = await openPage();
-    expect([q.who, q.family.family().now]).toEqual(['', '']);
+    q.follow.startFollowing()();
+    playOnce(q);
+    await vi.waitFor(() => expect(q.loads).toEqual(['again']));
+    expect([(await openPage()).who, list().now, runsOf(id)]).toEqual(['', '', 0]);
+    // (and where even that word finds no room, the page does not load over and over)
+    localStorage.setItem(WHO, JSON.stringify({ ...list(), now: id }));
+    const r = await openPage();
+    const spy = full(WHO);
+    r.follow.startFollowing()();
+    spy.mockRestore();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(r.loads).toEqual([]);
   });
 });
 

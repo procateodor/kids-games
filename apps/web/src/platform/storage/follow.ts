@@ -1,8 +1,8 @@
-import { family, mend, page } from './family';
+import { family, mend, page, saveAgain } from './family';
 import { showToast } from '@/ui/toastStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { keepAsking } from './persist';
-import { saveAgain, storageStatus, takeKept, together } from './safeStorage';
+import { storageStatus, takeKept, together } from './safeStorage';
 import { WHO_KEY, who } from './who';
 
 /**
@@ -45,7 +45,8 @@ const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) back(); };
 
 /** Starts listening; returns the way to stop (tests). */
 export function startFollowing(): () => void {
-  mend();
+  // (the turn was still with a child taken off a moment ago: this page is nobody's, and the next one is for a child there is)
+  if (mend() && !mine()) left();
   const quiet = keepAsking();
   window.addEventListener('storage', onStorage);
   window.addEventListener('visibilitychange', onShow, { capture: true });

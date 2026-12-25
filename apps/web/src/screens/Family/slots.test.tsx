@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
 import * as family from '@/platform/storage/family';
 import { renderWithI18n } from '@/test/i18n';
-import { FootSlot, WhoSlot } from './slots';
+import { FootSlot } from './foot';
+import { WhoSlot } from './slots';
 
 /** What the games' pages show of all this, and when they show nothing. */
 const both = (fresh = false) => renderWithI18n(<MemoryRouter><WhoSlot /><FootSlot fresh={fresh} /></MemoryRouter>);

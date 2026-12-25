@@ -22,9 +22,8 @@ function probe(): Storage | null {
   }
 }
 
-const unsaved: Array<() => boolean> = [];
-/** Before the page is left for another: writes once more what found no room. Whether everything is kept now. */
-export const saveAgain = (): boolean => storageStatus.closed || unsaved.map((again) => again()).every(Boolean);
+/** What found no room on the device, by key: only this page has it (family.ts tries again before the page is left). */
+export const unsaved = new Map<string, string>();
 
 /**
  * localStorage for the persisted stores (doc 11 §A.7). An unreadable value is copied to `<key>.corrupt`
@@ -33,15 +32,10 @@ export const saveAgain = (): boolean => storageStatus.closed || unsaved.map((aga
  */
 export function safeStorage(): StateStorage {
   const s = typeof window === 'undefined' ? null : probe();
-  const memory = new Map<string, string>();
-  unsaved.push(() => {
-    for (const [k, v] of memory) { try { s!.setItem(k, v); memory.delete(k); } catch { /* still no room */ } }
-    return !memory.size;
-  });
   return {
     getItem(name) {
       // (what could not be written is newer than what is there)
-      const raw = memory.get(name) ?? s?.getItem(name) ?? null;
+      const raw = unsaved.get(name) ?? s?.getItem(name) ?? null;
       if (raw === null) return null;
       try {
         const parsed = JSON.parse(raw) as unknown;
@@ -55,11 +49,11 @@ export function safeStorage(): StateStorage {
     },
     setItem(name, value) {
       if (storageStatus.closed) return;
-      if (!s) { memory.set(name, value); return; }
-      try { s.setItem(name, value); memory.delete(name); } catch { storageStatus.writeFailed = true; memory.set(name, value); }
+      if (!s) { unsaved.set(name, value); return; }
+      try { s.setItem(name, value); unsaved.delete(name); } catch { storageStatus.writeFailed = true; unsaved.set(name, value); }
     },
     removeItem(name) {
-      memory.delete(name);
+      unsaved.delete(name);
       try { s?.removeItem(name); } catch { /* ignore */ }
     },
   };

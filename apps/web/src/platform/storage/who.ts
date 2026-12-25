@@ -8,15 +8,13 @@
  */
 export const WHO_KEY = 'poiana.who.v1';
 
-const stored = (): { now?: unknown; kids?: unknown[]; gone?: unknown[] } => {
+const stored = (): { now?: unknown; kids?: unknown[]; } => {
   try { return JSON.parse(localStorage.getItem(WHO_KEY)!) ?? {}; } catch { return {}; }
 };
-const { now, gone, kids } = stored();
+const { now } = stored();
 
-// (one taken off in the meantime is nobody's page)
-const turn = Array.isArray(gone) && gone.includes(now ?? '') ? (kids?.[0] as { id?: unknown } | null | undefined)?.id : now;
 /** The child who plays on this page: `''` is the first one, and the only one until a grown-up adds another. */
-export const who = typeof turn === 'string' && /^[\w-]*$/.test(turn) ? turn : '';
+export const who = typeof now === 'string' && /^[\w-]*$/.test(now) ? now : '';
 
 /** Where a child's record of this name is kept: `keyOf('poiana.avatar.v1')` for the one who plays here. */
 export const keyOf = (key: string, child = who): string => (child ? `${key}@${child}` : key);

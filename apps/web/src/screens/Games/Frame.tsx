@@ -6,7 +6,7 @@ import { ChestArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { selectLeague, selectQuests, type GamificationData } from '@/platform/gamification';
 import { SkipLink } from '@/ui/SkipLink';
-import { FootSlot } from '@/screens/Family/slots';
+import { FootSlot } from '@/screens/Family/foot';
 import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
 import { GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH } from '@/games/paths';

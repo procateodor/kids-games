@@ -1,5 +1,4 @@
 import { redirect, type RouteObject } from 'react-router';
-import { loadAccounts } from '@/platform/account/load';
 import { getI18n } from '@/platform/i18n/init';
 
 /**
@@ -11,7 +10,7 @@ const area = async () => {
   return import('./screens');
 };
 /** The way in, the same screens as the static site's (screens/Family), with the server behind them. */
-const family = async () => (await Promise.all([import('../Family/server'), loadAccounts()]))[0];
+const family = async () => (await Promise.all([import('../Family/server'), import('@/platform/account/load').then((m) => m.loadAccounts())]))[0];
 /** The back office, a chunk of its own that the service worker never precaches (Phase 19). */
 const admin = async () => {
   await getI18n().loadNamespaces('account');

@@ -1,9 +1,9 @@
 import type { CharacterId } from '@poiana/ui';
 import { SETTINGS_KEY, SETTINGS_VERSION, defaultSettings, useSettings, type Settings } from '@/platform/settings/settingsStore';
 import { CHILD_KEYS } from './keys';
-import { saveAgain, storageStatus } from './safeStorage';
+import { storageStatus, unsaved } from './safeStorage';
 import { WHO_KEY, keyOf, who } from './who';
-// (one chunk with the watch over two tabs, which main.tsx starts from here)
+// (one chunk with the watch over two tabs, which main.tsx starts from here: another name in the first load costs more)
 export { startFollowing } from './follow';
 
 /**
@@ -220,6 +220,13 @@ export function leaveClasses(): void {
   }
 }
 
+/** Before the page is left for another: writes once more what found no room. Whether everything is kept now. */
+export function saveAgain(): boolean {
+  if (storageStatus.closed) return true;               // (nothing of it is to be kept)
+  for (const [k, v] of unsaved) { try { localStorage.setItem(k, v); unsaved.delete(k); } catch { /* still no room */ } }
+  return !unsaved.size;
+}
+
 /** Loads a page of the app from its start (apart, so tests can stand in for the browser). */
 export const page = {
   load: (path: string) => { location.replace(import.meta.env.BASE_URL + path); },
@@ -252,15 +259,16 @@ export async function play(id: string): Promise<'here' | 'away' | 'gone' | 'offl
 
 /**
  * At every start: a list that cannot be read, or that lost someone, is put right; what a tab wrote for a child after they
- * were taken off goes. On a device with one child there is nothing to do and nothing is written.
+ * were taken off goes. On a device with one child there is nothing to do and nothing is written. Whether the list is right now.
  */
-export function mend(): void {
+export function mend(): boolean {
   const s = stored();
-  if (family().newer) return;                          // (its words may mean something else by then: nothing is deleted on them)
+  if (family().newer) return true;                          // (its words may mean something else by then: nothing is deleted on them)
   const kids = kidsOf(s);
   const back = kids.some((k) => goneOf(s).includes(k.id));  // (a list with nobody in it: the first child is there all the same)
   for (const id of goneOf(s)) if (!kids.some((k) => k.id === id)) sweep(id);
   const listed = isObject(s) && Array.isArray(s.kids) ? s.kids.length : 0;
   // (the turn of one who is gone passes on)
-  if (s === 'broken' || back || kids.length > Math.max(1, listed) || goneOf(s).includes((s as Stored).now as string ?? '')) commit({});
+  if (s === 'broken' || back || kids.length > Math.max(1, listed) || goneOf(s).includes((s as Stored).now as string ?? '')) return commit({});
+  return true;
 }
