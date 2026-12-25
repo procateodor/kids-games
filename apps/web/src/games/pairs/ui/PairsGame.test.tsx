@@ -88,9 +88,15 @@ describe('PairsGame', () => {
     expect(screen.getByText(ro.announce.pair(ro.face[a.face], null, 1, 4))).toBeInTheDocument();
     // touched again, a friend found chuckles, and nothing is turned (D-243)
     const chuckle = vi.spyOn(GameSound.prototype, 'chuckle');
+    const hops = vi.fn();
+    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: hops });
     fireEvent.pointerDown(screen.getByRole('button', { name: nameOf(a, 4, 'matched') }));
     expect(chuckle).toHaveBeenCalledTimes(1);
     chuckle.mockRestore();
+    // (its place is its `transform`: the hop must leave that alone, or the card flies off to the board's corner)
+    expect(JSON.stringify(hops.mock.calls)).not.toContain('transform');
+    expect(hops).toHaveBeenCalledTimes(1);
+    Reflect.deleteProperty(Element.prototype, 'animate');
     // (two cards nobody had seen before are no mistake)
     expect(screen.getByRole('img', { name: /Perechi găsite: 1 din 4\. Greșeli: 0\./ })).toBeInTheDocument();
     // paused, the cards that have not found their pair lie face down and the table says so
