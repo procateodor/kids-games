@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, SearchX } from 'lucide-react';
+import { ArrowRight, Play, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
 import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
@@ -23,6 +23,7 @@ import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from
 import { threeFor } from './three';
 import { turnWeek } from './week';
 
+const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
 const WeekCard = lazy(() => import('./WeekCard'));
 
@@ -72,6 +73,8 @@ export function Games() {
   }, [now, stars, levels, activity, data.xp.byDay]);
   const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
   const three = data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
+  // (only in the order by progress do the games not played yet stand together, so only there are they pictures side by side)
+  const tiles = sort === 'progress';
   const games = orderGames(
     entries.filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress), favourite: favourites.includes(game.id) }, filters)),
     sort,
@@ -110,14 +113,19 @@ export function Games() {
       {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
-      <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        {games.map(({ game, progress }, at) => (
-          <li key={game.id}>
-            <HubCard game={game} locale={locale} progress={progress} still={still}
-              favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
-              onOpen={() => noteOpen(game.id)} />
-          </li>
-        ))}
+      <ul ref={listRef} aria-label={s.hub.gamesLabel}
+        className={cn('grid gap-4', tiles ? 'grid-cols-2 max-[359px]:gap-2 max-[19rem]:grid-cols-[minmax(0,1fr)] sm:grid-cols-3' : 'grid-cols-[minmax(0,1fr)]')}>
+        {games.map(({ game, progress }, at) => {
+          const tile = tiles && statusOf(progress) === 'new';
+          const Card = tile ? NewGame : HubCard;
+          return (
+            <li key={game.id} className={tile ? undefined : 'col-span-full'}>
+              <Card game={game} locale={locale} progress={progress} still={still}
+                favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
+                onOpen={() => noteOpen(game.id)} />
+            </li>
+          );
+        })}
         {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
         <li className="col-span-full"><SoonCard locale={locale} /></li>
       </ul>
@@ -140,6 +148,35 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
 }
 
 interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
+
+/**
+ * A game not played yet, as a picture among others like it (two to a row on a phone, three from a tablet up): its own
+ * scene with its friend, its name and a play sign; the whole of it is the way in. A child met a long column of the same
+ * card with zeros on it; now what there is to discover is seen at a glance, by one who cannot read too. Only in the
+ * order by progress, where the new games stand together, after those under way.
+ */
+function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
+  const s = GAMES_STRINGS[locale];
+  const title = game.title[locale];
+  return (
+    <article data-new-game={game.id}
+      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:active]:translate-y-0.5')}>
+      {/* (over the whole card, under the bookmark) */}
+      <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen}
+        className="absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring" />
+      <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
+      <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
+      <div className="flex flex-1 items-center gap-2 p-3 max-[359px]:p-2">
+        <div className="grid min-w-0 flex-1 gap-1">
+          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere]">{title}</h2>
+          {/* (how many levels it has, as on every card: D-157) */}
+          <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
+        </div>
+        <Button asChild size="icon-sm" className="shrink-0"><span aria-hidden><Play className="fill-current" /></span></Button>
+      </div>
+    </article>
+  );
+}
 
 /** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
 function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
