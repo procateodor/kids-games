@@ -18,7 +18,7 @@ const seed = (page: Page, locale: 'ro' | 'en') => page.addInitScript((l) => {
  */
 const DESIGNED_TRUNCATION = ['[data-truncate]'];
 
-const SHELL = ['/jocuri', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/sarpele/', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/trosc/', '/jocuri/cuvintel/', '/jocuri/clasament/', '/jocuri/misiuni/', '/nu-exista'];
+const SHELL = ['/jocuri', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/trosc/', '/jocuri/cuvintel/', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista'];
 
 for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseudo=1']] as const) {
   for (const [w, h] of [[1024, 768], [1920, 1080]] as const) {
@@ -285,7 +285,7 @@ test.describe('the pills in a game’s bar', () => {
  * Phones, both languages: the pages and the panels a child or a parent opens on them. Nothing is cut or spills, and no key
  * passes the padding of what holds it (the filters' two keys did, at 390 px; two games' names were cut at 320 px).
  */
-const PHONE_PAGES = ['/', '/jocuri/', '/jocuri/sarpele/', '/jocuri/paznicii/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/clasament/', '/jocuri/misiuni/', '/nu-exista'];
+const PHONE_PAGES = ['/', '/jocuri/', '/jocuri/sarpele/', '/jocuri/paznicii/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista'];
 const fits = async (page: Page) => {
   await page.waitForTimeout(700);
   // (the number of filters on is a badge set on the corner of its key)
@@ -411,7 +411,7 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
       await seed(page, 'ro');
       await playedBefore(page);
-      for (const path of ['/', '/jocuri/', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/clasament/', '/jocuri/misiuni/', '/nu-exista']) {
+      for (const path of ['/', '/jocuri/', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista']) {
         await test.step(path, async () => {
           await page.goto(path);
           await expect(page.locator('main h1').first()).toBeVisible();

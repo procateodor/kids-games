@@ -32,7 +32,7 @@ export function createGame(cfg: GameConfig): GameState {
   return {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     rocket: { x: FIELD.w / 2, y: ROCKET.home, px: FIELD.w / 2, py: ROCKET.home, bubbles: L.bubbles, power: L.power, beam: L.beam, flashes: L.flashes, charge: 0, safe: 0, fireIn: 20, lean: 0 },
-    input: { tx: NaN, ty: NaN, hx: 0, hy: 0, flash: false },
+    input: { tx: NaN, ty: NaN, hx: 0, hy: 0, kx: 0, ky: 0, flash: false },
     enemies: Array.from({ length: MAX.enemies }, newEnemy),
     shots: Array.from({ length: MAX.shots }, newShot),
     hazards: Array.from({ length: MAX.hazards }, newHazard),
@@ -188,13 +188,23 @@ export function bump(s: GameState): void {
 
 /* ---------------- the rocket ---------------- */
 
+/**
+ * A held way starts gently and quickens (shares of the rocket's speed; the last over two thirds of a second). A key is
+ * let go a tenth of a second late, and at the speed that suits a finger's place a short press flew the rocket past
+ * every gap: with the same reactions a player who won every flight by finger won one to five in ten by keys.
+ */
+const HELD = { from: 0.3, to: 0.6, steps: 40 };
+const quicken = (k: number, h: number): number => (!h ? 0 : Math.sign(h) * (Math.sign(k) === Math.sign(h) ? Math.min(HELD.to, Math.abs(k) + (HELD.to - HELD.from) / HELD.steps) : HELD.from));
+
 function moveRocket(s: GameState): void {
   const r = s.rocket;
   const i = s.input;
   r.px = r.x;
   r.py = r.y;
   const v = s.cfg.loadout.speed * DT;
-  if (i.hx || i.hy) { r.x += i.hx * v * 0.8; r.y += i.hy * v * 0.8; }
+  i.kx = quicken(i.kx, i.hx);
+  i.ky = quicken(i.ky, i.hy);
+  if (i.hx || i.hy) { r.x += Math.abs(i.hx) * i.kx * v; r.y += Math.abs(i.hy) * i.ky * v; }
   else if (!Number.isNaN(i.tx)) {
     // the wind carries the place the rocket is flying to as well: the player pushes back
     if (s.push) i.tx = clamp(i.tx + s.push * DT, ROCKET.side, FIELD.w - ROCKET.side);

@@ -231,7 +231,7 @@ export interface GameState {
   timeMs: number;
   rocket: Rocket;
   /** What the player asks: a place to go to (a finger, the mouse; NaN none), a way held (keys, a stick), the flash. */
-  input: { tx: number; ty: number; hx: number; hy: number; flash: boolean };
+  input: { tx: number; ty: number; hx: number; hy: number; /** What share of the rocket's speed a held way has come to, each part with its sign. */ kx: number; ky: number; flash: boolean };
   enemies: Enemy[];
   shots: Shot[];
   hazards: Hazard[];

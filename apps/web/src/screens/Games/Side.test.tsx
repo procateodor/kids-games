@@ -80,7 +80,7 @@ describe('the week’s league', () => {
     const weekStart = '2026-12-14';
     data.league = { ...data.league, tier: 1, pending: { weekStart, rank: 1, fromTier: 0, toTier: 1, outcome: 'promoted' } as never };
     const now = Date.now();
-    render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />);
+    render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />, { wrapper: MemoryRouter });
     expect(screen.getByText('Bravo! Ai urcat în Liga de Argint!')).toBeInTheDocument();
   });
 });
@@ -97,7 +97,7 @@ describe('the league, for a child', () => {
 
   it('shows each rival as the animal it is, and says they are invented', () => {
     const { data, now } = last();
-    render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />);
+    render(<LeagueBoard data={data} now={now} locale="ro" titleId="t" />, { wrapper: MemoryRouter });
     const animals = [...document.querySelectorAll('[data-slot=league-table] [data-animal]')].map((e) => e.getAttribute('data-animal'));
     expect(animals).toEqual(selectLeague(data, now).rows.filter((r) => !r.isPlayer).map((r) => r.animal));
     expect(screen.getByText('Animalele din ligă sunt prieteni inventați, nu copii adevărați.')).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('the league, for a child', () => {
     const seen = new Set<string>();
     for (let week = 0; week < 60 && seen.size < RIVALS.length; week++) {
       const data = emptyData();
-      const { unmount } = render(<LeagueBoard data={data} now={now + week * 7 * 86_400_000} locale="en" titleId="t" />);
+      const { unmount } = render(<LeagueBoard data={data} now={now + week * 7 * 86_400_000} locale="en" titleId="t" />, { wrapper: MemoryRouter });
       for (const e of document.querySelectorAll('[data-animal]')) seen.add(e.getAttribute('data-animal')!);
       unmount();
     }
@@ -134,7 +134,7 @@ describe('the league, for a child', () => {
       return data;
     };
     for (const [before, text] of [[2100, 'Bravo! Ești în fruntea clasamentului. Încă 101 XP și treci și de săptămâna ta trecută.'], [1500, 'Bravo! Ești în fruntea clasamentului. Ai trecut și de săptămâna ta trecută!'], [9000, 'Bravo! Ești în fruntea clasamentului.'], [0, 'Bravo! Ești în fruntea clasamentului.']] as const) {
-      const { unmount } = render(<LeagueBoard data={at(before)} now={now} locale="ro" titleId="t" />);
+      const { unmount } = render(<LeagueBoard data={at(before)} now={now} locale="ro" titleId="t" />, { wrapper: MemoryRouter });
       expect(screen.getByText(text)).toBeInTheDocument();
       unmount();
     }
@@ -144,7 +144,7 @@ describe('the league, for a child', () => {
     for (const [tier, locale, says] of [[1, 'ro', 'Primii 5 urcă în liga următoare'], [9, 'ro', 'Ai ajuns în cea mai înaltă ligă!'], [9, 'en', 'You reached the highest league!']] as const) {
       const { data } = last();
       data.league.tier = tier;
-      const { unmount } = render(<LeagueBoard data={data} now={now} locale={locale} titleId="t" />);
+      const { unmount } = render(<LeagueBoard data={data} now={now} locale={locale} titleId="t" />, { wrapper: MemoryRouter });
       expect(screen.getByText(says)).toBeInTheDocument();
       expect(document.body.textContent).not.toMatch(/coboar|cobor|demotion|move down/i);
       expect(document.querySelector('[data-slot=league-table] .text-danger-text')).toBeNull();

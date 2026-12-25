@@ -141,8 +141,14 @@ export const paceAt = (stage: number): number => Math.min(1.15, 0.86 + 0.004 * s
 export const coinAt = (stage: number): number => 0.55 + stage / 200;
 /** The third place is where a small child, still in the first clothes, was stopped (D-207): fewer wait in its rooms, by a seventh from its third trail on, and by a little more on the way to its big one. */
 const easeAt = (stage: number): number => (stage > 24 || stage < 17 ? 1 : stage < 19 ? 0.93 : stage < 24 ? 0.86 : 0.72);
+/**
+ * The fourth trails of the fourth and fifth places bring a new Mudling among all that came before, and there a clumsy
+ * player was stopped as nowhere else on the path (simulated: a quarter won at the first try, two thirds and more in the
+ * trails beside them): fewer wait in their rooms. Their third star's time is as it was.
+ */
+const FRESH_EASE: Readonly<Record<number, number>> = { 28: 0.7, 36: 0.6 };
 /** A room's budget of Mudlings: more along the path, and more in a trail's later rooms. */
-const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1) * easeAt(stage);
+const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1) * easeAt(stage) * (FRESH_EASE[stage] ?? 1);
 
 /** The time of the third star, in seconds: what a sharp simulated player needs for such a trail, and four fifths more. */
 const parOf = (rooms: readonly RoomPlan[], hpK: number, boss: boolean): number =>
@@ -202,7 +208,7 @@ function build(): LevelDef[] {
       levels.push({
         id: `u${place + 1}-${index}`, unit: place + 1, index, ...(boss ? { boss: true } : {}), title, ...(tip ? { tip } : {}),
         place, stage, rooms, kinds: kindsAt(place, index), ...(way?.cast && { cast: way.cast }), ...(fresh ? { fresh } : {}),
-        hpK: hpAt(stage), paceK: paceAt(stage), coinK: coinAt(stage), par: parOf(rooms, hpAt(stage), boss),
+        hpK: hpAt(stage), paceK: paceAt(stage), coinK: coinAt(stage), par: parOf(rooms, hpAt(stage) / (FRESH_EASE[stage] ?? 1), boss),
         splats: splatsOf(place, index),
       });
     }

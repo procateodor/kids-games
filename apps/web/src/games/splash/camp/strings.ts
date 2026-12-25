@@ -36,7 +36,7 @@ export interface CampStrings {
   shopAbout: string;
   buy: (name: string, price: number) => string;
   bought: (name: string) => string;
-  owned: string;
+  putOn: string;
   pathTitle: string;
   at: (place: number, trail: number) => string;
   pathAbout: string;
@@ -117,7 +117,7 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     shopAbout: 'Aici se cumpără doar cu stropi adunați pe potecă. Prețul e cel scris, iar ce cumperi rămâne al tău.',
     buy: (name, price) => `Cumpără ${name}, pentru ${roCount(price, 'strop', 'stropi')}`,
     bought: (name) => `Ai cumpărat: ${name}.`,
-    owned: 'Îl ai deja',
+    putOn: 'Poartă',
     pathTitle: 'De pe potecă',
     at: (place, trail) => `locul ${place}, poteca ${trail}`,
     pathAbout: 'Restul echipamentului se primește la prima terminare a acestor poteci:',
@@ -196,7 +196,7 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     shopAbout: 'Here things are bought only with drops gathered on the trail. The price is the one written, and what you buy stays yours.',
     buy: (name, price) => `Buy ${name}, for ${enCount(price, 'drop', 'drops')}`,
     bought: (name) => `You bought: ${name}.`,
-    owned: 'You have it',
+    putOn: 'Wear',
     pathTitle: 'From the trail',
     at: (place, trail) => `place ${place}, trail ${trail}`,
     pathAbout: 'The rest of the gear comes at the first finish of these trails:',

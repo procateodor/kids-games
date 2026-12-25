@@ -14,6 +14,9 @@ import {
   selectQuests, selectStreak, nextRival, type AchievementId, type GamificationData, type LeagueView, type RivalId, type StreakDay,
   useGamificationStore,
 } from '@/platform/gamification';
+import { ToMe, YourRow } from '@/avatar/ToMe';
+import { MyFace } from '@/avatar/MyFace';
+import { useAvatar } from '@/avatar/store';
 import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
@@ -34,7 +37,7 @@ import { useHub } from '@/platform/hub/hubStore';
 interface SideProps { data: GamificationData; now: number; locale: Locale }
 type Part = SideProps & { s: GamesStrings };
 /** The games' pages: the games (and each game's own page), the league, and the quests. */
-export type GamesPage = 'games' | 'league' | 'quests';
+export type GamesPage = 'games' | 'league' | 'quests' | 'me';
 
 const MIN = 60_000;
 /** The time until a moment, as a countdown says it (D-173: the two largest units, never „0 h”). */
@@ -443,10 +446,11 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   const s = GAMES_STRINGS[locale];
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
+  const mine = useAvatar((a) => !!a.look);
   const rows = league.rows.map((r) => ({
-    id: r.id, name: r.isPlayer ? s.league.you : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
+    id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
     // (their faces: a child who cannot read yet met fourteen initials)
-    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!"><StarIcon /></span>,
+    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!">{mine ? <MyFace size={44} /> : <StarIcon />}</span>,
   }));
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
   const title = s.league.title(g.league[league.tierId]);
@@ -486,7 +490,7 @@ function AheadCard({ league, locale }: { league: LeagueView; locale: Locale }) {
   const g = gamificationStrings[locale];
   const [passed] = useState(lastPassed);
   useEffect(() => forgetPassed, []);
-  if (league.playerXp === 0) return <p className="text-center text-body font-extrabold text-heading">{s.league.unranked}</p>;
+  if (league.playerXp === 0) return <div className="grid justify-items-center gap-2"><p className="text-center text-body font-extrabold text-heading">{s.league.unranked}</p><ToMe locale={locale} /></div>;
   const next = nextRival(league);
   return (
     <div data-ahead={next?.rival.id ?? 'first'} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-info-soft p-4">
@@ -496,6 +500,7 @@ function AheadCard({ league, locale }: { league: LeagueView; locale: Locale }) {
         <p className="text-body font-extrabold text-heading">{s.leaguePage.placeIs} {league.playerRank}</p>
         <p className="text-small font-bold text-foreground">{aheadLine(league, locale)}</p>
       </div>
+      <ToMe locale={locale} />
     </div>
   );
 }
@@ -637,7 +642,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
 
 /* ---------- achievements ---------- */
 
-const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
+export const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
   length: <Ruler aria-hidden />,
   levels: <Footprints aria-hidden />,
   perfect: <Crown aria-hidden />,
@@ -646,7 +651,7 @@ const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
   food: <Apple aria-hidden />,
   powerUps: <Trophy aria-hidden />,
 };
-const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
+export const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
 
 /**
  * The tier of each achievement as the child last saw it (or had it as the app opened), in memory for this visit alone:
