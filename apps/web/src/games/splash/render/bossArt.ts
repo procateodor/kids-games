@@ -202,7 +202,7 @@ export function drawBoss(ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, 
   ctx.restore();
 }
 
-/* ---------------- how a big one comes, and how the place takes it (D-216) ---------------- */
+/* ---------------- how a big one comes, and how the place takes it (D-220) ---------------- */
 
 /** A big one here: how dark it has made the place (0 to 1), where it stands (pixels) and its radius, since when it is announced, and since when and where it is clean (ms; below 0: not yet). */
 export interface Omen { dusk: number; x: number; y: number; r: number; since: number; glad: number; gx: number; gy: number }

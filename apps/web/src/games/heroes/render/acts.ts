@@ -5,7 +5,7 @@ import { blob, dot, heart, oval, type Ctx, type Field, type Pose } from './art';
 import type { Palette } from './palette';
 
 /**
- * A special is seen (D-216): its hero does what its name says. The rabbit goes head over heels to a Grump, the
+ * A special is seen (D-220): its hero does what its name says. The rabbit goes head over heels to a Grump, the
  * woodpecker knocks three times, the bear hugs, the kite fetches the furthest one, leaves let their dew fall on tired
  * friends. Each act is the same length for everyone's eye: a wind-up on the very frame of the press, the moment it
  * lands about a third of a second later, a soft end. What the special did (numbers, sparks, a Grump that leaves, a

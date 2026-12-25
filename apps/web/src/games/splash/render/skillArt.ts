@@ -125,7 +125,7 @@ export function drawSkill(ctx: Ctx, id: SkillId, size: number, pal: Palette): vo
 export const GAIN_MS = 1150;
 const DIVE = 480;
 /**
- * A skill just taken (D-216): its picture stands over the hero's head in a wheel of light, dives into it, and a ring of
+ * A skill just taken (D-220): its picture stands over the hero's head in a wheel of light, dives into it, and a ring of
  * water runs out over the ground. `(x, y)` is the hero's middle, `r` half its height, `u` a tile. Without motion the
  * picture fades in and out where it stands.
  */
