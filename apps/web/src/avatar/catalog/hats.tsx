@@ -67,7 +67,7 @@ export const HATS: readonly Item<HatArt>[] = [
   piece('woolly', 'Căciulă ciobănească', 'Shepherd’s fleece hat', {
     art: () => <>{p('M30.5 44C30 30 37 13 50 7.5c10-4 21-.5 21 6 0 3-2 5-4 6 13 4 22.5 12 22.5 24.5Z', '#e8d5ae')}{p('M50 7.5c10-4 21-.5 21 6 0 3-2 5-4 6-5-1-13-5-17-12Z', '#f6ead0')}{many([[35, 41], [44.5, 44], [55, 45.3], [65.5, 45.3], [76, 44], [85, 41]], o(0, 0, 5.6, '#cfb482'))}{l('M42 33q2-3 5-2M52 24q2-3 5-1.5M59 35q2.5-3 5.5-1M73 32q2-2.5 5-.5M45 21q1-2 3-2M66 26q2-2 4-.5', '#cfb482', 2.2)}</>,
   }),
-  piece('mushroom', 'Pălărie de hrib', 'Mushroom hat', {
+  piece('mushroom', 'Pălărie de hrib', 'Mushroom hat', { need: { gems: 15 },
     art: () => <>{p('M22 40c0-17 16-28 38-28s38 11 38 28c0 5-5 6-10 6H32c-5 0-10-1-10-6Z', '#b5713a')}{p('M24 41c10-5 62-5 72 0 0 4-4 5.5-8 5.5H32c-4 0-8-1.5-8-5.5Z', '#f4e2bd')}{l('M34 26q6-7 15-8.5', '#d59a62', 3.6)}{l('M42 40.5v4M51 39.8v4.7M60 39.5v5M69 39.8v4.7M78 40.5v4', '#dcc08c', 1.6)}</>,
   }),
   piece('rain', 'Pălărie de ploaie', 'Rain hat', {
@@ -79,7 +79,7 @@ export const HATS: readonly Item<HatArt>[] = [
   piece('fire', 'Cască de pompier', 'Firefighter’s helmet', { ears: 'tuck',
     art: () => <>{p('M23 45c5-1 7-5 8-10 3-13 14-19 29-19s26 6 29 19c1 5 3 9 8 10 2 5-3 6-8 5-19-4-39-4-58 0-5 1-10 0-8-5Z', RED_D)}{p('M31 40c0-15 12-24 29-24s29 9 29 24c-19-4-39-4-58 0Z', RED)}{p('M56.5 14h7l1 23h-9Z', '#ffd84d')}{p('M52 27h16v8q0 5-8 8-8-3-8-8Z', '#ffd84d')}{p('M60 30c4 3 4 5 3 7.5q-3 2-6 0C56 35 58 34 60 30Z', RED)}</>,
   }),
-  piece('nest', 'Cuib cu pui', 'Nest with a chick', {
+  piece('nest', 'Cuib cu pui', 'Nest with a chick', { need: { gems: 30 },
     art: () => <>{o(61, 21, 9.5, '#ffd84d')}{o(58, 19.5, 1.3, INK)}{o(65, 19.5, 1.3, INK)}{p('M59.5 21.5h4l-2 3Z', '#ff8a2a')}{l('M61 12q-1-3 2-4', '#ffd84d', 2.4)}{o(47, 26, 5, '#bfe6f5')}{o(76, 26, 5, '#bfe6f5')}{p('M35 28q25 8 50 0 1 13-7 17-18 4-36 0-8-4-7-17Z', '#a4703f')}{l('M33 31l15 3M44 28l16 6M58 33l15-4M72 34l15-5M38 38l17 1M52 42l16-3M66 40l16-2M31 26l7 4M89 25l-6 5M44 45l-7-3', '#c9935a', 2.2)}{l('M40 34l12 2M62 37l14-1', '#7d5228', 2)}</>,
   }),
   piece('astronaut', 'Cască de astronaut', 'Astronaut’s helmet', { ears: 'tuck', need: { game: 'racheta', stars: 9 },

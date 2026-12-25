@@ -24,6 +24,12 @@ const DIAMOND = 'M0-2.3 1.9 0 0 2.3-1.9 0Z';
 /** Bibs with braces: dungarees over what is worn below. */
 const bibs = (c: string) => <>{p('M37 98q1-4 6-4h5V86q0-2 2-2h20q2 0 2 2v8h5q5 0 6 4 .5 7.5-7.5 7.5h-31Q36.5 105.5 37 98Z', c)}{both(l('M50.5 86l-4-11', c, 4))}</>;
 
+/** The word game's own piece. It joins the list below in the change that puts `words` in the registry of the games. */
+export const LETTERS: Item<ClothesArt> = piece('letters', 'Pulover cu litere', 'Letter jumper', { need: { game: 'words', stars: 9 },
+  art: () => <>{trousers('#5f43b8', '#472f92')}{p(SHIRT, '#fff1d6')}{p(HEM, '#ffcf4a')}{l('M49 79q11 6 22 0', '#ffcf4a', 4)}{l('M43.5 92l3.3-8 3.3 8M45 89.8h3.6', '#ff5c7c', 2.6)}{l('M57 84v8M57 84q5 0 5 2t-5 2q6 0 6 2t-6 2', '#2f9fe0', 2.6)}{l('M76 85.5q-5.500-3-6.500 2.500t6.500 3', '#5fae34', 2.6)}</>,
+  sleeve: () => ({ c: '#f0d9ab', cuff: '#ff5c7c', long: true }), foot: () => '#ff5c7c',
+});
+
 export const CLOTHES: readonly Item<ClothesArt>[] = [
   piece('shirt', 'Tricou', 'T-shirt', { tinted: true,
     art: ({ clothes }) => <>{trousers(NAVY, BOOT)}{p(SHIRT, clothes.c)}{l('M50 79.5q10 6 20 0', clothes.d, 2.6)}{l('M41 91.5h38', clothes.d, 1.6)}</>,
@@ -101,7 +107,7 @@ export const CLOTHES: readonly Item<ClothesArt>[] = [
     art: () => <>{p(COAT, PAPER)}{both(l('M42.5 85q-2.5 6-2.5 13', '#ff9d33', 2.8))}{l('M48 79q12 7 24 0', '#ff9d33', 4)}{b(49, 86.5, 22, 11, 3.5, PAPER_D)}{o(54, 90.5, 2, '#ff5c5c')}{o(60, 90.5, 2, GOLD)}{o(66, 90.5, 2, '#35b6f0')}{l('M52.5 94.5h15', '#8ea0b3', 1.8)}</>,
     sleeve: () => ({ c: PAPER_D, cuff: '#ff9d33', long: true }), foot: () => '#8ea0b3',
   }),
-  piece('pumpkin', 'Costum de dovleac', 'Pumpkin costume', {
+  piece('pumpkin', 'Costum de dovleac', 'Pumpkin costume', { need: { gems: 30 },
     art: () => <>{both(<>{e(38.5, 92, 9, 11.5, '#e06d00')}{e(47, 92, 10.5, 13.5, '#ff8a1f')}</>)}{e(60, 92.5, 9.5, 14, '#ffa347')}{both(p('M60 77c-5-1-12-2-17 .5 1 3 4 5 7 5 0 2 1 4 3 5.5 3-1 5-3 7-6Z', '#5fae34'))}{l('M60 80v7M49 80l5 2M71 80l-5 2', '#3f8420', 1.6)}</>,
     foot: () => '#3f8420',
   }),

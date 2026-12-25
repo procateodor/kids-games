@@ -1,4 +1,4 @@
-import { TINTS, type DrawerId, type Look, type Outfit, type TintId, type Wardrobe } from '../types';
+import { TINTS, type DrawerId, type Look, type Outfit, type Piece, type TintId, type Wardrobe } from '../types';
 import { CLOTHS, HAIRS, type Dye } from './colours';
 import { BACKS } from './backs';
 import { CLOTHES } from './clothes';
@@ -11,9 +11,13 @@ import { KINDS } from './kinds';
 import { PALS } from './pals';
 import { SCENES } from './scenes';
 
+/** Free pieces first, then the ones for gems, then the ones for stars; within each, the order they are drawn in. */
+const rank = ({ need }: Piece) => (!need ? 0 : 'gems' in need ? 1 : 2);
+const sorted = <T extends Piece>(list: readonly T[]): readonly T[] => [...list].sort((a, b) => rank(a) - rank(b));
+
 /** Every drawer with its pieces and their drawings. */
 export const DRAWN = {
-  kind: KINDS, marks: MARKS, eyes: EYES, mouth: MOUTHS, hair: HAIR, hat: HATS, glasses: GLASSES, clothes: CLOTHES, back: BACKS, hand: HANDS, pal: PALS, scene: SCENES,
+  kind: sorted(KINDS), marks: sorted(MARKS), eyes: sorted(EYES), mouth: sorted(MOUTHS), hair: sorted(HAIR), hat: sorted(HATS), glasses: sorted(GLASSES), clothes: sorted(CLOTHES), back: sorted(BACKS), hand: sorted(HANDS), pal: sorted(PALS), scene: sorted(SCENES),
 } satisfies Wardrobe['drawers'];
 
 /** The colours a part may have. */
@@ -29,8 +33,20 @@ const first: Look = {
   stance: 'wave',
 };
 
+const set = (id: string, ro: string, en: string, pieces: Outfit['pieces'], tints: Outfit['tints']): Outfit => ({ id, name: { ro, en }, pieces, tints });
 const outfits: readonly Outfit[] = [
-  { id: 'walker', name: { ro: 'La plimbare', en: 'Out for a walk' }, pieces: { hat: 'cap', clothes: 'overalls', back: 'rucksack', hand: 'flower' }, tints: { hat: 'red', clothes: 'blue', back: 'orange' } },
+  set('walker', 'La plimbare', 'Out for a walk', { hat: 'cap', clothes: 'overalls', back: 'rucksack', hand: 'flower', scene: 'meadow' }, { hat: 'red', clothes: 'blue', back: 'orange' }),
+  set('ship', 'Pe corabie', 'On the pirate ship', { hat: 'pirate', clothes: 'pirate', hand: 'flag', pal: 'crab', scene: 'sea' }, {}),
+  set('magic', 'Noapte de vrajă', 'A night of magic', { hat: 'wizard', clothes: 'pyjamas', back: 'cape', hand: 'lantern', pal: 'bat', scene: 'night' }, { hat: 'purple', clothes: 'navy', back: 'purple' }),
+  set('snow', 'Zi cu zăpadă', 'Snow day', { hat: 'beanie', clothes: 'jacket', hand: 'mug', pal: 'snowman', scene: 'winter' }, { hat: 'red', clothes: 'teal' }),
+  set('dive', 'La scufundări', 'Going diving', { glasses: 'diver', clothes: 'ring', hand: 'net', pal: 'octopus', scene: 'sea' }, {}),
+  set('dance', 'La horă', 'At the village dance', { hat: 'wreath', clothes: 'ie', hand: 'trumpet', pal: 'chick', scene: 'mountains' }, {}),
+  set('garden', 'În grădină', 'In the garden', { hat: 'straw', clothes: 'gardener', hand: 'flower', pal: 'butterfly', scene: 'autumn' }, { clothes: 'orange' }),
+  set('painter', 'Atelier de pictură', 'Painting studio', { hat: 'beret', glasses: 'round', clothes: 'stripes', hand: 'brush', pal: 'kitten', scene: 'room' }, { hat: 'red', clothes: 'red' }),
+  set('match', 'Zi de meci', 'Match day', { clothes: 'football', hand: 'ball', pal: 'puppy', scene: 'playground' }, { clothes: 'green' }),
+  set('concert', 'Concert', 'Concert', { hat: 'headphones', glasses: 'sun', clothes: 'hoodie', back: 'guitar', hand: 'microphone', scene: 'city' }, { hat: 'teal', clothes: 'purple' }),
+  set('doctor', 'La doctor', 'At the doctor’s', { marks: 'plaster', glasses: 'round', clothes: 'doctor', hand: 'teddy', scene: 'room' }, {}),
+  set('stars', 'Spre stele', 'To the stars', { clothes: 'space', back: 'dragonfly', hand: 'flag', pal: 'robot', scene: 'night' }, {}),
 ];
 
 export const WARDROBE: Wardrobe = { drawers: DRAWN, colours: dyesOf, outfits, first };

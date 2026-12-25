@@ -44,7 +44,7 @@ export const BACKS: readonly Item<BackArt>[] = [
   piece('feathers', 'Aripi cu pene', 'Feather wings', {
     art: ({ live }) => fluttering(live, SHOULDERS, both(<>{fan(['#c3d2e0', '#cfdbe7', '#c3d2e0', '#cfdbe7', '#c3d2e0'], 52, -18, 50, 26, 6)}{fan(['#e9f0f7', '#f4f8fc', '#e9f0f7', '#f4f8fc'], 48, -10, 34, 20, 6)}</>)),
   }),
-  piece('dragon', 'Aripi de dragon', 'Dragon wings', { tinted: true,
+  piece('dragon', 'Aripi de dragon', 'Dragon wings', { need: { gems: 40 }, tinted: true,
     art: ({ back, live }) => fluttering(live, SHOULDERS, both(<>{p('M54 82C46 62 30 46 10 38c1 7-1 12-6 16 6 2 9 7 8 14 5-2 10 1 11 7 5-3 10-1 12 5 6-2 12 0 19 5Z', back.c)}{l('M52 80C44 64 30 50 12 41M50 80C38 72 26 68 13 67M50 81Q36 77 24 75', back.d, 2.6)}{p('M10 38q-1-5-5-7-1 6 2 9Z', back.l)}</>)),
   }),
   piece('ladybird', 'Aripi de buburuză', 'Ladybird wings', {
@@ -77,7 +77,7 @@ export const BACKS: readonly Item<BackArt>[] = [
     art: ({ live }) => fluttering(live, SHOULDERS, both(<>{fan(['#ff9d33', '#ffb63d', '#ff9d33', '#ffb63d', '#ff9d33', '#ffb63d'], 60, -24, 56, 30, 4.6)}{fan(['#ffd23f', '#ffe07a', '#ffd23f', '#ffe07a', '#ffd23f'], 53, -16, 44, 26, 4.2)}{fan(['#fff2c9', '#fff2c9', '#fff2c9'], 40, -6, 26, 18, 3)}{many([[17.5, 27.5, 0, 0.7], [4, 48, 0, 0.5], [2.5, 70, 0, 0.5]], p(STAR, '#ffe07a'))}</>)),
   }),
   piece('hero', 'Pelerina eroilor', 'Heroes’ cape', { need: { game: 'eroii', stars: 9 },
-    art: ({ live }) => swaying(live, SHOULDERS, <>{p('M46 74h30c14-1 26-6 35-15 6 14 5 32-4 44-5-3-10-2-13 2-4-2-8-2-11-1L60 90 44 96Z', '#b3203a')}{p('M46 74h30c13-1 24-5 33-13 5 12 4 27-3 37.5-5-2.5-10-2-14 1.5-4-2-7-2-10-1L60 88 44 94Z', '#f0394f')}{l('M88 80q6 8 4 18M99 74q5 8 3 20', '#b3203a', 2.2)}{at(97, 86, p(STAR, GOLD), 10, 1.7)}</>),
+    art: ({ live }) => swaying(live, SHOULDERS, <><g transform="matrix(-1 0 0 1 120 0)">{p('M46 74h30c14-1 26-6 35-15 6 14 5 32-4 44-5-3-10-2-13 2-4-2-8-2-11-1L60 90 44 96Z', '#b3203a')}{p('M46 74h30c13-1 24-5 33-13 5 12 4 27-3 37.5-5-2.5-10-2-14 1.5-4-2-7-2-10-1L60 88 44 94Z', '#f0394f')}{l('M88 80q6 8 4 18M99 74q5 8 3 20', '#b3203a', 2.2)}</g>{at(23, 86, p(STAR, GOLD), -10, 1.7)}</>),
     front: () => <>{l('M46 77q14 8 28 0', GOLD, 4.2)}{at(60, 82.5, <>{o(0, 0, 5.5, '#b3203a')}{p(STAR, '#ffe28a')}</>)}</>,
   }),
   piece('rainbow', 'Aripi-curcubeu', 'Rainbow wings', { need: { stars: 350 },
