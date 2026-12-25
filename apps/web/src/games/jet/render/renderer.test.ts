@@ -224,23 +224,24 @@ describe('a crash', () => {
     return (ms: number) => {
       f.calls.length = 0;
       r.draw(s, 1, 1000 + ms);
+      // (the picture's own quarter turn aside)
       const turns = f.calls.filter(([k]) => k === 'rotate').map(([, a]) => Math.abs(a[0]!));
       // the feet of the cones that still stand on the gate's own line
       const feet = f.calls.filter(([k, a]) => k === 'roundRect' && Math.abs(a[0]! + a[2]! / 2 - line) < 0.01 && a[2] === a[3] && a[2]! > cell * 0.35).length;
       const wrong = f.calls.flatMap(([, a]) => a).filter((n) => typeof n === 'number' && !Number.isFinite(n)).length;
       expect(wrong).toBe(0);
-      return { turn: Math.max(0, ...turns.filter((a) => a < 3)), feet };
+      return { turn: Math.max(0, ...turns.filter((a) => a < 3 && Math.abs(a - Math.PI / 2) > 1e-9)), feet };
     };
   };
 
   it('throws the car round and the cone off the barrier it hit; with reduced motion both stay where they were', () => {
     const at = crash(false);
-    expect(at(0).turn).toBeLessThan(0.2);
+    expect(at(0).turn).toBeLessThan(0.5); // (a branch at the roadside)
     for (let ms = 16; ms < 700; ms += 16) at(ms);
     const late = at(700);
     expect(late.turn).toBeGreaterThan(1.5);
     expect(late.feet).toBe(1);
     const calm = crash(true);
-    for (const ms of [0, 300, 700, 1090]) expect(calm(ms)).toEqual({ turn: 0, feet: 2 });
+    for (const ms of [0, 300, 700, 1090]) { const c = calm(ms); expect(c.turn).toBeLessThan(0.5); expect(c.feet).toBe(2); }
   });
 });

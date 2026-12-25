@@ -123,7 +123,7 @@ export class JetRenderer {
   private readonly road: Road = { u0: 0, u1: 0, top: 0, high: 0, zero: 0, cell: 1 };
   private puffAt = 0;
   /** After a crash (spin.ts): the side it was hit on, the gate or the rock it hit, and where the car and what flew off it are. */
-  private side: -1 | 1 = 1;
+  private hitSide: -1 | 1 = 1;
   private hitGate = -1;
   private hitRock = -1;
   private readonly spun: Spin = { press: 0, back: 0, across: 0, turn: 0, lift: 0 };
@@ -278,13 +278,13 @@ export class JetRenderer {
     const gate = s.gates.find((g) => Math.abs(g.x - s.dist) < (GATE_LEN + PLAYER.len) / 2 && (s.y - half < g.lo || s.y + half > g.hi));
     if (gate) {
       this.hitGate = gate.id;
-      this.side = s.y < (gate.lo + gate.hi) / 2 ? -1 : 1;
-      this.burst(x, y + this.side * half, rgb(pal.danger), 14, 6, 0.12, true);
-      this.burst(x, y + this.side * half, pal.barrierLight, 12, 5, 0.11, true);
+      this.hitSide = s.y < (gate.lo + gate.hi) / 2 ? -1 : 1;
+      this.burst(x, y + this.hitSide * half, rgb(pal.danger), 14, 6, 0.12, true);
+      this.burst(x, y + this.hitSide * half, pal.barrierLight, 12, 5, 0.11, true);
       return;
     }
     const rock = s.rocks.find((r) => Math.abs(r.x - s.dist) < r.r + PLAYER.len / 2 && Math.abs(r.y - s.y) < r.r + half);
-    if (rock) { this.hitRock = rock.id; this.side = rock.y < s.y ? -1 : 1; }
+    if (rock) { this.hitRock = rock.id; this.hitSide = rock.y < s.y ? -1 : 1; }
     this.burst(x, y, pal.rock, 14, 5.5, 0.12, true);
     this.burst(x, y, pal.rockLight, 12, 4.5, 0.1, true);
   }
@@ -643,7 +643,7 @@ export class JetRenderer {
     const wind = since < 0 || since > 1200 || this.reducedMotion ? 0 : Math.sin(since / 95) * Math.exp(-since / 330) * 0.13;
     const cone = cell * 0.2 * (1 + Math.abs(wind) * 1.6);
     // the arm the car ran into is knocked round about its kerb, and its cone has flown (`drawLoose`)
-    const hit = g.id === this.hitGate && !this.reducedMotion ? (this.side < 0 ? 0 : 1) : -1;
+    const hit = g.id === this.hitGate && !this.reducedMotion ? (this.hitSide < 0 ? 0 : 1) : -1;
     const u = (now - this.crashAt) / 1000;
     for (let side = 0; side < 2; side++) {
       const swing = side === hit ? 0.3 * (1 - Math.exp(-u * 14)) + 0.16 * Math.sin(u * 24) * Math.exp(-u * 5) : wind;
@@ -656,7 +656,7 @@ export class JetRenderer {
       if (side !== hit) drawCone(ctx, pal, x, this.sy(side ? hi : lo) + (side ? cone : -cone), cone);
       ctx.restore();
       if (side === hit) {
-        const c = loseCone(u, this.side, this.loose);
+        const c = loseCone(u, this.hitSide, this.loose);
         // (it stays on the road)
         this.drawLoose(this.sx(g.x) + c.along * cell, this.sy(clamp((side ? hi : lo) + (side ? 0.2 : -0.2) + c.across, 0.25, width - 0.25)), c, () => drawCone(ctx, pal, 0, 0, cone));
       }
@@ -700,7 +700,7 @@ export class JetRenderer {
     const crashed = s.status === 'lost' && s.cause === 'obstacle';
     // (thrown back from what it ran into, off its wheels for a moment, and spinning out)
     const since = (now - this.crashAt) / 1000;
-    const spun = crashed && !still ? spin(since, this.side, this.spun) : null;
+    const spun = crashed && !still ? spin(since, this.hitSide, this.spun) : null;
     const half = PLAYER.wid / 2;
     const y = spun ? clamp(this.across + spun.across, half, this.cfg!.width - half) : this.across;
     const x = this.sx(this.cam - (spun?.back ?? 0));
@@ -727,8 +727,8 @@ export class JetRenderer {
     }
 
     if (spun) {
-      const w = loseWheel(since, this.side, this.loose);
-      this.drawLoose(this.sx(this.cam + PLAYER.len * 0.27 + w.along), this.sy(clamp(this.across + this.side * half + w.across, 0.2, this.cfg!.width - 0.2)), w, () => drawWheel(ctx, pal, cell * 0.17, w.flat));
+      const w = loseWheel(since, this.hitSide, this.loose);
+      this.drawLoose(this.sx(this.cam + PLAYER.len * 0.27 + w.along), this.sy(clamp(this.across + this.hitSide * half + w.across, 0.2, this.cfg!.width - 0.2)), w, () => drawWheel(ctx, pal, cell * 0.17, w.flat));
     }
 
     ctx.save();
@@ -752,7 +752,7 @@ export class JetRenderer {
     look.left = live && s.left; look.right = live && s.right;
     look.flick = still ? 1 : (0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13)) * (1 + 0.45 * this.rush);
     look.steer = still ? 0 : this.steer; look.lean = still ? 0 : -this.steer * 2.4;
-    look.dizzy = crashed; look.glad = s.status === 'won'; look.lost = spun ? this.side : 0;
+    look.dizzy = crashed; look.glad = s.status === 'won'; look.lost = spun ? this.hitSide : 0;
     drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);
     ctx.globalAlpha = 1;
     if (crashed) {

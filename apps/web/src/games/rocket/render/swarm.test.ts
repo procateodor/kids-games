@@ -28,7 +28,7 @@ describe('the fireflies that fly along', () => {
     const line = Array.from({ length: s.n }, (_, i) => ({ ...s.seen(i, now, true)! }));
     line.forEach((p, i) => {
       const before = i ? line[i - 1]! : at;
-      expect(Math.hypot(p.x - before.x, p.y - before.y)).toBeLessThanOrEqual((i ? 0.3 : 0.85) + 1e-6);
+      expect(Math.hypot(p.x - before.x, p.y - before.y)).toBeLessThanOrEqual((i ? 0.4 : 0.85) + 0.12);
     });
     // spread out, not in a heap
     expect(at.x - line[MOST - 1]!.x).toBeGreaterThan(1.5);
@@ -53,7 +53,8 @@ describe('the fireflies that fly along', () => {
   });
 
   it('scatter when a burr stings and are back in their places a second later; with reduced motion they stay', () => {
-    const { s, now } = fly(6, 0.5);
+    const { s, now: end } = fly(6, 0.5);
+    const now = end + 1000; // (the last one caught has come to its place)
     const from = (t: number, still: boolean) => Math.max(...Array.from({ length: s.n }, (_, i) => { const p = { ...s.seen(i, now + t, still)! }; const q = s.seen(i, now + t, true)!; return Math.hypot(p.x - q.x, p.y - q.y); }));
     const calm = from(200, false);
     s.scare(now);

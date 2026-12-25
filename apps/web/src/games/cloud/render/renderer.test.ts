@@ -100,6 +100,7 @@ describe('a knock (RESULT_DELAY_MS.lost: a second until the panel)', () => {
   it('with reduced motion he stays where he is', () => {
     const { landed, lowest } = crash(3, true);
     expect(landed).toHaveLength(0);
-    expect(lowest).toBeLessThan(5);
+    // (nothing is drawn as low as where he lands; the trees and the far clouds are not his)
+    expect(lowest).toBeLessThan(SKY - NORI_R - 1);
   });
 });

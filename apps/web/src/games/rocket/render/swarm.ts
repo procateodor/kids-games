@@ -15,7 +15,7 @@ export const MOST = 12;
 const HEART = 8;
 /** Cells: from the rocket's middle to the first, from one to the next, and how fast the air carries them back, so they hang in a line behind a rocket that hovers. */
 const LEAD = 0.85;
-const GAP = 0.3;
+const GAP = 0.4;
 const DRIFT = 0.8;
 /** How long the pop of a caught one hides it, how long it takes to its place, a scare, and all of them to the feast. */
 const JOIN = { wait: 130, ms: 460 } as const;

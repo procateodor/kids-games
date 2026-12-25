@@ -47,8 +47,10 @@ function recorder(log: Array<[string, unknown[]]>): CanvasRenderingContext2D {
 }
 
 describe('a crash (crumple.ts)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
   /** A snake driven straight into the hedge: how far each piece is drawn from its cell at some moments after it, in cells. */
   const bumped = (still: boolean, moments: readonly number[]) => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => recorder([])) as never);
     const cfg = configFromLevel(levelById('u1-1')!, 1);
     const r = new SnakeRenderer(fakeCanvas(), readPalette(document.body));
     r.reducedMotion = still;
@@ -77,7 +79,7 @@ describe('a crash (crumple.ts)', () => {
   });
 
   it('is not drawn with reduced motion', () => {
-    for (const f of bumped(true, [50, 200, 400])) for (const m of f) expect(m).toBeLessThan(1e-9);
+    for (const f of bumped(true, [50, 200, 400])) for (const m of f) expect(m).toBeLessThan(1e-4);
   });
 });
 

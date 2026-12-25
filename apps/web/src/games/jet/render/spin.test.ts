@@ -10,7 +10,7 @@ const wheel = (t: number, side: -1 | 1) => loseWheel(t, side, { along: 0, across
 describe('the Jet Car after a crash', () => {
   it('starts where it was hit, is thrown back off its wheels and swings towards the side it was hit on', () => {
     for (const side of [-1, 1] as const) {
-      expect(car(0, side)).toEqual({ press: 0, back: 0, across: -0, turn: side * 0, lift: 0 });
+      for (const v of Object.values(car(0, side))) expect(v).toBeCloseTo(0, 9);
       expect(car(0.05, side).press).toBeGreaterThan(0.9);
       let high = 0;
       for (let t = 0; t <= PANEL; t += 0.01) {
