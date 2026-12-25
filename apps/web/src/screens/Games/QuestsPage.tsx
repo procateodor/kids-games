@@ -1,14 +1,17 @@
-import { useHub } from '@/platform/hub/hubStore';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChestArt } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
 import { Collection } from './Collection';
+import { MyMeadow } from './MyMeadow';
 import { AchievementGrid, QuestList } from './Side';
 import { GAMES_STRINGS } from './strings';
 
@@ -27,19 +30,29 @@ export function QuestsPage() {
   const now = useNow(30_000);
   const played = useHub((h) => h.played);
   const s = GAMES_STRINGS[locale];
+  // the hub's „the next thing in your meadow” leads to the meadow itself (after the page has taken its place at the top)
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#poiana') return undefined;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById('poiana')?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+      document.getElementById('meadow-title')?.focus({ preventScroll: true });
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash, still]);
   return (
     <GamesFrame titleId="quests-title" page="quests" data={data} now={now} locale={locale} still={still}>
-      <header className="flex items-center gap-4 overflow-hidden rounded-3xl bg-purple-700 p-5 max-[19rem]:p-3 text-white sm:p-6">
-        <div className="grid min-w-0 flex-1 gap-2">
-          <h1 id="quests-title" tabIndex={-1} className="text-display font-black text-white outline-none max-[12rem]:text-h2">{s.questsPage.title}</h1>
-          <p className="text-body font-bold text-white">{s.questsPage.lead}</p>
-        </div>
-        <ChestArt size={104} state="ready" aria-hidden className="max-sm:hidden" />
+      {/* the chest beside the name; on a phone the line runs under both */}
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 overflow-hidden rounded-3xl bg-purple-700 p-5 text-white max-[19rem]:p-3 sm:p-6">
+        <h1 id="quests-title" tabIndex={-1} className="text-display font-black text-white outline-none max-[12rem]:text-h2 sm:self-end">{s.questsPage.title}</h1>
+        <ChestArt size={104} state="ready" aria-hidden className="max-sm:-my-2 max-sm:size-16 max-[19rem]:hidden sm:col-start-2 sm:row-span-2 sm:row-start-1" />
+        <p className="text-body font-bold text-white max-sm:col-span-2 sm:self-start">{s.questsPage.lead}</p>
       </header>
       <section aria-labelledby="daily-title" className="grid gap-3">
         <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
         <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} played={played} /></div>
       </section>
+      <MyMeadow data={data} now={now} locale={locale} still={still} />
       <Collection data={data} locale={locale} />
       <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>
