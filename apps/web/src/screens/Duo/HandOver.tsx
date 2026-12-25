@@ -97,6 +97,14 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // (a hand that is still tapping from the turn before is told from one that comes to take the next: HoldKey)
+  const lastTap = useRef(-Infinity);
+  useEffect(() => {
+    const landed = () => { lastTap.current = performance.now(); };
+    window.addEventListener('pointerdown', landed, true);
+    return () => window.removeEventListener('pointerdown', landed, true);
+  }, []);
+
   const name = playerName(faces[side]);
   const score = match.way === 'race' ? SIDES.map((p) => `${s.score(playerName(faces[p]), total(match, p))}.`).join(' ') : `${s.bridge(Math.min(match.bridge, laid(match)), match.bridge)}.`;
   const given = turn ? undefined : SIDES.find((p) => match.given[p] > 0 && match.given[p] >= Math.max(match.given.left, match.given.right));
@@ -127,7 +135,7 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
               {over ? (
                 <Button size="lg" data-pad-main="" onClick={onPicnic} trailing={<ArrowRight aria-hidden />} className="h-auto min-h-[56px] whitespace-normal">{s.on}</Button>
               ) : ready ? (
-                <span className={cn('grid', !still && 'animate-pop')}><HoldKey side={side} who={faces[side]} label={s.begin(name)} still={still} onHold={() => sound.unlock()} onStart={() => { sound.unlock(); onStart(); }} /></span>
+                <span className={cn('grid', !still && 'animate-pop')}><HoldKey side={side} who={faces[side]} label={s.begin(name)} still={still} lastTap={lastTap} onHold={() => sound.unlock()} onStart={() => { sound.unlock(); onStart(); }} /></span>
               ) : windy ? <WindSign className="w-[120px]" />
                 : last ? <LilyRow n={last.lilies} of={LILIES} side={last.side} still={still} />
                 : <Both faces={faces} chosen={chance ? (butterfly === 'flies' ? null : butterfly) : side} still={still} />}

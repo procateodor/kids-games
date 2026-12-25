@@ -387,6 +387,21 @@ describe('the key of a turn', () => {
     expect(stage()).toBe('play');
   });
 
+  it.each([460, 500, 640, 760])('knows a hand that tapped the pond before the key was there, one tap every %i ms', (pace) => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    const key = () => screen.queryByRole('button', { name: /^Începe tura/ });
+    // (the last tap before it falls just before it comes, so the next one is past the moment in which nothing counts)
+    for (let i = 0; i < 400 && !key(); i++) { fireEvent.pointerDown(document.body, touch); wait(20); }
+    wait(pace - 20);
+    let since = 0;
+    for (; since < 3000; since += pace) {
+      fireEvent.pointerDown(key()!, touch); wait(40); fireEvent.pointerUp(key()!, touch); fireEvent.click(key()!, { detail: 1 });
+      expect(stage()).toBe('pond');
+      wait(pace - 40);
+    }
+  });
+
   it('answers a finger that will not stop tapping after four seconds, and a hold at once', () => {
     const come = () => { for (let i = 0; i < 200 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) wait(50); return screen.getByRole('button', { name: /^Începe tura/ }); };
     const tap = (key: HTMLElement) => { fireEvent.pointerDown(key, touch); wait(60); fireEvent.pointerUp(key, touch); fireEvent.click(key, { detail: 1 }); };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Pointer } from 'lucide-react';
 import { useStrayPress } from '@/games/kit/strayPress';
 import { INK, KEY_PAINT } from './lily';
@@ -28,7 +28,7 @@ const ROUND = 2 * Math.PI * R;
  * mouse, a keyboard, a controller and a screen reader press it once; what they were still pressing in the game before
  * does not count (kit/strayPress.ts).
  */
-export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Side; who: Who; label: string; still: boolean; /** A finger lands: a gesture, for the sound. */ onHold(): void; onStart(): void }) {
+export function HoldKey({ side, who, label, still, lastTap, onHold, onStart }: { side: Side; who: Who; label: string; still: boolean; /** When the page was last touched before the key came up. */ lastTap: RefObject<number>; /** A finger lands: a gesture, for the sound. */ onHold(): void; onStart(): void }) {
   const [held, setHeld] = useState<'no' | 'yes' | 'full'>('no');
   const [winks, setWinks] = useState(0);
   const key = useRef<HTMLButtonElement>(null);
@@ -37,16 +37,17 @@ export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Si
   useEffect(() => {
     const now = state.current;
     now.shown = performance.now();
+    now.landed = lastTap.current;
     key.current?.focus({ preventScroll: true });
     // (whoever was tapping as the key came up, and has not stopped, still plays the turn before)
     const landed = () => {
       const at = performance.now();
-      now.tapping = at - now.landed < STREAK_MS ? now.tapping : at - now.shown < SETTLE_MS;
+      now.tapping = at - now.landed < STREAK_MS ? now.tapping || now.landed < now.shown : at - now.shown < SETTLE_MS;
       now.landed = at;
     };
     window.addEventListener('pointerdown', landed, true);
     return () => { window.clearTimeout(now.timer); window.removeEventListener('pointerdown', landed, true); };
-  }, []);
+  }, [lastTap]);
   const start = () => {
     const now = state.current;
     if (now.done) return;
