@@ -213,6 +213,10 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
   /* the bookmark's tab grows out of the card's line, which is black here */
   [data-favourite][aria-pressed='false'] { --tab: var(--disabled); }
   [data-favourite] [data-mark] { opacity: 1; }
+  [data-favourite][aria-pressed='false'] [data-mark] { filter: grayscale(1) brightness(0.45); }
+  /* and the line goes on round it: fading into the tab, it left the card open at that corner */
+  [data-favourite] rect { fill: #000000; }
+  [data-favourite] [data-tab] { stroke: #000000; stroke-width: 2px; }
   /* what let the board through behind words */
   :is(.bg-card\/90, .bg-card\/80) { background-color: var(--card); }
   [class*='backdrop-blur'] { backdrop-filter: none; }

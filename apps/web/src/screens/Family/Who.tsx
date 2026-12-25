@@ -34,7 +34,7 @@ export function Who() {
     setPicked(null); setKids(family().kids); setSaid(t[how]);
   };
   return (
-    <Frame>
+    <Frame middle>
       <Title className="text-center text-[length:min(2.25rem,13vw)]">{t.title}</Title>
       <ul className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
         {kids.map((k) => {

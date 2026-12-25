@@ -366,7 +366,7 @@ export function Meadow({ sky, growth, dark, still, fresh, ghost = true, classNam
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={top} /><stop offset=".72" stopColor={foot} /></linearGradient>
         </defs>
-        <rect x={-W} y="-300" width={W * 3} height="300" fill={top} />
+        <rect x={-W} y="-1200" width={W * 3} height="1200" fill={top} />
         <rect x={-W} width={W * 3} height={H} fill={`url(#${id})`} />
         {phase === 'night' && Array.from({ length: 34 }, (_, i) => <circle key={i} cx={spread(i, 11) * W} cy={spread(i, 12) * 92 - 4} r={0.9 + spread(i, 13) * 1.1} fill="#fff" />)}
         {phase !== 'night' && <g transform={`translate(${phase === 'day' ? 552 : 440} ${phase === 'day' ? 34 : 96})`}><circle r={phase === 'day' ? 26 : 34} fill="#fff3b0" opacity=".45" /><circle r={phase === 'day' ? 15 : 20} fill={phase === 'day' ? '#ffd21a' : '#ff9d5c'} /></g>}
@@ -387,7 +387,7 @@ export function Meadow({ sky, growth, dark, still, fresh, ghost = true, classNam
         )}
         {stand(false)}
         {BED.slice(0, growth.flowers).map((f, i) => <g key={i} transform={`translate(${f.x} ${f.y})`}><Flower hue={f.hue} k={f.k} /></g>)}
-        <rect x={-W} y="-300" width={W * 3} height={H + 300} fill={shade} opacity={amount} style={{ mixBlendMode: 'multiply' }} />
+        <rect x={-W} y="-1200" width={W * 3} height={H + 1200} fill={shade} opacity={amount} style={{ mixBlendMode: 'multiply' }} />
         {/* what shines by itself lies over the shade */}
         {phase === 'night' && <g transform="translate(556 34)"><circle r="24" fill="#ffeeb0" opacity=".16" /><path d="M-8-14a16 16 0 1 0 13 25 13 13 0 1 1-13-25z" fill="#ffeeb0" /></g>}
         {dusk && (
@@ -415,11 +415,13 @@ export function Meadow({ sky, growth, dark, still, fresh, ghost = true, classNam
 function Ghost({ thing, left, light }: { thing: Thing; left: number; light: boolean }) {
   const p = PLACE[thing.id];
   const wide = String(left).length * 9 + 27;
+  // (on the narrowest picture the drawing ends right beside the tree house: its sign stays whole, inside it)
+  const x = Math.min(W * 0.75 - wide / 2 - 4, Math.max(W / 4 + wide / 2 + 4, p.x));
   return (
     <g data-ghost={thing.id}>
       <g transform={`translate(${p.x} ${p.y}) scale(${p.k})`} className={light ? 'm-ghost m-pale' : 'm-ghost'}>{ART[thing.id]()}</g>
-      <g transform={`translate(${p.x} ${Math.max(16, p.y + p.box[1] * p.k - 5)})`}>
-        <path d="M-5 8h10L0 14z" fill="#fff" /><rect x={-wide / 2} y="-11" width={wide} height="21" rx="10.500" fill="#fff" /><Star x={-wide / 2 + 12} y={0} r={7} fill="#ffc800" />
+      <g data-left="" transform={`translate(${x} ${Math.max(16, p.y + p.box[1] * p.k - 5)})`}>
+        <path d="M-5 8h10L0 14z" transform={`translate(${Math.min(wide / 2 - 14, p.x - x)} 0)`} fill="#fff" /><rect x={-wide / 2} y="-11" width={wide} height="21" rx="10.500" fill="#fff" /><Star x={-wide / 2 + 12} y={0} r={7} fill="#ffc800" />
         <text x={wide / 2 - 7} y="5" textAnchor="end" fontSize="15" fontWeight="900" fill="#3c3c3c" fontFamily="inherit">{left}</text>
       </g>
     </g>

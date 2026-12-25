@@ -213,7 +213,7 @@ const ro: GamesStrings = {
     shop: 'Magazin',
   },
   league: {
-    title: (tier) => `Liga ${tier}`,
+    title: (tier) => `Liga de ${tier}`,
     ends: 'Se termină duminică seara', endsInTwo: 'Se termină peste 2 zile', endsTomorrow: 'Se termină mâine seară', endsToday: 'Se termină în seara asta',
     hoursLeft: (n) => (n === 1 ? 'încă o oră' : `încă ${roCount(n, 'oră', 'ore')}`),
     promote: 'Urcă în liga următoare',
@@ -262,7 +262,7 @@ const ro: GamesStrings = {
     empty: 'Joacă un nivel și aici vine prima ta stea!',
     records: 'Recordurile tale', record: (game, n) => `${game}, record: ${n.toLocaleString('ro-RO')}`,
   },
-  questsPage: { title: 'Misiuni', lead: 'Termină misiunile și deschide cuferele. În fiecare zi vin altele noi.', seeAll: 'Vezi toate' },
+  questsPage: { title: 'Misiuni', lead: 'Termină misiunile și deschide cuferele.', seeAll: 'Vezi toate' },
   noHearts: {
     title: 'Inimile se odihnesc',
     lead: (n) => `Hai la o joacă fără sfârșit! La ${roDe(n)} puncte primești o inimă înapoi.`,
@@ -456,7 +456,7 @@ const en: GamesStrings = {
     empty: 'Play a level and your first star lands here!',
     records: 'Your best scores', record: (game, n) => `${game}, best: ${n.toLocaleString('en-GB')}`,
   },
-  questsPage: { title: 'Quests', lead: 'Finish quests and open the chests. New ones come every day.', seeAll: 'See all' },
+  questsPage: { title: 'Quests', lead: 'Finish quests and open the chests.', seeAll: 'See all' },
   noHearts: {
     title: 'Your hearts are resting',
     lead: (n) => `Let’s play Endless! ${n} points bring a heart back.`,

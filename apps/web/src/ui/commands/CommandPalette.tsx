@@ -75,14 +75,14 @@ export default function CommandPalette({ open, onClose, onLeave }: { open: boole
       commandProps={{ label: t('commands.title'), filter }}>
       <CommandInput autoFocus placeholder={t('commands.placeholder')} />
       {/* never taller than the screen leaves it: on a phone held sideways the list is short and scrolls (D-154) */}
-      <CommandList className="max-h-[min(60dvh,calc(100dvh-13rem),26rem)]">
+      <CommandList className="max-h-[min(60dvh,calc(100dvh-13rem),26rem)] max-[19rem]:max-h-[min(60dvh,calc(100dvh-8.5rem))]">
         <CommandEmpty>{t('commands.empty')}</CommandEmpty>
         {groups.map((g) => (
           <CommandGroup key={g.heading} heading={g.heading}>
             {g.entries.map((e) => (
               <CommandItem key={e.id} value={`${e.label} ${e.id}`} keywords={e.keywords} onSelect={e.run} className="max-[19rem]:gap-2 max-[19rem]:px-1.5">
                 <span aria-hidden className={cn('grid size-8 max-[19rem]:size-6 shrink-0 place-items-center rounded-lg text-white [&_svg]:size-4', e.tone)}>{e.icon}</span>
-                <span className="min-w-0 truncate max-[19rem]:whitespace-normal">{e.label}</span>
+                <span className="min-w-0 truncate max-[19rem]:whitespace-normal max-[12rem]:text-small max-[12rem]:leading-tight max-[12rem]:[overflow-wrap:anywhere]">{e.label}</span>
               </CommandItem>
             ))}
           </CommandGroup>

@@ -71,10 +71,10 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
           {records.length > 0 && (
             <div className="grid gap-2">
               <h3 className="flex items-center gap-2 text-body font-extrabold text-heading [&_svg]:size-6"><TrophyIcon aria-hidden />{s.records}</h3>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] gap-2">
                 {records.map(({ game, title, best }) => (
                   <li key={game.id}>
-                    <Link to={gamePath(game.slug)} aria-label={s.record(title, best)} title={title} data-record={game.id} className={`${TILE} gap-2 px-3`}>
+                    <Link to={gamePath(game.slug)} aria-label={s.record(title, best)} title={title} data-record={game.id} className={`${TILE} w-full gap-2 px-3`}>
                       <span aria-hidden className="grid size-8 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
                       <span className="text-body font-black tabular-nums text-heading">{formatCount(best, locale)}</span>
                     </Link>

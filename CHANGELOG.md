@@ -200,6 +200,7 @@
 - **The first loss at a level is free (D-241).** It takes no heart; each further loss at that level takes one, as before.
 - **„Cine se joacă?” and the adults' corner (D-236).** Up to six children share one device, each with their own progress and character. An adult can make an account that stays on the device. Deleting progress is now behind the adults' question, one child at a time.
 - **„În doi”, round two (D-238).** Your own character can play first; a wind before the last round keeps races close; everything fits small phones and large text; leaving always asks first; the way in shows from the first visit.
+- **Straight lines and whole words (D-242).** Names, counts, search and settings stay whole on small phones and with text twice as large; the face of who plays is large enough to recognise, on 360 px phones too; the adults' pages begin at one height, so nothing jumps when an answer comes; in high contrast the bookmark is clear.
 
 ## v0.1.0-prototype (2026-12-11)
 

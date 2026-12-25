@@ -181,7 +181,7 @@ function SearchField() {
   return (
     <button type="button" onClick={press} onPointerEnter={preloadCommands} data-pressed={coming} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
       className={cn('flex shrink-0 items-center gap-2 rounded-lg border-2 text-small font-bold outline-offset-2',
-        'max-xl:pressable max-xl:face-quiet max-xl:size-10 max-xl:justify-center max-xl:border-(--neutral-edge) max-xl:after:absolute max-xl:after:-inset-x-1 max-xl:after:top-0 max-xl:after:-bottom-1.5',
+        'max-xl:pressable max-xl:face-quiet max-xl:size-10 max-xl:justify-center max-xl:border-(--neutral-edge) max-xl:after:absolute max-xl:after:-inset-x-1 max-xl:after:top-0 max-xl:after:-bottom-2',
         'xl:h-(--control-sm) xl:w-52 xl:border-b-4 xl:border-border-strong xl:bg-input xl:px-3 xl:text-muted-foreground xl:transition-colors xl:hover:border-subtle',
         'xl:active:mt-0.5 xl:active:h-[calc(var(--control-sm)-2px)] xl:active:border-b-2 xl:data-[pressed=true]:mt-0.5 xl:data-[pressed=true]:h-[calc(var(--control-sm)-2px)] xl:data-[pressed=true]:border-b-2')}>
       <Search aria-hidden className="size-6 shrink-0 xl:size-4 xl:stroke-[2.75]" />

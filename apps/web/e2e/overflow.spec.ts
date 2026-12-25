@@ -471,3 +471,116 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
     });
   });
 }
+
+/** Three children on the device, so the key and the row that lead to „Cine se joacă?” are there. */
+const several = (page: Page) => page.addInitScript(() => localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }, { id: 'abc235', face: 'mimi' }] })));
+const twice = async (page: Page) => (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+
+test('where several children play, no page runs sideways with text twice as large', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await twice(page);
+  await seed(page, 'en');
+  await playedBefore(page);
+  await several(page);
+  for (const path of ['/jocuri/', '/jocuri/clasament/', '/jocuri/profil/', '/cine/']) {
+    await page.goto(path);
+    if (path !== '/cine/') await expect(page.locator('[data-slot="foot"] a')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
+    expect(await textOverflows(page), path).toEqual([]);
+  }
+});
+
+test('the face of who plays fills its key, on a phone of 360 too, and the bar holds it', async ({ page }) => {
+  await seed(page, 'ro');
+  await playedBefore(page);
+  await several(page);
+  for (const [w, h] of [[360, 740], [390, 844], [1280, 800]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/jocuri/');
+    const key = page.getByTestId('who-key');
+    await expect(key).toBeVisible();
+    expect((await key.locator('svg').boundingBox())!.width, `${w}`).toBeGreaterThanOrEqual(27);
+    const keys = await page.locator('[data-landing-header] :is(a, button)').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => [r.left, r.right, r.top] as const));
+    expect(Math.max(...keys.map(([, right]) => right)), `${w}`).toBeLessThanOrEqual(w);
+    expect(Math.max(...keys.map(([, , top]) => top)), `the bar is one row at ${w}`).toBeLessThan(40);
+  }
+});
+
+test('on a small phone the games’ names and the badges’ counts are whole', async ({ page }) => {
+  await seed(page, 'ro');
+  await playedBefore(page);
+  const lines = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return { words: el.textContent!.trim(), lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size };
+  }));
+  await page.goto('/jocuri/');
+  for (const width of [390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(page.locator('[data-new-game="autostrada"] h2')).toBeVisible();
+    expect((await lines('[data-new-game] h2')).filter((x) => !x.words.includes(' ') && x.lines > 1), `${width}`).toEqual([]);
+  }
+  await page.goto('/jocuri/misiuni/');
+  await expect(page.locator('[data-slot="achievement"]').first()).toBeVisible();
+  const counts = (await lines('[data-slot="achievement"] .tabular-nums')).filter((x) => x.words.includes('/'));
+  expect(counts.length).toBeGreaterThan(0);
+  expect(counts.filter((x) => x.lines > 1)).toEqual([]);
+});
+
+test('the adults’ pages begin at one height, and the leaf stands level with the way back', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, 'ro');
+  await page.goto('/cont/creare');
+  const top = async () => (await page.locator('main section').first().boundingBox())!.y;
+  const gate = await top();
+  await passGate(page);
+  await expect(page.locator('form')).toBeVisible();
+  expect(await top()).toBe(gate);
+  await page.locator('form button[type=submit]').click();
+  await expect(page.locator('form [aria-invalid="true"]').first()).toBeVisible();
+  expect(await top()).toBe(gate);
+  const middle = (sel: string) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+  expect(Math.abs(await middle('header svg') - await middle('header a:last-of-type'))).toBeLessThanOrEqual(2);
+});
+
+test('with text twice as large on a phone on its side, the name does not hide the character', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await twice(page);
+  await seed(page, 'ro');
+  await page.goto('/jocuri/profil/');
+  const figure = page.locator('[data-poke]');
+  await expect(figure).toBeVisible();
+  const a = (await figure.boundingBox())!, b = (await page.locator('[data-stage] h1').boundingBox())!;
+  expect(a.height).toBeGreaterThan(150);
+  expect(a.x + a.width <= b.x || a.y + a.height <= b.y).toBe(true);
+});
+
+test('the search and the looks’ names are whole on the smallest phone with text twice as large', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await twice(page);
+  await seed(page, 'en');
+  await page.goto('/jocuri/');
+  await expect(page.locator('main h1').first()).toBeAttached();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  expect(await page.getByRole('option').evaluateAll((els) => els.flatMap((el) => [...el.querySelectorAll('span')]).filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent))).toEqual([]);
+  await page.keyboard.type('zzqq');
+  const [words, panel] = [page.locator('[data-slot="command-empty"]'), page.getByRole('dialog')];
+  await expect(words).toBeVisible();
+  const text = await words.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().bottom; });
+  const box = (await panel.boundingBox())!;
+  expect(text).toBeLessThanOrEqual(box.y + box.height);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.getByTestId('header-settings').click();
+  await expect(page.getByTestId('settings-sheet')).toBeVisible();
+  await page.waitForTimeout(500);
+  const over = await page.getByTestId('settings-sheet').getByRole('radiogroup').first().evaluate((g) => [...g.querySelectorAll('label')].filter((l) => {
+    const r = document.createRange();
+    const name = document.createTreeWalker(l, NodeFilter.SHOW_TEXT);
+    while (name.nextNode()) r.selectNode(name.currentNode);
+    const key = l.parentElement!.querySelector('[role=radio]') ?? document.getElementById(l.htmlFor)!;
+    return r.getBoundingClientRect().right > key.getBoundingClientRect().left + 1;
+  }).map((l) => l.textContent));
+  expect(over).toEqual([]);
+});

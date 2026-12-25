@@ -130,7 +130,7 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
             <li key={it.id} className="flex-auto">
               <Link to={it.to} aria-current={here ? 'page' : undefined}
                 className={cn(
-                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-1 py-1 max-[359px]:px-0 max-[359px]:tracking-[0.02em] text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal max-[12rem]:border-0',
+                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-1 py-1 max-[359px]:px-0 max-[359px]:tracking-[0.02em] text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal max-[12rem]:border-0 max-[12rem]:text-[0.44rem]',
                   here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
                 )}>
                 {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}

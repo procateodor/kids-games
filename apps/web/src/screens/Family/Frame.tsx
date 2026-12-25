@@ -11,9 +11,10 @@ import '@/design/ui.css';
 
 /**
  * A page beside the games, in the library's look: the logo, one way back to the games that is always there, and one
- * thing in the middle. Its parts scroll with it; nothing is pinned over a form.
+ * thing to do. Its parts scroll with it; nothing is pinned over a form. The adults' pages begin at one height, so going
+ * from one to the next, or an answer that adds a line, moves nothing already read; `middle` is for a page of a few keys.
  */
-export function Frame({ children }: { children: ReactNode }) {
+export function Frame({ middle = false, children }: { middle?: boolean; children: ReactNode }) {
   useLibraryPage({ fluid: true });
   const locale = useSettings((s) => s.locale);
   return (
@@ -24,7 +25,7 @@ export function Frame({ children }: { children: ReactNode }) {
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
         </Button>
       </header>
-      <main id="main" className="grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 px-[min(1rem,4vw)] pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5">{children}</main>
+      <main id="main" className={cn('grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 px-[min(1rem,4vw)] pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5', middle ? 'content-center' : 'content-start sm:pt-8 short:pt-2')}>{children}</main>
     </div>
   );
 }
@@ -44,7 +45,7 @@ export function Sheet({ title, lead, back, backLabel, wide = false, children }: 
   return (
     <section aria-labelledby="page-title" className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border-2 border-border bg-card px-[min(1.25rem,5vw)] py-6 short:py-4 sm:px-8 sm:py-8', wide ? 'max-w-xl' : 'max-w-md')}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-        <div className="flex min-w-0 items-start gap-1">
+        <div className="flex min-w-0 items-start gap-1 max-[19rem]:flex-col">
           {back && (
             <Link to={back} aria-label={backLabel} title={backLabel} data-pad-back="" className="-ml-3 -mt-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />

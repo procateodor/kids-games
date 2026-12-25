@@ -91,7 +91,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(fu
       {(label != null || (text != null && !inside)) && (
         <div className="flex items-baseline justify-between gap-3 text-small font-extrabold">
           {label != null && <span id={labelId} className="min-w-0 text-heading">{label}</span>}
-          {text != null && !inside && <span className="ml-auto tabular-nums text-muted-foreground">{text}</span>}
+          {text != null && !inside && <span className="ml-auto shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{text}</span>}
         </div>
       )}
       <div
