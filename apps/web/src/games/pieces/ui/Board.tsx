@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
+import type { RoomSpec } from '../../kit/scenery';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { HAND_AFTER, aim, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
 import { boxOf, keyOf, pathOf } from '../engine/shapes';
 import type { Alive, GameState, Piece, Slot } from '../engine/types';
+import { HOMES } from '../render/home';
 import type { PiecesStrings } from '../strings';
 import { Hand, PAINT, PieceArt, TurnMark } from './art';
-import { GAP, layout, mid, slotBox, toBoard, toPicture, type Box, type Layout } from './layout';
+import { Carry } from './carry';
+import { HomeGround, HomeLife, OPENS, StickerEdge } from './Home';
+import { GAP, layout, mid, opened, slotBox, toBoard, toPicture, type Box, type Layout } from './layout';
 import { Touches } from './touches';
 
 /**
@@ -19,9 +23,10 @@ import { Touches } from './touches';
  * (for a grown-up to read aloud), the picture as outlines on its card, and the tray where the pieces wait. Upright
  * the tray is under the picture; sideways it is beside it.
  *
- * A piece is dragged (it rises a little and is shown above the finger) or tapped and then its outline tapped: the
- * two are equal. Let go near an outline it fits, it snaps in with a small bounce; anywhere else it glides back to
- * the tray, and nothing more happens. Nothing moves once the level is over or the game is paused.
+ * A piece is dragged (it rises over the finger and leans the way it is carried, ui/carry.ts) or tapped and then its
+ * outline tapped: the two are equal. Let go near an outline it fits, it snaps in with a small bounce; anywhere else it
+ * hops back to the tray, and nothing more happens. The level's whole picture gets a place of its own (ui/Home.tsx),
+ * where a touch makes it jump again. Nothing moves behind a panel.
  */
 
 export interface BoardActions {
@@ -34,6 +39,8 @@ export interface BoardActions {
   /** A tap on an outline: the piece taken goes there. */
   slot(i: number): void;
   turn(id: number): void;
+  /** The finished picture is touched, for the `n`th time: it jumps. */
+  poke(n: number): void;
 }
 
 export interface BoardProps {
@@ -50,6 +57,10 @@ export interface BoardProps {
   still: boolean;
   /** Not being played now (the countdown, a pause, the result): nothing takes a press or the focus, nothing moves. */
   idle: boolean;
+  /** The level is done and its result is not up yet: the finished picture goes on living in its place. */
+  feast: boolean;
+  /** A chapter's last picture: paper flags with the chapter's sign over its place, and the friends who come to see it. */
+  party?: { flags: RoomSpec; friends: readonly CharacterId[] };
   /** The focus is moved with the arrows or a gamepad: the key in focus wears a ring. */
   byKeys: boolean;
   on: BoardActions;
@@ -169,7 +180,7 @@ function Guide({ from, to, glide, still }: { from: { x: number; y: number }; to:
 }
 
 /** The sparks that fly from a piece that has found its place: a short way out from its middle, once, and gone in half a second. */
-function Sparks({ at, from, reach }: { at: number; from: { x: number; y: number }; reach: number }) {
+function Sparks({ at, from, reach, soon = false }: { at: number; from: { x: number; y: number }; reach: number; /** At once: they answer a touch, and wait for no piece to land. */ soon?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     if (!ref.current) return;
@@ -177,7 +188,7 @@ function Sparks({ at, from, reach }: { at: number; from: { x: number; y: number 
       if (typeof el.animate !== 'function') return;
       const a = (i / 8) * Math.PI * 2 + 0.4;
       const to = (k: number, scale: number) => `translate(${Math.round(Math.cos(a) * reach * k - 8)}px, ${Math.round(Math.sin(a) * reach * k - 8)}px) scale(${scale})`;
-      el.animate([{ transform: to(0.5, 0.3), opacity: 1 }, { transform: to(1, 1), opacity: 1, offset: 0.6 }, { transform: to(1.15, 0.2), opacity: 0 }], { duration: 620, delay: 200, easing: EASE });
+      el.animate([{ transform: to(0.5, 0.3), opacity: 1 }, { transform: to(1, 1), opacity: 1, offset: 0.6 }, { transform: to(1.15, 0.2), opacity: 0 }], { duration: 620, delay: soon ? 0 : 200, easing: EASE });
     });
     // (once for each piece that comes home: `at` is the moment it did)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,17 +204,22 @@ function Sparks({ at, from, reach }: { at: number; from: { x: number; y: number 
   );
 }
 
-export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on }: BoardProps) {
+export function Board({ s, t, voice, host, said, cheers, still, idle, feast, party, byKeys, on }: BoardProps) {
   const [area, box] = useBox();
   const pieces = useRef(new Map<number, HTMLButtonElement>());
   const group = useRef<HTMLDivElement>(null);
-  // a drag in progress: the piece that has left its place, and as it follows the finger
+  const stand = useRef<HTMLDivElement>(null);
+  // a drag in progress: the piece that has left its place, and how it hangs in the hand (written straight to its element)
   const fingers = useRef(new Fingers());
   const dragging = useRef<number | null>(null);
   const skipClick = useRef(false);
-  const [ghost, setGhost] = useState<{ id: number; x: number; y: number } | null>(null);
-  /** Where a piece was let go (on the board), for it to glide on from there. */
-  const letGoAt = useRef<{ x: number; y: number } | null>(null);
+  const [carry] = useState(() => new Carry());
+  const inHand = useRef<HTMLSpanElement>(null);
+  const [ghost, setGhost] = useState<number | null>(null);
+  /** How a piece was drawn as it was let go (on the board), for it to go on from there. */
+  const letGoAt = useRef<{ x: number; y: number; lean: number; scale: number } | null>(null);
+  /** The touches on the finished picture: where the last one was, and how many. */
+  const [poked, setPoked] = useState<{ x: number; y: number; n: number } | null>(null);
 
   const { picture } = s;
   const byCell = [...s.pieces].sort((a, b) => a.cell - b.cell);
@@ -211,6 +227,9 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
   const alive = s.phase === 'alive' || s.status === 'won';
   const waits = s.phase === 'play' && s.status === 'playing' && !idle;
   const colour = s.outline === 'colour';
+  // the level's own picture, once whole, has a place to live in (a practice picture is only shapes)
+  const home = alive && s.round === 0 ? HOMES[picture.key] : undefined;
+  const at = home ? opened(l, picture, home.how === 'fly') : undefined;
 
   /* ---- what just happened, played once: a piece snaps in with a small bounce, or glides back to the tray ---- */
   const seen = useRef(s.last.at);
@@ -227,43 +246,96 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
     const to = picture.slots[slot];
     if (what === 'right' && to) {
       const end = toBoard(l, to.x, to.y);
-      // from under the finger at the picture's scale, or from the tray at the tray's
-      const a = start ?? cell;
-      const k = start ? 1 : l.kt / l.k;
+      // from the hand as it hung there, or from the tray at the tray's scale
+      const a = start ?? { ...cell, lean: 0, scale: l.kt / l.k };
       el.animate([
-        { transform: `translate(${a.x - end.x}px, ${a.y - end.y}px) scale(${k})` },
-        { transform: 'translate(0, 0) scale(1.1)', offset: 0.55 }, { transform: 'translate(0, 0) scale(0.96)', offset: 0.8 }, { transform: 'translate(0, 0) scale(1)' },
+        { transform: `translate(${a.x - end.x}px, ${a.y - end.y}px) rotate(${a.lean}rad) scale(${a.scale})` },
+        { transform: 'translate(0, 0) rotate(0) scale(1.1)', offset: 0.55 }, { transform: 'translate(0, 0) rotate(0) scale(0.96)', offset: 0.8 }, { transform: 'translate(0, 0) rotate(0) scale(1)' },
       ], { duration: start ? 340 : 480, easing: EASE });
     } else if (what === 'wrong' || what === 'back') {
       // back to the tray: from where it was let go, or (a tap, a key) from the outline it was tried at, after a moment there
-      const a = start ?? (to ? toBoard(l, to.x, to.y) : null);
+      const a = start ?? (to ? { ...toBoard(l, to.x, to.y), lean: 0, scale: 1 } : null);
       if (!a) return;
-      const there = `translate(${a.x - cell.x}px, ${a.y - cell.y}px) scale(${l.k / l.kt})`;
-      el.animate([{ transform: there, offset: 0 }, { transform: there, offset: start ? 0 : 0.3 }, { transform: 'translate(0, 0) scale(1)', offset: 1 }], { duration: start ? 420 : 640, easing: EASE });
+      const dx = a.x - cell.x;
+      const dy = a.y - cell.y;
+      const far = Math.hypot(dx, dy);
+      const pose = (k: number, up: number, turn: number, size: string) => `translate(${dx * k}px, ${dy * k - up}px) rotate(${turn}rad) scale(${size})`;
+      const big = (a.scale * l.k) / l.kt;
+      const there = pose(1, 0, a.lean, `${big}`);
+      // it hops off (higher from farther away), turning a little, and lands in its own place with a small give
+      const hop = Math.min(70, 14 + far * 0.16);
+      const wait = start ? 0 : 0.26;
+      el.animate([
+        { transform: there, offset: 0 }, { transform: there, offset: wait, easing: 'cubic-bezier(0.3, 0, 0.7, 1)' },
+        { transform: pose(0.5, hop, dx > 0 ? -0.14 : 0.14, `${(big + 1) / 2}`), offset: wait + (1 - wait) * 0.42, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)' },
+        { transform: pose(0, 0, 0, '1'), offset: wait + (1 - wait) * 0.76, easing: 'ease-out' },
+        { transform: pose(0, 0, 0, '1.07, 0.9'), offset: wait + (1 - wait) * 0.87, easing: 'ease-in-out' }, { transform: pose(0, 0, 0, '1'), offset: 1 },
+      ], { duration: (start ? 330 : 520) + Math.min(220, far * 0.45) });
     }
     // (played once per change: the layout is the one the change was drawn with)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.last.at]);
 
-  /* ---- the whole picture comes alive for a moment ---- */
-  const lively = alive && !idle && !still;
+  /* ---- the whole picture comes alive for a moment: it draws back into its place, then moves in its own way ---- */
+  const lively = alive && !still && (!idle || feast);
   useEffect(() => {
     const el = group.current;
     if (!lively || !el || typeof el.animate !== 'function') return undefined;
     const how = ALIVE[picture.alive];
-    const move = el.animate(how.frames, { duration: 2000, delay: 300, easing: 'ease-in-out' });
+    const move = el.animate(how.frames, { duration: 2000, delay: home ? OPENS.delay + OPENS.duration - 60 : 300, easing: 'ease-in-out' });
     // (stopped at once by a pause or the result: nothing moves behind a panel)
     return () => move.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lively, picture.alive]);
-  const origin = `${l.picture.x + l.picture.w / 2}px ${l.picture.y + (ALIVE[picture.alive].low ? l.picture.h : l.picture.h / 2)}px`;
+  const middle = { x: l.picture.x + l.picture.w / 2, y: l.picture.y + l.picture.h / 2 };
+  const origin = `${middle.x}px ${ALIVE[picture.alive].low ? l.picture.y + l.picture.h : middle.y}px`;
+  const placedAt = at ? `translate(${at.scene.x + at.view.x + at.view.w / 2 - middle.x}px, ${at.scene.y + at.view.y + at.view.h / 2 - middle.y}px) scale(${at.view.k / l.k})` : undefined;
+  useLayoutEffect(() => {
+    const el = stand.current;
+    if (!placedAt || still || !el || typeof el.animate !== 'function') return;
+    el.animate([{ transform: 'translate(0, 0) scale(1)' }, { transform: placedAt }], OPENS);
+    // (once, as the place opens)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!home]);
+  /** A touch on the finished picture or anywhere in its place: it jumps, and sparks fly from the finger. */
+  const poke = (e: PointerEvent) => {
+    const b = area.current?.getBoundingClientRect();
+    const n = (poked?.n ?? 0) + 1;
+    setPoked({ x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0), n });
+    on.poke(n);
+    if (!still && placedAt) stand.current?.animate?.([
+      { transform: placedAt }, { transform: `${placedAt} scale(1.05, 0.92)`, offset: 0.16 }, { transform: `translateY(-26px) ${placedAt} scale(0.96, 1.05)`, offset: 0.46 },
+      { transform: `${placedAt} scale(1.04, 0.95)`, offset: 0.78 }, { transform: placedAt },
+    ], { duration: 460, easing: 'ease-out' });
+  };
 
   /* ---- dragging ---- */
-  const lifted = (e: PointerEvent, p: Piece): { x: number; y: number } => {
+  // under a finger the piece would be hidden: it hangs above it
+  const over = (e: PointerEvent, p: Piece): number => (e.pointerType === 'mouse' ? 0 : Math.min(84, (boxOf(p).h * l.k) / 2 + 30));
+  const finger = (e: PointerEvent): { x: number; y: number } => {
     const b = area.current?.getBoundingClientRect();
-    // under a finger the piece would be hidden: it is shown above it
-    const up = e.pointerType === 'mouse' ? 0 : Math.min(84, (boxOf(p).h * l.k) / 2 + 30);
-    return { x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0) - up };
+    return { x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0) };
   };
+  /** The piece in the hand is drawn where `carry` has it: its element is moved by itself, the board is not drawn again. */
+  const hang = () => {
+    const { x, y, lean, scale } = carry.at;
+    if (inHand.current) inHand.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${lean.toFixed(3)}rad) scale(${scale.toFixed(3)})`;
+  };
+  useLayoutEffect(() => {
+    if (ghost === null) return undefined;
+    hang();
+    let last = 0;
+    let frame = 0;
+    const loop = (now: number) => {
+      if (last && !carry.rests) { carry.step((now - last) / 1000); hang(); }
+      last = now;
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+    // (one loop for as long as a piece is in the hand)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ghost]);
   const drag = (p: Piece, tap: (id: number) => void = on.piece) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       // (a new press starts afresh: the click a drag left unanswered is forgotten)
@@ -274,26 +346,31 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
       if (!fingers.current.move(e)?.moved) return;
+      const f = finger(e);
       if (dragging.current !== p.id) {
         dragging.current = p.id;
+        const cell = mid(l.cells[p.cell]!);
+        carry.still = still;
+        carry.take(f.x, f.y, cell.x, cell.y, over(e, p), l.kt / l.k, 1.06);
+        setGhost(p.id);
         on.lift(p.id);
-      }
-      setGhost({ id: p.id, ...lifted(e, p) });
+      } else { carry.move(f.x, f.y); hang(); }
     },
     onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
       if (!fingers.current.lift(e) || dragging.current !== p.id) return;
       dragging.current = null;
       setGhost(null);
-      // let go after a drag: the piece lands where it was shown; the click that follows is not a tap
+      // let go after a drag: the piece lands where it hangs over the finger, and goes there from where it is drawn (it
+      // may be rising still); the click that follows is not a tap
       skipClick.current = true;
-      const at = lifted(e, p);
-      letGoAt.current = at;
+      const f = finger(e);
+      carry.move(f.x, f.y);
+      letGoAt.current = { ...carry.at };
       // a small child points with the finger, not with the piece above it: the finger's own place counts where the
       // piece's fits nothing (the piece hangs up to 84 px above, past the reach of a small outline)
-      const b = area.current?.getBoundingClientRect();
-      const shown = toPicture(l, at.x, at.y);
-      const finger = toPicture(l, e.clientX - (b?.left ?? 0), e.clientY - (b?.top ?? 0));
-      const where = aim(s, p, shown.x, shown.y).fit < 0 && aim(s, p, finger.x, finger.y).fit >= 0 ? finger : shown;
+      const hung = toPicture(l, f.x, f.y - over(e, p));
+      const tip = toPicture(l, f.x, f.y);
+      const where = aim(s, p, hung.x, hung.y).fit < 0 && aim(s, p, tip.x, tip.y).fit >= 0 ? tip : hung;
       on.drop(p.id, where.x, where.y);
     },
     onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => {
@@ -311,7 +388,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
   });
 
   // a pause, or the piece put in its place some other way, ends the drag: its finger may lift where nothing hears it
-  const placedAway = ghost !== null && s.pieces[ghost.id]?.at !== -1;
+  const placedAway = ghost !== null && s.pieces[ghost]?.at !== -1;
   useEffect(() => {
     if (waits && !placedAway) return;
     fingers.current.clear();
@@ -351,14 +428,14 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
   const guideTurns = !!guide && turnsLeft(s, guide) > 0;
   /** The piece that wears the turn key: the one taken, or the one the hand asks to turn. */
   const turner = !s.turning || !waits ? undefined : s.pieces[s.held]?.at === -1 ? s.pieces[s.held] : guideTurns ? guide : undefined;
-  const dragged = ghost ? s.pieces[ghost.id] : undefined;
+  const dragged = ghost === null ? undefined : s.pieces[ghost];
 
   return (
     <div data-board={s.outline} data-phase={s.phase} data-round={s.round} data-wide={l.wide ? '' : undefined} inert={idle} data-keys={byKeys ? '' : undefined}
       className="group/table absolute inset-0 touch-none overflow-hidden select-none">
       <div ref={area} data-area className="absolute top-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 w-[min(64rem,calc(100%-max(0.5rem,env(safe-area-inset-left))-max(0.5rem,env(safe-area-inset-right))))] -translate-x-1/2 sm:top-3 short:top-1.5">
-        {/* the friend and the line that asks */}
-        <div className="absolute flex items-center gap-2" style={rect(l.line)}>
+        {/* the friend and the line that asks (sideways it lies on the finished picture's place) */}
+        <div className="absolute flex items-center gap-2" style={{ ...rect(l.line), zIndex: home && l.wide ? 76 : undefined }}>
           <SayAgain voice={voice} line={line} label={t.sayAgain}>
             <Character who={host} pose={pose} size={l.line.h >= 60 ? 56 : 44} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0" />
           </SayAgain>
@@ -372,6 +449,14 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
         <div aria-hidden data-card className="absolute rounded-3xl bg-card slab-border" style={rect(l.card)} />
         <div aria-hidden data-tray className="absolute rounded-3xl border-2 border-dashed border-border-strong bg-card/90" style={rect(l.tray)} />
 
+        {/* the finished picture's own place, over the card and the empty tray */}
+        {home && at && (
+          <>
+            <HomeGround home={home} at={at} l={l} still={still || (idle && !feast)} feast={party?.flags} friends={party?.friends ?? []} />
+            <span aria-hidden data-poke className="absolute z-[73]" style={rect(at.scene)} onPointerDown={poke} />
+          </>
+        )}
+
         {/* the outlines still waiting */}
         {s.outline === 'shadow'
           // (a whole picture has no shadow left: moving, its pieces are one layer, and the shadow would lie over them)
@@ -379,7 +464,9 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
           : picture.slots.map((slot, i) => (s.filled[i]! >= 0 ? null : <OutlineArt key={`${s.round}:${i}`} slot={slot} i={i} l={l} colour={colour} glow={glows(s, i)} pulse={waits && !still} />))}
 
         {/* the pieces: in the tray, or in the picture for good */}
+        <div ref={stand} data-stand data-poked={poked?.n} className="pointer-events-none absolute inset-0" style={{ transform: placedAt, transformOrigin: `${middle.x}px ${middle.y}px` }}>
         <div ref={group} data-pieces data-alive={alive ? picture.alive : undefined} className="pointer-events-none absolute inset-0" style={{ transformOrigin: origin }}>
+          {home && <StickerEdge picture={picture} at={l.picture} />}
           {byCell.map((p) => {
             const done = p.at >= 0;
             const slot = done ? picture.slots[p.at]! : undefined;
@@ -398,7 +485,9 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
                 aria-label={done ? t.label.placed(name) : taken ? t.label.held(name) : name} aria-pressed={done ? undefined : taken}
                 style={{ ...at, animationDelay: s.phase === 'in' && !still ? `${p.cell * 45}ms` : undefined }}
                 className={cn('pointer-events-auto absolute grid place-items-center', !done && KEY, done && 'cursor-default rounded-none',
-                  taken && 'bg-info-soft shadow-[0_0_0_3px_var(--color-ring)]', s.phase === 'in' && !still && 'animate-pop', ghost?.id === p.id && 'opacity-30')}
+                  taken && 'bg-info-soft shadow-[0_0_0_3px_var(--color-ring)]', s.phase === 'in' && !still && 'animate-pop', ghost === p.id && 'opacity-30',
+                  // (it answers the finger at once, before it is dragged anywhere)
+                  !done && !still && '[&>*]:transition-transform [&>*]:duration-100 active:[&>*]:scale-110')}
                 {...(done ? {} : drag(p))}>
                 <PieceArt shape={p.shape} w={p.w} h={p.h} hue={p.hue} k={done ? l.k : l.kt} rot={p.rot} still={still} />
               </button>
@@ -406,6 +495,9 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
           })}
           {alive && <Touches picture={picture} still={still} at={l.picture} />}
         </div>
+        </div>
+        {home && at && <HomeLife home={home} at={at} moving={lively} feast={!!party} />}
+        {poked && home && !still && <Sparks key={poked.n} at={poked.n} from={poked} reach={46} soon />}
 
         {/* the places to put a piece: one over each outline still empty (a window's lies over its wall's) */}
         {!alive && picture.slots.map((slot, i) => {
@@ -434,15 +526,15 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, byKeys, on
 
         {guide && guideTo && <Guide key={`${guide.id}:${guideTurns}`} from={mid(l.cells[guide.cell]!)} to={toBoard(l, guideTo.x, guideTo.y)} glide={!guideTurns} still={still} />}
 
-        {!still && !idle && s.last.what === 'right' && picture.slots[s.last.slot] && (() => {
+        {!still && !idle && !home && s.last.what === 'right' && picture.slots[s.last.slot] && (() => {
           const home = picture.slots[s.last.slot]!;
           const b = boxOf(home);
           return <Sparks at={s.last.at} from={toBoard(l, home.x, home.y)} reach={(Math.max(b.w, b.h) * l.k) / 2 + 14} />;
         })()}
 
         {/* the piece being dragged: a little raised, at the size it has in the picture */}
-        {ghost && dragged && (
-          <span aria-hidden data-ghost className="pointer-events-none absolute z-[80] grid -translate-1/2 scale-105 place-items-center" style={{ left: ghost.x, top: ghost.y }}>
+        {dragged && (
+          <span ref={inHand} aria-hidden data-ghost className="pointer-events-none absolute top-0 left-0 z-[80] grid place-items-center will-change-transform">
             <PieceArt shape={dragged.shape} w={dragged.w} h={dragged.h} hue={dragged.hue} k={l.k} rot={dragged.rot} still style={{ filter: `drop-shadow(0 8px 0 ${PAINT[dragged.hue][1]})` }} />
           </span>
         )}

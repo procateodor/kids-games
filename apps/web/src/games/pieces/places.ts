@@ -1,4 +1,4 @@
-import type { Prop, SceneSpec } from '../kit/scenery';
+import type { Prop, RoomSpec, SceneSpec } from '../kit/scenery';
 import type { LookId } from './looks';
 
 /**
@@ -31,3 +31,10 @@ export function placeOf(look: LookId, unit: number): SceneSpec {
   if (!spec) { spec = { seed: 51 + chapter, hour: 'day', ...CHAPTERS[chapter]!, ...LOOK[look] }; made.set(key, spec); }
   return spec;
 }
+
+/** The paper flags over a chapter's last picture: a sign and a colour for each chapter. */
+const FLAGS: ReadonlyArray<Pick<RoomSpec, 'sign' | 'wash'>> = [
+  { sign: 'daisy', wash: 'pink' }, { sign: 'tulip', wash: 'orange' }, { sign: 'clover', wash: 'leaf' }, { sign: 'flake', wash: 'blue' },
+  { sign: 'shell', wash: 'water' }, { sign: 'mushroom', wash: 'gold' }, { sign: 'moon', wash: 'purple' }, { sign: 'sprig', wash: 'green' },
+];
+export const flagsOf = (unit: number): RoomSpec => { const chapter = (unit - 1) % FLAGS.length; return { ...FLAGS[chapter]!, view: placeOf('paper', chapter + 1) }; };

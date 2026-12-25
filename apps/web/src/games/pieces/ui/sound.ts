@@ -22,6 +22,8 @@ export class PiecesSound extends GameSound {
   alive() {
     [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i === 3 ? 0.34 : 0.14, { type: 'triangle', delay: i * 0.11, gain: 0.13 }));
   }
+  /** The finished picture is touched and jumps: a round „boing”, higher with every touch. */
+  poke(n: number) { const f = SCALE[(n - 1) % SCALE.length]!; this.tone(f, 0.16, { type: 'sine', to: f * 1.5, gain: 0.14 }); }
   /** A new picture arrives. */
   dealt() { this.tone(392, 0.08, { type: 'sine', gain: 0.07 }); }
 }
