@@ -93,6 +93,23 @@ describe('the rocket', () => {
     expect(s.rocket.x).toBe(x);
   });
 
+  it('a short press of a key moves the rocket a little, a long one quickens, and turning round starts gently again', () => {
+    const s = game();
+    const flown = (h: number, n: number): number => { const x = s.rocket.x; hold(s, h, 0); run(s, n); return s.rocket.x - x; };
+    // (a tenth of a second: less than the rocket is wide, whatever its engine)
+    s.cfg = { ...s.cfg, loadout: { ...s.cfg.loadout, speed: 19 } };
+    const tap = flown(1, 6);
+    expect(tap).toBeGreaterThan(0.2);
+    expect(tap).toBeLessThan(0.8);
+    flown(0, 1);
+    s.cfg = { ...s.cfg, loadout: { ...s.cfg.loadout, speed: 11 } };
+    s.rocket.x = 1;
+    const first = flown(1, 10);
+    flown(1, 30);
+    expect(flown(1, 10)).toBeGreaterThan(first * 1.5);
+    expect(-flown(-1, 10)).toBeCloseTo(first, 1);
+  });
+
   it('fires by itself', () => {
     const s = game();
     const ev = run(s, 40);
