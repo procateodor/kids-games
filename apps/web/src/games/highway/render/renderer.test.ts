@@ -206,3 +206,42 @@ describe('what the picture notes and the rules do not', () => {
     expect(s.score).toBe(0);
   });
 });
+
+describe('a crash', () => {
+  /** The drive has just ended against the car ahead: where the two are so many ms later, along the road and across it (px). */
+  const crash = (still: boolean) => {
+    const cfg = configFromLevel(LEVELS[0]!, 7);
+    const f = fakeCanvas();
+    const r = new HighwayRenderer(f.canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.reducedMotion = still;
+    r.resize(390, 560, 2);
+    const s = createGame(cfg);
+    s.items = [];
+    s.dist = 30; s.y = 1; s.lane = 1;
+    s.vehicles = [{ id: 4, kind: 'car', x: 30 + PLAYER.len / 2 + 0.75, y: 1, vy: 0, to: -1, len: 1.5, paint: 0, passed: false } as unknown as GameState['vehicles'][number]];
+    r.draw(s, 1, 984);
+    s.status = 'lost'; s.cause = 'traffic'; s.crashId = 4;
+    r.onEvents([{ type: 'crash', cause: 'traffic', x: 30.6, y: 1 }], s, 1000);
+    const cell = Reflect.get(r, 'cell') as number;
+    const at = Reflect.get(r, 'at') as number;
+    const me = cell * at; const other = cell * (at + PLAYER.len / 2 + 0.75);
+    return (ms: number) => {
+      f.calls.length = 0;
+      r.draw(s, 1, 1000 + ms);
+      expect(f.calls.flatMap(([, a]) => a).filter((n) => typeof n === 'number' && !Number.isFinite(n))).toEqual([]);
+      const road = f.calls.filter(([k, a]) => k === 'translate' && a[0]! > cell * 0.2).map(([, a]) => a[0]!);
+      const near = (x: number, from: number, to: number) => road.some((v) => v > x + from * cell && v < x + to * cell);
+      return { met: near(me, -0.02, 0.02) && near(other, -0.02, 0.02), apart: near(me, -0.9, -0.5) && near(other, 0.5, 0.9) };
+    };
+  };
+
+  it('throws the player’s car back and shoves the other one on; with reduced motion both stay where they met', () => {
+    const at = crash(false);
+    expect(at(0)).toEqual({ met: true, apart: false });
+    for (let ms = 16; ms < 800; ms += 16) at(ms);
+    expect(at(800)).toEqual({ met: false, apart: true });
+    const calm = crash(true);
+    for (const ms of [0, 300, 800, 1090]) expect(calm(ms)).toEqual({ met: true, apart: false });
+  });
+});

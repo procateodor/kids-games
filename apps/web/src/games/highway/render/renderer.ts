@@ -4,6 +4,8 @@ import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGather
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import { clamp, clamp01, easeOutBack, TAU, noise } from '../../kit/canvas';
 import { drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
+import { layRush, rushAt } from './rush';
+import { HORN, shoved, thrown, type Shunt } from './shunt';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
@@ -138,8 +140,16 @@ export class HighwayRenderer {
   private bumpAt = -1e9;
   private hurtAt = -1e9;
   private crashAt = -1e9;
+  /** After a crash (shunt.ts): the side the other car is on, whether it was beside or ahead, and how far on it can be shoved. */
+  private side: -1 | 1 = 1;
+  private sideways = false;
+  private roomOn = 0;
+  private readonly mine: Shunt = { press: 0, along: 0, across: 0, turn: 0, lift: 0 };
+  private readonly other: Shunt = { press: 0, along: 0, across: 0, turn: 0, lift: 0 };
   /** The front wheels' turn, eased towards where the car is going. */
   private steer = 0;
+  /** How strong the wind of the drive blows (rush.ts). */
+  private rush = 0;
   private readonly look: CarLook = { steer: 0, flap: 0, dizzy: false, glad: false };
   private readonly road: Road = { u0: 0, u1: 0, top: 0, lane: 0, lanes: 0, zero: 0, cell: 1 };
   private puffAt = 0;
@@ -190,7 +200,7 @@ export class HighwayRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.steer = 0;
+    this.steer = this.rush = 0;
     this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = this.steerAt = -1e9;
     this.lane = -1;
     this.beside = false;
@@ -334,7 +344,8 @@ export class HighwayRenderer {
         case 'crash':
           this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
-          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
+          this.met(s);
+          this.burst(e.x, e.y, pal.white, 12, 5.5, 0.12, true);
           this.burst(e.x, e.y, pal.gold, 10, 4, 0.1, true);
           break;
         case 'win':
@@ -343,6 +354,19 @@ export class HighwayRenderer {
         default:
       }
     }
+  }
+
+  /** Where the car it ran into is, and what is free ahead of that one; splinters of its paint fly. */
+  private met(s: GameState) {
+    const v = s.vehicles.find((c) => c.id === s.crashId);
+    if (!v) return;
+    const dy = v.y - s.y;
+    this.side = dy > 0.02 ? 1 : dy < -0.02 ? -1 : v.id % 2 ? 1 : -1;
+    this.sideways = Math.abs(v.x - s.dist) < (v.len + PLAYER.len) / 2 - 0.34;
+    this.roomOn = 9;
+    for (const c of s.vehicles) if (c.x > v.x && Math.abs(c.y - v.y) < PLAYER.wid) this.roomOn = Math.min(this.roomOn, c.x - v.x - (c.len + v.len) / 2 - 0.1);
+    this.roomOn = Math.max(0, this.roomOn);
+    this.burst((v.x + s.dist) / 2, (v.y + s.y) / 2, this.pal.paints[v.paint % this.pal.paints.length]!.body, 14, 5, 0.12, true);
   }
 
   /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
@@ -442,6 +466,7 @@ export class HighwayRenderer {
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawTraffic(v, s, drift, now);
+    this.drawRush(live ? rushAt(s.speed) : 0, dt, top, roadH);
     this.drawPlayer(s, now, dt);
     if (this.cam < this.at + 6) this.box(() => drawBunting(ctx, pal, this.lay(top, roadH), now, this.reducedMotion));
 
@@ -687,15 +712,20 @@ export class HighwayRenderer {
 
   private drawTraffic(v: Vehicle, s: GameState, drift: number, now: number) {
     const { ctx, pal, cell } = this;
-    const x = this.sx(v.x - drift);
+    // (the one it ran into is shoved on, and rocks)
+    const since = s.status === 'lost' && v.id === s.crashId ? (now - this.crashAt) / 1000 : -1;
+    const hit = since >= 0 && !this.reducedMotion ? shoved(since, this.side, this.sideways, this.roomOn, this.other) : null;
+    const x = this.sx(v.x - drift + (hit?.along ?? 0));
     const L = v.len * cell;
     if (x < this.u0 - L || x > this.u1 + L) return;
     const paint = pal.paints[v.paint % pal.paints.length]!;
     const wid = cell * PLAYER.wid;
     ctx.save();
-    ctx.translate(x, this.sy(v.y));
-    if (v.vy !== 0 && !this.reducedMotion) ctx.rotate(v.vy * 0.1);
+    ctx.translate(x, this.sy(v.y + (hit?.across ?? 0)));
+    if (hit) { const near = 1 + hit.lift * 0.12; ctx.rotate(hit.turn); ctx.scale(near, near); }
+    else if (v.vy !== 0 && !this.reducedMotion) ctx.rotate(v.vy * 0.1);
     drawVehicle(ctx, L, wid, paint, pal, v.kind, v.id);
+    if (since >= 0) this.drawWarned(L, wid, since);
     // a mover's indicator: on from a way off, on the side it is going to
     const lit = this.reducedMotion ? 1 : clamp01(0.5 + 1.1 * Math.sin(now / 75));
     if (v.to >= 0 && v.x - s.dist < BLINK_AT && lit > 0) {
@@ -721,10 +751,47 @@ export class HighwayRenderer {
     ctx.restore();
   }
 
+  /** The wind along the kerbs, eased in and out as the pace changes. */
+  private drawRush(rush: number, dt: number, top: number, roadH: number) {
+    this.rush += (rush - this.rush) * Math.min(1, dt * 5);
+    if (this.reducedMotion || this.rush < 0.02) return;
+    const { ctx, cell } = this;
+    ctx.strokeStyle = this.pal.white; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, cell * 0.045);
+    ctx.globalAlpha = Math.min(1, this.rush * 4) * 0.6;
+    ctx.beginPath();
+    layRush(ctx, this.rush, this.cam, this.u0, this.u1, top, roadH, cell);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** The other driver after a crash: all four warning lights, on and off together, and two short toots of his horn. */
+  private drawWarned(L: number, wid: number, since: number) {
+    const { ctx, pal } = this;
+    const still = this.reducedMotion;
+    if (still || (since > 0.2 && Math.sin((since - 0.2) * 16) > -0.2)) {
+      ctx.fillStyle = pal.blink;
+      ctx.beginPath();
+      for (let a = -1; a <= 1; a += 2) for (let b = -1; b <= 1; b += 2) { ctx.moveTo(a * L * 0.4 + wid * 0.13, b * wid * 0.47); ctx.arc(a * L * 0.4, b * wid * 0.47, wid * 0.13, 0, TAU); }
+      ctx.fill();
+    }
+    if (still) return;
+    for (const at of HORN) {
+      const k = (since - at) / 0.14;
+      if (k < 0 || k > 1) continue;
+      ctx.strokeStyle = pal.white; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, wid * 0.08);
+      ctx.beginPath();
+      for (let i = -1; i <= 1; i++) { const a = i * 0.5; const r = L * 0.5 + wid * (0.18 + 0.16 * k); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.8); ctx.lineTo(Math.cos(a) * (r + wid * 0.2), Math.sin(a) * (r + wid * 0.2) * 0.8); }
+      ctx.stroke();
+    }
+  }
+
   private drawPlayer(s: GameState, now: number, dt: number) {
     const { ctx, pal, cell } = this;
-    const y = this.across;
-    const x = this.sx(this.cam);
+    // (thrown back from the car it ran into)
+    const mine = s.status === 'lost' && s.cause === 'traffic' && !this.reducedMotion ? thrown((now - this.crashAt) / 1000, this.side, this.sideways, this.mine) : null;
+    const half = PLAYER.wid / 2;
+    const y = mine ? clamp(this.across + mine.across, half - 0.5, this.cfg!.lanes - 0.5 - half) : this.across;
+    const x = this.sx(this.cam + (mine?.along ?? 0));
     const L = PLAYER.len * cell;
     const wid = PLAYER.wid * cell;
     // the car leans into a lane change and settles
@@ -741,18 +808,24 @@ export class HighwayRenderer {
       const turning = Math.abs(this.tilt) > 0.06;
       this.puffAt = now + (crashed ? 190 : turning ? 45 : 110);
       if (live) this.puff(-PLAYER.len * 0.55, y + (turning ? (this.rand() < 0.5 ? -0.22 : 0.22) : (this.rand() - 0.5) * 0.2), -2.6 - this.rand() * 1.6, (this.rand() - 0.5) * 0.5, 380, turning ? 0.09 : 0.07, pal.puff);
-      else if (crashed) this.puff(0.45 + this.rand() * 0.2, y + (this.rand() - 0.5) * 0.3, 0.7, (this.rand() - 0.5) * 0.6, 900, 0.12 + this.rand() * 0.09, pal.stone);
+      else if (mine) {
+        // (from under its bonnet, wherever that points)
+        const nose = PLAYER.len * 0.36; const a = this.tilt + mine.turn;
+        this.puff(mine.along + Math.cos(a) * nose + (this.rand() - 0.5) * 0.2, y + Math.sin(a) * nose + (this.rand() - 0.5) * 0.2, 0.6, (this.rand() - 0.5) * 0.6, 900, 0.12 + this.rand() * 0.09, pal.stone);
+      }
     }
 
-    const turn = still ? 0 : this.tilt + (crashed ? 0.2 * clamp01((now - this.crashAt) / 260) : 0);
+    const turn = still ? 0 : this.tilt + (mine?.turn ?? 0);
     ctx.save();
     ctx.translate(x, this.sy(y));
     ctx.rotate(turn);
-    const hop = this.marks.hop(now, still);
-    ctx.scale(hop * (1 + bump * 0.06), hop * (1 + bump * 0.1));
-    // its shadow on the road, always to the screen's lower right
+    const hop = this.marks.hop(now, still) * (1 + (mine?.lift ?? 0) * 0.15);
+    const press = (mine?.press ?? 0) * 0.17;
+    ctx.scale(hop * (1 + bump * 0.06 - press), hop * (1 + bump * 0.1 + press * 0.6));
+    // its shadow on the road, always to the screen's lower right (further off while it is in the air)
+    const up = 1 + (mine?.lift ?? 0) * 2.4;
     ctx.save();
-    ctx.rotate(-turn); ctx.translate(-wid * 0.12, wid * 0.14); ctx.rotate(turn);
+    ctx.rotate(-turn); ctx.translate(-wid * 0.12 * up, wid * 0.14 * up); ctx.rotate(turn);
     ctx.fillStyle = pal.roadShade;
     ctx.beginPath(); ctx.roundRect(-L / 2, -wid / 2, L, wid, wid * 0.36); ctx.fill();
     ctx.restore();
