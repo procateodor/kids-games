@@ -51,6 +51,13 @@ describe('the adventure', () => {
     }
   });
 
+  // (D-234: an older child won these two at the first try in 72 of a hundred drives, those beside them in 79 to 91)
+  it('the third unit\'s levels with everything in them leave room: wide gates where they swing most, few rocks where berries are gathered', () => {
+    const at = (id: string) => LEVELS.find((l) => l.id === id)!.course;
+    expect(at('u3-4').open[0]).toBeGreaterThan(at('u3-1').open[0]);
+    expect(at('u3-6').rocks!).toBeLessThan(at('u3-3').rocks!);
+  });
+
   it('every opening is wider than the car with room to spare, and can be reached from the last one', () => {
     for (const l of LEVELS) {
       expect(l.course.open[0], l.id).toBeGreaterThanOrEqual(PLAYER.wid * 2.4);

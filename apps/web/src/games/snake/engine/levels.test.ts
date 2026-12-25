@@ -170,6 +170,16 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('level %s', (_id, def) => {
   });
 });
 
+describe('corridors', () => {
+  // (D-234: with three walls right across but for the ends, half of the children who won the levels beside it lost here)
+  test('u2-7: every wall has a wide gate in the middle, so the way to the next corridor is never the whole board long', () => {
+    const map = LEVELS.find((l) => l.id === 'u2-7')!.map;
+    const walls = map.filter((row) => row.includes('#####'));
+    expect(walls).toHaveLength(3);
+    for (const row of walls) expect(row.slice(7, 13)).toBe('......');
+  });
+});
+
 describe('the star of time', () => {
   /** How often a child who misses one turn in four when nothing is in the way keeps it, of the levels they finish. */
   const kept = (unit: number) => {

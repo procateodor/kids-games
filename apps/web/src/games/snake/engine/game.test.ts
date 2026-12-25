@@ -466,6 +466,8 @@ describe('goals and stars', () => {
     place(len, 'apple', 4, 3);
     tick(len);
     expect(len.status).toBe('won');
+    // (the last apple's bit has not grown yet: the card's length is the goal's all the same)
+    expect(len.maxLength).toBe(4);
 
     const gems = game({ goal: { kind: 'gems' }, map: ['..........', '..........', '..........', '...S.K....', '..........'] });
     expect(goalProgress(gems)).toEqual({ value: 0, max: 1 });
