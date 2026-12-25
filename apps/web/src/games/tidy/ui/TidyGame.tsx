@@ -9,7 +9,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import type { GameProps } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, act, createGame, dropInto, heldThing, hover, lift, moveCursor, multiplier, pickBin, pointed, putDown, rightBin, setCols, thingById, tick } from '../engine/game';
@@ -252,9 +252,9 @@ export function TidyGame(props: TidyGameProps) {
   const shelf = level.rounds.some((d) => d.shelf);
   const gold = level.rounds.some((d) => d.golden);
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
-  useVoice(game.said, phase === 'playing' || phase === 'over', locale);
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starFinish, t.starScore(plan.par.score), t.starMisses(plan.par.misses)];
+  useVoice(starLine(game.said, outcome, starRules, t.starToWin), phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="camara" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp: (e) => release(e, false), onPointerCancel: (e) => release(e, true) }}

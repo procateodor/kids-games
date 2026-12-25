@@ -24,14 +24,16 @@ interface ToolsProps {
   onRescue(): void;
   onHint(): void;
   onRestart(): void;
+  /** A pale key pressed: there is nothing for it to do now. */
+  onNope(): void;
   className?: string;
 }
 
 /** A helper's key: 56 px (64 on a tablet), with the count of what is left on its corner. */
-function Tool({ label, count, disabled, nudge, lit, onPress, children }: { label: string; count?: number; disabled: boolean; nudge?: boolean; lit?: boolean; onPress(): void; children: ReactNode }) {
+function Tool({ label, count, disabled, nudge, lit, onPress, onNope, children }: { label: string; count?: number; disabled: boolean; nudge?: boolean; lit?: boolean; onPress(): void; onNope(): void; children: ReactNode }) {
   // (a press acts at once, on pointer down; Enter or Space on the focused key work through the click)
-  const down = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); if (!disabled) onPress(); };
-  const click = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0 && !disabled) onPress(); };
+  const down = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); (disabled ? onNope : onPress)(); };
+  const click = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) (disabled ? onNope : onPress)(); };
   return (
     <Button type="button" variant={lit ? 'primary' : 'neutral'} size="icon-lg" aria-label={label} aria-disabled={disabled || undefined}
       className={cn('relative touch-none after:absolute after:-inset-1 md:size-16 md:rounded-2xl [&_svg]:size-7 [&_svg]:stroke-[2.6]', disabled && 'opacity-45',
@@ -50,16 +52,16 @@ function Tool({ label, count, disabled, nudge, lit, onPress, children }: { label
  * The helpers (D-166), under the board (beside it on a wide screen): take a move back, show a good move, start again.
  * Each says how many are left; a key that cannot be used now is pale but still answers a screen reader with its name.
  */
-export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, rescue, still, onUndo, onRescue, onHint, onRestart, className }: ToolsProps) {
+export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, rescue, still, onUndo, onRescue, onHint, onRestart, onNope, className }: ToolsProps) {
   return (
     // (drawn larger on a screen of television size, as the bar is: BIG_SCREEN, D-176)
     <div role="group" aria-label={t.tools.label} data-tools className={cn('flex shrink-0 items-center justify-center gap-4 landscape:flex-col', BIG_SCREEN, className)}>
       {/* (a lit key is seen without the pulse too, so under reduced motion the way back still stands out) */}
       {rescue
-        ? <Tool label={t.tools.rescue} disabled={false} lit nudge={!still} onPress={onRescue}><Undo2 aria-hidden /></Tool>
-        : <Tool label={t.tools.undo(undos)} count={undos} disabled={!canUndo} onPress={onUndo}><Undo2 aria-hidden /></Tool>}
-      <Tool label={t.tools.hint(hints)} count={hints} disabled={!canHint} onPress={onHint}><Lightbulb aria-hidden /></Tool>
-      <Tool label={endless ? t.tools.reset : t.tools.restart} disabled={!canRestart} onPress={onRestart}><RotateCcw aria-hidden /></Tool>
+        ? <Tool label={t.tools.rescue} disabled={false} lit nudge={!still} onPress={onRescue} onNope={onNope}><Undo2 aria-hidden /></Tool>
+        : <Tool label={t.tools.undo(undos)} count={undos} disabled={!canUndo} onPress={onUndo} onNope={onNope}><Undo2 aria-hidden /></Tool>}
+      <Tool label={t.tools.hint(hints)} count={hints} disabled={!canHint} onPress={onHint} onNope={onNope}><Lightbulb aria-hidden /></Tool>
+      <Tool label={endless ? t.tools.reset : t.tools.restart} disabled={!canRestart} onPress={onRestart} onNope={onNope}><RotateCcw aria-hidden /></Tool>
     </div>
   );
 }

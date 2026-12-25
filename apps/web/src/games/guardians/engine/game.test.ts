@@ -626,6 +626,7 @@ describe('the sun flash', () => {
 
   it('does nothing with an empty lamp, nor twice in a blink', () => {
     const s = game(undefined, { loadout: { ...BASE_LOADOUT, flashes: 2 } });
+    for (let i = 0; i < 600 && !s.enemies.some((e) => e.on && e.y > 1); i++) tick(s);
     flash(s); tick(s);
     flash(s); tick(s);
     expect(s.rocket.flashes).toBe(1);

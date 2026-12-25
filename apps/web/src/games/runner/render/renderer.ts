@@ -117,6 +117,8 @@ export class RunnerRenderer {
   private readonly mood: Watched = { now: 0, still: false, x: 0, y: 0, cheer: 0, gasp: false, won: false, near: 0 };
   /** When the runner last turned, jumped or slid (wall-clock ms): the friends beside the path hop for it. */
   private actAt = -1e9;
+  private edgeAt = -1e9;
+  private edgeDir = 0;
   /** The dandelions run through (render/glade.ts), and what tells the game's sound of one. */
   private readonly clocks: boolean[] = [];
   onClock: ((i: number) => void) | null = null;
@@ -210,7 +212,7 @@ export class RunnerRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.landAt = this.tripAt = this.wonAt = this.downAt = this.upAt = this.nearAt = this.actAt = -1e9;
+    this.landAt = this.tripAt = this.wonAt = this.downAt = this.upAt = this.nearAt = this.actAt = this.edgeAt = -1e9;
     this.beside = false;
     this.clocks.length = 0;
     this.duckWas = 0;
@@ -258,7 +260,8 @@ export class RunnerRenderer {
 
   /* ---------------- where things are on the board ---------------- */
 
-  private laneX(lane: number) { return this.pathL + (lane + 0.5) * this.cell; }
+  /** Where a lane's middle is across the board, in CSS px from its left. */
+  laneX(lane: number) { return this.pathL + (lane + 0.5) * this.cell; }
   /** A place along the path, on the board (the ground there). */
   private sy(z: number) { return this.runY - (z - this.cam) * this.m; }
   /** Height over the ground, as a lift up the board (things to gather lie at `ITEM_Y`, which is drawn as the ground). */
@@ -345,6 +348,7 @@ export class RunnerRenderer {
         }
         case 'power': this.burst(this.laneX(e.x), this.sy(e.z) - this.up(e.y), pal.power[e.power], 14, 3.6, 0.1); break;
         case 'jump': case 'lane': this.actAt = this.lastNow; break;
+        case 'edge': this.edgeAt = this.lastNow; this.edgeDir = e.dir; break;
         case 'land': this.landAt = this.lastNow; if (!still) this.burst(rx, this.runY, pal.dust, 5, 1.6, 0.07, true); break;
         case 'slide': this.actAt = this.lastNow; if (!still) this.burst(rx, this.runY, pal.dust, 7, 2, 0.08, true); break;
         case 'splash': this.burst(rx, this.runY, pal.water, 12, 2.6, 0.08, true); break;
@@ -381,7 +385,8 @@ export class RunnerRenderer {
     this.cam = mix(prev.a, s.dist, a);
     // (the run restarted, or the board was just made: nothing has gone by)
     const passed = this.cam >= this.lastCam && this.cam - this.lastCam < 5 ? (this.cam - this.lastCam) * this.m : 0;
-    const across = mix(prev.x, s.x, a);
+    // (a lane asked for past the edge: a lean that way, and back)
+    const across = mix(prev.x, s.x, a) + (this.reducedMotion ? 0 : this.edgeDir * 0.13 * Math.sin(Math.PI * clamp01((now - this.edgeAt) / 190)));
     const height = mix(prev.y, s.y, a);
     const duck = mix(prevDuck, s.duck, a);
     const live = s.status === 'playing';

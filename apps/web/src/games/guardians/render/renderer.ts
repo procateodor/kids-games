@@ -217,6 +217,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
           this.shake.kick(u * 0.28);
           this.bumpAt = now;
           break;
+        case 'noflash': sparks.burst(x, y - u * 0.5, pal.gold.face, 4, u * 2.2, u * 0.08, { life: 320 }); break;
         case 'flash': this.flashAt = now; this.flashX = x; this.flashY = y; break;
         case 'bossDown':
           for (let i = 0; i < 6; i++) sparks.burst(x, y, pal.rainbow[i]!, 8, u * 9, u * 0.16, { life: 1100, gravity: u * 6, square: true });

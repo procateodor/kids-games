@@ -175,5 +175,20 @@ export class GameSound {
       [740, 587].forEach((f, i) => this.tone(f, 0.1, { type: 'sine', delay: i * 0.1, gain: 0.08 }));
     });
   }
+  /** Something touched that has nothing to do just now, and likes it: a small chuckle, two notes up and one down. */
+  chuckle() { [660, 784, 698].forEach((f, i) => this.tone(f, 0.07, { type: 'triangle', delay: i * 0.075, gain: 0.08 })); }
+  /** The steps each power still runs, told after every step of a run: `fade()` once one of them has just run out. */
+  powers(left?: Readonly<Record<string, number>>) {
+    if (!left) return;
+    let n = 0;
+    for (const k in left) if (left[k]! > 0) n++;
+    if (left === this.left && n < this.lit) this.fade();
+    this.left = left;
+    this.lit = n;
+  }
+  private left?: Readonly<Record<string, number>>;
+  private lit = 0;
+  /** A wish that cannot be: a soft knock on wood. It was heard, and that is as far as it goes; never a telling-off. */
+  knock() { this.tone(262, 0.07, { type: 'sine', to: 208, gain: 0.08 }); }
   private big() { this.moment = 'big'; queueMicrotask(() => { this.moment = 'free'; }); }
 }

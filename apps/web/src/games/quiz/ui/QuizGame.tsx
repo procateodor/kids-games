@@ -12,7 +12,7 @@ import { SceneryRenderer, readSceneryPalette } from '../../kit/scenery';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps, Locale } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { starLine, useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
@@ -325,9 +325,9 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   // (a forgiven answer: that it was not the one is said, not the whole question over again)
   const forgiven = !!s && s.hidden.some((h, i) => h && game.said === t.saidSpared(current(s).options[i] ?? ''));
   const asking = s && s.phase === 'ask' && !thinking(s) && s.hint < 0 && !forgiven ? askedAloud(s) : '';
-  const voice = useVoice(spoken(asking || game.said, locale), phase === 'playing' || phase === 'over', locale);
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starWin(level.need, level.questions), t.starAll(level.questions), t.starNoHelp];
+  const voice = useVoice(starLine(spoken(asking || game.said, locale), outcome, starRules, t.starToWin), phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="istetii" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(

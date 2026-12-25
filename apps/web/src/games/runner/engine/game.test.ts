@@ -189,7 +189,7 @@ describe('what stands on the path', () => {
     // the rock came inside the safe moment after the bush
     expect(s.stumbles).toBe(1);
     expect(SAFE_MS).toBeGreaterThan(500);
-    for (let i = 0; i < 2; i++) { place(s, 'rock', 1, 6); steps(s, stepsFor(SAFE_MS / 1000) + 60); }
+    for (let i = 0; i < 2; i++) { place(s, 'rock', 1, 9); steps(s, stepsFor(SAFE_MS / 1000) + 60); }
     expect(s.status).toBe('lost');
     expect(s.cause).toBe('obstacle');
   });

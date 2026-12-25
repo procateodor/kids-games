@@ -254,7 +254,11 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
   const turn = (d: Dir) => {
     const ph = phaseRef.current;
-    if ((ph === 'playing' || ph === 'countdown') && run.current) { queueTurn(run.current.s, d); first.keys.did(WAYS[d]); }
+    if ((ph === 'playing' || ph === 'countdown') && run.current) {
+      // (straight back is no way to go: it was heard, and the head shakes)
+      if (!queueTurn(run.current.s, d) && d === ((run.current.s.dir + 2) & 3)) { sound.knock(); renderer.current?.shakeHead(performance.now()); }
+      first.keys.did(WAYS[d]);
+    }
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these

@@ -53,6 +53,10 @@ const KEY_ACT: Record<string, Action> = {
 };
 const PAD_ACT: Partial<Record<PadButton, Action>> = { left: 'left', right: 'right', up: 'jump', a: 'jump', down: 'slide', b: 'slide' };
 
+/** A press shorter than this that moved less than this is a tap, not a swipe that did not come off. */
+const TAP_MS = 260;
+const TAP_PX = 9;
+
 /**
  * The Dash („Goana”, D-165): one game, two modes on one engine. The adventure runs a path towards its goal; endless
  * runs until the last stumble and reports the score. The simulation steps 60 times a second (engine/game.ts); the
@@ -181,6 +185,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'land': sound.land(); break;
         case 'slide': sound.slide(); break;
         case 'lane': sound.lane(); break;
+        case 'edge': sound.knock(); break;
         case 'splash': sound.splash(); break;
         case 'win': sound.win(); setWon(true); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
@@ -366,13 +371,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
    * stroke, so a quick flick is one lane, never two. Any other way counts from the farthest the finger went that way.
    */
   // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
-  const swipes = useRef(new Map<number, { x: number; y: number; fx: number; fy: number; last: Action | null }>());
+  const swipes = useRef(new Map<number, { x: number; y: number; fx: number; fy: number; last: Action | null; at: number }>());
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY, last: null });
+    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY, last: null, at: e.timeStamp });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -395,6 +400,15 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     sw.last = a;
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
+  /** A quick tap, no swipe: a lane towards where it landed, as on the Highway; on the runner's own lane, a jump. */
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const sw = swipes.current.get(e.pointerId);
+    onPointerEnd(e);
+    const r = renderer.current;
+    if (!sw || sw.last || !r || !run.current || e.timeStamp - sw.at > TAP_MS || Math.hypot(e.clientX - sw.x, e.clientY - sw.y) > TAP_PX) return;
+    const off = e.clientX - e.currentTarget.getBoundingClientRect().left - r.laneX(run.current.s.lane);
+    press(Math.abs(off) < (r.laneX(1) - r.laneX(0)) / 2 ? 'jump' : off < 0 ? 'left' : 'right');
+  };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());
@@ -402,7 +416,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   return (
     <GameStage gameId="goana" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
-      boardProps={{ onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerEnd }}
       hud={(
         <Hud t={t} hud={hud} fruit={fruit} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who }}

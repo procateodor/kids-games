@@ -120,6 +120,9 @@ export class SnakeRenderer {
   private shake = 0;
   private lastNow = 0;
   private headAngle = 0;
+  /** Asked to turn straight back: the head shakes ("no way there"). */
+  shakeHead(now: number): void { this.noAt = now; }
+  private noAt = -1e9;
   /** Where the head was drawn last. */
   private headX = 0;
   private headY = 0;
@@ -712,7 +715,7 @@ export class SnakeRenderer {
     if (!this.nextBlink || now > this.nextBlink + 200) this.nextBlink = now + 2200 + this.rand() * 3500;
     const look = this.look;
     const tongue = (now - this.tongueAt) / 420;
-    look.angle = this.headAngle + (won && !still ? Math.sin(now / 120) * 0.22 : 0) + (since >= 0 ? dazed(since) : 0);
+    look.angle = this.headAngle + (won && !still ? Math.sin(now / 120) * 0.22 : 0) + (since >= 0 ? dazed(since) : 0) + (still ? 0 : Math.sin((now - this.noAt) / 26) * 0.3 * Math.max(0, 1 - (now - this.noAt) / 330));
     look.face = hurt > 0 ? rgb(mixRGB(this.pal.snakeHead, [255, 75, 75], hurt * 0.6)) : rgb(this.pal.snakeHead);
     look.mouth = s.status === 'playing' ? this.bite(s, hx, hy) : 0;
     look.chew = still ? 0 : clamp01(1 - (now - this.ateAt) / 420);

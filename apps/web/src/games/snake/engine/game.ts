@@ -80,6 +80,8 @@ export function createGame(cfg: GameConfig): GameState {
 
 /** How long the snake waits for a turn after a hit that a shield or one more chance took (D-206). */
 export const REST_MS = 3000;
+/** How long the snake is a ghost after a forgiven hit that left it no way to turn, in ms. */
+const SLIP_MS = 1500;
 
 /** The boosts the Snake sells for an endless run (D-174): power-ups of its own from the start, and one more chance. */
 export const BOOSTS: readonly BoostKind[] = ['shield', 'magnet', 'double', 'chance'];
@@ -196,9 +198,12 @@ export function tick(s: GameState): SnakeEvent[] {
   if (s.combo && t > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // items that time out: golden apples and power-ups go, poison moves elsewhere
+  const wish = s.queue[0] ?? s.dir;
+  const ahead = nextCell(s.cfg, s.snake[0]!, wish === opposite(heading(s)) ? s.dir : wish, s.power.ghost > 0).cell;
   for (let i = s.items.length - 1; i >= 0; i--) {
     const it = s.items[i]!;
-    if (!it.expiresMs || it.expiresMs > t) continue;
+    // (one the head is about to take is not whisked away from under its nose)
+    if (!it.expiresMs || it.expiresMs > t || it.cell === ahead) continue;
     s.items.splice(i, 1);
     ev.push({ type: 'expire', item: it });
     if (it.kind === 'poison') spawnItem(s, 'poison', ev);
@@ -230,6 +235,8 @@ export function tick(s: GameState): SnakeEvent[] {
       s.graceUsed = false;
       s.held = true;
       s.restUntilMs = t + REST_MS;
+      // with nowhere to turn to, being let off would only put the end off: it slips through as a ghost
+      if (([0, 1, 2, 3] as Dir[]).every((d) => d === opposite(heading(s)) || hazardOf(s, nextCell(s.cfg, head, d, false)))) { s.power.ghost = t + SLIP_MS; s.powerFrom.ghost = t; }
       ev.push({ type: 'shieldBreak', cell: target.edge ? head : target.cell, ...(spare ? { spare } : {}) });
     } else {
       s.status = 'lost';

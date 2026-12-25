@@ -504,12 +504,15 @@ export function tick(s: GameState): RocketEvent[] {
   for (let i = s.burrs.length - 1; i >= 0; i--) {
     const b = s.burrs[i]!;
     if (b.x < behind) { s.burrs.splice(i, 1); continue; }
-    if (safe) continue;
     const by = burrY(b, s.timeMs);
     const dx = s.x - b.x;
     const dy = s.y - by;
     const d = Math.hypot(dx, dy);
     if (d >= ROCKET_R + BURR_R - FORGIVE) continue;
+    // let through: the mercy lasts until the rocket is clear of it again
+    if (safe) { s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + 2 * STEP_MS); continue; }
+    // the last thing asked for came in this very step: that is what counts
+    if (goalMet(s)) break;
     if (powerOn(s, 'shield') || s.spare > 0) {
       // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
       const spare = !powerOn(s, 'shield');

@@ -186,6 +186,9 @@ export function bump(s: GameState): void {
   }
 }
 
+/** What the rocket was let through while it blinked: the blinking lasts until it is out of it again. */
+const letThrough = (r: GameState['rocket']): void => { r.safe = Math.max(r.safe, 2); };
+
 /* ---------------- the rocket ---------------- */
 
 /**
@@ -262,7 +265,13 @@ function fire(s: GameState): void {
 function sunFlash(s: GameState): void {
   const r = s.rocket;
   s.input.flash = false;
-  if (r.flashes <= 0 || s.flashIn > 0) return;
+  if (s.flashIn > 0) return;
+  // with none left, or a sky with nothing in it, the lamp only blinks: no flash is spent on nothing
+  if (r.flashes <= 0 || !(s.hazards.some((h) => h.on) || s.marks.some((m) => m.on) || s.enemies.some((e) => e.on && e.st !== 'happy' && e.t >= 0 && e.y >= -0.5))) {
+    s.flashIn = 12;
+    events.push({ type: 'noflash', x: r.x, y: r.y });
+    return;
+  }
   r.flashes--;
   s.flashIn = 50;
   s.flashAt = s.step;
@@ -354,6 +363,8 @@ function endWave(s: GameState): void {
   if (s.cfg.waves && s.wave >= s.cfg.waves.length - 1) {
     const won = POINTS.bubble * s.rocket.bubbles;
     s.score += won;
+    // the raindrops still falling are the child's too
+    for (const p of s.picks) if (p.on && p.kind === 'drop') { p.on = false; s.drops++; events.push({ type: 'pick', kind: 'drop', x: p.x, y: p.y, points: 0, power: s.rocket.power, beam: s.rocket.beam, changed: false }); }
     s.status = 'won';
     events.push({ type: 'won', bonus: won });
   }
@@ -540,8 +551,9 @@ function clouds(s: GameState): void {
         e.x = v * v * v * e.ax + 3 * u * v * v * e.bx + 3 * u * u * v * e.cx + u * u * u * e.dx;
         e.y = v * v * v * e.ay + 3 * u * v * v * e.by + 3 * u * u * v * e.cy + u * u * u * e.dy;
         const near = e.r * 0.75 + ROCKET.r;
-        const touched = r.safe <= 0 && (e.x - r.x) * (e.x - r.x) + (e.y - r.y) * (e.y - r.y) < near * near;
-        if (touched) bump(s);
+        const met = (e.x - r.x) * (e.x - r.x) + (e.y - r.y) * (e.y - r.y) < near * near;
+        const touched = met && r.safe <= 0;
+        if (touched) bump(s); else if (met) letThrough(r);
         if (touched || u >= 1) {
           // back to its place: from where it bounced, or round from the top
           e.st = 'back'; e.t = 0;
@@ -659,7 +671,8 @@ function falling(s: GameState): void {
     h.y += h.vy * DT * k;
     if (h.y > FIELD.h + 0.6 || h.y < -1.6 || h.x < -1 || h.x > FIELD.w + 1) { h.on = false; continue; }
     const near = h.r + ROCKET.r;
-    if (r.safe <= 0 && (h.x - r.x) * (h.x - r.x) + (h.y - r.y) * (h.y - r.y) < near * near) { h.on = false; bump(s); }
+    if ((h.x - r.x) * (h.x - r.x) + (h.y - r.y) * (h.y - r.y) >= near * near) continue;
+    if (r.safe > 0) letThrough(r); else { h.on = false; bump(s); }
   }
   for (const w of s.walls) {
     if (!w.on) continue;
@@ -670,7 +683,7 @@ function falling(s: GameState): void {
   }
   for (const m of s.marks) {
     if (!m.on) continue;
-    if ((m.t += m.kind === 'lane' || (m.kind === 'ring' && m.dir) ? k : 1) < m.dur) continue;
+    if ((m.t += m.kind === 'wind' ? 1 : k) < m.dur) continue;
     m.on = false;
     if (m.kind !== 'lane' || !m.dir) continue;
     const kind = LANE_KIND[m.dir]!;

@@ -243,6 +243,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
             if (e.left > 0) io.say(t.say.bump(e.left), true);
             break;
           case 'flash': sound.flash(); io.say(t.say.flash(s.rocket.flashes), true); break;
+          case 'noflash': sound.block(); break;
           case 'tell': sound.tell(); break;
           case 'bored': io.shout(t.call.bored, 'info'); io.say(t.say.bored, true); break;
           case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;

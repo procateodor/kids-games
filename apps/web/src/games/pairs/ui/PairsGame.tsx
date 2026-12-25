@@ -313,6 +313,11 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (card) setCursor(card.slot);
     const ev = turn(r.s, id);
     if (ev.length) handle(ev, r);
+    // a friend already found has nothing more to show: it chuckles and gives a small hop
+    else if (card?.matched) {
+      sound.chuckle();
+      if (!still) wrap.current?.querySelector(`[data-card="${id}"]`)?.animate?.([{ transform: 'none' }, { transform: 'translateY(-6%) rotate(-3deg)' }, { transform: 'none' }], 260);
+    }
     // a run that ends on a press ends outside the loop's steps: the loop will not report it
     if (r.s.status !== 'playing') finish(r);
   };

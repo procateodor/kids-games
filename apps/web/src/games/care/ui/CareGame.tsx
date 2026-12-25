@@ -9,10 +9,10 @@ import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
 import type { GameProps } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
+import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf, shownProgress } from '../engine/scoring';
 import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
@@ -191,6 +191,8 @@ export function CareGame(props: CareGameProps) {
     if (h.kind === 'board') {
       // (a touch on the tub's toy is only for fun)
       if (start && r.poke(p.x, p.y)) sound.squeak();
+      // a clean place only tickles
+      else if (start && tickles(s, h.x, h.y)) { r.tickle(performance.now()); sound.chuckle(); }
       pointAt(s, h.x, h.y);
       press(s, down);
       return;
@@ -224,9 +226,9 @@ export function CareGame(props: CareGameProps) {
   const spots = level.friends.reduce((n, f) => n + planSpots(f), 0);
   const treats = level.friends.some((f) => (f.wants ?? 0) > 0);
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
-  useVoice(game.said, phase === 'playing' || phase === 'over', locale);
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starFinish, plan.sunSec ? t.starSun : t.starScore(plan.par.score), t.starMisses(plan.par.misses)];
+  useVoice(starLine(game.said, outcome, starRules, t.starToWin), phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="baia" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}

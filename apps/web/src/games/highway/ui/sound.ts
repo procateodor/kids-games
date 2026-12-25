@@ -23,5 +23,7 @@ export class HighwaySound extends GameSound {
   daisy(i: number) { this.tone([523, 659, 784, 1047][i & 3]!, 0.14, { type: 'sine', gain: 0.09 }); }
   /** The crash, and after it the other driver's horn: two short toots (render/shunt.ts). */
   override crash() { super.crash(); for (const delay of HORN) { this.tone(415, 0.11, { type: 'square', delay, gain: 0.05 }); this.tone(523, 0.11, { type: 'square', delay, gain: 0.035 }); } }
+  /** The car's own little horn, when it is tapped. */
+  honk() { for (const delay of [0, 0.13]) { this.tone(440, 0.09, { type: 'triangle', delay, gain: 0.08 }); this.tone(554, 0.09, { type: 'triangle', delay, gain: 0.06 }); } }
   pass() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
 }

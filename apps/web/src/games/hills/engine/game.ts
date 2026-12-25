@@ -764,7 +764,7 @@ export function tick(s: GameState): HillsEvent[] {
   s.roofMs = s.roof && over ? s.roofMs + STEP_MS : 0;
   const still = Math.hypot(s.vx, s.vy) < 0.7;
   s.stuckMs = still && (Math.cos(s.a) < 0.2 || (!s.g0 && !s.g1 && s.hull)) ? s.stuckMs + STEP_MS : 0;
-  if (s.timeMs >= s.safeUntilMs && (s.roofMs >= ROOF_MS || s.stuckMs >= STUCK_MS)) {
+  if (s.timeMs >= s.safeUntilMs && (s.roofMs >= ROOF_MS || s.stuckMs >= STUCK_MS) && !goalMet(s)) {
     if (powerOn(s, 'shield') || s.spare > 0) {
       // the shield rights the car first; one more chance (D-174) is kept for a time with no shield on
       const spare = !powerOn(s, 'shield');

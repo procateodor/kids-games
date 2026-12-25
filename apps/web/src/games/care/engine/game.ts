@@ -273,6 +273,9 @@ export function press(s: GameState, down: boolean): void {
   if (down && !s.input.down) s.input.tap = true;
   s.input.down = down;
 }
+/** Whether a touch at `x`, `y` lands on the friend where nothing asks for a tool: it is tickled, and that is all. */
+export const tickles = (s: GameState, x: number, y: number): boolean =>
+  s.status === 'playing' && Math.hypot(x, y) < 1.1 && !s.bubbles.some((b) => b.on && Math.hypot(b.x - x, b.y - y) <= BUBBLE_R + REACH) && !(s.phase === 'wash' && s.friend.spots.some((sp) => spotOpen(s, sp) && Math.hypot(sp.x - x, sp.y - y) <= sp.r + REACH));
 /** The pointer is gone: the tool goes back to the tray. */
 export function leave(s: GameState): void {
   s.input.down = false;

@@ -269,8 +269,12 @@ export function tick(s: GameState): HighwayEvent[] {
       ev.push({ type: 'pass', x: v.x, y: v.y, points });
       continue;
     }
-    if (v.passed || safe) continue;
+    if (v.passed) continue;
     if (Math.abs(v.x - s.dist) >= (v.len + PLAYER.len) / 2 - FORGIVE_X || Math.abs(v.y - s.y) >= HIT_Y) continue;
+    // let through: the mercy lasts until the car is out of it again
+    if (safe) { s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + 2 * STEP_MS); continue; }
+    // the last thing asked for came in this very step: that is what counts
+    if (goalMet(s)) break;
     if (powerOn(s, 'shield') || s.spare > 0) {
       // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
       const spare = !powerOn(s, 'shield');

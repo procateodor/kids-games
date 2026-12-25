@@ -220,6 +220,8 @@ export function MatchGame(props: MatchGameProps) {
     const asked = Math.abs(dx) > Math.abs(dy) ? swipe(s, d.cell, dx > 0 ? 1 : -1, 0) : swipe(s, d.cell, 0, dy > 0 ? 1 : -1);
     // asked for while the rest still falls: it waits its turn, ringed, and is heard at once
     if (asked && s.phase !== 'idle') sound.take();
+    // no neighbour there, or a piece that is on its way out: heard, and that is all
+    else if (!asked) sound.knock();
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();

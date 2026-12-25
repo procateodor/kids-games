@@ -385,7 +385,12 @@ function stepMud(s: GameState, m: Mud, ev: GameEvent[]): void {
       }
       break;
   }
-  if (touches(m) && Math.hypot(h.x - m.x, h.y - m.y) < m.r + HERO_R * 0.9) splat(s, ev);
+  if (!touches(m)) return;
+  const d = Math.hypot(h.x - m.x, h.y - m.y);
+  const near = m.r + HERO_R * 0.9;
+  // while the hero is safe, whoever stands on them is edged away, so the safety never ends under the same Mudling
+  if (h.safe > 0 && m.boss < 0 && d > 0.001 && d < near + 0.5) moveBody(s.room, m, ((m.x - h.x) / d) * 0.05, ((m.y - h.y) / d) * 0.05, girth(s, m), true);
+  else if (d < near) splat(s, ev);
 }
 
 /** Every Mudling a step on; those standing on one another are nudged apart. */

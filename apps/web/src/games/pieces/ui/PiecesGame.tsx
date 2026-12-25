@@ -8,7 +8,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { GameProps } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, createGame, dropAt, dropOn, left, letGo, nope, take, tick, turn } from '../engine/game';
@@ -261,9 +261,9 @@ export function PiecesGame(props: PiecesGameProps) {
   };
 
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
-  const voice = useVoice(game.said, phase === 'playing' || phase === 'over', locale);
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starFinish, t.starMisses(plan.par.misses), t.starFirst(plan.par.first, plan.pieces)];
+  const voice = useVoice(starLine(game.said, outcome, starRules, t.starToWin), phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="bucatele" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(

@@ -67,6 +67,8 @@ describe('GuardiansGame', () => {
     fireEvent.click(start);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     countDown();
+    // (a flash needs clouds to shine on)
+    wait(3000);
     // Space is the sun flash here, so it does not pause; Escape does
     fireEvent.keyDown(window, { key: ' ' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -234,6 +236,7 @@ describe('a phone held on its side', () => {
     expect(side).toHaveTextContent('×2');
     expect(screen.getAllByText('Power 1')).toHaveLength(1);
     expect(screen.getAllByText('×2')).toHaveLength(1);
+    wait(2500);
     fireEvent.keyDown(window, { key: ' ' });
     wait(500);
     expect(side).toHaveTextContent('×1');

@@ -412,7 +412,11 @@ export function tick(s: GameState): JetEvent[] {
 
   // pass, or meet: a gate's barrier on either side of its opening, a rock
   const safe = s.timeMs < s.safeUntilMs;
+  // let through: the mercy lasts until the car is out of it again
+  const wait = () => { s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + 2 * STEP_MS); };
   const meet = (x: number, y: number): boolean => {
+    // the last thing asked for came in this very step: that is what counts
+    if (goalMet(s)) return false;
     // (the first bump of an endless run does not count when it comes this early; the pace and the road are as they were)
     const first = s.fresh && s.timeMs < (cfg.freshMs ?? 0);
     if (powerOn(s, 'shield') || s.spare > 0 || first) {
@@ -443,7 +447,8 @@ export function tick(s: GameState): JetEvent[] {
       ev.push({ type: 'gate', x: g.x, y: (g.lo + g.hi) / 2, points });
       continue;
     }
-    if (safe || !inBarrier(s, g.x, g.lo, g.hi)) continue;
+    if (!inBarrier(s, g.x, g.lo, g.hi)) continue;
+    if (safe) { wait(); continue; }
     // through the barrier with a shield: the gate counts as passed, and nothing else can hit for a moment
     g.passed = true;
     if (meet(s.dist + PLAYER.len / 2, s.y)) return ev;
@@ -455,8 +460,8 @@ export function tick(s: GameState): JetEvent[] {
     if (r.x < s.dist - 7) { s.rocks.splice(i, 1); continue; }
     if (r.passed) continue;
     if (r.x + r.r < s.dist - PLAYER.len / 2) { r.passed = true; continue; }
-    if (s.timeMs < s.safeUntilMs) continue;
     if (!onRock(s, r.x, r.y, r.r)) continue;
+    if (s.timeMs < s.safeUntilMs) { wait(); continue; }
     r.passed = true;
     if (meet((r.x + s.dist) / 2, (r.y + s.y) / 2)) return ev;
     break;

@@ -353,7 +353,7 @@ export function tick(s: GameState): RunnerEvent[] {
     if (a === 'left' || a === 'right') {
       const dir = a === 'left' ? -1 : 1;
       const to = clamp(s.lane + dir, 0, LANES - 1);
-      if (to !== s.lane) { s.lane = to; s.turnedMs = s.timeMs; s.turnDir = dir; ev.push({ type: 'lane', dir }); }
+      if (to !== s.lane) { s.lane = to; s.turnedMs = s.timeMs; s.turnDir = dir; ev.push({ type: 'lane', dir }); } else ev.push({ type: 'edge', dir });
     } else if (a === 'jump') {
       if (s.y <= 0) startJump(s, ev);
       else { s.jumpAskedMs = s.timeMs; s.slideOnLand = false; }
@@ -473,7 +473,10 @@ export function tick(s: GameState): RunnerEvent[] {
       ev.push({ type: 'splash', x: s.x, z: o.z });
       continue;
     }
-    if (safe(s)) continue;
+    // let through: the mercy lasts until the runner is out of it again
+    if (safe(s)) { s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + 2 * STEP_MS); continue; }
+    // the last thing asked for came in this very step: that is what counts
+    if (goalMet(s)) break;
     o.hit = true;
     s.hitRow = o.row;
     s.safeUntilMs = s.timeMs + SAFE_MS;
