@@ -52,6 +52,10 @@ export function dailyQuests(day: string): QuestDef[] {
 
 export const chestGems = (day: string, q: QuestDef): number => intBetween(rng(`chest:${day}:${q.id}`), q.chest[0], q.chest[1]);
 
+/** The gems still in the chests of finished quests nobody opened: a new day adds them by itself (D-216). */
+export const unopenedGems = (q: Quests): number =>
+  dailyQuests(q.day).reduce((n, d) => (q.claimed.includes(d.id) || (q.progress[d.id] ?? 0) < d.target ? n : n + chestGems(q.day, d)), 0);
+
 /** How much an outcome (with its total XP, bonuses included) adds to a kind. */
 export function contribution(kind: QuestKind, o: Outcome, xp: number): number {
   switch (kind) {

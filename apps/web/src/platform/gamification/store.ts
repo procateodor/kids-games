@@ -13,6 +13,8 @@ export type ActionResult = { ok: true } | Fail;
 
 export interface GamificationStore {
   data: GamificationData;
+  /** Gems that came by themselves from an earlier day's unopened chests, to be told once; not kept (0: nothing to tell). */
+  chestsLeft: number;
   /** One finished level or run; returns what changed for the result screen. */
   recordOutcome(outcome: Outcome, opts?: engine.RecordOptions & { now?: Clock }): OutcomeSummary;
   /** Applies what time did (missed days, hearts back, a new day or week) and stores it; call on app start/focus. */
@@ -38,6 +40,7 @@ export const useGamificationStore = create<GamificationStore>()(
   persist(
     (set, get) => ({
       data: emptyData(),
+      chestsLeft: 0,
       recordOutcome: (outcome, opts = {}) => {
         const { data, summary } = engine.applyOutcome(get().data, outcome, clock(opts.now), opts);
         set({ data });
@@ -45,7 +48,7 @@ export const useGamificationStore = create<GamificationStore>()(
       },
       sync: (now) => {
         const { data, events } = engine.normalize(get().data, clock(now));
-        set({ data });
+        set(events.chestsLeft ? { data, chestsLeft: events.chestsLeft } : { data });
         return events;
       },
       buyHeartRefill: (now) => {
@@ -84,7 +87,7 @@ export const useGamificationStore = create<GamificationStore>()(
       },
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),
       setDailyGoal: (goal) => set((s) => ({ data: engine.setDailyGoal(s.data, goal) })),
-      reset: () => set({ data: emptyData() }),
+      reset: () => set({ data: emptyData(), chestsLeft: 0 }),
     }),
     {
       name: STORAGE_KEY,

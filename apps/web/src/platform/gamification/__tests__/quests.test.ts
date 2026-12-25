@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyOutcome, claimQuest } from '../engine';
-import { QUEST_POOL, chestGems, contribution, dailyQuests, type QuestKind } from '../quests';
+import { applyOutcome, claimQuest, normalize } from '../engine';
+import { QUEST_POOL, chestGems, contribution, dailyQuests, type QuestDef, type QuestKind } from '../quests';
 import { selectQuests } from '../selectors';
 import { emptyData } from '../state';
 import { addDays } from '../time';
@@ -112,6 +112,25 @@ describe('daily quests', () => {
     const tomorrow = selectQuests(r.data, at('2026-12-19T08:00'));
     expect(tomorrow.every((q) => q.progress === 0 && !q.claimed)).toBe(true);
     expect(tomorrow.map((q) => q.id)).toEqual(dailyQuests('2026-12-19').map((q) => q.id));
+  });
+
+  it('a chest left unopened gives its gems by itself when the next day comes, once; an open one and an unfinished quest give nothing', () => {
+    const night = at('2026-12-18T23:00'), morning = at('2026-12-19T08:00');
+    const [a, b, c] = dailyQuests('2026-12-18') as [QuestDef, QuestDef, QuestDef];
+    const all = both(emptyData(), night).data;
+    expect(normalize(all, night).events.chestsLeft).toBe(0);
+    const opened = claimQuest(all, a.id, night);
+    if (!opened.ok) throw new Error('not opened');
+    const left = chestGems('2026-12-18', b) + chestGems('2026-12-18', c);
+    const next = normalize(opened.data, morning);
+    expect(next.events.chestsLeft).toBe(left);
+    expect(next.data.gems).toBe(opened.data.gems + left);
+    expect(normalize(next.data, morning).events.chestsLeft).toBe(0);
+    const half = { ...emptyData(), quests: { day: '2026-12-18', progress: { [b.id]: b.target - 1 }, claimed: [] } };
+    expect(normalize(half, morning).data.gems).toBe(0);
+    // days away, or never played
+    expect(normalize(opened.data, at('2027-01-20T08:00')).events.chestsLeft).toBe(left);
+    expect(normalize(emptyData(), morning).events.chestsLeft).toBe(0);
   });
 
   it('claiming: only today’s finished quests, once, for the chest’s gems', () => {
