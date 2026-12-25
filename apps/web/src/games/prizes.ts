@@ -25,6 +25,7 @@ const PRIZES: Readonly<Record<string, () => Promise<Prizes>>> = {
   catesunt: () => Promise.all([import('./howmany/looks'), import('./howmany/Swatch')]).then(([l, s]) => of(l.LOOKS, ({ id }) => inBox(s.SWATCH[id]))),
   bucatele: () => Promise.all([import('./pieces/looks'), import('./pieces/Swatch')]).then(([l, s]) => of(l.LOOKS, ({ id }) => inBox(s.SWATCH[id]))),
   trosc: () => Promise.all([import('./snap/looks'), import('./snap/Swatch')]).then(([l, s]) => of(l.LOOKS, ({ id }) => inBox(s.SWATCH[id]))),
+  cuvintel: () => Promise.all([import('./words/looks'), import('./words/Swatch')]).then(([l, s]) => of(l.LOOKS, ({ id }) => inBox(s.SWATCH[id]))),
 };
 
 /** The games that have looks, by id. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rand } from './kit/rng';
 import { starsFor, type GameOutcome } from './kit/types';
 import { GAMES } from './registry';
+import { LEX, configOf as wordsConfig } from './words/dev/testing';
 
 /*
  * The stars of a level won and the rules the result's card reads (`outcome.kept`), over every game: the bot plays
@@ -21,7 +22,7 @@ const files = import.meta.glob<Mod>('./*/engine/{game,bot,levels,config,scoring}
 const DIR: Record<string, string> = {
   sarpele: 'snake', autostrada: 'highway', racheta: 'rocket', dealuri: 'hills', bolidul: 'jet', norisor: 'cloud', perechile: 'pairs', goana: 'runner',
   peticele: 'blocks', cosurile: 'sort', zidul: 'bricks', cartitele: 'moles', culesul: 'catch', livada: 'match', turnul: 'stack', bulele: 'bubbles',
-  baia: 'care', camara: 'tidy', istetii: 'quiz', paznicii: 'guardians', turnirul: 'arena', stropii: 'splash', eroii: 'heroes', catesunt: 'howmany', bucatele: 'pieces', trosc: 'snap',
+  baia: 'care', camara: 'tidy', istetii: 'quiz', paznicii: 'guardians', turnirul: 'arena', stropii: 'splash', eroii: 'heroes', catesunt: 'howmany', bucatele: 'pieces', trosc: 'snap', cuvintel: 'words',
 };
 
 async function engine(dir: string): Promise<Engine> {
@@ -33,7 +34,9 @@ async function engine(dir: string): Promise<Engine> {
 /** A game whose bot moves the state itself; a careless player lets the moment pass. */
 const byBot: Hand = (e, s, slip) => { if (!slip()) e.f('botMove')(s); };
 const thrusters = (read: string): Hand => (e, s, slip) => { if (slip()) return; const t = e.f(read)(s) as { left: boolean; right: boolean }; e.f('setThrust')(s, t.left, t.right); };
-const snapMind = new WeakMap<object, unknown>();
+const minds = new WeakMap<object, unknown>();
+/** What a bot has in mind of a run, kept beside it. */
+const mindOf = (e: Engine, s: State): unknown => { if (!minds.has(s)) minds.set(s, e.f('newMind')()); return minds.get(s); };
 const HANDS: Record<string, Hand> = {
   snake: (e, s, slip) => { if (!slip()) e.f('queueTurn')(s, e.f('botDirection')(s)); },
   highway: (e, s, slip) => { const d = slip() ? 0 : e.f('botSteer')(s); if (d) e.f('steer')(s, d); },
@@ -71,7 +74,15 @@ const HANDS: Record<string, Hand> = {
   howmany: (e, s, slip) => { e.f('botMove')(s, slip()); },
   pieces: (e, s, slip) => { e.f('botMove')(s, slip()); },
   // (a lapse leaves the hand where it was, still pulling)
-  snap: (e, s, slip) => { if (!snapMind.has(s)) snapMind.set(s, e.f('newMind')()); if (!slip()) e.f('botMove')(s, snapMind.get(s)); },
+  snap: (e, s, slip) => { const mind = mindOf(e, s); if (!slip()) e.f('botMove')(s, mind); },
+  // (a lapse is a line through the first three letters, whatever they make)
+  words: (e, s, slip, n) => {
+    if (!slip()) { e.f('botMove')(s, mindOf(e, s)); return; }
+    if (n % 50) return;
+    e.f('clear')(s);
+    for (const a of (s as unknown as { stones: { id: number }[] }).stones.slice(0, 3)) e.f('reach')(s, a.id);
+    e.f('submit')(s);
+  },
 };
 
 /** The configuration of a level, as each game makes it. */
@@ -79,6 +90,7 @@ function configOf(dir: string, e: Engine, level: Level, seed: number): unknown {
   const make = e.f('configFromLevel');
   if (dir === 'quiz') return make(level, Array.from({ length: level.questions! }, (_, i) => ({ key: `q${i}`, idea: 'test', text: `${i}?`, options: ['a', 'b', 'c', 'd'], right: i % 4, why: '.' })), seed);
   if (dir === 'arena') return make(level, { stats: level.rival!.stats, look: level.rival!.look }, seed);
+  if (dir === 'words') return wordsConfig(level.id, 'ro', seed);
   return dir === 'pairs' ? make(level, seed) : make(level);
 }
 
@@ -94,7 +106,7 @@ describe('the stars of a level won are one, and one for each rule kept', () => {
     let wins = 0;
     for (const at of [0, 3, Math.floor(levels.length / 3), Math.floor(levels.length / 2)]) {
       for (const [k, lapse] of CARE.entries()) {
-        const s = e.f('createGame')(configOf(dir, e, levels[at]!, k + 1)) as State;
+        const s = e.f('createGame')(configOf(dir, e, levels[at]!, k + 1), ...(dir === 'words' ? [LEX.ro] : [])) as State;
         const own = e.bot.makeBot as (() => (s: State) => void) | undefined;
         const mover = own?.();
         const hand: Hand = mover ? (_, st, slip) => { if (!slip()) mover(st); } : HANDS[dir] ?? byBot;

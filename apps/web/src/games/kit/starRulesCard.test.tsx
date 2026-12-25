@@ -22,7 +22,7 @@ beforeAll(async () => {
   const { EMPTY_SAVE } = await import('../arena/engine/save');
   await (await import('./Overlays')).resultsAsked;
   // (these fetch their bot when it is asked to play)
-  await Promise.all([import('../arena/engine/bot'), import('../splash/engine/bot'), import('../heroes/engine/bot'), import('../snap/engine/bot')]);
+  await Promise.all([import('../arena/engine/bot'), import('../splash/engine/bot'), import('../heroes/engine/bot'), import('../snap/engine/bot'), import('../words/engine/bot')]);
   // (and Snap! the pictures of its level too)
   const [packs, snap, { LEVELS }] = await Promise.all([import('../snap/render/packs'), import('../snap/engine/game'), import('../snap/engine/levels')]);
   await packs.fetchArt({ ...snap.configFromLevel(LEVELS[0]!), cloth: false });
@@ -36,8 +36,8 @@ test.each(GAMES.map((g) => g.id))('%s: the card has the start panel’s rules, a
   const { Game, levels } = await games.find((g) => g.id === id)!.load();
   const onFinish = vi.fn<(o: GameOutcome) => void>();
   const game = <Game mode="adventure" levelId={levels[0]!.id} locale="ro" autopilot onExit={() => {}} onFinish={onFinish} />;
-  if (id === 'istetii') {
-    // (its questions are fetched before anything shows)
+  if (id === 'istetii' || id === 'cuvintel') {
+    // (its questions, or its words, are fetched before anything shows)
     const first = render(game);
     await screen.findByRole('button', { name: 'Start' });
     first.unmount();
