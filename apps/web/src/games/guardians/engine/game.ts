@@ -353,10 +353,11 @@ function endWave(s: GameState): void {
 function wind(s: GameState): void {
   const dir = s.spec.wind || s.gust || (s.blowers > 0 ? s.blowDir : 0);
   if (!dir) { s.push *= 0.9; if (Math.abs(s.push) < 0.05) s.push = 0; s.windT = 0; s.windDir = 0; return; }
-  s.windDir = dir;
   const c = s.windT++ % 420;
-  if (c === 0) { addMark(s, 'wind', FIELD.w / 2, 8, 0, 110, dir); events.push({ type: 'wind', dir }); }
-  if (c >= 110 && c < 290) s.push = dir * 3 * Math.min(1, (c - 110) / 20);
+  // (the way is chosen with the arrow and kept: windy clouds that cross the middle meanwhile do not turn a wind already told; blowing
+  // one way to its end it moves the rocket further, so theirs is softer than a whole sky's)
+  if (c === 0) { s.windDir = dir; addMark(s, 'wind', FIELD.w / 2, 8, 0, 110, dir); events.push({ type: 'wind', dir }); }
+  if (c >= 110 && c < 290) s.push = s.windDir * (s.spec.wind || s.gust ? 3 : 2) * Math.min(1, (c - 110) / 20);
   else { s.push *= 0.9; if (Math.abs(s.push) < 0.05) s.push = 0; }
 }
 
@@ -659,7 +660,7 @@ function falling(s: GameState): void {
   }
   for (const m of s.marks) {
     if (!m.on) continue;
-    if ((m.t += m.kind === 'lane' ? k : 1) < m.dur) continue;
+    if ((m.t += m.kind === 'lane' || (m.kind === 'ring' && m.dir) ? k : 1) < m.dur) continue;
     m.on = false;
     if (m.kind !== 'lane' || !m.dir) continue;
     const kind = LANE_KIND[m.dir]!;

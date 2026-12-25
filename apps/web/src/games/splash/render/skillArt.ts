@@ -1,4 +1,4 @@
-import { TAU, starPath } from '../../kit/canvas';
+import { TAU, clamp01, easeOutBack, easeOutCubic, starPath } from '../../kit/canvas';
 import type { SkillId } from '../engine/types';
 import { bar, bubbleShape, canShape, dot, dropShape, heartShape, oval } from './art';
 import type { Palette } from './palette';
@@ -119,4 +119,40 @@ export function drawSkill(ctx: Ctx, id: SkillId, size: number, pal: Palette): vo
       dropShape(ctx, 0, 0, s * 0.14, water);
       break;
   }
+}
+
+/** How long a new skill takes to go into the hero, and the ring of water that answers it (ms). */
+export const GAIN_MS = 1150;
+const DIVE = 480;
+/**
+ * A skill just taken (D-216): its picture stands over the hero's head in a wheel of light, dives into it, and a ring of
+ * water runs out over the ground. `(x, y)` is the hero's middle, `r` half its height, `u` a tile. Without motion the
+ * picture fades in and out where it stands.
+ */
+export function drawGain(ctx: Ctx, id: SkillId, x: number, y: number, r: number, u: number, since: number, pal: Palette, still: boolean): void {
+  if (since < 0 || since >= GAIN_MS) return;
+  const dive = still ? 0 : clamp01((since - DIVE) / 190);
+  if (!still && since > DIVE + 150) {
+    const q = (since - DIVE - 150) / (GAIN_MS - DIVE - 150);
+    for (const [k, w] of [[1, 0.2], [0.72, 0.1]] as const) {
+      ctx.globalAlpha = (1 - q) * 0.75; ctx.strokeStyle = k === 1 ? pal.water.face : pal.white; ctx.lineWidth = u * w * (1 - q * 0.5);
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.8, u * 2.5 * k * easeOutCubic(q), u * 1.9 * k * easeOutCubic(q), 0, 0, TAU); ctx.stroke();
+    }
+  }
+  if (dive < 1) {
+    const grow = still ? 1 : easeOutBack(clamp01(since / 230));
+    const size = u * 0.62 * grow * (1 - dive * 0.7);
+    const cy = y - r * 2.1 - u * 0.35 + dive * dive * (r * 2.1 + u * 0.35);
+    ctx.save(); ctx.translate(x, cy);
+    ctx.globalAlpha = still ? Math.min(1, since / 150, (GAIN_MS - since) / 300) : 1;
+    ctx.fillStyle = pal.gold.light;
+    ctx.beginPath();
+    for (let i = 0; i < 9; i++) { const a = (still ? 0 : since / 700) + (i / 9) * TAU; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - 0.17) * size * 1.75, Math.sin(a - 0.17) * size * 1.75); ctx.lineTo(Math.cos(a + 0.17) * size * 1.75, Math.sin(a + 0.17) * size * 1.75); ctx.closePath(); }
+    ctx.fill();
+    ctx.fillStyle = pal.gold.face; ctx.beginPath(); ctx.arc(0, 0, size * 1.14, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.white; ctx.beginPath(); ctx.arc(0, 0, size, 0, TAU); ctx.fill();
+    drawSkill(ctx, id, size * 1.45, pal);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }

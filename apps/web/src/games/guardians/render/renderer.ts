@@ -1,4 +1,4 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp, easeInOut } from '../../kit/canvas';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { bossMove } from '../engine/boss';
@@ -8,7 +8,7 @@ import { FUSE, LANE_KIND } from '../engine/world';
 import type { CloudKind, Enemy, GameEvent, GameState, GiftKind, HazardKind } from '../engine/types';
 import type { PaintId } from '../looks';
 import { artVersion, drawChute, drawCloud, drawGift, drawHazard, drawRocket, drop, wantParts, type Mood } from './art';
-import type { drawBoss as DrawBoss, drawHand as DrawHand } from './bossArt';
+import type * as BossArt from './bossArt';
 import { drawBackdrop, wantFarSkies, type Box, type Life } from './backdrop';
 import type { Palette } from './palette';
 
@@ -64,12 +64,26 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private dpr = 1;
   private keyW = 0;
   private sideW = 0;
-  private bossArt: { drawBoss: typeof DrawBoss; drawHand: typeof DrawHand } | null = null;
+  private bossArt: typeof BossArt | null = null;
+  /** A big cloud on its way or here, as the sky has it; its name, and when it was announced. */
+  private readonly omen: BossArt.Omen = { dusk: 0, since: -1, glad: -1, x: 0, y: 0, time: 0 };
+  private bossName = '';
+  private nameAt = -1e9;
+  private gladAt = -1e9;
+  /** Where across the field the big cloud was made glad: the rocket flies home past it, not over its face. */
+  private gladX = 0;
+  /** Something has just passed close by the rocket, and on which side: it leans away from it. */
+  private nearAt = -1e9;
+  private nearBy = 1;
+  /** Told of a near miss, for its sound. */
+  onDodge: (() => void) | null = null;
   private parts: Record<PartId, number> | undefined;
   /** A big cloud's hands: 0 at its sides, 1 lifted, under 0 on its belly; and when it was first in its place. */
   private lift = 0;
   private bossIn = -1e9;
   private bossSeen = -1;
+  /** Which of the twelve is, or was last, in the sky: a glad one keeps its own looks while it floats away. */
+  private bossLook = -1;
   private bumpAt = -1e9;
   private waveAt = -1e9;
   private readonly life: Life = { x: 0, y: 0, joy: 0, gasp: false, still: false, done: 0, grows: false, pilot: 'sori', side: 0 };
@@ -167,9 +181,12 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    this.flashAt = this.endAt = this.bossIn = this.bumpAt = this.waveAt = this.fireAt = -1e9; this.life.done = 0;
-    this.lift = 0; this.bossSeen = -1; this.party = 0;
+    this.flashAt = this.endAt = this.bossIn = this.bumpAt = this.waveAt = this.fireAt = this.nameAt = this.gladAt = this.nearAt = -1e9; this.life.done = this.omen.dusk = 0;
+    this.lift = 0; this.bossSeen = this.bossLook = -1; this.party = 0;
   }
+
+  /** A big cloud is coming: its name stands large over the sky for a moment. False while its picture is still on its way. */
+  announce(name: string, now: number): boolean { this.bossName = name; this.nameAt = now; return !!this.bossArt; }
 
   /** What a step reported, as sparks, numbers and a small shake. */
   onEvents(events: readonly GameEvent[], now: number): void {
@@ -205,7 +222,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
           for (let i = 0; i < 6; i++) sparks.burst(x, y, pal.rainbow[i]!, 8, u * 9, u * 0.16, { life: 1100, gravity: u * 6, square: true });
           this.shake.kick(u * 0.2);
           // (and three more handfuls of stars as it floats away)
-          this.party = this.reducedMotion ? 0 : 3; this.partyAt = now + 260; this.partyX = x; this.partyY = y;
+          this.party = this.reducedMotion ? 0 : 3; this.partyAt = now + 260; this.partyX = x; this.partyY = y; this.gladAt = now; this.gladX = e.x;
           break;
         case 'haz':
           // a puffball bursts: a puff of it is seen
@@ -326,6 +343,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
+    if (s.boss) this.bossLook = s.boss.id;
     if (!still && s.status === 'playing') this.time += dt;
     this.sparks.reduced = still;
     this.shake.reduced = still;
@@ -348,6 +366,14 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const side = this.turned ? this.X(0, ROCKET.home) - u * 0.8 - sf.left : this.Y(0, ROCKET.bottom) + u * 0.4 < sf.bottom - u * 1.5 ? 0 : this.x0 - sf.left;
     life.side = side === 0 || side > u * 2 ? side : -1;
     drawBackdrop(ctx, s.sky, pal, BOX, u, this.time, this.turned ? (ROCKET.home - ry) / 6 : (rx - FIELD.w / 2) / (FIELD.w / 2), this.turned, life);
+    if (this.bossArt) {
+      // dusk comes with a big cloud, and lifts as it is cheered up
+      const { omen } = this;
+      const big = s.boss ? s.enemies[s.boss.at] : null;
+      omen.dusk += ((big ? 0.25 + (0.75 * big.hp) / big.hp0 : 0) - omen.dusk) * (still ? 1 : Math.min(1, dt * 2.6));
+      omen.since = now - this.nameAt; omen.glad = now - this.gladAt < 4000 ? now - this.gladAt : -1; omen.x = this.partyX; omen.y = this.partyY; omen.time = this.time;
+      this.bossArt.drawOmen(ctx, BOX, u, omen, pal, still);
+    }
 
     const fw = FIELD.w * u;
     // beside an upright field the sky is a shade deeper: the rocket and the clouds keep to the lighter lane
@@ -362,6 +388,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.x0 + this.shake.x + (this.turned ? FIELD.h * u : 0), this.y0 + this.shake.y);
     if (this.turned) ctx.rotate(Math.PI / 2);
+    if (!still) this.near(s, now);
     this.marks(ctx, s, now);
     this.walls(ctx, s, alpha);
     this.paths(ctx, s);
@@ -391,7 +418,28 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       this.sparks.burst(this.partyX + Math.cos(a) * u * 1.4, this.partyY - u * (2.4 - this.party * 0.8), pal.gold.face, 9, u * 5, u * 0.15, { life: 800, gravity: u * 4 });
     }
     this.sparks.draw(ctx, dt);
+    this.bossArt?.drawName(ctx, this.bossName, this.X(FIELD.w / 2, 7.4), this.Y(FIELD.w / 2, 7.4), (this.turned ? FIELD.h : FIELD.w) * u - 24, u, now - this.nameAt, this.font, still);
     this.pops.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.shade, still, this.x0, this.x0 + (this.turned ? FIELD.h * u : fw));
+  }
+
+  /** A cloud's swoop or a thing that falls goes by a finger's breadth from the rocket: a gust, seen and felt, and no more (a dodge is worth what it saves). */
+  private near(s: GameState, now: number): void {
+    const r = s.rocket;
+    const u = this.unit;
+    if (now - this.nearAt < 800 || now - this.bumpAt < 600 || s.status !== 'playing') return;
+    const by = (px: number, py: number, x: number, y: number, touch: number): boolean => {
+      const d = Math.abs(x - r.x);
+      if (py >= r.y || y < r.y || d > touch + 0.55) return false;
+      this.nearAt = now; this.nearBy = Math.sign(r.x - (x + px) / 2) || 1; this.onDodge?.();
+      for (let i = 0; i < 5; i++) {
+        const fx = r.x - this.nearBy * (0.5 + i * 0.05); const fy = r.y - 0.7 + i * 0.22;
+        const v = u * (3 + i); const side = u * 1.2 * this.nearBy;
+        this.sparks.emit(this.X(fx, fy), this.Y(fx, fy), this.turned ? -v : side, this.turned ? side : v, this.pal.white, u * (0.12 - i * 0.012), 360);
+      }
+      return true;
+    };
+    for (const e of s.enemies) if (e.on && e.st === 'dive' && by(e.px, e.py, e.x, e.y, e.r + 0.34)) return;
+    for (const h of s.hazards) if (h.on && by(h.px, h.py, h.x, h.y, h.r + 0.34)) return;
   }
 
   /** The warnings: a lit lane before something comes down it, a ring before a big cloud shakes something out, the wind's arrows. */
@@ -556,7 +604,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.glass; ctx.beginPath(); ctx.ellipse(x, y + r * 1.02, r * 0.78, r * 0.2, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = pal.white; ctx.fillRect(x - r * 0.46, y + r * 0.98, r * 0.34, r * 0.07);
     }
-    this.pKind = e.kind; this.pMood = mood; this.pR = r; this.pBoss = s.boss ? s.boss.id : s.sky;
+    this.pKind = e.kind; this.pMood = mood; this.pR = r; this.pBoss = this.bossLook < 0 ? s.sky : this.bossLook;
     // (a streaker's lines trail behind it, whichever way it crosses)
     const back = e.kind === 'streaker' && e.dir < 0;
     this.pTurn = -this.tilt + (back ? Math.PI : 0);
@@ -605,7 +653,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     this.lift += (to - this.lift) * (still ? 1 : 0.14);
     const k = this.lift;
     const sway = still ? 0 : Math.sin(now / (laughing ? 70 : 420)) * (laughing ? 0.05 : 0.06);
-    this.pBoss = s.boss ? s.boss.id : s.sky; this.pMood = mood === 1 ? 1 : 0; this.pR = r;
+    this.pBoss = this.bossLook < 0 ? s.sky : this.bossLook; this.pMood = mood === 1 ? 1 : 0; this.pR = r;
     ctx.globalAlpha = a;
     for (const d of [-1, 1]) {
       // (in the cloud's own upright frame, turned with the field)
@@ -673,6 +721,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       // it gathers itself, then up and away, stars behind it
       const k = Math.max(0, since - 0.16);
       y += (still ? 0 : Math.sin(Math.min(1, since / 0.16) * Math.PI) * u * 0.25) - k * k * u * 11;
+      // (past a big cloud that has just been made glad, on the side with more room, never over its face)
+      if (now - this.gladAt < 5000) x = lerp(rx, this.gladX + (this.gladX < FIELD.w / 2 ? 3 : -3), still ? 1 : easeInOut(clamp(k * 1.7, 0, 1))) * u;
       if (!still && k > 0 && k < 1.2) this.sparks.emit(this.turned ? this.x0 + FIELD.h * u - y : this.x0 + x, this.turned ? this.y0 + x : this.y0 + y + u * 0.7, (Math.random() - 0.5) * u * 3, u * 1.5, Math.random() < 0.5 ? pal.gold.face : pal.white, u * 0.12, 600);
     }
     else if (lost) {
@@ -693,7 +743,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     }
     // just bumped: it shows through for a moment (a steady see-through when motion is reduced, never a flicker)
     if (r.safe > 0 && !lost) ctx.globalAlpha = still ? 0.55 : 0.5 + 0.3 * Math.sin(now / 70);
-    const lean = lost ? this.tilt : clamp((r.x - r.px) * 1.6, -0.22, 0.22);
+    const gust = (now - this.nearAt) / 380;
+    const lean = lost ? this.tilt : clamp((r.x - r.px) * 1.6, -0.22, 0.22) + (gust >= 0 && gust < 1 ? Math.sin(gust * Math.PI * 2) * (1 - gust) * 0.42 * this.nearBy : 0);
     this.pHome = lost;
     const hurt = (now - this.bumpAt) / 260;
     const give = still || hurt < 0 || hurt >= 1 ? 0 : 0.2 * Math.sin(hurt * Math.PI * 2) * (1 - hurt);

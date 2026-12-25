@@ -165,7 +165,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); });
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); r.onDodge = () => sound.whoosh(); });
   const coarse = useCoarsePointer();
   useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot, save.parts); }, [renderer, paint, save.rocket, save.pilot, save.parts]);
 
@@ -249,8 +249,11 @@ export function GuardiansGame(props: GuardiansGameProps) {
           case 'waveStart':
             // (a stage lost before begins with a hand, and says so)
             if (!e.wave && s.cfg.help) { const given = t.easier.given(s.cfg.loadout.bubbles - loadoutOf(readGameSave(GAME_ID, readSave)).bubbles); io.shout(given, 'super'); io.say(given, true); }
-            if (e.kind === 'boss') { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
-            else if (e.kind !== 'form') { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
+            // (a big cloud's name stands large over the sky; beside the bar only where its picture has not come yet)
+            if (e.kind === 'boss') { sound.warn(); const name = BOSS_NAMES[e.boss]![locale]; if (!renderer.current?.announce(name, now)) io.shout(name, 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
+            // (the last wave of a stage is the largest: a word, so it is met as a feast)
+            else if (e.kind === 'form') { if (e.wave && e.wave + 1 === s.cfg.waves?.length) { io.shout(t.call.lastWave, 'super'); io.say(t.call.lastWave); } }
+            else { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
             break;
           case 'wave':
             if (s.status === 'playing') { sound.wave(); io.shout(t.call.waveDone, 'super'); io.say(t.say.waveDone(e.wave + 1, s.cfg.waves?.length ?? 0), true); io.cheer(); }
@@ -285,12 +288,13 @@ export function GuardiansGame(props: GuardiansGameProps) {
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'a' || k === 'd' || k === 'w' || k === 's') return true;
       if (k === ' ' || k === 'Enter') {
         if (e.target instanceof HTMLElement && e.target.closest('button')) return false;
-        flash(s);
+        // (one press is one flash, and only over a sky that has begun: held down, it used them all up in seconds)
+        if (!e.repeat && session.current?.live()) flash(s);
         return true;
       }
       return false;
     },
-    onPad: (button, s) => { if (button === 'a') flash(s); },
+    onPad: (button, s) => { if (button === 'a' && session.current?.live()) flash(s); },
     spaceActs: true,
   });
   session.current = game;

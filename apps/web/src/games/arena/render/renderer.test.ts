@@ -108,6 +108,35 @@ describe('The Tournament’s picture', () => {
     expect(bad(calls)).toEqual([]);
   });
 
+  it('a nudge takes its balance as it lands, not as it begins: the bar’s number and `struck` wait for it', () => {
+    const { r, calls } = make();
+    r.resize(390, 660, 2, BLEED);
+    let seen = 0;
+    for (let seed = 1; seed < 20 && seen < 3; seed++) {
+      const s = createGame(configFromLevel(LEVELS[0]!, cornerOf(EMPTY_SAVE), seed));
+      r.reset();
+      let now = 0;
+      const drawn = () => { calls.length = 0; r.draw(s, 1, now += 16); return calls.filter(([k]) => k === 'fillText').map(([, a]) => String(a[0])); };
+      for (let i = 0; i < 4000 && s.status === 'playing' && seen < 3; i++) {
+        const had = s.side.map((c) => c.balance);
+        botMove(s);
+        const act = tick(s).find((e) => e.type === 'act');
+        if (act?.type !== 'act' || !act.a.ok || !(act.a.force > 0) || act.a.move === 'sig') { drawn(); continue; }
+        const o = act.a.who === 0 ? 1 : 0;
+        const was = String(Math.round(had[o]!));
+        const is = String(Math.max(0, Math.round(s.side[o].balance)));
+        if (was === is) continue;
+        expect(drawn()).toContain(was);
+        expect(r.struck).toBe(false);
+        let words: string[] = [];
+        for (let k = 0; k < 200 && !r.struck; k++) { tick(s); words = drawn(); }
+        expect(words).toContain(is);
+        seen++;
+      }
+    }
+    expect(seen).toBe(3);
+  });
+
   it('draws a whole match of every league, move by move, with only finite numbers', () => {
     for (let league = 1; league <= 12; league++) {
       const level = LEVELS[league * 8 - 1]!;
