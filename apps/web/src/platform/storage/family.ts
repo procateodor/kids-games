@@ -18,9 +18,6 @@ export interface Kid {
   /** `''` is the first child, whose keys are the plain ones. */
   id: string;
   face: CharacterId;
-  /** Only for a child the server knows (the build with accounts): the nickname and the picture chosen there. */
-  name?: string;
-  sticker?: string;
 }
 
 export interface Family {
@@ -100,14 +97,15 @@ function commit(change: { now?: string; kids?: Kid[]; gone?: string[] }): boolea
 
 /** Everything a child has on the device goes, their own keys only. */
 function sweep(id: string): void {
+  // (their character's key joins the id with a point: src/avatar/store.ts `avatarKey`)
   const own = id
-    ? allKeys().filter((k) => RECORD.exec(k)?.[2] === id)
+    ? allKeys().filter((k) => /^poiana\./.test(k) && [`@${id}`, `.${id}`].some((end) => k.replace(/\.corrupt$/, '').endsWith(end)))
     : CHILD_KEYS.flatMap((k) => [k, `${k}.corrupt`]);
   for (const k of own) { try { localStorage.removeItem(k); } catch { /* storage blocked: nothing kept */ } }
 }
 
 /** Of the settings, those that are the tablet's: they stay as they are whoever plays (the rest are each child's). */
-export const TABLET_SETTINGS = ['muted', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed'] as const satisfies readonly (keyof Settings)[];
+export const TABLET_SETTINGS = ['muted', 'soundAsked', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed'] as const satisfies readonly (keyof Settings)[];
 
 /** Hands the tablet's settings on to the child whose turn comes. A new child also starts in the language and the look of now. */
 function handOver(id: string, isNew = false): boolean {
@@ -181,6 +179,21 @@ export function removeAll(): Refusal | null {
   for (const id of ['', ...gone]) sweep(id);
   handOver('', true);
   return null;
+}
+
+/**
+ * The adult signed out of the server's account: no child of this device sends their levels to one of its classes any
+ * more (`activeClassId` is each child's own setting). Everything they have here stays.
+ */
+export function leaveClasses(): void {
+  for (const { id } of family().kids) {
+    if (id === who) continue;
+    const key = keyOf(SETTINGS_KEY, id);
+    try {
+      const v = JSON.parse(localStorage.getItem(key) ?? 'null') as { state?: Partial<Settings> } | null;
+      if (v?.state?.activeClassId && v.state.activeClassId !== 'local') localStorage.setItem(key, JSON.stringify({ ...v, state: { ...v.state, activeClassId: 'local' } }));
+    } catch { /* unreadable or blocked: the settings store starts it again */ }
+  }
 }
 
 /** Loads a page of the app from its start (apart, so tests can stand in for the browser). */

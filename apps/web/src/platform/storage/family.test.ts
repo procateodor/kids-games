@@ -79,11 +79,11 @@ describe('several children', () => {
     const kid = p.family.addKid('ilinca') as { id: string };
     // (the new child starts in the language of now, without the contrast one pair of eyes needs)
     expect(settingsOf(kid.id)).toMatchObject({ locale: 'en', theme: 'system' });
-    p.settings.getState().set('muted', false);
+    p.settings.getState().set('muted', false);                      // (an answer to „Vrei sunet?”: nobody is asked again)
     p.settings.getState().set('sfxVolume', 0.3);
     await p.family.play(kid.id);
     const q = await openPage();
-    expect(q.settings.getState()).toMatchObject({ locale: 'en', theme: 'system', muted: false, sfxVolume: 0.3 });
+    expect(q.settings.getState()).toMatchObject({ locale: 'en', theme: 'system', muted: false, soundAsked: 3, sfxVolume: 0.3 });
     q.settings.getState().set('locale', 'ro');
     q.settings.getState().set('muted', true);
     await q.family.play('');
@@ -107,6 +107,17 @@ describe('several children', () => {
     expect(p.family.changeFace(id, 'sori')).toBeNull();
     expect(p.family.changeFace(id, 'tup')).toBeNull();
     expect(p.family.family().kids).toEqual([{ id: '', face: 'tup' }, { id, face: 'sori' }]);
+  });
+});
+
+describe('the server’s classes', () => {
+  it('signing out lets every child go from its class and touches nothing else of theirs', async () => {
+    const { p, id } = await two();
+    const key = `poiana.settings.v1@${id}`;
+    const before = settingsOf(id);
+    localStorage.setItem(key, JSON.stringify({ version: 1, state: { ...before, activeClassId: 'c-1' } }));
+    p.family.leaveClasses();
+    expect(settingsOf(id)).toEqual({ ...before, activeClassId: 'local' });
   });
 });
 
@@ -168,6 +179,7 @@ describe('taking a child off', () => {
     q.hub.getState().toggleFavourite('oricare');
     localStorage.setItem(`poiana.gamification.v1@${id}.corrupt`, 'x');
     localStorage.setItem(`poiana.avatar.v1@${id}`, '{}');
+    localStorage.setItem(`poiana.avatar.v1.${id}`, '{}');           // (as the profile page writes it)
     localStorage.setItem(`poiana.goana.runner@${id}`, 'oac');
     // the page of that very child: it writes nothing more, so the record does not come back
     expect(q.family.removeKid(id)).toBeNull();

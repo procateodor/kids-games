@@ -60,7 +60,7 @@ const IN: Answer = { step: 'in' };
 let here = false;
 /** The address just proved right with its password, for the change of the password that follows. Memory only, five minutes at most. */
 let proved: { address: string; until: number } | null = null;
-/** Wrong tries where there is no account to keep them with. */
+/** The wrong tries on this page: all there is where there is no account to keep them with, or no room. */
 let loose: Tries = { n: 0, until: 0 };
 
 /** The sign-up, and the start over that puts it in the place of an account whose password is lost. */
@@ -78,7 +78,7 @@ async function make(address: string, password: string, over: boolean): Promise<A
   const after = may();
   if (after) return after;
   if (!write({ v: VERSION, in: true, lock })) return no('storage');
-  here = false;
+  here = false; loose = { n: 0, until: 0 };
   return IN;
 }
 
@@ -88,11 +88,12 @@ async function check(address: string, password: string): Promise<{ no: No } | { 
   const s = read();
   if (s === 'newer') return { no: no('newer') };
   const account = typeof s === 'object' && s.lock ? s : null;
-  const tries = account ? account.tries : loose;
+  // (kept in memory too: where the device takes no more, the tries still count for as long as the page lives)
+  const tries = (account?.tries?.n ?? 0) > loose.n ? account!.tries : loose;
   const now = Date.now();
   const n = tries?.n ?? 0;
   const left = (tries?.until ?? 0) - now;
-  const keep = (t: Tries) => { if (account) { if (!write({ ...account, tries: t })) loose = t; } else loose = t; };
+  const keep = (t: Tries) => { loose = t; if (account) write({ ...account, tries: t }); };
   if (left > 0) {
     // (a clock set back would make the wait as long as the difference: never longer than it was)
     if (left > waitAfter(n)) keep({ n, until: now + waitAfter(n) });
