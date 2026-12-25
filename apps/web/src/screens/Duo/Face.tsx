@@ -35,7 +35,8 @@ const CROWN: Readonly<Record<Who, readonly [x: number, y: number, scale: number,
 
 /**
  * A player of „În doi” as the page shows them everywhere: on the pond, in the bar, on the keys and at the picnic. It is
- * the one place where a player is drawn, a friend or the child's own character.
+ * the one place where a player is drawn, a friend or the child's own character. (The card in the hub shows two friends and
+ * draws them itself, so that nothing which knows of the wardrobe comes to the hub.)
  */
 export function PlayerFace({ who, size, head = false, pose = 'idle', expression, still = false, react, flip, shadow = !head, wears, className }: PlayerFaceProps) {
   const [skull, setSkull] = useState<Element | null>(null);

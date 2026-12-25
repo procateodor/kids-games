@@ -1,11 +1,10 @@
 import { Play } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { cn } from '@poiana/ui';
+import { Character, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { useGamification } from '@/platform/gamification';
 import { DUO_CARD } from './card';
-import { PlayerFace } from './Face';
 import { INK, LeafPart, LilyPart } from './lily';
 import { DUO_PATH, duoPath, fitsTwo } from './paths';
 import { useDuo } from './store';
@@ -47,8 +46,8 @@ export function TwoFriends({ still, className }: { still: boolean; className?: s
         <g transform="translate(54 88) scale(1.02)"><LeafPart /></g>
         <g transform="translate(146 88) scale(1.02)"><LeafPart /></g>
       </svg>
-      <span className="absolute bottom-[14%] left-[3%] w-[48%] [&>svg]:h-auto [&>svg]:w-full"><PlayerFace who={left} size={96} still={still} shadow={false} pose="wave" /></span>
-      <span className="absolute right-[3%] bottom-[14%] w-[48%] [&>svg]:h-auto [&>svg]:w-full"><PlayerFace who={right} size={96} still={still} shadow={false} pose="wave" flip /></span>
+      <span className="absolute bottom-[14%] left-[3%] w-[48%] [&>svg]:h-auto [&>svg]:w-full"><Character who={left} size={96} motion={!still} shadow={false} pose="wave" /></span>
+      <span className="absolute right-[3%] bottom-[14%] w-[48%] [&>svg]:h-auto [&>svg]:w-full"><Character who={right} size={96} motion={!still} shadow={false} pose="wave" flip /></span>
       <svg viewBox="0 0 200 112" className="absolute inset-0 size-full overflow-visible">
         <g transform="translate(16 100) scale(.5)"><LilyPart {...INK.left} /></g>
         <g transform="translate(184 100) scale(.5)"><LilyPart {...INK.right} /></g>
