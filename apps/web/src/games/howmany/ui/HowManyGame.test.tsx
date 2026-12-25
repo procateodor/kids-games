@@ -280,7 +280,7 @@ describe('HowManyGame', () => {
 
   describe('what is let go is seen to go where it goes', () => {
     /** jsdom plays no animations and measures nothing: what is played is noted here and ended by hand, and the places on the table are given. */
-    interface Played { el: Element; frames: Keyframe[]; onfinish: (() => void) | null; cancel(): void }
+    interface Played { el: Element; frames: Keyframe[]; onfinish: (() => void) | null; finished: Promise<void>; cancel(): void }
     let played: Played[] = [];
     const place = (el: Element): [x: number, y: number, w: number, h: number] => {
       const of = (name: string) => Number(el.getAttribute(name));
@@ -296,16 +296,17 @@ describe('HowManyGame', () => {
       vi.useFakeTimers();
       played = [];
       Element.prototype.animate = function animate(this: Element, frames: Keyframe[]) {
-        const one: Played = { el: this, frames, onfinish: null, cancel: () => { /* nothing runs */ } };
+        const one: Played = { el: this, frames, onfinish: null, finished: new Promise(() => { /* never */ }), cancel: () => { /* nothing runs */ } };
         played.push(one);
         return one as unknown as Animation;
       } as unknown as typeof Element.prototype.animate;
+      Element.prototype.getAnimations = () => [];
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: Element) {
         const [x, y, width, height] = place(this);
         return { x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON: () => '' };
       });
     });
-    afterEach(() => { Reflect.deleteProperty(Element.prototype, 'animate'); vi.restoreAllMocks(); });
+    afterEach(() => { Reflect.deleteProperty(Element.prototype, 'animate'); Reflect.deleteProperty(Element.prototype, 'getAnimations'); vi.restoreAllMocks(); });
     const flying = () => Array.from(table().querySelectorAll<HTMLElement>('[data-flight]'));
     const land = () => act(() => { for (const p of played.splice(0)) p.onfinish?.(); });
     /** Where the one thing in the air comes from and goes to. */

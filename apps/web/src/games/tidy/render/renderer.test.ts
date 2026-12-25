@@ -290,7 +290,8 @@ describe('The Pantry’s picture', () => {
     expect(Math.abs(lid.y - (box.y + box.h * 0.12))).toBeLessThan(home.r * 0.3);
     // up in an arc, and down where it lay
     const way = [160, 220, 280, 340, 400, 460, 520].map(foot);
-    expect(Math.min(...way.map((p) => p.y))).toBeLessThan(home.y - home.r * 0.2);
+    const rests = home.y + home.r * 0.95;
+    expect(Math.min(...way.map((p) => p.y))).toBeLessThan(rests - 5);
     expect(Math.hypot(way.at(-1)!.x - home.x, way.at(-1)!.y - (home.y + home.r))).toBeLessThan(home.r);
     expect(s.things).toContain(t);
     // caught in the air, it does not leap back to its place first

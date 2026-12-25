@@ -112,7 +112,10 @@ describe('PairsGame', () => {
       }
       throw new Error(`the cursor never reached slot ${slot}`);
     };
+    const cheering = () => container.querySelectorAll('[data-card] [data-pose="cheer"]').length;
     for (let pair = 0; pair < 4; pair++) {
+      // (the friends of the pairs before are quiet again)
+      if (pair === 3) { pass(1800); expect(cheering()).toBe(0); }
       const [a, b] = s.cards.filter((c) => c.pair === pair) as [Card, Card];
       goTo(a.slot);
       fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
@@ -126,10 +129,9 @@ describe('PairsGame', () => {
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u2-1', won: true, stars: 3, maxCombo: 4, xp: 25 });
     expect(onFinish.mock.calls[0]![0]).not.toHaveProperty('foodEaten');
     // before the result covers them, every friend on the board cheers, those near the last pair first; behind it they keep still again
-    const cheering = () => container.querySelectorAll('[data-card] [data-pose="cheer"]').length;
     const friends = container.querySelectorAll('[data-card] [data-character]').length;
     pass(100);
-    expect(cheering()).toBeLessThan(friends);
+    expect(cheering()).toBe(2);
     pass(600);
     expect(friends).toBeGreaterThanOrEqual(8);
     expect(cheering()).toBe(friends);
