@@ -193,6 +193,7 @@
 - **„În doi” (D-237).** Two children play 17 of the games by turns on one device, building a bridge together or racing across the pond. Each chooses a friend and a pace of their own, and it always ends in a picnic for both.
 - **A calmer pace, one press away (D-233).** After a very short endless run the card offers the calm pace, with a snail to show it. On a calm run in Dealuri the car's nose comes down each time the gas is let go, and a finger lifting off the pedal shows when.
 - **Out of the room without getting stuck (D-233).** In Poteca Stropilor the frog walks round what stands before the open gate; in Eroii Poienii the picture follows the team on an upright phone.
+- **„Profilul meu”, looked at with fresh eyes (D-235).** A child with a scarf, a bow tie or a swimming ring has a top, trousers and shoes under it. A finger that goes on tapping the price never buys; only a calm second tap does. The keys of the eyes and the smiles come near enough to tell them apart, wide ears and big hair are no longer cut off on theirs, every animal has a name of its own kind, with enlarged text the price no longer covers the whole character, and on a phone on its side the open drawer's sign stays in sight.
 
 ## v0.1.0-prototype (2026-12-11)
 

@@ -59,7 +59,7 @@ export const HATS: readonly Item<HatArt>[] = [
   piece('pirate', 'Pălărie de pirat', 'Pirate hat', {
     art: () => <>{p('M20 43C22 22 40 12 60 12s38 10 40 31c-9 4-16 0-20 1-13 3-27 3-40 0-4-1-11 3-20-1Z', '#2c3350')}{p('M20 43c9 4 16 0 20 1 13 3 27 3 40 0 4-1 11 3 20-1l-.6-4.5c-8 2.5-14-1.5-20-.5-13 2.5-26 2.5-39 0-6-1-12 3-19.8.5Z', GOLD)}{at(60, 27, <>{l('M0-6.5V6M-5 2Q-4.5 6.5 0 6.5T5 2M-3-3.5h6', WHITE, 2.3)}{l('M0-8.5v.1', WHITE, 4)}</>)}</>,
   }),
-  piece('cowboy', 'Pălărie de văcar', 'Cowboy hat', {
+  piece('cowboy', 'Pălărie de văcar', 'Cowboy hat', { box: [14, -17, 92],
     art: () => <>{p('M15 36c5-4 11 1 18 2h54c7-1 13-6 18-2 2 6-9 13-25 14-13 1-27 1-40 0C24 49 13 42 15 36Z', '#9a5f33')}{p('M37 41c-1-13 3-26 10-26 5 0 8 4 13 4s8-4 13-4c7 0 11 13 10 26-15 4-31 4-46 0Z', '#c28145')}{p('M37 41q-.2-4 .2-8 22.8 5.5 45.6 0 .4 4 .2 8-23 5.5-46 0Z', '#6e3f1f')}{at(60, 39.5, p(STAR, GOLD), 0, 0.75)}</>,
   }),
   piece('woolly', 'Căciulă ciobănească', 'Shepherd’s fleece hat', {
@@ -71,7 +71,7 @@ export const HATS: readonly Item<HatArt>[] = [
   piece('rain', 'Pălărie de ploaie', 'Rain hat', {
     art: () => <>{p('M22 45C30 40 32 35 34 29c3-9 14-13 26-13s23 4 26 13c2 6 4 11 12 16 2 2 0 5-3 4.5-22-6-48-6-70 0-3 .5-5-2.5-3-4.5Z', '#ffc928')}{p('M34 29c3-9 14-13 26-13 4 0 5 9 5 21-12-.5-22 .5-33 3 .8-3 1-7 2-11Z', '#ffdf6e')}{l('M32.5 40.5q27.5-6 55 0', '#e0a100', 2.4)}{at(24, 24, p(DROP, '#6cc4f5'), 0, 0.9)}{at(97, 27, p(DROP, '#6cc4f5'), 0, 1.2)}</>,
   }),
-  piece('bike', 'Cască de bicicletă', 'Bike helmet', { ears: 'tuck',
+  piece('bike', 'Cască de bicicletă', 'Bike helmet', { box: [22, 7, 76], ears: 'tuck',
     art: () => <>{l('M34 46Q36 66 45 74M86 46q-2 20-11 28', '#2b3550', 2.4)}{p('M27 45C24 27 40 17 60 17s36 10 33 28q-33 6-66 0Z', '#21c1b4')}{p('M27 45q-.4-3-.2-5.5 33.2 6 66.4 0 .2 2.5-.2 5.5-33 6-66 0Z', '#12897f')}{both(p('M42 37c-1-6 1-11 5-14l5-1.5q-4 7-3.5 16.5Z', '#0f6f67'))}{p('M56.5 37.5q-1-9 1.5-17.5h4q2.5 8.5 1.5 17.5Z', '#0f6f67')}{l('M33 33q2-6 6-9', '#8cece2', 2.6)}</>,
   }),
   piece('fire', 'Cască de pompier', 'Firefighter’s helmet', { ears: 'tuck',

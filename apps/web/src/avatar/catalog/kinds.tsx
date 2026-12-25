@@ -11,6 +11,9 @@ import { INK, b, both, e, l, many, o, p, piece, type Art, type Item } from './dr
 /** The body every kind has under its head. */
 export const TORSO = 'M47 74h26c6 7 8.5 15 8.5 23.5q0 6.5-7 6.5h-29q-7 0-7-6.5C38.5 89 41 81 47 74Z';
 
+/** The square round most heads; a kind with wide ears has its own `box`. */
+export const KIND_BOX = [14, 6, 92] as const;
+
 export interface KindArt {
   /** Its colours, the most natural first. */
   dyes: readonly Dye[];
@@ -76,13 +79,13 @@ export const KINDS: readonly Item<KindArt>[] = [
     face: ({ body }) => <>{both(<>{e(54.5, 69, 8, 6.5, body.l)}{p('M32.3 60q5-2 8 3t0 9q-5-3-8-12Z', body.l)}</>)}{nose(64, 3.2, '#ff7a94')}</>,
     tail: ({ body }) => <>{l('M78 100c18 4 20-10 17-22', body.c, 10.5)}{l('M91.5 95.3l1.6-1.3M96 87.5l.2-1.5M95.3 79.5l-.4-2', body.d, 10.6)}</>,
   }),
-  piece('deer', 'Cerb', 'Deer', {
+  piece('deer', 'Cerb', 'Deer', { box: [9, 3, 102],
     dyes: own('brown', 'sand'), cheeks: ROSY, belly,
     ear: { at: [36, 48], art: ({ body }) => <>{l('M42 36C36 31 34 24 35 14M36 26l-9-4M35 19l5.5-6', '#d3b083', 4)}{e(24, 48, 13, 6.5, body.c, 22)}{e(24, 48, 8, 3.2, body.l, 22)}</> },
     face: ({ body }) => <>{e(60, 69, 14, 9, body.l)}{nose(64, 4.2)}{many([[52, 36], [60, 34], [68, 36], [56, 41], [64, 41]], o(0, 0, 1.9, body.l))}</>,
     tail: ({ body }) => <>{e(82, 94, 7.5, 5, body.d, -30)}{e(83.5, 95, 5, 3, body.l, -30)}</>,
   }),
-  piece('lamb', 'Miel', 'Lamb', {
+  piece('lamb', 'Miel', 'Lamb', { box: [9.5, 3, 101],
     dyes: own('cream'), cheeks: ROSY,
     ruff: ({ body }) => <>{both(<>{o(53, 27, 9, body.c)}{o(40, 32, 9.5, body.c)}{o(31.5, 43, 9.5, body.c)}{o(29.5, 57, 9, body.c)}{o(35, 70, 8.5, body.c)}</>)}</>,
     ear: { at: [34, 52], art: ({ body }) => <>{e(22.5, 56, 11, 5.5, body.d, -24)}{e(22, 56.5, 7, 2.9, '#ffc2c8', -24)}</> },
@@ -97,7 +100,7 @@ export const KINDS: readonly Item<KindArt>[] = [
     face: ({ body }) => <>{both(o(50, 55, 11.5, body.l))}{b(38, 57, 44, 19, 9.5, body.l)}{both(o(58, 63.5, 1, body.d))}</>,
     tail: ({ body }) => l('M78 99c12 5 22-2 22-14 0-9-9-12-13-6-3 5 3 9 6 5', body.c, 5),
   }),
-  piece('koala', 'Koala', 'Koala', {
+  piece('koala', 'Koala', 'Koala', { box: [8.5, 2, 103],
     dyes: own('grey', 'blue'), cheeks: ROSY, belly,
     ear: { at: [38, 42], art: ({ body }) => <>{o(28, 40, 15.5, body.c)}{many([[13.5, 45], [13, 38.5], [15.5, 32], [20, 27], [26, 24.5], [32.5, 25], [16, 51]], o(0, 0, 3.7, body.c))}{o(27, 42, 9.5, body.l)}</> },
     face: ({ body }) => <>{e(60, 70, 12, 7, body.l)}{b(54.7, 49.5, 10.6, 14.5, 5.3, NOSE)}{e(58.3, 53.5, 1.3, 2, '#8a6a74')}</>,
@@ -109,14 +112,14 @@ export const KINDS: readonly Item<KindArt>[] = [
     face: ({ body }) => <>{both(e(47.5, 58, 8.5, 9.5, body.c, 24))}{nose(65.5, 3.4)}</>,
     belly: () => e(60, 96, 15, 11, '#faf3e6'),
   }),
-  piece('elephant', 'Elefant', 'Elephant', { bare: true,
+  piece('elephant', 'Elefant', 'Elephant', { bare: true, box: [5, -1, 110],
     dyes: own('blue', 'grey'), cheeks: ROSY, belly,
     ear: { at: [38, 48], art: ({ body }) => <>{p('M42 34C26 20 5 30 6 52c.5 16 15 26 32 19Z', body.d)}{p('M38 41c-10-8-23-3-23 11 0 10 9 16 20 13Z', '#ffb9cf')}</> },
     face: ({ body }) => <>{l('M59 52c1 9 1 18-6 21.5-5 2.5-10 0-10-4.5', body.d, 12.5)}{l('M59 51c1 9 1 18-6 21.5-4.5 2.2-8.8.5-9.8-2.5', body.c, 10)}{l('M55.5 57.5q3.5 1.3 7-.3M55.8 63q3.5 2 7 .8', body.d, 1.8)}</>,
     mouth: [68, 69],
     tail: ({ body }) => <>{l('M79 98q10 1 13-9', body.d, 3.6)}{e(93, 86.5, 2.6, 4, body.d, 20)}</>,
   }),
-  piece('axolotl', 'Axolotl', 'Axolotl', { bare: true,
+  piece('axolotl', 'Axolotl', 'Axolotl', { bare: true, box: [12, 5, 96],
     dyes: own('pink', 'yellow'), cheeks: '#ff5c8a', belly,
     ear: { at: [34, 52], art: ({ body }) => <>{fringe('M40 42C32 38 26 31 23 21', body.d)}{fringe('M36 54q-13-1-23-8', body.d)}{fringe('M37 65q-10 2-18 10', body.d)}{l('M40 42C32 38 26 31 23 21M36 54q-13-1-23-8M37 65q-10 2-18 10', body.l, 2.6)}</> },
     face: ({ body }) => <>{both(o(57, 63, 1, body.d))}{both(<>{o(39.5, 40, 1.8, body.d)}{o(44.5, 36.5, 1.3, body.d)}</>)}</>,
@@ -140,7 +143,7 @@ export const KINDS: readonly Item<KindArt>[] = [
     tail: ({ body }) => <>{l('M74 100q22 6 26-14', body.d, 8)}{p('M100 67l9.5 15q1 3-2 2.5l-7.5-1.5-7.5 2.5q-3 .5-2-2.5Z', '#ffcf4a')}</>,
     belly: ({ body }) => <>{e(60, 96, 13, 10, body.l)}{l('M50.5 93.5h19M50 99h20', body.c, 1.8)}</>,
   }),
-  piece('dino', 'Dinozaur', 'Dinosaur', {
+  piece('dino', 'Dinozaur', 'Dinosaur', { box: [12, 4, 96],
     dyes: own('teal', 'purple'), cheeks: '#ff8f7d',
     ruff: ({ body }) => <>{many([[60, 12.5], [44, 14], [76, 14], [30.5, 22], [89.5, 22], [21, 35], [99, 35], [18.5, 50], [101.5, 50]], o(0, 0, 5.5, body.l))}{p('M60 12C36 12 19 28 19 52c0 13 9 22 20 22h42c11 0 20-9 20-22 0-24-17-40-41-40Z', body.d)}{both(<>{o(46, 22, 3.2, body.c)}{o(31.5, 33, 3.2, body.c)}{o(26, 49, 3.2, body.c)}</>)}</>,
     face: ({ body }) => <>{e(60, 70, 15, 8.5, body.l)}{p('M55.5 64 59 54.5q1-2 2 0l3.5 9.5q-4.5 2.5-9 0Z', HORN)}{both(p('M40.5 45 38.5 32q0-3 2.5-1.5l8 11q-4 4.5-8.5 3.5Z', HORN))}</>,

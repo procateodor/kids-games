@@ -8,6 +8,7 @@ import { HEART, INK, PAPER, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many
  */
 
 export type EyeState = 'open' | 'big' | 'wide' | 'sad' | 'arc' | 'shut';
+export const MOUTH_AT: Pt = [60, 68];
 export const EYE_AT: readonly [Pt, Pt] = [[49, 57], [71, 57]];
 const STATES: Record<Expression, readonly [EyeState, EyeState]> = {
   happy: ['open', 'open'], excited: ['big', 'big'], wink: ['open', 'arc'], surprised: ['wide', 'wide'], sad: ['sad', 'sad'], sleepy: ['shut', 'shut'],
@@ -124,12 +125,12 @@ export const MOUTHS: readonly Item<MouthArt>[] = [
   piece('gum', 'Gumă de mestecat', 'Bubble gum', { need: { gems: 60 }, smile: <>{o(0, 2.7, 6, '#ff8fc4')}{l('M-3 .8q.7-1.9 2.5-2.3', '#ffd3e8', 1.6)}</> }),
   piece('grass', 'Fir de iarbă', 'Blade of grass', { smile, under: () => l('M3 1.5Q10 2.5 16-3.5M11 .8q.5-3 3-4.5', '#5fae34', 1.9) }),
   piece('moustache', 'Mustață', 'Moustache', { smile: line('M-3 2.2Q0 5.2 3 2.2'), grin: <g transform="translate(0 2)">{GRIN}</g>, over: ({ hair }) => p('M0-2.3c2-2.7 5.5-2.5 7.6-.3 1.2 1.2 2.6 1.3 4.1.4-.7 3.6-3.3 5-6.5 4.5C2.9 2 1.2 1 0-.2-1.2 1-2.9 2-5.2 2.3c-3.2.5-5.8-.9-6.5-4.5 1.5.9 2.9.8 4.1-.4 2.1-2.2 5.6-2.4 7.6.3Z', hair.c) }),
-  piece('beard', 'Barbă', 'Beard', { smile, under: ({ hair }) => <>{p('M-28.2-7c0 9 2 15 7 19.5q-1 5 3.5 5.5 1 4.5 6 4 2 4.5 6.7 3.5L0 29l5-3.5q4.7 1 6.7-3.5 5 .5 6-4 4.5-.5 3.5-5.5c5-4.5 7-10.5 7-19.5-5 5-10 5.5-16 3-5-2-7.2-.5-12.2-.5s-7.2-1.5-12.2.5c-6 2.5-11 2-16-3Z', hair.c)}{l('M-13 10q2 5 6 7M13 10q-2 5-6 7M0 13v7', hair.d, 1.8)}{e(0, 1.8, 7.5, 4.6, hair.d)}</> }),
+  piece('beard', 'Barbă', 'Beard', { box: [29, 42, 62], smile, under: ({ hair }) => <>{p('M-28.2-7c0 9 2 15 7 19.5q-1 5 3.5 5.5 1 4.5 6 4 2 4.5 6.7 3.5L0 29l5-3.5q4.7 1 6.7-3.5 5 .5 6-4 4.5-.5 3.5-5.5c5-4.5 7-10.5 7-19.5-5 5-10 5.5-16 3-5-2-7.2-.5-12.2-.5s-7.2-1.5-12.2.5c-6 2.5-11 2-16-3Z', hair.c)}{l('M-13 10q2 5 6 7M13 10q-2 5-6 7M0 13v7', hair.d, 1.8)}{e(0, 1.8, 7.5, 4.6, hair.d)}</> }),
   piece('speaker', 'Difuzor', 'Speaker', { smile: <>{b(-7, -2.5, 14, 8, 2.8, '#2a3b57')}{l('M-3.8-.2v3.4M0-.2v3.4M3.8-.2v3.4', '#8fd6ff', 1.5)}</>, grin: <>{b(-8.5, -3, 17, 10, 3.4, '#2a3b57')}{l('M-5.4 0v4M-1.8-1v6M1.8-1v6M5.4 0v4', '#7be0ff', 1.6)}</> }),
   piece('breadstick', 'Grisină ronțăită', 'Crunchy breadstick', { need: { game: 'trosc', stars: 9 }, smile, over: () => <>{l('M4 2.5 19-6', '#c98a3c', 5)}{l('M4 1.9 19-6.6', '#eab566', 3.4)}{l('M8.5-2l1.3 2M12.5-4.3l1.3 2', '#c98a3c', 1.3)}{many([[7, 7.5], [11, 5.5, 0, 0.7], [3.5, 9.5, 0, 0.7], [21.5, -10, 0, 0.8], [23, -5, 0, 0.7]], o(0, 0, 1.1, '#eab566'))}</> }),
 ];
 
-export function MouthOf({ art, dress, expression, mouth, bare, place: [x, y] = [60, 68] }: { bare?: true; art: MouthArt; dress: Dress; expression: Expression; mouth?: Mouth; place?: Pt }) {
+export function MouthOf({ art, dress, expression, mouth, bare, place: [x, y] = MOUTH_AT }: { bare?: true; art: MouthArt; dress: Dress; expression: Expression; mouth?: Mouth; place?: Pt }) {
   const s = mouthState(expression, mouth);
   return (
     <g data-piece="mouth" color={inkOf(dress.body.c, bare)}>

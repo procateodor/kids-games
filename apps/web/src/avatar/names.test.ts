@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RIVALS, gamificationStrings, type RivalId } from '@/platform/gamification';
+import { KINDS } from './catalog/kinds';
 import { NOUNS, WORDS, nameFor, nameOrder, nameParts, nameText, turnName } from './names';
 
 const every = NOUNS.flatMap((noun) => WORDS.map((word) => ({ noun, word })));
@@ -59,6 +60,10 @@ describe('the names a character can have', () => {
   it('come from the creature until the child turns one, and an id nobody knows is a name all the same', () => {
     expect(nameText(nameFor('dragon'), 'ro')).toBe('Dragonul Vesel');
     expect(nameText(nameFor('child'), 'ro')).toBe('Licuriciul Vesel');
+    // no animal goes by the name of another creature; the two bears are bears
+    const others = KINDS.map((k) => k.id).filter((id) => nameFor(id).noun !== id);
+    expect(others).toEqual(['child', 'koala', 'panda']);
+    expect([nameText(nameFor('panda'), 'ro'), nameText(nameFor('koala'), 'en')]).toEqual(['Ursulețul Vesel', 'Merry Bear']);
     expect(nameText({ noun: 'yeti', word: 'gone' }, 'ro')).toBe('Vulpița Veselă');
     expect(turnName({ noun: 'yeti', word: 'gone' }, 'word', 1)).toEqual({ noun: 'yeti', word: 'brave' });
   });

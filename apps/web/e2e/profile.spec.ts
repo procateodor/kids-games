@@ -82,3 +82,24 @@ test('the character and a whole row of keys are on the first screen, at every si
     expect(bottom, `the first keys at ${w}×${h}`).toBeLessThanOrEqual(limit);
   }
 });
+
+test('the sign that is open stays in sight, beside the stage too, and a scarf leaves nobody undressed', async ({ page }) => {
+  await start(page);
+  for (const [w, h] of [[320, 568], [568, 320], [844, 390], [768, 1024]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/jocuri/profil/');
+    for (const id of ['hat', 'glasses', 'pal', 'mouth', 'name']) {
+      await sign(page, id);
+      await expect.poll(() => page.locator(`[data-sign="${id}"]`).evaluate((el) => {
+        const row = el.closest('[role=tablist]')!.getBoundingClientRect(), key = el.getBoundingClientRect();
+        return Math.min(key.left - row.left, row.right - key.right) >= 0;
+      }), `${id} at ${w}×${h}`).toBe(true);
+    }
+  }
+  await sign(page, 'kind');
+  await page.locator('[data-key="kind/child"]').click();
+  await sign(page, 'clothes');
+  await page.locator('[data-key="clothes/scarf"]').click();
+  // a sleeve on each arm, and what is worn under the scarf on the body
+  await expect(stage(page).locator('[data-piece="clothes"]')).toHaveCount(3);
+});
