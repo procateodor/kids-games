@@ -87,7 +87,8 @@ export function WordsGame(props: WordsGameProps) {
   const [laid, setLaid] = useState<Laid | null>(() => tableHere(locale));
   useEffect(() => {
     let on = true;
-    void fetchTable(locale).then((it) => { if (on) setLaid(it); });
+    // (what does not come goes to the app's error page, which tries again when the net is back: the screen stayed empty, without a key to leave by)
+    fetchTable(locale).then((it) => { if (on) setLaid(it); }, (e: unknown) => { if (on) setLaid(() => { throw e; }); });
     return () => { on = false; };
   }, [locale]);
   if (!laid || laid.locale !== locale) return <div data-game="cuvintel" aria-busy className={cn('h-full w-full bg-background', className)} />;
