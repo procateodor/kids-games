@@ -1,5 +1,6 @@
 // The cast (D-125): characters drawn in code as SVG on a shared rig, animated with Motion.
 export { Character, characterInfo, type CharacterProps } from './Character';
+export { holdCast } from './hold';
 export {
   SpeechBubble,
   CharacterWithBubble,

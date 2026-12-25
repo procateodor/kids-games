@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type R
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
-import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
+import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
@@ -138,6 +138,10 @@ export function Panel({ labelledBy, describedBy, children, wide = false, sudden 
   const scrim = useRef<HTMLDivElement>(null);
   const dropStray = useStrayPress(sudden === 'result');
   useMeltAway(scrim);
+  useEffect(() => {
+    const scene = scrim.current?.closest('[data-game]');
+    return scene ? holdCast(scene, scrim.current!) : undefined;
+  }, []);
   const [dimmed] = useState(() => standing > 0);
   useEffect(() => { standing++; return () => { standing--; }; }, []);
   return (

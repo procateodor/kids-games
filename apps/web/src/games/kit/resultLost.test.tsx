@@ -1,9 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ResultLost } from './Overlays';
+import { beforeAll } from 'vitest';
+import { ResultLost, resultsAsked } from './Overlays';
 import { SHELL_STRINGS } from './strings';
 
 const t = SHELL_STRINGS.ro;
 const base = { t, title: 'Lanul de grâu', heading: 'Echipa se odihnește', icon: null, hint: 'Treci pe la tabără.', score: 0, goal: null, still: true };
+
+// (the card is in a file that is asked for as a game loads: Overlays.tsx)
+beforeAll(() => resultsAsked);
 
 describe("a lost level's own key (D-197)", () => {
   it('shows two keys where a game sends none of its own, with the retry in focus', () => {
