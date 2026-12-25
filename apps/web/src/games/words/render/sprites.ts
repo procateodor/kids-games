@@ -43,12 +43,22 @@ export class Sprites {
 
   tone(ch: string, id: number): Tone { const list = isVowel(ch) ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other; return list[id % list.length]!; }
 
-  body(g: G, r: number, ch: string, id: number, gold: boolean, look: Look): void {
+  /** What tells one stone's look from another's. */
+  private bodyKey(size: number, ch: string, id: number, gold: boolean, look: Look): string {
     const v = isVowel(ch); const n = (v ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other).length;
-    const size = Math.round(r * 2) / 2; const shape = id % SHAPES;
-    this.stamp(g, `${this.material}|${size}|${look === 'lit' ? 'lit' : `${v ? 'v' : 'c'}${id % n}`}|${shape}|${gold ? 'g' : ''}${look}`, size, (q) => {
-      drawStone(q, size, shape + 1, look === 'lit' ? this.pal.lit : this.tone(ch, id), { flat: look === 'set' ? 1 : 0, rim: gold ? this.pal.gold : undefined, ring: look === 'lit' ? this.pal.line : undefined, of: this.material });
-    });
+    return `${this.material}|${size}|${look === 'lit' ? 'lit' : `${v ? 'v' : 'c'}${id % n}`}|${id % SHAPES}|${gold ? 'g' : ''}${look}`;
+  }
+  private paintBody(g: G, size: number, ch: string, id: number, gold: boolean, look: Look): void {
+    drawStone(g, size, (id % SHAPES) + 1, look === 'lit' ? this.pal.lit : this.tone(ch, id), { flat: look === 'set' ? 1 : 0, rim: gold ? this.pal.gold : undefined, ring: look === 'lit' ? this.pal.line : undefined, of: this.material });
+  }
+  body(g: G, r: number, ch: string, id: number, gold: boolean, look: Look): void {
+    const size = Math.round(r * 2) / 2;
+    this.stamp(g, this.bodyKey(size, ch, id, gold, look), size, (q) => { this.paintBody(q, size, ch, id, gold, look); });
+  }
+  /** A stone with its letter on it, in one copy: a full crate on a tablet lays half as many. */
+  stone(g: G, r: number, ch: string, id: number, gold: boolean): void {
+    const size = Math.round(r * 2) / 2;
+    this.stamp(g, `${this.bodyKey(size, ch, id, gold, 'plain')}|${ch}`, size, (q) => { this.paintBody(q, size, ch, id, gold, 'plain'); drawLetter(q, ch, size, this.font, this.pal.letter); });
   }
   letter(g: G, r: number, ch: string, ink = this.pal.letter): void {
     const size = Math.round(r * 2) / 2;

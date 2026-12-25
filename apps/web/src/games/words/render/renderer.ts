@@ -516,8 +516,7 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
       g.save();
       g.globalAlpha = 1 - q.dim * 0.45;
       g.translate(q.x + sh * r * 0.14, q.y - up); g.rotate(q.tilt + sh * 0.12); g.scale(k * (1 - q.squash * 0.7), k * (1 + q.squash));
-      this.sprites.body(g, r, ch, id, gold, on ? 'lit' : 'plain');
-      if (!on) this.sprites.letter(g, r, ch);
+      if (on) this.sprites.body(g, r, ch, id, gold, 'lit'); else this.sprites.stone(g, r, ch, id, gold);
       g.restore();
       if (this.cursor === id) { g.strokeStyle = p.lit.light; g.lineWidth = 7; g.beginPath(); g.arc(q.x, q.y - up, r * 1.13, 0, TAU); g.stroke(); g.strokeStyle = p.lineInk; g.lineWidth = 3.5; g.setLineDash([r * 0.34, r * 0.22]); g.lineCap = 'round'; g.beginPath(); g.arc(q.x, q.y - up, r * 1.13, 0, TAU); g.stroke(); g.setLineDash([]); }
     };
@@ -613,7 +612,7 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
         g.globalAlpha = 1 - out;
         g.translate(lerp(c.x, x1, easeInOut(t)), lerp(c.y, y1, t) - Math.sin(t * Math.PI) * r * 1.1 - wave - (calm ? 0 : easeOutCubic(out) * r * 1.6));
         g.rotate(Math.sin(t * Math.PI) * 0.3 * (i % 2 ? 1 : -1)); g.scale(size / r, size / r);
-        this.sprites.body(g, r, c.ch, c.id, c.gold, 'plain'); this.sprites.letter(g, r, c.ch);
+        this.sprites.stone(g, r, c.ch, c.id, c.gold);
         g.restore();
       });
       if (out >= 1) w.of = 0;
@@ -643,7 +642,7 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
       g.save();
       g.translate(lerp(from.x, to.x, k), lerp(from.y, to.y, k) - 4 * high * k * (1 - k)); g.rotate(Math.sin(k * Math.PI) * 0.42 * (to.x > from.x ? 1 : -1));
       const r = Math.max(R, u * 0.45); g.scale(size / r, size / r);
-      this.sprites.body(g, r, f.ch, f.cell, false, 'plain'); this.sprites.letter(g, r, f.ch);
+      this.sprites.stone(g, r, f.ch, f.cell, false);
       g.restore();
     }
   }
@@ -657,7 +656,7 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
       const to = q.to ?? { x: j.x, y: j.y - j.u * 0.7 };
       const R = this.layout.field!.r; const r = lerp(R, q.small ?? j.u * 0.3, easeInOut(t));
       g.save(); g.globalAlpha = clamp01((1 - t) * 8); g.translate(lerp(q.x, to.x, t), lerp(q.y, to.y, t) - 4 * 50 * t * (1 - t)); g.rotate(q.to ? Math.sin(t * Math.PI) * 0.4 : t * 1.2); g.scale(r / R, r / R);
-      this.sprites.body(g, R, q.ch, q.id, false, 'plain'); this.sprites.letter(g, R, q.ch); g.restore();
+      this.sprites.stone(g, R, q.ch, q.id, false); g.restore();
     }
     this.leaves = this.leaves.filter((q) => now - q.at < 1500);
     for (const q of this.leaves) {

@@ -7,7 +7,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
-import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
+import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { STEP_MS, ask, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
