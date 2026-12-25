@@ -2,6 +2,7 @@ import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, 
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
+import { DuelTurn } from './duel';
 import { PILL } from './pills';
 import { useRestful } from './run';
 import { BIG_SCREEN, SHORT_SCREEN } from './screen';
@@ -250,7 +251,8 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   // leave key, the readings and the keys they would be left narrower than READABLE (D-178, owner's notes: squeezed
   // between them it was a stub; first with a timer and a score, then on any phone). A phone on its side keeps one line.
   const row = useRef<HTMLDivElement>(null);
-  const room = useRoom(row, !!progress);
+  const duel = useContext(DuelTurn);
+  const room = useRoom(row, !!progress || !!duel);
   const crowded = room === 'crowded';
   const tight = room === 'tight';
   const full = chips.length > 2;
@@ -269,7 +271,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           <X aria-hidden />
         </Button>
         <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0')}>
-          {progress ? (
+          {duel ? duel.bar : progress ? (
             // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
             <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
               <ProgressBar value={progress.value} max={progress.max} size="md" aria-label={t.hud.progress}

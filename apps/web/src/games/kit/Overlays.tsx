@@ -1,4 +1,6 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { DuelTurn } from './duel';
 import { focusStops } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
@@ -196,6 +198,8 @@ const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orie
  */
 export function IntroFrame({ labelledBy, children, foot, shop = false }: { labelledBy: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
   const parts = useMoreBelow();
+  // („În doi”: the hand-over stands in its place, and takes the start key and how to steer from the parts, kit/duel.ts)
+  if (useContext(DuelTurn)) return <div hidden>{children}{foot}</div>;
   return (
     <Panel labelledBy={labelledBy} wide={shop ? 'shop' : true} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
@@ -284,7 +288,12 @@ const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
  * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them. With a controller
  * connected, its own line instead (kit/padHints.ts).
  */
-export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
+export function KeysHint(props: KeysHintProps) {
+  const duel = useContext(DuelTurn);
+  return duel ? duel.how && createPortal(<Steering {...props} />, duel.how) : <Steering {...props} />;
+}
+interface KeysHintProps { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }
+function Steering({ coarse, touch, keys, caps }: KeysHintProps) {
   const pad = useContext(PadWords);
   if (pad !== null || coarse) return <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p>;
   return (
@@ -312,6 +321,8 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
 /** START (it takes the focus) beside the way out: the start panel's foot, always in view. */
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
+  const duel = useContext(DuelTurn);
+  useEffect(() => { duel?.ready(onStart); });
   return (
     <div className="flex shrink-0 flex-wrap gap-2">
       <Button ref={start} size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
@@ -374,6 +385,7 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
 
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
   const id = useId();
+  const duel = useContext(DuelTurn);
   const resume = useFocusOnMount<HTMLButtonElement>();
   return (
     <Panel labelledBy={id}>
@@ -384,7 +396,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
         </div>
         <div className={KEY_ROW}>
           <Button ref={resume} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
-          <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>
+          {!duel && <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
           <Button size="lg" variant="ghost" className={KEY} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
@@ -605,6 +617,7 @@ export function ResultWon(props: ResultWonProps) {
 export function ResultEndless(props: ResultEndlessProps) {
   const card = useResults();
   const { t, newBest, onRetry, onExit } = props;
+  if (useContext(DuelTurn)) return null;
   if (card !== 'plain') return card && <card.Endless {...props} />;
   return (
     <PlainResult heading={newBest ? t.newBest : t.endlessOver}>
