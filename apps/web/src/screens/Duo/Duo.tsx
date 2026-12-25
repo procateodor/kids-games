@@ -20,7 +20,7 @@ import { usePadWords } from '@/screens/Play/usePadWords';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import '@/design/ui.css';
 import './duo.css';
-import { LilyIcon } from './art';
+import { LilyRow } from './art';
 import { INK } from './lily';
 import { End } from './End';
 import { HandOver } from './HandOver';
@@ -220,11 +220,7 @@ function Done({ played, side, s, still }: { played: Played; side: Side; s: DuoSt
     <div role="status" data-duo-done={played.lilies} className="pointer-events-none absolute inset-0 z-30 grid place-items-center p-6">
       <div className={cn('slab-border grid w-full max-w-[20rem] grid-cols-[minmax(0,1fr)] justify-items-center gap-1 rounded-3xl bg-card px-4 pt-3 pb-4 text-center', !still && 'animate-pop')} style={{ borderColor: INK[side].face }}>
         <p className="text-h1 font-black text-heading">{played.lilies >= LILIES ? s.allFive : s.over}</p>
-        <span className="flex w-full items-center justify-center">
-          {Array.from({ length: LILIES }, (_, i) => (
-            <LilyIcon key={i} open={i < played.lilies} side={side} className={cn('w-1/5 min-w-0', i < played.lilies && !still && 'animate-pop')} style={{ animationDelay: `${120 + i * 80}ms` }} />
-          ))}
-        </span>
+        <LilyRow n={played.lilies} of={LILIES} side={side} still={still} />
         <span className="sr-only">{s.liliesOf(played.lilies, LILIES)}</span>
       </div>
     </div>

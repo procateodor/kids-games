@@ -184,3 +184,20 @@ export const ClapSign = (props: Picture) => (
 
 /** A slow movement that goes on by itself (duo.css); reduced motion stops it, as every animation of a page. */
 export const drift = (name: string, seconds: number, delay = 0): CSSProperties => ({ animation: `${name} ${seconds}s ease-in-out ${delay}s infinite` });
+
+/** The lilies of a turn in a row, `n` of `of` opened: each stands as a bud until its flower comes, one after the other. */
+export function LilyRow({ n, of, side, still }: { n: number; of: number; side: Side; still: boolean }) {
+  return (
+    <span aria-hidden className="flex w-full max-w-[20rem] items-center justify-center">
+      {Array.from({ length: of }, (_, i) => {
+        const wait = 120 + i * 85;
+        return (
+          <span key={i} className="grid w-1/5 min-w-0 *:col-start-1 *:row-start-1 *:w-full">
+            {(i >= n || !still) && <LilyIcon open={false} side={side} style={i < n ? { animation: `duo-fade .1s ${wait}ms reverse forwards` } : undefined} />}
+            {i < n && <LilyIcon open side={side} className={still ? undefined : 'animate-pop'} style={{ animationDelay: `${wait}ms` }} />}
+          </span>
+        );
+      })}
+    </span>
+  );
+}

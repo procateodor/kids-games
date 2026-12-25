@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { Button, cn, type CharacterId } from '@poiana/ui';
-import { LilyIcon } from './art';
+import { LilyRow } from './art';
 import { HoldKey } from './HoldKey';
 import { PlayerFace, playerName } from './Face';
 import { SIDE } from './lily';
@@ -120,7 +120,7 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
                 <Button size="lg" data-pad-main="" onClick={onPicnic} trailing={<ArrowRight aria-hidden />} className="h-auto min-h-[56px] whitespace-normal">{s.on}</Button>
               ) : ready ? (
                 <span className={cn('grid', !still && 'animate-pop')}><HoldKey side={side} who={faces[side]} label={s.begin(name)} still={still} onHold={() => sound.unlock()} onStart={() => { sound.unlock(); onStart(); }} /></span>
-              ) : last ? <Opened n={last.lilies} side={last.side} label={s.liliesOf(last.lilies, LILIES)} still={still} />
+              ) : last ? <LilyRow n={last.lilies} of={LILIES} side={last.side} still={still} />
                 : <Both faces={faces} chosen={chance ? (butterfly === 'flies' ? null : butterfly) : side} still={still} />}
             </Slot>
             <p className={cn('text-h3 leading-tight font-black text-heading', !ready && 'invisible')}>{coarse ? s.hold : s.press}</p>
@@ -135,17 +135,6 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
 
 /** The room of the big key, kept while what stands in it changes, so the pond over it does not move. */
 const Slot = ({ children }: { children: ReactNode }) => <div className="my-1.5 grid min-h-[calc(clamp(104px,19svh,148px)+4px)] w-full place-items-center short:my-0.5">{children}</div>;
-
-/** What the turn has opened, once more, large. */
-function Opened({ n, side, label, still }: { n: number; side: 'left' | 'right'; label: string; still: boolean }) {
-  return (
-    <span role="img" aria-label={label} className="flex w-full max-w-[20rem] items-center justify-center">
-      {Array.from({ length: LILIES }, (_, i) => (
-        <LilyIcon key={i} open={i < n} side={side} className={cn('w-1/5 min-w-0', i < n && !still && 'animate-pop')} style={{ animationDelay: `${120 + i * 90}ms` }} />
-      ))}
-    </span>
-  );
-}
 
 /** Before the first turn: the two of them, until the butterfly has come down on one. */
 function Both({ faces, chosen, still }: { faces: Faces; chosen: Side | null; still: boolean }) {

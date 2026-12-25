@@ -35,7 +35,7 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
       <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-3 pt-3 pb-1 short:pt-2 short:pb-0">
         <Button variant="quiet" size="icon" aria-label={s.close} data-pad-back="" onClick={onClose} className="size-[48px] shrink-0 [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
         <div className={cn('min-w-0 flex-1 text-center', !(short && shell) && 'pr-[60px]')}>
-          <p className="truncate text-caption font-extrabold tracking-[0.06em] text-heading/75 uppercase">{s.of(game)}</p>
+          <p className="truncate text-caption font-extrabold tracking-[0.06em] text-heading uppercase">{s.of(game)}</p>
           <h1 tabIndex={-1} className="text-h1 font-black text-heading outline-none short:text-h2">{s.who}</h1>
         </div>
         {short && shell && <div className="max-w-[62%] min-w-0 *:min-h-[52px] *:py-0"><SoundAsk t={shell} /></div>}
@@ -60,12 +60,12 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
 
 function WayKey({ name, about, picture, paint, main, onClick }: { name: string; about: string; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
   return (
-    <button type="button" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
+    <button type="button" data-bright-surface="" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
       className={cn('pressable grid min-w-0 cursor-pointer content-center justify-items-center gap-1.5 rounded-2xl p-2 text-center [overflow-wrap:anywhere] short:grid-cols-[minmax(0,7rem)_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-3 short:text-left', paint)}>
       <span className="duo-pond grid w-full max-w-[12rem] place-items-center short:max-w-none rounded-xl bg-(--water) px-2 py-1">{picture}</span>
       <span className="grid min-w-0">
         <span className="text-h3 leading-tight font-black">{name}</span>
-        <span className="text-caption leading-snug font-bold opacity-95 max-[359px]:sr-only">{about}</span>
+        <span className="text-caption leading-snug font-bold max-[359px]:sr-only">{about}</span>
       </span>
     </button>
   );
