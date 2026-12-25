@@ -175,9 +175,9 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
       <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
       {/* (where a card is narrow for its letters the name has the row to itself, over the levels and the sign: beside the sign it was „Autostra-da”) */}
-      <div className="flex flex-1 items-center gap-2 p-3 max-[22.4rem]:grid max-[22.4rem]:grid-cols-[minmax(0,1fr)_auto] max-[22.4rem]:content-between max-[22.4rem]:gap-y-1 max-[22.4rem]:p-2">
-        <div className="grid min-w-0 flex-1 gap-1 max-[22.4rem]:contents">
-          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere] max-[22.4rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
+      <div className="flex flex-1 items-center gap-2 p-3 max-[24rem]:grid max-[24rem]:grid-cols-[minmax(0,1fr)_auto] max-[24rem]:content-between max-[24rem]:gap-y-1 max-[22.4rem]:p-2">
+        <div className="grid min-w-0 flex-1 gap-1 max-[24rem]:contents">
+          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere] max-[24rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
           {/* (how many levels it has, as on every card: D-157) */}
           <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>

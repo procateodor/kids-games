@@ -506,8 +506,7 @@ test('the face of who plays fills its key, on a phone of 360 too, and the bar ho
   }
 });
 
-test('on the smallest phone the games’ names and the badges’ counts are whole', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+test('on a small phone the games’ names and the badges’ counts are whole', async ({ page }) => {
   await seed(page, 'ro');
   await playedBefore(page);
   const lines = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((el) => {
@@ -516,8 +515,11 @@ test('on the smallest phone the games’ names and the badges’ counts are whol
     return { words: el.textContent!.trim(), lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size };
   }));
   await page.goto('/jocuri/');
-  await expect(page.locator('[data-new-game="autostrada"] h2')).toBeVisible();
-  expect((await lines('[data-new-game] h2')).filter((x) => !x.words.includes(' ') && x.lines > 1)).toEqual([]);
+  for (const width of [390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect(page.locator('[data-new-game="autostrada"] h2')).toBeVisible();
+    expect((await lines('[data-new-game] h2')).filter((x) => !x.words.includes(' ') && x.lines > 1), `${width}`).toEqual([]);
+  }
   await page.goto('/jocuri/misiuni/');
   await expect(page.locator('[data-slot="achievement"]').first()).toBeVisible();
   const counts = (await lines('[data-slot="achievement"] .tabular-nums')).filter((x) => x.words.includes('/'));

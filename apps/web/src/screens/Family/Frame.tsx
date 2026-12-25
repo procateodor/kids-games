@@ -25,7 +25,7 @@ export function Frame({ middle = false, children }: { middle?: boolean; children
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
         </Button>
       </header>
-      <main id="main" className={cn('grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 px-[min(1rem,4vw)] pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5', middle ? 'content-center' : 'content-start sm:not-short:pt-8')}>{children}</main>
+      <main id="main" className={cn('grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 px-[min(1rem,4vw)] pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5', middle ? 'content-center' : 'content-start sm:pt-8 short:pt-2')}>{children}</main>
     </div>
   );
 }
