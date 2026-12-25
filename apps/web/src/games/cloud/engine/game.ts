@@ -50,7 +50,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, slow: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    safeUntilMs: 0, spare: 0,
+    safeUntilMs: 0, spare: 0, fresh: true,
   };
 }
 
@@ -276,13 +276,15 @@ export function tick(s: GameState): CloudEvent[] {
   // pass, or meet: a gate's tree or bough, a storm cloud
   const safe = s.timeMs < s.safeUntilMs;
   const meet = (x: number, y: number): boolean => {
-    if (powerOn(s, 'shield') || s.spare > 0) {
-      // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
+    // (the first bump of an endless run does not count when it comes this early; the pace and the road are as they were)
+    const first = s.fresh && s.timeMs < (cfg.freshMs ?? 0);
+    if (powerOn(s, 'shield') || s.spare > 0 || first) {
+      // the shield takes the bump first, then the early one is let go; one more chance (D-174) is kept for a later one
       const spare = !powerOn(s, 'shield');
-      if (spare) s.spare--; else s.power.shield = 0;
+      if (!spare) s.power.shield = 0; else if (first) s.fresh = false; else s.spare--;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
-      if (spare) ev.push({ type: 'shieldBreak', x, y, spare });
+      if (spare) ev.push({ type: 'shieldBreak', x, y, spare, ...(first ? { first } : {}) });
       else ev.push({ type: 'shieldBreak', x, y }, { type: 'powerEnd', power: 'shield' });
       return false;
     }

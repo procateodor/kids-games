@@ -41,7 +41,7 @@ describe('the adventure', () => {
 
   it('draws every wall ten signs wide, in known signs, well above the paddle', () => {
     for (const l of LEVELS) {
-      for (const row of l.layout) expect(row, l.id).toMatch(/^[.a-fTS*WMLN]{10}$/);
+      for (const row of l.layout) expect(row, l.id).toMatch(/^[.a-fTS*WMLNC]{10}$/);
       expect(l.top + l.layout.length, l.id).toBeLessThanOrEqual(DANGER_ROW - 5);
       expect(wallWorth(l.layout)).toBeGreaterThan(0);
       expect(parScore(l.layout) % 10).toBe(0);
@@ -54,6 +54,15 @@ describe('the adventure', () => {
       if (l.unit === 1) expect(l.layout.join(''), l.id).not.toContain('S');
       expect(!!l.sinkSec, l.id).toBe(l.unit === 3);
     }
+  });
+
+  it('ends each unit with a feast: its last wall hides the comet, which is first told of in unit 2', () => {
+    const comet = LEVELS.filter((l) => l.layout.join('').includes('C'));
+    expect(comet.map((l) => l.id)).toEqual(expect.arrayContaining(['u1-8', 'u2-8', 'u3-8']));
+    expect(comet.find((l) => l.unit === 2)!.tip!.ro).toContain('cometă');
+    // one in a wall, and never early: the first gifts are learnt one at a time
+    for (const l of comet) expect(l.layout.join('').split('C'), l.id).toHaveLength(2);
+    expect(comet.some((l) => l.unit === 1 && l.id !== 'u1-8')).toBe(false);
   });
 
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s: the bot brings it down with all three stars', (_id, def) => {

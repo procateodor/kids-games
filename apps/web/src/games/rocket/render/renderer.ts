@@ -8,6 +8,7 @@ import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '
 import type { Palette } from './palette';
 import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
+import { Swarm } from './swarm';
 import { drawPhew } from '../../kit/phew';
 import { drawVillage, type Watch } from './village';
 import { Trail } from '../../kit/trail';
@@ -113,6 +114,8 @@ export class RocketRenderer {
   private readonly boxes: RockBox[] = Array.from({ length: 32 }, () => ({ id: 0, x: 0, y: 0, w: 0, h: 0, root: 'none' as const }));
   private readonly seen: Seen = { x0: 0, x1: 0, y0: 0, y1: 0, cell: 1, cam: 0, now: 0, still: false };
   private readonly watch: Watch = { x: 0, y: 0, down: 0, joy: 0, gasp: false, won: false };
+  /** The caught fireflies, flying along. */
+  private readonly swarm = new Swarm();
   /** A near miss: a small sign beside the rocket and a soft sound (`onNear`), worth nothing. The burr the rocket is beside, how close it came and from where. */
   onNear: (() => void) | null = null;
   private nearAt = -1e9;
@@ -168,6 +171,7 @@ export class RocketRenderer {
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
+    this.swarm.begin();
     this.shake = 0;
     this.crashAt = this.bumpAt = this.hurtAt = this.ringAt = this.nearAt = -1e9;
     this.closeTo = -1;
@@ -304,6 +308,7 @@ export class RocketRenderer {
         case 'firefly':
           // the firefly pops where it was in the sky (D-179): in cells times the cell, drawn from the camera (see `draw`)
           this.pops.spawn(e.x * cell, e.y * cell, cell * 0.26, 'firefly', 'plain', now, this.reducedMotion);
+          this.swarm.join(e.x, e.y, now);
           this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
         case 'ring':
@@ -321,12 +326,15 @@ export class RocketRenderer {
           break;
         case 'shieldBreak':
           this.hurtAt = now;
+          this.swarm.scare(now);
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.2);
           this.burst(e.x, e.y, pal.power.shield, 18, 5, 0.12);
           this.burst(e.x, e.y, pal.burr, 10, 4, 0.1);
           break;
         case 'crash':
           this.crashAt = now;
+          this.swarm.scare(now);
+          this.swarm.gather(false, s.x, s.y, 0, now);
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
           this.burst(e.x, e.y, pal.burr, 20, 5.5, 0.13, true);
           this.burst(e.x, e.y, rgb(pal.danger), 12, 4.5, 0.11, true);
@@ -335,6 +343,7 @@ export class RocketRenderer {
           this.popup(s.y, e.points, pal.goldShade, now, true);
           break;
         case 'win':
+          this.swarm.gather(true, s.x, s.y, this.camY - SKY_MARGIN, now);
           this.confetti(s.x - 1.1, s.y + 0.3); this.confetti(s.x + 1.1, s.y + 0.3);
           break;
         default:
@@ -432,6 +441,8 @@ export class RocketRenderer {
     this.drawMark(ground, now);
     this.drawLaunch(ground);
     if (s.pad) this.drawPad(s.pad, now);
+    this.swarm.step(rx, ry, WORLD_H - 0.25, dt);
+    this.swarm.draw(ctx, pal, cell, this.cam, this.top, now, this.reducedMotion);
 
     // rings (their far halves), what floats, the burrs, the rocket, then the rings' near halves over it
     for (const ring of s.rings) this.drawRing(ring, false);

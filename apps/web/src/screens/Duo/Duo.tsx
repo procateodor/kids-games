@@ -7,12 +7,13 @@ import { DuelTurn, turnWatch, type Duel } from '@/games/kit/duel';
 import { PadWords } from '@/games/kit/padWords';
 import { useGameSound } from '@/games/kit/run';
 import { useCoarsePointer } from '@/games/kit/useCoarsePointer';
+import { SHELL_STRINGS } from '@/games/kit/strings';
 import '@/games/kit/strayPress';
 import '@/games/kit/guards';
 import type { GameOutcome } from '@/games/kit/types';
 import { gamePath, type GameMeta, type GameModule } from '@/games/registry';
 import { DEV_TOOLS } from '@/platform/devTools';
-import { useSettings } from '@/platform/settings/settingsStore';
+import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { usePadWords } from '@/screens/Play/usePadWords';
@@ -76,6 +77,11 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const begin = (way: Way, from = between) => {
     // a butterfly chooses who begins the first; after that they take turns at it
     const first = match ? across(match.first) : SIDES[chance() % 2]!;
+    if (!nth) {
+      // (the question about the sound stood over these keys: begun without an answer, it was asked once more)
+      const { muted, classroomMode, soundAsked, set } = useSettings.getState();
+      if (muted && !classroomMode && soundAsked < SOUND_ASKS) set('soundAsked', soundAsked + 1);
+    }
     sound.unlock();
     sound.chosen();
     setCourse(chance());
@@ -166,7 +172,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   return (
     <div data-ui data-duo={stage} className="fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none">
       {stage === 'setup' || !match ? (
-        <Setup game={title} paces={paces} faces={faces} players={players} s={s} still={still}
+        <Setup game={title} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still}
           onFace={(who, face) => { choose(who, face); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
       ) : stage === 'end' ? (
         <End match={match} next={between} game={game.id} faces={faces} s={s} still={still}

@@ -11,3 +11,10 @@ export const PILL = {
   blue: 'bg-blue-800 text-white',
   purple: 'bg-purple-700 text-white',
 } as const;
+
+/**
+ * How a pill of the band comes and goes: it pops in on a spring and is gone in one short fade. (Out on the same spring it
+ * swung past nothing and back: a pill that had gone showed again for a moment, faintly.)
+ */
+export const PILL_IN = (stiffness: number, damping: number) => ({ type: 'spring', stiffness, damping, opacity: { duration: 0.12 } }) as const;
+export const PILL_OUT = { duration: 0.14, ease: 'easeOut' } as const;

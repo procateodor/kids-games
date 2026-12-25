@@ -96,7 +96,7 @@ describe('the persisted store', () => {
     expect(store().buyStreakFreeze(now)).toEqual({ ok: true });
     expect(store().data.gems).toBe(1000 - 350 - 200);
     expect(store().claimQuest('xp-30', now).ok).toBe(false);
-    expect(store().sync(now)).toEqual({ freezesUsed: 0, streakLost: 0, leagueResult: null });
+    expect(store().sync(now)).toEqual({ freezesUsed: 0, streakLost: 0, leagueResult: null, chestsLeft: 0 });
     store().setDailyGoal(50);
     expect(store().data.dailyGoal).toBe(50);
     store().acknowledgeLeagueResult();

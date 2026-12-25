@@ -31,8 +31,19 @@ const POWER_UI = {
   wide: { icon: <ArrowLeftRight aria-hidden />, look: { text: 'text-green-700 dark:text-green-300', ring: 'text-green-500', soft: 'bg-green-50 dark:bg-green-500/15' } },
   slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
   net: { icon: <LifeBuoy aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
+  comet: { icon: <CometIcon />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
   double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
 } as const;
+
+/** The comet's sign in the bar: a star and its tail, as on the gift that falls. */
+function CometIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12.5 8.5 17 4M15 12l5-5M16.5 15.5 20 12" />
+      <path fill="currentColor" d="m8.5 9.5 1.6 3.3 3.6.5-2.6 2.6.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.6 3.6-.5z" />
+    </svg>
+  );
+}
 
 const LOST_ICON: Record<LostCause, React.ReactNode> = { balls: <CircleSlash aria-hidden />, wall: <ArrowDownToLine aria-hidden /> };
 
@@ -41,6 +52,7 @@ function readHud(s: GameState, t: BricksStrings): StandardHudState {
   const powers: Array<{ id: string; left: number }> = [];
   if (s.power.wide > 0) powers.push({ id: 'wide', left: s.power.wide / POWER_STEPS.wide });
   if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
+  if (s.power.comet > 0) powers.push({ id: 'comet', left: s.power.comet / POWER_STEPS.comet });
   if (s.power.double > 0) powers.push({ id: 'double', left: s.power.double / POWER_STEPS.double });
   if (s.net > 0) powers.push({ id: 'net', left: 1 });
   return {
@@ -77,7 +89,10 @@ export function BricksGame(props: BricksGameProps) {
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new BricksRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new BricksRenderer(cv, pal), readPalette, (r) => {
+    r.setLook(look);
+    r.onAir = (place, i) => { if (place === 1) sound.bubble(i); else if (place === 2) sound.seed(); else sound.firefly(i); };
+  });
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
@@ -114,7 +129,7 @@ export function BricksGame(props: BricksGameProps) {
             break;
           case 'caught':
             if (e.kind === 'coin') sound.coin();
-            else { sound.gift(); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
+            else { if (e.kind === 'comet') sound.comet(); else sound.gift(); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
             io.cheer();
             break;
           case 'net': sound.net(); io.shout(t.netSaved, 'info'); io.say(t.netSaved, true); break;
@@ -194,6 +209,7 @@ export function BricksGame(props: BricksGameProps) {
     wide: { ...POWER_UI.wide, name: t.power.wide.name },
     slow: { ...POWER_UI.slow, name: t.power.slow.name },
     net: { ...POWER_UI.net, name: t.power.net.name },
+    comet: { ...POWER_UI.comet, name: t.power.comet.name },
     double: { ...POWER_UI.double, name: t.power.double.name },
   }), [t]);
 

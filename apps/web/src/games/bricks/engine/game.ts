@@ -23,9 +23,9 @@ const DROP_SPEED = 3.1;
 export const MAX_BALLS = 6;
 export const MAX_LIVES = 5;
 /** How long each timed power runs, in steps. */
-export const POWER_STEPS = { wide: 14 * 60, slow: 10 * 60, double: 30 * 60 } as const;
+export const POWER_STEPS = { wide: 14 * 60, slow: 10 * 60, double: 30 * 60, comet: 6 * 60 } as const;
 /** As the other games name it for the shop's tests: the same in ms. */
-export const POWER_MS = { wide: 14_000, slow: 10_000, double: 30_000 } as const;
+export const POWER_MS = { wide: 14_000, slow: 10_000, double: 30_000, comet: 6_000 } as const;
 const SLOW = 0.62;
 /** The ball on the paddle serves itself after this long, so nobody waits for a key they have not found. */
 const SERVE_STEPS = 66;
@@ -49,9 +49,9 @@ export const POINTS = { plain: 10, tough: 20, gift: 10, gold: 30, coin: 50, life
 export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'double', 'chance'];
 
 const HUES = 'abcdef';
-const GIFT: Record<string, PowerKind> = { W: 'wide', M: 'multi', L: 'slow', N: 'net' };
+const GIFT: Record<string, PowerKind> = { W: 'wide', M: 'multi', L: 'slow', N: 'net', C: 'comet' };
 
-/** Hangs a wall from its signs: `.` nothing, a–f a plain block in that colour, T tough, S stone, * golden, W M L N a gift, ? a gift of any power. */
+/** Hangs a wall from its signs: `.` nothing, a–f a plain block in that colour, T tough, S stone, * golden, W M L N C a gift, ? a gift of any power. */
 export function buildWall(s: GameState, layout: readonly string[], top: number): void {
   s.bricks.fill(null);
   let left = 0;
@@ -94,7 +94,7 @@ export function createGame(cfg: GameConfig): GameState {
     paddle: { x: FIELD.w / 2, px: FIELD.w / 2, w: cfg.paddle },
     input: { target: null, dir: 0, serve: false },
     lives: cfg.lives, spare: 0, score: 0, combo: 0, maxCombo: 0,
-    power: { wide: 0, slow: 0, double: 0 }, net: 0,
+    power: { wide: 0, slow: 0, double: 0, comet: 0 }, net: 0,
     serveIn: SERVE_STEPS, quiet: 0, sinkIn: Math.round(cfg.sinkSec * 60), sunkAt: -1000, wave: 1,
     broken: 0, dropped: 0, coins: 0, powerUpsUsed: 0,
   };
@@ -154,7 +154,7 @@ function hitBrick(s: GameState, i: number, ball: Ball): void {
     return;
   }
   s.quiet = 0;
-  b.hp--;
+  b.hp = s.power.comet > 0 ? 0 : b.hp - 1;
   if (b.hp > 0) {
     events.push({ type: 'brick', x, y, kind: b.kind, hue: b.hue, broke: false, points: 0, combo: s.combo });
     return;
@@ -208,7 +208,8 @@ function travel(s: GameState, b: Ball, v: number): number {
       if (d < near) { near = d; hit = i; nx = b.x - qx; ny = b.y - qy; }
     }
   }
-  if (hit < 0) return hit;
+  // (a comet flies on through what it breaks: only a stone turns it)
+  if (hit < 0 || (s.power.comet > 0 && s.bricks[hit]!.kind !== 'stone')) return hit;
   const r = Math.floor(hit / GRID.cols);
   const c = hit % GRID.cols;
   const top = GRID.top + r * GRID.bh;
@@ -311,6 +312,7 @@ function takePower(s: GameState, kind: PowerKind): void {
   // (never less than what is left: the shop's slow start is longer than a gift's)
   else if (kind === 'slow') s.power.slow = Math.max(s.power.slow, POWER_STEPS.slow);
   else if (kind === 'net') s.net = 1;
+  else if (kind === 'comet') s.power.comet = POWER_STEPS.comet;
   else {
     // two more balls from each one flying, as far as the field holds (one still waiting on the paddle is served first)
     if (s.balls.every((b) => b.stuck)) for (const b of s.balls) letGo(s, b);
@@ -361,6 +363,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (s.power.wide > 0) s.power.wide--;
   if (s.power.slow > 0) s.power.slow--;
   if (s.power.double > 0) s.power.double--;
+  if (s.power.comet > 0) s.power.comet--;
 
   // the paddle: to the finger's place at once (a child's hand is the paddle), or along at a steady pace under a key
   const p = s.paddle;

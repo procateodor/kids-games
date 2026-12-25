@@ -390,9 +390,11 @@ export function useGameLoop(loop: GameLoop) {
       } else {
         c.last = 0;
         if (l.covered?.()) {
-          // behind a panel the board stands still, and is drawn a few times a second, not every frame
+          // behind a panel the board stands still, and is drawn a few times a second, not every frame; but at once as the
+          // panel comes: the board of the next level was blank under its start panel until the sixth frame
+          if (!held) count = 0;
           held ||= now;
-          if (++count % COVERED_EVERY) return;
+          if (count++ % COVERED_EVERY) return;
           l.draw(c.alpha, held);
           return;
         }
@@ -441,16 +443,23 @@ export function useCountdown({ active, count, setCount, sound, go, onGo, onDone 
   }, [active, count, sound, go]);
 }
 
-/** Leaving the window or the tab pauses. `pause` is read fresh, so it may close over the latest state. */
-export function usePauseOnLeave(pause: () => void) {
-  const latest = useRef(pause);
-  latest.current = pause;
+/**
+ * Leaving the window or the tab pauses. So does turning the phone: the board is laid out anew and the keys go to other
+ * places while the hands change their hold, and the run went on meanwhile. `turn` is false for a game where nothing moves
+ * until the player does. `pause` is read fresh, so it may close over the latest state.
+ */
+export function usePauseOnLeave(pause: () => void, turn = true) {
+  const latest = useRef({ pause, turn });
+  latest.current = { pause, turn };
   useEffect(() => {
-    const away = () => latest.current();
-    const vis = () => { if (document.visibilityState === 'hidden') latest.current(); };
+    const away = () => latest.current.pause();
+    const vis = () => { if (document.visibilityState === 'hidden') away(); };
+    const turned = () => { if (latest.current.turn) away(); };
+    const held = window.matchMedia?.('(orientation: landscape)');
     window.addEventListener('blur', away);
     document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', vis); };
+    held?.addEventListener?.('change', turned);
+    return () => { window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', vis); held?.removeEventListener?.('change', turned); };
   }, []);
 }
 
