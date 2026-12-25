@@ -96,6 +96,9 @@ const pages = [
   // The league and the quests (D-128) show what this device keeps, so they answer 200 but stay out of the index.
   { path: 'jocuri/clasament/', title: shell.seo.league, description: shell.seo.leagueDescription, index: false },
   { path: 'jocuri/misiuni/', title: shell.seo.quests, description: shell.seo.questsDescription, index: false },
+  // who plays on this device, and the adults' corner (screens/Family): nothing to find there from outside
+  { path: 'cine/', title: 'Cine se joacă? · Poiana', description: HOME_DESC, index: false },
+  { path: 'cont/', title: 'Pentru adulți · Poiana', description: HOME_DESC, index: false },
 ];
 for (const p of pages) if (p.description.length > 160) console.warn(`write-static-pages: /${p.path} description is ${p.description.length} characters (over 160)`);
 

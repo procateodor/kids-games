@@ -151,7 +151,9 @@ export const routes = [
           ...(import.meta.env.DEV ? [{ path: '/_ui', lazy: async () => ({ Component: (await import('@/ui/dev/Gallery')).Gallery }) }] : []),
         ],
       },
-      ...(PLATFORM ? [{ ...accountRoutes, errorElement: <RouteError /> }] : []),
+      // who plays, of the children of this device; then the adults' corner, behind its gate: the server's, or this device's own
+      { path: '/cine', lazy: async () => ({ Component: (await import('@/screens/Family/Who')).Who }) },
+      PLATFORM ? { ...accountRoutes, errorElement: <RouteError /> } : { path: '/cont/*', lazy: () => import('@/screens/Family/route').then((m) => m.corner()) },
       // an address that leads nowhere: wholly the library's like the games pages, no shell around it (D-176)
       { path: '*', lazy: async () => ({ Component: (await import('@/screens/NotFound')).NotFound }) },
     ],
