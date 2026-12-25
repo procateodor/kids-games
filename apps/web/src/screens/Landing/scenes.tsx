@@ -704,6 +704,27 @@ const SCENES: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // Pebble Words (D-216): on the left three pebbles with letters and the line drawn through them; on the right a sun on its card, with the places of its word under it, the first one filled (S begins the word in both languages)
+  cuvintel: (
+    <>
+      <Dots className="fill-green-300/40 dark:fill-night-600" />
+      <path d="M36 146 78 116 38 86" fill="none" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" className="stroke-orange-500" />
+      {([[36, 146, 22, 'fill-blue-500', 'fill-blue-700'], [78, 116, 20, 'fill-gold-500', 'fill-gold-600'], [38, 86, 17, 'fill-green-500', 'fill-green-700']] as const).map(([x, y, r, face, edge]) => (
+        <g key={y}><ellipse cx={x} cy={y + 5} rx={r} ry={r - 2} className={edge} /><ellipse cx={x} cy={y} rx={r} ry={r - 2} className={face} /></g>
+      ))}
+      <path d="M26 157 36 134 46 157M30 149.500H42" fill="none" stroke="#fff" strokeWidth="5.500" strokeLinecap="round" strokeLinejoin="round" />
+      <path transform="translate(-2 10)" d="M73.500 96V116H81.500Q88 115.600 88 110.300T81.500 105.500H73.500M80.500 105.500Q86 105.200 86 100.700T80.500 96H73.500" fill="none" stroke="#4A3426" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M44.500 80A8 8 0 1 0 44.500 92" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+      <rect x="225" y="35" width="54" height="54" rx="12" className="fill-bronze-600" />
+      <rect x="225" y="30" width="54" height="54" rx="12" className="fill-white dark:fill-night-100" />
+      <path d="M252 37v6M252 71v6M232 57h6M266 57h6M238 43l4 4M262 67l4 4M266 43l-4 4M242 67l-4 4" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-orange-500" />
+      <circle cx="252" cy="57" r="10.500" className="fill-gold-500" />
+      {[206, 236, 266].map((x) => <rect key={x} x={x} y="113" width="26" height="28" rx="8" className="fill-white dark:fill-night-600" />)}
+      <ellipse cx="219" cy="129.500" rx="11.500" ry="11.500" className="fill-blue-700" />
+      <ellipse cx="219" cy="126.500" rx="11.500" ry="11.500" className="fill-blue-500" />
+      <path transform="translate(.5)" d="M223 121.500Q219 118.500 215.600 120.600C212 123 215 125.800 218.500 126.500S225 130 221.600 132.600Q218 134.600 214 131.500" fill="none" stroke="#fff" strokeWidth="3.400" strokeLinecap="round" />
+    </>
+  ),
 };
 
 /** The scenes there are, for the registry's test: every game's `landing.scene` must be one of them. */

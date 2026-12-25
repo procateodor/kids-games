@@ -79,6 +79,7 @@ const GAME_PAGES = [
   { slug: 'catesunt', title: 'Câte sunt?', seo: 'howManyDescription' },
   { slug: 'bucatele', title: 'Bucățele', seo: 'piecesDescription' },
   { slug: 'trosc', title: 'Trosc!', seo: 'snapDescription' },
+  { slug: 'cuvintel', title: 'Cuvințel', seo: 'wordsDescription' },
 ];
 
 /** @type {{ path: string, title: string, description: string, index: boolean, ld?: object[], body?: string }[]} */

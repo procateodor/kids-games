@@ -35,12 +35,14 @@ const click = (text: string) => fireEvent.click(button(text)!);
 test.each(GAMES.map((g) => [g.id, g] as const))('%s: Space plays (or pauses) on the first try, after a pause and on a new try; P pauses; a held key is one press', async (id, meta) => {
   const { Game, levels } = await meta.load();
   const game = <Game mode="adventure" levelId={levels[0]!.id} locale="ro" onExit={() => {}} onFinish={() => {}} seed={3} />;
-  if (id === 'istetii') {
-    // its questions are fetched before anything shows
+  if (id === 'istetii' || id === 'cuvintel') {
+    // its questions, or its words, are fetched before anything shows
     const first = render(game);
     await screen.findByRole('button', { name: 'Start' });
     first.unmount();
   }
+  // (where words are typed P is a letter: Escape pauses there)
+  const pause = id === 'cuvintel' ? 'Escape' : 'p';
   vi.useFakeTimers();
   render(game);
   const space = (when: string) => {
@@ -51,12 +53,12 @@ test.each(GAMES.map((g) => [g.id, g] as const))('%s: Space plays (or pauses) on 
   };
   click('Start');
   space('on the first try');
-  press('p');
+  press(pause);
   expect(paused(), 'P pauses').toBe(true);
   for (let i = 0; i < 3; i++) { press('Escape', true); expect(paused(), 'a held Escape').toBe(true); }
   click('Continuă');
   space('after a pause');
-  press('p');
+  press(pause);
   expect(paused(), 'P pauses after a pause').toBe(true);
   click('De la capăt');
   space('on a new try');
