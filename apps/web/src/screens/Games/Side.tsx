@@ -20,7 +20,7 @@ import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, QUESTS_PATH, playEndlessPath } from '@/games/paths';
 import { GameIcon } from '@/games/icons';
-import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
+import { sentPace } from './progress';
 import { boostGame, questGame } from './questGame';
 import { useHub } from '@/platform/hub/hubStore';
 
@@ -201,7 +201,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
             <span className="text-small font-bold text-muted-foreground">{s.pop.boostsAbout}</span>
           </p>
           <Button asChild size="sm" variant="secondary" className="max-[19rem]:w-full">
-            <Link to={playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-boosts={game.id} aria-label={s.pop.boostsPlay(game.title[locale])}><Play aria-hidden className="fill-current" /></Link>
+            <Link to={playEndlessPath(game.slug, sentPace(data, game.id))} data-boosts={game.id} aria-label={s.pop.boostsPlay(game.title[locale])}><Play aria-hidden className="fill-current" /></Link>
           </Button>
         </div>
       </div>
@@ -604,7 +604,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
             onClaim={() => claim(q.id)}
             action={game && (
               <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
-                <Link to={playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-quest-game={game.id}>
+                <Link to={playEndlessPath(game.slug, sentPace(data, game.id))} data-quest-game={game.id}>
                   <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
                   {s.quests.play(game.title[locale])}
                 </Link>
