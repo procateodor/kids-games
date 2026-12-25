@@ -49,3 +49,17 @@ export const LilyPart = ({ face, light, edge }: { face: string; light: string; e
 );
 /** The lily a friend brings, white with a breath of pink. */
 export const WHITE_LILY = { face: '#ffffff', light: c('pink-50'), edge: c('pink-600') };
+
+/** A crown of the pond's own flowers, for the rig's head: about 52 wide, its middle at 0, 0. */
+export const CrownPart = () => (
+  <g>
+    <path d="M-25 1 C-14 9 14 9 25 1" fill="none" stroke={c('green-600')} strokeWidth="5" strokeLinecap="round" />
+    {([[-23, -0.5, 0.17, 'pink-500'], [-12.500, 4, 0.2, 'gold-500'], [12.500, 4, 0.2, 'purple-500'], [23, -0.5, 0.17, 'blue-300']] as const).map(([x, y, s, tint]) => (
+      <g key={x} transform={`translate(${x} ${y})`}>
+        {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cy={-22 * s} rx={15 * s} ry={20 * s} transform={`rotate(${a})`} fill={c(tint)} />)}
+        <circle r={13 * s} fill={tint === 'gold-500' ? c('orange-500') : c('gold-500')} />
+      </g>
+    ))}
+    <g transform="translate(0 5.500) scale(.4)"><LilyPart {...WHITE_LILY} /></g>
+  </g>
+);

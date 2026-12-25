@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, CHARACTER_IDS, HeartIcon, cn, type CharacterId } from '@poiana/ui';
-import { SoundAsk } from '@/games/kit/SoundAsk';
 import { useShortScreen } from '@/games/kit/screen';
 import type { ShellStrings } from '@/games/kit/strings';
 import type { Difficulty } from '@/games/kit/types';
@@ -11,6 +10,7 @@ import { Choice } from './Choice';
 import { PlayerFace, playerName } from './Face';
 import { GIFT, SIDES, type Side, type Way } from './match';
 import type { Faces } from './store';
+import { SoundLine } from './SoundLine';
 import type { DuoStrings } from './strings';
 
 /** How a player plays: the pace and the help are asked for anew each time the page opens, and never kept. */
@@ -22,11 +22,12 @@ const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
  * Who plays and how, all on one card for each of the two, each on their own side; then the two ways to play as two
  * pictures. Either starts the match at once, and neither is chosen for them.
  */
-export function Setup({ game, paces, faces, players, s, shell, still, onFace, onPlayer, onStart, onClose }: {
+export function Setup({ game, paces, faces, players, s, shell, still, onHeard, onFace, onPlayer, onStart, onClose }: {
   game: string; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
-  onFace(side: Side, who: CharacterId): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
+  /** The answer about the sound was yes: something to hear. */
+  onHeard(): void; onFace(side: Side, who: CharacterId): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
   // (on a phone held sideways the question about the sound stands beside the title: under it there is hardly room for the friends)
   const short = useShortScreen();
@@ -35,10 +36,10 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
       <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-3 pt-3 pb-1 short:pt-2 short:pb-0">
         <Button variant="quiet" size="icon" aria-label={s.close} data-pad-back="" onClick={onClose} className="size-[48px] shrink-0 [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
         <div className={cn('min-w-0 flex-1 text-center', !(short && shell) && 'pr-[60px]')}>
-          <p className="truncate text-caption font-extrabold tracking-[0.06em] text-heading uppercase">{s.of(game)}</p>
+          <p className="text-caption leading-tight font-extrabold text-balance tracking-[0.06em] text-heading uppercase">{s.of(game)}</p>
           <h1 tabIndex={-1} className="text-h1 font-black text-heading outline-none short:text-h2">{s.who}</h1>
         </div>
-        {short && shell && <div className="max-w-[62%] min-w-0 *:min-h-[52px] *:py-0"><SoundAsk t={shell} /></div>}
+        {short && shell && <div className="max-w-[62%] min-w-0"><SoundLine t={shell} heard={onHeard} /></div>}
       </header>
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
         <div className="mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center gap-2 px-3 pb-3 sm:gap-5 sm:px-5 max-[17rem]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5">
@@ -49,7 +50,7 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
       </div>
       <div role="group" aria-label={s.ways.label} className="border-t-2 border-border bg-card px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pt-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:gap-5 [&>[data-sound-ask]]:col-span-2">
-          {!short && shell && <SoundAsk t={shell} />}
+          {!short && shell && <SoundLine t={shell} heard={onHeard} />}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
           <WayKey name={s.ways.race} about={s.ways.raceAbout} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
         </div>

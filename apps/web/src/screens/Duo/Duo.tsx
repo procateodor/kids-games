@@ -5,7 +5,6 @@ import { cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { DuelTurn, turnWatch, type Duel } from '@/games/kit/duel';
 import { PadWords } from '@/games/kit/padWords';
-import { useGameSound } from '@/games/kit/run';
 import { useCoarsePointer } from '@/games/kit/useCoarsePointer';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import '@/games/kit/strayPress';
@@ -13,7 +12,7 @@ import '@/games/kit/guards';
 import type { GameOutcome } from '@/games/kit/types';
 import { gamePath, type GameMeta, type GameModule } from '@/games/registry';
 import { DEV_TOOLS } from '@/platform/devTools';
-import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { usePadWords } from '@/screens/Play/usePadWords';
@@ -26,6 +25,7 @@ import { End } from './End';
 import { HandOver } from './HandOver';
 import { createLive } from './live';
 import { FRESH, LILIES, SIDES, across, isOver, liliesFor, newMatch, nextTime, whoseTurn, withCheers, withTurn, type Match, type Played, type Side, type Way } from './match';
+import { soundToAsk } from './SoundLine';
 import { DUO_PATH } from './paths';
 import { Setup, type PlayerChoice } from './Setup';
 import { DuoSound } from './sound';
@@ -61,7 +61,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const still = useReducedMotionSetting(useSettings((x) => x.reducedMotion));
   const coarse = useCoarsePointer();
   const padWords = usePadWords(game.id, locale);
-  const { sound } = useGameSound((level) => new DuoSound(level));
+  const [sound] = useState(() => new DuoSound(() => { const x = useSettings.getState(); return x.muted ? 0 : x.sfxVolume; }));
+  useEffect(() => () => sound.dispose(), [sound]);
   const rule = useMemo(() => { const n = Number(query('turn')); return n > 0 ? shortened(whole, n) : whole; }, [whole]);
 
   const [left, right, choose] = [useDuo((d) => d.left), useDuo((d) => d.right), useDuo((d) => d.choose)];
@@ -79,8 +80,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     const first = match ? across(match.first) : SIDES[chance() % 2]!;
     if (!nth) {
       // (the question about the sound stood over these keys: begun without an answer, it was asked once more)
-      const { muted, classroomMode, soundAsked, set } = useSettings.getState();
-      if (muted && !classroomMode && soundAsked < SOUND_ASKS) set('soundAsked', soundAsked + 1);
+      const { soundAsked, set } = useSettings.getState();
+      if (soundToAsk()) set('soundAsked', soundAsked + 1);
     }
     sound.unlock();
     sound.chosen();
@@ -176,6 +177,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     <div data-ui data-duo={stage} className="fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none">
       {stage === 'setup' || !match ? (
         <Setup game={title} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still}
+          onHeard={() => { sound.unlock(); sound.feast(); }}
           onFace={(who, face) => { choose(who, face); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
       ) : stage === 'end' ? (
         <End match={match} next={between} game={game.id} faces={faces} s={s} still={still}

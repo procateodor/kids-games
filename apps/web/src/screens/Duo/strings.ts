@@ -69,6 +69,9 @@ export function told(s: DuoStrings, game: string, praise: Praise): string {
 const OF: Readonly<Record<string, string>> = { Ilinca: 'Ilincăi' };
 const of = (name: string) => OF[name] ?? `lui ${name}`;
 
+/** The two friends who are girls. */
+const SHE: ReadonlySet<string> = new Set(['Ilinca', 'Mimi']);
+
 /** `m`: the thing is masculine in Romanian („cei mai mulți morcovi”). */
 const ro = (one: string, many: string, row?: (n: number) => string, m = false): Thing => ({
   most: (n) => `${m ? 'Cei mai mulți' : 'Cele mai multe'} ${many} într-o tură: ${n}!`,
@@ -116,7 +119,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     headStart: (name, n) => `${name} pornește cu ${roLilies(n)} în față`,
     leave: { title: 'Vă opriți aici?', stay: 'Mai jucăm', go: 'Ieșim' },
     end: {
-      first: (name) => `${name} a ajuns primul!`,
+      first: (name) => `${name} a ajuns ${SHE.has(name) ? 'prima' : 'primul'}!`,
       both: 'Ați ajuns deodată!',
       bridge: 'Ați făcut podul!',
       bridgeHelped: 'Podul e gata!',

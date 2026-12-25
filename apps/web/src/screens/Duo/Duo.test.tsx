@@ -9,9 +9,11 @@ import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { Difficulty, GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
 import { useGamificationStore } from '@/platform/gamification';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { Duo } from './Duo';
 import { HOLD_MS } from './HoldKey';
 import { FIRST_FACES, useDuo } from './store';
+import { DUO_STRINGS } from './strings';
 import { TURN_MS, ruleOf } from './turns';
 
 const game = GAMES[0]!;
@@ -72,7 +74,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.4); // the left one begins
   runs = [];
-  act(() => useDuo.setState(FIRST_FACES));
+  act(() => { useDuo.setState(FIRST_FACES); useSettings.getState().set('muted', true); });
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -106,6 +108,32 @@ describe('who plays', () => {
     fireEvent.keyDown(left.getByRole('radio', { name: 'Clasic' }), { key: 'ArrowLeft' });
     fireEvent.keyDown(left.getByRole('radio', { name: 'Liniștit' }), { key: 'ArrowLeft' });
     expect(left.getByRole('radio', { name: 'Turbo' })).toBeChecked();
+  });
+
+  it('asks about the sound before the first match only, and counts a start without an answer as one asking', () => {
+    const { set } = useSettings.getState();
+    act(() => { set('muted', true); set('soundAsked', 0); });
+    open();
+    expect(screen.getByRole('group', { name: 'Vrei sunet?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(useSettings.getState().soundAsked).toBe(1);
+    ready();
+    expect(document.querySelector('[data-sound-ask]')).toBeNull();
+    fireEvent.click(ready());
+    play(100);
+    wait(1300);
+    ready();
+    expect(document.querySelector('[data-sound-ask]')).toBeNull();
+    expect(useSettings.getState().soundAsked).toBe(1);
+  });
+
+  it('a yes turns the sound on and leaves the line where it stands', () => {
+    act(() => { const { set } = useSettings.getState(); set('muted', true); set('soundAsked', 0); });
+    open();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Vrei sunet?' })).getAllByRole('button')[0]!);
+    expect(useSettings.getState().muted).toBe(false);
+    expect(document.querySelector('[data-sound-ask="yes"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Împreună/ })).toHaveFocus();
   });
 
   it('the way out leads back to the game', () => {
@@ -270,4 +298,9 @@ describe('while one plays', () => {
     expect(screen.getByText('Bravo!')).toBeInTheDocument();
     expect(stage()).toBe('play');
   });
+});
+
+it('a friend who is a girl arrives „prima”, the others „primul”', () => {
+  const { first } = DUO_STRINGS.ro.end;
+  expect(['Mimi', 'Ilinca', 'Țup', 'Sori'].map(first)).toEqual(['Mimi a ajuns prima!', 'Ilinca a ajuns prima!', 'Țup a ajuns primul!', 'Sori a ajuns primul!']);
 });

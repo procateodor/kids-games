@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Character, characterInfo, type CharacterId, type Expression, type Pose } from '@poiana/ui';
-import { CrownPart } from './art';
-import { INK, LilyPart } from './lily';
+import { CrownPart, INK, LilyPart } from './lily';
 import type { Side } from './match';
 
 export interface PlayerFaceProps {

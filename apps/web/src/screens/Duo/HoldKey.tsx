@@ -43,19 +43,20 @@ export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Si
     window.clearTimeout(now.timer);
     onStart();
   };
-  const settled = () => performance.now() - state.current.shown >= SETTLE_MS;
+  const early = () => Math.max(0, SETTLE_MS - (performance.now() - state.current.shown));
   const down = (e: PointerEvent) => {
     const now = state.current;
     now.finger = e.pointerType !== 'mouse';
     onHold();
-    if (!now.finger || !settled() || now.done) return;
+    if (!now.finger || now.done) return;
     setHeld('yes');
     window.clearTimeout(now.timer);
     now.timer = window.setTimeout(() => {
       setHeld('full');
       // (it begins as the finger lifts, which is when a phone lets a page's sound begin)
       now.timer = window.setTimeout(start, LET_GO_MS);
-    }, HOLD_MS);
+      // (a finger that was there before the key had settled holds that much longer, and is not left waiting for ever)
+    }, HOLD_MS + early());
   };
   const up = () => {
     if (held === 'full') { start(); return; }
@@ -64,7 +65,7 @@ export function HoldKey({ side, who, label, still, onHold, onStart }: { side: Si
   };
   const click = (e: MouseEvent) => {
     const now = state.current;
-    if (now.done || !settled()) return;
+    if (now.done || early()) return;
     const finger = now.finger && e.detail > 0;
     now.finger = false;
     if (!finger) { start(); return; }
