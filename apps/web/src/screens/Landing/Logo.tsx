@@ -31,14 +31,15 @@ export function LogoMark({ className }: { className?: string }) {
  * green on the night page). The word in the leaf's own green with a lip was tried and taken back (D-141).
  * The leaf stands on the word's baseline and is moved down by half of what it is taller than a capital, so its middle
  * is the capitals' middle (Nunito's capitals are 0.705 em tall), whatever the line's height.
- * `compact`: on a phone only the leaf shows (the name stays for screen readers), so the bar's controls fit.
+ * `compact`: on a phone only the leaf shows (the name stays for screen readers), so the bar's controls fit; with no
+ * word to stand by, it keeps the middle of its own box, and so of the row it is in.
  */
 export function Logo({ className, leafClassName, compact = false }: { className?: string; leafClassName?: string; compact?: boolean }) {
   const { t } = useTranslation('common');
   return (
     // baseline-aligned: beside other text (the bar's links) the words share one baseline
-    <span className={cn('inline-flex shrink-0 items-baseline gap-[0.3em] text-2xl font-black tracking-tight text-brand-600 dark:text-brand-300', className)}>
-      <LogoMark className={cn('size-[1.15em] translate-y-[0.24em]', leafClassName)} />
+    <span className={cn('inline-flex shrink-0 items-baseline gap-[0.3em] text-2xl font-black tracking-tight text-brand-600 dark:text-brand-300', compact && 'max-sm:items-center', className)}>
+      <LogoMark className={cn('size-[1.15em] translate-y-[0.24em]', compact && 'max-sm:translate-y-0', leafClassName)} />
       <span className={cn('font-heading', compact && 'max-sm:sr-only')}>{t('app.name')}</span>
     </span>
   );

@@ -123,7 +123,7 @@ function Kids() {
       {kids.length === 1 && !pick && <p className="text-small text-muted-foreground">{t.home.alone}</p>}
       <p role="status" className={said ? `text-small font-bold ${said.bad ? 'text-danger-text' : 'text-success-text'}` : 'sr-only'}>{said?.text}</p>
       {pick ? (
-        <div ref={picker} className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border-2 border-border p-3">
+        <div ref={picker} className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border-2 border-border p-3 motion-safe:animate-rise">
           <p className="text-small font-extrabold text-heading">{pick.for === null ? t.home.pickNew : t.home.pickOther(NAMES[kids.find((k) => k.id === pick.for)?.face ?? 'tup'])}</p>
           <FacePicker label={t.home.pick} faces={free} onPick={choose} />
           <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => { setPick(null); requestAnimationFrame(() => add.current?.focus()); }}>{t.home.cancel}</Button>

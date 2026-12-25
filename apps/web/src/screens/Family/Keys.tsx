@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Lock, Users } from 'lucide-react';
-import { Button } from '@poiana/ui';
+import { Button, cn } from '@poiana/ui';
 import { useAvatar } from '@/avatar/store';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { family } from '@/platform/storage/family';
 import { several, who } from '@/platform/storage/who';
 import { KidFace, nameOf } from './Faces';
+import { WHO_PLACE } from './slots';
 import { CINE_PATH, CONT_PATH, WHO_WORDS } from './words';
 
 /** One quiet row under the games' pages: who plays (where there are several), and the grown-ups' corner. Not in class mode. */
 export function Foot({ className }: { className?: string }) {
   const t = WHO_WORDS[useSettings((s) => s.locale)];
   if (useSettings((s) => s.classroomMode)) return null;
-  const key = 'h-auto min-h-11 whitespace-normal text-muted-foreground';
+  // (words set twice as large take two lines: in one, on a 320 px phone, they made the whole page run sideways)
+  const key = 'h-auto min-h-11 max-w-full min-w-0 shrink whitespace-normal text-muted-foreground';
   return (
     <div data-slot="foot" className={className}>
       {several() && <Button asChild variant="ghost" size="sm" className={key} leading={<Users aria-hidden />}><Link to={CINE_PATH}>{t.title}</Link></Button>}
@@ -32,7 +34,7 @@ export function WhoKey() {
   const kid = kids.find((k) => k.id === who);
   if (!kid || classroom) return null;
   return (
-    <Button asChild variant="quiet" size="icon-sm" className="max-[23rem]:hidden max-lg:short:hidden">
+    <Button asChild variant="quiet" size="icon-sm" className={cn(WHO_PLACE, '[&_svg]:size-7')}>
       <Link to={CINE_PATH} aria-label={t.key(nameOf(kid, kids, locale))} title={t.title} data-testid="who-key"><KidFace kid={kid} size={30} /></Link>
     </Button>
   );
