@@ -22,6 +22,8 @@ beforeAll(async () => {
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
 afterEach(() => { vi.useRealTimers(); });
+/** What a press has just asked for is here and drawn: no wait below is then a race of the machine against a second. */
+const fetched = () => act(async () => { await import('./CampDialog'); });
 
 const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('eroii', { ...EMPTY_SAVE, ...save }); });
 const kept = () => readGameSave('eroii', readSave);
@@ -357,6 +359,7 @@ describe('HeroesGame', () => {
     expect(screen.getByText('100 de bănuți')).toBeInTheDocument();
     const before = Number(/\d+/.exec(document.querySelector('[data-power]')!.textContent ?? '')![0]);
     fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    await fetched();
     const camp = await screen.findByRole('dialog', { name: 'Tabăra' });
     fireEvent.click(await within(camp).findByRole('radio', { name: 'Magazin' }));
     fireEvent.click(within(camp).getByRole('button', { name: 'Urcă la nivelul 2, 45 de bănuți' }));
@@ -421,6 +424,7 @@ describe('the camp', () => {
     const open = screen.getByRole('button', { name: 'Open the camp' });
     expect(open).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(open);
+    await fetched();
     expect(await screen.findByRole('radio', { name: 'Team' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
   });
@@ -517,6 +521,7 @@ describe('the camp', () => {
   test('a hero’s page takes the focus along and gives it back; Escape goes back to the team, not out of the camp', async () => {
     render(<CampCard locale="en" />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the camp' }));
+    await fetched();
     await screen.findByRole('radio', { name: 'Team' });
     fireEvent.click(screen.getByRole('button', { name: /^Țup Cheerer/ }));
     expect(screen.getByRole('heading', { name: /^Țup/ })).toHaveFocus();

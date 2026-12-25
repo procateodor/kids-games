@@ -32,6 +32,8 @@ beforeAll(async () => {
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
 afterEach(() => { vi.useRealTimers(); knob.limit = 0; });
+/** What a press has just asked for is here and drawn: no wait below is then a race of the machine against a second. */
+const fetched = () => act(async () => { await import('./CampDialog'); });
 
 const keep = (save: Partial<Save>) => act(() => { useGamificationStore.getState().saveGame('turnirul', { ...EMPTY_SAVE, made: true, ...save }); });
 const kept = () => readGameSave('turnirul', readSave);
@@ -177,6 +179,7 @@ describe('ArenaGame', () => {
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(kept().made).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await fetched();
     const maker = await screen.findByRole('dialog', { name: 'Fă-ți campionul' });
     // nothing is typed anywhere
     expect(maker.querySelector('input, textarea')).toBeNull();
@@ -200,6 +203,7 @@ describe('ArenaGame', () => {
     const before = Number(/You: balance \d+ of (\d+)/.exec(board())![1]);
     expect(screen.getByText('9 points to place')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Camp' }));
+    await fetched();
     const camp = await screen.findByRole('dialog', { name: 'Camp' });
     for (let i = 0; i < 3; i++) fireEvent.click(within(camp).getByRole('button', { name: 'Place a point in Guard' }));
     expect(kept().pts[3]).toBe(3);
@@ -371,6 +375,7 @@ describe('the camp', () => {
     const open = screen.getByRole('button', { name: 'Open the camp' });
     expect(open).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(open);
+    await fetched();
     expect(await screen.findByRole('radiogroup', { name: 'The camp' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
   });
