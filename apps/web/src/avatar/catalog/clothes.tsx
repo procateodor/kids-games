@@ -107,7 +107,7 @@ export const CLOTHES: readonly Item<ClothesArt>[] = [
     art: () => <>{p(COAT, PAPER)}{both(l('M42.5 85q-2.5 6-2.5 13', '#ff9d33', 2.8))}{l('M48 79q12 7 24 0', '#ff9d33', 4)}{b(49, 86.5, 22, 11, 3.5, PAPER_D)}{o(54, 90.5, 2, '#ff5c5c')}{o(60, 90.5, 2, GOLD)}{o(66, 90.5, 2, '#35b6f0')}{l('M52.5 94.5h15', '#8ea0b3', 1.8)}</>,
     sleeve: () => ({ c: PAPER_D, cuff: '#ff9d33', long: true }), foot: () => '#8ea0b3',
   }),
-  piece('pumpkin', 'Costum de dovleac', 'Pumpkin costume', { need: { gems: 30 },
+  piece('pumpkin', 'Costum de dovleac', 'Pumpkin costume', { need: { gems: 200 },
     art: () => <>{both(<>{e(38.5, 92, 9, 11.5, '#e06d00')}{e(47, 92, 10.5, 13.5, '#ff8a1f')}</>)}{e(60, 92.5, 9.5, 14, '#ffa347')}{both(p('M60 77c-5-1-12-2-17 .5 1 3 4 5 7 5 0 2 1 4 3 5.5 3-1 5-3 7-6Z', '#5fae34'))}{l('M60 80v7M49 80l5 2M71 80l-5 2', '#3f8420', 1.6)}</>,
     foot: () => '#3f8420',
   }),

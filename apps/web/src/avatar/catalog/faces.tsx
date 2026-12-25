@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pupils, type Expression, type Mouth, type Pt } from '@poiana/ui';
-import { HEART, INK, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many, o, p, piece, type Art, type Dress, type Item } from './draw';
+import { HEART, INK, PAPER, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many, o, p, piece, type Art, type Dress, type Item } from './draw';
 
 /*
  * Eyes and mouths. Each knows the rig's own expressions, so a character blinks, winks, beams and sleeps with any of
@@ -12,6 +12,9 @@ export const EYE_AT: readonly [Pt, Pt] = [[49, 57], [71, 57]];
 const STATES: Record<Expression, readonly [EyeState, EyeState]> = {
   happy: ['open', 'open'], excited: ['big', 'big'], wink: ['open', 'arc'], surprised: ['wide', 'wide'], sad: ['sad', 'sad'], sleepy: ['shut', 'shut'],
 };
+const inkOf = (body: string, bare?: true) => (bare && isDark(body) ? '#ffeadc' : INK);
+/** A colour on which the near-black of the eyes is hard to see. */
+const isDark = (hex: string) => [1, 3, 5].reduce((sum, i, k) => sum + (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2 * [0.21, 0.72, 0.07][k]!, 0) < 0.14;
 /** How much an open eye grows with what the face says. */
 const GROW: Record<EyeState, number> = { open: 1, big: 1.2, wide: 1.15, sad: 0.95, arc: 1, shut: 1 };
 
@@ -20,51 +23,54 @@ export interface EyeArt {
   dot?: ReactNode;
   /** What stays still behind it (the white of the eye). */
   white?: ReactNode;
+  /** Half the width and height of the white that a dot without one gets on a dark face, where it would be lost. */
+  rim?: Pt;
   /** Over it: a lid. */
   lid?: Art;
   /** Always there, open or shut: lashes, a brow. */
   lash?: Art;
 }
 
-const line = (d: string) => l(d, INK, 2.3);
+/** The lines of a face: near-black, or light where a dark face has no paler muzzle under them (`inkOf`). */
+const line = (d: string) => l(d, 'currentColor', 2.3);
 const HAPPY = line('M-4.3 1.3Q0-4.5 4.3 1.3');
 const SHUT = line('M-4.3-.5Q0 3.8 4.3-.5');
 const iris = (c: string): EyeArt => ({ white: e(0, 0, 6.4, 6.9, WHITE), dot: <>{o(0, 0.3, 4.2, c)}{o(0, 0.3, 2.2, INK)}</> });
 const DOT = e(0, 0, 3.2, 4, INK);
 
 export const EYES: readonly Item<EyeArt>[] = [
-  piece('dots', 'Punctișoare', 'Dots', { dot: DOT }),
-  piece('tiny', 'Mărgeluțe', 'Beads', { dot: o(0, 0, 2.3, INK) }),
-  piece('big', 'Mari', 'Big', { dot: e(0, 0, 4.5, 5.5, INK) }),
-  piece('lashes', 'Cu gene', 'Lashes', { dot: DOT, lash: () => l('M2.2-3.2 5.2-5.5M3.4-1l3.7-1.3', INK, 1.7) }),
-  piece('almond', 'Migdalați', 'Almond', { dot: p('M-4.5.8C-3.8-2.8.5-4.6 5.6-3.3 5 1.3 2.5 3.7-.5 3.7-2.7 3.7-4.1 2.5-4.5.8Z', INK) }),
-  piece('brows', 'Cu sprâncene', 'Eyebrows', { dot: DOT, lash: ({ hair }) => l('M-3.8-8.2Q0-11 4.2-8.4', hair.d, 2.6) }),
-  piece('brave', 'Curajoși', 'Brave', { dot: DOT, lash: () => l('M-3.9-6.6 4.3-9.3', INK, 2.5) }),
+  piece('dots', 'Punctișoare', 'Dots', { dot: DOT, rim: [4.9, 5.8] }),
+  piece('tiny', 'Mărgeluțe', 'Beads', { dot: o(0, 0, 2.3, INK), rim: [4, 4.2] }),
+  piece('big', 'Mari', 'Big', { dot: e(0, 0, 4.5, 5.5, INK), rim: [6.2, 7.2] }),
+  piece('lashes', 'Cu gene', 'Lashes', { dot: DOT, rim: [4.9, 5.8], lash: () => l('M2.2-3.2 5.2-5.5M3.4-1l3.7-1.3', INK, 1.7) }),
+  piece('almond', 'Migdalați', 'Almond', { rim: [6.2, 5.2], dot: p('M-4.5.8C-3.8-2.8.5-4.6 5.6-3.3 5 1.3 2.5 3.7-.5 3.7-2.7 3.7-4.1 2.5-4.5.8Z', INK) }),
+  piece('brows', 'Cu sprâncene', 'Eyebrows', { dot: DOT, rim: [4.9, 5.8], lash: ({ hair }) => l('M-3.8-8.2Q0-11 4.2-8.4', hair.d, 2.6) }),
+  piece('brave', 'Curajoși', 'Brave', { dot: DOT, rim: [4.9, 5.8], lash: ({ hair }) => l('M-3.9-6.6 4.3-9.3', hair.d, 2.6) }),
   piece('round', 'Rotunzi', 'Round', { white: o(0, 0, 6.8, WHITE), dot: o(0, 0, 3.7, INK) }),
   piece('brown', 'Căprui', 'Brown', iris('#a4683a')),
   piece('blue', 'Albaștri', 'Blue', iris('#2fabef')),
   piece('green', 'Verzi', 'Green', iris('#4fb03c')),
   piece('dreamy', 'Visători', 'Dreamy', { white: o(0, 0, 6.8, WHITE), dot: o(0, 1.4, 3.7, INK), lid: ({ body }) => p('M-7.2-1.3a7.3 7.3 0 0 1 14.4 0Q0-3.6-7.2-1.3Z', body.d) }),
   piece('happy', 'Veseli', 'Joyful', { white: HAPPY }),
-  piece('sparkle', 'Sclipitori', 'Sparkling', { dot: <>{e(0, 0, 4.7, 5.7, INK)}{p('M1.3-4.3Q1.7-1.9 4-1.5 1.7-1.1 1.3 1.3.9-1.1-1.4-1.5.9-1.9 1.3-4.3Z', WHITE)}{o(-1.7, 2.6, 1, WHITE)}</> }),
+  piece('sparkle', 'Sclipitori', 'Sparkling', { rim: [6.2, 7.2], dot: <>{e(0, 0, 4.7, 5.7, INK)}{p('M1.3-4.3Q1.7-1.9 4-1.5 1.7-1.1 1.3 1.3.9-1.1-1.4-1.5.9-1.9 1.3-4.3Z', WHITE)}{o(-1.7, 2.6, 1, WHITE)}</> }),
   piece('cat', 'De pisică', 'Cat eyes', { white: e(0, 0, 5.8, 6.4, '#ffd84d'), dot: e(0, 0, 1.7, 5, INK) }),
-  piece('buttons', 'Nasturi', 'Buttons', { need: { gems: 15 }, white: <>{o(0, 0.7, 5.6, '#2d4785')}{o(0, 0, 5.6, '#4464ad')}{many([[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]], o(0, 0, 0.95, '#d5dff6'))}</> }),
+  piece('buttons', 'Nasturi', 'Buttons', { need: { gems: 100 }, white: <>{o(0, 0.7, 5.6, '#2d4785')}{o(0, 0, 5.6, '#4464ad')}{many([[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]], o(0, 0, 0.95, '#d5dff6'))}</> }),
   piece('lights', 'Beculețe', 'Lights', { white: b(-5, -6, 10, 12, 3.6, '#21476b'), dot: b(-2.7, -3.7, 5.4, 7.4, 2, '#7be0ff') }),
   piece('stars', 'Steluțe', 'Stars', { white: <>{at(0, 0.9, p(STAR, '#d98a00'), 0, 1.5)}{at(0, 0, p(STAR, '#ffc928'), 0, 1.5)}</>, dot: o(0, 0.4, 2.1, INK) }),
   piece('hearts', 'Inimioare', 'Hearts', { need: { stars: 20 }, white: at(0, 0.3, p(HEART, '#ff4b6e'), 0, 1.3) }),
 ];
 
-export function EyesOf({ art, dress, expression, look, places = EYE_AT }: { art: EyeArt; dress: Dress; expression: Expression; look: Pt; places?: readonly [Pt, Pt] }) {
+export function EyesOf({ art, dress, expression, look, bare, places = EYE_AT }: { bare?: true; art: EyeArt; dress: Dress; expression: Expression; look: Pt; places?: readonly [Pt, Pt] }) {
   const states = STATES[expression];
   return (
-    <g data-piece="eyes">
+    <g data-piece="eyes" color={inkOf(dress.body.c, bare)}>
       {places.map(([x, y], i) => {
         const s = states[i]!;
         return (
           <g key={i} transform={`translate(${x} ${y}) scale(${i ? 1 : -1} 1)`}>
             {s === 'arc' ? HAPPY : s === 'shut' ? SHUT : (
               <g transform={`scale(${GROW[s]})`}>
-                {art.white}
+                {art.white ?? (art.rim && isDark(dress.body.c) && e(0, 0, ...art.rim, PAPER))}
                 <Pupils look={[i ? look[0] : -look[0], look[1]]} glance={dress.live}>{art.dot}</Pupils>
                 {art.lid?.(dress)}
               </g>
@@ -100,7 +106,7 @@ const TOOTH = 'M-4.5-1.6h9v2q0 .9-.9.9h-7.2q-.9 0-.9-.9Z';
 const smile = line('M-4 0Q0 4.8 4 0');
 const teeth = (node: ReactNode) => ({ smile: <g transform="scale(.9)">{GRIN}{node}</g>, grin: <g transform="scale(1.15)">{GRIN}{node}</g> });
 const SHARED: Record<Exclude<MouthState, 'smile' | 'grin'>, ReactNode> = {
-  o: e(0, 1, 2, 2.7, INK), frown: line('M-3 2.2Q0-1.2 3 2.2'), snore: e(0, 1, 1.5, 1.2, INK), hmm: line('M-2.8 1.4Q0-.3 3.2-1.2'), open: e(0, 1.2, 3, 2.8, INK),
+  o: e(0, 1, 2, 2.7, 'currentColor'), frown: line('M-3 2.2Q0-1.2 3 2.2'), snore: e(0, 1, 1.5, 1.2, 'currentColor'), hmm: line('M-2.8 1.4Q0-.3 3.2-1.2'), open: e(0, 1.2, 3, 2.8, 'currentColor'),
 };
 
 export const MOUTHS: readonly Item<MouthArt>[] = [
@@ -115,7 +121,7 @@ export const MOUTHS: readonly Item<MouthArt>[] = [
   piece('fang', 'Cu un colțișor', 'Little fang', teeth(p('M1-1.6h3.7l-1.7 3.8Z', WHITE))),
   piece('tongue', 'Cu limba scoasă', 'Tongue out', { smile: <>{p('M-.6 1.5H4.2v3.3q0 2.3-2.4 2.3T-.6 4.8Z', '#ff7d93')}{smile}</> }),
   piece('cat', 'Botic', 'Muzzle', { smile: line('M-5.2-.2q2.6 4 5.2 0 2.6 4 5.2 0') }),
-  piece('gum', 'Gumă de mestecat', 'Bubble gum', { need: { gems: 10 }, smile: <>{o(0, 2.7, 6, '#ff8fc4')}{l('M-3 .8q.7-1.9 2.5-2.3', '#ffd3e8', 1.6)}</> }),
+  piece('gum', 'Gumă de mestecat', 'Bubble gum', { need: { gems: 60 }, smile: <>{o(0, 2.7, 6, '#ff8fc4')}{l('M-3 .8q.7-1.9 2.5-2.3', '#ffd3e8', 1.6)}</> }),
   piece('grass', 'Fir de iarbă', 'Blade of grass', { smile, under: () => l('M3 1.5Q10 2.5 16-3.5M11 .8q.5-3 3-4.5', '#5fae34', 1.9) }),
   piece('moustache', 'Mustață', 'Moustache', { smile: line('M-3 2.2Q0 5.2 3 2.2'), grin: <g transform="translate(0 2)">{GRIN}</g>, over: ({ hair }) => p('M0-2.3c2-2.7 5.5-2.5 7.6-.3 1.2 1.2 2.6 1.3 4.1.4-.7 3.6-3.3 5-6.5 4.5C2.9 2 1.2 1 0-.2-1.2 1-2.9 2-5.2 2.3c-3.2.5-5.8-.9-6.5-4.5 1.5.9 2.9.8 4.1-.4 2.1-2.2 5.6-2.4 7.6.3Z', hair.c) }),
   piece('beard', 'Barbă', 'Beard', { smile, under: ({ hair }) => <>{p('M-28.2-7c0 9 2 15 7 19.5q-1 5 3.5 5.5 1 4.5 6 4 2 4.5 6.7 3.5L0 29l5-3.5q4.7 1 6.7-3.5 5 .5 6-4 4.5-.5 3.5-5.5c5-4.5 7-10.5 7-19.5-5 5-10 5.5-16 3-5-2-7.2-.5-12.2-.5s-7.2-1.5-12.2.5c-6 2.5-11 2-16-3Z', hair.c)}{l('M-13 10q2 5 6 7M13 10q-2 5-6 7M0 13v7', hair.d, 1.8)}{e(0, 1.8, 7.5, 4.6, hair.d)}</> }),
@@ -123,11 +129,11 @@ export const MOUTHS: readonly Item<MouthArt>[] = [
   piece('breadstick', 'Grisină ronțăită', 'Crunchy breadstick', { need: { game: 'trosc', stars: 9 }, smile, over: () => <>{l('M4 2.5 19-6', '#c98a3c', 5)}{l('M4 1.9 19-6.6', '#eab566', 3.4)}{l('M8.5-2l1.3 2M12.5-4.3l1.3 2', '#c98a3c', 1.3)}{many([[7, 7.5], [11, 5.5, 0, 0.7], [3.5, 9.5, 0, 0.7], [21.5, -10, 0, 0.8], [23, -5, 0, 0.7]], o(0, 0, 1.1, '#eab566'))}</> }),
 ];
 
-export function MouthOf({ art, dress, expression, mouth, place: [x, y] = [60, 68] }: { art: MouthArt; dress: Dress; expression: Expression; mouth?: Mouth; place?: Pt }) {
+export function MouthOf({ art, dress, expression, mouth, bare, place: [x, y] = [60, 68] }: { bare?: true; art: MouthArt; dress: Dress; expression: Expression; mouth?: Mouth; place?: Pt }) {
   const s = mouthState(expression, mouth);
   return (
-    <g data-piece="mouth">
-      {at(x, y, <>{art.under?.(dress)}{s === 'smile' ? art.smile : s === 'grin' ? (art.grin ?? GRIN) : SHARED[s]}{art.over?.(dress)}</>)}
+    <g data-piece="mouth" color={inkOf(dress.body.c, bare)}>
+      {at(x, y, <>{art.under?.(dress)}{s === 'smile' ? art.smile : s === 'grin' ? (art.grin ?? p(LAUGH, 'currentColor')) : SHARED[s]}{art.over?.(dress)}</>)}
     </g>
   );
 }
@@ -144,10 +150,10 @@ export const MARKS: readonly Item<MarkArt>[] = [
   piece('pale', 'Pete deschise', 'Light patches', { art: ({ body }) => p('M71 45c6-1 11 3 11 8 1 5-1 9-6 11-4 2-10 1-12-4-2-6 0-14 7-15ZM43 46c5-2 11 2 11 8s-3 11-9 11-10-4-9-10c1-4 3-7 7-9ZM51 73c2-4 6-6 11-5 5 0 8 3 8 6q-4 4-10 4t-9-5Z', body.l), body: ({ body }) => p('M39 92c6-3 12 0 12 5s-6 7-12.5 6.5Z', body.l) }),
   piece('star', 'Stea pe obraz', 'Star on the cheek', { art: () => at(79, 66, p(STAR, '#ffc928'), 12, 1.15) }),
   piece('heart', 'Inimioară pe obraz', 'Heart on the cheek', { art: () => at(79, 66, p(HEART, '#ff4b6e'), 10) }),
-  piece('rainbow', 'Curcubeu pe obraz', 'Rainbow on the cheek', { need: { gems: 10 }, art: () => <>{l('M73.5 69.5a6.5 6.5 0 0 1 13 0', '#ff5c5c', 2.2)}{l('M75.7 69.5a4.3 4.3 0 0 1 8.6 0', '#ffd23f', 2.2)}{l('M77.9 69.5a2.1 2.1 0 0 1 4.2 0', '#2fabef', 2.2)}</> }),
+  piece('rainbow', 'Curcubeu pe obraz', 'Rainbow on the cheek', { need: { gems: 60 }, art: () => <>{l('M73.5 69.5a6.5 6.5 0 0 1 13 0', '#ff5c5c', 2.2)}{l('M75.7 69.5a4.3 4.3 0 0 1 8.6 0', '#ffd23f', 2.2)}{l('M77.9 69.5a2.1 2.1 0 0 1 4.2 0', '#2fabef', 2.2)}</> }),
   piece('leaf', 'Frunzulițe', 'Little leaves', { art: () => <>{p('M75 70c-1-6 3-10 10-11 1 7-3 11-10 11Z', '#5fae34')}{p('M75 70c-5-.5-7-4-6.5-8.5 5 .5 7.5 4 6.5 8.5Z', '#83cb4e')}{l('M75 70q3-5 7-8', '#3f8420', 1.2)}</> }),
   piece('flowers', 'Floricele pictate', 'Painted flowers', { art: () => <>{at(79, 65, flower('#ff80ba'), 10)}{at(85, 58, flower('#ffffff', 1.6), 0)}{at(72.5, 71, flower('#a97be3', 1.5))}{at(40, 41, flower('#ff80ba', 1.9), 20)}</> }),
-  piece('butterfly', 'Fluture pictat', 'Butterfly face paint', { need: { gems: 20 }, art: () => <>{both(<>{p('M58 58C52 43 40 38 32.5 44c-2 7 1 14 8 16.5 6 2 13 1 17.5-2.5Z', '#a97be3')}{p('M58 60c-6 0-14 1-17 6-2 4 1 8 6 7 6-1 10-7 11-13Z', '#ff80ba')}{p('M55 53C50 45.5 42 42 36.5 45.5 36 50 38 54 42 56c5 1.5 10 .5 13-3Z', '#d9c2fb')}</>)}{b(58.2, 45, 3.6, 19, 1.8, '#5b3a93')}{both(l('M59.5 46q-1-5-5-6.5', '#5b3a93', 1.5))}</> }),
+  piece('butterfly', 'Fluture pictat', 'Butterfly face paint', { need: { gems: 140 }, art: () => <>{both(<>{p('M58 58C52 43 40 38 32.5 44c-2 7 1 14 8 16.5 6 2 13 1 17.5-2.5Z', '#a97be3')}{p('M58 60c-6 0-14 1-17 6-2 4 1 8 6 7 6-1 10-7 11-13Z', '#ff80ba')}{p('M55 53C50 45.5 42 42 36.5 45.5 36 50 38 54 42 56c5 1.5 10 .5 13-3Z', '#d9c2fb')}</>)}{b(58.2, 45, 3.6, 19, 1.8, '#5b3a93')}{both(l('M59.5 46q-1-5-5-6.5', '#5b3a93', 1.5))}</> }),
   piece('whiskers', 'Mustăți pictate', 'Painted whiskers', { art: () => <>{both(l('M46 65.5l-10.5-2.5M46 69l-11 .8M47 72.5l-9.5 3.5', INK, 1.6))}{e(60, 62.7, 3.8, 2.8, '#ff6f91')}</> }),
   piece('plaster', 'Plasture vesel', 'Cheerful plaster', { art: () => at(75.5, 41.5, <>{b(-8.5, -3.8, 17, 7.6, 3.8, '#2fc5bf')}{b(-3.6, -3.8, 7.2, 7.6, 1, '#cdf5f2')}{at(0, 0.2, p(STAR, '#ff9d33'), 0, 0.56)}{many([[-6, -1.3], [-6, 1.3], [6, -1.3], [6, 1.3]], o(0, 0, 0.6, '#cdf5f2'))}</>, 24) }),
   piece('hearing', 'Aparat auditiv', 'Hearing aid', { art: () => <>{l('M86.5 47.5q7 1 6.5 9.5-.3 5-3 8', '#5f43b8', 5)}{l('M86.5 47q6.5 1 6.3 9', '#a97be3', 3.6)}{l('M86 47.5q-2.5 4-.5 9.5', '#cfe9ff', 1.8)}{o(85.7, 57.5, 2.4, '#7fd0ff')}{at(90.2, 62.5, p(STAR, '#ffd23f'), 0, 0.45)}</> }),
