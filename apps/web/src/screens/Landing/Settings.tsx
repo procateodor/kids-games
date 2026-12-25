@@ -61,8 +61,18 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   const [diag, setDiag] = useState(() => startOpen && diagnosticsRequested());
   const [open, setOpen] = useState(startOpen && !diag);
   const [confirm, setConfirm] = useState(false);
-  // the two windows opened from the panel close after it has gone, so the key they were opened with is no more: the focus
-  // goes back to the gear (it was left on nothing)
+  // What the panel leads to (the reset's question, the diagnostics) opens once the panel has slid away: it came up while
+  // the panel was still leaving, one's words over the other's. Not over the panel: a sheet and a dialog each keep their
+  // own list of open windows, so Escape closes the lower one, and the page under both stays dead once they are gone.
+  const next = useRef<(() => void) | null>(null);
+  const leadTo = (window: () => void) => { next.current = window; setOpen(false); };
+  const onGone = (e: Event) => {
+    if (!next.current) return;
+    e.preventDefault();
+    next.current();
+    next.current = null;
+  };
+  // the key they were opened with is no more, so the focus goes back to the gear (it was left on nothing)
   const key = useRef<HTMLButtonElement>(null);
   const toGear = (e: Event) => { e.preventDefault(); key.current?.focus({ preventScroll: true }); };
   const navigate = useNavigate();
@@ -93,7 +103,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
       <Sheet open={open} onOpenChange={setOpen}>
         {/* the gear is the trigger, so focus goes back to it on close */}
         <SheetTrigger ref={key} asChild>{gear}</SheetTrigger>
-        <SheetContent data-testid="settings-sheet" closeLabel={t('common:dialog.close')}>
+        <SheetContent data-testid="settings-sheet" onCloseAutoFocus={onGone} closeLabel={t('common:dialog.close')}>
           <SheetHeader>
             <SheetTitle>{t('header.settings')}</SheetTitle>
             <SheetDescription>{t('settings.overline')}</SheetDescription>
@@ -132,9 +142,9 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
             )}
             {(diagnosticsRequested() || adults || reset) && (
               <div className="grid gap-2">
-                {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => { setOpen(false); setDiag(true); }}>{t('diag.title')}</Button>}
+                {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => leadTo(() => setDiag(true))}>{t('diag.title')}</Button>}
                 {adults && <Button variant="quiet" block leading={<Lock />} onClick={() => navigate('/cont')}>{t('settings.adultsLabel')}</Button>}
-                {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => { setOpen(false); setConfirm(true); }}>{t('settings.reset')}</Button>}
+                {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => leadTo(() => setConfirm(true))}>{t('settings.reset')}</Button>}
               </div>
             )}
             {/* no version line (product owner); only the notes that matter, when they apply */}
@@ -148,7 +158,6 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
           <Diagnostics />
         </DialogContent>
       </Dialog>
-      {/* the reset's confirmation opens as the panel closes */}
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent onCloseAutoFocus={toGear}>
           {/* a sign over the words from a tablet up; a phone keeps the panel short */}
