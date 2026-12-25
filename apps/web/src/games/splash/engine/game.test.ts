@@ -110,21 +110,27 @@ describe('splash engine: walking and spraying', () => {
     expect(go(true, 0, 1).up).toBeLessThan(0);
   });
 
-  it('in a washed room a push towards the open gate gets there from every spot, behind a corner or a pond too (D-243)', () => {
-    const s = createGame(configFromLevel(LEVELS[0]!));
+  // (a push is looked at again every quarter of a second, as a hand does; keys know eight ways, and a stick is never quite true)
+  it.each([['straight at it', 0, 1, false], ['with the arrow keys', 0, 15, true], ['20 degrees to one side', Math.PI / 9, 15, false], ['20 degrees to the other', -Math.PI / 9, 15, false]] as const)('in a washed room a push towards the open gate gets there from every spot, behind a corner or a pond too: %s (D-243)', (_name, aside, every, keys) => {
+    const cfg = configFromLevel(LEVELS[0]!);
     const stood: string[] = [];
     for (let i = 0; i < 3; i++) {
-      const { room } = buildRoom(s.cfg, i);
+      const { room } = buildRoom(cfg, i);
       const gate = gateOf(room);
       for (let r = 0; r < room.h; r++) for (let c = 0; c < room.w; c++) {
         if (!walkable(room, c + 0.5, r + 0.5)) continue;
-        Object.assign(s, { room, clear: true, ending: 0, status: 'playing' });
+        const s = createGame(cfg);
+        Object.assign(s, { room, clear: true });
         s.muds.length = 0;
         const h = s.hero;
-        Object.assign(h, { x: c + 0.5, y: r + 0.5, round: false });
+        Object.assign(h, { x: c + 0.5, y: r + 0.5 });
+        let way = 0;
         for (let k = 0; k < 700 && !inGate(room, h.x, h.y); k++) {
-          const d = Math.hypot(gate.x - h.x, gate.y - h.y);
-          steer(s, (gate.x - h.x) / d, (gate.y - h.y) / d);
+          if (k % every === 0) {
+            way = Math.atan2(gate.y - h.y, gate.x - h.x) + aside;
+            if (keys) way = Math.round(way / (Math.PI / 4)) * (Math.PI / 4);
+          }
+          steer(s, Math.cos(way), Math.sin(way));
           tick(s);
         }
         if (!inGate(room, h.x, h.y)) stood.push(`room ${i} ${c},${r}`);

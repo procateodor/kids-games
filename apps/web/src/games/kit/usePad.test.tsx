@@ -182,6 +182,30 @@ describe('usePad', () => {
     expect(use.pause).toHaveBeenCalledTimes(1);
   });
 
+  test('of two controllers, losing the one the run is played with pauses it; losing the other does not (D-243)', () => {
+    const idle = (): Fake => ({ connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) });
+    const pads: Array<(Fake & { index: number }) | null> = [];
+    const use2 = (n: number) => { down([A]); pads[n] = { ...pad!, index: n }; frames(); pads[n] = { ...idle(), index: n }; frames(); };
+    const lose = (n: number) => { const gamepad = pads[n]!; pads[n] = null; act(() => { window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad })); }); };
+    const join = (n: number) => { pads[n] = { ...idle(), index: n }; window.dispatchEvent(new Event('gamepadconnected')); };
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => pads });
+    join(0); join(1);
+    render(<Game />);
+    frames();
+    use2(1);
+    lose(0);
+    expect(use.pause).not.toHaveBeenCalled();
+    join(0);
+    lose(1);
+    expect(use.pause).toHaveBeenCalledTimes(1);
+    // the other takes over
+    use2(0);
+    expect(use.press).toHaveBeenCalledTimes(2);
+    join(1);
+    lose(1);
+    expect(use.pause).toHaveBeenCalledTimes(1);
+  });
+
   test('on a panel the directions go from key to key and A presses the one with the focus', () => {
     phase = 'paused';
     const pressed = vi.fn();

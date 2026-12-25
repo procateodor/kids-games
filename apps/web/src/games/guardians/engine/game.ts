@@ -374,11 +374,14 @@ function endWave(s: GameState): void {
 function wind(s: GameState): void {
   const dir = s.spec.wind || s.gust || (s.blowers > 0 ? s.blowDir : 0);
   if (!dir) { s.push *= 0.9; if (Math.abs(s.push) < 0.05) s.push = 0; s.windT = 0; s.windDir = 0; return; }
+  // (a boss's gust is one of its moves, and under the snow globe slow like all of them: half as strong for twice as long)
+  const k = s.gust ? slowK(s) : 1;
+  if (k < 1 && s.step % 2) return;
   const c = s.windT++ % 420;
   // (the way is chosen with the arrow and kept: windy clouds that cross the middle meanwhile do not turn a wind already told; blowing
   // one way to its end it moves the rocket further, so theirs is softer than a whole sky's)
   if (c === 0) { s.windDir = dir; addMark(s, 'wind', FIELD.w / 2, 8, 0, 110, dir); events.push({ type: 'wind', dir }); }
-  if (c >= 110 && c < 290) s.push = s.windDir * (s.spec.wind || s.gust ? 3 : 2) * Math.min(1, (c - 110) / 20);
+  if (c >= 110 && c < 290) s.push = s.windDir * k * (s.spec.wind || s.gust ? 3 : 2) * Math.min(1, (c - 110) / 20);
   else { s.push *= 0.9; if (Math.abs(s.push) < 0.05) s.push = 0; }
 }
 
@@ -683,7 +686,7 @@ function falling(s: GameState): void {
   }
   for (const m of s.marks) {
     if (!m.on) continue;
-    if ((m.t += m.kind === 'wind' ? 1 : k) < m.dur) continue;
+    if ((m.t += m.kind === 'wind' && !s.gust ? 1 : k) < m.dur) continue;
     m.on = false;
     if (m.kind !== 'lane' || !m.dir) continue;
     const kind = LANE_KIND[m.dir]!;

@@ -227,7 +227,8 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
   const tone = ready ? 'text-success-text' : asking ? 'text-info-text' : 'text-muted-foreground';
   const layer = (shown: boolean) => cn('col-start-1 row-start-1 transition-opacity duration-150', shown ? 'opacity-100' : 'invisible opacity-0');
   return (
-    <button type="button" onClick={onTap} aria-disabled={ready || off || undefined} aria-pressed={ready}
+    // (Enter held down clicks again and again: only the press itself is an answer)
+    <button type="button" onClick={onTap} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }} aria-disabled={ready || off || undefined} aria-pressed={ready}
       aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking && !off ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
       className={cn(
         'flex h-full min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border-color,translate] duration-150 ease-out select-none',

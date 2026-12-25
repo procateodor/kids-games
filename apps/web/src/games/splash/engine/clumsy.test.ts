@@ -33,12 +33,12 @@ describe('splash trail: a clumsy player in the first three places', () => {
     least.forEach((share, i) => { expect(sum[i]!, `${i} losses before`).toBeGreaterThanOrEqual(share); });
   }, 120_000);
 
-  it.each(['u4-2', 'u4-4', 'u5-3', 'u5-4'])('%s, where a Mudling still new comes among all the others, is won by most at the first try, in the first gear raised as far as the path pays for by then', (id) => {
+  it.each([['u4-2', 60], ['u4-4', 60], ['u5-3', 96], ['u5-4', 144]] as const)('%s, where a Mudling still new comes among all the others, is won by most at the first try, in the first gear raised as far as the path pays for by then', (id, children) => {
     const def = LEVELS.find((l) => l.id === id)!;
     const gear = loadoutOf({ ...EMPTY_SAVE, tiers: { sprayer: 2, hat: 2, boots: 2, pack: 2 }, talents: BRANCHES.flatMap((b) => TREE[b].slice(0, 2)) });
     let won = 0;
-    // (the same share as seven in twelve, of five times as many children: twelve swung by three from one deal of the dice to another)
-    for (let k = 1; k <= 60; k++) if (playStage(def, gear, makeClumsyBot(k)).status === 'won') won++;
-    expect(won).toBeGreaterThanOrEqual(35);
+    // (the same share as seven in twelve, of many more children: twelve swung by three from one deal of the dice to another, and in the fifth place, won by seven in ten, sixty still by eight)
+    for (let k = 1; k <= children; k++) if (playStage(def, gear, makeClumsyBot(k)).status === 'won') won++;
+    expect(won).toBeGreaterThanOrEqual((children * 7) / 12);
   });
 });

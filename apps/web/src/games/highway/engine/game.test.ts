@@ -259,6 +259,19 @@ describe('goals, stars and the report', () => {
     expect(goalMet(c)).toBe(true);
   });
 
+  it('counts the last car passed when a bump comes in the same step, whichever car came first (D-243)', () => {
+    for (const bumpFirst of [false, true]) {
+      const s = empty({ goal: { kind: 'pass', count: 1 } });
+      run(s, 30);
+      // one a hair from being passed in the next lane, one a hair from the bumper in the car's own
+      const past = () => car(s, s.dist - (PLAYER.len + 1.5) / 2 + 0.001, 0);
+      const ahead = () => car(s, s.dist + 1.3, 1);
+      if (bumpFirst) { ahead(); past(); } else { past(); ahead(); }
+      const ev = tick(s).map((e) => e.type);
+      expect([bumpFirst, s.status, s.passed, ev.includes('crash')]).toEqual([bumpFirst, 'won', 1, false]);
+    }
+  });
+
   it('loses when the time runs out', () => {
     const s = empty({ goal: { kind: 'carrots', count: 5 }, timeLimitMs: 1000 });
     run(s, seconds(1.1));

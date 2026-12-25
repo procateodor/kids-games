@@ -226,6 +226,18 @@ describe('collisions, grace and shield', () => {
     expect(tick(s).map((e) => e.type)).toContain('eat');
   });
 
+  test('poison whose time is up moves away even from right in front of the head (D-243)', () => {
+    const s = game();
+    const [x, y] = head(s) as [number, number];
+    const it = place(s, 'poison', x + 1, y);
+    it.expiresMs = 0.001;
+    s.timeMs = 1;
+    const ev = tick(s).map((e) => e.type);
+    expect(ev).toContain('expire');
+    expect(ev).not.toContain('poison');
+    expect(s.hurt).toBe(0);
+  });
+
   test('a shield absorbs one crash, breaks, and the snake gets another chance', () => {
     const s = game();
     s.power.shield = 99999;

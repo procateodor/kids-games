@@ -256,19 +256,22 @@ export function tick(s: GameState): HighwayEvent[] {
     ev.push({ type: 'carrot', golden, x: it.x, y: it.y, points, multiplier });
   }
 
-  // pass, or meet
-  const safe = s.timeMs < s.safeUntilMs;
+  // pass (all of them first: the last one asked for counts, whatever is met in the same step)
   for (let i = s.vehicles.length - 1; i >= 0; i--) {
     const v = s.vehicles[i]!;
     if (v.x < s.dist - 7) { s.vehicles.splice(i, 1); continue; }
-    if (!v.passed && v.x + v.len / 2 < s.dist - PLAYER.len / 2) {
-      v.passed = true;
-      s.passed++;
-      const points = POINTS.pass * double;
-      s.score += points;
-      ev.push({ type: 'pass', x: v.x, y: v.y, points });
-      continue;
-    }
+    if (v.passed || v.x + v.len / 2 >= s.dist - PLAYER.len / 2) continue;
+    v.passed = true;
+    s.passed++;
+    const points = POINTS.pass * double;
+    s.score += points;
+    ev.push({ type: 'pass', x: v.x, y: v.y, points });
+  }
+
+  // or meet
+  const safe = s.timeMs < s.safeUntilMs;
+  for (let i = s.vehicles.length - 1; i >= 0; i--) {
+    const v = s.vehicles[i]!;
     if (v.passed) continue;
     if (Math.abs(v.x - s.dist) >= (v.len + PLAYER.len) / 2 - FORGIVE_X || Math.abs(v.y - s.y) >= HIT_Y) continue;
     // let through: the mercy lasts until the car is out of it again

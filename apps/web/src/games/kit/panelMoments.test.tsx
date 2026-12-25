@@ -299,6 +299,23 @@ it('a double tap on a boost only asks: gems are never spent on a card not read y
   vi.useRealTimers();
 });
 
+it('Enter held on a boost only asks: the key’s own repeats buy nothing (D-243)', () => {
+  vi.useFakeTimers();
+  useGamificationStore.setState((s) => ({ data: { ...s.data, gems: BOOST_PRICES.shield } }));
+  render(<ShopGame.Provider value="cloud"><BoostShop t={t} offers={boostOffers(t, ['shield', 'chance'])} /></ShopGame.Provider>);
+  const [shield] = screen.getAllByRole('button');
+  const gems = () => useGamificationStore.getState().data.gems;
+  // as a browser does: every press of Enter, a repeated one too, is a click unless the page says no
+  const enter = (repeat: boolean) => { if (fireEvent.keyDown(shield!, { key: 'Enter', repeat })) fireEvent.click(shield!); };
+  enter(false);
+  for (let i = 0; i < 40; i++) { vi.advanceTimersByTime(i ? 33 : 500); enter(true); }
+  expect(gems()).toBe(BOOST_PRICES.shield);
+  enter(false);
+  expect(gems()).toBe(0);
+  act(() => { useGamificationStore.getState().reset(); });
+  vi.useRealTimers();
+});
+
 describe('where things stand', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 

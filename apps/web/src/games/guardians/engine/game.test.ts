@@ -322,6 +322,32 @@ describe('the clouds', () => {
     expect(seen).toBe(200);
   });
 
+  it('under the snow globe a boss\'s gust says its way once and pushes the rocket no further than without it (D-243)', () => {
+    const gust = (slow: boolean) => {
+      const s = createGame(configFromLevel(levelById('u7-8')!));
+      s.wave = s.cfg.waves!.length - 2;
+      let said = 0; let pushed = 0; let steps = 0; let mark = 0;
+      for (let i = 0; i < 40_000 && !(steps && bossMove(s) !== 'gust'); i++) {
+        s.rocket.safe = 9;
+        for (const e of s.enemies) if (e.on && e.kind !== 'boss' && e.st !== 'happy') e.hp = 0.001; else if (e.kind === 'boss') e.hp = e.hp0;
+        s.power.slow = slow && s.boss ? 100 : 0;
+        const told = tick(s).some((e) => e.type === 'wind');
+        if (bossMove(s) !== 'gust') continue;
+        steps++;
+        if (told) said++;
+        pushed += Math.abs(s.push);
+        if (s.marks.some((m) => m.on && m.kind === 'wind')) mark = steps;
+      }
+      return { said, pushed, steps, mark };
+    };
+    const [plain, slow] = [gust(false), gust(true)];
+    expect([plain.said, slow.said]).toEqual([1, 1]);
+    expect(slow.steps / plain.steps).toBeCloseTo(2, 1);
+    expect(slow.pushed / plain.pushed).toBeCloseTo(1, 1);
+    // (the arrow stays until the wind it tells of begins)
+    expect(slow.mark / plain.mark).toBeCloseTo(2, 1);
+  });
+
   it('an orbiter\'s pebbles stop sunbeams', () => {
     const s = settled([formWave('rows', 'still', ['orbiter'])]);
     steerTo(s, s.enemies.find((o) => o.on)!.x);
