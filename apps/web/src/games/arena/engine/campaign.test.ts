@@ -118,6 +118,12 @@ describe('the road, played from an empty save', () => {
     expect(stars / n).toBeGreaterThan(2.5);
   });
 
+  it.each([[4, 32], [9, 72]])('the champion of league %i, who curls up and gets its balance back, is beaten by a patient child in most first matches (D-234)', (_league, stage) => {
+    let won = 0;
+    for (let k = 0; k < 40; k++) if (playOne(LEVELS[stage - 1]!, saves[stage - 1]!, 4217 + 31 * k, patientPicker).status === 'won') won++;
+    expect(won / 40).toBeGreaterThanOrEqual(0.8);
+  });
+
   it('there is always something to save up for, from the second match to the last, and never a heap of coins with nothing to want', () => {
     for (const [i, save] of saves.entries()) {
       if (i < 2) continue;

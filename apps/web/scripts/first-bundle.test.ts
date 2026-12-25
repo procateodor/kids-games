@@ -10,6 +10,18 @@ const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 
 /** What keeps weight out of the first bundle without a line of the app saying so (D-225). */
+/** The source files `file` loads with it (not what it asks for later, nor types). */
+const reach = (file: string, seen = new Set<string>()): Set<string> => {
+  if (seen.has(file)) return seen;
+  seen.add(file);
+  for (const [, from] of readFileSync(file, 'utf8').matchAll(/^(?:import (?!type )|export (?!type )[^;]*? from )[^;]*?'((?:\.|@\/)[^']*)';/gms)) {
+    const at = from!.startsWith('@/') ? join(ROOT, 'apps', 'web', 'src', from!.slice(2)) : resolve(dirname(file), from!);
+    const next = ['.ts', '.tsx', '/index.ts'].map((end) => at + end).find((f) => existsSync(f));
+    if (next) reach(next, seen);
+  }
+  return seen;
+};
+
 describe('the first bundle', () => {
   it.each(['ro', 'en'])('carries the %s shell strings without the descriptions only the static pages use', (locale) => {
     const json = read('packages', 'i18n', 'src', 'locales', locale, 'shell.json');
@@ -48,20 +60,24 @@ describe('the first bundle', () => {
     expect(nested).toEqual([]);
   });
 
+  it('has neither the player of recorded sounds nor the large build of zod', () => {
+    const SRC = join(ROOT, 'apps', 'web', 'src');
+    const first = [...reach(join(SRC, 'main.tsx'))].map((f) => f.slice(SRC.length + 1).replaceAll('\\', '/'));
+    expect(first).toEqual(expect.arrayContaining(['app/providers.tsx']));
+    // the player comes with the settings, whose samples are all it plays (platform/audio/recorded.ts)
+    expect(first.filter((f) => f.startsWith('platform/audio/AudioManager') || f === 'platform/audio/recorded.ts')).toEqual([]);
+    // (zodConfig.ts takes one function of it, that both builds share)
+    expect(first.filter((f) => /from 'zod'/.test(readFileSync(join(SRC, f), 'utf8')))).toEqual(['platform/zodConfig.ts']);
+    // the child's record, read on the hub, every game's page and in every game, is written with the small one
+    const record = [...reach(join(SRC, 'platform', 'gamification', 'schema.ts'))];
+    expect(record.filter((f) => /from 'zod'/.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
+
   // (a module only some games take belongs to those games: the others' children would wait for it)
   it('puts in the kit\'s two chunks just what every game takes', () => {
     const GAMES = join(ROOT, 'apps', 'web', 'src', 'games');
-    const reach = (file: string, seen: Set<string>): Set<string> => {
-      if (seen.has(file)) return seen;
-      seen.add(file);
-      for (const [, from] of readFileSync(file, 'utf8').matchAll(/^(?:import (?!type )|export (?!type )[^;]*? from )[^;]*?'(\.[^']*)';/gms)) {
-        const next = ['.ts', '.tsx', '/index.ts'].map((end) => resolve(dirname(file), from!) + end).find((f) => existsSync(f));
-        if (next) reach(next, seen);
-      }
-      return seen;
-    };
     const kits = readdirSync(GAMES, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'kit' && existsSync(join(GAMES, e.name, 'index.ts')))
-      .map((e) => [...reach(join(GAMES, e.name, 'index.ts'), new Set())].filter((f) => dirname(f) === join(GAMES, 'kit')).map((f) => f.slice(GAMES.length + 5).replace(/\.tsx?$/, '')));
+      .map((e) => [...reach(join(GAMES, e.name, 'index.ts'))].filter((f) => dirname(f) === join(GAMES, 'kit')).map((f) => f.slice(GAMES.length + 5).replace(/\.tsx?$/, '')));
     expect(kits.length).toBeGreaterThan(20);
     const all = kits.reduce((a, b) => a.filter((f) => b.includes(f)));
     expect([...PLAY_KIT, ...GAME_KIT].filter((f) => !all.includes(f))).toEqual([]);

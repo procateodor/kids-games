@@ -4,7 +4,7 @@
  * default theme's font, comes from fonts.css.
  *
  * Tailwind generates classes only from the files listed here: the app's screens built with the library, and the
- * library files they use (with what those import). Scanning the whole library would ship every component's classes
+ * library files they use (with what those import; scripts/check-bundle-size.ts says when one is missing). Scanning the whole library would ship every component's classes
  * (about 17 kB gzip of utilities, D-102 budgets). A screen that starts using another component adds its file here;
  * without it the component renders unstyled.
  */
@@ -65,20 +65,16 @@
 @source '../../../../packages/ui/src/components/card.tsx';
 @source '../../../../packages/ui/src/components/badge.tsx';
 @source '../../../../packages/ui/src/components/forms/field.tsx';
-@source '../../../../packages/ui/src/components/forms/input.tsx';
+/* (the landing's news form; `off`: build/uiSources.ts) */
+@source '../../../../packages/ui/src/components/forms/input.tsx'; /* off */
+@source '../../../../packages/ui/src/components/forms/action-input.tsx'; /* off */
+@source '../../../../packages/ui/src/components/overlays/alert.tsx'; /* off */
 @source '../../../../packages/ui/src/components/forms/radio-group.tsx';
-@source '../../../../packages/ui/src/components/forms/select.tsx';
-@source '../../../../packages/ui/src/components/forms/action-input.tsx';
 @source '../../../../packages/ui/src/components/forms/toggle-group.tsx';
 @source '../../../../packages/ui/src/components/forms/utils.ts';
-@source '../../../../packages/ui/src/components/overlays/alert.tsx';
-@source '../../../../packages/ui/src/components/overlays/tabs.tsx';
 @source '../../../../packages/ui/src/components/overlays/popover.tsx';
-/* (D-168: the app had no dropdown menu until the hub's order menu was tried as one, and its classes were missing) */
-@source '../../../../packages/ui/src/components/overlays/dropdown-menu.tsx';
 @source '../../../../packages/ui/src/components/overlays/alert-dialog.tsx';
 @source '../../../../packages/ui/src/components/forms/control-row.tsx';
-@source '../../../../packages/ui/src/components/forms/slider.tsx';
 @source '../../../../packages/ui/src/components/forms/switch.tsx';
 @source '../../../../packages/ui/src/components/forms/checkbox.tsx';
 @source '../../../../packages/ui/src/components/overlays/sheet.tsx';

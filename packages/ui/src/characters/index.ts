@@ -2,6 +2,7 @@
 export { Character, characterInfo, Rigged, type CharacterProps } from './Character';
 // what a character of one's own is drawn with (`spec` of Character: apps/web/src/avatar)
 export { Pupils } from './face';
+export { holdCast } from './hold';
 export {
   SpeechBubble,
   CharacterWithBubble,

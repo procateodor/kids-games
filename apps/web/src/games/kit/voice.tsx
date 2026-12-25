@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import { cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { SPEECH_FALLBACK, findSystemVoice, speakWithSystemVoice } from '@/platform/audio/voice';
+import type * as Speech from '@/platform/audio/voice';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { roSpoken } from './strings';
 
@@ -24,12 +24,16 @@ const plain = (line: string): string => line.replace(/[„”“"]/g, '').replac
  */
 export function useVoice(line: string, on: boolean, locale: Locale): Voice {
   const volume = useSettings((s) => (s.muted || !s.voiceEnabled ? 0 : s.voiceVolume));
-  const wanted = SPEECH_FALLBACK && volume > 0;
-  const [found, setFound] = useState<{ locale: Locale; voice: SpeechSynthesisVoice | null } | null>(null);
+  const [found, setFound] = useState<{ locale: Locale; voice: SpeechSynthesisVoice | null; speech: typeof Speech } | null>(null);
+  // (the voice is looked for, and what speaks is loaded, once there is something to say: most games never say a word)
+  const wanted = volume > 0 && (on || found !== null);
   useEffect(() => {
     if (!wanted) return undefined;
     let live = true;
-    void findSystemVoice(locale).then((voice) => { if (live) setFound({ locale, voice }); });
+    void import('@/platform/audio/voice').then(async (speech) => {
+      const voice = speech.SPEECH_FALLBACK ? await speech.findSystemVoice(locale) : null;
+      if (live) setFound({ locale, voice, speech });
+    }).catch(() => undefined);
     return () => { live = false; };
   }, [wanted, locale]);
   const voice = wanted && found?.locale === locale ? found.voice : null;
@@ -37,9 +41,9 @@ export function useVoice(line: string, on: boolean, locale: Locale): Voice {
   loud.current = volume;
 
   const say = (words: string) => {
-    if (!voice || !words || document.hidden) return;
+    if (!voice || !found || !words || document.hidden) return;
     speechSynthesis.cancel();
-    speakWithSystemVoice(locale === 'ro' ? roSpoken(plain(words)) : plain(words), voice, loud.current, locale, () => {});
+    found.speech.speakWithSystemVoice(locale === 'ro' ? roSpoken(plain(words)) : plain(words), voice, loud.current, locale, () => {});
   };
   const latest = useRef(say);
   latest.current = say;

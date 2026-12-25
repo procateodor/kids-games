@@ -10,7 +10,7 @@ import { BREAK, WORD_LINE_MS, WORD_MS, type Flakes } from './effects';
 import { WIDE, layoutFor, type GoodsId, type Layout } from './layout';
 import { homeOf, type Hold } from './homes';
 import type { Palette } from './palette';
-import { CHOICE, IDEAS, MATES, drawGoods, homeFor, lengthOf, paintPlace, placeOf, restOf, tallOf, thingShadow, wear, type Meal, type Offer, type Stored } from './scene';
+import { CHOICE, IDEAS, Lying, MATES, drawGoods, homeFor, lengthOf, paintPlace, placeOf, restOf, tallOf, thingShadow, wear, type Meal, type Offer, type Stored } from './scene';
 import { drawChip, drawHand, drawPip, showing } from './signs';
 import { LIGHT, artOf, drawThing, outline, radius, type Body, type Strain } from './brush';
 
@@ -64,6 +64,9 @@ export class SnapRenderer {
   private readonly meals: [Meal, Meal] = [{ what: null, at: 0, bites: 0, next: [] }, { what: null, at: 0, bites: 0, next: [] }];
   /** Each place on the table: what it holds, how many pieces have set out for it, and when the last came. */
   private readonly store = new Map<GoodsId, Store>();
+  /** Each place's pieces as a picture, and how often what waits there has changed. */
+  private readonly lying: Lying[] = [];
+  private laid = 0;
   private readonly hold: Hold = { n: 0, now: 0, still: false, bounce: 0, won: false };
   private wanted: GoodsId[] = ['jar'];
   /** The side it was last bent to: the cracks stay on it when it rings after it is let go. */
@@ -394,6 +397,7 @@ export class SnapRenderer {
   private wait(s: GameState): void {
     const place = placeOf(tableOf(s).unit); const { length } = tableThings(s);
     const things = [...this.came, ...(s.phase === 'enter' || s.phase === 'work' ? [{ spec: s.thing.spec, off: this.off }] : []), ...s.left.map((i) => ({ spec: s.cfg.things[i]!, off: NONE_OFF }))].slice(0, length);
+    this.laid++;
     for (const id of this.wanted) this.at(id).due = [];
     let who = 0;
     for (const { spec: t, off } of things) {
@@ -455,7 +459,7 @@ export class SnapRenderer {
   }
 
   private drawTable(g: G, s: GameState, now: number): void {
-    const { layout: l, pal: p, wanted } = this;
+    const { layout: l, pal: p, wanted, surface: sf } = this;
     const show = s.status === 'won' && !this.still ? 1 : 0;
     // crumbs of the slips stay on the cloth: how near it is to too many is seen, not only counted
     const { crumbs } = artOf(s.thing.spec.kind).s;
@@ -466,7 +470,7 @@ export class SnapRenderer {
       const at = l.goods(wanted, id);
       const st = this.at(id);
       const hop = show ? Math.abs(Math.sin(now / 190 + i)) * at.u * 0.07 : 0;
-      drawGoods(g, id, { x: at.x, y: at.y - hop, u: at.u }, st.held, st.due, p, this.holding(st, s, now));
+      drawGoods(g, id, { x: at.x, y: at.y - hop, u: at.u }, st.held, st.due, p, this.holding(st, s, now), this.lying[i] ??= new Lying(), `${this.paint}|${this.laid}|${st.held.length}|${at.u}|${at.x}|${at.y}|${sf.dpr}`, sf.dpr, sf.left, sf.top);
     }
   }
 

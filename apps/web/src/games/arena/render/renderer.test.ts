@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { ANIMAL_IDS, GEAR, HATS, LOG_SPOTS, PALETTES, PATTERNS } from '../engine/data';
@@ -34,6 +34,14 @@ const bad = (calls: Array<[string, number[]]>) => calls.filter(([, a]) => a.some
 beforeAll(wantSigs);
 
 describe('The Tournament’s picture', () => {
+  // (it did, by the call for the finer drawing: each visit left the last one's two canvases behind, 30 MB on a tablet, and its whole page)
+  it('leaves nothing that would hold it once the child has gone', () => {
+    const added = vi.spyOn(Set.prototype, 'add');
+    make();
+    expect(added.mock.calls.filter(([x]) => typeof x === 'function')).toEqual([]);
+    added.mockRestore();
+  });
+
   it('lays all nine spots of the log inside the box, clear of the tray, at every shape', () => {
     for (const [w, h, trayB, trayR] of [[390, 660, 250, 0], [1280, 700, 130, 0], [844, 300, 0, 300], [667, 285, 0, 290], [568, 230, 0, 261], [320, 480, 250, 0]] as const) {
       const { r } = make();

@@ -7,6 +7,8 @@ import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 import { themeInit } from './build/themeInit.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
+import { ourBrowsers } from './build/ourBrowsers.ts';
+import { uiSourcesOf } from './build/uiSources.ts';
 import { GAME_KIT, LOOK_PICKER, PLAY_KIT, kitFiles } from './build/kitChunk.ts';
 import { pageStrings } from './build/pageStrings.ts';
 
@@ -47,7 +49,9 @@ export default defineConfig({
     pageStrings(),
     react(),
     // @poiana/ui (D-127): compiles src/design/ui.css, the library without Tailwind's global reset; other sheets pass through
+    uiSourcesOf(PLATFORM === 'on'),
     tailwindcss(),
+    ourBrowsers(),
     {
       // The modules the entry imports statically, at the end of the build phase, for the style groups above.
       name: 'poiana-initial-modules',

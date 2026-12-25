@@ -142,11 +142,11 @@ export const coinAt = (stage: number): number => 0.55 + stage / 200;
 /** The third place is where a small child, still in the first clothes, was stopped (D-207): fewer wait in its rooms, by a seventh from its third trail on, and by a little more on the way to its big one. */
 const easeAt = (stage: number): number => (stage > 24 || stage < 17 ? 1 : stage < 19 ? 0.93 : stage < 24 ? 0.86 : 0.72);
 /**
- * The fourth trails of the fourth and fifth places bring a new Mudling among all that came before, and there a clumsy
- * player was stopped as nowhere else on the path (simulated: a quarter won at the first try, two thirds and more in the
- * trails beside them): fewer wait in their rooms. Their third star's time is as it was.
+ * Trails where a new Mudling, or many of the stubborn ones, stopped a clumsy player as nowhere else around (simulated:
+ * a quarter to a half won at the first try, two thirds and more in the trails beside them): fewer wait in their rooms.
+ * Their third star's time is as it was. By stage: u4-2, u4-4, u5-3, u5-4, u8-3, u8-5, u10-5, u10-6 (D-231, D-234).
  */
-const FRESH_EASE: Readonly<Record<number, number>> = { 28: 0.7, 36: 0.6 };
+const FRESH_EASE: Readonly<Record<number, number>> = { 26: 0.7, 28: 0.7, 35: 0.7, 36: 0.6, 59: 0.85, 61: 0.85, 77: 0.7, 78: 0.85 };
 /** A room's budget of Mudlings: more along the path, and more in a trail's later rooms. */
 const budgetAt = (stage: number, room: number, final: boolean): number => (3.0 + 0.11 * stage) * (0.8 + 0.12 * room) * (final ? 1.2 : 1) * easeAt(stage) * (FRESH_EASE[stage] ?? 1);
 
