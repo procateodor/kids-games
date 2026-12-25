@@ -42,6 +42,19 @@ describe('CloudGame', () => {
     vi.useRealTimers();
   });
 
+  test('on a level lost before, the first bump says the sky calms down; on a first try it does not (D-239)', () => {
+    for (const help of [0, 1]) {
+      vi.useFakeTimers();
+      const { unmount } = render(<CloudGame mode="adventure" levelId="u2-1" locale="ro" help={help} onExit={() => {}} onFinish={() => {}} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      let said = false;
+      for (let i = 0; i < 60 && !said; i++) { act(() => { vi.advanceTimersByTime(250); }); said = screen.queryAllByText('Cerul se liniștește!').length > 0; }
+      expect(said).toBe(help > 0);
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
   test('endless shows the difficulty and the best score; English works', () => {
     render(<CloudGame mode="endless" difficulty="turbo" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();

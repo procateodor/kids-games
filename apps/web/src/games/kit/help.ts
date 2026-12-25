@@ -2,13 +2,12 @@ import { createContext, type ReactNode } from 'react';
 import type { BoostKind } from '@/platform/gamification';
 
 /**
- * A hand after losing (D-206): a level lost twice running begins with a little help the next time, a little more after
- * every further loss, until it is won. It is free, it is said plainly, and nothing sells it. The count lasts while the
- * app is open: a child who comes back another day meets the level as it is.
+ * A hand after losing (D-206): a level lost begins with a little help the next time, a little more after every further
+ * loss, until it is won. It is free, it is said plainly, and nothing sells it. The count lasts while the app is open: a
+ * child who comes back another day meets the level as it is. It came after the second loss until D-239: the second try
+ * of a small child was the first one over again, and a loss costs a heart. An older child loses too seldom to notice.
  */
 export const MAX_HELP = 3;
-/** How many losses running before the first help. */
-const PATIENCE = 2;
 
 const lost = new Map<string, number>();
 const key = (game: string, level: string) => `${game}/${level}`;
@@ -20,7 +19,7 @@ export function noteResult(game: string, level: string, won: boolean): void {
 
 /** How much help the level's next run begins with: 0 for none, up to `MAX_HELP`. */
 export const helpFor = (game: string, level: string): number =>
-  Math.min(MAX_HELP, Math.max(0, (lost.get(key(game, level)) ?? 0) - PATIENCE + 1));
+  Math.min(MAX_HELP, lost.get(key(game, level)) ?? 0);
 
 /** The help as most games give it: so many more chances, through the same door as the endless shop's. */
 export const chances = (help: number): BoostKind[] => Array<BoostKind>(help).fill('chance');

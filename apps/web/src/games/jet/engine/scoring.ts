@@ -14,7 +14,7 @@ export function adventureStars(s: GameState): number {
 }
 /** The rules of the second and the third star the run kept; the result's card names the first one missed. */
 export const rulesKept = (s: GameState): RulesKept => [secondStar(s), cleanScore(s)];
-export const secondStar = (s: GameState) => (s.cfg.par.seconds ? s.timeMs <= s.cfg.par.seconds * 1000 : s.berries >= s.cfg.par.berries);
+export const secondStar = (s: GameState) => (s.cfg.par.seconds ? s.timeMs - s.lentMs <= s.cfg.par.seconds * 1000 : s.berries >= s.cfg.par.berries);
 export const cleanScore = (s: GameState) => s.score >= s.cfg.par.score && s.hurt === 0;
 
 /** Endless stars: one per score threshold passed. */
