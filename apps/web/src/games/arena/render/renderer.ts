@@ -4,7 +4,7 @@ import type { StageRenderer } from '../../kit/session';
 import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
 import { showing, weary } from '../engine/game';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
-import { CONTACT, drawContestant, lily, newRig, onFine, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
+import { CONTACT, drawContestant, lily, newRig, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
 import type * as Sig from './sig';
 import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
@@ -83,7 +83,6 @@ export class ArenaRenderer implements StageRenderer<Palette> {
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
-    onFine(() => { this.backFor = -1; });
     wantFine();
     void wantSigs();
   }
