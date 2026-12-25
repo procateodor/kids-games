@@ -26,7 +26,7 @@ export const buttonVariants = cva(
         streak: 'pressable face-streak',
         neutral: 'pressable face-neutral border-2 border-(--neutral-edge)',
         quiet: 'pressable face-quiet border-2 border-(--neutral-edge)',
-        ghost: 'bg-transparent text-link transition-colors hover:bg-muted active:scale-[0.97] disabled:text-disabled-foreground disabled:hover:bg-transparent',
+        ghost: 'bg-transparent text-link transition-colors hover:bg-muted active:scale-[0.97] data-[pressed=true]:bg-muted disabled:text-disabled-foreground disabled:hover:bg-transparent',
         link: 'h-auto bg-transparent p-0 normal-case tracking-normal text-link underline-offset-4 hover:underline disabled:text-disabled-foreground',
       },
       size: {
