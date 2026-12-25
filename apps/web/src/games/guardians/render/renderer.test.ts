@@ -198,12 +198,26 @@ describe('Sky Guardians’ picture', () => {
     const words = (now: number): number => { calls.length = 0; r.draw(s, 1, now); return calls.filter(([k]) => k === 'fillText').length; };
     expect(words(2000)).toBe(3);
     expect(words(3000)).toBe(0);
-    // (three bands of dusk over the sky while it sulks; none once it is glad and gone)
-    const bands = (): number => calls.filter(([k, a]) => k === 'fillRect' && a[2] === 390 && a[3]! > 200 && a[3]! < 700).length;
-    const sulky = bands();
+    // (two banks of heavy air under the top of the sky while it sulks; none once it is glad and gone)
+    const banks = (): number => calls.filter(([k, a]) => k === 'rect' && a[2]! >= 390 && a[3]! > 100).length;
+    const sulky = banks();
     s.boss = null;
     for (let i = 0; i < 120; i++) words(4000 + i * 50);
-    expect(sulky - bands()).toBe(3);
+    expect(sulky - banks()).toBe(2);
+  });
+
+  it('a big cloud of the endless sky keeps its own looks while it floats away glad', () => {
+    sprites = false;
+    const { r } = make();
+    r.resize(390, 700, 1);
+    const s = createGame(configForEndless('classic', 5));
+    for (let i = 0; i < 60 * 900 && !s.boss && s.status === 'playing'; i++) { s.rocket.bubbles = 3; botMove(s); tick(s); }
+    const looks = (now: number): number => { r.draw(s, 1, now); return (r as unknown as { pBoss: number }).pBoss; };
+    const own = s.boss!.id;
+    expect(looks(0)).toBe(own);
+    expect(own).not.toBe(s.sky);
+    s.boss = null;
+    expect(looks(16)).toBe(own);
   });
 
   it('what goes by close to the rocket is a near miss: told once, and not when it is further off or has just hit', () => {

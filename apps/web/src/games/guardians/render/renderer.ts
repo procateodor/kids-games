@@ -82,6 +82,8 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
   private lift = 0;
   private bossIn = -1e9;
   private bossSeen = -1;
+  /** Which of the twelve is, or was last, in the sky: a glad one keeps its own looks while it floats away. */
+  private bossLook = -1;
   private bumpAt = -1e9;
   private waveAt = -1e9;
   private readonly life: Life = { x: 0, y: 0, joy: 0, gasp: false, still: false, done: 0, grows: false, pilot: 'sori', side: 0 };
@@ -180,7 +182,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     this.pops.clear();
     this.shake.clear();
     this.flashAt = this.endAt = this.bossIn = this.bumpAt = this.waveAt = this.fireAt = this.nameAt = this.gladAt = this.nearAt = -1e9; this.life.done = this.omen.dusk = 0;
-    this.lift = 0; this.bossSeen = -1; this.party = 0;
+    this.lift = 0; this.bossSeen = this.bossLook = -1; this.party = 0;
   }
 
   /** A big cloud is coming: its name stands large over the sky for a moment. False while its picture is still on its way. */
@@ -341,6 +343,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     const still = this.reducedMotion;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
+    if (s.boss) this.bossLook = s.boss.id;
     if (!still && s.status === 'playing') this.time += dt;
     this.sparks.reduced = still;
     this.shake.reduced = still;
@@ -601,7 +604,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.glass; ctx.beginPath(); ctx.ellipse(x, y + r * 1.02, r * 0.78, r * 0.2, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = pal.white; ctx.fillRect(x - r * 0.46, y + r * 0.98, r * 0.34, r * 0.07);
     }
-    this.pKind = e.kind; this.pMood = mood; this.pR = r; this.pBoss = s.boss ? s.boss.id : s.sky;
+    this.pKind = e.kind; this.pMood = mood; this.pR = r; this.pBoss = this.bossLook < 0 ? s.sky : this.bossLook;
     // (a streaker's lines trail behind it, whichever way it crosses)
     const back = e.kind === 'streaker' && e.dir < 0;
     this.pTurn = -this.tilt + (back ? Math.PI : 0);
@@ -650,7 +653,7 @@ export class GuardiansRenderer implements StageRenderer<Palette> {
     this.lift += (to - this.lift) * (still ? 1 : 0.14);
     const k = this.lift;
     const sway = still ? 0 : Math.sin(now / (laughing ? 70 : 420)) * (laughing ? 0.05 : 0.06);
-    this.pBoss = s.boss ? s.boss.id : s.sky; this.pMood = mood === 1 ? 1 : 0; this.pR = r;
+    this.pBoss = this.bossLook < 0 ? s.sky : this.bossLook; this.pMood = mood === 1 ? 1 : 0; this.pR = r;
     ctx.globalAlpha = a;
     for (const d of [-1, 1]) {
       // (in the cloud's own upright frame, turned with the field)

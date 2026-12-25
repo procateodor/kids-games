@@ -97,6 +97,18 @@ describe('GuardiansGame', () => {
     expect(board()).toMatch(/^The game’s sky\. Wave 1, 0 clouds left\. 5 shield bubbles\./);
   });
 
+  test('Space in the 3-2-1 wastes no sun flash on an empty sky', () => {
+    vi.useFakeTimers();
+    render(<GuardiansGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    act(() => { vi.advanceTimersByTime(400); });
+    fireEvent.keyDown(window, { key: ' ' });
+    countDown();
+    wait(500);
+    expect(screen.getByText('×2')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   test('the arrows fly the rocket and Space sets off the sun flash; the pills say the beam’s power and the flashes left', () => {
     vi.useFakeTimers();
     render(<GuardiansGame mode="adventure" levelId="u1-2" locale="en" onExit={() => {}} onFinish={() => {}} />);
@@ -113,6 +125,9 @@ describe('GuardiansGame', () => {
     fireEvent.keyUp(window, { key: 'd' });
     fireEvent.keyDown(window, { key: ' ' });
     wait(500);
+    expect(screen.getByText('×1')).toBeInTheDocument();
+    // held down it is still one press: the key's own repeats used to spend them all
+    for (let i = 0; i < 12; i++) { fireEvent.keyDown(window, { key: ' ', repeat: true }); wait(250); }
     expect(screen.getByText('×1')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(board()).toContain('1 sun flash.');

@@ -288,12 +288,13 @@ export function GuardiansGame(props: GuardiansGameProps) {
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'a' || k === 'd' || k === 'w' || k === 's') return true;
       if (k === ' ' || k === 'Enter') {
         if (e.target instanceof HTMLElement && e.target.closest('button')) return false;
-        flash(s);
+        // (one press is one flash, and only over a sky that has begun: held down, it used them all up in seconds)
+        if (!e.repeat && session.current?.live()) flash(s);
         return true;
       }
       return false;
     },
-    onPad: (button, s) => { if (button === 'a') flash(s); },
+    onPad: (button, s) => { if (button === 'a' && session.current?.live()) flash(s); },
     spaceActs: true,
   });
   session.current = game;
