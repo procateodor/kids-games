@@ -28,9 +28,10 @@ describe('WordsGame', () => {
     const onFinish = vi.fn();
     render(<WordsGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primul cuvânt' })).toBeInTheDocument();
-    expect(screen.getByText('Găsește cuvintele din poze.')).toBeInTheDocument();
-    expect(screen.getByText('Fără să ceri ajutor')).toBeInTheDocument();
-    const [a, b] = wordsOf('ro', 'u1-1') as [string, string];
+    expect(screen.getByText(/^Găsește cuvintele din poze\./)).toBeInTheDocument();
+    expect(screen.getByText('Fără să apeși becul')).toBeInTheDocument();
+    // (two boards of one word each)
+    const [a, b] = BOOK.ro.rounds.get('u1-1')!.map((r) => layBoard(r).slots[0]!.word) as [string, string];
     expect(board()).toContain(`Cuvântul 1: ${a[0]!.toUpperCase()} `);
     expect(board()).toContain(BOOK.ro.clues[a]);
     begin();

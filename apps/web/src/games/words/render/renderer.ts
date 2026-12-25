@@ -8,7 +8,7 @@ import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJ
 import { beside } from './beside';
 import { layoutCrate, layoutLevel, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
 import type { Material, Palette } from './palette';
-import { drawPicture } from './pictures';
+import { drawPicture, pictureOf } from './pictures';
 import { placeOf } from './places';
 import { Sprites } from './sprites';
 
@@ -51,6 +51,11 @@ export class WordsRenderer {
   /** Cells that have shown their letter. */
   private readonly seen = new Set<number>();
   private wholeAt: number[] = [];
+  /** When a card was touched; the picture shown for a word without a card. */
+  private poked: number[] = [];
+  /** When this board was laid: its cards come in one after another. */
+  private laidAt = 0;
+  private seenPic: { pic: string; at: number } | null = null;
   /** What each word on its way to the board is worth, shown when it is whole. */
   private due: number[] = [];
   /** Numbers that wait for what they are for to arrive. */
@@ -95,7 +100,7 @@ export class WordsRenderer {
   reset(s: GameState): void {
     this.s = s;
     this.poses.clear(); this.flown.clear(); this.seen.clear(); this.landed = []; this.wholeAt = []; this.due = []; this.later = []; this.shows = []; this.jarred = []; this.leaves = []; this.verdict = null;
-    this.joyAt = this.noAt = this.jarAt = -1e9; this.wonAt = 0; this.feastAt = 0; this.listed = []; this.began = 0; this.finger = null; this.cursor = null; this.hintOf = null;
+    this.joyAt = this.noAt = this.jarAt = -1e9; this.wonAt = 0; this.laidAt = 0; this.seenPic = null; this.poked = []; this.feastAt = 0; this.listed = []; this.began = 0; this.finger = null; this.cursor = null; this.hintOf = null;
     this.sparks.clear(); this.pops.clear();
     this.arrange();
   }
@@ -165,6 +170,7 @@ export class WordsRenderer {
         case 'found':
           this.verdict = { word: e.word, kind: 'yes', at: now };
           this.cheer(now, e.word.length > 4 ? 1 : 0.7);
+          if (e.slot < 0) this.reveal(e.word, s, now + 500 + e.word.length * 83);
           if (e.slot < 0) this.shows.push({ letters: [], of: e.ids.length, points: e.points, gold: e.gold, full: 0, hurry: 0, paid: false }); else this.due[e.slot] = e.points;
           break;
         case 'pop': {
@@ -186,6 +192,7 @@ export class WordsRenderer {
           this.cheer(now, 0.8);
           e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: stoneById(s, id)?.ch ?? '', id, ...h, at: now + i * 60 }); });
           this.jarAt = now + TOSS;
+          this.reveal(e.word, s, now + TOSS + 120);
           if (this.layout.jar) this.later.push({ x: this.layout.jar.x, y: this.layout.jar.y - this.layout.jar.u * 1.5, points: e.points, at: now + TOSS });
           break;
         case 'listed': {
@@ -194,11 +201,12 @@ export class WordsRenderer {
           const t = this.tagAt(e.n); const letters = e.ids.length; const step = Math.min(t.h * 0.7, (t.w * 0.8) / letters);
           e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: stoneById(s, id)?.ch ?? '', id, ...h, at: now + i * 60, to: { x: t.x + t.w / 2 + (i - (letters - 1) / 2) * step, y: t.y + t.h / 2 }, small: step * 0.5 }); });
           this.listed[e.n] = now + TOSS + letters * 60 - 60;
+          this.reveal(e.word, s, this.listed[e.n]! + 80);
           this.later.push({ x: t.x + t.w / 2, y: t.y + t.h * 0.5, points: e.points, at: this.listed[e.n]! });
           break;
         }
         case 'round':
-          this.poses.clear(); this.flown.clear(); this.seen.clear(); this.landed = []; this.wholeAt = []; this.due = []; this.later = []; this.shows = []; this.jarred = []; this.listed = []; this.verdict = null; this.hintOf = null; this.cursor = null; this.finger = null;
+          this.laidAt = now; this.poked = []; this.seenPic = null; this.poses.clear(); this.flown.clear(); this.seen.clear(); this.landed = []; this.wholeAt = []; this.due = []; this.later = []; this.shows = []; this.jarred = []; this.listed = []; this.verdict = null; this.hintOf = null; this.cursor = null; this.finger = null;
           this.arrange();
           break;
         case 'feast': this.feastAt = now; this.party(now); break;
@@ -221,6 +229,7 @@ export class WordsRenderer {
         }
         case 'whole': {
           this.wholeAt[e.slot] = now;
+          if (!this.owns(s, e.slot)) this.reveal(e.word, s, now + 100);
           const q = s.slots[e.slot]!; const at = this.cellAt(q.px, q.py); const u = this.layout.tray!.cell;
           this.sparks.burst(at.x, at.y, p.gold.face, 14, 260, u * 0.075, { life: 620 });
           this.sparks.burst(at.x, at.y, p.party[2]!, 6, 200, u * 0.06, { life: 560 });
@@ -232,6 +241,7 @@ export class WordsRenderer {
           this.cheer(now, 1);
           break;
         }
+        case 'tell': this.poked[e.slot] = now; break;
         case 'point': this.hintAt = now; break;
         case 'shuffle': if (!s.crate) for (const q of this.poses.values()) { q.vl += 14; q.vx += (this.layout.field!.y - q.y) * 5; q.vy += (q.x - this.layout.field!.x) * 5; } break;
         case 'won': this.wonAt = now; this.party(now); break;
@@ -274,6 +284,7 @@ export class WordsRenderer {
     this.line(g, s, calm);
     this.word(g, s, now, calm);
     this.held(g, now, calm);
+    this.pictures(g, now, calm);
     if (l.tray) this.flights(g, s, now, alpha, calm);
     this.tosses(g, now, calm);
     if (this.feastAt) this.feast(g, s, now, calm);
@@ -433,15 +444,24 @@ export class WordsRenderer {
     s.slots.forEach((q, i) => {
       if (q.card === 'none') return;
       const at = this.cellAt(q.px, q.py); const t = this.wholeAt[i] && q.got ? (now - this.wholeAt[i]!) / 1000 : 9;
+      // (a new board's cards pop up in turn)
+      const come = calm || !this.laidAt ? 1 : easeOutBack(clamp01((now - this.laidAt - 60 - i * 110) / 320));
+      if (come <= 0) return;
+      g.save(); g.translate(at.x * (1 - come), at.y * (1 - come)); g.scale(come, come);
       drawCard(g, at.x, at.y, u, q.down !== flip, p, q.got ? 1 : 0);
       // the friend's word: its picture beckons
       const call = !calm && s.hint?.slot === i && !q.got ? Math.sin(now / 160) * 0.05 : 0;
-      if (t > 1.1 || calm || q.card !== 'picture') { g.save(); g.translate(at.x, at.y); g.scale(1 + call, 1 + call); if (q.card === 'mirror') drawMirror(g, 0, 0, u, p); else drawPicture(g, q.card === 'family' ? roundOf(s)!.family! : q.word, 0, 0, u * 0.8); g.restore(); }
+      // touched, it nods
+      const poke = calm || !this.poked[i] ? 9 : (now - this.poked[i]!) / 1000; const nod = poke > 0.8 ? 0 : Math.exp(-4 * poke) * Math.sin(poke * 22);
+      const own = this.owns(s, i);
+      if (t > 1.1 || calm || !own) { g.save(); g.translate(at.x, at.y - Math.abs(nod) * u * 0.12); g.rotate(nod * 0.2); g.scale(1 + call + Math.abs(nod) * 0.12, 1 + call + Math.abs(nod) * 0.12); if (q.card === 'mirror') drawMirror(g, 0, 0, u, p); else drawPicture(g, own ?? roundOf(s)!.family!, 0, 0, u * 0.8); g.restore(); }
       if (q.got) drawTick(g, at.x + u * 0.37, at.y - u * 0.37, u * 0.15, p, calm ? 1 : (t - 0.1) * 4);
+      g.restore();
     });
     // a picture whose word has just been found comes out of its card, over everything on the board
     if (!calm) s.slots.forEach((q, i) => {
-      if (!this.wholeAt[i] || !q.got || q.card !== 'picture') return;
+      const own = this.owns(s, i);
+      if (!this.wholeAt[i] || !q.got || !own) return;
       const t = (now - this.wholeAt[i]!) / 1000;
       if (t < 0 || t > 1.1) return;
       const at = this.cellAt(q.px, q.py);
@@ -450,9 +470,27 @@ export class WordsRenderer {
       g.save();
       g.translate(clamp(at.x, m + (u * size) / 2, this.layout.w - m - (u * size) / 2), Math.max(at.y - (size - 1) * u * 0.4, (u * size) / 2 + 2));
       g.rotate(Math.sin(t * 17) * 0.09 * (1 - t / 1.1)); g.scale(size, size);
-      drawPicture(g, q.word, 0, 0, u * 0.8);
+      drawPicture(g, own, 0, 0, u * 0.8);
       g.restore();
     });
+  }
+  /** What a word's card shows of its own: its picture; where a family's sign stands for all, the picture of a word that is found (who lives here comes to the window). */
+  private owns(s: GameState, i: number): string | null {
+    const q = s.slots[i]!;
+    return q.card === 'picture' ? q.word : q.card === 'family' && q.got ? pictureOf(q.word, s.cfg.locale) : null;
+  }
+
+  /** A word without a card of its own (for the jar or the list, out of the crate, a sentence's) shows what it is for a moment, on a card in the middle of the letters. */
+  private reveal(word: string, s: GameState, at: number): void { const pic = pictureOf(word, s.cfg.locale); if (pic) this.seenPic = { pic, at }; }
+  private pictures(g: G, now: number, calm: boolean): void {
+    const q = this.seenPic; if (!q || now < q.at) return;
+    const t = (now - q.at) / 1000; if (t > 1.3 || this.s?.path.length) { this.seenPic = null; return; }
+    const { field, crate, word } = this.layout; const size = crate ? clamp(crate.unit * 1.5, 56, 120) : clamp(field!.r * 1.7, 56, 120);
+    const k = t > 1.05 ? 1 - easeInOut((t - 1.05) / 0.25) : calm ? clamp01(t / 0.2) : easeOutBack(clamp01(t / 0.26));
+    g.save(); g.translate(crate ? word.x : field!.x, crate ? word.y + word.size + size * 0.62 : field!.y);
+    if (calm) g.globalAlpha = k; else { g.rotate(Math.sin(t * 15) * 0.07 * (1 - t / 1.3)); g.scale(Math.max(0.01, k), Math.max(0.01, k)); }
+    drawCard(g, 0, 0, size, true, this.pal, 1); drawPicture(g, q.pic, 0, 0, size * 0.8);
+    g.restore();
   }
 
   private tagAt(i: number): { x: number; y: number; w: number; h: number } { const t = this.layout.tags!; const k = Math.min(i, t.n - 1); return { x: t.x + (k % t.cols) * (t.w + 10), y: t.y + Math.floor(k / t.cols) * (t.h + 8), w: t.w, h: t.h }; }

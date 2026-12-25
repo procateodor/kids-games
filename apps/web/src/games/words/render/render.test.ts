@@ -5,6 +5,7 @@ import { layBoard } from '../engine/board';
 import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
 import { beside } from './beside';
+import { fetchPictures, pictureOf } from './pictures';
 import { layoutCrate, layoutLevel, seatAt } from './layout';
 import { readPalette } from './palette';
 import { WordsRenderer } from './renderer';
@@ -92,6 +93,12 @@ describe('the picture', () => {
         expect(l.field!.y - l.field!.ry - l.field!.r).toBeGreaterThan(l.upright ? l.tray!.y : 0);
       }
     }
+  });
+
+  it('a found word shows what it is, in any common form, and never the other language’s namesake', async () => {
+    await Promise.all([fetchPictures('ro', 8), fetchPictures('en', 8)]);
+    expect(['capră', 'calul', 'casa', 'mere', 'copac', 'car', 'pin', 'poveste'].map((w) => pictureOf(w, 'ro'))).toEqual(['capră', 'cal', 'casă', 'măr', 'copac', null, null, null]);
+    expect(['goat', 'apples', 'bus', 'ant', 'cub', 'pod', 'pat', 'arc'].map((w) => pictureOf(w, 'en'))).toEqual(['goat', 'apple', 'bus', 'ant', null, null, null, null]);
   });
 
   it('the arrows lead from any letter to any other, in a heap too, and stay where they are at the edge', () => {
