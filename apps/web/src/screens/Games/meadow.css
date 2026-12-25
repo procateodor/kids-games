@@ -1,0 +1,11 @@
+/*
+ * The meadow's movements (Meadow.tsx): what falls, as one sheet, and a thing that springs up as it comes. The things rest
+ * until they are pressed (each one moving by itself cost a layer of the page, frame after frame, on a slow tablet).
+ */
+.m-fall { animation: m-fall 14s linear infinite; animation-play-state: var(--m-run, running); will-change: transform; }
+.m-toy { transform-box: fill-box; transform-origin: 50% 100%; }
+.m-come { animation: m-come 900ms 500ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.m-ghost { opacity: 0.2; filter: brightness(0); }
+.m-pale { opacity: 0.38; filter: brightness(0) invert(1); }
+@keyframes m-fall { from { transform: translateY(0); } to { transform: translateY(50%); } }
+@keyframes m-come { from { transform: scale(0); } }

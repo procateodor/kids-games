@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, SearchX } from 'lucide-react';
+import { ArrowRight, Play, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
-import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
+import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
@@ -17,8 +17,15 @@ import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { LeagueNews } from './Side';
 import { TodayCard } from './TodayCard';
+import { todayOf } from './today';
 import { GAMES_STRINGS } from './strings';
 import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from './progress';
+import { threeFor } from './three';
+import { turnWeek } from './week';
+
+const GamePicture = lazy(() => import('./GamePicture'));
+const TodayThree = lazy(() => import('./TodayThree'));
+const WeekCard = lazy(() => import('./WeekCard'));
 
 /*
  * `/jocuri`, the games (D-128): every game as a card in the middle column, as Duolingo shows its sections (what is
@@ -56,6 +63,18 @@ export function Games() {
     const progress = hubProgress(data, game);
     return { game, index, progress, title: game.title[locale], lastPlayed: lastPlayed(game.id) };
   });
+  // the first look of a new week turns the one before into a picture (week.ts), shown until the child has seen it
+  const news = useHub((h) => h.news);
+  const levels = entries.reduce((n, e) => n + e.progress.done, 0);
+  const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
+  useEffect(() => {
+    const turned = turnWeek(useHub.getState().week, now, { stars, levels, seen: activity, byDay: data.xp.byDay });
+    if (turned) useHub.getState().remember(turned);
+  }, [now, stars, levels, activity, data.xp.byDay]);
+  const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
+  const three = data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
+  // (only in the order by progress do the games not played yet stand together, so only there are they pictures side by side)
+  const tiles = sort === 'progress';
   const games = orderGames(
     entries.filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress), favourite: favourites.includes(game.id) }, filters)),
     sort,
@@ -77,26 +96,38 @@ export function Games() {
 
   return (
     <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
-      <header className="grid gap-2">
+      {/* (read aloud but not drawn where a screen is short for its letters, `em` here being the reader's own size: the tab says it too, and the
+          first card's key has to be on the first screen) */}
+      <header className="grid gap-2 [@media(max-height:38.75em)]:sr-only">
         <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
-        {/* (not on a phone held sideways, where the first card's key stood under the fold; nor with text twice as large on a laptop, where the
-            tabs lay over that key: `em` here is the reader's own size) */}
-        <p className="max-w-prose text-body-lg text-muted-foreground short:hidden [@media(orientation:landscape)_and_(max-height:27em)]:hidden">{s.hub.lead}</p>
+        {/* (nor the lead on a phone, where the friend in the first card says as much) */}
+        <p className="max-w-prose text-body-lg text-muted-foreground max-sm:hidden">{s.hub.lead}</p>
       </header>
-      <LeagueNews data={data} locale={locale} still={still} onlyUp />
-      <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={(id) => useHub.getState().notePlayed(id, Date.now())} />
+      {/* (a week just gone, one good picture and one key; then what to play today) */}
+      {news && data.xp.total > 0 ? <Suspense fallback={<div className="slab-border h-[30rem] rounded-2xl bg-card" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
+        <>
+          <LeagueNews data={data} locale={locale} still={still} onlyUp />
+          <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
+        </>
+      )}
+      {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
-      <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        {games.map(({ game, progress }, at) => (
-          <li key={game.id}>
-            <HubCard game={game} locale={locale} progress={progress} still={still}
-              favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
-              onOpen={() => useHub.getState().notePlayed(game.id, Date.now())} />
-          </li>
-        ))}
+      <ul ref={listRef} aria-label={s.hub.gamesLabel}
+        className={cn('grid gap-4', tiles ? 'grid-cols-2 max-[359px]:gap-2 max-[19rem]:grid-cols-[minmax(0,1fr)] sm:grid-cols-3' : 'grid-cols-[minmax(0,1fr)]')}>
+        {games.map(({ game, progress }, at) => {
+          const tile = tiles && statusOf(progress) === 'new';
+          const Card = tile ? NewGame : HubCard;
+          return (
+            <li key={game.id} className={tile ? undefined : 'col-span-full'}>
+              <Card game={game} locale={locale} progress={progress} still={still}
+                favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
+                onOpen={() => noteOpen(game.id)} />
+            </li>
+          );
+        })}
         {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
-        <li><SoonCard locale={locale} /></li>
+        <li className="col-span-full"><SoonCard locale={locale} /></li>
       </ul>
     </GamesFrame>
   );
@@ -107,7 +138,7 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
   const s = GAMES_STRINGS[locale].filters;
   const noFavourites = filters.favourites && filtersOn(filters) === 0;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center max-[19rem]:p-4">
+    <li className="col-span-full grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center max-[19rem]:p-4">
       {noFavourites ? <BookmarkIcon className="size-10" /> : <SearchX aria-hidden className="size-10 text-muted-foreground" />}
       <h2 className="text-h3 font-black text-heading">{noFavourites ? s.noFavourites : s.none}</h2>
       <p className="max-w-sm text-small text-muted-foreground">{noFavourites ? s.noFavouritesLead : s.noneLead}</p>
@@ -116,10 +147,42 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
   );
 }
 
+/** A card's one link, laid over all of it. */
+const WHOLE_CARD = 'absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
+interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
+
+/**
+ * A game not played yet, as a picture among others like it (two to a row on a phone, three from a tablet up): its own
+ * scene with its friend, its name and a play sign; the whole of it is the way in. A child met a long column of the same
+ * card with zeros on it; now what there is to discover is seen at a glance, by one who cannot read too. Only in the
+ * order by progress, where the new games stand together, after those under way.
+ */
+function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
+  const s = GAMES_STRINGS[locale];
+  const title = game.title[locale];
+  return (
+    <article data-new-game={game.id}
+      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:active]:translate-y-0.5')}>
+      {/* (over the whole card, under the bookmark) */}
+      <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
+      <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
+      <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
+      <div className="flex flex-1 items-center gap-2 p-3 max-[359px]:p-2">
+        <div className="grid min-w-0 flex-1 gap-1">
+          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere]">{title}</h2>
+          {/* (how many levels it has, as on every card: D-157) */}
+          <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
+        </div>
+        {/* (a sign, not a key: the whole card is the key) */}
+        <span aria-hidden className={cn(buttonVariants({ size: 'icon-sm' }), 'shrink-0')}><Play className="fill-current" /></span>
+      </div>
+    </article>
+  );
+}
+
 /** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
-function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: {
-  game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void;
-}) {
+function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
   const title = game.title[locale];
@@ -232,7 +295,9 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
     // finger gets no hover, so nothing moves under it (Tailwind's `hover:` is for devices that can hover). It always
     // has a translate (0 at rest): going from none to one made the browser lay the page out again each time a card
     // passed under a still mouse during a scroll
-    <article className={cn('slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
+    <article className={cn('group/card slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
+      {/* (over the whole card, under the bookmark: children press the picture first, and it did nothing) */}
+      <Link to={href} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
@@ -257,9 +322,8 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
             </li>
           ))}
         </ul>
-        <Button asChild className="min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2">
-          <Link to={href} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<ArrowRight aria-hidden /></Link>
-        </Button>
+        {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
+        <span aria-hidden className={cn(buttonVariants(), 'min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2 group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>
       </div>
     </article>
   );

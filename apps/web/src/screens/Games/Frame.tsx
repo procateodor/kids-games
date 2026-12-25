@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Gamepad2 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { SkipLink } from '@/ui/SkipLink';
 import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
 import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
+import { useToasts } from '@/ui/toastStore';
 import { GAMES_STRINGS } from './strings';
 import '@/design/ui.css';
 
@@ -55,6 +56,8 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
  */
 export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
   const { t } = useTranslation('shell');
+  // „merge și fără internet” is told on one page, not on the next ones too
+  useEffect(() => () => useToasts.getState().dismissId('offline-ready'), []);
   // before the first run of all: a new child met „0 0 5 0” (four signs that mean nothing yet), a league, a goal and
   // three quests round the one thing to press. They come with the first run; until then the page is one calm column
   const fresh = data.stats.runs === 0 && data.xp.total === 0;
