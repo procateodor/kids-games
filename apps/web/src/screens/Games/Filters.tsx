@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { forwardRef, useRef, useState, type ReactNode, type Ref } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   ArrowDownAZ, ArrowDownUp, BookOpen, Brain, Calculator, ChevronDown, CircleCheck, CircleDashed, CirclePlay,
   Infinity as InfinityIcon, Leaf, ListOrdered, SlidersHorizontal, Sparkles,
@@ -113,11 +113,29 @@ export function writeSort(params: URLSearchParams, sort: GameSort): URLSearchPar
   return next;
 }
 
+/**
+ * The filters as last chosen, and the address that follows them. The page draws a new address a moment after the tap, and
+ * on a slow tablet a second tap came sooner: it wrote the filters of before the first, which was lost. So a choice counts
+ * at once, until the address says the same (or Back asks for another).
+ */
 export function useGameFilters(): [GameFilters, (f: GameFilters) => void] {
   const [params, setParams] = useSearchParams();
-  const set = (f: GameFilters) => setParams((p) => writeFilters(p, f), { replace: true, preventScrollReset: true });
-  return [readFilters(params), set];
+  const [chosen, setChosen] = useState<GameFilters | null>(null);
+  const inAddress = readFilters(params);
+  const there = chosen !== null && sameFilters(chosen, inAddress);
+  useEffect(() => { if (there) setChosen(null); }, [there]);
+  useEffect(() => {
+    const back = () => setChosen(null);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+  const set = (f: GameFilters) => {
+    setChosen(f);
+    setParams((p) => writeFilters(p, f), { replace: true, preventScrollReset: true });
+  };
+  return [chosen ?? inAddress, set];
 }
+const sameFilters = (a: GameFilters, b: GameFilters) => `${writeFilters(new URLSearchParams(), a)}` === `${writeFilters(new URLSearchParams(), b)}`;
 
 /** The list's order: the address's if it names one, else the one last picked on this device (D-168); picking one sets both. */
 export function useGameSort(): [GameSort, (s: GameSort) => void] {
