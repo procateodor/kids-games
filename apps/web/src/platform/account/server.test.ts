@@ -7,7 +7,7 @@ import { madeUp } from '@/test/secrets';
 import { serverAccounts as back } from './server';
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => { queryClient.clear(); useSession.getState().clear(false); });
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
