@@ -4,7 +4,7 @@ import { Button } from '@poiana/ui';
 import { accounts } from '@/platform/account/load';
 import { showToast } from '@/ui/toastStore';
 import { Sheet } from './Frame';
-import { AddressField, Form, Line, PasswordField, checkAddress, checkNew, useSend, useWords } from './form';
+import { WRAPS, AddressField, Form, Line, PasswordField, checkAddress, checkNew, useSend, useWords } from './form';
 import { MailSent } from './SignIn';
 
 /**
@@ -22,7 +22,7 @@ export function Forgot() {
 function StartOver() {
   const t = useWords();
   const navigate = useNavigate();
-  return <Button block size="lg" data-pad-main="" className="h-auto min-h-14 py-2 whitespace-normal" onClick={() => void navigate('/cont/creare', { state: { over: true } })}>{t.forgot.over}</Button>;
+  return <Button block size="lg" data-pad-main="" className={WRAPS} onClick={() => void navigate('/cont/creare', { state: { over: true } })}>{t.forgot.over}</Button>;
 }
 function ForgotByMail() {
   const t = useWords();

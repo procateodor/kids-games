@@ -7,7 +7,7 @@ import type { Answer, No } from '@/platform/account/types';
 import { WAYS, type Way } from '@/platform/account/ways';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { Sheet } from './Frame';
-import { AddressField, Form, LINK, Line, PasswordField, checkAddress, useSend, useWords } from './form';
+import { WRAPS, AddressField, Form, LINK, Line, PasswordField, checkAddress, useSend, useWords } from './form';
 
 /** Where to go after signing in: only a page of the adult area of this app (no other origin, no protocol-relative path). */
 export const returnTo = (v: string | null) => (v && /^\/(cont|scoala|conecteaza|planuri|admin)(\/[\w-]*)*(\?[\w=&%-]*)?$/.test(v) ? v : '/cont');
@@ -79,15 +79,15 @@ export function SignIn({ coming = false }: { coming?: boolean }) {
         </Form>
       </div>
       {others.length > 0 && (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <p className="flex items-center gap-3 text-caption font-bold text-muted-foreground before:h-0.5 before:flex-1 before:bg-border after:h-0.5 after:flex-1 after:bg-border">{t.signIn.or}</p>
           {others.map((w) => {
             const Sign = SIGN[w.sign];
-            return <Button key={w.id} variant="quiet" block data-way={w.id} className="h-auto min-h-12 py-2 whitespace-normal" leading={<Sign aria-hidden />} onClick={() => void begin(w)}>{w.name[locale]}</Button>;
+            return <Button key={w.id} variant="quiet" block data-way={w.id} className={WRAPS} leading={<Sign aria-hidden />} onClick={() => void begin(w)}>{w.name[locale]}</Button>;
           })}
         </div>
       )}
-      <div className="grid justify-items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] justify-items-start">
         <Link to="/cont/resetare" state={{ email: address.trim() }} className={LINK}>{t.signIn.forgot}</Link>
         {back.kind === 'server' && <Line text={t.signIn.none} to="/cont/creare" link={t.signIn.create} />}
         {back.kind === 'server' && <Line text={t.signIn.board} to="/conecteaza" link={t.signIn.boardLink} />}
@@ -146,7 +146,7 @@ export function MailSent({ text, title, again }: { text: string; title?: string;
   return (
     <Sheet title={title ?? t.mail.title} lead={<p>{text}</p>}>
       {sent && <p role="status" className="text-small font-bold text-foreground">{t.mail.sent}</p>}
-      {again && <Button variant="quiet" block className="h-auto min-h-12 py-2 whitespace-normal" onClick={() => { void accounts().resend(again).then(() => setSent(true)); }}>{t.mail.again}</Button>}
+      {again && <Button variant="quiet" block className={WRAPS} onClick={() => { void accounts().resend(again).then(() => setSent(true)); }}>{t.mail.again}</Button>}
       <Line to="/cont/autentificare" link={t.signIn.title} />
     </Sheet>
   );

@@ -62,13 +62,13 @@ export function Gate() {
   return (
     <section aria-labelledby="gate-title" data-testid="adult-gate"
       className="grid w-full max-w-md grid-cols-[minmax(0,1fr)] gap-4 rounded-3xl border-2 border-border bg-card px-5 py-6 max-[19rem]:px-3 short:max-w-3xl short:grid-cols-2 short:items-center short:gap-x-8 short:py-3 sm:px-8">
-      <div className="grid gap-4 short:gap-2">
-        <div className="grid gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 short:gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <Title id="gate-title">{t.title}</Title>
           <p className="text-small text-muted-foreground">{t.intro}</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="text-h2 font-black whitespace-nowrap text-heading tabular-nums max-[19rem]:whitespace-normal" data-testid="gate-question" data-a={question.a} data-b={question.b}>{t.question(question.a, question.b)}</p>
+          <p className="text-h2 font-black text-heading tabular-nums" data-testid="gate-question" data-a={question.a} data-b={question.b}>{t.question(question.a, question.b)}</p>
           <div role="group" aria-label={t.answer} className="grid h-14 w-24 place-items-center rounded-xl border-2 border-b-4 border-border-strong bg-input text-h2 font-black text-heading tabular-nums short:h-11">
             <output aria-label={t.answer} data-testid="gate-answer">{digits || <span className="sr-only">{t.empty}</span>}</output>
           </div>

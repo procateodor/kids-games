@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { CirclePlus, KeyRound, LogOut, SmilePlus, Trash, UsersRound } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-  Button, Checkbox, type CharacterId,
+  Button, Checkbox, cn, type CharacterId,
 } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
 import { FACES, KIDS_MAX, addKid, changeFace, family, page, removeAll, removeKid, type Kid, type Refusal } from '@/platform/storage/family';
@@ -11,7 +11,7 @@ import { who } from '@/platform/storage/who';
 import { showToast } from '@/ui/toastStore';
 import { Sheet } from './Frame';
 import { Face, FacePicker } from './Faces';
-import { Note, useWords } from './form';
+import { WRAPS, Note, useWords } from './form';
 import { CINE_PATH, NAMES } from './words';
 
 const ROW = 'h-auto min-h-12 justify-start py-2 whitespace-normal text-left';
@@ -37,9 +37,9 @@ export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): voi
   };
   return (
     <Sheet title={t.home.title} wide>
-      {trial && <Note><p>{t.home.trial}</p><Button asChild size="sm" variant="primary" className="h-auto min-h-11 justify-self-start whitespace-normal"><Link to="/cont/creare">{t.home.own}</Link></Button></Note>}
+      {trial && <Note><p>{t.home.trial}</p><Button asChild size="sm" variant="primary" className={cn(WRAPS, 'min-h-11 justify-self-start')}><Link to="/cont/creare">{t.home.own}</Link></Button></Note>}
       <Kids />
-      <section aria-labelledby="account-title" className="grid gap-2 border-t-2 border-border pt-5">
+      <section aria-labelledby="account-title" className="grid grid-cols-[minmax(0,1fr)] gap-2 border-t-2 border-border pt-5">
         <h2 id="account-title" className="text-h3 font-extrabold text-heading">{t.home.account}</h2>
         {!trial && <Button asChild variant="quiet" block className={ROW} leading={<KeyRound aria-hidden />}><Link to="/cont/parola-noua">{t.home.change}</Link></Button>}
         <Button variant="quiet" block className={ROW} leading={<LogOut aria-hidden />} onClick={() => void signOut()}>{t.home.out}</Button>
@@ -104,33 +104,35 @@ function Kids() {
   const free = FACES.filter((f) => !kids.some((k) => k.face === f));
   const icon = 'grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-card hover:text-foreground [&_svg]:size-5';
   return (
-    <section aria-labelledby="kids-title" className="grid gap-3">
+    <section aria-labelledby="kids-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="kids-title" className="text-h3 font-extrabold text-heading">{t.home.kids}</h2>
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {kids.map((k) => (
-          <li key={k.id} data-kid={k.face} className="flex items-center gap-3 rounded-2xl bg-muted p-2 max-[19rem]:flex-wrap max-[19rem]:gap-1">
+          <li key={k.id} data-kid={k.face} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-muted p-2">
             <Face face={k.face} size={48} className="size-12" />
-            <span className="grid min-w-0 flex-1">
+            <span className="grid min-w-0 flex-[1_1_4rem]">
               <span className="text-body font-extrabold text-heading">{NAMES[k.face]}</span>
               {k.id === who && kids.length > 1 && <span className="text-caption font-bold text-muted-foreground">{t.home.now}</span>}
             </span>
-            <button type="button" className={icon} aria-label={t.home.pickOther(NAMES[k.face])} title={t.home.pickOther(NAMES[k.face])} onClick={() => { setSaid(null); setPick({ for: k.id }); }}><SmilePlus aria-hidden /></button>
-            {kids.length > 1 && <button type="button" className={icon} aria-label={t.home.remove(NAMES[k.face])} title={t.home.remove(NAMES[k.face])} onClick={() => { setSaid(null); setAsked(k); }}><Trash aria-hidden /></button>}
+            <span className="ml-auto flex">
+              <button type="button" className={icon} aria-label={t.home.pickOther(NAMES[k.face])} title={t.home.pickOther(NAMES[k.face])} onClick={() => { setSaid(null); setPick({ for: k.id }); }}><SmilePlus aria-hidden /></button>
+              {kids.length > 1 && <button type="button" className={icon} aria-label={t.home.remove(NAMES[k.face])} title={t.home.remove(NAMES[k.face])} onClick={() => { setSaid(null); setAsked(k); }}><Trash aria-hidden /></button>}
+            </span>
           </li>
         ))}
       </ul>
       {kids.length === 1 && !pick && <p className="text-small text-muted-foreground">{t.home.alone}</p>}
       <p role="status" className={said ? `text-small font-bold ${said.bad ? 'text-danger-text' : 'text-success-text'}` : 'sr-only'}>{said?.text}</p>
       {pick ? (
-        <div ref={picker} className="grid gap-3 rounded-2xl border-2 border-border p-3">
+        <div ref={picker} className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border-2 border-border p-3">
           <p className="text-small font-extrabold text-heading">{pick.for === null ? t.home.pickNew : t.home.pickOther(NAMES[kids.find((k) => k.id === pick.for)?.face ?? 'tup'])}</p>
           <FacePicker label={t.home.pick} faces={free} onPick={choose} />
           <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => { setPick(null); requestAnimationFrame(() => add.current?.focus()); }}>{t.home.cancel}</Button>
         </div>
       ) : (
         <Row>
-          <Button ref={add} variant={kids.length > 1 ? 'quiet' : 'primary'} disabled={kids.length >= KIDS_MAX} className="h-auto min-h-12 py-2 whitespace-normal" leading={<CirclePlus aria-hidden />} onClick={() => { setSaid(null); setPick({ for: null }); }}>{t.home.add}</Button>
-          {kids.length > 1 && <Button asChild className="h-auto min-h-12 py-2 whitespace-normal" leading={<UsersRound aria-hidden />}><Link to={CINE_PATH} data-pad-main="">{t.home.go}</Link></Button>}
+          <Button ref={add} variant={kids.length > 1 ? 'quiet' : 'primary'} disabled={kids.length >= KIDS_MAX} className={WRAPS} leading={<CirclePlus aria-hidden />} onClick={() => { setSaid(null); setPick({ for: null }); }}>{t.home.add}</Button>
+          {kids.length > 1 && <Button asChild className={WRAPS} leading={<UsersRound aria-hidden />}><Link to={CINE_PATH} data-pad-main="">{t.home.go}</Link></Button>}
         </Row>
       )}
       {kids.length >= KIDS_MAX && <p className="text-caption text-muted-foreground">{t.home.full}</p>}
@@ -149,4 +151,4 @@ function Kids() {
     </section>
   );
 }
-const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_12rem]">{children}</div>;
+const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_min(12rem,100%)]">{children}</div>;

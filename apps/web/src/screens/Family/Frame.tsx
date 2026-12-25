@@ -17,10 +17,10 @@ export function Frame({ children }: { children: ReactNode }) {
   useLibraryPage({ fluid: true });
   const locale = useSettings((s) => s.locale);
   return (
-    <div data-ui className="grid min-h-dvh grid-rows-[auto_1fr] bg-background text-foreground">
+    <div data-ui className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 short:py-1 sm:px-5">
         <Link to="/" className="inline-flex min-h-11 min-w-11 items-center rounded-xl"><Logo compact /></Link>
-        <Button asChild variant="ghost" size="sm" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
+        <Button asChild variant="ghost" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
         </Button>
       </header>
@@ -34,7 +34,7 @@ export function Title({ children, id, className }: { children: string; id?: stri
   const ref = useRef<HTMLHeadingElement>(null);
   useDocumentTitle(`${children} · Poiana`);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
-  return <h1 id={id} ref={ref} tabIndex={-1} className={cn('text-h2 font-black text-heading outline-none text-balance', className)}>{children}</h1>;
+  return <h1 id={id} ref={ref} tabIndex={-1} className={cn('text-h2 font-black text-heading outline-none text-balance wrap-break-word min-w-0', className)}>{children}</h1>;
 }
 
 /** One card, one thing to do. `back` leads to the page before it. */
@@ -43,8 +43,8 @@ export function Sheet({ title, lead, back, backLabel, wide = false, children }: 
 }) {
   return (
     <section aria-labelledby="page-title" className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border-2 border-border bg-card px-5 py-6 max-[19rem]:px-3 short:py-4 sm:px-8 sm:py-8', wide ? 'max-w-xl' : 'max-w-md')}>
-      <div className="grid gap-2">
-        <div className="flex items-start gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <div className="flex min-w-0 items-start gap-1">
           {back && (
             <Link to={back} aria-label={backLabel} title={backLabel} data-pad-back="" className="-ml-3 -mt-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
@@ -52,7 +52,7 @@ export function Sheet({ title, lead, back, backLabel, wide = false, children }: 
           )}
           <Title id="page-title">{title}</Title>
         </div>
-        {lead && <div className="grid gap-2 text-small text-muted-foreground text-pretty">{lead}</div>}
+        {lead && <div className="grid grid-cols-[minmax(0,1fr)] gap-2 text-small text-muted-foreground text-pretty">{lead}</div>}
       </div>
       {children}
     </section>

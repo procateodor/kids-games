@@ -39,7 +39,7 @@ The screens talk to one interface (`apps/web/src/platform/account/types.ts`). Tw
 How to run the server is in `docs/runbook.md`. To know before the change:
 
 - An account made on a device **does not move** to the server: its password is not known and its address was not kept. The adult makes a new one. The children's records on the device stay where they are.
-- The server's own children and classes stay as they are today. Uploading a device's children to an account is not built; it needs the decisions in section 5 first.
+- The server's own children and classes stay as they are today. The faces of a device keep working beside them, and are added and taken off at `/cont/jucatori`. Uploading a device's children to an account is not built; it needs the decisions in section 5 first.
 
 ## 4. The ways in
 
@@ -57,7 +57,7 @@ Rules for all of them:
 
 - **Secrets live in the server's settings, never in the repository, never in the web app**, and never in a message or a document. If one is ever seen elsewhere, replace it at the provider.
 - The browser never holds a provider's token: the page goes to the provider, comes back to `/cont/inapoi`, and the server makes the exchange.
-- A new way never opens an existing account by its address alone. The person proves the old account once, with its password (the `link` step).
+- An address alone should not open an account made another way: the person proves the old account once, with its password. The screens and the calls have this step (`link`), for Apple and for the phone. **Google is different in the server today**: it trusts Google to have confirmed the address and joins the two by itself (`accountLinking` in `apps/api/src/auth/auth.ts`). Decide with the security review whether that stays before Google is switched on.
 - Google and Apple have rules for how their keys look. Until those are read, the app draws plain signs and shows nothing to visitors.
 - The names of the providers' products and their conditions change; check them on the providers' own pages when the time comes.
 

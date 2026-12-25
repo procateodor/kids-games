@@ -5,7 +5,7 @@ import { Button, Character } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
 import type { No } from '@/platform/account/types';
 import { Sheet } from './Frame';
-import { Note, Refusal, useWords } from './form';
+import { WRAPS, Note, Refusal, useWords } from './form';
 
 /**
  * Behind the gate, on a device without an account: what one is good for, the two ways to have it, and in plain words
@@ -27,19 +27,19 @@ export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }
         {(['mimi', 'tup', 'nori'] as const).map((who) => <Character key={who} who={who} pose="idle" size={84} motion={false} shadow={false} />)}
       </div>
       <Refusal no={no} />
-      <div className="grid gap-3">
-        <Button asChild size="lg" block className="h-auto min-h-14 py-2 whitespace-normal"><Link to="/cont/creare" data-pad-main="">{t.start.make}</Link></Button>
-        <Button variant="quiet" block className="h-auto min-h-12 py-2 whitespace-normal" aria-describedby="trial-note" onClick={() => {
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <Button asChild size="lg" block className={WRAPS}><Link to="/cont/creare" data-pad-main="">{t.start.make}</Link></Button>
+        <Button variant="quiet" block className={WRAPS} aria-describedby="trial-note" onClick={() => {
           const a = back.trial();
           if (a.step === 'no') setNo(a); else { onOpen(); void navigate('/cont', { replace: true }); }
         }}>{t.start.trial}</Button>
         <p id="trial-note" className="text-center text-caption text-muted-foreground">{t.start.trialNote}</p>
       </div>
-      <div className="grid gap-2.5 rounded-2xl bg-muted p-4 max-[19rem]:p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-2xl bg-muted p-4 max-[19rem]:p-3">
         <h2 className="text-small font-extrabold text-heading">{t.start.knows}</h2>
-        <ul className="grid gap-2.5 text-small text-foreground">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5 text-small text-foreground">
           {truths.map(([sign, text]) => (
-            <li key={text} className="flex gap-3 [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"><span aria-hidden>{sign}</span><span className="min-w-0">{text}</span></li>
+            <li key={text} className="flex gap-3 [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"><span aria-hidden className="shrink-0">{sign}</span><span className="min-w-0">{text}</span></li>
           ))}
         </ul>
       </div>

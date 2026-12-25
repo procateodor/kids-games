@@ -11,6 +11,9 @@ import { STRINGS, sayNo } from './strings';
 
 export const LINK = 'inline-flex min-h-11 items-center rounded-md font-extrabold text-link underline-offset-4 hover:underline';
 
+/** On a key whose words may take two lines (a narrow screen, large text). */
+export const WRAPS = 'h-auto min-h-12 py-2 text-center whitespace-normal';
+
 export const useWords = () => STRINGS[useSettings((s) => s.locale)];
 export type Wrong = Partial<Record<string, string>>;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -62,7 +65,7 @@ export function Form({ sender, submit, children }: { sender: ReturnType<typeof u
     <form ref={form} noValidate onSubmit={(e) => void onSubmit(e)} className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <Refusal no={no} />
       {children}
-      <Button type="submit" size="lg" block loading={busy} data-pad-main="">{submit}</Button>
+      <Button type="submit" size="lg" block className={WRAPS} loading={busy} data-pad-main="">{submit}</Button>
     </form>
   );
 }
@@ -79,7 +82,7 @@ export function Note({ bad = false, children }: { bad?: boolean; children: React
   return (
     <div role={bad ? 'alert' : undefined} className={cn('flex gap-3 rounded-2xl border-2 p-3 text-small font-semibold text-foreground', bad ? 'border-red-200 bg-danger-soft dark:border-red-700/60' : 'border-blue-100 bg-info-soft dark:border-blue-700/50')}>
       <Sign aria-hidden className={cn('mt-0.5 size-5 shrink-0', bad ? 'text-danger-text' : 'text-info-text')} />
-      <div className="grid min-w-0 flex-1 gap-3">{children}</div>
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3">{children}</div>
     </div>
   );
 }

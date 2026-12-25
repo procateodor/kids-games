@@ -13,7 +13,7 @@ export function Face({ face, size, className }: { face: CharacterId; size: numbe
 /** The free friends side by side: one press chooses. */
 export function FacePicker({ label, faces, onPick }: { label: string; faces: readonly CharacterId[]; onPick(face: CharacterId): void }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+    <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(min(4.5rem,100%),1fr))] gap-2">
       {faces.map((f) => (
         <button key={f} type="button" data-face={f} onClick={() => onPick(f)}
           className="grid justify-items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border-strong bg-card px-1 pt-2 pb-1 text-caption font-extrabold text-foreground transition-[background-color,translate] duration-150 hover:bg-muted active:mb-0.5 active:translate-y-0.5 active:border-b-2">

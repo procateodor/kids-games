@@ -48,7 +48,7 @@ test('from the settings to a second child: an account of this device, a face, a 
   await expect(page.getByText('Mimi se poate juca de acum aici.')).toBeVisible();
   await page.getByRole('link', { name: 'Cine se joacă?' }).click();
 
-  await page.getByRole('button', { name: 'Mimi' }).click();
+  await page.getByRole('button', { name: 'Mimi', exact: true }).click();
   await expect(page).toHaveURL(/\/jocuri\/$/);
   await expect(page.getByRole('heading', { name: 'Bun venit! Hai să ne jucăm!' })).toBeVisible();   // their first day
   await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Mimi');
@@ -56,7 +56,7 @@ test('from the settings to a second child: an account of this device, a face, a 
 
   // back to the first child, whose things are all there; then the account is left, and the faces stay
   await page.getByTestId('who-key').click();
-  await page.getByRole('button', { name: 'Țup' }).click();
+  await page.getByRole('button', { name: 'Țup', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Jocuri', level: 1 })).toBeVisible();
   await page.locator('[data-slot="foot"]').getByRole('link', { name: 'Pentru adulți' }).click();
   await passGate(page);
@@ -76,9 +76,11 @@ test('a switch works offline once the app is saved on the device', async ({ page
   await page.addInitScript(() => { if (!localStorage.getItem('poiana.who.v1')) localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }] })); });
   await page.goto('/jocuri');
   await expect(page.getByTestId('offline-badge')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
+  await page.goto('/jocuri');                                                               // (served by the saved copy from here on)
   await page.getByTestId('who-key').click();
-  await page.getByRole('button', { name: 'Oac' }).click();
+  await page.getByRole('button', { name: 'Oac', exact: true }).click();
   await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
 });
 
