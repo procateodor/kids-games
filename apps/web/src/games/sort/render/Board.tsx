@@ -45,6 +45,8 @@ export interface BoardProps {
   cheer: { basket: number; n: number } | null;
   /** The basket done a moment ago: its friend celebrates. */
   fresh: number | null;
+  /** The basket a dragged run is over (it would be dropped there), or -1. */
+  under: number;
   /** Every basket is done: all the friends celebrate. */
   party: boolean;
   /** The baskets take presses (the game is being played). */
@@ -118,7 +120,7 @@ const Piece = memo(function Piece({ id, kind, hidden, size, view, still }: { id:
   );
 });
 
-export function Board({ t, snap, layout, view, still, cursor, keys, denied, cheer, fresh, party, live, keyRef, onDown, onMove, onUp, onCancel, onAct, onFocusBasket }: BoardProps) {
+export function Board({ t, snap, layout, view, still, cursor, keys, denied, cheer, fresh, under, party, live, keyRef, onDown, onMove, onUp, onCancel, onAct, onFocusBasket }: BoardProps) {
   const arts = useRef<Array<HTMLSpanElement | null>>([]);
 
   // after every draw of React's, every thing is where the puzzle says (a thing already on its way is left on it)
@@ -162,6 +164,8 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
   const keyUp = (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === ' ') e.preventDefault(); };
   const click = (i: number) => (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) onAct(i); };
   const friendSize = Math.round(Math.min(basketW * 1.02, headroom * 1.08));
+  /** The things still under their napkins: the lowest of a basket. */
+  const covered = new Set(snap.baskets.flatMap((things, b) => things.slice(0, snap.hidden[b])));
 
   return (
     <div data-board role="group" aria-label={t.basket.board} className={cn('absolute inset-0', STRAW)}>
@@ -197,7 +201,11 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
             style={{ left: b.x - reach, top: b.y - headroom, width: basketW + 2 * reach, height: headroom + basketH + cell * 0.12 }}
             onPointerDown={(e) => onDown(i, e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
             onClick={click(i)} onKeyUp={keyUp} onFocus={(e) => onFocusBasket(i, e)} onContextMenu={(e) => e.preventDefault()}>
-            <span ref={(el) => { arts.current[i] = el; }} className="absolute block" style={{ left: reach, top: headroom, width: basketW, height: basketH, ...paint }}>
+            <span ref={(el) => { arts.current[i] = el; }} data-under={under === i || undefined}
+              className={cn('absolute block origin-bottom', !still && 'transition-[scale] duration-150', under === i && 'scale-[1.05]')}
+              style={{ left: reach, top: headroom, width: basketW, height: basketH, ...paint }}>
+              {/* a run held over it: this is the basket it would go into */}
+              {under === i && <span className="absolute -inset-[6px] rounded-[22%] border-4 border-brand-500 dark:border-brand-300" />}
               {/* the basket: two small handles, its woven body, a braided foot, and the rim over them */}
               <Basket key={bad ? `bad-${denied.n}` : 'ok'} bad={bad} />
               {done && (
@@ -218,9 +226,13 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
         );
       })}
 
-      {snap.baskets.map((things, b) => things.map((id, slot) => (
-        <Piece key={`${snap.puzzle}-${id}`} id={id} kind={snap.kindOf[id]!} hidden={slot < snap.hidden[b]!} size={cell} view={view} still={still} />
-      )))}
+      {/* the things, each always in the same place of one list: a thing that changes its basket is the same drawing on
+          its way there (in a list for each basket it would leave the page and come back, growing into sight again) */}
+      <div className="pointer-events-none absolute inset-0 isolate">
+        {snap.baskets.flat().sort((a, b) => a - b).map((id) => (
+          <Piece key={`${snap.puzzle}-${id}`} id={id} kind={snap.kindOf[id]!} hidden={covered.has(id)} size={cell} view={view} still={still} />
+        ))}
+      </div>
     </div>
   );
 }

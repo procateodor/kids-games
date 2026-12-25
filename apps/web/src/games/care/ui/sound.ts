@@ -41,8 +41,13 @@ export class CareSound extends GameSound {
   munch() { [280, 330, 280].forEach((f, i) => this.tone(f, 0.06, { type: 'triangle', delay: i * 0.09, gain: 0.12 })); }
   /** A friend clean and fed. */
   friend() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.15, { type: 'triangle', delay: i * 0.09, gain: 0.15 })); }
-  /** A friend comes in. */
-  arrive() { this.tone(330, 0.14, { type: 'sine', to: 495, gain: 0.09 }); }
+  /** A friend comes in, and lands in the tub `after` seconds later. */
+  arrive(after: number) { this.tone(330, 0.14, { type: 'sine', to: 495, gain: 0.09 }); this.splash(after); }
+  private splash(delay: number) { [560, 760, 480, 900, 640].forEach((f, i) => this.tone(f, 0.07, { type: 'sine', to: f * 0.55, delay: delay + i * 0.03, gain: 0.05 })); }
+  /** Washed, it shakes itself dry. */
+  shake() { for (let i = 0; i < 6; i++) this.tone(i % 2 ? 620 : 470, 0.04, { type: 'triangle', to: 380, delay: i * 0.07, gain: 0.035 }); }
+  /** The tub's toy, squeezed. */
+  squeak() { this.tone(880, 0.07, { type: 'sine', to: 1400, gain: 0.09 }); this.tone(1400, 0.1, { type: 'sine', to: 980, delay: 0.09, gain: 0.07 }); }
   /** A soap bubble popped; a golden one rings. */
   pop(gem: boolean) {
     this.tone(900, 0.05, { type: 'sine', to: 1500, gain: 0.1 });

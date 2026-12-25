@@ -101,11 +101,13 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
     if (card.wrong !== was.wrong) play(lift.current, [{ transform: 'rotate(0)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(0)' }], { duration: 380, delay: 260, easing: 'ease-in-out' });
   }, [card.cheer, card.wrong, still]);
 
-  // the last pair found: a hop goes through the whole board, out from that pair
+  // the last pair found: a hop goes through the whole board, out from that pair, and every friend it reaches cheers
   useEffect(() => {
     if (wave === null || still) return;
+    const up = window.setTimeout(() => setParty(true), wave);
+    const down = window.setTimeout(() => setParty(false), wave + PARTY_MS);
     const hop = play(lift.current, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-14%) scale(1.04)' }, { transform: 'translateY(0) scale(0.98)' }, { transform: 'translateY(0) scale(1)' }], { duration: 440, delay: wave, easing: 'ease-out' });
-    return () => hop?.cancel();
+    return () => { hop?.cancel(); window.clearTimeout(up); window.clearTimeout(down); };
   }, [wave, still]);
 
   // about to trade places: the card lifts and rocks until it goes
