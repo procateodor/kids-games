@@ -40,6 +40,6 @@ Ordered by weight for the pilot.
 
 ## Not issues, but limits of the prototype
 
-- Progress lives on one device. There are no accounts and no sync.
+- Progress lives on one device. There is no sync, and the account of the static site stays on the device too (docs/signing-in.md).
 - Two games, 30 levels (five games and 75 levels since D-102).
 - The legal questions of doc 11 §B.4 and doc 21 §8 are open. The prototype makes no compliance claim.

@@ -55,7 +55,7 @@ De acolo puteți **descărca raportul (CSV)**, îl puteți **tipări** sau pute�
 
 ## 6. Ce se păstrează și unde
 
-- Totul rămâne **numai pe acest dispozitiv**, în memoria browserului. Nu există conturi, nu există reclame, iar aplicația nu trimite date altundeva.
+- Totul rămâne **numai pe acest dispozitiv**, în memoria browserului. Un cont nu este necesar; cine dorește își poate face unul, la „Pentru adulți”, care rămâne tot numai pe acest dispozitiv. Nu există reclame, iar aplicația nu trimite date altundeva.
 - Se păstrează:
   - setările: limba, aspectul, modul clasă, sunetul și numele clasei;
   - progresul clasei: ce niveluri s-au jucat, de câte ori și cât timp;
