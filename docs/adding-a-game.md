@@ -82,7 +82,7 @@ first step, changing no seeded content), `boosts` passed to its endless `GameInt
 ## Checks
 
 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run size -w @poiana/web` (a game's own chunk has a
-70 kB gzip budget), and the desktop end-to-end specs above. Add a row to `DECISIONS.md` and a line to `CHANGELOG.md`.
+70 kB gzip budget, the games' shared kit counted in), and the desktop end-to-end specs above. Add a row to `DECISIONS.md` and a line to `CHANGELOG.md`.
 
 ## A game made of levels only (D-193)
 
