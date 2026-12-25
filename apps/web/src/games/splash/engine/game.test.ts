@@ -303,6 +303,22 @@ describe('splash engine: shine', () => {
     expect(s.picks.some((p) => p.kind === 'bubble')).toBe(true);
   });
 
+  it('a washed Mudling leaves its drops where it stood, and one that has none leaves nothing', () => {
+    for (const worth of [KINDS.clump.coins, 0]) {
+      const s = bare();
+      s.hero.shine = s.hero.maxShine;
+      s.hero.safe = 1e9;
+      const m = spawnMud(s, 'clump', -1, s.hero.x + 1.5, s.hero.y, 1, 1);
+      m.hp = 0.01;
+      m.coins = worth;
+      // (another one far away: the room is not clean yet, so nothing is drawn to the hero)
+      put(s, 'pic', s.hero.x > 5 ? 1 : 9, 1.5, 1e6);
+      while (s.washed === 0 && s.step < 600) tick(s);
+      expect(s.washed).toBe(1);
+      expect(s.picks.map((k) => [k.kind, k.value])).toEqual(worth ? [['coin', worth]] : []);
+    }
+  });
+
   it('a heart on the ground gives a shine back, a drop is a coin', () => {
     const s = bare();
     s.hero.shine = 2;
