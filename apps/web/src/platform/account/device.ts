@@ -120,8 +120,6 @@ export interface DeviceAccounts extends Accounts {
   state(): State;
   /** Opens the trial account: no address, no password. Not over an account that has one. */
   trial(): Answer;
-  /** Another password for the address just signed in with on this page (`signIn` first, always). */
-  renew(password: string): Promise<Answer>;
   /** The password is lost: a new account takes the place of the old one. */
   startOver(form: { address: string; password: string }): Promise<Answer>;
   /** Takes the account off the device. The children's records are not its business (storage/family.ts). */
@@ -190,5 +188,6 @@ export const deviceAccounts: DeviceAccounts = {
   back: () => Promise.resolve(no('unknown')),
   code: () => Promise.resolve(no('unknown')),
   link: () => Promise.resolve(no('unknown')),
+  resend: () => Promise.resolve(),
   forgot: () => Promise.resolve(null),
 };

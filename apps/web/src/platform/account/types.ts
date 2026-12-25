@@ -23,10 +23,12 @@ export type Step =
 export type Failure =
   /** The address, the password or the code: never which, and the same for an address nobody has. */
   | 'credentials' | 'code'
-  /** Too many wrong tries: `wait` seconds until the next. */
-  | 'slow'
-  /** The password is one of those tried first, or one known to be out in the world. */
-  | 'easy'
+  /** Too many wrong tries: `wait` seconds until the next. The server's: this account is shut for a while, this network is. */
+  | 'slow' | 'locked' | 'busy'
+  /** A new password: too short, one of those tried first, or one known to be out in the world. */
+  | 'short' | 'easy' | 'known'
+  /** The link from the message is used or too old. */
+  | 'stale'
   /** The address was not confirmed yet (the message was sent again). */
   | 'unverified'
   /** The provider was closed, or what came back is not what was asked for or is too old. */
@@ -65,6 +67,10 @@ export interface Accounts {
   code(digits: string): Promise<Answer>;
   /** The password asked for by `{ step: 'link' }`: the new way opens the old account from now on. */
   link(password: string): Promise<Answer>;
+  /** Another password: for who has just signed in on this page (the device), or for the `token` of the message (the server). */
+  renew(password: string, token?: string): Promise<Answer>;
+  /** Sends once more the message that confirms an address. */
+  resend(to: string): Promise<void>;
   /** The password is lost: a message where there can be one; `null` where there cannot (this device: start over). */
   forgot(address: string): Promise<Answer | null>;
   signOut(): Promise<void>;
