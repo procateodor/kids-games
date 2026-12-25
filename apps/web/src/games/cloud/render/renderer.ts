@@ -13,6 +13,7 @@ import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, typ
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
+import { drawWatcher, type Feeling } from '../../kit/watchers';
 
 /**
  * The Little Cloud's picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -45,6 +46,10 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number behind the cloud: its height is where it was made; along the course it keeps its place from the cloud. */
 interface Popup { on: boolean; y: number; value: number; text: string; color: string; born: number; big: boolean }
 
+/** Where the last endless run of each difficulty ended, as long as the app is open: a friend waits there in the next one. A run shorter than `WAITS_FROM` leaves him where he was. */
+const lastEnd = new Map<string, number>();
+const WAITS_FROM = 40;
+
 export class CloudRenderer {
   /** Where the things were at the step before (kit/trail.ts, D-175), and how far between the two steps this frame is. */
   private readonly trail = new Trail();
@@ -56,6 +61,10 @@ export class CloudRenderer {
   /** The theme's palette, the place this run is drawn in, and the palette as it is there. */
   private theme: Palette;
   private place: Place = 1;
+  /** Where the last endless run ended a friend waits in this one (0: nobody), and when he was passed. */
+  private waits = 0;
+  private metAt = -Infinity;
+  private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(200);
   private pal: Palette;
@@ -134,6 +143,8 @@ export class CloudRenderer {
     this.cfg = cfg;
     this.place = placeOf(cfg);
     this.marks.begin(cfg.mode === 'endless');
+    this.waits = (cfg.mode === 'endless' && lastEnd.get(cfg.levelId)) || 0;
+    this.metAt = -Infinity;
     this.pal = inPlace(this.theme, this.place);
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -376,6 +387,7 @@ export class CloudRenderer {
     drawGround(ctx, pal, see, this.place, ground, this.cam - this.at);
 
     this.drawMark(ground, now);
+    this.drawWaiting(ground, now);
     // the finish line, where the sky has one: a chequered post from the top to the grass
     if (cfg.goal?.kind === 'distance') {
       const fx = this.sx(cfg.goal.cells + NORI_R);
@@ -468,6 +480,27 @@ export class CloudRenderer {
     if (this.closest > 0.12 || now - this.nearAt < 1500 || now - this.hurtAt < 1400) return;
     this.nearAt = now; this.nearFrom = this.closeFrom;
     this.onNear?.();
+  }
+
+  /** The run ended `at` so far along: in an endless one a friend waits there next time. */
+  ended(at: number): void { if (this.cfg?.mode === 'endless' && at >= WAITS_FROM) lastEnd.set(this.cfg.levelId, at); }
+  /** True at the step that passes the friend who waits where the last run ended, once. */
+  meets(at: number, now: number): boolean {
+    if (!this.waits || this.metAt > 0 || at < this.waits) return false;
+    this.metAt = now;
+    return true;
+  }
+  /** The friend who waits where the last run ended, with a flag. A picture only: nothing to run into. */
+  private drawWaiting(ground: number, now: number) {
+    const { ctx, cell, feel } = this;
+    const x = this.sx(this.waits);
+    if (!this.waits || x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
+    const y = ground;
+    const u = cell * 0.36;
+    feel.now = now; feel.still = this.reducedMotion;
+    feel.joy = this.metAt > 0 ? 1 : clamp01(1.4 - Math.abs(this.waits - this.cam) / 5);
+    drawFlag(ctx, 3, x + u * 1.15, y, u * 3, now, this.reducedMotion);
+    drawWatcher(ctx, 'oac', x, y - u, u, 2, feel, -0.7, -0.2, 'rgba(20, 30, 40, 0.16)');
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */

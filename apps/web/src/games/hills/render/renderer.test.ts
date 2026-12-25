@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel } from '../engine/config';
 import { createGame, setPedal, tick } from '../engine/game';
-import { levelById } from '../engine/levels';
+import { LEVELS, levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { HillsRenderer } from './renderer';
 
@@ -62,5 +62,28 @@ describe('the hills drawn full screen (D-177)', () => {
     const cv = (r as unknown as { canvas: HTMLCanvasElement }).canvas;
     expect(cv.width * cv.height).toBeLessThanOrEqual(4_210_000);
     expect(cv.width / cv.height).toBeCloseTo(2560 / 1440, 2);
+  });
+});
+
+describe('the friend who waits where the last endless run ended', () => {
+  it('is passed once; a very short run leaves him where he was, and a level has nobody', () => {
+    const r = new HillsRenderer(fakeCanvas(), readPalette(document.body));
+    const classic = configForEndless('classic', 1);
+    r.setConfig(classic);
+    expect(r.meets(500, 10)).toBe(false);
+    r.ended(300);
+    r.setConfig(classic);
+    expect([299, 300, 301].map((at) => r.meets(at, 20))).toEqual([false, true, false]);
+    r.ended(12);
+    r.setConfig(classic);
+    expect(r.meets(299, 30)).toBe(false);
+    expect(r.meets(310, 30)).toBe(true);
+    // each pace has its own, and a level none
+    r.setConfig(configForEndless('calm', 1));
+    expect(r.meets(9999, 40)).toBe(false);
+    r.setConfig(configFromLevel(LEVELS[0]!, 1));
+    r.ended(300);
+    r.setConfig(configFromLevel(LEVELS[0]!, 1));
+    expect(r.meets(9999, 50)).toBe(false);
   });
 });

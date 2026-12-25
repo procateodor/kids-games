@@ -142,6 +142,18 @@ describe('the pedals', () => {
     expect(tries('endless')).toEqual([2, 'lost']);
   });
 
+  it('a car that creeps over a ramp comes down on its wheels: nothing in the hand could have saved it from its nose', () => {
+    for (const size of [1.1, 1.4, 1.64]) for (const slow of [1.5, 2]) for (let seed = 1; seed <= 6; seed++) {
+      const s = createGame(cfg({ seed, goal: { kind: 'flag', cells: 400 } }, { shapes: ['ramp'], size, acorns: 0 }));
+      while (s.status === 'playing' && s.x < 45 && s.timeMs < 60_000) {
+        const up = lieAt(s.land, s.x) - s.a;
+        setPedal(s, !s.g0 && !s.g1 ? 0 : up > 0.22 ? 0 : s.vx < slow ? 1 : s.vx > slow + 0.5 ? -1 : 0);
+        tick(s);
+      }
+      expect(s.status, `size ${size}, ${slow} cells a second, #${seed}`).toBe('playing');
+    }
+  });
+
   it('on its nose it drops back when the brake is let go', () => {
     const s = onFlat();
     Object.assign(s, { a: 1.5, y: groundAt(s.land, s.x) - 0.95, vx: 0, vy: 0, w: 0, c0: 0, c1: 0, g0: false, g1: false });

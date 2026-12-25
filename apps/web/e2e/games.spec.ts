@@ -461,3 +461,33 @@ for (const g of BOT_GAMES) {
     await expect(page.getByRole('heading', { name: 'Fără sfârșit' })).toHaveCount(g.endless === false ? 0 : 2);
   });
 }
+
+test('the header is one solid colour up to the top of the screen, and follows the unit bar’s colour (D-232)', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // as on the Home Screen of a phone with a notch, where the page reaches under the phone's own status bar
+  if (browserName === 'chromium') await (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride' as never, { insets: { top: 59, bottom: 34 } } as never);
+  await page.goto('/jocuri/zidul/');
+  const look = () => page.evaluate(() => {
+    const strip = document.querySelectorAll<HTMLElement>('[data-header-tint]');
+    const ground = strip[0]?.firstElementChild;
+    const bar = document.querySelector('[data-slot="unit-banner"]')!;
+    return {
+      strips: strip.length, strip: strip[0] && getComputedStyle(strip[0]).backgroundColor, ground: ground && getComputedStyle(ground).backgroundColor,
+      height: ground?.getBoundingClientRect().height, theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content,
+      bar: getComputedStyle(bar).backgroundColor, top: Math.round(bar.getBoundingClientRect().top), page: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+  await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
+  await expect.poll(async () => { const l = await look(); return [l.strips, l.strip === l.page, l.ground === l.page, l.theme === l.page, l.height]; }).toEqual([1, true, true, true, 59]);
+  const seen = new Set<string>();
+  for (const n of [0, 1, 2]) {
+    await page.evaluate((k) => { const d = document.querySelectorAll('[data-slot="unit-divider"]')[k]!; scrollTo(0, d.getBoundingClientRect().top + scrollY - 100); }, n);
+    // the bar pins under the status bar, and all four are its colour once its fade has ended
+    await expect.poll(async () => { const l = await look(); return [l.top, l.strips, l.strip === l.bar, l.ground === l.bar, l.theme === l.bar, l.bar !== l.page && !seen.has(l.bar)]; }).toEqual([59, 1, true, true, true, true]);
+    await page.waitForTimeout(500);
+    seen.add((await look()).bar);
+  }
+  expect(seen.size).toBe(3);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(async () => { const l = await look(); return [l.strip === l.page, l.ground === l.page, l.theme === l.page]; }).toEqual([true, true, true]);
+});

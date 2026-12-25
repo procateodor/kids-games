@@ -64,10 +64,19 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   // What the panel leads to (the reset's question, the diagnostics) opens once the panel has slid away: it came up while
   // the panel was still leaving, one's words over the other's. Not over the panel: a sheet and a dialog each keep their
   // own list of open windows, so Escape closes the lower one, and the page under both stays dead once they are gone.
-  // (a clock as well: should the panel's way out never be reported as over, the question must still come)
+  // (a clock as well: should the panel's way out never be reported as over, the question must still come. After it, some
+  // drawn frames too while the panel is still there: on a slow tablet the way out took longer than the clock, and both stood)
   const next = useRef<{ open(): void; late: number } | null>(null);
   const openNext = () => { const n = next.current; next.current = null; if (n) { window.clearTimeout(n.late); n.open(); } };
-  const leadTo = (open: () => void) => { next.current = { open, late: window.setTimeout(openNext, 500) }; setOpen(false); };
+  const leadTo = (open: () => void) => {
+    let frames = 0;
+    const look = () => {
+      const mine = next.current;
+      if (mine && ++frames < 20 && document.querySelector('[data-slot="sheet-content"]')) requestAnimationFrame(look); else openNext();
+    };
+    next.current = { open, late: window.setTimeout(look, 500) };
+    setOpen(false);
+  };
   const onGone = (e: Event) => { if (next.current) { e.preventDefault(); openNext(); } };
   // the key they were opened with is no more, so the focus goes back to the gear (it was left on nothing)
   const key = useRef<HTMLButtonElement>(null);
