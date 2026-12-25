@@ -140,6 +140,7 @@ export const routes = [
       { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
       { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
       { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
+      { path: '/jocuri/profil', lazy: async () => ({ Component: (await import('@/screens/Profile/ProfilePage')).ProfilePage }) },
       ...GAMES.flatMap(gameRoutes),
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and

@@ -4,7 +4,8 @@
     "home": "Poiana — games",
     "games": "Games",
     "league": "Leaderboard",
-    "quests": "Quests"
+    "quests": "Quests",
+    "me": "Me"
   },
   "header": {
     "classroom": "Classroom mode",
@@ -243,6 +244,8 @@
     "leagueDescription": "Poiana's weekly leaderboard: every level brings XP, and XP lifts you up the table and into the next league.",
     "quests": "Quests and achievements | Poiana",
     "questsDescription": "Poiana's daily quests, with chests to open, and your achievements, level by level.",
+    "profile": "My profile | Poiana",
+    "profileDescription": "Your character in Poiana: choose who you are, dress up as you like and win new things by playing.",
     "game": "{{title}}, an educational game for children | Poiana",
     "notFound": "Page not found | Poiana"
   },
@@ -267,7 +270,8 @@
       "security": "Security",
       "data": "My data",
       "league": "Leaderboard",
-      "quests": "Quests"
+      "quests": "Quests",
+      "me": "My profile"
     },
     "settings": {
       "light": "Light look",
