@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { takeKept } from '@/platform/storage/safeStorage';
 import { useGamificationStore } from './store';
 import type { GamificationData } from './types';
 
@@ -29,7 +30,8 @@ export function useNow(periodMs = 30_000): number {
 /** Stores what time did (missed days, hearts, a new week) once on mount and whenever the tab comes back. */
 export function useGamificationSync(): void {
   useEffect(() => {
-    const run = () => { if (document.visibilityState !== 'hidden') useGamificationStore.getState().sync(); };
+    // (a page that slept while another one played reads what is kept before it writes)
+    const run = () => { if (document.visibilityState === 'hidden') return; takeKept(useGamificationStore); useGamificationStore.getState().sync(); };
     run();
     document.addEventListener('visibilitychange', run);
     return () => document.removeEventListener('visibilitychange', run);

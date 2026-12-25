@@ -147,7 +147,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     if (earned.xp.dailyGoalReached) firstDay.current = newcomer;
     if (earned.xp.dailyGoalReached) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: null };
     // (runs after the one that reached the goal, before leaving, add to the news)
-    if (proud.current) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: climbed[0] ?? proud.current.passed };
+    if (proud.current && earned.xp.today >= proud.current.xp) proud.current = { xp: earned.xp.today, streak: earned.streak.current, passed: climbed[0] ?? proud.current.passed };
   };
   const next = () => {
     const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
@@ -172,7 +172,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
       {!entered && !canPlay ? (
         <NoHearts locale={locale} still={still} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
-          onPractice={module.endless ? () => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true }) : undefined}
+          onPractice={module.endless ? () => leave(() => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true })) : undefined}
           onOther={() => leave(() => navigate(GAMES_PATH))}
           onBack={() => leave(() => navigate(page))} />
       ) : (

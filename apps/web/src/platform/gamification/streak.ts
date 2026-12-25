@@ -13,6 +13,10 @@ const recent = (days: string[], today: string) => days.filter((d) => daysBetween
 export function normalizeStreak(s: Streak, now: Clock): { streak: Streak; freezesUsed: number; lost: number } {
   const today = dayKey(now);
   if (!s.coveredThrough) return { streak: s.current === 0 ? s : { ...s, current: 0 }, freezesUsed: 0, lost: 0 };
+  // a run played while the clock was set back left that day as the last one covered: once the clock is right again, the
+  // last day covered is the latest one the child really has
+  const last = [s.coveredThrough, ...s.activeDays, ...s.frozenDays].filter((d) => daysBetween(d, today) >= 0).sort().at(-1);
+  if (last && last !== s.coveredThrough && daysBetween(s.coveredThrough, today) > 1) return normalizeStreak({ ...s, coveredThrough: last }, now);
   const gap = daysBetween(s.coveredThrough, today);
   if (gap <= 1) return { streak: s, freezesUsed: 0, lost: 0 };       // today or yesterday (or a clock set back)
   const missed = gap - 1;

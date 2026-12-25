@@ -160,6 +160,7 @@ u7-1
 " bookl book Mum reads me a ____ at bedtime.
 " moons moon At night I can see the ____.
 " snowa snow We make a big man out of ____.
+* basket s 5
 u7-2
 " nesta nest The bird sits on its eggs in a ____.
 " apples apples The basket is full of red ____.
@@ -169,10 +170,12 @@ u7-2
 u7-3
 " honeyt honey The bear loves to eat ____.
 " teethn teeth I brush my ____ before bed.
+" cookies cookies We baked a tray of sweet ____.
 + ttreenai rain23 train31d tree31 tent15
 u7-4
 o long 4 20 17
 " ladders ladder I climb the tree on a ____.
+" sledges sledge I go down the snowy hill on a ____.
 u7-5
 " frienda friend I play in the park with my ____.
 " doorb door I open the ____ with a key.
@@ -186,38 +189,49 @@ u7-6
 u7-7
 " swima swim Fish ____ in the sea.
 " tabler table We all eat at the big ____.
+* planet t 6
 " caken cake My birthday ____ has six candles.
 + starin train12 rain31d ant51d star11d
 u7-8
+" mittens mittens My hands are warm in my ____.
 + castlleb cat23d ball14 table41d castle11 bat43
 + pencil pencil12 pen21d pin51d
 u8-1
 < topena top pot ten net pan nap
 " pinka pink The pig has a ____ nose.
+" gardenp garden Grandma grows flowers in her ____.
 = hatcr hat cat car
 u8-2
 = catpmo cat cap map mop
 < tubgm tub but gum mug
+" present present I open my birthday ____.
 < nowsa now won saw was
 u8-3
 = dogle dog log leg
 < starloop star rats loop pool
-* silent l 5
+" blanket blanket My soft ____ keeps me warm in bed.
+* silent l 6
 u8-4
 o gold 5 20 14
+" treasure treasure A chest full of ____ lay on the island.
 < stepar step pets part trap
 u8-5
 = cakelib cake lake like bike
+" musicat music I dance when I hear ____.
 = henpaf hen pen pan fan
+* planets s 4
 u8-6
 " castler castle The king lives in a big ____.
 = shipote ship shop stop step
+" crownes crown The queen has a gold ____ on her head.
 < wolfkeep wolf flow keep peek
 u8-7
 = boatcg boat coat goat
 # animals lionsate snail11 lion51d seal11d ant13
+" squirrel squirrel The ____ hides its nuts in the tree.
 _ aeio stAr nOse whEel
 u8-8
+" friends friends I dance at the feast with all my ____.
 + snailtr train12 rain31d snail51d star11d nail34
 + planetm planet11 lamp21d plant24
 `;

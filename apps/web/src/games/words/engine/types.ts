@@ -73,6 +73,8 @@ export interface LevelDef {
   /** The second star: so many words for the jar; 0 asks to do with little of a friend's help instead, `asks` times at most. */
   more: number;
   asks: number;
+  /** Whether a touched picture tells the first letter of its word too. */
+  tells: boolean;
   /** The third star: so many tries that found nothing at most. */
   misses: number;
   /** Seconds of quiet before a friend points at the first letters. */
@@ -94,6 +96,7 @@ export interface GameConfig {
   misses: number;
   more: number;
   asks: number;
+  tells: boolean;
   patience: number;
   given: number;
   crate: Crate | null;
@@ -134,6 +137,8 @@ export type GameEvent =
   | { type: 'shuffle' }
   | { type: 'stir' }
   /** A friend points: at which stones, one after another, and for which word of the board. */
+  /** A picture was touched: what it is gets told, and in the first unit its word's first letter. */
+  | { type: 'tell'; slot: number; first: string }
   | { type: 'point'; ids: readonly number[]; slot: number; asked: boolean }
   /** The sack is empty: these are the last letters. */
   | { type: 'last' }
@@ -190,6 +195,8 @@ export interface GameState {
   aided: boolean;
   /** How often a friend was asked. */
   asked: number;
+  /** The picture last touched: help is about its word. */
+  eyed: number | undefined;
   /** Steps without a letter touched. */
   quiet: number;
   hint: Hint | null;

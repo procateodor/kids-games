@@ -5,6 +5,7 @@ import { layBoard } from '../engine/board';
 import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
 import { beside } from './beside';
+import { fetchPictures, pictureOf } from './pictures';
 import { layoutCrate, layoutLevel, seatAt } from './layout';
 import { readPalette } from './palette';
 import { WordsRenderer } from './renderer';
@@ -94,6 +95,12 @@ describe('the picture', () => {
     }
   });
 
+  it('a found word shows what it is, in any common form, and never the other language’s namesake', async () => {
+    await Promise.all([fetchPictures('ro', 8), fetchPictures('en', 8)]);
+    expect(['capră', 'calul', 'casa', 'mere', 'copac', 'car', 'pin', 'poveste'].map((w) => pictureOf(w, 'ro'))).toEqual(['capră', 'cal', 'casă', 'măr', 'copac', null, null, null]);
+    expect(['goat', 'apples', 'bus', 'ant', 'cub', 'pod', 'pat', 'arc'].map((w) => pictureOf(w, 'en'))).toEqual(['goat', 'apple', 'bus', 'ant', null, null, null, null]);
+  });
+
   it('the arrows lead from any letter to any other, in a heap too, and stay where they are at the edge', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const s = crate('turbo', 'ro', seed); rest(s);
@@ -157,6 +164,24 @@ describe('the picture', () => {
       go(300);
       expect(calls.some((c) => c.startsWith('text:+'))).toBe(true);
       expect((r as unknown as { shows: unknown[] }).shows).toEqual([]);
+    }
+  });
+
+  it('a word said while the stones of the last one still pop: both are held up whole, paid and gone', () => {
+    for (const seed of [3, 4, 5]) {
+      const s = crate('classic', 'ro', seed); const { r, calls } = make(s);
+      let now = 0;
+      const go = (steps: number) => { for (let i = 0; i < steps; i++) { now += 1000 / 60; r.onEvents(run(s, 1), s, now); r.draw(s, 1, now); } };
+      go(300); rest(s);
+      const pair = s.lying!.flatMap((a) => s.lying!.filter((b) => !b.ids.some((id) => a.ids.includes(id))).map((b) => [a, b] as const))[0]!;
+      const say = (ids: readonly number[]) => { for (const id of ids) tap(s, id); submit(s); };
+      const before = s.words;
+      say(pair[0].ids); go(3); say(pair[1].ids);
+      expect(s.words).toBe(before + 2);
+      calls.length = 0;
+      go(400);
+      expect((r as unknown as { shows: unknown[] }).shows).toEqual([]);
+      expect(new Set(calls.filter((c) => c.startsWith('text:+'))).size).toBeGreaterThan(0);
     }
   });
 

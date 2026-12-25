@@ -49,6 +49,21 @@ describe('the things on their way', () => {
     expect(b.at(3).y - held.y).toBeCloseTo(-30, 1);
   });
 
+  it('on a slow device the lower things of a dragged run hang under the top one all the same', () => {
+    // (a spring this stiff, taken in one step of 50 ms, throws a thing twice as far on every frame)
+    const b = board();
+    b.lift(4);
+    b.play(200);
+    b.view.drag({ x: 200, y: 300 });
+    let now = 5000;
+    b.view.draw(now);
+    for (let i = 0; i < 40; i++) {
+      b.view.drag({ x: 200 + (i % 2) * 6, y: 300 });
+      b.view.draw(now += 50);
+      for (const id of [2, 1, 0]) expect(Math.abs(b.at(id).x - b.at(3).x)).toBeLessThan(40);
+    }
+  });
+
   it('lifted and left there it begins to bob from where it stopped, and the finger takes it from where it is seen', () => {
     const b = board();
     b.lift(1);

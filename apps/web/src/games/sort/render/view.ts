@@ -183,8 +183,12 @@ export class BoardView {
       if (taken) { p.ox = p.x - d.x; p.oy = p.y + this.bob(p, this.now) - d.y; p.vx = 0; p.moving = false; p.landed = 0; }
       if (nth === 0 || this.still) p.x = d.x + p.ox * far;
       else {
-        p.vx += ((above - p.x) * SWING.stiff - p.vx * SWING.damp) * dt;
-        p.x += p.vx * dt;
+        // (in short steps: a frame of 40 ms or more would throw this spring further every time)
+        for (let left = dt; left > 0; left -= 0.01) {
+          const h = Math.min(0.01, left);
+          p.vx += ((above - p.x) * SWING.stiff - p.vx * SWING.damp) * h;
+          p.x += p.vx * h;
+        }
       }
       p.y = d.y + p.oy * far;
       above = p.x;
