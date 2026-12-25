@@ -7,6 +7,7 @@ import { applyTheme, resolveTheme, watchSystemTheme } from '../settings/theme';
 import { safeStorage, storageStatus } from '../storage/safeStorage';
 import { initI18n } from '../i18n/init';
 import { useToasts } from '@/ui/toastStore';
+import { useGamificationStore } from '@/platform/gamification';
 import { findSystemVoice, loadVoiceScript, speakWithSystemVoice, voiceText } from '../audio/voice';
 
 const mm = (matching: string[]) => {
@@ -197,12 +198,14 @@ describe('voice script and system voice (doc 09 §3.3, §4)', () => {
 });
 
 describe('useOfflineStatus', () => {
+  const played = (runs: number) => useGamificationStore.setState((s) => ({ data: { ...s.data, stats: { ...s.data.stats, runs } } }));
+  beforeEach(() => played(1));
   it('reports ready, records the build and passes on a waiting update', async () => {
     await initI18n('ro');
     vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [true], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     renderHook(() => useOfflineStatus());
-    await act(async () => {});
+    await act(async () => { await import('@/platform/gamification'); });
     expect(useOfflineStore.getState()).toMatchObject({ state: 'ready', updateAvailable: true });
     expect(localStorage.getItem(OFFLINE_KEY)).toBeTruthy();
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
@@ -221,6 +224,25 @@ describe('useOfflineStatus', () => {
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(false);
     act(() => quiet.rerender({ on: false }));
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
+    vi.doUnmock('virtual:pwa-register/react');
+  });
+
+  it('says nothing to a child who has not played yet; once, after their first run', async () => {
+    await initI18n('ro');
+    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    const { useOfflineStatus } = await import('../offline/useOfflineStatus');
+    localStorage.removeItem(OFFLINE_KEY);
+    useToasts.setState({ queue: [] });
+    played(0);
+    renderHook(() => useOfflineStatus());
+    await act(async () => { await import('@/platform/gamification'); });
+    const told = () => useToasts.getState().queue.filter((t) => t.id === 'offline-ready').length;
+    expect(told()).toBe(0);
+    act(() => played(1));
+    expect(told()).toBe(1);
+    useToasts.setState({ queue: [] });
+    act(() => played(2));
+    expect(told()).toBe(0);
     vi.doUnmock('virtual:pwa-register/react');
   });
 });
