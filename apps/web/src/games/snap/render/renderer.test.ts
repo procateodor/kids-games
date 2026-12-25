@@ -81,6 +81,31 @@ test.each(['u4-8', 'u6-7', 'u5-5', 'u7-4', 'u8-6'])('%s: what is chosen comes to
   vi.unstubAllGlobals();
 });
 
+test('what lies on the table is painted when it changes, not in every frame', () => {
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const r = new SnapRenderer(fakeCanvas().canvas, readPalette(document.body));
+  r.resize(820, 1100, 2); r.reset();
+  const s = createGame(configFromLevel(LEVELS.find((l) => l.id === 'u4-8')!));
+  const { lying } = r as unknown as { lying: { paints: number }[] };
+  const m = newMind();
+  let now = 1000; let frames = 0; let changes = 0;
+  for (let n = 0; n < 60 * 60 && s.status === 'playing'; n++) {
+    botMove(s, m);
+    const ev = tick(s);
+    now += 1000 / 60;
+    if (ev.length) r.onEvents(ev, s, now);
+    changes += ev.filter((e) => ['enter', 'line', 'snap', 'wave'].includes(e.type)).length;
+    if (n % 3 === 0) { r.draw(s, 0.5, now); frames++; }
+  }
+  expect(s.status).toBe('won');
+  const paints = Math.max(...lying.map((q) => q.paints));
+  expect(paints).toBeGreaterThan(5);
+  // (what waits is laid again at each of them, and each brings two pieces at the most)
+  expect(paints).toBeLessThanOrEqual(1 + changes * 3);
+  expect(paints).toBeLessThan(frames / 5);
+  vi.unstubAllGlobals();
+});
+
 test.each([1, 1.35])('the mark to hold at lights up exactly where the rule counts the stay (ease %s)', (ease) => {
   vi.stubGlobal('Path2D', class { addPath() {} });
   const { canvas } = fakeCanvas();
