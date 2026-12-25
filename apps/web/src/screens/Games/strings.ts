@@ -26,6 +26,14 @@ export interface GamesStrings {
     /** One of the day's quests, still to do. */
     quest: (title: string) => string;
   };
+  /** The child's own meadow: what has come to it, and what comes next. */
+  meadow: { title: string; lead: string; grew: (thing: string) => string; next: (stars: number, thing: string) => string; full: string; here: string; /** The friend's key, that says the line aloud. */ say: string };
+  /** The picture of a week just gone. */
+  week: { title: string; /** The same picture for a child back after some days away. */ back: string; days: (n: number) => string; games: string; stars: string; levels: string; xp: string; ack: string };
+  /** Three games for today. */
+  three: { title: string; lead: string; new: string; friend: string };
+  /** A game not played yet, on its own page. */
+  meet: { new: string; play: string; watch: (game: string) => string };
   /** The day's goal reached, on the way out of a run: a proud moment, and a good place to stop. */
   dayDone: { title: string; xp: (n: number) => string; chests: (n: number) => string; lead: string; more: string; stop: string };
   /** The hub's filters (D-168): the ages, the progress, the domain and the way to play in the drawer, the favourites beside it. */
@@ -122,6 +130,20 @@ const ro: GamesStrings = {
     play: 'Joacă',
     quest: (title) => `Misiune: ${title}`,
   },
+  meadow: {
+    title: 'Poiana ta',
+    lead: 'Crește cu fiecare stea și tot ce vine în ea rămâne al tău.',
+    grew: (t) => `Uite ce e nou în poiana ta: ${t}!`,
+    next: (n, t) => `Încă ${n === 1 ? 'o stea' : roCount(n, 'stea', 'stele')} și poiana ta primește ${t}!`,
+    full: 'Poiana ta le are pe toate. Ce frumos ai crescut-o!',
+    here: 'Au venit în poiană', say: 'Ascultă',
+  },
+  week: {
+    title: 'Ce săptămână frumoasă!', back: 'Bine ai revenit! Uite ce frumos ai jucat!', days: (n) => (n === 1 ? 'Ai jucat o zi' : `Ai jucat ${roCount(n, 'zi', 'zile')}`),
+    games: 'Jocurile jucate', stars: 'Stele', levels: 'Niveluri', xp: 'XP', ack: 'Super!',
+  },
+  three: { title: 'Trei jocuri pentru azi', lead: 'Mâine vin altele.', new: 'Nou', friend: 'Îl știi' },
+  meet: { new: 'Joc nou', play: 'Joacă', watch: (g) => `Așa se joacă ${g}` },
   dayDone: {
     title: 'Ținta de azi e atinsă!',
     xp: (n) => `Ai strâns ${roDe(n)} XP azi`,
@@ -300,6 +322,20 @@ const en: GamesStrings = {
     play: 'Play',
     quest: (title) => `Quest: ${title}`,
   },
+  meadow: {
+    title: 'Your meadow',
+    lead: 'It grows with every star, and all that comes to it stays yours.',
+    grew: (t) => `Look what’s new in your meadow: ${t}!`,
+    next: (n, t) => `${enCount(n, 'more star', 'more stars')} and your meadow gets ${t}!`,
+    full: 'Your meadow has everything. How beautifully you grew it!',
+    here: 'Now in your meadow', say: 'Listen',
+  },
+  week: {
+    title: 'What a lovely week!', back: 'Welcome back! Look how well you played!', days: (n) => `You played on ${enCount(n, 'day', 'days')}`,
+    games: 'Games you played', stars: 'Stars', levels: 'Levels', xp: 'XP', ack: 'Great!',
+  },
+  three: { title: 'Three games for today', lead: 'New ones come tomorrow.', new: 'New', friend: 'You know it' },
+  meet: { new: 'New game', play: 'Play', watch: (g) => `How ${g} is played` },
   dayDone: {
     title: 'Today’s goal reached!',
     xp: (n) => `You earned ${n} XP today`,
