@@ -147,6 +147,9 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
   );
 }
 
+/** A card's one link, laid over all of it. */
+const WHOLE_CARD = 'absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
 interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
 
 /**
@@ -162,8 +165,7 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
     <article data-new-game={game.id}
       className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:active]:translate-y-0.5')}>
       {/* (over the whole card, under the bookmark) */}
-      <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen}
-        className="absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring" />
+      <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
       <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
       <div className="flex flex-1 items-center gap-2 p-3 max-[359px]:p-2">
@@ -293,7 +295,9 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
     // finger gets no hover, so nothing moves under it (Tailwind's `hover:` is for devices that can hover). It always
     // has a translate (0 at rest): going from none to one made the browser lay the page out again each time a card
     // passed under a still mouse during a scroll
-    <article className={cn('slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
+    <article className={cn('group/card slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
+      {/* (over the whole card, under the bookmark: children press the picture first, and it did nothing) */}
+      <Link to={href} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
@@ -318,9 +322,8 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, onOpen, s
             </li>
           ))}
         </ul>
-        <Button asChild className="min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2">
-          <Link to={href} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<ArrowRight aria-hidden /></Link>
-        </Button>
+        {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
+        <span aria-hidden className={cn(buttonVariants(), 'min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink max-[19rem]:px-2 group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>
       </div>
     </article>
   );

@@ -36,6 +36,16 @@ describe('the games not played yet', () => {
     expect(useHub.getState().favourites).toEqual(['livada']);
   });
 
+  it('the card of a game under way opens wherever it is pressed too, by one link, its bookmark apart', () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { racheta: { levels: {}, endlessBest: { calm: 50 } } } } }));
+    page();
+    const link = list().getByRole('link', { name: 'Continuă Racheta' });
+    const card = link.closest('article')!;
+    expect(link).toHaveClass('absolute', 'inset-0');
+    expect(card.querySelectorAll('a')).toHaveLength(1);
+    expect(card.querySelectorAll('button')).toHaveLength(1);
+  });
+
   it('in the other orders every game has the same card, so the rows keep their order', () => {
     page('/jocuri/?ordine=alfabetic');
     expect(tiles()).toEqual([]);
