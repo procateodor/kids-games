@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, RotateCw } from 'lucide-react';
 import { ProblemPage } from '@/ui/ProblemPage';
@@ -20,9 +20,11 @@ export function RouteError() {
   useEffect(() => {
     if (!notFound) { console.error(error); window.dispatchEvent(new CustomEvent('poiana:error', { detail: error })); }
   }, [error, notFound]);
-  useEffect(() => {
+  // (before the page is painted, and with a look at the net as it is now: one that came back in between was never heard of)
+  useLayoutEffect(() => {
     if (!offline) return;
     const again = () => location.reload();
+    if (navigator.onLine) { again(); return; }
     window.addEventListener('online', again);
     return () => window.removeEventListener('online', again);
   }, [offline]);
