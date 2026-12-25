@@ -17,6 +17,8 @@ export const FLY = 25;
 /** Between two stones that pop, and two that drop in. */
 export const POP = 5;
 const DROP = 4;
+/** From a feast's last word to its picture: the word has its moment first. */
+const FEAST = 50;
 /** After this many tries in a row that found nothing a friend helps at once. */
 const HELP_AFTER = 2;
 /** A level's points for a letter, on the board and for the jar; the crate's for a whole word by its length. */
@@ -31,7 +33,7 @@ export function createGame(cfg: GameConfig, lex: Lexicon): GameState {
   const s: GameState = {
     cfg, status: 'playing', rng: cfg.seed | 0, step: 0, timeMs: 0, score: 0, stones: [], path: [], cells: [], slots: [], flights: [], jar: [], words: 0, longest: '', tried: new Set(),
     leaves: cfg.leaves, misses: 0, missRow: 0, asked: 0, quiet: 0, hint: null, w: 5.4, sack: 0, popped: [], coming: [], rest: 0, lying: null, nextId: 0, goldDue: 0, endAt: 0, plan: null, swift: false, events: [],
-    round: 0, got: 0, list: [], crate: null, typed: '', stirs: 0,
+    round: 0, got: 0, list: [], crate: null, typed: '', stirs: 0, aided: false,
   };
   books.set(s, lex);
   if (cfg.crate) { s.crate = cfg.crate; openCrate(s); } else lay(s, 0);
@@ -42,7 +44,7 @@ export const roundOf = (s: GameState): Round | undefined => s.cfg.rounds[s.round
 /** Lays a level's round on the table. The leaves, the jar and the score go on. */
 function lay(s: GameState, n: number): void {
   const r = s.cfg.rounds[n]!;
-  Object.assign(s, { round: n, got: 0, list: [], path: [], typed: '', flights: [], hint: null, quiet: 0, stones: [], popped: [], coming: [], lying: null, plan: null, rest: 0, stirs: 0, goldDue: 0, endAt: 0 });
+  Object.assign(s, { round: n, got: 0, list: [], path: [], typed: '', flights: [], hint: null, quiet: 0, stones: [], popped: [], coming: [], lying: null, plan: null, rest: 0, stirs: 0, goldDue: 0, endAt: 0, aided: false });
   const { cells, slots } = layBoard(r);
   s.cells = cells; s.slots = slots;
   s.crate = r.kind === 'crate' ? { stones: r.stones!, sack: r.sack!, back: [0], miss: 0, aim: r.aim } : null;
@@ -62,7 +64,7 @@ function lay(s: GameState, n: number): void {
 function openCrate(s: GameState): void {
   const c = s.crate!;
   s.sack = c.sack;
-  for (let i = 0; i < c.stones; i++) s.coming.push({ stone: dropped(s, i), at: s.step + 6 + Math.floor(i * 2.6) });
+  for (let i = 0; i < c.stones; i++) s.coming.push({ stone: dropped(s, i), at: s.step + 6 + i * DROP });
   // the golden ones lie in the middle of the heap, neither on the floor nor on top
   if (c.aim === 'gold') { const n = roundOf(s)!.need; for (let i = 0; i < n; i++) s.coming[Math.floor(c.stones * (0.3 + (0.45 * (i + rand(s) * 0.8)) / n))]!.stone.gold = true; }
   lookAhead(s, 5);
@@ -171,11 +173,14 @@ export function submit(s: GameState): void {
   if (s.crate) inCrate(s, word, ids, gold); else if (kind === 'free') onList(s, word, ids, gold); else onBoard(s, word, ids, gold);
 }
 
+const regrow = (s: GameState): void => { s.leaves = Math.min(s.cfg.leaves, s.leaves + 1); };
 function found(s: GameState, word: string): void {
   s.words++;
   s.missRow = 0;
+  s.aided = false;
   s.hint = null;
   if (word.length > s.longest.length) s.longest = word;
+  if (s.cfg.grow === 'word') regrow(s);
 }
 
 function toPlaces(s: GameState, at: number, ids: number[], cells: readonly number[], gold: boolean): void {
@@ -183,7 +188,6 @@ function toPlaces(s: GameState, at: number, ids: number[], cells: readonly numbe
   const points = word.length * POINTS.board * (gold ? 2 : 1);
   s.score += points;
   found(s, word);
-  s.leaves = Math.min(s.cfg.leaves, s.leaves + 1);
   // the letters leave one after another; a word that hurries after one still flying waits its turn
   const from = Math.max(s.step, ...s.flights.map((f) => f.at + HOP));
   ids.forEach((id, i) => s.flights.push({ from: id, ch: stoneById(s, id)!.ch, cell: cells[i]!, slot: at, at: from + i * HOP, lands: from + i * HOP + FLY, last: i === ids.length - 1 }));
@@ -194,7 +198,6 @@ function toJar(s: GameState, word: string, ids: number[], gold: boolean): void {
   const points = word.length * POINTS.jar * (gold ? 2 : 1);
   s.score += points;
   found(s, word);
-  s.leaves = Math.min(s.cfg.leaves, s.leaves + 1);
   s.events.push({ type: 'jar', word, ids, points });
 }
 
@@ -229,18 +232,18 @@ function onList(s: GameState, word: string, ids: number[], gold: boolean): void 
   s.list.push({ word, gold });
   s.got += gold ? 2 : 1;
   found(s, word);
-  s.leaves = Math.min(s.cfg.leaves, s.leaves + 1);
   s.events.push({ type: 'listed', word, ids, n: s.list.length - 1, points, gold });
 }
 
-/** Nothing the game knows. Two letters are a slip of the finger, and the same try twice is one: neither costs a leaf. */
+/** Nothing the game knows. Two letters are a slip of the finger, and the same try twice is one: neither costs a leaf. Nor does a try while a friend helps, or after two in a row that found nothing: asking is the clever thing to do. */
 function missed(s: GameState, word: string, ids: number[]): void {
   const cost = word.length > 2 && !s.tried.has(word);
+  const spared = s.aided || s.missRow >= HELP_AFTER;
   if (word.length > 2) { s.tried.add(word); s.missRow++; }
   let paid = false;
   if (cost) {
     s.misses++;
-    if (s.cfg.crate) { if (s.cfg.crate.miss && s.sack > 0) { s.sack = Math.max(0, s.sack - s.cfg.crate.miss); paid = true; if (!s.sack) s.events.push({ type: 'last' }); } } else { s.leaves--; paid = true; }
+    if (s.cfg.crate) { if (s.cfg.crate.miss && s.sack > 0 && !spared) { s.sack = Math.max(0, s.sack - s.cfg.crate.miss); paid = true; if (!s.sack) s.events.push({ type: 'last' }); } } else if (!spared) { s.leaves--; paid = true; }
   }
   s.events.push({ type: 'no', ids, cost: paid });
   if (!s.cfg.crate && s.leaves <= 0) { s.cause = 'leaves'; s.endAt = s.step + 40; }
@@ -285,7 +288,8 @@ function point(s: GameState, slot: number | undefined, asked: boolean): boolean 
   if (!to) return false;
   // the first level's first word is shown whole: that is how the game is played
   const whole = !s.words && s.cfg.patience < 3;
-  const n = whole ? to.ids.length : Math.min(to.ids.length, (old && to === old ? old.n : asked ? 0 : 1) + 1);
+  const n = whole ? to.ids.length : Math.min(to.ids.length, (old && to === old ? old.n : 0) + 1);
+  s.aided = true;
   s.hint = { ids: to.ids, slot: to.slot, n, since: s.step };
   s.quiet = 0;
   // asked for a word of the board: its letters show, one more each time
@@ -334,8 +338,8 @@ export const rimOf = (stones: number, w: number): number => Math.max(3.2, (stone
 function dropped(s: GameState, i: number): Stone {
   const a = stoneOf(s, '', 0);
   a.r = 0.465 + rand(s) * 0.07;
-  // (each in the next third of the crate: two that come close together never come as one)
-  a.x = a.px = a.r + ((i % 3) + 0.15 + rand(s) * 0.7) * ((s.w - 2 * a.r) / 3);
+  // (poured in the middle, each a little further than the one before: they roll to the walls, along which they would else stand on one another like a post)
+  a.x = a.px = s.w / 2 + ((i % 3) - 1 + (rand(s) - 0.5) * 0.7) * ((s.w - 2 * a.r) * 0.24);
   a.y = a.py = -rimOf(s.crate!.stones, s.w) - 1;
   a.vx = (rand(s) - 0.5) * 2; a.vy = 5;
   if (s.goldDue > 0) { s.goldDue--; a.gold = true; }
@@ -390,6 +394,9 @@ function leave(s: GameState, ids: readonly number[], back: number, refill = true
   lookAhead(s, ids.length > 3 ? 2 : 1);
 }
 
+/** Some stones change places with others from the sack. */
+const swap = (s: GameState, ids: readonly number[]): void => leave(s, ids, ids.length);
+
 function inCrate(s: GameState, word: string, ids: number[], gold: boolean): void {
   if (word.length < 3 || !bookOf(s).has(word)) { missed(s, word, ids); return; }
   const p = POINTS.crate; const points = p[Math.min(p.length - 1, word.length)]! * (gold ? 2 : 1);
@@ -400,7 +407,6 @@ function inCrate(s: GameState, word: string, ids: number[], gold: boolean): void
   if (word.length >= 5 && !aim) s.goldDue++;
   s.events.push({ type: 'found', word, ids, slot: -1, points, gold });
   if (aim) {
-    s.leaves = Math.min(s.cfg.leaves, s.leaves + 1);
     s.stirs = 0;
     const by = aim === 'gold' ? ids.filter((id) => stoneById(s, id)?.gold).length : aim === 'low' ? ids.length : aim === 'animals' ? (helps(s, { word, ids }) ? 2 : 1) : helps(s, { word, ids }) ? 1 : 0;
     s.got += by;
@@ -451,15 +457,15 @@ function crate(s: GameState): void {
     const gold = s.stones.filter((a) => a.gold); const far = (a: Stone) => Math.min(...gold.map((q) => Math.hypot(q.x - a.x, q.y - a.y)));
     s.stirs++;
     s.events.push({ type: 'stir' });
-    leave(s, s.stones.filter((a) => !a.gold).sort((a, b) => far(a) - far(b)).slice(0, 4).map((a) => a.id), 4);
+    swap(s, s.stones.filter((a) => !a.gold).sort((a, b) => far(a) - far(b)).slice(0, 4).map((a) => a.id));
     return;
   }
-  if (s.lying.length) return;
-  if (s.sack > 0 && !s.path.length) {
+  if (s.lying.length) { if (s.crate!.aim !== 'gold') s.stirs = 0; return; }
+  if (s.sack > 0 && !s.path.length && s.stirs < 8) {
     // no word at all, which is rare: a few stones go back into the sack for others
-    const ids = s.stones.filter((a) => !a.gold).sort((a, b) => a.y - b.y).slice(0, 4).map((a) => a.id);
+    s.stirs++;
     s.events.push({ type: 'stir' });
-    leave(s, ids, Math.min(ids.length, 4));
+    swap(s, s.stones.filter((a) => !a.gold).sort((a, b) => a.y - b.y).slice(0, 4).map((a) => a.id));
   } else if (!s.path.length) { s.cause = 'letters'; s.endAt = s.step + 30; }
 }
 
@@ -483,13 +489,15 @@ export function tick(s: GameState): readonly GameEvent[] {
   s.step++;
   s.timeMs += STEP_MS;
   if (s.crate) crate(s); else board(s);
-  if (s.endAt < 0 && s.step > -s.endAt + (s.round < s.cfg.rounds.length - 1 ? 62 : 24)) {
-    if (s.round < s.cfg.rounds.length - 1) { lay(s, s.round + 1); s.events.push({ type: 'round', n: s.round }); } else { s.status = 'won'; s.events.push({ type: 'won' }); }
+  if (s.endAt < 0 && s.cfg.feast && s.round === s.cfg.rounds.length - 1 && s.step === FEAST - s.endAt) s.events.push({ type: 'feast' });
+  if (s.endAt < 0 && s.step > -s.endAt + (s.round < s.cfg.rounds.length - 1 ? 62 : s.cfg.feast ? FEAST + 130 : 24)) {
+    if (s.round < s.cfg.rounds.length - 1) { if (s.cfg.grow === 'board') regrow(s); lay(s, s.round + 1); s.events.push({ type: 'round', n: s.round }); } else { s.status = 'won'; s.events.push({ type: 'won' }); }
   }
   if (s.status === 'playing') {
     if (s.endAt > 0 && s.step >= s.endAt) { s.status = 'lost'; s.events.push({ type: 'lost' }); }
     s.quiet++;
-    const wait = s.cfg.patience * 60 * (s.missRow >= HELP_AFTER ? 0.4 : 1);
+    // (where one letter is all that lacks, the first one shown is the answer: the friend waits longer)
+    const wait = s.cfg.patience * 60 * (s.missRow >= HELP_AFTER ? 0.4 : 1) * (roundOf(s)?.kind === 'gap' ? 1.5 : 1);
     // (a friend who has pointed waits a little longer before the next letter)
     if (!s.path.length && !s.endAt && !s.flights.length && s.quiet > (s.hint ? Math.max(300, wait * 0.7) : wait)) point(s, undefined, false);
   }

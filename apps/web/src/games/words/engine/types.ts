@@ -65,8 +65,11 @@ export interface LevelDef {
   title: Text;
   tip: Text;
   boss?: boolean;
-  /** Tries that may find nothing before the twig is bare. A word found grows a leaf back. */
+  /** What it is about (levels.ts, `TIPS`): the goal's words are chosen by it. */
+  idea: string;
+  /** Tries that may find nothing before the twig is bare; what grows a leaf back: every word, or every board. */
   leaves: number;
+  grow: 'word' | 'board';
   /** The second star: so many words for the jar; 0 asks to do without a friend's help instead. */
   more: number;
   /** The third star: so many tries that found nothing at most. */
@@ -86,11 +89,14 @@ export interface GameConfig {
   /** A level's rounds, one after another; none in the endless crate. */
   rounds: readonly Round[];
   leaves: number;
+  grow: 'word' | 'board';
   misses: number;
   more: number;
   patience: number;
   given: number;
   crate: Crate | null;
+  /** The last board of a unit: a picture opens over it when it is full. */
+  feast?: boolean;
   /** Words of the family that counts twice in a crate that asks for them. */
   family?: ReadonlySet<string>;
   starsAt?: readonly number[];
@@ -133,6 +139,8 @@ export type GameEvent =
   | { type: 'nearer'; by: number }
   /** The next round of the level is on the table. */
   | { type: 'round'; n: number }
+  /** A unit's last board is full: its picture opens. */
+  | { type: 'feast' }
   | { type: 'won' }
   | { type: 'lost' };
 
@@ -176,6 +184,8 @@ export interface GameState {
   leaves: number;
   misses: number;
   missRow: number;
+  /** A friend has pointed since the last word: a try costs nothing now. */
+  aided: boolean;
   /** How often a friend was asked. */
   asked: number;
   /** Steps without a letter touched. */

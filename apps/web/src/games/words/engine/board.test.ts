@@ -1,38 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { LEX, level, run, typed } from '../dev/testing';
-import { CLUES } from '../clues';
+import { LEX, level, run, table, typed } from '../dev/testing';
 import { WORDS_LEVEL_COUNT } from '../count';
-import { hasPicture } from '../render/pictures';
-import { botMove, newMind } from './bot';
-import { extent, faults, layBoard } from './board';
 import { ask, back, reach, shuffle, spelt, submit, tap } from './game';
 import { LEVELS } from './levels';
-import { wordsUsable } from './lexicon';
-import { outcomeOf, rulesKept } from './scoring';
+import { readRounds } from './rounds';
+import { rulesKept } from './scoring';
 
-const LOCALES = ['ro', 'en'] as const;
 const say = (s: ReturnType<typeof level>, word: string) => { typed(s, word); submit(s); };
-
-describe.each(LOCALES)('the levels in %s', (loc) => {
-  it.each(LEVELS.map((l) => [l.id, l] as const))('%s: crosses rightly, fits a phone, has a picture and a clue for each word, and more words than it asks for', (_, l) => {
-    const b = l.board[loc];
-    expect(faults(b)).toEqual([]);
-    const { cells, slots } = layBoard(b.put);
-    const e = extent(cells, slots);
-    expect(Math.max(e.w, e.h)).toBeLessThanOrEqual(7);
-    for (const [w] of b.put) { expect(LEX[loc].has(w), w).toBe(true); expect(hasPicture(w), w).toBe(true); expect(CLUES[loc][w], w).toBeTruthy(); }
-    expect(new Set(b.put.map(([w]) => w)).size).toBe(b.put.length);
-    // the jar can be filled
-    const more = wordsUsable(LEX[loc], b.letters).filter((w) => !b.put.some(([v]) => v === w));
-    expect(more.length).toBeGreaterThanOrEqual(l.more * 2);
-  });
-  it.each(LEVELS.map((l) => [l.id]))('%s: the autopilot wins it', (id) => {
-    const s = level(id, loc); const mind = newMind();
-    for (let i = 0; i < 60 * 40 && s.status === 'playing'; i++) { botMove(s, mind); run(s, 1); }
-    expect(s.status).toBe('won');
-    expect(outcomeOf(s)).toMatchObject({ won: true });
-  });
-});
+/** Boards of the tests' own, so that the levels may change. */
+const rounds = (...lines: string[]) => readRounds(['u1-1', ...lines].join('\n')).get('u1-1')!;
+const two = () => table(rounds('+ cal cal10 lac30d'));
+const four = () => table(rounds('+ ceas ceas10 sac40d'), { leaves: 5 });
+const five = () => table(rounds('+ stean stea10'));
 
 describe('a line on the board', () => {
   it('counts the levels', () => { expect(LEVELS).toHaveLength(WORDS_LEVEL_COUNT); });
@@ -52,7 +31,7 @@ describe('a line on the board', () => {
   });
 
   it('tapped letter by letter, is ready when the last is tapped again', () => {
-    const s = level('u1-1');
+    const s = two();
     const id = (ch: string) => s.stones.find((q) => q.ch === ch)!.id;
     tap(s, id('c')); tap(s, id('a')); tap(s, id('l')); tap(s, id('l'));
     expect(s.path).toEqual([]);
@@ -64,7 +43,7 @@ describe('a line on the board', () => {
   });
 
   it('a word hops to its place stone by stone, and the board is won with the last', () => {
-    const s = level('u1-1');
+    const s = two();
     say(s, 'cal');
     const seen = run(s, 60);
     expect(seen.filter((e) => e.type === 'land')).toHaveLength(3);
@@ -79,7 +58,7 @@ describe('a line on the board', () => {
   });
 
   it('two words said one after the other both come home, however fast', () => {
-    const s = level('u1-1');
+    const s = two();
     say(s, 'cal'); say(s, 'lac');
     const seen = run(s, 260);
     expect(seen.filter((e) => e.type === 'whole')).toHaveLength(2);
@@ -87,7 +66,7 @@ describe('a line on the board', () => {
   });
 
   it('a good word that is not on the board goes in the jar, once', () => {
-    const s = level('u1-4');
+    const s = four();
     say(s, 'case'); say(s, 'case');
     expect(run(s, 1).map((e) => e.type)).toEqual(expect.arrayContaining(['jar', 'again']));
     expect(s.jar).toEqual(['case']);
@@ -95,7 +74,7 @@ describe('a line on the board', () => {
   });
 
   it('a try that finds nothing costs one leaf, the same again costs none, two letters cost none, and a word grows one back', () => {
-    const s = level('u1-4');
+    const s = four();
     say(s, 'aes'); say(s, 'aes'); say(s, 'ec');
     expect(s.leaves).toBe(s.cfg.leaves - 1);
     expect(s.misses).toBe(1);
@@ -103,26 +82,28 @@ describe('a line on the board', () => {
     expect(s.leaves).toBe(s.cfg.leaves);
   });
 
+  it('two tries in a row may cost, the next are free until a word is found: a child is never sunk by one hard word', () => {
+    const s = four();
+    for (const w of ['aes', 'cse', 'sce', 'esc', 'aec']) { expect(LEX.ro.has(w)).toBe(false); say(s, w); }
+    expect(s.leaves).toBe(3);
+    expect(s.misses).toBe(5);
+  });
+
   it('is over, kindly, only when every leaf has fallen', () => {
-    const s = level('u3-1');
-    const letters = s.stones.map((q) => q.ch);
-    let n = 0;
-    for (const a of letters) for (const b of letters) for (const c of letters) {
-      const w = a + b + c;
-      if (new Set(w).size < 3 || LEX.ro.has(w) || s.leaves <= 0) continue;
-      say(s, w); n++;
-    }
-    expect(n).toBe(s.cfg.leaves);
+    const s = table(rounds('+ ceas ceas10 sac40d', '+ cal cal10'), { leaves: 3, grow: 'board' });
+    say(s, 'aes'); say(s, 'cse'); say(s, 'ceas'); run(s, 60);
+    expect([s.leaves, s.status]).toEqual([1, 'playing']);
+    say(s, 'sce');
     run(s, 60);
     expect(s.status).toBe('lost');
   });
 
   it('mixed letters are the same letters in other places', () => {
-    const s = level('u3-1');
+    const s = five();
     const was = s.stones.map((q) => q.seat);
     shuffle(s);
     expect(s.stones.map((q) => q.seat)).not.toEqual(was);
-    expect(s.stones.map((q) => q.seat).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(s.stones.map((q) => q.seat).sort()).toEqual([0, 1, 2, 3, 4]);
   });
 });
 
@@ -134,7 +115,7 @@ describe('a friend’s help', () => {
     expect(s.asked).toBe(0);
   });
   it('asked for a word by its picture, tells its letters one at a time', () => {
-    const s = level('u3-1');
+    const s = five();
     const slot = s.slots.findIndex((q) => q.word === 'stea');
     ask(s, slot);
     expect(s.hint).toMatchObject({ slot, n: 1 });

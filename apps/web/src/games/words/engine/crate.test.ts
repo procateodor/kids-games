@@ -37,16 +37,20 @@ describe('the crate’s stones', () => {
   });
 
   it('a stone whose neighbours at the side stay falls when what bore it is gone', () => {
-    const s = crate('classic', 'ro', 5);
-    rest(s);
-    const mid = (a: { x: number; y: number }) => Math.abs(a.x - s.w / 2) - a.y * 0.01;
-    const low = s.stones.slice().sort((a, b) => b.y - a.y).slice(0, 4).sort((a, b) => mid(a) - mid(b))[0]!;
-    const over = s.stones.filter((b) => b !== low && b.y < low.y && Math.hypot(low.x - b.x, low.y - b.y) < low.r + b.r + 0.03);
-    s.stones = s.stones.filter((a) => a !== low); s.rest = 0; s.lying = null;
-    const y = over.map((b) => b.y);
-    run(s, 90);
-    expect(over.some((b, i) => b.y > y[i]! + 0.1)).toBe(true);
-    expect(hanging(s)).toEqual([]);
+    let fell = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const s = crate('classic', 'ro', seed);
+      rest(s);
+      const mid = (a: { x: number; y: number }) => Math.abs(a.x - s.w / 2) - a.y * 0.01;
+      const low = s.stones.slice().sort((a, b) => b.y - a.y).slice(0, 4).sort((a, b) => mid(a) - mid(b))[0]!;
+      const over = s.stones.filter((b) => b !== low && b.y < low.y && Math.hypot(low.x - b.x, low.y - b.y) < low.r + b.r + 0.03);
+      s.stones = s.stones.filter((a) => a !== low); s.rest = 0; s.lying = null;
+      const y = over.map((b) => b.y);
+      run(s, 90);
+      if (over.some((b, i) => b.y > y[i]! + 0.1)) fell++;
+      expect(hanging(s), `${seed}`).toEqual([]);
+    }
+    expect(fell).toBeGreaterThan(1);
   });
 
   it('the same seed gives the same crate', () => {

@@ -1,4 +1,4 @@
-import type { Card, Cell, Kind, Put, Round, Slot } from './types';
+import type { Card, Cell, Kind, Round, Slot } from './types';
 
 /** A word's letters, a stone each: where it is parted by hyphens, its syllables. */
 export const parts = (word: string): string[] => (word.includes('-') ? word.split('-') : [...word]);

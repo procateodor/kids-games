@@ -46,7 +46,7 @@ const PLAIN: Record<string, string> = { ă: 'a', â: 'a', î: 'i', ș: 's', ş: 
 export const plain = (ch: string): string => PLAIN[ch] ?? ch;
 
 /** Every word that these letters make, each letter used once. */
-export function wordsUsable(lex: Lexicon, letters: string, least = 3): string[] {
+export function wordsUsable(lex: Lexicon, letters: Iterable<string>, least = 3): string[] {
   const out: string[] = []; const left = new Map<string, number>();
   for (const c of letters) left.set(c, (left.get(c) ?? 0) + 1);
   const go = (at: Node, n: number) => {

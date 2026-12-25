@@ -42,117 +42,143 @@ u2-8
 u3-1
 _ aeou cAt sUn hEn
 _ iaou pIg mAp fOx
++ sunet nest13 sun11d
++ chairt chair12 hat31d cat12d
 u3-2
 _ bcdn Bell Cake Dog
 _ aeiu bEd dUck fIsh
++ cakedu duck13 cake41d
++ boatx box21d boat12
 u3-3
 _ hlmr Horse Moon Leaf Rain
-+ beard bread14 bear21d bed52d
++ beard bear21d bed12 bread14
++ carst cat21d star13 car21
 u3-4
 _ tsky Tent Sock Key
 _ aeiu lEmon shEep tAble
-+ nestt tent13 net11d nest11
++ nestt net11d tent13 nest11
++ lemoon lemon11 moon31d
 u3-5
 o low 7 18 10
 + soupt soup13 top41d pot21
 u3-6
 _ rlnt Tree Lion Nose
 _ gkrc froG ducK Cow
-+ nestu nut11d nest11 sun31d net33
++ nestu nest11 nut11d sun31d net33
 u3-7
 _ aeio snaIl clOck hOuse plAne
-+ rainls snail14 nail51d rain21
++ rainls snail14 rain21d nail12
++ dogfr frog13 dog41d
 u3-8
-+ horsenu rose15 house32d horse23 nose51d
+_ aeio hOrse bEar lIon tAble
++ horsenu house23 horse32d nose51d rose15
 u4-1
 * planet p 4
+* garden g 4
++ soupbn soup13 bus11d sun32d
 u4-2
 _ chtk Chair Horse Kite
 * stream m 4
++ mousen mouse11 sun41d
 u4-3
-+ lampu lamp13 map41d plum11
++ lampu map41d plum11 lamp13
 * flower o 4
 u4-4
-o gold 3 16 18
+o gold 3 16 8
++ ringp ring13 pin22d pig41d
 u4-5
 * castle c 4
 * trains n 5
 u4-6
-+ shipee pie41d sheep13 ship11
++ shipee sheep13 pie41d ship11
 * master s 5
 u4-7
 * basket b 4
 _ ngrs riNg mouSe Goat
-+ carbt car12 cat12d crab31d bat34
++ carbt car12 crab31d cat12d bat34
 u4-8
-+ applent apple11 plant31d plane13 pan13d
++ applent plane13 plant31d apple11 pan13d
++ tabllef table13 bell41d leaf21d
 u5-1
 ~ rab,bit,car,rot rab-bit10 car-rot11
 ~ ro,bot,mon,key ro-bot10 mon-key11
+~ ap,ple,ta,ble ap-ple10 ta-ble11
++ boatg boat31d goat13 bat31
 u5-2
 ~ flow,er,tow flow-er10 tow-er11
 ~ rain,bow,sun,flow,er rain-bow10 sun-flow-er11
+~ tur,tle,mon,key tur-tle10 mon-key11
++ crabst star13 cat21d crab21
 u5-3
 ~ rock,et,bas,ket,pen,cil rock-et10 bas-ket11 pen-cil12
-+ trainl nail41d train13 rain11
++ trainl nail41d rain11 train13
++ snailo nail21d lion13 snail11
 u5-4
-o long 3 18 20
+o long 3 18 16
 ~ tur,tle,ap,ple tur-tle10 ap-ple11
 u5-5
 ~ but,ter,fly,el,e,phant but-ter-fly10 el-e-phant11
 ~ lad,der,spi,tow,er lad-der10 spi-der11 tow-er12
++ ccloks clock12 sock31d
 u5-6
 ~ ro,bot,trac,tor,car,rot ro-bot10 trac-tor11 car-rot12
 * stream s 5
 u5-7
 ~ um,brel,la,bal,loon um-brel-la10 bal-loon11
 ~ ba,nan,a,ap,ple,mon,key ba-nan-a10 ap-ple11 mon-key12
-+ tabllep plate12 table31d bell25
++ tabllep bell15 plate21d table13
 u5-8
+~ rab,bit,car,rot,rock,et rab-bit10 car-rot11 rock-et12
 ~ sun,flow,er,rain,bow,tow,mush,room sun-flow-er10 rain-bow11 tow-er12 mush-room13
 u6-1
-# animals goatcd toad13 goat31d cat11d
+# animals goatcd goat13 toad31d cat11
+# food breadn bean11d bread11
 u6-2
-# sky moonsuw moon13 snow21d sun21
-# food peari pie21d pear13 pea21
+# sky moonsuw sun14 moon31d snow12
+# food peari pea21 pie21d pear13
 u6-3
-# body hander head21d ear13 hand21
+# body hander hand41d ear32 head14
 * planes s 5
 u6-4
-o animals 6 20 24
+o animals 7 20 13
 u6-5
 # clothes cooatbp coat41d boot14 cap41
-# animals lionsea snail14 seal51d lion21d
+# animals lionsea snail11 lion51d seal11d
 u6-6
-# winter sledico cold12 sled31d ice11d
+# winter sledico sled13 cold21d ice11
 ~ mit,ten,but,ton mit-ten10 but-ton11
+_ mbsh Mitten Button Sock Hat
 u6-7
-# school pencil pencil11 line61d pen43
-# food meath ham11d meat13 tea31d
+# school pencil pencil12 line51d pen12d
+# food meath meat13 tea31d ham11d
 _ aeio bOat shEep lIon
 u6-8
-# animals horseencab horse61d bee45 crab42d bear13 hen22d
+# sky suntari rain13 star21d sun41d
+# animals beearcu crab24 bear31d cub52d bee12
 u7-1
 " milka milk The cat drinks ____ from a bowl.
 " bookl book Mum reads me a ____ at bedtime.
 " moons moon At night I can see the ____.
+" snowa snow We make a big man out of ____.
 u7-2
 " nesta nest The bird sits on its eggs in a ____.
 " apples apples The basket is full of red ____.
 " skatesn skates I slide on the ice with my ____.
 " wetn wet It is raining and my coat is ____.
+" beds bed At night I sleep in my ____.
 u7-3
 " honeyt honey The bear loves to eat ____.
 " teethn teeth I brush my ____ before bed.
-+ ttreenai train41d rain15 tree32 tent61d
++ ttreenai train31d rain14 tent31 tree61d
 u7-4
-o long 4 20 22
+o long 4 20 17
 " ladders ladder I climb the tree on a ____.
 u7-5
 " frienda friend I play in the park with my ____.
 " doorb door I open the ____ with a key.
 " shoest shoes I put on my new ____ and go out.
 " sunf sun In the morning the ____ comes up.
+" balls ball I kick the ____ into the goal.
 u7-6
 " woolf wool The sheep gives us soft ____.
 " autumn autumn In ____ the leaves fall from the trees.
@@ -161,20 +187,24 @@ u7-7
 " swima swim Fish ____ in the sea.
 " tabler table We all eat at the big ____.
 " caken cake My birthday ____ has six candles.
-+ starin train12 rain31d star11d ant51d
++ starin train12 rain31d ant51d star11d
 u7-8
-+ castlleb table41d ball14 castle11 cat23d bat43
++ castlleb table41d castle11 ball14 cat23d bat43
++ pencil pencil13 pen31d pin31
 u8-1
 < topena top pot ten net pan nap
+" pinka pink The pig has a ____ nose.
+= hatcr hat cat car
 u8-2
 = catpmo cat cap map mop
 < tubgm tub but gum mug
+< nowsa now won saw was
 u8-3
 = dogle dog log leg
 < starloop star rats loop pool
 * silent l 5
 u8-4
-o gold 4 20 18
+o gold 5 20 11
 < stepar step pets part trap
 u8-5
 = cakelib cake lake like bike
@@ -185,10 +215,11 @@ u8-6
 < wolfkeep wolf flow keep peek
 u8-7
 = boatcg boat coat goat
-# animals lionsate snail11 ant31d lion51d seal11d
+# animals lionsate snail11 ant31d seal11d lion51d
 _ aeio stAr nOse whEel
 u8-8
-+ snailtr train12 rain31d star11d snail51d nail34
++ snailtr train12 rain31d star11d nail34 snail51d
++ planetm planet11 lamp21d plant24
 `;
 
 /** What each word is, told without saying it: read out for who does not see its picture, shown on the ladder, said by the friend when a picture is touched. A word a line. */
