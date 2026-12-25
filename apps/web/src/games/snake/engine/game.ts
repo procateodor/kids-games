@@ -272,6 +272,8 @@ function advance(s: GameState, ev: SnakeEvent[]): SnakeEvent[] {
   if (s.snake.length > s.maxLength) s.maxLength = s.snake.length;
   if (goalMet(s)) {
     s.status = 'won';
+    // (the goal counts the length still to grow, so the win card does too: a goal of 10 reached is a length of 10)
+    s.maxLength = Math.max(s.maxLength, s.snake.length + s.pendingGrowth);
     ev.push({ type: 'win' });
   } else if (s.cfg.timeLimitMs && s.timeMs >= s.cfg.timeLimitMs) {
     s.status = 'lost';
