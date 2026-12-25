@@ -22,7 +22,33 @@ export const GO_MS = 350;
 /** Where the countdown starts: 3 before a first go and after a pause, 1 when trying again (the board is known and the hands are on it: a second less to wait). */
 export const COUNT_FROM = { start: 3, again: 1 } as const;
 /** The pause between the end of a run and its result panel: long enough for the board's own win (D-210) or crash to be seen. */
-export const RESULT_DELAY_MS = { won: 1200, lost: 1100 } as const;
+export const RESULT_DELAY_MS = { won: 2000, feasted: 1200, lost: 1100 } as const;
+/** A press this soon after the end was still meant for the play, and does not call the result. */
+const LOOK_MS = 700;
+
+/**
+ * Brings the result after the run's last picture: a win has two seconds of its own feast (D-228: it had one, and a
+ * child had just begun to laugh at it when the veil came), a loss one. Whoever will not wait presses anywhere: a win's
+ * result comes at once. `feasted`: the game has shown its feast before it told of the end. Returns what brings it now.
+ */
+export function resultAfter(won: boolean, show: () => void, feasted = false): { now(): void; drop(): void } {
+  const from = performance.now();
+  const drop = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('pointerdown', press, true);
+    window.removeEventListener('keydown', press, true);
+  };
+  const now = () => { drop(); show(); };
+  const press = (e: Event) => {
+    if ((e as KeyboardEvent).repeat || performance.now() - from < LOOK_MS) return;
+    // (a key of the bar, leaving or the sound, does what it says)
+    if (e.type === 'keydown' ? (e as KeyboardEvent).key !== ' ' && (e as KeyboardEvent).key !== 'Enter' : e.target instanceof Element && e.target.closest('button')) return;
+    now();
+  };
+  const timer = window.setTimeout(now, won ? (feasted ? RESULT_DELAY_MS.feasted : RESULT_DELAY_MS.won) : RESULT_DELAY_MS.lost);
+  if (won) { window.addEventListener('pointerdown', press, true); window.addEventListener('keydown', press, true); }
+  return { now, drop };
+}
 
 /** The loop's clock for one run: time owed to the simulation, the last frame's time (0 = not running), and how far between two steps the frame is. */
 export interface LoopClock { acc: number; last: number; alpha: number; /** The run has passed the record, and it was told (`recordFalls`). */ told?: boolean; /** The record came close, and it was told (`recordNears`). */ close?: boolean }
