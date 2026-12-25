@@ -10,7 +10,7 @@ import { Button } from './Button';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 import { SettingsSection } from './SettingsSection';
-import { audio } from '@/platform/audio/AudioManager';
+import { audio } from '@/platform/audio/recorded';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { Diagnostics } from './Diagnostics';

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useInView, useReducedMotionConfig } from 'motion/react';
+import { useHeld } from './hold';
 import { cn } from '../lib/cn';
 import { CAST } from './cast';
 import { Cheeks, Eyes, MouthShape, eyesOpen } from './face';
@@ -81,8 +82,8 @@ function loopOf(p: PartPose, loop: Loop): Loops {
   return made;
 }
 
-/** Plays `loop` on a part while it is given, and lets the part down softly from wherever it is when it ends (`animated`), or at once. */
-function useLoop(loop: Loops | undefined, animated: boolean) {
+/** Plays `loop` on a part while it is given, and lets the part down softly from wherever it is when it ends (`animated`), or at once. `held`: it stands where it is. */
+function useLoop(loop: Loops | undefined, animated: boolean, held: boolean) {
   const ref = React.useRef<SVGGElement>(null);
   const playing = React.useRef<Animation | null>(null);
   const latest = React.useRef(loop);
@@ -101,18 +102,31 @@ function useLoop(loop: Loops | undefined, animated: boolean) {
     const next = latest.current;
     playing.current = key && next ? el.animate(next.frames, next.options) : left && el.animate([left, toFrame(NEUTRAL)], SETTLE);
   }, [key, animated]);
+  React.useLayoutEffect(() => {
+    const a = playing.current;
+    if (held) a?.pause?.();
+    else if (a?.playState === 'paused') a.play();
+  }, [key, animated, held]);
   React.useLayoutEffect(() => () => { playing.current?.cancel(); playing.current = null; }, []);
   return ref;
 }
+
+/** Whether the friend a part belongs to is held (hold.ts). */
+const Held = React.createContext(false);
 
 /**
  * One moving part: an outer group goes to the pose's resting place, an inner group plays its loop on top. Both
  * turn about the same pivot (in rig units). A drawing uses it for a part of its own (a propeller, a tail): then it has no `part`.
  */
 export function Rigged({ part, at, p, rest, animated, children }: { part?: Part; at: Pt; p?: PartPose; rest?: Move; animated: boolean; children: React.ReactNode }) {
-  const loop = useLoop(animated && p?.loop ? loopOf(p, p.loop) : undefined, animated);
+  const held = React.useContext(Held);
+  // (a drawing is told „not moving” while its friend is held: the part stands where it is and is not let down)
+  const [was, setWas] = React.useState(animated);
+  if (!held && was !== animated) setWas(animated);
+  const moving = held ? was : animated;
+  const loop = useLoop(moving && p?.loop ? loopOf(p, p.loop) : undefined, moving, held);
   return (
-    <g data-part={part} style={{ ...pivot(at), transform: toTransform({ ...(part && REST[part]), ...rest, ...p?.base }), transition: animated ? ARRIVE : 'none' }}>
+    <g data-part={part} style={{ ...pivot(at), transform: toTransform({ ...(part && REST[part]), ...rest, ...p?.base }), transition: moving ? ARRIVE : 'none' }}>
       <g ref={loop} style={pivot(at)}>
         {children}
       </g>
@@ -173,7 +187,7 @@ const HOP_SHADOW = hopFrames([0, 0, 0, 0, 0, 0], [1, 1.06, 0.65, 1.08, 1, 1], [1
  * A member of the cast (D-125), drawn in code on a shared rig and animated by the browser: `<Character who="tup"
  * pose="wave" />`. Poses move parts (body, head, arms, ears) with springs and gentle loops; the eyes blink; effects
  * (sparkles, thought dots, Zs) sit around the pose; `react` plays a one-off hop with squash and stretch. Static when
- * `motion={false}`, under reduced motion, or off screen. Drawn again only when something about it changed: it stands in
+ * `motion={false}`, under reduced motion, or off screen, and held behind a panel (hold.ts). Drawn again only when something about it changed: it stands in
  * bars and panels that are drawn many times a second.
  */
 export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterProps>(function Character(
@@ -186,6 +200,9 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
   React.useImperativeHandle(forwarded, () => local.current as SVGSVGElement);
   const inView = useInView(local, { margin: '120px' });
   const animated = motionOn && !reduced && inView;
+  // behind a panel: the browser's loops pause where they are, and what a script moves (eyes, tails, effects) stops
+  const held = useHeld(local);
+  const lively = animated && !held;
   // a reaction: the body hops (squash and stretch) and the face beams for a moment
   const hop = React.useRef<SVGGElement>(null);
   const hopShadow = React.useRef<SVGGElement>(null);
@@ -215,23 +232,24 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
   const rest: Partial<Record<Part, Move>> = spec.arms.rest === undefined ? {} : { armL: { rotate: spec.arms.rest }, armR: { rotate: -spec.arms.rest } };
   // the character's own idle movement lies over the shared idle
   const parts = pose === 'idle' && spec.idle ? { ...def.parts, ...spec.idle } : def.parts;
-  const blink = useLoop(animated && eyesOpen(face) ? blinkOf(who) : undefined, false);
+  const blink = useLoop(animated && eyesOpen(face) ? blinkOf(who) : undefined, false, held);
   const gaze = def.gaze ?? [0, 0];
   // behind the body the shoulders sit 2 px further out, so a resting hand peeks past the silhouette
   const front = { armL: def.armsInFront?.includes('armL') ?? false, armR: def.armsInFront?.includes('armR') ?? false };
   const shoulderL: Pt = front.armL ? spec.arms.l : [spec.arms.l[0] - 2, spec.arms.l[1]];
   const shoulderR: Pt = front.armR ? spec.arms.r : [spec.arms.r[0] + 2, spec.arms.r[1]];
   // a drawing that moves on its own gets told whether the character is animating
-  const draw = (d: Drawing | undefined): React.ReactNode => (typeof d === 'function' ? d(animated) : d);
+  const draw = (d: Drawing | undefined): React.ReactNode => (typeof d === 'function' ? d(lively) : d);
   const R = (part: Part, at: Pt, children: React.ReactNode) => (
     <Rigged part={part} at={at} p={parts[part]} rest={rest[part]} animated={animated}>{children}</Rigged>
   );
-  const arm = (side: 'l' | 'r', at: Pt) => spec.arms.draw?.(side, at, animated)
+  const arm = (side: 'l' | 'r', at: Pt) => spec.arms.draw?.(side, at, lively)
     ?? <Arm at={at} len={spec.arms.len} w={spec.arms.w} color={armColor} kind={spec.arms.kind} />;
   const armL = R('armL', shoulderL, arm('l', shoulderL));
   const armR = R('armR', shoulderR, arm('r', shoulderR));
 
   return (
+    <Held.Provider value={held}>
     <svg
       ref={local}
       viewBox="0 0 120 120"
@@ -279,9 +297,9 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
                     <Cheeks spec={spec} />
                     {/* the eyes blink, and turn to the pose's gaze (or glance about when idle) */}
                     <g ref={blink} style={EYES}>
-                      {spec.eyes.draw?.(face, gaze, animated) ?? <Eyes spec={spec} expression={face} look={gaze} glance={animated} />}
+                      {spec.eyes.draw?.(face, gaze, lively) ?? <Eyes spec={spec} expression={face} look={gaze} glance={lively} />}
                     </g>
-                    {spec.mouth.draw?.(face, def.mouth, animated) ?? <MouthShape spec={spec} expression={face} mouth={def.mouth} talking={animated && def.mouth === 'talk'} />}
+                    {spec.mouth.draw?.(face, def.mouth, lively) ?? <MouthShape spec={spec} expression={face} mouth={def.mouth} talking={lively && def.mouth === 'talk'} />}
                     {draw(spec.accessory)}
                   </>
                 ))}
@@ -295,8 +313,9 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
       ))}
       </g>
       {draw(spec.beside)}
-      <Effects fx={def.fx} anchor={spec.fxAnchor} flip={flip} animated={animated} />
+      <Effects fx={def.fx} anchor={spec.fxAnchor} flip={flip} animated={lively} />
     </svg>
+    </Held.Provider>
   );
 }));
 

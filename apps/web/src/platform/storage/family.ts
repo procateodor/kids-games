@@ -293,7 +293,11 @@ function adopt(): void {
   const id = newId();
   if (!commit({ kids: [...kids, { id, face: FACES.find((f) => !kids.some((k) => k.face === f)) ?? FACES[0]! }] })) return;
   const moved: [from: string, to: string, value: string][] = [];
-  const put = (from: string, to: string, value: string) => { localStorage.removeItem(from); try { localStorage.setItem(to, value); return true; } catch { localStorage.setItem(from, value); return false; } };
+  const put = (from: string, to: string, value: string) => {
+    // (written before the old one goes: a page cut off between the two has it twice, never not at all; only a full device moves it the other way)
+    try { localStorage.setItem(to, value); localStorage.removeItem(from); return true; } catch { localStorage.removeItem(from); }
+    try { localStorage.setItem(to, value); return true; } catch { localStorage.setItem(from, value); return false; }
+  };
   for (const end of ['', '.corrupt']) for (const key of CHILD_KEYS) {
     const from = key + end, to = keyOf(key, id) + end, value = localStorage.getItem(from);
     if (value === null) continue;

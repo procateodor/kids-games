@@ -20,6 +20,7 @@ import { LeagueNews } from './Side';
 import { TodayCard } from './TodayCard';
 import { todayOf } from './today';
 import { GAMES_STRINGS } from './strings';
+import { useUnseen } from './unseen';
 import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from './progress';
 import { threeFor } from './three';
 import { turnWeek } from './week';
@@ -81,6 +82,8 @@ export function Games() {
     sort,
     locale,
   );
+
+  useUnseen(listRef, `${locale} ${games.map((g) => (tiles && statusOf(g.progress) === 'new' ? '' : '+') + g.game.id).join(' ')}`);
 
   const toggleFavourite = (id: string, at: number) => {
     // with only the favourites shown, taking a card off the favourites takes it off the list: the focus goes to the next card's bookmark

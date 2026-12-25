@@ -11,7 +11,7 @@ import { resolveTheme, type ThemeSetting } from '@/platform/settings/theme';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { diagnosticsRequested } from '@/platform/perf/perf';
-import { audio } from '@/platform/audio/AudioManager';
+import { audio } from '@/platform/audio/recorded';
 import { Diagnostics } from '@/ui/Diagnostics';
 import type { Locale } from '@poiana/shared';
 import { several } from '@/platform/storage/who';

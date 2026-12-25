@@ -142,16 +142,55 @@ export function tallOf(id: GoodsId, n: number): number {
   return most;
 }
 
-/** One place with what it holds. */
-export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], due: readonly Stored[], p: Palette, h: Hold): void {
+/**
+ * What lies in a place, as one picture: a piece is hundreds of strokes, and drawn anew each frame they were half of the
+ * board's work. It is painted when `key` is new, on the screen's own pixels (`fx`, `fy`: how far into one the foot is),
+ * so it is as sharp as drawn in place, which it is where there is no second canvas.
+ */
+export class Lying {
+  /** How many times it was painted (the tests hold it to once per change). */
+  paints = 0;
+  private readonly canvas = document.createElement('canvas');
+  private key = '';
+  private ox = 0;
+  private oy = 0;
+  draw(g: G, key: string, dpr: number, fx: number, fy: number, paint: (g: G | null, room: (x: number, y: number, r: number) => void) => void): void {
+    const { canvas } = this;
+    const c = canvas.getContext('2d');
+    if (!c) { paint(g, () => {}); return; }
+    if (key !== this.key) {
+      this.key = key; this.paints++;
+      let l = 0; let t = 0; let r = 0; let b = 0;
+      paint(null, (x, y, a) => { l = Math.max(l, a - x); r = Math.max(r, a + x); t = Math.max(t, a - y); b = Math.max(b, a + y); });
+      this.ox = Math.ceil(l * dpr) + fx; this.oy = Math.ceil(t * dpr) + fy;
+      // (setting the size clears it)
+      canvas.width = Math.ceil(this.ox + r * dpr); canvas.height = Math.ceil(this.oy + b * dpr);
+      c.setTransform(dpr, 0, 0, dpr, this.ox, this.oy);
+      paint(c, () => {});
+    }
+    g.drawImage(canvas, -this.ox / dpr, -this.oy / dpr, canvas.width / dpr, canvas.height / dpr);
+  }
+}
+const part = (n: number): number => n - Math.floor(n);
+
+/** One place with what it holds. `pic` keeps its pieces' picture for a `key` that says which they are; (`left`, `top`): the screen's corner. */
+export function drawGoods(g: G, id: GoodsId, at: Spot, held: readonly Stored[], due: readonly Stored[], p: Palette, h: Hold, pic: Lying, key: string, dpr: number, left: number, top: number): void {
   const u = at.u; const home = homeOf(id);
   g.save();
   g.translate(at.x, at.y);
   g.fillStyle = p.shadow;
   g.beginPath(); g.ellipse(u * 0.06, 0.02 * u, u * home.shadow, u * 0.17, 0, 0, TAU); g.fill();
   if (h.bounce > 0) { const k = Math.sin(h.bounce * Math.PI * 2) * h.bounce * 0.09; g.scale(1 + k, 1 - k); }
-  // (six places and no more are shown waiting: after that they lie over one another)
-  home.draw(g, u, p, () => { for (let i = Math.min(5, due.length - 1); i >= held.length; i--) { const w = due[i]!; const r = restOf(id, i, w.right); drawSlot(g, w, r.x * u, r.y * u, lengthOf(w, r.long * u), r.turn, p); } held.forEach((s, i) => { const r = restOf(id, i, s.right); drawPiece(g, s, r.x * u, r.y * u, lengthOf(s, r.long * u), r.turn); }); }, h);
+  home.draw(g, u, p, () => pic.draw(g, key, dpr, part((at.x - left) * dpr), part((at.y - top) * dpr), (c, room) => {
+    const one = (w: Stored, i: number, slot: boolean) => {
+      const r = restOf(id, i, w.right); const x = r.x * u; const y = r.y * u; const A = lengthOf(w, r.long * u);
+      room(x, y, A * (1 + 3 * artOf(w.kind).thick * w.fat));
+      if (c) { if (slot) drawSlot(c, w, x, y, A, r.turn, p); else drawPiece(c, w, x, y, A, r.turn); }
+    };
+    // (six places and no more are shown waiting: after that they lie over one another)
+    for (let i = Math.min(5, due.length - 1); i >= held.length; i--) one(due[i]!, i, true);
+    held.forEach((w, i) => one(w, i, false));
+  }), h);
   g.restore();
 }
 
