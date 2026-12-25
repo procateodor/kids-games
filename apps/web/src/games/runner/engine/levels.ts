@@ -84,7 +84,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Magnetul', en: 'The Magnet' }, tip: { ro: 'Magnetul trage spre tine fructele de pe toate benzile.', en: 'The magnet pulls the berries of every lane to you.' },
       goal: gather(120), speed: [7.6, 8.4], every: [1.6, 2], rows: { side: 2, pair: 2, logs: 2, bough: 2 }, items: 0.95, golden: 0.08, powers: ['magnet'], powerEvery: 100, par: [4400, 66] },
     { title: { ro: 'Sus sau jos', en: 'Up or Down' }, tip: { ro: 'Un buștean pe o bandă, o creangă pe alta: alegi tu dacă sari sau aluneci.', en: 'A log in one lane, a bough over another: you choose whether to jump or to slide.' },
-      goal: m(340), speed: [7.6, 8.5], every: [1.6, 2], rows: { pick: 3, hop: 2, duck: 2, logs: 1, bough: 1 }, par: [3700, 79] },
+      goal: m(340), speed: [7.6, 8.5], every: [1.6, 2], rows: { pick: 3, hop: 2, duck: 2, logs: 1, bough: 1 }, powers: ['shield'], powerEvery: 120, par: [3700, 79] },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 tot ce aduni valorează dublu.', en: 'With ×2 everything you gather counts twice.' },
       goal: m(360), speed: [7.8, 8.6], every: [1.5, 2], rows: { side: 2, pair: 2, logs: 2, bough: 2, pick: 1, puddles: 1 }, items: 0.95, golden: 0.08, powers: ['double'], powerEvery: 100, par: [7150, 86] },
     { title: { ro: 'Cu grijă', en: 'Carefully' },

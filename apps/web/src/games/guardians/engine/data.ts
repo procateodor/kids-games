@@ -107,15 +107,16 @@ export interface BossDef {
   calls: CloudKind;
 }
 
+// (the fifth, sixth and eighth have moves that cost a careless rocket more than their neighbours' do: they tire sooner, D-234)
 export const BOSSES: readonly BossDef[] = [
   { hp: 260, phases: [['rain'], ['rain', 'swoop']], calls: 'pouter' },
   { hp: 340, phases: [['veil'], ['veil', 'call']], calls: 'zigzag' },
   { hp: 420, phases: [['puffs', 'call'], ['swoop', 'puffs']], calls: 'mini' },
   { hp: 500, phases: [['shelter', 'call'], ['gust', 'shelter']], calls: 'umbrella' },
-  { hp: 560, phases: [['snore', 'fan'], ['call', 'snore'], ['fan', 'swoop', 'snore']], calls: 'shy' },
-  { hp: 640, phases: [['glass', 'call'], ['walls', 'glass'], ['fan', 'glass']], calls: 'mirror' },
+  { hp: 470, phases: [['snore', 'fan'], ['call', 'snore'], ['fan', 'swoop', 'snore']], calls: 'shy' },
+  { hp: 540, phases: [['glass', 'call'], ['walls', 'glass'], ['fan', 'glass']], calls: 'mirror' },
   { hp: 720, phases: [['icicles', 'gust'], ['call', 'icicles'], ['walls', 'icicles']], calls: 'frosty' },
-  { hp: 800, phases: [['bolts', 'comb'], ['fan', 'comb'], ['call', 'bolts', 'swoop']], calls: 'wisp' },
+  { hp: 630, phases: [['bolts', 'call'], ['fan', 'comb'], ['call', 'bolts', 'swoop']], calls: 'wisp' },
   { hp: 880, phases: [['stars', 'walls'], ['call', 'stars'], ['fan', 'swoop', 'stars']], calls: 'gloomer' },
   { hp: 960, phases: [['comet', 'swoop'], ['gust', 'comet'], ['fan', 'walls', 'comet']], calls: 'diver' },
   { hp: 1040, phases: [['hoops', 'call'], ['spiral', 'gust'], ['walls', 'hoops', 'spiral']], calls: 'orbiter' },

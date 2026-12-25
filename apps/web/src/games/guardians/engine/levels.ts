@@ -28,8 +28,8 @@ export const PAR_K: ReadonlyArray<readonly number[]> = [
   [125, 151, 140, 155, 158, 130, 148, 155],
   [200, 172, 158, 165, 185, 184, 147, 131],
   [114, 135, 121, 128, 126, 118, 115, 134],
-  [154, 197, 152, 156, 153, 138, 132, 141],
-  [128, 136, 118, 128, 118, 127, 123, 114],
+  [154, 197, 152, 156, 153, 138, 132, 138],
+  [110, 136, 118, 104, 118, 127, 123, 110],
   [114, 138, 125, 118, 119, 106, 128, 134],
   [123, 140, 133, 148, 137, 128, 136, 134],
   [146, 193, 137, 137, 139, 154, 148, 142],
@@ -110,6 +110,12 @@ const TIPS: ReadonlyArray<Text | null> = [
 const FINALE = 6;
 
 /** A stage of a later sky (`unit` from 2, `index` from 1), from its tables and its own seed. */
+/**
+ * Stages where the sky's new cloud hides or aims so much that a careful child at the keys lost four to six first
+ * flights in ten, against none or one in the stages beside them (D-234): this many clouds fewer in each of their waves.
+ */
+const LEANER: Readonly<Record<string, number>> = { 'u6-1': 3, 'u6-4': 3 };
+
 function generated(unit: number, index: number): Row {
   const sky = unit - 1;
   const g = sky * 8 + index - 1;
@@ -131,7 +137,7 @@ function generated(unit: number, index: number): Row {
     else if (index === 6 && mid) waves.push(twistWave('gap', 11));
     else if (index === 7 && i === 2) waves.push(twistWave(sky % 2 ? 'meteor' : 'gap', 10));
     else if (index === 7 && i === count - 2) waves.push(twistWave('bonus', 9));
-    else waves.push(skyWave(h, sky, g, fresh, index === 5 && i % 2 === 1 ? { wind: wind() } : index === 7 && i === 1 ? { wind: wind() } : {}, i === count - 1 && g < 80 ? FINALE : 0));
+    else waves.push(skyWave(h, sky, g, fresh, index === 5 && i % 2 === 1 ? { wind: wind() } : index === 7 && i === 1 ? { wind: wind() } : {}, (i === count - 1 && g < 80 ? FINALE : 0) - (LEANER[`u${unit}-${index}`] ?? 0)));
   }
   // the first wave of a stage always brings a beam's gift, so the rocket grows from the start
   if (waves[0]!.type === 'form' && !waves[0]!.gifts.includes('beam')) waves[0]!.gifts.push('beam');
