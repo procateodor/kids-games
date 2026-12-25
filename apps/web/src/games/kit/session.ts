@@ -8,7 +8,7 @@ import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, usePauseOnLeave,
+  COUNT_FROM, focusBoard, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, usePauseOnLeave,
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
@@ -84,6 +84,8 @@ export interface SessionSpec<S extends Runnable, E, H> {
   onPad?(button: PadButton, s: S, phase: Phase): void;
   /** Nothing moves until the player does (a turn, a question, a thing to put away): no 3-2-1 before it, only the word. */
   unhurried?: boolean;
+  /** The game shows its feast before it says `won` (the drops fly in, the friend dances): the result waits less after it. */
+  feasted?: boolean;
   /** Space is the game's own key (a jump, a shot): only Escape and P pause. */
   spaceActs?: boolean;
   /** An adventure level differs on every try (a puzzle dealt anew) rather than being the same from its id. */
@@ -175,9 +177,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const lastLabel = useRef(0);
   const boostCall = useRef('');
   const keysDown = useRef(new Set<string>());
-  const resultTimer = useRef(0);
   /** The result that is on its way, shown at once. */
-  const showResult = useRef(() => {});
+  const result = useRef({ now: () => {}, drop: () => {} });
 
   /**
    * Whether a cheer only repeats the count the combo's pill has just gone to („21 la rând!” beside „Din prima x21”): the
@@ -221,16 +222,14 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     setHud(l.settleHud ? l.settleHud(h) : h);
     if (r.s.status === 'won') setWon(true);
     l.props.onFinish(o);
-    window.clearTimeout(resultTimer.current);
-    showResult.current = () => {
-      window.clearTimeout(resultTimer.current);
+    result.current.drop();
+    result.current = resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    };
-    resultTimer.current = window.setTimeout(showResult.current, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+    }, l.feasted);
   };
-  useEffect(() => () => window.clearTimeout(resultTimer.current), []);
+  useEffect(() => () => result.current.drop(), []);
 
   /* ---------- phases ---------- */
 
@@ -266,7 +265,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
     // (over, and its result a moment away: a pause panel came up only to be replaced; whoever will not wait has it now)
-    if (run.current?.done) { showResult.current(); return; }
+    if (run.current?.done) { result.current.now(); return; }
     setPhase('paused');
     keysDown.current.clear();
     if (run.current) setBoardLabel(latest.current.describe(run.current.s, true));

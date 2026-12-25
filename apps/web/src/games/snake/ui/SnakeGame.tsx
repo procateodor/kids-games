@@ -5,7 +5,7 @@ import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, isPauseKey, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, isPauseKey, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
@@ -68,6 +68,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
   const first = useFirstKeys('sarpele', levelId, coarse, autopilot);
+  const slid = useRef(0);
   const coarseRef = useRef(coarse);
   coarseRef.current = coarse;
 
@@ -208,11 +209,11 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const o = outcomeOf(r.s, bestScore);
     setHud({ ...readHud(r.s), combo: 0, powers: [] });
     onFinish(o);
-    window.setTimeout(() => {
+    resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+    });
   };
 
   /* ---------- phases and input ---------- */
@@ -308,7 +309,18 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, r.prev, alpha, now); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, r.s, now); },
+    draw: (alpha, now) => {
+      const r = run.current!;
+      const playing = phaseRef.current === 'playing';
+      // (while the hint holds the play, the snake still slides onto the square it stands on; a turn then starts from there)
+      if (playing && first.keys.waits) {
+        r.acc = Math.min(r.s.stepMs, r.acc + (slid.current ? Math.min(50, now - slid.current) : 0));
+        alpha = r.alpha = r.acc / r.s.stepMs;
+        slid.current = now;
+      } else slid.current = 0;
+      renderer.current?.draw(r.s, r.prev, alpha, now);
+      if (playing) renderer.current?.first(first.keys, r.s, now);
+    },
   });
 
   // 3, 2, 1, go

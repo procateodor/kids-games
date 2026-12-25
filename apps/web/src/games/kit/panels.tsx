@@ -91,7 +91,7 @@ export interface StandardResultProps {
   best: number;
   still: boolean;
   /** How far the goal got (a lost level shows it). */
-  goal: { value: number; max: number; label: string } | null;
+  goal: { value: number; max: number; label: string; shown?: number } | null;
   /** A lost level: what happened, its small sign, a line of advice and how the friend takes it. */
   lost: { heading: string; hint: string; icon: ReactNode; pose?: Pose; more?: { label: string; leading?: ReactNode; onPress(): void } };
   /** A won level: a third number after the score and the XP. */
@@ -125,7 +125,7 @@ export function StandardResult({ t, outcome, title, news, rules, boss, subtitle,
 /** The bar's readings as most games have them. */
 export interface StandardHudState {
   score: number;
-  goal: { value: number; max: number; label: string } | null;
+  goal: { value: number; max: number; label: string; shown?: number } | null;
   /** Seconds left, or null when the run has no clock. */
   timeLeft: number | null;
   /** The multiplier the run is on (0 or 1: none). */
@@ -144,7 +144,7 @@ export const EMPTY_STANDARD_HUD: StandardHudState = { score: 0, goal: null, time
 
 export function sameStandardHud(a: StandardHudState, b: StandardHudState): boolean {
   if (a.score !== b.score || a.combo !== b.combo || a.timeLeft !== b.timeLeft || a.lives !== b.lives || a.spare !== b.spare || a.detail !== b.detail) return false;
-  if ((a.goal?.value ?? -1) !== (b.goal?.value ?? -1) || (a.goal?.max ?? -1) !== (b.goal?.max ?? -1) || a.goal?.label !== b.goal?.label) return false;
+  if ((a.goal?.value ?? -1) !== (b.goal?.value ?? -1) || (a.goal?.max ?? -1) !== (b.goal?.max ?? -1) || a.goal?.label !== b.goal?.label || a.goal?.shown !== b.goal?.shown) return false;
   if (a.powers.length !== b.powers.length) return false;
   return a.powers.every((p, i) => p.id === b.powers[i]!.id && Math.abs(p.left - b.powers[i]!.left) < 0.01);
 }

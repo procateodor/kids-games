@@ -3,7 +3,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, focusBoard, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
@@ -251,11 +251,11 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     // the row of pairs is over with the run: its pill leaves the band to what the run earned
     setHud({ ...readHud(r.s), streak: 0 });
     onFinish(o);
-    window.setTimeout(() => {
+    resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+    });
   };
 
   /* ---------- phases and input ---------- */

@@ -43,7 +43,7 @@ export const TINTS = 3;
  * How a group lies: in rows of five, as the dots of a die (up to six), or scattered; and, where a level says so, two by
  * two, heaped like a pile of apples, round in a ring, or one behind another along a path.
  */
-export type Lay = 'line' | 'dice' | 'scatter' | 'pairs' | 'heap' | 'ring' | 'path';
+export type Lay = 'line' | 'dice' | 'scatter' | 'pairs' | 'heap' | 'ring' | 'path' | 'stairs';
 
 /** Some things of one kind, as the picture shows them. */
 export interface Group {

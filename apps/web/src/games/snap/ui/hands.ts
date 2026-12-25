@@ -14,8 +14,11 @@ const STICK = 1.5;
 /** Below this many pixels up or down, a pull keeps the way it was going. */
 const TURN = 10;
 
+/** The shortest push that is seen, in steps. */
+const TAP_STEPS = 6;
+
 /** Steps a click pushes for: a click has no length of its own, so what is bent in one go or held against is held long enough to give (not while one thing goes and the next comes). */
-export const clickSteps = ({ phase, thing: { rule } }: GameState): number => ((phase === 'work' || phase === 'enter') && (rule === 'brisk' || rule === 'spring' || rule === 'heave') ? 50 : 6);
+export const clickSteps = ({ phase, thing: { rule } }: GameState): number => ((phase === 'work' || phase === 'enter') && (rule === 'brisk' || rule === 'spring' || rule === 'heave') ? 50 : TAP_STEPS);
 
 /** The keys that push: which way (1 the ends down), which half, and whether to and fro may choose the way itself. */
 export const PUSH_KEYS: Record<string, { push: 1 | -1; side: -1 | 0 | 1; auto: boolean }> = {
@@ -43,6 +46,8 @@ export class Hands {
   private fresh: string[] = [];
   private gone: string[] = [];
   private button = false;
+  /** Steps the board's key has been down. */
+  private held = 0;
   /** Steps a click without a press (a screen reader's, a switch's) still counts as a push. */
   private tap = 0;
   /** The step after such a push, or before one that starts over, at which nothing is pressed: the next click is a new push. */
@@ -71,7 +76,12 @@ export class Hands {
 
   keyDown(name: string): void { if (!this.keys.includes(name)) this.keys.push(name); this.fresh.push(name); this.gone = this.gone.filter((k) => k !== name); }
   keyUp(name: string): void { if (this.fresh.includes(name)) this.gone.push(name); else this.keys = this.keys.filter((k) => k !== name); }
-  press(on: boolean): void { this.button = on; }
+  /** The board's key, down or up: one let go before it was seen to bend anything (a quick tap, down and up between two steps) bends on for as long as a click does. */
+  press(on: boolean): void {
+    if (on) this.held = 0;
+    else if (this.button && this.held < TAP_STEPS) this.click(TAP_STEPS - this.held);
+    this.button = on;
+  }
   /** A click: a push of so many steps. One that comes while the last still runs lets it run, or (`anew`: that one is spent) starts over. */
   click(steps: number, anew = false): void { if (this.tap > 0 && !anew) return; this.lift ||= this.tap > 0; this.tap = steps; }
   pick(at: number): void { this.take = at; }
@@ -95,6 +105,7 @@ export class Hands {
     if (key) { i.push = key.push; i.side = key.side; i.auto = key.auto; }
     this.fresh = []; if (this.gone.length) { this.keys = this.keys.filter((k) => !this.gone.includes(k)); this.gone = []; }
     if (key) return;
+    if (this.button) this.held++;
     if (this.lift) { this.lift = false; return; }
     if (this.button || this.tap > 0 || pad?.a || pad?.b) { if (this.tap > 0 && --this.tap === 0) this.lift = true; i.push = 1; return; }
     if (trigger) { i.grip = true; i.raw = trigger * STICK; return; }
