@@ -105,10 +105,29 @@ export const CALM_WIDER = 0.12;
 /** How fast an opening parts, in cells a second: seen, and never a jump. */
 const PARTING = 1.6;
 
-/** The opening a gate comes to in a calm road: never past the edges, nor out of the room its swing needs. */
+/** How far from the road's middle an opening `half` wide must stand for a car that nobody steers to meet the barrier. */
+const clearOf = (half: number) => half - HALF + FORGIVE + 0.06;
+
+/**
+ * The opening a gate comes to on a calm road: inside the kerbs, with the room its swing needs. One that shut the middle
+ * of the road still shuts it, or a car nobody steers would win the levels it had lost (`spawnGate`): it grows to its
+ * own side (`part`), and no wider than half the road.
+ */
 function parted(s: GameState, g: Gate): number {
-  const most = 2 * (Math.min(g.mid, s.cfg.width - g.mid) - 0.15 - g.amp);
-  return Math.max(g.open, Math.min(most, (g.built ??= g.open) * (1 + CALM_WIDER * s.calm)));
+  const { width } = s.cfg;
+  g.built ??= g.open;
+  const off = Math.abs(g.mid - width / 2);
+  g.shut ??= off - g.amp >= clearOf(g.open / 2) - 0.001;
+  const most = g.shut ? width / 2 - 0.15 - 2 * g.amp - clearOf(0) : 2 * (width / 2 - off - 0.15 - g.amp);
+  return Math.max(g.open, Math.min(most, g.built * (1 + CALM_WIDER * s.calm)));
+}
+/** Sets a gate's opening to `open`. */
+function part(s: GameState, g: Gate, open: number): void {
+  const middle = s.cfg.width / 2;
+  g.open = open;
+  if (g.shut) g.mid = middle + Math.sign(g.mid - middle) * Math.max(Math.abs(g.mid - middle), clearOf(open / 2) + g.amp);
+  g.lo = g.mid - open / 2;
+  g.hi = g.mid + open / 2;
 }
 
 /** A bump of a helped run: the rest is a step calmer. False where there is no help, or no calmer to go. */
@@ -187,7 +206,6 @@ function spawnGate(s: GameState) {
   // it through comes one that does not, now on one side, now on the other. (Every opening of a narrow road could take
   // in the middle, and with its two chances such a car won „Căpșuni” by itself.) On a narrow road that opening is a
   // little less wide, or it could not stand clear of the middle.
-  const clearOf = (half: number) => half - HALF + FORGIVE + 0.06;
   const aside = s.middleOpen && !slides;
   const open = aside ? Math.min(asked, width / 2 - 0.15 + HALF - FORGIVE - 0.06) : asked;
   const half = open / 2;
@@ -208,7 +226,7 @@ function spawnGate(s: GameState) {
   s.middleOpen = Math.abs(mid - width / 2) - amp < clearOf(half) - 0.001;
   if (!s.middleOpen) s.asideTo = mid > width / 2 ? -1 : 1;
   const gate: Gate = { id: s.nextId++, x, mid, open, amp, rate: 0.9 + rand(s) * 0.4, phase: rand(s) * Math.PI * 2, lo: mid - half, hi: mid + half, passed: false };
-  if (s.calm) { gate.open = parted(s, gate); gate.lo = mid - gate.open / 2; gate.hi = mid + gate.open / 2; }
+  if (s.calm) part(s, gate, parted(s, gate));
   s.gates.push(gate);
 
   const along = x - s.prevGateX;
@@ -343,7 +361,7 @@ export function tick(s: GameState): JetEvent[] {
 
   // the gates' openings, where they slide
   for (const g of s.gates) {
-    if (g.wide && g.open < g.wide) { g.open = Math.min(g.wide, g.open + PARTING * DT); g.lo = g.mid - g.open / 2; g.hi = g.mid + g.open / 2; }
+    if (g.wide && g.open < g.wide) part(s, g, Math.min(g.wide, g.open + PARTING * DT));
     if (!g.amp) continue;
     const o = openingAt(g, s.flowMs, cfg.width);
     g.lo = o.lo; g.hi = o.hi;

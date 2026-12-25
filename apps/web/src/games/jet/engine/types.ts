@@ -112,9 +112,10 @@ export interface Gate {
   lo: number;
   hi: number;
   passed: boolean;
-  /** In a run that grew calmer (`ease` in game.ts): its opening as the course had it, and the one it is parting to. */
+  /** In a run that grew calmer (`ease` in game.ts): its opening as the course had it, the one it is parting to, and whether it shuts the middle of the road. */
   built?: number;
   wide?: number;
+  shut?: boolean;
 }
 
 /** A rock lying on the road. */
