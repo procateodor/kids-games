@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { enCount, roCount } from '../../kit/strings';
 import type { Locale } from '../../kit/types';
+import { advise } from '../engine/advice';
 import { LEVELS } from '../engine/levels';
 import { HERO_NAMES } from '../engine/names';
 import { clearedCount, owns, starsOf, totalStars, type Rewards, type Save } from '../engine/save';
 import { nextChoiceAt } from '../engine/shop';
+import type { HeroesStrings } from '../strings';
 import { HeroArt } from './Art';
 
 /** What a stage won has to tell: a line for its card, and for a new friend a word over the field and a small picture. */
@@ -26,6 +28,21 @@ const WORDS = {
     toFriend: (n: number, name: string) => `${enCount(n, 'more stage', 'more stages')} and ${name} joins.`,
   },
 } as const;
+
+/** What the camp would do next, in words (engine/advice.ts): one thing, with its price and what the child has. Empty when there is nothing to name. */
+export function adviceText(save: Save, t: HeroesStrings, locale: Locale): string {
+  const a = advise(save);
+  switch (a.kind) {
+    case 'hero': return t.advice.hero;
+    case 'seat': return t.place.room(a.n);
+    case 'star': return t.advice.star(HERO_NAMES[a.hero][locale], a.to, a.price, a.have);
+    case 'talent': return t.advice.talent(a.price, a.have);
+    case 'level': return t.advice.level(a.to, a.price, a.have);
+    case 'gear': return t.advice.gear(t.advice.roles[a.role], a.price, a.have);
+    case 'replay': return `${t.advice.replay(LEVELS[a.stage - 1]!.title[locale], a.coins)}${a.wants ? ` ${t.advice.saving(a.wants, a.have)}` : ''}`;
+    default: return '';
+  }
+}
 
 /** After a stage won: the friend who joined, the hero to choose or the level the road gave, or else the badges and who may join next. */
 export function newsOf(after: Save, won: Rewards, locale: Locale): News | null {

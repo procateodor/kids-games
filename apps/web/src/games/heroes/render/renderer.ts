@@ -1,11 +1,11 @@
-import { Particles, ScorePops, Shake, Surface, TAU, clamp, starPath } from '../../kit/canvas';
+import { Particles, ScorePops, Shake, Surface, TAU, clamp } from '../../kit/canvas';
 import { blinkAt, newFace, type FriendFace } from '../../kit/cast';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { BIG_TELL, BOSSES, HEROES, ROLES, TELL_MIN } from '../engine/data';
+import { HEROES, ROLES } from '../engine/data';
 import { GONE_STEPS, HERO_X } from '../engine/game';
 import type { GameEvent, GameState, HeroId, Unit } from '../engine/types';
-import { artVersion, drawBoss, drawGrump, drawHero, famSign, heart, isFriend, life, wantFarArt, wantHeroArt, wantLife, type Ctx, type Mood, type Show } from './art';
+import { artVersion, drawBoss, drawGrump, drawHero, famSign, isFriend, life, wantFarArt, wantHeroArt, wantLife, type Ctx, type Land, type Mood, type Show, type View } from './art';
 import { drawBackdrop, type Box } from './backdrop';
 import type { Palette } from './palette';
 
@@ -50,10 +50,14 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private bannerH = 40;
   private push = 0;
   private lean = 0;
+  /** The whole field's view and its room (`layout`): the camera moves in from there (render/life.ts). */
+  private readonly land: Land = { size: 48, unitX: 32, x0: 0, gap: 40, top: 0, push: 0, left: 0, w: 1, h: 1, horizon: 0 };
   private roomL = 0;
   private roomB = 0;
   private readonly surface: Surface;
   font = 'system-ui, sans-serif';
+  /** Something came down with weight: the screen gives it its sound. */
+  onLand: (() => void) | null = null;
   private readonly sparks = new Particles(200);
   private readonly pops = new ScorePops(10);
   private readonly shake = new Shake();
@@ -109,13 +113,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     // (a small phone held upright counts as one though the bar and the portraits leave it a field wider than tall)
     const upright = fh > fw * (fw < 480 ? 0.6 : 0.9);
     const size = clamp(Math.min((fw / 12) * (upright ? 1.75 : 1.5), fh / (upright ? 6 : 5)), 40, 96);
-    this.size = size;
-    this.unitX = Math.min(fw / 12, size * 1.25);
-    this.x0 = this.roomL + (fw - this.unitX * 12) / 2;
-    // on a narrow field a step is less than a body is wide: the two teams are drawn a little apart, so two who meet stand face to face
-    this.push = clamp((size * 0.9 - this.unitX) / 2, 0, size * 0.3);
+    const unitX = Math.min(fw / 12, size * 1.25);
     // where there is width to spare the rows lean (the lower, the further left), so a bar is not right over the head behind
-    this.lean = Math.max(0, Math.min(size * 0.3, (fw - this.unitX * 12) / 2 - size * 0.4));
+    this.lean = Math.max(0, Math.min(size * 0.3, (fw - unitX * 12) / 2 - size * 0.4));
     // the three rows: as far apart as the height allows, the top one's bar still under the bar of the screen
     const pad = Math.max(size * 0.25, fh * 0.03);
     let low = fh - pad;
@@ -125,9 +125,15 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     gap = Math.min(gap, Math.max((low - size * OVERHEAD - this.bannerH - 6) / 2, size * 1.25));
     // (an upright screen has height to spare: the land's horizon keeps to its upper third)
     if (upright) low = Math.min(low, Math.max(fh * 0.3, size * 0.9) + size * 0.75 + 2 * gap);
-    this.gap = gap;
-    this.rows[2] = low; this.rows[1] = low - gap; this.rows[0] = low - 2 * gap;
-    this.horizon = Math.max(8, this.rows[0] - size * 0.75);
+    const top = low - 2 * gap;
+    this.horizon = Math.max(8, top - size * 0.75);
+    this.look(Object.assign(this.land, { size, unitX, x0: this.roomL + (fw - unitX * 12) / 2, gap, top,
+      // (on a narrow field a step is less than a body is wide)
+      push: clamp((size * 0.9 - unitX) / 2, 0, size * 0.3), left: this.roomL, w: fw, h: fh, horizon: this.horizon }));
+  }
+  private look(v: View): void {
+    this.size = v.size; this.unitX = v.unitX; this.x0 = v.x0; this.gap = v.gap; this.push = v.push;
+    for (let i = 0; i < 3; i++) this.rows[i] = v.top + i * v.gap;
   }
 
   /** A place of the field in the box's pixels. */
@@ -178,15 +184,12 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private thrown(ctx: Ctx, u: Unit, i: number, alpha: number): void {
     const j = u.side || u.act <= 0 || u.act > FLY || u.role === 'guard' || u.role === 'cheer' ? -1 : this.order.findIndex((o) => o.id === u.target && o.alive);
     if (j < 0) return;
-    const { pal, size: S } = this;
+    const { size: S } = this;
     const o = this.order[j]!;
     const k = clamp(1 - (u.act - alpha) / FLY, 0, 1);
     const x = lerp(this.at[i]!, this.at[j]!, k);
     const y = lerp(this.py(lerp(u.py, u.y, alpha)), this.py(lerp(o.py, o.y, alpha)), k) - S * 0.5 - Math.sin(k * Math.PI) * S * 0.7;
-    ctx.fillStyle = u.role === 'help' ? pal.pep : u.role === 'toss' ? pal.fam[u.fam]!.face : pal.fam[u.fam]!.light;
-    ctx.beginPath();
-    if (u.role === 'help') heart(ctx, x, y, S * 0.12); else if (u.role === 'trick') starPath(ctx, x, y, S * 0.14, k * 6); else ctx.arc(x, y, S * 0.1, 0, TAU);
-    ctx.fill();
+    life?.thrown(ctx, u, k, x, y, S, this.pal);
   }
   private ring(x: number, y: number, r: number, color: string, now: number, ms = 450): void {
     for (const g of this.rings) if (!g.on) { g.on = true; g.x = x; g.y = y; g.r = r; g.color = color; g.born = now; g.ms = ms; return; }
@@ -256,7 +259,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         case 'wake': this.ring(this.spot(e.x, e.y), this.py(e.y) - S * 0.5, S, pal.pep, now); break;
         case 'floor': this.still(); this.stood.fill(NaN); this.show?.come(); break;
         // a stage is over: nothing is left in the air (the last Grump's confetti falls and is gone within a second)
-        case 'won': case 'lost': this.still(); this.pops.clear(); this.show?.end(e.type === 'won', this.px(4), this.py(0) - S, now); break;
+        case 'clear': case 'lost': this.still(); this.pops.clear(); this.show?.end(e.type === 'clear', this.px(4), this.py(0) - S, now); break;
         default:
       }
     }
@@ -268,7 +271,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     const sf = this.surface;
     const { box } = this;
     box.l = sf.left; box.t = sf.top; box.r = sf.right; box.b = sf.bottom; box.low = sf.h - this.roomB;
-    const key = `${land}|${sf.fullW}|${sf.fullH}|${sf.dpr}|${Math.round(this.horizon)}|${Math.round(this.size)}|${this.roomB}|${artVersion}|${this.palN}`;
+    const key = `${land}|${sf.fullW}|${sf.fullH}|${sf.dpr}|${Math.round(this.horizon)}|${Math.round(this.land.size)}|${this.roomB}|${artVersion}|${this.palN}`;
     if (this.canCache && key !== this.backKey) {
       try {
         const cv = this.back ?? document.createElement('canvas');
@@ -277,13 +280,13 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         const c = cv.getContext('2d');
         if (!c) throw new Error('no second canvas');
         c.setTransform(sf.dpr, 0, 0, sf.dpr, -sf.left * sf.dpr, -sf.top * sf.dpr);
-        drawBackdrop(c, land, box, this.horizon, this.size, this.pal);
+        drawBackdrop(c, land, box, this.horizon, this.land.size, this.pal);
         this.back = cv;
         this.backKey = key;
       } catch { this.canCache = false; this.back = null; }
     }
     if (this.back) ctx.drawImage(this.back, sf.left, sf.top, sf.fullW, sf.fullH);
-    else drawBackdrop(ctx, land, box, this.horizon, this.size, this.pal);
+    else drawBackdrop(ctx, land, box, this.horizon, this.land.size, this.pal);
   }
 
   private bar(ctx: Ctx, x: number, y: number, w: number, share: number, color: string, shield: number, fam: number, spark: number): void {
@@ -317,24 +320,6 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     const k = id % 64;
     lift[k] = lift[k]! + (top - y - lift[k]!) * Math.min(1, dt * 9);
     return top - lift[k]!;
-  }
-
-  private clouds(ctx: Ctx, u: Unit, x: number, top: number, now: number): void {
-    const { pal, size: S } = this;
-    const r = S * 0.09;
-    if (u.dazeT > 0) {
-      ctx.fillStyle = pal.cloud.daze;
-      ctx.beginPath();
-      for (let i = 0; i < 3; i++) { const a = (this.reducedMotion ? 0 : now / 260) + (i / 3) * TAU; starPath(ctx, x + Math.cos(a) * S * 0.34, top - S * 0.02 + Math.sin(a) * S * 0.09, r * 1.3, a); }
-      ctx.fill();
-    }
-    let at = x + S * 0.5;
-    const sign = (color: string): void => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(at, top + S * 0.3, r, 0, TAU); ctx.fill(); at -= r * 2.4; };
-    if (u.slowT > 0) sign(pal.cloud.slow);
-    if (u.gloomT > 0) sign(pal.cloud.gloom);
-    if (u.markT > 0) sign(pal.cloud.mark);
-    if (u.boostT > 0) sign(pal.cloud.boost);
-    if (u.hasteT > 0) sign(pal.cloud.haste);
   }
 
   /**
@@ -379,31 +364,6 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       at[i] = u.side ? Math.min(Math.max(most, own), own + 0.5 * STAGGER_MOST * S, at[i]!) : Math.max(Math.min(least, own), own - STAGGER_MOST * S, at[i]!);
     }
     return at;
-  }
-
-  /**
-   * A Grump that tells its move: a ring round it that closes as the move comes (the moment to catch), thicker for a
-   * boss and for a great move, in the shield's colour once a shield has gone up in time; and an exclamation mark.
-   */
-  private telling(ctx: Ctx, u: Unit, x: number, y: number, tall: number, step: number): void {
-    const { pal, size: S } = this;
-    const all = u.boss >= 0 ? Math.max(BOSSES[u.boss]?.tell ?? TELL_MIN, TELL_MIN) : BIG_TELL;
-    const left = clamp((u.tell - (step - Math.floor(step))) / all, 0, 1);
-    const great = u.boss >= 0 || u.great;
-    const r = tall * 0.62 + S * (great ? 1.1 : 0.7) * left;
-    ctx.strokeStyle = u.soft < 1 ? pal.shield : great ? pal.sulk.storm.face : pal.cloud.mark;
-    ctx.lineWidth = Math.max(2, S * (great ? 0.09 : 0.06));
-    ctx.globalAlpha = 0.9;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
-    // (what is left of the telling, as an arc: it reads with the motion off too)
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = Math.max(3, S * 0.14);
-    ctx.beginPath(); ctx.arc(x, y, tall * 0.62, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = pal.inkText;
-    ctx.font = `900 ${Math.round(S * (great ? 0.5 : 0.38))}px ${this.font}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('!', x, y - tall * 0.62 - S * 0.42);
   }
 
   private hero(ctx: Ctx, id: HeroId, slot: number, x: number, feet: number, now: number, u: Unit | null, alpha: number, step: number, gear: readonly number[]): void {
@@ -481,7 +441,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
     if (!this.show && life) this.show = new life.Show(this);
-    this.show?.frame(s, dt, now, this.reducedMotion);
+    if (this.show) { this.show.frame(s, dt, now, this.reducedMotion); this.look(this.show.near(s, this.land)); }
     const { pal, sparks, size: S } = this;
     sparks.reduced = this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
@@ -511,7 +471,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       }
     }
 
-    if (this.show?.landed()) this.shake.kick(S * 0.1);
+    if (this.show?.landed()) { this.shake.kick(S * 0.14); this.onLand?.(); }
     // everyone on the field, the back rows first
     const order = this.order;
     order.length = 0;
@@ -539,7 +499,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       order.forEach((u, i) => { if (u.side === 1) famSign(ctx, u.fam, this.at[i]!, this.py(u.y) - (S / 1.8) * (u.boss >= 0 ? 1.9 : 1) * 1.9 - S * 0.2, Math.max(6, S * 0.16), pal); });
     }
     // the bars and the little signs over the heads, above everyone (while the match is on: once it is over the picture is only who is there)
-    if (s.stage === 'match' && s.status === 'playing') {
+    const on = s.status === 'playing' && !s.feast;
+    if (s.stage === 'match' && on) {
       this.bars.length = 0;
       for (let i = order.length - 1; i >= 0; i--) {
         const u = order[i]!;
@@ -552,13 +513,13 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         const share = this.show?.share(u) ?? clamp(u.hp / u.max, 0, 1);
         if (share < 0) continue;
         if (u.hideT <= 0) this.bar(ctx, x, top, w, share, u.side ? pal.sulkBar : share < 0.35 ? pal.pepLow : pal.pep, u.shield / u.max, u.fam, u.side ? -1 : u.spark / 100);
-        this.clouds(ctx, u, x, top, now);
-        if (u.side === 1 && u.tell > 0) this.telling(ctx, u, x, feet - tall * 0.5, tall, s.step + alpha);
+        life?.signs(ctx, u, x, top, S, now, this.reducedMotion, pal);
+        if (u.side === 1 && u.tell > 0) life?.telling(ctx, u, x, feet - tall * 0.5, tall, s.step + alpha, S, this.font, pal);
       }
     }
 
     // what is in the air
-    if (s.status === 'playing') order.forEach((u, i) => this.thrown(ctx, u, i, alpha));
+    if (on) order.forEach((u, i) => this.thrown(ctx, u, i, alpha));
     for (const g of this.rings) {
       if (!g.on) continue;
       const k = (now - g.born) / g.ms;

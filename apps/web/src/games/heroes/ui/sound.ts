@@ -20,6 +20,8 @@ export class HeroesSound extends GameSound {
   go() { [392, 523, 659].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.07, gain: 0.13 })); }
   ready() { [784, 1175].forEach((f, i) => this.tone(f, 0.1, { type: 'sine', delay: i * 0.08, gain: 0.12 })); }
   special() { [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, 0.11, { type: 'triangle', delay: i * 0.05, gain: 0.13 })); }
+  /** A heavy special (or a boss) comes down: a soft low thump, with a knock a small loudspeaker carries. */
+  land() { this.tone(150, 0.2, { type: 'sine', to: 58, gain: 0.2 }); this.tone(300, 0.07, { type: 'triangle', to: 150, gain: 0.13 }); }
   giggle(big: boolean) {
     const now = performance.now();
     if (!big && now - this.lastGiggle < 120) return;
