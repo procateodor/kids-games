@@ -150,7 +150,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         <UnitBanner
           compact
           bright
-          eyebrow={`${title} · ${s.unit(shown.unit)}`}
+          // (beside two keys a long name does not fit a 320 px phone: there the page's title says it, and this line the unit)
+          eyebrow={<><span className={cn(module.endless && !finished && 'max-[359px]:sr-only')}>{title} · </span>{s.unit(shown.unit)}</>}
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
