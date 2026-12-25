@@ -63,6 +63,9 @@ A game with a play component of its own reads the gamepad with `usePad` (kit/gam
 3. **`src/screens/Landing/scenes.tsx`**: the card's scene in `SCENES`, under the key the entry names.
 4. **`packages/i18n/src/locales/{ro,en}/shell.json`**: the page's description under `seo`, at most 160 characters.
 5. **`scripts/write-static-pages.mjs`**: one line in `GAME_PAGES` (the script is plain Node and cannot read the registry).
+6. **`scripts/record-clips.mjs`**: one line in `RUNS`, then `node scripts/record-clips.mjs <id>` (its head says how). It
+   records four seconds of the game under its bot, about 40 kB, for the first meeting on the game's page; again when the
+   game's look changes. Until there is one the page shows the landing's scene.
 
 ## The endless shop (D-174)
 
