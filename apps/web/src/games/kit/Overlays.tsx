@@ -1,14 +1,17 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { focusStops } from './focus';
+import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { HeartsLeft, LastHeart, NextHelp, endlessRun } from './help';
+import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
 import type * as Results from './Results';
+import { focusBoard } from './run';
 import { BIG_SCREEN } from './screen';
+import { SoundAsk } from './SoundAsk';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { RulesKept } from './types';
@@ -43,13 +46,21 @@ export const CARD = 'grid-cols-[minmax(0,1fr)] shadow-[0_8px_0_var(--card-edge)]
  * Tab goes round inside the panel (D-209): it used to walk out onto the bar's keys and the board's, which the panel
  * covers and no finger or mouse can reach. A dialog of the app's own over the game (a camp, a shop) lies outside the
  * game's screen and keeps its own focus, so it is left alone.
+ *
+ * Escape on the start panel leaves the game, by the panel's last key, as B does on a controller (kit/padPanel.ts): it
+ * did nothing there. A result is not left by a key that was meant for the play.
+ *
+ * When the panel closes and nothing else takes the focus it goes on to the board: START took it away with itself, and a
+ * screen reader began again at the top of the page.
  */
-function useTabInside() {
-  const ref = useRef<HTMLDivElement>(null);
+function useKeysInside(ref: RefObject<HTMLDivElement | null>, start: boolean) {
   useEffect(() => {
+    const stage = ref.current?.closest('[data-game]');
     const onKey = (e: KeyboardEvent) => {
       const panel = ref.current;
-      if (e.key !== 'Tab' || e.defaultPrevented || !panel) return;
+      if (e.defaultPrevented || !panel) return;
+      if (start && e.key === 'Escape' && !e.repeat && topPanel() === panel) { e.preventDefault(); focusStops(panel).at(-1)?.click(); }
+      if (e.key !== 'Tab') return;
       const at = document.activeElement;
       if (at && at !== document.body && !panel.contains(at) && !panel.closest('[data-game]')?.contains(at)) return;
       const stops = focusStops(panel);
@@ -60,9 +71,11 @@ function useTabInside() {
       if (e.shiftKey ? !inside || at === first : !inside || at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
     };
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); };
-  }, []);
-  return ref;
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      queueMicrotask(() => { if (document.activeElement === document.body && stage?.isConnected) focusBoard(stage.querySelector('[data-board-box]')); });
+    };
+  }, [ref, start]);
 }
 
 /** How long a panel takes to melt away once it is answered. */
@@ -71,6 +84,9 @@ const LEAVE_MS = 150;
 /**
  * The way out of a panel: it used to vanish between one frame and the next, dimmed screen and all. The game is live
  * again at once, as before; a picture of the panel, which no finger, key or screen reader meets, melts away over it.
+ * It is taken as the panel looks at that moment: what an animation has done is no part of the copied element, so a word
+ * still on its way in was not in the picture, and confetti long fallen lay in the middle of it in a heap. A level's
+ * result, whose whole game goes with it, melts into the next level's start panel (between them the screen was blank).
  */
 function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
@@ -78,22 +94,30 @@ function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
     const stage = el?.parentElement;
     if (!el || !stage || typeof el.animate !== 'function') return;
     return () => {
+      for (const a of el.getAnimations?.({ subtree: true }) ?? []) try { a.commitStyles(); } catch { /* (a part drawn by a stylesheet) */ }
       const ghost = el.cloneNode(true) as HTMLElement;
       queueMicrotask(() => {
-        // (the panel is still there: React's trial unmount in development; or the whole game has gone with it)
-        if (el.isConnected || !stage.isConnected) return;
+        // (the panel is still there: React's trial unmount in development)
+        if (el.isConnected) return;
+        const on = stage.isConnected ? stage : document.querySelector('[data-game] [data-board-box]');
+        if (!on) return; // (the game was left)
         ghost.inert = true;
         ghost.setAttribute('aria-hidden', 'true');
         ghost.dataset.leaving = '';
         ghost.style.pointerEvents = 'none';
         for (const x of ghost.querySelectorAll('[role="dialog"], [id]')) { x.removeAttribute('role'); x.removeAttribute('id'); }
-        stage.appendChild(ghost);
+        // (another panel has come in its place and dims the screen itself: dimmed twice, it went dark and light again)
+        if (on.querySelector('[data-scrim]:not([data-leaving])')) ghost.style.background = ghost.style.backdropFilter = 'none';
+        on.appendChild(ghost);
         const gone = () => ghost.remove();
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE_MS, easing: 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
       });
     };
   }, [panel]);
 }
+
+/** The panels on the screen now. */
+let standing = 0;
 
 /**
  * A panel over the game: dims and blurs what is behind and moves focus to its main key when it opens. It is centred on
@@ -103,22 +127,29 @@ function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
  * not fit scrolls inside itself, so nothing of it lies under the screen's edge (the start panel keeps its keys in view
  * and scrolls only what is over them: `IntroFrame`). `sudden`: a panel that comes up by itself (a start, a result), so
  * the tapping that was meant for the game, or for the panel before it, does not press its keys (kit/strayPress.ts).
+ * `describedBy`: what a screen reader says after the panel's name (the goal, the advice): the focus goes straight to the
+ * main key, past the words over it. A panel that comes in another's place (the next level's, after a result) finds the
+ * screen dimmed already: the light went up between the two and down again.
  */
-export function Panel({ labelledBy, children, wide = false, sudden }: { labelledBy: string; children: ReactNode; wide?: boolean | 'shop'; sudden?: 'start' | 'result' }) {
-  const inside = useTabInside();
+export function Panel({ labelledBy, describedBy, children, wide = false, sudden }: { labelledBy: string; describedBy?: string; children: ReactNode; wide?: boolean | 'shop'; sudden?: 'start' | 'result' }) {
+  const inside = useRef<HTMLDivElement>(null);
+  useKeysInside(inside, sudden === 'start');
+  useMoreBelow(inside);
   const scrim = useRef<HTMLDivElement>(null);
   const dropStray = useStrayPress(sudden === 'result');
   useMeltAway(scrim);
+  const [dimmed] = useState(() => standing > 0);
+  useEffect(() => { standing++; return () => { standing--; }; }, []);
   return (
-    <motion.div ref={scrim} data-scrim="" onClickCapture={sudden ? dropStray : undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }}
+    <motion.div ref={scrim} data-scrim="" onClickCapture={sudden ? dropStray : undefined} initial={dimmed ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }}
       className="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]">
-      <motion.div ref={inside} role="dialog" aria-labelledby={labelledBy}
+      <motion.div ref={inside} role="dialog" aria-labelledby={labelledBy} aria-describedby={describedBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
         // (the padding under it is the room for the card's lip, which a scrolling box would cut)
         // (a start panel with a shop is wider, so the shop's cards stand two by two with their names on one line, D-176;
         // on a screen wider than tall and under 820 px tall a start panel is as wide as on a phone on its side, for its
         // two columns)
-        className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 [scrollbar-width:thin]', BIG_SCREEN,
+        className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 text-pretty [scrollbar-width:thin]', MORE, BIG_SCREEN,
           wide === 'shop' ? 'max-w-2xl short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
             : wide ? 'max-w-lg short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
               : 'max-w-md short:max-w-lg')}>
@@ -137,20 +168,20 @@ export function useFocusOnMount<T extends HTMLElement>() {
 /* ---------------- counts ---------------- */
 
 /**
- * A total shown short from a thousand up („1,5 K”, D-176, owner's note), with the whole number for a screen reader. For
+ * A total shown short from ten thousand up („12,5 K”, D-176, D-216), with the whole number for a screen reader. For
  * the panels' summary numbers (a score, a record, the XP); the bar's live counters stay whole, so each point is seen.
  */
 export function Count({ n }: { n: number }) {
-  if (Math.abs(n) < 1000) return <>{n}</>;
+  if (Math.abs(n) < 10_000) return <>{formatCount(n)}</>;
   return <><span aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
 }
 
 /** What ended an endless run: the title of the game's words for that cause (nothing for a run that has none). */
 export const endedBy = (words: Readonly<Record<string, { title: string }>>, cause?: string): string | undefined => (cause ? words[cause]?.title : undefined);
 
-/** The record's line of a start panel („Cel mai bun: 1,5 K”), short for the eye and whole for a screen reader. */
+/** The record's line of a start panel („Record: 12,5 K”), short for the eye and whole for a screen reader. */
 export function bestLine(t: Pick<ShellStrings, 'best'>, n: number): ReactNode {
-  if (Math.abs(n) < 1000) return t.best(n);
+  if (Math.abs(n) < 10_000) return t.best(formatCount(n));
   return <><span aria-hidden>{t.best(formatCount(n))}</span><span className="sr-only">{t.best(n)}</span></>;
 }
 
@@ -162,10 +193,11 @@ export interface IntroLine { icon: ReactNode; text: ReactNode }
 /**
  * Whether there is more under what a scrolling box shows, written on the box as `data-more`. A phone draws no scroll bar
  * (design/ui.css), so where the last line happened to end at the edge nothing said that the panel went on: its last
- * lines now fade out there, until the reader is at the end.
+ * lines now fade out there, until the reader is at the end. (A result too: with the reader's text enlarged its keys lay
+ * under the edge and nothing told of them.)
  */
-function useMoreBelow() {
-  const ref = useRef<HTMLDivElement>(null);
+const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
+function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -176,8 +208,7 @@ function useMoreBelow() {
     ro?.observe(el);
     for (const c of el.children) ro?.observe(c);
     return () => { el.removeEventListener('scroll', read); ro?.disconnect(); };
-  }, []);
-  return ref;
+  }, [ref]);
 }
 
 /**
@@ -187,6 +218,14 @@ function useMoreBelow() {
  */
 const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
   'short:block short:columns-2 short:gap-3 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
+/**
+ * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
+ * as the panel, its cards two by two. (As the second of two columns its cards lay one under another: a phone on its side
+ * showed two and a half of them beside a column that was empty, and scrolled for the rest.)
+ */
+const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2',
+  '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:block [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:columns-2 [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:gap-3',
+  '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*]:break-inside-avoid [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*+*]:mt-3');
 
 /**
  * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
@@ -194,14 +233,15 @@ const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orie
  * which stay in view: when the board is too small for all of it, only the parts scroll (D-153). `shop`: the panel holds
  * the shop of boosts, and is wider for it.
  */
-export function IntroFrame({ labelledBy, children, foot, shop = false }: { labelledBy: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
-  const parts = useMoreBelow();
+export function IntroFrame({ labelledBy, describedBy, children, foot, shop = false }: { labelledBy: string; describedBy?: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
+  const parts = useRef<HTMLDivElement>(null);
+  useMoreBelow(parts);
   return (
-    <Panel labelledBy={labelledBy} wide={shop ? 'shop' : true} sudden="start">
+    <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : true} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
         {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
-        <div ref={parts} className="-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)] [scrollbar-width:thin]">
-          <div className={PARTS}>{children}</div>
+        <div ref={parts} className={cn('-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] [scrollbar-width:thin]', MORE)}>
+          <div className={shop ? SHOP_PARTS : PARTS}>{children}</div>
         </div>
         {foot}
       </Card>
@@ -231,9 +271,9 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
 }
 
 /** What to do: the goal (and the time, when there is a limit), each with its own sign. */
-export function GoalTile({ lines }: { lines: IntroLine[] }) {
+export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
   return (
-    <ul className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
+    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
       {/* each sign is as tall as a line of the words, so it sits level with the first line when the goal wraps */}
       {lines.map((l, i) => (
         <li key={i} className="flex items-start gap-3">
@@ -309,14 +349,22 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
   );
 }
 
-/** START (it takes the focus) beside the way out: the start panel's foot, always in view. */
+/** START (it takes the focus) beside the way out, and on the first starts the question about the sound: the start panel's foot, always in view. */
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
+  const go = () => {
+    const s = useSettings.getState();
+    if (s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS) s.set('soundAsked', s.soundAsked + 1);
+    onStart();
+  };
   return (
-    <div className="flex shrink-0 flex-wrap gap-2">
-      <Button ref={start} size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={onStart}>{t.start}</Button>
-      <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
-    </div>
+    <>
+      <SoundAsk t={t} />
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Button ref={start} data-start="" size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={go}>{t.start}</Button>
+        <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
+      </div>
+    </>
   );
 }
 
@@ -354,11 +402,11 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   return (
-    <IntroFrame labelledBy={id} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
+    <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
         <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
-        <GoalTile lines={goals} />
+        <GoalTile id={`${id}goal`} lines={goals} />
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
@@ -394,16 +442,18 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
 
 /* ---------------- 3, 2, 1 ---------------- */
 
-/** 3, 2, 1, go: big in the middle of the screen, as the panels are (D-169), and lets every touch through. */
+/** 3, 2, 1, go: big in the middle of the screen, as the panels are (D-169), and lets every touch through. The last word melts away over the first moment of play. */
 export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  useMeltAway(box);
   return (
-    <div className={cn('pointer-events-none fixed inset-0 z-30 grid place-items-center', BIG_SCREEN)} aria-hidden>
+    <div ref={box} className={cn('pointer-events-none fixed inset-0 z-30 grid place-items-center', BIG_SCREEN)} aria-hidden>
       <AnimatePresence mode="popLayout">
         <motion.span key={n}
           initial={still ? { opacity: 0 } : { scale: 2.2, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={still ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-          transition={still ? { duration: 0.12 } : { type: 'spring', stiffness: 380, damping: 18 }}
+          exit={{ opacity: 0, scale: still ? 1 : 0.6, transition: { duration: 0.14, ease: 'easeOut' } }}
+          transition={still ? { duration: 0.12 } : { type: 'spring', stiffness: 380, damping: 24, opacity: { duration: 0.12 } }}
           className="font-heading text-[clamp(4rem,14vmin,8rem)] font-black text-brand-600 [-webkit-text-stroke:4px_var(--card)] [paint-order:stroke_fill] drop-shadow-[0_6px_0_var(--card-edge)] dark:text-brand-300">
           {n > 0 ? n : t.go}
         </motion.span>
@@ -441,7 +491,7 @@ export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.7
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid gap-0.5 rounded-2xl bg-muted px-2 py-3 max-sm:py-2 short:py-2">
+    <div className="grid gap-0.5 rounded-2xl bg-muted px-2 py-3 max-sm:py-2 short:py-2 [@media(max-height:340px)]:flex [@media(max-height:340px)]:flex-wrap [@media(max-height:340px)]:items-baseline [@media(max-height:340px)]:justify-center [@media(max-height:340px)]:gap-x-2 [@media(max-height:340px)]:py-1">
       <dt className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{label}</dt>
       <dd className="text-h2 font-black text-heading tabular-nums max-sm:text-h3 short:text-h3">{value}</dd>
     </div>
@@ -507,17 +557,18 @@ export function ResultLost({ t, title, heading, icon, hint, who = 'tup', pose = 
   // „Mai încearcă” with the last heart gone opened the screen that says there are none: the key said one thing and did another
   const last = useContext(LastHeart);
   return (
-    <Panel labelledBy={id} sudden="result">
+    <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
-        <Character who={who} pose={pose} size={104} motion={!still} className="-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
+        <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden')} />
         <div className="grid gap-1">
-          <h2 id={id} className={cn(TITLE, 'flex items-center justify-center gap-2 [&_svg]:size-8 [&_svg]:shrink-0 [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{heading}</h2>
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          {/* (the sign goes with the first word: beside a heading of two lines it stood at the card's edge, far from it) */}
+          <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{heading}</h2>
+          <div id={`${id}level`} className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
             {hearts}
           </div>
-          <p className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
-          {help > 0 && <p className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
+          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
+          {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         <dl className={STATS}>
           <Stat label={t.stats.score} value={<Count n={score} />} />

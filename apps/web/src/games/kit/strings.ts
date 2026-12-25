@@ -56,6 +56,8 @@ export interface ShellStrings {
   starFinish: string;
   starTime: (sec: number) => string;
   start: string;
+  /** „Vrei sunet?” on a device's first starts (D-217), and what stands there once it is answered. */
+  sound: { ask: string; turnOn: string; notNow: string; yes: string; no: string };
   go: string;
   /** The best score in a line; `n` may come shortened for the eye (`formatCount`), the whole number for a screen reader. */
   best: (n: number | string) => string;
@@ -156,8 +158,9 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starFinish: 'Termină nivelul',
     starTime: (sec) => `Termină în cel mult ${roCount(sec, 'secundă', 'secunde')}`,
     start: 'Start',
+    sound: { ask: 'Vrei sunet?', turnOn: 'Da', notNow: 'Nu acum', yes: 'Sunetul e pornit!', no: 'Bine, fără sunet. Îl pornești oricând de sus.' },
     go: 'Hai!',
-    best: (n) => `Cel mai bun: ${n}`,
+    best: (n) => `Record: ${n}`,
     hud: {
       score: 'Scor',
       timeLeft: 'Timp rămas',
@@ -214,7 +217,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
       chance: { name: 'Încă o șansă', about: 'Prima lovitură e iertată.' },
       peek: { name: 'Privire', about: 'Vezi toate cărțile o clipă.' },
       time: { name: 'Timp în plus', about: 'Mai mult timp pe ceas.' },
-      mistakes: { name: 'Greșeli în plus', about: 'Încă două greșeli voie.' },
+      mistakes: { name: 'Greșeli în plus', about: 'Ai voie încă două greșeli.' },
       moves: { name: 'Mutări în plus', about: 'Mai multe mutări la primele 3 runde.' },
       hints: { name: 'Indicii în plus', about: 'Două indicii în plus la primele 3 runde.' },
       seedling: { name: 'Răsad', about: 'Un răsad mic când nimic nu încape.' },
@@ -246,6 +249,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     starFinish: 'Finish the level',
     starTime: (sec) => `Finish within ${enCount(sec, 'second', 'seconds')}`,
     start: 'Start',
+    sound: { ask: 'Want sound?', turnOn: 'Yes', notNow: 'Not now', yes: 'The sound is on!', no: 'All right, no sound. You can turn it on at the top any time.' },
     go: 'Go!',
     best: (n) => `Best: ${n}`,
     hud: {

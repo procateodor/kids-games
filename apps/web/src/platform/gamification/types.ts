@@ -144,4 +144,6 @@ export interface RolloverEvents {
   /** The streak length lost when days were missed without enough freezes (0 when none). */
   streakLost: number;
   leagueResult: LeagueResult | null;
+  /** The gems of an earlier day's chests that nobody opened, added now (0 when none). */
+  chestsLeft: number;
 }

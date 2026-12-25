@@ -9,7 +9,7 @@ import {
 } from './constants';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
 import { playerRank, rolloverLeague, standings } from './league';
-import { chestGems, dailyQuests, progressQuests, questsFor } from './quests';
+import { chestGems, dailyQuests, progressQuests, questsFor, unopenedGems } from './quests';
 import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
 import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
 import { dayKey, daysBetween, weekStartKey, type Clock } from './time';
@@ -35,23 +35,25 @@ function prune(d: GamificationData, today: string): GamificationData {
 }
 
 /**
- * Brings the data up to `now`: missed days (freezes or a broken streak), hearts back over time, the day's quests,
+ * Brings the data up to `now`: missed days (freezes or a broken streak), hearts back over time, the day's quests
+ * (the gems of yesterday's unopened chests are added first),
  * the league week. Idempotent; selectors call it on a copy, the store persists it through `sync`.
  */
 export function normalize(data: GamificationData, now: Clock): { data: GamificationData; events: RolloverEvents } {
   const today = dayKey(now);
   const s = normalizeStreak(data.streak, now);
   const { league, result } = rolloverLeague(data, now);
+  const chestsLeft = data.quests.day && data.quests.day !== today ? unopenedGems(data.quests) : 0;
   let d: GamificationData = {
     ...data,
     streak: s.streak,
     hearts: normalizeHearts(data.hearts, now),
     quests: questsFor(data.quests, today),
     league,
-    gems: data.gems + (result?.gems ?? 0),
+    gems: data.gems + (result?.gems ?? 0) + chestsLeft,
   };
   d = prune(d, today);
-  return { data: d, events: { freezesUsed: s.freezesUsed, streakLost: s.lost, leagueResult: result } };
+  return { data: d, events: { freezesUsed: s.freezesUsed, streakLost: s.lost, leagueResult: result, chestsLeft } };
 }
 
 const rankNow = (d: GamificationData, now: Clock) => playerRank(standings(d, d.league.weekStart ?? weekStartKey(now), now));

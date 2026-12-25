@@ -10,12 +10,22 @@ import { GAMES } from '../registry';
 
 /** The games where Space is not a key of play: there it pauses. */
 const SPACE_PAUSES = ['sarpele', 'autostrada', 'racheta', 'dealuri', 'bolidul', 'culesul', 'stropii'];
+/** The games where nothing moves until the player does: the phone may be turned under them. */
+const WAIT = ['baia', 'camara', 'istetii', 'turnirul', 'eroii', 'catesunt', 'bucatele', 'trosc'];
+/** What the browser tells once the phone is turned. */
+const turned = new Set<(e: { matches: boolean }) => void>();
 
 vi.setConfig({ testTimeout: 60_000 });
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   // (the Tournament asks for a champion first; here there is one)
   act(() => { useGamificationStore.getState().saveGame('turnirul', { ...EMPTY_SAVE, made: true }); });
+  const real = window.matchMedia;
+  window.matchMedia = ((q: string) => ({
+    ...real(q),
+    addEventListener: (_: string, cb: () => void) => { if (q.includes('orientation')) turned.add(cb); },
+    removeEventListener: (_: string, cb: () => void) => { turned.delete(cb); },
+  })) as unknown as typeof window.matchMedia;
 });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -32,7 +42,7 @@ const button = (text: string) => [...document.querySelectorAll('[role="dialog"] 
 const paused = () => button('Continuă') !== undefined;
 const click = (text: string) => fireEvent.click(button(text)!);
 
-test.each(GAMES.map((g) => [g.id, g] as const))('%s: Space plays (or pauses) on the first try, after a pause and on a new try; P pauses; a held key is one press', async (id, meta) => {
+test.each(GAMES.map((g) => [g.id, g] as const))('%s: Space plays (or pauses) on the first try, after a pause and on a new try; P pauses; a held key is one press; so does a turned phone, where things move', async (id, meta) => {
   const { Game, levels } = await meta.load();
   const game = <Game mode="adventure" levelId={levels[0]!.id} locale="ro" onExit={() => {}} onFinish={() => {}} seed={3} />;
   if (id === 'istetii' || id === 'cuvintel') {
@@ -62,4 +72,6 @@ test.each(GAMES.map((g) => [g.id, g] as const))('%s: Space plays (or pauses) on 
   expect(paused(), 'P pauses after a pause').toBe(true);
   click('De la capăt');
   space('on a new try');
+  act(() => { for (const cb of turned) cb({ matches: true }); });
+  expect(paused(), 'the phone turned').toBe(!WAIT.includes(id));
 });

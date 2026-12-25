@@ -20,6 +20,8 @@ export interface JetStrings extends ShellStrings {
   stats: ShellStrings['stats'] & { berries: string };
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
+  /** Endless at the classic and turbo pace: the first bump, when it comes in the first seconds. */
+  firstFree: string;
   combo: (m: number) => string;
   thrusters: { label: string; left: string; right: string };
   /** `side` is where the car is across the road: 'left', 'middle' or 'right'. */
@@ -65,6 +67,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
       double: { name: 'Puncte duble', about: 'Fiecare căpșună valorează dublu.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
+    firstFree: 'Prima nu se pune!',
     combo: (m) => `Combo x${m}`,
     thrusters: { label: 'Motoare', left: 'Motorul din stânga (întoarce spre dreapta)', right: 'Motorul din dreapta (întoarce spre stânga)' },
     boardLabel: ({ side, score, goal, paused }) =>
@@ -106,6 +109,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
       double: { name: 'Double points', about: 'Every strawberry is worth twice as much.' },
     },
     shieldBroke: 'The shield saved you!',
+    firstFree: 'The first one doesn’t count!',
     combo: (m) => `Combo x${m}`,
     thrusters: { label: 'Thrusters', left: 'Left thruster (turns to the right)', right: 'Right thruster (turns to the left)' },
     boardLabel: ({ side, score, goal, paused }) =>
