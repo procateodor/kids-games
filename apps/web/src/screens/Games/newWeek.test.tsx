@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, useGamificationStore, type GamificationData } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { DayMeadow } from './DayMeadow';
 import { Games } from './Games';
 import { MyMeadow } from './MyMeadow';
 
@@ -88,6 +89,22 @@ describe('the first look of a new week', () => {
     act(() => { useGamificationStore.setState({ data: emptyData() }); });
     page();
     expect(document.querySelector('[data-three]')).toBeNull();
+  });
+});
+
+describe('the end of the day', () => {
+  afterEach(() => act(() => { useGamificationStore.getState().reset(); useHub.setState({ ...defaultHubMemory }); }));
+
+  it('is in the child’s own meadow: what came today is named and springs up, and is not news again on the hub', async () => {
+    act(() => { useGamificationStore.setState({ data: child() }); useHub.setState({ grown: 2, played: { livada: 9 } }); });
+    const end = render(<DayMeadow locale="ro" still />);
+    expect(document.querySelector('[data-grew]')).toHaveTextContent('Uite ce e nou în poiana ta: un iaz cu o rățușcă!');
+    await waitFor(() => expect(document.querySelector('[data-things="4"]')).not.toBeNull());
+    expect(document.querySelector('[data-buddy]')).toHaveAttribute('data-buddy', 'mimi');
+    expect(useHub.getState().grown).toBe(4);
+    end.unmount();
+    render(<DayMeadow locale="ro" still />);
+    expect(document.querySelector('[data-grew]')).toBeNull();
   });
 });
 

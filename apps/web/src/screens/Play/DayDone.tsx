@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon } from '@poiana/ui';
+import { BoltIcon, Button, ChestArt, Confetti, FlameIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { gamificationStrings, type LeagueRow, type RivalId } from '@/platform/gamification';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
+import { DayMeadow } from '@/screens/Games/DayMeadow';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 
 /** What the day has brought by the time its goal is reached. */
@@ -29,7 +30,8 @@ export function DayDone({ news, locale, still, onMore, onStop }: { news: DayNews
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 max-[359px]:p-2 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
       <section aria-labelledby="day-done-title" className="slab-border relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-2 max-[359px]:p-[14px] sm:p-[32px] short:gap-2 short:p-[16px]">
         {!still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who="tup" pose="celebrate" size={112} motion={!still} className="-my-2 max-[359px]:size-16 short:hidden" />
+        {/* the child's own meadow, with what came to it today */}
+        <DayMeadow locale={locale} still={still} className="h-36 w-full rounded-2xl max-[359px]:h-24 short:hidden" />
         <h1 id="day-done-title" className="text-h1 leading-tight font-black text-balance text-heading short:text-h2">{s.dayDone.title}</h1>
         <ul className="grid w-full grid-cols-[minmax(0,1fr)] gap-2 short:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
           {lines.map((l) => (
