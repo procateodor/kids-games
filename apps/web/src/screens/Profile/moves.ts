@@ -23,8 +23,8 @@ const COMES: Record<Exclude<DrawerId, 'kind' | 'scene'>, Move> = {
   hair: { about: '60px 46px', ms: 320, frames: [{ opacity: 0, scale: '.82 .5', easing: rise }, { opacity: 1, scale: '1.05 1.12', offset: 0.55, easing: 'ease-in-out' }, { scale: '.99 .97', offset: 0.8 }, REST] },
   // slide on from the side, a touch too far, and back
   glasses: { about: '60px 57px', ms: 340, frames: [{ opacity: 0, translate: '46px -8px', rotate: '18deg', easing: rise }, { opacity: 1, translate: '20px -3px', rotate: '8deg', offset: 0.3, easing: rise }, { translate: '-3px 0px', rotate: '-3deg', offset: 0.72, easing: 'ease-in-out' }, REST] },
-  // drop over the head and settle with a tug
-  clothes: { about: '60px 104px', ms: 340, frames: [{ opacity: 0, translate: '0px -30px', scale: '.9 1.08', easing: FALL }, { opacity: 1, translate: '0px -16px', scale: '.94 1.06', offset: 0.3, easing: FALL }, { translate: '0px 1px', scale: '1.06 .92', offset: 0.6, easing: rise }, REST] },
+  // pulled straight with a tug, there from the first moment: nobody stands undressed, not even for a blink
+  clothes: { about: '60px 104px', ms: 320, frames: [{ scale: '1 1', easing: rise }, { scale: '1.12 1.06', offset: 0.35, easing: 'ease-in-out' }, { scale: '.99 .98', offset: 0.7, easing: rise }, { scale: '1 1' }] },
   // unfurls, catches the wind, falls back
   back: { about: '60px 78px', ms: 460, frames: [{ opacity: 0, scale: '.2 .5', rotate: '0deg', easing: rise }, { opacity: 1, scale: '1.14 1.06', rotate: '5deg', offset: 0.42, easing: 'ease-in-out' }, { scale: '.96 1', rotate: '-4deg', offset: 0.72, easing: 'ease-in-out' }, REST] },
   // swings up into the hand
@@ -37,8 +37,6 @@ const COMES: Record<Exclude<DrawerId, 'kind' | 'scene'>, Move> = {
   mouth: { about: '60px 68px', ms: 240, frames: [{ scale: '.3 .3', easing: rise }, { scale: '1.25 1.25', offset: 0.6, easing: 'ease-in-out' }, REST] },
   marks: { about: '60px 58px', ms: 240, frames: [{ opacity: 0, scale: '.8 .8', easing: rise }, { opacity: 1, scale: '1.08 1.08', offset: 0.6, easing: 'ease-in-out' }, REST] },
 };
-/** A sleeve grows out of the shoulder with its coat (it turns with the arm, so it cannot fall as the coat does). */
-const SLEEVE: Move = { about: '60px 81px', ms: 340, frames: [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }] };
 /** A new colour: the piece that took it swells for a moment. */
 const PAINTED = (about: string): Move => ({ about, ms: 220, frames: [{ scale: '1 1' }, { scale: '1.09 1.09', offset: 0.45, easing: 'ease-in-out' }, { scale: '1 1' }] });
 
@@ -81,7 +79,7 @@ export function dressUp(figure: Element, before: Look, after: Look): void {
   if (changed.length >= MANY) { play(figure, TWIRL); return; }
   if (changed.includes('kind')) { play(figure, POP); return; }
   const put = changed.filter((d) => after.pieces[d] !== NONE) as (keyof typeof COMES)[];
-  put.forEach((d, i) => { for (const el of layers(d)) play(el, d === 'clothes' && el.closest('[data-part^="arm"]') ? SLEEVE : COMES[d], i * APART); });
+  put.forEach((d, i) => { for (const el of layers(d)) if (d !== 'clothes' || !el.closest('[data-part^="arm"]')) play(el, COMES[d], i * APART); }); // (a sleeve goes with its arm)
   if (put.includes('hat')) play(figure, DIP, 170);
   else if (changed.length && !put.length) play(figure, SHRUG);
   if (changed.length) return;

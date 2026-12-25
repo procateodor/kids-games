@@ -89,7 +89,7 @@ describe('what is won by playing', () => {
     const levels = Object.fromEntries([1, 2, 3].map((i) => [`l${i}`, { stars: 3 as const, bestScore: 1, completed: true, plays: 1 }]));
     const second = show({ games: { racheta: { levels, endlessBest: {} } } });
     expect(screen.getByRole('tab', { name: /Nou/ })).toHaveAttribute('aria-selected', 'true');
-    choose('Cască de astronaut');
+    tap('Cască de astronaut');
     expect(worn('hat')).toBe(closet.WARDROBE.drawers.hat.find((p) => p.name.ro === 'Cască de astronaut')!.id);
     second.unmount();
     render(<MemoryRouter><Page /></MemoryRouter>);

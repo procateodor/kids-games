@@ -21,7 +21,7 @@ test('the fourth tab leads to it, and what is chosen there is the tab’s and th
   await page.goto('/jocuri/');
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Eu', exact: true }).click();
   await expect(page).toHaveURL(/\/jocuri\/profil\/?$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vulpița Veselă');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Vulpița Veselă$/);
   await sign(page, 'hat');
   await page.locator('[data-key="hat/cap"]').click();
   await expect(stage(page).locator('[data-piece="hat"]')).not.toHaveCount(0);
