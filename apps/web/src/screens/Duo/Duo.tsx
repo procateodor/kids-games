@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@poiana/ui';
-import { useAvatar } from '@/avatar/store';
 import { useCloset } from '@/avatar/useCloset';
 import type { Locale } from '@poiana/shared';
 import { DuelTurn, turnWatch, type Duel } from '@/games/kit/duel';
@@ -24,6 +23,7 @@ import '@/design/ui.css';
 import './duo.css';
 import { LilyRow } from './art';
 import { LeaveTurn } from './Leave';
+import { anyMade, readKids } from './kids';
 import { INK } from './lily';
 import { End } from './End';
 import { HandOver } from './HandOver';
@@ -69,15 +69,24 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const { sound } = useGameSound((level) => new DuoSound(level));
   const rule = useMemo(() => { const n = Number(query('turn')); return n > 0 ? shortened(whole, n) : whole; }, [whole]);
 
-  // (settled as the page comes: nobody's friend changes in the middle of a match)
-  const made = useAvatar((a) => !!a.look);
-  const closet = useCloset(made);
-  const [own] = useState(made && !!closet);
-  const { left, right, mine, choose } = useDuo();
-  const faces = useMemo(() => facesOf({ left, right, mine }, own), [left, right, mine, own]);
+  const seats = useDuo();
   const [players, setPlayers] = useState(PLAYERS);
   const [between, setBetween] = useState(FRESH);
   const [stage, setStage] = useState<Stage>('setup');
+  // (nobody changes in the middle of a match: while they sit down, and only then, the children are read again when another tab
+  // has added one, taken one off, or given one another character)
+  const closet = !!useCloset(useMemo(anyMade, []));
+  const [kids, setKids] = useState(() => readKids(closet));
+  useEffect(() => {
+    if (stage !== 'setup') return;
+    const read = (e?: Event) => { if (!(e instanceof StorageEvent) || e.key === null || /^poiana\.(who|avatar)\./.test(e.key)) setKids(readKids(closet)); };
+    const shown = () => { if (!document.hidden) read(); };
+    read();
+    window.addEventListener('storage', read);
+    document.addEventListener('visibilitychange', shown);
+    return () => { window.removeEventListener('storage', read); document.removeEventListener('visibilitychange', shown); };
+  }, [stage, closet]);
+  const faces = useMemo(() => facesOf(seats, kids), [seats, kids]);
   const [match, setMatch] = useState<Match | null>(null);
   /** Whether to stop here is being asked, over a game that is paused. */
   const [asking, setAsking] = useState(false);
@@ -197,8 +206,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   return (
     <div data-ui data-duo={stage} className="fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none">
       {stage === 'setup' || !match ? (
-        <Setup game={title} own={own} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still}
-          onFace={(who, face) => { choose(who, face); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
+        <Setup game={title} kids={kids} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still}
+          onFace={(who, face) => { seats.choose(who, face, kids); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
       ) : stage === 'end' ? (
         <End match={match} next={between} game={game.id} faces={faces} s={s} still={still}
           onAgain={() => begin(match.way)} onChange={() => setStage('setup')} onOther={() => navigate(DUO_PATH)} onClose={leave} />

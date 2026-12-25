@@ -4,7 +4,7 @@ import { Button, cn, type CharacterId } from '@poiana/ui';
 import { LilyRow, WindSign } from './art';
 import { HoldKey } from './HoldKey';
 import { Leave } from './Leave';
-import { PlayerFace, playerName } from './Face';
+import { PlayerFace, nameIn } from './Face';
 import { SIDE } from './lily';
 import { LILIES, ROUNDS, SIDES, isOver, laid, roundOf, total, whoseTurn, type Match, type Side } from './match';
 import { Pond } from './Pond';
@@ -106,12 +106,12 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
     return () => window.removeEventListener('pointerdown', landed, true);
   }, []);
 
-  const name = playerName(faces[side]);
-  const score = match.way === 'race' ? SIDES.map((p) => `${s.score(playerName(faces[p]), total(match, p))}.`).join(' ') : `${s.bridge(Math.min(match.bridge, laid(match)), match.bridge)}.`;
+  const name = nameIn(faces, side);
+  const score = match.way === 'race' ? SIDES.map((p) => `${s.score(nameIn(faces, p), total(match, p))}.`).join(' ') : `${s.bridge(Math.min(match.bridge, laid(match)), match.bridge)}.`;
   const given = turn ? undefined : SIDES.find((p) => match.given[p] > 0 && match.given[p] >= Math.max(match.given.left, match.given.right));
   const next = turn ? s.turn(name) : s.starts(name);
-  const seen = over ? (match.way === 'race' ? s.end.picnic : missing ? s.end.bridgeHelped : s.end.bridge) : ready ? next : windy ? s.wind : last ? s.wellDone(playerName(faces[last.side])) : chance ? s.whoStarts : next;
-  const small = !over && !ready && last ? null : given ? s.headStart(playerName(faces[given]), match.given[given]) : s.round(roundOf(match), ROUNDS);
+  const seen = over ? (match.way === 'race' ? s.end.picnic : missing ? s.end.bridgeHelped : s.end.bridge) : ready ? next : windy ? s.wind : last ? s.wellDone(nameIn(faces, last.side)) : chance ? s.whoStarts : next;
+  const small = !over && !ready && last ? null : given ? s.headStart(nameIn(faces, given), match.given[given]) : s.round(roundOf(match), ROUNDS);
   return (
     // (a window over the game, by its name: B asks about leaving here, where on a game's own start panel it leaves, kit/padPanel.ts)
     <div role="dialog" aria-modal="true" aria-labelledby={id} data-slot="duo-hand-over" data-duo-pond={over ? 'over' : ready ? 'ready' : 'hops'}

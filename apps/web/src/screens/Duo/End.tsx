@@ -3,7 +3,7 @@ import { RotateCcw, X } from 'lucide-react';
 import { Button, CHARACTER_IDS, Confetti, cn } from '@poiana/ui';
 import { BasketPart, BlanketPart, BuntingPart, BushPart, ButterflyPart, DuckPart, FlowerPart, TreePart, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE, WHITE_LILY } from './lily';
-import { PlayerFace, playerName } from './Face';
+import { PlayerFace, nameIn, playerName } from './Face';
 import { SIDES, across, crowned, laid, praise, total, type Between, type Match, type Side } from './match';
 import { speck, waves } from './pondPlan';
 import { Tally } from './Pond';
@@ -26,11 +26,11 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
   const first = crowned(match);
   const good = praise(match);
   const missing = race ? 0 : Math.max(0, match.bridge - laid(match));
-  const heading = race ? (first.length > 1 ? s.end.both : s.end.first(playerName(faces[first[0]!]))) : missing ? s.end.bridgeHelped : s.end.bridge;
+  const heading = race ? (first.length > 1 ? s.end.both : s.end.first(nameIn(faces, first[0]!))) : missing ? s.end.bridgeHelped : s.end.bridge;
   // what the next match starts with, said now: a head start is no surprise, and no secret
   const ahead: Side = next.headStart > 0 ? 'left' : 'right';
   const nextLine = race
-    ? next.headStart ? s.end.nextHeadStart(playerName(faces[across(ahead)]), playerName(faces[ahead]), Math.abs(next.headStart)) : null
+    ? next.headStart ? s.end.nextHeadStart(nameIn(faces, across(ahead)), nameIn(faces, ahead), Math.abs(next.headStart)) : null
     : next.bridge !== match.bridge ? s.end.nextBridge(next.bridge, next.bridge > match.bridge) : null;
   return (
     <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(176px,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] short:grid-rows-[minmax(0,1fr)]">
@@ -44,7 +44,7 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
             {SIDES.map((side) => (
               <li key={side} data-praise={side} className={cn('@container grid min-w-0 content-start justify-items-center gap-1 rounded-[min(var(--radius-2xl),24px)] p-2.5 text-center text-small leading-tight [overflow-wrap:anywhere] short:gap-0.5 short:px-1 short:py-1.5', SIDE[side].soft)}>
                 <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2 short:gap-x-1.5">
-                  <span className={cn('font-black text-heading short:text-caption', playerName(faces[side]).length > 10 ? 'text-[length:min(var(--text-h3),13.5cqi)]' : 'text-h3')}>{playerName(faces[side])}</span>
+                  <span className={cn('font-black text-heading short:text-caption', nameIn(faces, side).length > 10 ? 'text-[length:min(var(--text-h3),13.5cqi)]' : 'text-h3')}>{nameIn(faces, side)}</span>
                   <span role="img" aria-label={s.lilies(total(match, side))}><Tally side={side} n={total(match, side)} /></span>
                 </span>
                 <span className="text-small leading-snug font-bold text-foreground short:text-caption">{told(s, game, good[side])}</span>

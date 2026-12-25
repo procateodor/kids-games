@@ -2,17 +2,27 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { CHARACTER_IDS, type CharacterId } from '@poiana/ui';
 import { safeStorage } from '@/platform/storage/safeStorage';
-import { across, type Side } from './match';
+import { SIDES, across, type Side } from './match';
 
 /**
- * The two friends last chosen in „În doi”, so the same two children find theirs again. It is all that is kept of them:
- * no name, no age, no score, nothing about who they are. Like the settings it never leaves the device.
+ * Who sat down last in „În doi”, so the same two children find their places again: two friends and, where several children
+ * share the device, which of them was the second player (an id made at random, storage/family.ts). It is all that is
+ * kept: no name, no age, no score, nothing about who they are. Like the settings it never leaves the device.
  */
 type Friends = Record<Side, CharacterId>;
 
-/** Who plays: one of the friends, or (the first player only) the child's own character, made on „Profilul meu”. */
-export type Who = CharacterId | 'me';
+/** A child of the device as their own character, made on „Profilul meu”. */
+export type KidWho = `kid:${string}`;
+/** Who plays: one of the friends, or a child as their own character. */
+export type Who = CharacterId | KidWho;
 export type Faces = Readonly<Record<Side, Who>>;
+
+/** A child of the device, and who they play as: their character, or the friend their parent chose until they make one. */
+export interface Kid { id: string; who: Who; face: CharacterId }
+/** The children, the one who plays on this page first (kids.ts). */
+export type Kids = readonly Kid[];
+/** Several children share the device: each may be themselves, on either side. One alone is as before a friend, or their character on the left. */
+const several = (kids: Kids) => kids.length > 1;
 
 export const DUO_KEY = 'poiana.duo.v1';
 export const FIRST_FACES: Friends = { left: 'tup', right: 'martinel' };
@@ -25,32 +35,76 @@ export function cleanFaces(stored: unknown): Friends {
   return isFriend(left) && isFriend(right) && left !== right ? { left, right } : FIRST_FACES;
 }
 
-/** A player takes a friend; the other player's own is handed over for the one it takes the place of. */
+/** The same among the friends alone. */
 export const withFace = (faces: Friends, side: Side, who: CharacterId): Friends =>
   (faces[side] === who ? faces : { ...faces, [side]: who, ...(faces[across(side)] === who ? { [across(side)]: faces[side] } : {}) } as Friends);
 
 /** The friend who swims up with what a bridge lacks: the frog, unless a player is one. */
 export const helperFor = (faces: Faces): CharacterId => (['oac', 'nori', 'mimi'] as const).find((who) => who !== faces.left && who !== faces.right)!;
 
-interface DuoStore extends Friends {
-  /** The first player plays as their own character, when the child has one; until a friend is picked in its place. */
-  mine: boolean;
-  choose(side: Side, who: Who): void;
+/**
+ * Who may be chosen on a side: the children first (on the left the one who plays now, on the right the others), then the
+ * friends. A friend who stands for another child gives that child's character their place, so the row is never longer than
+ * eight, however many share the device.
+ */
+export function rowOf(kids: Kids, side: Side): readonly Who[] {
+  if (!several(kids)) return kids[0] && side === 'left' ? [...new Set<Who>([...kids.map((k) => k.who).filter(isKid), ...CHARACTER_IDS])] : CHARACTER_IDS;
+  const [now, ...others] = kids;
+  const first = (side === 'left' ? kids : [...others, now!]).map((k) => k.who);
+  const stoodFor = others.filter((k) => isKid(k.who)).map((k) => k.face);
+  return [...new Set<Who>([...first, ...CHARACTER_IDS.filter((id) => !stoodFor.includes(id))])];
 }
-/** The two as they play; `own`: the child has a character, and it can be drawn. */
-export const facesOf = ({ left, right, mine }: Friends & { mine: boolean }, own: boolean): Faces => ({ left: own && mine ? 'me' : left, right });
+const isKid = (who: Who): who is KidWho => who.startsWith('kid:');
+
+/** Where each sits. `false`: a friend was picked there; nothing: whoever is offered first. */
+interface Seats extends Friends {
+  /** The only child of the device plays as their own character, when they have one; until a friend is picked in its place. */
+  mine: boolean;
+  /** The child on the left, while the app is open: each time it opens, the one who plays now is offered there. */
+  first?: string | false;
+  second?: string | false;
+}
+
+/** The two as they play. A child who has gone from the device since leaves the place to the next one there is. */
+export function facesOf(seats: Seats, kids: Kids): Faces {
+  const { left, right, mine } = seats;
+  if (!several(kids)) return { left: mine && kids[0] && isKid(kids[0].who) ? kids[0].who : left, right };
+  const sits = (side: Side, seat: string | false | undefined, not?: Who): Who => {
+    const row = rowOf(kids, side).filter((who) => who !== not);
+    const who = seat === false ? seats[side] : kids.find((k) => k.id === seat)?.who;
+    return who && row.includes(who) ? who : row[0]!;
+  };
+  const first = sits('left', seats.first);
+  return { left: first, right: sits('right', seats.second, first) };
+}
+
+interface DuoStore extends Seats {
+  /** A player picks who they are; the other player's own is handed over for the one it takes the place of. */
+  choose(side: Side, who: Who, kids?: Kids): void;
+}
 
 export const useDuo = create<DuoStore>()(persist(
   (set) => ({
     ...FIRST_FACES,
     mine: true,
-    choose: (side, who) => set((s) => (who === 'me' ? { mine: true } : { ...withFace({ left: s.left, right: s.right }, side, who), mine: s.mine && side !== 'left' })),
+    choose: (side, who, kids = []) => set((s) => {
+      if (!several(kids)) return isKid(who) ? { mine: true } : { ...withFace({ left: s.left, right: s.right }, side, who), mine: s.mine && side !== 'left' };
+      const now = facesOf(s, kids);
+      const next: Faces = { ...now, ...(now[across(side)] === who ? { [across(side)]: now[side] } : {}), [side]: who };
+      const seat = (at: Side) => kids.find((k) => k.who === next[at])?.id ?? false;
+      let friends: Friends = { left: s.left, right: s.right };
+      for (const at of SIDES) { const now = next[at]; if (seat(at) === false && !isKid(now)) friends = withFace(friends, at, now); }
+      return { ...friends, first: seat('left'), second: seat('right') };
+    }),
   }),
   {
     name: DUO_KEY,
     version: 1,
     storage: createJSONStorage(safeStorage),
-    partialize: ({ left, right, mine }) => ({ left, right, mine }),
-    merge: (stored, now) => ({ ...now, ...cleanFaces(stored), mine: (stored as { mine?: unknown } | undefined)?.mine !== false }),
+    partialize: ({ left, right, mine, second }) => ({ left, right, mine, second }),
+    merge: (stored, now) => {
+      const { mine, second } = (stored ?? {}) as { mine?: unknown; second?: unknown };
+      return { ...now, ...cleanFaces(stored), mine: mine !== false, ...(second === false || typeof second === 'string' ? { second } : {}) };
+    },
   },
 ));

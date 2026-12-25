@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { Button, CHARACTER_IDS, HeartIcon, cn } from '@poiana/ui';
+import { Button, HeartIcon, cn } from '@poiana/ui';
 import { SoundAsk } from '@/games/kit/SoundAsk';
 import type { ShellStrings } from '@/games/kit/strings';
 import type { Difficulty } from '@/games/kit/types';
@@ -10,7 +10,7 @@ import { INK, LeafPart, LilyPart, SIDE } from './lily';
 import { Choice } from './Choice';
 import { PlayerFace, playerName, wholeName } from './Face';
 import { GIFT, SIDES, type Side, type Way } from './match';
-import type { Faces, Who } from './store';
+import { rowOf, type Faces, type Kids, type Who } from './store';
 import type { DuoStrings } from './strings';
 import { LOW, TIGHT, useMedia } from './useMedia';
 
@@ -29,8 +29,8 @@ const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
  * Who plays and how, all on one card for each of the two, each on their own side; then the two ways to play as two
  * pictures. Either starts the match at once, and neither is chosen for them.
  */
-export function Setup({ game, own, paces, faces, players, s, shell, still, onFace, onPlayer, onStart, onClose }: {
-  game: string; /** The child has a character of their own: the first player may play as it. */ own: boolean; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
+export function Setup({ game, kids, paces, faces, players, s, shell, still, onFace, onPlayer, onStart, onClose }: {
+  game: string; /** The children of the device, who come first in the rows. */ kids: Kids; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
   onFace(side: Side, who: Who): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
@@ -59,7 +59,7 @@ export function Setup({ game, own, paces, faces, players, s, shell, still, onFac
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
         <div className={cn('mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center sm:gap-5 sm:px-5 max-[272px]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5', tight ? 'gap-1.5 px-2 pb-2' : 'gap-2 px-3 pb-3')}>
           {SIDES.map((side) => (
-            <Player key={side} side={side} tight={tight} own={own && side === 'left'} who={faces[side]} choice={players[side]} paces={paces} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
+            <Player key={side} side={side} tight={tight} row={rowOf(kids, side)} who={faces[side]} choice={players[side]} paces={paces} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
           ))}
         </div>
       </div>
@@ -93,8 +93,8 @@ function WayKey({ name, about, picture, paint, main, tight, onClick }: { name: s
   );
 }
 
-function Player({ side, tight, own, who, choice, paces, s, still, onFace, onChoice }: {
-  side: Side; tight: boolean; own: boolean; who: Who; choice: PlayerChoice; paces: ReadonlyArray<{ id: Difficulty; name: string }>; s: DuoStrings; still: boolean; onFace(who: Who): void; onChoice(choice: PlayerChoice): void;
+function Player({ side, tight, row, who, choice, paces, s, still, onFace, onChoice }: {
+  side: Side; tight: boolean; row: readonly Who[]; who: Who; choice: PlayerChoice; paces: ReadonlyArray<{ id: Difficulty; name: string }>; s: DuoStrings; still: boolean; onFace(who: Who): void; onChoice(choice: PlayerChoice): void;
 }) {
   // the friend hops as it is chosen, and as anything is chosen for it
   const [hops, setHops] = useState(0);
@@ -111,7 +111,7 @@ function Player({ side, tight, own, who, choice, paces, s, still, onFace, onChoi
         <Choice side={side} label={s.friend} value={who} start={side === 'left'} onChoose={(id) => { onFace(id); setHops((n) => n + 1); }}
           // (seven of them: the last row stands in the middle)
           className={cn('flex flex-wrap justify-center *:min-w-[44px]', tight ? 'gap-[2px] *:h-[44px] *:flex-[0_0_calc((100%-4px)/3)]' : 'gap-[6px] *:flex-[0_0_calc((100%-12px)/3)] sm:gap-[8px] sm:*:flex-[0_0_calc((100%-24px)/4)] short:gap-[4px] short:*:h-[44px] short:*:flex-[0_0_calc((100%-12px)/4)]')}
-          options={(own ? ['me' as const, ...CHARACTER_IDS] : CHARACTER_IDS).map((id: Who) => ({ id, name: wholeName(id), picture: <PlayerFace who={id} size={36} head still /> }))} />
+          options={row.map((id) => ({ id, name: wholeName(id), picture: <PlayerFace who={id} size={36} head still /> }))} />
         <div className={cn('grid grid-cols-[minmax(0,1fr)]', tight ? 'gap-1' : 'gap-1.5 short:grid-cols-[minmax(0,1fr)_44px] short:items-center short:gap-[4px]')}>
           <Choice side={side} label={s.pace} value={choice.pace} onChoose={(id) => { onChoice({ ...choice, pace: id }); setHops((n) => n + 1); }}
             className={cn('grid grid-cols-3', tight ? 'gap-[2px] *:h-[44px]' : 'gap-[6px] sm:gap-[8px] short:gap-[2px]')}
