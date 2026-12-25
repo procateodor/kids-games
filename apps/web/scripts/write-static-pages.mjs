@@ -98,6 +98,8 @@ const pages = [
   { path: 'jocuri/clasament/', title: shell.seo.league, description: shell.seo.leagueDescription, index: false },
   { path: 'jocuri/misiuni/', title: shell.seo.quests, description: shell.seo.questsDescription, index: false },
   { path: 'jocuri/profil/', title: shell.seo.profile, description: shell.seo.profileDescription, index: false },
+  // „În doi”: its words live with its screens (screens/Duo/card.ts), not in the start's own
+  { path: 'jocuri/in-doi/', title: 'În doi', description: 'Doi copii, un singur ecran: jucați pe rând, împreună sau la întrecere.', index: false },
 ];
 for (const p of pages) if (p.description.length > 160) console.warn(`write-static-pages: /${p.path} description is ${p.description.length} characters (over 160)`);
 
