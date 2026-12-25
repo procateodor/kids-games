@@ -13,7 +13,7 @@ import { CINE_PATH, CONT_PATH, WHO_WORDS } from './words';
 export function Foot({ className }: { className?: string }) {
   const t = WHO_WORDS[useSettings((s) => s.locale)];
   if (useSettings((s) => s.classroomMode)) return null;
-  const key = 'h-auto min-h-11 whitespace-normal text-muted-foreground';
+  const key = 'h-auto min-h-11 max-w-full shrink whitespace-normal text-muted-foreground max-[19rem]:px-2';
   return (
     <div data-slot="foot" className={className}>
       {several() && <Button asChild variant="ghost" size="sm" className={key} leading={<Users aria-hidden />}><Link to={CINE_PATH}>{t.title}</Link></Button>}
