@@ -123,7 +123,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     liliesOf: (n, max) => `${n} din ${roLilies(max)}`,
     score: (name, n) => `${name}: ${roLilies(n)}`,
     bridge: (n, max) => `Podul: ${n} din ${roLilies(max)}`,
-    wind: 'Vântul vă duce mai departe!',
+    wind: 'Vă duce vântul!',
     headStart: (name, n) => `${name} pornește cu ${roLilies(n)} în față`,
     leave: { title: 'Vă opriți aici?', stay: 'Mai jucăm', go: 'Ieșim' },
     end: {
@@ -194,7 +194,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     liliesOf: (n, max) => `${n} of ${enLilies(max)}`,
     score: (name, n) => `${name}: ${enLilies(n)}`,
     bridge: (n, max) => `The bridge: ${n} of ${enLilies(max)}`,
-    wind: 'The wind carries you on!',
+    wind: 'Here comes the wind!',
     headStart: (name, n) => `${name} starts ${enLilies(n)} ahead`,
     leave: { title: 'Stop here?', stay: 'Keep playing', go: 'Leave' },
     end: {

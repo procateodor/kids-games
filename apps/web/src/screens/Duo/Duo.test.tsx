@@ -247,8 +247,8 @@ describe('the wind before the last round of a race', () => {
     const said = new Set<string>();
     for (let i = 0; i < 60 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) { said.add(screen.getByRole('heading').textContent!); wait(100); }
     said.add(screen.getByRole('heading').textContent!);
-    expect([...said]).toEqual(['Bravo, Martinel!', 'Vântul vă duce mai departe!', 'Acum e rândul lui Țup!']);
-    expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('Vântul vă duce mai departe! Acum e rândul lui Țup! Țup: 11 nuferi. Martinel: 7 nuferi.');
+    expect([...said]).toEqual(['Bravo, Martinel!', 'Vă duce vântul!', 'Acum e rândul lui Țup!']);
+    expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('Vă duce vântul! Acum e rândul lui Țup! Țup: 11 nuferi. Martinel: 7 nuferi.');
   });
 
   it('does not blow over a bridge', () => {
