@@ -98,6 +98,58 @@ describe('the pedals', () => {
     expect(most).toBeLessThan(0.6);
   });
 
+  it('up on its tail the car drops back on its wheels as soon as the gas is let go, from any lean', () => {
+    for (const lean of [0.9, 1.2, 1.45, 1.62]) {
+      const s = onFlat();
+      while (s.status === 'playing' && -s.a < lean) { setPedal(s, 1); tick(s); }
+      const ev = run(s, 1500);
+      expect(s.status, `let go at ${lean}`).toBe('playing');
+      expect(Math.abs(s.a), `let go at ${lean}`).toBeLessThan(0.4);
+      expect(s.g0 && s.g1, `let go at ${lean}`).toBe(true);
+      expect(ev.some((e) => e.type === 'saved'), `let go at ${lean}`).toBe(lean > 1.15);
+    }
+  });
+
+  it('held on, the gas takes it up on its tail, where there is time to let go, and then over on its back', () => {
+    const s = onFlat();
+    let reared = 0;
+    let onTail = 0;
+    while (s.status === 'playing' && s.timeMs < 8000) {
+      setPedal(s, 1);
+      if (tick(s).some((e) => e.type === 'rear')) reared = s.timeMs;
+      if (reared && !s.roof && !upsideDown(s)) onTail += STEP_MS;
+    }
+    expect(reared).toBeGreaterThan(1000);
+    expect(onTail).toBeGreaterThan(1200);
+    // (it does not stand there like a post until the clock runs out: it goes over)
+    expect(s.status).toBe('lost');
+    expect(upsideDown(s)).toBe(true);
+    expect(s.timeMs).toBeLessThan(5200);
+  });
+
+  it('in an endless run its nose comes down twice at one hill, and then it goes over: a run cannot rock for minutes at a hill no car gets up', () => {
+    const tries = (mode: GameConfig['mode']) => {
+      const s = onFlat({ kind: 'acorns', count: 999 }, { mode });
+      let saved = 0;
+      for (let go = 0; go < 4 && s.status === 'playing'; go++) {
+        while (s.status === 'playing' && -s.a < 1.3) { setPedal(s, 1); tick(s); }
+        if (run(s, 2600).some((e) => e.type === 'saved')) saved++;
+        Object.assign(s, parked(s.land, START_X));
+      }
+      return [saved, s.status];
+    };
+    expect(tries('adventure')).toEqual([4, 'playing']);
+    expect(tries('endless')).toEqual([2, 'lost']);
+  });
+
+  it('on its nose it drops back when the brake is let go', () => {
+    const s = onFlat();
+    Object.assign(s, { a: 1.5, y: groundAt(s.land, s.x) - 0.95, vx: 0, vy: 0, w: 0, c0: 0, c1: 0, g0: false, g1: false });
+    run(s, 2500);
+    expect(s.status).toBe('playing');
+    expect(Math.abs(s.a)).toBeLessThan(0.2);
+  });
+
   it('the brake stops it without tipping it over, then backs it up', () => {
     const s = onFlat();
     run(s, 3000, eased);

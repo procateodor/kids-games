@@ -5,7 +5,8 @@ import type { LevelDef, Text } from './types';
  * tough blocks, the first gifts, combos, coins), unit 2 the stones that never break and the gifts that help round
  * them, unit 3 the walls that come down. The last wall of each unit is its boss: bigger, with everything the unit
  * taught. A wall is drawn in signs, ten a row: `.` nothing, a–f a plain block (red, orange, yellow, green, blue,
- * purple), T tough, S stone, * golden, and the gifts W (wide paddle), M (three balls), L (slow ball), N (net).
+ * purple), T tough, S stone, * golden, and the gifts W (wide paddle), M (three balls), L (slow ball), N (net) and C (the
+ * comet: a ball that flies through the blocks). The comet hangs low in the biggest walls, where a full wall is over it.
  */
 export const UNITS: ReadonlyArray<{ unit: 1 | 2 | 3; title: Text; about: Text }> = [
   { unit: 1, title: { ro: 'Primele cuburi', en: 'First Blocks' }, about: { ro: 'Mișcă paleta, țintește și prinde cadourile.', en: 'Move the paddle, aim and catch the gifts.' } },
@@ -59,7 +60,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Bănuți', en: 'Coins' }, tip: { ro: 'Cuburile aurii lasă să cadă un bănuț. Prinde-l cu paleta!', en: 'Golden blocks let a coin fall. Catch it with the paddle!' },
       wall: ['..e*ee*e..', '.eeeeeeee.', '..e*ee*e..'] },
     { title: { ro: 'Castelul', en: 'The Castle' }, tip: { ro: 'Un castel întreg: sparge turnurile și prinde cadourile.', en: 'A whole castle: break the towers and catch the gifts.' },
-      wall: ['a.a.aa.a.a', 'aaaaaaaaaa', 'bTb*bb*bTb', 'bbbWbbMbbb', 'cc.cccc.cc', 'cc.cccc.cc'], top: 1 },
+      wall: ['a.a.aa.a.a', 'aaaaaaaaaa', 'bTb*bb*bTb', 'bbbWbbMbbb', 'cc.cccc.cc', 'cc.cCcc.cc'], top: 1 },
   ]),
   ...unit(2, [
     { title: { ro: 'Piatra', en: 'Stone' }, tip: { ro: 'Pietrele gri nu se sparg. Trimite mingea pe lângă ele.', en: 'Grey stones never break. Send the ball round them.' },
@@ -72,12 +73,12 @@ export const LEVELS: readonly LevelDef[] = [
       wall: ['a.b.c.d.e.', '.a.b.c.d.e', 'f.a.b.c.d.', '.f.W.b.M.d', 'e.f.a.b.c.'] },
     { title: { ro: 'Dinții de piatră', en: 'Stone Teeth' }, tip: { ro: 'Țintește printre pietre, ca să ajungi la cuburile de sus.', en: 'Aim between the stones to reach the blocks above.' },
       wall: ['ffffffffff', 'S.S.SS.S.S', 'eeeeeeeeee', 'dd*dddd*dd'] },
-    { title: { ro: 'Piramida', en: 'The Pyramid' },
-      wall: ['....aa....', '...bTTb...', '..cccccc..', '.dddWMddd.', 'eeeeeeeeee'] },
+    { title: { ro: 'Piramida', en: 'The Pyramid' }, tip: { ro: 'Cadoul cu cometă: mingea trece prin cuburi și le sparge pe toate.', en: 'The comet gift: the ball flies through the blocks and breaks them all.' },
+      wall: ['....aa....', '...bTTb...', '..cccccc..', '.dddWMddd.', 'eeeeCeeeee'] },
     { title: { ro: 'Inima', en: 'The Heart' },
       wall: ['.aa....aa.', 'aaaa..aaaa', 'aaaaaaaaaa', 'aaa*aa*aaa', '.aaaaaaaa.', '..aaWaaa..', '...aaaa...', '....aa....'], top: 1 },
     { title: { ro: 'Cetatea', en: 'The Fortress' }, tip: { ro: 'Ziduri tari, pietre și cadouri: folosește tot ce ai învățat.', en: 'Tough walls, stones and gifts: use all you have learnt.' },
-      wall: ['T.T.TT.T.T', 'TTTTTTTTTT', 'b*bbLMbb*b', 'bSbbbbbbSb', 'cccNccWccc', 'cc.SccS.cc', 'dddddddddd'], top: 1 },
+      wall: ['T.T.TT.T.T', 'TTTTTTTTTT', 'b*bbLMbb*b', 'bSbbbbbbSb', 'cccNccWccc', 'cc.SccS.cc', 'ddddCddddd'], top: 1 },
   ]),
   ...unit(3, [
     { title: { ro: 'Coboară!', en: 'Here It Comes!' }, tip: { ro: 'Zidul coboară câte un rând. Dărâmă-l înainte să ajungă jos.', en: 'The wall comes down a row at a time. Bring it down before it reaches the bottom.' },
@@ -89,13 +90,13 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Diamantul', en: 'The Diamond' },
       wall: ['....TT....', '...a**a...', '..bbbbbb..', '.ccMccLcc.', '..dddddd..', '...eeee...', '....ff....'], top: 1, sink: 14 },
     { title: { ro: 'Curcubeul', en: 'The Rainbow' }, tip: { ro: 'Sparge mai întâi rândurile de jos: sunt cele mai aproape de tine.', en: 'Break the lowest rows first: they are the nearest to you.' },
-      wall: ['aaaaaaaaaa', 'bbbbbbbbbb', 'cccWccNccc', 'dddddddddd', 'eeeeeeeeee', 'ffffffffff'], top: 1, sink: 14 },
+      wall: ['aaaaaaaaaa', 'bbbbbbbbbb', 'cccWccNccc', 'dddddddddd', 'eeeeeeeeee', 'fffffCffff'], top: 1, sink: 14 },
     { title: { ro: 'Labirintul', en: 'The Maze' },
       wall: ['aaaaaaaaaa', 'S.SSbbSS.S', 'cccc..cccc', 'dSd.MW.dSd', 'eeeeeeeeee'], top: 1, sink: 16 },
     { title: { ro: 'Ploaia de cadouri', en: 'Raining Gifts' }, tip: { ro: 'Nu poți prinde tot: alege cadoul care te ajută acum.', en: 'You cannot catch them all: pick the gift that helps you now.' },
-      wall: ['W.M.L.N.W.', '.a.b.c.d.e', 'M.L.N.W.M.', '.f.a.b.c.d', '*.*.*.*.*.'], top: 1, sink: 14 },
+      wall: ['W.M.L.N.W.', '.a.b.c.d.e', 'M.C.N.W.M.', '.f.a.b.c.d', '*.*.*.*.*.'], top: 1, sink: 14 },
     { title: { ro: 'Marele zid', en: 'The Great Wall' }, tip: { ro: 'Cel mai mare zid din poiană. Ține mingea în joc și prinde cadourile!', en: 'The biggest wall in the meadow. Keep the ball in play and catch the gifts!' },
-      wall: ['TTTTTTTTTT', 'a*aaTTaa*a', 'bbSbbbbSbb', 'ccccMLcccc', 'dTdddddTdd', 'eeeNeeWeee', 'fSffffffSf', 'aaaa..aaaa'], top: 1, sink: 18 },
+      wall: ['TTTTTTTTTT', 'a*aaTTaa*a', 'bbSbbbbSbb', 'ccccMLcccc', 'dTdddddTdd', 'eeeNeeWeee', 'fSffffffSf', 'aaaC..aaaa'], top: 1, sink: 18 },
   ]),
 ];
 

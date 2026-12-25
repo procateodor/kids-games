@@ -10,9 +10,8 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 /** A plain block breaks at one hit, a tough one at two, a stone never; a gift lets a power fall, a golden one a coin. */
 export type BrickKind = 'plain' | 'tough' | 'stone' | 'gift' | 'gold';
-/** What a gift holds: a wider paddle, two more balls, a slower ball, a net under the paddle that saves one ball. */
-export type PowerKind = 'wide' | 'multi' | 'slow' | 'net';
-export const POWERS: readonly PowerKind[] = ['wide', 'multi', 'slow', 'net'];
+/** What a gift holds: a wider paddle, two more balls, a slower ball, a net under the paddle that saves one ball, a ball that flies through the blocks (`comet`: on some levels only). */
+export type PowerKind = 'wide' | 'multi' | 'slow' | 'net' | 'comet';
 
 export interface Brick {
   kind: BrickKind;
@@ -111,7 +110,7 @@ export interface GameState {
   combo: number;
   maxCombo: number;
   /** Steps each timed power still runs, and what it began with (the bar's ring). */
-  power: { wide: number; slow: number; double: number };
+  power: { wide: number; slow: number; double: number; comet: number };
   /** The net under the paddle: balls it will still save. */
   net: number;
   /** Steps until the ball on the paddle serves itself. */

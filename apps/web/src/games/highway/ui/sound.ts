@@ -1,4 +1,5 @@
 import { GameSound } from '../../kit/sound';
+import { HORN } from '../render/shunt';
 
 /**
  * The Highway's own blips, on the shared ones (kit/sound.ts: the countdown, the click, win, lose and crash): a carrot
@@ -20,5 +21,7 @@ export class HighwaySound extends GameSound {
   near() { this.tone(900, 0.13, { type: 'sine', to: 560, gain: 0.07, delay: 0.03 }); }
   /** Over a chalk daisy at the start: four notes, one up from the other. */
   daisy(i: number) { this.tone([523, 659, 784, 1047][i & 3]!, 0.14, { type: 'sine', gain: 0.09 }); }
+  /** The crash, and after it the other driver's horn: two short toots (render/shunt.ts). */
+  override crash() { super.crash(); for (const delay of HORN) { this.tone(415, 0.11, { type: 'square', delay, gain: 0.05 }); this.tone(523, 0.11, { type: 'square', delay, gain: 0.035 }); } }
   pass() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
 }

@@ -144,7 +144,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': {
-          const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          const words = e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
         case 'gate': sound.gate(); break;
@@ -233,6 +233,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     retheme();
     renderer.current = r;
     r.onNear = () => sound.near();
+    r.onLand = () => sound.sit();
     if (run.current) r.setConfig(run.current.s.cfg);
     return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
   });

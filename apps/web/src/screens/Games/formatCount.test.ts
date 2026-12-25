@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { formatCount } from '@poiana/ui';
 
-// D-176 (owner's note): counts in counters, cards and tiles are short from a thousand up, in the reader's language.
+// D-176 (owner's note): counts in counters, cards and tiles are short from ten thousand up (from a thousand until D-216), in the reader's language.
 const plain = (s: string) => s.replace(/\s/g, ' ');
 
 describe('formatCount', () => {
-  it('writes numbers under a thousand out', () => {
+  it('writes numbers under ten thousand out', () => {
     expect(formatCount(0, 'ro')).toBe('0');
     expect(formatCount(960, 'ro')).toBe('960');
     expect(formatCount(999, 'en')).toBe('999');
+    expect(formatCount(1500, 'ro')).toBe('1.500');
+    expect(formatCount(1500, 'en')).toBe('1,500');
+    expect(formatCount(9_999, 'en')).toBe('9,999');
   });
-  it('shortens from a thousand up, one decimal while the lead is under a hundred', () => {
-    expect(plain(formatCount(1500, 'ro'))).toBe('1,5 K');
-    expect(formatCount(1500, 'en')).toBe('1.5k');
+  it('shortens from ten thousand up, one decimal while the lead is under a hundred', () => {
+    expect(plain(formatCount(10_000, 'ro'))).toBe('10 K');
+    expect(formatCount(12_340, 'en')).toBe('12.3k');
     expect(plain(formatCount(12_340, 'ro'))).toBe('12,3 K');
     expect(plain(formatCount(145_678, 'ro'))).toBe('146 K');
     expect(plain(formatCount(1_200_000, 'ro'))).toBe('1,2 mil.');
