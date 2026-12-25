@@ -34,7 +34,7 @@ import { useHub } from '@/platform/hub/hubStore';
 interface SideProps { data: GamificationData; now: number; locale: Locale }
 type Part = SideProps & { s: GamesStrings };
 /** The games' pages: the games (and each game's own page), the league, and the quests. */
-export type GamesPage = 'games' | 'league' | 'quests';
+export type GamesPage = 'games' | 'league' | 'quests' | 'me';
 
 const MIN = 60_000;
 /** The time until a moment, as a countdown says it (D-173: the two largest units, never „0 h”). */
@@ -624,7 +624,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
 
 /* ---------- achievements ---------- */
 
-const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
+export const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
   length: <Ruler aria-hidden />,
   levels: <Footprints aria-hidden />,
   perfect: <Crown aria-hidden />,
@@ -633,7 +633,7 @@ const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
   food: <Apple aria-hidden />,
   powerUps: <Trophy aria-hidden />,
 };
-const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
+export const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
 
 /**
  * The tier of each achievement as the child last saw it (or had it as the app opened), in memory for this visit alone:

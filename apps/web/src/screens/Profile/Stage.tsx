@@ -1,0 +1,96 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Pencil, Redo2, Undo2, WandSparkles } from 'lucide-react';
+import { Button, Confetti, cn } from '@poiana/ui';
+import type { Look, Stance } from '@/avatar/types';
+import type { Closet } from '@/avatar/useCloset';
+import { arrive, changedIn, dressUp, settle } from './moves';
+import type { ProfileStrings } from './strings';
+
+/** The stances one can be dressed up in; out of the others (it jumps, it sleeps) the figure comes to stand while a drawer is open. */
+const CALM: readonly Stance[] = ['idle', 'wave', 'think', 'point'];
+/** How long a poke shows the stance that is not calm. */
+const SHOW_MS = 2200;
+const BEAM_MS = 900;
+
+interface StageProps {
+  closet: Closet | null; look: Look | null; name: string; described: string; titleId: string; s: ProfileStrings; still: boolean;
+  /** The stance is being chosen: it is shown as it is. */
+  posing: boolean;
+  /** Raised each time something was won. */
+  won: number;
+  canBack: boolean; canForward: boolean;
+  onBack(): void; onForward(): void; onSurprise(): void; onRename(): void; onPoke(): void;
+  className?: string;
+}
+
+/**
+ * The child's character, large and alive in its place, with its name at its feet and three keys: a step back, a step
+ * forward, a surprise. It answers whatever changed, wherever the change came from (a key, a set, a step back), because
+ * it looks only at the look before and the look now.
+ */
+export function Stage({ closet, look, name, described, titleId, s, still, posing, won, canBack, canForward, onBack, onForward, onSurprise, onRename, onPoke, className }: StageProps) {
+  const figure = useRef<HTMLDivElement>(null);
+  const place = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(look);
+  const [beaming, setBeaming] = useState(false);
+  const [pokes, setPokes] = useState(0);
+  const [showing, setShowing] = useState(false);
+  // the look before this one: its place stays under the new one while that comes up
+  const [under, setUnder] = useState(look);
+  if (look !== shown) { setUnder(shown); setShown(look); if (shown) setBeaming(true); }
+
+  const drawn = useRef(look);
+  useLayoutEffect(() => {
+    const before = drawn.current;
+    drawn.current = look;
+    const svg = figure.current?.querySelector('svg');
+    if (!before || !look || before === look || still || !svg) return;
+    dressUp(svg, before, look);
+    if (changedIn(before, look).includes('scene') && place.current) arrive(place.current);
+  }, [look, still]);
+  useEffect(() => settle, []);
+  useEffect(() => {
+    if (!beaming) return undefined;
+    const t = window.setTimeout(() => setBeaming(false), BEAM_MS);
+    return () => window.clearTimeout(t);
+  }, [beaming, look]);
+  useEffect(() => {
+    if (!showing) return undefined;
+    const t = window.setTimeout(() => setShowing(false), SHOW_MS);
+    return () => window.clearTimeout(t);
+  }, [showing, pokes]);
+
+  const calm = !!look && CALM.includes(look.stance);
+  const poke = () => { setPokes((n) => n + 1); setShowing(!calm); onPoke(); };
+  const step = (can: boolean) => cn('bg-card', !can && 'opacity-45');
+  return (
+    <div data-stage="" className={cn('bg-background pt-2 split:pt-0', className)}>
+      <div className="relative isolate h-full overflow-hidden rounded-3xl border-2 border-border bg-info-soft [container-type:size]">
+        {closet && look && under && (
+          <>
+            <div aria-hidden className="absolute inset-0 -z-20"><closet.Scene look={under} /></div>
+            <div aria-hidden ref={place} className="absolute inset-0 -z-10 origin-bottom"><closet.Scene look={look} /></div>
+            <div ref={figure} className="absolute bottom-11 left-1/2 size-[min(100cqw,calc(100cqh-3.75rem))] -translate-x-1/2">
+              <closet.Avatar look={look} pose={posing || calm || showing ? look.stance : 'idle'} expression={beaming ? 'excited' : undefined} react={calm || still ? pokes : 0} className="size-full" />
+              {/* a poke: it hops, or shows what it can do, and its name is said */}
+              <button type="button" data-poke="" aria-label={described} onClick={poke} className="absolute inset-x-[18%] inset-y-0 cursor-pointer rounded-3xl focus-visible:outline-3 focus-visible:outline-ring" />
+            </div>
+          </>
+        )}
+        {!still && <Confetti fire={won} count={40} className="top-1/2 bottom-auto h-0" />}
+        <div className="absolute top-2 left-2 grid gap-2">
+          <Button variant="neutral" size="icon" aria-label={s.back} title={s.back} aria-disabled={!canBack || undefined} data-back="" className={step(canBack)} onClick={onBack}><Undo2 aria-hidden /></Button>
+          <Button variant="neutral" size="icon" aria-label={s.forward} title={s.forward} aria-disabled={!canForward || undefined} data-forward="" className={step(canForward)} onClick={onForward}><Redo2 aria-hidden /></Button>
+        </div>
+        <Button variant="gold" size="icon-lg" aria-label={s.surprise} title={s.surprise} data-surprise="" data-pad-main="" className="absolute top-2 right-2" onClick={onSurprise}><WandSparkles aria-hidden /></Button>
+        <div className="absolute inset-x-2 bottom-2 flex justify-center">
+          <div className="relative flex min-h-11 max-w-full items-center gap-2 rounded-2xl border-2 border-border bg-card py-1 pr-3 pl-4 transition-transform has-[button:active]:scale-[0.97]">
+            <h1 id={titleId} tabIndex={-1} className="min-w-0 text-h3 leading-tight font-black text-balance text-heading outline-none"><span className="sr-only">{s.title}: </span>{name}</h1>
+            <button type="button" data-rename="" aria-label={s.rename} title={s.rename} onClick={onRename}
+              className="shrink-0 cursor-pointer text-link after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ring [&_svg]:size-5"><Pencil aria-hidden /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
