@@ -23,6 +23,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import '@/design/ui.css';
 import './duo.css';
 import { LilyRow } from './art';
+import { LeaveTurn } from './Leave';
 import { INK } from './lily';
 import { End } from './End';
 import { HandOver } from './HandOver';
@@ -78,6 +79,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const [between, setBetween] = useState(FRESH);
   const [stage, setStage] = useState<Stage>('setup');
   const [match, setMatch] = useState<Match | null>(null);
+  /** Whether to stop here is being asked, over a game that is paused. */
+  const [asking, setAsking] = useState(false);
   /** The match as the board under the hand-over has it: the next one's game comes once the pond has covered the last. */
   const [board, setBoard] = useState<Match | null>(null);
   /** How many matches have begun on this page, and the course of the one being played. */
@@ -202,7 +205,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
       ) : (
         <>
           {board && !isOver(board) && (
-            <div className="size-full" inert={stage !== 'play'}>
+            <div className="size-full" inert={stage !== 'play' || asking}>
               <DuelTurn.Provider value={duel}>
                 <PadWords.Provider value={padWords}>
                   <module.Game
@@ -215,7 +218,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
                     autopilot={query('bot') === '1'}
                     locale={locale}
                     className="size-full"
-                    onExit={leave}
+                    onExit={() => setAsking(true)}
                     onFinish={finish}
                   />
                 </PadWords.Provider>
@@ -223,6 +226,9 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
             </div>
           )}
           {stage !== 'pond' && <div aria-hidden data-duo-frame={side} className="pointer-events-none absolute inset-0 z-20 rounded-[18px] border-[5px] shadow-[0_0_0_40px_var(--ring)]" style={{ borderColor: INK[side].face, '--ring': INK[side].face } as React.CSSProperties} />}
+          {stage === 'play' && asking && (
+            <LeaveTurn s={s} still={still} onStay={() => setAsking(false)} onGo={leave} />
+          )}
           {stage === 'done' && played && <Done played={played} side={side} s={s} still={still} />}
           {stage === 'pond' && (
             <HandOver key={`${nth}-${match.turns.length}`} match={match} chance={nth === 1 && !match.turns.length} faces={faces} s={s} still={still} coarse={coarse} sound={sound} how={setHow} onStart={start} onPicnic={picnic} onLeave={leave} />

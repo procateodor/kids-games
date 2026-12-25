@@ -12,23 +12,24 @@ import { useDuo } from './store';
 /**
  * The card that leads to „În doi”: the two friends last chosen, each on a lily's leaf with a flower of their colour, and
  * a play sign, so that a child who cannot read knows what it is for. On a game's page (`game`) it opens that game for
- * two, and is not there when the game does not fit yet; on the hub it opens the page of all that do. Not before the
- * first run of all, as everything else that is not the one thing to press (GamesFrame).
+ * two, and is not there when the game does not fit yet; on the hub it opens the page of all that do. Before the first run
+ * of all there is one thing to press (GamesFrame), so a game's page has no such card then; the hub has it, under that
+ * one thing, standing still and with no play sign: two who came together would not find it otherwise.
  */
 export function DuoCard({ game, locale, still, className }: { game?: { id: string; slug: string }; locale: Locale; still: boolean; className?: string }) {
   const started = useGamification((d) => d.stats.runs > 0 || d.xp.total > 0);
-  if (!started || (game && !fitsTwo(game.id))) return null;
+  if (game && (!started || !fitsTwo(game.id))) return null;
   const s = DUO_CARD[locale];
   return (
     <section aria-label={s.title} data-duo-card="" className={cn('min-w-0', className)}>
       <Link to={game ? duoPath(game.slug) : DUO_PATH}
         className="group slab-border flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-info-soft py-2 pr-3 pl-2 no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-info-soft/70 active:translate-y-0.5 sm:gap-4 sm:pr-4 sm:pl-4">
-        <TwoFriends still={still} className="w-[clamp(96px,33%,168px)] shrink-0" />
+        <TwoFriends still={still || !started} className="w-[clamp(96px,33%,168px)] shrink-0" />
         <span className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
           <span className="text-h3 leading-tight font-black text-heading">{s.title}</span>
           <span className="text-small leading-snug font-bold text-foreground max-[19rem]:sr-only">{s.about}</span>
         </span>
-        <span aria-hidden className="pressable face-secondary grid size-12 shrink-0 place-items-center rounded-full [--t-depth:3px] group-active:translate-y-0.5 max-[19rem]:hidden"><Play className="size-6 translate-x-px fill-current" /></span>
+        {started && <span aria-hidden className="pressable face-secondary grid size-12 shrink-0 place-items-center rounded-full [--t-depth:3px] group-active:translate-y-0.5 max-[19rem]:hidden"><Play className="size-6 translate-x-px fill-current" /></span>}
       </Link>
     </section>
   );

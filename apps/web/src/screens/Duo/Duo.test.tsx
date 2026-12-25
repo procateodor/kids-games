@@ -255,7 +255,19 @@ describe('a match', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mai jucăm' }));
     fireEvent.click(ready());
     fireEvent.click(screen.getAllByRole('button', { name: 'Pauză' })[0]!);
-    fireEvent.click(screen.getByRole('button', { name: 'Ieși din joc' }));
+    // from the pause it is asked too, over the paused game, and nothing is lost by staying
+    const out = () => { const key = screen.getByRole('button', { name: 'Ieși din joc' }); key.focus(); fireEvent.click(key); };
+    out();
+    expect(at()).toBe('/joaca/sarpele/in-doi');
+    expect(screen.getByRole('dialog', { name: 'Vă opriți aici?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mai jucăm' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Vă opriți aici?' })).toBeNull();
+    expect(stage()).toBe('play');
+    wait(10);
+    expect(screen.getByRole('button', { name: 'Ieși din joc' })).toHaveFocus();
+    out();
+    fireEvent.click(screen.getByRole('button', { name: DUO_STRINGS.ro.leave.go }));
     expect(at()).toBe('/jocuri/sarpele/');
   });
 });

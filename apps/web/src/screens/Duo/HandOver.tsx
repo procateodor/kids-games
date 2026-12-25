@@ -3,6 +3,7 @@ import { ArrowRight, X } from 'lucide-react';
 import { Button, cn, type CharacterId } from '@poiana/ui';
 import { LilyRow, WindSign } from './art';
 import { HoldKey } from './HoldKey';
+import { Leave } from './Leave';
 import { PlayerFace, playerName } from './Face';
 import { SIDE } from './lily';
 import { LILIES, ROUNDS, SIDES, isOver, laid, roundOf, total, whoseTurn, type Match, type Side } from './match';
@@ -163,17 +164,5 @@ function Both({ faces, chosen, still }: { faces: Faces; chosen: Side | null; sti
         </span>
       ))}
     </span>
-  );
-}
-
-function Leave({ id, s, onStay, onGo }: { id: string; s: DuoStrings; onStay(): void; onGo(): void }) {
-  const stay = useRef<HTMLButtonElement>(null);
-  useEffect(() => { stay.current?.focus({ preventScroll: true }); }, []);
-  return (
-    <div className="mx-auto grid w-full max-w-sm grid-cols-[minmax(0,1fr)] gap-3">
-      <h1 id={id} className="text-h1 font-black text-balance text-heading short:text-h2">{s.leave.title}</h1>
-      <Button ref={stay} size="lg" data-pad-back="" onClick={onStay} className="h-auto min-h-[56px] whitespace-normal">{s.leave.stay}</Button>
-      <Button size="lg" variant="ghost" onClick={onGo} className="h-auto min-h-[48px] whitespace-normal">{s.leave.go}</Button>
-    </div>
   );
 }

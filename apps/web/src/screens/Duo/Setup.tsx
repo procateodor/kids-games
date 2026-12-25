@@ -57,13 +57,13 @@ export function Setup({ game, own, paces, faces, players, s, shell, still, onFac
         {beside && shell && <div onClickCapture={(e) => { if ((e.target as Element).closest('button')) page.current?.querySelector<HTMLElement>('[data-start]')?.focus({ preventScroll: true }); }} className={alone ? 'min-w-0 flex-1 *:py-1 [&_button]:min-h-[48px] [&_button]:flex-row [&_button]:min-w-0 [&_button]:gap-1.5 [&_button]:px-2 [&_button_svg]:size-6 max-[359px]:*:px-2 max-[359px]:[&_button]:gap-1 max-[359px]:[&_button]:px-1.5 max-[359px]:[&_button_svg]:size-5' : 'w-[min(60%,384px)] shrink-0 *:py-0'}><SoundAsk t={shell} /></div>}
       </header>
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
-        <div className={cn('mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center sm:gap-5 sm:px-5 max-[17rem]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5', tight ? 'gap-1.5 px-2 pb-2' : 'gap-2 px-3 pb-3')}>
+        <div className={cn('mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center sm:gap-5 sm:px-5 max-[272px]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5', tight ? 'gap-1.5 px-2 pb-2' : 'gap-2 px-3 pb-3')}>
           {SIDES.map((side) => (
             <Player key={side} side={side} tight={tight} own={own && side === 'left'} who={faces[side]} choice={players[side]} paces={paces} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
           ))}
         </div>
       </div>
-      <div role="group" aria-label={s.ways.label} className={cn('border-t-2 border-border bg-card px-3 short:pt-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]', tight ? 'pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]')}>
+      <div role="group" aria-label={s.ways.label} className={cn('border-t-2 border-border bg-card px-3 short:pt-2 short:pb-[max(8px,env(safe-area-inset-bottom))]', tight ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(12px,env(safe-area-inset-bottom))]')}>
         <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:gap-5 [&>[data-sound-ask]]:col-span-2">
           {asks && !beside && shell && <SoundAsk t={shell} />}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
@@ -74,14 +74,20 @@ export function Setup({ game, own, paces, faces, players, s, shell, still, onFac
   );
 }
 
+/**
+ * A way to play. Its words stand on a card in the key's colour, not on the colour itself, where white was hard to read;
+ * a word is never broken in two: it is as large as the key is wide enough for.
+ */
 function WayKey({ name, about, picture, paint, main, tight, onClick }: { name: string; about: string; tight: boolean; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
   return (
-    <button type="button" data-bright-surface="" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
-      className={cn('pressable grid min-w-0 cursor-pointer content-center justify-items-center rounded-2xl text-center [overflow-wrap:anywhere] short:grid-cols-[minmax(0,min(7rem,38%))_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-3 short:text-left', tight ? 'gap-1 p-1.5' : 'gap-1.5 p-2', paint)}>
-      <span className={cn('duo-pond grid w-full place-items-center rounded-xl bg-(--water) px-2 py-1 short:max-w-none', tight ? 'max-w-[136px]' : 'max-w-[12rem]')}>{picture}</span>
-      <span className="grid min-w-0">
-        <span className="text-h3 leading-tight font-black">{name}</span>
-        <span className="text-caption leading-snug font-bold max-[359px]:sr-only">{about}</span>
+    <button type="button" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
+      className={cn('pressable grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-2xl),24px)] p-[6px] text-center short:p-[4px] short:text-left', paint)}>
+      <span className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center rounded-[min(var(--radius-xl),18px)] bg-card p-[6px] short:grid-cols-[minmax(0,min(112px,36%))_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-2 short:p-[2px]', tight ? 'gap-0.5 p-[4px]' : 'gap-1')}>
+        <span className={cn('duo-pond grid w-full place-items-center rounded-lg bg-(--water) px-2 py-1 short:max-w-none', tight ? 'max-w-[136px]' : 'max-w-[12rem]')}>{picture}</span>
+        <span className="@container grid w-full min-w-0 grid-cols-[minmax(0,1fr)]">
+          <span className="text-[length:min(var(--text-h3),18cqi)] leading-tight font-black text-heading">{name}</span>
+          <span className="text-small leading-tight font-bold text-foreground max-[359px]:sr-only">{about}</span>
+        </span>
       </span>
     </button>
   );
@@ -94,28 +100,28 @@ function Player({ side, tight, own, who, choice, paces, s, still, onFace, onChoi
   const [hops, setHops] = useState(0);
   const pace = paces.find((p) => p.id === choice.pace) ?? paces[0];
   return (
-    <section aria-label={s.player[side]} data-player={side} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start sm:mx-auto sm:w-full sm:max-w-sm short:max-w-none short:grid-cols-[clamp(4rem,11vw,7rem)_minmax(0,1fr)] short:items-center short:gap-1">
+    <section aria-label={s.player[side]} data-player={side} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start sm:mx-auto sm:w-full sm:max-w-sm short:max-w-none short:grid-cols-[clamp(64px,11vw,112px)_minmax(0,1fr)] short:items-center short:gap-1">
       <div className="relative z-10 grid justify-items-center">
         <OnLeaf side={side} still={still}><PlayerFace key={who} who={who} size={132} still={still} react={hops} pose="wave" flip={side === 'right'} shadow={false} className={cn(tight ? 'size-[clamp(52px,calc(30svh-122px),96px)]' : 'size-[clamp(84px,15svh,132px)] short:size-[clamp(60px,20svh,100px)]', !still && 'animate-pop')} /></OnLeaf>
         <p className={cn('relative max-w-full leading-tight font-black text-heading [overflow-wrap:anywhere] short:text-caption short:whitespace-nowrap', tight ? 'mt-1 mb-0.5 text-small' : 'mt-2.5 mb-1 text-h3')}>{playerName(who)}</p>
       </div>
-      <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-3xl bg-card sm:gap-3 sm:p-4 short:gap-1 short:border-3 short:p-1', tight ? 'gap-1 border-3 p-[3px]' : 'gap-2 border-4 p-2', SIDE[side].edge)}>
+      <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-3xl),32px)] bg-card sm:gap-3 sm:p-4 short:gap-1 short:border-3 short:p-1', tight ? 'gap-1 border-3 p-[3px]' : 'gap-2 border-4 p-2', SIDE[side].edge)}>
         <Choice side={side} label={s.friend} value={who} start={side === 'left'} onChoose={(id) => { onFace(id); setHops((n) => n + 1); }}
           // (seven of them: the last row stands in the middle)
-          className={cn('flex flex-wrap justify-center *:min-w-[44px]', tight ? 'gap-0.5 *:h-[44px] *:flex-[0_0_calc((100%-4px)/3)]' : 'gap-1.5 *:flex-[0_0_calc((100%-12px)/3)] sm:gap-2 sm:*:flex-[0_0_calc((100%-24px)/4)] short:gap-1 short:*:h-[44px] short:*:flex-[0_0_calc((100%-12px)/4)]')}
+          className={cn('flex flex-wrap justify-center *:min-w-[44px]', tight ? 'gap-[2px] *:h-[44px] *:flex-[0_0_calc((100%-4px)/3)]' : 'gap-[6px] *:flex-[0_0_calc((100%-12px)/3)] sm:gap-[8px] sm:*:flex-[0_0_calc((100%-24px)/4)] short:gap-[4px] short:*:h-[44px] short:*:flex-[0_0_calc((100%-12px)/4)]')}
           options={(own ? ['me' as const, ...CHARACTER_IDS] : CHARACTER_IDS).map((id: Who) => ({ id, name: wholeName(id), picture: <PlayerFace who={id} size={36} head still /> }))} />
-        <div className={cn('grid grid-cols-[minmax(0,1fr)]', tight ? 'gap-1' : 'gap-1.5 short:grid-cols-[minmax(0,1fr)_auto] short:items-center')}>
+        <div className={cn('grid grid-cols-[minmax(0,1fr)]', tight ? 'gap-1' : 'gap-1.5 short:grid-cols-[minmax(0,1fr)_44px] short:items-center short:gap-[4px]')}>
           <Choice side={side} label={s.pace} value={choice.pace} onChoose={(id) => { onChoice({ ...choice, pace: id }); setHops((n) => n + 1); }}
-            className={cn('grid grid-cols-3', tight ? 'gap-0.5 *:h-[44px]' : 'gap-1.5 sm:gap-2')}
+            className={cn('grid grid-cols-3', tight ? 'gap-[2px] *:h-[44px]' : 'gap-[6px] sm:gap-[8px] short:gap-[2px]')}
             options={paces.map(({ id, name }) => { const Sign = PACE[id]; return { id, name, picture: <Sign className="size-[32px]" /> }; })} />
           {!tight && <p aria-hidden className="text-center text-small font-extrabold text-heading short:hidden">{pace?.name}</p>}
           <button type="button" role="switch" aria-checked={choice.help} aria-label={`${s.help}. ${s.helpAbout(GIFT)}`} title={s.helpAbout(GIFT)} data-help=""
             onClick={() => { onChoice({ ...choice, help: !choice.help }); setHops((n) => n + 1); }}
-            className={cn('flex min-w-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-2 py-1 text-small leading-tight font-extrabold text-heading transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5', tight ? 'min-h-[44px]' : 'min-h-[48px]',
+            className={cn('flex min-w-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-2 py-1 short:px-0 text-small leading-tight font-extrabold text-heading transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5', tight ? 'min-h-[44px]' : 'min-h-[48px]',
               choice.help ? [SIDE[side].edge, SIDE[side].soft] : 'border-border-strong bg-card hover:bg-muted')}>
             <HeartIcon className={cn('size-[24px] shrink-0 transition-[filter,opacity]', !choice.help && 'opacity-45 grayscale')} />
             <span className="min-w-0 short:sr-only">{s.help}</span>
-            <span aria-hidden className={cn('relative h-[22px] w-[36px] shrink-0 rounded-full transition-[background-color] duration-150 max-[374px]:hidden short:hidden', choice.help ? (side === 'left' ? 'bg-blue-500' : 'bg-orange-500') : 'bg-track')}>
+            <span aria-hidden className={cn('relative h-[22px] w-[36px] shrink-0 rounded-full transition-[background-color] duration-150 max-[413px]:hidden short:hidden', choice.help ? (side === 'left' ? 'bg-blue-500' : 'bg-orange-500') : 'bg-track')}>
               <span className={cn('absolute top-[3px] left-[3px] size-[16px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/.3)] transition-[translate] duration-200 ease-(--ease-spring)', choice.help && 'translate-x-[14px]')} />
             </span>
           </button>
