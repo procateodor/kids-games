@@ -4,10 +4,25 @@ import { BLACK, WHITE, mixRGB, readThemePalette, rgb, type RGB, type ThemePalett
 /** A flat thing's tones, from its light to its deep. */
 export interface Tone { light: string; face: string; shade: string; deep: string }
 
+/** What a place's letters are written on: each in tones of its own, and with a mark that is told without colour. */
+export type Material = 'stone' | 'shell' | 'apple' | 'cookie' | 'wood' | 'button' | 'snow' | 'jewel' | 'moon';
+interface Set { vowel: readonly Tone[]; other: readonly Tone[] }
+const SETS: Record<Material, readonly [vowel: readonly RGB[], other: readonly RGB[]]> = {
+  stone: [[[255, 214, 170], [255, 204, 178], [255, 222, 160]], [[238, 232, 218], [222, 230, 232], [232, 224, 236], [224, 234, 214], [240, 226, 210]]],
+  shell: [[[255, 212, 200], [255, 222, 188]], [[222, 236, 246], [232, 230, 248], [214, 240, 238]]],
+  apple: [[[255, 196, 180], [255, 208, 170]], [[232, 240, 178], [250, 234, 162], [240, 226, 190]]],
+  cookie: [[[255, 220, 158], [250, 212, 150]], [[240, 206, 160], [234, 198, 150], [244, 214, 176]]],
+  wood: [[[246, 206, 160], [250, 214, 168]], [[232, 210, 178], [224, 202, 172], [238, 218, 188]]],
+  button: [[[255, 206, 196], [255, 218, 160]], [[204, 230, 252], [216, 240, 206], [234, 218, 250]]],
+  snow: [[[255, 222, 228], [255, 230, 210]], [[228, 242, 254], [238, 246, 255], [220, 236, 250]]],
+  jewel: [[[255, 204, 222], [255, 218, 170]], [[206, 224, 255], [206, 244, 230], [230, 214, 255]]],
+  moon: [[[255, 224, 170], [255, 214, 184]], [[250, 240, 200], [240, 236, 214], [252, 232, 186]]],
+};
+
 export interface Palette extends ThemePalette {
   scenery: SceneryPalette;
   /** The river stones: a letter's ink is as dark on each of them (over 9 to 1); vowels lie on the warm ones, which nothing depends on. */
-  stones: { vowel: readonly Tone[]; other: readonly Tone[] };
+  stones: Record<Material, Set>;
   letter: string;
   /** The stone a line runs through. */
   lit: Tone;
@@ -48,10 +63,7 @@ export function readPalette(el: Element): Palette {
   return {
     ...t,
     scenery: readSceneryPalette(el),
-    stones: {
-      vowel: [[255, 214, 170], [255, 204, 178], [255, 222, 160]].map((c) => stone(c as unknown as RGB)),
-      other: [[238, 232, 218], [222, 230, 232], [232, 224, 236], [224, 234, 214], [240, 226, 210]].map((c) => stone(c as unknown as RGB)),
-    },
+    stones: Object.fromEntries(Object.entries(SETS).map(([id, [vowel, other]]) => [id, { vowel: vowel.map(stone), other: other.map(stone) }])) as unknown as Record<Material, Set>,
     letter: '#3a2614',
     lit: { light: '#ffffff', face: '#eaf8ff', shade: '#c4e8fb', deep: rgb(hue.blue[700]) },
     gold: { light: rgb(mixRGB(hue.gold[500], WHITE, 0.6)), face: rgb(hue.gold[500]), shade: rgb(mixRGB(hue.gold[500], hue.gold[600], 0.5)), deep: rgb(hue.gold[600]) },

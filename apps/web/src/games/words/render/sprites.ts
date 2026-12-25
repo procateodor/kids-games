@@ -1,6 +1,6 @@
 import { isVowel } from '../engine/lexicon';
 import { drawLetter, drawStone, type G } from './art';
-import type { Palette, Tone } from './palette';
+import type { Material, Palette, Tone } from './palette';
 
 /** How a stone shows: as it lies, on the line, in its place on the board. */
 export type Look = 'plain' | 'lit' | 'set';
@@ -16,6 +16,8 @@ const ROOM = 1.3;
 export class Sprites {
   private readonly kept = new Map<string, HTMLCanvasElement | null>();
   private pal!: Palette;
+  /** What the letters are written on here. */
+  material: Material = 'stone';
   private font = '';
   private dpr = 1;
   /** How many were painted. */
@@ -39,13 +41,13 @@ export class Sprites {
     if (c) g.drawImage(c, -side / 2, -side / 2, side, side); else paint(g);
   }
 
-  tone(ch: string, id: number): Tone { const list = isVowel(ch) ? this.pal.stones.vowel : this.pal.stones.other; return list[id % list.length]!; }
+  tone(ch: string, id: number): Tone { const list = isVowel(ch) ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other; return list[id % list.length]!; }
 
   body(g: G, r: number, ch: string, id: number, gold: boolean, look: Look): void {
-    const v = isVowel(ch); const n = (v ? this.pal.stones.vowel : this.pal.stones.other).length;
+    const v = isVowel(ch); const n = (v ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other).length;
     const size = Math.round(r * 2) / 2; const shape = id % SHAPES;
-    this.stamp(g, `${size}|${look === 'lit' ? 'lit' : `${v ? 'v' : 'c'}${id % n}`}|${shape}|${gold ? 'g' : ''}${look}`, size, (q) => {
-      drawStone(q, size, shape + 1, look === 'lit' ? this.pal.lit : this.tone(ch, id), { flat: look === 'set' ? 1 : 0, rim: gold ? this.pal.gold : undefined, ring: look === 'lit' ? this.pal.line : undefined });
+    this.stamp(g, `${this.material}|${size}|${look === 'lit' ? 'lit' : `${v ? 'v' : 'c'}${id % n}`}|${shape}|${gold ? 'g' : ''}${look}`, size, (q) => {
+      drawStone(q, size, shape + 1, look === 'lit' ? this.pal.lit : this.tone(ch, id), { flat: look === 'set' ? 1 : 0, rim: gold ? this.pal.gold : undefined, ring: look === 'lit' ? this.pal.line : undefined, of: this.material });
     });
   }
   letter(g: G, r: number, ch: string, ink = this.pal.letter): void {

@@ -18,85 +18,123 @@ export interface Layout {
   field: { x: number; y: number; rx: number; ry: number; r: number } | null;
   /** The crate: its left wall, its floor, the pixels to one of the engine's units, its width and its rim in units. */
   crate: { x: number; floor: number; unit: number; w: number; rim: number } | null;
+  /** The friend's line over the table (a sentence, a clue, what the crate asks for): its box. */
+  note: { x: number; y: number; w: number; h: number; size: number } | null;
+  /** Where any word will do: a wooden tag for each word asked for. */
+  tags: { x: number; y: number; w: number; h: number; cols: number; n: number } | null;
   friends: Spot[];
   jar: Spot | null;
 }
 
 const isUpright = (w: number, h: number): boolean => h > w * 1.02;
 
-/** A level: the crossing over the clearing, or beside it on a screen held sideways. */
-export function layoutLevel(w: number, h: number, cells: readonly Cell[], slots: readonly Slot[], letters: number): Layout {
-  const upright = isUpright(w, h);
-  const small = Math.min(w, h) < 520; const tight = upright && h < 560;
-  const key = w >= 768 && h >= 500 ? 72 : 64;
-  const e = extent(cells, slots);
-  // the crossing's room, the word's row and the clearing's room
-  const size = clamp(Math.min(w, h) * 0.078, 24, 46);
-  const row = size * (tight ? 1.6 : 1.75);
-  const top = tight ? 0 : small ? 12 : 26;
-  const zone = upright ? { x: 10, y: top, w: w - 20, h: Math.min(h * (tight ? 0.47 : 0.44), h - row - 190) } : { x: 14, y: top, w: w * 0.5 - 20, h: h - top - 14 };
-  const pad = tight ? 7 : 10;
-  const fit = (cw: number, ch: number) => Math.min((zone.w - pad * 2) / cw, (zone.h - pad * 2) / ch, upright ? 76 : 84);
-  const flip = fit(e.h, e.w) > fit(e.w, e.h) * 1.08;
-  const [cw, ch] = flip ? [e.h, e.w] : [e.w, e.h];
-  const cell = Math.floor(fit(cw, ch));
-  const tw = cell * cw; const th = cell * ch;
-  // (where the crossing is small the rest closes up to it: nothing stands alone in the sky)
-  const spare = upright ? zone.h - th - pad * 2 : 0;
-  const ty = upright ? zone.y + pad + spare * 0.42 : zone.y + (zone.h - th) / 2;
-  const tray = { x: zone.x + (zone.w - tw) / 2 + cell / 2 - (flip ? e.y : e.x) * cell, y: ty + cell / 2 - (flip ? e.x : e.y) * cell, cell, flip, w: tw, h: th };
-  const land = upright ? { x: 0, y: ty + th + pad + 6, w, h: h - (ty + th + pad + 6) } : { x: w * 0.5, y: 4, w: w * 0.5, h: h - 4 };
-  const word = { x: land.x + land.w / 2, y: land.y + row / 2 - 3, size, wide: Math.min(land.w - 24, 560) };
-  const fy = land.y + row; const fh = Math.max(120, h - fy - 8);
-  const sin = Math.sin(Math.PI / Math.max(3, letters));
-  // (on a large screen the ring stays as wide as its stones ask: a word is a short way for a finger)
-  const half = Math.min(fh / 2, land.w / 2 - 6, 66 * Math.max(1 + 1 / sin, 2.9) * 1.08);
-  // two neighbours keep a gap between them; three stones do not grow into boulders
-  const r = Math.min((half * sin - 5) / (1 + sin), half * 0.34, 66);
-  const ry = half - r - 4;
-  const rx = Math.min(land.w / 2 - r - (upright ? 14 : key * 0.6), ry * 1.22);
-  const field = { x: land.x + land.w / 2, y: fy + fh / 2, rx, ry, r };
-  const u = clamp(Math.min(land.w * 0.066, fh * 0.1), 16, 44);
-  const side = Math.min(land.w / 2 - u * 1.35, rx + r + u * 1.5);
-  return {
-    w, h, upright, key, keyLeft: upright ? 8 : land.x + 8, tray, word, field, crate: null,
-    friends: [{ x: field.x - side, y: fy + u * 1.5, u }], jar: { x: field.x + side, y: fy + u * 1.2, u },
-  };
+/** A line over the table: how many letters it has at most, and how much larger than usual the reader has set the text. */
+export interface Note { chars: number; scale: number }
+function noteBox(note: Note | null, x: number, y: number, w: number, upright: boolean): Layout['note'] {
+  if (!note?.chars) return null;
+  const wide = Math.min(w, 640); const size = clamp(wide * 0.05, 16, 23) * Math.min(1.7, note.scale);
+  const lines = Math.min(4, Math.ceil(note.chars / Math.floor((wide - 28) / (size * 0.53))));
+  return { x: x + (w - wide) / 2, y, w: wide, h: lines * size * 1.24 + (upright ? 12 : 10), size };
 }
 
 /** Where the `i`th of `n` stones lies: round the clearing, each a little off the ring, so that a straight line between any two passes no third. */
-export function seatAt(l: Layout, i: number, n: number): Point {
-  const f = l.field!;
+const seat = (f: { x: number; y: number; rx: number; ry: number }, i: number, n: number): Point => {
+  if (n === 1) return { x: f.x, y: f.y };
   const a = -Math.PI / 2 + ((i + (((i * 7 + n * 3) % 5) / 5 - 0.4) * 0.16) / n) * Math.PI * 2;
   const k = 1 - ((i * 3 + n) % 4) * 0.022;
   // three lie in the middle of what there is, not round its rim
   const spread = n === 3 ? 0.86 : 1;
   return { x: f.x + Math.cos(a) * f.rx * k * spread, y: f.y + Math.sin(a) * f.ry * k * spread + (n === 3 ? f.ry * 0.12 : 0) };
+};
+/** How near the straight line between two of the points comes to a third at its nearest. */
+function clearOf(at: readonly Point[]): number {
+  let least = Infinity;
+  for (const [i, p] of at.entries()) for (const q of at.slice(i + 1)) for (const m of at) {
+    if (m === p || m === q) continue;
+    const dx = q.x - p.x; const dy = q.y - p.y; const k = clamp(((m.x - p.x) * dx + (m.y - p.y) * dy) / (dx * dx + dy * dy), 0, 1);
+    least = Math.min(least, Math.hypot(p.x + dx * k - m.x, p.y + dy * k - m.y));
+  }
+  return least;
+}
+export const seatAt = (l: Layout, i: number, n: number): Point => seat(l.field!, i, n);
+
+/** A level's round on a board: the crossing (or the tags) over the clearing, or beside it on a screen held sideways. */
+export function layoutLevel(w: number, h: number, cells: readonly Cell[], slots: readonly Slot[], letters: number, o: { note?: Note | null; tags?: number } = {}): Layout {
+  const upright = isUpright(w, h);
+  const small = Math.min(w, h) < 520; const tight = upright && h < 560;
+  const key = w >= 768 && h >= 500 ? 72 : 64;
+  // the crossing's room, the word's row and the clearing's room
+  const size = clamp(Math.min(w, h) * 0.078, 24, 46);
+  const row = size * (tight ? 1.6 : 1.75);
+  const top = tight ? 0 : small ? (upright ? 12 : 4) : 26;
+  const room = upright ? { x: 10, w: w - 20 } : { x: 14, w: w * 0.5 - 20 };
+  const note = noteBox(o.note ?? null, room.x, top, room.w, upright);
+  const over = note ? note.h + 6 : 0;
+  const zone = { ...room, y: top + over, h: (upright ? Math.min(h * (tight ? (letters > 7 ? 0.46 : 0.52) : 0.47), h - row - 186) : h - 14) - top - over };
+  const pad = tight ? 6 : 10;
+  let tray: Layout['tray'] = null; let tags: Layout['tags'] = null; let th = 0;
+  if (o.tags) {
+    const cols = !upright || w < 700 ? 2 : 3; const rows = Math.ceil(o.tags / cols);
+    const tw = Math.min((zone.w - 10 * (cols - 1)) / cols, 210); const tall = clamp((zone.h - pad * 2) / rows - 8, 28, 52);
+    th = rows * (tall + 8) - 8;
+    const y = upright ? zone.y + pad : zone.y + (zone.h - th) / 2;
+    tags = { x: zone.x + (zone.w - (tw * cols + 10 * (cols - 1))) / 2, y, w: tw, h: tall, cols, n: o.tags };
+  } else {
+    const e = extent(cells, slots);
+    const fit = (cw: number, ch: number) => Math.min((zone.w - pad * 2) / cw, (zone.h - pad * 2) / ch, upright ? 76 : 84);
+    const flip = slots.some((s) => s.down) && fit(e.h, e.w) > fit(e.w, e.h) * 1.08;
+    const [cw, ch] = flip ? [e.h, e.w] : [e.w, e.h];
+    const cell = Math.floor(fit(cw, ch));
+    const tw = cell * cw; th = cell * ch;
+    // (where the crossing is small the rest closes up to it: nothing stands alone in the sky)
+    const y = upright ? zone.y + pad + Math.max(0, zone.h - th - pad * 2) * 0.36 : zone.y + (zone.h - th) / 2;
+    tray = { x: zone.x + (zone.w - tw) / 2 + cell / 2 - (flip ? e.y : e.x) * cell, y: y + cell / 2 - (flip ? e.x : e.y) * cell, cell, flip, w: tw, h: th };
+  }
+  const end = tags ? tags.y + th : tray!.y + (tray!.flip ? extent(cells, slots).x : extent(cells, slots).y) * tray!.cell - tray!.cell / 2 + th;
+  const land = upright ? { x: 0, y: end + pad + 6, w, h: h - (end + pad + 6) } : { x: w * 0.5, y: 4, w: w * 0.5, h: h - 4 };
+  const word = { x: land.x + land.w / 2, y: land.y + row / 2 - 3, size, wide: Math.min(land.w - 24, 560) };
+  const fy = land.y + row; const fh = Math.max(120, h - fy - 8);
+  const mid = { x: land.x + land.w / 2, y: fy + fh / 2 };
+  // the largest stones that keep a gap between them; few of them do not grow into boulders, and on a large screen a word stays a short way for a finger
+  let r = Math.min(66, fh * 0.19); let field = { ...mid, rx: 0, ry: 0, r };
+  for (; r > 12; r -= 0.5) {
+    const ry = Math.min(fh / 2 - r - 4, r * Math.max(2.1, letters * 0.52)); const rx = Math.min(land.w / 2 - r - (upright ? 14 : key * 0.6), ry * 1.26);
+    field = { ...mid, rx, ry, r };
+    const at = Array.from({ length: letters }, (_, i) => seat(field, i, letters));
+    if (at.every((p, i) => at.slice(i + 1).every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= r * 2 + 5)) && (letters < 7 || clearOf(at) > r * 0.78)) break;
+  }
+  const u = clamp(Math.min(land.w * 0.066, fh * 0.1), 16, 44);
+  const side = Math.min(land.w / 2 - u * 1.35, field.rx + r + u * 1.5);
+  return {
+    w, h, upright, key, keyLeft: upright ? 8 : land.x + 8, tray, tags, note, word, field, crate: null,
+    friends: [{ x: field.x - side, y: fy + u * 1.5, u }], jar: { x: field.x + side, y: fy + u * 1.2, u },
+  };
 }
 
-/** Endless: a crate of stones, as wide as it must be for all of them to have their room under its rim. */
-export function layoutCrate(w: number, h: number, stones: number): Layout {
+/** A crate of stones, as wide as it must be for all of them to have their room under its rim. */
+export function layoutCrate(w: number, h: number, stones: number, note: Note | null = null): Layout {
   const upright = isUpright(w, h);
   const key = w >= 768 && h >= 500 ? 72 : 64;
   const size = clamp(Math.min(w, h) * 0.085, 28, 50);
   const beside = !upright && w - h * 1.25 > key * 2 + 40;
+  const line = noteBox(note, 10, upright ? 8 : 4, w - 20, upright);
   const foot = beside ? 16 : key + 26;
-  const room = Math.min(w - 24, 860) - (beside ? key * 2 + 40 : 0);
-  const over = size * 2.3 + (upright ? 14 : 4);
+  const room = Math.min(w - 24, 1160) - (beside ? key * 2 + 40 : 0);
+  const over = size * 2.3 + (upright ? 14 : 4) + (line ? line.h : 0);
   let unit = 0; let wide = 4.2;
   for (let q = 4.2; q <= 9; q += 0.2) {
-    const s = Math.min(room / q, (h - foot - over) / rimOf(stones, q), 92);
+    const s = Math.min(room / q, (h - foot - over) / rimOf(stones, q), 122);
     if (s > unit + 0.3) { unit = s; wide = q; }
   }
   const rim = rimOf(stones, wide);
   const free = h - foot - over - rim * unit;
   const floor = h - foot - Math.max(0, free) * 0.45;
   const x = (w - wide * unit) / 2;
-  const u = clamp(size * 0.62, 17, 34);
-  const top = floor - rim * unit;
+  const u = clamp(Math.min(size * 0.7, unit * 0.4), 17, 40);
+  const top = floor - rim * unit; const under = line ? line.y + line.h : 0;
   return {
-    w, h, upright, key, keyLeft: 8, tray: null, field: null, jar: null,
-    word: { x: w / 2, y: Math.max(top - size * 1.15, Math.min(top, size * 1.5)), size, wide: wide * unit - u * 5 },
+    w, h, upright, key, keyLeft: 8, tray: null, tags: null, field: null, jar: null, note: line,
+    word: { x: w / 2, y: Math.max(top - size * 1.15, Math.min(top, under + size * 1.5)), size, wide: wide * unit - u * 5 },
     crate: { x, floor, unit, w: Math.round(wide * 100) / 100, rim },
     friends: [{ x: x + u * 1.3, y: top - u * 1.02, u }, { x: x + wide * unit - u * 1.3, y: top - u * 1.02, u }],
   };

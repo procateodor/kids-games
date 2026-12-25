@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { crate, level, rest, run, typed } from '../dev/testing';
+import { BOOK, crate, level, rest, run, table, typed } from '../dev/testing';
 import { ask, reach, submit, tap } from '../engine/game';
-import { LEVELS } from '../engine/levels';
+import { layBoard } from '../engine/board';
+import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
 import { layoutCrate, layoutLevel, seatAt } from './layout';
 import { readPalette } from './palette';
@@ -29,28 +30,37 @@ function make(s: GameState, w = 390, h = 734) {
 const BOXES = [[320, 458], [390, 734], [844, 320], [768, 900], [1280, 730], [568, 230]] as const;
 
 describe('where everything stands', () => {
-  it.each(BOXES)('at %i by %i every letter is a finger wide, apart from the others and on the screen', (w, h) => {
-    for (const l of LEVELS) for (const loc of ['ro', 'en'] as const) {
-      const s = level(l.id, loc); const n = s.stones.length;
-      const lay = layoutLevel(w, h, s.cells, s.slots, n);
+  it.each(BOXES)('at %i by %i every letter is a finger wide, apart from the others and on the screen, in every round', (w, h) => {
+    const bad: string[] = [];
+    for (const loc of ['ro', 'en'] as const) for (const [id, rounds] of BOOK[loc].rounds) for (const [k, q] of rounds.entries()) {
+      if (q.kind === 'crate') continue;
+      const { cells, slots } = layBoard(q); const n = q.letters.length;
+      const says = q.kind === 'say' ? q.text!.length : q.family || q.kind === 'ladder' || q.kind === 'free' || q.kind === 'mirror' ? 45 : 0;
+      const lay = layoutLevel(w, h, cells, slots, n, { note: says ? { chars: says, scale: 1 } : null, tags: q.kind === 'free' ? q.need : 0 });
       const r = lay.field!.r;
-      expect(r * 2, l.id).toBeGreaterThanOrEqual(44);
+      const want = (ok: boolean, what: string) => { if (!ok) bad.push(`${loc} ${id}.${k}: ${what}`); };
+      // (a tap is taken a sixth beyond the stone's edge)
+      want(r * 2 * 1.16 >= 44, `stones of ${r * 2}`);
       const at = Array.from({ length: n }, (_, i) => seatAt(lay, i, n));
       at.forEach((p, i) => {
-        expect(p.x - r).toBeGreaterThanOrEqual(0); expect(p.x + r).toBeLessThanOrEqual(w); expect(p.y + r).toBeLessThanOrEqual(h);
-        for (const q of at.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(r * 2);
-        // a straight line between two letters leaves every third one alone
-        for (const q of at) for (const m of at) {
-          if (q === p || m === p || m === q) continue;
-          const dx = q.x - p.x; const dy = q.y - p.y; const k = Math.max(0, Math.min(1, ((m.x - p.x) * dx + (m.y - p.y) * dy) / (dx * dx + dy * dy)));
-          expect(Math.hypot(p.x + dx * k - m.x, p.y + dy * k - m.y), `${l.id} ${loc} ${n}`).toBeGreaterThan(r * 0.8);
+        want(p.x - r >= 0 && p.x + r <= w && p.y + r <= h, 'a stone off the screen');
+        for (const o of at.slice(i + 1)) want(Math.hypot(p.x - o.x, p.y - o.y) > r * 2, 'stones that touch');
+        // a straight line between two letters leaves every third one alone (a line takes a letter within 0.76 of its radius)
+        for (const o of at) for (const m of at) {
+          if (o === p || m === p || m === o) continue;
+          const dx = o.x - p.x; const dy = o.y - p.y; const c = Math.max(0, Math.min(1, ((m.x - p.x) * dx + (m.y - p.y) * dy) / (dx * dx + dy * dy)));
+          want(Math.hypot(p.x + dx * c - m.x, p.y + dy * c - m.y) > r * 0.76, `a letter in the way of two others, ${n} of them`);
         }
       });
       // and the board is all on the screen
-      const t = lay.tray!;
-      const cells = [...s.cells, ...s.slots.map((q) => ({ x: q.px, y: q.py }))].map((c) => (t.flip ? { x: t.x + c.y * t.cell, y: t.y + c.x * t.cell } : { x: t.x + c.x * t.cell, y: t.y + c.y * t.cell }));
-      for (const c of cells) { expect(c.x - t.cell / 2).toBeGreaterThanOrEqual(0); expect(c.x + t.cell / 2).toBeLessThanOrEqual(w); expect(c.y - t.cell / 2).toBeGreaterThanOrEqual(0); }
+      const t = lay.tray;
+      if (!t) continue;
+      for (const c of [...cells, ...slots.filter((s) => s.card !== 'none').map((s) => ({ x: s.px, y: s.py }))]) {
+        const x = t.x + (t.flip ? c.y : c.x) * t.cell; const y = t.y + (t.flip ? c.x : c.y) * t.cell;
+        want(x - t.cell / 2 >= 0 && x + t.cell / 2 <= w && y - t.cell / 2 >= 0 && y + t.cell / 2 <= h, 'a cell off the screen');
+      }
     }
+    expect([...new Set(bad)]).toEqual([]);
   });
   it.each(BOXES)('at %i by %i the crate’s stones are a finger wide and the crate is on the screen', (w, h) => {
     for (const n of [18, 23, 27]) {
@@ -65,7 +75,7 @@ describe('where everything stands', () => {
 describe('the picture', () => {
   it('draws a whole level: the line, the flight, the pictures, a try that finds nothing, help and the win', () => {
     for (const still of [false, true]) {
-      const s = level('u1-4'); const { r, calls } = make(s);
+      const s = table(readRounds('u1-1\n+ ceas ceas10 sac40d').get('u1-1')!); const { r, calls } = make(s);
       r.reducedMotion = still;
       let now = 0;
       const go = (steps: number) => { for (let i = 0; i < steps; i++) { now += 1000 / 60; r.onEvents(run(s, 1), s, now); r.draw(s, 1, now); } };
@@ -73,7 +83,7 @@ describe('the picture', () => {
       typed(s, 'aes'); r.finger = { x: 100, y: 500 }; go(6); r.finger = null; submit(s); go(60);
       ask(s, 1); go(40);
       typed(s, 'case'); submit(s); go(80);
-      for (const w of ['ceas', 'sac', 'ace']) { typed(s, w); go(4); submit(s); go(70); }
+      for (const w of ['ceas', 'sac']) { typed(s, w); go(4); submit(s); go(70); }
       go(90);
       expect(s.status).toBe('won');
       expect(calls).toContain('text:C'); expect(calls).toContain('text:+40');

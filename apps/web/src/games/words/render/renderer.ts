@@ -1,12 +1,12 @@
-import { Particles, ScorePops, Surface, TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise } from '../../kit/canvas';
+import { Particles, ScorePops, Surface, TAU, starPath, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { StillPicture, paintScenery } from '../../kit/scenery';
-import { joins, stoneById } from '../engine/game';
+import { joins, roundOf, stoneById, turnOf } from '../engine/game';
 import type { Flight, GameEvent, GameState } from '../engine/types';
-import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLeaf, drawPaw, drawTick, drawTray, type G } from './art';
-import { layoutCrate, layoutLevel, seatAt, type Layout, type Point, type Spot } from './layout';
-import type { Palette } from './palette';
+import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
+import { layoutCrate, layoutLevel, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
+import type { Material, Palette } from './palette';
 import { drawPicture } from './pictures';
 import { placeOf } from './places';
 import { Sprites } from './sprites';
@@ -14,7 +14,7 @@ import { Sprites } from './sprites';
 /** How a stone is held at this moment: where, how high off the ground, how it leans, how big it has grown. All are springs. */
 interface Pose { x: number; y: number; vx: number; vy: number; lift: number; vl: number; tilt: number; vt: number; grow: number; vg: number; from: number; shake: number; squash: number; vs: number; dim: number }
 /** Something on its way that the engine does not wait for: a letter to the jar, a leaf to the ground. */
-interface Toss { ch: string; id: number; x: number; y: number; at: number }
+interface Toss { ch: string; id: number; x: number; y: number; at: number; to?: Point; small?: number }
 /** A word that came out of the crate, held up for all to see. */
 interface Show { letters: { ch: string; gold: boolean; id: number; x: number; y: number; at: number }[]; of: number; points: number; gold: boolean; full: number; hurry: number; paid: boolean }
 
@@ -34,6 +34,13 @@ export class WordsRenderer {
   layout: Layout;
   private readonly surface: Surface;
   private readonly still = new StillPicture();
+  /** The picture that opens when a feast's board is full. */
+  private prize: { key: string; canvas: HTMLCanvasElement } | null = null;
+  private feastAt = 0;
+  private note: Note | null = null;
+  private listed: number[] = [];
+  private turnAt = 0;
+  private turn = -1;
   private readonly sprites = new Sprites();
   private readonly sparks = new Particles(150);
   private readonly pops = new ScorePops();
@@ -67,7 +74,10 @@ export class WordsRenderer {
   private readonly face = newFace();
   /** The finger, while it draws; and the stone the keyboard or the pad stands on. */
   finger: Point | null = null;
-  cursor: number | null = null;
+  private cursor: number | null = null;
+  /** A feast's picture lies over the board. */
+  get covered(): boolean { return this.feastAt > 0; }
+  get chosen(): number | null { return this.cursor; }
   private tail = { x: 0, y: 0, vx: 0, vy: 0 };
   private s: GameState | null = null;
 
@@ -84,7 +94,7 @@ export class WordsRenderer {
   reset(s: GameState): void {
     this.s = s;
     this.poses.clear(); this.flown.clear(); this.seen.clear(); this.landed = []; this.wholeAt = []; this.due = []; this.later = []; this.shows = []; this.jarred = []; this.leaves = []; this.verdict = null;
-    this.joyAt = this.noAt = this.jarAt = -1e9; this.wonAt = 0; this.began = 0; this.finger = null; this.cursor = null; this.hintOf = null;
+    this.joyAt = this.noAt = this.jarAt = -1e9; this.wonAt = 0; this.feastAt = 0; this.listed = []; this.began = 0; this.finger = null; this.cursor = null; this.hintOf = null;
     this.sparks.clear(); this.pops.clear();
     this.arrange();
   }
@@ -92,9 +102,18 @@ export class WordsRenderer {
     this.perch = [];
     const s = this.s; const { w, h } = this.surface;
     if (!s) return;
-    this.layout = s.cfg.crate ? layoutCrate(w, h, s.cfg.crate.stones) : layoutLevel(w, h, s.cells, s.slots, s.stones.length);
-    for (const a of s.stones) { const q = this.poses.get(a.id); if (q && !s.cfg.crate) { const p = this.home(s, a.id); q.x = p.x; q.y = p.y; q.vx = q.vy = 0; } }
+    const r = roundOf(s);
+    this.layout = s.crate ? layoutCrate(w, h, s.crate.stones, this.note) : layoutLevel(w, h, s.cells, s.slots, s.stones.length, { note: this.note, tags: r?.kind === 'free' ? r.need : 0 });
+    for (const a of s.stones) { const q = this.poses.get(a.id); if (q && !s.crate) { const p = this.home(s, a.id); q.x = p.x; q.y = p.y; q.vx = q.vy = 0; } }
   }
+
+  /** How long the line over the table is, for the room it needs; and what the letters are written on (null: what the place has). */
+  setNote(note: Note | null): void { if (note?.chars === this.note?.chars && note?.scale === this.note?.scale) return; this.note = note; this.arrange(); }
+  setLook(look: Material | null): void { this.look = look; }
+  private look: Material | null = null;
+  /** The arrows and a pad's cross move the ring from letter to letter; with nothing chosen it shows itself first. */
+  step(s: GameState, dx: number, dy: number): void { this.cursor = this.beside(s, this.cursor, dx, dy); }
+  hideCursor(): void { this.cursor = null; }
 
   /* ---------------- where things are ---------------- */
 
@@ -170,13 +189,27 @@ export class WordsRenderer {
         case 'jar':
           this.verdict = { word: e.word, kind: 'yes', at: now };
           this.cheer(now, 0.8);
-          e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: e.word[i]!, id, ...h, at: now + i * 60 }); });
+          e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: stoneById(s, id)?.ch ?? '', id, ...h, at: now + i * 60 }); });
           this.jarAt = now + TOSS;
-          this.later.push({ x: this.layout.jar!.x, y: this.layout.jar!.y - this.layout.jar!.u * 1.5, points: e.points, at: now + TOSS });
+          if (this.layout.jar) this.later.push({ x: this.layout.jar.x, y: this.layout.jar.y - this.layout.jar.u * 1.5, points: e.points, at: now + TOSS });
           break;
+        case 'listed': {
+          this.verdict = { word: e.word, kind: 'yes', at: now };
+          this.cheer(now, e.gold ? 1 : 0.8);
+          const t = this.tagAt(e.n); const letters = e.ids.length; const step = Math.min(t.h * 0.7, (t.w * 0.8) / letters);
+          e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: stoneById(s, id)?.ch ?? '', id, ...h, at: now + i * 60, to: { x: t.x + t.w / 2 + (i - (letters - 1) / 2) * step, y: t.y + t.h / 2 }, small: step * 0.5 }); });
+          this.listed[e.n] = now + TOSS + letters * 60 - 60;
+          this.later.push({ x: t.x + t.w / 2, y: t.y + t.h * 0.5, points: e.points, at: this.listed[e.n]! });
+          break;
+        }
+        case 'round':
+          this.poses.clear(); this.flown.clear(); this.seen.clear(); this.landed = []; this.wholeAt = []; this.due = []; this.later = []; this.shows = []; this.jarred = []; this.listed = []; this.verdict = null; this.hintOf = null; this.cursor = null; this.finger = null;
+          this.arrange();
+          break;
+        case 'feast': this.feastAt = now; this.party(now); break;
         case 'again': {
           this.verdict = { word: e.word, kind: 'again', at: now };
-          if (e.slot >= 0) this.wholeAt[e.slot] = now; else this.jarAt = now;
+          if (e.slot >= 0) this.wholeAt[e.slot] = now; else if (roundOf(s)?.kind === 'free') this.listed[s.list.findIndex((q) => q.word === e.word)] = now; else this.jarAt = now;
           break;
         }
         case 'no':
@@ -205,7 +238,7 @@ export class WordsRenderer {
           break;
         }
         case 'point': this.hintAt = now; break;
-        case 'shuffle': if (!s.cfg.crate) for (const q of this.poses.values()) { q.vl += 14; q.vx += (this.layout.field!.y - q.y) * 5; q.vy += (q.x - this.layout.field!.x) * 5; } break;
+        case 'shuffle': if (!s.crate) for (const q of this.poses.values()) { q.vl += 14; q.vx += (this.layout.field!.y - q.y) * 5; q.vy += (q.x - this.layout.field!.x) * 5; } break;
         case 'won': this.wonAt = now; this.party(now); break;
         case 'lost': this.verdict = null; break;
         default: break;
@@ -231,19 +264,24 @@ export class WordsRenderer {
     const g = this.surface.begin();
     const calm = this.reducedMotion;
     this.sparks.reduced = calm;
+    this.sprites.material = this.look ?? placeOf(s.cfg.levelId).of;
     this.move(s, dt, now, calm, alpha);
     this.scene(g, s);
     const l = this.layout;
-    l.friends.forEach((_, i) => this.friend(g, s, i, now, calm, dt));
+    l.friends.forEach((_, i) => { if (i || s.crate?.aim !== 'low') this.friend(g, s, i, now, calm, dt); });
     if (l.jar) this.jar(g, s, now, calm);
     if (l.tray) this.board(g, s, now, calm);
+    if (l.tags) this.tags(g, s, now, calm);
+    if (s.crate?.aim === 'low') this.climber(g, s, now, calm);
     this.stones(g, s, now, calm);
+    if (s.crate?.aim === 'low') this.mark(g, s);
     if (l.crate) drawCrateFront(g, l.crate.x, l.crate.floor - l.crate.rim * l.crate.unit, l.crate.w * l.crate.unit, l.crate.floor, l.crate.unit, this.pal);
     this.line(g, s, calm);
     this.word(g, s, now, calm);
     this.held(g, now, calm);
     if (l.tray) this.flights(g, s, now, alpha, calm);
     this.tosses(g, now, calm);
+    if (this.feastAt) this.feast(g, s, now, calm);
     this.sparks.draw(g, dt);
     this.point(g, s, now, calm);
     for (const q of this.later) if (now >= q.at) this.pops.add(q.x, q.y, q.points, this.pal.yes, now);
@@ -293,9 +331,9 @@ export class WordsRenderer {
   private scene(g: G, s: GameState): void {
     const { surface: q, layout: l, pal: p } = this;
     const place = placeOf(s.cfg.levelId);
-    const key = `${place.id}|${l.w}|${l.h}|${q.left}|${q.top}|${s.cfg.crate ? l.crate!.w : s.cfg.levelId + s.cfg.locale}`;
+    const key = `${place.id}|${l.w}|${l.h}|${q.left}|${q.top}|${s.crate ? l.crate!.w : s.cfg.levelId + s.cfg.locale}|${s.round}|${l.note?.h ?? 0}`;
     this.still.draw(g, key, q.fullW, q.fullH, q.dpr, q.left, q.top, (c) => {
-      const f = l.field; const t = l.tray;
+      const f = l.field; const t = l.tray ?? (l.tags ? { x: l.tags.x + 30, y: l.tags.y + 30, cell: 30, w: l.tags.w * l.tags.cols, h: l.tags.h * l.tags.n } : null);
       const horizon = (l.crate ? l.crate.floor - l.crate.rim * l.crate.unit * 0.34 : l.upright ? f!.y - f!.ry - f!.r - l.word.size * 1.4 : l.h * 0.36) - q.top;
       c.save(); c.translate(q.left, q.top);
       paintScenery(c, q.fullW, q.fullH, place.scene, p.scenery, { horizon, sunless: l.upright, taken: (x0, y0, x1, y1) => {
@@ -305,7 +343,8 @@ export class WordsRenderer {
       c.restore();
       if (l.crate) { drawCrate(c, l.crate.x, l.crate.floor - l.crate.rim * l.crate.unit, l.crate.w * l.crate.unit, l.crate.floor, l.crate.unit, p); return; }
       drawClearing(c, f!.x, f!.y, f!.rx + f!.r + 4, f!.ry + f!.r - 2, p);
-      drawTray(c, [...s.cells.map((e) => this.cellAt(e.x, e.y)), ...s.slots.map((e) => this.cellAt(e.px, e.py))], t!.cell, p, l.upright ? f!.y - f!.ry - f!.r - l.word.size * 0.9 : l.h * 0.36 + (l.h - l.h * 0.36) * 0.62);
+      if (!l.tray) return;
+      drawTray(c, [...s.cells.map((e) => this.cellAt(e.x, e.y)), ...s.slots.filter((e) => e.card !== 'none').map((e) => this.cellAt(e.px, e.py))], t!.cell, p, l.upright ? f!.y - f!.ry - f!.r - l.word.size * 0.9 : l.h * 0.36 + (l.h - l.h * 0.36) * 0.62);
       for (const e of s.cells) { const at = this.cellAt(e.x, e.y); drawHole(c, at.x, at.y, t!.cell, p); }
     });
   }
@@ -342,6 +381,23 @@ export class WordsRenderer {
     drawFriend(g, who, at.x + no * at.u * 0.12, at.y - hop * at.u * 0.6, at.u, f, calm ? 0 : now);
   }
 
+  /** The friend who waits in the crate behind the stones: more of it is seen as they go, and out it hops. */
+  private climber(g: G, s: GameState, now: number, calm: boolean): void {
+    const c = this.layout.crate!; const u = c.unit * 0.86; const done = s.endAt < 0 || this.wonAt; const f = this.face;
+    const t = done && !calm ? now / 1000 : 0; const hop = done ? Math.abs(Math.sin(t * 5)) * u * 0.7 : 0; const joy = clamp01(1.3 - (now - this.joyAt) / 1000);
+    f.blink = blinkAt(now, 0.4); f.mood = done || joy > 0.1 ? 1 : 0.4; f.lookX = calm ? 0 : Math.sin(now / 1400) * 0.5; f.lookY = -0.5; f.stretch = 1;
+    drawFriend(g, placeOf(s.cfg.levelId).who[0]!, c.x + (c.w * c.unit) / 2, c.floor - u - (done ? c.unit * 0.8 + hop : calm ? 0 : Math.max(0, Math.sin(now / 420)) * joy * u * 0.3), u, f, calm ? 0 : now);
+  }
+  /** How low the heap is to be: a dashed line across the crate, with a flag at its end. */
+  private mark(g: G, s: GameState): void {
+    const c = this.layout.crate!; const p = this.pal; const y = c.floor - (((roundOf(s)?.need ?? 0) * 0.93) / c.w) * c.unit - c.unit * 0.55;
+    const x0 = c.x + 4; const x1 = c.x + c.w * c.unit - 4; const u = c.unit * 0.3;
+    g.save(); g.lineCap = 'round';
+    for (const [ink, w] of [[p.lineInk, 7], [p.line, 4]] as const) { g.strokeStyle = ink; g.lineWidth = w; g.setLineDash([12, 12]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
+    g.setLineDash([]); g.fillStyle = p.line; g.strokeStyle = p.lineInk; g.lineWidth = 2; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x1, y - u * 1.6); g.lineTo(x1 - u * 1.3, y - u * 0.95); g.lineTo(x1, y - u * 0.3); g.closePath(); g.fill(); g.stroke(); g.restore();
+  }
+
   private jar(g: G, s: GameState, now: number, calm: boolean): void {
     const j = this.layout.jar!; const age = now - this.jarAt;
     const due = this.jarred.length && age < 0 ? 1 : 0;
@@ -372,17 +428,25 @@ export class WordsRenderer {
       this.sprites.body(g, r, c.ch, i, false, 'set'); this.sprites.letter(g, r * 0.94, c.ch);
       g.restore();
     });
+    // the word whose turn it is, where they come one after another: a warm frame round its places
+    const turn = s.endAt < 0 ? -1 : turnOf(s);
+    if (turn !== this.turn) { this.turn = turn; this.turnAt = now; }
+    if (turn >= 0) {
+      const cells = s.slots[turn]!.cells.map((c) => this.cellAt(s.cells[c]!.x, s.cells[c]!.y)); const a = cells[0]!; const z = cells[cells.length - 1]!; const k = calm ? 1 : clamp01((now - this.turnAt) / 260); const m = u * (0.47 + (calm ? 0 : Math.sin(now / 320) * 0.012));
+      g.save(); g.globalAlpha = k; g.strokeStyle = p.line; g.lineWidth = Math.max(3, u * 0.075); g.beginPath(); g.roundRect(a.x - m, a.y - m, z.x - a.x + m * 2, z.y - a.y + m * 2, u * 0.3); g.stroke(); g.restore();
+    }
     s.slots.forEach((q, i) => {
+      if (q.card === 'none') return;
       const at = this.cellAt(q.px, q.py); const t = this.wholeAt[i] && q.got ? (now - this.wholeAt[i]!) / 1000 : 9;
       drawCard(g, at.x, at.y, u, q.down !== flip, p, q.got ? 1 : 0);
       // the friend's word: its picture beckons
       const call = !calm && s.hint?.slot === i && !q.got ? Math.sin(now / 160) * 0.05 : 0;
-      if (t > 1.1 || calm) { g.save(); g.translate(at.x, at.y); g.scale(1 + call, 1 + call); drawPicture(g, q.word, 0, 0, u * 0.8); g.restore(); }
+      if (t > 1.1 || calm || q.card !== 'picture') { g.save(); g.translate(at.x, at.y); g.scale(1 + call, 1 + call); if (q.card === 'mirror') drawMirror(g, 0, 0, u, p); else drawPicture(g, q.card === 'family' ? roundOf(s)!.family! : q.word, 0, 0, u * 0.8); g.restore(); }
       if (q.got) drawTick(g, at.x + u * 0.37, at.y - u * 0.37, u * 0.15, p, calm ? 1 : (t - 0.1) * 4);
     });
     // a picture whose word has just been found comes out of its card, over everything on the board
     if (!calm) s.slots.forEach((q, i) => {
-      if (!this.wholeAt[i] || !q.got) return;
+      if (!this.wholeAt[i] || !q.got || q.card !== 'picture') return;
       const t = (now - this.wholeAt[i]!) / 1000;
       if (t < 0 || t > 1.1) return;
       const at = this.cellAt(q.px, q.py);
@@ -394,6 +458,53 @@ export class WordsRenderer {
       drawPicture(g, q.word, 0, 0, u * 0.8);
       g.restore();
     });
+  }
+
+  private tagAt(i: number): { x: number; y: number; w: number; h: number } { const t = this.layout.tags!; const k = Math.min(i, t.n - 1); return { x: t.x + (k % t.cols) * (t.w + 10), y: t.y + Math.floor(k / t.cols) * (t.h + 8), w: t.w, h: t.h }; }
+  /** Where any word will do: the words found, each on its tag. One through the golden letter takes two. */
+  private tags(g: G, s: GameState, now: number, calm: boolean): void {
+    const p = this.pal; const { n } = this.layout.tags!; let at = 0;
+    const words = s.list.map((q, i) => ({ ...q, shown: calm || now >= (this.listed[i] ?? 0), age: now - (this.listed[i] ?? -1e9) }));
+    for (let i = 0; i < n; i++) { const t = this.tagAt(i); drawTag(g, t.x, t.y, t.w, t.h, p, words.some((_, k) => k === i)); }
+    words.forEach((q, i) => {
+      if (i >= n) return;
+      const t = this.tagAt(i); at++;
+      if (!q.shown) return;
+      const size = Math.min(t.h * 0.62, (t.w * 0.84) / (q.word.length * 0.78)); const k = calm ? 0 : Math.sin(clamp01(q.age / 260) * Math.PI) * 0.16;
+      g.save(); g.translate(t.x + t.w / 2, t.y + t.h / 2); g.scale(1 + k, 1 + k); g.fillStyle = p.dark ? '#fff6e4' : p.letter; g.font = `900 ${Math.round(size)}px ${this.font}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(big(q.word), 0, size * 0.35); g.restore();
+      if (q.gold) drawTick(g, t.x + t.w - 4, t.y + 4, t.h * 0.2, p, calm ? 1 : q.age / 200);
+    });
+    // those that the golden letter has paid for
+    for (let i = at; i < Math.min(n, s.got); i++) { const t = this.tagAt(i); g.fillStyle = p.gold.deep; g.beginPath(); starPath(g, t.x + t.w / 2, t.y + t.h / 2 + 1.5, t.h * 0.32); g.fill(); g.fillStyle = p.gold.face; g.beginPath(); starPath(g, t.x + t.w / 2, t.y + t.h / 2, t.h * 0.32); g.fill(); }
+  }
+
+  /** A feast's board is full: over it opens a picture of the place, with everybody in it. */
+  private feast(g: G, s: GameState, now: number, calm: boolean): void {
+    const l = this.layout; const age = now - this.feastAt; const k = calm ? clamp01(age / 200) : easeInOut(clamp01(age / 620));
+    const w = Math.min(l.upright ? l.w - 28 : l.w * 0.5 - 24, 620); const h = Math.min(w * 0.66, l.upright ? l.h * 0.46 : l.h - 30);
+    const x = l.upright ? (l.w - w) / 2 : 12; const y = l.upright ? 10 : (l.h - h) / 2; const place = placeOf(s.cfg.levelId); const r = 18;
+    g.save();
+    if (calm) g.globalAlpha = k;
+    const open = calm ? 1 : k; const cx = x + w / 2;
+    g.beginPath(); g.roundRect(cx - (w / 2 + 8) * open, y - 8, (w + 16) * open, h + 16, r + 8); g.fillStyle = this.pal.gold.deep; g.fill();
+    g.beginPath(); g.roundRect(cx - (w / 2 + 5) * open, y - 8, (w + 10) * open, h + 12, r + 5); g.fillStyle = this.pal.gold.face; g.fill();
+    g.beginPath(); g.roundRect(cx - (w / 2) * open, y, w * open, h, r); g.clip();
+const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|${this.pal.dark}`;
+    if (this.prize?.key !== key) {
+      const canvas = document.createElement('canvas'); const c = canvas.getContext('2d'); const q = this.surface.dpr;
+      canvas.width = Math.ceil(w * q); canvas.height = Math.ceil(h * q);
+      if (c) { c.scale(q, q); paintScenery(c, w, h, { ...place.scene, hour: 'warm' }, this.pal.scenery, { horizon: h * 0.52 }); }
+      this.prize = { key, canvas };
+    }
+    g.drawImage(this.prize.canvas, x, y, w, h);
+    const all: FriendId[] = [...new Set<FriendId>([...place.who, 'tup', 'martinel', 'oac', 'mimi'])].slice(0, 4); const u = Math.min(w / 9, h / 5);
+    all.forEach((who, i) => {
+      const t = now / 1000; const hop = calm ? 0 : Math.abs(Math.sin(t * 5.4 + i * 0.9)); const X = x + (w * (i + 0.5)) / all.length; const Y = y + h * 0.78;
+      this.face.mood = 1; this.face.blink = 0; this.face.lookX = 0; this.face.lookY = 0; this.face.stretch = calm ? 1 : 0.94 + hop * 0.12;
+      g.fillStyle = this.pal.shadow; g.beginPath(); g.ellipse(X, Y + u, u * (0.95 - hop * 0.25), u * 0.2, 0, 0, TAU); g.fill();
+      drawFriend(g, who, X, Y - hop * u * 0.7, u, this.face, calm ? 0 : now);
+    });
+    g.restore();
   }
 
   private stones(g: G, s: GameState, now: number, calm: boolean): void {
@@ -548,8 +659,9 @@ export class WordsRenderer {
     if (j && !calm) for (const q of this.jarred) {
       const t = clamp01((now - q.at) / TOSS);
       if (now < q.at) continue;
-      const R = this.layout.field!.r; const r = lerp(R, j.u * 0.3, easeInOut(t));
-      g.save(); g.globalAlpha = clamp01((1 - t) * 8); g.translate(lerp(q.x, j.x, t), lerp(q.y, j.y - j.u * 0.7, t) - 4 * 50 * t * (1 - t)); g.rotate(t * 1.2); g.scale(r / R, r / R);
+      const to = q.to ?? { x: j.x, y: j.y - j.u * 0.7 };
+      const R = this.layout.field!.r; const r = lerp(R, q.small ?? j.u * 0.3, easeInOut(t));
+      g.save(); g.globalAlpha = clamp01((1 - t) * 8); g.translate(lerp(q.x, to.x, t), lerp(q.y, to.y, t) - 4 * 50 * t * (1 - t)); g.rotate(q.to ? Math.sin(t * Math.PI) * 0.4 : t * 1.2); g.scale(r / R, r / R);
       this.sprites.body(g, R, q.ch, q.id, false, 'plain'); this.sprites.letter(g, R, q.ch); g.restore();
     }
     this.leaves = this.leaves.filter((q) => now - q.at < 1500);

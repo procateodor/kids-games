@@ -1,5 +1,5 @@
 import { TAU, easeOutBack, noise } from '../../kit/canvas';
-import type { Palette, Tone } from './palette';
+import type { Material, Palette, Tone } from './palette';
 
 export type G = CanvasRenderingContext2D;
 
@@ -21,8 +21,24 @@ export function pebble(g: G, r: number, seed: number, flat = 0): void {
   g.closePath();
 }
 
+/** What a stone is made of, told by a mark round its letter: rings, ribs, crumbs, holes, facets… */
+function mark(g: G, r: number, seed: number, t: Tone, m: Material): void {
+  const ring = (q: number, w: number) => { g.lineWidth = r * w; g.beginPath(); g.arc(0, 0, r * q, 0, TAU); g.stroke(); };
+  g.strokeStyle = t.deep; g.fillStyle = t.deep; g.lineCap = 'round';
+  switch (m) {
+    case 'shell': g.lineWidth = r * 0.05; g.beginPath(); for (let i = -3; i <= 3; i++) { const a = -Math.PI / 2 + i * 0.36; g.moveTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); break;
+    case 'wood': ring(0.9, 0.045); ring(0.78, 0.03); g.lineWidth = r * 0.05; g.beginPath(); g.moveTo(Math.cos(seed) * r * 0.7, Math.sin(seed) * r * 0.7); g.lineTo(Math.cos(seed) * r, Math.sin(seed) * r); g.stroke(); break;
+    case 'button': ring(0.8, 0.06); g.beginPath(); for (const x of [-0.13, 0.13]) { g.moveTo(r * (x + 0.06), r * 0.68); g.arc(r * x, r * 0.68, r * 0.06, 0, TAU); } g.fill(); break;
+    case 'cookie': g.globalAlpha *= 1.8; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + seed; const d = r * (0.8 + noise(seed + i) * 0.08); g.moveTo(Math.cos(a) * d + r * 0.075, Math.sin(a) * d); g.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.075, 0, TAU); } g.fill(); break;
+    case 'jewel': g.lineWidth = r * 0.045; g.beginPath(); for (let i = 0; i <= 8; i++) { const a = (i / 8) * TAU + 0.39; const X = Math.cos(a) * r * 0.76; const Y = Math.sin(a) * r * 0.76; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; g.moveTo(Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); break;
+    case 'snow': g.lineWidth = r * 0.045; g.beginPath(); for (const [x, y] of [[-0.62, 0.55], [0.7, 0.42], [0.55, -0.68]] as const) for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; const q = r * 0.11; g.moveTo(r * x - Math.cos(a) * q, r * y - Math.sin(a) * q); g.lineTo(r * x + Math.cos(a) * q, r * y + Math.sin(a) * q); } g.stroke(); break;
+    case 'moon': g.beginPath(); for (const [x, y, q] of [[-0.66, 0.5, 0.13], [0.74, 0.3, 0.1], [0.42, -0.76, 0.09], [0.2, 0.84, 0.08]] as const) { g.moveTo(r * (x + q), r * y); g.arc(r * x, r * y, r * q, 0, TAU); } g.fill(); break;
+    default: g.beginPath(); for (let i = 0; i < 5; i++) { const a = noise(seed * 17 + i) * TAU; const d = (0.66 + noise(seed * 13 + i) * 0.22) * r; const q = r * (0.022 + noise(seed + i * 5) * 0.03); g.moveTo(Math.cos(a) * d + q, Math.sin(a) * d); g.arc(Math.cos(a) * d, Math.sin(a) * d, q, 0, TAU); } g.fill();
+  }
+}
+
 /** A stone's body, without its letter: its lip, its face, the shade under its belly, a sheen and a few specks. */
-export function drawStone(g: G, r: number, seed: number, t: Tone, o: { flat?: number; rim?: Tone; ring?: string } = {}): void {
+export function drawStone(g: G, r: number, seed: number, t: Tone, o: { flat?: number; rim?: Tone; ring?: string; of?: Material } = {}): void {
   const flat = o.flat ?? 0; const lip = r * 0.13;
   const own = o.rim ?? t;
   g.save(); g.translate(0, lip); pebble(g, r * 0.985, seed, flat); g.fillStyle = own.deep; g.fill(); g.restore();
@@ -41,16 +57,14 @@ export function drawStone(g: G, r: number, seed: number, t: Tone, o: { flat?: nu
   g.fillStyle = t.light;
   g.beginPath(); g.ellipse(-r * 0.36 * k, -r * 0.62 * k, r * 0.34 * k, r * 0.13 * k, -0.42, 0, TAU); g.fill();
   g.beginPath(); g.arc(-r * 0.7 * k, -r * 0.34 * k, r * 0.07, 0, TAU); g.fill();
-  g.fillStyle = t.deep; g.globalAlpha *= 0.3;
-  g.beginPath();
-  for (let i = 0; i < 5; i++) { const a = noise(seed * 17 + i) * TAU; const d = (0.66 + noise(seed * 13 + i) * 0.22) * r * k; const q = r * (0.022 + noise(seed + i * 5) * 0.03); g.moveTo(Math.cos(a) * d + q, Math.sin(a) * d); g.arc(Math.cos(a) * d, Math.sin(a) * d, q, 0, TAU); }
-  g.fill();
+  g.globalAlpha *= 0.3; g.scale(k, k); mark(g, r, seed, t, o.of ?? 'stone');
   g.restore();
   if (o.ring) { pebble(g, r * 0.95, seed, flat); g.strokeStyle = o.ring; g.lineWidth = r * 0.13; g.stroke(); }
 }
 
-/** The size of a stone's letter: a letter with a mark over it or under it needs the room. */
-export const letterSize = (ch: string, r: number): number => r * (/[ăâîșț]/.test(ch) ? 1.16 : 1.3);
+/** The size of a stone's letter: a letter with a mark over it or under it needs the room, and so do a syllable's. */
+const LONG = [0, 0, 0.98, 0.76, 0.62, 0.52, 0.45];
+export const letterSize = (ch: string, r: number): number => r * (ch.length > 1 ? LONG[ch.length] ?? 0.4 : /[ăâîșț]/.test(ch) ? 1.16 : 1.3);
 const shown = new Map<string, string>();
 export const big = (ch: string): string => { let c = shown.get(ch); if (!c) { c = ch.toLocaleUpperCase('ro'); shown.set(ch, c); } return c; };
 export function drawLetter(g: G, ch: string, r: number, font: string, ink: string): void {
@@ -59,7 +73,7 @@ export function drawLetter(g: G, ch: string, r: number, font: string, ink: strin
   g.fillStyle = ink;
   // (by the capital's own height, not by the box a browser gives the line: every letter sits in the middle)
   const cap = letterSize(ch, r) * 0.7;
-  g.fillText(big(ch), 0, cap / 2 + (/[ăâî]/.test(ch) ? r * 0.12 : /[șț]/.test(ch) ? -r * 0.08 : 0));
+  g.fillText(big(ch), 0, cap / 2 + (ch.length > 1 ? 0 : /[ăâî]/.test(ch) ? r * 0.12 : /[șț]/.test(ch) ? -r * 0.08 : 0));
 }
 
 const box = (g: G, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
@@ -103,6 +117,22 @@ export function drawCard(g: G, x: number, y: number, cell: number, down: boolean
   face(0, p.paper.face);
   if (done > 0) { g.strokeStyle = p.tick; g.lineWidth = cell * 0.05; box(g, x - s / 2 + g.lineWidth / 2, y - s / 2 + g.lineWidth / 2, s - g.lineWidth, s - g.lineWidth, r * 0.9); g.stroke(); }
 }
+/** What a card shows in place of a picture: a mirror between a word and what it says backwards. */
+export function drawMirror(g: G, x: number, y: number, cell: number, p: Palette): void {
+  const u = cell * 0.4;
+  g.save(); g.translate(x, y); g.strokeStyle = p.lineInk; g.fillStyle = p.lineInk; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = u * 0.16; g.setLineDash([u * 0.2, u * 0.36]); g.beginPath(); g.moveTo(0, -u * 0.86); g.lineTo(0, u * 0.86); g.stroke(); g.setLineDash([]);
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * u * 0.9, 0); g.lineTo(s * u * 0.3, -u * 0.5); g.lineTo(s * u * 0.3, u * 0.5); g.closePath(); if (s < 0) g.fill(); else { g.lineWidth = u * 0.15; g.stroke(); } }
+  g.restore();
+}
+/** A wooden tag for a word of the child's own: empty, or with the word cut into it; `star` when it counted twice. */
+export function drawTag(g: G, x: number, y: number, w: number, h: number, p: Palette, on: boolean): void {
+  const r = h * 0.34;
+  g.fillStyle = p.shadow; box(g, x, y + h * 0.16, w, h, r); g.fill();
+  g.fillStyle = p.tray.deep; box(g, x, y + h * 0.08, w, h, r); g.fill();
+  g.fillStyle = p.tray.light; box(g, x, y, w, h, r); g.fill();
+  g.fillStyle = on ? p.tray.face : p.hole; box(g, x + 2.5, y + 2.5, w - 5, h - 5, r * 0.86); g.fill();
+}
 /** The small sign that a word is found. */
 export function drawTick(g: G, x: number, y: number, r: number, p: Palette, k: number): void {
   if (k <= 0) return;
@@ -131,7 +161,7 @@ export function drawClearing(g: G, x: number, y: number, rx: number, ry: number,
   // small stones and tufts along its edge
   for (let i = 0; i < 17; i++) {
     const a = ((i + noise(i + 9) * 0.6) / 17) * TAU; const X = x + Math.cos(a) * rx * 1.01; const Y = y + Math.sin(a) * ry * 1.01; const r = 3.5 + noise(i + 60) * 4.5;
-    if (i % 3) { const t = p.stones.other[i % p.stones.other.length]!; g.fillStyle = t.deep; g.beginPath(); g.ellipse(X, Y + r * 0.35, r * 1.15, r * 0.85, 0, 0, TAU); g.fill(); g.fillStyle = t.shade; g.beginPath(); g.ellipse(X, Y, r * 1.15, r * 0.8, 0, 0, TAU); g.fill(); } else { g.strokeStyle = p.leaf.shade; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const [dx, dy] of [[-6, -9], [0, -13], [6, -9]] as const) { g.moveTo(X, Y + 3); g.quadraticCurveTo(X + dx * 0.3, Y + dy * 0.6, X + dx, Y + dy); } g.stroke(); }
+    if (i % 3) { const t = p.stones.stone.other[i % 5]!; g.fillStyle = t.deep; g.beginPath(); g.ellipse(X, Y + r * 0.35, r * 1.15, r * 0.85, 0, 0, TAU); g.fill(); g.fillStyle = t.shade; g.beginPath(); g.ellipse(X, Y, r * 1.15, r * 0.8, 0, 0, TAU); g.fill(); } else { g.strokeStyle = p.leaf.shade; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (const [dx, dy] of [[-6, -9], [0, -13], [6, -9]] as const) { g.moveTo(X, Y + 3); g.quadraticCurveTo(X + dx * 0.3, Y + dy * 0.6, X + dx, Y + dy); } g.stroke(); }
   }
 }
 
@@ -168,7 +198,7 @@ export function drawJar(g: G, x: number, y: number, u: number, n: number, of: nu
   g.fillStyle = p.glass; box(g, -u * 0.8, -u * 0.78, u * 1.6, u * 1.8, u * 0.42); g.fill();
   const q = u * 0.27;
   for (let i = 0; i < Math.min(n, 12); i++) {
-    const row = Math.floor(i / 4); const t = [p.gold, ...p.stones.vowel, ...p.stones.other][(i * 3) % 7]!;
+    const row = Math.floor(i / 4); const t = [p.gold, ...p.stones.stone.vowel, ...p.stones.stone.other][(i * 3) % 7]!;
     const X = (-1.5 + (i % 4)) * q * 1.32 + (row % 2 ? q * 0.3 : -q * 0.1); const Y = u * 0.74 - row * q * 1.22;
     g.fillStyle = t.deep; g.beginPath(); g.arc(X, Y + q * 0.2, q * 0.72, 0, TAU); g.fill(); g.fillStyle = t.face; g.beginPath(); g.arc(X, Y, q * 0.72, 0, TAU); g.fill();
   }
