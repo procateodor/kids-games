@@ -47,6 +47,17 @@ const assets = join(DIST, 'assets');
 const css = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.css')).reduce((s, f) => s + gz(`assets/${f}`), 0) : 0;
 console.log(`CSS total   ${kb(css)} (budget 57 kB)`);
 if (css > 57 * 1024) fails.push('CSS over budget');
+// A library part drawn by the app whose file design/ui.css does not list would come without its classes (D-225).
+const LIBRARY = '../../packages/ui/src/components';
+const parts = readdirSync(LIBRARY, { recursive: true, encoding: 'utf8' }).filter((f) => /^[\w/\\-]+\.tsx$/.test(f)).map((f) => f.replaceAll('\\', '/'))
+  .map((f) => ({ f, slots: [...new Set([...readFileSync(join(LIBRARY, f), 'utf8').matchAll(/data-slot="([\w-]+)"/g)].map((m) => m[1]!))] }));
+const listed = readFileSync('src/design/ui.css', 'utf8');
+const scripts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(assets, f), 'utf8')).join('\n') : '';
+const drawn = new Set([...scripts.matchAll(/["'`]data-slot["'`]:["'`]([\w-]+)["'`]/g)].map((m) => m[1]!));
+for (const { f, slots } of parts) {
+  const own = slots.filter((s) => drawn.has(s) && !parts.some((o) => o.f !== f && o.slots.includes(s)));
+  if (own.length && !listed.includes(`/components/${f}'`)) fails.push(`design/ui.css does not list the library's ${f}, which the app draws (${own.join(', ')})`);
+}
 const fonts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.woff2')) : [];
 console.log(`fonts       ${fonts.length} file(s)`);
 if (fails.length) { fails.forEach((f) => console.error(f)); process.exit(1); }
