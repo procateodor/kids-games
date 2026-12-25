@@ -14,6 +14,7 @@ import { changeLocale } from '@/platform/i18n/init';
 import { GAMES } from '@/games/registry';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
+import { WhoSlot } from '@/screens/Family/WhoSlot';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { SyncBadgeSlot } from '@/ui/SyncBadgeSlot';
 import { openCommands } from '@/ui/commands/CommandHost';
@@ -131,6 +132,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
         <div className="ml-auto flex items-center gap-2 max-[19rem]:flex-wrap" data-og-hide="keep">
           <OfflineStatus />
           <SyncBadgeSlot />
+          <WhoSlot />
           <SearchField />
           <SegmentedControl size="sm" value={picked} onValueChange={chooseLocale} aria-label={t('common:language.label')}>
             <SegmentedControlItem value="ro" lang="ro" aria-label={t('common:language.ro')}>RO</SegmentedControlItem>
