@@ -13,6 +13,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import { DuoCard } from '@/screens/Duo/DuoCard';
 import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { LeagueNews } from './Side';
@@ -85,6 +86,7 @@ export function Games() {
       </header>
       <LeagueNews data={data} locale={locale} still={still} onlyUp />
       <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={(id) => useHub.getState().notePlayed(id, Date.now())} />
+      <DuoCard locale={locale} still={still} />
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
       <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid grid-cols-[minmax(0,1fr)] gap-4">

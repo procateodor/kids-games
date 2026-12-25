@@ -116,6 +116,7 @@ function gameRoutes(game: GameMeta) {
     { path: `/jocuri/${game.slug}`, lazy: page },
     { path: `/joaca/${game.slug}/nivel/:levelId`, lazy: play },
     { path: `/joaca/${game.slug}/fara-sfarsit/:difficulty`, lazy: play },
+    { path: `/joaca/${game.slug}/in-doi`, lazy: async () => (await import('@/screens/Duo/route')).duoRoute(game) },
   ];
 }
 
@@ -140,6 +141,7 @@ export const routes = [
       { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
       { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
       { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
+      { path: '/jocuri/in-doi', lazy: async () => ({ Component: (await import('@/screens/Duo/DuoGames')).DuoGames }) },
       ...GAMES.flatMap(gameRoutes),
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
