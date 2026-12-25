@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { OFFLINE_KEY, initialOfflineState, useOfflineStore } from './sw-register';
-import { showNotice } from '@/ui/Toast';
+import { onceStarted, showNotice } from '@/ui/Toast';
 import { getI18n } from '@/platform/i18n/init';
 
 const HOUR = 60 * 60 * 1000;
@@ -11,7 +11,7 @@ const HOUR = 60 * 60 * 1000;
  * update toast reads `updateAvailable` and is shown only on shell screens; the first completed precache turns the
  * badge to ready and shows „Gata! Poiana merge acum și fără internet.” once, as a background notice: on the landing it
  * waits until the hero is scrolled past or left, so it does not cover the friends on a first visit (R3 mobile), and
- * always until the first run is over.
+ * always until a first game has been started.
  */
 export function useOfflineStatus(): void {
   const set = useOfflineStore((s) => s.set);
@@ -40,17 +40,13 @@ export function useOfflineStatus(): void {
     set({ state: 'ready' });
     if (!first) return;
     // not to a child who has not played yet: it lay over the first page while they looked for what to press
-    let off: (() => void) | undefined;
+    const tell = () => showNotice({ id: 'offline-ready', tone: 'success', text: getI18n().t('shell:offline.readyToast') });
+    let off: (() => void) | undefined = undefined;
     let gone = false;
-    void import('@/platform/gamification').then(({ useGamificationStore: store }) => {
-      const tell = () => {
-        if (gone || store.getState().data.stats.runs === 0) return;
-        gone = true;
-        off?.();
-        showNotice({ id: 'offline-ready', tone: 'success', text: getI18n().t('shell:offline.readyToast') });
-      };
-      off = store.subscribe(tell);
-      tell();
+    void import('@/platform/gamification').then(({ useGamificationStore }) => {
+      if (gone) return;
+      if (useGamificationStore.getState().data.stats.runs > 0) tell();
+      else off = onceStarted(tell);
     }, () => undefined);
     return () => { gone = true; off?.(); };
   }, [offlineReady, set]);

@@ -1,4 +1,5 @@
-import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { act, render, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { OFFLINE_KEY, initialOfflineState, swEscapeHatch, useOfflineStore } from '../offline/sw-register';
 import { setClassroomMode, shouldOfferClassroom } from '../settings/classroom';
@@ -227,7 +228,7 @@ describe('useOfflineStatus', () => {
     vi.doUnmock('virtual:pwa-register/react');
   });
 
-  it('says nothing to a child who has not played yet; once, after their first run', async () => {
+  it('says nothing to a child who has not played yet; once, as they come out of their first game', async () => {
     await initI18n('ro');
     vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
@@ -238,10 +239,13 @@ describe('useOfflineStatus', () => {
     await act(async () => { await import('@/platform/gamification'); });
     const told = () => useToasts.getState().queue.filter((t) => t.id === 'offline-ready').length;
     expect(told()).toBe(0);
-    act(() => played(1));
+    // the first game is started (the notices' host is paused in it): the notice waits in the queue for the way out
+    const { ToastHost } = await import('@/ui/Toast');
+    const host = render(createElement(ToastHost, { paused: true }));
     expect(told()).toBe(1);
     useToasts.setState({ queue: [] });
-    act(() => played(2));
+    host.rerender(createElement(ToastHost, { paused: false }));
+    host.rerender(createElement(ToastHost, { paused: true }));
     expect(told()).toBe(0);
     vi.doUnmock('virtual:pwa-register/react');
   });

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { returningVisit } from './support/visit';
+import { playedBefore, returningVisit } from './support/visit';
 
 // Kept seen, so the classroom-mode offer (Phase 8) never covers the page.
 test.beforeEach(({ page }) => page.addInitScript(() => {
@@ -46,12 +46,13 @@ test('the landing: Snake’s whole card opens its page, „Vezi toate jocurile�
 });
 
 test('switching to English changes every string and <html lang>, and survives a reload', async ({ page }) => {
+  await playedBefore(page);
   await page.goto('/jocuri');
   // The bar's RO/EN switch (D-127, D-128).
   await page.getByRole('radio', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
-  // the first visit's „ready offline” notice arrives a moment later: axe measures it once it has slid in, not half-way
+  // the „ready offline” notice arrives a moment later: axe measures it once it has slid in, not half-way
   await expect(page.getByTestId('offline-badge')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await expect(page.getByRole('region', { name: /Notifications/ }).getByRole('listitem')).toBeVisible();
   await page.waitForTimeout(600);

@@ -52,6 +52,15 @@ export function showNotice(t: ToastSpec) {
   else showToast(t);
 }
 
+let started = false;
+let afterStart: (() => void)[] = [];
+/** Does `tell` once a game has been started on this visit (the Play route pauses the host below), or now if one has been. Returns how to call it off. */
+export function onceStarted(tell: () => void): () => void {
+  if (started) tell();
+  else afterStart.push(tell);
+  return () => { afterStart = afterStart.filter((f) => f !== tell); };
+}
+
 /**
  * While a toast is on screen, the page keeps the band it covers free for focus (WCAG 2.4.11, R4 QA S6): the root's
  * scroll padding grows by the toast's height (at the bottom, or at the top where the shell shows toasts under the
@@ -110,6 +119,13 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
   const toast = useToasts((s) => s.queue[0]);
   const dismiss = useToasts((s) => s.dismiss);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!paused) return;
+    started = true;
+    const due = afterStart;
+    afterStart = [];
+    due.forEach((tell) => tell());
+  }, [paused]);
   const [Stage, setStage] = useState<Stage | null>(null);
   useClearOfFocus(box);
   const placement = usePlacement(toast?.id === 'offline-ready');
