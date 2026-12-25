@@ -1,5 +1,6 @@
-import type { RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Button, cn } from '@poiana/ui';
+import { HAND } from '../../kit/firstKeys';
 import { OVER_KEY } from '../../kit/TouchPad';
 import type { Locale } from '../../kit/types';
 import { HEROES } from '../engine/data';
@@ -16,6 +17,8 @@ export interface Slot {
   moment: 'good' | 'weak' | '';
 }
 
+/** How long a child who knows the press is left alone with a glowing face before the hand comes back. */
+const AGAIN_MS = 6000;
 const RING = 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
 
 /**
@@ -27,7 +30,7 @@ const RING = 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--co
  * „auto” (the specials release themselves) and the pace. The keys' faces let the picture show through; the field
  * keeps clear of them (the renderer's `setRooms`).
  */
-export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKeys, still, boxRef, onRelease, onAuto, onSpeed }: {
+export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKeys, still, point, boxRef, onRelease, onAuto, onSpeed }: {
   t: HeroesStrings; locale: Locale; slots: readonly Slot[]; auto: boolean; speed: 1 | 2;
   /** One row with a switch at each end (a screen wider than tall); otherwise the switches stand in a row under the portraits. */
   row: boolean;
@@ -38,10 +41,22 @@ export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKey
   /** The focus is being moved with the arrows or a gamepad: the key in focus wears a ring. */
   byKeys: boolean;
   still: boolean;
+  /** The first stage: a hand on the first face that glows, until one has been pressed; after that only when one glows and waits. */
+  point: boolean;
   boxRef: RefObject<HTMLDivElement | null>;
   onRelease(slot: number): void; onAuto(): void; onSpeed(): void;
 }) {
   const key = big ? 64 : 56;
+  const glows = slots.findIndex((p) => p.state === 'ready');
+  const idle = point && glows >= 0;
+  const [knows, setKnows] = useState(false);
+  const [waits, setWaits] = useState(false);
+  useEffect(() => {
+    setWaits(false);
+    if (!idle || !knows) return;
+    const id = window.setTimeout(() => setWaits(true), AGAIN_MS);
+    return () => window.clearTimeout(id);
+  }, [idle, knows]);
   const autoKey = (
     <Button type="button" variant={auto ? 'primary' : 'neutral'} data-nav data-auto aria-pressed={auto} aria-label={auto ? t.match.autoOn : t.match.autoOff} aria-keyshortcuts="A"
       className={cn(!auto && OVER_KEY, 'pointer-events-auto h-11 min-w-16 rounded-2xl px-3 text-small tracking-normal normal-case', byKeys && RING)} onClick={onAuto}>
@@ -70,7 +85,7 @@ export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKey
               aria-label={t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state, p.moment)}
               style={{ width: key, height: key }}
               className={cn(OVER_KEY, 'pointer-events-auto relative shrink-0 overflow-visible rounded-2xl p-0', resting && 'opacity-60', ready && (good ? 'outline-4 outline-green-500' : weak ? 'outline-2 outline-gold-500/60' : 'outline-4 outline-gold-500'), byKeys && RING)}
-              onClick={() => onRelease(i)}>
+              onClick={() => { if (ready) setKnows(true); onRelease(i); }}>
               <HeroArt id={p.hero} size={key - 18} resting={resting} className="absolute top-0.5 left-1/2 -translate-x-1/2" />
               <FamSign fam={HEROES[p.hero].fam} className="absolute top-0.5 right-0.5 size-3.5" />
               {fine && <span aria-hidden className="absolute top-0.5 left-1 text-caption leading-none font-black text-muted-foreground tabular-nums">{i + 1}</span>}
@@ -87,6 +102,11 @@ export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKey
                     good ? 'bg-green-500 text-night-900' : weak ? 'bg-muted text-muted-foreground' : 'bg-gold-500 text-night-900', !still && !weak && 'motion-safe:animate-bounce')}>
                   {good ? t.match.now : t.match.ready}
                 </span>
+              )}
+              {point && i === glows && (!knows || waits) && (
+                <svg data-point={i} viewBox="0 0 48 48" aria-hidden className={cn('pointer-events-none absolute top-1/2 left-1/3 z-10 size-12! overflow-visible drop-shadow-md', !still && 'motion-safe:animate-bounce')}>
+                  <path d={HAND} fill="#ffb900" stroke="#fff" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke" />
+                </svg>
               )}
               {resting && <span aria-hidden className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-muted px-1.5 text-caption leading-tight font-extrabold whitespace-nowrap text-muted-foreground">{t.match.resting}</span>}
             </Button>

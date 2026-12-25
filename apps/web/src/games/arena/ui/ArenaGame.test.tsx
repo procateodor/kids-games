@@ -11,7 +11,8 @@ import { LEVELS, configFromLevel, limitOf } from '../engine/levels';
 import type * as LevelsModule from '../engine/levels';
 import { EMPTY_SAVE, cornerOf, fullStats, levelOfSave, pointsLeft, readSave, type Save } from '../engine/save';
 import { ARENA_LAYOUT, ARENA_LEVELS, arenaModule } from '../index';
-import { ArenaGame } from './ArenaGame';
+import { ArenaGame, helps } from './ArenaGame';
+import { PLACES } from './MoveTray';
 
 // one test shortens a match so the referee's call comes after a few turns; every other test plays at the real length
 const knob = vi.hoisted(() => ({ limit: 0 }));
@@ -89,7 +90,7 @@ describe('ArenaGame', () => {
     const twin = createGame(configFromLevel(level, cornerOf(kept()), 5, 0));
     const keys = within(screen.getByRole('group', { name: 'Mișcările tale' })).getAllByRole('button');
     expect(keys).toHaveLength(level.moves.length);
-    level.moves.forEach((id, i) => {
+    PLACES.filter((id) => level.moves.includes(id)).forEach((id, i) => {
       expect(keys[i]).toHaveAttribute('data-move', id);
       expect(keys[i]!.textContent).toContain(`${chanceOf(twin, 0, id)}%`);
     });
@@ -117,7 +118,7 @@ describe('ArenaGame', () => {
   test('the arrows move the focus along the tray and Enter presses the key in focus', () => {
     vi.useFakeTimers();
     keep({});
-    render(<ArenaGame mode="adventure" levelId="u1-1" locale="en" seed={3} onExit={() => {}} onFinish={() => {}} />);
+    render(<ArenaGame mode="adventure" levelId="u1-3" locale="en" seed={3} onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     myTurn();
@@ -258,6 +259,98 @@ describe('ArenaGame', () => {
     expect(save.cleared).toBe(0);
     expect(save.sup).toEqual([96, 1]);
   }, 60_000);
+});
+
+describe('the first matches, for a child who cannot read', () => {
+  const shown = () => within(screen.getByRole('group', { name: 'Mișcările tale' })).getAllByRole('button').filter((k) => !k.classList.contains('invisible')).map((k) => k.getAttribute('data-move'));
+  const hand = () => document.querySelector('[data-point]')?.getAttribute('data-point') ?? null;
+  const at = (levelId: string) => {
+    vi.useFakeTimers();
+    keep({});
+    render(<ArenaGame mode="adventure" levelId={levelId} locale="ro" seed={3} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    myTurn();
+  };
+
+  test('only the keys that help are there, without a number, and the hand is on the one to press; it comes back to a child who waits', () => {
+    at('u1-1');
+    expect(shown()).toEqual(['fwd', 'rest']);
+    expect(key(/^Înainte: /).textContent).not.toContain('%');
+    expect(hand()).toBe('fwd');
+    fireEvent.click(key(/^Înainte: /));
+    wait(250);
+    expect(hand()).toBeNull();
+    myTurn();
+    expect(shown()).toEqual(['push', 'rest']);
+    expect(hand()).toBe('push');
+    fireEvent.click(key(/^Împinge: /));
+    wait(750);
+    myTurn();
+    // made once already: the child is left to it, and after six seconds of nothing the hand is back
+    expect(hand()).toBeNull();
+    wait(6250);
+    expect(hand()).not.toBeNull();
+  });
+
+  test('from the third match on every key and its chance is there, and no hand', () => {
+    at('u1-3');
+    expect(shown()).toEqual(['fwd', 'back', 'hop', 'push', 'rest', 'tap', 'shove']);
+    expect(key(/^Înainte: /).textContent).toContain('100%');
+    wait(7000);
+    expect(hand()).toBeNull();
+  });
+
+  test('a move’s key has the same place in every match: a new one comes after those there were', () => {
+    let had: string[] = [];
+    for (const level of LEVELS) {
+      const now = PLACES.filter((id) => level.moves.includes(id));
+      expect(now.slice(0, had.length)).toEqual(had);
+      expect(now).toHaveLength(level.moves.length);
+      had = now;
+    }
+  });
+
+  test('whoever does only what the hand shows wins both', () => {
+    for (const level of LEVELS.slice(0, 2)) for (let seed = 1; seed <= 20; seed++) {
+      const s = createGame(configFromLevel(level, cornerOf(EMPTY_SAVE), seed, 0));
+      const known = new Set<'tap'>();
+      for (let i = 0; i < 20000 && s.status === 'playing'; i++) {
+        if (s.phase === 'choose' && s.turn === 0 && !s.pick) { const m = helps(s, known); if (m === 'tap') known.add(m); expect(choose(s, m)).toBe(true); }
+        tick(s);
+      }
+      expect(s.status, `${level.id} ${seed}`).toBe('won');
+    }
+  });
+});
+
+describe('the score', () => {
+  test('counts a nudge as it lands, not as it is chosen', () => {
+    vi.useFakeTimers();
+    // (the picture says when a nudge lands: here it draws, on a context that keeps nothing)
+    const nothing: unknown = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : nothing), set: () => true, apply: () => nothing });
+    const draws = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => nothing) as unknown as typeof HTMLCanvasElement.prototype.getContext);
+    onTestFinished(() => { draws.mockRestore(); });
+    keep({});
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" seed={3} onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    const score = () => Number(/\d+/.exec(screen.getAllByText(/^Scor$/i)[0]!.parentElement!.textContent)![0]);
+    let early = 0;
+    let landed = 0;
+    for (let turn = 0; turn < 8 && !landed; turn++) {
+      myTurn();
+      const push = key(/^Împinge: /);
+      fireEvent.click(push.hasAttribute('aria-disabled') ? key(/^Înainte: /) : push);
+      const was = [score(), line()] as const;
+      // (the line tells it as it lands: until then the bar keeps it to itself)
+      for (let i = 0; i < 60 && line() === was[1]; i++) { if (score() !== was[0]) early++; act(() => { vi.advanceTimersByTime(17); }); }
+      wait(500);
+      if (score() > was[0]) landed++;
+    }
+    expect(landed).toBe(1);
+    expect(early).toBe(0);
+  });
 });
 
 describe('a gamepad', () => {
