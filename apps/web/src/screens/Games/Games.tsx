@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
-import { BookmarkIcon, Button, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
+import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
@@ -172,7 +172,8 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
           {/* (how many levels it has, as on every card: D-157) */}
           <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>
-        <Button asChild size="icon-sm" className="shrink-0"><span aria-hidden><Play className="fill-current" /></span></Button>
+        {/* (a sign, not a key: the whole card is the key) */}
+        <span aria-hidden className={cn(buttonVariants({ size: 'icon-sm' }), 'shrink-0')}><Play className="fill-current" /></span>
       </div>
     </article>
   );
