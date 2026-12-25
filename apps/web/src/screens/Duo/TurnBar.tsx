@@ -28,7 +28,7 @@ export function TurnBar({ live, side, faces, s, still, onCheer }: { live: Live; 
             className={cn('h-[28px] w-[min(38px,8.6vw)] min-w-0 shrink short:h-[24px] short:w-[30px]', i >= first && i < lilies && !still && 'animate-pop')} />
         ))}
       </span>
-      <CheerKey who={faces[across(side)]} name={nameIn(faces, across(side))} side={across(side)} s={s} still={still} onCheer={onCheer} />
+      <CheerKey who={faces[across(side)]} name={nameIn(faces, across(side))} side={across(side)} glad={lilies - first} s={s} still={still} onCheer={onCheer} />
     </div>
   );
 }
@@ -55,8 +55,11 @@ function TurnRing({ live, side, who, name, still, beam }: { live: Live; side: Si
   );
 }
 
-/** The friend of the one who waits: a tap, and it hops, claps and calls out. The game is not touched by it. */
-function CheerKey({ who, name, side, s, still, onCheer }: { who: Who; name: string; side: Side; s: DuoStrings; still: boolean; onCheer(): void }) {
+/**
+ * The friend of the one who waits: a tap, and it hops, claps and calls out. The game is not touched by it, and nobody has
+ * to: it is glad by itself of each lily that opens (`glad`), in the moment when that is what is seen in the bar anyway.
+ */
+function CheerKey({ who, name, side, glad, s, still, onCheer }: { who: Who; name: string; side: Side; glad: number; s: DuoStrings; still: boolean; onCheer(): void }) {
   const [cheers, setCheers] = useState(0);
   const last = useRef(-Infinity);
   const cheer = () => {
@@ -66,12 +69,16 @@ function CheerKey({ who, name, side, s, still, onCheer }: { who: Who; name: stri
     setCheers((n) => n + 1);
     onCheer();
   };
+  // It answers the finger as it comes down, not the click after it: while the other child's finger steers, a second one
+  // never makes a click, and the key was dead for most of a turn. (A keyboard and a controller make only the click.)
+  const touched = useRef(false);
   const said = s.cheers[(cheers - 1 + s.cheers.length) % s.cheers.length];
   return (
     <span className="relative shrink-0">
-      <button type="button" data-cheer="" aria-label={s.cheer(name)} onClick={cheer}
+      <button type="button" data-cheer="" aria-label={s.cheer(name)}
+        onPointerDown={(e) => { if (e.button) return; touched.current = true; cheer(); }} onClick={() => { if (!touched.current) cheer(); touched.current = false; }}
         style={KEY_PAINT[side]} className="pressable grid size-[44px] place-items-center rounded-2xl [--t-depth:3px]">
-        <span className="grid size-[36px] place-items-center rounded-xl bg-white/85 dark:bg-black/25"><PlayerFace who={who} size={33} head still={still} react={cheers} expression={cheers ? 'excited' : 'happy'} /></span>
+        <span className="grid size-[36px] place-items-center rounded-xl bg-white/85 dark:bg-black/25"><PlayerFace who={who} size={33} head still={still} react={cheers + glad} expression={cheers + glad ? 'excited' : 'happy'} /></span>
         <ClapSign className="absolute -right-[7px] -bottom-[7px] size-[22px] drop-shadow-[0_1px_0_rgb(0_0_0/.25)]" />
       </button>
       {cheers > 0 && (

@@ -368,6 +368,25 @@ describe('two characters of one kind', () => {
   });
 });
 
+describe('the one who waits', () => {
+  const said = () => document.querySelector('[data-cheer]')!.nextElementSibling?.textContent;
+  it('is heard while the other child’s finger is on the screen, when a tap makes no click; and once, when it does', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(ready());
+    const key = screen.getByRole('button', { name: 'Martinel aplaudă' });
+    const second = { pointerType: 'touch', pointerId: 2, isPrimary: false };
+    fireEvent.pointerDown(key, second); fireEvent.pointerUp(key, second);
+    expect(said()).toBe('Hai!');
+    wait(500);
+    fireEvent.pointerDown(key, second); wait(600); fireEvent.pointerUp(key, second); fireEvent.click(key, { detail: 1 });
+    expect(said()).toBe('Bravo!');
+    wait(500);
+    fireEvent.click(key); // (a keyboard, a controller, a screen reader)
+    expect(said()).toBe('Ura!');
+  });
+});
+
 describe('several children of the device', () => {
   const look = (kind: string) => ({ pieces: { kind, marks: 'none', eyes: 'dots', mouth: 'smile', hair: 'none', hat: 'none', glasses: 'none', clothes: 'shirt', back: 'none', hand: 'none', pal: 'none', scene: 'meadow' }, tints: { body: 'orange', hair: 'brown', hat: 'red', clothes: 'blue', back: 'red' }, stance: 'idle' as const });
   const wears = (id: string, kind: string, noun?: string, word = 'merry') => localStorage.setItem(`poiana.avatar.v1@${id}`, JSON.stringify({ version: 1, state: { look: look(kind), name: noun ? { noun, word } : null } }));
