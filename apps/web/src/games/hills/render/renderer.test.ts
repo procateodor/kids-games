@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { createGame, setPedal, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { readPalette } from './palette';
 import { HillsRenderer } from './renderer';
+
+/** A path of its own, which jsdom has none of. */
+class Shape {}
+beforeAll(() => { vi.stubGlobal('Path2D', Shape); });
 
 /** A canvas whose 2D context does nothing but note its fills (jsdom has none): enough to size the land and read its layout. */
 function fakeCanvas(fills: number[][] = []): HTMLCanvasElement {
@@ -85,5 +89,29 @@ describe('the friend who waits where the last endless run ended', () => {
     r.ended(300);
     r.setConfig(configFromLevel(LEVELS[0]!, 1));
     expect(r.meets(9999, 50)).toBe(false);
+  });
+});
+
+describe('the sign to let a pedal go (D-233)', () => {
+  it('comes over the car while the pedal held lifts its nose, before it is up on its tail; not on level land, and it goes when the pedal is let go', () => {
+    let hands = 0;
+    const cv = document.createElement('canvas');
+    cv.getContext = (() => new Proxy({}, { get: (_, k) => (k === 'fill' ? (p: unknown) => { if (p instanceof Shape) hands++; } : () => undefined), set: () => true })) as unknown as HTMLCanvasElement['getContext'];
+    const r = new HillsRenderer(cv, readPalette(document.body));
+    const cfg = configFromLevel(levelById('u1-1')!, 1);
+    r.setConfig(cfg);
+    r.resize(390, 724, 1);
+    const s = createGame(cfg);
+    let now = 1000;
+    const shown = () => { hands = 0; now += 16; r.draw(s, 1, now); return hands > 0; };
+    setPedal(s, 1);
+    tick(s);
+    expect(shown()).toBe(false);
+    s.a = -0.8;
+    expect(s.reared).toBe(false);
+    expect(shown()).toBe(true);
+    setPedal(s, 0);
+    now += 400;
+    expect(shown()).toBe(false);
   });
 });

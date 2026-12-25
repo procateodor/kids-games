@@ -2,13 +2,13 @@ import { mixRGB, parseColor, rgb } from '../../kit/palette';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt } from '../engine/game';
+import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import { drawBody, drawWheel, type CarLook } from './car';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { Trail } from '../../kit/trail';
-import type { FirstKeys } from '../../kit/firstKeys';
+import { HAND, type FirstKeys } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
 import { drawFlags, drawWatcher, type Feeling } from '../../kit/watchers';
 import { drawPhew } from '../../kit/phew';
@@ -63,6 +63,9 @@ function noise(n: number): number {
 /** Where the last endless run of each difficulty ended, as long as the app is open: a friend waits there in the next one. A run shorter than `WAITS_FROM` leaves him where he was. */
 const lastEnd = new Map<string, number>();
 const WAITS_FROM = 40;
+/** The nose this far up (radians) by the pedal held, and the sign to let go comes; it stays so long after. */
+const LET_GO = { from: 0.55, ms: 260 } as const;
+let hand: Path2D | null = null;
 /** Who waits on the top of a range. */
 const SUMMIT_FRIENDS = ['martinel', 'mimi', 'oac', 'sori'] as const;
 
@@ -81,6 +84,8 @@ export class HillsRenderer {
   private base: Palette;
   private place: Place = 1;
   /** Where the last endless run ended a friend waits in this one (0: nobody), and when he was passed. */
+  private letGoAt = -Infinity;
+  private letGoFrom = 0;
   private waits = 0;
   private metAt = -Infinity;
   private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
@@ -167,6 +172,7 @@ export class HillsRenderer {
     this.marks.begin(cfg.mode === 'endless');
     this.waits = (cfg.mode === 'endless' && lastEnd.get(cfg.levelId)) || 0;
     this.metAt = -Infinity;
+    this.letGoAt = -Infinity;
     this.pal = inPlace(this.base, this.place);
     this.bands = [];
     for (const p of this.particles) p.on = false;
@@ -447,6 +453,7 @@ export class HillsRenderer {
       ctx.restore();
     }
 
+    this.drawLetGo(s, now);
     this.drawPopups(now, this.sx(b.x));
     ctx.restore();
 
@@ -477,6 +484,41 @@ export class HillsRenderer {
     feel.joy = this.metAt > 0 ? 1 : clamp01(1.4 - Math.abs(this.waits - this.drawn.x) / 5);
     drawFlag(ctx, 3, x + u * 1.15, y, u * 3, now, this.reducedMotion);
     drawWatcher(ctx, 'ilinca', x, y - u, u, 2, feel, -0.7, -0.2, 'rgba(20, 30, 40, 0.16)');
+  }
+
+  /**
+   * The nose climbs because a pedal is held: over the car a finger lifts off that pedal's key, before the car is up on
+   * its tail (the words and the shaking key came only then, and a small child reads neither: the thumb covers the key).
+   */
+  private drawLetGo(s: GameState, now: number) {
+    const { ctx, cell, pal } = this;
+    const up = noseUp(s, s.land);
+    if (s.status === 'playing' && !s.spent && !s.roof && (s.g0 || s.g1 || s.hull) && s.pedal !== 0 && up * s.pedal > LET_GO.from) this.letGoAt = now;
+    const since = now - this.letGoAt;
+    if (!(since >= 0 && since < LET_GO.ms) || s.status !== 'playing') { this.letGoFrom = now; return; }
+    const still = this.reducedMotion;
+    const size = clamp(cell * 0.8, 38, 60);
+    const x = clamp(this.sx(this.drawn.x), size, this.cssW - size);
+    const y = this.sy(this.drawn.y) - cell * 1.5 - size;
+    // the finger goes up off the key, stays a moment, and comes again
+    const lift = still ? 1 : Math.sin(clamp01((((now - this.letGoFrom) % 900) / 900) * 1.6) * (Math.PI / 2));
+    ctx.save();
+    ctx.globalAlpha = still ? 1 : clamp01((now - this.letGoFrom) / 90) * clamp01((LET_GO.ms - since) / 120);
+    ctx.translate(x, y);
+    ctx.fillStyle = pal.white;
+    ctx.beginPath(); ctx.roundRect(-size * 0.5, 0, size, size * 0.72, size * 0.2); ctx.fill();
+    ctx.lineWidth = Math.max(2, size * 0.06); ctx.strokeStyle = pal.carShade; ctx.stroke();
+    // the pedal's own two arrows
+    const way = s.pedal || Math.sign(up);
+    ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.09;
+    ctx.beginPath();
+    for (const q of [-0.13, 0.13]) { ctx.moveTo((q - 0.06 * way) * size, size * 0.24); ctx.lineTo((q + 0.06 * way) * size, size * 0.36); ctx.lineTo((q - 0.06 * way) * size, size * 0.48); }
+    ctx.stroke();
+    hand ??= new Path2D(HAND);
+    ctx.translate(size * 0.08, size * (0.12 - 0.62 * lift)); ctx.scale(size / 58, size / 58); ctx.translate(-18, -3);
+    ctx.lineWidth = 6; ctx.strokeStyle = pal.white; ctx.stroke(hand);
+    ctx.fillStyle = '#ffb900'; ctx.fill(hand);
+    ctx.restore();
   }
 
   /** How far a long run has come: a flag on the ground, and the number painted there, under all that is met. */

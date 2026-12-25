@@ -117,7 +117,7 @@ const REARED = { up: 1.15, tip: 0.6, down: 0.4 } as const;
 /**
  * How often an endless run's car gets its nose down by itself at one hill (`hill` cells without getting on); the next
  * time it goes over. Every hill can be climbed from its foot, so this ends a run only where the gas is held again and
- * again. On a level the nose comes down each time.
+ * again. On a level, and on a calm run (D-233), the nose comes down each time.
  */
 const RESCUES = { times: 2, hill: 8 } as const;
 /** The drive is lost after this long on the roof, or this long standing still on its nose, its tail or its belly. */
@@ -697,7 +697,7 @@ export function tick(s: GameState): HillsEvent[] {
     if (Math.abs(up) > REARED.up && Math.cos(s.a) < REARED.tip && (s.g0 || s.g1 || s.hull)) {
       s.reared = true;
       if (s.far > s.savedFar + RESCUES.hill) s.saves = 0;
-      s.spent = s.cfg.mode === 'endless' && s.saves >= RESCUES.times;
+      s.spent = s.cfg.mode === 'endless' && !s.cfg.patient && s.saves >= RESCUES.times;
       ev.push({ type: 'rear', x: s.x, y: s.y, nose: up < 0, spent: s.spent });
     }
   } else if (s.g0 && s.g1 && Math.abs(up) < REARED.down) {

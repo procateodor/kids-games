@@ -79,6 +79,8 @@ export interface GameConfig {
   grow: number;
   /** Endless: from `from` cells on, over the next `over`, the shapes come closer and closer together (never on a calm run). */
   close?: { from: number; over: number };
+  /** A calm run: as on a level, the car's nose comes down at a hill every time the pedal is let go. */
+  patient?: true;
   sizeMax: number;
   powerUps: readonly PowerKind[];
   powerEvery: number;
