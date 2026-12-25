@@ -78,7 +78,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     carrots: 'morcovi',
     oops: (n, max) => `Prieteni atinși din greșeală: ${n} din ${max}`,
     wave: (n) => `Valul ${n}`,
-    goalMet: 'Țintă atinsă!',
+    goalMet: 'Țintă atinsă! Gâdilă mai departe.',
     power: {
       slow: { name: 'Cârtițe răbdătoare' },
       sun: { name: 'Puncte duble' },
@@ -136,7 +136,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     carrots: 'carrots',
     oops: (n, max) => `Friends tapped by mistake: ${n} of ${max}`,
     wave: (n) => `Wave ${n}`,
-    goalMet: 'Goal reached!',
+    goalMet: 'Goal reached! Keep tickling.',
     power: {
       slow: { name: 'Patient moles' },
       sun: { name: 'Double points' },

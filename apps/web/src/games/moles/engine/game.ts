@@ -408,6 +408,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (!plan || !goal) return events;
   if (!s.goalMet && goal.kind !== 'carrots' && goalReached(s)) {
     s.goalMet = true;
+    s.goalAt = s.step;
     events.push({ type: 'goal' });
   }
   if (s.step >= totalSteps(s)) {
