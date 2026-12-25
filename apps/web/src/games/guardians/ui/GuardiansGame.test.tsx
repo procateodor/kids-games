@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
+import { GameSound } from '../../kit/sound';
 import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { GUARDIANS_LEVEL_COUNT } from '../count';
@@ -268,15 +269,20 @@ describe('the camp', () => {
   });
 
   test('one press buys one tier: a double tap or a key held down does not buy the next as well', async () => {
+    const rung = vi.spyOn(GameSound.prototype, 'unlock');
     keep({ drops: 1000 });
     render(<Camp locale="ro" />);
     const hull = () => screen.getByRole('button', { name: /^Cumpără Carcasa: / });
     fireEvent.click(hull());
     fireEvent.click(hull());
     expect(kept()).toMatchObject({ drops: 940, parts: { hull: 1 } });
+    // (what is paid for rings, once each time)
+    expect(rung).toHaveBeenCalledTimes(1);
     await rest();
     fireEvent.click(hull());
     expect(kept()).toMatchObject({ drops: 790, parts: { hull: 2 } });
+    expect(rung).toHaveBeenCalledTimes(2);
+    rung.mockRestore();
   });
 
   test('rockets and pilots open at their stages and are chosen; the paints open with stars', () => {

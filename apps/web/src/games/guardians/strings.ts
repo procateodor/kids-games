@@ -25,7 +25,7 @@ export interface GuardiansStrings extends ShellStrings {
   combo: (m: number) => string;
   /** Called out over the board: short. */
   call: {
-    waveDone: string; power: (n: number) => string; laughs: string; phase: (n: number) => string; lastBubble: string; flashReady: string; bored: string;
+    waveDone: string; lastWave: string; power: (n: number) => string; laughs: string; phase: (n: number) => string; lastBubble: string; flashReady: string; bored: string;
     twist: Record<Exclude<WaveType, 'form' | 'boss'>, string>; wind: string; gift: Record<Exclude<GiftKind, BeamKind>, string>;
   };
   /** Said to a screen reader: whole sentences. */
@@ -68,7 +68,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     wave: (n) => `Valul ${n}`,
     combo: (m) => `Serie ×${m}`,
     call: {
-      waveDone: 'Val înveselit!', power: (n) => `Putere ${n}`, laughs: 'Râde! Acum!', phase: (n) => `Faza ${n}`, lastBubble: 'Ultimul balon!', flashReady: 'Sclipire gata!', bored: 'Au plecat',
+      waveDone: 'Val înveselit!', lastWave: 'Ultimul val!', power: (n) => `Putere ${n}`, laughs: 'Râde! Acum!', phase: (n) => `Faza ${n}`, lastBubble: 'Ultimul balon!', flashReady: 'Sclipire gata!', bored: 'Au plecat',
       twist: { meteor: 'Stele căzătoare!', bonus: 'Stol cu stropi!', gap: 'Poarta!' }, wind: 'Vânt!',
       gift: { shield: 'Balon-scut', magnet: 'Magnet', slow: 'Glob de zăpadă', double: 'Puncte duble' },
     },
@@ -117,7 +117,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     wave: (n) => `Wave ${n}`,
     combo: (m) => `Streak ×${m}`,
     call: {
-      waveDone: 'Wave cleared!', power: (n) => `Power ${n}`, laughs: 'Laughing! Now!', phase: (n) => `Phase ${n}`, lastBubble: 'Last bubble!', flashReady: 'Flash ready!', bored: 'They left',
+      waveDone: 'Wave cleared!', lastWave: 'Last wave!', power: (n) => `Power ${n}`, laughs: 'Laughing! Now!', phase: (n) => `Phase ${n}`, lastBubble: 'Last bubble!', flashReady: 'Flash ready!', bored: 'They left',
       twist: { meteor: 'Shooting stars!', bonus: 'Raindrop flock!', gap: 'The gap!' }, wind: 'Wind!',
       gift: { shield: 'Shield bubble', magnet: 'Magnet', slow: 'Snow globe', double: 'Double points' },
     },
