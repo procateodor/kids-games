@@ -29,12 +29,12 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   },
   classic: {
     course: whole({ shapes: ['hill', 'dip', 'rise', 'fall', 'bumps', 'logs', 'ramp'], size: 1, acorns: 2.6, mud: 0.15, boost: 0.1 }),
-    grow: 0.1, sizeMax: 2,
+    grow: 0.1, sizeMax: 2, close: { from: 150, over: 300 },
     powerUps: ['shield', 'magnet', 'double'], powerEvery: 80, starsAt: [2000, 7000, 15000],
   },
   turbo: {
     course: whole({ shapes: ['hill', 'rise', 'fall', 'logs', 'ramp', 'ramp', 'bumps'], size: 1.3, acorns: 2.6, mud: 0.2, boost: 0.3 }),
-    grow: 0.12, sizeMax: 2,
+    grow: 0.12, sizeMax: 2, close: { from: 250, over: 600 },
     powerUps: ['shield', 'magnet', 'double'], powerEvery: 90, starsAt: [2500, 8000, 18000],
   },
 };

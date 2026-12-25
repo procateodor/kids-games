@@ -61,6 +61,13 @@ const KICK = 2.8;
  */
 const FALL_BACK = { turn: 8, from: 0.8, full: 1.1, past: 1.75, gone: 2.05 } as const;
 /**
+ * A car that creeps over the lip of a ramp tips off it nose first, and nothing in the child's hands could stop it. Its
+ * heavy tail slows that fall: while it hangs by the lip, its nose `from` radians under the land `ahead` of it, a turn on
+ * forwards dies away this fast (a second), unless the brake is held: whole up to `slow` cells a second, not at all from
+ * `gone` on, where the car clears the lip as it always did.
+ */
+const LIP = { ahead: 1.4, from: 0.2, calm: 10, slow: 2.4, gone: 3.2 } as const;
+/**
  * A steadier car (`Body.calm`, the help after losing a level over and over): for each step
  * of it the gas lifts the nose less and turns the car less in the air, and the car is drawn harder to the land's lie and
  * spins less. One more chance alone was no help there: a small child spent all four on the same slope.
@@ -108,9 +115,9 @@ export const ASKED_JUMP_MS = 280;
  */
 const REARED = { up: 1.15, tip: 0.6, down: 0.4 } as const;
 /**
- * An endless run's hills grow until no car gets up them, and there the run ends. So its nose comes down by itself this
- * often at one hill (`hill` cells without getting on); the next time it goes over. On a level every hill can be climbed,
- * and the nose comes down each time.
+ * How often an endless run's car gets its nose down by itself at one hill (`hill` cells without getting on); the next
+ * time it goes over. Every hill can be climbed from its foot, so this ends a run only where the gas is held again and
+ * again. On a level the nose comes down each time.
  */
 const RESCUES = { times: 2, hill: 8 } as const;
 /** The drive is lost after this long on the roof, or this long standing still on its nose, its tail or its belly. */
@@ -326,6 +333,10 @@ function substep(b: Body, land: Land, pedal: number): number {
     // driving is the balance of the two pedals.
     turn -= KICK * (1 - EASY.kick * calm) * (drive / wheels);
   }
+  if (b.w > 0 && pedal >= 0 && (wheels || hull) && !roof && b.vx < LIP.gone) {
+    const over = b.a - Math.max(0, lieAt(land, b.x + LIP.ahead));
+    if (over > LIP.from) turn -= LIP.calm * INERTIA * b.w * Math.min(1, (over - LIP.from) / 0.3) * Math.min(1, (LIP.gone - b.vx) / (LIP.gone - LIP.slow));
+  }
   if (b.reared && (wheels || hull) && !roof) {
     // (above 0 the nose is up, and the gas put it there; below 0 it stands on its nose, and that was the brake)
     const up = noseUp(b, land);
@@ -383,13 +394,36 @@ function acornsOver(s: GameState, a: number, b: number, n: number) {
   }
 }
 
+/**
+ * An endless run goes over one range of hills after another, each `long` cells to its summit: a gentle way up, a flat top
+ * `top` cells long with a feast of acorns, and a new range that begins easier than the last one ended (`ease` of a
+ * range back) and ends harder. A calm run has the same summits.
+ */
+export const RANGE = { long: 600, top: 20, up: 10, ease: 0.3, acorns: 12 } as const;
+/**
+ * The steepest an endless run's hills get, as a slope: the plain car gets up it from standing still. They grew on until
+ * no car could, and there every run ended, however well it was driven. From where they stop growing the road goes on
+ * getting harder in ways a good driver answers: the flat between two shapes shrinks and the crests come closer.
+ */
+const STEEPEST = 0.52;
+/** Where the crests are closest, this share of the shapes is a ramp: jump, land, and the next hill already begins. */
+const CLOSE_RAMPS = 0.35;
+
+/** How far along an endless run is, as its road sees it: the cells driven, less at the start of each new range. */
+function harder(s: GameState): number {
+  const m = Math.max(0, landEnd(s.land) - START_FLAT);
+  return s.summits ? Math.max(0, m - RANGE.ease * Math.max(0, s.nextSummitAt - landEnd(s.land))) : m;
+}
+
 /** How big the shapes are now (endless grows them with the distance). */
 function sizeNow(s: GameState): number {
   const { cfg } = s;
-  return Math.min(cfg.sizeMax, cfg.course.size + cfg.grow * (Math.max(0, landEnd(s.land) - START_FLAT) / 100));
+  return cfg.grow ? Math.min(cfg.sizeMax, cfg.course.size + cfg.grow * (harder(s) / 100)) : Math.min(cfg.sizeMax, cfg.course.size);
 }
+/** How close the shapes follow each other in an endless run: 0 as on a level, 1 the closest. */
+const closeNow = (s: GameState) => (s.cfg.close ? clamp((harder(s) - s.cfg.close.from) / s.cfg.close.over, 0, 1) : 0);
 
-/** The steepest a hill of this size gets, as a slope (rise over run): about 22° when small, 34° at the largest. */
+/** The steepest a hill of this size gets, as a slope (rise over run): about 22° when small, 32° at the largest. */
 const steep = (z: number) => 0.2 + 0.26 * z;
 
 /** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
@@ -403,11 +437,13 @@ function layStretch(s: GameState) {
   const { cfg } = s;
   const { course } = cfg;
   const z = sizeNow(s);
+  const k = closeNow(s);
+  const slope = cfg.grow ? Math.min(STEEPEST, steep(z)) : steep(z);
   const from = landEnd(s.land);
   const early = from < START_FLAT + 4;
   const mud = !early && rand(s) < course.mud;
   const boost = !early && !mud && rand(s) < course.boost;
-  const lead = (mud ? 3.4 : 2.2) + rand(s) * 1.6;
+  const lead = mud ? 3.4 + rand(s) * 1.6 : (2.2 + rand(s) * 1.6) * (1 - 0.75 * k);
   emit(s, lead, flat);
   const at = landEnd(s.land);
   if (mud) s.land.patches.push({ id: s.nextId++, kind: 'mud', x0: from + 0.5, x1: from + 2.9 });
@@ -418,25 +454,25 @@ function layStretch(s: GameState) {
     s.nextPowerAt = from + cfg.powerEvery * (0.8 + rand(s) * 0.4);
   }
 
-  const shape: Shape = course.shapes[randInt(s, course.shapes.length)]!;
+  const shape: Shape = k && rand(s) < CLOSE_RAMPS * k ? 'ramp' : course.shapes[randInt(s, course.shapes.length)]!;
   let count = Math.floor(course.acorns) + (rand(s) < course.acorns % 1 ? 1 : 0);
   switch (shape) {
     case 'hill': {
-      const len = 7 + rand(s) * 4;
-      const tall = Math.min(z * (0.9 + rand(s) * 0.9), (len * steep(z)) / Math.PI);
+      const len = (7 + rand(s) * 4) * (1 - 0.5 * k);
+      const tall = Math.min(z * (0.9 + rand(s) * 0.9), (len * slope) / Math.PI);
       emit(s, len, (u) => (-tall * (1 - Math.cos(u * Math.PI * 2))) / 2, true);
       break;
     }
     case 'dip': {
-      const len = 7 + rand(s) * 3;
-      const deep = Math.min(z * (0.7 + rand(s) * 0.7), (len * steep(z) * 0.9) / Math.PI);
+      const len = (7 + rand(s) * 3) * (1 - 0.5 * k);
+      const deep = Math.min(z * (0.7 + rand(s) * 0.7), (len * slope * 0.9) / Math.PI);
       emit(s, len, (u) => (deep * (1 - Math.cos(u * Math.PI * 2))) / 2, true);
       break;
     }
     case 'rise':
     case 'fall': {
       const len = 6 + rand(s) * 3;
-      const tall = Math.min(z * (1.2 + rand(s) * 1.2), (len * steep(z) * 2) / Math.PI) * (shape === 'rise' ? -1 : 1);
+      const tall = Math.min(z * (1.2 + rand(s) * 1.2), (len * slope * 2) / Math.PI) * (shape === 'rise' ? -1 : 1);
       emit(s, len, (u) => (tall * (1 - Math.cos(u * Math.PI))) / 2);
       break;
     }
@@ -470,7 +506,7 @@ function layStretch(s: GameState) {
       const lip = landEnd(s.land);
       // a big ramp's landing may lie lower than its run-up, so the jump is a longer one
       if (z > 1.15 && rand(s) < 0.5) s.base += (z - 0.6) * (0.6 + rand(s) * 0.5);
-      emit(s, 5 + z * 2, flat);
+      emit(s, (5 + z * 2) * (1 - 0.3 * k), flat);
       // the acorns hang along the jump, not on the land
       const arc = Math.min(count, 3);
       for (let i = 0; i < arc; i++) {
@@ -483,6 +519,17 @@ function layStretch(s: GameState) {
     }
   }
   if (count) acornsOver(s, at + 0.5, landEnd(s.land) - 0.5, count);
+}
+
+/** A range's summit: a gentle way up to a flat top, its flag in the middle and a row of acorns the whole way. */
+function laySummit(s: GameState) {
+  const from = landEnd(s.land);
+  const tall = (RANGE.up * 0.42 * 2) / Math.PI;
+  emit(s, RANGE.up, (u) => (-tall * (1 - Math.cos(u * Math.PI))) / 2);
+  emit(s, RANGE.top, flat);
+  s.summit = { x: from + RANGE.up + RANGE.top / 2, y: s.base, n: ++s.summits };
+  s.nextSummitAt = landEnd(s.land) + RANGE.long;
+  acornsOver(s, from + 2, from + RANGE.up + RANGE.top - 2, RANGE.acorns);
 }
 
 /** The finish: flat land to the line, a row of acorns along it, and a run past it. */
@@ -508,6 +555,8 @@ function lay(s: GameState) {
         acornsOver(s, from + 0.5, landEnd(s.land) - 0.5, Math.round(spare / 3));
       }
       layFinish(s, g.cells);
+    } else if (s.cfg.grow && landEnd(s.land) >= s.nextSummitAt) {
+      laySummit(s);
     } else {
       layStretch(s);
     }
@@ -524,7 +573,7 @@ export function createGame(cfg: GameConfig): GameState {
     ...parked(land, START_X),
     pedal: 0,
     far: START_X,
-    land, logs: [], items: [], finish: null,
+    land, logs: [], items: [], finish: null, summit: null, summits: 0, nextSummitAt: START_X + RANGE.long,
     nextId: 1, base: 0, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.5,
     score: 0, acorns: 0, jumps: 0, metres: 0,
@@ -670,6 +719,12 @@ export function tick(s: GameState): HillsEvent[] {
     s.land.x0 += drop * DX;
     s.land.patches = s.land.patches.filter((p) => p.x1 >= behind);
     s.logs = s.logs.filter((l) => l.x >= behind);
+  }
+
+  // past the flag on a range's summit
+  if (s.summit && !s.summit.done && s.x >= s.summit.x && !upsideDown(s)) {
+    s.summit.done = true;
+    ev.push({ type: 'summit', x: s.summit.x, y: s.summit.y, n: s.summit.n });
   }
 
   // gather

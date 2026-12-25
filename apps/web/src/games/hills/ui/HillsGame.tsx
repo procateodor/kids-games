@@ -201,6 +201,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           if (eased.current++ < 2) { shout(t.letGo[pedal], 'danger'); say(t.letGo[pedal], true); }
           break;
         }
+        case 'summit': sound.win(); shout(t.summit, 'gold'); say(t.summit, true); setCheers((n) => n + 1); break;
         case 'saved': sound.near(); setCheers((n) => n + 1); break;
         case 'crash': sound.crash(); break;
         case 'win': sound.win(); setWon(true); break;
@@ -214,6 +215,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const finish = (r: Run) => {
     if (r.done) return;
     r.done = true;
+    renderer.current?.ended(r.s.far);
     const o = outcomeOf(r.s, bestScore);
     setHud({ ...readHud(r.s), combo: 0, powers: [] });
     onFinish(o);
@@ -306,6 +308,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();
+      if (renderer.current?.meets(r.s.far, now)) { sound.mark(); shout(t.further, 'info'); say(t.further, true); setCheers((n) => n + 1); }
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),

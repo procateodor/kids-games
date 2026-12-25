@@ -77,6 +77,8 @@ export interface GameConfig {
   course: Required<Course>;
   /** Endless: the shapes grow by this much for every 100 cells driven, up to `sizeMax`. */
   grow: number;
+  /** Endless: from `from` cells on, over the next `over`, the shapes come closer and closer together (never on a calm run). */
+  close?: { from: number; over: number };
   sizeMax: number;
   powerUps: readonly PowerKind[];
   powerEvery: number;
@@ -169,6 +171,10 @@ export interface GameState extends Body {
   items: Item[];
   /** The finish line, once it is laid. */
   finish: { x: number; y: number } | null;
+  /** Endless: the last summit laid (`done` once the car has passed its flag), how many there are, and where the next is due. */
+  summit: { x: number; y: number; n: number; done?: boolean } | null;
+  summits: number;
+  nextSummitAt: number;
   nextId: number;
   /** The land's height where the next stretch starts. */
   base: number;
@@ -226,5 +232,7 @@ export type HillsEvent =
   | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
+  /** The car passed the flag on the top of its `n`th range of hills. */
+  | { type: 'summit'; x: number; y: number; n: number }
   | { type: 'win'; x: number; y: number; points: number }
   | { type: 'lose'; cause: CrashCause };
