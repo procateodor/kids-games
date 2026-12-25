@@ -8,8 +8,10 @@ import { POSE_DEFS, REST, type Loop, type Move, type Part, type PartPose } from 
 import type { ArmKind, CharacterId, CharacterSpec, Drawing, Expression, Pose, Pt } from './types';
 
 export interface CharacterProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref' | 'children'> {
-  /** Who: `tup`, `martinel`, `ilinca`, or a Dot buddy (`oac`, `mimi`, `nori`, `sori`). */
-  who: CharacterId;
+  /** Who: `tup`, `martinel`, `ilinca`, or a Dot buddy (`oac`, `mimi`, `nori`, `sori`); Țup if neither this nor `spec` is given. */
+  who?: CharacterId;
+  /** A character of one's own on the same rig, in place of a member of the cast. Keep the object: a new one is drawn anew. */
+  spec?: CharacterSpec;
   /** The body pose; each moves the rig's parts with springs and loops. */
   pose?: Pose;
   /** The face; defaults to the pose's own (sleep always keeps the eyes shut). */
@@ -105,12 +107,12 @@ function useLoop(loop: Loops | undefined, animated: boolean) {
 
 /**
  * One moving part: an outer group goes to the pose's resting place, an inner group plays its loop on top. Both
- * turn about the same pivot (in rig units).
+ * turn about the same pivot (in rig units). A drawing uses it for a part of its own (a propeller, a tail): then it has no `part`.
  */
-function Rigged({ part, at, p, rest, animated, children }: { part: Part; at: Pt; p?: PartPose; rest?: Move; animated: boolean; children: React.ReactNode }) {
+export function Rigged({ part, at, p, rest, animated, children }: { part?: Part; at: Pt; p?: PartPose; rest?: Move; animated: boolean; children: React.ReactNode }) {
   const loop = useLoop(animated && p?.loop ? loopOf(p, p.loop) : undefined, animated);
   return (
-    <g data-part={part} style={{ ...pivot(at), transform: toTransform({ ...REST[part], ...rest, ...p?.base }), transition: animated ? ARRIVE : 'none' }}>
+    <g data-part={part} style={{ ...pivot(at), transform: toTransform({ ...(part && REST[part]), ...rest, ...p?.base }), transition: animated ? ARRIVE : 'none' }}>
       <g ref={loop} style={pivot(at)}>
         {children}
       </g>
@@ -175,10 +177,9 @@ const HOP_SHADOW = hopFrames([0, 0, 0, 0, 0, 0], [1, 1.06, 0.65, 1.08, 1, 1], [1
  * bars and panels that are drawn many times a second.
  */
 export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterProps>(function Character(
-  { who, pose = 'idle', expression, size = 160, motion: motionOn = true, flip = false, shadow = true, label, react = 0, className, style, ...props },
+  { who = 'tup', spec = CAST[who], pose = 'idle', expression, size = 160, motion: motionOn = true, flip = false, shadow = true, label, react = 0, className, style, ...props },
   forwarded,
 ) {
-  const spec = CAST[who];
   const def = POSE_DEFS[pose];
   const reduced = useReducedMotionConfig();
   const local = React.useRef<SVGSVGElement>(null);
@@ -225,8 +226,10 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
   const R = (part: Part, at: Pt, children: React.ReactNode) => (
     <Rigged part={part} at={at} p={parts[part]} rest={rest[part]} animated={animated}>{children}</Rigged>
   );
-  const armL = R('armL', shoulderL, <Arm at={shoulderL} len={spec.arms.len} w={spec.arms.w} color={armColor} kind={spec.arms.kind} />);
-  const armR = R('armR', shoulderR, <Arm at={shoulderR} len={spec.arms.len} w={spec.arms.w} color={armColor} kind={spec.arms.kind} />);
+  const arm = (side: 'l' | 'r', at: Pt) => spec.arms.draw?.(side, at, animated)
+    ?? <Arm at={at} len={spec.arms.len} w={spec.arms.w} color={armColor} kind={spec.arms.kind} />;
+  const armL = R('armL', shoulderL, arm('l', shoulderL));
+  const armR = R('armR', shoulderR, arm('r', shoulderR));
 
   return (
     <svg
@@ -235,7 +238,7 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
       width={size}
       height={size}
       data-slot="character"
-      data-character={who}
+      data-character={spec.id}
       data-pose={pose}
       role={label ? 'img' : undefined}
       aria-label={label}
@@ -261,6 +264,7 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
             {R('torso', [60, 106], (
               <>
                 {spec.back && R('back', spec.back.pivot, draw(spec.back.node))}
+                {spec.headBack && R('head', spec.head.pivot, draw(spec.headBack))}
                 {/* arms grow from behind the body (and behind a separate head), like a toy's paws */}
                 {!front.armL && armL}
                 {!front.armR && armR}
@@ -275,20 +279,22 @@ export const Character = React.memo(React.forwardRef<SVGSVGElement, CharacterPro
                     <Cheeks spec={spec} />
                     {/* the eyes blink, and turn to the pose's gaze (or glance about when idle) */}
                     <g ref={blink} style={EYES}>
-                      <Eyes spec={spec} expression={face} look={gaze} glance={animated} />
+                      {spec.eyes.draw?.(face, gaze, animated) ?? <Eyes spec={spec} expression={face} look={gaze} glance={animated} />}
                     </g>
-                    <MouthShape spec={spec} expression={face} mouth={def.mouth} talking={animated && def.mouth === 'talk'} />
-                    {spec.accessory}
+                    {spec.mouth.draw?.(face, def.mouth, animated) ?? <MouthShape spec={spec} expression={face} mouth={def.mouth} talking={animated && def.mouth === 'talk'} />}
+                    {draw(spec.accessory)}
                   </>
                 ))}
                 {front.armL && armL}
                 {front.armR && armR}
+                {draw(spec.front)}
               </>
             ))}
           </g>
         </g>
       ))}
       </g>
+      {draw(spec.beside)}
       <Effects fx={def.fx} anchor={spec.fxAnchor} flip={flip} animated={animated} />
     </svg>
   );
