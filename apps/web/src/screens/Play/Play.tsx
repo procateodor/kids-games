@@ -7,7 +7,7 @@ import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, S
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, EarnedXp, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, endlessRun, helpFor, noteResult } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, endlessRun, helpFor, noteResult, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -105,6 +105,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   useEffect(() => { exit.current = onExit; });
   const [backToPath] = useState(() => () => exit.current());
   const [entered, setEntered] = useState(false);
+  // a very short endless run: its card offers the calm pace, which opens with its own start panel (D-233)
+  const [calmer, setCalmer] = useState(false);
+  const toCalm = () => {
+    if (proud.current) waiting = { day: new Date().toDateString(), news: proud.current };
+    navigate(playEndlessPath(game.slug, 'calm'), { replace: true });
+  };
   // the tab is named after the game being played (and the level, in adventure), not after the games page
   const gameTitle = t('seo.game', { title: game.title[locale] });
   useDocumentTitle(level ? `${level.title[locale]} · ${gameTitle}` : gameTitle);
@@ -128,6 +134,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
 
   const finish = (o: GameOutcome) => {
     if (level) noteResult(game.id, level.id, o.won);
+    else setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
     const { recordOutcome } = gamificationActions();
     const earned = recordOutcome({
       // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
@@ -185,6 +192,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <HeartWon.Provider value={heartWon}>
         <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
+        <CalmPace.Provider value={calmer ? toCalm : null}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
         <LastHeart.Provider value={!!level && !module.gentle && hearts.hearts === 0}>
         <ShopGame.Provider value={mode === 'endless' ? game.id : null}>
@@ -209,6 +217,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </ShopGame.Provider>
         </LastHeart.Provider>
         </HeartsLeft.Provider>
+        </CalmPace.Provider>
         </BackToPath.Provider>
         </RivalPassed.Provider>
         </HeartWon.Provider>
