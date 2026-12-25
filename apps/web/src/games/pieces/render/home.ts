@@ -1,4 +1,5 @@
-import { paintGarland, paintScenery, type Prop, type RoomSpec, type SceneSpec, type SceneryPalette } from '../../kit/scenery';
+import { paintGarland, type RoomSpec } from '../../kit/rooms';
+import { paintScenery, type Prop, type SceneSpec, type SceneryPalette } from '../../kit/scenery';
 
 /**
  * Where a finished picture lives (original): once its last piece is in, the white card becomes a place. A boat has a

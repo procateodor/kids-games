@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SceneryRenderer, StillPicture, paintGarland, paintScenery, paintWallpaper, readSceneryPalette, signPath, type SceneSpec, type Sign } from './scenery';
+import { paintGarland, paintWallpaper, signPath, type Sign } from './rooms';
+import { SceneryRenderer, StillPicture, paintScenery, readSceneryPalette, type SceneSpec } from './scenery';
 
 /** A context that only counts what is asked of it (jsdom draws nothing), and the pictures copied into it. */
 function recorder() {
