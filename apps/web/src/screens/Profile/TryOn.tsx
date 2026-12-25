@@ -40,7 +40,7 @@ export function TryOn({ name, price, gems, note, locale, s, onBuy, onOff }: { na
         <span className="line-clamp-2">{line ?? name}</span>
       </p>
       <Button variant={askedAt !== null && short <= 0 ? 'primary' : 'secondary'} data-buy="" aria-disabled={short > 0 || undefined} aria-label={short > 0 ? `${count(price)}. ${s.short(short)}` : askedAt !== null ? s.sure : s.buy(count(price))}
-        className={cn('min-w-20 gap-1 px-3 tabular-nums max-[19rem]:h-[52px]! max-[19rem]:flex-1 max-[19rem]:text-body', short > 0 && 'opacity-55 grayscale')} onClick={tap}>
+        className={cn('min-w-20 gap-1 px-3 tabular-nums max-[19rem]:min-h-[52px]! max-[19rem]:py-0 max-[19rem]:flex-1 max-[19rem]:text-body', short > 0 && 'opacity-55 grayscale')} onClick={tap}>
         <GemIcon aria-hidden />{price}
       </Button>
     </div>
