@@ -91,7 +91,7 @@ const TRIAL = '{"v":1,"trial":true,"in":true}';
 const LOCKED = JSON.stringify({ v: 1, lock: { salt: Buffer.alloc(16, 7).toString('base64'), rounds: 100_000, hash: Buffer.alloc(32, 9).toString('base64') } });
 const PAGES: Array<[name: string, path: string, account: string | null]> = [
   ['faces', '/cine/', null], ['gate', '/cont', null], ['start', '/cont', null], ['sign up', '/cont/creare', null], ['sign in', '/cont', LOCKED], ['forgot', '/cont/resetare', LOCKED],
-  ['change the password', '/cont/parola-noua', LOCKED], ['home', '/cont', TRIAL],
+  ['change the password', '/cont/parola-noua', LOCKED], ['home', '/cont', TRIAL], ['home, taking a child off', '/cont', TRIAL], ['home, deleting the account', '/cont', TRIAL],
 ];
 async function open(page: Page, [name, path, account]: (typeof PAGES)[number], state: Record<string, unknown>) {
   await seed(page, state);
@@ -100,7 +100,9 @@ async function open(page: Page, [name, path, account]: (typeof PAGES)[number], s
   if (name !== 'faces' && name !== 'gate') await passGate(page);
   await expect(page.locator('main h1')).toBeVisible();
   if (name.startsWith('sign') || name === 'change the password') await page.locator('form button[type=submit]').click();   // with its errors
-  await page.waitForTimeout(250);
+  if (name === 'home, taking a child off') await page.locator('[data-kid="mimi"] button').last().click();
+  if (name === 'home, deleting the account') await page.getByRole('button', { name: /^(Șterge contul|Delete the account)$/ }).click();
+  await page.waitForTimeout(name.includes(',') ? 600 : 250);
 }
 for (const theme of ['light', 'dark', 'contrast'] as const) {
   test(`axe: every page (${theme})`, async ({ page }) => {
@@ -122,6 +124,8 @@ for (const locale of ['ro', 'en'] as const) {
         if (text > 16) { await page.addStyleTag({ content: `html { font-size: ${text}px !important }` }); await page.waitForTimeout(150); }
         expect(await textOverflows(page), p[0]).toEqual([]);
         expect(await controlsPastPadding(page), p[0]).toEqual([]);
+        // a question holds all its parts: what is taller than the screen scrolls inside it
+        expect(await page.evaluate(() => { const d = document.querySelector('[role="alertdialog"]'); return !d || d.scrollHeight <= d.clientHeight + 1 || getComputedStyle(d).overflowY === 'auto'; }), p[0]).toBe(true);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p[0]).toBeLessThanOrEqual(0);
         if (locale === 'en') expect(await page.locator('main').innerText(), p[0]).not.toMatch(/[ăâîșĂÂÎȘ]/);
         await page.evaluate(() => localStorage.clear());

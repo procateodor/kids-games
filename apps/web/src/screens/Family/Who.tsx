@@ -34,14 +34,14 @@ export function Who() {
   return (
     <Frame>
       <Title className="text-center text-[length:min(2.25rem,13vw)]">{t.title}</Title>
-      <ul className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:gap-2">
+      <ul className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
         {kids.map((k) => {
           const now = k.id === who;
           return (
             <li key={k.id}>
               <button type="button" data-kid={k.face} data-pad-start={now ? '' : undefined} aria-current={now || undefined} aria-label={now ? `${NAMES[k.face]}, ${t.now}` : NAMES[k.face]}
                 aria-disabled={picked !== null || undefined} onClick={() => void choose(k)}
-                className={cn('relative grid w-34 justify-items-center gap-1 rounded-3xl border-4 border-b-8 px-2 pt-3 pb-2 transition-[background-color,border-color,opacity,translate] duration-150 active:translate-y-1 active:border-b-4 active:mb-1 max-[19rem]:w-28 short:w-20 short:border-2 short:border-b-4 short:pt-1.5 sm:w-44',
+                className={cn('relative grid w-34 grid-cols-[minmax(0,1fr)] justify-items-center gap-1 rounded-3xl border-4 border-b-8 px-2 pt-3 pb-2 transition-[background-color,border-color,opacity,translate] duration-150 active:translate-y-1 active:border-b-4 active:mb-1 max-[19rem]:w-28 short:w-20 short:min-[50rem]:w-28 short:px-0.5 short:border-2 short:border-b-4 short:pt-1.5 sm:w-44',
                   now ? 'border-green-500 bg-success-soft' : 'border-border-strong bg-card hover:bg-muted', picked !== null && picked !== k.id && 'opacity-50')}>
                 <Character who={k.face} pose={picked === k.id ? 'celebrate' : 'idle'} react={picked === k.id ? 1 : 0} motion={!still && picked === k.id} size={136} shadow={false} className="pointer-events-none h-auto w-full" />
                 <span className="text-h3 font-black text-heading short:text-small">{NAMES[k.face]}</span>

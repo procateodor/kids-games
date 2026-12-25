@@ -13,7 +13,7 @@ const enWait = (s: number) => {
 
 const ro = {
   gate: {
-    title: 'Pentru adulți', intro: 'Răspunde la întrebare ca să mergi mai departe.', question: (a: number, b: number) => `Cât fac ${a} × ${b}?`,
+    title: 'Pentru adulți', intro: 'Răspunde la întrebare ca să mergi mai departe.', question: (a: number, b: number) => `Cât fac ${a}\u00a0×\u00a0${b}?`,
     honest: 'Întrebarea ține copiii mici departe de paginile pentru adulți. Nu verifică vârsta nimănui.',
     answer: 'Răspunsul tău', empty: 'Încă nicio cifră', keypad: 'Cifre', erase: 'Șterge ultima cifră', confirm: 'Continuă',
     wrong: (left: number) => `Răspunsul nu este corect. Mai ai ${left === 1 ? 'o încercare' : `${left} încercări`}.`,
@@ -97,7 +97,7 @@ const ro = {
 
 const en: typeof ro = {
   gate: {
-    title: 'For adults', intro: 'Answer the question to continue.', question: (a, b) => `What is ${a} × ${b}?`,
+    title: 'For adults', intro: 'Answer the question to continue.', question: (a, b) => `What is ${a}\u00a0×\u00a0${b}?`,
     honest: 'This question keeps young children away from the pages for adults. It does not check anyone’s age.',
     answer: 'Your answer', empty: 'No digits yet', keypad: 'Digits', erase: 'Delete the last digit', confirm: 'Continue',
     wrong: (left) => `That is not right. You have ${left === 1 ? 'one more try' : `${left} more tries`}.`,

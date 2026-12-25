@@ -14,6 +14,11 @@ import { Face, FacePicker } from './Faces';
 import { WRAPS, Note, useWords } from './form';
 import { CINE_PATH, NAMES } from './words';
 
+/** A question taller than the screen (large text, a phone on its side) scrolls inside its panel. */
+const TALL = 'overflow-y-auto max-sm:px-[min(1.25rem,4vw)] [&>*]:shrink-0';
+const KEY = cn(WRAPS, 'max-sm:h-auto max-sm:px-[min(1.25rem,4vw)]');
+/** The one that deletes: a deeper red than the library's, on which its white words are read easily. */
+const DELETE = cn(KEY, '[--edge:#8f1414] [--face-hover:#a81a1a] [--face:var(--color-red-700)]');
 const ROW = cn(WRAPS, 'justify-start text-left');
 
 /** The adult's corner once it is open: the children of this device, then the account. */
@@ -47,15 +52,15 @@ export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): voi
         <p className="text-caption text-muted-foreground">{t.create.truth}</p>
       </section>
       <AlertDialog open={ask} onOpenChange={setAsk}>
-        <AlertDialogContent>
+        <AlertDialogContent className={TALL}>
           <AlertDialogHeader>
             <AlertDialogTitle>{t.home.goneTitle}</AlertDialogTitle>
             <AlertDialogDescription>{t.home.goneBody}</AlertDialogDescription>
           </AlertDialogHeader>
-          <Checkbox label={t.home.goneKids} description={t.home.goneKidsNote} checked={kidsToo} onCheckedChange={(v) => setKidsToo(v === true)} />
+          <Checkbox rowClassName="[&_span]:min-w-0 [&_span]:wrap-anywhere" label={t.home.goneKids} description={t.home.goneKidsNote} checked={kidsToo} onCheckedChange={(v) => setKidsToo(v === true)} />
           <AlertDialogFooter>
-            <AlertDialogAction variant="danger" onClick={remove}>{t.home.goneYes}</AlertDialogAction>
-            <AlertDialogCancel>{t.home.keep}</AlertDialogCancel>
+            <AlertDialogAction variant="danger" className={DELETE} onClick={remove}>{t.home.goneYes}</AlertDialogAction>
+            <AlertDialogCancel className={KEY}>{t.home.keep}</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -137,14 +142,14 @@ function Kids() {
       )}
       {kids.length >= KIDS_MAX && <p className="text-caption text-muted-foreground">{t.home.full}</p>}
       <AlertDialog open={!!asked} onOpenChange={(open) => { if (!open) setAsked(null); }}>
-        <AlertDialogContent>
+        <AlertDialogContent className={TALL}>
           <AlertDialogHeader>
             <AlertDialogTitle>{t.home.removeTitle(NAMES[asked?.face ?? 'tup'])}</AlertDialogTitle>
             <AlertDialogDescription>{t.home.removeBody}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogAction variant="danger" onClick={remove}>{t.home.removeYes}</AlertDialogAction>
-            <AlertDialogCancel>{t.home.keep}</AlertDialogCancel>
+            <AlertDialogAction variant="danger" className={DELETE} onClick={remove}>{t.home.removeYes}</AlertDialogAction>
+            <AlertDialogCancel className={KEY}>{t.home.keep}</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

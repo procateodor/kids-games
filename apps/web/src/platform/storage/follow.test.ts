@@ -128,7 +128,8 @@ describe('two tabs, two children', () => {
     playOnce(first);
     const id = kidOf(first);
     await first.family.play(id);                       // (the new page has not come yet)
-    localStorage.setItem(`${GAME}@${id}`, JSON.stringify({ state: { data: { stats: { runs: 4 } } }, version: first.game.persist.getOptions().version }));
+    const theirs = (runs: number) => localStorage.setItem(`${GAME}@${id}`, JSON.stringify({ state: { data: { stats: { runs } } }, version: first.game.persist.getOptions().version }));
+    theirs(4);
     const syncOf = async (p: Page) => {
       const [{ renderHook }, { useGamificationSync }] = await Promise.all([import('@testing-library/react'), import('@/platform/gamification/hooks')]);
       renderHook(() => useGamificationSync()).unmount();
@@ -137,7 +138,9 @@ describe('two tabs, two children', () => {
     expect(await syncOf(first)).toBe(1);
     const second = await tab();
     expect(await syncOf(second)).toBe(4);
-    expect([runsOf(''), runsOf(id)]).toEqual([1, 4]);
+    theirs(6);                                         // (played in another tab, while this one slept)
+    expect(await syncOf(second)).toBe(6);
+    expect([runsOf(''), runsOf(id)]).toEqual([1, 6]);
   });
 
   it('a tab left with the child of before makes way as it comes back, but not in the middle of a game', async () => {
