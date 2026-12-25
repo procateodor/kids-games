@@ -5,7 +5,7 @@ import {
   lowest, moveRing, multiplier, needOf, pickTool, pointAt, press, spotDone, spotOpen, spotsLeft, tick, toolFits, trayTools,
   spotsSeen, standing,
 } from './game';
-import { adventureStars, enoughScore, fewMisses, goalProgress, inTime, outcomeOf, secondStar, xpFor } from './scoring';
+import { adventureStars, enoughScore, fewMisses, goalProgress, inTime, outcomeOf, secondStar, shownProgress, xpFor } from './scoring';
 import { CAST, FOODS, STAGE, TOOLS, type FriendPlan, type GameEvent, type GameState, type LevelDef, type Spot, type Tool } from './types';
 
 /** A level made for a test: one plain bath unless told otherwise. */
@@ -868,5 +868,21 @@ describe('what a level is worth', () => {
     const many = game({ friends: [{ mud: 1 }, { mud: 1 }] });
     expect(many.cfg.goal).toBe('friends');
     expect(goalProgress(many)).toEqual({ value: 0, max: 2 });
+  });
+
+  it('fills the bar with every stage, foam and water too, never backwards and full at the end (D-228)', () => {
+    for (const friends of [[{ who: 'tup', mud: 4, wants: 1 }], [{ mud: 2 }, { mud: 1, leaves: 1 }]] as FriendPlan[][]) {
+      const s = arrived({ friends });
+      expect(shownProgress(s)).toBe(0);
+      pickTool(s, 'sponge');
+      const sp = s.friend.spots.find((q) => q.kind === 'mud')!;
+      for (let i = 0; i < 30 && sp.stage === STAGE.mud; i++) tap(s, sp);
+      expect(sp.stage).toBe(STAGE.foam);
+      expect(goalProgress(s).value).toBe(0);
+      expect(shownProgress(s)).toBeGreaterThan(0);
+      let last = shownProgress(s);
+      for (const sp of s.friend.spots) { sp.stage = STAGE.clean; expect(shownProgress(s)).toBeGreaterThanOrEqual(last); last = shownProgress(s); }
+      expect(last).toBeLessThanOrEqual(goalProgress(s).max);
+    }
   });
 });

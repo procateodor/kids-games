@@ -1,4 +1,5 @@
 import { starsFor, type GameOutcome, type RulesKept } from '../../kit/types';
+import { spotDone } from './game';
 import type { GameState } from './types';
 
 /** XP: 10 for a finished level and 5 per star (as every game's adventure). */
@@ -47,4 +48,21 @@ export function outcomeOf(s: GameState): GameOutcome {
 /** How far along the level is: its spots cleaned where one friend comes, its friends looked after where several do. */
 export function goalProgress(s: GameState): { value: number; max: number } {
   return s.cfg.goal === 'friends' ? { value: s.done, max: s.cfg.friends.length } : { value: s.spotsDone, max: s.spotsTotal };
+}
+
+/**
+ * The same as the bar shows it (D-228): foam and water count too, each its share of a spot. The bar stood at nothing
+ * for half a minute while a child soaped and rinsed five spots, and moved only with the towel.
+ */
+export function shownProgress(s: GameState): number {
+  const { value, max } = goalProgress(s);
+  if (s.phase !== 'wash' && s.phase !== 'feed') return value;
+  const { first, last } = s.cfg;
+  let part = 0;
+  let done = 0;
+  for (const sp of s.friend.spots) {
+    if (spotDone(s, sp)) done++;
+    else if (sp.kind !== 'leaf') part += (sp.stage - first) / (last - first);
+  }
+  return Math.min(max, value + (s.cfg.goal === 'friends' ? (done + part) / (s.friend.spots.length + 1) : part));
 }

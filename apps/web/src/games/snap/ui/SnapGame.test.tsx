@@ -187,6 +187,17 @@ describe('the hands', () => {
     h.write(i, 100, null, 0); expect(i.push).toBe(1);
     h.write(i, 100, null, 0); expect(i.push).toBe(0);
   });
+  test('the quickest tap on the board’s key bends as long as a click does, a longer press just as long as it lasts (D-228)', () => {
+    const steps = (held: number) => {
+      const h = new Hands(); const i = input(); let n = 0;
+      h.press(true);
+      for (let k = 0; k < held; k++) { h.write(i, 100, null, 0); n += i.push; }
+      h.press(false); h.press(false); // (the pointer up, then its capture lost)
+      for (let k = 0; k < 40; k++) { h.write(i, 100, null, 0); n += i.push; }
+      return n;
+    };
+    expect([0, 2, 6, 20].map(steps)).toEqual([6, 6, 6, 20]);
+  });
   test('a stick pushed right down is a whole pull, one to the side bends that half; A is the key; a trigger a pull', () => {
     const h = new Hands(); const i = input();
     const pad = { x: 0, y: 1, a: false, b: false, start: false };
