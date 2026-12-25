@@ -187,6 +187,7 @@
 - **A solid header whose colours blend (D-232).** In the browser and on the Home Screen the top of the screen is one solid colour; on a game's page it fades from one unit's colour to the next, together with the unit's bar.
 - **Every hill can be climbed (D-230).** Dealuri without an end no longer stops at a hill too steep for any car: the crests come closer instead, and friends cheer on a summit about every 600 m. Rolling slowly over a ramp no longer tips the car on its nose.
 - **Further than last time (D-230).** In Dealuri, Norișor, Autostrada and Bolidul a friend with a flag, or a chalk line, marks where the last endless run ended. The bubbles in Bulele sway gently, and Șarpele's glade has moonlight and ferns.
+- **Easier to steer, kinder trails (D-231).** In Paznicii Cerului a short press of a key moves the rocket a little and a long one quickens. Poteca Stropilor's shop shows the frog, what is bought is put on at once, and two hard trails, Țopăilă and Fuguță, are kinder. In Eroii Poienii Lulu's last balls reach the Grump at double speed too.
 
 ## v0.1.0-prototype (2026-12-11)
 

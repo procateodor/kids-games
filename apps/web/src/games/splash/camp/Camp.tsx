@@ -193,14 +193,19 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
 
       {tab === 'shop' && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          <p className="text-small font-bold text-muted-foreground">{t.shopAbout}</p>
+          {/* (it stays in sight over the goods: what is bought is on the hero at once) */}
+          <div className="sticky top-0 z-10 flex items-center short:static gap-3 rounded-2xl border-2 border-blue-300 bg-info-soft p-2 pr-3">
+            <Mirror save={save} beat={beatOf('shop')} />
+            <p className="min-w-0 flex-1 text-small font-bold text-foreground">{t.shopAbout}</p>
+          </div>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
             {ITEM_IDS.filter((id) => ITEMS[id].price !== undefined).map((id) => {
               const item = ITEM_NAMES[id][locale];
               const price = ITEMS[id].price!;
               const has = owns(save, id);
+              const on = save.gear[ITEMS[id].slot] === id;
               return (
-                <li key={id} className={cn(ROW, 'flex-wrap justify-end', has && 'bg-muted')}>
+                <li key={id} className={cn(ROW, 'flex-wrap justify-end', on ? 'border-blue-300 bg-info-soft' : has && 'bg-muted')}>
                   {itemArt(id, 56)}
                   <div className="min-w-0 flex-1 basis-40">
                     <h3 className="text-body font-black text-heading">{item}</h3>
@@ -208,9 +213,10 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     <p className="text-caption font-extrabold tracking-wide text-muted-foreground uppercase">{SLOT_NAMES[ITEMS[id].slot][locale]}</p>
                     <p className="text-small font-bold text-muted-foreground">{t.item[id]}</p>
                   </div>
-                  {has ? <p className="inline-flex items-center gap-1 text-small font-extrabold text-muted-foreground [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{t.owned}</p> : (
+                  {on ? <p className="inline-flex items-center gap-1 text-small font-extrabold text-info-text [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{t.worn}</p>
+                    : has ? <Button type="button" variant="secondary" size="sm" aria-label={t.wear(item)} leading={<Check aria-hidden />} onClick={() => { setSave((s) => wear(s, id)); hop('shop'); }}>{t.putOn}</Button> : (
                     <Pay t={t} save={save} price={price} label={t.buy(item, price)}
-                      onPay={() => setSave((s) => { const next = buyItem(s, id); if (next) setSaid(t.bought(item)); return next ?? s; })} />
+                      onPay={() => setSave((s) => { const next = buyItem(s, id); if (next) { setSaid(t.bought(item)); hop('shop'); } return next ?? s; })} />
                   )}
                 </li>
               );
