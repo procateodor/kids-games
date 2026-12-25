@@ -61,7 +61,7 @@ function Glade({ who, pose, guest, line, growth, fresh, now, locale, still }: {
           <Buddy who={who} pose={fresh.size > 0 ? 'celebrate' : pose} size={104} still={still} className="[@media(max-height:700px)]:size-20" />
         </SayAgain>
       </div>
-      {guest && <div className={cn('absolute', guest.up ? 'top-1' : 'bottom-0', guest.side === 'left' ? 'left-[5%]' : 'right-[5%]')}><Buddy who={guest.who} pose={guest.pose} size={64} still={still} className="[@media(max-height:700px)]:size-12" /></div>}
+      {guest && <div className={cn('absolute', guest.up ? 'top-1' : 'bottom-0', guest.side === 'left' ? 'left-[5%]' : 'right-[5%]')}><Buddy who={guest.who} pose={guest.pose} size={64} still className="[@media(max-height:700px)]:size-12" /></div>}
     </Scene>
   );
 }

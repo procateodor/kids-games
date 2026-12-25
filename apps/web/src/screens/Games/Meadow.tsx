@@ -59,14 +59,14 @@ const ART: Record<ThingId, () => ReactNode> = {
       <ellipse cx="0" cy="-6" rx="42" ry="11.500" fill="#4db8f2" />
       <ellipse cx="-6" cy="-8.500" rx="27" ry="5" fill="#86d3fa" />
       <ellipse cx="25" cy="-3" rx="7" ry="2.600" fill="#58b92b" /><circle cx="26" cy="-5" r="2.600" fill="#ff9fc4" />
-      <g className="m-duck">
+      <g>
         <path d="M-17-10c0-5 5-6 9-5 3-1 6-1 8-4 1 9-3 13-9 13-5 0-8-1-8-4z" fill="#ffd21a" />
         <circle cx="-13" cy="-18" r="5.600" fill="#ffd21a" /><circle cx="-14.500" cy="-19" r="1.200" fill="#1d1a22" /><path d="M-18-18l-5 1.300 5 1.500z" fill="#ff8a1f" />
       </g>
     </>
   ),
   kite: () => (
-    <g className="m-kite">
+    <g>
       <path d="M0 0c-6 12 6 18-2 30s4 16-3 26" fill="none" stroke="#fff" strokeWidth="1.300" />
       <path d="M-4 12l-5-3v6zM-4 12l5-3v6zM-1 30l-5-3v6zM-1 30l5-3v6z" fill="#ffd21a" />
       <path d="M0-34L13-15 0 0-13-15z" fill="#ff5c8a" /><path d="M0-34L13-15H-13z" fill="#ff8fb0" /><path d="M0-34V0M-13-15H13" stroke="#fff" strokeWidth="1.400" />
@@ -84,7 +84,7 @@ const ART: Record<ThingId, () => ReactNode> = {
       <rect x="-12" y="-14" width="24" height="8" rx="4" fill="#ffb71f" /><rect x="-11" y="-20.500" width="22" height="8" rx="4" fill="#ffcb45" /><rect x="-8.500" y="-27" width="17" height="8" rx="4" fill="#ffb71f" />
       <circle cx="0" cy="-10" r="2.800" fill="#6b3f1f" />
       {[0, 1].map((i) => (
-        <g key={i} className={i ? 'm-bee m-bee2' : 'm-bee'}>
+        <g key={i}>
           <ellipse cx={i ? 15 : -16} cy={i ? -26 : -20} rx="3.400" ry="2.500" fill="#ffd21a" /><path d={i ? 'M15-28.500v5' : 'M-16-22.500v5'} stroke="#1d1a22" strokeWidth="1.300" /><ellipse cx={i ? 15 : -16} cy={i ? -29.500 : -23.500} rx="2" ry="1.700" fill="#fff" opacity=".9" />
         </g>
       ))}
@@ -102,7 +102,7 @@ const ART: Record<ThingId, () => ReactNode> = {
     <>
       <path d="M-11 0l4-36H7L11 0z" fill="#fff6e8" /><path d="M-8.500-37C-8-44-4-46 0-46s8 2 8.500 9z" fill="#d94f3d" />
       <path d="M-3 0v-8a3 3 0 0 1 6 0v8z" fill="#8a5a33" /><circle cx="0" cy="-22" r="2.600" fill="#5aa9dc" />
-      <g transform="translate(0 -38)"><g className="m-sails">
+      <g transform="translate(0 -38)"><g>
         {[0, 90, 180, 270].map((a) => <g key={a} transform={`rotate(${a})`}><path d="M0 0V-26" stroke="#8a5a33" strokeWidth="1.800" /><path d="M1-24h7v17H1z" fill="#ffd9a0" stroke="#c9833f" strokeWidth="1" /></g>)}
       </g><circle r="2.600" fill="#8a5a33" /></g>
     </>
@@ -110,7 +110,7 @@ const ART: Record<ThingId, () => ReactNode> = {
   house: () => (
     <>
       <rect x="11" y="-45" width="6" height="14" fill="#b8573f" />
-      <g className="m-smoke" fill="#fff"><circle cx="14" cy="-50" r="3" /><circle cx="17" cy="-56" r="4" /></g>
+      <g fill="#fff"><circle cx="14" cy="-50" r="3" /><circle cx="17" cy="-56" r="4" /></g>
       <rect x="-21" y="-25" width="42" height="25" rx="2" fill="#fff1d6" /><path d="M-27-23L0-46l27 23z" fill="#e0603f" /><path d="M-27-23h54" stroke="#b8462c" strokeWidth="3" strokeLinecap="round" />
       <path d="M-5 0v-13a5 5 0 0 1 10 0V0z" fill="#3a8fd0" /><circle cx="2.500" cy="-6.500" r="1" fill="#ffd21a" />
       <rect x="-17" y="-17" width="8" height="8" rx="1.500" fill="#8fd3ff" /><rect x="9.500" y="-17" width="8" height="8" rx="1.500" fill="#8fd3ff" />
@@ -120,12 +120,12 @@ const ART: Record<ThingId, () => ReactNode> = {
   swing: () => (
     <>
       <path d="M-20 0l6-42M20 0l-6-42M-17-42h34" stroke="#c9833f" strokeWidth="3.400" strokeLinecap="round" fill="none" />
-      <g className="m-swing"><path d="M-6-42v28M6-42v28" stroke="#7a5a3a" strokeWidth="1.400" /><rect x="-9" y="-15" width="18" height="3.600" rx="1.800" fill="#ff5c5c" /></g>
+      <g><path d="M-6-42v28M6-42v28" stroke="#7a5a3a" strokeWidth="1.400" /><rect x="-9" y="-15" width="18" height="3.600" rx="1.800" fill="#ff5c5c" /></g>
     </>
   ),
   lights: () => <LightString bulbs />,
   balloon: () => (
-    <g className="m-balloon">
+    <g>
       <path d="M-7-9l2 8h10l2-8" fill="none" stroke="#8a5a33" strokeWidth="1.300" /><rect x="-5.500" y="-3" width="11" height="8" rx="2" fill="#c9833f" />
       <path d="M0-52c13 0 21 9 21 20C21-20 11-12 7-8H-7c-4-4-14-12-14-24 0-11 8-20 21-20z" fill="#ff5c5c" />
       <path d="M0-52c5 0 8.500 9 8.500 20C8.500-20 4.500-12 3-8h-6c-1.500-4-5.500-12-5.500-24 0-11 3.500-20 8.500-20z" fill="#ffd21a" /><path d="M-20-37C-10-31 10-31 20-37" fill="none" stroke="#fff" strokeWidth="2.400" />
@@ -169,7 +169,7 @@ const ART: Record<ThingId, () => ReactNode> = {
   carousel: () => (
     <>
       <ellipse cx="0" cy="-2" rx="27" ry="4.500" fill="#d94f8a" /><path d="M0-4v-34" stroke="#ffd21a" strokeWidth="4" />
-      <g className="m-ponies">{[[-17, '#fff'], [0, '#ffb84d'], [17, '#8fd3ff']].map(([x, c], i) => (
+      <g>{[[-17, '#fff'], [0, '#ffb84d'], [17, '#8fd3ff']].map(([x, c], i) => (
         <g key={x} transform={`translate(${x} ${i === 1 ? -10 : -13})`}><path d="M0-22V8" stroke="#ffd21a" strokeWidth="1.500" /><path d="M-7 0c0-5 5-5 8-5l3-5 4 3-2 3c0 4-2 5-3 5l1 5H1l-1-4h-3l-1 4h-3z" fill={c as string} /></g>
       ))}</g>
       <path d="M-29-36L0-54l29 18z" fill="#ff8fb0" /><path d="M-14.500-36L0-54l14.500 18z" fill="#fff" /><path d="M-29-36c0 6 9.700 6 9.700 0 0 6 9.700 6 9.700 0 0 6 9.700 6 9.700 0 0 6 9.600 6 9.600 0 0 6 9.600 6 9.600 0 0 6 9.700 6 9.700 0z" fill="#d94f8a" /><circle cx="0" cy="-55" r="2.600" fill="#ffd21a" />
@@ -190,7 +190,7 @@ function LightString({ bulbs, lit = false }: { bulbs?: boolean; lit?: boolean })
     <>
       {bulbs && <path d="M-80 0Q0 34 80 0" fill="none" stroke="#7a5a3a" strokeWidth="1.600" />}
       {at.map(([x, y], i) => (
-        <g key={x} className={lit ? 'm-bulb' : undefined} style={lit ? { animationDelay: `${i * -0.7}s` } : undefined}>
+        <g key={x}>
           {lit && <circle cx={x} cy={y + 5} r="9" fill="#ffe27a" opacity=".35" />}
           <circle cx={x} cy={y + 5} r="4.200" fill={['#ff5c5c', '#ffd21a', '#3aa5f5', '#58cc02'][i % 4]} />
         </g>
@@ -251,7 +251,7 @@ function Fir({ x, y, k, snow, lit }: { x: number; y: number; k: number; snow?: b
       <path d="M-19-6L0-31 19-6zM-15-20L0-42l15 22zM-11-34L0-54l11 20z" fill="#2f8f4e" stroke="#2f8f4e" strokeWidth="3" strokeLinejoin="round" />
       {snow && <path d="M-7-42L0-54l7 12c-3 2-4-1-7 1s-4 0-7 1zM-19-7l7-8c2 3 4 0 6 2M19-7l-7-8c-2 3-4 0-6 2" fill="#fff" stroke="#fff" strokeWidth="2.400" strokeLinejoin="round" />}
       {lit && <>
-        {[[-9, -12], [0, -16], [9, -11], [-6, -27], [6, -25], [0, -38]].map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r="2.700" fill={['#ff5c5c', '#ffd21a', '#3aa5f5'][i % 3]} className="m-bulb" style={{ animationDelay: `${i * -0.6}s` }} />)}
+        {[[-9, -12], [0, -16], [9, -11], [-6, -27], [6, -25], [0, -38]].map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r="2.700" fill={['#ff5c5c', '#ffd21a', '#3aa5f5'][i % 3]} />)}
         <path d="M0-65l2.600 6 6.400.5-5 4.200 1.700 6.300L0-51.500l-5.700 3.500L-4-54.300l-5-4.200 6.400-.5z" fill="#ffd21a" />
       </>}
     </g>
@@ -272,7 +272,7 @@ const FEAST: Record<Exclude<Feast, 'fir'>, ReactNode> = {
     </g></g>
   )),
   balloons: [[352, 150], [452, 152]].map(([x, y]) => (
-    <g key={x} data-toy="" transform={`translate(${x} ${y})`}><g className="m-toy"><g className="m-kite">
+    <g key={x} data-toy="" transform={`translate(${x} ${y})`}><g className="m-toy"><g>
       <path d="M0 0L-11-38M0 0L0-46M0 0l11-37" stroke="#8f8fbd" strokeWidth="1.200" />
       {[['#ff5c5c', -11, -45], ['#ffd21a', 0, -54], ['#3aa5f5', 11, -44]].map(([hue, cx, cy]) => <ellipse key={hue} cx={cx} cy={cy} rx="8" ry="9.500" fill={hue as string} />)}
     </g></g></g>
@@ -295,7 +295,7 @@ const FLOWER_HUES = ['#ff5c5c', '#ffffff', '#b36bff', '#ffb020', '#ff8fc0', '#3a
 const BED = Array.from({ length: MOST_FLOWERS * 3 }, (_, i) => ({ x: 400 + (spread(i, 1) - 0.5) * Math.min(760, 330 + i * 9), y: 151 + spread(i, 2) * 35, k: 0.85 + spread(i, 3) * 0.5 }))
   .filter((f) => Math.abs(f.x - 400) > 46 && Math.abs(f.x - 330) > 20 && !(f.y < 166 && f.x > 296 && f.x < 342) && !(f.x > 458 && f.x < 585 && f.y > 156)).slice(0, MOST_FLOWERS).map((f, i) => ({ ...f, hue: FLOWER_HUES[i % FLOWER_HUES.length]! }));
 
-/** What the season's own two days bring: behind the land a rainbow and the clouds, before it what falls and flutters. */
+/** What the season's own two days bring: behind the land a rainbow and the clouds, before it what falls. */
 function Heaven({ sky }: { sky: Sky }) {
   const { season, weather, phase } = sky;
   return (
@@ -303,25 +303,27 @@ function Heaven({ sky }: { sky: Sky }) {
       {(season === 'spring' || season === 'summer') && weather === 'first' && phase !== 'night' && (
         <g fill="none" strokeWidth="6.500" opacity=".8">{['#ff6b6b', '#ffb020', '#ffe14a', '#6bd04a', '#4db8f2', '#a77bf0'].map((c, i) => <path key={c} d={`M${268 + i * 6} 128A${132 - i * 6} ${112 - i * 6} 0 0 1 ${532 - i * 6} 128`} stroke={c} />)}</g>
       )}
-      {weather !== 'fair' && <g className="m-drift" opacity={phase === 'night' ? 0.3 : 1}><Cloud x={300} y={48} k={1.1} /><Cloud x={466} y={36} k={0.8} /><Cloud x={120} y={40} k={1.3} /><Cloud x={690} y={46} k={1.2} /></g>}
+      {weather !== 'fair' && <g opacity={phase === 'night' ? 0.3 : 1}><Cloud x={300} y={48} k={1.1} /><Cloud x={466} y={36} k={0.8} /><Cloud x={120} y={40} k={1.3} /><Cloud x={690} y={46} k={1.2} /></g>}
     </>
   );
 }
-function Air({ sky: { season, weather, phase } }: { sky: Sky }) {
-  const falling = (n: number, kind: (i: number) => ReactNode) => Array.from({ length: n }, (_, i) => (
-    <g key={i} transform={`translate(${20 + (i + spread(i, 5)) * (W / n)} 0)`}><g className="m-fall" style={{ animationDuration: `${7 + spread(i, 6) * 6}s`, animationDelay: `${-13 * spread(i, 7)}s` }}>{kind(i)}</g></g>
-  ));
-  const wings = ['#ff8a3d', '#b36bff', '#ffffff'];
-  return (
-    <>
-      {season === 'winter' && (weather === 'first' || weather === 'second') && falling(30, (i) => <circle r={1.5 + spread(i, 8) * 1.7} fill="#fff" />)}
-      {season === 'spring' && weather === 'second' && falling(18, () => <ellipse rx="3.200" ry="2" fill="#ff9fc4" />)}
-      {season === 'autumn' && weather !== 'clouds' && falling(weather === 'fair' ? 6 : 18, (i) => <path d="M0-5c4 3 4 7 0 10-4-3-4-7 0-10z" fill={['#f59a2f', '#e0502a', '#e8c03a'][i % 3]} />)}
-      {(phase === 'day' || phase === 'evening') && (season === 'summer' || season === 'spring') && wings.slice(0, weather === 'second' ? 3 : 1).map((hue, i) => (
-        <g key={hue} transform={`translate(${350 + i * 62} ${112 - (i % 2) * 22})`}><g className="m-flutter" style={{ animationDelay: `${i * -2.300}s` }}><g className="m-wings"><ellipse cx="-3.600" rx="3.600" ry="4.600" fill={hue} /><ellipse cx="3.600" rx="3.600" ry="4.600" fill={hue} /></g><path d="M0-4v8" stroke="#1d1a22" strokeWidth="1.500" strokeLinecap="round" /></g></g>
-      ))}
-    </>
+/**
+ * Snow, petals or leaves: one sheet of them, twice as high as the picture and the same in both halves, that slides down over
+ * it by half and begins again. The browser moves it as one piece; each flake with a movement of its own made a page of the
+ * hub cost ten times as much to draw.
+ */
+function Falling({ sky: { season, weather } }: { sky: Sky }) {
+  const [n, kind]: [number, (i: number) => ReactNode] = season === 'winter' && (weather === 'first' || weather === 'second') ? [30, (i) => <circle r={1.5 + spread(i, 8) * 1.7} fill="#fff" />]
+    : season === 'spring' && weather === 'second' ? [18, () => <ellipse rx="3.200" ry="2" fill="#ff9fc4" />]
+      : season === 'autumn' && weather !== 'clouds' ? [weather === 'fair' ? 6 : 18, (i) => <path d="M0-5c4 3 4 7 0 10-4-3-4-7 0-10z" fill={['#f59a2f', '#e0502a', '#e8c03a'][i % 3]} />]
+        : [0, () => null];
+  if (!n) return null;
+  const half = (
+    <svg viewBox={`${W / 4} 0 ${W / 2} ${H}`} preserveAspectRatio="xMidYMid slice" className="block h-1/2 w-full">
+      {Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${W / 4 + (i + spread(i, 5)) * (W / 2 / n)} ${5 + spread(i, 7) * (H - 10)}) rotate(${spread(i, 6) * 180})`}>{kind(i)}</g>)}
+    </svg>
   );
+  return <div aria-hidden data-falling="" className="m-fall pointer-events-none absolute inset-x-0 bottom-0 h-[200%]">{half}{half}</div>;
 }
 
 const Star = ({ x, y, r, fill }: { x: number; y: number; r: number; fill: string }) => (
@@ -354,20 +356,19 @@ export function Meadow({ sky, growth, dark, still, fresh, ghost = true, classNam
   const next = ghost ? growth.next : null;
   const stand = (back: boolean) => ORDER.filter((id) => has.has(id) && !!PLACE[id].back === back).map((id) => {
     const p = PLACE[id];
-    const node = <g key={id} data-thing={id} transform={`translate(${p.x} ${p.y}) scale(${p.k})`}><g className={cn('m-toy', fresh?.has(id) && !still && 'm-come')}>{ART[id]()}</g></g>;
-    return id === 'train' ? <g key={id} className={still ? undefined : 'm-train'}>{node}</g> : node;
+    return <g key={id} data-thing={id} transform={`translate(${p.x} ${p.y}) scale(${p.k})`}><g className={cn('m-toy', fresh?.has(id) && !still && 'm-come')}>{ART[id]()}</g></g>;
   });
   const snow = sky.season === 'winter';
   const id = `m-${phase}-${sky.season}`;
   return (
-    <div ref={box} data-meadow={`${sky.season} ${phase}`} data-things={growth.have.length} className={cn('m-scene relative overflow-hidden', still && 'm-still', className)} style={{ background: foot, '--m-run': seen ? 'running' : 'paused' } as CSSProperties}>
+    <div ref={box} data-meadow={`${sky.season} ${phase}`} data-things={growth.have.length} className={cn('relative overflow-hidden', className)} style={{ background: foot, '--m-run': seen ? 'running' : 'paused' } as CSSProperties}>
       <svg viewBox={`${W / 4} 0 ${W / 2} ${H}`} preserveAspectRatio="xMidYMax meet" className="absolute inset-0 size-full" focusable="false" aria-hidden onClick={still ? undefined : toy}>
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={top} /><stop offset=".72" stopColor={foot} /></linearGradient>
         </defs>
         <rect x={-W} y="-300" width={W * 3} height="300" fill={top} />
         <rect x={-W} width={W * 3} height={H} fill={`url(#${id})`} />
-        {phase === 'night' && Array.from({ length: 34 }, (_, i) => <circle key={i} cx={spread(i, 11) * W} cy={spread(i, 12) * 92 - 4} r={0.9 + spread(i, 13) * 1.1} fill="#fff" className={i % 3 ? undefined : 'm-bulb'} style={{ animationDelay: `${-i}s` }} />)}
+        {phase === 'night' && Array.from({ length: 34 }, (_, i) => <circle key={i} cx={spread(i, 11) * W} cy={spread(i, 12) * 92 - 4} r={0.9 + spread(i, 13) * 1.1} fill="#fff" />)}
         {phase !== 'night' && <g transform={`translate(${phase === 'day' ? 552 : 440} ${phase === 'day' ? 34 : 96})`}><circle r={phase === 'day' ? 26 : 34} fill="#fff3b0" opacity=".45" /><circle r={phase === 'day' ? 15 : 20} fill={phase === 'day' ? '#ffd21a' : '#ff9d5c'} /></g>}
         <Heaven sky={at} />
         {/* far hills, then the ground at the back with what stands on it, then the front */}
@@ -396,12 +397,15 @@ export function Meadow({ sky, growth, dark, still, fresh, ghost = true, classNam
             {has.has('castle') && <g transform={`translate(${PLACE.castle.x} ${PLACE.castle.y}) scale(${PLACE.castle.k})`} fill="#ffe27a"><rect x="-26" y="-29" width="5" height="8" rx="2.500" /><rect x="21" y="-29" width="5" height="8" rx="2.500" /></g>}
             {has.has('lights') && <g transform={`translate(${PLACE.lights.x} ${PLACE.lights.y})`}><LightString lit /></g>}
             {sky.feast === 'fir' && <Fir x={452} y={146} k={1.15} snow lit />}
-            {!snow && phase === 'night' && Array.from({ length: 11 }, (_, i) => <circle key={i} cx={220 + spread(i, 21) * 360} cy={104 + spread(i, 22) * 62} r="2.200" fill="#f2ff8a" className="m-firefly" style={{ animationDelay: `${-i * 1.300}s` }} />)}
+            {!snow && phase === 'night' && Array.from({ length: 11 }, (_, i) => <circle key={i} cx={220 + spread(i, 21) * 360} cy={104 + spread(i, 22) * 62} r="2.200" fill="#f2ff8a" />)}
           </g>
         )}
         {next && <Ghost thing={next.thing} left={next.left} light={dusk && !(snow && phase === 'evening' && !ALOFT.has(next.thing.id))} />}
-        {!still && <Air sky={at} />}
+        {(phase === 'day' || phase === 'evening') && (sky.season === 'summer' || sky.season === 'spring') && ['#ff8a3d', '#b36bff', '#ffffff'].slice(0, sky.weather === 'second' ? 3 : 1).map((hue, i) => (
+          <g key={hue} data-toy="" transform={`translate(${350 + i * 62} ${112 - (i % 2) * 22}) rotate(${i % 2 ? -14 : 12})`}><g className="m-toy"><ellipse cx="-3.600" rx="3.600" ry="4.600" fill={hue} /><ellipse cx="3.600" rx="3.600" ry="4.600" fill={hue} /><path d="M0-4v8" stroke="#1d1a22" strokeWidth="1.500" strokeLinecap="round" /></g></g>
+        ))}
       </svg>
+      {!still && <Falling sky={at} />}
       {children}
     </div>
   );

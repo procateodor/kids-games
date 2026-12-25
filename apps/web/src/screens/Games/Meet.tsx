@@ -44,7 +44,7 @@ export default function Meet({ game, progress, locale, still }: { game: GameMeta
           <Link to={playNextPath(game.slug)} data-pad-start="" aria-label={`${s.meet.play} ${game.title[locale]}`}><Play aria-hidden className="fill-current" />{s.meet.play}</Link>
         </Button>
         <div className="flex items-center gap-3">
-          <SayAgain voice={voice} line={line} label={s.meadow.say} className="block w-18 shrink-0"><Buddy who={host.who} pose={host.pose} size={72} still={still} className="-my-1" /></SayAgain>
+          <span className="w-18 shrink-0"><SayAgain voice={voice} line={line} label={s.meadow.say} className="block"><Buddy who={host.who} pose={host.pose} size={72} still={still} className="-my-1" /></SayAgain></span>
           <div className="grid min-w-0 gap-1.5">
             <p className="text-small leading-snug font-bold text-foreground">{line}</p>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-small font-extrabold text-heading tabular-nums [&_svg]:size-5">
