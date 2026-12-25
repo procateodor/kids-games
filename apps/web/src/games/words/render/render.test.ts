@@ -77,7 +77,7 @@ describe('where everything stands', () => {
 
 describe('the picture', () => {
   it('with the text set twice as large the friend’s line leaves the board and the crate their room', () => {
-    for (const [w, h] of [[320, 250], [320, 330], [390, 600], [844, 280]] as const) {
+    for (const [w, h] of [[320, 240], [320, 330], [390, 600], [844, 280]] as const) {
       const say = { chars: 45, scale: 2 };
       const box = layoutCrate(w, h, 20, say);
       expect(box.crate!.unit).toBeGreaterThan(18);
@@ -86,6 +86,9 @@ describe('the picture', () => {
         const { cells, slots } = layBoard(q); const l = layoutLevel(w, h, cells, slots, q.letters.length, { note: say });
         expect(l.tray!.cell).toBeGreaterThan(8);
         expect(l.tray!.y - l.tray!.cell).toBeGreaterThan(l.note!.y + l.note!.h - l.tray!.cell);
+        // (the two buttons lie on no letter)
+        const keys = l.upright ? [] : [l.keyLeft, w - l.keyRight - l.key];
+        for (let i = 0; i < q.letters.length; i++) { const at = seatAt(l, i, q.letters.length); for (const x of keys) if (at.y + l.field!.r > h - l.key - 8) expect(Math.max(x - at.x, at.x - x - l.key)).toBeGreaterThan(l.field!.r - 2); }
         expect(l.field!.y - l.field!.ry - l.field!.r).toBeGreaterThan(l.upright ? l.tray!.y : 0);
       }
     }

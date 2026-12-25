@@ -18,11 +18,11 @@ import { LOOKS, materialOf, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { fetchPictures } from '../render/pictures';
 import { placeOf } from '../render/places';
-import { WordsRenderer } from '../render/renderer';
 import { STRINGS, type Idea, type WordsStrings } from '../strings';
 import { SWATCH } from '../Swatch';
-import { bookHere, fetchBook, type Book } from '../words';
+import type { Book } from '../words';
 import { Hand } from './hand';
+import { fetchTable, tableHere, type Laid } from './table';
 import { WordsSound } from './sound';
 
 export type WordsGameProps = GameProps;
@@ -81,24 +81,24 @@ function describe(s: GameState, t: WordsStrings, { clues }: Book, paused: boolea
 /** How much larger than usual the reader has set the text. */
 const textScale = (): number => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 
-/** The words of the child's language come first, in a file of their own. */
+/** The words of the child's language and what draws them come first, in files of their own. */
 export function WordsGame(props: WordsGameProps) {
   const { locale, className } = props;
-  const [book, setBook] = useState<{ locale: Locale; book: Book } | null>(() => { const it = bookHere(locale); return it && { locale, book: it }; });
+  const [laid, setLaid] = useState<Laid | null>(() => tableHere(locale));
   useEffect(() => {
     let on = true;
-    void fetchBook(locale).then((it) => { if (on) setBook({ locale, book: it }); });
+    void fetchTable(locale).then((it) => { if (on) setLaid(it); });
     return () => { on = false; };
   }, [locale]);
-  if (!book || book.locale !== locale) return <div data-game="cuvintel" aria-busy className={cn('h-full w-full bg-background', className)} />;
-  return <Table key={locale} {...props} book={book.book} />;
+  if (!laid || laid.locale !== locale) return <div data-game="cuvintel" aria-busy className={cn('h-full w-full bg-background', className)} />;
+  return <Table key={locale} {...props} book={laid.book} Drawing={laid.Drawing} />;
 }
 
 /** What is written over the table now, and where. */
 interface NoteView { text: string; word?: string; more?: string; say: string; x: number; y: number; w: number; h: number; size: number }
 
 /** Words from letters: the kit's session (kit/session.ts) run on this game's engine, picture, words, sounds and hand (hand.ts). */
-function Table({ book, ...props }: WordsGameProps & { book: Book }) {
+function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawing: Laid['Drawing'] }) {
   const { mode, levelId, difficulty = DEFAULT_DIFFICULTY, bestScore = 0, hearts, locale, onExit, onNext, className } = props;
   const t = STRINGS[locale];
   const { clues } = book;
@@ -118,7 +118,7 @@ function Table({ book, ...props }: WordsGameProps & { book: Book }) {
   const still = useStill();
   const looks = useLook('cuvintel', LOOKS);
   const look = materialOf(looks.look as LookId);
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new WordsRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new Drawing(cv, pal), readPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
   // the pictures of the units so far, in files of their own
   const unit = level?.unit ?? 0;
@@ -130,7 +130,7 @@ function Table({ book, ...props }: WordsGameProps & { book: Book }) {
   const { autopilot } = props;
   useEffect(() => { if (autopilot) void import('../engine/bot').then(({ botMove, newMind }) => { const mind = newMind(); bot.current = (s) => botMove(s, mind); }); }, [autopilot]);
   // where the first key stands: by the clearing, which on a screen held sideways is its right half
-  const [keyLeft, setKeyLeft] = useState(8);
+  const [keyLeft, setKeyLeft] = useState(8); const [keyRight, setKeyRight] = useState(8);
   // what the letters are, for the buttons a screen reader finds
   const [letters, setLetters] = useState<{ id: number; ch: string; on: boolean; gold: boolean }[]>([]);
   const lettersNow = useRef('');
@@ -200,6 +200,7 @@ function Table({ book, ...props }: WordsGameProps & { book: Book }) {
         r.setNote(n && { chars: n.chars, scale: scale.current });
         r.draw(s, alpha, now);
         if (r.layout.keyLeft !== keyLeft) setKeyLeft(r.layout.keyLeft);
+        if (r.layout.keyRight !== keyRight) setKeyRight(r.layout.keyRight);
         const at = r.layout.note; const is = n && at && !r.covered ? `${n.text}|${n.word ?? ''}|${n.more ?? ''}|${at.x}|${at.y}|${at.w}|${at.h}` : '';
         if (is !== noteNow.current) { noteNow.current = is; setNote(n && at && is ? { text: n.text, word: n.word, more: n.more, say: n.say, ...at } : null); }
       }
@@ -284,7 +285,7 @@ function Table({ book, ...props }: WordsGameProps & { book: Book }) {
           <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
           </Button>
-          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} className={cn(KEY, 'absolute right-[max(8px,env(safe-area-inset-right))] bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
+          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
             <Lightbulb aria-hidden />
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}

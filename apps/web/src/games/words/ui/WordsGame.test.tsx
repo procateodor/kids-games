@@ -5,7 +5,7 @@ import { BOOK } from '../dev/testing';
 import { layBoard } from '../engine/board';
 import { WORDS_LEVELS, wordsModule } from '../index';
 import { STRINGS } from '../strings';
-import { fetchBook } from '../words';
+import { fetchTable } from './table';
 import { KEY, WordsGame } from './WordsGame';
 
 const wordsOf = (loc: Locale, id: string) => layBoard(BOOK[loc].rounds.get(id)![0]!).slots.map((s) => s.word);
@@ -13,7 +13,7 @@ const wordsOf = (loc: Locale, id: string) => layBoard(BOOK[loc].rounds.get(id)![
 beforeAll(async () => {
   // jsdom has no 2D canvas: the board stays blank and the rest of the game still works
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
-  await Promise.all([fetchBook('ro'), fetchBook('en')]);
+  await Promise.all([fetchTable('ro'), fetchTable('en')]);
 });
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
