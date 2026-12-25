@@ -294,6 +294,11 @@ describe('the bot', () => {
     expect(createGame(configFromLevel(l)).friend).toEqual(createGame(configFromLevel(l)).friend);
   });
 
+  it('a painting afternoon has four different friends (D-243: Țup came twice)', () => {
+    const who = LEVELS.find((l) => l.id === 'u8-6')!.friends.map((f) => f.who);
+    expect(new Set(who).size).toBe(who.length);
+  });
+
   it('does nothing once the level is over', () => {
     const s = play(configFromLevel(levelById('u1-1')!));
     const before = JSON.stringify(s);

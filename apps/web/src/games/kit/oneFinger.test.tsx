@@ -87,15 +87,13 @@ describe('a press that cannot do what it asks is heard (D-243)', () => {
   test('Snake: straight back', async () => {
     const knock = heard('knock');
     await open('sarpele', 200);
-    for (const key of ['ArrowRight', 'ArrowUp']) fireEvent.keyDown(window, { key });
-    expect(knock).not.toHaveBeenCalled();
-    fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    pass(100);
-    knock.mockClear();
-    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    // (on an upright screen the first field is laid on its side: the snake sets out downwards)
     fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(knock).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(knock).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(knock.mock.calls.length).toBeLessThan(3);
+    expect(knock).toHaveBeenCalledTimes(1);
   });
 
   test('Orchard: a swipe over the crate’s edge', async () => {

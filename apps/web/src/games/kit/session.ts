@@ -314,7 +314,9 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
       l.before?.(r.s, readPad());
       if (l.props.autopilot) l.bot?.(r.s);
       const ev = l.tick(r.s);
-      l.sound.powers((r.s as { power?: Record<string, number> }).power);
+      // (a game that counts its powers down in steps: the end of one is heard)
+      const { power } = r.s as { power?: Record<string, number> };
+      if (power) l.sound.powers(power);
       if (ev.length) l.onEvents?.(ev, r.s, now, ioRef.current);
       tellRecord(r, l.props.mode, l.props.bestScore, l.t, { shout, say, cheer: ioRef.current.cheer, falls: () => { l.sound.record(); l.onRecord?.(now); } });
     },

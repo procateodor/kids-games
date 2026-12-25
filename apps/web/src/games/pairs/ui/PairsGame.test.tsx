@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { GameSound } from '../../kit/sound';
 import { configFromLevel } from '../engine/config';
 import { createGame } from '../engine/game';
 import { cellOf, fitGrid } from '../engine/layout';
@@ -85,6 +86,11 @@ describe('PairsGame', () => {
     expect(screen.getByRole('button', { name: nameOf(a, 4, 'matched') })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: nameOf(b, 4, 'matched') })).toBeInTheDocument();
     expect(screen.getByText(ro.announce.pair(ro.face[a.face], null, 1, 4))).toBeInTheDocument();
+    // touched again, a friend found chuckles, and nothing is turned (D-243)
+    const chuckle = vi.spyOn(GameSound.prototype, 'chuckle');
+    fireEvent.pointerDown(screen.getByRole('button', { name: nameOf(a, 4, 'matched') }));
+    expect(chuckle).toHaveBeenCalledTimes(1);
+    chuckle.mockRestore();
     // (two cards nobody had seen before are no mistake)
     expect(screen.getByRole('img', { name: /Perechi găsite: 1 din 4\. Greșeli: 0\./ })).toBeInTheDocument();
     // paused, the cards that have not found their pair lie face down and the table says so

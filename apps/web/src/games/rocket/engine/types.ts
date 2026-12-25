@@ -219,6 +219,8 @@ export interface GameState extends Body {
   powerFrom: Record<PowerKind, number>;
   /** No burr can hurt the rocket until then (after a shield breaks). */
   safeUntilMs: number;
+  /** The latest its safety lasts, however long it stays in what it was let through. */
+  clearByMs: number;
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
 }

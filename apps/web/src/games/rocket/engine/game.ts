@@ -90,7 +90,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },
-    safeUntilMs: 0, spare: 0,
+    safeUntilMs: 0, clearByMs: 0, spare: 0,
   };
   // the first gates stand before the first step, so the course shows behind the start panel
   lay(s);
@@ -509,8 +509,8 @@ export function tick(s: GameState): RocketEvent[] {
     const dy = s.y - by;
     const d = Math.hypot(dx, dy);
     if (d >= ROCKET_R + BURR_R - FORGIVE) continue;
-    // let through: the mercy lasts until the rocket is clear of it again
-    if (safe) { s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + 2 * STEP_MS); continue; }
+    // let through: the mercy lasts until the rocket is clear of it again (it can stand still in the air, so not for ever)
+    if (safe) { s.safeUntilMs = Math.max(s.safeUntilMs, Math.min(s.timeMs + 2 * STEP_MS, s.clearByMs)); continue; }
     // the last thing asked for came in this very step: that is what counts
     if (goalMet(s)) break;
     if (powerOn(s, 'shield') || s.spare > 0) {
@@ -519,6 +519,7 @@ export function tick(s: GameState): RocketEvent[] {
       if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
+      s.clearByMs = s.timeMs + SAFE_MS * 2;
       s.burrs.splice(i, 1);
       // thrown clear, the way it came from
       const n = d > 0.01 ? 1 / d : 0;

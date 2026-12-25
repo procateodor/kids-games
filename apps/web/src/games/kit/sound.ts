@@ -178,8 +178,7 @@ export class GameSound {
   /** Something touched that has nothing to do just now, and likes it: a small chuckle, two notes up and one down. */
   chuckle() { [660, 784, 698].forEach((f, i) => this.tone(f, 0.07, { type: 'triangle', delay: i * 0.075, gain: 0.08 })); }
   /** The steps each power still runs, told after every step of a run: `fade()` once one of them has just run out. */
-  powers(left?: Readonly<Record<string, number>>) {
-    if (!left) return;
+  powers(left: Readonly<Record<string, number>>) {
     let n = 0;
     for (const k in left) if (left[k]! > 0) n++;
     if (left === this.left && n < this.lit) this.fade();

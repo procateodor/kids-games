@@ -76,7 +76,7 @@ const CASES: Record<string, Case> = {
     play(30, () => { rocket.setThrust(s, true, true); rocket.tick(s); });
     s.burrs.length = s.items.length = 0;
     s.burrs.push({ id: 9001, x: s.x + (kind === 'tie' ? 0.6 : 0.2), cy: s.y, amp: 0, phase: 0, rate: 0 });
-    if (kind === 'mercy') s.safeUntilMs = s.timeMs + 3 * STEP;
+    if (kind === 'mercy') { s.safeUntilMs = s.timeMs + 3 * STEP; s.clearByMs = s.timeMs + 1000; }
     else { s.fireflies = (s.cfg.goal as { count: number }).count - 1; s.items.push({ id: 9002, kind: 'firefly', x: s.x + 0.5, y: s.y } as (typeof s.items)[number]); }
     return { s, step: () => rocket.tick(s), bumps: () => s.hurt };
   } },
@@ -95,6 +95,17 @@ describe.each(Object.entries(CASES))('%s', (_name, c) => {
     expect(g.s.status).toBe('won');
     expect(g.bumps()).toBe(0);
   });
+});
+
+it('rocket: hanging still inside a burr is no hiding place, the safety ends in time', () => {
+  const s = rocket.createGame(rocketCfg.configFromLevel(levelOf(ROCKET, 'fireflies')));
+  play(30, () => { rocket.setThrust(s, true, true); rocket.tick(s); });
+  s.burrs.length = 0;
+  s.spare = 1;
+  let n = 0;
+  for (; n < 600 && s.status === 'playing'; n++) { s.burrs.length = 0; s.burrs.push({ id: 9001, x: s.x, cy: s.y, amp: 0, phase: 0, rate: 0 }); rocket.tick(s); }
+  expect(s.status).toBe('lost');
+  expect(n).toBeGreaterThan(100);
 });
 
 it('hills: the last acorn taken on the roof wins the drive', () => {
