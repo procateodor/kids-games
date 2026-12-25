@@ -327,17 +327,29 @@ describe('the first matches, for a child who cannot read', () => {
 describe('the score', () => {
   test('counts a nudge as it lands, not as it is chosen', () => {
     vi.useFakeTimers();
+    // (the picture says when a nudge lands: here it draws, on a context that keeps nothing)
+    const nothing: unknown = new Proxy(() => {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : nothing), set: () => true, apply: () => nothing });
+    const draws = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => nothing) as unknown as typeof HTMLCanvasElement.prototype.getContext);
+    onTestFinished(() => { draws.mockRestore(); });
     keep({});
-    render(<ArenaGame mode="adventure" levelId="u1-3" locale="ro" seed={3} onExit={() => {}} onFinish={() => {}} />);
+    render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" seed={3} onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
-    myTurn();
-    const turns = () => document.querySelector('[data-hud-count]')?.textContent ?? '';
-    const was = [turns(), line()];
-    fireEvent.click(key(/^Înainte: /));
-    // (the line and the bar change together, never the bar alone)
-    for (let i = 0; i < 30; i++) { act(() => { vi.advanceTimersByTime(17); }); if (line() === was[1]) expect(turns()).toBe(was[0]); }
-    expect(line()).not.toBe(was[1]);
+    const score = () => Number(/\d+/.exec(screen.getAllByText(/^Scor$/i)[0]!.parentElement!.textContent)![0]);
+    let early = 0;
+    let landed = 0;
+    for (let turn = 0; turn < 8 && !landed; turn++) {
+      myTurn();
+      const push = key(/^Împinge: /);
+      fireEvent.click(push.hasAttribute('aria-disabled') ? key(/^Înainte: /) : push);
+      const was = [score(), line()] as const;
+      // (the line tells it as it lands: until then the bar keeps it to itself)
+      for (let i = 0; i < 60 && line() === was[1]; i++) { if (score() !== was[0]) early++; act(() => { vi.advanceTimersByTime(17); }); }
+      wait(500);
+      if (score() > was[0]) landed++;
+    }
+    expect(landed).toBe(1);
+    expect(early).toBe(0);
   });
 });
 

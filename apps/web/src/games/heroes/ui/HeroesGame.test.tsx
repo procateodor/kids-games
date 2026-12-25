@@ -309,6 +309,8 @@ describe('HeroesGame', () => {
     for (let i = 0; i < 60 * 6; i++) { tick(s); had = Math.max(had, cheerOf(s)); }
     expect(s.cheered).toBe(0);
     expect(had).toBeGreaterThan(5);
+    expect(readHud(s, STRINGS.en).goal).toMatchObject({ value: cheerOf(s), max: 100 });
+    expect(cheerOf(s)).toBeGreaterThan(0);
     for (let i = 0; i < 60 * 180 && s.status === 'playing'; i++) { for (let k = 0; k < s.team.length; k++) release(s, k); tick(s); }
     expect(s.status).toBe('won');
     expect(cheerOf(s)).toBe(100);

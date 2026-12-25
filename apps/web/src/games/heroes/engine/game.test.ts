@@ -289,6 +289,8 @@ describe('the Grumps\' habits and the bosses', () => {
     const was = [s.timeMs, s.score, s.clock, s.units.filter((u) => u.side === 0).map((u) => u.hp).join()];
     for (const u of s.units) u.spark = 100;
     expect(canRelease(s, 0)).toBe(false);
+    // (a second of the engine, and the card's own delay after it: about two before the veil)
+    expect(FEAST_STEPS).toBeGreaterThanOrEqual(48);
     skipFeast(s);
     expect(s.feast).toBe(FEAST_STEPS);
     for (let i = 0; i < FEAST_STEPS - 1; i++) { tick(s); expect([s.timeMs, s.score, s.clock, s.units.filter((u) => u.side === 0).map((u) => u.hp).join()]).toEqual(was); }
