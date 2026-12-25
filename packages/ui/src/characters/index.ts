@@ -12,4 +12,4 @@ export {
   type BubbleTail,
 } from './SpeechBubble';
 export { CHARACTER_IDS, POSES, EXPRESSIONS, type CharacterId, type CharacterSpec, type Drawing, type Pose, type Expression, type Pt } from './types';
-export type { Mouth, PartPose } from './poses';
+export { POSE_DEFS, type Mouth, type PartPose } from './poses';
