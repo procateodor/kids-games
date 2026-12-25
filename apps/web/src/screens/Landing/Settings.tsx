@@ -17,6 +17,8 @@ import { Diagnostics } from '@/ui/Diagnostics';
 import { deleteProgress } from '@/ui/deleteProgress';
 import type { Locale } from '@poiana/shared';
 import { showToast } from '@/ui/toastStore';
+import { several } from '@/platform/storage/who';
+import { WHO_WORDS } from '@/screens/Family/words';
 import { Swatches } from './Swatches';
 import '@/design/ui.css';
 
@@ -75,9 +77,10 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
     if (on) setLookBefore(theme === 'dark' ? 'dark' : 'light');
     s.set('theme', on ? 'contrast' : lookBefore);
   };
-  // the adult area: the platform build only, never in classroom mode (doc 21 T21)
-  const adults = import.meta.env.VITE_PLATFORM === 'on' && !s.classroomMode;
+  // the adults' corner, never in classroom mode (doc 21 T21)
+  const adults = !s.classroomMode;
   const reset = s.activeClassId === 'local';
+  const one = several() ? WHO_WORDS[s.locale].reset : undefined;
   const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
   const volume = (key: 'sfxVolume' | 'voiceVolume', kind: 'sfx' | 'voice', label: string, disabled: boolean) => (
     <Steps label={label} disabled={disabled} value={levelOf(s[key])}
@@ -154,8 +157,8 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
           {/* a sign over the words from a tablet up; a phone keeps the panel short */}
           <DialogIllustration tone="danger" className="size-20 max-sm:hidden [&_svg]:size-10"><Trash2 /></DialogIllustration>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('reset.title')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('reset.body')}</AlertDialogDescription>
+            <AlertDialogTitle>{one?.title ?? t('reset.title')}</AlertDialogTitle>
+            <AlertDialogDescription>{one?.body ?? t('reset.body')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction variant="danger"
