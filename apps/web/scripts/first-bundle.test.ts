@@ -38,4 +38,12 @@ describe('the first bundle', () => {
       .filter((line) => /^import ['"]/.test(line) || /^(?!import|export|const|function|type|interface|enum|async|class|declare)[a-z$_][\w$.]*\s*[.([=]/i.test(line)).map((line) => `${f.slice(ROOT.length)}: ${line}`));
     expect(doing).toEqual([]);
   });
+
+  // One pin behind the others' (react-dialog 1.3.4 beside radix-ui's 1.3.6) had npm install ten pieces twice, some of
+  // them thirty-six times over: bytes, and a sheet and a question that knew nothing of each other (ui/oneStack.test.tsx).
+  it('has one copy of each piece of Radix', () => {
+    const { packages } = JSON.parse(read('package-lock.json')) as { packages: Record<string, unknown> };
+    const nested = Object.keys(packages).filter((path) => /.node_modules\/@radix-ui\//.test(path));
+    expect(nested).toEqual([]);
+  });
 });
