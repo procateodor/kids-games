@@ -11,6 +11,8 @@ export interface ProfileStrings {
   title: string;
   /** The character for whoever cannot see it: its name, then what it wears. */
   figure: (name: string, look: string) => string;
+  /** While a friend chosen by a grown-up stands in for the child. */
+  make: string; holding: (friend: string) => string;
   /** The keys on the stage. */
   back: string; forward: string; surprise: string; rename: string;
   signs: { label: string; names: Record<OpenId, string> };
@@ -33,6 +35,7 @@ export interface ProfileStrings {
 const ro: ProfileStrings = {
   title: 'Profilul meu',
   figure: (name, look) => `${name}: ${look}`,
+  make: 'Fă-ți personajul', holding: (n) => `${n} îți ține locul până îți faci personajul tău.`,
   back: 'Cum era înainte', forward: 'Înapoi la ce ai schimbat', surprise: 'Surprinde-mă', rename: 'Schimbă numele',
   signs: { label: 'Ce schimbăm?', names: {
     new: 'Nou!', kind: 'Cine sunt', sets: 'Costume', hat: 'Pălării', hair: 'Păr', glasses: 'Ochelari', clothes: 'Haine', back: 'Pe spate', hand: 'În mână',
@@ -57,6 +60,7 @@ const ro: ProfileStrings = {
 const en: ProfileStrings = {
   title: 'My profile',
   figure: (name, look) => `${name}: ${look}`,
+  make: 'Make your character', holding: (n) => `${n} is here for you until you make a character of your own.`,
   back: 'As it was before', forward: 'Forward again', surprise: 'Surprise me', rename: 'Change the name',
   signs: { label: 'What shall we change?', names: {
     new: 'New!', kind: 'Who I am', sets: 'Costumes', hat: 'Hats', hair: 'Hair', glasses: 'Glasses', clothes: 'Clothes', back: 'On my back', hand: 'In my hand',

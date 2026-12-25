@@ -182,8 +182,8 @@ describe('the way in on the device', () => {
     await make(); family.addKid('oac');
     family.page.can = async () => false;
     await at('/cont');
-    press('Șterge: Țup');
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Șterge' }));
+    press('Șterge copilul: Țup');
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Șterge copilul' }));
     await screen.findByText(/Acum nu e internet/);
     expect([family.family().kids.length, loads]).toEqual([2, []]);
   });
@@ -215,14 +215,30 @@ describe('the way in on the device', () => {
   it('taking a child off asks first, and names whose things go', async () => {
     await make(); family.addKid('oac');
     await at('/cont');
-    press('Șterge: Oac');
-    const ask = within(await screen.findByRole('alertdialog', { name: 'Ștergi tot ce a strâns Oac?' }));
+    press('Șterge copilul: Oac');
+    const ask = within(await screen.findByRole('alertdialog', { name: 'Ștergi copilul „Oac” de aici?' }));
     fireEvent.click(ask.getByRole('button', { name: 'Păstrează' }));
     expect(family.family().kids).toHaveLength(2);
-    press('Șterge: Oac');
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Șterge' }));
-    await screen.findByText('Ce a strâns Oac a fost șters.');
+    press('Șterge copilul: Oac');
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Șterge copilul' }));
+    await screen.findByText('Copilul „Oac” a fost șters de aici.');
     expect([family.family().kids.length, loads]).toEqual([1, []]);
+  });
+
+  it('a child who goes by a name of their own is known to the adult by the friend chosen for them; the two ways to delete say which is which', async () => {
+    const kid = (family.addKid('oac') as { id: string }).id;
+    localStorage.setItem(keyOf('poiana.avatar.v1', kid), JSON.stringify({ state: { look: { pieces: { kind: 'elephant' } }, name: { noun: 'elephant', word: 'merry' } }, version: 1 }));
+    await make();
+    await at('/cont');
+    const row = within(document.querySelector<HTMLElement>('[data-kid="oac"]')!);
+    expect(row.getByText('Prietenul ales: Oac')).toBeTruthy();
+    expect(document.querySelector('[data-kid="tup"]')!.textContent).not.toMatch(/Prietenul/);
+    fireEvent.click(row.getByRole('button', { name: /^Șterge copilul: Elefan/ }));
+    expect(within(await screen.findByRole('alertdialog')).getByText(/„Șterge doar progresul unui copil”/)).toBeTruthy();
+    press('Păstrează');
+    fireEvent.click(screen.getByRole('link', { name: 'Șterge doar progresul unui copil' }));
+    await heading('Șterge progresul');
+    expect(screen.getByText('Prietenul ales: Oac')).toBeTruthy();
   });
 
   it('a record it cannot read is said kindly; one of a newer version is left alone', async () => {

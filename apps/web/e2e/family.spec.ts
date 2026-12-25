@@ -71,7 +71,7 @@ test('from the settings to a second child: an account of this device, a face, a 
 test('a switch works offline once the app is saved on the device', async ({ page, context }) => {
   test.setTimeout(120_000);
   await seed(page);
-  await page.addInitScript(() => { if (!localStorage.getItem('poiana.who.v1')) localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }] })); });
+  await page.addInitScript(() => { if (!localStorage.getItem('poiana.who.v1')) localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', at: Date.now(), kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }] })); });
   await page.goto('/jocuri');
   await expect(page.getByTestId('offline-badge')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -80,6 +80,12 @@ test('a switch works offline once the app is saved on the device', async ({ page
   await page.getByTestId('who-key').click();
   await page.getByRole('button', { name: 'Oac', exact: true }).click();
   await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
+  // the next day, still without the internet: asked first, and the other child's page comes from the saved copy
+  await page.evaluate(() => { localStorage.setItem('poiana.who.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('poiana.who.v1')!), at: Date.now() - 20 * 3_600_000 })); });
+  await page.goto('/jocuri/misiuni/');
+  await page.getByRole('button', { name: 'Țup', exact: true }).click();
+  await expect(page).toHaveURL(/\/jocuri\/misiuni\/$/);
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Țup');
 });
 
 /** Leaves the storage of this origin without room for one more character. */
@@ -87,7 +93,8 @@ const fill = (page: Page) => page.evaluate(() => {
   let v = '';
   for (let n = 1 << 23; n >= 1; n >>= 1) { try { localStorage.setItem('filler', v + 'x'.repeat(n)); v += 'x'.repeat(n); } catch { /* half as much, then */ } }
 });
-const TWO = JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }] });
+const KIDS2 = [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }];
+const TWO = JSON.stringify({ v: 1, now: '', at: Date.now(), kids: KIDS2 });
 
 test('with the storage full a switch waits, says so, and loses nothing', async ({ page }) => {
   await seed(page);
@@ -106,6 +113,65 @@ test('with the storage full a switch waits, says so, and loses nothing', async (
   await page.getByRole('button', { name: 'Oac', exact: true }).click();
   await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
   expect(await kept()).toHaveLength(1);
+});
+
+/** Two children; somebody was last here `away` hours ago. All that a page draws is noted from its first moment. */
+const family2 = (page: Page, away: number) => page.addInitScript(([kids, hours]) => {
+  if (!localStorage.getItem('poiana.who.v1')) localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', at: Date.now() - Number(hours) * 3_600_000, kids }));
+  const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
+  const look = () => { for (const h of document.querySelectorAll('h1, [data-slot="tab-bar"]')) { const w = h.tagName === 'H1' ? h.textContent! : 'tabs'; if (seen.at(-1) !== w) seen.push(w); } };
+  new MutationObserver(look).observe(document, { childList: true, subtree: true });
+}, [KIDS2, away] as const);
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+const asks = (page: Page) => expect(page.getByRole('heading', { name: 'Cine se joacă?' })).toBeVisible();
+
+test('the next day begins with „Cine se joacă?”: nothing of the last child’s page before it, then on to the page asked for', async ({ page }) => {
+  await seed(page);
+  await family2(page, 20);
+  await page.goto('/jocuri/clasament/');
+  await asks(page);
+  expect(await seen(page)).toEqual(['Cine se joacă?']);
+  expect(await axe(page)).toEqual([]);
+  // by keyboard: from the heading, the first key is the first face
+  await expect(page.getByRole('heading', { name: 'Cine se joacă?' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Țup, a jucat ultima dată' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/jocuri\/clasament\/$/);
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
+  // once: not on a reload, nor on the next page
+  await page.reload();
+  await expect(page.getByTestId('who-key')).toBeVisible();
+  await page.goto('/jocuri/');
+  await expect(page.getByTestId('who-key')).toBeVisible();
+  expect(await seen(page)).not.toContain('Cine se joacă?');
+});
+
+test('a page left open asks when it comes back to the front; a game is left alone until it is left', async ({ page }) => {
+  await page.clock.install();
+  await seed(page);
+  await family2(page, 0);
+  await page.goto('/jocuri/');
+  await expect(page.getByTestId('who-key')).toBeVisible();
+  const back = async () => {
+    await page.clock.setSystemTime(await page.evaluate(() => Date.now() + 20 * 3_600_000));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+  };
+  await back();
+  await asks(page);
+  expect(await page.locator('#root').evaluate((r) => getComputedStyle(r).visibility)).toBe('visible');
+  await page.getByRole('button', { name: /^Țup/ }).click();
+  await page.clock.runFor(1000);
+  await expect(page.getByTestId('who-key')).toBeVisible();
+  await page.goto('/joaca/sarpele/nivel/u1-1');
+  await expect(page.locator('[data-landing-header]')).toHaveCount(0);
+  await page.clock.runFor(1000);
+  await back();
+  await page.clock.runFor(1000);
+  await expect(page).toHaveURL(/\/joaca\/sarpele\/nivel\/u1-1$/);
+  await page.goBack();
+  await asks(page);
 });
 
 test('everything of a child deleted in one tab does not come back from another', async ({ page, context }) => {

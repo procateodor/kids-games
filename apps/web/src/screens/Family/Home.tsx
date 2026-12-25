@@ -110,6 +110,8 @@ function Kids() {
             <Face kid={k} size={48} className="size-12" />
             <span className="grid min-w-0 flex-[1_1_4rem]">
               <span className="text-body font-extrabold wrap-anywhere text-heading">{name(k)}</span>
+              {/* (a child goes by the name they turned for themselves: the adult knows them by the friend they once chose) */}
+              {hasCharacter(k) && kids.length > 1 && <span className="text-caption text-muted-foreground">{t.home.friend(NAMES[k.face])}</span>}
               {k.id === who && kids.length > 1 && <span className="text-caption font-bold text-muted-foreground">{t.home.now}</span>}
             </span>
             <span className="ml-auto flex">
@@ -136,7 +138,9 @@ function Kids() {
       )}
       <Link to={FRESH_PATH} className={cn(LINK, 'justify-self-start')}>{t.fresh.link}</Link>
       {kids.length >= KIDS_MAX && <p className="text-caption text-muted-foreground">{t.home.full}</p>}
-      <Ask open={!!asked} onClose={() => setAsked(null)} title={t.home.removeTitle(asked ? name(asked) : '')} body={t.home.removeBody} yes={t.home.removeYes} onYes={() => void remove()} />
+      <Ask open={!!asked} onClose={() => setAsked(null)} title={t.home.removeTitle(asked ? name(asked) : '')} body={t.home.removeBody} yes={t.home.removeYes} onYes={() => void remove()}>
+        <p className="text-small text-muted-foreground">{t.home.removeOr}</p>
+      </Ask>
     </section>
   );
 }

@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Locale } from '@poiana/shared';
+import { myFriend } from '@/avatar/friend';
+import { useAvatar } from '@/avatar/store';
 import { openCloset, useCloset } from '@/avatar/useCloset';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
@@ -12,6 +15,8 @@ import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { Dressing } from './Dressing';
 import { ProfileCard } from './ProfileCard';
+import { Standin } from './Standin';
+import { PROFILE_STRINGS } from './strings';
 
 // (asked for with the page's own code, not after its first picture)
 void openCloset().catch(() => {});
@@ -32,12 +37,18 @@ export function ProfilePage() {
   const now = useNow(30_000);
   const closet = useCloset();
   const s = GAMES_STRINGS[locale];
+  const made = useAvatar((a) => !!a.look);
+  const friend = made ? null : myFriend();
+  const [making, setMaking] = useState(false);
+  // (the key that was pressed is gone: the page goes on from its heading)
+  useEffect(() => { if (making) document.getElementById('me-title')?.focus({ preventScroll: true }); }, [making]);
   const played = data.stats.runs > 0 || data.xp.total > 0;
   return (
     <GamesFrame titleId="me-title" page="me" data={data} now={now} locale={locale} still={still}>
-      <Dressing closet={closet} data={data} locale={locale} still={still} titleId="me-title" />
+      {friend && !making ? <Standin friend={friend} closet={closet} titleId="me-title" s={PROFILE_STRINGS[locale]} still={still} onMake={() => setMaking(true)} />
+        : <Dressing closet={closet} data={data} locale={locale} still={still} titleId="me-title" />}
       <div className={played ? 'grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2 lg:gap-10' : 'grid max-w-2xl grid-cols-[minmax(0,1fr)]'}>
-        <ProfileCard closet={closet} data={data} now={now} locale={locale} />
+        <ProfileCard closet={closet} data={data} now={now} locale={locale} friend={friend} />
         {played && <Collection data={data} locale={locale} />}
       </div>
       {played && (

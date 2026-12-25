@@ -85,7 +85,9 @@ describe('a page whose code could not come', () => {
   it('a game that could not come opens at the next try', async () => {
     const game = GAMES[0]!;
     const load = vi.spyOn(game, 'load').mockRejectedValueOnce(new TypeError('Failed to fetch dynamically imported module')).mockResolvedValue({ levels: [] } as never);
-    const root = routes[0] as { children: Array<{ path?: string; lazy?: () => Promise<unknown> }> };
+    interface Place { path?: string; lazy?: () => Promise<unknown>; children?: Place[] }
+    const all = (list: Place[]): Place[] => list.flatMap((r) => [r, ...all(r.children ?? [])]);
+    const root = { children: all(routes as unknown as Place[]) };
     const play = root.children.find((r) => r.path === `/joaca/${game.slug}/nivel/:levelId`)!.lazy!;
     await expect(play()).rejects.toThrow('Failed to fetch');
     await expect(play()).resolves.toHaveProperty('Component');

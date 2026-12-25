@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@poiana/shared';
 import { Character, cn, type CharacterId } from '@poiana/ui';
 import { fitLook } from '@/avatar/dress';
+import { FriendFace } from '@/avatar/FriendFace';
 import { nameFor, nameText } from '@/avatar/names';
 import { avatarOf, useAvatar, type AvatarMemory } from '@/avatar/store';
 import { openCloset, useCloset } from '@/avatar/useCloset';
@@ -31,6 +32,7 @@ export function KidFace({ kid, size, className, chosen = false, still = true }: 
   useEffect(() => { if (look) openCloset().catch(() => setLost(true)); }, [look]);
   const fitted = useMemo(() => look && closet && fitLook(look, closet.WARDROBE), [look, closet]);
   const box = cn('pointer-events-none', className);
+  if ((!look || (lost && !closet)) && size < 48) return <FriendFace who={kid.face} size={size} className={box} />;
   if (!look || (lost && !closet)) return <Character who={kid.face} pose={chosen ? 'celebrate' : 'idle'} react={chosen ? 1 : 0} motion={!still && chosen} size={size} shadow={false} className={box} />;
   if (!closet || !fitted) return <span aria-hidden className={cn('block aspect-square rounded-full bg-track', box)} style={{ width: size }} />;
   return <closet.AvatarFace look={fitted} size={size} className={cn('transition-transform duration-300 motion-reduce:transition-none', chosen && !still && '-translate-y-2 scale-105', box)} />;

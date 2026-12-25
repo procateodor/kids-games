@@ -17,13 +17,17 @@ Playing never needs an account. Signing up, signing out, starting over or deleti
 
 The other children lose nothing either way. The key in the settings leads here; where several children play the settings do not show it at all, so that one child cannot delete another's things. The progress of a class on the server is still deleted from the class's own page.
 
+**Whose turn it is.** Where several children play, the games open on „Cine se joacă?” when nobody has been here for half an hour: the first time each day, and after a longer break. The one who played last is marked, one press is enough, and the page that was asked for comes next (`/cine/?spre=…`). It never interrupts a game, and it is not there with one child or in class mode. The rule and the reason for the half hour are in `apps/web/src/platform/storage/turn.ts`.
+
+The language belongs to the device, not to a child: it stays when the face changes.
+
 **If an earlier version of the site is served again.** It knows one child only, the first, under the plain names. The others wait untouched until the newer version is back. If the first child had been taken off or had begun again, the earlier version starts empty; what is played there becomes a child of its own when the newer version returns, and nothing of it is deleted.
 
 The adults' pages close behind the adult: when the page is hidden (unless a form is being filled in, since the password may be in another app) and after about five minutes with nobody at it.
 
 | Kept on the device (localStorage) | Whose | What |
 |---|---|---|
-| `poiana.who.v1` | the device | who plays now, the faces, and the marks of children taken off, so that nothing of theirs comes back |
+| `poiana.who.v1` | the device | who plays now, the faces, the marks of children taken off, so that nothing of theirs comes back, and, where several children play, when somebody was last here |
 | `poiana.account.v1` | the device | the password's salted hash and its number of rounds, the count of wrong tries, a mark for „signed in”. Never the password, and not the address |
 | `poiana.gamification.v1`, `.hub.v1`, `.settings.v1`, `.progress.v1`, … | the first child | today's names, unchanged |
 | the same names with `@` and a child's mark | each other child | the same, for them |
