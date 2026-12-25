@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
+import { GameSound } from '../../kit/sound';
 import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { HEROES_LEVEL_COUNT } from '../count';
@@ -181,6 +182,9 @@ describe('HeroesGame', () => {
     expect(kept()).toMatchObject({ auto: true, fast: true });
     fireEvent.keyDown(window, { key: 'a' });
     expect(kept().auto).toBe(false);
+    // held down, each is one press
+    for (const key of ['a', 's']) fireEvent.keyDown(window, { key, repeat: true });
+    expect(kept()).toMatchObject({ auto: false, fast: true });
   }, 60_000);
 
   test('a Grump puffing up is said beside the bar; a second into it a full spark’s sign turns to „Acum!”, and released then it is well caught', () => {
@@ -524,6 +528,7 @@ describe('the camp', () => {
   });
 
   test('the gear of each role shows its tier, what it gives, who wears it and the next tier’s price', () => {
+    const rung = vi.spyOn(GameSound.prototype, 'unlock');
     keep({ coins: 500, gear: [0, 2, 5, 0, 0] });
     render(<Camp locale="en" />);
     fireEvent.click(screen.getByRole('radio', { name: 'Gear' }));
@@ -536,6 +541,9 @@ describe('the camp', () => {
     expect(screen.getByText('At the top')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Buy: Cushion with dots, 120 coins' }));
     expect(kept()).toMatchObject({ coins: 380, gear: [1, 2, 5, 0, 0] });
+    // (what is paid for rings)
+    expect(rung).toHaveBeenCalledTimes(1);
+    rung.mockRestore();
     expect(screen.getByText('You got: Cushion with dots.')).toBeInTheDocument();
     // 380 coins do not buy the bells' third tier: its price is shown, and what is missing
     expect(screen.queryByRole('button', { name: /^Buy: Jingle Bells/ })).not.toBeInTheDocument();

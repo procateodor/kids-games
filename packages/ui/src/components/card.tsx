@@ -18,7 +18,7 @@ export const cardVariants = cva('rounded-2xl text-foreground', {
       super: 'bg-super-soft text-super-text',
     },
     interactive: {
-      true: 'cursor-pointer transition-[translate,border-color,background-color] duration-150 hover:bg-muted active:translate-y-0.5 active:border-b-2 active:mb-0.5',
+      true: 'cursor-pointer transition-[translate,border-color,background-color] duration-150 hover:bg-muted active:translate-y-0.5 active:border-b-2 active:mb-0.5 has-data-[pressed=true]:translate-y-0.5 has-data-[pressed=true]:border-b-2 has-data-[pressed=true]:mb-0.5',
       false: '',
     },
     padding: { none: '', sm: 'p-3', md: 'p-4', lg: 'p-6' },

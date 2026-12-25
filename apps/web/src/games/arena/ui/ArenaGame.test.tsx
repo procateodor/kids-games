@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
+import { GameSound } from '../../kit/sound';
 import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { ARENA_LEVEL_COUNT } from '../count';
@@ -420,6 +421,7 @@ describe('the camp', () => {
 
   test('the shop sells at the price shown, says why a thing cannot be bought, and the gear tab puts things on and off', () => {
     const first = GEAR[0]!;
+    const rung = vi.spyOn(GameSound.prototype, 'unlock');
     keep({ coins: first.price + 5 });
     render(<Camp locale="en" first="shop" />);
     const row = document.querySelector(`[data-item="${first.id}"]`) as HTMLElement;
@@ -437,6 +439,9 @@ describe('the camp', () => {
     expect(kept().wear[0]).toBe(-1);
     fireEvent.click(within(slot).getByRole('button', { name: 'Wear: Reed Noodle' }));
     expect(kept().wear[0]).toBe(0);
+    // (what is paid for rings; what is only put on does not)
+    expect(rung).toHaveBeenCalledTimes(1);
+    rung.mockRestore();
   });
 
   test('the hats: the straw hat first, a champion’s own once it is beaten; bought, worn over the helmet and taken off', () => {

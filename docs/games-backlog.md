@@ -128,6 +128,7 @@ are those games.
 | Bucățele (Bits and Pieces) | `games/pieces` | Puzzle (shapes), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (places to touch at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 40.6 kB | 63 tests; browser checks at six sizes pass; full gate passes | Completed |
 | Câte sunt? (How Many?) | `games/howmany` | Maths (counting), ages 3–6, gentle | 64 levels in 8 units | None (levels only, D-193) | Done | Done (controller covered by a unit test with a fake pad) | Yes (keys at least 64 px; drag or tap-tap) | Yes | Yes | DOM and SVG, no frame loop; chunk 42.2 kB | 196 tests; builder's and lead's browser checks pass; full gate passes | Completed |
 | Trosc! (Snap!) | `games/snap` | Hand and eye, ages 3–10 | 64 levels in 8 places | Done (three paces, no clock) | Done | Done, not listened to (controller tried with a fake pad) | Yes (pull anywhere; one key under the thumb) | Yes | Yes | Fixed step; pictures and voices in packs; chunk 67.8 kB | 582 tests; two outside reviews, the lead's browser checks pass; full gate passes | Completed |
+| Cuvințel (Pebble Words) | `games/words` | Reading and spelling, ages 5–10 | 64 levels in 8 places | Done (three paces, no clock) | Done | Done, not listened to (controller tried with a fake pad) | Yes (draw, tap or type; stones at least 44 px to a tap) | Yes | Yes | Fixed step; words and pictures in packs; chunk 55 kB | 104 tests; builder's browser checks | Testing |
 
 **The full gate** (2026-12-23, after the sixth round, D-209, on a clean checkout of 1314258): lint and types clean; 3,206 unit tests pass; the first
 load is 259.5 kB of 265 and every game's chunk is within 70 kB; the browser suite has 347 passes and no failures.
@@ -552,3 +553,31 @@ Also asked for, not a game: on-screen keys over the picture on phones and tablet
   browser. Resting keys are paler and so a little harder to find; on phones the Highway's look differs between
   three-lane roads (keys over) and wider ones (keys beside).
 - **Status**: Testing.
+## Cuvințel (Pebble Words) — D-222
+
+- **Category**: reading and spelling, ages 5–10 (the first place for who has just met the letters). **Folder**:
+  `apps/web/src/games/words`. **Id**: `cuvintel`. It is row 11 of the ranking, built much larger.
+- **References**: letter games as a form (letters make words; a line joins them). No name, board, letter value, tile or
+  word list of another game was taken.
+- **Core mechanics**: letters lie on stones in a clearing; a line drawn through them, taps or keys make a word, whose
+  letters fly to their places in a crossing with pictures for clues. Another good word goes into the jar. In the crate
+  stones fall and lie as they come to rest: letters that touch make a word, it hops out and others tumble in.
+- **Learning path**: 64 levels in 8 places, one idea a place, then mixes: first words with pictures; words that meet; a
+  letter that is missing; any words you like, with a golden letter; syllables; families; a friend's sentence that lacks
+  a word; mirrors and ladders. A level in the crate in every place, with an aim (letters let out, stones lowered so
+  that a friend climbs out, golden letters, long words, animals). From the third place a level is two to five short boards.
+- **Stars**: finishing; words for the jar, or little or no help asked; few tries that found nothing.
+- **Losing**: leaves fall for tries that found nothing, from the fourth place on a level can be lost; no leaf falls
+  while a friend helps, nor after two misses in a row. A friend points by itself after a quiet while (9 s in the first
+  place, 26 s in the last), a letter at a time.
+- **Infinite mode**: calm, classic, turbo: a sack of letters, ending when it is empty; longer words bring letters back.
+  No boosts: help and shaking are free, and more letters would only make it longer.
+- **Words**: `words/ro.ts` and `words/en.ts`, by hand (see D-222); common ones are used in the levels, the others are only
+  known when a child finds them. `words.test.ts` and `forms.test.ts` hold them to their letters, to the block list and
+  to what the endings may do; `rounds/*.test.ts` play every board of both languages.
+- **Making levels**: a plan of words goes through `dev/lay.mts`, which lays the crossing; `engine/rounds.ts` says how a
+  round is written.
+- **Voice**: the found word and the friend's lines are said by the device's own voice, with the sound on.
+- **Known issues**: the word lists were not read by a second native reader; difficulty is measured by simulated
+  players, not children. Not tried on real devices, with a real controller or a screen reader; sound not listened to.
+

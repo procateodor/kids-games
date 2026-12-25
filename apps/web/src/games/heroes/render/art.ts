@@ -1,7 +1,7 @@
 import { TAU, starPath, type Particles } from '../../kit/canvas';
 import { CAST_INK, FRIENDS, drawFriend, type FriendFace, type FriendId } from '../../kit/cast';
 import { HEROES } from '../engine/data';
-import type { Family, GameState, GrumpId, HeroId, Unit } from '../engine/types';
+import type { Family, GameEvent, GameState, GrumpId, HeroId, Unit } from '../engine/types';
 import type { Dress } from './backdrop';
 import type { Palette, Tint, Tone } from './palette';
 
@@ -58,20 +58,31 @@ export const wantHeroArt = (): Promise<unknown> => (heroesAsked ??= import('./ar
 /** Fetches the later Grumps' looks, the bosses and the later lands' backdrops (once). */
 export const wantFarArt = (): Promise<unknown> => (farAsked ??= import('./artFar').then((m) => m.register()).catch(() => { farAsked = null; }));
 /** The camp's gear on whoever carries it, and what the lands' ground and sky are dressed with (render/life.ts). */
-/** Where one of the picture's bodies is drawn beside its own place (`dx` across, `dy` up, in pixels), its squash, and its mood if it has one of its own just now. */
-export interface Pose { dx: number; dy: number; k: number; mood: number | null }
-/** Everyone's motion: how a move is begun, a hit felt, the Grumps come on and go, and the stage's end. */
+/** Where one of the picture's bodies is drawn beside its own place (`dx` across, `dy` up, `row` how much lower its ground is, in pixels), its squash, how far it is turned, and its mood if it has one of its own just now. */
+export interface Pose { dx: number; dy: number; row: number; k: number; turn: number; mood: number | null }
+/** What the show asks of the picture: how tall a body stands, where whoever is at a place is drawn, a row's ground; and it tells it what a special did, as it lands. */
+export interface Field { readonly size: number; readonly font: string; spot(x: number, y: number, id?: number): number; py(y: number): number; onEvents(events: readonly GameEvent[], now: number): void }
+/** Everyone's motion: how a move is begun, a hit felt, a special acted out, the Grumps come on and go, and the stage's end. */
 export interface Show {
+  /** A step's reports on their way to the picture: gives back what is told now (what a special did waits until it lands). */
+  told(events: readonly GameEvent[], now: number, calm: boolean): readonly GameEvent[];
+  /** Whether a special is still on its way to someone. */
+  holds(id: number): boolean;
+  /** How full someone's bar is drawn: it glides, and waits for a special that is on its way. Below 0: no bar (it is away from its place). */
+  share(u: Unit): number;
+  /** What lies under everyone. */
+  under(ctx: Ctx, pal: Palette, sf: { left: number; top: number; fullW: number; fullH: number }): void;
   frame(s: GameState, dt: number, now: number, calm: boolean): void;
   hero(u: Unit, at: number, slot: number, S: number): Pose;
   grump(u: Unit, at: number, S: number): Pose;
   reset(): void; come(): void; end(won: boolean, x: number, y: number, now: number): void; cheer(x: number, y: number, now: number): void;
-  /** Once, as a boss's first jump lands. */
+  /** Once, as a boss's first jump or a heavy special lands. */
   landed(): boolean;
-  confetti(sparks: Particles, pal: Palette, S: number): void;
+  /** What is over everyone: the specials' acts, and confetti still to come. */
+  air(ctx: Ctx, sparks: Particles, pal: Palette, S: number): void;
 }
 export interface Life {
-  Show: new () => Show;
+  Show: new (field: Field) => Show;
   /** A special's banner between `left` and `right`, `k` of the way through its second (-1: it stands still). */
   banner(ctx: Ctx, id: HeroId, name: string, left: number, right: number, y: number, h: number, k: number, font: string, now: number, pal: Palette): void;
   worn(ctx: Ctx, slot: number, tier: number, x: number, feet: number, size: number, pal: Palette): void;

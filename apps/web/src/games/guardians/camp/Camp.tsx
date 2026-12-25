@@ -18,6 +18,7 @@ import { drawBoss } from '../render/bossArt';
 import { Art } from '../ui/Art';
 import { Mirror } from './Mirror';
 import { CAMP_STRINGS, type CampStrings } from './strings';
+import { useTill } from './till';
 
 const GAME_ID = 'paznicii';
 type Tab = 'rocket' | 'pilot' | 'parts' | 'map';
@@ -79,6 +80,7 @@ function Choice({ on, open, name, about, locked, pick, onPick, children }: {
 export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean }) {
   const t = CAMP_STRINGS[locale];
   const [save, setSave] = useGameSave(GAME_ID, readSave);
+  useTill(save.drops);
   const looks = useLook(GAME_ID, LOOKS);
   const paint = looks.look as PaintId;
   // (with drops for a part, the parts are what the child came for)

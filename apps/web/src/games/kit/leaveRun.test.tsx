@@ -4,6 +4,7 @@ import { PauseMenu } from './Overlays';
 import { endlessRun } from './help';
 import { newClock, useGameLoop } from './run';
 import { SHELL_STRINGS } from './strings';
+import { LEX } from '../words/dev/testing';
 
 const run = (o: { mode?: string; status?: string; score?: number } = {}) =>
   ({ ...newClock(), s: { status: o.status ?? 'playing', score: o.score ?? 420, cfg: { mode: o.mode ?? 'endless' } } });
@@ -47,11 +48,13 @@ describe('an endless run left before its end', () => {
 });
 
 /** What the loop reads of a run (`cfg.mode`, `status`, `score`) stands under those names in every endless game. */
-const configs = import.meta.glob<{ configForEndless?: (d: string, seed: number, ...rest: never[]) => unknown }>('../*/engine/config.ts');
-const games = import.meta.glob<{ createGame(cfg: unknown): { status: string; score?: number; cfg: { mode: string } } }>('../*/engine/game.ts');
+const configs = import.meta.glob<{ configForEndless?: (d: string, ...rest: (number | string)[]) => unknown }>('../*/engine/config.ts');
+const games = import.meta.glob<{ createGame(cfg: unknown, ...rest: unknown[]): { status: string; score?: number; cfg: { mode: string } } }>('../*/engine/game.ts');
 it.each(Object.keys(configs))('%s: a run left can be told from its state', async (path) => {
   const { configForEndless } = await configs[path]!();
   if (!configForEndless) return;
-  const s = (await games[path.replace('config.ts', 'game.ts')]!()).createGame(configForEndless('calm', 7));
+  const { createGame } = await games[path.replace('config.ts', 'game.ts')]!();
+  // (the words' game is made with a language and its list)
+  const s = path.includes('/words/') ? createGame(configForEndless('calm', 'ro', 7), LEX.ro) : createGame(configForEndless('calm', 7));
   expect([s.cfg.mode, s.status, s.score]).toEqual(['endless', 'playing', 0]);
 });

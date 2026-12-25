@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { BackCloses } from '../overlays/internal';
 import { useFieldControl } from './field';
 import { fieldShellVariants, fieldStatus, StatusIcon } from './input';
 
@@ -78,6 +79,7 @@ export const SelectContent = React.forwardRef<HTMLDivElement, React.ComponentPro
         )}
         {...props}
       >
+        <BackCloses />
         <SelectPrimitive.ScrollUpButton className="flex h-7 items-center justify-center text-muted-foreground"><ChevronUp aria-hidden className="size-5" /></SelectPrimitive.ScrollUpButton>
         <SelectPrimitive.Viewport className={cn('p-1.5', position === 'popper' && 'w-full min-w-(--radix-select-trigger-width)')}>{children}</SelectPrimitive.Viewport>
         <SelectPrimitive.ScrollDownButton className="flex h-7 items-center justify-center text-muted-foreground"><ChevronDown aria-hidden className="size-5" /></SelectPrimitive.ScrollDownButton>

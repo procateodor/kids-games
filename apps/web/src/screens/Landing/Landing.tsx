@@ -17,7 +17,8 @@ import { SkipLink } from '@/ui/SkipLink';
 import { WhoSlot } from '@/screens/Family/WhoSlot';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { SyncBadgeSlot } from '@/ui/SyncBadgeSlot';
-import { openCommands } from '@/ui/commands/CommandHost';
+import { useLate } from '@/ui/late';
+import { loadCommands, openCommands } from '@/ui/commands/CommandHost';
 import { Logo } from './Logo';
 import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
 import { useLibraryPage } from '@/design/useLibraryPage';
@@ -25,8 +26,8 @@ import '@/design/ui.css';
 
 const Below = lazy(() => import('./Below'));
 const loadSettings = () => import('./Settings');
-const SettingsMenu = lazy(loadSettings);
-const preloadSettings = () => { void loadSettings(); };
+const preloadSettings = () => { loadSettings().catch(() => {}); };
+const preloadCommands = () => { loadCommands().catch(() => {}); };
 const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer })));
 
 /*
@@ -51,7 +52,8 @@ export function Landing() {
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const markSeen = () => set('welcomed', true);
-  const enter = () => { markSeen(); navigate('/jocuri/', { replace: true }); };
+  // (a page of its own, so the back key comes back to it: it left the site)
+  const enter = () => { markSeen(); navigate('/jocuri/'); };
   // While the landing is shown the whole page is the library's (D-127).
   useLibraryPage({ fluid: true });
 
@@ -101,12 +103,13 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
     window.clearTimeout(swap.current);
     swap.current = window.setTimeout(() => { set('locale', l as Locale); void changeLocale(l as Locale); }, still ? 0 : 220);
   };
-  // `?diag=1` opens Settings with the diagnostics panel (doc 11 §D.4), as the shell's header did.
   // the menu's code (Radix's menus, D-102 budgets) comes in on the gear's first press; from then on the gear is its trigger
-  const [settings, setSettings] = useState(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('diag') === '1');
+  const { Part: SettingsMenu, coming, ask } = useLate(loadSettings);
+  // `?diag=1` opens Settings with the diagnostics panel (doc 11 §D.4), as the shell's header did.
+  useEffect(() => { if (new URLSearchParams(location.search).get('diag') === '1') void ask(); }, [ask]);
   const gear = (
-    <Button variant="quiet" size="icon-sm" className={BAR_KEY} data-testid="header-settings" aria-label={t('header.settings')}
-      onPointerEnter={preloadSettings} onFocus={preloadSettings} onClick={settings ? undefined : () => setSettings(true)}>
+    <Button variant="quiet" size="icon-sm" className={BAR_KEY} data-testid="header-settings" data-pressed={coming} aria-haspopup="dialog" aria-label={t('header.settings')}
+      onPointerEnter={preloadSettings} onFocus={preloadSettings} onClick={SettingsMenu || coming ? undefined : () => void ask()}>
       <Settings />
     </Button>
   );
@@ -144,7 +147,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
             {dark ? <Sun /> : <Moon />}
           </Button>
           {/* the settings are a menu under the gear with nested menus (product owner) */}
-          {settings ? <Suspense fallback={gear}><SettingsMenu gear={gear} startOpen /></Suspense> : gear}
+          {SettingsMenu ? <SettingsMenu gear={gear} startOpen /> : gear}
         </div>
       </div>
     </header>
@@ -164,15 +167,22 @@ function OfflineStatus() {
 
 /**
  * The global search (D-128, product owner): a field-like key in the bar that opens the command palette (Ctrl K, ⌘K on
- * a Mac, does the same anywhere). From 1280 px it reads „Caută” with the keys; below, only the magnifier (the tabs need the room).
+ * a Mac, does the same anywhere). From 1280 px it reads „Caută” with the keys; below, only the magnifier (the tabs need
+ * the room), on a key like the settings' beside it: a small empty field there looked like nothing to press.
  */
 function SearchField() {
   const { t } = useTranslation('shell');
   const [mac] = useState(() => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+  // down under the finger as the keys beside it, and until the palette's code has come
+  const [coming, setComing] = useState(false);
+  const press = () => { openCommands(); setComing(true); loadCommands().catch(() => {}).finally(() => setComing(false)); };
   return (
-    <button type="button" onClick={openCommands} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
-      className="flex h-(--control-sm) shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 border-border-strong bg-input px-3 text-small font-bold text-muted-foreground outline-offset-2 transition-colors hover:border-subtle max-xl:w-11 max-xl:justify-center max-xl:px-0 xl:w-52 [&_svg]:size-4">
-      <Search aria-hidden className="shrink-0 stroke-[2.75]" />
+    <button type="button" onClick={press} onPointerEnter={preloadCommands} data-pressed={coming} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
+      className={cn('flex shrink-0 items-center gap-2 rounded-lg border-2 text-small font-bold outline-offset-2',
+        'max-xl:pressable max-xl:face-quiet max-xl:size-10 max-xl:justify-center max-xl:border-(--neutral-edge) max-xl:after:absolute max-xl:after:-inset-x-1 max-xl:after:top-0 max-xl:after:-bottom-1.5',
+        'xl:h-(--control-sm) xl:w-52 xl:border-b-4 xl:border-border-strong xl:bg-input xl:px-3 xl:text-muted-foreground xl:transition-colors xl:hover:border-subtle',
+        'xl:active:mt-0.5 xl:active:h-[calc(var(--control-sm)-2px)] xl:active:border-b-2 xl:data-[pressed=true]:mt-0.5 xl:data-[pressed=true]:h-[calc(var(--control-sm)-2px)] xl:data-[pressed=true]:border-b-2')}>
+      <Search aria-hidden className="size-6 shrink-0 xl:size-4 xl:stroke-[2.75]" />
       <span className="max-xl:sr-only">{t('commands.button')}</span>
       <KbdGroup aria-hidden className="ml-auto max-xl:hidden [@media(pointer:coarse)]:hidden"><Kbd>{mac ? '⌘' : 'Ctrl'}</Kbd><Kbd>K</Kbd></KbdGroup>
     </button>
@@ -186,7 +196,7 @@ function Title() {
   const full = t('welcome.title');
   const m = /^(.*?)(Poiana\W*)$/u.exec(full);
   return (
-    <h1 id="welcome-title" tabIndex={-1} className="text-[2.5rem] leading-[1.05] font-black tracking-tight text-balance sm:text-5xl max-lg:short:text-4xl lg:text-6xl">
+    <h1 id="welcome-title" tabIndex={-1} className="text-[length:min(2.5rem,19vw)] leading-[1.05] font-black tracking-tight text-balance sm:text-5xl max-lg:short:text-4xl lg:text-6xl">
       {m ? <>{m[1]}<span className="text-brand-700 dark:text-brand-300">{m[2]}</span></> : full}
     </h1>
   );
@@ -212,7 +222,7 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
         {/* beside the picture (a laptop, a screen held sideways), the words start at the left; under it (a phone or a tablet
             held upright), they are centred */}
         <div className="flex min-w-0 flex-col items-start gap-5 short:gap-3 stack:items-center stack:text-center split:-order-1">
-          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
+          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-balance text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
           <Title />
@@ -332,7 +342,8 @@ function Glade({ still }: { still: boolean }) {
       ))}
       {/* the speech bubble on its own layer above the toys (so none covers it), floating in step with the island */}
       <div className={cn('pointer-events-none absolute inset-0 z-20', !still && 'animate-float')}>
-        <div className="absolute top-[22%] -translate-x-1/2 transition-[left] @max-[15rem]:top-[8%] duration-500 ease-out" style={{ left: `${CAST[speaker].x}%` }}>
+        {/* each line comes up over the friend who says it (the bubble glided across, one friend's words over another's head) */}
+        <div className="absolute top-[22%] -translate-x-1/2 @max-[15rem]:top-[8%]" style={{ left: `${CAST[speaker].x}%` }}>
           <SpeechBubble key={`${speaker}${line}`} size="sm" tail="bottom" className="whitespace-nowrap shadow-[0_4px_0_var(--card-edge)]">{t(line as 'welcome.sayTup1')}</SpeechBubble>
         </div>
       </div>
