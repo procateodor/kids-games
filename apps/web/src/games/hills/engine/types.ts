@@ -145,6 +145,10 @@ export interface Body {
   hit: number;
   /** How much steadier the car stands: 0 (or none) as it is, up to 3 after a level was lost again and again. */
   calm?: number;
+  /** It stands on its tail or its nose, past the point where its own weight would bring it back. */
+  reared?: boolean;
+  /** Its nose has come down by itself here often enough: this time it goes over (endless only). */
+  spent?: boolean;
 }
 
 export type Status = 'playing' | 'won' | 'lost';
@@ -186,6 +190,11 @@ export interface GameState extends Body {
   /** How long it has lain on its roof, and how long it has been stuck with no wheel down (ms). */
   roofMs: number;
   stuckMs: number;
+  reared: boolean;
+  spent: boolean;
+  /** How often its nose has come down again at this hill, and the furthest place it had been when it last did. */
+  saves: number;
+  savedFar: number;
   /** Times a shield put the car back on its wheels. */
   hurt: number;
   powerUpsUsed: number;
@@ -210,6 +219,9 @@ export type HillsEvent =
   /** Something met the land hard: a wheel after a jump, or the body. */
   | { type: 'thud'; x: number; y: number; speed: number }
   | { type: 'jump'; x: number; y: number; points: number; airMs: number }
+  /** The car has gone up on its tail (`nose`: on its nose), and it has come down on its wheels again: a near miss, worth nothing. */
+  | { type: 'rear'; x: number; y: number; nose: boolean; spent: boolean }
+  | { type: 'saved'; x: number; y: number }
   /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
   | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }
