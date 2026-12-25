@@ -126,7 +126,7 @@ function Butterfly({ plan, on, still }: { plan: PondPlan; on: 'flies' | Side; st
   const at = on === 'flies' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - plan.friend * 0.5 } : over(on);
   return (
     <div ref={el} data-butterfly={on} className={cn('absolute top-0 left-0', !still && 'transition-transform duration-500 ease-(--ease-out)')} style={{ transform: `translate(${at.x}px, ${at.y}px)`, zIndex: 9999 }}>
-      <svg viewBox="-34 -30 68 60" className="absolute" style={{ width: plan.friend * 0.56, left: -plan.friend * 0.28, top: -plan.friend * 0.26 }}><ButterflyPart flutter={!still} /></svg>
+      <svg viewBox="-34 -30 68 60" className="absolute max-w-none" style={{ width: plan.friend * 0.56, height: plan.friend * 0.5, left: -plan.friend * 0.28, top: -plan.friend * 0.26 }}><ButterflyPart flutter={!still} /></svg>
     </div>
   );
 }

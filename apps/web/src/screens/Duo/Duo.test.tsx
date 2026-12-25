@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { turnWatch } from '@/games/kit/duel';
@@ -24,7 +24,7 @@ function Stub(props: GameProps) {
   const [phase, setPhase] = useState<'intro' | 'playing' | 'paused' | 'over'>('intro');
   const t = SHELL_STRINGS.ro;
   const over = () => { setPhase('over'); props.onFinish({ mode: 'endless', levelId: '', won: false, stars: 0, score: state.score, durationMs: 1, xp: 25, foodEaten: state.score / 100, maxLength: 4 }); };
-  finish = over;
+  useEffect(() => { finish = over; });
   return (
     <div data-game="sarpele">
       <Hud t={t} title="Fără sfârșit · Clasic" progress={null} chips={[]} muted still canPause={phase === 'playing'} onPause={() => setPhase('paused')} onExit={props.onExit} onToggleSound={noop} />
@@ -57,7 +57,7 @@ const open = () => render(
 const stage = () => document.querySelector('[data-duo]')!.getAttribute('data-duo');
 const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 /** Until the key of the hand-over is there. */
-const ready = () => { wait(5000); return screen.getByRole('button', { name: /^Începe tura/ }); };
+const ready = () => { wait(5000); wait(600); return screen.getByRole('button', { name: /^Începe tura/ }); };
 /** A turn played to `score` in one step at its end. */
 const play = (score: number) => {
   state.score = score;
@@ -134,7 +134,7 @@ describe('a match', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
       play(score);
       expect(stage()).toBe('done');
-      expect(screen.getAllByRole('status').map((s) => s.textContent).join()).toContain('Gata!'.replace('Gata!', score === 2500 ? 'Toți cinci!' : 'Gata!'));
+      expect(screen.getAllByRole('status').at(-1)).toHaveTextContent(score === 2500 ? 'Toți cinci!' : 'Gata!');
       wait(1300);
     }
     expect(names).toEqual(['Țup', 'Martinel', 'Țup', 'Martinel', 'Țup', 'Martinel'].map((n) => `Începe tura lui ${n}`));
@@ -192,7 +192,7 @@ describe('a match', () => {
     play(1700);
     wait(1300);
     wait(5000);
-    expect(screen.getByRole('status')).toHaveTextContent('Acum e rândul lui Martinel! Țup: 3 nuferi. Martinel: 0 nuferi.');
+    expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('Acum e rândul lui Martinel! Țup: 3 nuferi. Martinel: 0 nuferi.');
   });
 
   it('a run that is left counts for nothing, and the match may be left at any time', () => {
@@ -202,8 +202,8 @@ describe('a match', () => {
     expect(screen.getByRole('heading', { name: 'Vă opriți aici?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Mai jucăm' }));
     fireEvent.click(ready());
-    fireEvent.click(screen.getByRole('button', { name: 'Pauză' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Pauză' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși din joc' }));
     expect(at()).toBe('/jocuri/sarpele/');
   });
 });

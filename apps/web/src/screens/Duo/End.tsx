@@ -33,12 +33,12 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
     ? next.headStart ? s.end.nextHeadStart(playerName(faces[across(ahead)]), playerName(faces[ahead]), Math.abs(next.headStart)) : null
     : next.bridge !== match.bridge ? s.end.nextBridge(next.bridge, next.bridge > match.bridge) : null;
   return (
-    <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(11rem,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] short:grid-rows-[minmax(0,1fr)]">
+    <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(176px,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] short:grid-rows-[minmax(0,1fr)]">
       <Picnic match={match} missing={missing} first={race ? first : SIDES} faces={faces} still={still} />
       <Button variant="quiet" size="icon" aria-label={s.close} onClick={onClose}
         className="absolute top-[max(12px,env(safe-area-inset-top))] left-[max(12px,env(safe-area-inset-left))] z-10 size-[48px] [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
       <section aria-labelledby={id} className="relative z-10 -mt-5 grid max-h-[72svh] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-3 rounded-t-3xl bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] short:mt-0 short:-ml-5 short:max-h-none short:gap-2 short:rounded-t-none short:rounded-l-3xl short:py-2 short:pr-[max(.75rem,env(safe-area-inset-right))]">
-        <div className="mx-auto grid min-h-0 w-full max-w-2xl grid-cols-[minmax(0,1fr)] content-center gap-3 overflow-y-auto [scrollbar-width:thin] short:gap-2">
+        <div className="mx-auto grid min-h-0 w-full max-w-2xl grid-cols-[minmax(0,1fr)] content-center-safe gap-3 overflow-y-auto [scrollbar-width:thin] short:gap-2">
           <h1 id={id} ref={title} tabIndex={-1} className={cn('text-center text-h1 leading-[1.15] font-black text-balance text-heading outline-none [overflow-wrap:anywhere] max-[359px]:text-h2 short:text-h2', !still && 'animate-pop')}>{heading}</h1>
           <ul className="grid grid-cols-2 gap-2 sm:gap-4 max-[17rem]:grid-cols-1">
             {SIDES.map((side) => (
@@ -58,9 +58,9 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
           )}
         </div>
         <div className="mx-auto flex w-full max-w-2xl flex-wrap gap-2 [&>button]:h-auto [&>button]:min-w-0 [&>button]:py-1 [&>button]:whitespace-normal">
-          <Button size="lg" data-pad-main="" leading={<RotateCcw aria-hidden />} onClick={onAgain} className="min-h-[56px] basis-full short:min-h-[48px] short:grow short:basis-[8rem]">{s.end.again}</Button>
-          <Button size="lg" variant="quiet" onClick={onChange} className="min-h-[48px] grow basis-[6rem]">{s.end.change}</Button>
-          <Button size="lg" variant="ghost" data-pad-back="" onClick={onOther} className="min-h-[48px] grow basis-[6rem]">{s.end.other}</Button>
+          <Button size="lg" data-pad-main="" leading={<RotateCcw aria-hidden />} onClick={onAgain} className="min-h-[56px] basis-full short:min-h-[48px] short:grow short:basis-[128px]">{s.end.again}</Button>
+          <Button size="lg" variant="quiet" onClick={onChange} className="min-h-[48px] grow basis-[96px]">{s.end.change}</Button>
+          <Button size="lg" variant="ghost" data-pad-back="" onClick={onOther} className="min-h-[48px] grow basis-[96px]">{s.end.other}</Button>
         </div>
       </section>
     </main>
@@ -71,9 +71,9 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
 function Picnic({ match, missing, first, faces, still }: { match: Match; missing: number; first: readonly Side[]; faces: Faces; still: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, h] = useSize(box);
-  const friend = Math.max(84, Math.min(w * 0.4, h * 0.5, 250));
+  const friend = Math.max(76, Math.min(w * 0.44, h * 0.46, 250));
   const u = friend / 100;
-  const shore = h * 0.44;
+  const shore = h * 0.38;
   // every lily that was opened, in the colours of who opened it, spread over the water behind
   const blooms = [
     ...SIDES.flatMap((side) => Array<typeof INK.left>(total(match, side)).fill(INK[side])),
@@ -96,7 +96,7 @@ function Picnic({ match, missing, first, faces, still }: { match: Match; missing
             {blooms.map((ink, i) => {
               const at = (i * 7) % blooms.length;
               const [row, col] = [Math.floor(at / cols), at % cols];
-              const x = ((col + 0.5 + (row % 2 ? 0.25 : -0.25)) / cols) * w + (speck(i, 4) - 0.5) * 14;
+              const x = 30 * u + ((col + 0.5 + (row % 2 ? 0.22 : -0.22)) / cols) * (w - 60 * u) + (speck(i, 4) - 0.5) * 10;
               const y = 26 * u + ((row + 0.5) / rows) * (shore - 52 * u) + (speck(i, 5) - 0.5) * 6;
               const size = (0.42 + 0.16 * (row / Math.max(1, rows))) * u;
               return (
@@ -125,7 +125,7 @@ function Picnic({ match, missing, first, faces, still }: { match: Match; missing
           </svg>
           {/* the other friends have come too, small, behind */}
           {others.map((who, i) => {
-            const size = friend * 0.4;
+            const size = friend * 0.46;
             const x = w / 2 + (i - (others.length - 1) / 2) * Math.min(friend * 0.5, (w - size) / others.length);
             return (
               <div key={who} className="absolute" style={{ left: x - size / 2, top: shore + 24 * u - size * 0.8 + (i % 2) * 6 * u, width: size, ...(still ? {} : drift('duo-jump', 1.7, -i * 0.37)) }}>
@@ -133,10 +133,10 @@ function Picnic({ match, missing, first, faces, still }: { match: Match; missing
               </div>
             );
           })}
-          <Guest side="left" who={faces.left} wears={first.includes('left') ? 'crown' : 'left'} size={friend} x={w / 2 - friend * 0.62} y={h * 0.95} still={still} />
-          <Guest side="right" who={faces.right} wears={first.includes('right') ? 'crown' : 'right'} size={friend} x={w / 2 + friend * 0.62} y={h * 0.95} still={still} />
+          <Guest side="left" who={faces.left} wears={first.includes('left') ? 'crown' : 'left'} size={friend} x={w / 2 - friend * 0.58} y={h * 0.95} still={still} />
+          <Guest side="right" who={faces.right} wears={first.includes('right') ? 'crown' : 'right'} size={friend} x={w / 2 + friend * 0.58} y={h * 0.95} still={still} />
           <svg viewBox="-34 -34 68 52" className="absolute overflow-visible" style={{ width: friend * 0.62, left: w / 2 - friend * 0.31, top: h * 0.86 - friend * 0.4 }}><BasketPart /></svg>
-          <svg viewBox="-34 -30 68 60" className="absolute" style={{ width: friend * 0.3, left: w * 0.5 - friend * 0.1, top: h * 0.44, ...(still ? {} : drift('duo-sway', 3)) }}><ButterflyPart flutter={!still} /></svg>
+          <svg viewBox="-34 -30 68 60" className="absolute" style={{ width: friend * 0.3, left: Math.min(w - friend * 0.34, w / 2 + friend * 0.98), top: shore + 34 * u, ...(still ? {} : drift('duo-sway', 3)) }}><ButterflyPart flutter={!still} /></svg>
           <Confetti fire={1} count={44} spread={Math.min(320, w * 0.5)} />
         </>
       )}

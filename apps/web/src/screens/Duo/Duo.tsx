@@ -86,7 +86,10 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     sound.chosen();
     setCourse(chance());
     setNth((n) => n + 1);
-    setMatch(newMatch(way, first, { left: players.left.help, right: players.right.help }, from));
+    let m = newMatch(way, first, { left: players.left.help, right: players.right.help }, from);
+    // (a dev-tools build: `?played=4` opens a match with its first turns behind it, to look at how it ends)
+    for (let i = Number(query('played')); i > 0; i--) m = withTurn(m, { lilies: 2, count: 2, row: 0 });
+    setMatch(m);
     setStage('pond');
   };
   const leave = () => navigate(gamePath(game.slug));

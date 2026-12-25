@@ -107,8 +107,9 @@ export type Praise =
   | { kind: 'best'; n: number }
   | { kind: 'played' };
 
-/** A row, a crowd of cheers, that is worth telling. */
+/** A row, a crowd of cheers, a harvest, that is worth telling: „one apple in a turn” is no praise. */
 const ROW = 3;
+const COUNT = 3;
 const CHEERS = 5;
 
 /** All that can be said of a player, the finest first; the last is true of everyone. */
@@ -121,11 +122,11 @@ function praisesOf(m: Match, side: Side): Praise[] {
   const to = mine.at(-1)?.lilies ?? 0;
   const all: Array<Praise | false> = [
     row >= ROW && row > most(theirs, 'row') && { kind: 'row', n: row },
-    count > most(theirs, 'count') && { kind: 'most', n: count },
+    count >= COUNT && count > most(theirs, 'count') && { kind: 'most', n: count },
     to > from && { kind: 'grew', from, to },
     m.cheers[side] >= CHEERS && m.cheers[side] > m.cheers[across(side)] && { kind: 'cheers', n: m.cheers[side] },
     mine.some((t) => t.lilies >= LILIES) && { kind: 'full' },
-    count > 0 && { kind: 'best', n: count },
+    count >= COUNT && { kind: 'best', n: count },
     { kind: 'played' },
   ];
   return all.filter((p) => p !== false);

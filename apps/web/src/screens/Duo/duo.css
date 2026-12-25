@@ -14,6 +14,14 @@
   --leaf: #2f6f00; --leaf-edge: #000000; --rock: #767676; --rock-edge: #000000;
 }
 
+/* a screen that must hold two players at once: an enlarged text grows as far as the screen's short side allows, its
+   spaces hardly, so that both of them and the keys stay in view (as the start panel's parts, D-153) */
+main.duo-pond, [role='dialog'].duo-pond {
+  --spacing: min(0.25rem, max(4px, 1.2vmin));
+  --text-h1: min(1.75rem, max(28px, 9vmin)); --text-h2: min(1.375rem, max(22px, 7.5vmin)); --text-h3: min(1.1875rem, max(19px, 5.4vmin));
+  --text-body: min(1.0625rem, max(17px, 5vmin)); --text-small: min(0.9375rem, max(15px, 4.8vmin)); --text-caption: min(0.8125rem, max(13px, 4.2vmin)); --text-button: min(0.9375rem, max(15px, 5vmin));
+}
+
 @keyframes duo-fade { from { opacity: 0; } }
 @keyframes duo-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 2px; } }
 @keyframes duo-jump { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -9%; } }

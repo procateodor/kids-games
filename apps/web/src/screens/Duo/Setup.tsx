@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, CHARACTER_IDS, HeartIcon, cn, type CharacterId } from '@poiana/ui';
 import { SoundAsk } from '@/games/kit/SoundAsk';
+import { useShortScreen } from '@/games/kit/screen';
 import type { ShellStrings } from '@/games/kit/strings';
 import type { Difficulty } from '@/games/kit/types';
 import { BoltSign, BridgeSign, HareSign, LanesSign, SnailSign, drift } from './art';
@@ -27,17 +28,20 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
   shell: ShellStrings | null; still: boolean;
   onFace(side: Side, who: CharacterId): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
+  // (on a phone held sideways the question about the sound stands beside the title: under it there is hardly room for the friends)
+  const short = useShortScreen();
   return (
     <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-3 pt-3 pb-1 short:pt-2 short:pb-0">
         <Button variant="quiet" size="icon" aria-label={s.close} data-pad-back="" onClick={onClose} className="size-[48px] shrink-0 [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
-        <div className="min-w-0 flex-1 pr-[60px] text-center">
+        <div className={cn('min-w-0 flex-1 text-center', !(short && shell) && 'pr-[60px]')}>
           <p className="truncate text-caption font-extrabold tracking-[0.06em] text-heading/75 uppercase">{s.of(game)}</p>
           <h1 tabIndex={-1} className="text-h1 font-black text-heading outline-none short:text-h2">{s.who}</h1>
         </div>
+        {short && shell && <div className="max-w-[62%] min-w-0 *:min-h-[52px] *:py-0"><SoundAsk t={shell} /></div>}
       </header>
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
-        <div className="mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center gap-2 px-3 pb-3 sm:gap-5 sm:px-5 max-[17rem]:grid-cols-1 short:pb-2">
+        <div className="mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center gap-2 px-3 pb-3 sm:gap-5 sm:px-5 max-[17rem]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5">
           {SIDES.map((side) => (
             <Player key={side} side={side} who={faces[side]} choice={players[side]} paces={paces} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
           ))}
@@ -45,7 +49,7 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
       </div>
       <div role="group" aria-label={s.ways.label} className="border-t-2 border-border bg-card px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pt-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:gap-5 [&>[data-sound-ask]]:col-span-2">
-          {shell && <SoundAsk t={shell} />}
+          {!short && shell && <SoundAsk t={shell} />}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
           <WayKey name={s.ways.race} about={s.ways.raceAbout} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
         </div>
@@ -58,7 +62,7 @@ function WayKey({ name, about, picture, paint, main, onClick }: { name: string; 
   return (
     <button type="button" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
       className={cn('pressable grid min-w-0 cursor-pointer content-center justify-items-center gap-1.5 rounded-2xl p-2 text-center [overflow-wrap:anywhere] short:grid-cols-[minmax(0,7rem)_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-3 short:text-left', paint)}>
-      <span className="duo-pond grid w-full max-w-[17rem] place-items-center rounded-xl bg-(--water) px-2 py-1">{picture}</span>
+      <span className="duo-pond grid w-full max-w-[12rem] place-items-center short:max-w-none rounded-xl bg-(--water) px-2 py-1">{picture}</span>
       <span className="grid min-w-0">
         <span className="text-h3 leading-tight font-black">{name}</span>
         <span className="text-caption leading-snug font-bold opacity-95 max-[359px]:sr-only">{about}</span>
@@ -74,14 +78,15 @@ function Player({ side, who, choice, paces, s, still, onFace, onChoice }: {
   const [hops, setHops] = useState(0);
   const pace = paces.find((p) => p.id === choice.pace) ?? paces[0];
   return (
-    <section aria-label={s.player[side]} data-player={side} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start sm:mx-auto sm:w-full sm:max-w-sm short:max-w-none short:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] short:items-center short:gap-2">
+    <section aria-label={s.player[side]} data-player={side} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start sm:mx-auto sm:w-full sm:max-w-sm short:max-w-none short:grid-cols-[clamp(4rem,11vw,7rem)_minmax(0,1fr)] short:items-center short:gap-1">
       <div className="relative z-10 grid justify-items-center">
-        <OnLeaf side={side} still={still}><PlayerFace key={who} who={who} size={132} still={still} react={hops} pose="wave" flip={side === 'right'} shadow={false} className={cn('size-[clamp(84px,15svh,132px)] short:size-[clamp(72px,24svh,112px)]', !still && 'animate-pop')} /></OnLeaf>
-        <p className="-mt-1 text-h3 font-black text-heading">{playerName(who)}</p>
+        <OnLeaf side={side} still={still}><PlayerFace key={who} who={who} size={132} still={still} react={hops} pose="wave" flip={side === 'right'} shadow={false} className={cn('size-[clamp(84px,15svh,132px)] short:size-[clamp(60px,20svh,100px)]', !still && 'animate-pop')} /></OnLeaf>
+        <p className="relative mt-2.5 mb-1 max-w-full text-h3 leading-tight font-black text-heading [overflow-wrap:anywhere] short:text-small">{playerName(who)}</p>
       </div>
-      <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-3xl border-4 bg-card p-2 sm:gap-3 sm:p-4 short:gap-1.5', SIDE[side].edge)}>
-        <Choice side={side} label={s.friend} value={who} onChoose={(id) => { onFace(id); setHops((n) => n + 1); }}
-          className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5 sm:gap-2 short:grid-cols-7 short:gap-1"
+      <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-3xl border-4 bg-card p-2 sm:gap-3 sm:p-4 short:gap-1 short:border-3 short:p-1', SIDE[side].edge)}>
+        <Choice side={side} label={s.friend} value={who} start={side === 'left'} onChoose={(id) => { onFace(id); setHops((n) => n + 1); }}
+          // (seven of them: the last row stands in the middle)
+          className="flex flex-wrap justify-center gap-1.5 *:min-w-[44px] *:flex-[0_0_calc((100%-12px)/3)] sm:gap-2 sm:*:flex-[0_0_calc((100%-24px)/4)] short:gap-1 short:*:flex-[0_0_calc((100%-12px)/4)]"
           options={CHARACTER_IDS.map((id) => ({ id, name: playerName(id), picture: <PlayerFace who={id} size={36} head still /> }))} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5 short:grid-cols-[minmax(0,1fr)_auto] short:items-center">
           <Choice side={side} label={s.pace} value={choice.pace} onChoose={(id) => { onChoice({ ...choice, pace: id }); setHops((n) => n + 1); }}
@@ -108,7 +113,7 @@ function Player({ side, who, choice, paces, s, still, onFace, onChoice }: {
 export function OnLeaf({ side, still, children }: { side: Side; still: boolean; children: React.ReactNode }) {
   return (
     <div className="relative grid justify-items-center">
-      <svg aria-hidden viewBox="-64 -30 128 60" className="absolute bottom-[-9%] w-[clamp(120px,150%,190px)] overflow-visible">
+      <svg aria-hidden viewBox="-64 -30 128 60" className="absolute bottom-[-9%] w-[clamp(100px,150%,190px)] overflow-visible short:w-full">
         <ellipse cx="0" cy="6" rx="60" ry="21" fill="none" stroke="var(--shine)" strokeWidth="2.5" opacity=".6" />
         <g transform="scale(1.080)"><LeafPart /></g>
         <g transform={`translate(${side === 'left' ? -42 : 42} -2)`}><g style={still ? undefined : { ...drift('duo-sway', 4), transformOrigin: '0 0' }}><g transform="scale(.72)"><LilyPart {...INK[side]} /></g></g></g>
