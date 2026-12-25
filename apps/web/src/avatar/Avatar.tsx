@@ -9,7 +9,7 @@ import { CHILD } from './dress';
 import { dressOf, specOf } from './spec';
 import type { DrawerId, Look } from './types';
 
-export interface AvatarProps extends Pick<CharacterProps, 'size' | 'pose' | 'expression' | 'motion' | 'react' | 'label' | 'shadow' | 'viewBox' | 'className' | 'style'> { look: Look; ref?: Ref<SVGSVGElement> }
+export interface AvatarProps extends Pick<CharacterProps, 'size' | 'pose' | 'expression' | 'motion' | 'react' | 'label' | 'shadow' | 'viewBox' | 'flip' | 'className' | 'style'> { look: Look; ref?: Ref<SVGSVGElement> }
 
 /** The whole figure on the cast's rig, without its scene: it stands as the look says, unless a `pose` is given. */
 export const Avatar = memo(function Avatar({ look, pose = look.stance, ...props }: AvatarProps) {
