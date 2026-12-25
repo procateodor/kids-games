@@ -160,18 +160,19 @@ export function BoostShop({ t, offers }: { t: ShellStrings; offers: readonly Boo
   // a question left unanswered goes away by itself, so a tap much later is a first tap again
   const timer = useRef(0);
   // (and the second half of a double tap is no answer: nothing was read yet)
-  const askedAt = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const fresh = useRef(0);
+  useEffect(() => () => { window.clearTimeout(timer.current); window.clearTimeout(fresh.current); }, []);
   if (!gameId || !view) return null;
 
   const tap = (o: BoostOffer) => {
     const item = view.items.find((i) => i.kind === o.kind);
-    if (!item || item.ready || (asking === o.kind && performance.now() - askedAt.current < DOUBLE_MS)) return;
+    if (!item || item.ready || (asking === o.kind && fresh.current)) return;
     window.clearTimeout(timer.current);
     // (out of reach, the tap is answered with how many gems are missing)
     if (asking !== o.kind || !item.canBuy) {
       setAsking(o.kind);
-      askedAt.current = performance.now();
+      window.clearTimeout(fresh.current);
+      fresh.current = window.setTimeout(() => { fresh.current = 0; }, DOUBLE_MS);
       // (the card's own words change under a screen reader that has just read them, and it does not read them again)
       setSaid(`${o.name}. ${item.canBuy ? t.shop.confirm : t.shop.short(item.short)}.`);
       timer.current = window.setTimeout(() => setAsking(null), 5000);
