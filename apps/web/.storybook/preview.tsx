@@ -13,6 +13,8 @@ function Frame({ theme, locale, classroom, children }: { theme: string; locale: 
   useEffect(() => { if (i18n) void changeLocale(locale); }, [locale, i18n]);
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    // (as the app's own `applyTheme`: the library's parts, which some stories draw, read the class)
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     if (classroom) document.documentElement.setAttribute('data-classroom', 'true');
     else document.documentElement.removeAttribute('data-classroom');
   }, [theme, classroom]);
