@@ -72,7 +72,7 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
   if (drawer === 'kind') {
     const own = dyesOf('body', { ...look, pieces: { ...look.pieces, kind: id } });
     const body = own.some((c) => c.id === look.tints.body) ? look.tints.body : own[0]!.id;
-    return <Picture box={[14, 6, 92]} size={size} {...rest}><Head look={{ ...bare(look, { kind: id, eyes: 'dots', mouth: 'smile' }), tints: { ...look.tints, body } }} /></Picture>;
+    return <Picture box={[14, 6, 92]} size={size} {...rest}><Head look={{ ...bare(look, { kind: id, eyes: 'dots', mouth: 'smile', hair: id === 'child' ? 'short' : 'none' }), tints: { ...look.tints, body } }} /></Picture>;
   }
   if (drawer === 'eyes' || drawer === 'mouth' || drawer === 'marks') return <Picture box={[24, 22, 72]} size={size} {...rest}><Head look={bare(look, { [drawer]: id })} /></Picture>;
   if (drawer === 'hair') return <Picture box={[14, 8, 92]} size={size} {...rest}><Head look={bare(look, { hair: id })} /></Picture>;

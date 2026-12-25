@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lookWith, testWardrobe as w } from '@/test/wardrobe';
-import { NONE, describeLook, dressIn, fitLook, mayBeEmpty, paint, putOn, stand, surprise } from './dress';
+import { NONE, clothed, describeLook, dressIn, fitLook, mayBeEmpty, paint, putOn, stand, surprise } from './dress';
 import { DRAWERS, TINTS, type DrawerId, type Look, type Piece } from './types';
 
 const free = (_: DrawerId, p: Piece) => !p.need;
@@ -58,10 +58,41 @@ describe('putting things on', () => {
 
   it('a ready-made set changes the clothes; the child’s own face, glasses, friend and place stay', () => {
     const mine = lookWith({ kind: 'frog', hair: 'curls', glasses: 'sun', pal: 'chick', scene: 'beach', back: 'wings', hand: 'kite' }, { body: 'yellow' });
-    const gardener = dressIn(mine, w.outfits[0]!);
+    const gardener = dressIn(mine, w.outfits[0]!, w);
     expect(gardener.pieces).toMatchObject({ kind: 'frog', hair: 'curls', glasses: 'sun', pal: 'chick', scene: 'beach', hat: 'cap', clothes: 'coat', hand: 'flower', back: NONE });
     expect(gardener.tints).toMatchObject({ body: 'yellow', hat: 'yellow', clothes: 'green' });
-    expect(dressIn(mine, w.outfits[1]!).pieces).toMatchObject({ back: 'cape', glasses: 'round', hat: NONE, clothes: NONE });
+    expect(dressIn(mine, w.outfits[1]!, w).pieces).toMatchObject({ back: 'cape', glasses: 'round', hat: NONE, clothes: NONE });
+  });
+});
+
+describe('the child kind always wears clothes', () => {
+  const naked = lookWith({ kind: 'child', clothes: NONE });
+  const worn = (look: Look) => look.pieces.clothes;
+
+  it('whichever way it comes: stored so, stored with clothes nobody knows, changed to from an animal without any, taken off, a set without clothes', () => {
+    expect(worn(fitLook(naked, w))).toBe('shirt');
+    expect(worn(fitLook(lookWith({ kind: 'child', clothes: 'toga' }), w))).toBe('shirt');
+    expect(worn(putOn(lookWith({ clothes: NONE }), 'kind', 'child', w))).toBe('shirt');
+    expect(worn(putOn(lookWith({ kind: 'child', clothes: 'coat' }), 'clothes', NONE, w))).toBe('shirt');
+    expect(worn(dressIn(lookWith({ kind: 'child', clothes: 'coat' }), w.outfits[1]!, w))).toBe('shirt');
+    expect(mayBeEmpty('clothes', 'child')).toBe(false);
+  });
+
+  it('surprised a thousand times too', () => {
+    let look = lookWith({ kind: 'child' });
+    let children = 0;
+    for (let i = 1; i <= 1000; i++) {
+      look = surprise(look, w, free, chances(i));
+      if (look.pieces.kind === 'child') { children += 1; expect(worn(look)).not.toBe(NONE); }
+    }
+    expect(children).toBeGreaterThan(100);
+  });
+
+  it('and keeps what it has; an animal may go without', () => {
+    const coat = lookWith({ kind: 'child', clothes: 'coat' });
+    expect(clothed(coat, () => true)).toBe(coat);
+    expect(worn(fitLook(lookWith({ clothes: NONE }), w))).toBe(NONE);
+    expect(mayBeEmpty('clothes', 'fox')).toBe(true);
   });
 });
 

@@ -174,4 +174,12 @@ describe('a look', () => {
     const signs = ([...DRAWERS, 'sets', 'stance', 'name'] as SignId[]).map((id) => renderToStaticMarkup(<DrawerIcon id={id} />));
     expect(new Set(signs).size).toBe(15);
   });
+
+  it('of a child is drawn with clothes on, whatever is stored, and the plain ones are free', () => {
+    expect(WARDROBE.drawers.clothes.find((p) => p.id === 'shirt')).toMatchObject({ id: 'shirt' });
+    expect(WARDROBE.drawers.clothes.find((p) => p.id === 'shirt')?.need).toBeUndefined();
+    for (const clothes of ['none', 'toga']) {
+      expect(renderToStaticMarkup(<Avatar look={wear({ kind: 'child', clothes })} />)).toContain('data-piece="clothes"');
+    }
+  });
 });

@@ -4,6 +4,7 @@ import { DRAWN, dyesOf } from './catalog';
 import { at, b, both, e, l, o, p, type Art, type Dress, type Tones } from './catalog/draw';
 import { EYE_AT, EyesOf, MouthOf } from './catalog/faces';
 import { TORSO } from './catalog/kinds';
+import { clothed } from './dress';
 import type { DrawerId, Look, TintId } from './types';
 
 /*
@@ -49,7 +50,7 @@ export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
   const hair = find('hair', look);
   const hat = find('hat', look);
   const glasses = find('glasses', look);
-  const clothes = find('clothes', look);
+  const clothes = find('clothes', clothed(look, (id) => DRAWN.clothes.some((c) => c.id === id)));
   const back = find('back', look);
   const hand = find('hand', look);
   const pal = find('pal', look);

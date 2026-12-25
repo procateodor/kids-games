@@ -6,12 +6,26 @@ import { DRAWERS, TINTS, type DrawerId, type Look, type Outfit, type Stance, typ
 
 /** An empty place in a look. */
 export const NONE = 'none';
-/** The drawers that may stay empty: every one but who it is, its eyes, its mouth and where it stands. */
-export const mayBeEmpty = (drawer: DrawerId): boolean => drawer !== 'kind' && drawer !== 'eyes' && drawer !== 'mouth' && drawer !== 'scene';
+/** The kind that is a child, and always wears clothes. */
+const CHILD = 'child';
+/** A plain top and trousers. */
+const PLAIN = 'shirt';
+/** The drawers that may stay empty: every one but who it is, its eyes, its mouth and where it stands; for the child, not the clothes either. */
+export const mayBeEmpty = (drawer: DrawerId, kind?: string): boolean =>
+  drawer !== 'kind' && drawer !== 'eyes' && drawer !== 'mouth' && drawer !== 'scene' && !(drawer === 'clothes' && kind === CHILD);
+
+/**
+ * The child kind is never without clothes: where a look has none, or some the wardrobe does not know (`known`), it gets
+ * the plain ones. The one place of this rule: every look made here goes through it, and so does the drawing itself
+ * (spec.tsx), so no picture can come out otherwise.
+ */
+export const clothed = (look: Look, known: (id: string) => boolean): Look =>
+  look.pieces.kind !== CHILD || known(look.pieces.clothes) ? look : { ...look, pieces: { ...look.pieces, clothes: PLAIN } };
 /** The part of the look a drawer's colours paint (the colours of who it is paint the body). */
 export const TINT_OF: Partial<Record<DrawerId, TintId>> = { kind: 'body', hair: 'hair', hat: 'hat', clothes: 'clothes', back: 'back' };
 
 const has = (w: Wardrobe, drawer: DrawerId, id: string) => w.drawers[drawer].some((p) => p.id === id);
+const dressed = (look: Look, w: Wardrobe) => clothed(look, (id) => has(w, 'clothes', id));
 
 /**
  * The look as it can be drawn: an id the wardrobe does not have (another version, a value edited by hand) gives way to
@@ -22,13 +36,13 @@ export function fitLook(look: Look | null, w: Wardrobe): Look {
   if (!look) return w.first;
   const pieces = { ...look.pieces };
   for (const d of DRAWERS) if (!(has(w, d, pieces[d]) || (pieces[d] === NONE && mayBeEmpty(d)))) pieces[d] = w.first.pieces[d];
-  const fitted: Look = { ...look, pieces };
+  const fitted = dressed({ ...look, pieces }, w);
   const tints = { ...look.tints };
   for (const t of TINTS) {
     const colours = w.colours(t, fitted);
     if (colours.length && !colours.some((c) => c.id === tints[t])) tints[t] = colours.find((c) => c.id === w.first.tints[t])?.id ?? colours[0]!.id;
   }
-  const same = DRAWERS.every((d) => pieces[d] === look.pieces[d]) && TINTS.every((t) => tints[t] === look.tints[t]);
+  const same = DRAWERS.every((d) => fitted.pieces[d] === look.pieces[d]) && TINTS.every((t) => tints[t] === look.tints[t]);
   return same ? look : { ...fitted, tints };
 }
 
@@ -37,14 +51,14 @@ export function fitLook(look: Look | null, w: Wardrobe): Look {
  * that kind before, if it was one of the last looks (`before`, the latest last), else the kind's first.
  */
 export function putOn(look: Look, drawer: DrawerId, id: string, w: Wardrobe, before: readonly Look[] = []): Look {
-  const next: Look = { ...look, pieces: { ...look.pieces, [drawer]: id } };
+  const next = dressed({ ...look, pieces: { ...look.pieces, [drawer]: id } }, w);
   if (drawer !== 'kind' || id === look.pieces.kind) return next;
   const colours = w.colours('body', next);
   const once = before.findLast((l) => l.pieces.kind === id && colours.some((c) => c.id === l.tints.body));
   const body = once?.tints.body ?? colours[0]?.id;
   // (a child comes with a head of hair, as most do; none is a choice of its own in that drawer)
-  if (id === 'child' && next.pieces.hair === NONE) next.pieces.hair = w.drawers.hair[0]?.id ?? NONE;
-  return body ? { ...next, tints: { ...next.tints, body } } : next;
+  const hair = id === CHILD && next.pieces.hair === NONE ? (w.drawers.hair[0]?.id ?? NONE) : next.pieces.hair;
+  return { ...next, pieces: { ...next.pieces, hair }, tints: { ...next.tints, body: body ?? next.tints.body } };
 }
 
 export const paint = (look: Look, tint: TintId, id: string): Look => ({ ...look, tints: { ...look.tints, [tint]: id } });
@@ -53,9 +67,9 @@ export const stand = (look: Look, stance: Stance): Look => ({ ...look, stance })
 /** What a ready-made set takes off when it has nothing of its own there; who one is, the face, the glasses, the friend and the place stay. */
 const CHANGED: readonly DrawerId[] = ['hat', 'clothes', 'back', 'hand'];
 
-export function dressIn(look: Look, outfit: Outfit): Look {
+export function dressIn(look: Look, outfit: Outfit, w: Wardrobe): Look {
   const bare = Object.fromEntries(CHANGED.map((d) => [d, NONE]));
-  return { ...look, pieces: { ...look.pieces, ...bare, ...outfit.pieces }, tints: { ...look.tints, ...outfit.tints } };
+  return dressed({ ...look, pieces: { ...look.pieces, ...bare, ...outfit.pieces }, tints: { ...look.tints, ...outfit.tints } }, w);
 }
 
 /** How often „Surprinde-mă” leaves a drawer empty: a hat nearly always, all of it at once hardly ever. */
