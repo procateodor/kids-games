@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@poiana/ui';
@@ -38,6 +38,8 @@ import { HELP, isTurnOver, playedIn, pointsOf, shortened, spent, type Run, type 
 
 /** „Gata!” over the end of a turn, with its lilies, while the game's own friend is still glad behind it. */
 const DONE_MS = 1300;
+/** The pond has come up over the game (duo-fade in duo.css, and a little). */
+const COVER_MS = 240;
 
 /** The two are asked, a turn is handed over, played, over; and after the last the picnic. */
 type Stage = 'setup' | 'pond' | 'play' | 'done' | 'end';
@@ -76,6 +78,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const [between, setBetween] = useState(FRESH);
   const [stage, setStage] = useState<Stage>('setup');
   const [match, setMatch] = useState<Match | null>(null);
+  /** The match as the board under the hand-over has it: the next one's game comes once the pond has covered the last. */
+  const [board, setBoard] = useState<Match | null>(null);
   /** How many matches have begun on this page, and the course of the one being played. */
   const [nth, setNth] = useState(0);
   const [course, setCourse] = useState(chance);
@@ -96,8 +100,16 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     // (a dev-tools build: `?played=4` opens a match with its first turns behind it, to look at how it ends)
     for (let i = Number(query('played')); i > 0; i--) m = withTurn(m, { lilies: i % 2 + 2, plain: i % 2 + 2, points: 1, count: 2, row: 0 });
     setMatch(m);
+    setBoard(m);
     setStage('pond');
   };
+  useEffect(() => {
+    if (stage !== 'pond' || board === match) return;
+    const id = window.setTimeout(() => setBoard(match), COVER_MS);
+    return () => window.clearTimeout(id);
+  }, [stage, board, match]);
+  // (kit/duel.ts: what a game remembers of its last run is the other child's here)
+  useLayoutEffect(() => { turnWatch.on = true; return () => { turnWatch.on = false; }; }, []);
   const leave = () => navigate(gamePath(game.slug));
 
   /* ---------- the turn in play ---------- */
@@ -152,13 +164,14 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   /* ---------- what the game's own bar and start panel are told (kit/duel.ts) ---------- */
 
   const [how, setHow] = useState<Element | null>(null);
-  const turn = match?.turns.length ?? 0;
+  const turn = board?.turns.length ?? 0;
+  const at = board ? whoseTurn(board) : 'left';
   const key = `${nth}-${turn}`;
   const duel = useMemo<Duel>(() => ({
     ready: (go) => { startKey.current = go; },
     how,
-    bar: <TurnBar key={key} live={live} side={side} faces={faces} s={s} still={still} onCheer={() => { claps.current++; sound.clap(); }} />,
-  }), [how, key, live, side, faces, s, still, sound]);
+    bar: <TurnBar key={key} live={live} side={at} faces={faces} s={s} still={still} onCheer={() => { claps.current++; sound.clap(); }} />,
+  }), [how, key, live, at, faces, s, still, sound]);
 
   /* ---------- the end ---------- */
 
@@ -188,15 +201,15 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
           onAgain={() => begin(match.way)} onChange={() => setStage('setup')} onOther={() => navigate(DUO_PATH)} onClose={leave} />
       ) : (
         <>
-          {!isOver(match) && (
+          {board && !isOver(board) && (
             <div className="size-full" inert={stage !== 'play'}>
               <DuelTurn.Provider value={duel}>
                 <PadWords.Provider value={padWords}>
                   <module.Game
                     key={key}
                     mode="endless"
-                    difficulty={pace}
-                    boosts={players[side].help ? HELP : undefined}
+                    difficulty={players[at].pace}
+                    boosts={players[at].help ? HELP : undefined}
                     // both meet the same course in a round, but where the second would have seen it
                     seed={(course + Math.floor(turn / 2) * 7919 + (rule.own ? (turn % 2) * 104729 : 0)) >>> 0}
                     autopilot={query('bot') === '1'}
@@ -212,7 +225,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
           {stage !== 'pond' && <div aria-hidden data-duo-frame={side} className="pointer-events-none absolute inset-0 z-20 rounded-[18px] border-[5px] shadow-[0_0_0_40px_var(--ring)]" style={{ borderColor: INK[side].face, '--ring': INK[side].face } as React.CSSProperties} />}
           {stage === 'done' && played && <Done played={played} side={side} s={s} still={still} />}
           {stage === 'pond' && (
-            <HandOver key={key} match={match} chance={nth === 1 && turn === 0} faces={faces} s={s} still={still} coarse={coarse} sound={sound} how={setHow} onStart={start} onPicnic={picnic} onLeave={leave} />
+            <HandOver key={`${nth}-${match.turns.length}`} match={match} chance={nth === 1 && !match.turns.length} faces={faces} s={s} still={still} coarse={coarse} sound={sound} how={setHow} onStart={start} onPicnic={picnic} onLeave={leave} />
           )}
         </>
       )}

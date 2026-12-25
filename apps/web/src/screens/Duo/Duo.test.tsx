@@ -188,6 +188,20 @@ describe('a match', () => {
     expect(ownStore()).toBe(before);
   });
 
+  it('keeps the game just played in its place until the pond has covered it, and only then brings the next one', () => {
+    open();
+    expect(turnWatch.on).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(ready());
+    const board = () => document.querySelector('[data-game] > p')!.textContent;
+    play(1700);
+    wait(1310);
+    expect(stage()).toBe('pond');
+    expect(board()).toBe('over');
+    wait(400);
+    expect(board()).toBe('intro');
+  });
+
   it('is played again at one press, the other one first, with the head start that was told', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
