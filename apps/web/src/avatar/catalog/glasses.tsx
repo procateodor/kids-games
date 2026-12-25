@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PAPER, STAR, at, b, both, l, many, o, p, piece, type Art, type Item } from './draw';
+import { STAR, at, both, l, o, p, piece, type Art, type Item } from './draw';
 
 /*
  * Glasses and masks, about the eyes at 49 and 71 across, 57 down. `lens` is the glass itself: it lies under the eyes, so

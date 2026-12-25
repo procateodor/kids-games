@@ -120,8 +120,9 @@ describe('the wardrobe', () => {
 });
 
 describe.each(DRAWERS.map((d) => [d] as const))('every piece of the drawer „%s”', (drawer) => {
-  it('is drawn on every kind, inside the box, in a group that is free to move', () => {
-    for (const kind of kinds) for (const x of drawers[drawer]) {
+  // the kinds in two halves, so that no single test is a long one
+  it.each([['first', 0], ['second', 1]] as const)('is drawn on every kind of the %s half, inside the box, in a group that is free to move', (_, half) => {
+    for (const kind of kinds.filter((_k, i) => i % 2 === half)) for (const x of drawers[drawer]) {
       if (drawer === 'kind' && x.id !== kind) continue;
       const svg = parsed(renderToStaticMarkup(<Avatar look={wear({ kind, [drawer]: x.id })} />));
       const name = `${x.id} on ${kind}`;

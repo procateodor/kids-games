@@ -10,8 +10,6 @@ export interface HatArt { art: Art; back?: Art; ears?: 'tuck' }
 
 /** A dome over the head, down to y `rim`. */
 const dome = (rim: number, top = 24) => `M30 ${rim}C28 ${top + 6} 42 ${top} 60 ${top}s32 6 30 ${rim - top}Z`;
-/** A soft band along the rim, sagging a little in the middle. */
-const band = (y: number, w: number, c: string) => l(`M33 ${y}q27 4 54 0`, c, w);
 const GOLD = '#ffc928';
 const GOLD_D = '#e39a1a';
 const STRAW = '#f2cd72';

@@ -1,4 +1,4 @@
-import { INK, PAPER, PAPER_D, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Item } from './draw';
+import { INK, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Item } from './draw';
 import { blinking, flickering, floating, fluttering, swinging } from './live';
 
 /*
