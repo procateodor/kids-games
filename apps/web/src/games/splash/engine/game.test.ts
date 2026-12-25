@@ -88,6 +88,28 @@ describe('splash engine: walking and spraying', () => {
     expect(past(0.03, 0, -1, true).moving).toBe(false);
   });
 
+  it('in a washed room, a push at the gate goes round what stands in between; with Mudlings about a block is a block (D-233)', () => {
+    /** Straight below the gate, behind a wall three wide: how the hero gets on with the stick held up. */
+    const go = (clear: boolean, dx = 0, dy = -1, held = false): { up: number; safe: boolean } => {
+      const s = bare();
+      if (!clear) { put(s, 'pic', 1, 1, 9999); s.muds[0]!.state = 'rest'; s.muds[0]!.t = 9999; }
+      s.clear = clear;
+      const mid = Math.floor(s.room.w / 2);
+      for (const c of [mid - 1, mid, mid + 1]) s.room.cells[6 * s.room.w + c] = WALL;
+      const h = s.hero;
+      h.x = h.px = mid + 0.4; h.y = h.py = 8;
+      let safe = true;
+      for (let i = 0; i < 150; i++) { if (held) walkTo(s, s.room.w / 2, 0.5); else steer(s, dx, dy); tick(s); safe &&= !blocked(s.room, h.x, h.y, 0.33, true); }
+      return { up: 8 - h.y, safe };
+    };
+    expect(go(true)).toMatchObject({ safe: true });
+    expect(go(true).up).toBeGreaterThan(4);
+    expect(go(true, 0, -1, true).up).toBeGreaterThan(4);
+    expect(go(false).up).toBeLessThan(1);
+    // not the gate's way: the wall stands
+    expect(go(true, 0, 1).up).toBeLessThan(0);
+  });
+
   it('a pond stops feet but not water, a wall stops both, and a bush hides', () => {
     const s = bare();
     s.room.cells[8 * s.room.w + 5] = POND;
