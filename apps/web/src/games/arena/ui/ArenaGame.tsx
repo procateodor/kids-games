@@ -336,9 +336,9 @@ export function ArenaGame(props: ArenaGameProps) {
     const s = g?.state();
     if (!g || !s || !g.live()) return;
     sound.unlock();
-    if (s.turn !== 0 || s.phase !== 'choose' || s.pick) { g.say(t.why.wait, true); return; }
+    if (s.turn !== 0 || s.phase !== 'choose' || s.pick) { sound.knock(); g.say(t.why.wait, true); return; }
     const why = whyNot(s, 0, move);
-    if (why && why !== 'none') { g.say(t.why[why], true); setLine(`${t.move[move as 'fwd'].name}: ${t.why[why]}.`); return; }
+    if (why && why !== 'none') { sound.knock(); g.say(t.why[why], true); setLine(`${t.move[move as 'fwd'].name}: ${t.why[why]}.`); return; }
     if (choose(s, move)) { known.current.add(move); sound.click(); g.refresh(); }
   }
 

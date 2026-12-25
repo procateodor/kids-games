@@ -134,7 +134,7 @@ const stays = (s: GameState, i: number): boolean => !s.clearing[i] && !s.drop[i]
  * cannot be asked.
  */
 export function swap(s: GameState, a: number, b: number): boolean {
-  if (s.status !== 'playing' || s.phase === 'bump' || s.phase === 'shuffle' || s.phase === 'bonus' || (s.phase === 'idle' && s.want.a >= 0)) return false;
+  if (s.status !== 'playing' || s.phase === 'shuffle' || s.phase === 'bonus' || (s.phase === 'idle' && s.want.a >= 0)) return false;
   if (!adjacent(s, a, b) || !movable(s.kind[a]!) || !movable(s.kind[b]!) || !stays(s, a) || !stays(s, b)) return false;
   s.want.a = a;
   s.want.b = b;

@@ -381,12 +381,20 @@ describe('a run: a move', () => {
     const first = [...tick(s)];
     expect(first).toEqual([{ type: 'nope', a: 0, b: 1 }]);
     expect(s.phase).toBe('bump');
-    expect(swap(s, FROM, TO)).toBe(false);
     for (let n = 0; n < STEPS.bump; n++) tick(s);
     expect(s.phase).toBe('idle');
     expect(s.kind).toEqual(before);
     expect(s.moves).toBe(10);
     expect(s.movesMade).toBe(0);
+  });
+  it('a swap asked for while another bumps back waits its turn (D-243)', () => {
+    const s = game(ONE_MOVE);
+    swap(s, 0, 1);
+    tick(s);
+    expect(swap(s, FROM, TO)).toBe(true);
+    for (let n = 0; n <= STEPS.bump; n++) tick(s);
+    expect(s.phase).toBe('swap');
+    expect([s.swapA, s.swapB]).toEqual([FROM, TO]);
   });
   it('refuses swaps that cannot be asked', () => {
     const s = game(quiet(4, 4, { 0: 'cdX#', 2: 'aaba' }));

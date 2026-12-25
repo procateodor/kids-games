@@ -220,7 +220,7 @@ const TOLD_LEVELS: LevelDef[] = [
     { title: { ro: 'Trei băi neterminate', en: 'Three Unfinished Baths' }, tip: { ro: 'Primul e numai spumă, al doilea e doar ud, iar al treilea abia începe. Ce îi trebuie fiecăruia?', en: 'The first is all foam, the second is only wet, and the third has just begun. What does each one need?' },
       friends: [bath(6, { started: [6, 0], wants: 2 }), bath(6, { started: [0, 6], wants: 2 }), bath(5, { started: [2, 0], leaves: 2, under: 1, wants: 2 })] },
     { title: { ro: 'Fețe pictate', en: 'Painted Faces' }, tip: { ro: 'La petrecere s-au pictat pe față. Acum e gata joaca: fețele curate, apoi la masă!', en: 'They painted their faces for the party. Now playtime is over: clean faces, then supper!' },
-      friends: (['tup', 'martinel', 'oac', 'tup'] as const).map((who) => bath(5, { who, at: 'head', dirt: 'paint' })), sun: true },
+      friends: (['tup', 'martinel', 'oac', 'ilinca'] as const).map((who) => bath(5, { who, at: 'head', dirt: 'paint' })), sun: true },
     { title: { ro: 'Cinci năzbâtii', en: 'Five Bits of Mischief' }, tip: { ro: 'Pene, vopsea, paie, gem și urme de lăbuțe: fiecare a făcut altă năzbâtie.', en: 'Feathers, paint, straw, jam and paw prints: each has been up to something else.' },
       friends: [bath(1, { leaves: 4, fluff: 'feather' }), bath(4, { dirt: 'paint' }), bath(1, { leaves: 4, fluff: 'straw' }), bath(4, { dirt: 'jam', crumbs: 1 }), bath(4, { dirt: 'paw' })] },
     { title: { ro: 'Petrecerea tuturor', en: 'Everybody’s Party' }, tip: { ro: 'Toată poiana, cu tot ce ai văzut: petale, pete uriașe, pete săltărețe, două petreceri și baloane.', en: 'The whole meadow, with everything you have seen: petals, giant spots, hopping spots, two parties and bubbles.' },

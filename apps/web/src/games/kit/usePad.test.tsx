@@ -158,6 +158,30 @@ describe('usePad', () => {
     expect(seen).toEqual([-1, null, -1, null]);
   });
 
+  test('a controller that goes away in the middle of a run played with it pauses the run; one that only lay there does not (D-243)', () => {
+    const gone = () => { const had = pad; pad = null; window.dispatchEvent(new Event('gamepaddisconnected')); pad = had; };
+    down();
+    render(<Game />);
+    frames();
+    gone();
+    expect(use.pause).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event('gamepadconnected'));
+    down([A]); frames(); down(); frames();
+    window.dispatchEvent(new Event('pointerdown'));
+    gone();
+    expect(use.pause).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event('gamepadconnected'));
+    down([A]); frames(); down(); frames();
+    phase = 'paused';
+    gone();
+    expect(use.pause).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event('gamepadconnected'));
+    phase = 'playing';
+    frames();
+    gone();
+    expect(use.pause).toHaveBeenCalledTimes(1);
+  });
+
   test('on a panel the directions go from key to key and A presses the one with the focus', () => {
     phase = 'paused';
     const pressed = vi.fn();

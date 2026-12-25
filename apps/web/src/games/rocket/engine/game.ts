@@ -90,7 +90,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },
-    safeUntilMs: 0, spare: 0,
+    safeUntilMs: 0, clearByMs: 0, spare: 0,
   };
   // the first gates stand before the first step, so the course shows behind the start panel
   lay(s);
@@ -504,18 +504,22 @@ export function tick(s: GameState): RocketEvent[] {
   for (let i = s.burrs.length - 1; i >= 0; i--) {
     const b = s.burrs[i]!;
     if (b.x < behind) { s.burrs.splice(i, 1); continue; }
-    if (safe) continue;
     const by = burrY(b, s.timeMs);
     const dx = s.x - b.x;
     const dy = s.y - by;
     const d = Math.hypot(dx, dy);
     if (d >= ROCKET_R + BURR_R - FORGIVE) continue;
+    // let through: the mercy lasts until the rocket is clear of it again (it can stand still in the air, so not for ever)
+    if (safe) { s.safeUntilMs = Math.max(s.safeUntilMs, Math.min(s.timeMs + 2 * STEP_MS, s.clearByMs)); continue; }
+    // the last thing asked for came in this very step: that is what counts
+    if (goalMet(s)) break;
     if (powerOn(s, 'shield') || s.spare > 0) {
       // the shield takes the bump first; one more chance (D-174) is kept for a bump with no shield on
       const spare = !powerOn(s, 'shield');
       if (spare) s.spare--; else s.power.shield = 0;
       s.hurt++;
       s.safeUntilMs = s.timeMs + SAFE_MS;
+      s.clearByMs = s.timeMs + SAFE_MS * 2;
       s.burrs.splice(i, 1);
       // thrown clear, the way it came from
       const n = d > 0.01 ? 1 / d : 0;

@@ -199,6 +199,8 @@ export class CareRenderer implements StageRenderer<Palette> {
   /** When the friend last shook its head, gasped at the water, was asked a tool; which treat it last refused. */
   private nopeAt = -1e9;
   private ohAt = -1e9;
+  /** Touched where it is clean already: it smiles and sways, as when it is rubbed. */
+  tickle(now: number): void { this.rubAt = now; }
   private wetAt = -1e9;
   /** When a tool last worked on a spot. */
   private rubAt = -1e9;

@@ -51,6 +51,22 @@ function put(s: GameState, kind: number, r: number, c: number): GameEvent[] {
 const kinds = (events: GameEvent[], type: 'pop' | 'drop') => of(events, type).map((e) => e.kind).sort((a, b) => a - b);
 const of = <K extends GameEvent['type']>(events: GameEvent[], type: K) => events.filter((e): e is Extract<GameEvent, { type: K }> => e.type === type);
 
+it('a bubble asked for just before the last one lands goes as soon as it has; a double tap is still one (D-243)', () => {
+  const s = game(['a.........']);
+  aimAt(s, 0.1);
+  fire(s); tick(s);
+  for (let i = 0; i < 8; i++) tick(s);
+  fire(s); tick(s); // the second half of a double tap
+  while (s.shot.on) tick(s);
+  for (let i = 0; i < 20; i++) tick(s);
+  expect(s.fired).toBe(1);
+  fire(s); tick(s);
+  while (s.shot.len - s.shot.at > 1) tick(s);
+  fire(s);
+  for (let i = 0; i < 20; i++) tick(s);
+  expect(s.fired).toBe(3);
+});
+
 describe('the honeycomb', () => {
   it('holds ten bubbles in a long row and nine, half a bubble in, in the rows between', () => {
     expect([isShort(0, 0), isShort(0, 1), isShort(1, 0), isShort(1, 1)]).toEqual([false, true, true, false]);

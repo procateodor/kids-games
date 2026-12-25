@@ -145,7 +145,7 @@ const MOVES: Record<BossMove, Step> = {
       const x = t === 65 ? clamp(s.rocket.x, 1.5, FIELD.w - 1.5) : 1.6 + rand(s) * (FIELD.w - 3.2);
       const y = 6.4;
       const from = e.y + e.r * 0.6;
-      addMark(s, 'ring', x, y, 0.8, FUSE.puff, 1); // (1: under the snow globe it waits as long as its puffball does)
+      addMark(s, 'ring', x, y, 0.8, FUSE.puff);
       spawnHazard(s, 'puff', e.x, from, ((x - e.x) * 60) / FUSE.puff, ((y - from) * 60) / FUSE.puff);
       events.push({ type: 'haz', kind: 'puff', x: e.x, y: from });
     }
@@ -265,6 +265,8 @@ export function tickBoss(s: GameState): void {
     if (--b.weak === 0) { b.move++; b.t = -30; events.push({ type: 'weak', on: false }); }
     return;
   }
+  // the snow globe slows its moves as it slows what they send down: at full pace it sent twice as much into the same sky
+  if (s.power.slow > 0 && s.step % 2) return;
   if (++b.t < 0) return;
   const list = BOSSES[b.id]!.phases[b.phase]!;
   if (MOVES[list[b.move % list.length]!](s, b, e, b.t)) {

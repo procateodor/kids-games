@@ -181,6 +181,13 @@ describe('what stands on the path', () => {
     expect(new Set(xs).size).toBeGreaterThan(1);
   });
 
+  it('a lane asked for past the edge is answered, and changes nothing (D-243)', () => {
+    const s = empty();
+    act(s, 'left'); act(s, 'left');
+    expect(tick(s).map((e) => e.type)).toEqual(['lane', 'edge']);
+    expect(s.lane).toBe(0);
+  });
+
   it('after a stumble nothing hits for a moment; the third stumble ends the run', () => {
     const s = empty();
     place(s, 'bush', 1, 3);
@@ -189,7 +196,7 @@ describe('what stands on the path', () => {
     // the rock came inside the safe moment after the bush
     expect(s.stumbles).toBe(1);
     expect(SAFE_MS).toBeGreaterThan(500);
-    for (let i = 0; i < 2; i++) { place(s, 'rock', 1, 6); steps(s, stepsFor(SAFE_MS / 1000) + 60); }
+    for (let i = 0; i < 2; i++) { place(s, 'rock', 1, 9); steps(s, stepsFor(SAFE_MS / 1000) + 60); }
     expect(s.status).toBe('lost');
     expect(s.cause).toBe('obstacle');
   });

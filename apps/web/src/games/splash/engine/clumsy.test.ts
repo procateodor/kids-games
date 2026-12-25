@@ -37,7 +37,8 @@ describe('splash trail: a clumsy player in the first three places', () => {
     const def = LEVELS.find((l) => l.id === id)!;
     const gear = loadoutOf({ ...EMPTY_SAVE, tiers: { sprayer: 2, hat: 2, boots: 2, pack: 2 }, talents: BRANCHES.flatMap((b) => TREE[b].slice(0, 2)) });
     let won = 0;
-    for (let k = 1; k <= 12; k++) if (playStage(def, gear, makeClumsyBot(k)).status === 'won') won++;
-    expect(won).toBeGreaterThanOrEqual(7);
+    // (the same share as seven in twelve, of five times as many children: twelve swung by three from one deal of the dice to another)
+    for (let k = 1; k <= 60; k++) if (playStage(def, gear, makeClumsyBot(k)).status === 'won') won++;
+    expect(won).toBeGreaterThanOrEqual(35);
   });
 });

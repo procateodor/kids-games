@@ -71,7 +71,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     starItems: (n, fruit) => `Adună ${roCount(n, ...RO_FRUIT[fruit])}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio poticnire`,
     controlsKeys: 'Săgețile stânga și dreapta schimbă banda, săgeata sus (sau Spațiu) sare, săgeata jos alunecă. Escape pentru pauză.',
-    controlsTouch: 'Trage cu degetul la stânga sau la dreapta ca să schimbi banda, în sus ca să sari, în jos ca să aluneci. Sau folosește săgețile de pe ecran.',
+    controlsTouch: 'Trage cu degetul la stânga sau la dreapta ca să schimbi banda, în sus ca să sari, în jos ca să aluneci. Sau atinge banda pe care vrei să mergi, ori folosește săgețile de pe ecran.',
     hud: { ...shell.ro.hud, powers: 'Puteri active', chances: (n) => `Șanse rămase: ${n}` },
     lost: {
       obstacle: { title: 'Buf! Te-ai împiedicat.', hint: 'Tufișurile și pietrele se ocolesc: schimbă banda din timp. Peste bușteni sari, iar pe sub crengi aluneci.' },
@@ -118,7 +118,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     starItems: (n, fruit) => `Gather ${enCount(n, ...EN_FRUIT[fruit])}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a stumble`,
     controlsKeys: 'The left and right arrows change lane, the up arrow (or Space) jumps, the down arrow slides. Escape to pause.',
-    controlsTouch: 'Swipe left or right to change lane, up to jump, down to slide. Or use the arrows on the screen.',
+    controlsTouch: 'Swipe left or right to change lane, up to jump, down to slide. Or tap the lane you want, or use the arrows on the screen.',
     hud: { ...shell.en.hud, powers: 'Active power-ups', chances: (n) => `Chances left: ${n}` },
     lost: {
       obstacle: { title: 'Bonk! You stumbled.', hint: 'Bushes and rocks you go round: change lane early. Logs you jump over, and boughs you slide under.' },

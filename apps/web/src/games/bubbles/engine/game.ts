@@ -430,6 +430,9 @@ export function pathPoint(pts: readonly number[], n: number, dist: number, out: 
 
 /* ---------------- a step ---------------- */
 
+/** How long before the bubble in flight arrives the next one can already be asked for, in steps. */
+const ASK_STEPS = 15;
+
 const events: GameEvent[] = [];
 const RES = newResult();
 
@@ -601,7 +604,11 @@ export function tick(s: GameState): readonly GameEvent[] {
       if (sh.seg <= sh.bounces) events.push({ type: 'bounce', x: sh.pts[sh.seg * 2]!, y: sh.pts[sh.seg * 2 + 1]! });
     }
     if (sh.at >= sh.len) land(s);
-  } else if (inp.fire) shoot(s);
-  inp.fire = false;
+    // asked for a moment before the way is free, the next one goes as soon as it is (a double tap is still one)
+    inp.fire &&= (sh.len - sh.at) / (SHOT_SPEED * DT) < ASK_STEPS;
+  } else {
+    if (inp.fire) shoot(s);
+    inp.fire = false;
+  }
   return events;
 }

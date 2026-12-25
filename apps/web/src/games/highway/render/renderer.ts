@@ -303,6 +303,9 @@ export class HighwayRenderer {
       p.color = [pal.fruit, pal.gold, pal.power.shield, pal.leaf, pal.power.slow][left % 5]!;
     }
   }
+  /** A lane asked for past the road's edge (`dir`): the car leans that way and stays; tapped itself (0) it gives a little jump. */
+  nudge(dir: number, now: number) { if (dir) this.tilt = dir * 0.16; else this.bumpAt = now; }
+
   private popup(points: number, color: string, now: number, big: boolean, s: GameState) {
     let slot: Popup | null = null;
     let newest: Popup | null = null;

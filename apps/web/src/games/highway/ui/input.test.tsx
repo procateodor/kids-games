@@ -14,6 +14,7 @@ vi.mock('../render/renderer', () => ({
   HighwayRenderer: class {
     cell = 40;
     laneAt() { return 150; }
+    nudge() {}
     setClear() {} setPalette() {} setConfig() {} resize() {} onEvents() {} draw() {} first() {}
     marks = { pass: () => false };
     meets() { return false; }

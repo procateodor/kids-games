@@ -353,7 +353,7 @@ export function HeroesGame(props: HeroesGameProps) {
   const where = (cell: number): [string, string] => [t.columns[cell % 3]!, t.rows[Math.floor(cell / 3)]!];
   const put = (s: GameState, id: HeroId, cell: number) => {
     if (place(s, id, cell)) { sound.place(); game.say(t.say.placed(HERO_NAMES[id][locale], ...where(cell)), true); }
-    else game.say(t.place.full, true);
+    else { sound.knock(); game.say(t.place.full, true); }
   };
   const off = (s: GameState, cell: number) => {
     const id = s.grid[cell];
@@ -397,7 +397,7 @@ export function HeroesGame(props: HeroesGameProps) {
     const s = placing();
     if (!s) return;
     sound.unlock();
-    if (!placed(s)) { game.say(t.place.none, true); return; }
+    if (!placed(s)) { sound.knock(); game.say(t.place.none, true); return; }
     setPicked(null);
     ready(s);
     game.refresh();
@@ -407,7 +407,7 @@ export function HeroesGame(props: HeroesGameProps) {
     if (!s) return;
     sound.unlock();
     if (release(s, slot)) game.refresh();
-    else { const p = slotsOf(s)[slot]; if (p) game.say(t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state, p.moment), true); }
+    else { const p = slotsOf(s)[slot]; sound.knock(); if (p) game.say(t.match.portrait(HERO_NAMES[p.hero][locale], SPECIAL_NAMES[p.hero][locale], p.spark, p.state, p.moment), true); }
   }
   function fireFirst() {
     const s = matching();

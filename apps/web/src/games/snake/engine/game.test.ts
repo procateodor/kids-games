@@ -195,6 +195,37 @@ describe('collisions, grace and shield', () => {
     expect(head(t)).toEqual([3, 4]);
   });
 
+  test('a hit forgiven with no way to turn lets the snake slip through as a ghost (D-243)', () => {
+    const s = game();
+    s.power.shield = 99999;
+    run(s, 7);
+    const [x, y] = head(s) as [number, number];
+    // walled in on both sides, the edge ahead
+    s.cfg.walls[at(s, x, y - 1)] = 1 as never;
+    s.cfg.walls[at(s, x, y + 1)] = 1 as never;
+    expect(tick(s).some((e) => e.type === 'shieldBreak')).toBe(true);
+    expect(s.power.ghost).toBeGreaterThan(s.timeMs);
+    run(s, 6);
+    expect(s.status).toBe('playing');
+    expect(s.snake.length).toBeGreaterThan(2);
+    // with a way to turn it only waits, as before
+    const o = game();
+    o.power.shield = 99999;
+    run(o, 8);
+    expect(o.power.shield).toBe(0);
+    expect(o.power.ghost).toBe(0);
+  });
+
+  test('a golden apple is not whisked away in the very step the head comes to it (D-243)', () => {
+    const s = game();
+    const it = place(s, 'golden', 4, 3);
+    it.expiresMs = 0.001;
+    s.timeMs = 1;
+    const [x, y] = head(s) as [number, number];
+    it.cell = at(s, x + 1, y);
+    expect(tick(s).map((e) => e.type)).toContain('eat');
+  });
+
   test('a shield absorbs one crash, breaks, and the snake gets another chance', () => {
     const s = game();
     s.power.shield = 99999;

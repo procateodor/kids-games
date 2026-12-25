@@ -306,6 +306,14 @@ function letGo(s: GameState, b: Ball): void {
   events.push({ type: 'serve' });
 }
 
+/** A coin that is the child's: its points, and its number where it was. */
+function coin(s: GameState, x: number, y: number): void {
+  const points = POINTS.coin * (s.power.double > 0 ? 2 : 1);
+  s.score += points;
+  s.coins++;
+  events.push({ type: 'caught', kind: 'coin', x, y, points });
+}
+
 function takePower(s: GameState, kind: PowerKind): void {
   s.powerUpsUsed++;
   if (kind === 'wide') s.power.wide = POWER_STEPS.wide;
@@ -399,15 +407,16 @@ export function tick(s: GameState): readonly GameEvent[] {
     d.y += DROP_SPEED * DT;
     if (d.y + 0.3 >= PADDLE.y && d.y - 0.3 <= PADDLE.y + PADDLE.h && Math.abs(d.x - p.x) <= p.w / 2 + 0.35) {
       s.drops.splice(i, 1);
-      let points = 0;
-      if (d.kind === 'coin') { points = POINTS.coin * (s.power.double > 0 ? 2 : 1); s.score += points; s.coins++; }
-      else takePower(s, d.kind);
-      events.push({ type: 'caught', kind: d.kind, x: d.x, y: PADDLE.y, points });
+      if (d.kind === 'coin') coin(s, d.x, PADDLE.y);
+      else { takePower(s, d.kind); events.push({ type: 'caught', kind: d.kind, x: d.x, y: PADDLE.y, points: 0 }); }
     } else if (d.y > FIELD.h + 0.6) s.drops.splice(i, 1);
   }
 
   // the wall is down
   if (s.left === 0) {
+    // the coins still in the air are the child's too; a gift goes on falling into the next wall
+    for (const d of s.drops) if (d.kind === 'coin') coin(s, d.x, d.y);
+    s.drops = s.drops.filter((d) => d.kind !== 'coin');
     if (s.cfg.mode === 'adventure') {
       const bonus = POINTS.life * s.lives;
       s.score += bonus;
@@ -420,7 +429,6 @@ export function tick(s: GameState): readonly GameEvent[] {
     s.wave++;
     const life = s.wave % 3 === 1 && s.lives < MAX_LIVES;
     if (life) s.lives++;
-    s.drops.length = 0;
     buildWall(s, waveLayout(s, s.wave), 1);
     putBall(s);
     s.sinkIn = Math.round(s.cfg.sinkSec * 60);

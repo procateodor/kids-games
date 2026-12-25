@@ -213,6 +213,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     const ph = phaseRef.current;
     if ((ph !== 'playing' && ph !== 'countdown') || !run.current) return;
     if (steer(run.current.s, d)) sound.lane(d);
+    else { sound.knock(); renderer.current?.nudge(d, performance.now()); }
     first.keys.did(d < 0 ? 'left' : 'right');
   };
 
@@ -362,8 +363,9 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     const box = e.currentTarget.getBoundingClientRect();
     const carY = box.left + r.laneAt(run.current.s.y);
     const dy = across(e) - carY;
-    if (Math.abs(dy) < r.cell * 0.5) return; // on the car's own lane
     sound.unlock();
+    // on the car's own lane: it says hello
+    if (Math.abs(dy) < r.cell * 0.5) { if (phaseRef.current === 'playing') { sound.honk(); r.nudge(0, performance.now()); } return; }
     turn(dy > 0 ? 1 : -1);
   };
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { touches.current.delete(e.pointerId); };

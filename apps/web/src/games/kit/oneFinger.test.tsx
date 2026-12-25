@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { GAMES } from '../registry';
+import { GameSound } from './sound';
 
 /*
  * Two fingers, a resting palm and a pause in the middle of a drag, in the games played with one finger (D-210). The
@@ -27,8 +28,10 @@ vi.mock('../care/engine/game', told('pointAt'));
 vi.mock('../match/engine/game', told('swipe', 'tapCell'));
 vi.mock('../tidy/engine/game', told('lift', 'dropInto'));
 vi.mock('../snake/engine/game', told('queueTurn'));
-vi.mock('../runner/engine/game', told('act'));
+vi.mock('../runner/engine/game', async (original: () => Promise<Record<string, unknown>>) => { const real = await told('act')(original); const f = real.act as (...a: unknown[]) => unknown; return { ...real, act: (...a: unknown[]) => { asked.push(String(a[1])); return f(...a); } }; });
 const take = () => log.splice(0);
+/** What was asked of the Dash, by name. */
+const asked: string[] = [];
 
 const nothing: unknown = new Proxy(function () { /* a 2D context: every call gives it back */ }, {
   get: (_t, p) => (p === Symbol.toPrimitive ? () => 0 : p === 'width' ? 10 : p === 'data' ? new Uint8ClampedArray(4) : p === 'then' ? undefined : nothing),
@@ -57,6 +60,65 @@ const p = (pointerId: number, x: number, y: number) => ({ pointerId, pointerType
 const down = (el: Element, id: number, x: number, y: number) => fireEvent.pointerDown(el, p(id, x, y));
 const move = (el: Element, id: number, x: number, y: number) => fireEvent.pointerMove(el, p(id, x, y));
 const up = (el: Element, id: number, x: number, y: number) => fireEvent.pointerUp(el, p(id, x, y));
+
+describe('a press that cannot do what it asks is heard (D-243)', () => {
+  const heard = (name: 'knock' | 'chuckle') => vi.spyOn(GameSound.prototype, name).mockImplementation(() => {});
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  test('Dash: a tap beside the runner is a lane that way, on its own lane a jump; a swipe that did not come off is nothing', async () => {
+    const el = await open('goana', 3300);
+    const tap = (x: number, dx = 0) => { down(el, 1, x, 200); if (dx) move(el, 1, x + dx, 200); up(el, 1, x + dx, 200); };
+    tap(40); tap(195); tap(350);
+    expect(asked.splice(0)).toEqual(['left', 'jump', 'right']);
+    tap(350, 11);
+    expect(asked).toEqual([]);
+  });
+
+  test('Highway: past the road’s edge', async () => {
+    const knock = heard('knock');
+    await open('autostrada', 200);
+    for (let i = 0; i < 5; i++) fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(knock).toHaveBeenCalled();
+    const n = knock.mock.calls.length;
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(knock).toHaveBeenCalledTimes(n);
+  });
+
+  test('Snake: straight back', async () => {
+    const knock = heard('knock');
+    await open('sarpele', 200);
+    // (on an upright screen the first field is laid on its side: the snake sets out downwards)
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(knock).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(knock).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(knock).toHaveBeenCalledTimes(1);
+  });
+
+  test('Orchard: a swipe over the crate’s edge', async () => {
+    const knock = heard('knock');
+    const el = await open('livada');
+    let edges = 0;
+    for (let x = 4; x < 120 && !edges; x += 8) { down(el, 1, x, 300); move(el, 1, x - 70, 300); up(el, 1, x - 70, 300); edges = knock.mock.calls.length; }
+    expect(edges).toBeGreaterThan(0);
+  });
+
+  test('Baskets: a pale helper’s key', async () => {
+    const knock = heard('knock');
+    await open('cosurile');
+    const undo = document.querySelector('[data-tools] [aria-disabled]')!;
+    fireEvent.pointerDown(undo, p(1, 5, 5));
+    expect(knock).toHaveBeenCalledTimes(1);
+  });
+
+  test('Bath: the friend is tickled where it is clean', async () => {
+    const chuckle = heard('chuckle');
+    const el = await open('baia');
+    for (let y = 120; y < 420; y += 30) for (let x = 100; x < 300; x += 30) { down(el, 1, x, y); up(el, 1, x, y); }
+    expect(chuckle).toHaveBeenCalled();
+  });
+});
 
 describe('a palm beside the finger', () => {
   test.each(['zidul', 'culesul', 'baia'])('%s: takes nothing, and the finger goes on', async (id) => {

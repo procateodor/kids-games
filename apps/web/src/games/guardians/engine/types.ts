@@ -294,6 +294,8 @@ export type GameEvent =
   | { type: 'charged'; flashes: number }
   | { type: 'bump'; x: number; y: number; left: number }
   | { type: 'flash'; x: number; y: number; cleared: number }
+  /** The flash was asked for with none left, or over a sky with nothing in it: nothing is spent. */
+  | { type: 'noflash'; x: number; y: number }
   | { type: 'haz'; kind: HazardKind; x: number; y: number }
   | { type: 'tell'; x: number; y: number }
   | { type: 'waveStart'; wave: number; kind: WaveType; wind: number; boss: number }

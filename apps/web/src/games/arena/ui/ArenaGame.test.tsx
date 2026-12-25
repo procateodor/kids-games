@@ -277,6 +277,16 @@ describe('the first matches, for a child who cannot read', () => {
     myTurn();
   };
 
+  test('a move pressed out of turn is heard as a soft knock, and does nothing (D-243)', () => {
+    const knock = vi.spyOn(GameSound.prototype, 'knock');
+    at('u1-1');
+    fireEvent.click(key(/^Înainte: /));
+    expect(knock).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: '1' });
+    expect(knock).toHaveBeenCalledTimes(1);
+    knock.mockRestore();
+  });
+
   test('only the keys that help are there, without a number, and the hand is on the one to press; it comes back to a child who waits', () => {
     at('u1-1');
     expect(shown()).toEqual(['fwd', 'rest']);

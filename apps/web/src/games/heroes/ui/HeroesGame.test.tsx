@@ -159,8 +159,11 @@ describe('HeroesGame', () => {
     begin(<HeroesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Go!' }));
     const ready = () => portraits().find((p) => p.dataset.ready !== undefined);
-    // a portrait that is not ready says how far its spark is, and does nothing
+    // a portrait that is not ready says how far its spark is, with a soft knock (D-243), and does nothing
+    const knock = vi.spyOn(GameSound.prototype, 'knock');
     fireEvent.click(portraits()[0]!);
+    expect(knock).toHaveBeenCalledTimes(1);
+    knock.mockRestore();
     for (let i = 0; i < 160 && !ready(); i++) wait(250);
     const first = ready()!;
     expect(first).toBeDefined();

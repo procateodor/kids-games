@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { roSpoken } from './strings';
-import { SayAgain, useVoice } from './voice';
+import { SayAgain, starLine, useVoice } from './voice';
 
 const spoken: Array<{ text: string; lang: string }> = [];
 const cancel = vi.fn();
@@ -81,4 +81,13 @@ describe('the voice of the games for those who cannot read yet', () => {
     expect(spoken).toEqual([]);
     expect(screen.queryByRole('button')).toBeNull();
   });
+});
+
+it('over a result says the first star still to win, as the card shows it; the line of the game where none is missing (D-243)', () => {
+  const rules = ['Termină', 'Fă 300 de puncte', 'Fără greșeli'];
+  expect(starLine('Bravo!', null, rules, 'Stea de câștigat:')).toBe('Bravo!');
+  expect(starLine('Bravo!', {}, rules, 'Stea de câștigat:')).toBe('Bravo!');
+  expect(starLine('Bravo!', { kept: [true, true] }, rules, 'Stea de câștigat:')).toBe('Bravo!');
+  expect(starLine('Bravo!', { kept: [true, false] }, rules, 'Stea de câștigat:')).toBe('Stea de câștigat: Fără greșeli');
+  expect(starLine('Bravo!', { kept: [false, false] }, rules, 'Stea de câștigat:')).toBe('Stea de câștigat: Fă 300 de puncte');
 });

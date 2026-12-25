@@ -239,6 +239,8 @@ export type RunnerEvent =
   | { type: 'land' }
   | { type: 'slide' }
   | { type: 'lane'; dir: -1 | 1 }
+  /** A lane asked for past the path's edge: the runner leans that way and stays. */
+  | { type: 'edge'; dir: -1 | 1 }
   | { type: 'splash'; x: number; z: number }
   | { type: 'stumble'; kind: ObstacleKind; x: number; z: number }
   | { type: 'shieldBreak'; x: number; z: number }

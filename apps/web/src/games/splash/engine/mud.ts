@@ -206,7 +206,7 @@ function act(s: GameState, m: Mud, mv: Move, ev: GameEvent[]): void {
 }
 
 /** Whether a body of radius `r` can walk straight from one place to another. */
-function open(room: Room, x0: number, y0: number, x1: number, y1: number, r: number): boolean {
+export function open(room: Room, x0: number, y0: number, x1: number, y1: number, r: number): boolean {
   const d = Math.hypot(x1 - x0, y1 - y0);
   const n = Math.ceil(d / 0.45);
   for (let i = 1; i < n; i++) if (blocked(room, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, r, true)) return false;
@@ -244,10 +244,9 @@ function flowTo(room: Room, x: number, y: number): Float32Array {
   }
   return flow;
 }
-/** The middle of the next tile on a Mudling's way round to the hero. */
-function stepOf(s: GameState, m: Mud): { x: number; y: number } {
-  const room = s.room;
-  const f = flowTo(room, s.hero.x, s.hero.y);
+/** The middle of the next tile on the way from `m` round to a place: a Mudling's to the hero, the hero's to the open gate. */
+export function stepOf(room: Room, m: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number } {
+  const f = flowTo(room, to.x, to.y);
   const c = Math.max(0, Math.min(room.w - 1, Math.floor(m.x)));
   const r = Math.max(0, Math.min(room.h - 1, Math.floor(m.y)));
   let best = f[r * room.w + c]!;
@@ -286,7 +285,7 @@ function walk(s: GameState, m: Mud, def: KindDef | BossDef, pace: number): void 
   if (kind === 'chase') {
     // straight at the hero when the way is open, else round what stands between, a tile at a time
     if (s.step % 8 === m.id % 8 || (m.tx === m.x && m.ty === m.y)) {
-      const at = d < 1.3 || open(s.room, m.x, m.y, h.x, h.y, girth(s, m)) ? h : stepOf(s, m);
+      const at = d < 1.3 || open(s.room, m.x, m.y, h.x, h.y, girth(s, m)) ? h : stepOf(s.room, m, h);
       m.tx = at.x;
       m.ty = at.y;
     }
@@ -312,7 +311,7 @@ function walk(s: GameState, m: Mud, def: KindDef | BossDef, pace: number): void 
   const r = girth(s, m);
   const hit = moveBody(s.room, m, gx * v, gy * v, r, true);
   // stopped: another place to go to, and a slide along what stopped it
-  if (hit && kind === 'chase') { const at = stepOf(s, m); m.tx = at.x; m.ty = at.y; }
+  if (hit && kind === 'chase') { const at = stepOf(s.room, m, h); m.tx = at.x; m.ty = at.y; }
   else if (hit && (kind === 'wander' || kind === 'trail')) { m.tx = m.x; m.ty = m.y; }
   else if (hit === 3 || (hit && kind === 'away')) moveBody(s.room, m, hit & 1 ? 0 : gx * v, hit & 2 ? 0 : gy * v, r, true);
   if (def.walk === 'trail' && s.step % 22 === m.id % 22 && s.puddles.length < 48) s.puddles.push({ x: m.x, y: m.y, r: 0.5, t: 300, water: false });
@@ -385,7 +384,12 @@ function stepMud(s: GameState, m: Mud, ev: GameEvent[]): void {
       }
       break;
   }
-  if (touches(m) && Math.hypot(h.x - m.x, h.y - m.y) < m.r + HERO_R * 0.9) splat(s, ev);
+  if (!touches(m)) return;
+  const d = Math.hypot(h.x - m.x, h.y - m.y);
+  const near = m.r + HERO_R * 0.9;
+  // while the hero is safe, whoever stands on them is edged away, so the safety never ends under the same Mudling
+  if (h.safe > 0 && m.boss < 0 && d > 0.001 && d < near + 0.5) moveBody(s.room, m, ((m.x - h.x) / d) * 0.05, ((m.y - h.y) / d) * 0.05, girth(s, m), true);
+  else if (d < near) splat(s, ev);
 }
 
 /** Every Mudling a step on; those standing on one another are nudged apart. */

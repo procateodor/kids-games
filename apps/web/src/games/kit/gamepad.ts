@@ -137,6 +137,8 @@ export function usePad(use: PadUse): void {
   const latest = useRef(use);
   latest.current = use;
   const was = useRef<Record<PadButton, boolean>>({ ...NO_KEYS });
+  // the pad is what the run is played with (a key of it was the last thing pressed in the play)
+  const held = useRef(false);
   useEffect(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     let raf = 0;
@@ -152,17 +154,25 @@ export function usePad(use: PadUse): void {
         notePress();
         if (b === 'start' && armed) { padRing(false); latest.current.pause(); continue; }
         if (ph === 'paused' && (b === 'start' || b === 'b')) { padRing(false); latest.current.resume(); continue; }
-        if (armed) { latest.current.press?.(b, ph); continue; }
+        if (armed) { held.current = true; latest.current.press?.(b, ph); continue; }
         if (!aslant(pad, b)) onPanel(b, ph === 'intro');
       }
     };
     const on = () => { void loadPanels().catch(() => undefined); if (!raf) raf = requestAnimationFrame(poll); };
-    const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null); } };
+    const off = () => { if (!readPad()) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null);
+      // its battery is flat, or its cable came out: the run waits for the child instead of going on without a hand on it
+      const ph = latest.current.phase();
+      if (held.current && (ph === 'playing' || ph === 'countdown')) latest.current.pause();
+    } };
+    // (a finger or a key since: the pad only lies there)
+    const other = () => { held.current = false; };
+    window.addEventListener('pointerdown', other, true);
+    window.addEventListener('keydown', other, true);
     window.addEventListener('gamepadconnected', on);
     window.addEventListener('gamepaddisconnected', off);
     const pad = readPad();
     // what is held now was pressed on the page before, or in the level before: it opened this game and does not start it too
     if (pad) { padPressed(pad, was.current); on(); }
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('gamepadconnected', on); window.removeEventListener('gamepaddisconnected', off); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('gamepadconnected', on); window.removeEventListener('gamepaddisconnected', off); window.removeEventListener('pointerdown', other, true); window.removeEventListener('keydown', other, true); };
   }, []);
 }

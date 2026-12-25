@@ -682,7 +682,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       controls={s ? (
         <Tools t={t} undos={s.undos} hints={s.hints} canUndo={live && s.canUndo} canHint={live && s.hints > 0 && !seeking && !party}
           canRestart={live && !party} endless={endless} rescue={live && s.dead} still={still}
-          onUndo={doUndo} onRescue={doUndo} onHint={askHint} onRestart={again} />
+          onUndo={doUndo} onRescue={doUndo} onHint={askHint} onRestart={again} onNope={() => { if (live) sound.knock(); }} />
       ) : null}
       >
       {s && (

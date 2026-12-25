@@ -282,6 +282,23 @@ it('the first tap on a boost is answered aloud too: what a second tap does, or h
   act(() => { useGamificationStore.getState().reset(); });
 });
 
+it('a double tap on a boost only asks: gems are never spent on a card not read yet (D-243)', () => {
+  vi.useFakeTimers();
+  useGamificationStore.setState((s) => ({ data: { ...s.data, gems: BOOST_PRICES.shield } }));
+  render(<ShopGame.Provider value="cloud"><BoostShop t={t} offers={boostOffers(t, ['shield', 'chance'])} /></ShopGame.Provider>);
+  const [shield] = screen.getAllByRole('button');
+  const gems = () => useGamificationStore.getState().data.gems;
+  fireEvent.click(shield!);
+  vi.advanceTimersByTime(180);
+  fireEvent.click(shield!);
+  expect(gems()).toBe(BOOST_PRICES.shield);
+  vi.advanceTimersByTime(400);
+  fireEvent.click(shield!);
+  expect(gems()).toBe(0);
+  act(() => { useGamificationStore.getState().reset(); });
+  vi.useRealTimers();
+});
+
 describe('where things stand', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 

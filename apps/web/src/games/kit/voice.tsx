@@ -56,6 +56,12 @@ export function useVoice(line: string, on: boolean, locale: Locale): Voice {
   return { can: !!voice, say };
 }
 
+/** The line said over the result: the first star still to win, by its rule, as the card shows it (`said` where none is missing). */
+export function starLine(said: string, outcome: { kept?: readonly boolean[] } | null, rules: readonly string[], toWin: string): string {
+  const missed = rules[(outcome?.kept?.indexOf(false) ?? -1) + 1];
+  return outcome?.kept?.includes(false) && missed ? `${toWin} ${missed}` : said;
+}
+
 /** The friend beside a line, as a key that says the line again; only the friend where nothing can speak. */
 export function SayAgain({ voice, line, label, className, children }: { voice: Voice; line: string; label: string; className?: string; children: ReactNode }) {
   if (!voice.can) return children;
