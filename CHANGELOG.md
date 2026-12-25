@@ -199,6 +199,7 @@
 - **„Profilul meu”, looked at with fresh eyes (D-235).** A child with a scarf, a bow tie or a swimming ring has a top, trousers and shoes under it. A finger that goes on tapping the price never buys; only a calm second tap does. The keys of the eyes and the smiles come near enough to tell them apart, wide ears and big hair are no longer cut off on theirs, every animal has a name of its own kind, with enlarged text the price no longer covers the whole character, and on a phone on its side the open drawer's sign stays in sight.
 - **The first loss at a level is free (D-241).** It takes no heart; each further loss at that level takes one, as before.
 - **„Cine se joacă?” and the adults' corner (D-236).** Up to six children share one device, each with their own progress and character. An adult can make an account that stays on the device. Deleting progress is now behind the adults' question, one child at a time.
+- **Everything answers a press, and nothing takes back what was won (D-243).** A bump while blinking no longer turns into a real one the moment the blinking ends, the last thing gathered wins even when a bump comes with it, and coins or raindrops still falling at the end are kept. The snow globe in Paznicii slows the big clouds too, the frog in Stropii walks to the open gate from any corner, a press that cannot do anything is heard as a soft knock, a found friend or a clean one giggles, Goana takes taps, and a double tap no longer buys a boost.
 
 ## v0.1.0-prototype (2026-12-11)
 

@@ -294,6 +294,8 @@ export interface Hero {
   /** Where it looks (radians): at what it sprays, or where it walks. */
   face: number;
   moving: boolean;
+  /** On its way round to the open gate, by itself (D-243). */
+  round: boolean;
   /** Steps it has stood still. */
   still: number;
   /** Steps until the next spray, and sprays so far. */

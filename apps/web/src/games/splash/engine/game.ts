@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { SKILLS, SKILL_IDS, TIER_WEIGHT } from './data';
-import { HERO_R, SHIELD_ARC, defOf, shielded, spawnMud, stepHazards, stepMuds, targetable } from './mud';
+import { HERO_R, SHIELD_ARC, defOf, shielded, spawnMud, stepHazards, stepMuds, targetable, open, stepOf } from './mud';
 import type { Shape } from './config';
 import { buildRoom, roomDice } from './rooms';
 import { aheadOf, blocked, cellAt, entryOf, inBush, gateOf, inGate, moveBody, roundCorner, roundToGate, sight, turn } from './world';
@@ -95,7 +95,7 @@ export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     room: { w: 10, h: 12, cells: [], index: 0, final: false, wide: cfg.wide }, rooms: cfg.rooms?.length ?? 0, clear: false, fade: 0, ending: 0,
-    hero: { x: 5, y: 11, px: 5, py: 11, face: -Math.PI / 2, moving: false, still: 0, cool: 0, volleys: 0, echo: 0, shine: L.shine, maxShine: L.shine, safe: 0, bubble: L.bubble ? 1 : 0, bubbleIn: 0, tank: L.tank, walked: 0 },
+    hero: { x: 5, y: 11, px: 5, py: 11, face: -Math.PI / 2, moving: false, still: 0, round: false, cool: 0, volleys: 0, echo: 0, shine: L.shine, maxShine: L.shine, safe: 0, bubble: L.bubble ? 1 : 0, bubbleIn: 0, tank: L.tank, walked: 0 },
     stats: { wash: 1, rate: 22, speed: 3.7, range: 6.5, dropSpeed: 10, dropR: 0.13, settle: 8, pickup: 1.2, coinK: 1, safe: 100, windK: 1 },
     skills: zeroSkills(), muds: [], drops: [], shots: [], marks: [], puddles: [], picks: [], nextId: 1,
     input: { dx: 0, dy: 0, tx: null, ty: 0, pick: -1 },
@@ -386,6 +386,18 @@ function stepHero(s: GameState, ev: GameEvent[]): void {
     if (far > 0.18) { dx = tx / far; dy = ty / far; } else { dx = dy = 0; }
   }
   const push = Math.hypot(dx, dy);
+  // on the way round to the open gate: a tile at a time, for as long as the hero is pushed that way and does not see it straight
+  // ahead (not while a gift or a heart lies in the room: the push may be for that)
+  const gate = gateOf(s.room);
+  const [gx, gy] = [gate.x - h.x, gate.y - h.y];
+  const wish = s.clear && !s.ending && !s.picks.some((p) => p.kind !== 'coin') && (inp.tx === null ? dx * gx + dy * gy > 0.7 * push * Math.hypot(gx, gy) : Math.hypot(inp.tx - gate.x, inp.ty - gate.y) < 1.5);
+  if (h.round && (!wish || open(s.room, h.x, h.y, gate.x, gate.y, HERO_R))) h.round = false;
+  if (h.round) {
+    const to = stepOf(s.room, h, gate);
+    const d = Math.hypot(to.x - h.x, to.y - h.y) || 1;
+    dx = ((to.x - h.x) / d) * push;
+    dy = ((to.y - h.y) / d) * push;
+  }
   if (push > 0.2) {
     let v = st.speed * DT * Math.min(1, push < 0.6 ? 0.6 : push) / push;
     if (!s.cfg.loadout.mudproof) for (const p of s.puddles) if (!p.water && Math.hypot(p.x - h.x, p.y - h.y) < p.r + 0.1) { v *= 0.6; break; }
@@ -394,9 +406,9 @@ function stepHero(s: GameState, ev: GameEvent[]): void {
     const hit = moveBody(s.room, h, dx * v, dy * v, HERO_R, true);
     // (keys and a stick: a held pointer leans towards its place by itself, and must be able to rest against a block)
     if (hit && Math.hypot(h.x - x0, h.y - y0) < push * v * 0.5) {
-      const gate = gateOf(s.room);
       const toGate = s.clear && !s.ending && (inp.tx === null || Math.hypot(inp.tx - gate.x, inp.ty - gate.y) < 1.5);
-      if (!(toGate && roundToGate(s.room, h, dx * v, dy * v, HERO_R)) && inp.tx === null) roundCorner(s.room, h, dx * v, dy * v, HERO_R);
+      if (wish) h.round = true;
+      else if (!(toGate && roundToGate(s.room, h, dx * v, dy * v, HERO_R)) && inp.tx === null) roundCorner(s.room, h, dx * v, dy * v, HERO_R);
     }
     const went = Math.hypot(h.x - x0, h.y - y0);
     h.moving = went > 0.004;

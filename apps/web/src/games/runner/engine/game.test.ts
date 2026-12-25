@@ -181,6 +181,13 @@ describe('what stands on the path', () => {
     expect(new Set(xs).size).toBeGreaterThan(1);
   });
 
+  it('a lane asked for past the edge is answered, and changes nothing (D-243)', () => {
+    const s = empty();
+    act(s, 'left'); act(s, 'left');
+    expect(tick(s).map((e) => e.type)).toEqual(['lane', 'edge']);
+    expect(s.lane).toBe(0);
+  });
+
   it('after a stumble nothing hits for a moment; the third stumble ends the run', () => {
     const s = empty();
     place(s, 'bush', 1, 3);

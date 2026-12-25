@@ -110,6 +110,29 @@ describe('splash engine: walking and spraying', () => {
     expect(go(true, 0, 1).up).toBeLessThan(0);
   });
 
+  it('in a washed room a push towards the open gate gets there from every spot, behind a corner or a pond too (D-243)', () => {
+    const s = createGame(configFromLevel(LEVELS[0]!));
+    const stood: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const { room } = buildRoom(s.cfg, i);
+      const gate = gateOf(room);
+      for (let r = 0; r < room.h; r++) for (let c = 0; c < room.w; c++) {
+        if (!walkable(room, c + 0.5, r + 0.5)) continue;
+        Object.assign(s, { room, clear: true, ending: 0, status: 'playing' });
+        s.muds.length = 0;
+        const h = s.hero;
+        Object.assign(h, { x: c + 0.5, y: r + 0.5, round: false });
+        for (let k = 0; k < 700 && !inGate(room, h.x, h.y); k++) {
+          const d = Math.hypot(gate.x - h.x, gate.y - h.y);
+          steer(s, (gate.x - h.x) / d, (gate.y - h.y) / d);
+          tick(s);
+        }
+        if (!inGate(room, h.x, h.y)) stood.push(`room ${i} ${c},${r}`);
+      }
+    }
+    expect(stood).toEqual([]);
+  });
+
   it('a pond stops feet but not water, a wall stops both, and a bush hides', () => {
     const s = bare();
     s.room.cells[8 * s.room.w + 5] = POND;

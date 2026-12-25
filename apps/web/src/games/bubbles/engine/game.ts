@@ -605,7 +605,7 @@ export function tick(s: GameState): readonly GameEvent[] {
     }
     if (sh.at >= sh.len) land(s);
     // asked for a moment before the way is free, the next one goes as soon as it is (a double tap is still one)
-    inp.fire &&= sh.on && (sh.len - sh.at) / (SHOT_SPEED * DT) < ASK_STEPS;
+    inp.fire &&= (sh.len - sh.at) / (SHOT_SPEED * DT) < ASK_STEPS;
   } else {
     if (inp.fire) shoot(s);
     inp.fire = false;

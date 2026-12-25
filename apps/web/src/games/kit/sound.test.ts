@@ -188,6 +188,17 @@ describe('a power that runs out (`fade`)', () => {
     expect(Ctx.last.oscs.length).toBe(before + 2);
   });
 
+  it('is told by the powers left after each step, in the games that count them down; not by a new run (D-243)', async () => {
+    const s = make(Loud);
+    const heard = async (left: Record<string, number>) => { const n = Ctx.last?.oscs.length ?? 0; s.powers(left); await pass(300); return (Ctx.last?.oscs.length ?? 0) - n; };
+    const run = { wide: 2, slow: 9 };
+    expect(await heard(run)).toBe(0);
+    run.wide = 0;
+    expect(await heard(run)).toBe(2);
+    expect(await heard(run)).toBe(0);
+    expect(await heard({ wide: 0, slow: 0 })).toBe(0);
+  });
+
   it('comes from the end of a power, not from one renewed in time', () => {
     const s = createGame(configFromLevel(LEVELS[0]!));
     s.power.magnet = s.timeMs + 40;

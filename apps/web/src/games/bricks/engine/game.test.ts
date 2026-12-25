@@ -325,6 +325,25 @@ describe('gifts, coins and the net', () => {
     expect(through(POWER_STEPS.comet, ['bbbbbbbbbb', 'aaaaSaaaaa', 'aaaaaaaaaa', 'aaaaaaaaaa']).broke).toEqual(['plain', 'plain']);
   });
 
+  it('the coins in the air as the wall comes down are kept; a gift falls on into the next wall (D-243)', () => {
+    const won = createGame(level(['a.........']));
+    won.drops.push({ id: 90, kind: 'coin', x: 2, y: 5, py: 5 });
+    won.left = 0;
+    const [score, coins] = [won.score, won.coins];
+    const ev = [...tick(won)];
+    expect(won.status).toBe('won');
+    expect(won.coins).toBe(coins + 1);
+    expect(won.score).toBeGreaterThan(score);
+    expect(ev).toContainEqual(expect.objectContaining({ type: 'caught', kind: 'coin' }));
+    const on = createGame(configForEndless('calm', 7));
+    on.drops.push({ id: 90, kind: 'coin', x: 2, y: 5, py: 5 }, { id: 91, kind: 'wide', x: 3, y: 5, py: 5 });
+    on.left = 0;
+    tick(on);
+    expect(on.wave).toBe(2);
+    expect(on.coins).toBe(1);
+    expect(on.drops.map((d) => d.kind)).toEqual(['wide']);
+  });
+
   it('a gift missed is simply gone', () => {
     const s = broke('W........a');
     s.balls = [{ x: 5, y: 3, px: 5, py: 3, dx: 0, dy: -1, speed: 0.0001, stuck: false }];
