@@ -1,6 +1,8 @@
 import { fetchBootstrap, fetchMe } from '@/platform/api/client';
 import { queryClient } from '@/platform/api/queryClient';
-import { AuthError, googleStart, requestReset, resendVerification, resetPassword, sendMagicLink, signInPassword, signUp, verifyTotp, type AuthFailure } from '@/platform/session/authApi';
+import { googleStart, requestReset, resendVerification, resetPassword, sendMagicLink, signInPassword, signUp, verifyTotp, type AuthFailure } from '@/platform/session/authApi';
+import { getI18n } from '@/platform/i18n/init';
+import { failureOf } from '@/screens/account/failure';
 import { useSession } from '@/platform/session/sessionStore';
 import { signOut } from '@/platform/session/signOut';
 import { establish } from '@/platform/session/useMe';
@@ -15,7 +17,11 @@ const WHY: Partial<Record<AuthFailure, Failure>> = {
   invalidToken: 'stale', invalidCode: 'code', network: 'network', outdated: 'outdated', maintenance: 'maintenance',
 };
 const answer = async (call: () => Promise<Answer>): Promise<Answer> => {
-  try { return await call(); } catch (e) { return { step: 'no', why: e instanceof AuthError ? WHY[e.failure] ?? 'unknown' : 'network' }; }
+  try { return await call(); } catch (e) {
+    const failure = failureOf(e);
+    // (what no way in is about by itself has its sentence in the catalogue of the account's pages)
+    return WHY[failure] ? { step: 'no', why: WHY[failure] } : { step: 'no', why: 'unknown', says: getI18n().t(`account:errors.${failure}`) };
+  }
 };
 const comeIn = async (): Promise<Answer> => { establish(await fetchMe()); return { step: 'in' }; };
 

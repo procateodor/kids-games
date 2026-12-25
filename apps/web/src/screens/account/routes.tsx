@@ -36,6 +36,7 @@ export const accountRoutes: RouteObject = {
         { path: 'parola-noua', lazy: async () => ({ Component: (await family()).Renew }) },
         { path: 'inapoi', lazy: async () => ({ Component: (await family()).ComeBack }) },
         { path: 'jucatori', lazy: async () => ({ Component: (await family()).Players }) },
+        { path: 'progres', lazy: async () => ({ Component: (await family()).Fresh }) },
         { path: 'clase', lazy: async () => ({ Component: (await area()).Classes }) },
         { path: 'copii', lazy: async () => ({ Component: (await area()).Children }) },
         { path: 'asociaza', lazy: async () => ({ Component: (await area()).Pair }) },

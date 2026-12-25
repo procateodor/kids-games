@@ -429,11 +429,21 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
   const still = !!useReducedMotionConfig();
   React.useEffect(() => {
     if (!open) return;
+    const show = () => { if (card.current) showWhole(card.current, 12 + pinnedTop, 12 + pinnedBottom, still); };
     // once it has been placed beside its level (the popper measures it over the first frames)
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => { if (card.current) showWhole(card.current, 12 + pinnedTop, 12 + pinnedBottom, still); });
+      frame = requestAnimationFrame(show);
     });
-    return () => cancelAnimationFrame(frame);
+    // and again if what stands over the path grows or shrinks under an open card (a part that arrives late pushed it off)
+    let tall = document.body.offsetHeight;
+    const grown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (document.body.offsetHeight === tall) return;
+      tall = document.body.offsetHeight;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(show);
+    });
+    grown?.observe(document.body);
+    return () => { grown?.disconnect(); cancelAnimationFrame(frame); };
     // as a card opens, not when the page's measures change under an open one
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

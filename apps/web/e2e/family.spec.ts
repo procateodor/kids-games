@@ -1,5 +1,7 @@
+import { CHILD_KEYS, DEVICE_KEYS } from '../src/platform/storage/keys';
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
+import { passGate } from './support/gate';
 import { controlsPastPadding, textOverflows } from './support/overflow';
 import { returningVisit } from './support/visit';
 
@@ -16,12 +18,6 @@ const password = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => '
 const seed = (page: Page, state: Record<string, unknown> = {}) => page.addInitScript((s) => {
   if (!localStorage.getItem('poiana.settings.v1')) localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true, classroomPromptSeen: true, ...s }, version: 1 }));
 }, state);
-async function passGate(page: Page) {
-  const q = page.getByTestId('gate-question');
-  await expect(q).toBeVisible();
-  for (const d of String(Number(await q.getAttribute('data-a')) * Number(await q.getAttribute('data-b')))) await page.getByRole('button', { name: d, exact: true }).click();
-  await page.getByRole('button', { name: /^(Continuă|Continue)$/ }).click();
-}
 const runs = (page: Page, key: string) => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? 'null') as { state?: { data?: { stats?: { runs?: number } } } } | null)?.state?.data?.stats?.runs ?? 0, key);
 
 test('from the settings to a second child: an account of this device, a face, a record of their own', async ({ page, context, baseURL }) => {
@@ -65,6 +61,8 @@ test('from the settings to a second child: an account of this device, a face, a 
   await expect(page.getByTestId('who-key')).toBeVisible();
 
   const kept = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage, cookie: document.cookie }));
+  const plain = [...CHILD_KEYS, ...DEVICE_KEYS] as string[];
+  expect(Object.keys(JSON.parse(kept) as object).filter((k) => k !== 'cookie' && !plain.includes(k.replace(/@[\w-]+$/, '')))).toEqual([]);
   expect(kept.includes(password), 'the password is kept somewhere').toBe(false);
   expect(kept).not.toContain('ana@example.test');
   expect(sent).toEqual([]);
@@ -84,7 +82,62 @@ test('a switch works offline once the app is saved on the device', async ({ page
   await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
 });
 
+/** Leaves the storage of this origin without room for one more character. */
+const fill = (page: Page) => page.evaluate(() => {
+  let v = '';
+  for (let n = 1 << 23; n >= 1; n >>= 1) { try { localStorage.setItem('filler', v + 'x'.repeat(n)); v += 'x'.repeat(n); } catch { /* half as much, then */ } }
+});
+const TWO = JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }] });
+
+test('with the storage full a switch waits, says so, and loses nothing', async ({ page }) => {
+  await seed(page);
+  await page.addInitScript((two) => { if (!localStorage.getItem('poiana.who.v1')) localStorage.setItem('poiana.who.v1', two); }, TWO);
+  await page.goto('/jocuri');
+  await expect(page.getByTestId('who-key')).toBeVisible();
+  await fill(page);
+  await page.locator('[data-favourite][aria-pressed="false"]').first().click();               // a favourite, kept only by the page
+  const kept = () => page.evaluate(() => (JSON.parse(localStorage.getItem('poiana.hub.v1') ?? 'null') as { state: { favourites: string[] } } | null)?.state.favourites ?? []);
+  expect(await kept()).toEqual([]);
+  await page.getByTestId('who-key').click();
+  await page.getByRole('button', { name: 'Oac', exact: true }).click();
+  await expect(page.getByText('Rămânem aici, ca să nu se piardă nimic.')).toBeVisible();
+  await expect(page).toHaveURL(/\/cine\/?$/);
+  await page.evaluate(() => localStorage.removeItem('filler'));
+  await page.getByRole('button', { name: 'Oac', exact: true }).click();
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
+  expect(await kept()).toHaveLength(1);
+});
+
+test('everything of a child deleted in one tab does not come back from another', async ({ page, context }) => {
+  await seed(page);
+  await page.goto('/jocuri');
+  await page.evaluate(() => { localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { stats: { bestLength: 5, bestCombo: 0, foodTotal: 3, powerUpsTotal: 0, playMs: 30_000, runs: 7, wins: 0 } } }, version: 2 })); });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Jocuri', level: 1 })).toBeVisible();
+  const adult = await context.newPage();
+  await adult.goto('/jocuri');
+  await adult.getByTestId('header-settings').click();
+  await adult.getByTestId('settings-sheet').getByRole('button', { name: 'Șterge progresul' }).click();
+  await passGate(adult);
+  await adult.getByRole('button', { name: 'Șterge progresul: Țup' }).click();
+  const again = page.waitForEvent('load');
+  const ask = adult.getByRole('alertdialog');
+  await ask.getByRole('checkbox').click();
+  await ask.getByRole('button', { name: 'Șterge tot' }).click();
+  await expect(adult).toHaveURL(/\/jocuri\/$/);
+  await again;                                                                               // (the page of the child who is gone made way)
+  await expect(page.getByRole('heading', { name: 'Bun venit! Hai să ne jucăm!' })).toBeVisible();
+  await page.reload(); await adult.reload();
+  const { now } = await page.evaluate(() => JSON.parse(localStorage.getItem('poiana.who.v1')!) as { now: string });
+  expect(now).toMatch(/^[a-z2-9]{6}$/);
+  expect(await runs(page, 'poiana.gamification.v1')).toBe(0);
+  expect(await runs(page, `poiana.gamification.v1@${now}`)).toBe(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|avatar|progress|album)\.v1$/.test(k)))).toEqual([]);
+});
+
 /* ---------- every page of it ---------- */
+/** Two of the six have made a character. */
+const LOOK = JSON.stringify({ state: { look: { pieces: { kind: 'fox', eyes: 'dots', mouth: 'smile', scene: 'meadow' }, tints: {}, stance: 'idle' }, name: { noun: 'fox', word: 'brave' }, past: [], future: [], won: [] }, version: 1 });
 const KIDS = JSON.stringify({ v: 1, now: '', kids: ['tup', 'mimi', 'oac', 'nori', 'ilinca', 'martinel'].map((face, i) => ({ id: i ? `abc23${i}` : '', face })) });
 const TRIAL = '{"v":1,"trial":true,"in":true}';
 /** An account whose password nobody knows, not even this file. */
@@ -92,16 +145,19 @@ const LOCKED = JSON.stringify({ v: 1, lock: { salt: Buffer.alloc(16, 7).toString
 const PAGES: Array<[name: string, path: string, account: string | null]> = [
   ['faces', '/cine/', null], ['gate', '/cont', null], ['start', '/cont', null], ['sign up', '/cont/creare', null], ['sign in', '/cont', LOCKED], ['forgot', '/cont/resetare', LOCKED],
   ['change the password', '/cont/parola-noua', LOCKED], ['home', '/cont', TRIAL], ['home, taking a child off', '/cont', TRIAL], ['home, deleting the account', '/cont', TRIAL],
+  ['progress', '/cont/progres', null], ['progress, the question', '/cont/progres', null], ['progress, everything', '/cont/progres', null],
 ];
 async function open(page: Page, [name, path, account]: (typeof PAGES)[number], state: Record<string, unknown>) {
   await seed(page, state);
-  await page.addInitScript(([kids, acc]) => { localStorage.setItem('poiana.who.v1', kids!); if (acc) localStorage.setItem('poiana.account.v1', acc); }, [KIDS, account]);
+  await page.addInitScript(([kids, acc, look]) => { localStorage.setItem('poiana.who.v1', kids!); for (const k of ['', '@abc232']) localStorage.setItem(`poiana.avatar.v1${k}`, look!); if (acc) localStorage.setItem('poiana.account.v1', acc); }, [KIDS, account, LOOK]);
   await page.goto(path);
   if (name !== 'faces' && name !== 'gate') await passGate(page);
   await expect(page.locator('main h1')).toBeVisible();
   if (name.startsWith('sign') || name === 'change the password') await page.locator('form button[type=submit]').click();   // with its errors
   if (name === 'home, taking a child off') await page.locator('[data-kid="mimi"] button').last().click();
   if (name === 'home, deleting the account') await page.getByRole('button', { name: /^(Șterge contul|Delete the account)$/ }).click();
+  if (name.startsWith('progress,')) await page.locator('[data-kid="mimi"] button').click();
+  if (name === 'progress, everything') await page.getByRole('alertdialog').getByRole('checkbox').click();
   await page.waitForTimeout(name.includes(',') ? 600 : 250);
 }
 for (const theme of ['light', 'dark', 'contrast'] as const) {

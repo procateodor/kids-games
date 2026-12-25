@@ -36,7 +36,7 @@ import { PIECES_LEVEL_COUNT } from './pieces/count';
 import { SNAP_LEVEL_COUNT } from './snap/count';
 import { WORDS_LEVEL_COUNT } from './words/count';
 
-export { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
+export { GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath, playEndlessPath, playLevelPath } from './paths';
 
 /** What the hub's filters know of a game. */
 export type AgeBand = '3-6' | '7-10';

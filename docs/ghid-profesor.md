@@ -61,4 +61,4 @@ De acolo puteți **descărca raportul (CSV)**, îl puteți **tipări** sau pute�
   - progresul clasei: ce niveluri s-au jucat, de câte ori și cât timp;
   - starea de funcționare offline.
 - Nu se păstrează niciun nume, vârstă, fotografie sau alt identificator al unui copil. **La „Numele clasei” nu scrieți nume de copii.**
-- Pentru ștergere: din „Setări” (butonul din dreapta sus al paginii) alegeți **„Șterge progresul”**, sau ștergeți datele site-ului din setările browserului.
+- Pentru ștergere: din „Setări” (butonul din dreapta sus al paginii) alegeți **„Șterge progresul”**. Se deschide pagina adulților, după o înmulțire, și alegeți ce se șterge. (Dacă pe dispozitiv se joacă mai mulți copii, pagina se află la „Pentru adulți”, „Șterge ce a strâns un copil”.) Puteți și să ștergeți datele site-ului din setările browserului.

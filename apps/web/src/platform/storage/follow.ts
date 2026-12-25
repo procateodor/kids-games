@@ -1,5 +1,8 @@
 import { family, mend, page } from './family';
-import { storageStatus, takeKept, together } from './safeStorage';
+import { showToast } from '@/ui/toastStore';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { keepAsking } from './persist';
+import { saveAgain, storageStatus, takeKept, together } from './safeStorage';
 import { WHO_KEY, who } from './who';
 
 /**
@@ -16,13 +19,20 @@ function left(): void {
   storageStatus.closed = true;
   if (!inGame()) void page.can().then((can) => { if (can) page.again(); });
 }
+let said = false;
+function stay(): void {
+  if (said) return;
+  said = true;
+  void import('@/screens/Family/words').then(({ WHO_WORDS }) => showToast({ id: 'stay', tone: 'warning', text: WHO_WORDS[useSettings.getState().locale].storage })).catch(() => {});
+}
 const mine = () => family().kids.some((k) => k.id === who);
 
 /** The page is in front again. */
 function back(): void {
   if (!mine()) { left(); return; }
   // (another child plays on the device now: this page makes way for theirs, but never in the middle of a game)
-  if (family().now !== who && !inGame()) { void page.can().then((can) => { if (can) page.again(); }); return; }
+  // nor while something they won is only in this page's memory: then it stays, and says why
+  if (family().now !== who && !inGame()) { void page.can().then((can) => { if (can) { if (saveAgain()) page.again(); else stay(); } }); return; }
   for (const s of together) takeKept(s);
 }
 
@@ -36,10 +46,12 @@ const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) back(); };
 /** Starts listening; returns the way to stop (tests). */
 export function startFollowing(): () => void {
   mend();
+  const quiet = keepAsking();
   window.addEventListener('storage', onStorage);
   window.addEventListener('visibilitychange', onShow, { capture: true });
   window.addEventListener('pageshow', onPageShow);
   return () => {
+    quiet();
     window.removeEventListener('storage', onStorage);
     window.removeEventListener('visibilitychange', onShow, { capture: true });
     window.removeEventListener('pageshow', onPageShow);

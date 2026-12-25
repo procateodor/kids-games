@@ -5,7 +5,8 @@ import { Button, Character } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
 import type { No } from '@/platform/account/types';
 import { Sheet } from './Frame';
-import { WRAPS, Note, Refusal, useWords } from './form';
+import { LINK, WRAPS, Note, Refusal, useWords } from './form';
+import { FRESH_PATH } from './words';
 
 /**
  * Behind the gate, on a device without an account: what one is good for, the two ways to have it, and in plain words
@@ -44,6 +45,7 @@ export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }
         </ul>
       </div>
       <p className="text-caption text-muted-foreground">{t.start.elsewhere}</p>
+      <Link to={FRESH_PATH} className={LINK}>{t.fresh.link}</Link>
     </Sheet>
   );
 }

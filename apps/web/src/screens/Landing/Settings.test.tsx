@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithI18n } from '@/test/i18n';
 import { audio } from '@/platform/audio/AudioManager';
 import { gamificationActions, useGamificationStore } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
+import { Corner } from '@/screens/Family/Corner';
+import { deleteProgress } from '@/ui/deleteProgress';
 import Settings from './Settings';
 
 const open = () => renderWithI18n(<MemoryRouter><Settings gear={<button type="button">Setări</button>} startOpen /></MemoryRouter>);
@@ -13,16 +15,26 @@ describe('the settings panel', () => {
   beforeEach(() => { gamificationActions().reset(); });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('„Șterge progresul” deletes what the games keep: the levels, the stars, the gems, the saves', async () => {
+  it('„Șterge progresul” leads to the adults’ gate and deletes nothing by itself; where several children play it is not here at all', async () => {
+    gamificationActions().recordOutcome({ gameId: 'sarpele', mode: 'adventure', levelId: 'u1-1', won: true, stars: 3, score: 100, foodEaten: 5, maxLength: 8, durationMs: 60_000, powerUpsUsed: 0, xp: 20 });
+    const router = createMemoryRouter([{ path: '/', element: <Settings gear={<button type="button">Setări</button>} startOpen /> }, { path: '/cont/*', Component: Corner }]);
+    await renderWithI18n(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Șterge progresul' }));
+    await screen.findByTestId('adult-gate');
+    expect(router.state.location.pathname).toBe('/cont/progres');
+    expect(useGamificationStore.getState().data.games.sarpele).toBeDefined();
+    document.body.innerHTML = '';
+    localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }] }));
+    await open();
+    await screen.findByRole('button', { name: /Pentru adulți/ });
+    expect(screen.queryByRole('button', { name: 'Șterge progresul' })).toBeNull();
+  });
+
+  it('what is deleted behind the gate is what the games keep: the levels, the stars, the gems, the saves', () => {
     gamificationActions().recordOutcome({ gameId: 'sarpele', mode: 'adventure', levelId: 'u1-1', won: true, stars: 3, score: 100, foodEaten: 5, maxLength: 8, durationMs: 60_000, powerUpsUsed: 0, xp: 20 });
     gamificationActions().saveGame('eroii', { coins: 40 });
     useHub.setState({ favourites: ['sarpele'], played: { sarpele: 1 }, seen: { sarpele: 1 } });
-    await open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Șterge progresul' }));
-    // the panel closes and asks once more
-    const asked = await screen.findByRole('alertdialog');
-    expect(useGamificationStore.getState().data.games.sarpele).toBeDefined();
-    fireEvent.click([...asked.querySelectorAll('button')].find((b) => b.textContent === 'Șterge progresul')!);
+    deleteProgress();
     const { data } = useGamificationStore.getState();
     expect(data.games).toEqual({});
     expect(data.saves).toEqual({});
@@ -31,17 +43,6 @@ describe('the settings panel', () => {
     expect(useHub.getState().played).toEqual({});
     // a favourite is a choice, not progress
     expect(useHub.getState().favourites).toEqual(['sarpele']);
-  });
-
-  it('the question about the progress gives the focus back to the settings\' key: the panel it was asked from has closed', async () => {
-    await open();
-    const ask = await screen.findByRole('button', { name: 'Șterge progresul' });
-    ask.focus();
-    fireEvent.click(ask);
-    await screen.findByRole('alertdialog');
-    fireEvent.click(screen.getByRole('button', { name: 'Renunță' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    await waitFor(() => expect(screen.getByText('Setări', { selector: 'button' })).toHaveFocus());
   });
 
   it('takes the focus as it opens (it stayed on the page behind)', async () => {

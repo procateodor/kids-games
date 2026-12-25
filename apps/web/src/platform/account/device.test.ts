@@ -147,7 +147,7 @@ describe('another password', () => {
     expect(why(await a.signIn({ address, password }))).toBe('credentials');
     expect(why(await a.signIn({ address, password: next }))).toBe('in');
     vi.setSystemTime(Date.now() + 6 * 60_000);
-    expect(why(await a.renew(madeUp()))).toBe('credentials');
+    expect(why(await a.renew(madeUp()))).toBe('again');
   });
 
   it('not kept when there is no room: the old one still opens', async () => {

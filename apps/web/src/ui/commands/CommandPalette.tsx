@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { GraduationCap, House, Laptop, Lock, Monitor, Moon, Shield, Star, Sun, Target, Trophy, Users, Globe, FileText, LayoutGrid } from 'lucide-react';
+import { GraduationCap, House, Laptop, Lock, Monitor, Moon, Shield, Star, Sun, Target, Trophy, Users, Globe, FileText, LayoutGrid, Smile } from 'lucide-react';
 import {
   CommandDialog, CommandEmpty, CommandFooter, CommandGroup, CommandInput, CommandItem, CommandList, cn,
 } from '@poiana/ui';
-import { GAMES, GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/registry';
+import { GAMES, GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { Locale } from '@poiana/shared';
@@ -44,6 +44,7 @@ export default function CommandPalette({ open, onClose, onLeave }: { open: boole
       { id: 'p-games', label: t('commands.pages.games'), icon: <LayoutGrid />, tone: 'bg-green-500', run: go(GAMES_PATH) },
       { id: 'p-league', label: t('commands.pages.league'), icon: <Trophy />, tone: 'bg-gold-500', keywords: ['liga', 'league'], run: go(LEAGUE_PATH) },
       { id: 'p-quests', label: t('commands.pages.quests'), icon: <Target />, tone: 'bg-purple-500', keywords: ['misiuni', 'realizari', 'quests'], run: go(QUESTS_PATH) },
+      { id: 'p-me', label: t('commands.pages.me'), icon: <Smile />, tone: 'bg-gold-500', keywords: ['profil', 'personaj', 'eu', 'profile', 'character', 'avatar', 'me'], run: go(PROFILE_PATH) },
       ...(PLATFORM ? ([
         { id: 'p-account', label: t('commands.pages.account'), icon: <House />, tone: 'bg-blue-500', run: go('/cont') },
         { id: 'p-classes', label: t('commands.pages.classes'), icon: <GraduationCap />, tone: 'bg-blue-500', run: go('/cont/clase') },

@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CirclePlus, KeyRound, LogOut, SmilePlus, Trash, UsersRound } from 'lucide-react';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-  Button, Checkbox, cn, type CharacterId,
-} from '@poiana/ui';
+import { Button, Checkbox, cn, type CharacterId } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { FACES, KIDS_MAX, addKid, changeFace, family, page, removeAll, removeKid, type Kid, type Refusal } from '@/platform/storage/family';
 import { who } from '@/platform/storage/who';
 import { showToast } from '@/ui/toastStore';
 import { Sheet } from './Frame';
-import { Face, FacePicker } from './Faces';
-import { WRAPS, Note, useWords } from './form';
-import { CINE_PATH, NAMES } from './words';
+import { Ask } from './Ask';
+import { Face, FacePicker, hasCharacter, nameOf } from './Faces';
+import { LINK, WRAPS, Note, useWords } from './form';
+import { CINE_PATH, FRESH_PATH, NAMES } from './words';
 
-/** A question taller than the screen (large text, a phone on its side) scrolls inside its panel. */
-const TALL = 'overflow-y-auto max-sm:px-[min(1.25rem,4vw)] [&>*]:shrink-0';
-const KEY = cn(WRAPS, 'max-sm:h-auto max-sm:px-[min(1.25rem,4vw)]');
-/** The one that deletes: a deeper red than the library's, on which its white words are read easily. */
-const DELETE = cn(KEY, '[--edge:#8f1414] [--face-hover:#a81a1a] [--face:var(--color-red-700)]');
 const ROW = cn(WRAPS, 'justify-start text-left');
 
 /** The adult's corner once it is open: the children of this device, then the account. */
@@ -30,13 +24,18 @@ export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): voi
   const [kidsToo, setKidsToo] = useState(false);
   const say = (text: string) => showToast({ tone: 'success', text });
   const signOut = async () => { await back.signOut(); say(t.home.outDone); void navigate('/jocuri', { replace: true }); };
-  const remove = () => {
-    // (the children first: if they cannot go, the account that could try again is still there)
-    const no = kidsToo ? removeAll() : null;
-    if (no) { showToast({ tone: 'warning', text: t.home.refused[no] }); return; }
-    const gone = back.remove();
-    if (!gone) { showToast({ tone: 'warning', text: t.home.refused.storage }); return; }
-    if (kidsToo) { page.load('jocuri/'); return; }
+  const remove = async () => {
+    const warn = (text: string) => showToast({ tone: 'warning', text });
+    // (what could stop it is asked before anything is touched)
+    if (kidsToo && family().newer) { warn(t.home.refused.newer); return; }
+    if (kidsToo && !(await page.can())) { warn(t.home.refused.offline); return; }
+    // the account first: should the children then not go, the page is still theirs, and says what is so
+    if (!back.remove()) { warn(t.home.refused.storage); return; }
+    if (kidsToo) {
+      if (removeAll()) { warn(t.home.goneHalf); onClosed(); return; }
+      page.load('jocuri/');
+      return;
+    }
     say(t.home.goneDone);
     onClosed();
   };
@@ -51,19 +50,9 @@ export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): voi
         <Button variant="quiet" block className={`${ROW} text-danger-text`} leading={<Trash aria-hidden />} onClick={() => { setKidsToo(false); setAsk(true); }}>{t.home.gone}</Button>
         <p className="text-caption text-muted-foreground">{t.create.truth}</p>
       </section>
-      <AlertDialog open={ask} onOpenChange={setAsk}>
-        <AlertDialogContent className={TALL}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.home.goneTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{t.home.goneBody}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <Checkbox rowClassName="[&_span]:min-w-0 [&_span]:wrap-anywhere" label={t.home.goneKids} description={t.home.goneKidsNote} checked={kidsToo} onCheckedChange={(v) => setKidsToo(v === true)} />
-          <AlertDialogFooter>
-            <AlertDialogAction variant="danger" className={DELETE} onClick={remove}>{t.home.goneYes}</AlertDialogAction>
-            <AlertDialogCancel className={KEY}>{t.home.keep}</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Ask open={ask} onClose={() => setAsk(false)} title={kidsToo ? t.home.goneAllTitle : t.home.goneTitle} body={kidsToo ? t.home.goneAllBody : t.home.goneBody} yes={kidsToo ? t.home.goneAllYes : t.home.goneYes} onYes={() => void remove()}>
+        <Checkbox rowClassName="[&_span]:min-w-0 [&_span]:wrap-anywhere" label={t.home.goneKids} description={t.home.goneKidsNote} checked={kidsToo} onCheckedChange={(v) => setKidsToo(v === true)} />
+      </Ask>
     </Sheet>
   );
 }
@@ -78,6 +67,8 @@ export function Players() {
 function Kids() {
   const t = useWords();
   const [{ kids }, setFamily] = useState(family);
+  const locale = useSettings((s) => s.locale);
+  const name = (k: Kid) => nameOf(k, kids, locale);
   /** What the faces are out for: a new child, or the child of this id. */
   const [pick, setPick] = useState<{ for: string | null } | null>(null);
   const [asked, setAsked] = useState<Kid | null>(null);
@@ -99,12 +90,14 @@ function Kids() {
     setPick(null);
     requestAnimationFrame(() => add.current?.focus({ preventScroll: true }));
   };
-  const remove = () => {
+  const remove = async () => {
     if (!asked) return;
+    if (asked.id === who && !(await page.can())) { setSaid({ text: t.home.refused.offline, bad: true }); return; }
+    const was = name(asked);
     const no = removeKid(asked.id);
     // (the one who plays on this page is gone: another page is needed, for whoever comes next)
     if (!no && asked.id === who) { page.load(CINE_PATH.slice(1)); return; }
-    done(no, t.home.removed(NAMES[asked.face]));
+    done(no, t.home.removed(was));
   };
   const free = FACES.filter((f) => !kids.some((k) => k.face === f));
   const icon = 'grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-card hover:text-foreground [&_svg]:size-5';
@@ -114,14 +107,15 @@ function Kids() {
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {kids.map((k) => (
           <li key={k.id} data-kid={k.face} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-muted p-2">
-            <Face face={k.face} size={48} className="size-12" />
+            <Face kid={k} size={48} className="size-12" />
             <span className="grid min-w-0 flex-[1_1_4rem]">
-              <span className="text-body font-extrabold text-heading">{NAMES[k.face]}</span>
+              <span className="text-body font-extrabold wrap-anywhere text-heading">{name(k)}</span>
               {k.id === who && kids.length > 1 && <span className="text-caption font-bold text-muted-foreground">{t.home.now}</span>}
             </span>
             <span className="ml-auto flex">
-              <button type="button" className={icon} aria-label={t.home.pickOther(NAMES[k.face])} title={t.home.pickOther(NAMES[k.face])} onClick={() => { setSaid(null); setPick({ for: k.id }); }}><SmilePlus aria-hidden /></button>
-              {kids.length > 1 && <button type="button" className={icon} aria-label={t.home.remove(NAMES[k.face])} title={t.home.remove(NAMES[k.face])} onClick={() => { setSaid(null); setAsked(k); }}><Trash aria-hidden /></button>}
+              {/* (one with a character of their own is dressed on their page, by the child) */}
+              {!hasCharacter(k) && <button type="button" className={icon} aria-label={t.home.pickOther(NAMES[k.face])} title={t.home.pickOther(NAMES[k.face])} onClick={() => { setSaid(null); setPick({ for: k.id }); }}><SmilePlus aria-hidden /></button>}
+              {kids.length > 1 && <button type="button" className={icon} aria-label={t.home.remove(name(k))} title={t.home.remove(name(k))} onClick={() => { setSaid(null); setAsked(k); }}><Trash aria-hidden /></button>}
             </span>
           </li>
         ))}
@@ -140,19 +134,9 @@ function Kids() {
           {kids.length > 1 && <Button asChild className={WRAPS} leading={<UsersRound aria-hidden />}><Link to={CINE_PATH} data-pad-main="">{t.home.go}</Link></Button>}
         </Row>
       )}
+      <Link to={FRESH_PATH} className={cn(LINK, 'justify-self-start')}>{t.fresh.link}</Link>
       {kids.length >= KIDS_MAX && <p className="text-caption text-muted-foreground">{t.home.full}</p>}
-      <AlertDialog open={!!asked} onOpenChange={(open) => { if (!open) setAsked(null); }}>
-        <AlertDialogContent className={TALL}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.home.removeTitle(NAMES[asked?.face ?? 'tup'])}</AlertDialogTitle>
-            <AlertDialogDescription>{t.home.removeBody}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction variant="danger" className={DELETE} onClick={remove}>{t.home.removeYes}</AlertDialogAction>
-            <AlertDialogCancel className={KEY}>{t.home.keep}</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Ask open={!!asked} onClose={() => setAsked(null)} title={t.home.removeTitle(asked ? name(asked) : '')} body={t.home.removeBody} yes={t.home.removeYes} onYes={() => void remove()} />
     </section>
   );
 }

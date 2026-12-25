@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
+import { passGate } from './support/gate';
 import { playedBefore, returningVisit } from './support/visit';
 
 // Kept seen, so the classroom-mode offer (Phase 8) never covers the page.
@@ -123,7 +124,7 @@ test('Ctrl K over the open settings leaves the page alive', async ({ page }) => 
   await expect(sheet).toBeVisible();
 });
 
-test('the reset’s question comes once the settings have gone, and the page answers after it', async ({ page }) => {
+test('the reset waits behind the adults’ gate, its question comes with nothing under it, and the page answers after it', async ({ page }) => {
   await returningVisit(page);
   await page.goto('/jocuri');
   const gear = page.getByRole('button', { name: 'Setări' });
@@ -133,9 +134,13 @@ test('the reset’s question comes once the settings have gone, and the page ans
     new MutationObserver(() => { seen.both ||= !!document.querySelector('[data-slot="sheet-content"]') && !!document.querySelector('[role="alertdialog"]'); }).observe(document.body, { childList: true, subtree: true });
   });
   await page.getByRole('dialog', { name: 'Setări' }).getByRole('button', { name: 'Șterge progresul' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Renunță' }).click();
+  await passGate(page);
+  await page.getByRole('button', { name: /^Șterge progresul: / }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Păstrează' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   expect(await page.evaluate(() => !!(window as unknown as { both?: boolean }).both)).toBe(false);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Jocuri', level: 1 })).toBeVisible();
   await gear.click({ timeout: 1500 });
   await expect(page.getByRole('dialog', { name: 'Setări' })).toBeVisible();
 });

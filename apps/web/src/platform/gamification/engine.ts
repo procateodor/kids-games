@@ -206,6 +206,16 @@ export function buyStreakFreeze(data: GamificationData, now: Clock): SpendResult
   return { ok: true, data: { ...d, gems: d.gems - STREAK_FREEZE_COST, streak: { ...d.streak, freezes: d.streak.freezes + 1 } } };
 }
 
+/**
+ * Pays `price` gems for something kept outside this record (a piece of the child's wardrobe, avatar/buy.ts): the price is
+ * a whole number of gems, and short of it nothing changes.
+ */
+export function spendGems(data: GamificationData, price: number, now: Clock): SpendResult {
+  const d = normalize(data, now).data;
+  if (!Number.isInteger(price) || price <= 0 || d.gems < price) return { ok: false, reason: 'not-enough-gems' };
+  return { ok: true, data: { ...d, gems: d.gems - price } };
+}
+
 /** Opens a finished quest's chest (once). */
 export function claimQuest(data: GamificationData, questId: string, now: Clock): SpendResult & { gems?: number } {
   const d = normalize(data, now).data;

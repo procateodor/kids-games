@@ -22,6 +22,10 @@ function probe(): Storage | null {
   }
 }
 
+const unsaved: Array<() => boolean> = [];
+/** Before the page is left for another: writes once more what found no room. Whether everything is kept now. */
+export const saveAgain = (): boolean => storageStatus.closed || unsaved.map((again) => again()).every(Boolean);
+
 /**
  * localStorage for the persisted stores (doc 11 §A.7). An unreadable value is copied to `<key>.corrupt`
  * (replacing any earlier copy) and the store starts from defaults; a failed write (quota, private mode)
@@ -30,6 +34,10 @@ function probe(): Storage | null {
 export function safeStorage(): StateStorage {
   const s = typeof window === 'undefined' ? null : probe();
   const memory = new Map<string, string>();
+  unsaved.push(() => {
+    for (const [k, v] of memory) { try { s!.setItem(k, v); memory.delete(k); } catch { /* still no room */ } }
+    return !memory.size;
+  });
   return {
     getItem(name) {
       // (what could not be written is newer than what is there)

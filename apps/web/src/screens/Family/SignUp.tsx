@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import { Checkbox, Field, Input } from '@poiana/ui';
 import { accounts } from '@/platform/account/load';
+import { keepStorage } from '@/platform/storage/persist';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { Sheet } from './Frame';
 import { AddressField, Form, Line, PasswordField, checkAddress, checkNew, useSend, useWords } from './form';
@@ -17,6 +18,8 @@ export function SignUp() {
   const back = accounts();
   const { state } = useLocation();
   const over = back.kind === 'device' && !!(state as { over?: boolean } | null)?.over;
+  // (who is in already has an account; the trial one may still become an account of one's own)
+  const [inAlready] = useState(() => !over && back.open()?.trial === false);
   const [accepted, setAccepted] = useState({ terms: false, privacy: false });
   const { asks } = back;
   const sender = useSend((v) => ({
@@ -28,8 +31,10 @@ export function SignUp() {
     const form = { address: v.username!, password: v.password! };
     const a = over && back.kind === 'device' ? await back.startOver(form) : await back.signUp({ ...form, name: v.name?.trim(), accepted: true, locale });
     if (a.step === 'no') return a;
+    if (back.kind === 'device') keepStorage();
     navigate(a.step === 'mail' ? '/cont/verificare' : '/cont', { replace: a.step !== 'mail', state: a.step === 'mail' ? { email: a.to } : null });
   });
+  if (inAlready) return <Navigate to="/cont" replace />;
   return (
     <Sheet title={over ? t.create.overTitle : t.create.title} lead={<p>{over ? t.create.overTruth : back.kind === 'device' ? t.create.truth : t.create.adults}</p>} back={back.kind === 'device' ? '/cont' : undefined} backLabel={t.back}>
       <Form sender={sender} submit={t.create.submit}>

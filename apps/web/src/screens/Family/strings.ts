@@ -72,9 +72,16 @@ const ro = {
     mailTitle: 'Resetează parola', mailLead: 'Scrie adresa contului. Îți trimitem un link pentru o parolă nouă.', mailSubmit: 'Trimite linkul',
   },
   renew: {
-    first: 'Schimbă parola', firstLead: 'Întâi intră încă o dată, cu parola de acum.', next: 'Continuă',
+    first: 'Schimbă parola', firstLead: 'Întâi intră încă o dată, cu parola de acum.', stale: 'Linkul nu mai este valabil. Cere unul nou.', next: 'Continuă',
     title: 'Alege o parolă nouă', submit: 'Salvează parola', done: 'Parola a fost schimbată.',
     ended: 'Parola a fost schimbată. Celelalte sesiuni au fost închise. Intră în cont cu parola nouă.', missing: 'Linkul nu este complet. Deschide din nou linkul din e-mail sau cere unul nou.',
+  },
+  fresh: {
+    title: 'Șterge progresul', lead: 'Alege copilul. Te mai întrebăm o dată înainte.', key: (n: string) => `Șterge progresul: ${n}`, short: 'Șterge', link: 'Șterge ce a strâns un copil',
+    ask: (n: string) => `Ștergi ce a strâns ${n}?`, body: 'Se pierd nivelurile, stelele, pietrele prețioase și tot ce s-a strâns în taberele jocurilor. Nu se mai pot aduce înapoi.',
+    stays: 'Personajul și hainele lui rămân.', all: 'Se pierd și personajul cu hainele lui, jocurile preferate și setările. Copilul începe ca pe un dispozitiv nou.', others: 'Ceilalți copii nu pierd nimic.',
+    too: 'Șterge și personajul, și tot ce mai are aici', yes: 'Șterge progresul', yesAll: 'Șterge tot', done: (n: string) => `S-a șters ce a strâns ${n}.`,
+    class: 'Progresul unei clase din cont se șterge din pagina clasei.',
   },
   home: {
     title: 'Colțul adulților', kids: 'Cine se joacă aici', now: 'Se joacă acum',
@@ -82,13 +89,16 @@ const ro = {
     pick: 'Alege o față', pickNew: 'Ce față are copilul nou?', pickOther: (n: string) => `Altă față pentru ${n}`, cancel: 'Renunță',
     added: (n: string) => `${n} se poate juca de acum aici.`, changed: 'Fața a fost schimbată.',
     remove: (n: string) => `Șterge: ${n}`, removeTitle: (n: string) => `Ștergi tot ce a strâns ${n}?`,
-    removeBody: 'Stelele, nivelurile și cumpărăturile dispar de pe acest dispozitiv și nu se mai pot aduce înapoi. Ceilalți copii nu pierd nimic.',
+    removeBody: 'Stelele, nivelurile, pietrele prețioase, personajul și hainele lui dispar de pe acest dispozitiv și nu se mai pot aduce înapoi. Ceilalți copii nu pierd nimic.',
     removeYes: 'Șterge', keep: 'Păstrează', removed: (n: string) => `Ce a strâns ${n} a fost șters.`, go: 'Cine se joacă?',
     trial: 'E deschis contul de probă. Oricine trece de întrebarea de la intrare îl poate deschide.', own: 'Fă-ți contul tău',
     account: 'Contul', change: 'Schimbă parola', out: 'Ieși din cont', outDone: 'Ai ieșit din cont. Copiii se pot juca mai departe.',
     gone: 'Șterge contul', goneTitle: 'Ștergi contul de pe acest dispozitiv?', goneBody: 'Copiii și tot ce au strâns rămân. Poți face oricând alt cont.',
-    goneKids: 'Șterge și copiii, cu tot ce au strâns', goneKidsNote: 'Nu se mai pot aduce înapoi.', goneYes: 'Șterge contul', goneDone: 'Contul a fost șters de pe acest dispozitiv.',
+    goneKids: 'Șterge și copiii, cu personajele și tot ce au strâns', goneKidsNote: 'Nu se mai pot aduce înapoi.', goneYes: 'Șterge contul', goneDone: 'Contul a fost șters de pe acest dispozitiv.',
+    goneAllTitle: 'Ștergi contul și copiii de pe acest dispozitiv?', goneAllBody: 'Copiii, personajele lor și tot ce au strâns dispar de pe acest dispozitiv și nu se mai pot aduce înapoi.', goneAllYes: 'Șterge contul și copiii',
+    goneHalf: 'Contul a fost șters, dar copiii au rămas: dispozitivul nu ne lasă să ștergem.',
     refused: {
+      offline: 'Acum nu e internet, iar pagina trebuie deschisă din nou după ștergere. Nu s-a schimbat nimic.',
       full: 'Aici încap șase copii.', last: 'Rămâne mereu măcar un copil.', storage: 'Dispozitivul nu mai are loc. Nu s-a schimbat nimic.',
       newer: 'Lista copiilor a fost făcută cu o versiune mai nouă a aplicației. Închide aplicația peste tot și deschide-o din nou.',
     },
@@ -156,9 +166,16 @@ const en: typeof ro = {
     mailTitle: 'Reset your password', mailLead: 'Enter your account’s address. We will send you a link to choose a new password.', mailSubmit: 'Send the link',
   },
   renew: {
-    first: 'Change the password', firstLead: 'First sign in once more, with the password of now.', next: 'Continue',
+    first: 'Change the password', firstLead: 'First sign in once more, with the password of now.', stale: 'This link is no longer valid. Ask for a new one.', next: 'Continue',
     title: 'Choose a new password', submit: 'Save the password', done: 'The password has been changed.',
     ended: 'Your password was changed and your other sessions were signed out. Sign in with the new password.', missing: 'The link is incomplete. Open the link in the e-mail again or ask for a new one.',
+  },
+  fresh: {
+    title: 'Delete the progress', lead: 'Choose the child. We ask once more before anything goes.', key: (n) => `Delete the progress: ${n}`, short: 'Delete', link: 'Delete what a child has won',
+    ask: (n) => `Delete what ${n} has won?`, body: 'The levels, the stars, the gems and everything gathered in the games’ camps are lost. They cannot be brought back.',
+    stays: 'The character and its clothes stay.', all: 'The character and its clothes, the favourite games and the settings are lost too. The child begins as on a new device.', others: 'The other children lose nothing.',
+    too: 'Delete the character too, and all else they have here', yes: 'Delete the progress', yesAll: 'Delete everything', done: (n) => `What ${n} had won has been deleted.`,
+    class: 'The progress of a class of the account is deleted from the class’s own page.',
   },
   home: {
     title: 'The adults’ corner', kids: 'Who plays here', now: 'Playing now',
@@ -166,13 +183,16 @@ const en: typeof ro = {
     pick: 'Choose a face', pickNew: 'Which face for the new child?', pickOther: (n) => `Another face for ${n}`, cancel: 'Cancel',
     added: (n) => `${n} can play here from now on.`, changed: 'The face has been changed.',
     remove: (n) => `Delete: ${n}`, removeTitle: (n) => `Delete everything ${n} has won?`,
-    removeBody: 'The stars, the levels and the things bought go from this device and cannot be brought back. The other children lose nothing.',
+    removeBody: 'The stars, the levels, the gems, the character and its clothes go from this device and cannot be brought back. The other children lose nothing.',
     removeYes: 'Delete', keep: 'Keep', removed: (n) => `What ${n} had won has been deleted.`, go: 'Who is playing?',
     trial: 'The trial account is open. Anyone who answers the question at the entrance can open it.', own: 'Make your own account',
     account: 'The account', change: 'Change the password', out: 'Sign out', outDone: 'You are signed out. The children can go on playing.',
     gone: 'Delete the account', goneTitle: 'Delete the account from this device?', goneBody: 'The children and all they have won stay. You can make another account at any time.',
-    goneKids: 'Delete the children too, with all they have won', goneKidsNote: 'They cannot be brought back.', goneYes: 'Delete the account', goneDone: 'The account has been deleted from this device.',
+    goneKids: 'Delete the children too, with their characters and all they have won', goneKidsNote: 'They cannot be brought back.', goneYes: 'Delete the account', goneDone: 'The account has been deleted from this device.',
+    goneAllTitle: 'Delete the account and the children from this device?', goneAllBody: 'The children, their characters and all they have won go from this device and cannot be brought back.', goneAllYes: 'Delete the account and the children',
+    goneHalf: 'The account has been deleted, but the children are still here: the device does not let us delete.',
     refused: {
+      offline: 'There is no internet right now, and the page has to open again after deleting. Nothing was changed.',
       full: 'There is room for six children here.', last: 'One child always stays.', storage: 'The device has no room left. Nothing was changed.',
       newer: 'The list of children was made with a newer version of the app. Close the app everywhere and open it again.',
     },
@@ -186,7 +206,7 @@ const FAILED: Record<Locale, Record<Exclude<Failure, 'credentials' | 'slow'>, st
   ro: {
     code: 'Codul nu este corect.', easy: 'Parola aceasta se ghicește ușor. Alege alta.', short: 'Alege o parolă mai lungă.', known: 'Parola aceasta apare în listele de parole compromise. Alege alta.',
     locked: 'Prea multe parole greșite pentru acest cont. Încearcă din nou mai târziu sau resetează parola.', busy: 'Prea multe încercări de pe această rețea. Încearcă din nou peste câteva minute.',
-    stale: 'Linkul nu mai este valabil. Cere unul nou.', unverified: 'Adresa de e-mail nu este confirmată încă. Ți-am trimis din nou mesajul de confirmare.', cancelled: 'Nu ai terminat conectarea. Poți încerca din nou.',
+    again: 'Au trecut câteva minute. Scrie încă o dată parola de acum.', stale: 'Linkul nu mai este valabil. Cere unul nou.', unverified: 'Adresa de e-mail nu este confirmată încă. Ți-am trimis din nou mesajul de confirmare.', cancelled: 'Nu ai terminat conectarea. Poți încerca din nou.',
     taken: 'Pe acest dispozitiv există deja un cont. Intră în el.', network: 'Nu ne putem conecta la server. Verifică internetul și încearcă din nou.', maintenance: 'Lucrăm la server. Încearcă din nou peste câteva minute.',
     outdated: 'Aplicația are o versiune nouă. Reîncarcă pagina.', storage: 'Browserul nu poate păstra nimic pe acest dispozitiv: nu mai are loc sau e o fereastră privată. Contul nu s-a schimbat.',
     insecure: 'Pagina nu e deschisă printr-o adresă sigură (https), așa că nu putem păzi o parolă aici.', newer: ro.start.newer, unknown: 'Ceva n-a mers. Încearcă din nou.',
@@ -194,7 +214,7 @@ const FAILED: Record<Locale, Record<Exclude<Failure, 'credentials' | 'slow'>, st
   en: {
     code: 'The code is not right.', easy: 'This password is easy to guess. Choose another one.', short: 'Choose a longer password.', known: 'This password appears in lists of leaked passwords. Choose another one.',
     locked: 'Too many wrong passwords for this account. Try again later or reset your password.', busy: 'Too many attempts from this network. Try again in a few minutes.',
-    stale: 'This link is no longer valid. Ask for a new one.', unverified: 'Your e-mail address is not confirmed yet. We have sent the confirmation message again.', cancelled: 'The sign-in was not finished. You can try again.',
+    again: 'A few minutes have passed. Type the password of now once more.', stale: 'This link is no longer valid. Ask for a new one.', unverified: 'Your e-mail address is not confirmed yet. We have sent the confirmation message again.', cancelled: 'The sign-in was not finished. You can try again.',
     taken: 'There is already an account on this device. Sign in to it.', network: 'We cannot reach the server. Check the internet connection and try again.', maintenance: 'We are working on the server. Try again in a few minutes.',
     outdated: 'There is a new version of the app. Reload the page.', storage: 'The browser cannot keep anything on this device: there is no room left, or this is a private window. The account has not changed.',
     insecure: 'This page is not open through a secure address (https), so we cannot guard a password here.', newer: en.start.newer, unknown: 'Something went wrong. Try again.',
@@ -202,7 +222,8 @@ const FAILED: Record<Locale, Record<Exclude<Failure, 'credentials' | 'slow'>, st
 };
 
 /** Why a try did not succeed, in one sentence (or two, when there is a wait). */
-export function sayNo(locale: Locale, { why, wait }: Pick<No, 'why' | 'wait'>, kind: Accounts['kind']): string {
+export function sayNo(locale: Locale, { why, wait, says }: Pick<No, 'why' | 'wait' | 'says'>, kind: Accounts['kind']): string {
+  if (says) return says;
   const later = wait ? (locale === 'ro' ? `Poți încerca din nou peste ${roWait(wait)}.` : `You can try again in ${enWait(wait)}.`) : '';
   if (why === 'slow') return `${locale === 'ro' ? 'Prea multe încercări.' : 'Too many tries.'} ${later}`.trim();
   if (why !== 'credentials') return FAILED[locale][why];

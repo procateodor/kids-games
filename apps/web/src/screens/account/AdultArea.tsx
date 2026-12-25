@@ -11,6 +11,7 @@ import { showToast } from '@/ui/toastStore';
 import { TextLink } from '@/ui/TextLink';
 import { Frame } from '@/screens/Family/Frame';
 import { Gate } from '@/screens/Family/Gate';
+import { useGateGuard } from '@/screens/Family/guard';
 import css from './account.module.css';
 import { openCommands } from '@/ui/commands/CommandHost';
 import { Button } from '@/ui/Button';
@@ -27,7 +28,7 @@ export function fromEmail(pathname: string, search: string): boolean {
 }
 
 /** The pages shared with the static site (screens/Family) come in the library's look, with a frame of their own. */
-const SHARED = /^\/cont\/(autentificare|creare|verificare|resetare|parola-noua|inapoi|jucatori)\/?$/;
+const SHARED = /^\/cont\/(autentificare|creare|verificare|resetare|parola-noua|inapoi|jucatori|progres)\/?$/;
 
 /**
  * The adult area (doc 22 §1–§2): behind the gate, with its own bar; closing it again when the adult leaves. Its root is
@@ -43,6 +44,8 @@ export function AdultArea() {
   const open = passed || fromEmail(pathname, search);
 
   useEffect(() => () => useGate.getState().close(), []);
+  // (a board waits on its pairing page for as long as it takes, and nothing of the account is on it)
+  useGateGuard(!/^\/conecteaza/.test(pathname));
 
   const onMenu = async (id: 'home' | 'security' | 'signOut') => {
     if (id === 'home') navigate('/cont');

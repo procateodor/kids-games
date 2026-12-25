@@ -4,11 +4,20 @@ For the owner. What is there today, what it does not protect, how to move to the
 
 ## 1. What is there
 
-**For the children: „Cine se joacă?”** (`/cine/`). Up to six children on one device, each with their own stars, gems, days in a row, favourites, settings and character. A child presses a face; nothing has to be read or typed. What was on the device before belongs to the first child, under the same names as before. Children have no account. What is kept of a child is the face of one of the app's friends and what they did in the games: no name, age or picture.
+**For the children: „Cine se joacă?”** (`/cine/`). Up to six children on one device, each with their own stars, gems, days in a row, favourites, settings and character. A child presses a face: their own character's, or a friend's until they make one. Nothing has to be read or typed. What was on the device before belongs to the first child, under the same names as before. Children have no account. What is kept of a child is a face, a character put together from the app's own parts, with a name put together from its lists, and what they did in the games: nothing typed, no age, no picture.
 
 **For the adults: an account that lives on the device** (`/cont`, behind the multiplication). It opens the page where children are added and taken off. It can be left, and it can be deleted. The trial account („Deschide contul de probă”) opens with one key and has no password.
 
-Playing never needs an account. Signing up, signing out, starting over or deleting the account does not touch what a child has won, unless the adult ticks „Șterge și copiii”.
+Playing never needs an account. Signing up, signing out, starting over or deleting the account does not touch what a child has won, unless the adult ticks „Șterge și copiii”; then the title, the text and the key all say that the children go too.
+
+**Deleting what a child has won: „Șterge progresul”** (`/cont/progres`, behind the same multiplication, no account needed). Each child is there by face and name.
+
+- *Progress only*: levels, stars, gems and the games' saves go; the character with its clothes, the favourites and the settings stay.
+- *With the box ticked*: everything that child has goes, the character too, and the child begins as on a new device.
+
+The other children lose nothing either way. The key in the settings leads here; where several children play the settings do not show it at all, so that one child cannot delete another's things. The progress of a class on the server is still deleted from the class's own page.
+
+The adults' pages close behind the adult: when the page is hidden (unless a form is being filled in, since the password may be in another app) and after about five minutes with nobody at it.
 
 | Kept on the device (localStorage) | Whose | What |
 |---|---|---|
@@ -26,8 +35,11 @@ The password goes through PBKDF2-SHA-256 with a random salt: 600,000 rounds, or 
 - **It is not a lock on data.** The records must be readable by the games, so anyone who holds the device and knows a browser's developer tools can read or change them. The account keeps the children's records apart; it does not hide them. The app says this where an account is made.
 - **Anyone past the multiplication** can delete the account, start over, or take a child off. The multiplication keeps small children out. It does not check anybody's age or identity.
 - **The wait after wrong tries** is kept in the same storage, so it slows a person at the keyboard, not somebody who copies the storage and guesses elsewhere. There only the slow calculation helps, which is why the app asks for a password that is not used in other places.
-- **It is only here.** Another device, another browser or a private window knows nothing of it. Deleting the browser's data deletes everything, the children's records included. There is no copy, and a lost password cannot be sent or restored: a new account takes the old one's place and the children lose nothing.
+- **It is only here.** Another device, another browser or a private window knows nothing of it. Deleting the browser's data deletes everything, the children's records included. The browser may also clear them by itself: see „Asking the browser to keep it” below. There is no copy, and a lost password cannot be sent or restored: a new account takes the old one's place and the children lose nothing.
+- **When the device has no room left**, what is won stays in the page only, and the app says so. Changing to another child then waits, so that nothing is lost, until something is deleted.
 - **Sites at one address share one storage.** On a shared address such as `name.github.io`, every other site published under it can read what this one keeps. An address of its own avoids that.
+
+**Asking the browser to keep it.** The app asks the browser not to clear its storage when the device runs low (`navigator.storage.persist()`), once a visit, as soon as something has been won. It asks by itself only in browsers documented to decide without a question: Chrome, Edge and Safari. Firefox puts a question on the screen, so there it is asked only when an adult makes an account or turns on the class mode. The browser may refuse. Even when it agrees, this does not cover: data cleared by hand, a private window, a device with no room left, another browser or device. Safari also deletes the data of sites not used for seven days of browsing; the documentation we read does not say that this wish prevents it. Sources: MDN, „Storage quotas and eviction criteria”; WebKit, „Updates to Storage Policy”. Code: `apps/web/src/platform/storage/persist.ts`.
 
 ## 3. Moving to the server
 

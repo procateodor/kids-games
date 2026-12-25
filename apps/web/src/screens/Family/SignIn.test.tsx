@@ -175,6 +175,9 @@ describe('the password lost, with the server', () => {
     await at('/cont/parola-noua');
     await screen.findByText(/Linkul nu este complet/);
     document.body.innerHTML = '';
+    await at('/cont/parola-noua?error=INVALID_TOKEN');
+    await screen.findByText('Linkul nu mai este valabil. Cere unul nou.');
+    document.body.innerHTML = '';
     await at('/cont/parola-noua?token=vechi');
     type('Parola nouă', password);
     press('Salvează parola');

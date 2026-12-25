@@ -6,13 +6,14 @@ import { vi } from 'vitest';
  */
 export async function openPage() {
   vi.resetModules();
-  const [{ who, keyOf, several }, family, follow, { storageStatus, keepTogether }, { useGamificationStore }, { useHub }, { useSettings }, { useProgress }] = await Promise.all([
+  const [{ who, keyOf, several }, family, follow, { storageStatus, keepTogether }, { useGamificationStore }, { useHub }, { useSettings }, { useProgress }, avatar, { buyPiece }, { useToasts }] = await Promise.all([
     import('@/platform/storage/who'), import('@/platform/storage/family'), import('@/platform/storage/follow'), import('@/platform/storage/safeStorage'),
     import('@/platform/gamification/store'), import('@/platform/hub/hubStore'), import('@/platform/settings/settingsStore'), import('@/platform/progress/progressStore'),
+    import('@/avatar/store'), import('@/avatar/buy'), import('@/ui/toastStore'),
   ]);
   const loads: string[] = [];
   Object.assign(family.page, { load: (path: string) => { loads.push(path); }, again: () => { loads.push('again'); }, can: async () => true });
-  return { who, keyOf, several, family, follow, storageStatus, keepTogether, game: useGamificationStore, hub: useHub, settings: useSettings, progress: useProgress, loads };
+  return { who, keyOf, several, family, follow, storageStatus, keepTogether, game: useGamificationStore, hub: useHub, settings: useSettings, progress: useProgress, avatar, buyPiece, toasts: useToasts, loads };
 }
 export type Page = Awaited<ReturnType<typeof openPage>>;
 

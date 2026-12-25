@@ -76,6 +76,53 @@ describe('two tabs, one child', () => {
   });
 });
 
+describe('two tabs and a deletion', () => {
+  it('all of it deleted in one tab: the other one, of the first child, brings nothing back', async () => {
+    const here = await tab();
+    playOnce(here); playOnce(here);
+    const beside = await tab();
+    expect(here.family.removeAll()).toBeNull();
+    for (const key of [GAME, 'poiana.who.v1', 'poiana.settings.v1']) tell(key);
+    toFront(); await new Promise((r) => setTimeout(r, 0));
+    beside.game.getState().sync(); playOnce(beside);
+    expect([runsOf(''), beside.loads]).toEqual([0, ['again', 'again']]);
+    const next = await tab();
+    expect([next.game.getState().data.stats.runs, next.family.family().kids.length]).toEqual([0, 1]);
+  });
+
+  it('the progress of a child deleted from another’s page: their own page, still open, takes it so', async () => {
+    const theirs = await tab();
+    playOnce(theirs); theirs.hub.getState().toggleFavourite('sarpele'); theirs.hub.getState().notePlayed('sarpele', 5);
+    await theirs.family.play(kidOf(theirs));
+    const adult = await tab();
+    playOnce(adult);
+    const { deleteProgress } = await import('@/ui/deleteProgress');
+    deleteProgress('');
+    tell(GAME); tell('poiana.hub.v1');
+    expect(theirs.game.getState().data.stats.runs).toBe(0);
+    expect(theirs.hub.getState()).toMatchObject({ favourites: ['sarpele'], played: {} });
+    playOnce(theirs);
+    expect([runsOf(''), adult.game.getState().data.stats.runs]).toEqual([1, 1]);
+  });
+
+  it('a page that would make way for another child stays while its last run is only in its memory, and says why', async () => {
+    const page = await tab();
+    const id = kidOf(page);
+    const other = await tab();
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (k === GAME) throw new DOMException('full', 'QuotaExceededError'); real.call(this, k, v); });
+    playOnce(page);
+    await other.family.play(id);
+    toFront();
+    await vi.waitFor(() => expect(page.toasts.getState().queue.map((t) => t.id)).toEqual(['stay']));
+    expect([page.loads, page.game.getState().data.stats.runs]).toEqual([[], 1]);
+    spy.mockRestore();
+    toFront();
+    await vi.waitFor(() => expect(page.loads).toEqual(['again']));
+    expect(runsOf('')).toBe(1);
+  });
+});
+
 describe('two tabs, two children', () => {
   it('each writes its own child’s record, whoever’s turn it is on the device', async () => {
     const a = await tab();

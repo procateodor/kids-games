@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 test.skip(() => test.info().project.name !== 'desktop', 'privacy runs on the desktop project');
 
 // poiana.hub.v1: the games page's favourites, order and when each game was last seen played (D-168), on the device only
-const ALLOWED = new Set(['poiana.settings.v1', 'poiana.progress.v1', 'poiana.offline.v1', 'poiana.gamification.v1', 'poiana.hub.v1', 'poiana.gamification.v1.corrupt', 'poiana.settings.v1.corrupt', 'poiana.progress.v1.corrupt']);
+const ALLOWED = new Set(['poiana.settings.v1', 'poiana.progress.v1', 'poiana.offline.v1', 'poiana.gamification.v1', 'poiana.hub.v1', 'poiana.gamification.v1.corrupt', 'poiana.settings.v1.corrupt', 'poiana.progress.v1.corrupt', 'poiana.avatar.v1', 'poiana.avatar.v1.corrupt']);
 
 test('every screen: own origin only, no cookies, documented storage keys only', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
@@ -18,7 +18,8 @@ test('every screen: own origin only, no cookies, documented storage keys only', 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Intră în poiană' }).click();
-  for (const path of ['/jocuri', '/nu-exista']) {
+  // (who plays and the adults' corner write nothing of their own until an adult makes something there: family.spec.ts lists what then is)
+  for (const path of ['/jocuri', '/cine/', '/cont/', '/nu-exista']) {
     await page.goto(path);
     await expect(page.locator('h1').first()).toBeVisible();
   }

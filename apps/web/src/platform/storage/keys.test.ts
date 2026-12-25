@@ -5,7 +5,7 @@ import { CHILD_KEYS, DEVICE_KEYS } from './keys';
 
 /** The server build's own (its names may not appear in the static site: scripts/check-bundle-size.ts). All go at sign-out, but for the board's pairing. */
 const SERVER_KEYS = ['poiana.session.v1', 'poiana.device.v1', 'poiana.entitlements.v1', 'poiana.outbox.v1', 'poiana.sync.v1', 'poiana.classes.v1', 'poiana.pack.v1'];
-const SPLIT_BY_CHILD = ['platform/gamification/store.ts', 'platform/hub/hubStore.ts', 'platform/settings/settingsStore.ts', 'platform/progress/progressStore.ts', 'games/runner/who.ts'];
+const SPLIT_BY_CHILD = ['platform/gamification/store.ts', 'platform/hub/hubStore.ts', 'platform/settings/settingsStore.ts', 'platform/progress/progressStore.ts', 'games/runner/who.ts', 'avatar/store.ts'];
 
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(tsx?|js)$/.test(e.name) && !/\.(test|stories)\./.test(e.name) ? [join(dir, e.name)] : []));
 

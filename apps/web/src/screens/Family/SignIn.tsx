@@ -7,6 +7,7 @@ import type { Answer, No } from '@/platform/account/types';
 import { WAYS, type Way } from '@/platform/account/ways';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { Sheet } from './Frame';
+import { FRESH_PATH } from './words';
 import { WRAPS, AddressField, Form, LINK, Line, PasswordField, checkAddress, useSend, useWords } from './form';
 
 /** Where to go after signing in: only a page of the adult area of this app (no other origin, no protocol-relative path). */
@@ -88,7 +89,8 @@ export function SignIn({ coming = false }: { coming?: boolean }) {
         </div>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] justify-items-start">
-        <Link to="/cont/resetare" state={{ email: address.trim() }} className={LINK}>{t.signIn.forgot}</Link>
+        <Link to="/cont/resetare" state={back.kind === 'server' ? { email: address.trim() } : undefined} className={LINK}>{t.signIn.forgot}</Link>
+        {back.kind === 'device' && <Link to={FRESH_PATH} className={LINK}>{t.fresh.link}</Link>}
         {back.kind === 'server' && <Line text={t.signIn.none} to="/cont/creare" link={t.signIn.create} />}
         {back.kind === 'server' && <Line text={t.signIn.board} to="/conecteaza" link={t.signIn.boardLink} />}
       </div>

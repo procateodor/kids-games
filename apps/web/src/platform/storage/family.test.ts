@@ -194,6 +194,31 @@ describe('adding a child when the device is full', () => {
   });
 });
 
+describe('leaving a page on a full device', () => {
+  it('a switch waits until what was won is kept: it stays and says so, then goes with everything', async () => {
+    const { p, id } = await two();
+    const spy = full('poiana.gamification.v1');
+    playOnce(p); playOnce(p);
+    expect(await p.family.play(id)).toBe('storage');
+    expect([p.loads, list().now, p.game.getState().data.stats.runs]).toEqual([[], '', 4]);
+    spy.mockRestore();                                 // (somebody made room)
+    expect(await p.family.play(id)).toBe('away');
+    expect(runsOf('')).toBe(4);
+  });
+
+  it('a child taken off while the switch to them waits: the switch is off, and nobody’s record begins', async () => {
+    const { p, id } = await two();
+    const other = await openPage();
+    p.family.page.can = async () => { other.family.removeKid(id); return true; };
+    expect(await p.family.play(id)).toBe('gone');
+    expect([p.loads, list().now]).toEqual([[], '']);
+    // even if the word of whose turn it is came last, the page is for a child there is
+    localStorage.setItem(WHO, JSON.stringify({ ...list(), now: id }));
+    const q = await openPage();
+    expect([q.who, q.family.family().now]).toEqual(['', '']);
+  });
+});
+
 describe('taking a child off', () => {
   it('removes everything they had and nothing of the others’', async () => {
     const { p, id } = await two();
@@ -203,7 +228,6 @@ describe('taking a child off', () => {
     q.hub.getState().toggleFavourite('oricare');
     localStorage.setItem(`poiana.gamification.v1@${id}.corrupt`, 'x');
     localStorage.setItem(`poiana.avatar.v1@${id}`, '{}');
-    localStorage.setItem(`poiana.avatar.v1.${id}`, '{}');           // (as the profile page writes it)
     localStorage.setItem(`poiana.goana.runner@${id}`, 'oac');
     // the page of that very child: it writes nothing more, so the record does not come back
     expect(q.family.removeKid(id)).toBeNull();
@@ -254,10 +278,44 @@ describe('taking a child off', () => {
     p.settings.getState().set('locale', 'en');
     expect(p.family.removeAll()).toBeNull();
     playOnce(p);
-    expect(Object.keys(localStorage).sort()).toEqual(['poiana.settings.v1', WHO].sort());
-    expect(list()).toMatchObject({ now: '', kids: [{ id: '' }], gone: [id] });
+    // (an id of their own: a page still open for one of those before is nobody's)
+    const { now } = list();
+    expect(now).toMatch(/^[a-z2-9]{6}$/);
+    expect(Object.keys(localStorage).sort()).toEqual([`poiana.settings.v1@${now}`, WHO].sort());
+    expect(list()).toMatchObject({ kids: [{ id: now }], gone: ['', id] });
     const q = await openPage();
-    expect([q.who, q.game.getState().data.stats.runs, q.settings.getState().locale]).toEqual(['', 0, 'en']);
+    expect([q.who, q.game.getState().data.stats.runs, q.settings.getState().locale, q.several()]).toEqual([now, 0, 'en', false]);
+  });
+
+  it('one who begins again: the same friend, nothing else, and nothing of the others’', async () => {
+    const { p, id } = await two();
+    localStorage.setItem(`poiana.gamification.v1@${id}`, localStorage.getItem('poiana.gamification.v1')!);
+    expect(p.family.renewKid(id)).toBeNull();
+    const [first, second] = list().kids;
+    expect([first, second!.face, second!.id === id, list().now]).toEqual([{ id: '', face: 'tup' }, 'mimi', false, '']);
+    expect([runsOf(''), runsOf(id), runsOf(second!.id)]).toEqual([2, 0, 0]);
+    // the only child there is, on their own page
+    p.family.removeKid(second!.id);
+    expect(p.family.renewKid('')).toBeNull();
+    playOnce(p);
+    const q = await openPage();
+    expect([q.who, q.game.getState().data.stats.runs, runsOf(''), q.family.family().kids.map((k) => k.face)]).toEqual([list().now, 0, 0, ['tup']]);
+  });
+
+  it('a full device can still be emptied: the longer list finds the room of what goes', async () => {
+    const { p, id } = await two();
+    p.hub.getState().toggleFavourite('sarpele');
+    const size = () => Object.entries({ ...localStorage }).reduce((n, [k, v]) => n + k.length + String(v).length, 0);
+    const room = size();
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (size() - (localStorage.getItem(k)?.length ?? -k.length) + v.length > room) throw new DOMException('full', 'QuotaExceededError');
+      real.call(this, k, v);
+    });
+    expect(p.family.removeKid('')).toBeNull();
+    spy.mockRestore();
+    expect(list()).toMatchObject({ now: id, gone: [''] });
+    expect(runsOf('')).toBe(0);
   });
 });
 
@@ -295,6 +353,14 @@ describe('a list that is broken, lost or not of this version', () => {
     expect([p.family.addKid('nori'), p.family.removeKid(id), p.family.removeAll(), p.family.changeFace(id, 'nori')]).toEqual(['newer', 'newer', 'newer', 'newer']);
     expect(await p.family.play(id)).toBe('away');
     expect(JSON.parse(localStorage.getItem(WHO)!)).toEqual({ ...newer, now: id });
+  });
+
+  it('newer: nothing is deleted on its word, whatever it now means by „gone”', async () => {
+    const { id } = await two();
+    localStorage.setItem(`poiana.gamification.v1@${id}`, 'theirs');
+    localStorage.setItem(WHO, JSON.stringify({ v: 2, now: '', kids: [{ id: '' }, { id }], gone: [id, ''] }));
+    (await openPage()).follow.startFollowing()();
+    expect([localStorage.getItem(`poiana.gamification.v1@${id}`), runsOf('')]).toEqual(['theirs', 2]);
   });
 
   it('what this version does not know in an entry stays when another entry changes', async () => {

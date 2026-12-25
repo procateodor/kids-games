@@ -5,6 +5,8 @@ import { deviceAccounts } from '@/platform/account/device';
 import { loadAccounts } from '@/platform/account/load';
 import { useGate } from '@/platform/session/gate';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { emptyData } from '@/platform/gamification';
+import { keyOf } from '@/platform/storage/who';
 import { storageStatus } from '@/platform/storage/safeStorage';
 import * as family from '@/platform/storage/family';
 import { useToasts } from '@/ui/toastStore';
@@ -141,9 +143,73 @@ describe('the way in on the device', () => {
     await screen.findByText(/E deschis contul de probă/);
     press('Șterge contul');
     const ask = within(await screen.findByRole('alertdialog'));
-    fireEvent.click(ask.getByRole('checkbox', { name: 'Șterge și copiii, cu tot ce au strâns' }));
-    fireEvent.click(ask.getByRole('button', { name: 'Șterge contul' }));
+    expect(ask.getByText(/Copiii și tot ce au strâns rămân/)).toBeTruthy();
+    fireEvent.click(ask.getByRole('checkbox', { name: 'Șterge și copiii, cu personajele și tot ce au strâns' }));
+    // the words and the key say what is ticked
+    expect(ask.queryByText(/rămân/)).toBeNull();
+    expect(ask.getByText(/Copiii, personajele lor și tot ce au strâns dispar/)).toBeTruthy();
+    fireEvent.click(ask.getByRole('button', { name: 'Șterge contul și copiii' }));
+    await waitFor(() => expect(loads).toHaveLength(1));
     expect([deviceAccounts.state(), family.family().kids.length, loads]).toEqual(['none', 1, ['jocuri/']]);
+  });
+
+  it('deleting the account and the children stops before anything goes, or says exactly what went', async () => {
+    const all = async () => {
+      press('Șterge contul');
+      const ask = within(await screen.findByRole('alertdialog'));
+      fireEvent.click(ask.getByRole('checkbox'));
+      fireEvent.click(ask.getByRole('button', { name: 'Șterge contul și copiii' }));
+    };
+    await make(); family.addKid('oac');
+    await at('/cont');
+    family.page.can = async () => false;               // (no internet, and the app is not saved: the next page could not come)
+    await all();
+    await waitFor(() => expect(said().join()).toMatch(/Acum nu e internet.*Nu s-a schimbat nimic/));
+    expect([deviceAccounts.state(), family.family().kids.length]).toEqual(['locked', 2]);
+    family.page.can = async () => true;
+    const gone = vi.spyOn(deviceAccounts, 'remove').mockReturnValueOnce(false);
+    await all();
+    await waitFor(() => expect(said().join()).toMatch(/nu mai are loc\. Nu s-a schimbat nimic/));
+    expect([gone.mock.calls.length, family.family().kids.length, loads]).toEqual([1, 2, []]);
+    const real = Storage.prototype.setItem;            // the list of the children cannot be written, the account can go
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (k === 'poiana.who.v1') throw new DOMException('full', 'QuotaExceededError'); real.call(this, k, v); });
+    await all();
+    await waitFor(() => expect(said().join()).toMatch(/Contul a fost șters, dar copiii au rămas/));
+    expect([deviceAccounts.state(), family.family().kids.length, loads]).toEqual(['none', 2, []]);
+  });
+
+  it('taking off the child of this page needs a next page that can come', async () => {
+    await make(); family.addKid('oac');
+    family.page.can = async () => false;
+    await at('/cont');
+    press('Șterge: Țup');
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Șterge' }));
+    await screen.findByText(/Acum nu e internet/);
+    expect([family.family().kids.length, loads]).toEqual([2, []]);
+  });
+
+  it('who has an account is not offered another one; the address typed stays out of the browser’s history', async () => {
+    await make();
+    const router = await at('/cont/creare');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cont'));
+    await deviceAccounts.signOut();
+    document.body.innerHTML = '';
+    const out = await at('/cont');
+    fireEvent.input(screen.getByLabelText(NAME), { target: { value: 'ana@example.test' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Am uitat parola' }));
+    await heading('Ai uitat parola?');
+    expect(out.state.location.state).toBeNull();
+  });
+
+  it('the password of now proved too long ago: the first step again, and why', async () => {
+    await make();
+    await at('/cont/parola-noua');
+    type(NAME, 'ana'); type('Parola de acum', password); press('Continuă');
+    await heading('Alege o parolă nouă');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 6 * 60_000);
+    type('Parola nouă', madeUp()); press('Salvează parola');
+    await heading('Schimbă parola');
+    expect(screen.getByRole('alert')).toHaveTextContent('Au trecut câteva minute. Scrie încă o dată parola de acum.');
   });
 
   it('taking a child off asks first, and names whose things go', async () => {
@@ -168,6 +234,76 @@ describe('the way in on the device', () => {
     await at('/cont');
     expect(screen.getByText(/versiune mai nouă/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Deschide contul de probă' })).toBeNull();
+  });
+});
+
+describe('the gate closes behind an adult who has gone', () => {
+  const hidden = (on: boolean) => { Object.defineProperty(document, 'hidden', { configurable: true, value: on }); act(() => { document.dispatchEvent(new Event('visibilitychange')); }); };
+  afterEach(() => { Reflect.deleteProperty(document, 'hidden'); vi.useRealTimers(); });
+
+  it('when the page is hidden, but not in the middle of a form (a password is looked up in another app)', async () => {
+    deviceAccounts.trial();
+    await at('/cont');
+    hidden(true);
+    expect(useGate.getState().passed).toBe(false);
+    hidden(false);
+    act(() => useGate.setState({ passed: true }));
+    document.body.innerHTML = '';
+    await at('/cont/creare');
+    type(NAME, 'ana');
+    hidden(true); hidden(false);
+    expect(useGate.getState().passed).toBe(true);
+  });
+
+  it('after five minutes with nobody at it; every touch and every key begins them again', async () => {
+    await at('/cont');
+    document.body.innerHTML = '';
+    vi.useFakeTimers();
+    await at('/cont');
+    for (const e of [new Event('pointerdown'), new KeyboardEvent('keydown', { key: 'a' })]) {
+      act(() => { vi.advanceTimersByTime(4 * 60_000); window.dispatchEvent(e); });
+      expect(useGate.getState().passed).toBe(true);
+    }
+    act(() => { vi.advanceTimersByTime(5 * 60_000 + 15_000); });
+    expect(useGate.getState().passed).toBe(false);
+  });
+});
+
+describe('„Șterge progresul”, behind the gate', () => {
+  const runs = (id = '') => (JSON.parse(localStorage.getItem(keyOf('poiana.gamification.v1', id)) ?? 'null') as { state: { data: { stats: { runs: number } } } } | null)?.state.data.stats.runs ?? 0;
+  const played = (id: string) => localStorage.setItem(keyOf('poiana.gamification.v1', id), JSON.stringify({ state: { data: { ...emptyData(), stats: { ...emptyData().stats, runs: 3 } } }, version: 2 }));
+  const LOOK = { pieces: { kind: 'fox', eyes: 'dots', mouth: 'smile', scene: 'meadow' }, tints: {}, stance: 'idle' };
+  const dressed = (id: string) => localStorage.setItem(keyOf('poiana.avatar.v1', id), JSON.stringify({ state: { look: LOOK, name: { noun: 'fox', word: 'brave' }, past: [], future: [], won: [] }, version: 1 }));
+
+  it('is behind the gate, needs no account, and names the child it is about, by the name of their character', async () => {
+    const { id } = family.addKid('mimi') as { id: string };
+    played(id); dressed(id);
+    await at('/cont/progres', { gate: true });
+    expect(screen.getByTestId('adult-gate')).toBeTruthy();
+    expect(screen.queryByText('Șterge progresul')).toBeNull();
+    act(() => useGate.setState({ passed: true }));
+    press('Șterge progresul: Vulpița Curajoasă');
+    const ask = await screen.findByRole('alertdialog', { name: 'Ștergi ce a strâns Vulpița Curajoasă?' });
+    expect(ask).toHaveTextContent('Personajul și hainele lui rămân. Ceilalți copii nu pierd nimic.');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Șterge progresul' }));
+    await screen.findByText('S-a șters ce a strâns Vulpița Curajoasă.');
+    // what it says is what it did
+    expect([runs(id), localStorage.getItem(`poiana.avatar.v1@${id}`)?.includes('fox'), family.family().kids[1]!.id === id, loads]).toEqual([0, true, true, []]);
+  });
+
+  it('and everything of a child, the character too, when that is what is ticked', async () => {
+    const { id } = family.addKid('mimi') as { id: string };
+    played(id); dressed(id); played('');
+    await at('/cont/progres');
+    press('Șterge progresul: Vulpița Curajoasă');
+    const ask = within(await screen.findByRole('alertdialog'));
+    fireEvent.click(ask.getByRole('checkbox', { name: 'Șterge și personajul, și tot ce mai are aici' }));
+    expect(ask.queryByText(/hainele lui rămân/)).toBeNull();
+    expect(ask.getByText(/Se pierd și personajul cu hainele lui/)).toBeTruthy();
+    fireEvent.click(ask.getByRole('button', { name: 'Șterge tot' }));
+    await screen.findByRole('button', { name: 'Șterge progresul: Mimi' });
+    expect(Object.keys(localStorage).filter((k) => k.endsWith(id))).toEqual([]);
+    expect([runs(''), family.family().kids.map((k) => k.face)]).toEqual([3, ['tup', 'mimi']]);
   });
 });
 

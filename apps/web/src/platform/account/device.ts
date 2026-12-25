@@ -156,11 +156,12 @@ export const deviceAccounts: DeviceAccounts = {
   async renew(password) {
     const s = read();
     const who = proved;
-    if (!who || Date.now() > who.until || typeof s !== 'object' || !s.lock) return no('credentials');
+    if (!who || typeof s !== 'object' || !s.lock) return no('credentials');
+    if (Date.now() > who.until) return no('again');
     if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX || isEasy(password, who.address)) return no('easy');
     const lock = await makeLock(password, who.address, await roundsHere());
     const latest = read();
-    if (typeof latest !== 'object' || latest.lock?.hash !== s.lock.hash) return no('credentials');
+    if (typeof latest !== 'object' || latest.lock?.hash !== s.lock.hash) return no('again');
     if (!write({ ...latest, lock, tries: undefined, in: true })) return no('storage');
     proved = null;
     return IN;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Static pages for a host without rewrites (GitHub Pages, D-101), written after `vite build`:
 //   SITE_URL=https://<owner>.github.io/kids-games/ node scripts/write-static-pages.mjs [distDir]
-// - one index.html per public route (`/`, jocuri/, jocuri/sarpele/, jocuri/clasament/ and jocuri/misiuni/), so each answers 200 with its own title, description and
+// - one index.html per public route (`/`, jocuri/, jocuri/sarpele/, jocuri/clasament/, jocuri/misiuni/ and jocuri/profil/), so each answers 200 with its own title, description and
 //   canonical instead of the 404 that Pages gives an unknown path (the games are being rebuilt: their pages come back
 //   with them);
 // - 404.html for everything else: the app too, but `noindex` and without a canonical;
@@ -100,6 +100,7 @@ const pages = [
   // who plays on this device, and the adults' corner (screens/Family): nothing to find there from outside
   { path: 'cine/', title: 'Cine se joacă? · Poiana', description: HOME_DESC, index: false },
   { path: 'cont/', title: 'Pentru adulți · Poiana', description: HOME_DESC, index: false },
+  { path: 'jocuri/profil/', title: shell.seo.profile, description: shell.seo.profileDescription, index: false },
 ];
 for (const p of pages) if (p.description.length > 160) console.warn(`write-static-pages: /${p.path} description is ${p.description.length} characters (over 160)`);
 

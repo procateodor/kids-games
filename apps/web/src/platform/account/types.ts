@@ -27,6 +27,8 @@ export type Failure =
   | 'slow' | 'locked' | 'busy'
   /** A new password: too short, one of those tried first, or one known to be out in the world. */
   | 'short' | 'easy' | 'known'
+  /** The password of now was proved too long ago: once more (the device). */
+  | 'again'
   /** The link from the message is used or too old. */
   | 'stale'
   /** The address was not confirmed yet (the message was sent again). */
@@ -40,7 +42,7 @@ export type Failure =
   | 'storage' | 'insecure' | 'newer'
   | 'unknown';
 
-export interface No { step: 'no'; why: Failure; wait?: number }
+export interface No { step: 'no'; why: Failure; wait?: number; /** The back end's own sentence, in the page's language, for what has no name here. */ says?: string }
 export type Answer = Step | No;
 
 /** The account that is open here, as much of it as a screen may show. */

@@ -1,7 +1,7 @@
 import type { CharacterId } from '@poiana/ui';
 import { SETTINGS_KEY, SETTINGS_VERSION, defaultSettings, useSettings, type Settings } from '@/platform/settings/settingsStore';
 import { CHILD_KEYS } from './keys';
-import { storageStatus } from './safeStorage';
+import { saveAgain, storageStatus } from './safeStorage';
 import { WHO_KEY, keyOf, who } from './who';
 // (one chunk with the watch over two tabs, which main.tsx starts from here)
 export { startFollowing } from './follow';
@@ -51,7 +51,7 @@ const allKeys = (): string[] => {
   try { return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!); } catch { return []; }
 };
 const RECORD = /^(poiana\.[\w.]+)@([\w-]+)(\.corrupt)?$/;
-const goneOf = (s: Stored | string): string[] => (isObject(s) && Array.isArray(s.gone) ? s.gone.filter(isId).filter(Boolean) : []);
+const goneOf = (s: Stored | string): string[] => (isObject(s) && Array.isArray(s.gone) ? s.gone.filter(isId) : []);
 
 /** The list with what this version does not know left in each entry, and everyone who has a record in it. */
 function kidsOf(s: Stored | string): Kid[] {
@@ -63,15 +63,14 @@ function kidsOf(s: Stored | string): Kid[] {
   };
   const gone = goneOf(s);
   const listed = isObject(s) && Array.isArray(s.kids) ? s.kids.filter(isObject).filter((k) => isId(k.id) && !gone.includes(k.id)) : [];
-  // (the first child is there unless a list that can be read says otherwise)
-  if (!listed.length) join('');
+  const others = allKeys().map((k) => RECORD.exec(k)?.[2]).filter((id) => id && !gone.includes(id));
+  // (the first child is there unless a list that can be read says otherwise; when it cannot, unless only others have records)
+  if (!listed.length && !gone.includes('') && (!others.length || CHILD_KEYS.some((k) => allKeys().includes(k)))) join('');
   for (const k of listed) join(k.id as string, k as Partial<Kid>);
   if (isObject(s) && isId(s.now) && !gone.includes(s.now)) join(s.now);
   // a child whose place in the list was lost (a broken value, two tabs at once) is found again by their record
-  for (const key of allKeys()) {
-    const id = RECORD.exec(key)?.[2];
-    if (id && !gone.includes(id)) join(id);
-  }
+  for (const id of others) join(id!);
+  if (!kids.length) join('');
   return kids;
 }
 
@@ -99,9 +98,8 @@ function commit(change: { now?: string; kids?: Kid[]; gone?: string[] }): boolea
 
 /** Everything a child has on the device goes, their own keys only. */
 function sweep(id: string): void {
-  // (their character's key joins the id with a point: src/avatar/store.ts `avatarKey`)
   const own = id
-    ? allKeys().filter((k) => /^poiana\./.test(k) && [`@${id}`, `.${id}`].some((end) => k.replace(/\.corrupt$/, '').endsWith(end)))
+    ? allKeys().filter((k) => RECORD.exec(k)?.[2] === id)
     : CHILD_KEYS.flatMap((k) => [k, `${k}.corrupt`]);
   for (const k of own) { try { localStorage.removeItem(k); } catch { /* storage blocked: nothing kept */ } }
 }
@@ -153,9 +151,23 @@ export function changeFace(id: string, face: CharacterId): Refusal | null {
 }
 
 /**
- * Takes a child off the device with everything they have (the screen has asked first). The list lets go of them before
- * their record does, so an interruption never leaves a child with half a record. If it is the one who plays on this page,
- * the page keeps nothing from here on, and the caller loads another.
+ * The one way a record goes: the list lets go of its id for good, then the record is deleted, so an interruption never
+ * leaves a child with half of one. An id let go of is never used again, the first child's `''` too: a page of theirs still
+ * open in another tab belongs to nobody from here on and can bring nothing back (follow.ts, `mend`).
+ */
+function letGo(ids: readonly string[], change: { now: string; kids: Kid[] }): boolean {
+  const all = { ...change, gone: [...new Set([...goneOf(stored()), ...ids])] };
+  // (a full device has no room for the longer list: the least of what is to be deleted anyway goes first)
+  const room = () => { for (const id of ids) for (const k of [`${keyOf('poiana.gamification.v1', id)}.corrupt`, keyOf('poiana.hub.v1', id)]) { try { localStorage.removeItem(k); } catch { /* storage blocked */ } } };
+  if (!commit(all)) { room(); if (!commit(all)) return false; }
+  if (ids.includes(who)) storageStatus.closed = true;
+  ids.forEach(sweep);
+  return true;
+}
+
+/**
+ * Takes a child off the device with everything they have (the screen has asked first). If it is the one who plays on this
+ * page, the page keeps nothing from here on, and the caller loads another.
  */
 export function removeKid(id: string): Refusal | null {
   const f = family();
@@ -165,9 +177,17 @@ export function removeKid(id: string): Refusal | null {
   if (kids.length === f.kids.length) return null;
   const now = f.now === id ? kids[0]!.id : f.now;
   if (f.now === id) handOver(now);
-  if (!commit({ now, kids, gone: [...goneOf(stored()), ...(id ? [id] : [])] })) return 'storage';
-  if (id === who) storageStatus.closed = true;
-  sweep(id);
+  return letGo([id], { now, kids }) ? null : 'storage';
+}
+
+/** Everything a child has goes, their character too, and they begin again as on a new device, with the same friend. */
+export function renewKid(id: string): Refusal | null {
+  const f = family();
+  if (f.newer) return 'newer';
+  if (!f.kids.some((k) => k.id === id)) return null;
+  const fresh = newId();
+  if (!letGo([id], { now: f.now === id ? fresh : f.now, kids: f.kids.map((k) => (k.id === id ? { ...k, id: fresh } : k)) })) return 'storage';
+  handOver(fresh, true);
   return null;
 }
 
@@ -175,11 +195,10 @@ export function removeKid(id: string): Refusal | null {
 export function removeAll(): Refusal | null {
   const f = family();
   if (f.newer) return 'newer';
-  const gone = [...goneOf(stored()), ...f.kids.map((k) => k.id).filter(Boolean)];
-  if (!commit({ now: '', kids: [{ id: '', face: FACES[0]! }], gone })) return 'storage';
+  const id = newId();
+  if (!letGo(['', ...f.kids.map((k) => k.id)], { now: id, kids: [{ id, face: FACES[0]! }] })) return 'storage';
   storageStatus.closed = true;
-  for (const id of ['', ...gone]) sweep(id);
-  handOver('', true);
+  handOver(id, true);
   return null;
 }
 
@@ -212,13 +231,16 @@ export const page = {
 /**
  * Whose turn it is. `here`: the one who already plays on this page. `away`: another child's page is on its way (this one
  * is over). Otherwise nothing has changed: `gone` (taken off in another tab), `offline` (the app is not saved on the
- * device yet and there is no internet, so the new page could not come), `storage` (no room to keep who plays).
+ * device yet and there is no internet, so the new page could not come), `storage` (no room to keep who
+ * plays, or what the one who played here has won).
  */
 export async function play(id: string): Promise<'here' | 'away' | 'gone' | 'offline' | 'storage'> {
-  const f = family();
-  if (!f.kids.some((k) => k.id === id)) return 'gone';
-  if (id === who) return f.now === id || commit({ now: id }) ? 'here' : 'storage';
+  const here = () => family().kids.some((k) => k.id === id);
+  if (!here()) return 'gone';
+  if (id === who) return family().now === id || commit({ now: id }) ? 'here' : 'storage';
   if (!(await page.can())) return 'offline';
+  if (!here()) return 'gone';                          // (taken off in another tab while this one waited)
+  if (!saveAgain()) return 'storage';                  // (what is only in this page's memory would go with it)
   handOver(id);
   if (!commit({ now: id })) return 'storage';
   page.load('jocuri/');
@@ -231,8 +253,10 @@ export async function play(id: string): Promise<'here' | 'away' | 'gone' | 'offl
  */
 export function mend(): void {
   const s = stored();
+  if (family().newer) return;                          // (its words may mean something else by then: nothing is deleted on them)
   for (const id of goneOf(s)) sweep(id);
   const kids = kidsOf(s);
   const listed = isObject(s) && Array.isArray(s.kids) ? s.kids.length : 0;
-  if (s === 'broken' || (kids.length > Math.max(1, listed) && !family().newer)) commit({});
+  // (the turn of one who is gone passes on)
+  if (s === 'broken' || kids.length > Math.max(1, listed) || goneOf(s).includes((s as Stored).now as string ?? '')) commit({});
 }

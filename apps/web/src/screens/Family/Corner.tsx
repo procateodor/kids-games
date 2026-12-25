@@ -4,7 +4,9 @@ import type { DeviceAccounts } from '@/platform/account/device';
 import { accounts } from '@/platform/account/load';
 import { useGate } from '@/platform/session/gate';
 import { Frame } from './Frame';
+import { Fresh } from './Fresh';
 import { Gate } from './Gate';
+import { useGateGuard } from './guard';
 import { Home } from './Home';
 import { Forgot, Renew } from './Password';
 import { SignIn } from './SignIn';
@@ -21,12 +23,14 @@ export function Corner() {
   const { pathname } = useLocation();
   const [, again] = useReducer((n: number) => n + 1, 0);
   useEffect(() => () => useGate.getState().close(), []);
+  useGateGuard();
   return <Frame>{passed ? <Page path={pathname.replace(/^\/cont\/?|\/$/g, '')} again={again} /> : <Gate />}</Frame>;
 }
 
 function Page({ path, again }: { path: string; again(): void }) {
   const back = accounts() as DeviceAccounts;
   const state = back.state();
+  if (path === 'progres') return <Fresh />;
   if (path === 'creare') return <SignUp key="up" />;
   if (state === 'locked') {
     if (path === 'resetare') return <Forgot />;

@@ -61,6 +61,8 @@ export function Renew() {
   });
   const next = useSend((v) => ({ password: checkNew(v.password ?? '', t.wrong) }), async (v) => {
     const a = await back.renew(v.password!, token);
+    // (too long ago: back to the first step, which says so)
+    if (a.step === 'no' && a.why === 'again') { setAddress(null); now.setNo(a); return; }
     if (a.step === 'no') return a;
     if (back.kind === 'server') { setDone(true); return; }
     showToast({ tone: 'success', text: t.renew.done });
@@ -68,7 +70,7 @@ export function Renew() {
   });
   if (done || (back.kind === 'server' && (!token || stale))) {
     return (
-      <Sheet key="done" title={t.renew.title} lead={<p role="status">{done ? t.renew.ended : t.renew.missing}</p>}>
+      <Sheet key="done" title={t.renew.title} lead={<p role="status">{done ? t.renew.ended : stale ? t.renew.stale : t.renew.missing}</p>}>
         {done ? <Line to="/cont/autentificare" link={t.signIn.title} /> : <Line to="/cont/resetare" link={t.forgot.mailTitle} />}
       </Sheet>
     );
