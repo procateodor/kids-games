@@ -54,7 +54,7 @@ export function Setup({ game, own, paces, faces, players, s, shell, still, onFac
           <h1 tabIndex={-1} className={cn('text-h1 leading-tight font-black text-balance text-heading outline-none', beside ? 'short:text-h3' : 'short:text-h2')}>{s.who}</h1>
         </div>
         {/* (its answered key goes: the next thing to press is a way to play, which the line looks for beside itself) */}
-        {beside && shell && <div onClickCapture={(e) => { if ((e.target as Element).closest('button')) page.current?.querySelector<HTMLElement>('[data-start]')?.focus({ preventScroll: true }); }} className={alone ? 'min-w-0 flex-1 *:py-1 [&_button]:min-h-[48px] [&_button]:flex-row [&_button]:min-w-0 [&_button]:gap-1.5 [&_button]:px-2 [&_button_svg]:size-6' : 'w-[min(60%,384px)] shrink-0 *:py-0'}><SoundAsk t={shell} /></div>}
+        {beside && shell && <div onClickCapture={(e) => { if ((e.target as Element).closest('button')) page.current?.querySelector<HTMLElement>('[data-start]')?.focus({ preventScroll: true }); }} className={alone ? 'min-w-0 flex-1 *:py-1 [&_button]:min-h-[48px] [&_button]:flex-row [&_button]:min-w-0 [&_button]:gap-1.5 [&_button]:px-2 [&_button_svg]:size-6 max-[359px]:*:px-2 max-[359px]:[&_button]:gap-1 max-[359px]:[&_button]:px-1.5 max-[359px]:[&_button_svg]:size-5' : 'w-[min(60%,384px)] shrink-0 *:py-0'}><SoundAsk t={shell} /></div>}
       </header>
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
         <div className={cn('mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center sm:gap-5 sm:px-5 max-[17rem]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5', tight ? 'gap-1.5 px-2 pb-2' : 'gap-2 px-3 pb-3')}>
@@ -65,7 +65,7 @@ export function Setup({ game, own, paces, faces, players, s, shell, still, onFac
       </div>
       <div role="group" aria-label={s.ways.label} className={cn('border-t-2 border-border bg-card px-3 short:pt-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]', tight ? 'pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]')}>
         <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:gap-5 [&>[data-sound-ask]]:col-span-2">
-          {!beside && shell && <SoundAsk t={shell} />}
+          {asks && !beside && shell && <SoundAsk t={shell} />}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
           <WayKey name={s.ways.race} about={s.ways.raceAbout} tight={tight} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
         </div>

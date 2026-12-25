@@ -130,6 +130,13 @@ describe('who plays', () => {
     expect(useSettings.getState().soundAsked).toBe(1);
   });
 
+  it('does not ask a child who has answered, or was asked often enough', () => {
+    act(() => { const { set } = useSettings.getState(); set('muted', true); set('soundAsked', 3); });
+    open();
+    expect(screen.queryByRole('group', { name: 'Vrei sunet?' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Împreună/ })).toBeInTheDocument();
+  });
+
   it('a yes turns the sound on and leaves the line where it stands', () => {
     act(() => { const { set } = useSettings.getState(); set('muted', true); set('soundAsked', 0); });
     open();
