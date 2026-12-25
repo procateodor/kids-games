@@ -133,3 +133,21 @@ test('on every screen the thing, the friends and the goods are in the picture, a
     expect(l.cy + l.reach * 1.1).toBeLessThan(h);
   }
 });
+
+test('one press on the board\u2019s key is seen: the thing gives with it and comes back (D-228)', () => {
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  const r = new SnapRenderer(fakeCanvas().canvas, readPalette(document.body));
+  r.resize(390, 844, 1);
+  const s = createGame(configFromLevel(LEVELS[0]!));
+  let now = 1000;
+  const seen = () => Math.abs((r as unknown as { seen: number }).seen);
+  const pass = (n: number) => { let most = 0; for (let i = 0; i < n; i++) { const ev = tick(s); now += 1000 / 60; if (ev.length) r.onEvents(ev, s, now); r.draw(s, 1, now); most = Math.max(most, seen()); } return most; };
+  for (let i = 0; i < 200 && s.phase !== 'work'; i++) pass(1);
+  s.input.push = 1;
+  pass(6);
+  s.input.push = 0;
+  expect(pass(16)).toBeGreaterThan(0.2);
+  pass(60);
+  expect(seen()).toBeLessThan(0.15);
+  vi.unstubAllGlobals();
+});

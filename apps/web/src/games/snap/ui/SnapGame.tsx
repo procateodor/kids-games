@@ -155,6 +155,7 @@ export function SnapGame(props: SnapGameProps) {
     onKeyUp: (e) => { const key = pushKey(e); if (key) hands.current.keyUp(key); },
     spaceActs: true,
     unhurried: true,
+    feasted: true,
   });
 
   const { phase, hud, outcome } = game;

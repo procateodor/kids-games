@@ -7,7 +7,7 @@ import { cardsOpen, current, have, shook } from '../engine/game';
 import type { GameState, Group, Task } from '../engine/types';
 import type { HowManyStrings } from '../strings';
 import { Arrow, BasketArt, Dots, Hand, NumberFace, ThingArt, boxedDots, faceSize } from './art';
-import { GAP, TOUCH, halves, inset, spots, type Box, type Spot } from './layout';
+import { GAP, RISE, STAIRS, TOUCH, halves, inset, spots, type Box, type Spot } from './layout';
 import { Cloth, Feast, Flyer, Hop, Peg, Sparks, Yard, lineAt, type At, type Flight, type Line } from './life';
 
 /**
@@ -154,6 +154,16 @@ const few = (n: number): number => (n < 3 ? 1.45 : n < 5 ? 1.25 : 1);
 /** How large a place of the box of ten may be in a room `w` by `h`. */
 const cellFor = (w: number, h: number, boxes: number): number => Math.max(12, Math.min(56 * grown(w, h), Math.floor(w / 5 - 6), Math.floor((h - (boxes - 1) * 8) / (2 * boxes) - 8)));
 
+/** The steps of the level that climbs them (ui/layout.ts `stairs`), under the things: each taller by one than the one before. */
+function Stairs({ from, zone }: { from: Spot; zone: Box }) {
+  const { size } = from;
+  const foot = from.y + size * (0.5 + RISE);
+  return Array.from({ length: STAIRS }, (_, i) => {
+    const tall = size * RISE * (i + 1);
+    return <span key={i} aria-hidden className="absolute rounded-lg border-t-[6px] border-[#E8B878] bg-[#C98A4B]" style={{ left: zone.x + from.x - size / 2 - GAP / 2 + i * (size + GAP), top: zone.y + foot - tall, width: size + GAP, height: tall }} />;
+  });
+}
+
 interface SceneProps extends Pick<BoardProps, 's' | 't' | 'unit' | 'still' | 'idle' | 'on'> {
   task: Task;
   w: number;
@@ -186,6 +196,7 @@ function Scene({ s, t, unit, task, w, h, still, idle, on, drag }: SceneProps) {
     return (
       <>
         <Cloth unit={unit} />
+        {g.lay === 'stairs' && at[0] && <Stairs from={at[0]} zone={zone} />}
         {at.map((p, i) => {
           const mark = s.marks[i] ?? 0;
           return (

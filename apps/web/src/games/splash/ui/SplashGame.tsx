@@ -121,7 +121,7 @@ function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Lo
           <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
           <span className="block max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
         </p>
-        <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
       </div>
       {kinds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
@@ -296,6 +296,7 @@ export function SplashGame(props: SplashGameProps) {
       return createGame(level ? configFromLevel(level, loadout, seed, wideNow(), helpFor(kept, level.stage)) : configForEndless(difficulty, seed, loadout, wideNow()));
     },
     stepMs: STEP_MS,
+    feasted: true,
     tick,
     before: (s, pad) => {
       const held = session.current?.held;

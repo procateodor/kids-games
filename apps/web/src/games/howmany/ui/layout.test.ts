@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Lay } from '../engine/types';
 import { GAP, TOUCH, halves, inset, spots, tooClose, type Spot } from './layout';
 
-const LAYS: readonly Lay[] = ['line', 'dice', 'scatter', 'pairs', 'heap', 'ring', 'path'];
+const LAYS: readonly Lay[] = ['line', 'dice', 'scatter', 'pairs', 'heap', 'ring', 'path', 'stairs'];
 /** The rooms the picture of a task is given: a phone upright and sideways, small phones, a tablet, a desktop. */
 const ROOMS = [[354, 430], [300, 250], [280, 190], [470, 250], [330, 170], [820, 440], [700, 520]] as const;
 
@@ -59,8 +59,8 @@ describe('where the things stand', () => {
   });
 
   it('comes back in reading order, the order the game counts aloud in', () => {
-    // (a ring is counted round, a path along its way)
-    for (const lay of LAYS.filter((l) => l !== 'ring' && l !== 'path')) {
+    // (a ring is counted round, a path along its way, stairs from the foot up)
+    for (const lay of LAYS.filter((l) => l !== 'ring' && l !== 'path' && l !== 'stairs')) {
       for (let n = 2; n <= 10; n++) {
         const at = spots(lay, n, 354, 430, 31, 24, 92);
         for (let i = 1; i < n; i++) {
@@ -90,6 +90,10 @@ describe('where the things stand', () => {
     for (let i = 1; i < 8; i++) expect(turn(round[i]!)).toBeGreaterThan(turn(round[i - 1]!));
     const way = spots('path', 7, 354, 430, 1, 24, 92);
     for (let i = 1; i < 7; i++) expect(way[i]!.x).toBeGreaterThan(way[i - 1]!.x);
+    // a flight of stairs: one to a step, and each thing on its own step whether one stands there or three
+    const flight = spots('stairs', 3, 354, 430, 1, 24, 92);
+    for (let i = 1; i < 3; i++) { expect(flight[i]!.x).toBeGreaterThan(flight[i - 1]!.x); expect(flight[i]!.y).toBeLessThan(flight[i - 1]!.y); }
+    expect(spots('stairs', 1, 354, 430, 1, 24, 92)[0]).toEqual(flight[0]);
   });
 
   it('lays up to six as the dots of a die, and falls back to rows where the room is too small for one', () => {

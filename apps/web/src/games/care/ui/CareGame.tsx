@@ -14,7 +14,7 @@ import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
-import { goalProgress, outcomeOf } from '../engine/scoring';
+import { goalProgress, outcomeOf, shownProgress } from '../engine/scoring';
 import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
@@ -32,7 +32,7 @@ function readHud(s: GameState, t: CareStrings): StandardHudState {
   const g = goalProgress(s);
   return {
     score: s.score,
-    goal: { ...g, label: t.goalShort[s.cfg.goal] },
+    goal: { ...g, shown: shownProgress(s), label: t.goalShort[s.cfg.goal] },
     // the sun is on the picture, as a sun that sinks: a small child reads that, and no number hurries anyone
     timeLeft: null,
     combo: s.combo > 1 ? multiplier(s) : 0,
@@ -85,6 +85,7 @@ export function CareGame(props: CareGameProps) {
     create: (seed) => createGame(configFromLevel(level, seed)),
     stepMs: STEP_MS,
     unhurried: true,
+    feasted: true,
     tick,
     before: (s, pad) => {
       const held = session.current?.held;

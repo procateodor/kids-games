@@ -6,7 +6,7 @@ import { Fingers } from '../../kit/fingers';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { headingFont } from '../../kit/palette';
 import {
-  COUNT_FROM, RESULT_DELAY_MS, focusBoard, isTyping, newClock, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
+  COUNT_FROM, focusBoard, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
@@ -294,11 +294,11 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const o = outcomeOf(r.s, bestScore);
     setHud({ ...readHud(r.s), chain: 0 });
     onFinish(o);
-    window.setTimeout(() => {
+    resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+    });
   };
 
   /* ---------- phases ---------- */

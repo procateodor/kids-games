@@ -143,6 +143,8 @@ export class SnapRenderer {
   }
 
   /** Which way the hand that shows the way is held, and whether the thing is lifted clear of a finger. */
+  private pushed = false;
+  private pushAt = -1e6;
   heldBy(by: HandBy): void { this.by = by; }
   raise(on: boolean): void { this.raised = on; }
   say(words: Record<ThingKind, string>): void { this.words = words; }
@@ -323,7 +325,10 @@ export class SnapRenderer {
   private settle(s: GameState, t: Thing, alpha: number, dt: number, now: number): void {
     const held = t.idle === 0 && s.phase === 'work' && now - this.ouchAt > 220;
     // (while the hand shows the way, the thing gives a little with it)
-    const to = lerp(t.was, t.bend, alpha) + (this.still ? 0 : this.demo * 0.16);
+    // (each push of the key is seen to land, D-228: what it bends for good is a hair's breadth, and one press showed nothing)
+    if (t.pushAge < 0) this.pushed = false; else if (!this.pushed) { this.pushed = true; this.pushAt = now; }
+    const nod = Math.sin(clamp01((now - this.pushAt) / 260) * Math.PI) * 0.3 * t.dir;
+    const to = lerp(t.was, t.bend, alpha) + (this.still ? 0 : this.demo * 0.16 + nod);
     this.demo = 0;
     const before = this.seen;
     if (this.still) { this.seen = to; this.speed = 0; } else if (held) {
