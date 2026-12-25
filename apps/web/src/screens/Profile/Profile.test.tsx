@@ -126,6 +126,22 @@ describe('what is bought with gems', () => {
     expect(screen.getByText(/Ai cumpărat: Pălărie de hrib.*30 de pietre/)).toBeInTheDocument();
   });
 
+  it('a finger that goes on tapping never buys', () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    show({ gems: 130 });
+    open('Pălării');
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    tap('Cumpără cu 100 de pietre prețioase');
+    for (let i = 0; i < 60; i++) {
+      act(() => vi.advanceTimersByTime(140));
+      tap('Atinge iar ca să cumperi');
+    }
+    expect([gems(), useAvatar.getState().look]).toEqual([130, null]);
+    act(() => vi.advanceTimersByTime(700));
+    tap('Atinge iar ca să cumperi');
+    expect([gems(), worn('hat')]).toEqual([30, 'mushroom']);
+  });
+
   it('the question goes away by itself, and taking it off leaves everything as it was', () => {
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
     show({ gems: 130 });
@@ -168,5 +184,9 @@ describe('what is bought with gems', () => {
     tap('Atinge iar ca să cumperi');
     expect(screen.getByText('Nu s-a putut păstra. Nu ai plătit nimic.')).toBeInTheDocument();
     expect(gems()).toBe(130);
+    // the next try asks again, in words
+    act(() => vi.advanceTimersByTime(700));
+    tap('Cumpără cu 100 de pietre prețioase');
+    expect(screen.getByText('Atinge iar ca să cumperi')).toBeInTheDocument();
   });
 });

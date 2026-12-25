@@ -5,7 +5,7 @@ import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { Locale } from '@poiana/shared';
 import type { ProfileStrings } from './strings';
 
-/** A second tap sooner than this is the same nervous finger, not an answer. */
+/** A tap this soon after the one before it is the same nervous finger, not an answer: however long it goes on tapping. */
 const CALM_MS = 500;
 /** A question left unanswered goes away by itself, so a tap much later asks again (as in the boosts' shop). */
 const ASK_MS = 5000;
@@ -15,23 +15,24 @@ const ASK_MS = 5000;
  * as a key. The first tap asks, the second buys, as in the boosts' shop (D-174). Short of gems it says how many are
  * missing, and nothing else. The box keeps its size through all of it.
  */
-export function TryOn({ name, price, gems, note, locale, s, onBuy, onOff }: { name: string; price: number; gems: number; /** Said in place of everything else: it could not be kept. */ note?: string | undefined; locale: Locale; s: ProfileStrings; onBuy(): void; onOff(): void }) {
+export function TryOn({ name, price, gems, note, locale, s, onBuy, onOff }: { name: string; price: number; gems: number; /** Said until the next try: it could not be kept. */ note?: string | undefined; locale: Locale; s: ProfileStrings; onBuy(): void; onOff(): void }) {
   const count = SHELL_STRINGS[locale].shop.price;
-  const [askedAt, setAskedAt] = useState<number | null>(null);
+  const [asked, setAsked] = useState(false);
+  const tappedAt = useRef(-Infinity);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const short = price - gems;
   const tap = () => {
     if (short > 0) return;
     const now = performance.now();
-    const asked = askedAt !== null;
-    if (asked && now - askedAt < CALM_MS) return;
+    const calm = now - tappedAt.current >= CALM_MS;
+    tappedAt.current = now;
     window.clearTimeout(timer.current);
-    if (asked) { setAskedAt(null); onBuy(); return; }
-    setAskedAt(now);
-    timer.current = window.setTimeout(() => setAskedAt(null), ASK_MS);
+    if (asked && calm) { setAsked(false); onBuy(); return; }
+    setAsked(true);
+    timer.current = window.setTimeout(() => setAsked(false), ASK_MS);
   };
-  const line = note ?? (short > 0 ? s.short(short) : askedAt !== null ? s.sure : null);
+  const line = short > 0 ? s.short(short) : asked ? s.sure : note;
   return (
     <div data-try-on="" className="flex w-full max-w-md items-center gap-2 rounded-2xl border-2 border-purple-500 bg-card p-1.5 max-[19rem]:flex-wrap max-[19rem]:gap-1 max-[19rem]:p-1.5">
       <Button variant="neutral" size="icon" className="bg-card max-[19rem]:size-[52px]" aria-label={s.takeOff} title={s.takeOff} data-take-off="" onClick={onOff}><X aria-hidden /></Button>
@@ -39,8 +40,8 @@ export function TryOn({ name, price, gems, note, locale, s, onBuy, onOff }: { na
         <span className="sr-only">{s.trying(name, count(price))} </span>
         <span className="line-clamp-2">{line ?? name}</span>
       </p>
-      <Button variant={askedAt !== null && short <= 0 ? 'primary' : 'secondary'} data-buy="" aria-disabled={short > 0 || undefined} aria-label={short > 0 ? `${count(price)}. ${s.short(short)}` : askedAt !== null ? s.sure : s.buy(count(price))}
-        className={cn('min-w-20 gap-1 px-3 tabular-nums max-[19rem]:min-h-[52px]! max-[19rem]:py-0 max-[19rem]:flex-1 max-[19rem]:text-body', short > 0 && 'opacity-55 grayscale')} onClick={tap}>
+      <Button variant={asked && short <= 0 ? 'primary' : 'secondary'} data-buy="" aria-disabled={short > 0 || undefined} aria-label={short > 0 ? `${count(price)}. ${s.short(short)}` : asked ? s.sure : s.buy(count(price))}
+        className={cn('min-w-20 gap-1 px-3 tabular-nums max-[19rem]:min-w-0 max-[19rem]:px-1 max-[19rem]:min-h-[52px]! max-[19rem]:py-0 max-[19rem]:flex-1 max-[19rem]:text-body', short > 0 && 'opacity-55 grayscale')} onClick={tap}>
         <GemIcon aria-hidden />{price}
       </Button>
     </div>

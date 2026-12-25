@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { POSE_DEFS, Rigged, type CharacterSpec, type Pose, type Pt } from '@poiana/ui';
 import { DRAWN, dyesOf } from './catalog';
 import { at, b, both, e, l, o, p, type Art, type Dress, type Tones } from './catalog/draw';
+import { UNDER } from './catalog/clothes';
 import { EYE_AT, EyesOf, MouthOf } from './catalog/faces';
 import { TORSO } from './catalog/kinds';
-import { clothed } from './dress';
+import { CHILD, clothed } from './dress';
 import type { DrawerId, Look, TintId } from './types';
 
 /*
@@ -57,7 +58,8 @@ export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
   const still = dressOf(look);
   const { body } = still;
   const paw = kind.paw?.(still) ?? body.d;
-  const sleeve = clothes?.sleeve?.(still);
+  const under = clothes?.over && kind.id === CHILD ? UNDER : undefined;
+  const sleeve = (under ?? clothes)?.sleeve?.(still);
 
   // the ears, behind the head; a helmet covers them
   const { ear } = kind;
@@ -74,7 +76,7 @@ export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
     id: 'eu',
     name: '',
     blurb: '',
-    colors: { body: body.c, shade: clothes?.foot?.(still) ?? paw },
+    colors: { body: body.c, shade: (under ?? clothes)?.foot?.(still) ?? paw },
     back: {
       pivot: [60, 78],
       node: (live) => <>{layer('back', back?.art({ ...still, live }))}{kind.tail?.({ ...still, live })}</>,
@@ -86,7 +88,7 @@ export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
         {hair ? layer('hair', <>{hair.back?.(still)}{!hat && hair.top?.(still)}</>) : kind.mane?.back?.(still)}
       </>
     ),
-    body: (live) => <>{p(TORSO, body.c)}{kind.belly?.(still)}{layer('marks', marks?.body?.(still))}{layer('clothes', clothes?.art({ ...still, live }))}{layer('back', back?.front?.(still))}</>,
+    body: (live) => <>{p(TORSO, body.c)}{kind.belly?.(still)}{layer('marks', marks?.body?.(still))}{layer('clothes', clothes && <>{under?.art(still)}{clothes.art({ ...still, live })}</>)}{layer('back', back?.front?.(still))}</>,
     ears,
     head: { pivot: [60, 82], node: <>{(kind.head ?? softBox)(still)}{kind.face(still)}<g opacity={0.45}>{both(e(40.5, 66.5, 4.2, 2.6, kind.cheeks))}</g>{layer('marks', marks?.art(still))}{layer('glasses', glasses?.lens?.(still))}</> },
     accessory: (live) => (
