@@ -1,6 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AlertDialog, AlertDialogContent, AlertDialogTitle, Dialog, DialogContent, DialogTitle, Popover, PopoverContent, PopoverTrigger, Sheet, SheetContent, SheetTitle } from '@poiana/ui';
+import {
+  AlertDialog, AlertDialogContent, AlertDialogTitle, Dialog, DialogContent, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, Sheet, SheetContent, SheetTitle,
+} from '@poiana/ui';
 
 /** The browser's close watcher, as Chrome on Android has it: `back()` is the phone's back key. */
 const watching: Array<{ onclose: (() => void) | null; destroy(): void }> = [];
@@ -19,6 +22,8 @@ describe('a phone’s back key', () => {
     sheet: (onOpenChange: (o: boolean) => void) => <Sheet open onOpenChange={onOpenChange}><SheetContent aria-describedby={undefined}><SheetTitle>Ghid</SheetTitle></SheetContent></Sheet>,
     confirm: (onOpenChange: (o: boolean) => void) => <AlertDialog open onOpenChange={onOpenChange}><AlertDialogContent aria-describedby={undefined}><AlertDialogTitle>Ghid</AlertDialogTitle></AlertDialogContent></AlertDialog>,
     card: (onOpenChange: (o: boolean) => void) => <Popover open onOpenChange={onOpenChange}><PopoverTrigger>Cheie</PopoverTrigger><PopoverContent>Ghid</PopoverContent></Popover>,
+    menu: (onOpenChange: (o: boolean) => void) => <DropdownMenu open onOpenChange={onOpenChange}><DropdownMenuTrigger>Cheie</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Ghid</DropdownMenuItem></DropdownMenuContent></DropdownMenu>,
+    select: (onOpenChange: (o: boolean) => void) => <Select open onOpenChange={onOpenChange}><SelectTrigger>Cheie</SelectTrigger><SelectContent><SelectItem value="a">Ghid</SelectItem></SelectContent></Select>,
   };
   for (const [name, draw] of Object.entries(windows)) {
     it(`closes an open ${name}, and lets go once it is closed`, () => {
