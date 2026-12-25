@@ -1,0 +1,40 @@
+import { Link } from 'react-router';
+import { Badge, TrophyIcon, cn, formatCount } from '@poiana/ui';
+import type { Locale } from '@poiana/shared';
+import { gamePath } from '@/games/registry';
+import GamePicture from './GamePicture';
+import { GAMES_STRINGS } from './strings';
+import type { threeFor } from './three';
+
+/**
+ * Three games for today (`three.ts`), as pictures: each game's own little scene with its friend, its name, and whether
+ * it is new or an old acquaintance. A child who cannot read picks by the picture, and tomorrow there are three others.
+ */
+export default function TodayThree({ three, locale, still, onOpen }: { three: ReturnType<typeof threeFor>; locale: Locale; still: boolean; onOpen(id: string): void }) {
+  const s = GAMES_STRINGS[locale].three;
+  return (
+    <section aria-labelledby="three-title" data-three="" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="three-title" className="text-h3 font-black text-heading">{s.title}</h2>
+        <p className="text-small font-bold text-muted-foreground">{s.lead}</p>
+      </div>
+      <ul className="grid grid-cols-3 gap-2 max-[19rem]:grid-cols-1 sm:gap-4">
+        {three.map(({ entry: { game, title, progress }, why }) => (
+          <li key={game.id} className="flex">
+            <Link to={gamePath(game.slug)} data-three-game={game.id} onClick={() => onOpen(game.id)}
+              className={cn('slab-border flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card text-heading no-underline', !still && 'transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 active:translate-y-0.5')}>
+              <GamePicture game={game} className="h-20 short:h-16 sm:h-32" />
+              <span className="flex flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-center">
+                <span className="text-small leading-tight font-black text-balance [overflow-wrap:anywhere] sm:text-body">{title}</span>
+                {/* (one they know: their record, where there is one to pass) */}
+                {why === 'friend' && progress.best > 0
+                  ? <Badge variant="warning"><TrophyIcon aria-hidden /><span aria-hidden>{formatCount(progress.best, locale)}</span><span className="sr-only">{GAMES_STRINGS[locale].hub.best(progress.best)}</span></Badge>
+                  : <Badge variant={why === 'new' ? 'success' : 'info'}>{s[why]}</Badge>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

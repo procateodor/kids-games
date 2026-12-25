@@ -1,0 +1,105 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { emptyData, useGamificationStore, type GamificationData } from '@/platform/gamification';
+import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { Games } from './Games';
+import { MyMeadow } from './MyMeadow';
+
+// (parts loaded on their own, here before the page asks for them)
+await Promise.all([import('./Meadow'), import('./WeekCard'), import('./TodayThree')]);
+
+// the first day of a new week; the one before began on 28 December
+const MON = new Date(2027, 0, 4, 17).getTime();
+const won = (n: number, stars: 1 | 2 | 3 = 3) => ({ levels: Object.fromEntries(Array.from({ length: n }, (_, i) => [`u1-${i + 1}`, { stars, bestScore: 1, completed: true, plays: 1 }])), endlessBest: {} });
+const child = (): GamificationData => {
+  const d = emptyData();
+  d.games = { sarpele: won(4), livada: won(3) };
+  d.stats = { ...d.stats, runs: 7, wins: 7 };
+  d.xp = { total: 180, byDay: { '2026-12-28': 40, '2026-12-30': 90, '2027-01-02': 50 } };
+  d.league = { weekStart: '2027-01-04', tier: 1, pending: { weekStart: '2026-12-28', rank: 2, xp: 180, fromTier: 0, toTier: 1, outcome: 'promoted', gems: 50 } };
+  return d;
+};
+const page = () => render(<MemoryRouter initialEntries={['/jocuri/']}><Games /></MemoryRouter>);
+const card = () => document.querySelector('[data-week]');
+
+describe('the first look of a new week', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: MON, toFake: ['Date'] });
+    useSettings.setState({ reducedMotion: 'on' });
+    act(() => {
+      useGamificationStore.setState({ data: child() });
+      useHub.setState({ ...defaultHubMemory, grown: 5, week: { start: '2026-12-28', stars: 6, levels: 2, seen: { sarpele: 2 } } });
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    useSettings.setState({ reducedMotion: 'system' });
+    act(() => { useGamificationStore.getState().reset(); useHub.setState({ ...defaultHubMemory }); });
+  });
+
+  it('is the picture of the week before, with the step up in it and one key; then the day begins as ever', async () => {
+    page();
+    await waitFor(() => expect(card()).not.toBeNull());
+    expect(card()).toHaveAccessibleName('Ce săptămână frumoasă!');
+    expect(screen.getByRole('img', { name: 'Ai jucat 3 zile' }).querySelectorAll('[data-character=sori]')).toHaveLength(3);
+    for (const fact of ['+15', '+5', '180', 'Șarpele', 'Livada', 'Bravo! Ai urcat în Liga de Argint!']) expect(card()).toHaveTextContent(fact);
+    // one good thing at a time: the day's card waits behind it, and the league's news are not told twice
+    expect(document.querySelector('[data-today]')).toBeNull();
+    expect(document.querySelectorAll('[data-league-news]')).toHaveLength(1);
+    expect(card()!.querySelectorAll('button, a')).toHaveLength(1);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Super!' })); });
+    expect(card()).toBeNull();
+    expect(document.querySelector('[data-today] [data-pad-start]')).not.toBeNull();
+    expect(document.querySelector('[data-league-news]')).toBeNull();
+    expect(useGamificationStore.getState().data.league.pending).toBeNull();
+    expect(document.activeElement).toHaveAttribute('id', 'games-title');
+    expect(useHub.getState()).toMatchObject({ news: null, week: { start: '2027-01-04', stars: 21, levels: 7 } });
+  });
+
+  it('a child back after three weeks is welcomed, sees the days they last played, and not a word of the others', async () => {
+    vi.setSystemTime(MON + 21 * 86_400_000);
+    page();
+    await waitFor(() => expect(card()).not.toBeNull());
+    expect(card()).toHaveAccessibleName('Bine ai revenit! Uite ce frumos ai jucat!');
+    expect(card()!.querySelectorAll('[data-character=sori]')).toHaveLength(3);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Super!' })); });
+    expect(document.querySelector('[data-today]')).toHaveAttribute('data-today', 'back');
+  });
+
+  it('stays until it is seen, and a wiped progress takes it away', async () => {
+    page().unmount();
+    expect(useHub.getState().news).toMatchObject({ days: 3, stars: 15 });
+    page();
+    await waitFor(() => expect(card()).not.toBeNull());
+    act(() => { useGamificationStore.setState({ data: emptyData() }); });
+    await waitFor(() => expect(useHub.getState().news).toBeNull());
+    expect(card()).toBeNull();
+  });
+
+  it('three games for today stand under it from the first run on, as pictures', async () => {
+    const first = page();
+    await waitFor(() => expect(document.querySelectorAll('[data-three-game]')).toHaveLength(3));
+    expect([...document.querySelectorAll('[data-three] li')].map((li) => li.textContent?.match(/Nou|Îl știi/)?.[0])).toContain('Nou');
+    first.unmount();
+    act(() => { useGamificationStore.setState({ data: emptyData() }); });
+    page();
+    expect(document.querySelector('[data-three]')).toBeNull();
+  });
+});
+
+describe('the meadow on the quests’ page', () => {
+  afterEach(() => act(() => useHub.setState({ ...defaultHubMemory })));
+
+  it('shows by name all that has come, how near the next is, and the friends of the games played last', async () => {
+    act(() => useHub.setState({ played: { livada: 5, sarpele: 9, culesul: 2, perechile: 1 } }));
+    render(<MyMeadow data={child()} now={MON} locale="ro" still />);
+    expect([...document.querySelectorAll('[data-came]')].map((e) => e.getAttribute('data-came'))).toEqual(['flowers', 'mushroom', 'birdhouse', 'pond']);
+    expect(screen.getByRole('list', { name: 'Au venit în poiană' })).toHaveTextContent('o căsuță de păsări');
+    expect(screen.getByText('Încă 9 stele și poiana ta primește un zmeu!')).toBeInTheDocument();
+    expect([...document.querySelectorAll('#poiana [data-buddy]')].map((e) => e.getAttribute('data-buddy'))).toEqual(['tup', 'mimi', 'martinel']);
+    await waitFor(() => expect(document.querySelector('#poiana [data-things="4"]')).not.toBeNull());
+  });
+});

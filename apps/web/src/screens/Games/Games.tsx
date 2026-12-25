@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, SearchX } from 'lucide-react';
@@ -17,8 +17,14 @@ import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { LeagueNews } from './Side';
 import { TodayCard } from './TodayCard';
+import { todayOf } from './today';
 import { GAMES_STRINGS } from './strings';
 import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from './progress';
+import { threeFor } from './three';
+import { turnWeek } from './week';
+
+const TodayThree = lazy(() => import('./TodayThree'));
+const WeekCard = lazy(() => import('./WeekCard'));
 
 /*
  * `/jocuri`, the games (D-128): every game as a card in the middle column, as Duolingo shows its sections (what is
@@ -56,6 +62,16 @@ export function Games() {
     const progress = hubProgress(data, game);
     return { game, index, progress, title: game.title[locale], lastPlayed: lastPlayed(game.id) };
   });
+  // the first look of a new week turns the one before into a picture (week.ts), shown until the child has seen it
+  const news = useHub((h) => h.news);
+  const levels = entries.reduce((n, e) => n + e.progress.done, 0);
+  const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
+  useEffect(() => {
+    const turned = turnWeek(useHub.getState().week, now, { stars, levels, seen: activity, byDay: data.xp.byDay });
+    if (turned) useHub.getState().remember(turned);
+  }, [now, stars, levels, activity, data.xp.byDay]);
+  const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
+  const three = data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
   const games = orderGames(
     entries.filter(({ game, progress }) => matches({ ...game.facets, status: statusOf(progress), favourite: favourites.includes(game.id) }, filters)),
     sort,
@@ -77,14 +93,21 @@ export function Games() {
 
   return (
     <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
-      <header className="grid gap-2">
+      {/* (read aloud but not drawn where a screen is short for its letters, `em` here being the reader's own size: the tab says it too, and the
+          first card's key has to be on the first screen) */}
+      <header className="grid gap-2 [@media(max-height:38.75em)]:sr-only">
         <h1 id="games-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{s.title}</h1>
-        {/* (not on a phone held sideways, where the first card's key stood under the fold; nor with text twice as large on a laptop, where the
-            tabs lay over that key: `em` here is the reader's own size) */}
-        <p className="max-w-prose text-body-lg text-muted-foreground short:hidden [@media(orientation:landscape)_and_(max-height:27em)]:hidden">{s.hub.lead}</p>
+        {/* (nor the lead on a phone, where the friend in the first card says as much) */}
+        <p className="max-w-prose text-body-lg text-muted-foreground max-sm:hidden">{s.hub.lead}</p>
       </header>
-      <LeagueNews data={data} locale={locale} still={still} onlyUp />
-      <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={(id) => useHub.getState().notePlayed(id, Date.now())} />
+      {/* (a week just gone, one good picture and one key; then what to play today) */}
+      {news && data.xp.total > 0 ? <Suspense fallback={<div className="h-[36rem]" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
+        <>
+          <LeagueNews data={data} locale={locale} still={still} onlyUp />
+          <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
+        </>
+      )}
+      {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
       <ul ref={listRef} aria-label={s.hub.gamesLabel} className="grid grid-cols-[minmax(0,1fr)] gap-4">
@@ -92,11 +115,11 @@ export function Games() {
           <li key={game.id}>
             <HubCard game={game} locale={locale} progress={progress} still={still}
               favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
-              onOpen={() => useHub.getState().notePlayed(game.id, Date.now())} />
+              onOpen={() => noteOpen(game.id)} />
           </li>
         ))}
         {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
-        <li><SoonCard locale={locale} /></li>
+        <li className="col-span-full"><SoonCard locale={locale} /></li>
       </ul>
     </GamesFrame>
   );
@@ -107,7 +130,7 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
   const s = GAMES_STRINGS[locale].filters;
   const noFavourites = filters.favourites && filtersOn(filters) === 0;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center max-[19rem]:p-4">
+    <li className="col-span-full grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 rounded-2xl border-2 border-border bg-card p-8 text-center max-[19rem]:p-4">
       {noFavourites ? <BookmarkIcon className="size-10" /> : <SearchX aria-hidden className="size-10 text-muted-foreground" />}
       <h2 className="text-h3 font-black text-heading">{noFavourites ? s.noFavourites : s.none}</h2>
       <p className="max-w-sm text-small text-muted-foreground">{noFavourites ? s.noFavouritesLead : s.noneLead}</p>
@@ -116,10 +139,10 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
   );
 }
 
+interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
+
 /** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
-function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: {
-  game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void;
-}) {
+function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
   const title = game.title[locale];
