@@ -7,6 +7,7 @@ import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 import { themeInit } from './build/themeInit.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
+import { LOOK_PICKER, kitChunk } from './build/kitChunk.ts';
 import { pageStrings } from './build/pageStrings.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
@@ -147,11 +148,13 @@ export default defineConfig({
     cssMinify: 'lightningcss',
     manifest: true,
     rolldownOptions: {
+      treeshake: { moduleSideEffects: [{ test: LOOK_PICKER, sideEffects: false }] },
       output: {
         codeSplitting: {
           groups: [
             { name: 'play-styles', test: (id: string) => lazyStyle(id) && PLAY_STYLE.test(id), includeDependenciesRecursively: false },
             { name: 'app-styles', test: lazyStyle, includeDependenciesRecursively: false },
+            { name: 'kit', test: kitChunk, includeDependenciesRecursively: false },
             // With groups, the automatic chunking would cut the first bundle into a score of shared chunks; it stays one.
             { name: 'index', tags: ['$initial'] },
           ],

@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { EVERY_GAME } from '../build/kitChunk';
 import { appStrings, pageStrings } from '../build/pageStrings';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -45,5 +46,24 @@ describe('the first bundle', () => {
     const { packages } = JSON.parse(read('package-lock.json')) as { packages: Record<string, unknown> };
     const nested = Object.keys(packages).filter((path) => /.node_modules\/@radix-ui\//.test(path));
     expect(nested).toEqual([]);
+  });
+
+  // (a module only some games take belongs to those games: the others' children would wait for it)
+  it('puts in the kit\'s chunk just what every game takes', () => {
+    const GAMES = join(ROOT, 'apps', 'web', 'src', 'games');
+    const reach = (file: string, seen: Set<string>): Set<string> => {
+      if (seen.has(file)) return seen;
+      seen.add(file);
+      for (const [, from] of readFileSync(file, 'utf8').matchAll(/^(?:import (?!type )|export (?!type )[^;]*? from )[^;]*?'(\.[^']*)';/gms)) {
+        const next = ['.ts', '.tsx', '/index.ts'].map((end) => resolve(dirname(file), from!) + end).find((f) => existsSync(f));
+        if (next) reach(next, seen);
+      }
+      return seen;
+    };
+    const kits = readdirSync(GAMES, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'kit' && existsSync(join(GAMES, e.name, 'index.ts')))
+      .map((e) => [...reach(join(GAMES, e.name, 'index.ts'), new Set())].filter((f) => dirname(f) === join(GAMES, 'kit')).map((f) => f.slice(GAMES.length + 5).replace(/\.tsx?$/, '')));
+    expect(kits.length).toBeGreaterThan(20);
+    const all = kits.reduce((a, b) => a.filter((f) => b.includes(f)));
+    expect(EVERY_GAME.filter((f) => !all.includes(f))).toEqual([]);
   });
 });
