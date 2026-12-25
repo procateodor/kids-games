@@ -13,6 +13,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
+import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
 import { Fact } from './Fact';
 import { usePinnedTint } from './headerTint';
@@ -128,7 +129,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   return (
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
       // a game made of levels only has no endless card, and no best score among its facts (D-193)
-      asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" />}>
+      asideTop={module.endless && <><EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" /><DuoCard game={game} locale={locale} still={still} className="max-lg:hidden" /></>}>
       <header className="grid gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
@@ -148,6 +149,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       )}
       {finished && <NextUp game={game} module={module} data={data} locale={locale} />}
       {finished && module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="lg:hidden" />}
+      <DuoCard game={game} locale={locale} still={still} className="lg:hidden" />
       {/* a game with heroes, gear or a shop shows them here, in its own corner (D-194) */}
       {Camp && <Camp locale={locale} />}
       {/* a game with looks shows what its stars have won and what comes next, to try on here as in its start panel (D-183) */}

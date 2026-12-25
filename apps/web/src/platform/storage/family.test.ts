@@ -355,6 +355,29 @@ describe('a list that is broken, lost or not of this version', () => {
     expect(JSON.parse(localStorage.getItem(WHO)!)).toEqual({ ...newer, now: id });
   });
 
+  it('the first child, once gone, does not come back by what is left under the old names; it goes at the next start', async () => {
+    const { p, id } = await two();
+    const left = localStorage.getItem('poiana.gamification.v1')!;
+    expect(p.family.removeKid('')).toBeNull();
+    localStorage.setItem('poiana.gamification.v1', left);                          // (an older page wrote it once more)
+    for (const list of [localStorage.getItem(WHO)!, '{"v":1,"kids":"x","gone":[""]}']) {
+      localStorage.setItem(WHO, list);
+      const q = await openPage();
+      expect(q.family.family().kids.map((k) => k.id)).toEqual([id]);
+    }
+    (await openPage()).follow.startFollowing()();
+    expect(localStorage.getItem('poiana.gamification.v1')).toBeNull();
+  });
+
+  it('nobody in it at all: the first child plays, and what they win from then on stays', async () => {
+    localStorage.setItem(WHO, '{"v":1,"kids":[],"gone":[""]}');
+    const p = await openPage();
+    p.follow.startFollowing()();
+    playOnce(p);
+    (await openPage()).follow.startFollowing()();
+    expect([p.who, runsOf(''), list().gone]).toEqual(['', 1, []]);
+  });
+
   it('newer: nothing is deleted on its word, whatever it now means by „gone”', async () => {
     const { id } = await two();
     localStorage.setItem(`poiana.gamification.v1@${id}`, 'theirs');

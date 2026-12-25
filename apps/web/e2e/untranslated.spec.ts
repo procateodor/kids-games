@@ -75,7 +75,7 @@ const seed = (page: Page) => page.addInitScript(() => {
 
 test('the catalogue net is not empty', () => { expect(RO.length).toBeGreaterThan(100); });
 
-for (const path of ['/', '/jocuri', '/jocuri/sarpele/', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/trosc/', '/jocuri/cuvintel/', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista', '/cine/', '/cont/']) {
+for (const path of ['/', '/jocuri', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/autostrada/', '/jocuri/racheta/', '/jocuri/dealuri/', '/jocuri/bolidul/', '/jocuri/norisor/', '/jocuri/perechile/', '/jocuri/goana/', '/jocuri/peticele/', '/jocuri/cosurile/', '/jocuri/zidul/', '/jocuri/cartitele/', '/jocuri/culesul/', '/jocuri/livada/', '/jocuri/turnul/', '/jocuri/bulele/', '/jocuri/baia/', '/jocuri/camara/', '/jocuri/istetii/', '/jocuri/paznicii/', '/jocuri/turnirul/', '/jocuri/stropii/', '/jocuri/eroii/', '/jocuri/catesunt/', '/jocuri/bucatele/', '/jocuri/trosc/', '/jocuri/cuvintel/', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista', '/cine/', '/cont/']) {
   test(`English ${path}`, async ({ page }) => {
     await seed(page);
     await playedBefore(page);

@@ -1,3 +1,4 @@
+import roAccount from '@poiana/i18n/locales/ro/platform/account.json';
 import type { ErrorCode, ProblemDetails } from '@poiana/shared';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -13,7 +14,7 @@ import { serverAccounts as back } from './server';
 import type { No } from './types';
 
 const server = setupServer();
-beforeAll(async () => { await initI18n('ro', { all: true }); await getI18n().loadNamespaces('account'); });
+beforeAll(async () => { await initI18n('ro', { all: true }); getI18n().addResourceBundle('ro', 'account', roAccount); });
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => { queryClient.clear(); useSession.getState().clear(false); });
 afterEach(() => server.resetHandlers());
@@ -45,7 +46,7 @@ describe('the server behind the same calls', () => {
     expect(await back.signIn({ address, password })).toMatchObject({ step: 'no', why });
   });
   it('one that is about no way in has its own sentence, in the language of the page', async () => {
-    for (const [status, code, says] of [[500, 'internal', /noi/], [403, 'origin.refused', /./], [422, 'validation.failed', /./], [409, 'limit.reached', /./]] as const) {
+    for (const [status, code, says] of [[500, 'internal', /^(?!errors)./], [403, 'origin.refused', /^(?!errors)./], [422, 'validation.failed', /^(?!errors)./], [409, 'limit.reached', /^(?!errors)./]] as const) {
       server.use(auth('/sign-in/email', 200, {}), http.get('*/api/v1/me', () => HttpResponse.json(problem(status, code), { status, headers: { 'content-type': 'application/problem+json' } })));
       const a = await back.signIn({ address, password }) as No;
       expect([a.why, a.says]).toEqual(['unknown', expect.stringMatching(says)]);

@@ -91,7 +91,10 @@ function commit(change: { now?: string; kids?: Kid[]; gone?: string[] }): boolea
   } catch { /* the copy is a courtesy: without room for it the list is still put right */ }
   try {
     // (of a newer version's list only whose turn it is may change: its other parts may mean something else by then)
-    localStorage.setItem(WHO_KEY, JSON.stringify({ ...(isObject(s) ? s : {}), ...(newer ? {} : { v: VERSION, now, kids, gone: goneOf(s) }), ...change }));
+    const all = { ...(isObject(s) ? s : {}), ...(newer ? {} : { v: VERSION, now, kids, gone: goneOf(s) }), ...change };
+    // (nobody is both here and gone)
+    if (!newer) all.gone = (all.gone as string[]).filter((id) => !(all.kids as Kid[]).some((k) => k.id === id));
+    localStorage.setItem(WHO_KEY, JSON.stringify(all));
     return true;
   } catch { return false; }
 }
@@ -254,9 +257,10 @@ export async function play(id: string): Promise<'here' | 'away' | 'gone' | 'offl
 export function mend(): void {
   const s = stored();
   if (family().newer) return;                          // (its words may mean something else by then: nothing is deleted on them)
-  for (const id of goneOf(s)) sweep(id);
   const kids = kidsOf(s);
+  const back = kids.some((k) => goneOf(s).includes(k.id));  // (a list with nobody in it: the first child is there all the same)
+  for (const id of goneOf(s)) if (!kids.some((k) => k.id === id)) sweep(id);
   const listed = isObject(s) && Array.isArray(s.kids) ? s.kids.length : 0;
   // (the turn of one who is gone passes on)
-  if (s === 'broken' || kids.length > Math.max(1, listed) || goneOf(s).includes((s as Stored).now as string ?? '')) commit({});
+  if (s === 'broken' || back || kids.length > Math.max(1, listed) || goneOf(s).includes((s as Stored).now as string ?? '')) commit({});
 }

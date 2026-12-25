@@ -18,5 +18,6 @@ export const CHILD_KEYS = [
 export const DEVICE_KEYS = [
   'poiana.who.v1',            // who plays, and the children there are (who.ts, family.ts)
   'poiana.account.v1',        // the grown-up's account on this device (platform/account/device.ts)
+  'poiana.duo.v1',            // the two friends last chosen in „În doi” (two children play there at once)
   'poiana.offline.v1',        // which version is saved for offline
 ] as const;

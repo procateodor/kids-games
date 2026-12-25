@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { turnWatch } from './duel';
 import { endlessRun } from './help';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
@@ -399,6 +400,7 @@ export function useGameLoop(loop: GameLoop) {
         while (c.acc >= l.stepMs() && l.running() && steps < MAX_STEPS_PER_FRAME) {
           c.acc -= l.stepMs();
           l.step(now);
+          if (c.s) turnWatch.step?.(c.s);
           steps++;
         }
         // what a frame could not take is let go: a slow device gets a slower game, and after a hitch the game goes on at
