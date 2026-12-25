@@ -306,6 +306,22 @@ describe('the Grumps\' habits and the bosses', () => {
     expect(b.score).toBe(s.score);
   });
 
+  it('a stage won is worth 50, a point for every second left, and 50 more when nobody had to rest', () => {
+    const worth = (rested: number): number => {
+      const s = createGame(cfg([MOF]));
+      ready(s);
+      s.rested = rested;
+      until(s, 'clear');
+      s.clock = 40 * 60 + 30;
+      const was = s.score;
+      until(s, 'won');
+      expect(s.status).toBe('won');
+      return s.score - was;
+    };
+    expect(worth(0)).toBe(140);
+    expect(worth(1)).toBe(90);
+  });
+
   it('a caller is still answered after many of those it called have danced off', () => {
     const s = createGame(cfg([{ kind: 'boss', col: 1, lane: 1 }], BASE_TEAM, { boss: 2, clockSec: 600 }));
     bestTeam(s);
@@ -603,6 +619,23 @@ describe('the Cloud Tower', () => {
     expect(heroesUp(s) === 0 || s.clock <= 0).toBe(true);
     expect(grumpsUp(s)).toBeGreaterThan(0);
   }, 60_000);
+
+  it('a floor cleared is worth 100, 30 more with everyone up, and a point for every two seconds left, 40 at the most', () => {
+    const worth = (clockSec: number, down: boolean): number => {
+      const s = createGame(configForEndless('calm', 3, team(['tup', 'martinel', 'ilinca'])));
+      ready(s);
+      while (!s.units.some((u) => u.side === 1 && u.alive)) tick(s);
+      for (const u of s.units) if (u.side === 1) { u.alive = false; u.hp = 0; }
+      if (down) Object.assign(hero(s, 'ilinca'), { alive: false, hp: 0, timer: 600 });
+      s.clock = clockSec * 60 + 30;
+      const was = s.score;
+      expect(tick(s).map((e) => e.type)).toContain('floor');
+      return s.score - was;
+    };
+    expect(worth(20, false)).toBe(140);
+    expect(worth(20, true)).toBe(110);
+    expect(worth(500, false)).toBe(170);
+  });
 
   it('deals the same floors from the same seed, and other floors from another', () => {
     const rivals = (seed: number) => createGame(configForEndless('classic', seed)).units.filter((u) => u.side === 1).map((u) => `${u.grump}${u.x},${u.y}`).join(' ');

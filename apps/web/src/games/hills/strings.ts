@@ -21,6 +21,10 @@ export interface HillsStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   jump: string;
+  /** On the top of a range of hills in an endless run. */
+  summit: string;
+  /** Past where the last endless run ended. */
+  further: string;
   /** The car stands on its tail because of the gas, or on its nose because of the brake: which one to let go. */
   letGo: { gas: string; brake: string };
   /** A run that begins with help: the car stands steadier (beside the chances, which the bar shows). */
@@ -70,6 +74,8 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'Scutul te-a pus pe roți!',
     jump: 'Săritură!',
+    summit: 'Ai ajuns pe culme!',
+    further: 'Mai departe ca data trecută!',
     letGo: { gas: 'Lasă gazul!', brake: 'Lasă frâna!' },
     steadier: 'Mașina e mai stabilă!',
     combo: (m) => `Combo x${m}`,
@@ -114,6 +120,8 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'The shield put you back on your wheels!',
     jump: 'Jump!',
+    summit: 'You are at the top!',
+    further: 'Further than last time!',
     letGo: { gas: 'Let go of the gas!', brake: 'Let go of the brake!' },
     steadier: 'A steadier car!',
     combo: (m) => `Combo x${m}`,

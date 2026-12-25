@@ -78,7 +78,7 @@ function Eye({ x, y, r, state, side, goggle, lid, look, glance }: {
  * The dots of the eyes: they turn to where the pose looks, and when it looks nowhere in particular they
  * glance to one side, back, to the other side and back, now and then (only while the character animates).
  */
-function Pupils({ look, glance, children }: { look: readonly [number, number]; glance: boolean; children: ReactNode }) {
+export function Pupils({ look, glance, children }: { look: readonly [number, number]; glance: boolean; children: ReactNode }) {
   const idle = glance && look[0] === 0 && look[1] === 0;
   return (
     <motion.g

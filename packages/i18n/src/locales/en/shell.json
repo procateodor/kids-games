@@ -4,7 +4,8 @@
     "home": "Poiana — games",
     "games": "Games",
     "league": "Leaderboard",
-    "quests": "Quests"
+    "quests": "Quests",
+    "me": "Me"
   },
   "header": {
     "classroom": "Classroom mode",
@@ -181,7 +182,7 @@
   },
   "reset": {
     "title": "Delete all progress on this device?",
-    "body": "The levels, the stars, the gems and everything gathered in the games’ camps are lost, for every child who plays on this device. This cannot be undone.",
+    "body": "The levels, the stars, the gems and everything gathered in the games’ camps are lost, for every child who plays on this device. The character and its clothes stay. This cannot be undone.",
     "cancel": "Cancel",
     "confirm": "Delete progress",
     "done": "Progress has been deleted."
@@ -246,6 +247,8 @@
     "leagueDescription": "Poiana's weekly leaderboard: every level brings XP, and XP lifts you up the table and into the next league.",
     "quests": "Quests and achievements | Poiana",
     "questsDescription": "Poiana's daily quests, with chests to open, and your achievements, level by level.",
+    "profile": "My profile | Poiana",
+    "profileDescription": "Your character in Poiana: choose who you are, dress up as you like and win new things by playing.",
     "game": "{{title}}, an educational game for children | Poiana",
     "notFound": "Page not found | Poiana"
   },
@@ -270,7 +273,8 @@
       "security": "Security",
       "data": "My data",
       "league": "Leaderboard",
-      "quests": "Quests"
+      "quests": "Quests",
+      "me": "My profile"
     },
     "settings": {
       "light": "Light look",

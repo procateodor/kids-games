@@ -21,6 +21,8 @@ export interface GamificationStore {
   sync(now?: Clock): RolloverEvents;
   buyHeartRefill(now?: Clock): ActionResult;
   buyStreakFreeze(now?: Clock): ActionResult;
+  /** Pays for something kept outside this record; refused when short. */
+  spendGems(price: number, now?: Clock): ActionResult;
   claimQuest(questId: string, now?: Clock): ActionResult & { gems?: number };
   /** A boost for the next endless run of a game (D-174). */
   buyBoost(gameId: string, kind: string, now?: Clock): ActionResult;
@@ -59,6 +61,12 @@ export const useGamificationStore = create<GamificationStore>()(
       },
       buyStreakFreeze: (now) => {
         const r = engine.buyStreakFreeze(get().data, clock(now));
+        if (!r.ok) return r;
+        set({ data: r.data });
+        return { ok: true };
+      },
+      spendGems: (price, now) => {
+        const r = engine.spendGems(get().data, price, clock(now));
         if (!r.ok) return r;
         set({ data: r.data });
         return { ok: true };

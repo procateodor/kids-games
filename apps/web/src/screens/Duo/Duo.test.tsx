@@ -1,0 +1,306 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useEffect, useState } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { turnWatch } from '@/games/kit/duel';
+import { Hud } from '@/games/kit/Hud';
+import { IntroButtons, IntroFrame, KeysHint, PauseMenu } from '@/games/kit/Overlays';
+import { SHELL_STRINGS } from '@/games/kit/strings';
+import type { Difficulty, GameProps } from '@/games/kit/types';
+import { GAMES, type GameModule } from '@/games/registry';
+import { useGamificationStore } from '@/platform/gamification';
+import { useSettings } from '@/platform/settings/settingsStore';
+import { Duo } from './Duo';
+import { HOLD_MS } from './HoldKey';
+import { FIRST_FACES, useDuo } from './store';
+import { DUO_STRINGS } from './strings';
+import { TURN_MS, ruleOf } from './turns';
+
+const game = GAMES[0]!;
+const noop = () => {};
+/** What each run was started with. */
+let runs: Array<Pick<GameProps, 'seed' | 'difficulty' | 'boosts' | 'mode' | 'bestScore'>> = [];
+
+/** A game on the kit's own parts, as they all are; its run is stepped by the test. */
+function Stub(props: GameProps) {
+  const [phase, setPhase] = useState<'intro' | 'playing' | 'paused' | 'over'>('intro');
+  const t = SHELL_STRINGS.ro;
+  const over = () => { setPhase('over'); props.onFinish({ mode: 'endless', levelId: '', won: false, stars: 0, score: state.score, durationMs: 1, xp: 25, foodEaten: state.score / 100, maxLength: 4 }); };
+  useEffect(() => { finish = over; });
+  return (
+    <div data-game="sarpele">
+      <Hud t={t} title="Fără sfârșit · Clasic" progress={null} chips={[]} muted still canPause={phase === 'playing'} onPause={() => setPhase('paused')} onExit={props.onExit} onToggleSound={noop} />
+      <p>{phase}</p>
+      {phase === 'intro' && (
+        <IntroFrame labelledBy="t" foot={<IntroButtons t={t} onStart={() => { runs.push(props); state = { status: 'playing', score: 0, timeMs: 0 }; setPhase('playing'); }} onExit={props.onExit} />}>
+          <h2 id="t">Șarpele</h2><KeysHint coarse touch="Trage cu degetul" keys="" caps={[]} />
+        </IntroFrame>
+      )}
+      {phase === 'paused' && <PauseMenu t={t} onResume={() => setPhase('playing')} onRestart={noop} onExit={props.onExit} />}
+    </div>
+  );
+}
+let state = { status: 'playing', score: 0, timeMs: 0 };
+let finish = noop;
+const difficulty = (id: Difficulty, ro: string, en: string) => ({ id, name: { ro, en }, about: { ro: '', en: '' } });
+const module: GameModule = { Game: Stub, levels: [], units: [], layout: [], endless: { about: { ro: '', en: '' }, difficulties: [difficulty('calm', 'Liniștit', 'Calm'), difficulty('classic', 'Clasic', 'Classic'), difficulty('turbo', 'Turbo', 'Turbo')] } };
+
+function Where() { return <output>{useLocation().pathname}</output>; }
+const at = () => document.querySelector('output')!.textContent;
+const open = () => render(
+  <MemoryRouter initialEntries={['/joaca/sarpele/in-doi']}>
+    <Where />
+    <Routes>
+      <Route path="/joaca/sarpele/in-doi" element={<Duo game={game} module={module} rule={ruleOf('sarpele')!} />} />
+      <Route path="*" element={null} />
+    </Routes>
+  </MemoryRouter>,
+);
+const stage = () => document.querySelector('[data-duo]')!.getAttribute('data-duo');
+const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+/** Until the key of the hand-over is there. */
+const ready = () => { wait(5000); wait(600); return screen.getByRole('button', { name: /^Începe tura/ }); };
+/** A turn played to `score` in one step at its end. */
+const play = (score: number) => {
+  state.score = score;
+  state.timeMs = TURN_MS;
+  act(() => { turnWatch.step?.(state); });
+  expect(state.status).toBe('won');
+  act(() => finish());
+};
+const ownStore = () => JSON.stringify(useGamificationStore.getState().data);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0.4); // the left one begins
+  runs = [];
+  act(() => { useDuo.setState(FIRST_FACES); useSettings.getState().set('muted', true); });
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+describe('who plays', () => {
+  it('each picks a friend, a pace and help; taking the other’s friend hands one’s own over', () => {
+    open();
+    const left = within(screen.getByRole('region', { name: 'Jucătorul din stânga' }));
+    const right = within(screen.getByRole('region', { name: 'Jucătorul din dreapta' }));
+    expect(left.getByRole('radio', { name: 'Țup' })).toBeChecked();
+    fireEvent.click(left.getByRole('radio', { name: 'Martinel' }));
+    expect(left.getByRole('radio', { name: 'Martinel' })).toBeChecked();
+    expect(right.getByRole('radio', { name: 'Țup' })).toBeChecked();
+    expect(left.getByRole('radio', { name: 'Liniștit' })).toBeChecked();
+    fireEvent.click(right.getByRole('radio', { name: 'Turbo' }));
+    fireEvent.click(left.getByRole('switch', { name: /^Cu ajutor/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Împreună/ }));
+    fireEvent.click(ready());
+    play(100);
+    wait(1300);
+    fireEvent.click(ready());
+    expect(runs.map((r) => [r.mode, r.difficulty, r.boosts?.includes('chance') ?? false, r.bestScore])).toEqual([['endless', 'calm', true, undefined], ['endless', 'turbo', false, undefined]]);
+  });
+
+  it('the arrows move a choice, as in any group of radio keys', () => {
+    open();
+    const left = within(screen.getByRole('region', { name: 'Jucătorul din stânga' }));
+    fireEvent.keyDown(left.getByRole('radio', { name: 'Liniștit' }), { key: 'ArrowRight' });
+    expect(left.getByRole('radio', { name: 'Clasic' })).toBeChecked();
+    expect(left.getByRole('radio', { name: 'Clasic' })).toHaveFocus();
+    fireEvent.keyDown(left.getByRole('radio', { name: 'Clasic' }), { key: 'ArrowLeft' });
+    fireEvent.keyDown(left.getByRole('radio', { name: 'Liniștit' }), { key: 'ArrowLeft' });
+    expect(left.getByRole('radio', { name: 'Turbo' })).toBeChecked();
+  });
+
+  it('asks about the sound before the first match only, and counts a start without an answer as one asking', () => {
+    const { set } = useSettings.getState();
+    act(() => { set('muted', true); set('soundAsked', 0); });
+    open();
+    expect(screen.getByRole('group', { name: 'Vrei sunet?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(useSettings.getState().soundAsked).toBe(1);
+    ready();
+    expect(screen.queryByRole('group', { name: 'Vrei sunet?' })).toBeNull(); // (the game's own start panel waits hidden)
+    fireEvent.click(ready());
+    play(100);
+    wait(1300);
+    ready();
+    expect(screen.queryByRole('group', { name: 'Vrei sunet?' })).toBeNull(); // (the game's own start panel waits hidden)
+    expect(useSettings.getState().soundAsked).toBe(1);
+  });
+
+  it('a yes turns the sound on and leaves the line where it stands', () => {
+    act(() => { const { set } = useSettings.getState(); set('muted', true); set('soundAsked', 0); });
+    open();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Vrei sunet?' })).getAllByRole('button')[0]!);
+    expect(useSettings.getState().muted).toBe(false);
+    expect(document.querySelector('[data-sound-ask="yes"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /^Împreună/ })).toHaveFocus();
+  });
+
+  it('the way out leads back to the game', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Înapoi la joc' }));
+    expect(at()).toBe('/jocuri/sarpele/');
+  });
+});
+
+describe('a match', () => {
+  it('goes from one to the other three times each, on the same course in a round, and ends at the picnic', () => {
+    open();
+    const before = ownStore();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(screen.getByRole('heading', { name: 'Cine începe?' })).toBeInTheDocument();
+    const scores = [2500, 100, 1700, 100, 1200, 100]; // 5 + 3 + 2 lilies for the left one, 1 + 1 + 1 for the right one
+    const names: string[] = [];
+    for (const score of scores) {
+      expect(stage()).toBe('pond');
+      const key = ready();
+      names.push(key.getAttribute('aria-label')!);
+      expect(key).toHaveFocus();
+      expect(screen.getByRole('dialog')).toHaveTextContent('Trage cu degetul');
+      fireEvent.click(key);
+      expect(stage()).toBe('play');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      play(score);
+      expect(stage()).toBe('done');
+      expect(screen.getAllByRole('status').at(-1)).toHaveTextContent(score === 2500 ? 'Toți cinci!' : 'Gata!');
+      wait(1300);
+    }
+    expect(names).toEqual(['Țup', 'Martinel', 'Țup', 'Martinel', 'Țup', 'Martinel'].map((n) => `Începe tura lui ${n}`));
+    expect(runs[0]!.seed).toBe(runs[1]!.seed);
+    expect(runs[2]!.seed).toBe(runs[3]!.seed);
+    expect(new Set(runs.map((r) => r.seed)).size).toBe(3);
+
+    wait(6000);
+    expect(stage()).toBe('end');
+    expect(screen.getByRole('heading', { name: 'Țup a ajuns primul!' })).toHaveFocus();
+    const [tup, martinel] = screen.getAllByRole('listitem');
+    expect(tup).toHaveTextContent('Țup');
+    expect(within(tup!).getByRole('img', { name: '10 nuferi' })).toBeInTheDocument();
+    expect(within(martinel!).getByRole('img', { name: '3 nuferi' })).toBeInTheDocument();
+    expect(martinel).toHaveTextContent(/Bravo|!/);
+    expect(document.body.textContent).not.toMatch(/pierd|învins|ultimul loc|mai slab/);
+    expect(screen.getByText(/Data viitoare Țup îi dă avans lui Martinel: 4 nuferi/)).toBeInTheDocument();
+
+    // nothing of it is the child's own: no point, no heart, no record, no quest
+    expect(ownStore()).toBe(before);
+  });
+
+  it('is played again at one press, the other one first, with the head start that was told', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    for (const score of [2500, 100, 2500, 100, 2500, 100]) { fireEvent.click(ready()); play(score); wait(1300); }
+    wait(6000);
+    fireEvent.click(screen.getByRole('button', { name: 'Încă o dată' }));
+    expect(stage()).toBe('pond');
+    expect(screen.queryByRole('heading', { name: 'Cine începe?' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Începe Martinel!' })).toBeInTheDocument();
+    expect(screen.getByText('Martinel pornește cu 5 nuferi în față')).toBeInTheDocument();
+    expect(ready()).toHaveAccessibleName('Începe tura lui Martinel');
+  });
+
+  it('for each other: a friend brings the lilies the bridge still lacks', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Împreună/ }));
+    for (let i = 0; i < 6; i++) { fireEvent.click(ready()); play(1600); wait(1300); } // three lilies on Calm
+    expect(screen.getByRole('heading', { name: 'Ați făcut podul!' })).toBeInTheDocument();
+    wait(6000);
+    expect(screen.getByRole('heading', { name: 'Ați făcut podul!' })).toBeInTheDocument();
+    expect(screen.getByText('Data viitoare podul e mai lung: 20 de nuferi.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Încă o dată' }));
+    for (let i = 0; i < 6; i++) { fireEvent.click(ready()); play(1200); wait(1300); }
+    wait(9000);
+    expect(screen.getByRole('heading', { name: 'Podul e gata!' })).toBeInTheDocument();
+    expect(screen.getByText(/Oac a adus ultimii 8 nuferi\./)).toBeInTheDocument();
+  });
+
+  it('tells who has how many to whoever does not see the pond', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(ready());
+    play(1700);
+    wait(1300);
+    wait(5000);
+    expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('Acum e rândul lui Martinel! Țup: 3 nuferi. Martinel: 0 nuferi.');
+  });
+
+  it('a run that is left counts for nothing, and the match may be left at any time', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Înapoi la joc' }));
+    expect(screen.getByRole('heading', { name: 'Vă opriți aici?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mai jucăm' }));
+    fireEvent.click(ready());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Pauză' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși din joc' }));
+    expect(at()).toBe('/jocuri/sarpele/');
+  });
+});
+
+describe('the key of a turn', () => {
+  const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true };
+  const begin = () => { open(); fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ })); return ready(); };
+
+  it('a stray tap of a finger starts nothing, a second one does', () => {
+    const key = begin();
+    wait(600);
+    const tap = () => { fireEvent.pointerDown(key, touch); fireEvent.pointerUp(key, touch); fireEvent.click(key, { detail: 1 }); };
+    tap();
+    expect(stage()).toBe('pond');
+    wait(3000);
+    tap(); // much later: a stray tap again
+    expect(stage()).toBe('pond');
+    wait(700);
+    tap();
+    expect(stage()).toBe('play');
+  });
+
+  it('a finger that holds it starts as it lets go, and one that lets go too soon does not', () => {
+    const key = begin();
+    wait(600);
+    fireEvent.pointerDown(key, touch);
+    wait(HOLD_MS - 200);
+    fireEvent.pointerUp(key, touch);
+    expect(stage()).toBe('pond');
+    fireEvent.pointerDown(key, touch);
+    wait(HOLD_MS);
+    expect(stage()).toBe('pond');
+    fireEvent.pointerUp(key, touch);
+    expect(stage()).toBe('play');
+  });
+
+  it('cannot be pressed in the first moment, whatever presses it', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    for (let i = 0; i < 100 && !screen.queryByRole('button', { name: /^Începe tura/ }); i++) wait(50);
+    fireEvent.click(screen.getByRole('button', { name: /^Începe tura/ }));
+    expect(stage()).toBe('pond');
+  });
+});
+
+describe('while one plays', () => {
+  it('the bar shows whose turn it is and its lilies, which open and never close, and the other may cheer', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(ready());
+    const step = (score: number, timeMs: number) => { Object.assign(state, { score, timeMs }); act(() => { turnWatch.step!(state); }); };
+    expect(screen.getByRole('img', { name: '1 din 5 nuferi' })).toBeInTheDocument();
+    step(1700, 20_000);
+    expect(screen.getByRole('img', { name: '3 din 5 nuferi' })).toBeInTheDocument();
+    expect(parseFloat(document.querySelector<SVGElement>('[data-turn-ring]')!.style.strokeDashoffset)).toBeCloseTo(20 * Math.PI, 0); // half of it
+    step(900, 21_000); // a bad berry
+    expect(screen.getByRole('img', { name: '3 din 5 nuferi' })).toBeInTheDocument();
+    const cheer = screen.getByRole('button', { name: 'Martinel aplaudă' });
+    fireEvent.click(cheer);
+    fireEvent.click(cheer); // (at once: one clap)
+    expect(screen.getByText('Hai!')).toBeInTheDocument();
+    wait(500);
+    fireEvent.click(cheer);
+    expect(screen.getByText('Bravo!')).toBeInTheDocument();
+    expect(stage()).toBe('play');
+  });
+});
+
+it('a friend who is a girl arrives „prima”, the others „primul”', () => {
+  const { first } = DUO_STRINGS.ro.end;
+  expect(['Mimi', 'Ilinca', 'Țup', 'Sori'].map(first)).toEqual(['Mimi a ajuns prima!', 'Ilinca a ajuns prima!', 'Țup a ajuns primul!', 'Sori a ajuns primul!']);
+});

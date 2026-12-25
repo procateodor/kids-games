@@ -1,9 +1,13 @@
 import { act, render } from '@testing-library/react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Character, holdCast } from '@poiana/ui';
+import { Character, holdCast, Rigged } from '@poiana/ui';
+import { specOf } from '@/avatar/spec';
+import { fitLook } from '@/avatar/dress';
+import { WARDROBE } from '@/avatar/catalog';
 
 interface Loop { at: Element; endless: boolean; playState: string }
+const SPEC = specOf(fitLook(null, WARDROBE));
 const loops: Loop[] = [];
 const states = (where: string) => loops.filter((l) => l.endless && l.playState !== 'idle' && l.at.closest(where)).map((l) => l.playState);
 
@@ -57,5 +61,17 @@ describe('friends behind a panel are held (D-225)', () => {
     act(() => { rerender(<Scene panel={false} pose="wave" />); });
     all(states('#board'), 'running');
     expect(loops).toHaveLength(begun);
+  });
+
+  it('holds the parts of a drawing of its own too (a propeller, wings), and they go on, not anew', () => {
+    const own = { ...SPEC, accessory: (live: boolean) => <Rigged at={[60, 20]} p={{ loop: { scaleX: [1, -1, 1] } }} animated={live}><i /></Rigged> };
+    const scene = (panel: boolean) => <main><div id="board"><Character spec={own} /></div>{panel && <Panel>{null}</Panel>}</main>;
+    const { rerender } = render(scene(false));
+    const parts = () => loops.filter((l) => l.at.querySelector(':scope > i'));
+    expect(parts().map((l) => l.playState)).toEqual(['running']);
+    act(() => { rerender(scene(true)); });
+    expect(parts().map((l) => l.playState)).toEqual(['paused']);
+    act(() => { rerender(scene(false)); });
+    expect(parts().map((l) => l.playState)).toEqual(['running']);
   });
 });

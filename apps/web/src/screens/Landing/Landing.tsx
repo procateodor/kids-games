@@ -21,6 +21,7 @@ import { loadCommands, openCommands } from '@/ui/commands/CommandHost';
 import { Logo } from './Logo';
 import { Apple, Beads, Carrot, Island, NumberBlock, Sky, StarToy, Stone, Syllable } from './art';
 import { useLibraryPage } from '@/design/useLibraryPage';
+import { useSolidHeader } from '@/screens/Games/headerTint';
 import '@/design/ui.css';
 
 const Below = lazy(() => import('./Below'));
@@ -79,12 +80,13 @@ export function Landing() {
 /** The bar's tabs (D-128): the games (and each game's page), the week's league and today's quests, each a page. */
 /** The bar's two icon keys (theme, settings): the key keeps its size, as tall as the search field beside it; the sign is 24 px, not the size's 20 (D-152). */
 const BAR_KEY = "[&_svg]:size-6";
-const NAV = [['/jocuri/', 'nav.games'], ['/jocuri/clasament/', 'nav.league'], ['/jocuri/misiuni/', 'nav.quests']] as const;
-/** The tab a path belongs to: the league and the quests by their own path, every other games page to the games. */
-const tabOf = (path: string) => (/^\/jocuri\/clasament\/?$/.test(path) ? 'nav.league' : /^\/jocuri\/misiuni\/?$/.test(path) ? 'nav.quests' : /^\/jocuri(\/|$)/.test(path) ? 'nav.games' : null);
+const NAV = [['/jocuri/', 'nav.games'], ['/jocuri/clasament/', 'nav.league'], ['/jocuri/misiuni/', 'nav.quests'], ['/jocuri/profil/', 'nav.me']] as const;
+/** The tab a path belongs to: the league, the quests and the child's page by their own path, every other games page to the games. */
+const tabOf = (path: string) => NAV.slice(1).find(([to]) => `${path}/`.startsWith(to))?.[1] ?? (/^\/jocuri(\/|$)/.test(path) ? 'nav.games' : null);
 
 /** The site's bar (the landing and the games page share it). */
 export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean }) {
+  useSolidHeader();
   const { t } = useTranslation(['shell', 'common']);
   const tab = tabOf(useLocation().pathname);
   const set = useSettings((s) => s.set);
@@ -113,7 +115,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
     </Button>
   );
   return (
-    <header data-landing-header className="bg-background">
+    <header data-landing-header className="bg-background pt-[env(safe-area-inset-top)]">
       {/* `max-[19rem]:` here and on the games pages is a phone whose text is set about twice as large (a 320 px phone is
           20 rem wide at the usual size): the bar takes a second row, as its settings key ran off the screen */}
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 max-[19rem]:flex-wrap max-lg:short:max-[30rem]:flex-wrap max-lg:short:gap-1.5 max-lg:short:py-2 sm:px-5">
