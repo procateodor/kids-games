@@ -159,6 +159,8 @@ describe('GuardiansGame', () => {
   }, 60_000);
 
   test('the hangar opens from the start panel, and a part bought there counts for the run that waits', async () => {
+    // (the hangar is a file apart, fetched at its first opening: here it is at hand, so the wait below is the dialog's own)
+    await import('./HangarDialog');
     keep({ drops: 100 });
     render(<GuardiansGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText(/100 de stropi/)).toBeInTheDocument();
