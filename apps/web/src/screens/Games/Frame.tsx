@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Gamepad2 } from 'lucide-react';
@@ -6,11 +6,14 @@ import { ChestArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { selectLeague, selectQuests, type GamificationData } from '@/platform/gamification';
 import { SkipLink } from '@/ui/SkipLink';
+import { several } from '@/platform/storage/who';
 import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
 import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH } from '@/games/paths';
 import { GAMES_STRINGS } from './strings';
 import '@/design/ui.css';
+
+const Foot = lazy(() => import('@/screens/Family/Foot'));
 
 interface FrameProps {
   /** The id of the page's h1, where the skip link lands. */
@@ -72,6 +75,7 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
         <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4 [@media(orientation:landscape)_and_(max-height:27em)]:gap-4', !still && 'rise-stagger')}>{children}</main>
         {!fresh && <Aside data={data} now={now} locale={locale} page={page} top={asideTop} still={still} />}
+        {(!fresh || several()) && <Suspense><Foot className="col-span-full flex flex-wrap justify-center gap-x-4" /></Suspense>}
       </div>
       <TabBar page={page} data={data} now={now} locale={locale} still={still} />
     </div>
