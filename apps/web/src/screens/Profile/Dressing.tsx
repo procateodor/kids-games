@@ -11,30 +11,17 @@ import { STANCES, type DrawerId, type Look, type Outfit, type Stance, type Wardr
 import { canCome, newlyWon, ownedBy, pieceKey, wayTo, type Won } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { SHELL_STRINGS } from '@/games/kit/strings';
-import { useVoice } from '@/games/kit/voice';
 import { useGamificationStore, type GamificationData } from '@/platform/gamification';
-import { useSettings } from '@/platform/settings/settingsStore';
 import { Choice, Colours, GemKey, LockedKey, NoneKey, PickKey, PieceKey, SHELF } from './Keys';
 import { Stage } from './Stage';
 import { TryOn } from './TryOn';
-import { DressingSound } from './sound';
+import { useDressingSound, useNameVoice } from './sound';
 import { PROFILE_STRINGS, type OpenId, type ProfileStrings } from './strings';
 
 /** The signs in the order a child meets them: who, then what is most fun. */
 const SIGNS: readonly SignId[] = ['kind', 'sets', 'hat', 'hair', 'glasses', 'clothes', 'back', 'hand', 'pal', 'scene', 'eyes', 'mouth', 'marks', 'stance', 'name'];
 /** The drawer left open, for coming back to the page in the same visit. */
 let lastOpen: SignId = 'kind';
-
-/** Sounds for the page: made at the first tap (browsers ask for one), gone with the page. */
-function useDressingSound(): () => DressingSound {
-  const sound = useRef<DressingSound | null>(null);
-  useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
-  return useCallback(() => {
-    sound.current ??= new DressingSound(() => { const s = useSettings.getState(); return s.muted ? 0 : s.sfxVolume; });
-    sound.current.unlock();
-    return sound.current;
-  }, []);
-}
 
 /**
  * The look as a drawer's keys show it: only what can be seen on them, and the same object while that stays the same, so
@@ -138,7 +125,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const [lost, setLost] = useState(false);
   const [said, setSaid] = useState('');
   const sound = useDressingSound();
-  const voice = useVoice('', false, locale);
+  const voice = useNameVoice(locale);
   const section = useRef<HTMLElement>(null);
   const owns = useMemo(() => ownedBy(data, won), [data, won]);
 
