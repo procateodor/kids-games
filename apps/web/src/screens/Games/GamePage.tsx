@@ -162,7 +162,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
           // card in the column; with the text twice as large the bar has no room for a second key)
           trailing={module.endless && !finished && (
             <button type="button" data-endless-down="" aria-label={s.endless.down} title={s.endless.title} onClick={toEndless}
-              className={cn(unitBannerKey(shown.tone), 'lg:hidden max-[19rem]:hidden')}>
+              className={cn(unitBannerKey(shown.tone), 'ml-auto lg:hidden max-[19rem]:hidden')}>
               <InfinityIcon aria-hidden />
             </button>
           )}
