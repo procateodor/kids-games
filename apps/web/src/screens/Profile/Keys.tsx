@@ -1,7 +1,7 @@
 import { memo, useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Ban, Check, Lock, Play } from 'lucide-react';
-import { Button, GoalBar, Popover, PopoverContent, PopoverTrigger, StarIcon, cn } from '@poiana/ui';
+import { Button, GemIcon, GoalBar, Popover, PopoverContent, PopoverTrigger, StarIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Colour, DrawerId, Look, Piece } from '@/avatar/types';
 import { pieceKey, type Way } from '@/avatar/unlock';
@@ -21,23 +21,23 @@ export const SHELF = 'grid grid-cols-[repeat(auto-fill,minmax(min(4.5rem,100%),1
 /** The tick on what is chosen (not told by colour alone). */
 const Tick = () => <span aria-hidden className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-blue-500 text-white ring-2 ring-background [&_svg]:size-3.5"><Check strokeWidth={4} /></span>;
 
-/** Keys of which one is chosen: Tab comes to that one, the arrows go to the next in any direction and choose it. */
-export function Choice({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const keys = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
-    const at = keys.indexOf(e.target as HTMLElement);
-    if (at < 0) return;
-    const tops = keys.map((k) => Math.round(k.getBoundingClientRect().top));
-    const across = tops.filter((t) => t === tops[0]).length;
-    const n = keys.length;
-    const to: number | undefined = { ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, ArrowDown: Math.min(n - 1, at + across), ArrowUp: at - across < 0 ? at : at - across, Home: 0, End: n - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    if (to === at) return;
-    keys[to]!.focus();
-    keys[to]!.click();
-  };
-  return <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={className}>{children}</div>;
+/** Keys of which one is chosen: Tab comes to that one, the arrows go to the next in any direction and choose it (`onArrows`). */
+export const Choice = ({ label, className, children }: { label: string; className?: string; children: ReactNode }) => (
+  <div role="radiogroup" aria-label={label} className={className}>{children}</div>
+);
+function onArrows(e: KeyboardEvent<HTMLButtonElement>) {
+  const keys = [...(e.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])];
+  const at = keys.indexOf(e.currentTarget);
+  const n = keys.length;
+  if (at < 0) return;
+  const tops = keys.map((k) => Math.round(k.getBoundingClientRect().top));
+  const across = tops.filter((t) => t === tops[0]).length;
+  const to: number | undefined = { ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, ArrowDown: Math.min(n - 1, at + across), ArrowUp: at - across < 0 ? at : at - across, Home: 0, End: n - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  if (to === at) return;
+  keys[to]!.focus();
+  keys[to]!.click();
 }
 
 interface KeyProps { id: string; name: string; on: boolean; onPick(id: string): void }
@@ -47,7 +47,7 @@ interface KeyProps { id: string; name: string; on: boolean; onPick(id: string): 
  * for things of many drawers side by side, where a hat and a cape can both be on.
  */
 export function PickKey({ id, name, on, onPick, first = false, toggle = false, fresh, children }: KeyProps & { first?: boolean; toggle?: boolean; fresh?: string; children: ReactNode }) {
-  const role = toggle ? { 'aria-pressed': on } : { role: 'radio', 'aria-checked': on, tabIndex: on || first ? 0 : -1 };
+  const role = toggle ? { 'aria-pressed': on } : { role: 'radio', 'aria-checked': on, tabIndex: on || first ? 0 : -1, onKeyDown: onArrows };
   return (
     <button type="button" {...role} aria-label={fresh ? `${name}. ${fresh}` : name} title={name} data-key={id} onClick={() => onPick(id)} className={cn(KEY, on ? CHOSEN : REST)}>
       {children}
@@ -113,14 +113,28 @@ export const LockedKey = memo(function LockedKey({ closet, drawer, piece, shown,
   );
 });
 
+/** A piece for gems, its price on it before anything is tapped: a tap tries it on, free, and the price stands at the character's feet. */
+export const GemKey = memo(function GemKey({ closet, drawer, piece, shown, locale, price, on, onTry }: { closet: Closet; drawer: DrawerId; piece: Piece; shown: Look; locale: Locale; /** Read out: „60 de pietre prețioase”. */ price: string; on: boolean; onTry(key: string): void }) {
+  const name = piece.name[locale];
+  return (
+    <button type="button" aria-pressed={on} data-gems={piece.id} aria-label={`${name}. ${price}`} title={name} onClick={() => onTry(pieceKey(drawer, piece.id))}
+      className={cn(KEY, 'border-dashed', on ? 'border-purple-500 bg-super-soft' : 'border-border-strong bg-muted hover:bg-track')}>
+      <closet.PieceArt drawer={drawer} id={piece.id} look={shown} className={cn('mb-2', drawer === 'scene' ? 'size-[74%] rounded-xl' : 'size-[72%]')} />
+      <span aria-hidden className="absolute inset-x-0 -bottom-2 mx-auto flex w-max items-center gap-0.5 rounded-full bg-card px-1.5 py-0.5 text-[0.75rem] leading-none font-black text-heading tabular-nums shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3.5">
+        <GemIcon />{piece.need && 'gems' in piece.need && piece.need.gems}
+      </span>
+    </button>
+  );
+});
+
 /** The colours of what a drawer holds, as drops of paint in one row; asleep while what is worn takes none, so nothing moves under a finger. */
 export function Colours({ label, colours, chosen, locale, asleep, onPaint }: { label: string; colours: readonly Colour[]; chosen: string; locale: Locale; asleep: boolean; onPaint(id: string): void }) {
   return (
     <Choice label={label} className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] split:mx-0 split:px-1 lg:flex-wrap', asleep && 'pointer-events-none opacity-35')}>
       {colours.map((c) => (
-        <button key={c.id} type="button" role="radio" aria-checked={!asleep && c.id === chosen} aria-disabled={asleep || undefined} aria-label={c.name[locale]} title={c.name[locale]} tabIndex={!asleep && c.id === chosen ? 0 : -1} data-colour={c.id}
+        <button key={c.id} type="button" role="radio" aria-checked={!asleep && c.id === chosen} aria-disabled={asleep || undefined} aria-label={c.name[locale]} title={c.name[locale]} tabIndex={!asleep && c.id === chosen ? 0 : -1} data-colour={c.id} onKeyDown={onArrows}
           onClick={() => { if (!asleep) onPaint(c.id); }}
-          className={cn('grid size-12 shrink-0 cursor-pointer place-items-center rounded-full border-4 border-card shadow-[0_0_0_2px_var(--border-strong)] transition-[scale] duration-150 active:scale-90', !asleep && c.id === chosen && 'shadow-[0_0_0_4px_var(--color-blue-500)]')} style={{ background: c.swatch }}>
+          className={cn('grid size-12 shrink-0 cursor-pointer place-items-center rounded-full border-4 border-card shadow-[0_0_0_2px_var(--neutral-edge)] transition-[scale] duration-150 active:scale-90', !asleep && c.id === chosen && 'shadow-[0_0_0_4px_var(--color-blue-500)]')} style={{ background: c.swatch }}>
           {!asleep && c.id === chosen && <span aria-hidden className="grid size-5 place-items-center rounded-full bg-blue-500 text-white ring-2 ring-white [&_svg]:size-3.5"><Check strokeWidth={4} /></span>}
         </button>
       ))}

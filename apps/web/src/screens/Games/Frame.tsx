@@ -71,7 +71,7 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
       {!fresh && !own && <StatsRow data={data} now={now} locale={locale}
         className="mx-auto min-h-16 max-w-6xl bg-background px-4 sm:justify-start sm:gap-4 sm:px-5 lg:hidden" />}
       <div className={cn('mx-auto grid grid-cols-[minmax(0,1fr)] gap-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 max-lg:short:pt-2 [@media(orientation:landscape)_and_(max-height:27em)]:pt-2 max-lg:short:pb-12 sm:px-5 lg:pb-20',
-        own ? 'max-w-6xl' : fresh ? 'max-w-3xl' : 'max-w-6xl lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16')}>
+        own ? 'max-w-6xl max-lg:pt-1' : fresh ? 'max-w-3xl' : 'max-w-6xl lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16')}>
         {/* the page's sections, then the column's cards, rise into place one after another as the page first appears
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
         <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4 [@media(orientation:landscape)_and_(max-height:27em)]:gap-4', !still && 'rise-stagger')}>{children}</main>
@@ -122,10 +122,10 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
         {items.map((it) => {
           const here = it.id === page;
           return (
-            <li key={it.id} className="flex-1">
+            <li key={it.id} className="flex-auto">
               <Link to={it.to} aria-current={here ? 'page' : undefined}
                 className={cn(
-                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-2 py-1 text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal max-[12rem]:border-0',
+                  'group/tab flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-transparent px-1 py-1 max-[359px]:px-0 max-[359px]:tracking-[0.02em] text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:bg-muted max-[19rem]:px-0 max-[19rem]:text-[0.5rem] max-[19rem]:tracking-normal max-[12rem]:border-0',
                   here && 'border-blue-300 bg-info-soft text-info-text hover:bg-info-soft',
                 )}>
                 {/* the tab's sign settles as its page arrives, and sinks a little under the finger (D-180) */}
