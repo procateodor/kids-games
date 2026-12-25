@@ -1,6 +1,6 @@
 import type { PathItem, PathNodeState } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { DIFFICULTIES, type Difficulty } from '@/games/kit/types';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, type Difficulty } from '@/games/kit/types';
 import type { GameMeta, GameModule, LevelSummary } from '@/games/registry';
 import type { HubSort } from '@/platform/hub/hubStore';
 import {
@@ -29,6 +29,12 @@ export function ownPace(data: GamificationData, gameId: string): Difficulty {
   const best = (d: Difficulty) => selectEndlessBest(data, gameId, d);
   const top = DIFFICULTIES.reduce((a, b) => (best(b) > best(a) ? b : a));
   return best(top) > 0 ? top : 'calm';
+}
+
+/** The pace of an endless run that a quest or the shop of boosts leads to: the calm one until the child knows the game (a record of their own, or three levels). */
+export function sentPace(data: GamificationData, gameId: string): Difficulty {
+  const known = Object.values(data.games[gameId]?.levels ?? {}).filter((l) => l.completed).length >= 3;
+  return DIFFICULTIES.some((d) => selectEndlessBest(data, gameId, d) > 0) ? ownPace(data, gameId) : known ? DEFAULT_DIFFICULTY : 'calm';
 }
 
 /** How far the child is in a game: not started, started (a level or an endless run), every level done. */

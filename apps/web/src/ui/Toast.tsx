@@ -52,6 +52,15 @@ export function showNotice(t: ToastSpec) {
   else showToast(t);
 }
 
+let started = false;
+let afterStart: (() => void)[] = [];
+/** Does `tell` once a game has been started on this visit (the Play route pauses the host below), or now if one has been. Returns how to call it off. */
+export function onceStarted(tell: () => void): () => void {
+  if (started) tell();
+  else afterStart.push(tell);
+  return () => { afterStart = afterStart.filter((f) => f !== tell); };
+}
+
 /**
  * While a toast is on screen, the page keeps the band it covers free for focus (WCAG 2.4.11, R4 QA S6): the root's
  * scroll padding grows by the toast's height (at the bottom, or at the top where the shell shows toasts under the
@@ -82,7 +91,7 @@ function useClearOfFocus(box: HTMLElement | null) {
  * Where a notice sits (D-151): at the bottom right corner on a laptop, clear of the bar and of what the page is about;
  * at the top of a phone or a tablet, where the tabs fill the bottom, as a notification comes in there.
  */
-function usePlacement() {
+function usePlacement(low: boolean) {
   const read = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches;
   const [wide, setWide] = useState(read);
   useEffect(() => {
@@ -91,7 +100,8 @@ function usePlacement() {
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
   }, []);
-  const top = 'calc(12px + env(safe-area-inset-top))';
+  // (one that nobody asked for comes under the bar and the counters, not over them)
+  const top = `calc(${low ? 'min(8rem, 25dvh)' : '12px'} + env(safe-area-inset-top))`;
   return wide
     ? { position: 'bottom-right' as const, offset: { bottom: 24, right: 24 }, mobileOffset: { bottom: 24, right: 24 } }
     : { position: 'top-center' as const, offset: { top }, mobileOffset: { top } };
@@ -109,9 +119,16 @@ export function ToastHost({ paused = false }: { paused?: boolean }) {
   const toast = useToasts((s) => s.queue[0]);
   const dismiss = useToasts((s) => s.dismiss);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!paused) return;
+    started = true;
+    const due = afterStart;
+    afterStart = [];
+    due.forEach((tell) => tell());
+  }, [paused]);
   const [Stage, setStage] = useState<Stage | null>(null);
   useClearOfFocus(box);
-  const placement = usePlacement();
+  const placement = usePlacement(toast?.id === 'offline-ready');
   // (when it cannot come the notice stays untold; as a `lazy` part it took the whole page down with it)
   useEffect(() => { if (toast && !Stage) loadStage().then((m) => setStage(() => m.default), () => dismiss(toast.key)); }, [toast, Stage, dismiss]);
 

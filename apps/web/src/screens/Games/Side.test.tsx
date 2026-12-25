@@ -4,6 +4,7 @@ import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrin
 import { MemoryRouter } from 'react-router';
 import { AchievementGrid, LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
 import { GamesFrame } from './Frame';
+import { sentPace } from './progress';
 import { GAMES_STRINGS } from './strings';
 
 describe('the achievements', () => {
@@ -268,7 +269,22 @@ describe('the counters of a new child', () => {
   it('the gems’ card shows the third thing they buy, and leads to it', async () => {
     render(<MemoryRouter><StatsRow data={{ ...emptyData(), gems: 7350 }} now={Date.now()} locale="ro" /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /pietre prețioase$/ }));
-    expect(await screen.findByRole('link', { name: 'Alege ajutoare în Șarpele' })).toHaveAttribute('href', '/joaca/sarpele/fara-sfarsit/classic');
+    expect(await screen.findByRole('link', { name: 'Alege ajutoare în Șarpele' })).toHaveAttribute('href', '/joaca/sarpele/fara-sfarsit/calm');
+  });
+
+  it('a quest or the boosts lead a beginner to a calm run; to the usual pace once they know the game, or to that of their record', () => {
+    const lv = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`u1-${i + 1}`, { stars: 1 as const, bestScore: 1, completed: true, plays: 1 }]));
+    const pace = (levels: number, endlessBest = {}) => sentPace({ ...emptyData(), games: { sarpele: { levels: lv(levels), endlessBest } } }, 'sarpele');
+    expect(sentPace(emptyData(), 'sarpele')).toBe('calm');
+    expect([pace(2), pace(3), pace(0, { calm: 90 }), pace(0, { turbo: 90 })]).toEqual(['calm', 'classic', 'calm', 'turbo']);
+    // each quest that names a game, on a day that has one
+    let links = 0;
+    for (let d = 1; d <= 12; d++) {
+      const day = render(<MemoryRouter><QuestList data={emptyData()} now={new Date(2027, 2, d, 12).getTime()} locale="ro" s={GAMES_STRINGS.ro} played={{}} /></MemoryRouter>);
+      day.container.querySelectorAll('[data-quest-game]').forEach((a) => { links++; expect(a.getAttribute('href')).toMatch(/\/fara-sfarsit\/calm$/); });
+      day.unmount();
+    }
+    expect(links).toBeGreaterThan(5);
   });
 });
 

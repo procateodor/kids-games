@@ -23,7 +23,7 @@ import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, QUESTS_PATH, playEndlessPath } from '@/games/paths';
 import { GameIcon } from '@/games/icons';
-import { DEFAULT_DIFFICULTY } from '@/games/kit/types';
+import { sentPace } from './progress';
 import { boostGame, questGame } from './questGame';
 import { useHub } from '@/platform/hub/hubStore';
 
@@ -204,7 +204,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
             <span className="text-small font-bold text-muted-foreground">{s.pop.boostsAbout}</span>
           </p>
           <Button asChild size="sm" variant="secondary" className="max-[19rem]:w-full">
-            <Link to={playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-boosts={game.id} aria-label={s.pop.boostsPlay(game.title[locale])}><Play aria-hidden className="fill-current" /></Link>
+            <Link to={playEndlessPath(game.slug, sentPace(data, game.id))} data-boosts={game.id} aria-label={s.pop.boostsPlay(game.title[locale])}><Play aria-hidden className="fill-current" /></Link>
           </Button>
         </div>
       </div>
@@ -505,6 +505,13 @@ function AheadCard({ league, locale }: { league: LeagueView; locale: Locale }) {
   );
 }
 
+/** The good news of last week's league that still waits to be seen: a step up, or among the first three where nobody moves up. */
+export function leagueUp(data: GamificationData) {
+  const pending = data.league.pending;
+  const podium = !!pending && pending.fromTier === LEAGUE_TIERS.length - 1 && pending.rank <= 3;
+  return pending && (pending.outcome === 'promoted' || podium) ? { ...pending, podium } : null;
+}
+
 /**
  * How last week's league ended, once, until the child has seen it: the league's emblem and the place; a step up with
  * its gems and confetti. The hub shows only a step up (`onlyUp`): the other news wait on the league's own page. In the
@@ -514,8 +521,8 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
   const s = GAMES_STRINGS[locale].league;
   const g = gamificationStrings[locale];
   const pending = data.league.pending;
-  const podium = !!pending && pending.fromTier === LEAGUE_TIERS.length - 1 && pending.rank <= 3;
-  const up = pending?.outcome === 'promoted' || podium;
+  const up = leagueUp(data);
+  const podium = !!up?.podium;
   if (!pending || (onlyUp && !up)) return null;
   const tier = LEAGUE_TIERS[pending.toTier] ?? 'bronze';
   const close = () => {
@@ -602,7 +609,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
             onClaim={() => claim(q.id)}
             action={game && (
               <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
-                <Link to={playEndlessPath(game.slug, DEFAULT_DIFFICULTY)} data-quest-game={game.id}>
+                <Link to={playEndlessPath(game.slug, sentPace(data, game.id))} data-quest-game={game.id}>
                   <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
                   {s.quests.play(game.title[locale])}
                 </Link>
