@@ -272,6 +272,16 @@ describe('taking a child off', () => {
     spy.mockRestore();
     expect(p.family.family().kids).toHaveLength(2);
     expect(localStorage.getItem(`poiana.settings.v1@${id}`)).not.toBeNull();
+    // what was let go to make room is back, since nothing was deleted
+    p.hub.getState().toggleFavourite('sarpele');
+    localStorage.setItem('poiana.gamification.v1.corrupt', 'x');
+    const before = { ...localStorage };
+    for (const remove of [() => p.family.removeKid(''), () => p.family.renewKid(''), () => p.family.removeAll()]) {
+      const again = full(WHO);
+      expect(remove()).toBe('storage');
+      again.mockRestore();
+      expect({ ...localStorage }).toEqual(before);
+    }
   });
 
   it('what a sleeping tab writes for them afterwards goes at the next start', async () => {
@@ -330,7 +340,130 @@ describe('taking a child off', () => {
   });
 });
 
+describe('an older version of the app, served again for a while after the first child was taken off', () => {
+  /** It knows the plain names only: there is nothing under them, so it begins anew, and a child plays. */
+  const older = (runs: number) => {
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { stats: { runs } } }, version: 2 }));
+    localStorage.setItem('poiana.hub.v1', JSON.stringify({ state: { favourites: ['racheta'] }, version: 1 }));
+    localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { locale: 'en' }, version: 1 }));
+    localStorage.setItem('poiana.goana.runner', 'oac');
+  };
+  const plain = () => Object.keys(localStorage).filter((k) => !k.includes('@') && k !== WHO);
+  const start = async () => { const p = await openPage(); p.follow.startFollowing()(); return p; };
+
+  it.each(['removeKid', 'renewKid'] as const)('%s: what was played there becomes a child of its own, and the others keep theirs', async (how) => {
+    const { p, id } = await two();
+    expect(p.family[how]('')).toBeNull();
+    const kids = list().kids;
+    const a = await start();
+    playOnce(a);
+    const mine = a.who;
+    older(25);
+    const b = await start();
+    const fresh = list().kids.at(-1)!;
+    expect(list().kids).toEqual([...kids, fresh]);
+    expect([fresh.id === '' || fresh.id === id || fresh.id === mine, new Set(list().kids.map((k) => k.face)).size]).toEqual([false, kids.length + 1]);
+    expect([runsOf(fresh.id), runsOf(mine), localStorage.getItem(`poiana.goana.runner@${fresh.id}`), settingsOf(fresh.id).locale]).toEqual([25, 1, 'oac', 'en']);
+    expect([plain(), b.who, list().now, b.loads]).toEqual([[], mine, mine, []]);
+    // it is a child like the others from here on
+    await b.family.play(fresh.id);
+    const c = await start();
+    expect([c.who, c.game.getState().data.stats.runs, c.hub.getState().favourites, list().kids.length]).toEqual([fresh.id, 25, ['racheta'], kids.length + 1]);
+    // and a second time the same
+    older(3);
+    await start();
+    expect([list().kids.length, runsOf(fresh.id), runsOf(list().kids.at(-1)!.id)]).toEqual([kids.length + 2, 25, 3]);
+  });
+
+  it('was only opened: nobody has played, so nobody is added', async () => {
+    const { p } = await two();
+    p.family.removeKid('');
+    const kids = list().kids;
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { stats: { runs: 0 }, gems: 0, saves: {} } }, version: 2 }));
+    localStorage.setItem('poiana.hub.v1', JSON.stringify({ state: { favourites: [], played: {}, grown: 0 }, version: 1 }));
+    localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { welcomed: true }, version: 1 }));
+    await start();
+    expect([list().kids, plain()]).toEqual([kids, []]);
+  });
+
+  it('no room to move all of it: it stays where it is, whole, until there is', async () => {
+    const { p } = await two();
+    p.family.removeKid('');
+    older(25);
+    const before = { ...localStorage };
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (k.startsWith('poiana.goana.runner@')) throw new DOMException('full', 'QuotaExceededError'); real.call(this, k, v); });
+    await start();
+    spy.mockRestore();
+    expect({ ...localStorage }).toEqual(before);
+    await start();
+    expect([list().kids.length, runsOf(list().kids[1]!.id)]).toEqual([2, 25]);
+  });
+});
+
 describe('a list that is broken, lost or not of this version', () => {
+  it('a list that has lost the first child: they are found again by what they have played, and not by settings alone', async () => {
+    const { id } = await two();
+    const kept = localStorage.getItem('poiana.gamification.v1')!;
+    localStorage.setItem(WHO, JSON.stringify({ v: 1, now: id, kids: [{ id, face: 'tup' }] }));
+    const p = await openPage();
+    p.follow.startFollowing()();
+    expect([list().now, list().kids]).toEqual([id, [{ id, face: 'tup' }, { id: '', face: 'martinel' }]]);
+    expect(runsOf('')).toBe(2);
+    localStorage.setItem(WHO, JSON.stringify({ v: 1, now: id, kids: [{ id, face: 'tup' }] }));
+    localStorage.removeItem('poiana.gamification.v1');
+    localStorage.setItem('poiana.settings.v1', '{"state":{"welcomed":true},"version":1}');
+    expect((await openPage()).family.family().kids.map((k) => k.id)).toEqual([id]);
+    localStorage.setItem('poiana.gamification.v1', kept);
+    localStorage.setItem(WHO, JSON.stringify({ v: 1, now: id, kids: [{ id, face: 'tup' }], gone: [''], swept: false }));
+    expect((await openPage()).family.family().kids.map((k) => k.id)).toEqual([id]);
+  });
+
+  it.each([
+    ['no turn in it', { v: 1, kids: [{ id: 'abc234', face: 'oac' }] }],
+    ['a turn that cannot be read', { v: 1, now: 'a b', kids: [{ id: 'abc234', face: 'oac' }] }],
+    ['newer, the turn of one who is gone', { v: 2, now: 'zzz999', kids: [{ id: 'abc234', face: 'oac', age: 1 }], gone: ['zzz999'], more: 1 }],
+    ['newer, no turn in it', { v: 2, kids: [{ id: 'abc234', face: 'oac' }] }],
+  ])('%s: the page makes way once, and the next one is a child’s', async (_, bad) => {
+    localStorage.setItem(WHO, JSON.stringify(bad));
+    const seen: string[][] = [];
+    for (let i = 0; i < 3; i++) {
+      const p = await openPage();
+      p.follow.startFollowing()();
+      await new Promise((done) => setTimeout(done, 5));
+      seen.push([p.who, ...p.loads]);
+    }
+    expect(seen[0]!.slice(1)).toEqual(['again']);
+    expect(seen.slice(1)).toEqual([['abc234'], ['abc234']]);
+    expect(list()).toMatchObject(bad.v === 2 ? { ...bad, now: 'abc234' } : { now: 'abc234', kids: bad.kids });
+  });
+
+  it('a list that something puts back damaged each time: one reload, not one after the other, and the page keeps what is won', async () => {
+    const bad = JSON.stringify({ v: 1, kids: [{ id: 'abc234', face: 'oac' }] });
+    const loads: string[] = [];
+    let p!: Page;
+    for (let i = 0; i < 3; i++) {
+      localStorage.setItem(WHO, bad);
+      p = await openPage();
+      p.follow.startFollowing()();
+      await new Promise((done) => setTimeout(done, 5));
+      loads.push(...p.loads);
+    }
+    expect(loads).toEqual(['again']);
+    playOnce(p);
+    expect(runsOf('')).toBe(1);
+    window.history.replaceState(null, '');
+  });
+
+  it('a newer list this version cannot follow is left as it is, and nothing reloads', async () => {
+    const newer = JSON.stringify({ v: 2, now: 'a.b', kids: [{ id: 'a.b', face: 'oac' }] });
+    localStorage.setItem(WHO, newer);
+    const p = await openPage();
+    p.follow.startFollowing()();
+    await new Promise((done) => setTimeout(done, 5));
+    expect([p.loads, localStorage.getItem(WHO)]).toEqual([[], newer]);
+  });
+
   it('broken: the first child plays, the others are found by their records, the broken value is kept aside', async () => {
     const { id } = await two();
     for (const bad of ['{', '5', '"x"', 'null', '[]', '{"now":7,"kids":"x"}', '{"now":"../x","kids":[{"id":"a b"}]}']) {
@@ -366,13 +499,13 @@ describe('a list that is broken, lost or not of this version', () => {
     expect(JSON.parse(localStorage.getItem(WHO)!)).toEqual({ ...newer, now: id });
   });
 
-  it('the first child, once gone, does not come back by what is left under the old names; it goes at the next start', async () => {
+  it('the first child, once gone, does not come back by what was left when the deletion was cut short; it goes at the next start', async () => {
     const { p, id } = await two();
     const left = localStorage.getItem('poiana.gamification.v1')!;
     expect(p.family.removeKid('')).toBeNull();
-    localStorage.setItem('poiana.gamification.v1', left);                          // (an older page wrote it once more)
-    for (const list of [localStorage.getItem(WHO)!, '{"v":1,"kids":"x","gone":[""]}']) {
-      localStorage.setItem(WHO, list);
+    localStorage.setItem('poiana.gamification.v1', left);                          // (the power went before all of it was gone)
+    for (const it of [JSON.stringify({ ...list(), swept: false }), '{"v":1,"kids":"x","gone":[""]}']) {
+      localStorage.setItem(WHO, it);
       const q = await openPage();
       expect(q.family.family().kids.map((k) => k.id)).toEqual([id]);
     }

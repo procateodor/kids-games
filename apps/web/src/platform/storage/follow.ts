@@ -27,6 +27,19 @@ function stay(): void {
 }
 const mine = () => family().kids.some((k) => k.id === who);
 
+/**
+ * Remembers in the history entry, which outlives a reload (as app/preloadReload.ts does; sessionStorage stays empty), that
+ * the page made way as it started. Whether it had not done so yet: a list nobody could put right must not reload for ever.
+ */
+function firstTime(leaving: boolean): boolean {
+  try {
+    const { poianaMadeWay: before, ...state } = (history.state ?? {}) as Record<string, unknown>;
+    if (!leaving === !before) return !before;
+    history.replaceState(leaving ? { ...state, poianaMadeWay: true } : state, '');
+    return true;
+  } catch { return false; }
+}
+
 /** The page is in front again. */
 function back(): void {
   if (!mine()) { left(); return; }
@@ -46,7 +59,9 @@ const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) back(); };
 /** Starts listening; returns the way to stop (tests). */
 export function startFollowing(): () => void {
   // (the turn was still with a child taken off a moment ago: this page is nobody's, and the next one is for a child there is)
-  if (mend() && !mine()) left();
+  const right = mend();
+  if (mine()) firstTime(false);
+  else if (right && firstTime(true)) left();
   const quiet = keepAsking();
   window.addEventListener('storage', onStorage);
   window.addEventListener('visibilitychange', onShow, { capture: true });
