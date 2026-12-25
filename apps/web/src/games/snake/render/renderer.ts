@@ -477,7 +477,11 @@ export class SnakeRenderer {
     this.burst(this.headX, this.headY, this.pal.gold, 26, 5, 0.12);
   }
 
-  /** The first key (kit/firstKeys.ts): towards the apple that lies to one side, drawn on the other side of the head. */
+  /**
+   * The first key (kit/firstKeys.ts): the turn that brings the snake to the apple, shown on the square where it does
+   * (D-228: it was up a row too early, and a child who did as it said went past the apple into the wall), with the
+   * snake standing still for it. An apple left behind: the turn towards its side, the first of the two that lead back.
+   */
   first(keys: FirstKeys, s: GameState, now: number) {
     if (!keys.on) return;
     const head = s.snake[0]!;
@@ -487,12 +491,19 @@ export class SnakeRenderer {
     if (apple && s.status === 'playing') {
       const dx = (apple.cell % w) - (head % w);
       const dy = Math.floor(apple.cell / w) - Math.floor(head / w);
-      if (DX[s.dir]) way = dy > 0 ? 'down' : dy < 0 ? 'up' : null;
-      else way = dx > 0 ? 'right' : dx < 0 ? 'left' : null;
+      const flat = DX[s.dir] !== 0;
+      // how far the apple lies ahead, and to which side
+      const ahead = flat ? dx * DX[s.dir]! : dy * DY[s.dir]!;
+      const side = flat ? dy : dx;
+      if (ahead < 0 || (ahead === 0 && side)) {
+        // (right behind: to the side with more room)
+        const over = side || (flat ? (Math.floor(head / w) * 2 < s.cfg.h ? 1 : -1) : head % w * 2 < w ? 1 : -1);
+        way = flat ? (over > 0 ? 'down' : 'up') : over > 0 ? 'right' : 'left';
+      }
     }
     const size = clamp(this.cell * 1.3, 44, 64);
     const off = this.cell + size;
-    keys.draw(this.ctx, way, this.cx(head) + (way === 'left' ? off : way === 'right' ? -off : 0), this.cy(head) + (way === 'up' ? off : way === 'down' ? -off : 0), size, now, this.reducedMotion);
+    keys.draw(this.ctx, way, this.cx(head) + (way === 'left' ? off : way === 'right' ? -off : 0), this.cy(head) + (way === 'up' ? off : way === 'down' ? -off : 0), size, now, this.reducedMotion, size, true);
   }
 
   private drawPortals(now: number) {

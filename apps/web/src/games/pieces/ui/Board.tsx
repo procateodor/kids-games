@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
-import type { RoomSpec } from '../../kit/scenery';
+import type { RoomSpec } from '../../kit/rooms';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { HAND_AFTER, aim, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
 import { boxOf, keyOf, pathOf } from '../engine/shapes';

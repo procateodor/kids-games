@@ -231,6 +231,7 @@ export function HeroesGame(props: HeroesGameProps) {
 
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
+    feasted: true, // (the stage has its own two seconds of cheer)
     create: (seed) => {
       const kept = readGameSave(GAME_ID, readSave);
       const team = teamOf(kept);

@@ -18,6 +18,8 @@ beforeAll(async () => {
 });
 beforeEach(() => { act(() => { useGamificationStore.getState().reset(); }); });
 afterEach(() => { vi.useRealTimers(); });
+/** What a press has just asked for is here and drawn: no wait below is then a race of the machine against a second. */
+const fetched = () => act(async () => { await import('./CampDialog'); });
 
 /** The screen's size, which says the rooms' shape as a trail is made: upright on a phone held upright, on their side on a wide one. */
 const real = { w: window.innerWidth, h: window.innerHeight };
@@ -253,6 +255,7 @@ describe('SplashGame', () => {
     render(<SplashGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText(/100 de stropi/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
+    await fetched();
     expect(await screen.findByRole('dialog', { name: 'Tabăra' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('radio', { name: 'Talente' }));
     fireEvent.click(screen.getByRole('button', { name: 'Învață Curat, pentru 50 de stropi' }));
@@ -417,6 +420,7 @@ describe('the camp', () => {
     const open = screen.getByRole('button', { name: 'Open the camp' });
     expect(open).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(open);
+    await fetched();
     expect(await screen.findByRole('radio', { name: 'Hero' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Close the camp' })).toHaveAttribute('aria-expanded', 'true');
   });

@@ -11,7 +11,7 @@ import { Art } from '../ui/Art';
 import { Mirror } from './Mirror';
 import { drawItem } from './itemArt';
 import { CAMP_STRINGS, type CampStrings } from './strings';
-import { useTill } from './till';
+import { useTill } from '../../kit/till';
 
 const GAME_ID = 'stropii';
 type Tab = 'hero' | 'gear' | 'talents' | 'shop';

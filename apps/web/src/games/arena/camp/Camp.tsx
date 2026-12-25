@@ -15,7 +15,7 @@ import { Art } from '../ui/Art';
 import { Maker } from './Maker';
 import { Mirror } from './Mirror';
 import { CAMP_STRINGS, type CampStrings } from './strings';
-import { useTill } from './till';
+import { useTill } from '../../kit/till';
 
 const GAME_ID = 'turnirul';
 type Tab = 'champion' | 'gear' | 'shop' | 'trophies';

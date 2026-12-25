@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
-import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner } from '@poiana/ui';
+import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
+import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner, unitBannerKey } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
@@ -123,15 +123,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       // a game made of levels only has no endless card, and no best score among its facts (D-193)
       asideTop={module.endless && <EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" />}>
       <header className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
-          {/* on a phone the endless card lies under every level: a key at the top leads down to it (a laptop has it in the column) */}
-          {module.endless && !finished && (
-            <Button variant="quiet" size="sm" data-endless-down="" className="lg:hidden" aria-label={s.endless.down} leading={<InfinityIcon aria-hidden />} onClick={toEndless}>
-              {s.endless.title} <ArrowDown aria-hidden />
-            </Button>
-          )}
-        </div>
+        <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
         <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>
       </header>
       <section aria-labelledby="progress-title" className="grid gap-3">
@@ -158,13 +150,22 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         <UnitBanner
           compact
           bright
-          eyebrow={`${title} · ${s.unit(shown.unit)}`}
+          // (beside two keys a long name does not fit a 320 px phone: there the page's title says it, and this line the unit)
+          eyebrow={<><span className={cn(module.endless && !finished && 'max-[359px]:sr-only')}>{title} · </span>{s.unit(shown.unit)}</>}
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
             <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-[background-color,scale] duration-150 hover:bg-black/20 active:scale-92 active:duration-75 [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
+          )}
+          // on a phone the endless card lies under every level: a key that stays in sight leads down to it (a laptop has the
+          // card in the column; with the text twice as large the bar has no room for a second key)
+          trailing={module.endless && !finished && (
+            <button type="button" data-endless-down="" aria-label={s.endless.down} title={s.endless.title} onClick={toEndless}
+              className={cn(unitBannerKey(shown.tone), 'ml-auto lg:hidden max-[19rem]:hidden')}>
+              <InfinityIcon aria-hidden />
+            </button>
           )}
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}

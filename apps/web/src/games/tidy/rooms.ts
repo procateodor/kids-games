@@ -1,4 +1,4 @@
-import type { RoomSpec } from '../kit/scenery';
+import type { RoomSpec } from '../kit/rooms';
 
 /**
  * The pantry of each chapter: winter is coming outside its window, from the last days of summer to the snow, and the

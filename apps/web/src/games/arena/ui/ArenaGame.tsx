@@ -187,6 +187,7 @@ export function ArenaGame(props: ArenaGameProps) {
 
   const game = useGameSession<GameState, GameEvent, HudState>({
     props, t, sound,
+    feasted: true, // (the splash and the crowd are over when the match is)
     create: (seed) => {
       const kept = readGameSave(GAME_ID, readSave);
       return createGame(configFromLevel(level, cornerFor(kept, level.stage), seed, supportFor(kept, level.stage)));

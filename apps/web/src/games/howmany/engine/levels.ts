@@ -55,7 +55,7 @@ export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [
     { title: { ro: 'Atinge și numără', en: 'Tap and Count' }, forms: x(4, 'count'), hi: 2, intro: 'count',
       tip: { ro: 'Atinge fiecare lucru o singură dată. Fiecare primește numărul lui, iar ultimul număr spune câte sunt.', en: 'Tap each thing once. Each gets its number, and the last number says how many there are.' } },
-    { title: { ro: 'Scărița numerelor', en: 'The Little Stairs' }, forms: x(4, 'count'), run: true,
+    { title: { ro: 'Scărița numerelor', en: 'The Little Stairs' }, forms: x(4, 'count'), run: true, lay: 'stairs', things: [4, 2],
       tip: { ro: 'Numerele urcă și coboară câte o treaptă: unu, doi, trei și înapoi. Numărați cu voce tare.', en: 'The numbers go up and down one stair at a time: one, two, three and back. Count out loud together.' } },
     { title: { ro: 'Ca pe zar', en: 'Like on a Die' }, forms: x(5, 'count'), spread: 1,
       tip: { ro: 'Aceleași numere, așezate ca punctele de pe un zar.', en: 'The same numbers, laid out like the dots on a die.' } },

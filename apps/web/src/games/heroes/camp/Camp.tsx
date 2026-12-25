@@ -18,7 +18,7 @@ import { Art, HeroArt } from '../ui/Art';
 import { FAM_TEXT, FamSign, FamilyWheel } from '../ui/Family';
 import { Mirror } from './Mirror';
 import { HERO_WHAT, CAMP, GEAR_NAMES, ROLES_PLURAL, ROLE_MOVE, SPECIAL_ABOUT, TALENTS, TALENT_PATHS, TIER_NAMES, TRAIT_ABOUT, TRICK_MOVE, type CampStrings } from './strings';
-import { useTill } from './till';
+import { useTill } from '../../kit/till';
 
 const GAME_ID = 'eroii';
 type Tab = 'team' | 'gear' | 'shop';

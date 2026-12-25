@@ -114,6 +114,21 @@ function path(n: number, w: number, h: number, min: number, max: number, gap: nu
   return null;
 }
 
+/** How many steps the stairs have at the least: a child sees where the next one would go. */
+export const STAIRS = 3;
+/** A step's rise, in things. */
+export const RISE = 0.42;
+
+/** Up a flight of stairs from the left, one on each step; the steps not reached stay empty. */
+function stairs(n: number, w: number, h: number, min: number, max: number, gap: number): Spot[] | null {
+  const k = Math.max(STAIRS, n);
+  const size = Math.floor(Math.min(max, (w - gap * (k - 1)) / k, h / (1 + k * RISE)));
+  if (size < min) return null;
+  const x0 = (w - k * size - (k - 1) * gap) / 2;
+  const foot = (h + size * (1 + k * RISE)) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (size + gap) + size / 2, y: foot - size * ((i + 1) * RISE + 0.5), size }));
+}
+
 /**
  * The places of `n` things in a box `w` by `h`. `min` and `max` bound a thing's square (a thing to touch asks for
  * `TOUCH` at least; one only looked at may be smaller); where even `min` does not fit, the things are as large as
@@ -155,7 +170,7 @@ export function spots(lay: Lay, n: number, w: number, h: number, seed: number, m
     }
   }
   // (where a level's own way of lying would make them too small, they stand in rows like the others)
-  const own = lay === 'pairs' ? pairs : lay === 'heap' ? heap : lay === 'ring' ? ring : lay === 'path' ? path : null;
+  const own = lay === 'pairs' ? pairs : lay === 'heap' ? heap : lay === 'ring' ? ring : lay === 'path' ? path : lay === 'stairs' ? stairs : null;
   return own?.(n, w, h, min, max, gap) ?? rows(n, w, h, min, max, gap);
 }
 

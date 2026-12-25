@@ -144,6 +144,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
+    feasted: true, // (the last picture has jumped, the friend has danced)
     create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed), book.lex),
     stepMs: STEP_MS,
     tick: (s) => {

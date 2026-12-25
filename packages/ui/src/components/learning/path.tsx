@@ -212,16 +212,24 @@ export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>,
    */
   compact?: boolean;
   leading?: React.ReactNode;
+  /** A second key beside the guidebook's (`unitBannerKey(tone)` is their look), before it. */
+  trailing?: React.ReactNode;
   /** In the level keys' own bright colour (white text below AA there, as on the keys), so the header matches them. */
   bright?: boolean;
 }
+
+/** The look of a key on the unit's header (the guidebook's, and one put beside it). */
+export const unitBannerKey = (tone: Tone) => cn(
+  'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+  tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
+);
 
 /**
  * The unit's header on the path: a coloured slab with the section and unit (on a darker chip), the title and a guidebook
  * key. On a phone its padding, its gaps and the key (a sign alone there) are tighter, so the words get the room: on a
  * 320 px phone „ȘARPELE · UNITATEA 1” was cut to „ȘARPELE · UNI…” (D-176).
  */
-export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guidebookLabel = 'Ghid', compact = false, leading, bright = false, className, ...props }: UnitBannerProps) {
+export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guidebookLabel = 'Ghid', compact = false, leading, trailing, bright = false, className, ...props }: UnitBannerProps) {
   const Title = compact ? 'p' : 'h2';
   return (
     <header data-slot="unit-banner" data-bright-surface={bright ? '' : undefined}
@@ -236,14 +244,12 @@ export function UnitBanner({ eyebrow, title, tone = 'brand', onGuidebook, guideb
           <Title className={cn('max-w-full font-black text-current', compact ? 'truncate text-h3 max-sm:line-clamp-2 max-sm:leading-tight max-sm:whitespace-normal max-[359px]:text-body max-[19rem]:line-clamp-none max-[19rem]:text-[0.625rem]' : 'truncate text-h2')}>{title}</Title>
         </div>
       </div>
+      {trailing}
       {onGuidebook && (
         <button
           type="button"
           onClick={onGuidebook}
-          className={cn(
-            'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
-            tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
-          )}
+          className={unitBannerKey(tone)}
         >
           <NotebookText aria-hidden />
           <span className="max-sm:sr-only">{guidebookLabel}</span>
