@@ -164,14 +164,17 @@ export const routes = [
     children: [
       { path: '/', element: <Landing /> },
       // The games pages and the games are wholly the library's, like the landing (D-128): no shell around them.
-      { ...turn, children: [
-      { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
-      { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
-      { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
-      { path: '/jocuri/profil', lazy: async () => ({ Component: (await import('@/screens/Profile/ProfilePage')).ProfilePage }) },
-      { path: '/jocuri/in-doi', lazy: async () => ({ Component: (await import('@/screens/Duo/DuoGames')).DuoGames }) },
-      ...GAMES.flatMap(gameRoutes),
-      ] },
+      {
+        ...turn,
+        children: [
+          { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
+          { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
+          { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
+          { path: '/jocuri/profil', lazy: async () => ({ Component: (await import('@/screens/Profile/ProfilePage')).ProfilePage }) },
+          { path: '/jocuri/in-doi', lazy: async () => ({ Component: (await import('@/screens/Duo/DuoGames')).DuoGames }) },
+          ...GAMES.flatMap(gameRoutes),
+        ],
+      },
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
         // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.
