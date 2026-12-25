@@ -146,7 +146,8 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
 
   // what was won since the last visit: told once, with joy, and kept in a drawer of its own while the page is open
   useEffect(() => {
-    const fresh = w ? newlyWon(w, data, won) : [];
+    // (asked of the store itself: run again before the page has drawn what it told, it told everything twice)
+    const fresh = w ? newlyWon(w, data, useAvatar.getState().won) : [];
     if (!fresh.length) return;
     setGifts((g) => [...g, ...fresh]);
     setBursts((n) => n + 1);

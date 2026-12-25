@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,6 +96,14 @@ describe('what is won by playing', () => {
     render(<MemoryRouter><Page /></MemoryRouter>);
     expect(screen.queryByRole('tab', { name: /Nou/ })).toBeNull();
   });
+});
+
+it('what was won is told once also when the page’s effects run twice', () => {
+  useAvatar.setState({ look: closet.WARDROBE.first });
+  const levels = Object.fromEntries([1, 2, 3].map((i) => [`l${i}`, { stars: 3 as const, bestScore: 1, completed: true, plays: 1 }]));
+  act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { racheta: { levels, endlessBest: {} } } } }));
+  render(<StrictMode><MemoryRouter><Page /></MemoryRouter></StrictMode>);
+  expect(screen.getAllByRole('button', { name: 'Cască de astronaut' })).toHaveLength(1);
 });
 
 describe('what is bought with gems', () => {
