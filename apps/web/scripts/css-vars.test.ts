@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /** Custom properties set from components through `style`, not in a stylesheet. `--_name` is always component-local (D-098). */
-const INLINE = new Set(['--gx', '--gy', '--k', '--lean', '--stage-scale', '--tilt']);
+const INLINE = new Set(['--boot-at', '--gx', '--gy', '--k', '--lean', '--stage-scale', '--tilt']);
 /** Third-party stylesheets written by scripts/vendor-ui-css.mjs (D-117): their properties are set by the library itself. */
 const VENDORED = new Set(['ui/toast/sonner.css', 'ui/overlays/vaul.css']);
 
