@@ -1,4 +1,4 @@
-import { memo, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { Character, type CharacterProps } from '@poiana/ui';
 import { DRAWN, dyesOf } from './catalog';
 import { e, p } from './catalog/draw';
@@ -6,7 +6,7 @@ import { TORSO } from './catalog/kinds';
 import { dressOf, specOf } from './spec';
 import type { DrawerId, Look } from './types';
 
-export interface AvatarProps extends Pick<CharacterProps, 'size' | 'pose' | 'expression' | 'motion' | 'react' | 'label' | 'shadow' | 'className' | 'style'> { look: Look }
+export interface AvatarProps extends Pick<CharacterProps, 'size' | 'pose' | 'expression' | 'motion' | 'react' | 'label' | 'shadow' | 'viewBox' | 'className' | 'style'> { look: Look; ref?: Ref<SVGSVGElement> }
 
 /** The whole figure on the cast's rig, without its scene: it stands as the look says, unless a `pose` is given. */
 export const Avatar = memo(function Avatar({ look, pose = look.stance, ...props }: AvatarProps) {
