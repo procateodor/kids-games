@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botMove } from './bot';
 import { BASE_TEAM, configForEndless, configFromLevel, equip } from './config';
 import { AFTER_K, BIG_TELL, HEROES, HINT_AFTER, TELL_MIN, WASTED_K } from './data';
-import { BIG_AT, HERO_X, REST_STEPS, RIVAL_X, bestTeam, canRelease, cellIndex, createGame, goodMoment, grumpsUp, heroesUp, place, placed, ready, release, setAuto, telling, tick, unplace, wasted } from './game';
+import { BIG_AT, FEAST_STEPS, HERO_X, REST_STEPS, RIVAL_X, bestTeam, canRelease, cellIndex, createGame, goodMoment, grumpsUp, heroesUp, place, placed, ready, release, setAuto, skipFeast, telling, tick, unplace, wasted } from './game';
 import { LEVELS } from './levels';
 import type { GameConfig, GameEvent, GameState, HeroId, RivalSpec, TeamConfig, Unit } from './types';
 
@@ -279,6 +279,31 @@ describe('the Grumps\' habits and the bosses', () => {
     const hushed = until(b, 'hush', 10);
     expect(hushed.at(-1)).toMatchObject({ type: 'hush' });
     expect(grump(b).tell).toBe(0);
+  });
+
+  it('a stage ends with a feast: a second of gladness with no time, points or specials, and a press ends it', () => {
+    const s = createGame(cfg([MOF]));
+    bestTeam(s); ready(s);
+    until(s, 'clear');
+    expect(s.status).toBe('playing');
+    const was = [s.timeMs, s.score, s.clock, s.units.filter((u) => u.side === 0).map((u) => u.hp).join()];
+    for (const u of s.units) u.spark = 100;
+    expect(canRelease(s, 0)).toBe(false);
+    // (a second of the engine, and the card's own delay after it: about two before the veil)
+    expect(FEAST_STEPS).toBeGreaterThanOrEqual(48);
+    skipFeast(s);
+    expect(s.feast).toBe(FEAST_STEPS);
+    for (let i = 0; i < FEAST_STEPS - 1; i++) { tick(s); expect([s.timeMs, s.score, s.clock, s.units.filter((u) => u.side === 0).map((u) => u.hp).join()]).toEqual(was); }
+    expect(s.status).toBe('playing');
+    expect(tick(s).map((e) => e.type)).toContain('won');
+    const b = createGame(cfg([MOF]));
+    bestTeam(b); ready(b);
+    until(b, 'clear');
+    for (let i = 0; i < 25; i++) tick(b);
+    skipFeast(b);
+    tick(b);
+    expect(b.status).toBe('won');
+    expect(b.score).toBe(s.score);
   });
 
   it('a caller is still answered after many of those it called have danced off', () => {

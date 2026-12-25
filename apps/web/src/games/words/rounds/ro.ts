@@ -1,7 +1,8 @@
 /** The Romanian rounds, level by level (engine/rounds.ts says how they are written; dev/lay.mts lays the crossings). */
 export const ROUNDS = `
 u1-1
-+ rac arc11 rac21d
++ pui pui11
++ urs urs11
 u1-2
 + pod pod13 dop11d
 u1-3
@@ -159,6 +160,7 @@ u7-1
 " cartei carte Seara, mama îmi citește o ____.
 " lunas luna Noaptea, pe cer răsare ____.
 " zăpadă zăpadă Iarna, copiii fac un om de ____.
+* castele s 5
 u7-2
 " umbrelă umbrelă Afară plouă. Îmi iau o ____.
 " cuibr cuib Pasărea stă cu puii în ____.
@@ -168,10 +170,12 @@ u7-2
 u7-3
 " mieret miere Ursului îi place mult să mănânce ____.
 " dinția dinți Seara mă spăl pe ____.
+" covrigi covrigi Am mâncat doi ____ calzi.
 + trenumo munte13 turn22d nor25 tren51d
 u7-4
 o long 4 20 17
 " scarăe scară Urc în pom pe o ____.
+" săniuță săniuță Cobor dealul cu o ____ iute.
 u7-5
 " prieten prieten Mă joc afară cu un ____.
 " cheiar cheia Deschid ușa cu ____.
@@ -185,37 +189,48 @@ u7-6
 u7-7
 " peșter pește În apă înoată un ____.
 " masae masa Mâncăm toți la ____.
+* patine p 5
 " torta tort De ziua mea am un ____ cu lumânări.
 + steacrhă hartă13 carte31d casă31 stea15
 u7-8
+" ghiozdan ghiozdan Îmi pun cărțile de școală în ____.
 + ieepurch iepure13 ureche21d perie16 cheie61d cui42d pui11
 u8-1
 < podcals pod dop cal lac pas sap
 " roza roz Purcelușul are nasul ____.
+" grădină grădină Bunica are multe flori în ____.
 = sacrml sac rac mac lac
 u8-2
 = calpre cal cap car cer
 < carto car rac toc cot
+" dulapuc dulap Hainele curate stau în ____.
 < dorz dor rod roz zor
 u8-3
 = masăcr masă casă rasă
 < potera pot top era are
-* scaune s 5
+" poveste poveste Seara, bunicul îmi spune o ____.
+* scaune s 6
 u8-4
 o gold 5 20 14
+" comoară comoară Pe insulă era ascunsă o ____ de aur.
 < socar soc cos car rac
 u8-5
 = nasvpr nas vas pas par
+" muzică muzică Dansez când aud ____.
 = cornttp corn cort tort port
+* corabie r 4
 u8-6
 " palate palat Regele locuiește într-un ____.
 = peermat pere mere mare tare
+" coroanăe coroană Pe cap, regele poartă o ____.
 < raampod rama amar pod dop
 u8-7
 = ccuib cui cuc cub
 # animals caprăl capră11 rac41d cal11d
+" veveriță veveriță În scorbură stă o ____ cu alune.
 _ eiua balEnă fUrnică avIon
 u8-8
+" prieteni prieteni La sărbătoare vin toți ____ mei.
 + barcăots casă15 barcă41d cort44 rac13d tobă21 roată71d
 + steaclu castel11 ceas11d stea31d leu61d
 `;

@@ -4,6 +4,9 @@ import type { Look } from '../engine/types';
 import type { Coat, Palette, Tone } from './palette';
 import type { Frame } from './scene';
 
+/** How far through its showing a champion's own move lands (render/sig.ts). */
+export const CONTACT = 0.5;
+
 /**
  * The Tournament's contestants (D-199), drawn in code: twelve animals on one small rig seen from the side (a body, a
  * head, two feet, two hands on a pool noodle), each with its own ears, muzzle and tail, in its own coat or one of the

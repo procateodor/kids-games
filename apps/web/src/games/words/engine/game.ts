@@ -19,6 +19,8 @@ export const POP = 5;
 const DROP = 4;
 /** From a feast's last word to its picture: the word has its moment first. */
 const FEAST = 50;
+/** Steps from a full board to the next: the last picture has come out of its card and gone back. */
+const BETWEEN = 92;
 /** After this many tries in a row that found nothing a friend helps at once. */
 const HELP_AFTER = 2;
 /** A level's points for a letter, on the board and for the jar; the crate's for a whole word by its length. */
@@ -32,7 +34,7 @@ export const bookOf = (s: GameState): Lexicon => books.get(s)!;
 export function createGame(cfg: GameConfig, lex: Lexicon): GameState {
   const s: GameState = {
     cfg, status: 'playing', rng: cfg.seed | 0, step: 0, timeMs: 0, score: 0, stones: [], path: [], cells: [], slots: [], flights: [], jar: [], words: 0, longest: '', tried: new Set(),
-    leaves: cfg.leaves, misses: 0, missRow: 0, asked: 0, quiet: 0, hint: null, w: 5.4, sack: 0, popped: [], coming: [], rest: 0, lying: null, nextId: 0, goldDue: 0, endAt: 0, plan: null, swift: false, events: [],
+    leaves: cfg.leaves, misses: 0, missRow: 0, asked: 0, eyed: undefined, quiet: 0, hint: null, w: 5.4, sack: 0, popped: [], coming: [], rest: 0, lying: null, nextId: 0, goldDue: 0, endAt: 0, plan: null, swift: false, events: [],
     round: 0, got: 0, list: [], crate: null, typed: '', stirs: 0, aided: false,
   };
   books.set(s, lex);
@@ -44,7 +46,7 @@ export const roundOf = (s: GameState): Round | undefined => s.cfg.rounds[s.round
 /** Lays a level's round on the table. The leaves, the jar and the score go on. */
 function lay(s: GameState, n: number): void {
   const r = s.cfg.rounds[n]!;
-  Object.assign(s, { round: n, got: 0, list: [], path: [], typed: '', flights: [], hint: null, quiet: 0, stones: [], popped: [], coming: [], lying: null, plan: null, rest: 0, stirs: 0, goldDue: 0, endAt: 0, aided: false });
+  Object.assign(s, { round: n, eyed: undefined, got: 0, list: [], path: [], typed: '', flights: [], hint: null, quiet: 0, stones: [], popped: [], coming: [], lying: null, plan: null, rest: 0, stirs: 0, goldDue: 0, endAt: 0, aided: false });
   const { cells, slots } = layBoard(r);
   s.cells = cells; s.slots = slots;
   s.crate = r.kind === 'crate' ? { stones: r.stones!, sack: r.sack!, back: [0], miss: 0, aim: r.aim } : null;
@@ -298,9 +300,20 @@ function point(s: GameState, slot: number | undefined, asked: boolean): boolean 
   return true;
 }
 
-/** The child asks: for a word by its picture, or for any. Free, and counted for the star that asks to do without. */
-export function ask(s: GameState, slot?: number): void {
-  if (s.status !== 'playing' || s.endAt < 0 || (slot !== undefined && s.slots[slot]?.got)) return;
+/** A picture is touched: what is it? That is curiosity, not a call for help: it costs nothing, no star either. In the first unit the first letter shows too. */
+export function peek(s: GameState, slot: number): void {
+  if (s.status !== 'playing' || s.endAt < 0) return;
+  const q = s.slots[slot]!; const c = s.cells[q.cells[0]!]!;
+  const first = s.cfg.tells && !q.got;
+  if (first && !c.open) c.told = true;
+  s.eyed = q.got ? undefined : slot;
+  s.events.push({ type: 'tell', slot, first: first ? c.ch : '' });
+}
+
+/** The child asks for help: with the picture just touched, or with any word. Free, and counted for the star that asks to do without. */
+export function ask(s: GameState, slot = s.eyed): void {
+  if (s.status !== 'playing' || s.endAt < 0) return;
+  if (slot !== undefined && s.slots[slot]?.got) slot = undefined;
   if (point(s, slot, true)) s.asked++;
 }
 
@@ -492,14 +505,14 @@ export function tick(s: GameState): readonly GameEvent[] {
   s.timeMs += STEP_MS;
   if (s.crate) crate(s); else board(s);
   if (s.endAt < 0 && s.cfg.feast && s.round === s.cfg.rounds.length - 1 && s.step === FEAST - s.endAt) s.events.push({ type: 'feast' });
-  if (s.endAt < 0 && s.step > -s.endAt + (s.round < s.cfg.rounds.length - 1 ? 62 : s.cfg.feast ? FEAST + 130 : 24)) {
+  if (s.endAt < 0 && s.step > -s.endAt + (s.round < s.cfg.rounds.length - 1 ? BETWEEN : s.cfg.feast ? FEAST + 130 : 24)) {
     if (s.round < s.cfg.rounds.length - 1) { if (s.cfg.grow === 'board') regrow(s); lay(s, s.round + 1); s.events.push({ type: 'round', n: s.round }); } else { s.status = 'won'; s.events.push({ type: 'won' }); }
   }
   if (s.status === 'playing') {
     if (s.endAt > 0 && s.step >= s.endAt) { s.status = 'lost'; s.events.push({ type: 'lost' }); }
     s.quiet++;
-    // (where one letter is all that lacks, the first one shown is the answer: the friend waits longer)
-    const wait = s.cfg.patience * 60 * (s.missRow >= HELP_AFTER ? 0.4 : 1) * (roundOf(s)?.kind === 'gap' ? 1.5 : 1);
+    // (on the last leaf, or after two misses, the friend comes soon; where one letter is all that lacks, the first one shown is the answer: the friend waits longer)
+    const wait = (s.words ? Math.max(9, s.cfg.patience) : s.cfg.patience) * 60 * (s.missRow >= HELP_AFTER ? 0.4 : s.leaves === 1 && s.cfg.leaves > 1 ? 0.3 : 1) * (roundOf(s)?.kind === 'gap' ? 1.5 : 1);
     // (a friend who has pointed waits a little longer before the next letter)
     if (!s.path.length && !s.endAt && !s.flights.length && s.quiet > (s.hint ? Math.max(300, wait * 0.7) : wait)) point(s, undefined, false);
   }

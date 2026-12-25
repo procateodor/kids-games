@@ -3,6 +3,15 @@ import { Flag, Waves } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { OVER_KEY } from '../../kit/TouchPad';
 import type { MoveId } from '../engine/types';
+import { PointHand } from './PointHand';
+
+/**
+ * The keys' places, the same in every match: in the order the first league brings them, so a new one comes at the end
+ * and none ever moves. Where the tray has rows of three, the first two rows stay at the bottom, under the thumb, and
+ * the third comes over them.
+ */
+export const PLACES: readonly MoveId[] = ['fwd', 'back', 'hop', 'push', 'rest', 'tap', 'shove', 'brace', 'cheer'];
+const OVER = 6;
 
 /** One key of the tray, as the play screen works it out from the match. */
 export interface TrayKey {
@@ -16,6 +25,8 @@ export interface TrayKey {
   why: string | null;
   /** How it would end the match if it lands now, shown as a small splash or a white flag on the key; null when it would not. */
   ends: 'pond' | 'flag' | null;
+  /** Its place is kept, but there is nothing to press: the first matches show only what helps now. */
+  hidden?: boolean;
   /** The whole of it in words, for a screen reader. */
   label: string;
 }
@@ -46,7 +57,7 @@ export function MoveIcon({ id, className }: { id: MoveId; className?: string }) 
  * With the reader's text enlarged the words grow as far as the key has room for (`cqi`: a share of the key's width) and no
  * further, so a move can still be told from its neighbour.
  */
-export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count, label, boxRef, onPick }: {
+export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count, label, plain, point, still, boxRef, onPick }: {
   keys: readonly TrayKey[];
   /** At the picture's right side (a phone held sideways) instead of under it. */
   side: boolean;
@@ -62,6 +73,11 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
   /** Which turn of how many („3 / 42”): shown under the chip's words on a phone, where the bar above has no room for its numbers. */
   count: string;
   label: string;
+  /** The first matches: big signs and names alone, no chances yet. */
+  plain: boolean;
+  /** The move the hand shows, and whether the child has made it before; null for no hand. */
+  point: { move: MoveId; known: boolean } | null;
+  still: boolean;
   boxRef: RefObject<HTMLDivElement | null>;
   onPick(id: MoveId): void;
 }) {
@@ -81,16 +97,18 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
       <div role="group" aria-label={label} className={cn('pointer-events-auto mx-auto grid w-full max-w-5xl gap-1.5', side ? 'grid-cols-3' : 'grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none')}>
         {keys.map((k, i) => {
           const off = waiting || k.why !== null;
+          const place = PLACES.indexOf(k.id);
           return (
-            <Button key={k.id} type="button" variant="neutral" data-nav data-move={k.id} aria-disabled={off || undefined} aria-label={k.label} aria-keyshortcuts={String(i + 1)}
+            <Button key={k.id} type="button" variant="neutral" data-nav={k.hidden ? undefined : ''} data-move={k.id} aria-disabled={off || undefined} aria-label={k.label} aria-keyshortcuts={String(i + 1)}
               className={cn(OVER_KEY, '@container relative h-auto w-full min-w-0 flex-col gap-0 rounded-2xl px-1 py-1 tracking-normal normal-case', side ? 'min-h-[min(4rem,20.5vh)]' : 'min-h-[min(4rem,12vh)]',
-                k.why !== null ? 'opacity-45' : waiting && 'opacity-75', k.ends && 'border-success-text', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')}
+                k.why !== null ? 'opacity-45' : waiting && 'opacity-75', k.ends && 'border-success-text', place >= OVER && (side ? '-order-1' : 'max-lg:-order-1'), k.hidden && 'invisible', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')}
               onClick={() => onPick(k.id)}>
+              {plain && <MoveIcon id={k.id} className={cn(side ? 'size-[min(1.75rem,9vh)]!' : 'size-[min(2.25rem,7vh)]!', 'text-info-text')} />}
               <span className="flex max-w-full items-center gap-[min(0.25rem,3cqi)] text-[length:min(var(--text-caption),14cqi)] leading-tight font-extrabold text-heading">
-                {!side && <MoveIcon id={k.id} className="size-[min(1.25rem,20cqi)]! text-info-text" />}
+                {!side && !plain && <MoveIcon id={k.id} className="size-[min(1.5rem,22cqi)]! text-info-text" />}
                 <span className="min-w-0 truncate">{k.name}</span>
               </span>
-              <span className={cn('flex items-center leading-none', side ? 'gap-[min(0.25rem,4cqi)]' : 'gap-[min(0.375rem,5cqi)]')}>
+              {!plain && <span className={cn('flex items-center leading-none', side ? 'gap-[min(0.25rem,4cqi)]' : 'gap-[min(0.375rem,5cqi)]')}>
                 {side && <MoveIcon id={k.id} className="hidden size-[min(0.875rem,16cqi)]! text-info-text @min-[4.75rem]:block" />}
                 <span className={cn('font-black tabular-nums', side ? 'text-[length:min(var(--text-small),22cqi)]' : 'text-[length:min(var(--text-body),22cqi)]', k.chance >= 100 ? 'text-success-text' : k.chance >= 60 ? 'text-heading' : 'text-warning-text')}>{k.chance}%</span>
                 {k.cost > 0 && (
@@ -98,7 +116,8 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
                     <span className="inline-block size-[min(0.5rem,9cqi)] rounded-xs bg-blue-500" />{k.cost}
                   </span>
                 )}
-              </span>
+              </span>}
+              {point?.move === k.id && !off && <PointHand move={k.id} known={point.known} still={still} className="top-1/2 left-[58%]" />}
               {k.ends && (
                 <span data-ends={k.ends} className="absolute -top-2 right-1 grid size-6 place-items-center rounded-full bg-success-soft text-success-text [&_svg]:size-4 [&_svg]:stroke-[2.6]">
                   {k.ends === 'flag' ? <Flag aria-hidden /> : <Waves aria-hidden />}

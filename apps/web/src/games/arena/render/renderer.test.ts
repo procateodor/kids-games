@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { ANIMAL_IDS, GEAR, HATS, LOG_SPOTS, PALETTES, PATTERNS } from '../engine/data';
@@ -8,7 +8,7 @@ import { EMPTY_SAVE, cornerOf } from '../engine/save';
 import type { GameEvent, Look } from '../engine/types';
 import { POSES, drawContestant, drawGear, drawHat, drawPortrait, lily, newRig, setPose } from './art';
 import { readPalette } from './palette';
-import { ArenaRenderer } from './renderer';
+import { ArenaRenderer, wantSigs } from './renderer';
 import { drawSig, setSig } from './sig';
 import { drawBackdrop, drawCrowd, drawLog, newFrame, spotX } from './scene';
 
@@ -29,6 +29,9 @@ function fakeCanvas() {
 const BLEED: Bleed = { top: 92, right: 0, bottom: 0, left: 0 };
 const make = () => { const f = fakeCanvas(); return { r: new ArenaRenderer(f.canvas, readPalette(document.body)), ...f }; };
 const bad = (calls: Array<[string, number[]]>) => calls.filter(([, a]) => a.some((n) => typeof n === 'number' && !Number.isFinite(n)));
+
+// (a file apart, asked for by the first renderer)
+beforeAll(wantSigs);
 
 describe('The Tournament’s picture', () => {
   it('lays all nine spots of the log inside the box, clear of the tray, at every shape', () => {
