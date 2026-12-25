@@ -1,4 +1,5 @@
 import { GameSound } from '../../kit/sound';
+import { CONE_DOWN } from '../render/spin';
 
 /**
  * The Jet Car's own blips, on the shared ones (kit/sound.ts: the countdown, the click, win, lose and crash): a strawberry
@@ -20,6 +21,8 @@ export class JetSound extends GameSound {
   gate() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
   /** Past something by a hair: a small breath let out, falling. */
   near() { this.tone(900, 0.13, { type: 'sine', to: 560, gain: 0.07, delay: 0.03 }); }
+  /** The crash, and after it the cone that flew: it comes down on the road and hops once more (render/spin.ts). */
+  override crash() { super.crash(); CONE_DOWN.forEach((delay, i) => this.tone(640 - i * 110, 0.05, { type: 'triangle', to: 430, delay, gain: 0.1 - i * 0.04 })); }
   /** Against a kerb. */
   kerb() { this.tone(180, 0.09, { type: 'triangle', to: 110, gain: 0.12 }); this.tap(0.06); }
 }

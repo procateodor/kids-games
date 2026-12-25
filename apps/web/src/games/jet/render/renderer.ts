@@ -7,7 +7,9 @@ import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/type
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
-import { drawBar, drawCone, drawPlayerCar, drawRock, drawSurface, star, type CarLook, type Road } from './actors';
+import { drawBar, drawCone, drawPlayerCar, drawRock, drawWheel, drawSurface, star, type CarLook, type Road } from './actors';
+import { layRush, rushAt } from './rush';
+import { loseCone, loseWheel, spin, type Loose, type Spin } from './spin';
 import { drawPhew } from '../../kit/phew';
 import { Roadside, drawLife, type Mood, type View } from './scenery';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
@@ -115,9 +117,17 @@ export class JetRenderer {
   private crashAt = -1e9;
   /** The front wheels' turn, eased towards where the thrusters push. */
   private steer = 0;
-  private readonly look: CarLook = { left: false, right: false, flick: 1, steer: 0, dizzy: false, glad: false, lean: 0 };
+  /** How strong the wind of the drive blows (rush.ts). */
+  private rush = 0;
+  private readonly look: CarLook = { left: false, right: false, flick: 1, steer: 0, dizzy: false, glad: false, lean: 0, lost: 0 };
   private readonly road: Road = { u0: 0, u1: 0, top: 0, high: 0, zero: 0, cell: 1 };
   private puffAt = 0;
+  /** After a crash (spin.ts): the side it was hit on, the gate or the rock it hit, and where the car and what flew off it are. */
+  private side: -1 | 1 = 1;
+  private hitGate = -1;
+  private hitRock = -1;
+  private readonly spun: Spin = { press: 0, back: 0, across: 0, turn: 0, lift: 0 };
+  private readonly loose: Loose = { along: 0, across: 0, turn: 0, lift: 0, flat: 0 };
   private seed = 1;
   /** The camera's place along the road at this frame. */
   private cam = 0;
@@ -151,8 +161,9 @@ export class JetRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.steer = 0;
+    this.steer = this.rush = 0;
     this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = -1e9;
+    this.hitGate = this.hitRock = -1;
     this.closeTo = '';
     for (const g of this.passed) g.at = -1e9;
     this.tilt = 0;
@@ -260,6 +271,24 @@ export class JetRenderer {
     slot.on = true; slot.value = points; slot.text = `+${points}`; slot.color = color; slot.born = now; slot.big = big;
   }
 
+  /** What it ran into tells what it was: a barrier flies in splinters, a rock in chips. And the side it was hit on, which it spins towards. */
+  private met(x: number, y: number, s: GameState) {
+    const { pal } = this;
+    const half = PLAYER.wid / 2;
+    const gate = s.gates.find((g) => Math.abs(g.x - s.dist) < (GATE_LEN + PLAYER.len) / 2 && (s.y - half < g.lo || s.y + half > g.hi));
+    if (gate) {
+      this.hitGate = gate.id;
+      this.side = s.y < (gate.lo + gate.hi) / 2 ? -1 : 1;
+      this.burst(x, y + this.side * half, rgb(pal.danger), 14, 6, 0.12, true);
+      this.burst(x, y + this.side * half, pal.barrierLight, 12, 5, 0.11, true);
+      return;
+    }
+    const rock = s.rocks.find((r) => Math.abs(r.x - s.dist) < r.r + PLAYER.len / 2 && Math.abs(r.y - s.y) < r.r + half);
+    if (rock) { this.hitRock = rock.id; this.side = rock.y < s.y ? -1 : 1; }
+    this.burst(x, y, pal.rock, 14, 5.5, 0.12, true);
+    this.burst(x, y, pal.rockLight, 12, 4.5, 0.1, true);
+  }
+
   /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
   onEvents(events: readonly JetEvent[], s: GameState, now: number) {
     const { pal, cell } = this;
@@ -293,8 +322,7 @@ export class JetRenderer {
         case 'crash':
           this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
-          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
-          this.burst(e.x, e.y, pal.gold, 10, 4, 0.1, true);
+          this.met(e.x, e.y, s);
           break;
         case 'win':
           this.confetti(this.cfg!.width);
@@ -401,13 +429,14 @@ export class JetRenderer {
     // what lies on the road, then what drives on it
     for (const r of s.rocks) {
       const x = this.sx(r.x);
-      if (x > u0 - cell && x < u1 + cell) drawRock(ctx, pal, x, this.sy(r.y), r.r * cell, r.id);
+      if (x > u0 - cell && x < u1 + cell) drawRock(ctx, pal, x + (r.id === this.hitRock ? this.tremble(now) : 0), this.sy(r.y), r.r * cell, r.id);
     }
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
     const at = flowAt(s, share);
     for (const g of s.gates) this.drawGate(g, cfg.width, at, now);
+    this.drawRush(live ? rushAt(s.speed) : 0, dt, top, roadH);
     this.drawPlayer(s, now, dt);
 
     // sparks
@@ -611,28 +640,71 @@ export class JetRenderer {
     let since = g.passed ? 1e9 : -1;
     if (g.passed) for (const p of this.passed) if (p.x === g.x) since = now - p.at;
     const lamp = since >= 0 ? pal.lampGo : pal.lampWarn;
-    const swing = since < 0 || since > 1200 || this.reducedMotion ? 0 : Math.sin(since / 95) * Math.exp(-since / 330) * 0.13;
-    const cone = cell * 0.2 * (1 + Math.abs(swing) * 1.6);
+    const wind = since < 0 || since > 1200 || this.reducedMotion ? 0 : Math.sin(since / 95) * Math.exp(-since / 330) * 0.13;
+    const cone = cell * 0.2 * (1 + Math.abs(wind) * 1.6);
+    // the arm the car ran into is knocked round about its kerb, and its cone has flown (`drawLoose`)
+    const hit = g.id === this.hitGate && !this.reducedMotion ? (this.side < 0 ? 0 : 1) : -1;
+    const u = (now - this.crashAt) / 1000;
     for (let side = 0; side < 2; side++) {
+      const swing = side === hit ? 0.3 * (1 - Math.exp(-u * 14)) + 0.16 * Math.sin(u * 24) * Math.exp(-u * 5) : wind;
       const from = side ? hi : 0; const long = side ? width - hi : lo;
       const kerb = this.sy(side ? width : 0);
       ctx.save();
       if (swing) { ctx.translate(x, kerb); ctx.rotate(side ? swing : -swing); ctx.translate(-x, -kerb); }
       if (long > 0.05) drawBar(ctx, pal, x, this.sy(from), long * cell, thick, this.sy(0), glow, lamp);
       // (it stands on the barrier's end, not in the opening: what looks free is free)
-      drawCone(ctx, pal, x, this.sy(side ? hi : lo) + (side ? cone : -cone), cone);
+      if (side !== hit) drawCone(ctx, pal, x, this.sy(side ? hi : lo) + (side ? cone : -cone), cone);
       ctx.restore();
+      if (side === hit) {
+        const c = loseCone(u, this.side, this.loose);
+        // (it stays on the road)
+        this.drawLoose(this.sx(g.x) + c.along * cell, this.sy(clamp((side ? hi : lo) + (side ? 0.2 : -0.2) + c.across, 0.25, width - 0.25)), c, () => drawCone(ctx, pal, 0, 0, cone));
+      }
     }
+  }
+
+  /** The wind along the kerbs, eased in and out as the pace changes. */
+  private drawRush(rush: number, dt: number, top: number, roadH: number) {
+    this.rush += (rush - this.rush) * Math.min(1, dt * 5);
+    if (this.reducedMotion || this.rush < 0.02) return;
+    const { ctx, cell } = this;
+    ctx.strokeStyle = this.pal.barrierLight; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, cell * 0.045);
+    ctx.globalAlpha = Math.min(1, this.rush * 4) * 0.6;
+    ctx.beginPath();
+    layRush(ctx, this.rush, this.cam, this.u0, this.u1, top, roadH, cell);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** A shake that dies away, after a crash (CSS px). */
+  private tremble(now: number) {
+    const u = (now - this.crashAt) / 1000;
+    return this.reducedMotion || u > 0.8 ? 0 : Math.sin(u * 50) * Math.exp(-u * 7) * this.cell * 0.09;
+  }
+
+  /** Something thrown off in a crash: the higher it is, the nearer to the eye. */
+  private drawLoose(x: number, y: number, at: Loose, draw: () => void) {
+    const { ctx } = this;
+    const near = 1 + at.lift * 0.45;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(at.turn); ctx.scale(near, near);
+    draw();
+    ctx.restore();
   }
 
   private drawPlayer(s: GameState, now: number, dt: number) {
     const { ctx, pal, cell } = this;
-    const y = this.across;
-    const x = this.sx(this.cam);
     const L = PLAYER.len * cell;
     const wid = PLAYER.wid * cell;
     const still = this.reducedMotion;
     const crashed = s.status === 'lost' && s.cause === 'obstacle';
+    // (thrown back from what it ran into, off its wheels for a moment, and spinning out)
+    const since = (now - this.crashAt) / 1000;
+    const spun = crashed && !still ? spin(since, this.side, this.spun) : null;
+    const half = PLAYER.wid / 2;
+    const y = spun ? clamp(this.across + spun.across, half, this.cfg!.width - half) : this.across;
+    const x = this.sx(this.cam - (spun?.back ?? 0));
+    const turn = this.tilt + (spun?.turn ?? 0);
     const hurt = clamp01(1 - (now - this.hurtAt) / 500);
     const bump = still ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
     const live = s.status === 'playing';
@@ -647,17 +719,28 @@ export class JetRenderer {
         if (s.left) behind(-0.37, 1.05, 0.075 + this.rand() * 0.05, 320, pal.puff, -0.8);
         if (s.right) behind(0.37, 1.05, 0.075 + this.rand() * 0.05, 320, pal.puff, 0.8);
         if (this.place === 2) behind(this.rand() < 0.5 ? -0.3 : 0.3, 0.6, 0.07 + this.rand() * 0.08, 460, pal.stones.gravel, 0);
-      } else if (crashed) this.puff(0.35 + this.rand() * 0.2, y + (this.rand() - 0.5) * 0.3, 0.7, (this.rand() - 0.5) * 0.6, 900, 0.12 + this.rand() * 0.09, pal.rockLight);
+      } else if (spun) {
+        // (from under its bonnet, wherever that points)
+        const nose = PLAYER.len * 0.36;
+        this.puff(Math.cos(turn) * nose - spun.back + (this.rand() - 0.5) * 0.2, y + Math.sin(turn) * nose + (this.rand() - 0.5) * 0.2, 0.6, (this.rand() - 0.5) * 0.6, 900, 0.12 + this.rand() * 0.09, pal.rockLight);
+      }
+    }
+
+    if (spun) {
+      const w = loseWheel(since, this.side, this.loose);
+      this.drawLoose(this.sx(this.cam + PLAYER.len * 0.27 + w.along), this.sy(clamp(this.across + this.side * half + w.across, 0.2, this.cfg!.width - 0.2)), w, () => drawWheel(ctx, pal, cell * 0.17, w.flat));
     }
 
     ctx.save();
     ctx.translate(x, this.sy(y));
-    ctx.rotate(this.tilt + (crashed && !still ? 0.22 * clamp01((now - this.crashAt) / 260) : 0));
-    const hop = this.marks.hop(now, still);
-    ctx.scale(hop * (1 + bump * 0.06), hop * (1 + bump * 0.1));
-    // its shadow on the road, always to the screen's lower right
+    ctx.rotate(turn);
+    const hop = this.marks.hop(now, still) * (1 + (spun?.lift ?? 0) * 0.16);
+    const press = (spun?.press ?? 0) * 0.17;
+    ctx.scale(hop * (1 + bump * 0.06 - press), hop * (1 + bump * 0.1 + press * 0.6));
+    // its shadow on the road, always to the screen's lower right (further off while it is in the air)
+    const up = 1 + (spun?.lift ?? 0) * 2.6;
     ctx.save();
-    ctx.rotate(-this.tilt); ctx.translate(-cell * 0.1, cell * 0.09); ctx.rotate(this.tilt);
+    ctx.rotate(-turn); ctx.translate(-cell * 0.1 * up, cell * 0.09 * up); ctx.rotate(turn);
     ctx.fillStyle = pal.roadShade;
     ctx.beginPath(); ctx.roundRect(-L * 0.5, -wid * 0.44, L, wid * 0.88, wid * 0.32); ctx.fill();
     ctx.restore();
@@ -667,9 +750,9 @@ export class JetRenderer {
     this.steer += (((live && s.left ? 1 : 0) - (live && s.right ? 1 : 0)) * 0.38 - this.steer) * Math.min(1, dt * 14);
     const { look } = this;
     look.left = live && s.left; look.right = live && s.right;
-    look.flick = still ? 1 : 0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13);
+    look.flick = still ? 1 : (0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13)) * (1 + 0.45 * this.rush);
     look.steer = still ? 0 : this.steer; look.lean = still ? 0 : -this.steer * 2.4;
-    look.dizzy = crashed; look.glad = s.status === 'won';
+    look.dizzy = crashed; look.glad = s.status === 'won'; look.lost = spun ? this.side : 0;
     drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);
     ctx.globalAlpha = 1;
     if (crashed) {

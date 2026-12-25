@@ -202,3 +202,45 @@ describe('what is drawn is what is met', () => {
     }
   });
 });
+
+describe('a crash', () => {
+  /** The drive has just ended against the left arm of a gate: what is drawn so many ms later. */
+  const crash = (still: boolean) => {
+    const cfg = configFromLevel(LEVELS[0]!, 7);
+    const f = fakeCanvas();
+    const r = new JetRenderer(f.canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.reducedMotion = still;
+    r.resize(390, 560, 2);
+    const s = createGame(cfg);
+    s.items = []; s.rocks = [];
+    s.dist = 20; s.y = 1.2;
+    s.gates = [{ id: 1, x: 20 + PLAYER.len / 2, mid: 2.5, open: 1.8, amp: 0, rate: 0, phase: 0, lo: 1.6, hi: 3.4, passed: false }];
+    r.draw(s, 1, 984);
+    s.status = 'lost'; s.cause = 'obstacle';
+    r.onEvents([{ type: 'crash', cause: 'obstacle', x: 20.6, y: 1.2 }], s, 1000);
+    const cell = Reflect.get(r, 'cell') as number;
+    const line = cell * ((Reflect.get(r, 'at') as number) + PLAYER.len / 2);
+    return (ms: number) => {
+      f.calls.length = 0;
+      r.draw(s, 1, 1000 + ms);
+      const turns = f.calls.filter(([k]) => k === 'rotate').map(([, a]) => Math.abs(a[0]!));
+      // the feet of the cones that still stand on the gate's own line
+      const feet = f.calls.filter(([k, a]) => k === 'roundRect' && Math.abs(a[0]! + a[2]! / 2 - line) < 0.01 && a[2] === a[3] && a[2]! > cell * 0.35).length;
+      const wrong = f.calls.flatMap(([, a]) => a).filter((n) => typeof n === 'number' && !Number.isFinite(n)).length;
+      expect(wrong).toBe(0);
+      return { turn: Math.max(0, ...turns.filter((a) => a < 3)), feet };
+    };
+  };
+
+  it('throws the car round and the cone off the barrier it hit; with reduced motion both stay where they were', () => {
+    const at = crash(false);
+    expect(at(0).turn).toBeLessThan(0.2);
+    for (let ms = 16; ms < 700; ms += 16) at(ms);
+    const late = at(700);
+    expect(late.turn).toBeGreaterThan(1.5);
+    expect(late.feet).toBe(1);
+    const calm = crash(true);
+    for (const ms of [0, 300, 700, 1090]) expect(calm(ms)).toEqual({ turn: 0, feet: 2 });
+  });
+});
