@@ -74,7 +74,9 @@ if (process.env.VITE_PLATFORM !== 'on') {
   // Progress sync too (doc 13 Phase 15): the outbox and the cursors exist only in the platform build; so do the
   // board's pairing and its device record (Phase 16); entitlements, the token check (jose), the plus cache and the
   // offline pack (Phase 17); error reporting and its relay (Phase 20).
-  const api = readdirSync(assets).filter((f) => f.endsWith('.js') && /\/api\/v1|X-Client-Version|QueryClient|poiana\.outbox\.v1|poiana\.sync\.v1|poiana\.device\.v1|devices\/pairings|uqr|poiana\.entitlements\.v1|poiana\.pack\.v1|poiana-plus-v1|content\/manifest|ERR_JWS_|ERR_JWKS_|telemetry\/errors|__SENTRY__/.test(readFileSync(join(assets, f), 'utf8')));
+  // (a built file's name ends in eight random letters, and „canvas-DWiKuqr1.js” read as the QR library: they are left out)
+  const named = (js: string) => js.replace(/-[\w-]{8}(?=\.js\b)/g, '');
+  const api = readdirSync(assets).filter((f) => f.endsWith('.js') && /\/api\/v1|X-Client-Version|QueryClient|poiana\.outbox\.v1|poiana\.sync\.v1|poiana\.device\.v1|devices\/pairings|uqr|poiana\.entitlements\.v1|poiana\.pack\.v1|poiana-plus-v1|content\/manifest|ERR_JWS_|ERR_JWKS_|telemetry\/errors|__SENTRY__/.test(named(readFileSync(join(assets, f), 'utf8'))));
   if (api.length) { console.error(`platform code in the off build: ${api.join(', ')}`); process.exit(1); }
   console.log('platform    none in the off build');
 }

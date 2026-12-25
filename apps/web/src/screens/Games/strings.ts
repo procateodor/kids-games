@@ -68,7 +68,7 @@ export interface GamesStrings {
   goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
   streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
-  league: { title: (tier: string) => string; ends: string; endsToday: string; promote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; /** Among the first three of the last league, where nobody moves up. */ podium: (place: number, tier: string) => string; gems: (n: number) => string };
+  league: { title: (tier: string) => string; ends: string; /** On Friday, on Saturday, on Sunday. */ endsInTwo: string; endsTomorrow: string; endsToday: string; /** Beside `endsToday`, by day. */ hoursLeft: (n: number) => string; promote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; /** Among the first three of the last league, where nobody moves up. */ podium: (place: number, tier: string) => string; gems: (n: number) => string };
   quests: { title: string; claim: string; claimed: string; resets: string; /** The key to the game a quest is done in. */ play: (game: string) => string; /** All three chests open. */ allDone: string; ready: (n: number) => string; /** Yesterday's unopened chests gave their gems by themselves. */ late: (gems: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
   pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; /** The boosts of the endless runs, the third thing gems buy. */ boosts: string; boostsAbout: string; boostsPlay: (game: string) => string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
@@ -214,7 +214,8 @@ const ro: GamesStrings = {
   },
   league: {
     title: (tier) => `Liga ${tier}`,
-    ends: 'Se termină duminică seara', endsToday: 'Se termină în seara asta',
+    ends: 'Se termină duminică seara', endsInTwo: 'Se termină peste 2 zile', endsTomorrow: 'Se termină mâine seară', endsToday: 'Se termină în seara asta',
+    hoursLeft: (n) => (n === 1 ? 'încă o oră' : `încă ${roCount(n, 'oră', 'ore')}`),
     promote: 'Urcă în liga următoare',
     you: 'Tu',
     unranked: 'Termină un nivel și intri în clasament.',
@@ -407,7 +408,8 @@ const en: GamesStrings = {
   },
   league: {
     title: (tier) => `${tier} League`,
-    ends: 'Ends on Sunday evening', endsToday: 'Ends this evening',
+    ends: 'Ends on Sunday evening', endsInTwo: 'Ends in 2 days', endsTomorrow: 'Ends tomorrow evening', endsToday: 'Ends this evening',
+    hoursLeft: (n) => `${enCount(n, 'hour', 'hours')} left`,
     promote: 'Moves up to the next league',
     you: 'You',
     unranked: 'Finish a level to join the table.',

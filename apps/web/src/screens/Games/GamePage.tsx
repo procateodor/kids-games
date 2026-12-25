@@ -15,7 +15,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
 import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
-import { Fact } from './Fact';
+import { Fact, OutOf } from './Fact';
 import { usePinnedTint } from './headerTint';
 import Meet from './Meet';
 import { NextUp } from './NextUp';
@@ -140,10 +140,10 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       {fresh ? <Meet game={game} progress={p} locale={locale} still={still} /> : (
         <section aria-labelledby="progress-title" className="grid gap-3">
           <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-          <dl className={cn('grid gap-3 max-[359px]:gap-2', module.endless ? 'grid-cols-3' : 'grid-cols-2', 'max-[19rem]:grid-cols-1')}>
-            <Fact icon={<FinishIcon />} label={s.game.levels} value={`${p.done}/${p.total}`} />
-            <Fact icon={<StarIcon />} label={s.game.stars} value={`${p.stars}/${p.maxStars}`} />
-            {module.endless && <Fact icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
+          <dl className="flex flex-wrap gap-3 max-[359px]:gap-1.5">
+            <Fact icon={<FinishIcon />} label={s.game.levels} value={<OutOf n={p.done} of={p.total} />} slim={!!module.endless} />
+            <Fact icon={<StarIcon />} label={s.game.stars} value={<OutOf n={p.stars} of={p.maxStars} />} slim={!!module.endless} />
+            {module.endless && <Fact slim icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
           </dl>
         </section>
       )}
