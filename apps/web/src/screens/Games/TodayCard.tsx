@@ -98,7 +98,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const { next } = growth;
   return (
     <section aria-label={s.label} data-today={mood} className="slab-border rounded-2xl bg-success-soft">
-      <Glade who={who} pose={POSE[mood]} guest={mood === 'first' ? null : guestOf(who, now)} line={`${heading} ${grew || lead}`} growth={growth} fresh={new Set(came.map((t) => t.id))} now={now} locale={locale} still={still} />
+      <Glade who={who} pose={POSE[mood]} guest={mood === 'first' ? null : guestOf(who, now, growth.next?.thing.id)} line={`${heading} ${grew || lead}`} growth={growth} fresh={new Set(came.map((t) => t.id))} now={now} locale={locale} still={still} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4 pt-3 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* (a phone on its side has no room for the meadow: the friend alone, beside the words) */}

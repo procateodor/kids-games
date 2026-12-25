@@ -104,7 +104,7 @@ export function Games() {
         <p className="max-w-prose text-body-lg text-muted-foreground max-sm:hidden">{s.hub.lead}</p>
       </header>
       {/* (a week just gone, one good picture and one key; then what to play today) */}
-      {news && data.xp.total > 0 ? <Suspense fallback={<div className="h-[36rem]" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
+      {news && data.xp.total > 0 ? <Suspense fallback={<div className="slab-border h-[30rem] rounded-2xl bg-card" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
         <>
           <LeagueNews data={data} locale={locale} still={still} onlyUp />
           <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />

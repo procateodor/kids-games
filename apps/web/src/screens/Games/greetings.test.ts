@@ -27,4 +27,12 @@ describe('what a friend says on the way in', () => {
       }
     }
   });
+
+  it('the guest never stands over the next thing and its number', () => {
+    for (let d = 1; d < 5; d++) {
+      const now = new Date(2027, 2, d, 12).getTime();
+      expect(guestOf('oac', now, 'bridge').side).toBe('left');
+      expect(guestOf('oac', now, 'hive').side).toBe('right');
+    }
+  });
 });

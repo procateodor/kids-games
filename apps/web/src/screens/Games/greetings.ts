@@ -1,6 +1,6 @@
 import { CHARACTER_IDS, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { dayCount, skyAt } from './growth';
+import { dayCount, skyAt, type ThingId } from './growth';
 
 /**
  * What a friend says as a child comes to the games on an ordinary day: three each, one after another by the calendar.
@@ -20,14 +20,17 @@ const LINES: Record<CharacterId, Record<Locale, readonly [string, string, string
 export const greeting = (who: CharacterId, now: number, locale: Locale): string => LINES[who][locale][dayCount(now) % 3]!;
 
 export interface Guest { who: CharacterId; pose: Pose; side: 'left' | 'right'; /** The sun and the cloud stay up in the sky. */ up: boolean }
+/** The things that stand low at the meadow's two edges (Meadow.tsx, PLACE), where a guest would stand. */
+const AT_LEFT: readonly ThingId[] = ['hive', 'mushroom', 'birdhouse', 'apples'];
+const AT_RIGHT: readonly ThingId[] = ['pond', 'bridge', 'swing', 'treehouse'];
 const DOING: readonly Pose[] = ['wave', 'cheer', 'think', 'point', 'idle'];
 
-/** Who else is in the meadow today, beside the friend who speaks: another one each day, somewhere else, asleep once it is night. */
-export function guestOf(host: CharacterId, now: number): Guest {
+/** Who else is in the meadow today, beside the friend who speaks: another one each day, somewhere else, asleep once it is night; never over `next`, what comes to the meadow next, with its number. */
+export function guestOf(host: CharacterId, now: number, next?: ThingId): Guest {
   const day = dayCount(now);
   const night = skyAt(now).phase === 'night';
   // (no sun by night)
   const others = CHARACTER_IDS.filter((c) => c !== host && !(night && c === 'sori'));
   const who = others[day % others.length]!;
-  return { who, pose: night ? 'sleep' : DOING[day % DOING.length]!, side: day % 2 ? 'left' : 'right', up: who === 'sori' || who === 'nori' };
+  return { who, pose: night ? 'sleep' : DOING[day % DOING.length]!, side: next && AT_LEFT.includes(next) ? 'right' : (next && AT_RIGHT.includes(next)) || day % 2 ? 'left' : 'right', up: who === 'sori' || who === 'nori' };
 }
