@@ -881,7 +881,7 @@ describe('what a level is worth', () => {
       expect(goalProgress(s).value).toBe(0);
       expect(shownProgress(s)).toBeGreaterThan(0);
       let last = shownProgress(s);
-      for (const sp of s.friend.spots) { sp.stage = STAGE.clean; expect(shownProgress(s)).toBeGreaterThanOrEqual(last); last = shownProgress(s); }
+      for (const sp of s.friend.spots) { sp.stage = STAGE.clean; s.spotsDone++; expect(shownProgress(s)).toBeGreaterThanOrEqual(last); last = shownProgress(s); }
       expect(last).toBeLessThanOrEqual(goalProgress(s).max);
     }
   });
