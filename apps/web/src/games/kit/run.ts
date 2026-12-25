@@ -570,7 +570,8 @@ export function useAnnouncer(): { said: string; say(text: string, force?: boolea
     const now = performance.now();
     if (!force && now - last.current < 3500) return;
     last.current = now;
-    setSaid(text);
+    // (the same words again are news too: a region that does not change is not read)
+    setSaid((was) => (was === text ? `${text}\u00a0` : text));
   };
   return { said, say };
 }

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { safeStorage } from '@/platform/storage/safeStorage';
+import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 
 /**
  * What the games hub remembers on the device (D-168): the child's favourite games, the order last chosen for the list,
@@ -92,3 +92,4 @@ export const useHub = create<HubStore>()(
     },
   ),
 );
+keepTogether(useHub);
