@@ -66,6 +66,33 @@ export function roundCorner(room: Room, b: { x: number; y: number }, dx: number,
   return false;
 }
 
+/**
+ * With a room washed and its gate open, a block between the hero and the gate is no longer a place to stand behind but
+ * only in the way (D-233): pushed straight at, the hero goes round it by the nearer end, never further than it walks in
+ * a step (dx, dy). Only for a way that is the gate's own. Returns whether it moved.
+ */
+export function roundToGate(room: Room, b: { x: number; y: number }, dx: number, dy: number, r: number): boolean {
+  const main = room.wide ? dx : -dy;
+  if (main <= 0 || main < Math.abs(room.wide ? dy : dx)) return false;
+  const [ax, ay] = room.wide ? [main, 0] : [0, -main];
+  let best = 0;
+  let near = Infinity;
+  for (const way of [1, -1]) {
+    for (let off = 0.04; off < near && off <= ROUND; off += 0.04) {
+      const x = b.x + (room.wide ? 0 : way * off);
+      const y = b.y + (room.wide ? way * off : 0);
+      if (blocked(room, x, y, r, true)) break;
+      if (!blocked(room, x + ax, y + ay, r, true)) { near = off; best = way; }
+    }
+  }
+  if (!best) return false;
+  const step = best * Math.min(near, main);
+  if (room.wide) b.y += step; else b.x += step;
+  return true;
+}
+/** How far aside a way to the gate is looked for (cells). */
+const ROUND = 4;
+
 /** Whether nothing solid stands between two places (a stream's way; ponds and bushes do not count). */
 export function sight(room: Room, x0: number, y0: number, x1: number, y1: number): boolean {
   const d = Math.hypot(x1 - x0, y1 - y0);

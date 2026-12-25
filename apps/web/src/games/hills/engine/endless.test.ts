@@ -77,4 +77,22 @@ describe('an endless run', () => {
     expect(tops[0]!.type === 'summit' && tops[0]!.x).toBeGreaterThan(START_X + 600);
     expect(flatTop).toBeLessThan(0.01);
   });
+
+  it('on a calm one its nose comes down at a hill every time the gas is let go (D-233)', () => {
+    /** The gas held until the car is up on its tail, then let go; again and again in one place: how often it was saved. */
+    const saves = (d: Difficulty) => {
+      const s = createGame(configForEndless(d, 3));
+      s.land = { x0: 0, ys: Array.from({ length: 4000 }, () => 0), patches: [] };
+      s.items = []; s.logs = [];
+      let n = 0;
+      for (let go = 0; go < 6 && s.status === 'playing'; go++) {
+        Object.assign(s, parked(s.land, START_X), { far: START_X });
+        while (s.status === 'playing' && -s.a < 1.3) { setPedal(s, 1); tick(s); }
+        for (let i = 0; i < 160 && s.status === 'playing'; i++) { setPedal(s, 0); n += tick(s).filter((e) => e.type === 'saved').length; }
+      }
+      return [n, s.status];
+    };
+    expect(saves('calm')).toEqual([6, 'playing']);
+    expect(saves('classic')).toEqual([2, 'lost']);
+  });
 });

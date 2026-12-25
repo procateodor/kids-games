@@ -82,6 +82,8 @@ export interface ShellStrings {
   goOn: string;
   next: string;
   playAgain: string;
+  /** The key to the calm pace, after a very short run at another (D-233). */
+  calmer: string;
   backToMap: string;
   won: string;
   /** An endless run that won a heart back, on its card. */
@@ -181,6 +183,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     goOn: 'Mai departe',
     next: 'Nivelul următor',
     playAgain: 'Joacă din nou',
+    calmer: 'Mai liniștit',
     backToMap: 'Înapoi la hartă',
     won: 'Nivel terminat!',
     heartWon: 'Ai câștigat o inimă!',
@@ -272,6 +275,7 @@ export const SHELL_STRINGS: Record<Locale, ShellStrings> = {
     goOn: 'Go on',
     next: 'Next level',
     playAgain: 'Play again',
+    calmer: 'A calmer pace',
     backToMap: 'Back to the map',
     won: 'Level complete!',
     heartWon: 'You won a heart!',

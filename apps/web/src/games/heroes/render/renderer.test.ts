@@ -106,6 +106,30 @@ describe('the field’s shape', () => {
     }
   });
 
+  it('slides across after a team that a big Grump has driven to the edge: everyone whole with their bar, the crowd in the middle; it glides there (D-233)', () => {
+    const { r } = make();
+    r.resize(390, 724, 2, BLEED);
+    r.setRooms(0, 132);
+    const s = createGame(configFromLevel(levelById('u2-8')!));
+    bestTeam(s); ready(s);
+    const whole = r.x0;
+    let now = 0;
+    const draw = (frames: number) => { for (let i = 0; i < frames; i++) r.draw(s, 1, (now += 16)); };
+    draw(2);
+    const before = r.x0;
+    for (const u of s.units) { u.x = u.px = u.side ? (u.boss >= 0 ? 3 : 3.4) : 0.6 + 0.3 * u.slot; }
+    draw(1);
+    expect(Math.abs(r.x0 - before)).toBeLessThan(6);
+    draw(300);
+    for (const u of s.units) if (u.alive && !u.side) expect(r.px(u.x, u.y), u.hero).toBeGreaterThan(r.size * 0.9);
+    const xs = s.units.filter((u) => u.alive).map((u) => r.px(u.x, 1));
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(195, 0);
+    // a team spread over the whole field is seen as before
+    for (const u of s.units) u.x = u.px = u.side ? 11 : 1;
+    draw(400);
+    expect(r.x0).toBeCloseTo(whole, 0);
+  });
+
   it('staggers sideways the heroes who come to stand in one place, so nobody nearer hides the one behind: on a phone held sideways too', () => {
     let seen = 0;
     for (const [name, w, h, room] of SCREENS) {

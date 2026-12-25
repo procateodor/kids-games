@@ -1,9 +1,9 @@
 import { useContext, useDeferredValue, useEffect, useId, useRef } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn, formatCount } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
-import { BackToPath, EarnedXp, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
+import { BackToPath, CalmPace, EarnedXp, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
@@ -113,6 +113,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const passed = useContext(RivalPassed);
   const rival = !heart && passed;
   const celebrate = useThrown(newBest && !still);
+  const calm = useContext(CalmPace);
   return (
     <Panel labelledBy={id} describedBy={`${id}why ${id}good ${id}stats`} sudden="result">
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
@@ -150,6 +151,8 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
         </dl>
         <div className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
+          {/* (a snail says it to a child who cannot read yet; the focus and Enter stay with playing again) */}
+          {calm && <Button size="lg" variant="quiet" data-calm-pace="" className={cn(KEY, '[&_svg]:size-8!')} leading={<Snail aria-hidden />} onClick={calm}>{t.calmer}</Button>}
           <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
