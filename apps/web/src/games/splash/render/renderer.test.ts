@@ -10,7 +10,8 @@ import { BASE_LOADOUT, HERO_IDS, ITEM_IDS } from '../engine/save';
 import type { GameEvent, GameState } from '../engine/types';
 import { drawItem } from '../camp/itemArt';
 import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling, drawPick, drawSprite } from './art';
-import { drawSkill } from './skillArt';
+import { Garden } from './garden';
+import { GAIN_MS, drawGain, drawSkill } from './skillArt';
 import { drawBoss } from './bossArt';
 import { readPalette } from './palette';
 import { buildRoom } from '../engine/rooms';
@@ -21,7 +22,7 @@ import { CORNER, FIT_UNIT, HERO_MIN, HERO_TILES, MIN_UNIT, SplashRenderer } from
 function fakeContext() {
   const calls: Array<[string, number[]]> = [];
   const ctx = new Proxy({} as Record<string | symbol, unknown>, {
-    get: (t, k) => (k in t ? t[k] : (...a: number[]) => { calls.push([String(k), a]); }),
+    get: (t, k) => (k in t ? t[k] : k === 'measureText' ? () => ({ width: 80 }) : (...a: number[]) => { calls.push([String(k), a]); }),
     set: (t, k, v) => { t[k] = v; return true; },
   });
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
@@ -270,5 +271,119 @@ describe('Splash Trail’s picture', () => {
     for (const id of ITEM_IDS) { const before = calls.length; drawItem(ctx, id, 40, p); expect(calls.length - before).toBeGreaterThan(3); }
     drawSprite(ctx, 14, 1, p);
     expect(sound(calls)).toBe(true);
+  });
+});
+
+describe('what the child does is seen on the trail', () => {
+  const FLOOR = 0;
+  /** A room of a trail, empty, and a hero standing in the middle of it. */
+  const quiet = (id = 'u2-3') => { const s = createGame(configFromLevel(levelById(id)!)); s.muds.length = 0; s.marks.length = 0; return s; };
+  const garden = () => {
+    const s = quiet();
+    const { ctx, calls } = fakeContext();
+    let baked = 0;
+    const bed = { unit: 38, made: 1, X: (x: number) => x * 38, Y: (y: number) => y * 38, bake: (paint: (c: CanvasRenderingContext2D) => void) => { baked++; paint(ctx); return true; } };
+    const g = new Garden();
+    const p = pal();
+    const show = (now: number) => { calls.length = 0; g.draw(ctx, bed, s.room, 0, p.grounds[0]!, p, now, false); return calls.length; };
+    show(0);
+    return { s, g, bed, show, calls, baked: () => baked };
+  };
+  const washed = (x: number, y: number, boss = -1): GameEvent => ({ type: 'wash', x, y, r: 0.4, boss, kind: 'blob', points: 10 } as GameEvent);
+  const floorOf = (s: GameState) => { const at: Array<[number, number]> = []; for (let r = 0; r < s.room.h; r++) for (let c = 0; c < s.room.w; c++) if (s.room.cells[r * s.room.w + c] === FLOOR) at.push([c + 0.5, r + 0.5]); return at; };
+
+  it('something grows where a Mudling was washed, on the bare floor only, and is painted once into the room’s kept picture', () => {
+    const { s, g, bed, show, baked } = garden();
+    const [x, y] = floorOf(s)[20]!;
+    g.told([washed(x, y)], 1000);
+    expect(g.size).toBe(1);
+    const wall = s.room.cells.findIndex((c) => c !== FLOOR);
+    g.told([washed((wall % s.room.w) + 0.5, Math.floor(wall / s.room.w) + 0.5)], 1000);
+    expect(g.size).toBe(1);
+    expect(show(1400)).toBeGreaterThan(5);
+    expect(baked()).toBe(0);
+    show(2500);
+    expect(baked()).toBe(2);
+    // from then on it costs nothing, until the kept picture is made anew
+    expect(show(2600)).toBe(0);
+    bed.made++;
+    show(2700);
+    expect(baked()).toBe(4);
+  });
+
+  it('a clean room turns green, thinly on the way and thickly at the trail’s end; the way out stays plain, and the next room begins bare', () => {
+    const thin = garden();
+    thin.g.told([{ type: 'clear', room: 1, last: false } as GameEvent], 1000);
+    const thick = garden();
+    thick.g.told([{ type: 'clear', room: 5, last: true } as GameEvent], 1000);
+    const floor = floorOf(thin.s).length;
+    expect(thin.g.size).toBeGreaterThan(floor * 0.12);
+    expect(thin.g.size).toBeLessThan(floor * 0.45);
+    expect(thick.g.size).toBeGreaterThan(floor * 0.55);
+    thin.show(9000);
+    const other = quiet('u2-4');
+    const p = pal();
+    thin.g.draw(fakeContext().ctx, thin.bed, other.room, 0, p.grounds[0]!, p, 9100, false);
+    expect(thin.g.size).toBe(0);
+  });
+
+  it('a big one’s name stands on the picture as its room begins and is gone before its first move can be told; the ground is dusky while it is about', async () => {
+    const { r, calls } = make();
+    r.resize(390, 620, 2, BLEED);
+    const s = quiet('u1-8');
+    spawnMud(s, 'blob', 0, 5, 3, 1);
+    r.draw(s, 1, 0);
+    // (its picture has not come yet: the screen says the name beside the bar)
+    expect(r.announce('Balta', 0)).toBe(false);
+    await import('./bossArt');
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(r.announce('Balta', 1000)).toBe(true);
+    const words = (now: number) => { calls.length = 0; r.draw(s, 1, now); return calls.filter(([k]) => k === 'fillText').length; };
+    expect(words(1900)).toBe(5);
+    expect(sound(calls)).toBe(true);
+    expect(words(1000 + (54 + 50) * (1000 / 60))).toBe(0);
+    const dark = () => calls.filter(([k, a]) => k === 'fill' && String(a[0]) === 'evenodd').length;
+    expect(dark()).toBe(2);
+    s.muds.length = 0;
+    for (let i = 0; i < 80; i++) words(4000 + i * 50);
+    expect(dark()).toBe(0);
+  });
+
+  it('mud that comes down beside a hero who had just stood there is a dodge: told once, and not when it hit or was never near', () => {
+    const land = (x: number, y: number): GameEvent => ({ type: 'land', x, y, r: 0.85, water: false });
+    const run = (away: number, stood: boolean, hit = false): number => {
+      const { r } = make();
+      let n = 0;
+      r.onDodge = () => { n++; };
+      r.resize(390, 620, 2, BLEED);
+      const s = quiet();
+      const h = s.hero;
+      const at = { x: h.x, y: h.y };
+      if (stood) s.marks.push({ x: at.x, y: at.y, r: 0.85, t: 10, total: 60, kind: 'ball', fx: at.x, fy: at.y, owner: 0 });
+      r.draw(s, 1, 1000);
+      s.marks.length = 0;
+      h.x = h.px = at.x + away;
+      r.draw(s, 1, 1300);
+      r.onEvents([...(hit ? [{ type: 'splat', x: h.x, y: h.y, left: 2, saved: false } as GameEvent] : []), land(at.x, at.y), land(at.x, at.y)], 1310);
+      return n;
+    };
+    expect(run(1.3, true)).toBe(1);
+    expect(run(1.3, false)).toBe(0);
+    expect(run(0.3, true)).toBe(0);
+    expect(run(1.3, true, true)).toBe(0);
+    expect(run(4, true)).toBe(0);
+  });
+
+  it('a new skill’s picture goes into the hero and leaves nothing behind', () => {
+    for (const still of [false, true]) for (const id of SKILL_IDS) {
+      const { ctx, calls } = fakeContext();
+      for (let t = 0; t < GAIN_MS; t += 90) drawGain(ctx, id, 100, 100, 22, 38, t, pal(), still);
+      expect(calls.length, id).toBeGreaterThan(60);
+      expect(sound(calls), id).toBe(true);
+      calls.length = 0;
+      drawGain(ctx, id, 100, 100, 22, 38, GAIN_MS, pal(), still);
+      drawGain(ctx, id, 100, 100, 22, 38, -1, pal(), still);
+      expect(calls.length, id).toBe(0);
+    }
   });
 });

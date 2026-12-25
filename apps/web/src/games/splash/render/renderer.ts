@@ -5,14 +5,16 @@ import type { StageRenderer } from '../../kit/session';
 import { FADE_STEPS, ORBIT, targetOf } from '../engine/game';
 import { FLIGHT, currentMove, shielded } from '../engine/mud';
 import { endlessPlace } from '../engine/rooms';
-import { BUSH, POND, WALL, type GameEvent, type GameState, type HeroId, type Mud, type Room } from '../engine/types';
+import { BUSH, POND, WALL, type GameEvent, type GameState, type HeroId, type Mud, type Room, type SkillId } from '../engine/types';
 import { blocked, cellAt, gateOf } from '../engine/world';
 import { bubbleShape, drawHero, drawLeaf, drawMudling, drawPick, drawSprite, type HeroPose, type MudPose } from './art';
+import type * as BossArt from './bossArt';
+import type { Garden } from './garden';
 import type { Ground, Palette } from './palette';
 import type { PlaceArt } from './places';
+import type { drawGain as DrawGain } from './skillArt';
 
 type Ctx = CanvasRenderingContext2D;
-type BossArt = (ctx: Ctx, id: number, r: number, p: Readonly<MudPose>, pal: Palette) => void;
 
 /**
  * A room is shown whole, with no following, wherever its tiles can be at least this many CSS pixels: every phone the
@@ -86,15 +88,37 @@ export class SplashRenderer implements StageRenderer<Palette> {
   private sprayAt = -1e9;
   private splatAt = -1e9;
   private stick: { x0: number; y0: number; x1: number; y1: number } | null = null;
-  private bossArt: BossArt | null = null;
+  private bossArt: typeof BossArt | null = null;
   private bossAsked = false;
+  /** A big one here, as the place has it; its name, when it was announced and how often the ground has shaken since; when it was clean. */
+  private readonly omen: BossArt.Omen = { dusk: 0, x: 0, y: 0, r: 1, since: -1, glad: -1, gx: 0, gy: 0 };
+  private bossName = '';
+  private nameAt = -1e9;
+  private thumps = 9;
+  private gladAt = -1e9;
+  private readonly gladOf = { x: 0, y: 0 };
+  /** A skill just taken: its picture goes into the hero (render/skillArt.ts), and the first drops after it are gold. */
+  private drawGain: typeof DrawGain | null = null;
+  private skill: SkillId = 'twin';
+  private skillAt = -1e9;
+  /** When the hero last stood where mud was to land, and when it has just got away from there. */
+  private riskAt = -1e9;
+  private dodgeAt = -1e9;
+  private dodgeTo = 0;
+  /** Told of a dodge, for its sound. */
+  onDodge: (() => void) | null = null;
   /** The places' own things (render/places.ts), which come just after the game; plain blocks and tufts until then. */
   private places: PlaceArt | null = null;
+  /** What grows where the trail was washed (render/garden.ts); it comes with them. */
+  private garden: Garden | null = null;
   private place = 0;
   /** Where the camera may stand in this room, and the picture of its ground (`fresh` once it is made). */
   private range = { x0: 0, x1: 0, y0: 0, y1: 0 };
   private back: HTMLCanvasElement | null = null;
   private fresh = false;
+  /** How often that picture was made; its pixels to a tile, and the place of its corner. */
+  made = 0;
+  private kept: readonly [number, number, number] = [1, 0, 0];
   private canCache = true;
   private readonly stamps = new Map<string, HTMLCanvasElement>();
   private wonAt = -1e9;
@@ -105,12 +129,14 @@ export class SplashRenderer implements StageRenderer<Palette> {
 
   constructor(canvas: HTMLCanvasElement, private pal: Palette) {
     this.surface = new Surface(canvas);
-    void import('./places').then((m) => { this.places = m.PLACE_ART; this.stale(); }, () => { /* the plain ground does */ });
+    void import('./places').then((m) => { this.places = m.PLACE_ART; this.garden = new m.Garden(); this.stale(); }, () => { /* the plain ground does */ });
+    void import('./skillArt').then((m) => { this.drawGain = m.drawGain; }, () => { /* gold sparks do */ });
   }
 
   /** The kept pictures no longer fit (another room, size, theme, or the places' things have come). */
   private stale(): void { this.fresh = false; this.stamps.clear(); }
-  setPalette(pal: Palette): void { this.pal = pal; this.stale(); }
+  setPalette(pal: Palette, font = this.font): void { this.pal = pal; this.font = font; this.stale(); }
+  private font = 'system-ui, sans-serif';
   /** Who walks, and what it wears. */
   setCrew(hero: HeroId, hat: string, sprayer: string, boots = 'sandals', pack = 'sack', trim?: HeroPose['trim']): void { this.hero = hero; Object.assign(this.heroPose, { hat, sprayer, boots, pack, trim }); }
   /** The floating stick under a thumb, in the box's pixels (null: none). */
@@ -134,12 +160,17 @@ export class SplashRenderer implements StageRenderer<Palette> {
     this.shake.clear();
     this.sprites.length = 0;
     this.seenRoom = null;
-    this.sprayAt = this.splatAt = this.wonAt = this.lostAt = -1e9;
+    this.sprayAt = this.splatAt = this.wonAt = this.lostAt = this.nameAt = this.gladAt = this.skillAt = this.riskAt = this.dodgeAt = -1e9;
+    this.omen.dusk = 0;
   }
+
+  /** A big one is about to rise: its name stands large before it for a moment. False while its picture is still on its way. */
+  announce(name: string, now: number): boolean { this.bossName = name; this.nameAt = now; this.thumps = 0; return !!this.bossArt; }
 
   /** What a step reported, as splashes, sparkles and a small shake. */
   onEvents(events: readonly GameEvent[], now: number): void {
     const { unit: u, pal, sparks } = this;
+    this.garden?.told(events, now);
     for (const e of events) {
       switch (e.type) {
         case 'spray': this.sprayAt = now; break;
@@ -154,9 +185,10 @@ export class SplashRenderer implements StageRenderer<Palette> {
             for (let i = 0; i < 4; i++) this.sprites.push({ x: e.x + (i - 1.5) * 0.55, y: e.y + 0.3, r: 0.34, at: now + 90 * i, side: i < 2 ? -1.6 : 1.6 });
             for (let i = 0; i < 6; i++) sparks.burst(this.X(e.x), this.Y(e.y), pal.rainbow[i]!, 8, u * 6, u * 0.16, { life: 1100, gravity: u * 5, square: true });
             this.shake.kick(5);
+            this.gladAt = now; this.gladOf.x = e.x; this.gladOf.y = e.y;
           }
           break;
-        case 'land': sparks.burst(this.X(e.x), this.Y(e.y), e.water ? pal.water.face : pal.mud.face, Math.round(4 + e.r * 6), u * (1.5 + e.r), u * 0.09, { life: 380, gravity: u * 5 }); break;
+        case 'land': if (!e.water) this.missed(e.x, e.y, e.r, now); sparks.burst(this.X(e.x), this.Y(e.y), e.water ? pal.water.face : pal.mud.face, Math.round(4 + e.r * 6), u * (1.5 + e.r), u * 0.09, { life: 380, gravity: u * 5 }); break;
         case 'splat':
           this.splatAt = now;
           sparks.burst(this.X(e.x), this.Y(e.y), e.saved ? pal.sprite.face : pal.mud.face, 12, u * 3.2, u * 0.12, { life: 520, gravity: u * 6 });
@@ -165,6 +197,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
         case 'pick': sparks.burst(this.X(e.x), this.Y(e.y), e.kind === 'heart' ? pal.heart.light : e.kind === 'coin' ? pal.water.light : pal.gold.face, e.kind === 'coin' ? 2 : 10, u * 2.5, u * 0.08, { life: 380 }); break;
         case 'skill': case 'heal': case 'second': {
           const s = this.seenHero;
+          if (e.type === 'skill' && this.drawGain) { this.skill = e.skill; this.skillAt = now; break; }
           sparks.burst(this.X(s.x), this.Y(s.y), pal.gold.face, 16, u * 3.5, u * 0.1, { life: 620 });
           break;
         }
@@ -175,6 +208,15 @@ export class SplashRenderer implements StageRenderer<Palette> {
     }
   }
   private readonly seenHero = { x: 5, y: 10 };
+  /** Mud came down beside the hero, who had stood there a moment ago: it is glad of it, with a skip and a puff where it pushed off. (Picture only: a dodge is worth what it saves.) */
+  private missed(x: number, y: number, r: number, now: number): void {
+    const h = this.seenHero;
+    const d = Math.hypot(h.x - x, h.y - y);
+    if (now - this.riskAt > 700 || now - this.dodgeAt < 900 || now - this.splatAt < 300 || d < r + 0.2 || d > r + 1.6) return;
+    this.dodgeAt = now; this.dodgeTo = Math.atan2(h.y - y, h.x - x); this.onDodge?.();
+    const u = this.unit;
+    this.sparks.burst(this.X(h.x), this.Y(h.y) + this.heroPx * 0.45, this.pal.white, 7, u * 3, u * 0.1, { life: 420, angle: this.dodgeTo + Math.PI, fan: 0.6 });
+  }
 
   private ground(s: GameState): Ground {
     const place = s.cfg.mode === 'endless' ? endlessPlace(s.room.index) : s.cfg.unit;
@@ -266,7 +308,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     // (asked for as soon as the trail has one, so it is here long before its room)
     if (!this.bossArt && !this.bossAsked && (s.cfg.rooms ? s.cfg.rooms.some((p) => p.boss >= 0) : true)) {
       this.bossAsked = true;
-      void import('./bossArt').then((m) => { this.bossArt = m.drawBoss; }, () => { setTimeout(() => { this.bossAsked = false; }, 10_000); }); // (asked again in a while, not at the next frame)
+      void import('./bossArt').then((m) => { this.bossArt = m; }, () => { setTimeout(() => { this.bossAsked = false; }, 10_000); }); // (asked again in a while, not at the next frame)
     }
 
     // (the room's kept picture covers the screen, a shake's few pixels past it too)
@@ -274,6 +316,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.ground0(ctx, room, g);
+    this.garden?.draw(ctx, this, room, this.place, g, pal, now, still);
+    if (this.bossArt) this.dusk(ctx, s, this.bossArt, now, dt);
     this.floor(ctx, s, g, now);
     this.told(ctx, s, now);
     this.blocks(ctx, room, g, false);
@@ -312,6 +356,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     }
     if (!heroDrawn) this.heroAt(ctx, s, hx, hy, now);
     this.blocks(ctx, room, g, true);
+    this.drawGain?.(ctx, this.skill, this.X(hx), this.Y(hy), this.heroPx / 2, u, now - this.skillAt, pal, still);
     this.flying(ctx, s, alpha);
 
     // the clean sprites that hop away
@@ -329,7 +374,14 @@ export class SplashRenderer implements StageRenderer<Palette> {
       ctx.restore();
       ctx.globalAlpha = 1;
     }
+    this.garden?.air(ctx, this, pal, now, still);
     this.sparks.draw(ctx, dt);
+    if (this.bossArt && now - this.nameAt < 2000) {
+      // (under it, on the screen whole)
+      const { omen } = this;
+      const half = Math.min(sf.w / 2, u * 4);
+      this.bossArt.drawName(ctx, this.bossName, clamp(omen.x, half, sf.w - half), clamp(omen.y + omen.r * 2.1, u * 1.4, sf.h - u * 1.2), Math.min(sf.w - 20, u * 11), u, now - this.nameAt, this.font, still);
+    }
     ctx.restore();
     if (!this.whole && s.status === 'playing') this.edges(ctx, s, now);
 
@@ -350,6 +402,19 @@ export class SplashRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.arc(st.x1, st.y1, 22, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** The light a big one takes from its place, and gives back as it is washed (render/bossArt.ts); the ground shakes three times as it pushes up. */
+  private dusk(ctx: Ctx, s: GameState, art: typeof BossArt, now: number, dt: number): void {
+    const { omen, unit: u, surface: sf } = this;
+    const still = this.reducedMotion;
+    const big = s.muds.find((m) => m.boss >= 0);
+    omen.dusk += ((big ? 0.3 + (0.7 * big.hp) / big.maxHp : 0) - omen.dusk) * (still ? 1 : Math.min(1, dt * 3));
+    if (big) { omen.x = this.X(big.x); omen.y = this.Y(big.y); omen.r = big.r * u; }
+    omen.since = now - this.nameAt;
+    omen.glad = now - this.gladAt < 4000 ? now - this.gladAt : -1; omen.gx = this.X(this.gladOf.x); omen.gy = this.Y(this.gladOf.y);
+    if (this.thumps < 3 && omen.since > 250 + this.thumps * 260) { this.thumps++; this.shake.kick(3); }
+    art.drawOmen(ctx, sf, u, omen, this.pal, still);
   }
 
   /** Where the picture follows the hero: a mark at the edge for every ball and every wound-up or running Mudling past it. */
@@ -397,6 +462,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
         this.base(c, room, g);
         this.back = cv;
         this.fresh = true;
+        this.made++; this.kept = [u * k, x0, y0];
       } catch { this.canCache = false; this.back = null; }
     }
     if (this.fresh && this.back) {
@@ -413,6 +479,16 @@ export class SplashRenderer implements StageRenderer<Palette> {
     }
     this.outside(ctx, room, g, x0, y0, x0 + w, y0 + h);
     this.base(ctx, room, g);
+  }
+
+  /** Paints something for good into the room's kept picture, in tiles. False where there is none. */
+  bake(paint: (c: Ctx) => void): boolean {
+    const c = this.fresh && this.back?.getContext('2d');
+    if (!c) return false;
+    const [k, x0, y0] = this.kept;
+    c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    paint(c);
+    return true;
   }
 
   /** A small picture kept: a tile's thing, painted once (`paint` works in tiles, the tile's corner at 0, 0) and stamped. */
@@ -712,6 +788,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
       const r = k.r * u;
       const done = 1 - k.t / Math.max(1, k.total);
       const water = k.kind === 'geyser';
+      if (!water && Math.hypot(s.hero.x - k.x, s.hero.y - k.y) < k.r) this.riskAt = now;
       ctx.fillStyle = water ? pal.water.light : pal.warn;
       ctx.globalAlpha = water ? 0.3 : 0.16;
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
@@ -853,7 +930,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     if (scale !== 1 || give) { ctx.translate(0, r * 0.8 * (1 - scale)); ctx.scale(scale * (1 + give * 0.12), scale * (1 - give * 0.14)); }
     if (leaf && Math.sin(m.face) < 0) drawLeaf(ctx, r, m.face, up, pal);
     if (big) {
-      if (this.bossArt) this.bossArt(ctx, m.boss, r, p, pal);
+      if (this.bossArt) this.bossArt.drawBoss(ctx, m.boss, r, p, pal);
       else drawMudling(ctx, 'biggie', r, p, pal);
     } else drawMudling(ctx, m.kind, r, p, pal);
     if (leaf && Math.sin(m.face) >= 0) drawLeaf(ctx, r, m.face, up, pal);
@@ -906,7 +983,9 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const target = s.status === 'playing' ? targetOf(s) : null;
     const hurt = now - this.splatAt < 500;
     f.blink = still ? 0 : blinkAt(now);
-    f.mood = s.status === 'lost' ? -1 : hurt ? 2 : s.status === 'won' || s.clear ? 1 : 0;
+    // (glad of a skill, and of having got away)
+    const got = clamp((now - this.dodgeAt) / 260, 0, 1);
+    f.mood = s.status === 'lost' ? -1 : hurt ? 2 : s.status === 'won' || s.clear || now - this.skillAt < 1200 || now - this.dodgeAt < 700 ? 1 : 0;
     f.lookX = clamp(Math.cos(h.face), -1, 1) * 0.8;
     f.lookY = clamp(Math.sin(h.face), -1, 1) * 0.6;
     const hit = (now - this.splatAt) / 260;
@@ -928,11 +1007,12 @@ export class SplashRenderer implements StageRenderer<Palette> {
         this.sparks.burst(x, y - fu * 1.4, c, 7, u * 5, u * 0.1, { life: 800, gravity: u * 9, angle: -Math.PI / 2, fan: 1.3 });
       }
     } else if (!still && h.moving && !over) hop = Math.abs(Math.sin(now / 90)) * u * 0.07;
+    if (!still && !over) hop += Math.sin(got * Math.PI) * u * 0.38;
     // (it leans into its walk, and rocks back a little as the sprayer goes)
     const kick = still || !p.spraying ? 0 : 1 - (now - this.sprayAt) / 90;
     ctx.save();
     ctx.translate(x - Math.cos(p.aim) * kick * fu * 0.12, y - hop - Math.sin(p.aim) * kick * fu * 0.1);
-    if (!still && h.moving && !over) { ctx.translate(0, fu); ctx.rotate(Math.cos(h.face) * 0.07 + Math.sin(now / 90) * 0.05); ctx.translate(0, -fu); }
+    if (!still && (h.moving || got < 1) && !over) { ctx.translate(0, fu); ctx.rotate((h.moving ? Math.cos(h.face) * 0.07 + Math.sin(now / 90) * 0.05 : 0) + Math.sin(got * Math.PI) * Math.cos(this.dodgeTo) * 0.22); ctx.translate(0, -fu); }
     drawHero(ctx, this.hero, fu, p, pal);
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -967,14 +1047,15 @@ export class SplashRenderer implements StageRenderer<Palette> {
   /** What is in the air: the streams' drops, balls of mud flying straight or lobbed, rain. */
   private flying(ctx: Ctx, s: GameState, alpha: number): void {
     const { pal, unit: u } = this;
-    // the drops, each with a short tail
+    // the drops, each with a short tail (the first after a new skill in gold: this is what it does)
     ctx.lineCap = 'round';
+    const fresh = this.lastDraw - this.skillAt < 2200;
     for (const d of s.drops) {
       const x = this.X(lerp(d.px, d.x, alpha));
       const y = this.Y(lerp(d.py, d.y, alpha));
       const r = Math.max(2.5, d.r * u);
       const v = Math.hypot(d.vx, d.vy) || 1;
-      ctx.strokeStyle = d.cold ? pal.sprite.light : pal.water.light;
+      ctx.strokeStyle = fresh ? pal.gold.face : d.cold ? pal.sprite.light : pal.water.light;
       ctx.lineWidth = r * 1.3;
       ctx.beginPath();
       ctx.moveTo(x, y);

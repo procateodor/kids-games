@@ -256,7 +256,7 @@ export function SplashGame(props: SplashGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => r.setCrew(...crewOf(save)));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => { r.setCrew(...crewOf(save)); r.onDodge = () => sound.whoosh(); });
   useEffect(() => { renderer.current?.setCrew(...crewOf(save)); }, [renderer, save]);
 
   const short = useShortScreen();
@@ -347,7 +347,8 @@ export function SplashGame(props: SplashGameProps) {
             if (!e.last) { sound.gate(); io.shout(t.call.gate, 'super'); io.say(t.say.gate(s.room.wide), true); io.cheer(); }
             break;
           case 'room':
-            if (e.boss >= 0) { sound.warn(); io.shout(BOSS_NAMES[e.boss]![locale], 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
+            // (a big one's name stands large in its room; beside the bar only where its picture has not come yet)
+            if (e.boss >= 0) { sound.warn(); const name = BOSS_NAMES[e.boss]![locale]; if (!renderer.current?.announce(name, now)) io.shout(name, 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
             else if (e.room > 0) {
               // (the quiet room says what lies in it)
               const two = s.picks.some((p) => p.pair);
