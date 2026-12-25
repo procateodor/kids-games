@@ -8,6 +8,7 @@ import type { GameEvent, GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from './palette';
 import { TidyRenderer } from './renderer';
+import { placesOf } from './row';
 
 // whole levels are drawn step by step here: more than vitest's five seconds on a busy machine
 vi.setConfig({ testTimeout: 120_000 });
@@ -260,6 +261,71 @@ describe('The Pantry’s picture', () => {
       act(s);
       frame(30);
       expect(bad).toEqual([]);
+    }
+  });
+
+  it('a thing its container does not take bounces off the shut lid, seen over the containers, and flies home; taken on its way it comes from where it is', () => {
+    const { r, calls, bad } = make();
+    r.resize(390, 700, 1);
+    const s = game('u1-1');
+    const t = s.things[0]!;
+    const home = r.thingSpot(s, t);
+    const wrong = (rightBin(s, t) + 1) % s.bins.length;
+    const box = r.binBox(s, wrong);
+    const refuse = (now: number) => { lift(s, t.id); r.onEvents(tick(s), s, now); r.draw(s, 1, now); dropInto(s, wrong); r.onEvents(tick(s), s, now); };
+    refuse(1000);
+    /** Where the thing's foot is so long after it was let go: it must be drawn after the last container was. */
+    const foot = (ms: number) => {
+      calls.length = 0;
+      r.draw(s, 1, 1000 + ms);
+      const moves = calls.filter(([k]) => k === 'translate').map(([, a]) => a as [number, number]);
+      const last = moves.findLastIndex(([, y]) => Math.abs(y - (box.y + box.h)) < 0.5);
+      expect(last).toBeGreaterThanOrEqual(0);
+      const it = moves.slice(last + 1).find(([x, y]) => x > 20 && y > 20);
+      expect(it, `${ms} ms`).toBeDefined();
+      return { x: it![0], y: it![1] };
+    };
+    const lid = foot(103);
+    expect(Math.abs(lid.x - (box.x + box.w / 2))).toBeLessThan(box.w * 0.3);
+    expect(Math.abs(lid.y - (box.y + box.h * 0.12))).toBeLessThan(home.r * 0.3);
+    // up in an arc, and down where it lay
+    const way = [160, 220, 280, 340, 400, 460, 520].map(foot);
+    expect(Math.min(...way.map((p) => p.y))).toBeLessThan(home.y - home.r * 0.2);
+    expect(Math.hypot(way.at(-1)!.x - home.x, way.at(-1)!.y - (home.y + home.r))).toBeLessThan(home.r);
+    expect(s.things).toContain(t);
+    // caught in the air, it does not leap back to its place first
+    refuse(3000);
+    r.draw(s, 1, 3300);
+    lift(s, t.id);
+    r.onEvents(tick(s), s, 3310);
+    const { hand } = r as unknown as { hand: { x: number; y: number } };
+    expect(Math.hypot(hand.x - home.x, hand.y - home.y)).toBeGreaterThan(home.r);
+    expect(bad).toEqual([]);
+  });
+
+  it('puts the full containers of each round away behind the play, whole inside the box, and keeps them to the end of the level', () => {
+    for (const [w, h] of BOXES) for (const def of LEVELS) {
+      const { r } = make();
+      r.resize(w, h, 1);
+      const s = createGame(configFromLevel(def, 3));
+      const at = `${def.id} in ${w}x${h}`;
+      let now = 0;
+      r.binBox(s, 0);
+      const { row, ilX, ilU } = r as unknown as { row: { kept: unknown[]; places: number; x: number; y: number; gap: number; h: number }; ilX: number; ilU: number };
+      expect(row.places, at).toBe(placesOf(def.rounds));
+      for (let n = 0; n < def.rounds.length; n++) {
+        if (!s.shelf) for (const t of s.things) { const p = r.thingSpot(s, t); expect(p.y - p.r, at).toBeGreaterThan(row.y); }
+        nextRound(s, (e) => { now += STEP_MS; r.onEvents(e, s, now); });
+        r.binBox(s, 0);
+      }
+      expect(s.status, at).toBe('won');
+      expect(row.kept, at).toHaveLength(placesOf(def.rounds));
+      expect(row.places, at).toBe(placesOf(def.rounds));
+      expect(row.x, at).toBeGreaterThanOrEqual(0);
+      expect(row.x + row.places * row.gap, at).toBeLessThanOrEqual(w + 0.5);
+      expect(row.y - row.h, at).toBeGreaterThanOrEqual(0);
+      // (upright, whoever looks on sits on the same shelf)
+      if (w <= h * 1.2) expect(row.x + row.places * row.gap, at).toBeLessThanOrEqual(ilX - ilU);
     }
   });
 
