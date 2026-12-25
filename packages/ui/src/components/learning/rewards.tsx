@@ -261,7 +261,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
   const reduce = useReducedMotionConfig();
   const pop = justUnlocked && !locked && !reduce;
   return (
-    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
+    <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[22.4rem]:gap-3 max-[22.4rem]:p-3 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
       <motion.div
         className="relative overflow-visible max-[19rem]:self-center"
         initial={pop ? { scale: 0.3, rotate: -14, opacity: 0 } : false}

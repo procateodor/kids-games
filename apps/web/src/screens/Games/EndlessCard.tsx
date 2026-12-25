@@ -29,7 +29,7 @@ export function EndlessCard({ game, endless, locale, onPlay, pace, className }: 
   return (
     <section aria-labelledby={titleId} data-endless-card="" className={cn('slab-border overflow-hidden rounded-2xl bg-card', className)}>
       <div className="flex items-center justify-between gap-3 bg-success-soft py-3 pl-5 pr-3">
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <h2 id={titleId} className="flex items-center gap-2 text-h3 font-black text-success-text [&_svg]:size-6 [&_svg]:stroke-[3]">
             <InfinityIcon aria-hidden /> {s.endless.title}
           </h2>
@@ -38,7 +38,7 @@ export function EndlessCard({ game, endless, locale, onPlay, pace, className }: 
             <TrophyIcon /> <span aria-hidden>{s.game.best}: {formatCount(best, locale)}</span><span className="sr-only">{s.endless.best(best)}</span>
           </span>
         </div>
-        <GameIcon id={game.id} className="size-16 shrink-0" />
+        <GameIcon id={game.id} className="size-16 shrink-0 max-[19rem]:size-10" />
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">{endless.about[locale]}</p>

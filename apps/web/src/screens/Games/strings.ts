@@ -213,7 +213,7 @@ const ro: GamesStrings = {
     shop: 'Magazin',
   },
   league: {
-    title: (tier) => `Liga ${tier}`,
+    title: (tier) => `Liga de ${tier}`,
     ends: 'Se termină duminică seara', endsInTwo: 'Se termină peste 2 zile', endsTomorrow: 'Se termină mâine seară', endsToday: 'Se termină în seara asta',
     hoursLeft: (n) => (n === 1 ? 'încă o oră' : `încă ${roCount(n, 'oră', 'ore')}`),
     promote: 'Urcă în liga următoare',

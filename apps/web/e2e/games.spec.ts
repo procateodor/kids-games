@@ -182,7 +182,7 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
 
 test('no league has a way down: from Silver up too only the zone that moves up is marked', async ({ page }) => {
   await page.goto('/jocuri/clasament/');
-  await expect(page.getByRole('heading', { name: 'Liga Bronz', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Liga de Bronz', level: 1 })).toBeVisible();
   await expect(page.getByText(/coboar/i)).toHaveCount(0);
   await page.evaluate(() => {
     const key = 'poiana.gamification.v1';

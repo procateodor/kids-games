@@ -55,7 +55,7 @@ export function QuestsPage() {
       <MyMeadow data={data} now={now} locale={locale} still={still} />
       <Collection data={data} locale={locale} />
       <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <h2 id="badges-title" className="text-h2 font-black text-heading">{s.achievements.title}</h2>
+        <h2 id="badges-title" className="text-h2 font-black max-[12rem]:text-h3 text-heading">{s.achievements.title}</h2>
         <AchievementGrid data={data} locale={locale} s={s} className="grid-cols-[minmax(0,1fr)] sm:grid-cols-2" />
       </section>
     </GamesFrame>

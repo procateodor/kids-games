@@ -119,7 +119,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                 className="grid-cols-1 gap-0">
                 {THEMES.map((th) => (
                   <RadioGroupItem key={th.id} value={th.id} rowClassName="min-h-11 flex-row-reverse items-center justify-between gap-3 px-4 py-1.5 max-[19rem]:gap-1 max-[19rem]:px-2"
-                    label={<span className="flex items-center gap-3 max-[19rem]:gap-1.5"><Swatches colors={th.swatches} />{th.name}</span>} />
+                    label={<span className="flex items-center gap-3 max-[19rem]:gap-1.5 max-[12rem]:flex-col max-[12rem]:items-start max-[12rem]:gap-0 max-[12rem]:text-caption max-[12rem]:tracking-tight"><Swatches colors={th.swatches} />{th.name}</span>} />
                 ))}
               </RadioGroup>
               <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={theme === 'dark'} onCheckedChange={(v) => s.set('theme', v ? 'dark' : 'light')} />

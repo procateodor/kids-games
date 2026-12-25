@@ -174,9 +174,10 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
       <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
       <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
-      <div className="flex flex-1 items-center gap-2 p-3 max-[359px]:p-2">
-        <div className="grid min-w-0 flex-1 gap-1">
-          <h2 className="text-body leading-tight font-black text-balance text-heading max-[359px]:text-small max-[359px]:leading-tight [overflow-wrap:anywhere]">{title}</h2>
+      {/* (where a card is narrow for its letters the name has the row to itself, over the levels and the sign: beside the sign it was „Autostra-da”) */}
+      <div className="flex flex-1 items-center gap-2 p-3 max-[22.4rem]:grid max-[22.4rem]:grid-cols-[minmax(0,1fr)_auto] max-[22.4rem]:content-between max-[22.4rem]:gap-y-1 max-[22.4rem]:p-2">
+        <div className="grid min-w-0 flex-1 gap-1 max-[22.4rem]:contents">
+          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere] max-[22.4rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
           {/* (how many levels it has, as on every card: D-157) */}
           <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>
@@ -262,7 +263,7 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
       </svg>
       <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 active:[&_[data-mark]]:scale-85')}>
         <svg aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
-          <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" style={{ fill: 'var(--tab)' }} />
+          <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" data-tab="" style={{ fill: 'var(--tab)' }} />
         </svg>
         <span data-mark="" className={cn('absolute top-[38.5%] left-[60%] grid -translate-1/2 place-items-center [&_svg]:size-6', !on && 'opacity-50 grayscale group-hover/heart:opacity-80')}>
           {/* re-made on each turn, so its settle plays once (an inner box: the mark's own scale is the press) */}

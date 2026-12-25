@@ -64,7 +64,7 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
 
   const calm = !!look && CALM.includes(look.stance);
   const poke = () => { setPokes((n) => n + 1); setShowing(!calm); onPoke(); };
-  const step = (can: boolean) => cn('bg-card max-[19rem]:size-[52px]', !can && 'opacity-45');
+  const step = (can: boolean) => cn('bg-card max-[19rem]:size-[52px] short:max-[35rem]:size-[52px]', !can && 'opacity-45');
   return (
     <div data-stage="" className={cn('bg-background pt-2 split:pt-0', className)}>
       <div className="relative isolate h-full overflow-hidden rounded-3xl border-2 border-border bg-info-soft [container-type:size]">
@@ -72,7 +72,7 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
           <>
             <div aria-hidden className="absolute inset-0 -z-20"><closet.Scene look={under ?? look} /></div>
             <div aria-hidden ref={place} className="absolute inset-0 -z-10 origin-bottom"><closet.Scene look={look} /></div>
-            <div ref={figure} className="absolute bottom-11 left-1/2 size-[min(100cqw,calc(100cqh-3.75rem))] max-[19rem]:bottom-8 max-[19rem]:size-[min(100cqw,calc(100cqh-2.5rem))] -translate-x-1/2">
+            <div ref={figure} className="absolute bottom-11 left-1/2 size-[min(100cqw,calc(100cqh-3.75rem))] max-[19rem]:bottom-8 max-[19rem]:size-[min(100cqw,calc(100cqh-2.5rem))] -translate-x-1/2 short:max-[35rem]:bottom-1 short:max-[35rem]:left-[30%] short:max-[35rem]:size-[calc(100cqh-0.75rem)]">
               <closet.Avatar look={look} pose={posing || calm || showing ? look.stance : 'idle'} expression={beaming ? 'excited' : undefined} react={calm || still ? pokes : 0} className="size-full" />
               {/* a poke: it hops, or shows what it can do, and its name is said */}
               <button type="button" data-poke="" aria-label={described} onClick={poke} className="absolute inset-x-[18%] inset-y-0 cursor-pointer rounded-3xl focus-visible:outline-3 focus-visible:outline-ring" />
@@ -84,8 +84,9 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
           <Button variant="neutral" size="icon" aria-label={s.back} title={s.back} aria-disabled={!canBack || undefined} data-back="" className={step(canBack)} onClick={onBack}><Undo2 aria-hidden /></Button>
           <Button variant="neutral" size="icon" aria-label={s.forward} title={s.forward} aria-disabled={!canForward || undefined} data-forward="" className={step(canForward)} onClick={onForward}><Redo2 aria-hidden /></Button>
         </div>
-        <Button variant="gold" size="icon-lg" aria-label={s.surprise} title={s.surprise} data-surprise="" data-pad-main="" className="absolute top-2 right-2 max-[19rem]:size-[60px]" onClick={onSurprise}><WandSparkles aria-hidden /></Button>
-        <div className="absolute inset-x-2 bottom-2 flex justify-center">
+        <Button variant="gold" size="icon-lg" aria-label={s.surprise} title={s.surprise} data-surprise="" data-pad-main="" className="absolute top-2 right-2 max-[19rem]:size-[60px] short:max-[35rem]:size-[60px]" onClick={onSurprise}><WandSparkles aria-hidden /></Button>
+        {/* (a phone on its side with its letters twice as large: the name stands beside the character, it hid it) */}
+        <div className="absolute inset-x-2 bottom-2 flex justify-center short:max-[35rem]:justify-end">
           {tryOn}
           <div className={cn('relative flex min-h-11 max-w-full items-center gap-2 rounded-2xl border-2 border-border bg-card py-1 pr-3 pl-4 transition-transform has-[button:active]:scale-[0.97]', tryOn && 'sr-only')}>
             <h1 id={titleId} tabIndex={-1} className="min-w-0 text-h3 leading-tight font-black text-balance text-heading outline-none max-[19rem]:text-small short:text-body"><span className="sr-only">{s.title}: </span>{name}</h1>
