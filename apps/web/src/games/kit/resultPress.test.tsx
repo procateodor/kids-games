@@ -37,8 +37,42 @@ describe('a result does not take the presses meant for the game', () => {
     now += 100;
     fireEvent.click(key);
     expect(onRetry).not.toHaveBeenCalled();
-    now += 300;
+    now += 400;
     fireEvent.click(key);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('a finger still steering, whose last press was seconds ago: the card had just come up under it (D-246)', () => {
+    const onRetry = vi.fn();
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
+    now += 4100;
+    render(lost(onRetry));
+    const key = screen.getByRole('button', { name: t.retry });
+    now += 430;
+    fireEvent.pointerDown(key);
+    now += 90;
+    fireEvent.pointerUp(key);
+    fireEvent.click(key);
+    expect(onRetry).not.toHaveBeenCalled();
+    now += 400;
+    tap(key);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('a finger that held on over the card, let go and held again (D-246)', () => {
+    const onRetry = vi.fn();
+    fireEvent.pointerDown(document.body);
+    now += 300;
+    render(lost(onRetry));
+    const key = screen.getByRole('button', { name: t.retry });
+    now += 600;
+    fireEvent.pointerUp(document.body);
+    now += 150;
+    tap(key);
+    expect(onRetry).not.toHaveBeenCalled();
+    now += 700;
+    tap(key);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

@@ -366,7 +366,7 @@ describe('a round played through', () => {
     expect(STRINGS.ro.lost.hint(0, 5)).toBe('Runda asta a fost grea; pentru rundă îți trebuie 5. Mai încerci? Trei întrebări se întorc, iar acum le știi răspunsul. Celelalte sunt noi.');
     expect(STRINGS.ro.lost.hint(1, 5)).toMatch(/^Ai un răspuns corect; /);
     // another try starts a round again (the result takes no press in its first moments: kit/strayPress.ts)
-    act(() => { vi.advanceTimersByTime(400); });
+    act(() => { vi.advanceTimersByTime(550); });
     fireEvent.click(screen.getByRole('button', { name: STRINGS.en.retry }));
     countDown();
     expect(heading()).toHaveTextContent(/^Question 1 of 7/);
