@@ -24,6 +24,12 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
   };
 }
 
+/**
+ * A small child's run at these paces was over about ten seconds after it began. The pace, the openings and what lies
+ * between them stay as they were, so records compare (D-208): only a first bump this early is let go.
+ */
+const FRESH_MS = 20_000;
+
 /** Endless: the sky never ends; it gets faster, and the gates closer and narrower, the further he flies. */
 export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | 'difficulty' | 'seed' | 'goal' | 'timeLimitMs' | 'par'>> = {
   calm: {
@@ -34,12 +40,12 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   classic: {
     speed: { start: 3, max: 4.4, accel: 0.025 },
     course: whole({ gap: 8, open: [3.1, 3.5], swing: 0.3, storms: 0.3 }), tighten: 0.02, gapMin: 7.2, openMin: 2.6,
-    drops: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 90, starsAt: [1000, 3500, 8000],
+    drops: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 90, freshMs: FRESH_MS, starsAt: [1000, 3500, 8000],
   },
   turbo: {
     speed: { start: 3.6, max: 5.4, accel: 0.04 },
     course: whole({ gap: 8, open: [2.8, 3.2], swing: 0.35, storms: 0.4, sliders: 0.25 }), tighten: 0.025, gapMin: 7.4, openMin: 2.4,
-    drops: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 100, starsAt: [1200, 4000, 10000],
+    drops: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 100, freshMs: FRESH_MS, starsAt: [1200, 4000, 10000],
   },
 };
 

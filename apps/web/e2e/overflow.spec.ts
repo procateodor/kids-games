@@ -386,6 +386,23 @@ for (const [w, h] of [[1280, 800], [1024, 768], [768, 1024]] as const) {
   });
 }
 
+// (its title was cut at the screen's edge: only the Romanian page was looked at)
+test('the English landing on the smallest phone with text twice as large', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+  await seed(page, 'en');
+  await page.goto('/');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await textOverflows(page)).toEqual([]);
+  expect(await page.locator('main h1').evaluate((h) => {
+    const words = document.createRange();
+    words.selectNodeContents(h);
+    return Math.max(...[...words.getClientRects()].map((r) => r.right)) <= innerWidth;
+  })).toBe(true);
+});
+
 for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`text twice as large, ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h } });

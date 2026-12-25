@@ -176,8 +176,18 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const boostCall = useRef('');
   const keysDown = useRef(new Set<string>());
   const resultTimer = useRef(0);
+  /** The result that is on its way, shown at once. */
+  const showResult = useRef(() => {});
 
-  const io: SessionIO = { shout, say, cheer: () => setCheers((n) => n + 1) };
+  /**
+   * Whether a cheer only repeats the count the combo's pill has just gone to („21 la rând!” beside „Din prima x21”): the
+   * pill stays, and jumps as it counts. A warning is never held back („3 moves left” beside „Chain ×3” is another thing).
+   */
+  const twice = (text: string, tone: CalloutTone): boolean => {
+    const n = tone === 'super' && run.current ? (latest.current.readHud(run.current.s) as { combo?: number }).combo ?? 0 : 0;
+    return n > 1 && text.startsWith(`${n} `);
+  };
+  const io: SessionIO = { shout: (text, tone) => { if (!twice(text, tone)) shout(text, tone); }, say, cheer: () => setCheers((n) => n + 1) };
   const ioRef = useRef(io);
   ioRef.current = io;
 
@@ -212,11 +222,13 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     if (r.s.status === 'won') setWon(true);
     l.props.onFinish(o);
     window.clearTimeout(resultTimer.current);
-    resultTimer.current = window.setTimeout(() => {
+    showResult.current = () => {
+      window.clearTimeout(resultTimer.current);
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    }, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
+    };
+    resultTimer.current = window.setTimeout(showResult.current, r.s.status === 'won' ? RESULT_DELAY_MS.won : RESULT_DELAY_MS.lost);
   };
   useEffect(() => () => window.clearTimeout(resultTimer.current), []);
 
@@ -253,6 +265,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   }, 0);
   const pause = () => {
     if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
+    // (over, and its result a moment away: a pause panel came up only to be replaced; whoever will not wait has it now)
+    if (run.current?.done) { showResult.current(); return; }
     setPhase('paused');
     keysDown.current.clear();
     if (run.current) setBoardLabel(latest.current.describe(run.current.s, true));
@@ -369,8 +383,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     press: (b, ph) => { if (run.current) latest.current.onPad?.(b, run.current.s, ph); },
   });
 
-  // leaving the window or the tab pauses
-  usePauseOnLeave(() => pause());
+  // leaving the window or the tab pauses, and turning the phone while things move
+  usePauseOnLeave(() => pause(), !spec.unhurried);
 
   return {
     phase, count, hud, outcome, boardLabel, said, callout, cheers, won, still, coarse,

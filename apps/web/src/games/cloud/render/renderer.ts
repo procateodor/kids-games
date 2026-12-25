@@ -1,5 +1,5 @@
 import { mixRGB, rgb } from '../../kit/palette';
-import { clamp, clamp01, easeOutBack, noise, TAU } from '../../kit/canvas';
+import { clamp, clamp01, easeOutBack, noise, starPath, TAU } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
@@ -7,7 +7,8 @@ import { GATE_LEN, NORI_R, SKY, flowAt, powerLeft, powerOn, openingAt } from '..
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
 import { drawPhew } from '../../kit/phew';
-import { Foliage, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
+import { Foliage, HAT, drawBeanie, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
+import { tumble, type Tumble } from './tumble';
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
@@ -86,7 +87,12 @@ export class CloudRenderer {
   private dripAt = 0;
   /** How far his hat lags behind his rise and fall. */
   private lag = 0;
-  private readonly look: NoriLook = { mood: 'calm', blink: 0, lag: 0 };
+  private readonly look: NoriLook = { mood: 'calm', blink: 0, lag: 0, bare: false, askew: 0 };
+  /** After a knock: how he goes down onto the grass (tumble.ts), told once as he lands (`onLand`); and the tree he met, which shakes. */
+  private readonly fall: Tumble = { back: 0, down: 0, flat: 0, turn: 0, hat: 0, hatTurn: 0, landed: false };
+  onLand: (() => void) | null = null;
+  private sat = false;
+  private hitTree = -1;
   private readonly foliage = new Foliage();
   private readonly seen: Seen = { x0: 0, x1: 0, y0: 0, y1: 0, cell: 1, t: 0 };
   /** A near miss: a small sign beside Nori and a soft sound (`onNear`), worth nothing. The least room there was to the gate or the storm he is passing, and where it was. */
@@ -135,7 +141,8 @@ export class CloudRenderer {
     this.shake = 0;
     this.lag = 0;
     this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = -1e9;
-    this.beside = false;
+    this.beside = this.sat = false;
+    this.hitTree = -1;
     this.layout();
   }
 
@@ -258,6 +265,23 @@ export class CloudRenderer {
     }
   }
 
+  /** What he met tells what it was: a tree sheds leaves, which drift down, and a storm cloud throws sparks. */
+  private met(x: number, y: number, s: GameState) {
+    const { pal } = this;
+    const tree = s.gates.find((g) => Math.abs(g.x - s.dist) < GATE_LEN / 2 + NORI_R && (s.y - NORI_R < g.lo || s.y + NORI_R > g.hi));
+    if (!tree) { this.burst(x, y, pal.bolt, 24, 6, 0.12, true); return; }
+    this.hitTree = tree.id;
+    let left = this.reducedMotion ? 6 : 20;
+    for (const p of this.particles) {
+      if (p.on) continue;
+      if (left-- <= 0) return;
+      const a = -Math.PI * this.rand(); const v = 1.5 + this.rand() * 4;
+      p.on = true; p.paper = true; p.fall = 5; p.x = x - this.cam + (this.rand() - 0.3) * 0.5; p.y = y + (this.rand() - 0.5) * 0.9; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v;
+      p.max = p.life = 900 + this.rand() * 700; p.size = 0.09 + this.rand() * 0.07;
+      p.color = [pal.leaf, pal.leafLight, pal.leafShade, pal.blossom][left % 4]!;
+    }
+  }
+
   /** What the simulation reported since the last frame: the sparks, the numbers that rise, the shake. */
   onEvents(events: readonly CloudEvent[], s: GameState, now: number) {
     const { pal, cell } = this;
@@ -294,8 +318,8 @@ export class CloudRenderer {
         case 'crash':
           this.crashAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.34);
-          this.burst(e.x, e.y, rgb(pal.danger), 22, 5.5, 0.13, true);
-          this.burst(e.x, e.y, pal.noriLight, 12, 4, 0.12, true);
+          this.met(e.x, e.y, s);
+          this.burst(e.x, e.y, pal.noriLight, 14, 4.5, 0.13, true);
           break;
         case 'win':
           this.confetti(s.y);
@@ -632,7 +656,9 @@ export class CloudRenderer {
   private drawGate(g: Gate, ground: number, timeMs: number) {
     const { ctx, pal, cell } = this;
     const open = g.amp ? openingAt(g, timeMs) : g;
-    const x = this.sx(g.x);
+    // (the tree he ran into trembles)
+    const hit = g.id === this.hitTree && !this.reducedMotion ? (this.lastNow - this.crashAt) / 1000 : 9;
+    const x = this.sx(g.x) + (hit < 1 ? Math.sin(hit * 46) * Math.exp(-hit * 5.5) * cell * 0.11 : 0);
     if (x < this.x0 - cell * 2 || x > this.x1 + cell * 2) return;
     const { t } = this.seen;
     drawGate(ctx, this.foliage, pal, x, GATE_LEN * cell, this.sy(open.lo), this.sy(open.hi), this.y0, ground, g.id, t ? Math.sin(t * (this.place === 3 ? 2.4 : 1.3) + g.id) * 0.035 : 0);
@@ -666,7 +692,7 @@ export class CloudRenderer {
     ctx.restore();
   }
 
-  /** Nori where he is now: leaning with his rise and his fall, puffing up as he puffs, startled into tears by a knock. */
+  /** Nori where he is now: leaning with his rise and his fall, puffing up as he puffs; a knock sends him down onto the grass. */
   private drawNori(s: GameState, y: number, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const R = NORI_R * cell * 1.25;
@@ -677,15 +703,23 @@ export class CloudRenderer {
     const bump = still ? 0 : clamp01(1 - (now - this.bumpAt) / 200);
     const puffed = still ? 0 : clamp01(1 - (s.timeMs - s.puffedMs) / 220);
     const safe = live && s.timeMs < s.safeUntilMs;
-    const px = this.sx(this.cam);
-    const py = this.sy(y) - (s.status === 'won' && !still ? Math.abs(Math.sin(now / 190)) * cell * 0.22 : 0);
+    const fall = crashed && !still ? tumble((now - this.crashAt) / 1000, SKY - NORI_R - y, this.fall) : null;
+    const px = this.sx(this.cam) - (fall ? fall.back * cell : 0);
+    const py = this.sy(y + (fall ? fall.down : 0)) - (s.status === 'won' && !still ? Math.abs(Math.sin(now / 190)) * cell * 0.22 : 0);
+    if (fall?.landed && !this.sat) {
+      this.sat = true;
+      this.shake = Math.max(this.shake, cell * 0.12);
+      this.burst(this.cam - fall.back, SKY, pal.grassEdge, 12, 3.6, 0.1, true);
+      this.onLand?.();
+    }
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(still ? 0 : crashed ? 0.25 * clamp01((now - this.crashAt) / 260) : Math.max(-0.35, Math.min(0.45, s.vy * 0.05)));
-    // (a knock flattens him, and he comes back)
-    const knock = still ? 0 : clamp01(1 - (now - this.crashAt) / 420) * Math.sin((now - this.crashAt) / 55) * 0.14;
+    ctx.rotate(still || crashed ? fall?.turn ?? 0 : Math.max(-0.35, Math.min(0.45, s.vy * 0.05)));
+    // (pressed on what he met, then squashed on the grass, his foot on it)
+    const flat = fall ? fall.flat * 0.24 : 0;
+    ctx.translate(Math.max(0, flat) * R, Math.max(0, -flat) * R * 0.9);
     const hop = this.marks.hop(now, still);
-    ctx.scale(hop * (1 + bump * 0.06 + puffed * 0.08 + knock), hop * (1 + bump * 0.08 - puffed * 0.06 - knock));
+    ctx.scale(hop * (1 + bump * 0.06 + puffed * 0.08 - flat), hop * (1 + bump * 0.08 - puffed * 0.06 + flat));
     // (while he cannot be lost after a rescue he is see-through, coming and going softly)
     if (safe) ctx.globalAlpha = still ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
     this.lag += ((still ? 0 : clamp(-s.vy * 0.05, -0.32, 0.32)) - this.lag) * Math.min(1, dt * 11);
@@ -693,6 +727,8 @@ export class CloudRenderer {
     look.mood = s.status === 'won' ? 'glad' : crashed ? 'dizzy' : puffed > 0.2 ? 'puff' : 'calm';
     look.blink = still || now % 3600 > 130 ? 0 : 1;
     look.lag = this.lag;
+    look.bare = !!fall && fall.hat > 0;
+    look.askew = fall && !look.bare && fall.landed ? fall.hatTurn : 0;
     drawNori(ctx, R, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.nori, pal.danger, (crashed ? 0.16 : hurt * 0.55))) : rgb(pal.nori), look);
     ctx.globalAlpha = 1;
     // a few of his own drops fall from him
@@ -700,7 +736,7 @@ export class CloudRenderer {
       this.dripAt = now;
       for (const p of this.particles) {
         if (p.on) continue;
-        p.on = true; p.paper = false; p.fall = 14; p.x = (this.rand() - 0.5) * 0.6; p.y = y + NORI_R; p.vx = 0; p.vy = 0.6; p.max = p.life = 700; p.size = 0.075; p.color = pal.drop;
+        p.on = true; p.paper = false; p.fall = 14; p.x = (this.rand() - 0.5) * 0.6 - fall!.back; p.y = y + fall!.down; p.vx = 0; p.vy = 0.6; p.max = p.life = 700; p.size = 0.075; p.color = pal.drop;
         break;
       }
     }
@@ -725,5 +761,20 @@ export class CloudRenderer {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    if (!crashed) return;
+    // his beanie on its own way up and down again
+    if (look.bare) {
+      ctx.save();
+      ctx.translate(px + R * HAT.x, py + R * HAT.y - fall!.hat * cell); ctx.rotate(HAT.lean + fall!.hatTurn);
+      drawBeanie(ctx, R, pal, 0);
+      ctx.restore();
+    }
+    // three stars go round over his head once he sits
+    if (fall && !fall.landed) return;
+    ctx.fillStyle = pal.gold; ctx.strokeStyle = pal.goldShade; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, cell * 0.035);
+    for (let k = 0; k < 3; k++) {
+      const a = (still ? 0.6 : now / 300) + (k * TAU) / 3;
+      ctx.beginPath(); starPath(ctx, px + Math.cos(a) * R * 1.05, py - R * 1.25 + Math.sin(a) * R * 0.3, cell * 0.12, still ? 0 : now / 700); ctx.stroke(); ctx.fill();
+    }
   }
 }

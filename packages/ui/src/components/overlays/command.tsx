@@ -109,13 +109,13 @@ export function CommandShortcut({ className, ...props }: React.HTMLAttributes<HT
   return <span data-slot="command-shortcut" className={cn('ml-auto flex gap-1', className)} {...props} />;
 }
 
-/** The footer of keyboard hints: move, choose, close. Labels are props for translation. */
+/** The footer of keyboard hints: move, choose, close. Labels are props for translation (the caps themselves are only seen). */
 export function CommandFooter({ className, move = 'navighează', choose = 'alege', close = 'închide', ...props }: React.HTMLAttributes<HTMLDivElement> & { move?: string; choose?: string; close?: string }) {
   return (
     <div data-slot="command-footer" className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-border bg-muted px-5 py-3 text-caption font-bold text-muted-foreground', className)} {...props}>
-      <span className="flex items-center gap-1.5"><Kbd aria-label="săgeată sus">↑</Kbd><Kbd aria-label="săgeată jos">↓</Kbd>{move}</span>
-      <span className="flex items-center gap-1.5"><Kbd aria-label="Enter">↵</Kbd>{choose}</span>
-      <span className="flex items-center gap-1.5"><Kbd>esc</Kbd>{close}</span>
+      <span className="flex items-center gap-1.5"><Kbd aria-hidden>↑</Kbd><Kbd aria-hidden>↓</Kbd>{move}</span>
+      <span className="flex items-center gap-1.5"><Kbd aria-hidden>↵</Kbd>{choose}</span>
+      <span className="flex items-center gap-1.5"><Kbd aria-hidden>esc</Kbd>{close}</span>
     </div>
   );
 }

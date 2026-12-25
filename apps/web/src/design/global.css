@@ -14,7 +14,8 @@
 @layer base {
   html {
     font-family: var(--font-text); font-size: 100%; font-weight: 500;
-    color: var(--text-primary); background: var(--surface-page);
+    /* the library's ground from the first paint: every page has it, and the older screens' cream flashed before them */
+    color: var(--text-primary); background: var(--background);
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%; text-rendering: optimizeLegibility;
     /* no grey box flashed on tap (iOS/Android): every control here shows its own press, and the highlight is a
        rectangle round shapes like the games page's bookmark tab (it inherits, so set once for the whole page) */
@@ -52,6 +53,27 @@
   @media (forced-colors: active) {
     :focus-visible { outline: var(--focus-width) solid Highlight; outline-offset: 3px; }
   }
+}
+
+/* On the way to a page that takes a while (app/Crossing.tsx): a bar along the top, fast and then slower, never full; it
+   fades as the page comes. The first page on a slow net has the same bar and the leaf in the middle, from the
+   stylesheet alone while there is no script yet (the root is empty, or holds the pre-rendered hero that is not for this
+   visitor), then from `.boot` (app/router.tsx) until the page's own code is there: it was a blank sheet for seconds. */
+@layer components {
+  .crossing { position: fixed; inset: env(safe-area-inset-top) 0 auto; z-index: 60; pointer-events: none; transition: opacity 200ms ease-out; }
+  .crossing i { display: block; height: 6px; border-radius: 0 6px 6px 0; background: var(--color-brand-600); transform-origin: 0 50%; animation: crossing 12s cubic-bezier(0.05, 0.75, 0.2, 1) both; }
+  .crossing[data-done] { opacity: 0; }
+  @keyframes crossing { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
+  :is(#root:empty, html[data-prerender='off'] #root:has(> #prerender), .boot)::before {
+    content: ''; position: fixed; inset: 0; width: 5rem; height: 5rem; margin: auto;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 9.5 50 50'%3E%3Cpath d='M8.5 55.5 17 47' fill='none' stroke='%23478700' stroke-width='5' stroke-linecap='round'/%3E%3Cg stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z' transform='translate(0 3.4)' fill='%23478700' stroke='%23478700'/%3E%3Cpath d='M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z' fill='%2358CC02' stroke='%2358CC02'/%3E%3Cpath d='M14 48C12 27 27 12 50 12Z' fill='%2379D634' stroke='%2379D634'/%3E%3C/g%3E%3Cpath d='M19 43.5 41.5 21' fill='none' stroke='%23D7FFB8' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    animation: boot 400ms ease-out var(--boot-at, 400ms) both;
+  }
+  :is(#root:empty, html[data-prerender='off'] #root:has(> #prerender), .boot)::after {
+    content: ''; position: fixed; inset: env(safe-area-inset-top) 0 auto; height: 6px; border-radius: 0 6px 6px 0; background: var(--color-brand-600);
+    transform-origin: 0 50%; animation: crossing 12s cubic-bezier(0.05, 0.75, 0.2, 1) var(--boot-at, 400ms) both;
+  }
+  @keyframes boot { from { opacity: 0; } }
 }
 
 /* The pre-rendered hero (GitHub Pages only, scripts/prerender-hero.mjs): its gate hides it for returning visitors,

@@ -12,7 +12,11 @@ export type Pedal = 'gas' | 'brake';
  * or Enter on a focused key holds it the same way.
  * The keys lie over the board: their faces let it show through (`OVER_KEY`), clear of the home bar (D-169).
  */
-export function Pedals({ t, held, onHold, className }: { t: HillsStrings; held: -1 | 0 | 1; onHold(pedal: Pedal, on: boolean): void; className?: string }) {
+export function Pedals({ t, held, ease = null, onHold, className }: {
+  t: HillsStrings; held: -1 | 0 | 1; onHold(pedal: Pedal, on: boolean): void; className?: string;
+  /** The pedal to let go of, while the car stands on its tail (or its nose) because of it: it shakes under the thumb. */
+  ease?: Pedal | null;
+}) {
   const key = (pedal: Pedal) => {
     const on = pedal === 'gas' ? held > 0 : held < 0;
     const down = (e: PointerEvent<HTMLButtonElement>) => {
@@ -26,7 +30,7 @@ export function Pedals({ t, held, onHold, className }: { t: HillsStrings; held: 
     const Icon = pedal === 'gas' ? ChevronsRight : ChevronsLeft;
     return (
       <Button type="button" variant="neutral" size="icon-lg" aria-label={t.pedals[pedal]} aria-pressed={on} data-pedal={pedal}
-        className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto touch-none', on && (pedal === 'gas' ? 'text-green-600' : 'text-red-500'))}
+        className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto touch-none', on && (pedal === ease ? 'animate-shake text-red-500 [animation-iteration-count:infinite]' : pedal === 'gas' ? 'text-green-600' : 'text-red-500'))}
         onPointerDown={down} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onKeyDown={keyDown} onKeyUp={keyUp} onBlur={up}
         onContextMenu={(e) => e.preventDefault()}>
         <Icon aria-hidden />
