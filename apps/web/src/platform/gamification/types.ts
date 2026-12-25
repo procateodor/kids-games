@@ -28,6 +28,8 @@ export interface LevelRecord {
   bestScore: number;
   completed: boolean;
   plays: number;
+  /** Set once the level has been lost: the first loss costs no heart (D-241). */
+  lost?: true;
 }
 
 export interface GameRecord {

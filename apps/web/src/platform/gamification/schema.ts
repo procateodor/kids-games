@@ -22,6 +22,8 @@ const levelRecord = z.object({
   bestScore: count(),
   completed: z.catch(z.boolean(), false),
   plays: count(),
+  // (a record from before D-241 does not say: its next loss is taken for the first)
+  lost: z.optional(z.catch(z.optional(z.literal(true)), undefined)),
 });
 
 const gameRecord = z.object({
