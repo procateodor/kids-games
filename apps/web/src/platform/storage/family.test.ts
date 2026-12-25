@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { openPage, playOnce, runsOf } from '@/test/pages';
+import { openPage, playOnce, runsOf, type Page } from '@/test/pages';
 
 const WHO = 'poiana.who.v1';
 const list = () => JSON.parse(localStorage.getItem(WHO)!) as { v: number; now: string; kids: { id: string; face: string }[]; gone: string[] };
@@ -70,6 +70,30 @@ describe('several children', () => {
     expect(await q.family.play('')).toBe('away');
     const r = await openPage();
     expect([r.who, r.game.getState().data.stats.runs, r.hub.getState().favourites]).toEqual(['', 2, ['racheta']]);
+  });
+
+  it('keeps each child’s meadow and picture of the week apart; a new child starts with none', async () => {
+    const { p, id } = await two();
+    const memory = (q: Page) => { const { grown, week, news } = q.hub.getState(); return { grown, week, news }; };
+    const none = { grown: null, week: null, news: null };
+    const ofFirst = { grown: 7, week: { start: '2026-12-21', stars: 9, levels: 4, seen: { sarpele: 4 } }, news: { start: '2026-12-14', stars: 6, levels: 3, xp: 40, days: 2, games: ['sarpele'] } };
+    p.hub.getState().remember(ofFirst);
+    await p.family.play(id);
+    const q = await openPage();
+    expect([q.who, memory(q)]).toEqual([id, none]);
+    const ofSecond = { grown: 1, week: { start: '2026-12-21', stars: 0, levels: 0, seen: {} }, news: null };
+    q.hub.getState().remember(ofSecond);
+    await q.family.play('');
+    const r = await openPage();
+    expect(memory(r)).toEqual(ofFirst);
+    r.hub.getState().remember({ news: null });         // (the first one has seen the picture and put it away)
+    await r.family.play(id);
+    const second = await openPage();
+    expect(memory(second)).toEqual(ofSecond);
+    // a third one, who comes later, starts with none as well
+    const third = second.family.addKid('oac') as { id: string };
+    await second.family.play(third.id);
+    expect(memory(await openPage())).toEqual(none);
   });
 
   it('keeps each child’s own settings, and the tablet’s sound and class mode whoever plays', async () => {
