@@ -160,6 +160,24 @@ describe('the picture', () => {
     }
   });
 
+  it('a word said while the stones of the last one still pop: both are held up whole, paid and gone', () => {
+    for (const seed of [3, 4, 5]) {
+      const s = crate('classic', 'ro', seed); const { r, calls } = make(s);
+      let now = 0;
+      const go = (steps: number) => { for (let i = 0; i < steps; i++) { now += 1000 / 60; r.onEvents(run(s, 1), s, now); r.draw(s, 1, now); } };
+      go(300); rest(s);
+      const pair = s.lying!.flatMap((a) => s.lying!.filter((b) => !b.ids.some((id) => a.ids.includes(id))).map((b) => [a, b] as const))[0]!;
+      const say = (ids: readonly number[]) => { for (const id of ids) tap(s, id); submit(s); };
+      const before = s.words;
+      say(pair[0].ids); go(3); say(pair[1].ids);
+      expect(s.words).toBe(before + 2);
+      calls.length = 0;
+      go(400);
+      expect((r as unknown as { shows: unknown[] }).shows).toEqual([]);
+      expect(new Set(calls.filter((c) => c.startsWith('text:+'))).size).toBeGreaterThan(0);
+    }
+  });
+
   it('a stone lifts the same way at 30, 60 and 120 frames a second', () => {
     const lift = (fps: number) => {
       const s = level('u1-1'); const { r } = make(s);
