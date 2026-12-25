@@ -182,7 +182,7 @@
   },
   "reset": {
     "title": "Delete all progress on this device?",
-    "body": "The levels, the stars, the gems and everything gathered in the games’ camps are lost, for every child who plays on this device. This cannot be undone.",
+    "body": "The levels, the stars, the gems and everything gathered in the games’ camps are lost, for every child who plays on this device. The character and its clothes stay. This cannot be undone.",
     "cancel": "Cancel",
     "confirm": "Delete progress",
     "done": "Progress has been deleted."
