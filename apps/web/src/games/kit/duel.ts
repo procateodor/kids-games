@@ -31,5 +31,8 @@ export function useStartKey(start: () => void): void {
 /**
  * Looks at the run after every step of the loop (kit/run.ts). A turn has a length of its own, and ends as a run that is
  * won: whoever leads the match says so by the run's `status`, and the game ends it as it ends any other.
+ *
+ * `on`: two children are playing by turns. What a page remembers of its last run (the friend who waits where it ended) is
+ * the other one's then: it is neither shown nor kept, so nobody is told they came further than somebody else.
  */
-export const turnWatch: { step: ((run: { status: string }) => void) | null } = { step: null };
+export const turnWatch: { step: ((run: { status: string }) => void) | null; on: boolean } = { step: null, on: false };

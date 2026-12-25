@@ -1,6 +1,7 @@
 import { clamp, clamp01, easeOutBack, TAU } from '../../kit/canvas';
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
+import { turnWatch } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { GATE_LEN, PLAYER, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/types';
@@ -163,7 +164,7 @@ export class JetRenderer {
     this.cfg = cfg;
     this.place = placeOf(cfg);
     this.marks.begin(cfg.mode === 'endless');
-    this.waits = (cfg.mode === 'endless' && lastEnd.get(cfg.levelId)) || 0;
+    this.waits = (cfg.mode === 'endless' && !turnWatch.on && lastEnd.get(cfg.levelId)) || 0;
     this.metAt = -Infinity;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
@@ -525,7 +526,7 @@ export class JetRenderer {
   }
 
   /** The run ended `at` so far along: in an endless one a friend waits there next time. */
-  ended(at: number): void { if (this.cfg?.mode === 'endless' && at >= WAITS_FROM) lastEnd.set(this.cfg.levelId, at); }
+  ended(at: number): void { if (this.cfg?.mode === 'endless' && !turnWatch.on && at >= WAITS_FROM) lastEnd.set(this.cfg.levelId, at); }
   /** True at the step that passes the friend who waits where the last run ended, once. */
   meets(at: number, now: number): boolean {
     if (!this.waits || this.metAt > 0 || at < this.waits) return false;
