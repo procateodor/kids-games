@@ -26,13 +26,15 @@ export interface Look {
 
 /**
  * What a piece asks before it can be worn. Read from the child's record, never counted anew, always the same for
- * everyone and said beside the piece: no luck, no time limit, no price.
+ * everyone and said beside the piece: no luck, no time limit, nothing for real money.
  */
 export type Need =
   /** Stars won in one game (a piece on that game's theme). */
   | { game: string; stars: number }
   /** Stars won in all the games together. */
-  | { stars: number };
+  | { stars: number }
+  /** Gems, which are only ever won by playing: a fixed price, always shown. Pretty extras only, never a game's own piece nor what a child needs to look like themselves. */
+  | { gems: number };
 
 export interface Piece {
   id: string;

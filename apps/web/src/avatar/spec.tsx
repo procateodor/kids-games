@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { POSE_DEFS, Rigged, type CharacterSpec, type Pose } from '@poiana/ui';
+import { POSE_DEFS, Rigged, type CharacterSpec, type Pose, type Pt } from '@poiana/ui';
 import { DRAWN, dyesOf } from './catalog';
-import { at, l, p, type Dress, type Tones } from './catalog/draw';
+import { at, b, both, e, l, o, p, type Art, type Dress, type Tones } from './catalog/draw';
 import { EYE_AT, EyesOf, MouthOf } from './catalog/faces';
-import { HEAD, TORSO } from './catalog/kinds';
+import { TORSO } from './catalog/kinds';
 import type { DrawerId, Look, TintId } from './types';
 
 /*
@@ -28,11 +28,18 @@ export function dressOf(look: Look, live = false): Dress {
 /** The layer of a piece. */
 const layer = (piece: DrawerId, node: ReactNode) => node && <g data-piece={piece}>{node}</g>;
 
-/** The arm: from the shoulder down to a soft round hand, 15 long. */
+/** The arm: from the shoulder down to a soft round hand of 5, 15 long; the rig hangs the left one here, at this turn. */
 const ARM = 15;
+const GRIP = 5.2;
+const SHOULDER: Pt = [42, 81];
+const HAND: Pt = [42, 81 + ARM];
+const DOWN = { rotate: 26 };
 const limb = (x: number, y: number, len: number, top: number, tip: number) => (
   `M${x - top} ${y}L${x - tip} ${y + len}a${tip} ${tip} 0 0 0 ${tip * 2} 0L${x + top} ${y}a${top} ${top} 0 0 0 ${-top * 2} 0Z`
 );
+
+/** The head most kinds have. */
+const softBox: Art = ({ body }) => b(32, 30, 56, 48, 24, body.c);
 
 export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
   const kind = find('kind', look) ?? DRAWN.kind[0]!;
@@ -48,52 +55,71 @@ export function specOf(look: Look, pose: Pose = 'idle'): CharacterSpec {
   const pal = find('pal', look);
   const still = dressOf(look);
   const { body } = still;
+  const paw = kind.paw?.(still) ?? body.d;
   const sleeve = clothes?.sleeve?.(still);
 
-  const ear = kind.ear;
-  const earNode = ear?.art(still);
-  const mirrored = <g transform="matrix(-1 0 0 1 120 0)">{earNode}</g>;
-  // the item stands upright at rest, and leans away from the head when the arm goes up
-  const armAt = POSE_DEFS[pose].parts.armL?.base?.rotate ?? 26;
-  const wrist = { base: { rotate: (hand?.hang ? 0 : armAt > 90 ? -30 : -8) - armAt } };
+  // the ears, behind the head; a helmet covers them
+  const { ear } = kind;
+  const ears = ear && hat?.ears !== 'tuck' ? {
+    l: { pivot: ear.at, node: ear.art(still) },
+    r: { pivot: [120 - ear.at[0], ear.at[1]] as const, node: <g transform="matrix(-1 0 0 1 120 0)">{ear.art(still)}</g> },
+  } : undefined;
+  // the item leans away from the head, more when the arm goes up; it lies before the head and the ears and turns with the arm
+  const armL = POSE_DEFS[pose].parts.armL;
+  const armAt = armL?.base?.rotate ?? DOWN.rotate;
+  const wrist = { base: { rotate: (hand?.hang ? 0 : armAt > 90 ? -30 : -14) - armAt } };
 
   return {
     id: 'eu',
     name: '',
     blurb: '',
-    colors: { body: body.c, shade: clothes?.foot?.(still) ?? body.d },
+    colors: { body: body.c, shade: clothes?.foot?.(still) ?? paw },
     back: {
       pivot: [60, 78],
       node: (live) => <>{layer('back', back?.art({ ...still, live }))}{kind.tail?.({ ...still, live })}</>,
     },
-    headBack: (live) => <>{layer('hat', hat?.back?.({ ...still, live }))}{layer('hair', hair?.back?.(still))}</>,
-    body: (live) => <>{p(TORSO, body.c)}{kind.belly?.(still)}{layer('clothes', clothes?.art({ ...still, live }))}{layer('back', back?.front?.(still))}</>,
-    ears: ear && hat?.ears !== 'tuck' ? { l: { pivot: ear.at, node: earNode }, r: { pivot: [120 - ear.at[0], ear.at[1]], node: mirrored } } : undefined,
-    head: { pivot: [60, 82], node: <>{HEAD(still)}{kind.face(still)}{layer('marks', marks?.art(still))}</> },
+    headBack: (live) => (
+      <>
+        {layer('hat', hat?.back?.({ ...still, live }))}
+        {kind.ruff?.(still)}
+        {hair ? layer('hair', <>{hair.back?.(still)}{!hat && hair.top?.(still)}</>) : kind.mane?.back?.(still)}
+      </>
+    ),
+    body: (live) => <>{p(TORSO, body.c)}{kind.belly?.(still)}{layer('marks', marks?.body?.(still))}{layer('clothes', clothes?.art({ ...still, live }))}{layer('back', back?.front?.(still))}</>,
+    ears,
+    head: { pivot: [60, 82], node: <>{(kind.head ?? softBox)(still)}{kind.face(still)}<g opacity={0.45}>{both(e(40.5, 66.5, 4.2, 2.6, kind.cheeks))}</g>{layer('marks', marks?.art(still))}{layer('glasses', glasses?.lens?.(still))}</> },
     accessory: (live) => (
       <>
-        {layer('hair', hair && <>{!hat && hair.top?.(still)}{hair.front?.(still)}</>)}
+        {hair ? layer('hair', hair.front?.(still)) : kind.mane?.front?.(still)}
         {layer('glasses', glasses?.art(still))}
         {layer('hat', hat?.art({ ...still, live }))}
-        {hat?.ears === 'over' && earNode}{hat?.ears === 'over' && mirrored}
         {kind.horn?.(still)}
       </>
     ),
-    beside: (live) => layer('pal', pal && at(pal.place === 'air' ? 103 : 104, pal.place === 'air' ? 34 : 107, pal.art({ ...still, live }))),
-    eyes: { l: EYE_AT[0], r: EYE_AT[1], size: 3.200, style: 'dot', draw: (expression, to, live) => <EyesOf art={eyes} expression={expression} look={to} live={live} /> },
-    mouth: { x: 60, y: 68, w: 8, draw: (expression, says) => <MouthOf art={mouth} expression={expression} mouth={says} /> },
-    cheeks: { l: [40.500, 66.500], r: [79.500, 66.500], r0: 4.200, color: kind.cheeks, opacity: 0.450 },
+    front: (live) => (
+      <>
+        {pal?.place === 'shoulder' && layer('pal', at(91, 79, pal.art({ ...still, live })))}
+        {hand && (
+          <Rigged at={SHOULDER} p={armL} rest={DOWN} animated={live}>
+            {layer('hand', <Rigged at={HAND} p={wrist} animated={live}>{at(...HAND, hand.art({ ...still, live }))}</Rigged>)}
+            {o(...HAND, GRIP, paw)}
+          </Rigged>
+        )}
+      </>
+    ),
+    beside: (live) => pal?.place !== 'shoulder' && layer('pal', pal && at(104, pal.place ? 32 : 107, pal.art({ ...still, live }))),
+    eyes: { l: EYE_AT[0], r: EYE_AT[1], size: 3.2, style: 'dot', draw: (expression, to, live) => <EyesOf art={eyes} dress={{ ...still, live }} expression={expression} look={to} /> },
+    mouth: { x: 60, y: 68, w: 8, draw: (expression, says) => <MouthOf art={mouth} dress={still} expression={expression} mouth={says} place={kind.mouth} /> },
     arms: {
       l: [44, 81], r: [76, 81], len: ARM, w: 9,
-      draw: (side, [x, y], live) => (
+      draw: (side, [x, y]) => (
         <>
-          {side === 'l' && layer('hand', hand && <Rigged at={[x, y + ARM]} p={wrist} animated={live}>{at(x, y + ARM, hand.art({ ...still, live }))}</Rigged>)}
-          {p(limb(x, y, ARM, 3.800, 5.200), body.d)}
-          {layer('clothes', sleeve && <>{p(limb(x, y, sleeve.long ? 11 : 6, 4.400, 5.400), sleeve.c)}{sleeve.cuff && l(`M${x - 4.300} ${y + (sleeve.long ? 13 : 8)}h8.600`, sleeve.cuff, 3)}</>)}
+          {p(limb(x, y, ARM, 3.8, GRIP), paw)}
+          {layer('clothes', sleeve && <>{p(limb(x, y, sleeve.long ? 11 : 6, 4.4, 5.4), sleeve.c)}{sleeve.cuff && l(`M${x - 4.3} ${y + (sleeve.long ? 13 : 8)}h8.6`, sleeve.cuff, 3)}</>)}
         </>
       ),
     },
-    feet: { l: [50, 106], r: [70, 106], rx: 8.500, ry: 3.800 },
+    feet: { l: [50, 106], r: [70, 106], rx: 8.5, ry: 3.8 },
     fxAnchor: [97, 26],
   };
 }
