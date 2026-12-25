@@ -113,10 +113,24 @@ export function writeSort(params: URLSearchParams, sort: GameSort): URLSearchPar
   return next;
 }
 
+/**
+ * The filters, from the address. A choice shows at once and the address follows a moment later (the router's own pace), so
+ * a second tap right after the first adds to it: read from the address alone, it undid the one before.
+ */
 export function useGameFilters(): [GameFilters, (f: GameFilters) => void] {
   const [params, setParams] = useSearchParams();
-  const set = (f: GameFilters) => setParams((p) => writeFilters(p, f), { replace: true, preventScrollReset: true });
-  return [readFilters(params), set];
+  const address = params.toString();
+  const [picked, setPicked] = useState<GameFilters | null>(null);
+  const [at, setAt] = useState(address);
+  if (at !== address) {
+    setAt(address);
+    setPicked(null);
+  }
+  const set = (f: GameFilters) => {
+    setPicked(f);
+    setParams((p) => writeFilters(p, f), { replace: true, preventScrollReset: true });
+  };
+  return [picked ?? readFilters(params), set];
 }
 
 /** The list's order: the address's if it names one, else the one last picked on this device (D-168); picking one sets both. */
