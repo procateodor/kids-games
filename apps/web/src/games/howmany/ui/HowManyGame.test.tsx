@@ -278,6 +278,120 @@ describe('HowManyGame', () => {
     expect(boardLabel()).toMatch(/Scor 10\.$/);
   });
 
+  describe('what is let go is seen to go where it goes', () => {
+    /** jsdom plays no animations and measures nothing: what is played is noted here and ended by hand, and the places on the table are given. */
+    interface Played { el: Element; frames: Keyframe[]; onfinish: (() => void) | null; cancel(): void }
+    let played: Played[] = [];
+    const place = (el: Element): [x: number, y: number, w: number, h: number] => {
+      const of = (name: string) => Number(el.getAttribute(name));
+      if (el.matches('[data-board]')) return [0, 0, 390, 700];
+      if (el.matches('[data-pool]')) return [40 + 60 * (of('data-pool') % 5), 200 + 60 * Math.floor(of('data-pool') / 5), 60, 60];
+      if (el.matches('[data-basket]')) return [200, 500, 100, 80];
+      if (el.matches('[data-basket] [data-slot]')) return [230, 510, 40, 40];
+      if (el.matches('[data-card]')) return [20 + 60 * Number(el.getAttribute('data-card')), 580, 56, 90];
+      if (el.matches('[data-row]') || el.querySelector(':scope > [data-row]')) return [150, 200, 50, 70];
+      return [10, 10, 30, 30];
+    };
+    beforeEach(() => {
+      vi.useFakeTimers();
+      played = [];
+      Element.prototype.animate = function animate(this: Element, frames: Keyframe[]) {
+        const one: Played = { el: this, frames, onfinish: null, cancel: () => { /* nothing runs */ } };
+        played.push(one);
+        return one as unknown as Animation;
+      } as unknown as typeof Element.prototype.animate;
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: Element) {
+        const [x, y, width, height] = place(this);
+        return { x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON: () => '' };
+      });
+    });
+    afterEach(() => { Reflect.deleteProperty(Element.prototype, 'animate'); vi.restoreAllMocks(); });
+    const flying = () => Array.from(table().querySelectorAll<HTMLElement>('[data-flight]'));
+    const land = () => act(() => { for (const p of played.splice(0)) p.onfinish?.(); });
+    /** Where the one thing in the air comes from and goes to. */
+    const way = () => {
+      const [el] = flying();
+      const at = (k: Keyframe | undefined) => /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(String(k?.transform))!.slice(1).map(Number) as [number, number];
+      const from = [parseFloat(el!.style.left) + parseFloat(el!.style.width) / 2, parseFloat(el!.style.top) + parseFloat(el!.style.height) / 2] as const;
+      const [dx, dy] = at(played.find((p) => p.el === el)!.frames.at(-1));
+      return { from: from.map(Math.round), to: [Math.round(from[0] + dx), Math.round(from[1] + dy)] };
+    };
+    const touch = (el: Element, ...points: Array<[number, number]>) => {
+      const [first, ...rest] = points;
+      fireEvent.pointerDown(el, { pointerId: 1, pointerType: 'touch', clientX: first![0], clientY: first![1] });
+      for (const [clientX, clientY] of rest) { fireEvent.pointerMove(el, { pointerId: 1, pointerType: 'touch', clientX, clientY }); wait(200); }
+      return () => { const [clientX, clientY] = points.at(-1)!; fireEvent.pointerUp(el, { pointerId: 1, pointerType: 'touch', clientX, clientY }); };
+    };
+
+    test('into the basket, which has counted it already, or home to its own place on the cloth', () => {
+      render(<HowManyGame mode="adventure" levelId="u2-5" locale="ro" onExit={() => {}} onFinish={() => {}} seed={seedFor('u2-5', (t) => t.n === 3)} />);
+      begin();
+      const thing = table().querySelector<HTMLButtonElement>('[data-pool="0"]')!;
+      const basket = table().querySelector<HTMLButtonElement>('button[data-basket]')!;
+      const inside = () => basket.querySelectorAll('[data-slot] svg').length;
+      // let go over nothing: it goes home from where it hung, and its place is pale until it is there
+      let up = touch(thing, [70, 230], [90, 300], [120, 400]);
+      expect(table().querySelector('[data-ghost]')).not.toBeNull();
+      expect(basket).not.toHaveAttribute('data-under');
+      up();
+      expect(table().querySelector('[data-ghost]')).toBeNull();
+      expect(flying()).toHaveLength(1);
+      expect(way().to).toEqual([70, 230]);
+      expect(way().from[0]).toBe(120);
+      expect(way().from[1]).toBeLessThan(400);
+      expect(thing.className).toContain('opacity-30');
+      expect(basket.dataset.basket).toBe('0');
+      land();
+      expect(flying()).toHaveLength(0);
+      expect(thing.className).not.toContain('opacity-30');
+      // over the basket, which says so; let go there, it is counted at once and seen in it when it has fallen in
+      up = touch(thing, [70, 230], [150, 400], [250, 560]);
+      expect(basket).toHaveAttribute('data-under');
+      up();
+      expect(basket).not.toHaveAttribute('data-under');
+      expect(basket.dataset.basket).toBe('1');
+      expect(inside()).toBe(0);
+      expect(way().to).toEqual([250, 530]);
+      land();
+      expect(inside()).toBe(1);
+      // a tap takes it out: it flies from the basket to its place
+      fireEvent.click(basket);
+      expect(basket.dataset.basket).toBe('0');
+      expect(way()).toEqual({ from: [250, 530], to: [70, 230] });
+      land();
+      expect(flying()).toHaveLength(0);
+      // and a tap on it puts it in again
+      fireEvent.click(thing);
+      expect(way()).toEqual({ from: [70, 230], to: [250, 530] });
+      // a pause leaves nothing hanging in the air
+      press('Escape');
+      wait(100);
+      expect(basket.dataset.basket).toBe('1');
+    });
+
+    test('the number that was missing flies from its key to the empty peg on the line, and the row swings', () => {
+      const seed = seedFor('u4-3', (t) => t.kind === 'next');
+      const first = dealt('u4-3', seed)[0]!;
+      render(<HowManyGame mode="adventure" levelId="u4-3" locale="ro" onExit={() => {}} onFinish={() => {}} seed={seed} />);
+      begin();
+      const row = Array.from(table().querySelectorAll('[data-row]'));
+      expect(table().querySelector('[data-yard]')).toHaveAttribute('aria-hidden');
+      expect(row).toHaveLength(first.row.length);
+      expect(row.filter((c) => c.getAttribute('data-row') === 'hole')).toHaveLength(1);
+      wait(1500);
+      played = [];
+      fireEvent.click(card(first.answer));
+      wait(100);
+      expect(table().dataset.phase).toBe('out');
+      const hole = row[first.hole]!.parentElement!;
+      const flight = played.find((p) => p.el === hole)!;
+      const from = place(card(first.answer));
+      expect(String(flight.frames[0]!.transform)).toContain(`translate(${from[0] + from[2] / 2 - 175}px, ${from[1] - 200}px)`);
+      expect(String(flight.frames.at(-1)!.transform)).toContain('translate(0px, 0px)');
+      expect(row.every((c) => played.some((p) => p.el === c.parentElement))).toBe(true);
+    });
+  });
+
   test('find the number: a card asks, and the group that has as many is the answer', () => {
     vi.useFakeTimers();
     const first = dealt('u4-2', 4)[0]!;
@@ -471,8 +585,12 @@ describe('HowManyGame', () => {
       expect(table().querySelectorAll('[data-seen]')).toHaveLength(t.n);
       fireEvent.click(card(t.answer));
       wait(100);
+      expect(table().querySelector('[data-feast]')).toBeNull();
       if (i < queue.length - 1) nextTask();
     }
+    // the friend who asked comes to the table, before the result covers it
+    until(() => table().querySelector('[data-feast]') !== null);
+    expect(screen.queryByText('Nivel terminat!')).not.toBeInTheDocument();
     until(() => onFinish.mock.calls.length > 0);
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-5', won: true, stars: 3, score: 100, foodEaten: 5 });
