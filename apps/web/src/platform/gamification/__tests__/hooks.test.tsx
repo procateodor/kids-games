@@ -14,6 +14,8 @@ describe('hooks', () => {
     const { result } = renderHook(() => useGamification((d) => selectHearts(d, now)));
     expect(result.current.hearts).toBe(5);
     act(() => { gamificationActions().recordOutcome(loss(), { now }); });
+    expect(result.current.hearts).toBe(5);  // a level's first loss is free (D-241)
+    act(() => { gamificationActions().recordOutcome(loss(), { now }); });
     expect(result.current).toMatchObject({ hearts: 4, nextHeartAt: now + 30 * 60_000 });
   });
 

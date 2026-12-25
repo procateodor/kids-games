@@ -1,12 +1,14 @@
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { POSE_DEFS, type Expression, type Pose } from '@poiana/ui';
 import { GAMES } from '@/games/registry';
 import { Avatar, AvatarFace, PieceArt, Scene } from '../Avatar';
 import { DrawerIcon, type SignId } from '../icons';
-import { specOf } from '../spec';
+import { dressOf, specOf } from '../spec';
 import { DRAWERS, STANCES, TINTS, type DrawerId, type Look } from '../types';
-import { WARDROBE } from '.';
+import { UNDER } from './clothes';
+import { DRAWN, WARDROBE } from '.';
 
 const { drawers, first, outfits, colours } = WARDROBE;
 const kinds = drawers.kind.map((k) => k.id);
@@ -178,6 +180,33 @@ describe('a look', () => {
     expect(WARDROBE.drawers.clothes.find((p) => p.id === 'shirt')?.need).toBeUndefined();
     for (const clothes of ['none', 'toga']) {
       expect(renderToStaticMarkup(<Avatar look={wear({ kind: 'child', clothes })} />)).toContain('data-piece="clothes"');
+    }
+  });
+
+  it('of a child has a garment and shoes with every piece of clothing, a scarf or a swimming ring too', () => {
+    const skin = specOf(wear({ kind: 'child' })).colors.body;
+    const plain = renderToStaticMarkup(<>{UNDER.art(dressOf(wear({ kind: 'child' })))}</>);
+    for (const x of DRAWN.clothes) {
+      const look = wear({ kind: 'child', clothes: x.id });
+      expect(x.foot || x.sleeve || x.over, x.id).toBeTruthy();
+      // (one is barefoot in the judo suit, as one should be)
+      if (x.id !== 'judo') expect([skin, dressOf(look).body.d], x.id).not.toContain(specOf(look).colors.shade);
+      expect(renderToStaticMarkup(<Avatar look={look} />).includes(plain), x.id).toBe(x.over === true);
+      expect(renderToStaticMarkup(<PieceArt drawer="clothes" id={x.id} look={look} />).includes(plain), x.id).toBe(x.over === true);
+      // an animal wears the scarf alone
+      expect(renderToStaticMarkup(<Avatar look={{ ...look, pieces: { ...look.pieces, kind: 'fox' } }} />)).not.toContain(plain);
+    }
+    expect(DRAWN.clothes.filter((x) => x.over).map((x) => x.id).sort()).toEqual(['bowtie', 'ring', 'scarf']);
+  });
+
+  it('shows all of a head on the key of who it is, and the eyes and the mouth near enough to tell apart', () => {
+    const box = (el: ReactElement) => parsed(renderToStaticMarkup(el)).getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
+    for (const kind of kinds) {
+      const el = <PieceArt drawer="kind" id={kind} look={first} />;
+      const [x, y, side] = box(el);
+      const [left, top, right] = reach(parsed(renderToStaticMarkup(el)));
+      for (const over of [x - left, y - top, right - x - side]) expect(over, kind).toBeLessThan(1);
+      for (const drawer of ['eyes', 'mouth'] as const) expect(box(<PieceArt drawer={drawer} id={drawers[drawer][0]!.id} look={wear({ kind })} />)[2], kind).toBeLessThanOrEqual(44);
     }
   });
 });

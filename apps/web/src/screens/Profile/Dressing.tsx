@@ -49,7 +49,10 @@ function Signs({ closet, open, gifts, s, still, onOpen, className }: { closet: C
   useEffect(() => {
     const el = row.current;
     const on = el?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (el && on) el.scrollTo?.({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
+    if (!el || !on) return;
+    // (measured on the screen: beside the stage the row is not what its keys' offsets count from)
+    const [strip, key] = [el.getBoundingClientRect(), on.getBoundingClientRect()];
+    el.scrollTo?.({ left: el.scrollLeft + key.left + key.width / 2 - strip.left - strip.width / 2, behavior: still ? 'auto' : 'smooth' });
   }, [open, still]);
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = ids.indexOf(open);

@@ -7,7 +7,7 @@ import { DRAWERS, TINTS, type DrawerId, type Look, type Outfit, type Stance, typ
 /** An empty place in a look. */
 export const NONE = 'none';
 /** The kind that is a child, and always wears clothes. */
-const CHILD = 'child';
+export const CHILD = 'child';
 /** A plain top and trousers. */
 const PLAIN = 'shirt';
 /** The drawers that may stay empty: every one but who it is, its eyes, its mouth and where it stands; for the child, not the clothes either. */

@@ -41,8 +41,8 @@ describe('recordOutcome summary', () => {
     expect(better.level).toMatchObject({ previousStars: 2, stars: 3, firstClear: false });
   });
 
-  it('a lost level: a heart lost, no completion', () => {
-    const { summary } = applyOutcome(emptyData(), loss(), NOW);
+  it('a level lost again: a heart lost, no completion', () => {
+    const { summary } = applyOutcome(applyOutcome(emptyData(), loss(), NOW).data, loss(), NOW);
     expect(summary.hearts).toEqual({ lost: 1, gained: 0, count: 4, nextHeartAt: NOW + 30 * 60_000 });
     expect(summary.level).toMatchObject({ firstClear: false, stars: 0 });
     expect(summary.streak.extended).toBe(false);
