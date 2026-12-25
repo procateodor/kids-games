@@ -44,23 +44,23 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
             {SIDES.map((side) => (
               <li key={side} data-praise={side} className={cn('grid min-w-0 content-start justify-items-center gap-1 rounded-2xl p-2.5 text-center [overflow-wrap:anywhere] short:p-2', SIDE[side].soft)}>
                 <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2">
-                  <span className="text-h3 font-black text-heading">{playerName(faces[side])}</span>
+                  <span className="text-h3 font-black text-heading short:text-body">{playerName(faces[side])}</span>
                   <span role="img" aria-label={s.lilies(total(match, side))}><Tally side={side} n={total(match, side)} /></span>
                 </span>
-                <span className="text-small leading-snug font-bold text-foreground">{told(s, game, good[side])}</span>
+                <span className="text-small leading-snug font-bold text-foreground short:text-caption">{told(s, game, good[side])}</span>
               </li>
             ))}
           </ul>
           {(nextLine || missing > 0) && (
-            <p className="text-center text-small leading-snug font-bold text-balance text-muted-foreground">
+            <p className="text-center text-small short:text-caption leading-snug font-bold text-balance text-muted-foreground">
               {missing > 0 && <>{s.end.helped(playerName(helperFor(faces)), missing)} </>}{nextLine}
             </p>
           )}
         </div>
         <div className="mx-auto flex w-full max-w-2xl flex-wrap gap-2 [&>button]:h-auto [&>button]:min-w-0 [&>button]:py-1 [&>button]:whitespace-normal">
-          <Button size="lg" data-pad-main="" leading={<RotateCcw aria-hidden />} onClick={onAgain} className="min-h-[56px] basis-full short:min-h-[48px] short:grow short:basis-[128px]">{s.end.again}</Button>
-          <Button size="lg" variant="quiet" onClick={onChange} className="min-h-[48px] grow basis-[96px]">{s.end.change}</Button>
-          <Button size="lg" variant="ghost" data-pad-back="" onClick={onOther} className="min-h-[48px] grow basis-[96px]">{s.end.other}</Button>
+          <Button size="lg" data-pad-main="" leading={<RotateCcw aria-hidden />} onClick={onAgain} className="min-h-[56px] basis-full short:min-h-[48px]">{s.end.again}</Button>
+          <Button size="lg" variant="quiet" onClick={onChange} className="min-h-[48px] grow basis-[96px] short:px-3">{s.end.change}</Button>
+          <Button size="lg" variant="ghost" data-pad-back="" onClick={onOther} className="min-h-[48px] grow basis-[96px] short:px-3">{s.end.other}</Button>
         </div>
       </section>
     </main>

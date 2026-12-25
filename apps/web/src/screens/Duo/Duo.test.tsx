@@ -118,12 +118,12 @@ describe('who plays', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
     expect(useSettings.getState().soundAsked).toBe(1);
     ready();
-    expect(document.querySelector('[data-sound-ask]')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Vrei sunet?' })).toBeNull(); // (the game's own start panel waits hidden)
     fireEvent.click(ready());
     play(100);
     wait(1300);
     ready();
-    expect(document.querySelector('[data-sound-ask]')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Vrei sunet?' })).toBeNull(); // (the game's own start panel waits hidden)
     expect(useSettings.getState().soundAsked).toBe(1);
   });
 

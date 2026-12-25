@@ -5,6 +5,7 @@ import { SoundAsk } from '@/games/kit/SoundAsk';
 import { useShortScreen } from '@/games/kit/screen';
 import type { ShellStrings } from '@/games/kit/strings';
 import type { Difficulty } from '@/games/kit/types';
+import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { BoltSign, BridgeSign, HareSign, LanesSign, SnailSign, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE } from './lily';
 import { Choice } from './Choice';
@@ -15,6 +16,12 @@ import type { DuoStrings } from './strings';
 
 /** How a player plays: the pace and the help are asked for anew each time the page opens, and never kept. */
 export interface PlayerChoice { pace: Difficulty; help: boolean }
+
+/** Nobody has chosen on this device yet, and it is not a classroom's (D-217). */
+export const soundToAsk = (): boolean => {
+  const { muted, classroomMode, soundAsked } = useSettings.getState();
+  return muted && !classroomMode && soundAsked < SOUND_ASKS;
+};
 
 const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
 
@@ -30,15 +37,19 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
 }) {
   // (on a phone held sideways the question about the sound stands beside the title: under it there is hardly room for the friends)
   const short = useShortScreen();
+  // (asked or not is settled as the page comes, as in the line itself)
+  const [asks] = useState(() => !!shell && soundToAsk());
+  const beside = short && asks;
   return (
-    <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    // (the kit's key that nods for an answer keeps still here: it is the two ways to play that are to be looked at)
+    <main className="duo-pond [&_[data-sound-ask]_svg]:animate-none! grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-3 pt-3 pb-1 short:pt-2 short:pb-0">
         <Button variant="quiet" size="icon" aria-label={s.close} data-pad-back="" onClick={onClose} className="size-[48px] shrink-0 [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
-        <div className={cn('min-w-0 flex-1 text-center', !(short && shell) && 'pr-[60px]')}>
-          <p className="text-caption leading-tight font-extrabold text-balance tracking-[0.06em] text-heading uppercase">{s.of(game)}</p>
-          <h1 tabIndex={-1} className="text-h1 font-black text-heading outline-none short:text-h2">{s.who}</h1>
+        <div className={cn('min-w-0 flex-1 text-center', !beside && 'pr-[60px]')}>
+          <p className={cn('text-caption leading-tight font-extrabold text-balance tracking-[0.06em] text-heading uppercase', beside && 'sr-only')}>{s.of(game)}</p>
+          <h1 tabIndex={-1} className={cn('text-h1 leading-tight font-black text-balance text-heading outline-none', beside ? 'text-h3' : 'short:text-h2')}>{s.who}</h1>
         </div>
-        {short && shell && <div className="max-w-[62%] min-w-0 *:min-h-[52px] *:py-0"><SoundAsk t={shell} /></div>}
+        {beside && shell && <div className="w-[min(60%,384px)] shrink-0 *:py-0"><SoundAsk t={shell} /></div>}
       </header>
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
         <div className="mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center gap-2 px-3 pb-3 sm:gap-5 sm:px-5 max-[17rem]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5">
@@ -61,7 +72,7 @@ export function Setup({ game, paces, faces, players, s, shell, still, onFace, on
 function WayKey({ name, about, picture, paint, main, onClick }: { name: string; about: string; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
   return (
     <button type="button" data-bright-surface="" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
-      className={cn('pressable grid min-w-0 cursor-pointer content-center justify-items-center gap-1.5 rounded-2xl p-2 text-center [overflow-wrap:anywhere] short:grid-cols-[minmax(0,7rem)_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-3 short:text-left', paint)}>
+      className={cn('pressable grid min-w-0 cursor-pointer content-center justify-items-center gap-1.5 rounded-2xl p-2 text-center [overflow-wrap:anywhere] short:grid-cols-[minmax(0,min(7rem,38%))_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-3 short:text-left', paint)}>
       <span className="duo-pond grid w-full max-w-[12rem] place-items-center short:max-w-none rounded-xl bg-(--water) px-2 py-1">{picture}</span>
       <span className="grid min-w-0">
         <span className="text-h3 leading-tight font-black">{name}</span>

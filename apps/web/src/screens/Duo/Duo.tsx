@@ -13,7 +13,7 @@ import '@/games/kit/guards';
 import type { GameOutcome } from '@/games/kit/types';
 import { gamePath, type GameMeta, type GameModule } from '@/games/registry';
 import { DEV_TOOLS } from '@/platform/devTools';
-import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { usePadWords } from '@/screens/Play/usePadWords';
@@ -27,7 +27,7 @@ import { HandOver } from './HandOver';
 import { createLive } from './live';
 import { FRESH, LILIES, SIDES, across, isOver, liliesFor, newMatch, nextTime, whoseTurn, withCheers, withTurn, type Match, type Played, type Side, type Way } from './match';
 import { DUO_PATH } from './paths';
-import { Setup, type PlayerChoice } from './Setup';
+import { Setup, soundToAsk, type PlayerChoice } from './Setup';
 import { DuoSound } from './sound';
 import { useDuo, type Faces } from './store';
 import { DUO_STRINGS, type DuoStrings } from './strings';
@@ -79,8 +79,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     const first = match ? across(match.first) : SIDES[chance() % 2]!;
     if (!nth) {
       // (the question about the sound stood over these keys: begun without an answer, it was asked once more)
-      const { muted, classroomMode, soundAsked, set } = useSettings.getState();
-      if (muted && !classroomMode && soundAsked < SOUND_ASKS) set('soundAsked', soundAsked + 1);
+      const { soundAsked, set } = useSettings.getState();
+      if (soundToAsk()) set('soundAsked', soundAsked + 1);
     }
     sound.unlock();
     sound.chosen();

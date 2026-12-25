@@ -1,5 +1,5 @@
 import type { CSSProperties, SVGProps } from 'react';
-import { INK, LeafPart, LilyPart, WHITE_LILY, c } from './lily';
+import { CrownPart, INK, LeafPart, LilyPart, WHITE_LILY, c } from './lily';
 import type { Side } from './match';
 
 /*
