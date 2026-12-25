@@ -9,7 +9,8 @@ import { useSession } from '@/platform/session/sessionStore';
 import { signOut } from '@/platform/session/signOut';
 import { showToast } from '@/ui/toastStore';
 import { TextLink } from '@/ui/TextLink';
-import { AdultGate } from './AdultGate';
+import { Frame } from '@/screens/Family/Frame';
+import { Gate } from '@/screens/Family/Gate';
 import css from './account.module.css';
 import { openCommands } from '@/ui/commands/CommandHost';
 import { Button } from '@/ui/Button';
@@ -24,6 +25,9 @@ export function fromEmail(pathname: string, search: string): boolean {
   const q = new URLSearchParams(search);
   return (pathname === '/cont/parola-noua' && !!q.get('token')) || (pathname === '/cont/invitatie' && !!q.get('id'));
 }
+
+/** The pages shared with the static site (screens/Family) come in the library's look, with a frame of their own. */
+const SHARED = /^\/cont\/(autentificare|creare|verificare|resetare|parola-noua|inapoi|jucatori)\/?$/;
 
 /**
  * The adult area (doc 22 §1–§2): behind the gate, with its own bar; closing it again when the adult leaves. Its root is
@@ -50,6 +54,8 @@ export function AdultArea() {
     }
   };
 
+  if (!open) return <Frame><Gate /></Frame>;
+  if (SHARED.test(pathname)) return <Frame><Outlet /></Frame>;
   return (
     <AdultProviders>
       <AdultScope className={css.area}>
@@ -58,10 +64,10 @@ export function AdultArea() {
           <p className={css.barTitle}>{t('area.title')}</p>
           <Button size="sm" variant="secondary" icon="search" onClick={openCommands}
             aria-keyshortcuts="Control+K Meta+K">{tShell('commands.button')}</Button>
-          {open && profile && <AccountMenu name={profile.name} onAction={(id) => void onMenu(id)} />}
+          {profile && <AccountMenu name={profile.name} onAction={(id) => void onMenu(id)} />}
         </header>
-        <main id="main" className={open ? css.main : css.mainGate}>
-          {open ? <Outlet /> : <AdultGate />}
+        <main id="main" className={css.main}>
+          <Outlet />
         </main>
       </AdultScope>
     </AdultProviders>

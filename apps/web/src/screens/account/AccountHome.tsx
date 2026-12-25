@@ -107,6 +107,7 @@ export function AccountHome() {
         <ul className={css.links}>
           <li><TextLink to="/cont/clase">{t('home.classesLink')}</TextLink></li>
           <li><TextLink to="/cont/copii">{t('home.childrenLink')}</TextLink></li>
+          <li><TextLink to="/cont/jucatori">{t('home.playersLink')}</TextLink></li>
           <li><TextLink to="/cont/dispozitive">{t('home.devicesLink')}</TextLink></li>
           <li><TextLink to="/scoala">{t('home.schoolLink')}</TextLink></li>
         </ul>
