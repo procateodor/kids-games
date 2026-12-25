@@ -72,6 +72,11 @@ const SPREAD: Record<Personality, readonly number[]> = {
 /** A rival's stats as a share of what a champion who keeps up has by that stage: the first league is gentler, a champion is a match. */
 const SHARE: readonly number[] = [0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.94];
 const FIRST_SHARE: readonly number[] = [0.28, 0.34, 0.4, 0.46, 0.52, 0.58, 0.64, 0.72];
+/**
+ * The ninth league's champion has a little less (D-234): a careless child won a quarter of its first tries
+ * against it, half against the champions beside it. By stage: u9-8 (still its league's strongest).
+ */
+const MILDER: Readonly<Record<number, number>> = { 72: 0.96 };
 /** What a champion who keeps up has in all six stats at a stage. */
 export const expectedPower = (stage: number): number => 26 + 2.4 * stage;
 
@@ -123,7 +128,7 @@ function build(): LevelDef[] {
       const stage = (league - 1) * MATCHES + match;
       const boss = match === MATCHES;
       const n = stage - league;
-      const budget = expectedPower(stage) * (league === 1 ? FIRST_SHARE : SHARE)[match - 1]!;
+      const budget = expectedPower(stage) * (league === 1 ? FIRST_SHARE : SHARE)[match - 1]! * (MILDER[stage] ?? 1);
       const gearTier = Math.min(7, Math.floor((stage - 1) / 12));
       let rival: RivalDef;
       if (boss) {

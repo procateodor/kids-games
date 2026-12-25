@@ -54,8 +54,8 @@ export const SIGNATURES: readonly MoveSpec[] = [
   { kind: 'nudge', base: 75, cost: 2, range: [1, 2], force: 2, shift: 0, oof: 1, fluster: true },
   // the great leap: from up to three spots away, then a push
   { kind: 'nudge', base: 65, cost: 3, range: [1, 3], force: 4, shift: 1, oof: 1, follow: true },
-  // the curl: a brace that gives much balance back
-  { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, balance: 0.33 } },
+  // the curl: a brace that gives balance back (a third of it, until D-234: with a careful champion a match hardly moved on)
+  { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, balance: 0.15 } },
   // the tail slap: shakes the log and knocks the breath out
   { kind: 'nudge', base: 75, cost: 3, range: [1, 2], force: 5, shift: 0, oof: 2 },
   // the bear's shove: seldom lands, moves three spots
@@ -65,7 +65,7 @@ export const SIGNATURES: readonly MoveSpec[] = [
   // the splash: little force, takes the breath and flusters
   { kind: 'nudge', base: 80, cost: 3, range: [1, 3], force: 2, shift: 0, oof: 2, fluster: true },
   // the wise look: braced and sure of the next nudge
-  { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, pump: true, balance: 0.2 } },
+  { kind: 'brace', cost: 1, range: [1, 9], self: { brace: true, pump: true, balance: 0.04 } },
   // the gust: from afar, a spot back
   { kind: 'nudge', base: 70, cost: 3, range: [2, 4], force: 3, shift: 1, oof: 1 },
   // the feint: nearly always lands
