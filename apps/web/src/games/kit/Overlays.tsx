@@ -11,7 +11,7 @@ import { PILL } from './pills';
 import type * as Results from './Results';
 import { focusBoard } from './run';
 import { BIG_SCREEN } from './screen';
-import { SoundAsk } from './SoundAsk';
+import type { SoundAsk } from './SoundAsk';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { RulesKept } from './types';
@@ -356,17 +356,29 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
   );
 }
 
+/**
+ * „Vrei sunet?” is a file of its own, asked for as a game loads on a device where it may still be asked: most starts never
+ * need it, and each game's weight is counted (D-228). Should it not come, START is there without it.
+ */
+let Ask: typeof SoundAsk | null = null;
+const mayAsk = () => { const s = useSettings.getState(); return s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS; };
+export const loadSoundAsk = (): Promise<void> => import('./SoundAsk').then((m) => { Ask = m.SoundAsk; }, () => {});
+if (mayAsk()) void loadSoundAsk();
+
 /** START (it takes the focus) beside the way out, and on the first starts the question about the sound: the start panel's foot, always in view. */
 export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(): void; onExit(): void }) {
   const start = useFocusOnMount<HTMLButtonElement>();
+  // (asked or not is settled as the panel comes: an answer must not take the line away)
+  const [ask] = useState(mayAsk);
+  const [, came] = useState(false);
+  useEffect(() => { if (ask && !Ask) void loadSoundAsk().then(() => came(true)); }, [ask]);
   const go = () => {
-    const s = useSettings.getState();
-    if (s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS) s.set('soundAsked', s.soundAsked + 1);
+    if (mayAsk()) { const s = useSettings.getState(); s.set('soundAsked', s.soundAsked + 1); }
     onStart();
   };
   return (
     <>
-      <SoundAsk t={t} />
+      {ask && Ask && <Ask t={t} />}
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button ref={start} data-start="" size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={go}>{t.start}</Button>
         <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>

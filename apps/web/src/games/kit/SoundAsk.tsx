@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
-import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { GameSound } from './sound';
 import type { ShellStrings } from './strings';
 
@@ -24,14 +24,11 @@ const BIG = 'min-h-[60px] flex-col gap-0 short:min-h-[48px] short:flex-row short
  */
 export function SoundAsk({ t }: { t: ShellStrings }) {
   const id = useId();
-  // (asked or not is settled as the panel comes: an answer must not take the line away)
-  const [ask] = useState(() => { const s = useSettings.getState(); return s.muted && !s.classroomMode && s.soundAsked < SOUND_ASKS; });
   const [answer, setAnswer] = useState<'yes' | 'no' | null>(null);
   const muted = useSettings((s) => s.muted);
   const box = useRef<HTMLDivElement>(null);
   const [sound] = useState(() => new GameSound(() => { const s = useSettings.getState(); return s.muted ? 0 : s.sfxVolume; }));
   useEffect(() => () => sound.dispose(), [sound]);
-  if (!ask) return null;
   const choose = (yes: boolean) => {
     useSettings.getState().set('muted', !yes);
     setAnswer(yes ? 'yes' : 'no');
