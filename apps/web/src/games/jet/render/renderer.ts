@@ -8,7 +8,6 @@ import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
 import { drawBar, drawCone, drawPlayerCar, drawRock, drawWheel, drawSurface, star, type CarLook, type Road } from './actors';
-import { layRush, rushAt } from './rush';
 import { loseCone, loseWheel, spin, type Loose, type Spin } from './spin';
 import { drawPhew } from '../../kit/phew';
 import { Roadside, drawLife, type Mood, type View } from './scenery';
@@ -117,8 +116,6 @@ export class JetRenderer {
   private crashAt = -1e9;
   /** The front wheels' turn, eased towards where the thrusters push. */
   private steer = 0;
-  /** How strong the wind of the drive blows (rush.ts). */
-  private rush = 0;
   private readonly look: CarLook = { left: false, right: false, flick: 1, steer: 0, dizzy: false, glad: false, lean: 0, lost: 0 };
   private readonly road: Road = { u0: 0, u1: 0, top: 0, high: 0, zero: 0, cell: 1 };
   private puffAt = 0;
@@ -161,7 +158,7 @@ export class JetRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.steer = this.rush = 0;
+    this.steer = 0;
     this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = -1e9;
     this.hitGate = this.hitRock = -1;
     this.closeTo = '';
@@ -436,7 +433,6 @@ export class JetRenderer {
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
     const at = flowAt(s, share);
     for (const g of s.gates) this.drawGate(g, cfg.width, at, now);
-    this.drawRush(live ? rushAt(s.speed) : 0, dt, top, roadH);
     this.drawPlayer(s, now, dt);
 
     // sparks
@@ -663,19 +659,6 @@ export class JetRenderer {
     }
   }
 
-  /** The wind along the kerbs, eased in and out as the pace changes. */
-  private drawRush(rush: number, dt: number, top: number, roadH: number) {
-    this.rush += (rush - this.rush) * Math.min(1, dt * 5);
-    if (this.reducedMotion || this.rush < 0.02) return;
-    const { ctx, cell } = this;
-    ctx.strokeStyle = this.pal.barrierLight; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, cell * 0.045);
-    ctx.globalAlpha = Math.min(1, this.rush * 4) * 0.6;
-    ctx.beginPath();
-    layRush(ctx, this.rush, this.cam, this.u0, this.u1, top, roadH, cell);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
   /** A shake that dies away, after a crash (CSS px). */
   private tremble(now: number) {
     const u = (now - this.crashAt) / 1000;
@@ -750,7 +733,7 @@ export class JetRenderer {
     this.steer += (((live && s.left ? 1 : 0) - (live && s.right ? 1 : 0)) * 0.38 - this.steer) * Math.min(1, dt * 14);
     const { look } = this;
     look.left = live && s.left; look.right = live && s.right;
-    look.flick = still ? 1 : (0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13)) * (1 + 0.45 * this.rush);
+    look.flick = still ? 1 : 0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13);
     look.steer = still ? 0 : this.steer; look.lean = still ? 0 : -this.steer * 2.4;
     look.dizzy = crashed; look.glad = s.status === 'won'; look.lost = spun ? this.hitSide : 0;
     drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);

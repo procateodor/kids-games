@@ -4,7 +4,6 @@ import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGather
 import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import { clamp, clamp01, easeOutBack, TAU, noise } from '../../kit/canvas';
 import { drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
-import { layRush, rushAt } from './rush';
 import { HORN, shoved, thrown, type Shunt } from './shunt';
 import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
 import type { Palette } from './palette';
@@ -148,8 +147,6 @@ export class HighwayRenderer {
   private readonly other: Shunt = { press: 0, along: 0, across: 0, turn: 0, lift: 0 };
   /** The front wheels' turn, eased towards where the car is going. */
   private steer = 0;
-  /** How strong the wind of the drive blows (rush.ts). */
-  private rush = 0;
   private readonly look: CarLook = { steer: 0, flap: 0, dizzy: false, glad: false };
   private readonly road: Road = { u0: 0, u1: 0, top: 0, lane: 0, lanes: 0, zero: 0, cell: 1 };
   private puffAt = 0;
@@ -200,7 +197,7 @@ export class HighwayRenderer {
     for (const p of this.popups) p.on = false;
     this.pops.clear();
     this.shake = 0;
-    this.steer = this.rush = 0;
+    this.steer = 0;
     this.bumpAt = this.hurtAt = this.crashAt = this.nearAt = this.steerAt = -1e9;
     this.lane = -1;
     this.beside = false;
@@ -466,7 +463,6 @@ export class HighwayRenderer {
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawTraffic(v, s, drift, now);
-    this.drawRush(live ? rushAt(s.speed) : 0, dt, top, roadH);
     this.drawPlayer(s, now, dt);
     if (this.cam < this.at + 6) this.box(() => drawBunting(ctx, pal, this.lay(top, roadH), now, this.reducedMotion));
 
@@ -749,19 +745,6 @@ export class HighwayRenderer {
       ctx.globalAlpha = 1;
     }
     ctx.restore();
-  }
-
-  /** The wind along the kerbs, eased in and out as the pace changes. */
-  private drawRush(rush: number, dt: number, top: number, roadH: number) {
-    this.rush += (rush - this.rush) * Math.min(1, dt * 5);
-    if (this.reducedMotion || this.rush < 0.02) return;
-    const { ctx, cell } = this;
-    ctx.strokeStyle = this.pal.white; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, cell * 0.045);
-    ctx.globalAlpha = Math.min(1, this.rush * 4) * 0.6;
-    ctx.beginPath();
-    layRush(ctx, this.rush, this.cam, this.u0, this.u1, top, roadH, cell);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
   }
 
   /** The other driver after a crash: all four warning lights, on and off together, and two short toots of his horn. */
