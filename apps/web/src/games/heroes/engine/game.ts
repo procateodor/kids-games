@@ -39,6 +39,8 @@ export const BIG_AT: readonly number[] = [600, 1380];
 export const GONE_STEPS = 80;
 export const WALK_STEPS = 110;
 const MAX_UNITS = 16;
+/** How long the glad team is seen before the stage counts as won (the result comes 1.2 s after that). */
+export const FEAST_STEPS = 60;
 /** How many are on the meadow: one that danced off no longer takes up a place (a caller's call would come to nothing). */
 const about = (s: GameState): number => { let n = 0; for (const u of s.units) if (u.alive) n++; return n; };
 /** In the tower a boss has this share of its sulk: a floor among others, not a land's last stage. */
@@ -114,7 +116,7 @@ export function floorRivals(s: GameState, floor: number): RivalSpec[] {
 export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, status: 'playing', stage: 'place', step: 0, timeMs: 0, rng: cfg.seed | 0, grid: ['', '', '', '', '', '', '', '', ''], units: [], nextId: 1, team: [],
-    clock: cfg.clockSec * 60, score: 0, cheered: 0, total: 0, all: 0, rested: 0, specials: 0, caught: 0, wasted: 0, bigs: [], greatDone: false, afterAt: -1, auto: false, speed: 1, lastKind: 'cheer', lastAt: -1, wind: !!cfg.team.talents[T.wind],
+    clock: cfg.clockSec * 60, feast: 0, score: 0, cheered: 0, total: 0, all: 0, rested: 0, specials: 0, caught: 0, wasted: 0, bigs: [], greatDone: false, afterAt: -1, auto: false, speed: 1, lastKind: 'cheer', lastAt: -1, wind: !!cfg.team.talents[T.wind],
     floor: 1, walk: 0, bonus: { trio: false, full: false, rainbow: false }, edge: cfg.team.talents[T.edge] ? 1.35 : 1.25, pending: [],
   };
   if (cfg.mode === 'endless') s.cfg = { ...cfg, boss: 0 };
@@ -455,7 +457,7 @@ function run(s: GameState, u: Unit, ops: readonly Op[], k: number): void {
 /** Whether a portrait's special can go now. */
 export function canRelease(s: GameState, slot: number): boolean {
   const u = byId(s, s.team[slot] ?? -1);
-  return !!u && s.status === 'playing' && s.stage === 'match' && s.walk === 0 && u.alive && u.spark >= 100 && u.dazeT <= 0;
+  return !!u && s.status === 'playing' && s.stage === 'match' && s.walk === 0 && !s.feast && u.alive && u.spark >= 100 && u.dazeT <= 0;
 }
 
 /** Releases the special of the hero at a portrait. True when it went. */
@@ -768,6 +770,9 @@ function mirror(s: GameState): void {
   }
 }
 
+/** A press ends the feast (not one that was still meant for a portrait as it began). */
+export function skipFeast(s: GameState): void { if (s.feast > 1 && s.feast < (FEAST_STEPS - 18) * s.speed) s.feast = 1; }
+
 function end(s: GameState, status: 'won' | 'lost', cause?: 'rest' | 'clock'): void {
   s.status = status;
   if (status === 'won') {
@@ -803,6 +808,12 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (s.pending.length) { for (const e of s.pending) EVENTS.push(e); s.pending.length = 0; }
   if (s.step === 0) EVENTS.push({ type: 'go' });
   s.step++;
+  if (s.feast > 0) {
+    // (no time, no points and no harm any more: only the last ones cheered up dance off)
+    for (const u of s.units) { u.px = u.x; u.py = u.y; if (u.goneT > 0) { u.goneT--; u.x += 0.025; } }
+    if (--s.feast === 0) end(s, 'won');
+    return EVENTS;
+  }
   s.timeMs += STEP_MS;
 
   if (s.walk > 0) {
@@ -838,7 +849,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   }
 
   if (grumpsUp(s) === 0) {
-    if (s.cfg.mode === 'endless') nextFloor(s); else end(s, 'won');
+    if (s.cfg.mode === 'endless') nextFloor(s); else { s.feast = FEAST_STEPS * s.speed; EVENTS.push({ type: 'clear' }); }
   } else if (heroesUp(s) === 0) end(s, 'lost', 'rest');
   else if (s.clock <= 0) end(s, 'lost', 'clock');
   return EVENTS;

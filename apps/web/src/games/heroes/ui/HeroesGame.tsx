@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Award, Coins, Moon, Tent, Timer, UserPlus } from 'lucide-react';
+import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { Button, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -8,10 +9,9 @@ import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
-import { advise, type Advice } from '../engine/advice';
 import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOSSES, GRUMPS, HEROES, teamPower } from '../engine/data';
-import { HERO_X, STEP_MS, bestTeam, canRelease, createGame, goodMoment, grumpsUp, place, placed, ready, release, setAuto, setSpeed, tick, unplace, wasted } from '../engine/game';
+import { HERO_X, STEP_MS, bestTeam, canRelease, createGame, goodMoment, grumpsUp, place, placed, ready, release, setAuto, setSpeed, skipFeast, tick, unplace, wasted } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BOSS_NAMES, GRUMP_NAMES, HERO_NAMES, SPECIAL_NAMES } from '../engine/names';
 import { applyRewards, gentle, keepLineup, ownedIds, readSave, teamOf, type Rewards, type Save } from '../engine/save';
@@ -26,7 +26,7 @@ import { FamSign, FamilyWheel } from './Family';
 import { focused, moveFocus } from './nav';
 import { PlaceBoard } from './PlaceBoard';
 import type { Portraits as PortraitsPart, Slot } from './Portraits';
-import type { News, newsOf as NewsOf } from './news';
+import type { News, adviceText as AdviceText, newsOf as NewsOf } from './news';
 import { HeroesSound } from './sound';
 import { UPRIGHT, useMedia } from './useMedia';
 
@@ -34,9 +34,10 @@ export type HeroesGameProps = GameProps;
 
 export const GAME_ID = 'eroii';
 
-/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+/** What a win has to tell and what the camp would do next (ui/news.tsx), asked for as the game's file comes: neither is in the way of a start. */
 let newsOf: typeof NewsOf | null = null;
-void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
+let adviceText: typeof AdviceText | null = null;
+const newsComes = import('./news').then((m) => { newsOf = m.newsOf; adviceText = m.adviceText; }, () => {});
 
 /** The portraits of a match, asked for as the game's file comes: they are first shown well after the start (the 3-2-1, then the grid). */
 let Portraits: typeof PortraitsPart | null = null;
@@ -75,36 +76,34 @@ function slotsOf(s: GameState): Slot[] {
   return out;
 }
 
-function readHud(s: GameState, t: HeroesStrings): HudState {
+/** How much of the stage's sulk is gone, in percent: the bar moves with every move that cheers, not only as a Grump is won over. */
+export function cheerOf(s: GameState): number {
+  let gone = s.cheered;
+  let left = 0;
+  for (const u of s.units) if (u.side === 1 && u.alive) { left++; if (u.grump !== 'mini') gone += 1 - share(u) / 100; }
+  return left ? Math.min(98, Math.floor((50 * gone) / Math.max(1, s.total)) * 2) : 100;
+}
+/** The last seconds of a match, when its clock is shown. */
+const LAST_SEC = 15;
+
+export function readHud(s: GameState, t: HeroesStrings): HudState {
   const g = goalProgress(s);
   // (once the stage is over the keys over the picture are gone: the bar settles)
-  const slots = s.status === 'playing' && s.stage === 'match' ? slotsOf(s) : [];
+  const slots = s.status === 'playing' && s.stage === 'match' && !s.feast ? slotsOf(s) : [];
   const grid = s.grid.join(',');
-  // the clock counts what the child plays for: the third star's time while it lasts, then what is left of the match
+  // the clock counts what the child plays for: the third star's time while it lasts; then nothing, until the match itself
+  // is about to end (it ran out and jumped to a higher number: a child thought the time had begun again). The tower has its clock all along
+  const left = Math.ceil(s.clock / 60);
   const star = Math.max(0, Math.ceil(s.cfg.parSec - s.timeMs / 1000));
   return {
     score: s.score,
-    goal: g ? { ...g, label: t.goalShort } : null,
-    timeLeft: star ? null : Math.ceil(s.clock / 60),
+    goal: g ? { value: cheerOf(s), max: 100, label: t.goalShort } : null,
+    timeLeft: star || (g && left > LAST_SEC) ? null : left,
     combo: 0, lives: null, spare: 0, powers: [],
     stage: s.stage, grid, star, slots, auto: s.auto, speed: s.speed,
     rev: `${s.stage}|${grid}|${star}|${s.auto ? 1 : 0}${s.speed}|${slots.map((p) => `${p.hero}${p.spark}.${p.pep}${p.state}${p.moment}`).join('|')}`,
     ...(s.cfg.mode === 'endless' ? { detail: t.floor(s.floor) } : {}),
   };
-}
-
-/** What the camp would do next, in words (engine/advice.ts): one thing, with its price and what the child has. Empty when there is nothing to name. */
-export function adviceText(a: Advice, t: HeroesStrings, locale: Locale): string {
-  switch (a.kind) {
-    case 'hero': return t.advice.hero;
-    case 'seat': return t.place.room(a.n);
-    case 'star': return t.advice.star(HERO_NAMES[a.hero][locale], a.to, a.price, a.have);
-    case 'talent': return t.advice.talent(a.price, a.have);
-    case 'level': return t.advice.level(a.to, a.price, a.have);
-    case 'gear': return t.advice.gear(t.advice.roles[a.role], a.price, a.have);
-    case 'replay': return `${t.advice.replay(LEVELS[a.stage - 1]!.title[locale], a.coins)}${a.wants ? ` ${t.advice.saving(a.wants, a.have)}` : ''}`;
-    default: return '';
-  }
 }
 
 /** The specials' names in one language, for the banner on the picture. */
@@ -162,7 +161,7 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
         <p className="basis-full text-small leading-snug font-bold text-muted-foreground slim:-order-1 slim:min-w-0 slim:flex-1 slim:basis-0" data-power>
           <span className="block">{t.intro.power}: <b className={weak ? 'text-warning-text' : 'text-foreground'}>{power}</b>{level && <> · {t.intro.recommended} <b className="text-foreground">{level.power}</b></>}</span>
           {/* under the recommended power: the one thing that would help most */}
-          {weak ? <span className="block text-caption slim:hidden" data-advice><span className="max-sm:sr-only short:hidden">{t.intro.weak} </span>{adviceText(advise(save), t, locale)}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
+          {weak ? <span className="block text-caption slim:hidden" data-advice><span className="max-sm:sr-only short:hidden">{t.intro.weak} </span>{adviceText?.(save, t, locale)}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
           <span className={cn('block text-caption slim:hidden', weak && 'max-sm:hidden short:hidden')}>{t.intro.coins(save.coins)}</span>
         </p>
       </div>
@@ -194,7 +193,12 @@ export function HeroesGame(props: HeroesGameProps) {
   const [news, setNews] = useState<News | null>(null);
   const [picked, setPicked] = useState<HeroId | null>(null);
   const [byKeys, setByKeys] = useState(false);
+  // (the start panel is there before the camp's advice: said as soon as it has come)
+  const [, setTold] = useState(false);
+  useEffect(() => { if (!adviceText) void newsComes.then(() => setTold(true)); }, []);
   const session = useRef<Session<GameState, HudState> | null>(null);
+  /** The first stage, until it is won: a hand shows the first glowing face. */
+  const [first] = useState(() => !!level && level === LEVELS[0] && !selectLevelRecord(useGamificationStore.getState().data, GAME_ID, level.id)?.completed);
   const bot = useRef<((s: GameState) => void) | null>(null);
   /** The step until which a word about a moment (a Grump puffing up, a moment well caught) is not replaced by „a spark is ready”. */
   const hold = useRef(0);
@@ -206,7 +210,7 @@ export function HeroesGame(props: HeroesGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new HeroesRenderer(cv, pal), readPalette, (r) => r.setNames(specialNames(locale)));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new HeroesRenderer(cv, pal), readPalette, (r) => { r.setNames(specialNames(locale)); r.onLand = () => sound.land(); });
   useEffect(() => { renderer.current?.setNames(specialNames(locale)); }, [renderer, locale]);
   const upright = useMedia(UPRIGHT);
   const big = useMedia('(min-width: 360px)');
@@ -283,8 +287,10 @@ export function HeroesGame(props: HeroesGameProps) {
           case 'rest': sound.yawn(); io.shout(t.call.rest(HERO_NAMES[e.hero][locale]), 'danger'); io.say(t.say.rest(HERO_NAMES[e.hero][locale]), true); break;
           case 'wake': sound.up(); io.shout(t.call.up(HERO_NAMES[e.hero][locale]), 'info'); io.say(t.say.up(HERO_NAMES[e.hero][locale]), true); break;
           case 'floor': sound.floor(); io.shout(e.rest ? t.call.breather : t.call.floor(e.floor + 1), 'super'); io.say(t.say.floor(e.floor, e.rest), true); io.cheer(); break;
+          // the last one is cheered up: the feast begins (what the stage gives comes at its end)
+          case 'clear': sound.win(); io.shout(t.call.won, 'gold'); io.say(t.say.won, true); io.cheer(); break;
           case 'won': case 'lost': {
-            if (e.type === 'won') { sound.win(); io.say(t.say.won, true); } else sound.lose();
+            if (e.type === 'lost') sound.lose();
             // what the stage gives goes home to the camp: coins, a badge at a first win, a friend who joins
             // (a try not won gives by how far the team got: the Grumps cheered up, and the part of the others' sulk that is gone)
             let gone = s.cheered;
@@ -294,9 +300,7 @@ export function HeroesGame(props: HeroesGameProps) {
             setGave(after.won);
             const fresh = level && result.won ? newsOf?.(after.save, after.won, locale) : null;
             setNews(fresh ?? null);
-            // (a word of the match still beside the bar makes room for the win)
-            if (result.won) io.shout(fresh?.call ?? t.call.won, 'gold');
-            if (fresh?.call) sound.fresh();
+            if (fresh?.call) { io.shout(fresh.call, 'gold'); sound.fresh(); }
             setSave((prev) => applyRewards(prev, result).save);
             break;
           }
@@ -306,6 +310,7 @@ export function HeroesGame(props: HeroesGameProps) {
     },
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
     onKeyDown: (e, s, phase) => {
+      if (s.feast && (e.key === ' ' || e.key === 'Enter')) { skipFeast(s); return true; }
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const axis = AXIS[k];
       if (phase !== 'playing') return !!axis;
@@ -490,13 +495,14 @@ export function HeroesGame(props: HeroesGameProps) {
   // a stage not won: what happened, the one thing in the camp that would help most (from the save as it is now, the
   // try's coins in it), that the next try here is a little gentler, and what the try gave
   const lostHint = (): string => [
-    t.lost.cause[cause], adviceText(advise(save), t, locale) || t.lost.again,
+    t.lost.cause[cause], adviceText?.(save, t, locale) || t.lost.again,
     level && gentle(save, stageNumber(level.id)) < 1 ? t.lost.gentler : '', gave && gave.coins > 0 ? `${t.gave.coins(gave.coins)}.` : '',
   ].filter(Boolean).join(' ');
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = level ? [t.starFinish, t.starAllUp, t.starTime(level.parSec)] : undefined;
   return (
     <GameStage gameId={GAME_ID} bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={label} said={game.said}
+      boardProps={{ onPointerDown: () => { const s = game.state(); if (s) skipFeast(s); } }}
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
@@ -508,7 +514,7 @@ export function HeroesGame(props: HeroesGameProps) {
           onPick={onPick} onCell={onCell} onDrop={onDrop} onBest={best} onGo={go} />
       )}
       {trayOn && Portraits && (
-        <Portraits t={t} locale={locale} slots={hud.slots} auto={hud.auto} speed={hud.speed} row={!upright} big={big} fine={!game.coarse} byKeys={byKeys} still={game.still} boxRef={tray}
+        <Portraits t={t} locale={locale} slots={hud.slots} auto={hud.auto} speed={hud.speed} row={!upright} big={big} fine={!game.coarse} byKeys={byKeys} still={game.still} boxRef={tray} point={first}
           onRelease={fire} onAuto={toggleAuto} onSpeed={toggleSpeed} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
