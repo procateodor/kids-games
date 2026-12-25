@@ -39,8 +39,8 @@ test('the hub shows Snake as a card that opens its page, with the progress and t
 
 // How many games the hub lists, how many of them are for ages 3–6, and how many of those are logic games or maths
 // games: the numbers the filters' test reads. Counted as the hub words them (`roCount`: „20 de jocuri” from twenty on).
-const ALL_GAMES = 26;
-const YOUNG_GAMES = 17;
+const ALL_GAMES = 27;
+const YOUNG_GAMES = 18;
 const YOUNG_LOGIC_GAMES = 13;
 const YOUNG_MATH_GAMES = 1;
 // counted: baia
@@ -53,6 +53,7 @@ const YOUNG_MATH_GAMES = 1;
 // counted: catesunt
 // counted: bucatele
 // counted: trosc
+// counted: cuvintel
 const games = (n: number) => (n === 1 ? '1 joc' : n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} jocuri` : `${n} de jocuri`);
 
 test('the filters narrow the games, live in the address, and an empty choice offers to clear them; favourites and the order', async ({ page }) => {
@@ -85,15 +86,14 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await expect(page).toHaveURL(/domeniu=logica(,|%2C)matematica/);
   await expect(drawer.getByRole('button', { name: `Arată ${games(YOUNG_LOGIC_GAMES + YOUNG_MATH_GAMES)}` })).toBeVisible();
   await domain.getByRole('checkbox', { name: 'Logică' }).click();
-  // a domain no young child's game has (reading): nothing is left, and the hub offers to clear the filters
-  await domain.getByRole('checkbox', { name: 'Matematică' }).click();
-  await domain.getByRole('checkbox', { name: 'Citit și scris' }).click();
+  // the young ones' maths games have levels only: with the endless way to play nothing is left, and the hub offers to clear the filters
+  await drawer.getByRole('group', { name: 'Mod de joc' }).getByRole('checkbox', { name: 'Fără sfârșit' }).click();
   await expect(drawer.getByRole('button', { name: 'Arată 0 jocuri' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await drawer.getByRole('button', { name: 'Arată 0 jocuri' }).click();
   await expect(drawer).toBeHidden();
-  // the badge counts every filter on (the age, the progress, the domain); the row says how many games are left
-  await expect(page.getByRole('button', { name: 'Filtre 3' })).toBeVisible();
+  // the badge counts every filter on (the age, the progress, the domain, the way to play); the row says how many games are left
+  await expect(page.getByRole('button', { name: 'Filtre 4' })).toBeVisible();
   await expect(page.getByText(`0 din ${games(ALL_GAMES)}`)).toBeVisible();
   await expect(list.getByRole('heading', { name: 'Niciun joc nu se potrivește' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
@@ -419,6 +419,7 @@ const BOT_GAMES: BotGame[] = [
   { slug: 'cosurile', title: 'Coșurile' },
   { slug: 'goana', title: 'Goana' },
   { slug: 'trosc', title: 'Trosc!', levels: 64, units: 8 },
+  { slug: 'cuvintel', title: 'Cuvințel', levels: 64, units: 8 },
   { slug: 'bucatele', title: 'Bucățele', levels: 64, units: 8, endless: false },
   { slug: 'catesunt', title: 'Câte sunt?', levels: 64, units: 8, endless: false },
   { slug: 'eroii', title: 'Eroii Poienii', levels: 96, units: 12 },

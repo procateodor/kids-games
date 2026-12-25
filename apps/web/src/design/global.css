@@ -15,7 +15,7 @@
   html {
     font-family: var(--font-text); font-size: 100%; font-weight: 500;
     /* the library's ground from the first paint: every page has it, and the older screens' cream flashed before them */
-    color: var(--text-primary); background: var(--background);
+    color: var(--text-primary); background: var(--background, var(--surface-page));
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%; text-rendering: optimizeLegibility;
     /* no grey box flashed on tap (iOS/Android): every control here shows its own press, and the highlight is a
        rectangle round shapes like the games page's bookmark tab (it inherits, so set once for the whole page) */

@@ -127,7 +127,7 @@ export function drawBoss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palet
   }
 }
 
-/* ---------------- how a big cloud comes, and how the sky takes it (D-216) ---------------- */
+/* ---------------- how a big cloud comes, and how the sky takes it (D-220) ---------------- */
 
 /** A big cloud on its way or here: how dark it has made the sky (0 to 1), since when it is announced and since when it is glad (ms; below 0: not yet), and where it is glad. */
 export interface Omen { dusk: number; since: number; glad: number; x: number; y: number; time: number }

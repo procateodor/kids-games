@@ -126,7 +126,7 @@ function crowd(ctx: Ctx, sc: Scene): void {
 }
 
 /**
- * The clouds made glad come to watch (D-216): with every wave a few more small white heads look over the edge of the
+ * The clouds made glad come to watch (D-220): with every wave a few more small white heads look over the edge of the
  * lower air, so the sky fills with whom the child has cheered up. Behind everything, half hidden, quite still but for
  * a hop when a wave is won.
  */

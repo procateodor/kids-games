@@ -4,7 +4,7 @@ import { gateOf } from '../engine/world';
 import type { Ground, Palette } from './palette';
 
 /**
- * What a washed trail grows (D-216): where a Mudling was washed the ground turns green and a flower of the place comes
+ * What a washed trail grows (D-220): where a Mudling was washed the ground turns green and a flower of the place comes
  * up; once the room is clean the green runs out from there over the whole of it, thin after a room of the way and
  * thick, with butterflies, after a trail's last one. So the picture keeps what the child has done, and the end of a
  * trail is a garden and not an empty floor. All of it lies on the ground, under everyone and everything that is

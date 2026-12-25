@@ -17,6 +17,7 @@ import { PICTURES } from '../engine/pictures';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
+import { flagsOf } from '../places';
 import { SWATCH } from '../Swatch';
 import { readPalette } from '../render/palette';
 import { PiecesRenderer } from '../render/renderer';
@@ -31,6 +32,8 @@ const KEY_CAPS = [['←', '↑', '↓', '→'], ['Enter'], ['R']] as const;
 
 /** The friend who asks in each unit (all seven take a turn; Nori, whose game it is, opens and closes the path). */
 export const HOSTS: readonly CharacterId[] = ['nori', 'tup', 'ilinca', 'martinel', 'oac', 'mimi', 'sori', 'nori'];
+/** The two who come to see a chapter's last picture: the friends of the chapters before and after. */
+const GUESTS = (unit: number): readonly CharacterId[] => [HOSTS[(unit + 4) % 7]!, HOSTS[unit % 7]!];
 
 /** The bar's readings, and the count of what has changed on the board: it is drawn again when that grows. */
 type PiecesHud = StandardHudState & { rev: number };
@@ -252,6 +255,8 @@ export function PiecesGame(props: PiecesGameProps) {
     // an outline tapped with a piece taken: the piece goes there (and stays taken if it did not fit, to try another)
     slot: (i) => act((st) => { if (st.held >= 0) dropOn(st, st.held, i); else nope(st); }),
     turn: (id) => act((st) => { turn(st, id); }),
+    // the finished picture touched: it jumps, a note higher every time (nothing in the game changes)
+    poke: (n) => { sound.unlock(); sound.poke(n); },
   };
 
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)
@@ -266,7 +271,8 @@ export function PiecesGame(props: PiecesGameProps) {
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && phase !== 'intro' && (
-        <Board s={s} t={t} voice={voice} host={host} said={said} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} byKeys={byKeys} on={on} />
+        <Board s={s} t={t} voice={voice} host={host} said={said} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} byKeys={byKeys} on={on}
+          feast={playing && s.status === 'won'} party={level.boss ? { flags: flagsOf(level.unit), friends: GUESTS(level.unit) } : undefined} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (

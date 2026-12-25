@@ -127,7 +127,7 @@ export function TidyGame(props: TidyGameProps) {
           }
           case 'lap': sound.lap(); io.say(t.lap); break;
           case 'round':
-            if (!e.last) sound.round(e.clean);
+            if (!e.last) { sound.round(e.clean); if (!s.cfg.rounds[e.round + 1]?.same) sound.shelve(s.bins.length); }
             if (e.clean) io.shout(t.short.clean, 'super');
             io.say(t.roundDone(e.clean), true);
             io.cheer();

@@ -252,6 +252,37 @@ describe('PiecesGame', () => {
     expect(on.onFinish).toHaveBeenCalledWith(expect.objectContaining({ won: true, stars: 3 }));
   });
 
+  test('the finished picture gets a place of its own and lives there until the result; touched, it jumps and nothing else changes', () => {
+    const id = 'u2-7';
+    const s = dealt(id, 3);
+    const on = show(id, 3);
+    begin();
+    const place = () => board().querySelector('[data-home]');
+    for (const p of s.pieces) {
+      expect(place()).toBeNull();
+      fireEvent.click(piece(p.id));
+      for (let i = turnsLeft(s, p); i > 0; i--) fireEvent.click(screen.getByRole('button', { name: STRINGS.ro.label.turn }));
+      fireEvent.click(slot(targetOf({ ...s, pieces: s.pieces, filled: s.filled }, p))!);
+      p.at = p.home; s.filled[p.home] = p.id;
+      wait(100);
+    }
+    expect(board().dataset.phase).toBe('alive');
+    expect(place()).not.toBeNull();
+    expect(board().querySelector('[data-edge]')).not.toBeNull();
+    expect(board().querySelector('[data-life]')).not.toBeNull();
+    const poke = board().querySelector('[data-poke]')!;
+    fireEvent.pointerDown(poke, pointer(100, 100, 'touch'));
+    fireEvent.pointerDown(poke, pointer(120, 100, 'touch'));
+    wait(100);
+    // (the sparks of the touch)
+    expect(board().querySelector('[data-poked="2"]')).not.toBeNull();
+    expect(board().dataset.phase).toBe('alive');
+    until(() => screen.queryByText('Nivel terminat!') !== null);
+    expect(place()).not.toBeNull();
+    expect(on.onFinish).toHaveBeenCalledTimes(1);
+    expect(on.onFinish).toHaveBeenCalledWith(expect.objectContaining({ won: true, stars: 3 }));
+  });
+
   test('a gamepad plays: the cross walks, A takes and puts, B turns', () => {
     // (a fake pad: the cross is buttons 12 to 15, A is 0, B is 1)
     const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };

@@ -34,6 +34,7 @@ export const PAD_HINTS: Readonly<Record<string, Line>> = {
   catesunt: { ro: 'Crucea mută cercul, {a} alege, {b} ia înapoi. {s}: pauză.', en: 'The D-pad moves the ring, {a} chooses, {b} takes back. {s}: pause.' },
   trosc: { ro: 'Stick-ul îndoaie, în jos sau în sus. Ori {a}: scurt puțin, ținut apăsat tare. {s}: pauză.', en: 'The stick bends it, down or up. Or {a}: a tap a little, holding it hard. {s}: pause.' },
   bucatele: { ro: 'Crucea mută cercul, {a} ia și pune bucățica, {b} o întoarce. {s}: pauză.', en: 'The D-pad moves the ring, {a} takes and puts a piece, {b} turns it. {s}: pause.' },
+  cuvintel: { ro: 'Crucea alege litera, {a} o pune; încă o dată {a}: gata cuvântul. {b} o ia înapoi. {s}: pauză.', en: 'The D-pad picks a letter, {a} adds it; {a} again: the word is ready. {b} takes it back. {s}: pause.' },
 };
 
 /** The signs on a controller's keys, from what it calls itself: the lower key, the right one, and the one that pauses. */
