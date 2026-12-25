@@ -53,6 +53,34 @@ describe('every rule, with a finger, a stick and one key', () => {
   });
 });
 
+describe('the hand between two moments', () => {
+  test.each([[0, 1], [1, 0.85], [2, 0.78]] as const)('one press begun anywhere in the firefly’s light gives, its last moment too (way %s, ease %s)', (way, ease) => {
+    const fresh = () => { const s = ready('beat', 2, 5, way); s.cfg = { ...s.cfg, ease }; return s; };
+    const probe = fresh(); const lit: number[] = [];
+    play(probe, 700, (n) => { if (n && probe.thing.lit) lit.push(n - 1); });
+    const on = lit[0]!; const off = lit.findIndex((n, k) => lit[k + 1] !== n + 1);
+    expect(off).toBeGreaterThan(20);
+    for (let at = on + 1; at <= on + off; at++) {
+      const ev = play(fresh(), at + 40, key((n) => n >= at && n < at + 5));
+      expect([at - on, kinds(ev).includes('snap'), slips(ev)]).toEqual([at - on, true, []]);
+    }
+    // (well after it, it is too soon for the next)
+    expect(slips(play(fresh(), on + off + 60, key((n) => n >= on + off + 5 && n < on + off + 10)))).toEqual(['early']);
+  });
+
+  test.each(['gentle', 'hold', 'spring', 'brisk'] as const)('a finger that never leaves the glass: brought back up after a rest, it has not bent the next thing (%s)', (rule) => {
+    for (let rest = 0; rest <= 120; rest += 10) {
+      const s = ready('plain', 2); s.cfg = { ...s.cfg, things: [KIND.plain, KIND[rule]] };
+      play(s, 40, pull(3, 1.2));
+      expect(s.done).toBe(1);
+      play(s, rest, () => {});
+      // up again within a third of a second, and a moment there
+      const ev = play(s, 60, (n) => { s.input.grip = true; s.input.raw = Math.max(0, 1.2 * (1 - n / 20)); });
+      expect([rest, s.done, slips(ev), Math.abs(s.thing.drive) < 0.05]).toEqual([rest, 1, [], true]);
+    }
+  });
+});
+
 describe('plain', () => {
   test('gives once it is bent far enough, either way; let go before, it goes back and nothing is lost', () => {
     const s = ready('plain', 3);
@@ -487,6 +515,10 @@ describe('endless', () => {
       s.cfg = { ...s.cfg, mode: 'endless', mercy: 2, things: configForEndless('calm', 3).things }; s.wave = wave;
       expect(play(s, 30, pull(8)).find((e) => e.type === 'slip')).toMatchObject({ spoiled: wave > 3 });
     }
+  });
+  test('there are tables for hours: only spoiled orders end a run', () => {
+    // (the robot does a table in some seventeen seconds)
+    expect((configForEndless('classic', 1).tables.length * 17) / 3600).toBeGreaterThan(2);
   });
   test('the same seed lays the same tables', () => {
     expect(configForEndless('calm', 5)).toEqual(configForEndless('calm', 5));
