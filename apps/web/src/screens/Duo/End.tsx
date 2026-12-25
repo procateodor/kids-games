@@ -37,14 +37,14 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
       <Picnic match={match} missing={missing} first={race ? first : SIDES} faces={faces} still={still} />
       <Button variant="quiet" size="icon" aria-label={s.close} onClick={onClose}
         className="absolute top-[max(12px,env(safe-area-inset-top))] left-[max(12px,env(safe-area-inset-left))] z-10 size-[48px] [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
-      <section aria-labelledby={id} className="relative z-10 -mt-5 grid max-h-[72svh] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-3 rounded-t-3xl bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] short:mt-0 short:-ml-5 short:max-h-none short:gap-2 short:rounded-t-none short:rounded-l-3xl short:py-2 short:pr-[max(.75rem,env(safe-area-inset-right))]">
+      <section aria-labelledby={id} className="relative z-10 -mt-5 grid max-h-[72svh] max-[359px]:max-h-[80svh] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-3 rounded-t-3xl bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] short:mt-0 short:-ml-5 short:max-h-none short:gap-2 short:rounded-t-none short:rounded-l-3xl short:py-2 short:pr-[max(.75rem,env(safe-area-inset-right))]">
         <div className="mx-auto grid min-h-0 w-full max-w-2xl grid-cols-[minmax(0,1fr)] content-center-safe gap-3 overflow-y-auto [scrollbar-width:thin] short:gap-1.5">
           <h1 id={id} ref={title} tabIndex={-1} className={cn('text-center text-h1 leading-[1.15] font-black text-balance text-heading outline-none [overflow-wrap:anywhere] max-[359px]:text-h2 short:text-h2', !still && 'animate-pop')}>{heading}</h1>
           <ul className="grid grid-cols-2 gap-2 sm:gap-4 max-[272px]:grid-cols-1">
             {SIDES.map((side) => (
-              <li key={side} data-praise={side} className={cn('grid min-w-0 content-start justify-items-center gap-1 rounded-[min(var(--radius-2xl),24px)] p-2.5 text-center text-small leading-tight [overflow-wrap:anywhere] short:gap-0.5 short:px-1 short:py-1.5', SIDE[side].soft)}>
+              <li key={side} data-praise={side} className={cn('@container grid min-w-0 content-start justify-items-center gap-1 rounded-[min(var(--radius-2xl),24px)] p-2.5 text-center text-small leading-tight [overflow-wrap:anywhere] short:gap-0.5 short:px-1 short:py-1.5', SIDE[side].soft)}>
                 <span className="flex max-w-full flex-wrap items-center justify-center gap-x-2 short:gap-x-1.5">
-                  <span className="text-h3 font-black text-heading short:text-caption">{playerName(faces[side])}</span>
+                  <span className={cn('font-black text-heading short:text-caption', playerName(faces[side]).length > 10 ? 'text-[length:min(var(--text-h3),13.5cqi)]' : 'text-h3')}>{playerName(faces[side])}</span>
                   <span role="img" aria-label={s.lilies(total(match, side))}><Tally side={side} n={total(match, side)} /></span>
                 </span>
                 <span className="text-small leading-snug font-bold text-foreground short:text-caption">{told(s, game, good[side])}</span>

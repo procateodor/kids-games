@@ -347,6 +347,12 @@ describe('the child’s own character', () => {
         "Lebăda Lebedei Lebădă prima",
         "Vidra Vidrei Vidră prima",
         "Cometa Cometei Cometă prima",
+        "Mielușelul Mielușelului Mielușel primul",
+        "Maimuțica Maimuțicii Maimuțică prima",
+        "Elefantul Elefantului Elefant primul",
+        "Axolotlul Axolotlului Axolotl primul",
+        "Dinozaurul Dinozaurului Dinozaur primul",
+        "Monstrulețul Monstrulețului Monstruleț primul",
       ]
     `);
   });

@@ -103,7 +103,9 @@ function Player({ side, tight, own, who, choice, paces, s, still, onFace, onChoi
     <section aria-label={s.player[side]} data-player={side} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start sm:mx-auto sm:w-full sm:max-w-sm short:max-w-none short:grid-cols-[clamp(64px,11vw,112px)_minmax(0,1fr)] short:items-center short:gap-1">
       <div className="relative z-10 grid justify-items-center">
         <OnLeaf side={side} still={still}><PlayerFace key={who} who={who} size={132} still={still} react={hops} pose="wave" flip={side === 'right'} shadow={false} className={cn(tight ? 'size-[clamp(52px,calc(30svh-122px),96px)]' : 'size-[clamp(84px,15svh,132px)] short:size-[clamp(60px,20svh,100px)]', !still && 'animate-pop')} /></OnLeaf>
-        <p className={cn('relative max-w-full leading-tight font-black text-heading [overflow-wrap:anywhere] short:text-caption short:whitespace-nowrap', tight ? 'mt-1 mb-0.5 text-small' : 'mt-2.5 mb-1 text-h3')}>{playerName(who)}</p>
+        <p className={cn('relative max-w-full leading-tight font-black text-heading [overflow-wrap:anywhere] short:text-caption short:whitespace-nowrap', tight ? 'mt-1 mb-0.5 text-small' : 'mt-2.5 mb-1 text-h3',
+          // („Monstrulețul” is wider than its place beside the choices)
+          playerName(who).length > 10 && 'short:text-[12px] short:tracking-[-0.04em]')}>{playerName(who)}</p>
       </div>
       <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-3xl),32px)] bg-card sm:gap-3 sm:p-4 short:gap-1 short:border-3 short:p-1', tight ? 'gap-1 border-3 p-[3px]' : 'gap-2 border-4 p-2', SIDE[side].edge)}>
         <Choice side={side} label={s.friend} value={who} start={side === 'left'} onChoose={(id) => { onFace(id); setHops((n) => n + 1); }}
