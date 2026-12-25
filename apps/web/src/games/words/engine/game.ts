@@ -436,6 +436,8 @@ export function reshape(s: GameState, w: number): void {
   for (const a of s.stones) { a.x = a.px = Math.max(a.r, Math.min(w - a.r, a.x * k)); }
   for (const c of s.coming) c.stone.x = c.stone.px = Math.max(c.stone.r, Math.min(w - c.stone.r, c.stone.x * k));
   clear(s);
+  // (the friend's word was one of the old heap: its letters lie apart now)
+  s.hint = null;
   awake(s);
   // (letters still to come were chosen for the other shape)
   if (s.coming.length) { for (const c of s.coming) c.stone.ch = ''; lookAhead(s, s.stones.length ? 1 : 5); decide(s, true); }

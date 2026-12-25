@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Locale } from '@poiana/shared';
-import { safeStorage } from '@/platform/storage/safeStorage';
+import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { keyOf } from '@/platform/storage/who';
 import type { ThemeId } from '@poiana/ui';
 import type { ThemeSetting } from './theme';
@@ -64,6 +64,13 @@ export const CLASS_NAME_MAX = 30;
 /** A game asks about the sound at most this many times (D-217). */
 export const SOUND_ASKS = 3;
 
+/** What a setting may be, where its type alone does not say it: a stored language the app did not have broke every page. */
+const CHOICES: { [K in keyof Settings]?: readonly Settings[K][] } = {
+  locale: ['ro', 'en'], theme: ['system', 'light', 'dark', 'contrast'], autoHints: ['auto', 'on', 'off'], reducedMotion: ['system', 'on', 'off'], speed: ['normal', 'slow'],
+};
+const fits = (k: keyof Settings, v: unknown): boolean =>
+  typeof v === typeof defaultSettings[k] && (CHOICES[k] as readonly unknown[] | undefined)?.includes(v) !== false && (typeof v !== 'number' || (v >= 0 && v <= (k === 'soundAsked' ? SOUND_ASKS : 1)));
+
 export const useSettings = create<SettingsStore>()(
   persist(
     (set) => ({
@@ -89,13 +96,14 @@ export const useSettings = create<SettingsStore>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<Settings>;
         const clean = Object.fromEntries(
-          Object.entries(p).filter(([k, v]) => k in defaultSettings && typeof v === typeof defaultSettings[k as keyof Settings]),
+          Object.entries(p).filter(([k, v]) => k in defaultSettings && fits(k as keyof Settings, v)),
         );
         return { ...current, ...clean };
       },
     },
   ),
 );
+keepTogether(useSettings);
 
 export const selectAutoHints = (s: Settings): boolean =>
   s.autoHints === 'on' || (s.autoHints === 'auto' && !s.classroomMode);

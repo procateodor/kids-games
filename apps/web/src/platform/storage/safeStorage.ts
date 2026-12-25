@@ -32,7 +32,8 @@ export function safeStorage(): StateStorage {
   const memory = new Map<string, string>();
   return {
     getItem(name) {
-      const raw = s ? s.getItem(name) : (memory.get(name) ?? null);
+      // (what could not be written is newer than what is there)
+      const raw = memory.get(name) ?? s?.getItem(name) ?? null;
       if (raw === null) return null;
       try {
         const parsed = JSON.parse(raw) as unknown;
@@ -47,11 +48,35 @@ export function safeStorage(): StateStorage {
     setItem(name, value) {
       if (storageStatus.closed) return;
       if (!s) { memory.set(name, value); return; }
-      try { s.setItem(name, value); } catch { storageStatus.writeFailed = true; memory.set(name, value); }
+      try { s.setItem(name, value); memory.delete(name); } catch { storageStatus.writeFailed = true; memory.set(name, value); }
     },
     removeItem(name) {
       memory.delete(name);
       try { s?.removeItem(name); } catch { /* ignore */ }
     },
   };
+}
+
+/**
+ * One record, two pages: a second tab, or the installed app beside the browser. What the other one wrote is taken here at
+ * once; kept as it was, this page's older copy went back over it at its next change, and a day's stars, XP and gems with it.
+ * A record belongs to the child who plays on this page (who.ts): its name is asked at each word of another tab, and what is
+ * written for another child is not this page's to take.
+ */
+export function keepTogether(store: Kept): void {
+  if (typeof window === 'undefined') return;
+  together.add(store);
+  window.addEventListener('storage', (e) => { if (e.key === store.persist.getOptions().name) takeKept(store); });
+}
+interface Kept { persist: { getOptions(): { name?: string; version?: number; storage?: { getItem(name: string): unknown } }; rehydrate(): Promise<void> | void } }
+/** Every store that does so: a page that slept reads them all again as it comes back (follow.ts). */
+export const together = new Set<Kept>();
+/**
+ * Takes what is kept; when nothing is (the storage emptied, or unreadable), what the page still knows stays. What another
+ * version of the app wrote is left alone: two tabs would convert it back and forth for ever.
+ */
+export function takeKept(store: Kept): void {
+  const { name = '', version, storage } = store.persist.getOptions();
+  const kept = storage?.getItem(name) as { version?: number } | null | undefined;
+  if (kept && kept.version === version && !storageStatus.closed) void store.persist.rehydrate();
 }

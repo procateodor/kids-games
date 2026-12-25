@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { newId } from '@poiana/shared';
-import { safeStorage } from '@/platform/storage/safeStorage';
+import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { keyOf } from '@/platform/storage/who';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { AttemptInput, AttemptRecord, LevelProgress, ProgressState } from './types';
@@ -197,6 +197,7 @@ export const useProgress = create<ProgressStore>()(
     },
   ),
 );
+keepTogether(useProgress);
 
 /**
  * Points the store at another class's storage key and loads it (doc 10 §7.1). Called only by `switchClass` in

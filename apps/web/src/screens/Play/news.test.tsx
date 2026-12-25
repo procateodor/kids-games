@@ -1,0 +1,49 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { GameProps } from '@/games/kit/types';
+import { GAMES, type GameModule } from '@/games/registry';
+import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { Play } from '@/screens/Play/Play';
+
+const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: false, title: { ro: `N${n}`, en: `N${n}` }, goal: { ro: '', en: '' } }));
+let small = 25;
+function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
+  const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 1 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? small : 0 });
+  return <><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+}
+const module: GameModule = {
+  Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
+  endless: { about: { ro: '', en: '' }, difficulties: [{ id: 'calm', name: { ro: 'L', en: 'C' }, about: { ro: '', en: '' } }, { id: 'classic', name: { ro: 'C', en: 'C' }, about: { ro: '', en: '' } }] },
+} as unknown as GameModule;
+function Where() { return <output>{useLocation().pathname}</output>; }
+const open = (path: string) => render(
+  <MemoryRouter initialEntries={[path]}><Where /><Routes>
+    <Route path="/joaca/sarpele/nivel/:levelId" element={<Play game={GAMES[0]!} module={module} />} />
+    <Route path="/joaca/sarpele/fara-sfarsit/:difficulty" element={<Play game={GAMES[0]!} module={module} />} />
+    <Route path="*" element={null} />
+  </Routes></MemoryRouter>);
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+beforeEach(() => { small = 25; act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total: 90, byDay: {} } } })); });
+afterEach(() => { vi.useRealTimers(); act(() => useGamificationStore.getState().reset()); });
+
+it('the goal reached, then the last heart lost: on the way to the endless run the news is told', () => {
+  act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, hearts: { count: 1, regenFrom: Date.now() } } })));
+  open('/joaca/sarpele/nivel/u1-1');
+  press('win'); press('lose'); press('again');
+  expect(screen.getByRole('heading', { name: 'Inimile se odihnesc' })).toBeInTheDocument();
+  press('Joacă fără sfârșit');
+  expect(document.querySelector('output')!.textContent).toBe('/joaca/sarpele/nivel/u1-1');
+  expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+});
+it('the goal reached before midnight, a short run after it: the news speaks of one day', () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 23, 58) });
+  open('/joaca/sarpele/nivel/u1-1');
+  press('win');
+  vi.setSystemTime(new Date(2026, 5, 11, 0, 2));
+  small = 3;
+  press('win');
+  press('exit');
+  expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+  expect(document.querySelector('[data-news=xp]')!.textContent).toBe('Ai strâns 35 de XP azi');
+});

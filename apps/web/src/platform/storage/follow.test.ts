@@ -61,17 +61,18 @@ describe('two tabs, one child', () => {
     expect(a.game.getState().data.stats.runs).toBe(1);
   });
 
-  it('follows a store that joins later (the child’s character)', async () => {
+  it('a page that slept reads every record again as it comes back, a store that joined later too (the child’s character)', async () => {
     const a = await tab();
     const rehydrate = vi.fn();
-    const store = { getState: () => ({ look: 1 }), persist: { getOptions: () => ({ name: a.keyOf('poiana.avatar.v1'), version: 1, partialize: (s: unknown) => s }), rehydrate } };
-    a.follow.follow(store);
-    localStorage.setItem('poiana.avatar.v1', JSON.stringify({ state: { look: 1 }, version: 1 }));
-    tell('poiana.avatar.v1');
-    expect(rehydrate).not.toHaveBeenCalled();          // the same as here: nothing to read
+    const getItem = (name: string) => JSON.parse(localStorage.getItem(name) ?? 'null') as { version: number } | null;
+    a.keepTogether({ persist: { getOptions: () => ({ name: a.keyOf('poiana.avatar.v1'), version: 1, storage: { getItem } }), rehydrate } });
+    toFront(); tell('poiana.avatar.v1');
+    expect(rehydrate).not.toHaveBeenCalled();          // nothing is kept: what the page knows stays
     localStorage.setItem('poiana.avatar.v1', JSON.stringify({ state: { look: 2 }, version: 1 }));
-    tell('poiana.avatar.v1');
+    toFront();
     expect(rehydrate).toHaveBeenCalledOnce();
+    tell('poiana.avatar.v1');
+    expect(rehydrate).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -85,6 +86,58 @@ describe('two tabs, two children', () => {
     playOnce(a); playOnce(a); tell(GAME);              // the run `a` was in the middle of ends in the record of who began it
     expect([runsOf(''), runsOf(id)]).toEqual([2, 1]);
     expect([a.game.getState().data.stats.runs, b.game.getState().data.stats.runs]).toEqual([2, 1]);
+  });
+
+  it('a word about one child’s record is not the other’s: nothing is taken from it, nothing written into it', async () => {
+    const first = await tab();
+    playOnce(first); playOnce(first);
+    first.hub.getState().toggleFavourite('sarpele');
+    const id = kidOf(first);
+    await first.family.play(id);
+    const second = await tab();
+    const before = { ...localStorage };
+    for (const key of [GAME, 'poiana.hub.v1', 'poiana.settings.v1', 'poiana.progress.v1']) tell(key);
+    expect(second.game.getState().data.stats.runs).toBe(0);
+    expect(second.hub.getState().favourites).toEqual([]);
+    expect({ ...localStorage }).toEqual(before);
+    // and the other way round
+    playOnce(second); tell(`${GAME}@${id}`);
+    expect(first.game.getState().data.stats.runs).toBe(2);
+    expect([runsOf(''), runsOf(id)]).toEqual([2, 1]);
+  });
+
+  it('a run open in one tab while the other switches the child and the adult signs out: its result is the child’s who played it', async () => {
+    const { deviceAccounts } = await import('@/platform/account/device');
+    deviceAccounts.trial();
+    const playing = await tab();
+    const id = kidOf(playing);
+    at('/joaca/sarpele/nivel/u1-1');
+    const other = await tab();
+    await other.family.play(id); tell('poiana.who.v1');
+    await deviceAccounts.signOut(); tell('poiana.account.v1');
+    toFront();                                         // (the player looked away for a moment)
+    playOnce(playing); tell(GAME);
+    expect([runsOf(''), runsOf(id)]).toEqual([1, 0]);
+    expect(playing.loads).toEqual([]);                 // and the game was not taken from under them
+    const next = await tab();
+    expect([next.who, next.game.getState().data.stats.runs]).toEqual([id, 0]);
+  });
+
+  it('what time did is written for the child of the page: right after a switch, and on the page about to go', async () => {
+    const first = await tab();
+    playOnce(first);
+    const id = kidOf(first);
+    await first.family.play(id);                       // (the new page has not come yet)
+    localStorage.setItem(`${GAME}@${id}`, JSON.stringify({ state: { data: { stats: { runs: 4 } } }, version: first.game.persist.getOptions().version }));
+    const syncOf = async (p: Page) => {
+      const [{ renderHook }, { useGamificationSync }] = await Promise.all([import('@testing-library/react'), import('@/platform/gamification/hooks')]);
+      renderHook(() => useGamificationSync()).unmount();
+      return p.game.getState().data.stats.runs;
+    };
+    expect(await syncOf(first)).toBe(1);
+    const second = await tab();
+    expect(await syncOf(second)).toBe(4);
+    expect([runsOf(''), runsOf(id)]).toEqual([1, 4]);
   });
 
   it('a tab left with the child of before makes way as it comes back, but not in the middle of a game', async () => {
