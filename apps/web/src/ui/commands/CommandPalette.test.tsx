@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderWithI18n } from '@/test/i18n';
 import { useSettings } from '@/platform/settings/settingsStore';
+import { Sheet, SheetContent, SheetTitle } from '@poiana/ui';
 import { CommandHost } from './CommandHost';
 
 beforeAll(() => {
@@ -42,6 +43,18 @@ describe('the command palette (D-117)', () => {
     expect(await screen.findByText('Nimic găsit. Încearcă alt cuvânt.')).toBeInTheDocument();
     shortcut();
     await waitFor(() => expect(screen.queryByPlaceholderText(/Un joc/)).not.toBeInTheDocument());
+  });
+
+  it('does nothing while a sheet is over the page: Escape then closed the sheet under it, and the page stayed dead', async () => {
+    const page = (open: boolean) => <MemoryRouter><CommandHost /><Sheet open={open}><SheetContent><SheetTitle>Setări</SheetTitle></SheetContent></Sheet></MemoryRouter>;
+    const { rerender } = await renderWithI18n(page(true));
+    expect(screen.getByRole('dialog', { name: 'Setări' })).toBeInTheDocument();
+    shortcut();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByPlaceholderText(/Un joc/)).not.toBeInTheDocument();
+    rerender(page(false));
+    shortcut();
+    expect(await screen.findByPlaceholderText(/Un joc/)).toBeInTheDocument();
   });
 
   it('does nothing while a child plays', async () => {

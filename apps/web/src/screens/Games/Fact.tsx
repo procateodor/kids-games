@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
  * tiles, their gaps and their name's letter spacing are a little tighter, so „NIVELURI” and a six-figure record fit a
  * 320 px phone whole (D-176: they were cut to „NIVELU…”).
  */
-/** `spoken`: the whole number for screen readers when `value` is shown short („1,5 K”, D-176). */
+/** `spoken`: the whole number for screen readers when `value` is shown short („12,5 K”, D-176). */
 export function Fact({ icon, label, value, spoken }: { icon: ReactNode; label: string; value: string; spoken?: string }) {
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:grid-cols-1 max-sm:gap-y-1 max-sm:px-3 max-[359px]:px-2.5">

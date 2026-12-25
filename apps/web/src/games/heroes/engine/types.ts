@@ -75,6 +75,8 @@ export interface GameConfig {
   parSec: number;
   /** Whether the big move one of the stage's ordinary Grumps tells is a great one. */
   great?: boolean;
+  /** The spark a cheerer begins with (the others half of it): in the very first stages (`LevelDef.lead`). */
+  lead?: number;
   /** Endless: how much stronger each floor is than the one before, and the share of pep a rest gives back. */
   climb?: number;
   rest?: number;
@@ -98,6 +100,8 @@ export interface LevelDef {
   parSec: number;
   /** Whether the big move one of its ordinary Grumps tells is a great one (it asks for a well-caught moment). */
   great?: boolean;
+  /** The first four stages: some spark to begin with, so the first special is there in seconds. It is what a child does in this game. */
+  lead?: number;
   /** The hero whose badge a first win gives, and the hero who joins after it (a land's last stage). */
   badge: HeroId;
   joins?: HeroId;

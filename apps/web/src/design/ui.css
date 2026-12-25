@@ -47,6 +47,7 @@
 @source '../games/howmany';
 @source '../games/pieces';
 @source '../games/snap';
+@source '../games/words';
 /* the child's page and character */
 @source '../screens/Profile';
 @source '../avatar';

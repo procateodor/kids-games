@@ -168,20 +168,20 @@ export function useFocusOnMount<T extends HTMLElement>() {
 /* ---------------- counts ---------------- */
 
 /**
- * A total shown short from a thousand up („1,5 K”, D-176, owner's note), with the whole number for a screen reader. For
+ * A total shown short from ten thousand up („12,5 K”, D-176, D-216), with the whole number for a screen reader. For
  * the panels' summary numbers (a score, a record, the XP); the bar's live counters stay whole, so each point is seen.
  */
 export function Count({ n }: { n: number }) {
-  if (Math.abs(n) < 1000) return <>{n}</>;
+  if (Math.abs(n) < 10_000) return <>{formatCount(n)}</>;
   return <><span aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
 }
 
 /** What ended an endless run: the title of the game's words for that cause (nothing for a run that has none). */
 export const endedBy = (words: Readonly<Record<string, { title: string }>>, cause?: string): string | undefined => (cause ? words[cause]?.title : undefined);
 
-/** The record's line of a start panel („Record: 1,5 K”), short for the eye and whole for a screen reader. */
+/** The record's line of a start panel („Record: 12,5 K”), short for the eye and whole for a screen reader. */
 export function bestLine(t: Pick<ShellStrings, 'best'>, n: number): ReactNode {
-  if (Math.abs(n) < 1000) return t.best(n);
+  if (Math.abs(n) < 10_000) return t.best(formatCount(n));
   return <><span aria-hidden>{t.best(formatCount(n))}</span><span className="sr-only">{t.best(n)}</span></>;
 }
 

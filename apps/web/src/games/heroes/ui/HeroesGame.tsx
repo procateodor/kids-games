@@ -321,8 +321,9 @@ export function HeroesGame(props: HeroesGameProps) {
         fireFirst();
         return true;
       }
-      if (k === 'a') { toggleAuto(); return true; }
-      if (k === 's') { toggleSpeed(); return true; }
+      // (held down, the key's own repeats would flicker it on and off, and write each to the save)
+      if (k === 'a') { if (!e.repeat) toggleAuto(); return true; }
+      if (k === 's') { if (!e.repeat) toggleSpeed(); return true; }
       return false;
     },
     onPad: (button, s, phase) => {

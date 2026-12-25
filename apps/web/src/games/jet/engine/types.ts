@@ -91,6 +91,8 @@ export interface GameConfig {
   powerUps: readonly PowerKind[];
   powerEvery: number;
   par: { score: number; berries: number; seconds: number };
+  /** Endless at the classic and turbo pace: the first bump does not count if it comes within so many ms, so a run is not over as it begins. */
+  freshMs?: number;
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
 }
@@ -199,6 +201,8 @@ export interface GameState {
   safeUntilMs: number;
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
+  /** The early bump that does not count (`freshMs`) has not come yet. */
+  fresh: boolean;
 }
 
 export type JetEvent =
@@ -207,8 +211,8 @@ export type JetEvent =
   | { type: 'powerEnd'; power: PowerKind }
   | { type: 'gate'; x: number; y: number; points: number }
   | { type: 'kerb'; x: number; y: number }
-  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
-  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
+  /** A shield broke, or (`spare`) one more chance forgave the crash (D-174), or (`first` as well) it came so early that it does not count. */
+  | { type: 'shieldBreak'; x: number; y: number; spare?: boolean; first?: boolean }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win' }

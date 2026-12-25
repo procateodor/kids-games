@@ -148,13 +148,14 @@ describe('what a child meets', () => {
     return { won: won / n, second: second / Math.max(1, won) };
   };
 
-  it('help after losing over and over is help: a small child who tipped over on nearly every drive of the forest finishes most of them with all of it', () => {
+  it('help after losing over and over is help: a small child finishes more than half the drives of the forest without it, more with the first step of it, and nearly all with the last', () => {
     const drives = LEVELS.filter((l) => l.unit === 2);
     const wins = (help: number) => drives.reduce((sum, l) => sum + shares(l, 'small', help, 5).won, 0) / drives.length;
     const [none, first, all] = [0, 1, 3].map(wins) as [number, number, number];
-    expect(none).toBeLessThan(0.5);
-    expect(first).toBeGreaterThanOrEqual(none);
-    expect(all).toBeGreaterThanOrEqual(0.7);
+    // (a fifth of them, until a car up on its tail came down again when the gas was let go)
+    expect(none).toBeGreaterThanOrEqual(0.5);
+    expect(first).toBeGreaterThan(none + 0.1);
+    expect(all).toBeGreaterThanOrEqual(Math.max(first, 0.95));
   }, 60_000);
 
   it.each(LEVELS.filter((l) => l.unit > 1).map((l) => [l.id, l] as const))('%s is no wall: a small child with all the help finishes it, an average one often without any, and not everyone has the second star', (_id, l) => {

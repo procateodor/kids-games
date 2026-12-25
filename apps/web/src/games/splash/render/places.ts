@@ -157,6 +157,8 @@ const FLOORS: ReadonlyArray<Prop> = [
 /** What the bushes of each place bear. */
 const BEARS: ReadonlyArray<((p: Palette) => string) | null> = [(p) => p.hat.crown.face, (p) => p.gold.face, (p) => p.heart.face, (p) => p.white, null, (p) => p.gold.face, (p) => p.heart.face, (p) => p.sprite.face, (p) => p.hat.crown.face, null];
 
+export { Garden } from './garden';
+
 export interface PlaceArt {
   /** How many different walls a place has. */
   walls: number;

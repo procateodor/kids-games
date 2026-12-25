@@ -10,6 +10,7 @@ import { Stamps, drawBehind } from './scenery';
 import { Trail } from '../../kit/trail';
 import type { FirstKeys } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
+import { drawPhew } from '../../kit/phew';
 
 /**
  * The Hills' picture (Canvas 2D), flat as the cast and the icons are: plain shapes in the theme's colours, no
@@ -103,6 +104,10 @@ export class HillsRenderer {
   private shake = 0;
   private lastNow = 0;
   private hurtAt = -1e9;
+  /** When the car last came down off its tail (a near miss), when its tail last struck a spark, and when it was lost. */
+  private savedAt = -1e9;
+  private sparkAt = 0;
+  private lostAt = -1e9;
   /** The last knock and how hard it was (0 to 1): the car sinks on its springs and comes back. */
   private thudAt = -1e9;
   private thudBy = 0;
@@ -158,7 +163,7 @@ export class HillsRenderer {
     this.lead = 0;
     this.spin = 0;
     this.snap = true;
-    this.thudAt = this.hurtAt = -1e9;
+    this.thudAt = this.hurtAt = this.savedAt = this.lostAt = -1e9;
     this.layout();
   }
 
@@ -315,7 +320,11 @@ export class HillsRenderer {
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.2);
           this.burst(e.x, e.y, pal.power.shield, 18, 5, 0.12);
           break;
+        case 'saved':
+          this.savedAt = now;
+          break;
         case 'crash':
+          this.lostAt = now;
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.3);
           this.dust(e.x, e.y + RIDE * 0.5, pal.dust, 16, 4.5);
           this.burst(e.x, e.y, rgb(pal.danger), 10, 4.5, 0.11, true);
@@ -340,7 +349,7 @@ export class HillsRenderer {
     this.share = share;
     const b = this.drawn;
     b.x = prev ? mix(prev.x, s.x, share) : s.x; b.y = prev ? mix(prev.y, s.y, share) : s.y; b.a = prev ? mix(prev.a, s.a, share) : s.a;
-    b.vx = s.vx; b.vy = s.vy; b.w = s.w; b.c0 = s.c0; b.c1 = s.c1; b.g0 = s.g0; b.g1 = s.g1;
+    b.vx = s.vx; b.vy = s.vy; b.w = s.w; b.c0 = s.c0; b.c1 = s.c1; b.g0 = s.g0; b.g1 = s.g1; b.roof = s.roof;
     const land = s.land;
     const rows = this.cssH / cell;
 
@@ -863,6 +872,20 @@ export class HillsRenderer {
     const grounded = b.g0 || b.g1;
     const turnRate = grounded ? along / CAR.wheelR : live && s.pedal > 0 ? 26 : live && s.pedal < 0 ? 0 : along / CAR.wheelR;
     if (live) this.spin += turnRate * dt;
+    if (!this.reducedMotion) {
+      if (live && s.reared && s.hull) {
+        // up on its tail it sways, and the tail strikes sparks from the road
+        b.a += Math.sin(now / 75) * 0.035;
+        if (Math.abs(b.vx) > 0.8 && now - this.sparkAt > 45) {
+          this.sparkAt = now;
+          const y = b.y + 0.93;
+          this.spawn(b.x + 0.1, y, -Math.sign(b.vx) * (1.5 + this.rand() * 2.5), -0.8 - this.rand() * 2.2, 260 + this.rand() * 200, 0.06 + this.rand() * 0.04, this.rand() < 0.6 ? pal.boost : pal.dust, 0.1, 9);
+        }
+      }
+      // lost on its back, it rocks to rest and the wheels run on for a moment
+      const rest = (now - this.lostAt) / 1000;
+      if (!live && rest < 2) { b.a += Math.sin(rest * 11) * 0.13 * Math.exp(-rest * 2.6); this.spin += 9 * Math.exp(-rest * 2) * dt; }
+    }
 
     // dust behind a wheel that drives on the land (mud where the land is mud)
     if (live && !this.reducedMotion && s.pedal !== 0 && grounded && now - this.puffAt > 55) {
@@ -896,7 +919,8 @@ export class HillsRenderer {
     this.lift += ((still ? 0 : clamp(b.vy * 0.16, -0.25, 0.75) * (grounded ? 0.3 : 1)) - this.lift) * Math.min(1, dt * 9);
     look.lean = -clamp(along * 0.1, -0.3, 0.85) + (still ? 0 : Math.sin(now / 210) * 0.05) + (s.status === 'won' && !still ? Math.sin(now / 110) * 0.2 : 0);
     look.lift = this.lift;
-    look.mood = s.status === 'won' ? 'glad' : s.status === 'lost' ? (s.cause === 'flip' ? 'dizzy' : 'calm') : s.airMs > 220 || b.roof ? 'wow' : 'calm';
+    const saved = now - this.savedAt;
+    look.mood = s.status === 'won' || (saved < 1000 && live) ? 'glad' : s.status === 'lost' ? (s.cause === 'flip' ? 'dizzy' : 'calm') : s.airMs > 220 || b.roof || s.reared ? 'wow' : 'calm';
     look.blink = still || now % 3700 > 130 ? 0 : 1;
     look.braking = live && s.pedal < 0;
     drawBody(ctx, cell, pal, look);
@@ -907,6 +931,13 @@ export class HillsRenderer {
       drawWheel(ctx, this.sx(this.wheel.x), this.sy(this.wheel.y), cell, pal, this.spin);
     }
     ctx.restore();
+    // down off its tail: a breath let out over it, as for a near miss in the other games
+    if (live && saved < 800) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      drawPhew(ctx, -Math.PI / 2, cell * 0.95, cell * 0.42, saved / 800, still, -1, pal.goldShade, pal.sun, pal.white);
+      ctx.restore();
+    }
 
     // what is on: the shield's bubble, the magnet's pull, a glitter of double points; each comes and goes softly as it runs out
     if (live) {

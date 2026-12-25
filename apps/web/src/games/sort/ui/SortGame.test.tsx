@@ -103,6 +103,38 @@ describe('SortGame', () => {
     expect(screen.getByText(/^Move taken back\. 4 undos left\./)).toBeInTheDocument();
   });
 
+  test('a thing that changes its basket is the same drawing all the way: it never leaves the page and grows into sight again', () => {
+    vi.useFakeTimers();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    const things = () => [...document.querySelectorAll('[data-thing]')];
+    const before = things();
+    expect(before).toHaveLength(12);
+    const press = (i: number) => { fireEvent.pointerDown(baskets()[i]!, { pointerId: 1, button: 0, pointerType: 'touch' }); fireEvent.pointerUp(baskets()[i]!, { pointerId: 1, button: 0, pointerType: 'touch' }); };
+    press(0); press(3);
+    expect(screen.getByRole('img', { name: /Moves made: 1\./ })).toBeInTheDocument();
+    expect(things().every((el, i) => el === before[i])).toBe(true);
+  });
+
+  test('a run dragged over another basket shows which one would take it, and dropping it there is the move', () => {
+    vi.useFakeTimers();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    const middle = (i: number) => { const st = baskets()[i]!.style; return { clientX: parseFloat(st.left) + parseFloat(st.width) / 2, clientY: parseFloat(st.top) + parseFloat(st.height) / 2 }; };
+    const under = () => baskets().findIndex((b) => b.querySelector('[data-under]'));
+    const finger = { pointerId: 1, button: 0, pointerType: 'touch', isPrimary: true };
+    fireEvent.pointerDown(baskets()[0]!, { ...finger, ...middle(0) });
+    expect(under()).toBe(-1);
+    fireEvent.pointerMove(baskets()[0]!, { ...finger, ...middle(3) });
+    expect(under()).toBe(3);
+    fireEvent.pointerMove(baskets()[0]!, { ...finger, ...middle(0) });
+    expect(under()).toBe(-1);
+    fireEvent.pointerMove(baskets()[0]!, { ...finger, ...middle(3) });
+    fireEvent.pointerUp(baskets()[0]!, { ...finger, ...middle(3) });
+    expect(under()).toBe(-1);
+    expect(baskets()[3]!.getAttribute('aria-label')).toMatch(/^Basket 4, from the top down: \S/);
+  });
+
   test('the bot sorts a puzzle through the same presses, and the result shows', () => {
     vi.useFakeTimers();
     let now = 0;

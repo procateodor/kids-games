@@ -47,7 +47,9 @@
     "crash": "Hopa, ceva n-a mers.",
     "reload": "Reîncarcă pagina",
     "notFoundLead": "Poate adresa are o greșeală. Jocurile te așteaptă în poiană.",
-    "crashLead": "Nu e vina ta. Reîncarcă pagina și încercăm din nou."
+    "crashLead": "Nu e vina ta. Reîncarcă pagina și încercăm din nou.",
+    "offline": "Nu e internet acum.",
+    "offlineLead": "Pagina aceasta nu e încă pe dispozitivul tău. Se deschide singură când revine internetul."
   },
   "welcome": {
     "title": "Bun venit în Poiana!",
@@ -108,7 +110,7 @@
     "step2": "Nivelurile urcă pas cu pas, de la ușor la mai greu.",
     "step3Title": "Strânge stele",
     "step3": "Fiecare nivel îți dă până la trei stele, iar misiunile zilei deschid cufere.",
-    "calmTitle": "Joc cu miză, fără reclame",
+    "calmTitle": "O provocare, fără reclame",
     "calm": "Inimi, zile la rând și o ligă a săptămânii îi țin în joc. Fără reclame și fără nimic de cumpărat.",
     "themeDark": "Temă întunecată",
     "themeContrast": "Contrast mare",
@@ -240,6 +242,7 @@
     "howManyDescription": "Câte sunt?: 64 de niveluri de numărat până la 20, în 8 unități. Fără ceas; niciun nivel nu se poate pierde. Primul joc de matematică, pentru copii de 3–6 ani.",
     "piecesDescription": "Bucățele: 64 de niveluri de potrivit forme în contururi, în 8 unități. Fără ceas; niciun nivel nu se poate pierde. Un puzzle blând pentru copii de 3–6 ani.",
     "snapDescription": "Trosc!: îndoaie, rupe și împarte cu prietenii grisine, ciocolată și vreascuri. 64 de niveluri și un mod fără sfârșit, pentru copii de 3–10 ani.",
+    "wordsDescription": "Cuvințel: 64 de niveluri cu litere, poze, silabe și vorbe în oglindă, plus o ladă fără sfârșit. Joc de citit și scris, fără ceas, pentru copii de 5–10 ani.",
     "league":"Clasamentul săptămânii | Poiana",
     "leagueDescription": "Clasamentul săptămânii din Poiana: fiecare nivel îți aduce XP, iar XP-ul te urcă în clasament și în liga următoare.",
     "quests": "Misiuni și realizări | Poiana",

@@ -8,7 +8,7 @@ import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
-import { FREE, STEP_MS, configFromLevel, createGame, helped, offered, tableOf, tick } from '../engine/game';
+import { FREE, STEP_MS, configFromLevel, createGame, helped, layDown, offered, tableOf, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState } from '../engine/types';
@@ -17,7 +17,7 @@ import { artHere, fetchArt } from '../render/packs';
 import { SnapRenderer } from '../render/renderer';
 import { LOOKS, type LookId } from '../looks';
 import { STRINGS, linesWords, ruleWords, type SnapStrings } from '../strings';
-import { Hands, pushKey, readTriggers } from './hands';
+import { Hands, clickSteps, pushKey, readTriggers } from './hands';
 import { SnapSound } from './sound';
 
 export type SnapGameProps = GameProps;
@@ -160,7 +160,8 @@ export function SnapGame(props: SnapGameProps) {
   const { phase, hud, outcome } = game;
   // a pause, the end, or the window left: nothing stays held
   const open = phase === 'playing' || phase === 'countdown';
-  useEffect(() => { if (!open) { hands.current.clear(); setPushed(false); } }, [open]);
+  const { state } = game;
+  useEffect(() => { if (!open) { hands.current.clear(); setPushed(false); const s = state(); if (s && phase === 'paused') layDown(s); } }, [open, phase, state]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas) || !game.armed()) return;
@@ -177,6 +178,7 @@ export function SnapGame(props: SnapGameProps) {
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => { if (hands.current.holding) { const { x, y } = boardPoint(e); hands.current.move(e.pointerId, x, y); } };
   const letGo = (e: PointerEvent<HTMLDivElement>) => hands.current.release(e.pointerId);
 
+  const click = () => { const s = game.state(); if (s) hands.current.click(clickSteps(s), s.thing.spent); };
   const push = (on: boolean) => { hands.current.press(on); setPushed(on); if (on) sound.unlock(); };
   const starRules = level && [t.starFinish, t.starStreak(level.streak), t.starSlips(level.slips)];
   return (
@@ -194,7 +196,7 @@ export function SnapGame(props: SnapGameProps) {
           <Button type="button" variant="neutral" size="icon-lg" data-push="" data-down={pushed || undefined} aria-label={t.push} className={cn(KEY, 'pointer-events-auto relative touch-none')}
             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone already */ } push(true); }}
             onPointerUp={() => push(false)} onPointerCancel={() => push(false)} onLostPointerCapture={() => push(false)}
-            onClick={(e) => { if (e.detail === 0) hands.current.click(); }} onContextMenu={(e) => e.preventDefault()}>
+            onClick={(e) => { if (e.detail === 0) click(); }} onContextMenu={(e) => e.preventDefault()}>
             <ChevronsDown aria-hidden />
           </Button>
         </div>
@@ -217,7 +219,7 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} best={bestScore} still={game.still} goal={hud.goal}
-          lost={{ heading: t.lost, hint: level ? slipped : t.lostOrders, icon: <Cookie aria-hidden /> }}
+          lost={{ heading: level ? t.lost : t.lostOrders, hint: slipped, icon: <Cookie aria-hidden /> }}
           who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

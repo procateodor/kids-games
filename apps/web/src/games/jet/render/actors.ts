@@ -178,7 +178,7 @@ export function drawRock(ctx: G, pal: Palette, x: number, y: number, R: number, 
   ctx.beginPath(); dot(ctx, x - R * 0.5, y - R * 0.5, R * 0.17); dot(ctx, x - R * 0.3, y - R * 0.66, R * 0.13); dot(ctx, x - R * 0.62, y - R * 0.28, R * 0.1); ctx.fill();
 }
 
-export interface CarLook { left: boolean; right: boolean; /** The flames' length (about 1). */ flick: number; /** The front wheels' turn (radians). */ steer: number; dizzy: boolean; glad: boolean; /** How far the bear leans across. */ lean: number }
+export interface CarLook { left: boolean; right: boolean; /** The flames' length (about 1). */ flick: number; /** The front wheels' turn (radians). */ steer: number; dizzy: boolean; glad: boolean; /** How far the bear leans across. */ lean: number; /** The front wheel it has lost in a crash: its left one (−1), its right (1), or none. */ lost: -1 | 0 | 1 }
 
 /**
  * The player's car, its nose along +x, centred on the origin, `L` long and `W` wide with its thrusters: the shadow, two
@@ -207,6 +207,7 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: 
   }
   ctx.fill();
   for (let side = -1; side <= 1; side += 2) {
+    if (side === look.lost) continue;
     ctx.save();
     ctx.translate(L * 0.27, side * wid * 0.5); ctx.rotate(look.steer);
     ctx.fillStyle = pal.wheel;
@@ -282,6 +283,17 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: 
   // glad: both paws up beside his head
   if (look.glad) { ctx.fillStyle = pal.fur; ctx.beginPath(); for (let side = -1; side <= 1; side += 2) dot(ctx, h * 0.55, side * h * 1.35, h * 0.34); ctx.fill(); }
   ctx.restore();
+}
+
+/** A wheel by itself, its middle at the origin: upright it is a narrow strip of tread, fallen over (`flat` 1) a ring with its hub. */
+export function drawWheel(ctx: G, pal: Palette, r: number, flat: number) {
+  ctx.fillStyle = pal.wheel;
+  ctx.beginPath(); ctx.ellipse(0, 0, r, r * (0.42 + 0.58 * flat), 0, 0, TAU); ctx.fill();
+  if (flat < 0.2) return;
+  ctx.fillStyle = pal.pod;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.52, r * 0.52 * flat, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = pal.podLight;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.2, r * 0.2 * flat, 0, 0, TAU); ctx.fill();
 }
 
 /** A five-pointed star about (x, y), `r` to its points, on the current path. */

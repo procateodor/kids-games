@@ -54,6 +54,13 @@ const AIR_CALM = 1.2;
  */
 const KICK = 2.8;
 /**
+ * A car that stands on its tail (or its nose) is past the point where its weight would bring it back: it stood there like
+ * a post, both pedals dead, until the drive was lost. Once it has reared (`REARED`) its heavy nose comes down as soon as
+ * the pedal that put it there is let go, from any lean short of lying on its back: this turn, from `from` radians off
+ * the land's lie, whole at `full`, and fading from `past` to nothing at `gone`. With the pedal still held it goes on over.
+ */
+const FALL_BACK = { turn: 8, from: 0.8, full: 1.1, past: 1.75, gone: 2.05 } as const;
+/**
  * A steadier car (`Body.calm`, the help after losing a level over and over): for each step
  * of it the gas lifts the nose less and turns the car less in the air, and the car is drawn harder to the land's lie and
  * spins less. One more chance alone was no help there: a small child spent all four on the same slope.
@@ -95,6 +102,17 @@ const THUD_GAP_MS = 260;
 export const JUMP_MS = 450;
 /** Where jumps are what the level asks for, every hop off a ramp that can be seen is one: at 450 ms a car at full gas flew off nearly three ramps for each jump counted, and a careful one never finished. */
 export const ASKED_JUMP_MS = 280;
+/**
+ * From this far off the land's lie, and as far from level (`tip`, the cosine: the lip of a ramp has the land fall away
+ * under a car that drives well), the car has reared up on its tail or its nose; under `down` it is on its wheels again.
+ */
+const REARED = { up: 1.15, tip: 0.6, down: 0.4 } as const;
+/**
+ * An endless run's hills grow until no car gets up them, and there the run ends. So its nose comes down by itself this
+ * often at one hill (`hill` cells without getting on); the next time it goes over. On a level every hill can be climbed,
+ * and the nose comes down each time.
+ */
+const RESCUES = { times: 2, hill: 8 } as const;
 /** The drive is lost after this long on the roof, or this long standing still on its nose, its tail or its belly. */
 export const ROOF_MS = 600;
 export const STUCK_MS = 1500;
@@ -308,6 +326,16 @@ function substep(b: Body, land: Land, pedal: number): number {
     // driving is the balance of the two pedals.
     turn -= KICK * (1 - EASY.kick * calm) * (drive / wheels);
   }
+  if (b.reared && (wheels || hull) && !roof) {
+    // (above 0 the nose is up, and the gas put it there; below 0 it stands on its nose, and that was the brake)
+    const up = noseUp(b, land);
+    const lean = Math.abs(up);
+    if (lean > FALL_BACK.from && lean < FALL_BACK.gone) {
+      const way = Math.sign(up);
+      if (pedal !== way && !b.spent) turn += way * FALL_BACK.turn * Math.min(1, (lean - FALL_BACK.from) / (FALL_BACK.full - FALL_BACK.from), (FALL_BACK.gone - lean) / (FALL_BACK.gone - FALL_BACK.past));
+      else if (!wheels || b.spent) turn -= way * KICK * (1 - EASY.kick * calm);
+    }
+  }
 
   b.vx = clamp(b.vx + fx * H, -SPEED_MAX, SPEED_MAX);
   b.vy = clamp(b.vy + fy * H, -SPEED_MAX, SPEED_MAX);
@@ -326,6 +354,12 @@ export function parked(land: Land, x: number): Body {
 
 /** Whether the car is wheels up. */
 export const upsideDown = (b: Body) => Math.cos(b.a) < -0.2;
+
+/** How far its nose stands above the lie of the land under it (radians; under 0 it points into the land). */
+export function noseUp(b: Body, land: Land): number {
+  const up = lieAt(land, b.x) - b.a;
+  return up - Math.round(up / (Math.PI * 2)) * Math.PI * 2;
+}
 
 /* ---------- laying the land ---------- */
 
@@ -494,7 +528,7 @@ export function createGame(cfg: GameConfig): GameState {
     nextId: 1, base: 0, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.5,
     score: 0, acorns: 0, jumps: 0, metres: 0,
-    thudAtMs: -1e9, airMs: 0, roofMs: 0, stuckMs: 0, hurt: 0, powerUpsUsed: 0, powersDue: [],
+    thudAtMs: -1e9, airMs: 0, roofMs: 0, stuckMs: 0, reared: false, spent: false, saves: 0, savedFar: 0, hurt: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0 },
@@ -564,6 +598,7 @@ function right(s: GameState) {
   s.airMs = 0;
   s.roofMs = 0;
   s.stuckMs = 0;
+  s.reared = false;
 }
 
 /** One step of the simulation. Returns what happened, for the picture and the sound. */
@@ -604,6 +639,23 @@ export function tick(s: GameState): HillsEvent[] {
       ev.push({ type: 'jump', x: s.x, y: s.y, points: POINTS.jump, airMs: s.airMs });
     }
     s.airMs = 0;
+  }
+
+  // up on its tail or its nose, and down on its wheels again (over on its back it is neither)
+  const up = noseUp(s, s.land);
+  if (s.roof || Math.abs(up) > FALL_BACK.gone) s.reared = false;
+  else if (!s.reared) {
+    if (Math.abs(up) > REARED.up && Math.cos(s.a) < REARED.tip && (s.g0 || s.g1 || s.hull)) {
+      s.reared = true;
+      if (s.far > s.savedFar + RESCUES.hill) s.saves = 0;
+      s.spent = s.cfg.mode === 'endless' && s.saves >= RESCUES.times;
+      ev.push({ type: 'rear', x: s.x, y: s.y, nose: up < 0, spent: s.spent });
+    }
+  } else if (s.g0 && s.g1 && Math.abs(up) < REARED.down) {
+    s.reared = false;
+    s.saves++;
+    s.savedFar = s.far;
+    ev.push({ type: 'saved', x: s.x, y: s.y });
   }
 
   // how far, a point a cell, and the land ahead

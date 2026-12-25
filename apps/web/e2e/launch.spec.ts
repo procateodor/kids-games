@@ -36,7 +36,7 @@ test('the landing: Snake’s whole card opens its page, „Vezi toate jocurile�
   await expect(games.getByRole('link', { name: 'Vezi toate jocurile' })).toBeVisible();
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(0);
   // a grid of cards: the games there are, then the place kept for those to come (D-130, D-132; one card that fills the last row, D-154)
-  await expect(games.getByRole('heading', { level: 3 })).toHaveText(['Șarpele', 'Autostrada', 'Racheta', 'Dealuri', 'Bolidul', 'Norișor', 'Perechile', 'Goana', 'Peticele', 'Coșurile', 'Zidul', 'Cârtițele', 'Culesul', 'Livada', 'Turnul', 'Bulele', 'Baia', 'Cămara', 'Isteții', 'Paznicii Cerului', 'Turnirul', 'Poteca Stropilor', 'Eroii Poienii', 'Câte sunt?', 'Bucățele', 'Trosc!', 'Mai multe, în curând']);
+  await expect(games.getByRole('heading', { level: 3 })).toHaveText(['Șarpele', 'Autostrada', 'Racheta', 'Dealuri', 'Bolidul', 'Norișor', 'Perechile', 'Goana', 'Peticele', 'Coșurile', 'Zidul', 'Cârtițele', 'Culesul', 'Livada', 'Turnul', 'Bulele', 'Baia', 'Cămara', 'Isteții', 'Paznicii Cerului', 'Turnirul', 'Poteca Stropilor', 'Eroii Poienii', 'Câte sunt?', 'Bucățele', 'Trosc!', 'Cuvințel', 'Mai multe, în curând']);
   // a tap on the card's picture (not on its words) follows its link to the game's page
   const tile = games.locator('article').filter({ has: page.getByRole('heading', { name: 'Șarpele' }) });
   await tile.scrollIntoViewIfNeeded();
@@ -93,6 +93,50 @@ test('the header and the settings sheet apply changes at once; dark theme passes
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('heading', { name: 'Jocuri', exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
+});
+
+test('the first load on a slow net: the leaf and a bar on the page’s own ground, not a blank cream sheet', async ({ page }) => {
+  await page.route('**/assets/index-*.js', () => {}); // the script never comes while we look
+  await page.goto('/jocuri/', { waitUntil: 'commit' });
+  await expect.poll(() => page.evaluate(() => {
+    const root = document.getElementById('root');
+    const sign = root && getComputedStyle(root, '::before');
+    return { ground: getComputedStyle(document.documentElement).backgroundColor, leaf: sign?.content === '""' && sign.opacity === '1' };
+  })).toEqual({ ground: 'rgb(255, 255, 255)', leaf: true });
+});
+
+test('Ctrl K over the open settings leaves the page alive', async ({ page }) => {
+  await returningVisit(page);
+  await page.goto('/jocuri');
+  const gear = page.getByRole('button', { name: 'Setări' });
+  const sheet = page.getByRole('dialog', { name: 'Setări' });
+  await gear.click();
+  await expect(sheet).toBeFocused();
+  // (the palette came up over the sheet, Escape closed the sheet under it, and nothing could be pressed any more)
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await gear.click({ timeout: 1500 });
+  await expect(sheet).toBeVisible();
+});
+
+test('the reset’s question comes once the settings have gone, and the page answers after it', async ({ page }) => {
+  await returningVisit(page);
+  await page.goto('/jocuri');
+  const gear = page.getByRole('button', { name: 'Setări' });
+  await gear.click();
+  await page.evaluate(() => {
+    const seen = window as unknown as { both?: boolean };
+    new MutationObserver(() => { seen.both ||= !!document.querySelector('[data-slot="sheet-content"]') && !!document.querySelector('[role="alertdialog"]'); }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('dialog', { name: 'Setări' }).getByRole('button', { name: 'Șterge progresul' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Renunță' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(await page.evaluate(() => !!(window as unknown as { both?: boolean }).both)).toBe(false);
+  await gear.click({ timeout: 1500 });
+  await expect(page.getByRole('dialog', { name: 'Setări' })).toBeVisible();
 });
 
 test('an unknown route shows the not-found panel', async ({ page }) => {

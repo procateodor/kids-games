@@ -4,10 +4,12 @@ import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { GRUMP_IDS, HERO_IDS } from '../engine/data';
-import { HERO_X, RIVAL_X, createGame, ready, tick } from '../engine/game';
+import { HERO_X, RIVAL_X, createGame, ready, release, tick } from '../engine/game';
 import { LEVELS } from '../engine/levels';
 import { EMPTY_SAVE, applyRewards, teamOf, type Save } from '../engine/save';
 import { spend } from '../engine/sim';
+import type { GameEvent, HeroId } from '../engine/types';
+import { Acts } from './acts';
 import { drawBoss, drawGrump, drawHero, famSign, hasHeroArt, wantFarArt, wantHeroArt } from './art';
 import { drawBackdrop } from './backdrop';
 import { drawGear } from './gearArt';
@@ -285,6 +287,89 @@ describe('the picture of a match', () => {
       }
       expect(calls.length).toBeGreaterThan(1000);
     }
+  });
+});
+
+describe('a special is seen', () => {
+  /** A hero's special let go in a match, with friends and three Grumps about it: the match and what the step reported. */
+  const cast = (id: HeroId) => {
+    const roster = [id, ...(['martinel', 'tup', 'ilinca'] as const).filter((x) => x !== id)].map((x) => ({ id: x, stars: 1 }));
+    const base = configFromLevel(LEVELS[20]!);
+    const s = createGame({ ...base, boss: -1, rivals: [{ kind: 'ghem', col: 0, lane: 1 }, { kind: 'ghem', col: 0, lane: 0 }, { kind: 'plici', col: 2, lane: 2 }], team: { ...base.team, roster, level: 10 } });
+    ready(s);
+    for (let i = 0; i < 240; i++) tick(s);
+    for (const u of s.units) if (!u.side) u.hp = u.max * 0.5;
+    const u = s.units.find((o) => o.hero === id)!;
+    u.spark = 100;
+    expect(release(s, u.slot), id).toBe(true);
+    return { s, u, events: [...tick(s)] };
+  };
+  const EFFECT = new Set(['cheer', 'restore', 'cloud', 'gone', 'wake', 'hush']);
+  const effects = (events: readonly GameEvent[]): number => events.filter((e) => EFFECT.has(e.type)).length;
+  const stage = () => {
+    const told: Array<[string, number]> = [];
+    const acts = new Acts({ size: 48, font: 'x', spot: (x) => x * 30, py: (y) => 300 + y * 60, onEvents: (list, now) => { for (const e of list) told.push([e.type, now]); } });
+    return { acts, told };
+  };
+
+  it('every hero does what its special is called, and what it did is told as it lands, all of it, once', () => {
+    for (const id of HERO_IDS) {
+      const { s, u, events } = cast(id);
+      const { acts, told } = stage();
+      const { ctx, calls } = fakeContext();
+      const pal = readPalette(document.body);
+      acts.frame(s, 984, false);
+      const first = acts.start(events, 1000, false);
+      expect(effects(events), id).toBeGreaterThan(0);
+      expect(effects(first), id).toBe(0);
+      expect(first[0], id).toMatchObject({ type: 'special', hero: id });
+      expect(acts.holds(events.flatMap((e) => ('to' in e ? [e.to] : []))[0]!), id).toBe(true);
+      const pose = { dx: 0, dy: 0, row: 0, k: 1, turn: 0, mood: 0 };
+      let drawn = 0;
+      for (let now = 1000; now < 4200; now += 16) {
+        acts.frame(s, now, false);
+        calls.length = 0;
+        acts.under(ctx, now, pal, 0, 0, 390, 700);
+        acts.air(ctx, now, pal);
+        expect(calls.every(([, a]) => a.every((v) => typeof v !== 'number' || Number.isFinite(v))), id).toBe(true);
+        drawn = Math.max(drawn, calls.length);
+        acts.pose(u.id, pose, now);
+      }
+      expect(told.length, id).toBe(effects(events));
+      // (a moment to see it coming, and none waits longer than a second and a half)
+      expect(Math.min(...told.map(([, at]) => at)), id).toBeGreaterThanOrEqual(1150);
+      expect(Math.max(...told.map(([, at]) => at)), id).toBeLessThanOrEqual(2500);
+      // a picture of its own, over and gone at the end
+      expect(drawn, id).toBeGreaterThan(12);
+      expect(calls.length, id).toBe(0);
+      expect(acts.busy(u.id), id).toBe(false);
+    }
+  });
+
+  it('where motion is reduced all of it is told at once, the hero stays in its place and one still picture fades', () => {
+    for (const id of HERO_IDS) {
+      const { s, u, events } = cast(id);
+      const { acts, told } = stage();
+      const { ctx, calls } = fakeContext();
+      acts.frame(s, 984, true);
+      expect(effects(acts.start(events, 1000, true)), id).toBe(effects(events));
+      acts.frame(s, 1200, true);
+      acts.air(ctx, 1200, readPalette(document.body));
+      acts.under(ctx, 1200, readPalette(document.body), 0, 0, 390, 700);
+      expect(calls.length, id).toBeGreaterThan(4);
+      expect(acts.pose(u.id, { dx: 0, dy: 0, row: 0, k: 1, turn: 0, mood: 0 }, 1200), id).toBe(false);
+      expect(told, id).toEqual([]);
+    }
+  });
+
+  it('nothing is told any more once the run is over, but for the Grumps who leave', () => {
+    const { s, events } = cast('tup');
+    const { acts, told } = stage();
+    acts.frame(s, 984, false);
+    acts.start([...events, { type: 'gone', id: events.flatMap((e) => ('to' in e ? [e.to] : []))[0]!, x: 5, y: 1, grump: 'ghem', boss: -1, fam: 0, points: 10 }], 1000, false);
+    acts.over();
+    for (let now = 1000; now < 3000; now += 16) acts.frame(s, now, false);
+    expect(told.map(([type]) => type)).toEqual(['gone']);
   });
 });
 

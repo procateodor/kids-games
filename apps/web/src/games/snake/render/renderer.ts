@@ -6,6 +6,7 @@ import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } f
 import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } from './actors';
 import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
 import { SnakeLife, seats } from './life';
+import { crumple, dazed, recoil } from './crumple';
 import { mixRGB, rgb, type Palette } from './palette';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
 import { Milestones, clothOf } from '../../kit/milestone';
@@ -363,7 +364,11 @@ export class SnakeRenderer {
           const h = s.snake[0]!;
           this.shake = 12;
           this.lostAt = now;
-          this.burst(this.cx(h) + DX[s.dir]! * this.cell * 0.5, this.cy(h) + DY[s.dir]! * this.cell * 0.5, pal.danger, 24, 5, 0.12);
+          // crumbs of what it hit: the hedge's leaves, a wall's stone, a guard's shell, its own green
+          const x = this.cx(h) + DX[s.dir]! * this.cell * 0.5; const y = this.cy(h) + DY[s.dir]! * this.cell * 0.5;
+          const [one, two] = e.cause === 'self' ? [rgb(pal.snakeHead), pal.snakeBelly] : e.cause === 'hazard' ? [pal.hazard, pal.hazardLight] : e.cell < 0 ? [pal.hedge, pal.hedgeLight] : [pal.wallTones[1], pal.wallLight];
+          this.burst(x, y, one, 14, 5, 0.12);
+          this.burst(x, y, two, 10, 4, 0.1);
           break;
         }
         case 'win': {
@@ -598,13 +603,15 @@ export class SnakeRenderer {
       px[i] = fx + (tx - fx) * a;
       py[i] = fy + (ty - fy) * a;
     }
+    const crashed = s.status === 'lost' && s.cause !== 'time';
+    const since = crashed && !still ? (now - this.lostAt) / 1000 : -1;
+    if (since >= 0) this.push(s, since);
 
     const half = cell * 0.37;
     const ghost = s.power.ghost > 0;
     // a power that is about to end says so: what shows it fades in and out in its last second and a half
     const ending = (until: number) => (until - s.timeMs < 1500 ? 0.7 + 0.3 * Math.cos(((until - s.timeMs) / 500) * TAU) : 1);
     const won = s.status === 'won';
-    const crashed = s.status === 'lost' && s.cause !== 'time';
     ctx.save();
     // (the field is square now, D-178: a piece going round the edge is cut at the field's own edge)
     ctx.beginPath();
@@ -634,7 +641,7 @@ export class SnakeRenderer {
         line = [];
         if (!held) { const d = leads(cfg, c, s.snake[i]!); line.push(this.cx(c) + DX[d]! * cell * a, this.cy(c) + DY[d]! * cell * a); }
       }
-      line.push(this.cx(c), this.cy(c));
+      if (since >= 0 && i < n - 2) line.push(px[i + 1]!, py[i + 1]!); else line.push(this.cx(c), this.cy(c));
     }
     let tx = px[n - 1]!; let ty = py[n - 1]!;
     if (!still && n > 2 && !crashed) {
@@ -694,11 +701,11 @@ export class SnakeRenderer {
     if (!this.nextBlink || now > this.nextBlink + 200) this.nextBlink = now + 2200 + this.rand() * 3500;
     const look = this.look;
     const tongue = (now - this.tongueAt) / 420;
-    look.angle = this.headAngle + (won && !still ? Math.sin(now / 120) * 0.22 : 0);
+    look.angle = this.headAngle + (won && !still ? Math.sin(now / 120) * 0.22 : 0) + (since >= 0 ? dazed(since) : 0);
     look.face = hurt > 0 ? rgb(mixRGB(this.pal.snakeHead, [255, 75, 75], hurt * 0.6)) : rgb(this.pal.snakeHead);
     look.mouth = s.status === 'playing' ? this.bite(s, hx, hy) : 0;
     look.chew = still ? 0 : clamp01(1 - (now - this.ateAt) / 420);
-    look.bump = still ? 0 : clamp01(1 - (now - this.bumpAt) / 260);
+    look.bump = still ? 0 : Math.max(clamp01(1 - (now - this.bumpAt) / 260), since >= 0 ? clamp01(1 - since / 0.2) : 0);
     look.tongue = tongue > 0 && tongue < 1 && !crashed && !still && !look.mouth ? Math.sin(tongue * Math.PI) : 0;
     look.blink = now > this.nextBlink && now < this.nextBlink + 130 && !still ? 1 : s.power.slow ? 0.42 : 0;
     look.eyes = crashed ? 'dizzy' : won ? 'glad' : held || hurt > 0.3 ? 'wide' : 'open';
@@ -744,6 +751,26 @@ export class SnakeRenderer {
     ctx.restore();
 
     if (crashed) this.drawDaze(hx, hy, now);
+  }
+
+  /** After a bump: the head pressed on and thrown back, the push running down the body (crumple.ts). */
+  private push(s: GameState, since: number) {
+    const { px, py, cell } = this;
+    const n = s.snake.length;
+    // (each piece to the side of the way the body lies there, read before any of them is moved)
+    let ax = px[0]!; let ay = py[0]!;
+    const on = recoil(since) * cell;
+    px[0] = ax + DX[s.dir]! * on; py[0] = ay + DY[s.dir]! * on;
+    for (let i = 1; i < n; i++) {
+      const x = px[i]!; const y = py[i]!;
+      if (this.adjacent(s.snake[i - 1]!, s.snake[i]!) && (i === n - 1 || this.adjacent(s.snake[i]!, s.snake[i + 1]!))) {
+        const bx = i < n - 1 ? px[i + 1]! : x; const by = i < n - 1 ? py[i + 1]! : y;
+        const len = Math.hypot(ax - bx, ay - by) || 1;
+        const off = crumple(since, i) * cell;
+        px[i] = x - ((ay - by) / len) * off; py[i] = y + ((ax - bx) / len) * off;
+      }
+      ax = x; ay = y;
+    }
   }
 
   /** Three small stars going round over the head that bumped (they stand still under reduced motion). */

@@ -1,5 +1,6 @@
-import { TAU } from '../../kit/canvas';
+import { TAU, clamp01, easeOutBack, easeOutCubic, noise } from '../../kit/canvas';
 import { BODY, blob, dot, face, line, poly, star, zig, type Mood } from './art';
+import type { Box } from './backdrop';
 import type { Palette, Tint } from './palette';
 
 /**
@@ -124,4 +125,84 @@ export function drawBoss(ctx: Ctx, id: number, r: number, mood: Mood, pal: Palet
       poly(ctx, gold.face, -r * 0.46, hatY + r * 0.08, -r * 0.5, hatY - r * 0.36, -r * 0.24, hatY - r * 0.14, 0, hatY - r * 0.48, r * 0.24, hatY - r * 0.14, r * 0.5, hatY - r * 0.36, r * 0.46, hatY + r * 0.08);
       dot(ctx, 0, hatY - r * 0.1, r * 0.07, pal.warn); dot(ctx, -r * 0.3, hatY - r * 0.04, r * 0.05, pal.beam.bubble.face); dot(ctx, r * 0.3, hatY - r * 0.04, r * 0.05, pal.beam.bubble.face);
   }
+}
+
+/* ---------------- how a big cloud comes, and how the sky takes it (D-220) ---------------- */
+
+/** A big cloud on its way or here: how dark it has made the sky (0 to 1), since when it is announced and since when it is glad (ms; below 0: not yet), and where it is glad. */
+export interface Omen { dusk: number; since: number; glad: number; x: number; y: number; time: number }
+const NAME_MS = 1900;
+
+/**
+ * Over the backdrop, under all that is played with: dusk comes with a big cloud and lifts as it is cheered up; its
+ * shadow goes ahead of it and blows the small clouds aside; and when it is glad, light breaks out behind it.
+ */
+export function drawOmen(ctx: Ctx, box: Box, u: number, o: Readonly<Omen>, pal: Palette, still: boolean): void {
+  const w = box.r - box.l;
+  const h = box.b - box.t;
+  if (o.dusk > 0.01) {
+    // two banks of heavy air come down from the top, their lower edge in lobes as the sky's own is; the rocket's lane stays light
+    ctx.fillStyle = '#16224f';
+    const lobe = Math.max(u * 1.9, w / 8);
+    const n = Math.ceil(w / lobe) + 2;
+    for (let i = 0; i < 2; i++) {
+      const y = box.t + h * (i ? 0.3 : 0.52) * (0.35 + 0.65 * o.dusk);
+      const x = box.l - lobe + (((o.time * u * (i ? 0.16 : -0.1)) % lobe) + lobe) % lobe;
+      ctx.globalAlpha = (pal.dark ? 0.15 : 0.2) * Math.min(1, o.dusk * 1.4);
+      ctx.beginPath(); ctx.rect(box.l, box.t, w, y - box.t);
+      for (let k = 0; k < n; k++) { ctx.moveTo(x + k * lobe + lobe * 0.62, y); ctx.arc(x + k * lobe, y, lobe * 0.62, 0, Math.PI); }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.07 * o.dusk; ctx.fillRect(box.l, box.t, w, h);
+  }
+  if (o.since >= 0 && o.since < 1500 && !still) {
+    const k = o.since / 1500;
+    ctx.fillStyle = '#16224f'; ctx.globalAlpha = 0.16 * Math.sin(k * Math.PI);
+    const x = (box.l + box.r) / 2; const y = box.t - u * 3 + k * (h * 0.75 + u * 3);
+    ctx.beginPath();
+    for (const [dx, dy, r] of [[-3.1, 0.5, 1.9], [-1.1, -0.5, 2.5], [1.4, -0.3, 2.3], [3.2, 0.6, 1.8], [0, 0.9, 2.4]] as const) { ctx.moveTo(x + dx * u + r * u, y + dy * u); ctx.arc(x + dx * u, y + dy * u, r * u, 0, TAU); }
+    ctx.fill();
+    ctx.fillStyle = pal.white;
+    for (let i = 0; i < 8; i++) {
+      const q = clamp01((o.since - 150 - noise(i) * 350) / 850);
+      if (q <= 0 || q >= 1) continue;
+      const d = i % 2 ? 1 : -1; const px = x + d * (u * 0.8 + easeOutCubic(q) * (w * 0.5 + u)); const py = box.t + h * (0.14 + noise(i + 9) * 0.4) + q * u;
+      ctx.globalAlpha = 0.6 * (1 - q * q); const r = u * (0.2 + noise(i + 20) * 0.22);
+      ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.arc(px - d * r * 1.1, py + r * 0.2, r * 0.72, 0, TAU); ctx.arc(px - d * r * 2, py + r * 0.36, r * 0.42, 0, TAU); ctx.fill();
+    }
+  }
+  if (o.glad >= 0) {
+    const open = still ? 1 : easeOutCubic(clamp01(o.glad / 520));
+    const turn = still ? 0 : o.glad / 5200;
+    ctx.fillStyle = pal.beam.sun.light;
+    ctx.globalAlpha = 0.34 * open;
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) { const a = turn + (i / 12) * TAU; const r = u * (i % 2 ? 6.4 : 8) * open; ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + Math.cos(a - 0.11) * r, o.y + Math.sin(a - 0.11) * r); ctx.lineTo(o.x + Math.cos(a + 0.11) * r, o.y + Math.sin(a + 0.11) * r); ctx.closePath(); }
+    ctx.fill();
+    for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.2 * open; ctx.beginPath(); ctx.arc(o.x, o.y, u * (3.4 - i * 0.7) * open, 0, TAU); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** A big cloud's name, large over the field for a moment as it comes: letter by letter it drops in, and goes up again. False once it has gone. */
+export function drawName(ctx: Ctx, name: string, x: number, y: number, room: number, u: number, since: number, font: string, still: boolean): boolean {
+  if (since < 0 || since >= NAME_MS) return false;
+  let size = Math.min(64, u * 1.25);
+  ctx.font = `900 ${size}px ${font}`;
+  const wide = ctx.measureText(name).width;
+  if (wide > room) { size *= room / wide; ctx.font = `900 ${size}px ${font}`; }
+  const left = x - Math.min(room, wide) / 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const out = clamp01((since - (NAME_MS - 260)) / 260);
+  // (all the outlines first, so no letter's lies over its neighbour)
+  for (const pass of [0, 1]) for (let i = 0; i < name.length; i++) {
+    const k = still ? 1 : clamp01((since - 250 - i * 26) / 280);
+    if (k <= 0 || name[i] === ' ') continue;
+    const px = left + ctx.measureText(name.slice(0, i)).width;
+    const py = y - (still ? 0 : (1 - easeOutBack(k)) * u * 1.6 + out * out * u * 1.4);
+    ctx.globalAlpha = (still ? clamp01(since / 200) : Math.min(1, k * 2)) * (1 - out);
+    if (pass) { ctx.fillStyle = '#ffffff'; ctx.fillText(name[i]!, px, py); } else { ctx.strokeStyle = '#16224f'; ctx.lineWidth = size * 0.24; ctx.strokeText(name[i]!, px, py + size * 0.03); }
+  }
+  ctx.globalAlpha = 1;
+  return true;
 }

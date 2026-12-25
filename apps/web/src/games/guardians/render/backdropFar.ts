@@ -1,4 +1,4 @@
-import { TAU, noise, starPath } from '../../kit/canvas';
+import { TAU, clamp01, easeOutBack, noise, starPath } from '../../kit/canvas';
 import type { FriendId } from '../../kit/cast';
 import { drawWatcher, type Feeling } from '../../kit/watchers';
 import { BODY, blob, dot, drop, line, registerWear, snowflake, zig, type Wear } from './art';
@@ -125,9 +125,43 @@ function crowd(ctx: Ctx, sc: Scene): void {
   }
 }
 
+/**
+ * The clouds made glad come to watch (D-220): with every wave a few more small white heads look over the edge of the
+ * lower air, so the sky fills with whom the child has cheered up. Behind everything, half hidden, quite still but for
+ * a hop when a wave is won.
+ */
+function gallery(ctx: Ctx, sc: Scene): void {
+  const { life, sk, box, u, w, h, far, b, time, pal } = sc;
+  if (!life || life.done < 0.02) return;
+  const lobe = Math.max(u * 2.2, w / 9);
+  const edge = b - h * 0.3 + lobe * 0.2;
+  const first = box.l - lobe + ((far - (box.l + box.r) / 2) % lobe);
+  const n = Math.max(1, Math.round((w + lobe) / lobe));
+  for (let i = 0; i <= n; i++) {
+    // (from the middle out, by turns)
+    const place = Math.abs(i * 2 - n);
+    const k = clamp01(life.done * (n + 1.5) - place * 0.94);
+    if (k <= 0) continue;
+    const x = first + i * lobe;
+    const r = u * (0.3 + noise(i + sc.sky * 5 + 700) * 0.08);
+    const hop = life.still ? 0 : Math.abs(Math.sin(time * 6 + i * 1.3)) * life.joy * r * 0.9;
+    const y = edge - lobe * 0.62 + r * (1.2 - 1.55 * easeOutBack(k)) - hop;
+    ctx.fillStyle = pal.happy.edge; disc(ctx, x - r * 0.62, y + r * 0.3, r * 0.56); disc(ctx, x + r * 0.62, y + r * 0.3, r * 0.56); disc(ctx, x, y + r * 0.08, r * 0.94);
+    ctx.fillStyle = pal.happy.face; disc(ctx, x - r * 0.62, y + r * 0.24, r * 0.54); disc(ctx, x + r * 0.62, y + r * 0.24, r * 0.54); disc(ctx, x, y, r * 0.92);
+    const look = Math.max(-1, Math.min(1, (life.x - x) / (u * 4))) * r * 0.1;
+    ctx.fillStyle = pal.eye; disc(ctx, x - r * 0.3 + look, y - r * 0.12, r * 0.11); disc(ctx, x + r * 0.3 + look, y - r * 0.12, r * 0.11);
+    ctx.fillStyle = pal.cheek; disc(ctx, x - r * 0.56 + look, y + r * 0.12, r * 0.13); disc(ctx, x + r * 0.56 + look, y + r * 0.12, r * 0.13);
+    if (life.gasp) { ctx.fillStyle = pal.eye; disc(ctx, x + look, y + r * 0.2, r * 0.12); }
+    else { ctx.strokeStyle = pal.eye; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, r * 0.11); ctx.beginPath(); ctx.arc(x + look, y + r * 0.02, r * 0.22, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke(); }
+    // (the edge it looks over)
+    ctx.fillStyle = sk.low; disc(ctx, x, edge, lobe * 0.62);
+  }
+}
+
 /** What hangs in the sky, behind the first layer of drifting things. */
 function feature(ctx: Ctx, sc: Scene): void {
   if (!sc.sk.night) banks(ctx, sc);
+  gallery(ctx, sc);
   if (sc.sky !== 5) way(ctx, sc);
   things(ctx, sc);
 }

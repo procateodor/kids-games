@@ -47,7 +47,9 @@
     "crash": "Oops, something went wrong.",
     "reload": "Reload the page",
     "notFoundLead": "Maybe the address has a typo. The games are waiting in the glade.",
-    "crashLead": "It's not your fault. Reload the page and we'll try again."
+    "crashLead": "It's not your fault. Reload the page and we'll try again.",
+    "offline": "No internet right now.",
+    "offlineLead": "This page is not on your device yet. It opens by itself when the internet is back."
   },
   "welcome": {
     "title": "Welcome to Poiana!",
@@ -240,6 +242,7 @@
     "howManyDescription": "How Many?: 64 levels of counting up to 20, in 8 units. No clock, and no level can be lost. A gentle first maths game for children aged 3–6.",
     "piecesDescription": "Bits and Pieces: 64 levels of fitting shapes into outlines, in 8 units. No clock, and no level can be lost. A gentle first puzzle for children aged 3–6.",
     "snapDescription": "Snap!: bend and break breadsticks, chocolate and twigs, and share them with friends. 64 levels plus an endless mode, for children aged 3–10.",
+    "wordsDescription": "Pebble Words: 64 levels of letters, pictures, word parts and mirror words, plus an endless crate. A reading game with no clock, for children aged 5–10.",
     "league":"The week's leaderboard | Poiana",
     "leagueDescription": "Poiana's weekly leaderboard: every level brings XP, and XP lifts you up the table and into the next league.",
     "quests": "Quests and achievements | Poiana",

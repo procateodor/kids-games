@@ -286,6 +286,33 @@ describe('gifts, coins and the net', () => {
     expect(c.coins).toBe(1);
   });
 
+  it('the comet: for a while the ball flies through every block on its way and breaks it, a tough one too; a stone still turns it', () => {
+    const s = broke('C........a');
+    const ev = catchIt(s);
+    expect(ev.find((e) => e.type === 'caught')).toMatchObject({ kind: 'comet' });
+    for (let i = 0; i < POWER_STEPS.comet + 2; i++) tick(s);
+    expect(s.power.comet).toBe(0);
+
+    // up through four rows in one go; without the gift the first of them sends the ball back
+    const rows = ['bbbbbbbbbb', 'TTTTTTTTTT', 'aaaa*aaaaa', 'aaaaWaaaaa'];
+    const through = (comet: number, wall = rows) => {
+      const g = createGame(level(wall));
+      g.serveIn = 1e9;
+      g.power.comet = comet;
+      fly(g, 4.5, GRID.top + 6 * GRID.bh + 0.5, 0, -1);
+      const all = run(g, (st) => st.balls[0]!.dy > 0, 120);
+      return { g, broke: all.flatMap((e) => (e.type === 'brick' && e.broke ? [e.kind] : [])) };
+    };
+    expect(through(0).broke).toEqual(['gift']);
+    const { g, broke: all } = through(POWER_STEPS.comet);
+    expect(all).toEqual(['gift', 'gold', 'tough', 'plain']);
+    expect(g.combo).toBe(4);
+    expect(g.left).toBe(36);
+    // what was in them falls all the same
+    expect(g.drops.map((d) => d.kind).sort()).toEqual(['coin', 'wide']);
+    expect(through(POWER_STEPS.comet, ['bbbbbbbbbb', 'aaaaSaaaaa', 'aaaaaaaaaa', 'aaaaaaaaaa']).broke).toEqual(['plain', 'plain']);
+  });
+
   it('a gift missed is simply gone', () => {
     const s = broke('W........a');
     s.balls = [{ x: 5, y: 3, px: 5, py: 3, dx: 0, dy: -1, speed: 0.0001, stuck: false }];

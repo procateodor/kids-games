@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
 import { readGameSave } from '../../kit/save';
+import { GameSound } from '../../kit/sound';
 import { Camp } from '../camp/Camp';
 import { CampCard } from '../camp/CampCard';
 import { SPLASH_LEVEL_COUNT } from '../count';
@@ -460,6 +461,7 @@ describe('the camp', () => {
   });
 
   test('gear: a slot is raised a tier at its shown price, a piece owned is worn, and one not owned says where it comes from', () => {
+    const rung = vi.spyOn(GameSound.prototype, 'unlock');
     keep({ coins: 150, owned: ['straw'] });
     render(<Camp locale="en" />);
     fireEvent.click(screen.getByRole('radio', { name: 'Gear' }));
@@ -470,6 +472,9 @@ describe('the camp', () => {
     expect(screen.getByRole('button', { name: 'Raise the Sprayer a tier, for 90 drops' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Wear: The Sun Hat' }));
     expect(kept().gear.hat).toBe('straw');
+    // (what is paid for rings; what is only put on does not)
+    expect(rung).toHaveBeenCalledTimes(1);
+    rung.mockRestore();
     expect(screen.getByText('You get it at the first finish of trail 4 of place 3.')).toBeInTheDocument();
     expect(screen.getAllByText(/^In the shop, for \d+ drops\.$/)).toHaveLength(3);
   });
