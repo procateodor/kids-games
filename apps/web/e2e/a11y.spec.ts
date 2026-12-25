@@ -43,6 +43,7 @@ const SCREENS: Array<[string, string, (p: Page) => Promise<void>]> = [
   ['bits and pieces', '/jocuri/bucatele/', (p) => expect(p.getByRole('heading', { name: 'Bucățele', level: 1 })).toBeVisible()],
   ['league', '/jocuri/clasament/', (p) => expect(p.getByRole('heading', { name: /^Liga /, level: 1 })).toBeVisible()],
   ['quests', '/jocuri/misiuni/', (p) => expect(p.getByRole('heading', { name: 'Misiuni', level: 1 })).toBeVisible()],
+  ['the child’s own page', '/jocuri/profil/', (p) => expect(p.locator('[data-stage] svg [data-piece="eyes"]').first()).toBeVisible()],
   ['not found', '/nu-exista', (p) => expect(p.getByText('Pagina aceasta nu există.')).toBeVisible()],
   ['settings with diagnostics', '/jocuri?diag=1', (p) => expect(p.getByTestId('diagnostics')).toBeVisible()],
 ];
