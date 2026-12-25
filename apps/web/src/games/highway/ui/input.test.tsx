@@ -16,6 +16,8 @@ vi.mock('../render/renderer', () => ({
     laneAt() { return 150; }
     setClear() {} setPalette() {} setConfig() {} resize() {} onEvents() {} draw() {} first() {}
     marks = { pass: () => false };
+    meets() { return false; }
+    ended() {}
   },
   roadTakesKeys: () => false,
 }));

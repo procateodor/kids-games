@@ -161,6 +161,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const finish = (r: Run) => {
     if (r.done) return;
     r.done = true;
+    renderer.current?.ended(r.s.dist);
     const o = outcomeOf(r.s, bestScore);
     setHud({ ...readHud(r.s), combo: 0, powers: [] });
     onFinish(o);
@@ -253,6 +254,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();
+      if (renderer.current?.meets(r.s.dist, now)) { sound.mark(); shout(t.further, 'info'); say(t.further, true); setCheers((n) => n + 1); }
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),
