@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EVERY_GAME } from '../build/kitChunk';
+import { GAME_KIT, PLAY_KIT } from '../build/kitChunk';
 import { appStrings, pageStrings } from '../build/pageStrings';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -9,7 +9,7 @@ const read = (...path: string[]) => readFileSync(join(ROOT, ...path), 'utf8');
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 
-/** What keeps weight out of the first bundle without a line of the app saying so (D-222). */
+/** What keeps weight out of the first bundle without a line of the app saying so (D-225). */
 describe('the first bundle', () => {
   it.each(['ro', 'en'])('carries the %s shell strings without the descriptions only the static pages use', (locale) => {
     const json = read('packages', 'i18n', 'src', 'locales', locale, 'shell.json');
@@ -49,7 +49,7 @@ describe('the first bundle', () => {
   });
 
   // (a module only some games take belongs to those games: the others' children would wait for it)
-  it('puts in the kit\'s chunk just what every game takes', () => {
+  it('puts in the kit\'s two chunks just what every game takes', () => {
     const GAMES = join(ROOT, 'apps', 'web', 'src', 'games');
     const reach = (file: string, seen: Set<string>): Set<string> => {
       if (seen.has(file)) return seen;
@@ -64,6 +64,6 @@ describe('the first bundle', () => {
       .map((e) => [...reach(join(GAMES, e.name, 'index.ts'), new Set())].filter((f) => dirname(f) === join(GAMES, 'kit')).map((f) => f.slice(GAMES.length + 5).replace(/\.tsx?$/, '')));
     expect(kits.length).toBeGreaterThan(20);
     const all = kits.reduce((a, b) => a.filter((f) => b.includes(f)));
-    expect(EVERY_GAME.filter((f) => !all.includes(f))).toEqual([]);
+    expect([...PLAY_KIT, ...GAME_KIT].filter((f) => !all.includes(f))).toEqual([]);
   });
 });
