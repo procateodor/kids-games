@@ -16,7 +16,7 @@ const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(cons
 vi.mock('../render/packs', async (real) => ({ ...(await real<object>()), artHere: () => true }));
 const KIND = expect.any(String);
 // (what is heard now and then is fetched after the game)
-beforeAll(async () => { await import('./rare'); });
+beforeAll(async () => { await import('./cues'); });
 /** Every event, and the cue it asks for. */
 const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'enter', index: 0 }], ['come']],

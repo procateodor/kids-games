@@ -1,8 +1,28 @@
 import type { Score } from '@/platform/audio/band/cues';
 import { FOOD, type ThingKind } from '../engine/types';
-import { strike, type Cue } from './sound';
+import { VOICES, type Cue, type Voice } from './sound';
 
-/** Snap!'s sounds for what happens round the bending and the breaking (ui/sound.ts, SnapSound), fetched after the game itself. */
+/** What Snap!'s cues are made of (ui/sound.ts, SnapSound asks for them by name): fetched after the game itself. */
+
+/** A material whose art has not come: a plain crack. */
+const PLAIN: Voice = { rise: 0.6, creak: [['crack', { strong: 0.1, long: 0.02 }]], snap: [['crack', { strong: 0.8 }], ['knock', { strong: 0.5 }]] };
+/** A material's own things, struck: as it bends, or as it breaks. */
+const strike = (b: Score, kind: ThingKind, part: 'creak' | 'snap', pitch: number, gain = 1, delay = 0) => {
+  for (const [name, o] of (VOICES[kind] ?? PLAIN)[part]) b.play(name, { ...o, pitch: (o.pitch ?? 1) * pitch, gain: (o.gain ?? 1) * gain, delay: (o.delay ?? 0) + delay });
+};
+/** The creak, a grain for each step of the bend, higher and louder the nearer it is to giving. */
+export function creak(cue: Cue, kind: ThingKind, k: number) { cue('hum', (b) => strike(b, kind, 'creak', 1 + k * (VOICES[kind] ?? PLAIN).rise), { strong: 0.1 + 0.9 * k }); }
+/** The break (a giant's is deeper, and gives twice; a crooked one crumbles after), and the note after a clean one, a step higher with each in a row. */
+export function snap(cue: Cue, kind: ThingKind, clean: boolean, streak: number, big: boolean) {
+  cue('event', (b) => {
+    strike(b, kind, 'snap', big ? 0.72 : 1);
+    if (big) b.play('thud', { pitch: 1.4, strong: 0.7, delay: 0.01 });
+    if (big || !clean) strike(b, kind, 'snap', big ? 0.85 : 1.25, 0.4, 0.13);
+    if (clean) b.play('kalimba', { combo: streak, delay: 0.07, strong: 0.5, gain: 0.55 });
+  }, { strong: big ? 0.05 : -0.05 });
+}
+/** One stick more of a bundle: its break, small, higher with each. */
+export function stick(cue: Cue, n: number, kind: ThingKind) { cue('gain', (b) => strike(b, kind, 'snap', 1.1 + n * 0.06), { strong: 0.2 }); }
 
 /** What rings as it is laid down. */
 const ICY: ReadonlySet<ThingKind> = new Set(['turture', 'gheata', 'baston', 'lumina']);

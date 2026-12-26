@@ -19,15 +19,15 @@ test('every material has a voice of its own: no two creak or break alike', () =>
   }
 });
 
-test('what happens round a break has its own sound once its file is here, and a knock until then', async () => {
-  const rare = await import('./rare');
+test('every cue is made of its own things once their file is here', async () => {
+  const cues = await import('./cues');
   const sound = new SnapSound(() => 1) as unknown as Record<string, (...a: unknown[]) => void>;
   const heard: string[] = [];
   const play = (name: string) => { heard.push(name); };
   Object.assign(sound, { play, cue: (as: string, write: (b: object) => void) => { heard.push(as); write({ play, tune: play }); } });
-  for (const name of Object.keys(rare)) {
+  for (const name of Object.keys(cues)) {
     heard.length = 0;
-    sound[name]!(...(name === 'bite' || name === 'wear' ? [1, 'creanga'] : ['creanga', false]));
+    sound[name]!(...(/bite|wear|stick/.test(name) ? [1, 'creanga'] : ['creanga', false]));
     expect(heard.length, name).toBeGreaterThan(1);
     expect(['hum', 'touch', 'soft', 'gain', 'call', 'bump', 'event'], name).toContain(heard[0]);
   }
