@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useGamificationStore } from '@/platform/gamification';
+import { AGAIN } from '../../kit/again.ro';
 import { readGameSave } from '../../kit/save';
 import { GameSound } from '../../kit/sound';
 import { Camp } from '../camp/Camp';
@@ -253,7 +254,9 @@ describe('ArenaGame', () => {
     }
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: false, stars: 0 });
     act(() => { vi.advanceTimersByTime(2500); });
-    expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
+    // (a match lost again is told in other words: kit/again.ts)
+    const told = ['Pleoșc! Ai ajuns în iaz', 'Ai fluturat steagul alb', ...[...AGAIN['arena.pond']!, ...AGAIN['arena.flag']!].map(([title]) => title)];
+    expect(told).toContain(screen.getByRole('dialog').querySelector('h2')!.textContent);
     expect(screen.getByText((words) => words.endsWith(`Data viitoare publicul te susține (+15% la fiecare șansă) și îți împrumută putere.${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
     const save = kept();

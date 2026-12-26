@@ -537,7 +537,9 @@ test('a round of the quiz with everything wrong: its list scrolls and the way on
   // the arrows go down the list, and at its end nothing says that there is more
   await expect(async () => { await page.keyboard.press('ArrowDown'); await expect(page.locator('[data-facts]')).not.toHaveAttribute('data-more', { timeout: 400 }); }).toPass();
   await key.click();
-  await page.getByRole('button', { name: 'Înapoi la hartă' }).click();
-  await expect(page).toHaveURL(/\/jocuri\/istetii\/?$/);
+  // (a result's card takes no press in its first moments: kit/strayPress.ts)
+  const back = page.getByRole('button', { name: 'Înapoi la hartă' });
+  await expect(back).toBeVisible();
+  await expect(async () => { if (await back.isVisible()) await back.click({ timeout: 500 }); await expect(page).toHaveURL(/\/jocuri\/istetii\/?$/, { timeout: 500 }); }).toPass();
   await expect(page.locator('[data-path-id="u1-1"] [data-slot="path-node"]')).toBeInViewport();
 });
