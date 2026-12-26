@@ -20,6 +20,9 @@
     /* no grey box flashed on tap (iOS/Android): every control here shows its own press, and the highlight is a
        rectangle round shapes like the games page's bookmark tab (it inherits, so set once for the whole page) */
     -webkit-tap-highlight-color: transparent;
+    /* a page pulled past its end stays: Safari reads this from the root alone (body's, below, is for the others), and
+       went on to bounce a game or load it again when a finger drew down from its bar */
+    overscroll-behavior: none;
   }
   html[data-classroom='true'] { font-size: 125%; }
   body { font-size: 1.125rem; line-height: 1.5; overscroll-behavior: none; }
