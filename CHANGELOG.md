@@ -223,6 +223,7 @@
 - **Fixed (D-257).** The gems won from a chest fly straight to the gem counter. They went out at the top of the page first.
 - **An album of stickers, and more to look forward to (D-255).** Every game has four stickers to win, each for something said in advance; there are thirteen kinds of daily quests instead of eight, further achievements with four new ones, and four things for the character that come with full pages of the album.
 - **A leaf in a turning ring while the app loads (D-267)**, from the page's first moment, in place of a white sheet on slow connections.
+- **The tab bar's four signs are one set**: the same size on one line, the games' own a filled drawing as the others are.
 
 ## v0.1.0-prototype (2026-12-11)
 
