@@ -19,7 +19,7 @@ import {
   resetPuzzle, secondsLeft, takeHint, tick, topRun, undo,
 } from '../engine/game';
 import { levelById } from '../engine/levels';
-import { goalProgress, outcomeOf } from '../engine/scoring';
+import { goalProgress, outcomeOf, stillToWin } from '../engine/scoring';
 import type { Search } from '../engine/solver';
 import type { GameState, Limits, SortEvent } from '../engine/types';
 import { Board, type BoardSnap } from '../render/Board';
@@ -149,7 +149,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     moves: s.moves,
     movesLeft: movesLeft(s),
     timeLeft: secondsLeft(s),
-    targets: endless ? null : { three: s.limits.three, two: s.limits.two },
+    targets: endless ? null : stillToWin(s),
     puzzle: s.puzzle,
   });
 

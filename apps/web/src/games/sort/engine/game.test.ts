@@ -3,7 +3,7 @@ import { configForEndless, configFromLevel, limitsOf, specFor } from './config';
 import { boardOf, dealPuzzle } from './deal';
 import { NEXT_DELAY_MS, board, createGame, hint, isDone, press, resetPuzzle, tick, topRun, undo } from './game';
 import { LEVELS } from './levels';
-import { adventureStars, outcomeOf } from './scoring';
+import { adventureStars, outcomeOf, stillToWin } from './scoring';
 import { CAP, anyMove, carried, isSorted, moved, pack, solve } from './solver';
 import type { GameState, PuzzleSpec } from './types';
 
@@ -229,6 +229,27 @@ describe('limits', () => {
     expect(limitsOf({ kinds: 4, spares: 2, cloths: 0, par: [0, 0], luck: 1 }, 10)).toMatchObject({ three: 12, two: 13, moveLimit: 0, timeLimitMs: 0 });
     expect(limitsOf({ kinds: 6, spares: 1, cloths: 0, par: [0, 0], luck: 1 }, 20)).toMatchObject({ three: 23, two: 26 });
     expect(limitsOf({ kinds: 4, spares: 2, cloths: 2, par: [0, 0], luck: 1 }, 10)).toMatchObject({ three: 14, two: 15 });
+  });
+
+  it('what can still be won: the moves left for three stars and for two, and what the end gives is never less than was promised', () => {
+    for (const id of ['u1-1', 'u1-4', 'u2-2', 'u3-1']) {
+      for (const [waste, bulb] of [[0, 0], [0, 1], [1, 0], [3, 0], [9, 0]] as const) {
+        const s = createGame(configFromLevel(level(id)));
+        expect(stillToWin(s), id).toEqual({ three: s.limits.three, two: s.limits.two });
+        // the first thing back and forth: moves made for nothing
+        for (let i = 0; i < waste && s.status === 'playing'; i++) { const m = solve(board(s))![0]!; press(s, m.from); press(s, m.to); undo(s); }
+        if (bulb) { hint(s); expect(stillToWin(s).three, id).toBeNull(); }
+        for (const m of solve(board(s)) ?? []) {
+          press(s, m.from); press(s, m.to);
+          const { three, two } = stillToWin(s);
+          if (s.status !== 'playing') break;
+          expect([three, two], id).toEqual([s.hintsUsed || s.moves >= s.limits.three ? null : s.limits.three - s.moves, s.moves >= s.limits.two ? null : s.limits.two - s.moves]);
+        }
+        if (s.status !== 'won') continue;
+        const { three, two } = stillToWin(s);
+        expect(adventureStars(s), `${id}, ${waste} wasted, ${bulb} hints`).toBe(three !== null ? 3 : two !== null ? 2 : 1);
+      }
+    }
   });
 
   it('a counted level is lost when its moves run out', () => {

@@ -66,6 +66,26 @@ describe('SortGame', () => {
     expect(screen.getAllByText('Ai 10 mutări în plus!').length).toBeGreaterThan(0);
   });
 
+  test('the bar shows what can still be won: the moves left for the stars, one fewer with each, and none for three once the bulb is used', () => {
+    vi.useFakeTimers();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    const targets = () => [...document.querySelectorAll('[data-target]')].map((el) => [el.getAttribute('data-target'), el.getAttribute('data-left')]);
+    const [three, two] = targets().map(([, left]) => Number(left)) as [number, number];
+    expect(three).toBeLessThanOrEqual(two);
+    expect(screen.getByRole('img', { name: `3 stele: încă ${three} mutări, fără indiciu` })).toBeInTheDocument();
+    expect(document.querySelector('[data-target]')!.parentElement!.textContent).not.toMatch(/[≤≥<>]/);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(targets()).toEqual([['3', String(three - 1)], ['2', String(two - 1)]]);
+    fireEvent.keyDown(window, { key: 'h' });
+    // (the way is looked for in a task of its own)
+    act(() => { vi.advanceTimersByTime(1500); });
+    expect(targets()).toEqual([['3', 'none'], ['2', String(two - 1)]]);
+    expect(screen.getByRole('img', { name: '3 stele: data viitoare' })).toBeInTheDocument();
+  });
+
   test('every basket says what it holds from the top down; a press lifts at once, a second puts back, and the board says so', () => {
     vi.useFakeTimers();
     render(<SortGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);

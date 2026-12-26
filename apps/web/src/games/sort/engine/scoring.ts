@@ -19,6 +19,16 @@ export const rulesKept = (s: GameState): RulesKept => [fewMoves(s), fewestMoves(
 export const fewMoves = (s: GameState) => s.moves <= s.limits.two;
 export const fewestMoves = (s: GameState) => s.moves <= s.limits.three && s.hintsUsed === 0;
 
+/**
+ * What can still be won, while the baskets are being filled: the moves left for three stars and for two, null once out of
+ * reach. A hint takes the third (the bar went on promising it), and so does the last of its moves while a basket is not
+ * full: there is another one to come.
+ */
+export function stillToWin(s: GameState): { three: number | null; two: number | null } {
+  const left = (most: number) => { const n = most - s.moves; return n > 0 || (n === 0 && s.done >= s.spec.kinds) ? n : null; };
+  return { three: s.hintsUsed ? null : left(s.limits.three), two: left(s.limits.two) };
+}
+
 /** Endless stars: one per score threshold passed. */
 export function endlessStars(s: GameState): number {
   const at = s.cfg.endless?.starsAt;
