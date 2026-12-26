@@ -250,7 +250,7 @@ const ro: GamesStrings = {
   }, labels: { locked: 'Spre bronz', fresh: 'Nou!', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
     gemsTitle: 'Pietre prețioase',
-    gemsHave: (n) => `Ai ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.`,
+    gemsHave: (n) => `Ai ${count(n, 'piatră prețioasă', 'pietre prețioase')}.`,
     gemsEarn: 'Le câștigi cu stelele de la niveluri, din cuferele misiunilor și din clasament.',
     boosts: 'Ajutoare la joaca fără sfârșit', boostsAbout: 'Le alegi înainte de start', boostsPlay: (game) => `Alege ajutoare în ${game}`,
     heartsTitle: 'Inimi',
@@ -452,7 +452,7 @@ const en: GamesStrings = {
   }, labels: { locked: 'On to bronze', fresh: 'New!', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {
     gemsTitle: 'Gems',
-    gemsHave: (n) => `You have ${n} ${n === 1 ? 'gem' : 'gems'}.`,
+    gemsHave: (n) => `You have ${enTotal(n, 'gem', 'gems')}.`,
     gemsEarn: 'You earn them with the stars you win in levels, from quest chests and the leaderboard.',
     boosts: 'Boosts for Endless', boostsAbout: 'You pick them before the start', boostsPlay: (game) => `Pick boosts in ${game}`,
     heartsTitle: 'Hearts',

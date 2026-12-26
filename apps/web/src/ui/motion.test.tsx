@@ -18,7 +18,7 @@ describe('GoalBar', () => {
     // the count over the track and the one on the fill are each a single box reading the whole count
     const counts = [...container.querySelectorAll('[aria-hidden] > span')].filter((el) => el.textContent?.includes('/'));
     expect(counts.length).toBeGreaterThan(0);
-    counts.forEach((el) => expect(el.textContent).toMatch(/^\d+ \/ 20$/));
+    counts.forEach((el) => expect(el.textContent).toMatch(/^\d+\/20$/));
     rerender(<GoalBar value={20} max={20} label="Ținta zilei" />);
     expect(fill.style.translate).toMatch(/^0%( 0(px)?)?$/);
     expect(bar).toHaveAttribute('aria-valuenow', '20');
