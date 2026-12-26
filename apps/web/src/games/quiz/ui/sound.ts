@@ -24,6 +24,12 @@ export class QuizSound extends GameSound {
   hint() { [660, 880].forEach((f, i) => this.tone(f, 0.1, { type: 'sine', delay: i * 0.1, gain: 0.09 })); }
   /** On to the next question. */
   turn() { this.tone(440, 0.05, { type: 'sine', to: 560, gain: 0.06 }); }
+  /** A row of right answers has given a spark: it is struck, and glows; used, it hisses softly upwards. */
+  spark() { [1319, 1760].forEach((f, i) => this.tone(f, 0.22, { type: 'triangle', delay: 0.4 + i * 0.1, gain: 0.1 })); }
+  sparkUsed() { this.tone(660, 0.24, { type: 'triangle', to: 1320, gain: 0.1 }); this.tone(1760, 0.14, { type: 'sine', delay: 0.18, gain: 0.07 }); }
+  /** The golden question comes: two bells; known: they ring all the way up. */
+  golden() { [880, 1319].forEach((f, i) => this.tone(f, 0.34, { type: 'sine', delay: i * 0.16, gain: 0.12 })); }
+  known() { [880, 1109, 1319, 1760, 2217].forEach((f, i) => this.tone(f, 0.2, { type: 'triangle', delay: i * 0.08, gain: 0.11 })); }
   /** A round won: the shared fanfare; a perfect one adds a high sparkle. */
   won(perfect: boolean) {
     this.win();

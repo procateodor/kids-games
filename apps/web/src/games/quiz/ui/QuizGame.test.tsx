@@ -336,13 +336,14 @@ describe('a round played through', () => {
     render(<QuizGame mode="adventure" levelId="u2-2" locale="en" onExit={() => {}} onFinish={onFinish} hearts={3} seed={9} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
-    // by the mouse: four right, three not
+    // by the mouse: four right, three not (and no four in a row, which would give a spark)
+    const good = (i: number) => i !== 2 && i < 5;
     qs.forEach((q, i) => {
-      const pick = i < 4 ? q.right : (q.right + 2) % 4;
+      const pick = good(i) ? q.right : (q.right + 2) % 4;
       expect(answers()[pick]).toHaveTextContent(q.options[pick]!);
       fireEvent.click(answers()[pick]!);
       wait(200);
-      expect(document.querySelector('[data-feedback]')).toHaveAttribute('data-feedback', i < 4 ? 'right' : 'almost');
+      expect(document.querySelector('[data-feedback]')).toHaveAttribute('data-feedback', good(i) ? 'right' : 'almost');
       expect(onward()).toHaveTextContent('Next');
       wait(AFTER);
       fireEvent.click(onward());
@@ -354,7 +355,7 @@ describe('a round played through', () => {
     expect(document.querySelectorAll('[data-dot="right"]')).toHaveLength(0);
     // a question about a picture has it there too, and only such a one; the key stands outside what scrolls
     const facts = [...document.querySelectorAll('[data-fact]')];
-    expect(facts.map((f) => !!f.querySelector('svg[data-picture]'))).toEqual(qs.slice(4).map((q) => !!q.picture));
+    expect(facts.map((f) => !!f.querySelector('svg[data-picture]'))).toEqual(qs.filter((_, i) => !good(i)).map((q) => !!q.picture));
     expect(document.querySelector('[data-facts]')).not.toContainElement(screen.getByRole('button', { name: 'Done' }));
     wait(AFTER);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -375,6 +376,47 @@ describe('a round played through', () => {
     countDown();
     expect(heading()).toHaveTextContent(/^Question 1 of 7/);
     expect(document.querySelectorAll('[data-dot="now"]')).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  test('four in a row give a spark, which takes a slip away; the round won, one new fact is asked again for gold', async () => {
+    const qs = await roundOf('u1-5', 'ro', 4);
+    const t = STRINGS.ro;
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    render(<QuizGame mode="adventure" levelId="u1-5" locale="ro" onExit={() => {}} onFinish={onFinish} seed={4} />);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Patru răspunsuri corecte la rând îți dau o scânteie');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    const pick = (at: number) => { fireEvent.click(answers()[at]!); wait(200); };
+    const go = () => { wait(AFTER); fireEvent.click(onward()); wait(200); };
+    for (const q of qs.slice(0, 4)) { pick(q.right); go(); }
+    expect(document.querySelector('[data-spark]')).toHaveTextContent(t.spark.held);
+    // the slip goes from the table and the question waits; the spark is spent
+    const slip = (qs[4]!.right + 1) % 4;
+    pick(slip);
+    expect(answers()[slip]).toHaveAttribute('data-state', 'out');
+    expect(document.querySelector('[data-feedback]')).toBeNull();
+    expect(document.querySelector('[data-spark]')).toBeNull();
+    expect(heading()).toHaveFocus();
+    pick(qs[4]!.right); go();
+    pick((qs[5]!.right + 1) % 4); go();
+    pick(qs[6]!.right); go();
+    expect(document.querySelector('[data-board]')).toHaveAttribute('data-board', 'review');
+    expect(onward()).toHaveTextContent(t.onward);
+    go();
+    // the fact that was new, once more
+    expect(document.querySelector('[data-golden]')).toHaveTextContent(t.golden.name);
+    expect(heading()).toHaveTextContent(qs[5]!.text);
+    expect(heading()).toHaveFocus();
+    expect(document.querySelector('[data-help]')).toBeNull();
+    const right = answers().findIndex((a) => a.textContent!.includes(qs[5]!.options[qs[5]!.right]!));
+    pick(right);
+    expect(document.querySelector('[data-feedback]')).toHaveTextContent(t.golden.known);
+    expect(onFinish).not.toHaveBeenCalled();
+    go();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0]![0]).toMatchObject({ won: true, stars: 2, foodEaten: 6, powerUpsUsed: 1 });
     vi.useRealTimers();
   });
 

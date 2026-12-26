@@ -287,6 +287,13 @@ function helps(unit: number, index: number): readonly Lifeline[] {
   return index === 3 ? ['half'] : [];
 }
 
+/** The first unit's round that brings in the spark and the golden question, once both helps are known; every round after it has them. */
+export const EXTRAS_FROM = 5;
+const EXTRAS_TIP: Text = {
+  ro: 'Patru răspunsuri corecte la rând îți dau o scânteie: când nu nimerești, mai alegi o dată.',
+  en: 'Four right answers in a row give you a spark: when you miss, you choose once more.',
+};
+
 /** Round `index` (1–8) of a unit, from its plan: the same numbers always give the same round. */
 export function grown(plan: UnitPlan, index: number): LevelDef {
   const [a, b, c, d] = plan.ideas;
@@ -294,7 +301,8 @@ export function grown(plan: UnitPlan, index: number): LevelDef {
   const out = index === 7 ? plan.outing : undefined;
   const which: readonly IdeaPlan[] = index <= 4 ? [plan.ideas[index - 1]!] : index === 5 ? [a, b] : index === 6 ? [c, d] : [a, b, c, d];
   const title = index <= 4 ? which[0]!.name : index === 5 ? plan.pairs[0] : index === 6 ? plan.pairs[1] : big ? plan.big : plan.outing.name;
-  const tip = index <= 4 ? which[0]!.tip : out?.tip;
+  const first = plan.unit === 1 && index === EXTRAS_FROM;
+  const tip = first ? EXTRAS_TIP : index <= 4 ? which[0]!.tip : out?.tip;
   const [from, to] = plan.grade;
   return {
     id: `u${plan.unit}-${index}`,
@@ -309,6 +317,7 @@ export function grown(plan: UnitPlan, index: number): LevelDef {
     questions: big ? BIG_ROUND.questions : ROUND.questions,
     need: big ? BIG_ROUND.need : ROUND.need,
     lifelines: helps(plan.unit, index),
+    ...(plan.unit > 1 || index >= EXTRAS_FROM ? { extras: true } : {}),
   };
 }
 

@@ -16,7 +16,7 @@ import { starLine, useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { MAX_MULTIPLIER, STEP_MS, answer, applyBoosts, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from '../engine/game';
+import { MAX_MULTIPLIER, SPARK_ROW, STEP_MS, answer, applyBoosts, canUse, createGame, current, lifeline, missed, multiplier, next, thinking, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Lifeline, Question } from '../engine/types';
@@ -26,7 +26,7 @@ import { EMPTY_BANK, loadBank, type Bank } from '../questions/bank';
 import { drawRound, keysOf, readSave } from '../questions/draw';
 import { spoken } from '../questions/words';
 import { LETTERS, STRINGS, WHO, type QuizStrings } from '../strings';
-import { Board } from './Board';
+import { Board, Spark } from './Board';
 import type { News, newsOf as NewsOf } from './news';
 import { QuizSound } from './sound';
 import { Swatch } from './Swatch';
@@ -225,11 +225,16 @@ function Round(props: QuizGameProps & { bank: Bank }) {
             }
             break;
           case 'spared':
-            sound.almost();
+            if (e.spark) sound.sparkUsed(); else sound.almost();
             // (its key goes out: the focus it held goes to the question, not to nowhere)
             question.current?.focus({ preventScroll: true });
-            io.shout(t.shop.chanceUsed, 'super');
+            io.shout(e.spark ? t.spark.used : t.shop.chanceUsed, 'super');
             io.say(t.saidSpared(q.options[e.option] ?? ''), true);
+            break;
+          case 'spark': sound.spark(); io.shout(t.spark.got, 'super'); io.say(t.spark.held); break;
+          case 'golden': sound.golden(); io.shout(t.golden.name, 'gold'); io.say(t.golden.said, true); break;
+          case 'goldenAnswered':
+            if (e.right) { sound.known(); io.cheer(); setConfetti((n) => n + 1); io.say(`${t.golden.known} ${t.saidRight(e.points, q.why)}`, true); } else { sound.almost(); io.say(t.saidAlmost(q.options[q.right] ?? '', q.why), true); }
             break;
           case 'half':
             sound.lifeline();
@@ -307,7 +312,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
 
   // The focus follows the round: to the question when one comes (a screen reader reads it), to the key that goes on
   // once it is answered, so Enter is all a keyboard needs between questions.
-  const stage = s ? `${s.phase}:${s.index}` : '';
+  const stage = s ? `${s.phase}:${s.golden ? 'golden' : s.index}` : '';
   useEffect(() => {
     if (!playing || !stage) return;
     const to = stage.startsWith('shown') ? onward.current : question.current;
@@ -360,6 +365,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
             { icon: <TargetIcon />, text: t.goal(level.need, level.questions) },
             { icon: <Hourglass aria-hidden />, text: t.noClock },
             ...(helps ? [{ icon: <LifeBuoy aria-hidden />, text: helps }] : []),
+            // (the round that brings it in says it in its tip)
+            ...(level.extras && !level.tip ? [{ icon: <Spark />, text: t.spark.rule(SPARK_ROW) }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}
