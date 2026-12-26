@@ -40,8 +40,10 @@ const GO_MS = 220;
 
 /** The tip given last in each game, so that none is given twice running. */
 const lastTip = new Map<string, string>();
+/** How long this child thinks before a move, by game, for as long as the page is open (kit/friend/stuck.ts). */
+const thinks = new Map<string, number>();
 /** Begins afresh (tests). */
-export const forgetTips = (): void => lastTip.clear();
+export const forgetTips = (): void => { lastTip.clear(); thinks.clear(); };
 
 /**
  * The friend who helps a child who is stuck (D-274): it hears the run on the screen (kit/stage.ts), measures how long the
@@ -98,8 +100,9 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
     const light = (p: readonly Point[] | null) => setLit((was) => (same(was, p) ? was : p));
     const clear = () => { kept = null; light(null); setTip(null); setOffer(false); at = 0; stage.step = 0; };
     const fresh = (s: unknown) => {
+      if (run) thinks.set(gameId, stuck.own);
       run = s;
-      stuck = new Stuck({ rules: F.rules, amount: much ? 'much' : 'little', losses: now.current.tries });
+      stuck = new Stuck({ rules: F.rules, amount: much ? 'much' : 'little', losses: now.current.tries, own: thinks.get(gameId) });
       told = toldFree = filmed = false;
       since = 0;
       clear();

@@ -13,7 +13,17 @@ export interface Rules {
   /** The tries that did not help, for the same three; the same one again counts as two. */
   wrongs: readonly [number, number, number];
 }
-export const RULES: Rules = { sign: 8, tip: 16, show: 28, wrongs: [2, 3, 5] };
+export const RULES: Rules = { sign: 18, tip: 30, show: 45, wrongs: [2, 3, 5] };
+
+/**
+ * A child who thinks is not stuck (D-275). How long this one takes before a move that is made is learnt as they play, and the help
+ * waits three and a half times as long as that, where it is more than the rules say. One long look away hardly counts.
+ */
+const TIMES_OWN = 3.6;
+const LEARNS = 0.25;
+/** (the second of two presses comes sooner than the first: a short thought says less than a long one) */
+const FORGETS = 0.1;
+const AWAY = 2.5;
 
 /** „Ajutor în joc”: `much`, the way it comes by itself; `little`: later, and no words until the end of the ladder. */
 export type HelpAmount = 'much' | 'little';
@@ -25,6 +35,8 @@ export class Stuck {
   private readonly rules: Rules;
   private readonly little: boolean;
   private readonly pace: number;
+  /** How long the child thinks before a move, in ms: it may be handed on to the next run. */
+  own: number;
   private waited = 0;
   private wrongs = 0;
   private last = '';
@@ -33,18 +45,25 @@ export class Stuck {
   /** What was refused does not come back before the next step nearer. */
   private most: HelpStep = 3;
 
-  constructor({ rules, amount = 'much', losses = 0 }: { rules?: Partial<Rules>; amount?: HelpAmount; losses?: number } = {}) {
+  constructor({ rules, amount = 'much', losses = 0, own }: { rules?: Partial<Rules>; amount?: HelpAmount; losses?: number; own?: number } = {}) {
     this.rules = { ...RULES, ...rules };
     this.little = amount === 'little';
     this.pace = 1000 * (this.little ? LATER : 1) * SOONER[Math.min(losses, SOONER.length - 1)]!;
+    this.own = own ?? (this.rules.sign * 1000) / TIMES_OWN;
   }
 
+  /** A move was made after a thought (a moment between two presses is none). */
+  private thought(): void {
+    const longer = Math.min(this.waited, this.own * AWAY) - this.own;
+    if (this.waited > 600 && !this.step) this.own += longer * (longer > 0 ? LEARNS : FORGETS);
+    this.waited = 0;
+  }
   /** The child came nearer to the goal: all of it begins again. */
-  near(): void { this.waited = this.wrongs = this.answered = 0; this.last = ''; this.most = 3; }
+  near(): void { this.thought(); this.wrongs = this.answered = 0; this.last = ''; this.most = 3; }
   /** What was shown was done, or something else that is right and not nearer yet: the light goes out, the time begins again. */
-  did(): void { this.waited = 0; this.answered = this.wrongs; }
+  did(): void { this.thought(); this.answered = this.wrongs; }
   /** Busy with something neither right nor wrong (a new card turned, a piece turned round): the time begins again, nothing else. */
-  busy(): void { this.waited = 0; }
+  busy(): void { this.thought(); }
   /** A try that did not help; `what` is a short key of the thing and its place. */
   wrong(what: string): void { this.wrongs += what && what === this.last ? 2 : 1; this.last = what; }
   /** The game waited for the child this long. */
@@ -54,7 +73,7 @@ export class Stuck {
 
   get step(): HelpStep {
     const { sign, tip, show, wrongs: w } = this.rules;
-    const at = this.waited / this.pace;
+    const at = this.waited / this.pace / Math.max(1, (this.own * TIMES_OWN) / (sign * this.pace));
     const tries = this.wrongs > this.answered ? this.wrongs / (this.little ? LATER : 1) : 0;
     const step = at >= show || tries >= w[2] ? 3 : at >= tip || tries >= w[1] ? 2 : at >= sign || tries >= w[0] ? 1 : 0;
     const now = Math.min(step, this.most) as HelpStep;

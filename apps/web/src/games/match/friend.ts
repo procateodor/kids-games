@@ -16,7 +16,6 @@ let refused = false;
 export const FRIEND: Friend<GameState, GameEvent, MatchRenderer> = {
   waits: (s) => s.status === 'playing' && atRest(s),
   begin(s) { best = far(s); moves = 0; refused = false; },
-  rules: { wrongs: [2, 3, 5] },
   hear(events, s, feed) {
     for (const e of events) {
       if (e.type === 'nope') { refused = true; feed.wrong('nope'); }

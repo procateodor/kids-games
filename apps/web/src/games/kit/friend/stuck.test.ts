@@ -14,6 +14,26 @@ describe('whether a child is stuck', () => {
     expect(s.step).toBe(0);
   });
 
+  it('learns how long this child thinks, and waits longer for one who is slow and right', () => {
+    const s = new Stuck();
+    for (let i = 0; i < 12; i++) { expect(wait(s, 9)).toBe(0); s.near(); }
+    expect(wait(s, 24)).toBe(0);
+    expect(wait(s, 12)).toBe(1);
+    s.near();
+    // what was learnt goes on into the next run, and a quick child is not made to wait less than the rules say
+    expect(wait(new Stuck({ own: s.own }), 24)).toBe(0);
+    const quick = new Stuck();
+    for (let i = 0; i < 12; i++) { wait(quick, 1); quick.near(); }
+    expect(wait(quick, RULES.sign - 1)).toBe(0);
+    expect(wait(quick, 2)).toBe(1);
+  });
+
+  it('is not misled by one long look away', () => {
+    const s = new Stuck();
+    wait(s, RULES.sign - 1); s.near();
+    expect(s.own).toBeLessThan(RULES.sign * 1000 * 0.55);
+  });
+
   it('counts the same wrong try again twice, another one once', () => {
     const same = new Stuck();
     same.wrong('p3>s1'); same.wrong('p3>s1');

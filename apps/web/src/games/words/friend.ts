@@ -9,7 +9,7 @@ let far = false;
 export const FRIEND: Friend<GameState, GameEvent> = {
   waits: (s) => s.status === 'playing' && !s.endAt && !s.path.length && !s.flights.length,
   begin() { far = false; },
-  rules: { wrongs: [2, 3, 5] },
+  rules: { sign: 20, tip: 33, show: 48 },
   hear(events, _s, feed) {
     for (const e of events) {
       if (e.type === 'found' || e.type === 'listed' || e.type === 'jar' || e.type === 'whole') { far = false; feed.near(); }
