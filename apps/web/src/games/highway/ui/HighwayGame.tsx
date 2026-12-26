@@ -12,6 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
+import { Swipes, type SwipeWay } from '../../kit/swipe';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
@@ -320,57 +321,40 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
 
-  // The board under a finger: a swipe across the road (left or right) is a lane each time the finger has travelled
-  // far enough, and the same way again needs a longer stroke, so a quick flick is one lane, never two (as in Goana); a tap (no travel) is a lane towards where it landed, on one side of the car or the other. The
-  // youngest tap where they want to go. `y` is the finger's place across the road.
-  const across = (e: PointerEvent<HTMLDivElement>) => e.clientX;
-  // (each finger is followed on its own, so two thumbs that tap in turn, one down before the other is up, both count)
-  const touches = useRef(new Map<number, { y: number; far: number; swiped: boolean; last: number }>());
+  // The board under a finger (kit/swipe.ts): a swipe across the road is a lane, one for a flick however long, the next
+  // one for a finger that drags on slowly by a lane's width; a tap is a lane towards where it landed, on one side of the
+  // car or the other: the youngest tap where they want to go.
+  const swipes = useRef(new Swipes());
+  /** A finger down on the road, or in the gap between the on-screen keys. */
+  const land = (e: PointerEvent) => {
+    swipes.current.press(e);
+    try { wrap.current?.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+  };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
-    if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    touches.current.set(e.pointerId, { y: across(e), far: across(e), swiped: false, last: 0 });
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+    if (e.target === e.currentTarget || e.target === canvas.current) land(e);
   };
+  const swiped = (w: SwipeWay) => { if (w % 2) { sound.unlock(); turn(w === 1 ? 1 : -1); } };
+  const across = (w: SwipeWay) => w % 2 === 1;
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const tc = touches.current.get(e.pointerId);
-    if (!tc) return;
-    const at = across(e);
-    // about a third of a lane, between 12 and 28 px: a flick is enough, a wobble is not
-    const min = Math.min(28, Math.max(12, (renderer.current?.cell ?? 40) * 0.34));
-    // (the way back counts from the farthest the finger went, not from where its last lane was asked for)
-    if ((at - tc.far) * tc.last > 0) tc.far = at;
-    const on = at - tc.y;
-    const back = at - tc.far;
-    if (Math.abs(tc.last ? back : on) < min && !(on * tc.last >= Math.max(56, min * 2.6))) return;
-    const way = Math.abs(back) >= min && tc.last ? (tc.last > 0 ? -1 : 1) : on > 0 ? 1 : -1;
-    sound.unlock();
-    turn(way);
-    tc.y = at;
-    tc.far = at;
-    tc.last = way;
-    // (this finger drives: any other that is down only rests there, and is no tap when it lifts)
-    for (const other of touches.current.values()) other.swiped = true;
+    swipes.current.move(e, swiped, across, Math.max(56, renderer.current?.cell ?? 0));
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const tc = touches.current.get(e.pointerId);
-    touches.current.delete(e.pointerId);
-    if (!tc || tc.swiped || !run.current) return;
     const r = renderer.current;
-    if (!r) return;
+    if (!swipes.current.lift(e, swiped, across) || !run.current || !r) return;
     // where the tap landed against the car's lane (the lanes are laid out from the box's left, not the canvas's: full
     // screen, the canvas begins at the screen's edge, D-177)
     const box = e.currentTarget.getBoundingClientRect();
     const carY = box.left + r.laneAt(run.current.s.y);
-    const dy = across(e) - carY;
+    const dy = e.clientX - carY;
     sound.unlock();
     // on the car's own lane: it says hello
     if (Math.abs(dy) < r.cell * 0.5) { if (phaseRef.current === 'playing') { sound.honk(); r.nudge(0, performance.now()); } return; }
     turn(dy > 0 ? 1 : -1);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { touches.current.delete(e.pointerId); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { swipes.current.drop(e); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());
@@ -384,7 +368,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <LaneKeys t={t} onSteer={turn} over={over} />}>
+      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <LaneKeys t={t} onSteer={turn} onMiss={land} over={over} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

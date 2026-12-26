@@ -46,5 +46,14 @@ describe('a tap beside a hand that rests on the glass', () => {
     touch('pointerDown', 3, 100, 3000);
     touch('pointerUp', 3, 100, 3100);
     expect(engine.aimAt).toHaveBeenCalledTimes(1);
+    // two hands in turn, the next one down before the last is up: the basket goes to each, without a slide
+    touch('pointerUp', 1, 380, 4000);
+    vi.mocked(engine.aimAt).mockClear();
+    touch('pointerDown', 5, 100, 5000);
+    touch('pointerDown', 6, 300, 5150);
+    touch('pointerUp', 5, 100, 5250);
+    const [first, second] = vi.mocked(engine.aimAt).mock.calls.map((c) => c[1]);
+    expect(vi.mocked(engine.aimAt)).toHaveBeenCalledTimes(2);
+    expect(second).toBeGreaterThan(first!);
   });
 });

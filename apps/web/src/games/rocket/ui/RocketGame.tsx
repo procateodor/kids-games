@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { usePad } from '../../kit/gamepad';
+import { ShortPress } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botFly } from '../engine/bot';
@@ -138,6 +139,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   /* ---------- the thrusters: what is held, and what that fires ---------- */
 
+  // a tap too short for any step of the loop to see
+  const brief = useRef(new ShortPress());
   /** Which thrusters everything that is held adds up to. */
   const wanted = () => {
     const h = held.current;
@@ -152,6 +155,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the rocket each step). */
   const pressed = () => {
     const w = wanted();
+    brief.current.change((w.left ? 1 : 0) | (w.right ? 2 : 0));
+    if (phaseRef.current !== 'playing') brief.current.clear();
     if (w.left && w.right) first.keys.did('both');
     setFiring((f) => (f.left === w.left && f.right === w.right ? f : w));
   };
@@ -159,6 +164,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const h = held.current;
     h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false; h.pad = null;
     pressed();
+    brief.current.clear();
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
@@ -286,8 +292,9 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.x, r.s.y, r.s.tilt);
-      const fire = auto.current ? botFly(r.s) : wanted();
-      setThrust(r.s, fire.left, fire.right);
+      const fire = brief.current.step();
+      const bot = auto.current ? botFly(r.s) : null;
+      setThrust(r.s, bot ? bot.left : (fire & 1) > 0, bot ? bot.right : fire > 1);
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();

@@ -6,6 +6,9 @@ export const SLOP = 10;
 /** A press longer than this is no tap: something rests there. */
 const TAP_MS = 350;
 
+/** Two hands that take turns are down together no longer than this. */
+const HAND_MS = 500;
+
 /** A finger (or the mouse, pressed) on the board: where it came down on the page, and whether it has moved since. */
 export interface Finger { type: string; x: number; y: number; moved: boolean; at: number }
 
@@ -13,11 +16,13 @@ export interface Finger { type: string; x: number; y: number; moved: boolean; at
  * Which finger has the game, in a game played with one (D-210). The one that began keeps it: a palm that lands beside
  * it neither steers, fires nor ends its drag. A finger that never moved is only resting there, though (a hand on the
  * tablet's edge), so another one that slides takes the game from it, and so does one still down when the first has
- * lifted. Taking over is always by sliding, never by landing.
+ * lifted. Taking over is by sliding, never by landing; only two hands that take turns need no slide (`next`).
  */
 export class Fingers {
   private down = new Map<number, Finger>();
   private lead: number | null = null;
+  /** The finger that came down last while the one that has just lifted had the game. */
+  private heir: number | null = null;
 
   /** A press on the board. True: this finger has the game. */
   press(e: PointerEvent): boolean {
@@ -43,6 +48,8 @@ export class Fingers {
   /** A finger lifted or taken away: the finger when it had the game, null for any other. */
   lift(e: PointerEvent): Finger | null {
     const f = this.lead === e.pointerId ? this.down.get(e.pointerId) ?? null : null;
+    const last = [...this.down.keys()].at(-1);
+    this.heir = f && last !== undefined && last !== e.pointerId ? last : null;
     this.forget(e.pointerId);
     return f;
   }
@@ -51,6 +58,17 @@ export class Fingers {
   tapped(e: PointerEvent): boolean {
     const f = this.down.get(e.pointerId);
     return !!f && this.lead !== null && this.lead !== e.pointerId && !f.moved && e.timeStamp - f.at < TAP_MS && !this.down.get(this.lead)?.moved;
+  }
+
+  /**
+   * After the finger that had the game has lifted: one that came down after it, just before that, has the game now without
+   * having to slide (the other hand's turn; a palm at rest was there first, or has long been). Null when there is none.
+   */
+  next(e: PointerEvent): Finger | null {
+    const f = this.heir === null ? undefined : this.down.get(this.heir);
+    if (!f || this.lead !== null || e.timeStamp - f.at > HAND_MS) return null;
+    this.lead = this.heir;
+    return f;
   }
 
   /** Whether a finger has the game now. */

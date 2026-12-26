@@ -205,7 +205,9 @@ export function CatchGame(props: CatchGameProps) {
     if (e.type === 'pointerup' && fingers.current.tapped(e) && e.timeStamp - since.current > RESTING_MS) {
       steer(e);
     }
-    fingers.current.lift(e);
+    // (the other hand, already down, takes over where it is)
+    const other = fingers.current.lift(e) && fingers.current.next(e);
+    if (other) { since.current = other.at; steer(Object.create(e, { clientX: { value: other.x } }) as typeof e); }
   };
 
   const powers = useMemo(() => ({
