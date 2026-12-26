@@ -237,16 +237,19 @@ for (const game of ['sarpele', 'goana']) test(`the keys of the two lie at least 
   }
 });
 
-test('two children who slide a finger at the same moment never enlarge the page, on any page of the two', async ({ browser, baseURL }) => {
+const scaleOf = (page: Page) => page.evaluate(() => +window.visualViewport!.scale.toFixed(2));
+/** A finger of each slides away from the other's: how much larger the page is then. */
+const slideApart = async (page: Page, hands: Hands) => {
+  await hands.land({ 1: [360, 460], 2: [660, 460] });
+  await hands.slide({ 1: [240, 460], 2: [780, 460] }, 8);
+  await hands.lift();
+  await page.waitForTimeout(250);
+  return scaleOf(page);
+};
+test('two children who slide a finger at the same moment never enlarge the page: from the set-up to the pause', async ({ browser, baseURL }) => {
   const { context, page, hands } = await tablet(browser, baseURL);
-  const scale = () => page.evaluate(() => +window.visualViewport!.scale.toFixed(2));
-  const apart = async () => {
-    await hands.land({ 1: [360, 460], 2: [660, 460] });
-    await hands.slide({ 1: [240, 460], 2: [780, 460] }, 8);
-    await hands.lift();
-    await page.waitForTimeout(250);
-    return scale();
-  };
+  const scale = () => scaleOf(page);
+  const apart = () => slideApart(page, hands);
   // (such fingers do enlarge a page of the app: whoever needs it larger has it so)
   await page.goto('/jocuri/in-doi');
   await expect(page.locator('h1')).toBeVisible();
@@ -255,7 +258,7 @@ test('two children who slide a finger at the same moment never enlarge the page,
   await page.getByRole('link', { name: /^Goana/ }).evaluate((a: HTMLElement) => a.click());
   await expect(page.locator('[data-duo="setup"]')).toBeVisible();
   await expect.poll(scale, 'come to it enlarged').toBe(1);
-  await page.goto('/joaca/goana/in-doi?bot=1&turn=8&played=4');
+  await page.goto('/joaca/goana/in-doi?bot=1&turn=30');
   await page.locator('[data-when="side"]').tap();
   await expect(page.locator('[data-ghosts]')).toBeVisible();
   expect(await apart(), 'set-up').toBe(1);
@@ -268,9 +271,14 @@ test('two children who slide a finger at the same moment never enlarge the page,
   await page.locator('[data-duo-pause]').tap();
   await page.waitForTimeout(400);
   expect(await apart(), 'pause').toBe(1);
-  await page.locator('[data-go]').tap();
-  await expect(page.locator('[data-praise]').first()).toBeVisible({ timeout: 25_000 });
-  expect(await apart(), 'end').toBe(1);
+  await context.close();
+});
+test('… nor at the end of a match', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL);
+  await sitDown(page, 'side', 'bot=1&turn=1&played=4');
+  await bothReady(page, hands);
+  await expect(page.locator('[data-praise]').first()).toBeVisible({ timeout: 15_000 });
+  expect(await slideApart(page, hands)).toBe(1);
   await context.close();
 });
 
@@ -282,11 +290,16 @@ test('the browser’s own Back asks both first, and leaves the second time', asy
   await page.getByRole('link', { name: /^Goana/ }).tap();
   await page.locator('[data-when="side"]').tap();
   const steps = await page.evaluate(() => history.length);
+  // (on a slow tablet: the page may hear of a step only after the next one, and then nobody was asked)
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 8 });
   await page.getByRole('button', { name: /^Întrecere/ }).tap();
-  await waits(page);
+  await expect(page.locator('[data-duo-pond]').first()).toBeVisible();
+  await page.waitForTimeout(300);
   // while they sit down: „Ieșim?”, and staying is one press
   await back();
   await asks('leave');
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await page.getByRole('button', { name: 'Mai jucăm' }).tap();
   await expect(page.locator('[data-duo-ask]')).toHaveCount(0);
   await bothReady(page, hands);

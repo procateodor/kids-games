@@ -17,7 +17,8 @@ function Page({ on, waits }: { on: boolean; waits: boolean }) {
 const page = (on: boolean, waits = false) => <MemoryRouter initialEntries={['/afara', '/joc', '/doi']} initialIndex={2}><Page on={on} waits={waits} /></MemoryRouter>;
 const at = () => document.querySelector('output')!.textContent;
 const press = () => act(async () => { await go(-1); });
-const show = async (ui: ReturnType<typeof page>, seen?: ReturnType<typeof render>) => { let r = seen; await act(async () => { if (r) r.rerender(ui); else r = render(ui); }); return r!; };
+const show = async (ui: ReturnType<typeof page>, seen?: ReturnType<typeof render>) => { let r = seen; await act(async () => { if (r) r.rerender(ui); else r = render(ui); });
+  await act(() => new Promise((done) => { setTimeout(done, 5); })); return r!; };
 afterEach(() => { cleanup(); back.mockReset(); });
 
 describe('the browser’s own Back in a match of two', () => {

@@ -19,12 +19,19 @@ export function useBack(on: boolean, waits: boolean, back: () => void) {
   /** We are taking the step away ourselves, and what comes after that. */
   const ours = useRef<{ then?: () => void } | null>(null);
   const coming = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const latest = useRef({ on, armed, back });
   latest.current = { on, armed, back };
   const step = () => {
     if (coming.current || ours.current) return;
     coming.current = true;
-    void navigate(pathname + search, { state: { ...(state as object | null), [STEP]: true } });
+    // (drawn at once: the router tells of a page when there is time for it, and on a slow tablet a Back came before that:
+    // the page never knew that the step had been there, so nobody was asked. Not from within the effect itself)
+    window.setTimeout(() => {
+      if (!alive.current || !latest.current.on) { coming.current = false; return; }
+      void navigate(pathname + search, { state: { ...(state as object | null), [STEP]: true }, flushSync: true });
+    }, 0);
   };
   const drop = (then?: () => void) => {
     if (ours.current) { ours.current.then ??= then; return; }
