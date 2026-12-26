@@ -164,6 +164,10 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   );
 }
 
+// (the other tellings come with the cards, as the game loads: a file that has gone after a release reloads the page, and not
+// over a card then)
+if (typeof document !== 'undefined') void askAgain(document.documentElement.lang === 'en' ? 'en' : 'ro');
+
 /**
  * A level lost: the friend takes it to heart for a moment; the cause keeps its small sign beside the words. The friend
  * stays out on a screen under 560 px tall, as on a phone on its side (D-176: at 150 % zoom on a laptop, 853 × 533, the

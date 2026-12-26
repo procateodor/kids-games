@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeAll } from 'vitest';
 import { ResultLost, resultsAsked } from './Overlays';
 import { askAgain } from './again';
@@ -32,9 +32,9 @@ describe('a loss told again (kit/again.ts)', () => {
   it.each([['ro', RO], ['en', EN]] as const)('is never told twice running in the same words, and comes round to the first (%s)', async (locale, set) => {
     const tell = locale === 'ro' ? 'snake.wall' : 'snake.self';
     const own = ['Bum!', 'Întoarce mai devreme.'];
-    const told = [card(locale, tell, own[0]!, own[1]!)];
-    await act(() => askAgain(locale));
-    for (let i = 0; i < 5; i++) told.push(card(locale, tell, own[0]!, own[1]!));
+    await askAgain(locale);
+    const told: (string | null)[][] = [];
+    for (let i = 0; i < 6; i++) told.push(card(locale, tell, own[0]!, own[1]!));
     const three = [own, ...set[tell]!.map((x) => [...x])];
     expect(told).toEqual([...three, ...three]);
   });

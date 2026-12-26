@@ -3,6 +3,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeartHint, LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
+import { PauseMenu } from '@/games/kit/Overlays';
+import { SHELL_STRINGS } from '@/games/kit/strings';
+import { useSettings } from '@/platform/settings/settingsStore';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
 import { dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
@@ -36,6 +39,46 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 
 beforeEach(() => act(() => useGamificationStore.setState({ data: emptyData() })));
 afterEach(() => act(() => useGamificationStore.getState().reset()));
+
+describe('a pause on a device several children share', () => {
+  const kids = (n: number, minutesAgo: number) => localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', at: Date.now() - minutesAgo * 60_000, gone: [], kids: [{ id: '', face: 'mimi' }, { id: 'abc234', face: 'oac' }].slice(0, n) }));
+  const Paused = () => <PauseMenu t={SHELL_STRINGS.ro} onResume={() => {}} onRestart={() => {}} onExit={() => {}} />;
+  const pause = () => open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Paused });
+  const whose = () => document.querySelector('[data-whos-run]');
+  // (the line comes in a file of its own, asked for as the screen opens)
+  const settled = async () => { await act(async () => { await import('./WhosRun'); }); };
+  afterEach(() => { vi.useRealTimers(); localStorage.removeItem('poiana.who.v1'); useSettings.setState({ classroomMode: false }); });
+
+  it('after more than half an hour says whose run it is, by face and name, and asks nothing', async () => {
+    kids(2, 40);
+    pause();
+    await settled();
+    expect(whose()).toHaveTextContent('Aici joacă Mimi');
+    expect(whose()!.querySelector('svg, img')).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toHaveAccessibleDescription('Aici joacă Mimi');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Continuă', 'De la capăt', 'Ieși']);
+    expect(document.body.textContent).not.toContain('?');
+  });
+
+  it('says it once the half hour passes with the card up, and not before', async () => {
+    vi.useFakeTimers();
+    kids(2, 29);
+    pause();
+    await settled();
+    expect(whose()).toBeNull();
+    act(() => { vi.advanceTimersByTime(2 * 60_000); });
+    expect(whose()).toHaveTextContent('Aici joacă Mimi');
+  });
+
+  it.each([['one child', 1, false], ['a class', 2, true]] as const)('says nothing with %s', async (_, n, classroomMode) => {
+    kids(n, 40);
+    useSettings.setState({ classroomMode });
+    pause();
+    await settled();
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toBeInTheDocument();
+    expect(whose()).toBeNull();
+  });
+});
 
 describe('the next level, by one address', () => {
   it('opens the first level not yet done', () => {

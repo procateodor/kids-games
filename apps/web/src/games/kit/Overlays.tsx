@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { endlessRun } from './help';
+import { RunOf, endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -450,12 +450,14 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
   const id = useId();
   const duel = useContext(DuelTurn);
+  const whose = useContext(RunOf);
   const resume = useFocusOnMount<HTMLButtonElement>();
   return (
-    <Panel labelledBy={id}>
+    <Panel labelledBy={id} describedBy={whose ? `${id}who` : undefined}>
       <Card padding="lg" className={cn('grid gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
         <div className="grid gap-1">
           <h2 id={id} className={TITLE}>{t.paused}</h2>
+          {whose && <div id={`${id}who`} role="status" className="not-empty:my-1">{whose}</div>}
           <p className="text-body text-muted-foreground max-sm:text-small short:hidden">{t.pausedHint}</p>
         </div>
         <div className={KEY_ROW}>

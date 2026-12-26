@@ -10,7 +10,7 @@ const known: Partial<Record<Locale, Tellings>> = {};
 /** How many times each has been told, in this visit. */
 const told = new Map<string, number>();
 
-/** Asks for the other tellings: with the first loss, so that they are here for the next one. */
+/** Asks for the other tellings, once a language. */
 export const askAgain = (locale: Locale): Promise<void> =>
   known[locale] ? Promise.resolve() : load[locale]().then((m) => { known[locale] = m.AGAIN; }, () => {});
 
