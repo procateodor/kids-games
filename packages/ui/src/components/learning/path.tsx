@@ -288,9 +288,9 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
   return (
     // never wider than the screen leaves beside the path's 12 px collision padding (it overflowed a 320 px phone), and
     // tighter on a phone held sideways, so it fits the band between a pinned header and the tab bar (D-176)
-    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-[min(20rem,calc(100vw-1.5rem))] gap-4 rounded-2xl p-5 [@media(max-height:520px)_and_(orientation:landscape)]:gap-3 [@media(max-height:520px)_and_(orientation:landscape)]:p-4', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
-      <div className="grid gap-1">
-        <div className="flex items-start justify-between gap-3">
+    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-[min(20rem,calc(100vw-1.5rem))] grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl p-5 max-[19rem]:p-3 [@media(max-height:520px)_and_(orientation:landscape)]:gap-3 [@media(max-height:520px)_and_(orientation:landscape)]:p-4', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+        <div className="flex items-start justify-between gap-3 max-[19rem]:flex-wrap">
           <p className={cn('min-w-0 text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
           {done && stars !== undefined && (
             // (a star not won yet is a hollow in the card's own colour: the grey one was lost on the bright cards)
@@ -305,8 +305,8 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
       {locked ? (
         <Button disabled block leading={<Lock aria-hidden />}>{labels.locked}</Button>
       ) : (
-        <div className="grid gap-3">
-          <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 max-[19rem]:h-auto max-[19rem]:min-h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
             {action}
           </button>
           {state === 'completed' && kind !== 'chest' && <Button variant="gold" block onClick={onStart}>{labels.aim}</Button>}
