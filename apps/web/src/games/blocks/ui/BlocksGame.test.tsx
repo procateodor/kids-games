@@ -20,8 +20,8 @@ describe('BlocksGame', () => {
     const onFinish = vi.fn();
     const onExit = vi.fn();
     render(<BlocksGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
-    expect(screen.getByRole('dialog', { name: 'Prima brazdă' })).toBeInTheDocument();
-    expect(screen.getByText('Culege 2 straturi.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Primul rând' })).toBeInTheDocument();
+    expect(screen.getByText('Culege 2 rânduri.')).toBeInTheDocument();
     expect(screen.getByText('Termină cu cel mult 6 petice')).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
@@ -45,7 +45,7 @@ describe('BlocksGame', () => {
   test('the plot says how full it is and what is offered; the keys take a patch, move it, plant it and put it back', () => {
     vi.useFakeTimers();
     render(<BlocksGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(plotLabel()).toMatch(/^Grădina: 14 din 64 de locuri sunt ocupate\. Petice: [^.]+\. Scor 0\. Straturi 0 \/ 2\./);
+    expect(plotLabel()).toMatch(/^Grădina: 14 din 64 de locuri sunt ocupate\. Petice: [^.]+\. Scor 0\. Rânduri 0 \/ 2\./);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
     // Escape with a patch in hand puts it back and does not pause
@@ -100,8 +100,10 @@ describe('BlocksGame', () => {
 describe('what the registry is handed', () => {
   test('24 plots in 3 units with titles and goals in both languages, and the order they open in', () => {
     expect(BLOCKS_LEVELS).toHaveLength(24);
-    expect(BLOCKS_LEVELS[0]).toMatchObject({ id: 'u1-1', unit: 1, index: 1, boss: false, goal: { ro: 'Culege 2 straturi.', en: 'Pick 2 beds.' } });
+    expect(BLOCKS_LEVELS[0]).toMatchObject({ id: 'u1-1', unit: 1, index: 1, boss: false, goal: { ro: 'Culege 2 rânduri.', en: 'Pick 2 rows.' } });
     expect(BLOCKS_LEVELS.find((l) => l.id === 'u2-2')!.goal).toEqual({ ro: 'Scoate toate cele 4 buruieni. Ai 18 petice.', en: 'Pull out all 4 weeds. You have 18 patches.' });
+    // one word for what is picked, all through the game, and one a child knows
+    expect(JSON.stringify([BLOCKS_LEVELS, blocksModule.units, blocksModule.endless])).not.toMatch(/\bstrat|brazd|\bbeds?\b|furrow/i);
     expect(BLOCKS_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
     expect(BLOCKS_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(BLOCKS_LAYOUT.flatMap((u) => u.levels)).toEqual(BLOCKS_LEVELS.map((l) => l.id));

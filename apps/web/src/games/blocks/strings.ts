@@ -3,7 +3,7 @@ import type { Difficulty, Family, Goal, Locale, LostCause, Shape } from './engin
 
 /**
  * Patches' own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts, D-143):
- * `STRINGS[locale]` holds both. Plain data and small functions. A full row or column is a bed („strat”), a shape of
+ * `STRINGS[locale]` holds both. Plain data and small functions. A full row or column is a row („rând”, as the child is told; `beds` in the code), a shape of
  * seedlings a patch („petic”).
  */
 export interface BlocksStrings extends ShellStrings {
@@ -86,24 +86,24 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
     },
     goal: (g, weeds) => {
       switch (g.kind) {
-        case 'beds': return `Culege ${roCount(g.count, 'strat', 'straturi')}.`;
+        case 'beds': return `Culege ${roCount(g.count, 'rând', 'rânduri')}.`;
         case 'weeds': return weeds === 1 ? 'Scoate buruiana.' : `Scoate toate cele ${roCount(weeds, 'buruiană', 'buruieni')}.`;
         case 'score': return `Fă ${roCount(g.score, 'punct', 'puncte')}.`;
       }
     },
-    goalShort: (g) => ({ beds: 'Straturi', weeds: 'Buruieni', score: 'Puncte' })[g.kind],
+    goalShort: (g) => ({ beds: 'Rânduri', weeds: 'Buruieni', score: 'Puncte' })[g.kind],
     budget: (n) => `Ai ${roCount(n, 'petic', 'petice')}.`,
     starPatches: (n) => `Termină cu cel mult ${roCount(n, 'petic', 'petice')}`,
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starChain: (n) => `Fă un lanț de ${n}`,
     controlsKeys: 'Tastele 1, 2, 3 iau un petic, săgețile îl mută, Enter îl plantează, Escape îl pune înapoi. Sau trage-l cu mouse-ul.',
     controlsTouch: 'Trage un petic pe grădină. Sau atinge-l, apoi atinge locul lui.',
-    hud: { ...shell.ro.hud, patchesLeft: 'Petice rămase', beds: 'Straturi', chainLabel: 'Lanțul' },
+    hud: { ...shell.ro.hud, patchesLeft: 'Petice rămase', beds: 'Rânduri', chainLabel: 'Lanțul' },
     lost: {
       stuck: { title: 'Nu mai e loc!', hint: 'Niciun petic nu mai încape. Plantează-l întâi pe cel mai mare și păstrează un colț liber pentru el.' },
       budget: { title: 'S-au terminat peticele!', hint: 'Plantează aproape de țintă: fiecare petic să umple un rând sau o coloană care contează.' },
     },
-    stats: { ...shell.ro.stats, beds: 'Straturi' },
+    stats: { ...shell.ro.stats, beds: 'Rânduri' },
     chain: (n) => `Lanț x${n}`,
     many: (beds) => ({ 2: 'Două deodată!', 3: 'Trei deodată!' } as Record<number, string>)[beds] ?? `${beds} deodată!`,
     sweep: 'Grădină curată!',
@@ -118,7 +118,7 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       back: 'Petic pus înapoi.',
       noFit: 'Nu încape aici.',
       planted: (name, row, col) => `Plantat: ${name}, la rândul ${row}, coloana ${col}.`,
-      picked: (beds, points) => `${beds === 1 ? 'Un strat cules' : `${roCount(beds, 'strat', 'straturi')} culese`}, ${roCount(points, 'punct', 'puncte')}.`,
+      picked: (beds, points) => `${beds === 1 ? 'Un rând cules' : `${roCount(beds, 'rând', 'rânduri')} culese`}, ${roCount(points, 'punct', 'puncte')}.`,
       dealt: (names) => `Petice noi: ${names.join('; ')}.`,
     },
   },
@@ -140,24 +140,24 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
     },
     goal: (g, weeds) => {
       switch (g.kind) {
-        case 'beds': return `Pick ${enCount(g.count, 'bed', 'beds')}.`;
+        case 'beds': return `Pick ${enCount(g.count, 'row', 'rows')}.`;
         case 'weeds': return weeds === 1 ? 'Pull out the weed.' : `Pull out all ${weeds} weeds.`;
         case 'score': return `Score ${enCount(g.score, 'point', 'points')}.`;
       }
     },
-    goalShort: (g) => ({ beds: 'Beds', weeds: 'Weeds', score: 'Points' })[g.kind],
+    goalShort: (g) => ({ beds: 'Rows', weeds: 'Weeds', score: 'Points' })[g.kind],
     budget: (n) => `You have ${enCount(n, 'patch', 'patches')}.`,
     starPatches: (n) => `Finish with at most ${enCount(n, 'patch', 'patches')}`,
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starChain: (n) => `Make a chain of ${n}`,
     controlsKeys: 'Keys 1, 2, 3 take a patch, the arrows move it, Enter plants it, Escape puts it back. Or drag it with the mouse.',
     controlsTouch: 'Drag a patch onto the plot. Or tap it, then tap its place.',
-    hud: { ...shell.en.hud, patchesLeft: 'Patches left', beds: 'Beds', chainLabel: 'The chain' },
+    hud: { ...shell.en.hud, patchesLeft: 'Patches left', beds: 'Rows', chainLabel: 'The chain' },
     lost: {
       stuck: { title: 'No room left!', hint: 'None of the patches fits any more. Plant the largest one first, and keep a corner free for it.' },
       budget: { title: 'Out of patches!', hint: 'Plant close to the goal: let every patch fill a row or a column that counts.' },
     },
-    stats: { ...shell.en.stats, beds: 'Beds' },
+    stats: { ...shell.en.stats, beds: 'Rows' },
     chain: (n) => `Chain x${n}`,
     many: (beds) => ({ 2: 'Two at once!', 3: 'Three at once!' } as Record<number, string>)[beds] ?? `${beds} at once!`,
     sweep: 'A clean plot!',
@@ -172,7 +172,7 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       back: 'Patch put back.',
       noFit: 'It does not fit here.',
       planted: (name, row, col) => `Planted: ${name}, at row ${row}, column ${col}.`,
-      picked: (beds, points) => `${beds === 1 ? 'One bed picked' : `${beds} beds picked`}, ${enCount(points, 'point', 'points')}.`,
+      picked: (beds, points) => `${beds === 1 ? 'One row picked' : `${beds} rows picked`}, ${enCount(points, 'point', 'points')}.`,
       dealt: (names) => `New patches: ${names.join('; ')}.`,
     },
   },

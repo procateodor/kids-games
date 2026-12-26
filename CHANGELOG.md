@@ -208,6 +208,10 @@
 - **Whose turn, on a tablet left on a result too (D-244).** A tablet left on a game's result asks „Cine se joacă?” when it wakes or at the first press, so the next child's games no longer go to the one before; a child chosen in another tab is followed here too; in class mode „În doi” offers only the friends.
 - **Everything a child touches first answers (D-247).** The moving picture on a game's page leads to its big key; a press during 3-2-1 is felt, and a turn asked for then is not lost; placed pieces, the garden and the crowd like to be touched; Stropii's shut gate knocks; and on small screens the turn bar, the counts and words like „bate-ți” stay whole.
 - With text twice as large on a phone, a game with a long name („Autostrada”) keeps its title and its unit's header on the screen.
+- **What a second family week found (D-248).** In Isteții the list „De ținut minte” scrolls under a key that stays in sight, with a picture beside each counting question. Coșurile shows how many moves are left for each star. „Înapoi la hartă” shows the map.
+- **Kinder and clearer words (D-248).** A lost level is told in three ways in turn. Peticele and Goana use simpler words. Cămara says „Etichete noi!” only when the labels are new.
+- **Whose game is it? (D-248)** Where several children share a device, a game paused for half an hour shows the face and name of the child who began it. „Gata pe azi” ends with a goodbye.
+- **Fixed (D-248).** „Vrei sunet?” no longer looks answered before it is. No black frame appears round a friend touched at the picnic. The browser's back key keeps the place on a game's page.
 
 ## v0.1.0-prototype (2026-12-11)
 

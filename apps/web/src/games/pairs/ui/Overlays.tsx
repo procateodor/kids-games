@@ -95,7 +95,7 @@ export function Result({ t, outcome, level, title, best, still, goal, mistakes, 
     const cause = outcome.cause === 'time' ? 'time' : 'turns';
     const words = t.lost[cause];
     return (
-      <ResultLost who="mimi" t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} pose={cause === 'time' ? 'surprised' : 'think'}
+      <ResultLost who="mimi" t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} tell={`pairs.${cause}`} pose={cause === 'time' ? 'surprised' : 'think'}
         score={outcome.score} goal={goal} still={still} onRetry={onRetry} onExit={onExit} />
     );
   }

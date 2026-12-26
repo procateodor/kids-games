@@ -63,15 +63,19 @@ describe('the sound’s question', () => {
   beforeEach(() => useSettings.setState({ ...defaultSettings }));
   afterEach(() => useSettings.setState({ ...defaultSettings }));
 
-  it('is asked by two loudspeakers, the sounding one the larger: who cannot read it can answer', () => {
+  it('is asked by two loudspeakers: who cannot read it can answer', () => {
     render(<SoundAsk t={t} />);
     const [yes, no] = screen.getAllByRole('button');
     expect(yes).toHaveAccessibleName(t.sound.turnOn);
     expect(no).toHaveAccessibleName(t.sound.notNow);
     expect(yes!.querySelector('.lucide-volume-2')).not.toBeNull();
     expect(no!.querySelector('.lucide-volume-x')).not.toBeNull();
+    // neither looks chosen before one is touched: they are drawn alike („Da” was filled blue, and START left the game mute)
+    expect(yes!.className).toBe(no!.className);
+    expect(yes!.className).toContain('face-quiet');
     fireEvent.click(yes!);
     expect(useSettings.getState()).toMatchObject({ muted: false, soundAsked: SOUND_ASKS });
+    expect(document.querySelector('[data-sound-ask=yes] .bg-blue-500 .lucide-volume-2')).not.toBeNull();
   });
 });
 

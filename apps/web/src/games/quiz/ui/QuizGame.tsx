@@ -82,6 +82,14 @@ const ANSWER_KEYS: Record<string, number> = { 1: 0, 2: 1, 3: 2, 4: 3, a: 0, b: 1
 /** The keys on the table that can be pressed now. */
 const navKeys = (root: HTMLElement | null): HTMLButtonElement[] => (root ? [...root.querySelectorAll<HTMLButtonElement>('button[data-nav]:not(:disabled)')] : []);
 
+/** Up and down through what is to be remembered, for as long as there is more that way. Says whether there was. */
+function scrollFacts(root: HTMLElement | null, dy: number): boolean {
+  const box = root?.querySelector('[data-facts]');
+  if (!box || !dy || (dy < 0 ? box.scrollTop <= 1 : box.scrollHeight - box.clientHeight - box.scrollTop <= 1)) return false;
+  box.scrollBy({ top: dy * box.clientHeight * 0.6, behavior: document.documentElement.dataset.reducedMotion === 'true' ? 'auto' : 'smooth' });
+  return true;
+}
+
 /**
  * Moves the focus among the table's keys with an arrow or a gamepad's direction: to the nearest key that way, and
  * where there is none (a single column and an arrow to the side; a page not laid out) to the next or the previous one
@@ -254,7 +262,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       if (ph !== 'playing') return false;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const axis = AXIS[k];
-      if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return true; }
+      if (axis) { if (!scrollFacts(wrap.current, axis[1])) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); } return true; }
       if (s.phase === 'ask') {
         const i = ANSWER_KEYS[k];
         if (i !== undefined) { if (!e.repeat) answer(s, i); return true; }
@@ -271,7 +279,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
     onPad: (button, s, ph) => {
       if (ph !== 'playing') return;
       const axis = PAD_AXIS[button];
-      if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return; }
+      if (axis) { if (!scrollFacts(wrap.current, axis[1])) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); } return; }
       if (button === 'a') {
         const keys = navKeys(wrap.current);
         const at = keys.find((key) => key === document.activeElement);
@@ -364,7 +372,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
           goal={{ value: outcome.foodEaten ?? 0, max: level.questions, label: t.stats.right }}
-          lost={{ heading: t.lost.heading, hint: t.lost.hint(outcome.foodEaten ?? 0, level.need), icon: <Heart aria-hidden />, pose: 'think' }}
+          lost={{ heading: t.lost.heading, hint: `${t.lost.hint(outcome.foodEaten ?? 0, level.need)} ${t.lost.back}`, tell: 'quiz.few', advice: t.lost.back, icon: <Heart aria-hidden />, pose: 'think' }}
           extra={news?.tile ?? { label: t.stats.right, value: `${outcome.foodEaten ?? 0}/${level.questions}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

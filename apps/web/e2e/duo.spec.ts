@@ -48,6 +48,14 @@ test('two children play by turns to the end of a match, and nothing of it is wri
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(page.locator('[data-praise]')).toHaveCount(2);
   expect(await kept()).toBe(before);
+  // the picnic is a picture: a touch leaves no frame on a friend, and Tab passes it by
+  for (const side of ['left', 'right']) {
+    const at = (await page.locator(`[data-guest="${side}"]`).boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height * 0.45);
+    expect(await page.evaluate(() => document.activeElement!.closest('[data-guest]')), side).toBeNull();
+  }
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement!.closest('[data-guest]'))).toBeNull();
   // once more, in one press
   await page.getByRole('button', { name: 'Încă o dată' }).click();
   await stage(page, 'pond');

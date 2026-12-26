@@ -43,8 +43,8 @@ export const blocksModule: GameModule = {
   layout: BLOCKS_LAYOUT,
   endless: {
     about: {
-      ro: 'Grădina nu se termină: plantează petic după petic, culege cât mai multe straturi și bate-ți recordul.',
-      en: 'The garden never ends: plant patch after patch, pick as many beds as you can and beat your best.',
+      ro: 'Grădina nu se termină: plantează petic după petic, culege cât mai multe rânduri și bate-ți recordul.',
+      en: 'The garden never ends: plant patch after patch, pick as many rows as you can and beat your best.',
     },
     difficulties: (['calm', 'classic', 'turbo'] as const).map((id) => ({
       id,

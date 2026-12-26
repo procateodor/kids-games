@@ -64,6 +64,21 @@ describe('the first look of a new week', () => {
     expect(useHub.getState()).toMatchObject({ news: null, week: { start: '2027-01-04', stars: 21, levels: 7 } });
   });
 
+  it('waits for the next visit when the child has just said „Gata pe azi”: a goodbye, and no key to play', async () => {
+    const after = (bye: string) => render(<MemoryRouter initialEntries={[{ pathname: '/jocuri/', search: '?favorite=1', state: { bye } }]}><Games /></MemoryRouter>);
+    after('2027-01-04');
+    expect(screen.getByRole('region', { name: 'Pe curând!' }).querySelectorAll('button, a')).toHaveLength(0);
+    expect(card()).toBeNull();
+    expect(document.querySelector('[data-pad-start], [data-today]')).toBeNull();
+    expect(useHub.getState().news).not.toBeNull();
+    cleanup();
+    // the same entry of the history, opened the day after
+    vi.setSystemTime(MON + 86_400_000);
+    after('2027-01-04');
+    await waitFor(() => expect(card()).not.toBeNull());
+    expect(document.querySelector('[data-bye]')).toBeNull();
+  });
+
   it('a child back after three weeks is welcomed, sees the days they last played, and not a word of the others', async () => {
     vi.setSystemTime(MON + 21 * 86_400_000);
     page();

@@ -12,8 +12,8 @@ export interface HudState {
   movesLeft: number | null;
   /** Seconds left on the clock, or null. */
   timeLeft: number | null;
-  /** The moves for three stars and for two (adventure), or null. */
-  targets: { three: number; two: number } | null;
+  /** The moves left for three stars and for two (null: out of reach by now), in the adventure; or null. */
+  targets: { three: number | null; two: number | null } | null;
   /** Endless: which puzzle of the run. */
   puzzle: number;
 }
@@ -44,13 +44,16 @@ interface HudProps {
   callout?: React.ReactNode;
 }
 
-/** A star target in the band under the bar: so many stars for so few moves, pale once the moves are past it. */
-function Target({ stars, moves, made, label }: { stars: number; moves: number; made: number; label: string }) {
-  const missed = made > moves;
+/**
+ * So many stars, in the band under the bar, and the steps left for them: the feet of the moves' own reading, one fewer
+ * with every move („≤ 8” is a sign for the grown-ups). Out of reach, the stars are empty and pale, with nothing beside them.
+ */
+function Target({ stars, left, label }: { stars: number; left: number | null; label: string }) {
+  const missed = left === null;
   return (
-    <span role="img" aria-label={label} className={cn('inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums short:gap-0.5 short:px-1.5', missed && 'opacity-40')}>
-      <span className="flex" aria-hidden>{Array.from({ length: stars }, (_, i) => <StarIcon key={i} empty={missed} className="size-3.5 short:size-3" />)}</span>
-      <span aria-hidden>≤ {moves}</span>
+    <span role="img" aria-label={label} data-target={stars} data-left={left ?? 'none'} className={cn('inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums short:gap-0.5 short:px-1.5 max-[19rem]:h-[36px] max-[19rem]:gap-[4px] max-[19rem]:px-[10px] max-[19rem]:text-[18px]', missed && 'opacity-70')}>
+      <span className="flex" aria-hidden>{Array.from({ length: stars }, (_, i) => <StarIcon key={i} empty={missed} className="size-3.5 short:size-3 max-[19rem]:size-[14px]" />)}</span>
+      {!missed && stars > 1 && <><Footprints aria-hidden className="ml-0.5 size-4 short:ml-0 short:size-3.5 max-[19rem]:size-[16px]" /><span aria-hidden>{left}</span></>}
     </span>
   );
 }
@@ -67,7 +70,7 @@ function Reading({ label, value }: { label: string; value: number }) {
 /**
  * The Baskets' bar over the board: the shared bar (kit/Hud.tsx, D-143) with the puzzle's readings (the clock on a
  * clocked puzzle, the moves made or the moves left) and, in the band under it, what the stars ask for in moves, so a
- * child sees the target while playing; in endless the score and the round stand there.
+ * child sees what can still be won while playing; in endless the score and the round stand there.
  */
 export function Hud({ t, hud, endless, still, ...bar }: HudProps) {
   const low = hud.movesLeft !== null && hud.movesLeft <= 3;
@@ -84,8 +87,10 @@ export function Hud({ t, hud, endless, still, ...bar }: HudProps) {
       extrasLabel={endless ? t.hud.score : t.hud.targets}
       extras={hud.targets ? (
         <>
-          <Target stars={3} moves={hud.targets.three} made={hud.moves} label={t.hud.target(3, hud.targets.three)} />
-          <Target stars={2} moves={hud.targets.two} made={hud.moves} label={t.hud.target(2, hud.targets.two)} />
+          <Target stars={3} left={hud.targets.three} label={t.hud.target(3, hud.targets.three)} />
+          <Target stars={2} left={hud.targets.two} label={t.hud.target(2, hud.targets.two)} />
+          {/* (with both gone, the one that is always there for whoever finishes) */}
+          {hud.targets.two === null && <Target stars={1} left={0} label={t.hud.target(1, 0)} />}
         </>
       ) : (
         <>

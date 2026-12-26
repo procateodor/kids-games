@@ -327,7 +327,7 @@ describe('from round to round', () => {
     expect(s.keys).toBe(false);
     expect(steps(s, TURN_STEPS - SWAP_AT - 1)).toEqual([]);
     expect(s.bins).toBe(before);
-    expect(step(s)).toEqual([{ type: 'signs', round: 1 }]);
+    expect(step(s)).toEqual([{ type: 'signs', round: 1, fresh: true }]);
     expect(s.round).toBe(1);
     expect(s.bins).toHaveLength(3);
     expect(s.things).toHaveLength(0);

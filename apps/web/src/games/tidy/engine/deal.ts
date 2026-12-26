@@ -28,11 +28,14 @@ function shuffle<T>(s: HasRng, list: T[]): T[] {
 /**
  * An attribute's values in the order a round uses them: the first `k` are the round's own, the rest are what it does
  * not ask for. Colours, shapes and kinds come shuffled; sizes are the two ends for two (small and large tell apart
- * at a glance) and all three for three.
+ * at a glance) and all three for three. What the signs of the round before asked for (`last`) comes after the rest, so
+ * „Etichete noi!” is true: chance brought the same two labels back every now and then.
  */
-function order(s: HasRng, a: Attr, k: number, fixed?: readonly number[]): number[] {
+function order(s: HasRng, a: Attr, k: number, fixed?: readonly number[], last: readonly Rule[] = []): number[] {
   if (a === 'size') return k <= 2 ? [0, 2, 1] : [0, 1, 2];
-  const all = shuffle(s, Array.from({ length: DOMAIN[a] }, (_, i) => i));
+  const dealt = shuffle(s, Array.from({ length: DOMAIN[a] }, (_, i) => i));
+  const asked = (v: number) => last.some((r) => r[a] === v);
+  const all = [...dealt.filter((v) => !asked(v)), ...dealt.filter(asked)];
   return fixed ? [...fixed, ...all.filter((v) => !fixed.includes(v))] : all;
 }
 
@@ -76,6 +79,7 @@ export function dealRound(s: GameState, def: RoundDef): Thing[] {
   let things: Thing[] = [];
   let rules: Rule[] = [];
   const odd = def.other ?? 0;
+  const last = s.bins.map((b) => b.rule);
 
   if (def.same) {
     // the same things, another rule: a container for each value they have
@@ -98,15 +102,15 @@ export function dealRound(s: GameState, def: RoundDef): Thing[] {
     else if (by.length === 1) {
       const a = by[0]!;
       const distinct = pair ? m - 1 : m;
-      const all = order(s, a, distinct, def.fixed);
+      const all = order(s, a, distinct, def.fixed, last);
       own = all.slice(0, distinct).map((v) => ({ [a]: v }));
       if (pair) own.splice(1, 0, { ...own[0] });
       spare = all.slice(distinct).map((v) => ({ [a]: v }));
     } else {
       // two attributes on a sign: two values of each make four signs; the first two differ in both
       const [a, b] = by as [Attr, Attr];
-      const va = order(s, a, 2);
-      const vb = order(s, b, 2);
+      const va = order(s, a, 2, undefined, last);
+      const vb = order(s, b, 2, undefined, last);
       const grid: Part[] = [{ [a]: va[0], [b]: vb[0] }, { [a]: va[1], [b]: vb[1] }, { [a]: va[0], [b]: vb[1] }, { [a]: va[1], [b]: vb[0] }];
       own = grid.slice(0, m);
       spare = grid.slice(m);
@@ -152,6 +156,9 @@ export function dealRound(s: GameState, def: RoundDef): Thing[] {
   s.base = { shape: things.every((t) => t.shape === first.shape) ? first.shape : -1, food: things.every((t) => t.food === first.food) ? first.food : -1 };
   return things;
 }
+
+/** What the containers ask for, whatever their order: two rounds with the same have the same labels. */
+export const signsOf = (s: GameState): string => s.bins.map((b) => JSON.stringify(b.rule)).sort().join();
 
 /** How many things each round of a level has (a round of the same things has as many as the one before). */
 export function roundThings(rounds: readonly RoundDef[]): number[] {

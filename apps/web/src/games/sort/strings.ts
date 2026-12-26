@@ -23,7 +23,7 @@ export interface SortStrings extends ShellStrings {
   starBest: (n: number) => string;
   controlsKeys: string;
   controlsTouch: string;
-  hud: ShellStrings['hud'] & { baskets: string; moves: string; movesLeft: string; round: string; targets: string; target: (stars: number, moves: number) => string };
+  hud: ShellStrings['hud'] & { baskets: string; moves: string; movesLeft: string; round: string; targets: string; /** Two or three stars and the moves left for them (null: out of reach by now), or the one for whoever finishes. */ target: (stars: number, left: number | null) => string };
   tools: { label: string; undo: (left: number) => string; hint: (left: number) => string; restart: string; reset: string; rescue: string };
   basket: {
     board: string;
@@ -95,7 +95,7 @@ export const STRINGS: Record<Locale, SortStrings> = {
     starBest: (n) => `Cel mult ${roCount(n, 'mutare', 'mutări')}, fără indiciu`,
     controlsKeys: 'Săgețile aleg coșul, Enter sau Spațiu ridică și pune. U dă înapoi, H arată o mutare, Escape pune la loc sau face pauză. Merge și cu mouse-ul.',
     controlsTouch: 'Atinge un coș ca să ridici, apoi alt coș ca să pui. Poți și să tragi cu degetul.',
-    hud: { ...shell.ro.hud, baskets: 'Coșuri', moves: 'Mutări', movesLeft: 'Mutări rămase', round: 'Runda', targets: 'Ținte pentru stele', target: (stars, moves) => `${stars} stele: cel mult ${roCount(moves, 'mutare', 'mutări')}` },
+    hud: { ...shell.ro.hud, baskets: 'Coșuri', moves: 'Mutări', movesLeft: 'Mutări rămase', round: 'Runda', targets: 'Ținte pentru stele', target: (stars, left) => (stars === 1 ? 'O stea: umple toate coșurile' : left === null ? `${stars} stele: data viitoare` : `${stars} stele: încă ${left === 1 ? 'o mutare' : roCount(left, 'mutare', 'mutări')}${stars === 3 ? ', fără indiciu' : ''}`) },
     tools: {
       label: 'Ajutoare',
       // the count stands as a word of its own, as on the key's corner (a screen reader's name holds what is seen)
@@ -177,7 +177,7 @@ export const STRINGS: Record<Locale, SortStrings> = {
     starBest: (n) => `At most ${enCount(n, 'move', 'moves')}, with no hint`,
     controlsKeys: 'The arrows pick a basket, Enter or Space lifts and puts down. U takes a move back, H shows a move, Escape puts back or pauses. The mouse works too.',
     controlsTouch: 'Tap a basket to lift, then another basket to put down. You can drag with your finger too.',
-    hud: { ...shell.en.hud, baskets: 'Baskets', moves: 'Moves', movesLeft: 'Moves left', round: 'Round', targets: 'Targets for the stars', target: (stars, moves) => `${stars} stars: at most ${enCount(moves, 'move', 'moves')}` },
+    hud: { ...shell.en.hud, baskets: 'Baskets', moves: 'Moves', movesLeft: 'Moves left', round: 'Round', targets: 'Targets for the stars', target: (stars, left) => (stars === 1 ? 'One star: fill every basket' : left === null ? `${stars} stars: next time` : `${stars} stars: ${enCount(left, 'more move', 'more moves')}${stars === 3 ? ', with no hint' : ''}`) },
     tools: {
       label: 'Helpers',
       undo: (left) => `Take a move back, ${left} left`,

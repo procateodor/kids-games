@@ -536,7 +536,7 @@ export function HeroesGame(props: HeroesGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: outcome.won ? '' : lostHint(), icon: <Moon aria-hidden />, pose: 'think', more: { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } }}
+          lost={{ heading: t.lost.title, hint: outcome.won ? '' : lostHint(), tell: 'heroes.rest', icon: <Moon aria-hidden />, pose: 'think', more: { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } }}
           extra={news?.tile ?? { label: t.stats.coins, value: `+${gave?.coins ?? 0}`, icon: <Coins aria-hidden />, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

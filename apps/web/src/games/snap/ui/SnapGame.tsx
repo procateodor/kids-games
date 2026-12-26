@@ -220,7 +220,7 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} best={bestScore} still={game.still} goal={hud.goal}
-          lost={{ heading: level ? t.lost : t.lostOrders, hint: slipped, icon: <Cookie aria-hidden /> }}
+          lost={{ heading: level ? t.lost : t.lostOrders, hint: slipped, tell: 'snap.crumbs', icon: <Cookie aria-hidden /> }}
           who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

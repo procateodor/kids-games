@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
 import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner, unitBannerKey } from '@poiana/ui';
@@ -38,6 +38,8 @@ import { activityOf, gameProgress, statusOf, unitItems } from './progress';
  * which ones changed and pops their sign as it appears. The first showing pops nothing. Kept per game.
  */
 const lastShown = new Map<string, Map<string, PathNodeState>>();
+/** Tests only: back to a visit that has shown no path yet. */
+export const forgetShown = () => { lastShown.clear(); };
 const isDone = (st: PathNodeState) => st === 'completed' || st === 'perfect';
 
 /** The levels that became done (or perfect) since the game's path was last shown. */
@@ -68,9 +70,12 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const s = GAMES_STRINGS[locale];
   const p = gameProgress(data, game, module);
   const play = (d: Difficulty) => navigate(playEndlessPath(game.slug, d));
-  // back from an endless run: at which pace
-  const from = (useLocation().state as { endless?: Difficulty } | null)?.endless;
-  const pace = module.endless?.difficulties.find((d) => d.id === from)?.id;
+  // back from an endless run: at which pace; or from a level, by a key of the game's own
+  const from = useLocation().state as { endless?: Difficulty; level?: string } | null;
+  const pace = module.endless?.difficulties.find((d) => d.id === from?.endless)?.id;
+  // the browser's back and forward, to a page of this visit: it stands where it was left, and the browser sees to that
+  const how = useNavigationType();
+  const [returned] = useState(() => how === 'POP' && lastShown.has(game.id));
   const units = useRef<Array<HTMLDivElement | null>>([]);
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
@@ -88,6 +93,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   // path comes back, or else the level to play next. Back from an endless run it stands at the endless card instead, so
   // „one more” is there: on a phone the page went down the path, a long scroll from it. A level already in view (the first one, on a new game) moves nothing.
   useEffect(() => {
+    if (returned) return;
     if (pace) {
       const back = requestAnimationFrame(() => requestAnimationFrame(() => {
         // (a laptop has one in the column too, already in view)
@@ -99,8 +105,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       }));
       return () => cancelAnimationFrame(back);
     }
-    // (nor on a first meeting: its key is at the top)
-    if (fresh) return;
+    // (nor on a first meeting, whose key is at the top; but „Înapoi la hartă” after a first level lost shows the map)
+    if (fresh && !from?.level) return;
     const first = [...justDone][0];
     const next = unitsItems.flat().find((i) => i.state === 'current')?.id;
     const id = first ?? next;

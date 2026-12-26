@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { endlessRun } from './help';
+import { RunOf, endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -209,8 +209,8 @@ export interface IntroLine { icon: ReactNode; text: ReactNode }
  * lines now fade out there, until the reader is at the end. (A result too: with the reader's text enlarged its keys lay
  * under the edge and nothing told of them.)
  */
-const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
-function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
+export const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
+export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -450,12 +450,14 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
   const id = useId();
   const duel = useContext(DuelTurn);
+  const whose = useContext(RunOf);
   const resume = useFocusOnMount<HTMLButtonElement>();
   return (
-    <Panel labelledBy={id}>
+    <Panel labelledBy={id} describedBy={whose ? `${id}who` : undefined}>
       <Card padding="lg" className={cn('grid gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
         <div className="grid gap-1">
           <h2 id={id} className={TITLE}>{t.paused}</h2>
+          {whose && <div id={`${id}who`} role="status" className="not-empty:my-1">{whose}</div>}
           <p className="text-body text-muted-foreground max-sm:text-small short:hidden">{t.pausedHint}</p>
         </div>
         <div className={KEY_ROW}>
@@ -571,6 +573,10 @@ export interface ResultLostProps {
   heading: string;
   icon: ReactNode;
   hint: string;
+  /** The loss by game and cause (`snake.wall`): the card tells it in other words the next times (kit/again.ts). */
+  tell?: string;
+  /** The part of the hint that is told in other words, where the run adds something of its own to it (else all of it). */
+  advice?: string;
   /** Who takes it, the game's own host (Țup where none is given), and how. */
   who?: CharacterId;
   pose?: Pose;

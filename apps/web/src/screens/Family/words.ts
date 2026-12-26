@@ -11,20 +11,20 @@ export const FRESH_PATH = '/cont/progres';
 
 /** The few words on the children's pages. Nothing here speaks of an account: that starts behind the gate. */
 export const WHO_WORDS: Record<Locale, {
-  title: string; adults: string; games: string; now: string; last: string; key: (name: string) => string;
+  title: string; adults: string; games: string; now: string; last: string; key: (name: string) => string; here: (name: string) => string;
   offline: string; storage: string; gone: string;
   /** The card for grown-ups on the first page (Landing/Below.tsx). */
   more: { title: string; text: string; go: string };
 }> = {
   ro: {
-    title: 'Cine se joacă?', adults: 'Pentru adulți', games: 'Înapoi la jocuri', now: 'se joacă acum', last: 'a jucat ultima dată', key: (n) => `Cine se joacă? Acum: ${n}`,
+    title: 'Cine se joacă?', adults: 'Pentru adulți', games: 'Înapoi la jocuri', now: 'se joacă acum', last: 'a jucat ultima dată', key: (n) => `Cine se joacă? Acum: ${n}`, here: (n) => `Aici joacă ${n}`,
     offline: 'Acum nu e internet, așa că nu putem schimba. Vă puteți juca mai departe aici.',
     storage: 'Dispozitivul nu mai are loc. Rămânem aici, ca să nu se piardă nimic. Cheamă un adult.',
     gone: 'Copilul acesta nu mai este aici. Alege din nou.',
     more: { title: 'Mai mulți copii pe acest dispozitiv', text: 'Fiecare cu stelele, jocurile și personajul lui. Încap șase.', go: 'Vezi cum' },
   },
   en: {
-    title: 'Who is playing?', adults: 'For adults', games: 'Back to the games', now: 'playing now', last: 'played last', key: (n) => `Who is playing? Now: ${n}`,
+    title: 'Who is playing?', adults: 'For adults', games: 'Back to the games', now: 'playing now', last: 'played last', key: (n) => `Who is playing? Now: ${n}`, here: (n) => `${n} is playing here`,
     offline: 'There is no internet right now, so we cannot change over. You can go on playing here.',
     storage: 'The device has no room left. We stay here, so that nothing is lost. Call a grown-up.',
     gone: 'This child is not here any more. Choose again.',

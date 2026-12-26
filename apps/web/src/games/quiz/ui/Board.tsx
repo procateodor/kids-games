@@ -1,6 +1,7 @@
-import { useDeferredValue, type ReactNode, type RefObject } from 'react';
-import { Check, Scissors, X } from 'lucide-react';
+import { useDeferredValue, useRef, type ReactNode, type RefObject } from 'react';
+import { Check, ChevronDown, Scissors, X } from 'lucide-react';
 import { Button, Character, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { KEY, MORE, useMoreBelow } from '../../kit/Overlays';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { useShortScreen } from '../../kit/screen';
 import { canUse, current, missed, multiplier, thinking } from '../engine/game';
@@ -224,6 +225,55 @@ const FRAME = 'mx-auto grid min-h-full grid-cols-[minmax(0,1fr)] w-full max-w-3x
 /** On a small phone the table scrolls: its lower edge fades, so what goes on below is seen to go on. */
 const FADE = '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.5rem),transparent)] sm:[mask-image:none] short:[mask-image:none]';
 
+/**
+ * What was new in the round, read once more. Only the lines scroll: the title and the key that goes on stay in sight, on
+ * a phone held sideways beside them (with five lines on a tablet the key lay under the edge, and nothing said that there
+ * was more). A question about a picture has it here too, small: its words alone („Câte frunze sunt în desen?”) ask nothing.
+ */
+function Review({ s, t, look, host, still, idle, byKeys, onPointer, questionRef, onwardRef, onNext }: Pick<BoardProps, 's' | 't' | 'look' | 'host' | 'still' | 'idle' | 'byKeys' | 'onPointer' | 'questionRef' | 'onwardRef' | 'onNext'>) {
+  const facts = missed(s);
+  const lines = useRef<HTMLDivElement>(null);
+  useMoreBelow(lines);
+  return (
+    <div data-board="review" inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className="group/table absolute inset-0">
+      <div className={cn('mx-auto flex h-full w-full max-w-3xl flex-col gap-[min(0.75rem,12px)] p-[12px] pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-center sm:gap-4 sm:p-5 [@media(min-width:700px)_and_(min-height:900px)]:max-w-4xl [@media(min-width:700px)_and_(min-height:900px)]:gap-6',
+        'short:grid short:max-w-4xl short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:grid-rows-[minmax(0,1fr)_auto] short:gap-x-4 short:gap-y-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]')}>
+        {/* (in high contrast the place behind is black, as the words are: they get a plate) */}
+        <div className="flex shrink-0 items-center gap-3 short:self-center [[data-theme=contrast]_&]:rounded-2xl [[data-theme=contrast]_&]:bg-card [[data-theme=contrast]_&]:p-2">
+          <Character who={host} pose="talk" size={56} motion={!still} shadow={false} className="shrink-0 max-[19rem]:hidden short:[@media(max-width:36rem)]:hidden" />
+          <div className="min-w-0">
+            <h2 ref={questionRef} tabIndex={-1} className="text-[length:min(1.25rem,8vmin)] leading-tight font-extrabold text-heading outline-none">{t.review.title}</h2>
+            {/* (with the reader's text twice as large on a phone, the lines need the room) */}
+            <p className="text-sm font-semibold text-muted-foreground max-[19rem]:sr-only">{t.review.lead(facts.length)}</p>
+          </div>
+        </div>
+        <div className="relative flex min-h-0 flex-col short:col-start-2 short:row-span-2 short:row-start-1 short:self-center short:max-h-full">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- (what scrolls and holds no key is a stop of Tab's own, to be moved by the arrows) */}
+          <div ref={lines} data-facts role="group" aria-label={t.review.title} tabIndex={0} className={cn('peer min-h-0 touch-pan-y overflow-y-auto overscroll-contain rounded-2xl max-[19rem]:rounded-[16px]', MORE)}>
+            <ul className="grid gap-2 sm:gap-3">
+              {facts.map((q) => (
+                <li key={q.key} data-fact className={cn('relative flex items-center justify-between gap-3 rounded-2xl p-3 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1 max-[19rem]:rounded-[16px] max-[19rem]:p-[10px]', CARD[look].card)}>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('text-sm font-semibold opacity-80', BIG.small)}>{q.text}</p>
+                    <p className="mt-1 flex items-start gap-2 text-base font-extrabold [@media(min-width:700px)_and_(min-height:900px)]:text-xl">
+                      <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-green-500 text-white"><Check strokeWidth={4} className="size-3" /></span>
+                      <span><span className="sr-only">{t.review.answer}: </span>{q.options[q.right]}</span>
+                    </p>
+                    <p className={cn('mt-1 text-sm font-semibold', BIG.small)}>{q.why}</p>
+                  </div>
+                  {q.picture && <div className="flex w-2/5 max-w-44 shrink-0 justify-center max-[19rem]:w-full max-[19rem]:justify-start"><Picture small picture={q.picture} alt={q.alt ?? ''} /></div>}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <span aria-hidden data-more-below className="pointer-events-none absolute bottom-1 left-1/2 grid size-[32px] -translate-x-1/2 place-items-center rounded-full bg-card text-heading opacity-0 shadow-[0_2px_8px_rgb(0_0_0/0.25)] transition-opacity duration-150 peer-data-more:opacity-100"><ChevronDown strokeWidth={3} className="size-[20px]" /></span>
+        </div>
+        <Button ref={onwardRef} data-nav data-onward size="lg" block onClick={onNext} className={cn(KEY, 'shrink-0 max-[19rem]:min-h-[52px] max-[19rem]:py-1 sm:mx-auto sm:w-auto sm:min-w-64 short:col-start-1 short:row-start-2 short:w-full short:min-w-0', RING)}>{t.toResult}</Button>
+      </div>
+    </div>
+  );
+}
+
 export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byKeys, onPointer, onPet, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
   const style = CARD[look];
   const short = useShortScreen();
@@ -232,35 +282,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   // the friends round the table come once the table is on the screen: START then shows it sooner
   const laid = useDeferredValue(true, false);
 
-  if (s.phase === 'review') {
-    const facts = missed(s);
-    return (
-      <div data-board="review" inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
-        <div className={cn(FRAME, 'short:max-w-4xl short:p-2')}>
-          <div className="flex items-center gap-3">
-            <Character who={host} pose="talk" size={56} motion={!still} shadow={false} className="shrink-0" />
-            <div className="min-w-0">
-              <h2 ref={questionRef} tabIndex={-1} className="text-xl leading-tight font-extrabold text-heading outline-none">{t.review.title}</h2>
-              <p className="text-sm font-semibold text-muted-foreground">{t.review.lead(facts.length)}</p>
-            </div>
-          </div>
-          <ul className="grid gap-2 short:grid-cols-2 sm:gap-3">
-            {facts.map((q) => (
-              <li key={q.key} data-fact className={cn('relative rounded-2xl p-3', style.card)}>
-                <p className={cn('text-sm font-semibold opacity-80', BIG.small)}>{q.text}</p>
-                <p className="mt-1 flex items-start gap-2 text-base font-extrabold [@media(min-width:700px)_and_(min-height:900px)]:text-xl">
-                  <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-green-500 text-white"><Check strokeWidth={4} className="size-3" /></span>
-                  <span><span className="sr-only">{t.review.answer}: </span>{q.options[q.right]}</span>
-                </p>
-                <p className={cn('mt-1 text-sm font-semibold', BIG.small)}>{q.why}</p>
-              </li>
-            ))}
-          </ul>
-          <Button ref={onwardRef} data-nav data-onward size="lg" block onClick={onNext} className={cn('sm:mx-auto sm:w-auto sm:min-w-64', RING)}>{t.toResult}</Button>
-        </div>
-      </div>
-    );
-  }
+  if (s.phase === 'review') return <Review {...{ s, t, look, host, still, idle, byKeys, onPointer, questionRef, onwardRef, onNext }} />;
 
   const q = current(s);
   const shown = s.phase === 'shown';

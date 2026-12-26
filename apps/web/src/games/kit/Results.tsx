@@ -1,8 +1,10 @@
-import { useContext, useDeferredValue, useEffect, useId, useRef } from 'react';
+import { useContext, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn, formatCount } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
+import { askAgain, tellAgain } from './again';
+import { SHELL_STRINGS } from './strings';
 import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
@@ -162,13 +164,21 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   );
 }
 
+// (the other tellings come with the cards, as the game loads: a file that has gone after a release reloads the page, and not
+// over a card then)
+if (typeof document !== 'undefined') void askAgain(document.documentElement.lang === 'en' ? 'en' : 'ro');
+
 /**
  * A level lost: the friend takes it to heart for a moment; the cause keeps its small sign beside the words. The friend
  * stays out on a screen under 560 px tall, as on a phone on its side (D-176: at 150 % zoom on a laptop, 853 × 533, the
  * panel scrolled by 25 px for it).
  */
-export function Lost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad', score, goal, still, more, onRetry, onExit }: ResultLostProps) {
+export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who = 'tup', pose = 'sad', score, goal, still, more, onRetry, onExit }: ResultLostProps) {
   const id = useId();
+  // the same loss again is told in other words (kit/again.ts), the same for as long as the card is up
+  const locale = t.easier === SHELL_STRINGS.en.easier ? 'en' : 'ro';
+  const [told] = useState(() => (tell ? tellAgain(tell, locale) : null));
+  useEffect(() => { if (tell) void askAgain(locale); }, [tell, locale]);
   const retry = useFocusOnMount<HTMLButtonElement>();
   const help = useContext(NextHelp);
   const hearts = useContext(HeartsLeft);
@@ -180,12 +190,12 @@ export function Lost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad',
         <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden')} />
         <div className="grid gap-1">
           {/* (the sign goes with the first word: beside a heading of two lines it stood at the card's edge, far from it) */}
-          <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{heading}</h2>
+          <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{told?.[0] ?? heading}</h2>
           <div id={`${id}level`} className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
             {hearts}
           </div>
-          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{hint}</p>
+          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{told?.[1] ? hint.replace(advice, told[1]) : hint}</p>
           {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         <dl className={STATS}>

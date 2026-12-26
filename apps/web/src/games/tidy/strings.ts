@@ -32,7 +32,8 @@ export interface TidyStrings extends ShellStrings {
   hinted: (n: number) => string;
   lap: string;
   roundDone: (clean: boolean) => string;
-  newLabels: (round: number, signs: readonly string[], shelf: boolean) => string;
+  /** A round's labels, called new only where they are (`fresh`). */
+  newLabels: (round: number, signs: readonly string[], shelf: boolean, fresh?: boolean) => string;
   /** The result's words for a lost level, which this game never shows: no level of it can be lost. */
   never: { title: string; hint: string };
   combo: (m: number) => string;
@@ -116,7 +117,7 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     hinted: (n) => `Uite unde merge: borcanul ${n} luminează.`,
     lap: 'Un lucru a ajuns la capătul raftului și mai vine o dată.',
     roundDone: (clean) => (clean ? 'Rundă curată, fără nicio greșeală!' : 'Runda e gata.'),
-    newLabels: (round, signs, shelf) => `Runda ${round}. Etichete noi: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.${shelf ? ' Lucrurile vin pe raft.' : ''}`,
+    newLabels: (round, signs, shelf, fresh = true) => `Runda ${round}. Etichete${fresh ? ' noi' : ''}: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.${shelf ? ' Lucrurile vin pe raft.' : ''}`,
     never: { title: 'Mai încearcă', hint: 'Uită-te la etichetă, apoi la lucru.' },
     combo: (m) => `Șir x${m}`,
     looks: { title: 'Borcanele tale', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
@@ -146,7 +147,7 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     hinted: (n) => `Look where it goes: jar ${n} is glowing.`,
     lap: 'A thing reached the end of the shelf and comes round again.',
     roundDone: (clean) => (clean ? 'A clean round, not a single slip!' : 'The round is done.'),
-    newLabels: (round, signs, shelf) => `Round ${round}. New labels: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.${shelf ? ' Things come along the shelf.' : ''}`,
+    newLabels: (round, signs, shelf, fresh = true) => `Round ${round}. ${fresh ? 'New labels' : 'Labels'}: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.${shelf ? ' Things come along the shelf.' : ''}`,
     never: { title: 'Try again', hint: 'Look at the label, then at the thing.' },
     combo: (m) => `Streak x${m}`,
     looks: { title: 'Your jars', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },

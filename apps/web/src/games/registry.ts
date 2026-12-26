@@ -261,7 +261,7 @@ export const GAMES: readonly GameMeta[] = [
       ro: 'Trage peticele de răsaduri pe grădina Ilincăi. Un rând sau o coloană plină înflorește și se culege.',
       en: 'Drag the patches of seedlings onto Ilinca’s garden. A full row or column blooms and is picked.',
     },
-    keywords: ['petic', 'petice', 'peticele', 'patch', 'patches', 'gradina', 'garden', 'rasad', 'rasaduri', 'seedling', 'strat', 'straturi', 'bed', 'beds', 'buruiana', 'buruieni', 'weed', 'weeds', 'puzzle', 'blocuri', 'block', 'blocks'],
+    keywords: ['petic', 'petice', 'peticele', 'patch', 'patches', 'gradina', 'garden', 'rasad', 'rasaduri', 'seedling', 'strat', 'straturi', 'bed', 'beds', 'rand', 'randuri', 'row', 'rows', 'buruiana', 'buruieni', 'weed', 'weeds', 'puzzle', 'blocuri', 'block', 'blocks'],
     levelCount: BLOCKS_LEVEL_COUNT,
     facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { scene: 'peticele', host: { who: 'ilinca', pose: 'point' }, tint: 'bg-orange-50 dark:bg-night-800' },

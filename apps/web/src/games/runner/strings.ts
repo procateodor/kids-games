@@ -69,13 +69,13 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     goalShort: (g, fruit) => (g.kind === 'items' ? ({ carrot: 'Morcovi', berry: 'Fructe', acorn: 'Ghinde' })[fruit] : 'Drum'),
     fruit: { carrot: 'Morcovi', berry: 'Fructe', acorn: 'Ghinde' },
     starItems: (n, fruit) => `Adună ${roCount(n, ...RO_FRUIT[fruit])}`,
-    starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio poticnire`,
+    starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără să te împiedici`,
     controlsKeys: 'Săgețile stânga și dreapta schimbă banda, săgeata sus (sau Spațiu) sare, săgeata jos alunecă. Escape pentru pauză.',
     controlsTouch: 'Trage cu degetul la stânga sau la dreapta ca să schimbi banda, în sus ca să sari, în jos ca să aluneci. Sau atinge banda pe care vrei să mergi, ori folosește săgețile de pe ecran.',
     hud: { ...shell.ro.hud, powers: 'Puteri active', chances: (n) => `Șanse rămase: ${n}` },
     lost: {
       obstacle: { title: 'Buf! Te-ai împiedicat.', hint: 'Tufișurile și pietrele se ocolesc: schimbă banda din timp. Peste bușteni sari, iar pe sub crengi aluneci.' },
-      time: { title: 'A expirat timpul!', hint: 'Urmează șirul de ghinde, din bandă în bandă. Bălțile și poticnelile te încetinesc.' },
+      time: { title: 'A expirat timpul!', hint: 'Urmează șirul de ghinde, din bandă în bandă. Bălțile te încetinesc, iar când te împiedici pierzi timp.' },
     },
     power: {
       shield: { name: 'Scut', about: 'Te apără de o lovitură.' },

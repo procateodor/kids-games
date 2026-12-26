@@ -1,4 +1,4 @@
-import { dealRound, SPACING } from './deal';
+import { SPACING, dealRound, signsOf } from './deal';
 import { ATTRS, type Bin, type GameConfig, type GameEvent, type GameState, type Rule, type Thing } from './types';
 
 /** The simulation's fixed step: 60 a second. */
@@ -240,8 +240,9 @@ export function tick(s: GameState): readonly GameEvent[] {
     if (s.turnIn === SWAP_AT) {
       // the signs turn over: the next round's containers stand there, its things are on their way
       s.round++;
+      const before = signsOf(s);
       s.coming = dealRound(s, s.cfg.rounds[s.round]!);
-      events.push({ type: 'signs', round: s.round });
+      events.push({ type: 'signs', round: s.round, fresh: signsOf(s) !== before });
     } else if (s.turnIn <= 0) {
       s.things = s.coming;
       s.coming = [];

@@ -42,6 +42,9 @@ export const HeartHint = createContext<string | null>(null);
 /** A rival the run just ended passed in the league, as a line with their face (the play screen draws it), for the cards that end a run well. */
 export const RivalPassed = createContext<ReactNode>(null);
 
+/** Whose run this is, on the pause card of a shared device after a while (screens/Play/WhosRun.tsx draws it); null in a match for two. */
+export const RunOf = createContext<ReactNode>(null);
+
 /** The way from a level won back to the path, for its card; null where nothing keeps one. */
 export const BackToPath = createContext<(() => void) | null>(null);
 
