@@ -835,10 +835,10 @@ export class JetRenderer {
       for (let k = 0; k < 3; k++) { const a = (still ? 0 : now / 420) + (k * TAU) / 3; ctx.beginPath(); star(ctx, Math.cos(a) * cell * 0.42, Math.sin(a) * cell * 0.42, cell * 0.13); ctx.stroke(); ctx.fill(); }
     }
 
-    // the power-ups it carries: a ring each, emptying as the time goes
+    // the power-ups it carries while the run lasts: a ring each, emptying as the time goes
     let ring = Math.max(L, wid) * 0.66;
     for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
-      if (!powerOn(s, p)) continue;
+      if (!live || !powerOn(s, p)) continue;
       const left = powerLeft(s, p);
       ctx.lineWidth = Math.max(2.5, cell * 0.07);
       ctx.lineCap = 'round';

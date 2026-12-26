@@ -808,10 +808,10 @@ export class CloudRenderer {
       }
     }
 
-    // the power-ups he carries: a ring each, emptying as the time goes
+    // the power-ups he carries while the run lasts: a ring each, emptying as the time goes
     let ring = R * 1.45;
     for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
-      if (!powerOn(s, p)) continue;
+      if (!live || !powerOn(s, p)) continue;
       const left = powerLeft(s, p);
       ctx.lineWidth = Math.max(2.5, cell * 0.07);
       ctx.lineCap = 'round';
