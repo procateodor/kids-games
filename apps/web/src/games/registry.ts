@@ -114,8 +114,9 @@ export interface GameModule {
    */
   gentle?: boolean;
   /** A level lost begins with a little help the next time (kit/help.ts, D-206): the game takes `help` from its props. `more`: in a game
-   *  of chances it goes on growing for the few who need it, up to `MOST_HELP` (D-274). */
-  eases?: boolean | 'more';
+   *  of chances it goes on growing for the few who need it, up to `MOST_HELP` (D-274), until the level is won for the first time.
+   *  `new`: as `more`, and a level won once takes no help at all (D-275). */
+  eases?: boolean | 'more' | 'new';
   /** What the friend who helps knows of this game (D-274, kit/friend/types.ts): a file of its own, asked for once the game stands. */
   friend?: () => Promise<{ FRIEND: Friend }>;
   /**

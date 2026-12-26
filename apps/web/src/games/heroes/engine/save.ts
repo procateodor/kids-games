@@ -123,8 +123,9 @@ export const GENTLER = 0.15;
 export const GENTLE_MOST = 3;
 /** The count goes on this far: a stage lost so often is as gentle as it gets. */
 const LOST_MOST = 20;
-export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number =>
-  (stage > 0 && save.lostAt === stage ? (1 - GENTLER * Math.min(GENTLE_MOST, save.lostN)) * 0.6 ** Math.max(0, save.lostN - GENTLE_MOST) : 1);
+/** (A stage won once is played as it is: a replay for its stars is not made easier.) */
+export const gentle = (save: Pick<Save, 'lostAt' | 'lostN' | 'stars'>, stage: number): number =>
+  (stage > 0 && save.lostAt === stage && !starsOf(save, stage) ? (1 - GENTLER * Math.min(GENTLE_MOST, save.lostN)) * 0.6 ** Math.max(0, save.lostN - GENTLE_MOST) : 1);
 
 /**
  * The save with a new friend in the team: a grid the child left with fewer than five on it keeps a place for whoever

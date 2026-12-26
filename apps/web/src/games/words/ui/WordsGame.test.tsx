@@ -63,6 +63,20 @@ describe('WordsGame', () => {
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ won: true, stars: 3 }));
   });
 
+  test('the leaves a level lost gives the next try are its own: said as any leaves are, and none in the endless crate (D-275)', () => {
+    const plain = render(<WordsGame mode="adventure" levelId="u8-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText(/^Ai 3 frunze: una cade la o încercare goală/)).toBeInTheDocument();
+    plain.unmount();
+    const eased = render(<WordsGame mode="adventure" levelId="u8-1" locale="ro" help={4} onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText(/^Ai 7 frunze: una cade la o încercare goală/)).toBeInTheDocument();
+    begin();
+    expect(board()).toMatch(/7 frunze/);
+    eased.unmount();
+    render(<WordsGame mode="endless" difficulty="calm" locale="ro" help={4} onExit={() => {}} onFinish={() => {}} />);
+    begin(); go(3000);
+    expect(board()).toMatch(/42 de litere în sac/);
+  });
+
   test('is played with a screen reader’s buttons: each letter named, the word said ready, the find told', () => {
     render(<WordsGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
     begin();

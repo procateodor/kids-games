@@ -20,7 +20,7 @@ import type { GameOutcome } from '@/games/kit/types';
 import { GameIcon } from '@/games/icons';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  DEFAULT_PRACTICE_MIN_SCORE, SKIP_AFTER, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectCanSkip, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests, selectTries,
+  DEFAULT_PRACTICE_MIN_SCORE, SKIP_AFTER, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectCanSkip, selectLeague, selectLevelHelp, selectLevelRecord, selectLevelStatus, selectNextLevel, selectQuests, selectTries,
   useGamification, useGamificationStore, useGamificationSync, useNow, type LeagueRow, type OutcomeSummary, type RivalId, type Stars,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -192,8 +192,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // a level lost begins with a little help the next time, in the games that take it (kit/help.ts, D-206)
   // how often it was tried without a win: the friend comes sooner, and the lost card offers more (D-274)
   const tries = level ? selectTries(data, game.id, level.id) : 0;
-  const given = level && module.eases ? selectLevelHelp(data, game.id, level.id) : 0;
-  const help = given && module.eases === 'more' ? Math.max(given, Math.min(MOST_HELP, tries)) : given;
+  // (what goes on growing is there to win a level for the first time: a replay for the stars is not made easier by it, D-275)
+  const wonOnce = !!level && !!selectLevelRecord(data, game.id, level.id)?.completed;
+  const given = level && module.eases && !(wonOnce && module.eases === 'new') ? selectLevelHelp(data, game.id, level.id) : 0;
+  const help = given && !wonOnce && module.eases !== true ? Math.max(given, Math.min(MOST_HELP, tries)) : given;
 
   const finish = (o: GameOutcome) => {
     if (o.won) since.current = 0;

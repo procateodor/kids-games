@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { configFromLevel } from './config';
+import { configForEndless, configFromLevel } from './config';
 import { bestTeam, createGame, ready, setAuto, tick } from './game';
 import { LEVELS } from './levels';
 import { EMPTY_SAVE, applyRewards, gentle, teamOf, type Save } from './save';
@@ -22,5 +22,10 @@ describe('a team that was left weak', () => {
     let tries = 0;
     while (tries < 14 && !plays(save, stage)) { tries++; save = applyRewards(save, { stage, won: false, stars: 0 }).save; }
     expect(tries).toBeLessThanOrEqual(10);
+  });
+
+  it('finds the endless tower as it is, however often a stage was lost', () => {
+    const lost: Save = { ...EMPTY_SAVE, lostAt: 24, lostN: 9 };
+    expect(configForEndless('classic', 5, teamOf(lost))).toEqual(configForEndless('classic', 5, teamOf(EMPTY_SAVE)));
   });
 });

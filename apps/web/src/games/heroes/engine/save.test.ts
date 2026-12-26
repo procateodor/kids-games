@@ -251,12 +251,15 @@ describe('the camp\'s shop', () => {
     save = applyRewards(save, { stage: 2, won: true, stars: 3 }).save;
     expect(gentle(readSave(JSON.parse(JSON.stringify(save))), 4)).toBeCloseTo(1 - GENTLER * GENTLE_MOST);
     // (a team left weak wins in the end: each try after those takes two fifths of what is left)
-    expect(gentle({ lostAt: 4, lostN: GENTLE_MOST + 2 }, 4)).toBeCloseTo((1 - GENTLER * GENTLE_MOST) * 0.36);
+    expect(gentle({ lostAt: 4, lostN: GENTLE_MOST + 2, stars: '333' }, 4)).toBeCloseTo((1 - GENTLER * GENTLE_MOST) * 0.36);
     // a try not won elsewhere starts the count there
     expect(applyRewards(save, { stage: 3, won: false, stars: 0 }).save).toMatchObject({ lostAt: 3, lostN: 1 });
     // won: gone
     save = applyRewards(save, { stage: 4, won: true, stars: 1 }).save;
     expect([save.lostAt, save.lostN]).toEqual([0, 0]);
+    expect(gentle(save, 4)).toBe(1);
+    // (lost again after that: a replay for the stars is as hard as it was)
+    for (let i = 0; i < 6; i++) save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
     expect(gentle(save, 4)).toBe(1);
     // a broken count reads as none
     expect(readSave({ lostAt: 500, lostN: -3 })).toMatchObject({ lostAt: 0, lostN: 0 });

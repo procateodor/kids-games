@@ -406,6 +406,18 @@ describe('what the card of a run promises', () => {
     expect(help()).toBe('0');
   });
 
+  it.each([['more', 4, 3], ['new', 4, 0]] as const)('help that goes on growing („%s”) ends with the first win: a replay for the stars is not made easier by it (D-275)', (eases, before, after) => {
+    const page = open('/joaca/sarpele/nivel/u1-1', { ...module(), eases });
+    for (let i = 0; i < 4; i++) press('lose');
+    expect(help()).toBe(`${before}`);
+    press('win');
+    for (let i = 0; i < 5; i++) press('lose');
+    expect(help()).toBe(`${after}`);
+    page.unmount();
+    open('/joaca/sarpele/fara-sfarsit/calm', { ...module(), eases });
+    expect(help()).toBe('0');
+  });
+
   it('an endless run that won no heart back says how one comes, only to a child who has none left (D-246)', () => {
     act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: 0, regenFrom: Date.now() } } }));
     const page = open('/joaca/sarpele/fara-sfarsit/calm');
