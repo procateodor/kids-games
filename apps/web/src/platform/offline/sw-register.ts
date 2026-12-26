@@ -1,18 +1,19 @@
 import { create } from 'zustand';
 
-/** `localStorage` key holding the build id of the last completed precache (doc 11 §A.7). */
+/** `localStorage` key holding the build id of the first version kept whole (doc 11 §A.7). */
 export const OFFLINE_KEY = 'poiana.offline.v1';
 
 export type OfflineState = 'preparing' | 'ready' | 'unavailable' | 'unknown';
 interface OfflineStore {
   state: OfflineState;
+  /** A newer version is whole here, and the page moves to it at the first quiet moment (copy.ts). */
   updateAvailable: boolean;
   /**
    * This build is older than the API's `minClientVersion` (doc 21 §9; the API answers it with 426 `client.outdated`):
-   * the update is offered on the library screens, never mid-game, until it is applied.
+   * the library screens say so, never mid-game, for as long as no newer version could be had.
    */
   outdated: boolean;
-  /** Set by the registration hook; activates the waiting worker and reloads. */
+  /** Set by the registration hook; loads the page again in the newest version. */
   apply: (() => void) | null;
   set(p: Partial<Omit<OfflineStore, 'set'>>): void;
 }
@@ -30,12 +31,14 @@ export function initialOfflineState(): OfflineState {
 /**
  * The escape hatch of doc 11 §A.7: `?sw=off` unregisters every service worker of the origin, deletes all Cache
  * Storage entries and reloads without the parameter. Settings and progress are not touched. Returns true when it
- * is running, in which case the app must not start or register a worker.
+ * is running, in which case the app must not start or register a worker. Without internet it does nothing.
  */
 export function swEscapeHatch(loc: Location = window.location): boolean {
   const url = new URL(loc.href);
   if (url.searchParams.get('sw') !== 'off') return false;
   url.searchParams.delete('sw');
+  // (with no internet the copy is all there is: taking it away would leave the device with nothing to open)
+  if (navigator.onLine === false) { history.replaceState(history.state, '', url.pathname + url.search + url.hash); return false; }
   void (async () => {
     try {
       const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
@@ -46,6 +49,8 @@ export function swEscapeHatch(loc: Location = window.location): boolean {
       await Promise.all(keys.map((k) => caches.delete(k)));
     } catch { /* no Cache Storage */ }
     try { localStorage.removeItem(OFFLINE_KEY); } catch { /* storage unavailable */ }
+    // (the browser's own copy of the page may be ten minutes old, and of the very build one is leaving)
+    try { await fetch(url.pathname + url.search, { cache: 'reload', signal: AbortSignal.timeout(5000) }); } catch { /* no internet: it opens from what there is */ }
     loc.replace(url.pathname + url.search + url.hash);
   })();
   return true;

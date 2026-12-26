@@ -10,6 +10,8 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme, type ThemeSetting } from '@/platform/settings/theme';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
+import { look } from '@/platform/offline/copy';
+import { BUILD } from '@/platform/version/build';
 import { useHomeWay } from '@/platform/offline/homeScreen';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import { audio } from '@/platform/audio/recorded';
@@ -140,7 +142,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
               {volume('voiceVolume', 'voice', t('settings.voiceVolume'), !s.voiceEnabled || noVoice)}
             </Group>
             {/* offline and updates (D-147; the bar's chip before): whether the games are saved on the device, and a key that
-                looks for a newer version now (the app also looks by itself every hour). A browser that cannot save
+                looks for a newer version now (the app also does so by itself). A browser that cannot save
                 the games for offline has neither, so the group is not shown there (D-148). */}
             {(offline === 'ready' || offline === 'preparing') && (
             <Group icon={<CloudDownload />} tone="bg-gold-500" label={t('offline.group')}>
@@ -172,21 +174,19 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
 /**
  * Offline and updates as one row (D-153; two stacked rows with an empty line kept under them before): a tile that says
  * where things stand (saved, saving, a new version), a title, and under it one line that is always filled: what the
- * title means, or the answer to „Caută actualizări”. The key under it asks the service worker to look for
- * a newer build now; a new one downloads in the background and the key turns into „Actualizează”, which applies it.
+ * version's date, or the answer to „Caută actualizări”. The app moves to a newer version by itself (D-279); here a grown-up
+ * may look for one now, and as the open panel holds the page back, the key turns into „Actualizează”.
  */
 function OfflineRow({ state: saved }: { state: 'ready' | 'preparing' }) {
-  const { t } = useTranslation('shell');
+  const { t, i18n } = useTranslation('shell');
   const available = useOfflineStore((o) => o.updateAvailable);
   const apply = useOfflineStore((o) => o.apply);
   const [state, setState] = useState<'idle' | 'checking' | 'latest' | 'downloading' | 'failed'>('idle');
   const check = async () => {
     setState('checking');
     try {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (!reg) { setState('failed'); return; }
-      await reg.update();
-      setState(reg.installing || reg.waiting ? 'downloading' : 'latest');
+      const found = await look(() => setState('downloading'));
+      setState(found === 'latest' ? 'latest' : found === 'newer' ? 'idle' : 'failed');
     } catch {
       setState('failed');
     }
@@ -195,7 +195,8 @@ function OfflineRow({ state: saved }: { state: 'ready' | 'preparing' }) {
   const title = update ? t('update.available') : saved === 'ready' ? t('offline.statusReady') : t('offline.statusPreparing');
   const note = update ? t('update.detail')
     : state === 'checking' ? t('update.checking') : state === 'latest' ? t('update.latest') : state === 'downloading' ? t('update.downloading')
-      : state === 'failed' ? t('update.failed') : t('offline.statusHint');
+      : state === 'failed' ? t('update.failed') : BUILD === 'dev' ? t('offline.statusHint')
+        : t('offline.version', { date: new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(BUILD)) });
   return (
     <div className="grid gap-3 px-3 pt-3 pb-2">
       <div className="flex items-center gap-3">

@@ -13,6 +13,7 @@ import { SettingsSection } from './SettingsSection';
 import { audio } from '@/platform/audio/recorded';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
+import { BUILD } from '@/platform/version/build';
 import { Diagnostics } from './Diagnostics';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import css from './SettingsSheet.module.css';
@@ -90,7 +91,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
         {/* About, as a quiet footnote under everything (D-111, D-112): the version and whether it works offline. */}
         <footer className={css.about} aria-label={t('settings.groupAbout')}>
           <p>
-            {t('settings.infoVersion')} {__APP_BUILD__.slice(0, 10)}
+            {t('settings.infoVersion')} {BUILD.slice(0, 10)}
             {offline === 'ready' && <> · {t('offline.readyWords')}</>}
             {offline === 'unavailable' && <> · <span data-testid="offline-unavailable">{t('offline.unavailable')}</span></>}
           </p>

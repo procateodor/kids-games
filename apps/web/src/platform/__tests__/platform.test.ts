@@ -203,18 +203,18 @@ describe('useOfflineStatus', () => {
   beforeEach(() => played(1));
   it('reports ready, records the build and passes on a waiting update', async () => {
     await initI18n('ro');
-    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [true], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    vi.doMock('../offline/copy', () => ({ moveNow: vi.fn(), followCopy: (on: { ready(): void; newer(): void }) => { on.ready(); on.newer(); return () => {}; } }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     renderHook(() => useOfflineStatus());
     await act(async () => { await import('@/platform/gamification'); });
     expect(useOfflineStore.getState()).toMatchObject({ state: 'ready', updateAvailable: true });
     expect(localStorage.getItem(OFFLINE_KEY)).toBeTruthy();
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
-    vi.doUnmock('virtual:pwa-register/react');
+    vi.doUnmock('../offline/copy');
   });
   it('holds the first-visit notice while a screen asks for quiet (the landing hero), then shows it', async () => {
     await initI18n('ro');
-    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    vi.doMock('../offline/copy', () => ({ moveNow: vi.fn(), followCopy: (on: { ready(): void }) => { on.ready(); return () => {}; } }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     const { useQuietNotices } = await import('@/ui/Toast');
     localStorage.removeItem(OFFLINE_KEY);
@@ -225,12 +225,12 @@ describe('useOfflineStatus', () => {
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(false);
     act(() => quiet.rerender({ on: false }));
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
-    vi.doUnmock('virtual:pwa-register/react');
+    vi.doUnmock('../offline/copy');
   });
 
   it('says nothing to a child who has not played yet; once, as they come out of their first game', async () => {
     await initI18n('ro');
-    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    vi.doMock('../offline/copy', () => ({ moveNow: vi.fn(), followCopy: (on: { ready(): void }) => { on.ready(); return () => {}; } }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     localStorage.removeItem(OFFLINE_KEY);
     useToasts.setState({ queue: [] });
@@ -247,6 +247,6 @@ describe('useOfflineStatus', () => {
     host.rerender(createElement(ToastHost, { paused: false }));
     host.rerender(createElement(ToastHost, { paused: true }));
     expect(told()).toBe(0);
-    vi.doUnmock('virtual:pwa-register/react');
+    vi.doUnmock('../offline/copy');
   });
 });

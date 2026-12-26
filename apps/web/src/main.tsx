@@ -10,6 +10,7 @@ import { App, askWho, prepareRouter } from '@/app/App';
 import { initI18n } from '@/platform/i18n/init';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { swEscapeHatch } from '@/platform/offline/sw-register';
+import { openNewest } from '@/platform/offline/copy';
 import { diagnosticsRequested, initPerf } from '@/platform/perf/perf';
 import { DEV_TOOLS } from '@/platform/devTools';
 import { showBootError } from '@/app/bootError';
@@ -30,6 +31,7 @@ declare global { interface Window { __poianaUnsupported?: boolean } }
 async function start() {
   if (window.__poianaUnsupported) return; // floor-check.js already showed its message
   if (swEscapeHatch()) return; // ?sw=off: clean up and reload without the parameter (doc 11 §A.7)
+  const newest = openNewest(); // asked while the rest starts: with the internet, the page is the newest version or gives way to it (D-279)
   // a game controller moves about the pages too; its code comes with the first one (screens/pagePad.ts)
   window.addEventListener('gamepadconnected', () => { void import('@/screens/pagePad').then((m) => m.startPagePad()); }, { once: true });
   watchKeyboardFocus(); // the focus ring shows only to Tab navigation (D-133)
@@ -41,6 +43,7 @@ async function start() {
   await initI18n(useSettings.getState().locale);
   // The first screen's lazy chunks load before React mounts, so a static page in #root stays until it can be replaced.
   await prepareRouter();
+  if (await newest) return; // (being loaded again: nothing of this version is drawn)
   const container = document.getElementById('root')!;
   // React listens on its root for every event it supports, `animationiteration` included. Chrome then wakes the main
   // thread at each repeat of every CSS loop, composited ones too, which costs a full frame each time on a page of
