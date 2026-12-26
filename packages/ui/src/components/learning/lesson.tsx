@@ -333,7 +333,8 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
         <h2 className={cn('text-display font-black text-gold-600 dark:text-gold-500', '[@media(max-height:520px)_and_(orientation:landscape)]:text-h1')}>{title}</h2>
         {subtitle && <p className="text-body text-muted-foreground">{subtitle}</p>}
       </div>
-      <div className="grid w-full grid-cols-3 gap-3">
+      {/* (under 380 px the tiles stand closer and their names lose the wide spacing: „PICĂTURI” touched its tile's edges) */}
+      <div className="grid w-full grid-cols-3 gap-3 max-[379px]:gap-2">
         {stats.slice(0, 3).map((s, i) => {
           const t = STAT_TILE[s.tone ?? 'gold'];
           return (
@@ -344,7 +345,7 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
               animate={{ y: 0, opacity: 1 }}
               transition={reduce ? INSTANT : { ...SPRING_POP, delay: 0.7 + i * 0.1 }}
             >
-              <p data-bright-surface="" className={cn('px-1 py-1 text-caption font-black uppercase tracking-[0.06em]', t.band)}>{s.label}</p>
+              <p data-bright-surface="" className={cn('px-1 py-1 text-caption font-black uppercase tracking-[0.06em] max-[379px]:tracking-normal', t.band)}>{s.label}</p>
               <p className={cn('flex items-center justify-center gap-1.5 px-2 py-3 text-h2 font-black tabular-nums [&_svg]:size-6', '[@media(max-height:520px)_and_(orientation:landscape)]:py-1 [@media(max-height:520px)_and_(orientation:landscape)]:text-h3', t.value)}>
                 {s.icon}
                 {s.value}

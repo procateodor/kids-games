@@ -107,7 +107,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
       obstacle: { title: 'Bonk! An obstacle.', hint: 'The left thruster turns the car to the right. Tap it, then straighten with the other: a thruster held takes the car into the barrier.' },
       time: { title: 'Time’s up!', hint: 'On a straight stretch keep both thrusters on: the car goes faster.' },
     },
-    stats: { ...shell.en.stats, berries: 'Strawberries' },
+    stats: { ...shell.en.stats, berries: 'Berries' },
     power: {
       shield: { name: 'Shield', about: 'Saves you from one bump.' },
       magnet: { name: 'Magnet', about: 'Strawberries come to you.' },

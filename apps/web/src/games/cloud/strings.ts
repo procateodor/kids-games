@@ -108,7 +108,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
       obstacle: { title: 'Bonk! An obstacle.', hint: 'Every tap lifts Nori by about his own height. Tap slowly to sink and quickly to climb, and watch the opening that is coming.' },
       time: { title: 'Time’s up!', hint: 'Follow the line of raindrops: one after another they bring more points.' },
     },
-    stats: { ...shell.en.stats, drops: 'Raindrops' },
+    stats: { ...shell.en.stats, drops: 'Drops' },
     power: {
       shield: { name: 'Shield', about: 'Saves you from one bump.' },
       magnet: { name: 'Magnet', about: 'Raindrops come to you.' },

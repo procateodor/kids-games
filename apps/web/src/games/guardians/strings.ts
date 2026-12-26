@@ -141,7 +141,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     intro: { rocket: 'Rocket', pilot: 'Pilot', clouds: 'This sky’s clouds', camp: 'The Hangar', campAbout: 'Rockets, pilots, parts and the star map', drops: (n) => enCount(n, 'raindrop', 'raindrops') },
     gave: (n) => `You brought home ${enCount(n, 'raindrop', 'raindrops')} for the hangar.`,
     partWaits: (n) => `You have ${enCount(n, 'raindrop', 'raindrops')}: the hangar can make your rocket better.`,
-    stats: { ...shell.en.stats, drops: 'Raindrops' },
+    stats: { ...shell.en.stats, drops: 'Drops' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>
       `${paused ? 'Paused. ' : ''}The game’s sky. ${waves ? `Wave ${wave} of ${waves}` : `Wave ${wave}`}${boss ? `: ${boss}` : `, ${enCount(left, 'cloud', 'clouds')} left`}. ${enCount(bubbles, 'shield bubble', 'shield bubbles')}. Beam: ${beam}, power ${power}. ${enCount(flashes, 'sun flash', 'sun flashes')}. ${enCount(score, 'point', 'points')}.`,
   },

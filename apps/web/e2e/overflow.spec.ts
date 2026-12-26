@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { passGate } from './support/gate';
 import { controlsPastPadding, textOverflows } from './support/overflow';
@@ -610,4 +611,31 @@ test('the search and the looks’ names are whole on the smallest phone with tex
     return r.getBoundingClientRect().right > key.getBoundingClientRect().left + 1;
   }).map((l) => l.textContent));
   expect(over).toEqual([]);
+});
+
+/** The three tiles of a won level on the narrowest phone: a long name („PICĂTURI”, „RAINDROPS”) was cut at both ends by its tile. */
+test('the names of a result’s numbers stand whole in their tiles at 320 px, in every game and both languages', async ({ page }) => {
+  const names = new Set<string>();
+  const games = new URL('../src/games/', import.meta.url);
+  for (const g of readdirSync(games)) {
+    const file = new URL(`${g}/strings.ts`, games);
+    if (g === 'kit' || !existsSync(file)) continue;
+    const { STRINGS } = await import(file.href) as { STRINGS: Record<'ro' | 'en', { stats?: Record<string, string> }> };
+    for (const l of ['ro', 'en'] as const) for (const name of Object.values(STRINGS[l].stats ?? {})) names.add(name);
+  }
+  expect(names.size).toBeGreaterThan(30);
+  await seed(page, 'ro');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/joaca/norisor/nivel/u1-1?bot=1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const tile = page.locator('[data-slot="level-complete"] [data-bright-surface]').last();
+  await expect(tile).toBeVisible({ timeout: 60_000 });
+  const cut = await tile.evaluate((el, all) => all.filter((name) => {
+    el.textContent = name;
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const t = text.getBoundingClientRect(), box = el.getBoundingClientRect();
+    return t.left < box.left + 3 || t.right > box.right - 3;
+  }), [...names]);
+  expect(cut).toEqual([]);
 });
