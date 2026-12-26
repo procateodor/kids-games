@@ -21,6 +21,7 @@ interface Row {
   goal: Goal;
   budget?: number;
   plot?: string[];
+  dew?: [number, number];
   mix: Mix;
   par: Par;
   seed?: number;
@@ -37,6 +38,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     goal: r.goal,
     ...(r.budget ? { budget: r.budget } : {}),
     ...(r.plot ? { plot: r.plot } : {}),
+    ...(r.dew ? { dew: r.dew } : {}),
     mix: r.mix,
     par: r.par,
     ...(r.seed ? { seed: r.seed } : {}),
@@ -94,6 +96,7 @@ export const LEVELS: readonly LevelDef[] = [
       goal: WEEDS, budget: 14, mix: { tiny: 1, small: 3, mid: 1 }, par: { patches: 10, score: 150 }, seed: 1,
       plot: ['........', '........', '...#....', '...##...', '...##...', '....#...', '........', '........'] },
     { title: { ro: 'Pe diagonală', en: 'On the Slant' },
+      tip: { ro: 'Culege rândul sau coloana cu picătura de rouă: vine stropitoarea! Ea golește nouă locuri, și de buruieni.', en: 'Pick the row or the column with the dewdrop: the watering can comes! It frees nine places, weeds and all.' }, dew: [3, 4],
       goal: WEEDS, budget: 26, mix: { tiny: 1, small: 3, mid: 1 }, par: { patches: 20, score: 500 },
       plot: ['........', '.#......', '..#.....', '........', '........', '.....#..', '......#.', '........'] },
     { title: { ro: 'Gardul viu', en: 'The Hedge' },
@@ -102,7 +105,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Buruieni peste tot', en: 'Weeds Everywhere' },
       goal: WEEDS, budget: 36, mix: { tiny: 1, small: 2, mid: 2 }, par: { patches: 31, score: 1150 }, seed: 1,
       plot: ['#.......', '....#...', '.......#', '..#.....', '.....#..', '#.......', '...#....', '......#.'] },
-    { title: { ro: 'Grădina părăsită', en: 'The Forsaken Garden' },
+    { title: { ro: 'Grădina părăsită', en: 'The Forsaken Garden' }, dew: [4, 4],
       goal: WEEDS, budget: 40, mix: { tiny: 1, small: 2, mid: 3 }, par: { patches: 32, score: 1550 }, seed: 1,
       plot: ['#..#....', '......#.', '.#......', '....#..#', '#.......', '..#..#..', '.......#', '.#..#...'] },
   ]),
@@ -115,7 +118,7 @@ export const LEVELS: readonly LevelDef[] = [
       goal: score(1500), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 23, chain: 3 } },
     { title: { ro: 'Loc pentru cel mare', en: 'Room for the Big One' },
       goal: beds(9), budget: 32, mix: { small: 1, mid: 3, big: 3 }, par: { patches: 28, score: 1700 } },
-    { title: { ro: 'Buruieni și petice mari', en: 'Weeds and Big Patches' },
+    { title: { ro: 'Buruieni și petice mari', en: 'Weeds and Big Patches' }, dew: [3, 6],
       goal: WEEDS, budget: 30, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 24, score: 700 }, seed: 7,
       plot: ['........', '........', '.#....#.', '...##...', '...##...', '.#....#.', '........', '........'] },
     { title: { ro: 'Lanțul lung', en: 'The Long Chain' },
@@ -126,7 +129,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Grădina de vară', en: 'The Summer Garden' },
       goal: score(3000), budget: 40, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 35, chain: 5 }, seed: 3,
       plot: ['........', '..1..2..', '........', '.3....4.', '.3....4.', '........', '..5..6..', '........'] },
-    { title: { ro: 'Marea grădină', en: 'The Great Garden' },
+    { title: { ro: 'Marea grădină', en: 'The Great Garden' }, dew: [0, 1],
       goal: WEEDS, budget: 42, mix: { tiny: 1, small: 2, mid: 3, big: 2 }, par: { patches: 32, score: 1200 },
       plot: ['#......#', '........', '..#..#..', '...##...', '...##...', '..#..#..', '........', '#......#'] },
   ]),

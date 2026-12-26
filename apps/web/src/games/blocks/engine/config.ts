@@ -23,6 +23,7 @@ export function configFromLevel(def: LevelDef, seed = def.seed ?? hashString(def
     budget: def.budget ?? 0,
     plot: readPlot(def.plot),
     weeds: 0,
+    dew: def.dew ?? null,
     mix: def.mix,
     rampDeals: 0,
     par: def.par,
@@ -40,5 +41,5 @@ export const ENDLESS: Record<Difficulty, Pick<GameConfig, 'weeds' | 'mix' | 'mix
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
-  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, budget: 0, plot: [], par: { patches: 0 }, ...ENDLESS[difficulty] };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, budget: 0, plot: [], dew: null, par: { patches: 0 }, ...ENDLESS[difficulty] };
 }

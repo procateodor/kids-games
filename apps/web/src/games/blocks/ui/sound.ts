@@ -17,5 +17,9 @@ export class BlocksSound extends GameSound {
   }
   /** A boost comes to help: something sprouts, and a small bell. */
   rescue() { this.tone(330, 0.22, { type: 'sine', to: 740, gain: 0.12 }); [988, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: 0.2 + i * 0.09, gain: 0.12 })); }
+  /** The dewdrop: it falls and rings; picked, it runs into the can; the can poured: a patter of drops and leaves that open. */
+  dew() { this.tone(1760, 0.1, { type: 'sine', to: 1175, gain: 0.08 }); this.tone(1568, 0.2, { type: 'sine', to: 2093, delay: 0.1, gain: 0.07 }); }
+  can() { [587, 784, 988, 1175].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', to: f * 1.3, delay: 0.1 + i * 0.08, gain: 0.12 })); }
+  water() { [1320, 1100, 1480, 990, 1230, 880, 1390, 1050].forEach((f, i) => this.tone(f, 0.05, { type: 'sine', to: f * 0.7, delay: i * 0.045, gain: 0.07 })); [523, 784].forEach((f, i) => this.tone(f, 0.18, { type: 'triangle', delay: 0.32 + i * 0.1, gain: 0.12 })); }
   sweep() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: 0.2 + i * 0.06, gain: 0.14 })); }
 }

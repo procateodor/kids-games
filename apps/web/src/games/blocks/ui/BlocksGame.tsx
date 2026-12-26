@@ -18,7 +18,7 @@ import { BOOSTS, STEP_MS, advance, applyBoosts, applyHelp, canPlace, createGame,
 import { levelById } from '../engine/levels';
 import { N, fits, taken, wouldPick } from '../engine/plot';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { SHAPES } from '../engine/shapes';
+import { shapeAt } from '../engine/shapes';
 import { WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
 import { heldOrigin, onPlot, slotAt, snap } from '../render/layout';
 import { readPalette } from '../render/palette';
@@ -144,7 +144,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const g = goalProgress(s);
     return g ? `${goalLabel} ${g.value} / ${g.max}.` : null;
   };
-  const trayNames = (s: GameState) => s.tray.flatMap((p) => (p ? [t.patch(SHAPES[p.shape]!)] : []));
+  const trayNames = (s: GameState) => s.tray.flatMap((p) => (p ? [t.patch(shapeAt(p.shape))] : []));
   const describe = (s: GameState, paused = false) => {
     let weeds = 0;
     for (const c of s.cells) if (c === WEED) weeds++;
@@ -176,7 +176,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   const shapeIn = (r: Run, slot: number): Shape | null => {
     const p = r.s.tray[slot];
-    return p ? SHAPES[p.shape]! : null;
+    return p ? shapeAt(p.shape) : null;
   };
   const at = (gx: number, gy: number) => ({ row: gy + 1, col: gx + 1 });
 
@@ -256,7 +256,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'plant': {
           sound.plant();
           const p = at(e.x, e.y);
-          words.push(t.announce.planted(t.patch(SHAPES[e.shape]!), p.row, p.col));
+          words.push(t.announce.planted(t.patch(shapeAt(e.shape)), p.row, p.col));
           break;
         }
         case 'pick':
@@ -265,6 +265,9 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
           if (e.beds > 1) shout(t.many(e.beds), 'gold');
           words.push(t.announce.picked(e.beds, e.points));
           break;
+        case 'dew': sound.dew(); words.push(t.dew); break;
+        case 'dewPicked': sound.can(); shout(t.canCall, 'info'); words.push(t.canSaid); break;
+        case 'water': sound.water(); setCheers((n) => n + 1); words.push(t.watered(e.cells.length)); break;
         case 'sweep': sound.sweep(); shout(t.sweep, 'super'); words.push(t.sweep); break;
         case 'deal': sound.deal(); words.push(t.announce.dealt(trayNames(s))); break;
         case 'rescue': {

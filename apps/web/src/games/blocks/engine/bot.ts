@@ -1,6 +1,6 @@
-import { CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, pickPoints } from './game';
+import { CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, WATER_POINTS, pickPoints } from './game';
 import { FULL, N, bits, fits, fullBeds, pick, put, taken } from './plot';
-import { SHAPES } from './shapes';
+import { CAN, shapeAt } from './shapes';
 import { WEED, type GameState, type Shape } from './types';
 
 /**
@@ -40,6 +40,8 @@ const W = {
   /** The goal reached: before anything else, and the sooner the better. */
   done: 1e5,
   sooner: 2000,
+  /** The bed through the dewdrop, which brings the watering can. */
+  dew: 90,
 } as const;
 
 /** A plot the search has reached: its ground, its weeds, the chain, and what was earned on the way. */
@@ -54,6 +56,8 @@ interface Node {
   maxChain: number;
   /** Patches planted on the way. */
   depth: number;
+  /** The dewdrop still lies there. */
+  dew: boolean;
   /** The level's goal is met here: the run would end, so nothing is planted after it. */
   done: boolean;
   /** The first move of the way here. */
@@ -132,6 +136,7 @@ function worth(s: GameState, n: Node): number {
   // something until the third star's score is in the bag, and for next to nothing after it
   const byWeeds = goal?.kind === 'weeds' ? (s.score + n.gain >= (s.cfg.par.score ?? 0) ? W.gainByWeeds[1] : W.gainByWeeds[0]) : 1;
   let v = n.gain * byWeeds + openness(n.rows);
+  if (s.dew >= 0 && !n.dew) v += W.dew;
   if (n.done) return ripe(s, n) ? W.done - n.depth * W.sooner + n.gain : -W.done;
   if (goal?.kind === 'beds') v += n.beds * W.bed;
   if (goal?.kind === 'weeds') {
@@ -161,8 +166,20 @@ function after(s: GameState, from: Node, slot: number, shape: Shape, x: number, 
   let chain = from.chain;
   let idle = from.idle;
   let beds = from.beds;
+  let dew = from.dew;
+  const can = shape.index === CAN;
+  if (can) {
+    weeds = weeds.slice();
+    gain -= shape.size * PLANT_POINTS;
+    for (let cy = y; cy < y + 3; cy++) {
+      gain += bits(rows[cy]! & (7 << x)) * WATER_POINTS;
+      rows[cy]! &= ~(7 << x);
+      weeds[cy]! &= ~(7 << x);
+    }
+  }
   const mask = fullBeds(rows);
-  if (mask) {
+  if (can) { /* no bed, and the chain as it was */ } else if (mask) {
+    if (dew && (mask & (1 << ((s.dew / N) | 0)) || (mask >> N) & (1 << (s.dew % N)))) dew = false;
     pick(rows, mask);
     weeds = weeds.slice();
     pick(weeds, mask);
@@ -178,7 +195,7 @@ function after(s: GameState, from: Node, slot: number, shape: Shape, x: number, 
   }
   const move: Move = { slot, x, y };
   const n: Node = {
-    rows, weeds, chain, idle, gain, beds, maxChain: Math.max(from.maxChain, chain), depth: from.depth + 1, done: false,
+    rows, weeds, chain, idle, gain, beds, maxChain: Math.max(from.maxChain, chain), depth: from.depth + (can ? 0 : 1), dew, done: false,
     first: from.first ?? move, path: whole ? [...from.path, move] : from.path, used: from.used | (1 << slot), value: 0,
   };
   n.done = reached(s, n);
@@ -198,7 +215,7 @@ function grow(s: GameState, from: Node, whole: boolean): Node[] {
     for (let other = 0; other < slot; other++) if (seen & (1 << other) && s.tray[other]!.shape === patch.shape) twin = true;
     seen |= 1 << slot;
     if (twin) continue;
-    const shape = SHAPES[patch.shape]!;
+    const shape = shapeAt(patch.shape);
     for (let y = 0; y + shape.h <= N; y++) for (let x = 0; x + shape.w <= N; x++) {
       if (fits(from.rows, shape, x, y)) out.push(after(s, from, slot, shape, x, y, whole));
     }
@@ -213,7 +230,7 @@ function search(s: GameState, whole: boolean): Node | null {
   const weeds = new Array<number>(N).fill(0);
   for (let i = 0; i < N * N; i++) if (s.cells[i] === WEED) weeds[(i / N) | 0]! |= 1 << (i % N);
   const root: Node = {
-    rows: s.rows.slice(), weeds, chain: s.chain, idle: s.idle, gain: 0, beds: 0, maxChain: s.maxChain, depth: 0, done: false,
+    rows: s.rows.slice(), weeds, chain: s.chain, idle: s.idle, gain: 0, beds: 0, maxChain: s.maxChain, depth: 0, dew: s.dew >= 0, done: false,
     first: null, path: [], used: 0, value: 0,
   };
   let front: Node[] = [root];
