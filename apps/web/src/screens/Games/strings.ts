@@ -352,7 +352,7 @@ const en: GamesStrings = {
     title: 'What a lovely week!', back: 'Welcome back! Look how well you played!', days: (n) => `You played on ${enCount(n, 'day', 'days')}`,
     games: 'Games you played', stars: 'Stars', levels: 'Levels', xp: 'XP', ack: 'Great!',
   },
-  three: { title: 'Three games for today', lead: 'New ones come tomorrow.', new: 'New', friend: 'You know it' },
+  three: { title: 'Three games for today', lead: 'New ones come tomorrow.', new: 'New', friend: 'Known' },
   meet: { new: 'New game', play: 'Play', watch: (g) => `How ${g} is played` },
   dayDone: {
     title: 'Today’s goal reached!',
