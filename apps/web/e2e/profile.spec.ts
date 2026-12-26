@@ -83,6 +83,27 @@ test('the character and a whole row of keys are on the first screen, at every si
   }
 });
 
+test('nothing of the drawer is seen beside the stage or the signs as it scrolls under them', async ({ page }) => {
+  await start(page);
+  for (const [w, h] of [[320, 568], [402, 874], [700, 1000], [768, 1024]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/jocuri/profil/');
+    await expect(page.locator('[data-key="kind/fox"]')).toBeVisible();
+    const seen = await page.evaluate(() => {
+      const out: string[] = [];
+      const held = [document.querySelector('[data-stage]')!, document.querySelector('[role=tablist]')!];
+      for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 40) {
+        scrollTo({ top: y, behavior: 'instant' });
+        for (const box of held.map((el) => el.getBoundingClientRect())) for (let at = Math.max(0, box.top) + 2; at < box.bottom - 1; at += 8) for (const x of [1, 6, 12, innerWidth - 12, innerWidth - 6, innerWidth - 1]) {
+          if (document.elementFromPoint(x, at)?.closest('#drawer')) out.push(`${x}, ${Math.round(at)}, scrolled ${y}`);
+        }
+      }
+      return out;
+    });
+    expect(seen, `${w}×${h}`).toEqual([]);
+  }
+});
+
 test('the sign that is open stays in sight, beside the stage too, and a scarf leaves nobody undressed', async ({ page }) => {
   await start(page);
   for (const [w, h] of [[320, 568], [568, 320], [844, 390], [768, 1024]] as const) {

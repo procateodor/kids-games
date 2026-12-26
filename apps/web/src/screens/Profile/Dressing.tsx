@@ -223,12 +223,13 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
 
   return (
     <section ref={section} aria-label={s.signs.label} data-dressing="" className="grid grid-cols-[minmax(0,1fr)] content-start [--stage:clamp(172px,calc(60svh-180px),416px)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]!">
+      {/* (as wide as the row of colours, which runs to the screen's edges: held at the top, the stage hides what goes under it there too) */}
       <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
         tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); focusOn(`[data-gems="${tried.piece.id}"]`); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
-        className="sticky top-0 z-20 h-(--stage) [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
+        className="sticky top-0 z-20 -mx-4 h-(--stage) px-4 sm:-mx-5 sm:px-5 split:mx-0 split:px-0 [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
       <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--stage) z-20 max-[19rem]:static split:static short:sticky short:top-0" />
       <div role="tabpanel" id="drawer" aria-labelledby={`sign-${open}`} data-drawer={open} className="grid min-h-60 grid-cols-[minmax(0,1fr)] content-start gap-3 pt-1 split:px-1">
         {closet && look && <Drawer key={open} open={open} closet={closet} look={look} gifts={gifts} owns={owns} data={data} locale={locale} s={s} past={past} pick={pick} pickSet={pickSet} pickStance={pickStance} trying={trying} onTry={onTry}
