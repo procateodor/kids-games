@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pupils, type Expression, type Mouth, type Pt } from '@poiana/ui';
-import { HEART, INK, PAPER, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many, o, p, piece, type Art, type Dress, type Item } from './draw';
+import { HEART, INK, PAPER, PUZZLE, STAR, WHITE, at, b, both, e, flower, l, many, o, p, piece, type Art, type Dress, type Item, stuck } from './draw';
 
 /*
  * Eyes and mouths. Each knows the rig's own expressions, so a character blinks, winks, beams and sleeps with any of
@@ -161,4 +161,5 @@ export const MARKS: readonly Item<MarkArt>[] = [
   piece('mud', 'Stropi de noroi', 'Mud splashes', { art: () => <>{p('M35 40c3-5 9-6 12-3 4-1 5 4 2 6 0 4-5 5-7 2-4 2-8-1-7-5Z', '#8a5a36')}{p('M74 72c-1-3 2-6 5-5 3-3 8 0 6 4-2 3-9 5-11 1Z', '#8a5a36')}{many([[52, 34], [39, 50, 0, 0.7], [86, 62, 0, 0.9], [70, 74, 0, 0.7], [81, 37, 0, 1.2], [76, 34, 0, 0.6]], o(0, 0, 1.7, '#8a5a36'))}</>, body: () => many([[46, 95, 0, 1.6], [52, 100], [75, 90, 0, 1.3], [72, 101, 0, 0.8]], o(0, 0, 2.2, '#8a5a36')) }),
   piece('puzzle', 'Piese de puzzle', 'Puzzle pieces', { need: { game: 'bucatele', stars: 9 }, art: () => <>{at(78, 66, p(PUZZLE, '#2fabef'), 14)}{at(43, 40.5, p(PUZZLE, '#ffc928'), -12, 1.1)}{at(82, 47, p(PUZZLE, '#ff5c7c'), 40, 0.75)}</>, body: () => at(72, 94, p(PUZZLE, '#6ccb3c'), -10, 1.25) }),
   piece('stardust', 'Praf de stele', 'Stardust', { need: { stars: 5 }, art: () => <>{many([[78, 66, 12, 0.85], [86, 58, 0, 0.5], [70, 73, 0, 0.45], [41, 41, -10, 0.9], [50, 35, 0, 0.5], [36, 50, 0, 0.5]], p(STAR, '#ffc928'))}{many([[84, 70], [74, 60.5, 0, 0.7], [44, 48, 0, 0.7], [58, 33.5, 0, 0.7], [38, 68], [43, 72, 0, 0.7]], o(0, 0, 1.1, '#ffe28a'))}</> }),
+  piece('stickers', 'Abțibilduri pe obraz', 'Stickers on the cheek', { need: { pages: 3 }, art: () => <>{at(75.5, 65, stuck(STAR, '#ffc928'), 12, 0.85)}{at(43, 39, stuck(HEART, '#ff5c7c'), -14, 0.8)}{at(41, 68, <>{o(0, 0, 4.6, WHITE)}{o(0, 0, 3.4, '#2fabef')}</>)}</>, body: () => at(72, 94, stuck(HEART, '#6ccb3c'), 10, 1.05) }),
 ];

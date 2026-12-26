@@ -8,10 +8,11 @@ import { useAvatar } from '@/avatar/store';
 import { nextPiece, starsInAll } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { GameIcon } from '@/games/icons';
-import { GAMES_PATH, LEAGUE_PATH, gamePath } from '@/games/paths';
+import { BookHeart } from 'lucide-react';
+import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/paths';
 import { GAMES } from '@/games/registry';
 import { gamificationStrings, selectAchievements, selectLeague, type GamificationData } from '@/platform/gamification';
-import { ACHIEVEMENT_ICON, BADGE } from '@/screens/Games/Side';
+import { ACHIEVEMENT_ICON, badgeOf } from '@/screens/Games/Side';
 import { NAMES } from '@/screens/Family/words';
 import { PROFILE_STRINGS } from './strings';
 
@@ -58,7 +59,7 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
             <ul aria-label={s.card.best} className="flex flex-wrap gap-3">
               {best.map((a) => (
                 <li key={a.id} className="grid w-20 justify-items-center gap-1 text-center">
-                  <BadgeArt tier={BADGE[a.tier - 1]} icon={ACHIEVEMENT_ICON[a.id]} size={56} aria-hidden />
+                  <BadgeArt tier={badgeOf(a.tier)} icon={ACHIEVEMENT_ICON[a.id]} size={56} aria-hidden />
                   <span className="text-caption leading-tight font-extrabold text-balance text-foreground">{g.achievement[a.id].name}</span>
                 </li>
               ))}
@@ -67,12 +68,12 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
         </div>
       </div>
       {closet && look && next && (
-        <Link to={game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
+        <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
           <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
           <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
             <span className="text-body leading-tight font-black text-heading">{s.card.next}: {next.piece.name[locale]}</span>
             <span className="flex items-center gap-1.5 text-small leading-snug font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">{game && <GameIcon id={game.id} />}{s.left(next.way, title)}</span>
-            <span aria-hidden><GoalBar size="sm" value={next.way.have} max={next.way.of} label="" end={<StarIcon className="size-6" />} /></span>
+            <span aria-hidden><GoalBar size="sm" value={next.way.have} max={next.way.of} label="" end={next.way.pages ? <BookHeart className="size-6 text-purple-500" /> : <StarIcon className="size-6" />} /></span>
           </span>
         </Link>
       )}

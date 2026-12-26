@@ -53,6 +53,10 @@ const ro: GamificationStrings = {
     xp: { name: 'Colecționar de XP', goal: (n) => `Adună ${roDe(n)} XP` },
     food: { name: 'Pofticios', goal: (n) => `Mănâncă ${roDe(n)} gustări` },
     powerUps: { name: 'Vrăjitor', goal: (n) => `Folosește ${roDe(n)} puteri speciale` },
+    games: { name: 'Curios', goal: (n) => `Încearcă ${roDe(n)} jocuri diferite` },
+    endless: { name: 'Fără oprire', goal: (n) => `Joacă fără sfârșit în ${roDe(n)} jocuri diferite` },
+    combo: { name: 'Fulger', goal: (n) => `Fă un combo x${n}` },
+    stickers: { name: 'Lipici', goal: (n) => `Adună ${roDe(n)} abțibilduri în album` },
   },
   tierLabel: (t) => `Nivelul ${t}`,
   league: {
@@ -123,6 +127,10 @@ const en: GamificationStrings = {
     xp: { name: 'XP collector', goal: (n) => `Collect ${n} XP` },
     food: { name: 'Big appetite', goal: (n) => `Eat ${n} snacks` },
     powerUps: { name: 'Wizard', goal: (n) => `Use ${n} power-ups` },
+    games: { name: 'Curious', goal: (n) => `Try ${n} different games` },
+    endless: { name: 'Non-stop', goal: (n) => `Play the endless mode of ${n} different games` },
+    combo: { name: 'Lightning', goal: (n) => `Reach a x${n} combo` },
+    stickers: { name: 'Sticker fan', goal: (n) => `Gather ${n} stickers in the album` },
   },
   tierLabel: (t) => `Level ${t}`,
   league: {

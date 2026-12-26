@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { openCloset } from '@/avatar/useCloset';
 import { GAMES } from '@/games/registry';
-import { applyOutcome, emptyData, type GamificationData, type LevelRecord, type Outcome } from '@/platform/gamification';
+import { PAGE_STICKERS, applyOutcome, emptyData, type GamificationData, type LevelRecord, type Outcome } from '@/platform/gamification';
 import { ART, THINGS } from './art';
 import { STICKERS, UNIT, judge, owed, pageOf, stickerById, wayTo } from './stickers';
 import { goTo } from './way';
+import { PAGES_BRING } from './words';
 
 const NOW = new Date('2026-12-28T10:00').getTime();
 const levels = import.meta.glob<{ LEVELS: ReadonlyArray<{ id: string }> }>('../games/*/engine/levels.ts');
@@ -19,8 +21,8 @@ const none = { levels: {}, endlessBest: {} };
 
 describe('the pages of the album', () => {
   it('every game has four stickers of its own, each drawn, named and asked for in both languages', () => {
-    for (const g of GAMES) expect([g.id, pageOf(g.id).length]).toEqual([g.id, 4]);
-    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(GAMES.length * 4);
+    for (const g of GAMES) expect([g.id, pageOf(g.id).length]).toEqual([g.id, PAGE_STICKERS]);
+    expect(new Set(STICKERS.map((s) => s.id)).size).toBe(GAMES.length * PAGE_STICKERS);
     for (const s of STICKERS) {
       expect([s.id, !!ART[s.id]]).toEqual([s.id, true]);
       for (const said of [s.name.ro, s.name.en, s.ask.ro, s.ask.en]) expect(said.length).toBeGreaterThan(3);
@@ -44,6 +46,14 @@ describe('the pages of the album', () => {
       const ids = (await load()).LEVELS.map((l) => l.id);
       expect([file, ids]).toEqual([file, ids.map((_, i) => `u${Math.floor(i / UNIT) + 1}-${(i % UNIT) + 1}`)]);
     }
+  });
+});
+
+describe('what full pages bring', () => {
+  it('is what the wardrobe has for them, in the same words', async () => {
+    const { WARDROBE } = await openCloset();
+    const kept = Object.values(WARDROBE.drawers).flat().flatMap((x) => (x.need && 'pages' in x.need ? [{ pages: x.need.pages, piece: x.name }] : []));
+    expect(PAGES_BRING).toEqual(kept.sort((a, b) => a.pages - b.pages));
   });
 });
 

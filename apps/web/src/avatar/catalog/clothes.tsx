@@ -1,4 +1,4 @@
-import { HEART, PAPER, PAPER_D, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Dress, type Item } from './draw';
+import { HEART, PAPER, PAPER_D, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Dress, type Item, stuck } from './draw';
 import { TORSO } from './kinds';
 
 /*
@@ -144,4 +144,8 @@ export const CLOTHES: readonly Item<ClothesArt>[] = [
     foot: () => '#6d1426',
   }),
   LETTERS,
+  piece('stickers', 'Geacă plină de abțibilduri', 'Jacket full of stickers', { need: { pages: 6 },
+    art: () => <>{trousers('#4a5f96', '#33467f')}{p(SHIRT, '#2fc5bf')}{p(HEM, '#158d88')}{p('M54 73h12l-6 9Z', '#fff1d6')}{l('M54 73.5l6 9 6-9', '#158d88', 2.4)}{l('M60 83v14', '#ffffff', 1.8)}{at(48.5, 86.5, stuck(STAR, '#ffc928'), -10, 0.9)}{at(71, 85, stuck(HEART, '#ff5c7c'), 12, 0.85)}{at(68, 92.5, <>{o(0, 0, 3.9, '#ffffff')}{o(0, 0, 2.8, '#a97be3')}</>)}</>,
+    sleeve: () => ({ c: '#158d88' }), foot: () => '#ffc928',
+  }),
 ];

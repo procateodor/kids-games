@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { playedBefore, returningVisit } from './support/visit';
+import { returningVisit } from './support/visit';
 
 // The games hub and Snake's page (D-128). Kept seen, so the classroom-mode offer never covers the page; a returning
 // visit, so the first visit's offline notice never slides in during a scan.
@@ -182,7 +182,12 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
 
 test('the album: a place says what it asks and leads to the run; the game’s page has its four, and the way back to the album', async ({ page }) => {
   await returningVisit(page);
-  await playedBefore(page);
+  // (a game's own page shows its stickers once it has been played)
+  await page.addInitScript(() => {
+    if (localStorage.getItem('poiana.gamification.v1')) return;
+    const data = { stats: { bestLength: 5, bestCombo: 0, foodTotal: 3, powerUpsTotal: 0, playMs: 30_000, runs: 1, wins: 1 }, games: { sarpele: { levels: { 'u1-1': { stars: 2, bestScore: 9, completed: true, plays: 1 } }, endlessBest: {} } } };
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data }, version: 2 }));
+  });
   await page.goto('/jocuri/misiuni/#album');
   const album = page.locator('[data-album]');
   await expect(album.getByRole('heading', { name: 'Albumul Poienii' })).toBeFocused();

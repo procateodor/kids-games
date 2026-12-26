@@ -54,7 +54,8 @@ export const useGamificationStore = create<GamificationStore>()(
         return summary;
       },
       sync: (now) => {
-        const { data, events } = engine.normalize(get().data, clock(now));
+        const { data: caughtUp, events } = engine.normalize(get().data, clock(now));
+        const data = engine.creditDue(caughtUp);
         set(events.chestsLeft ? { data, chestsLeft: events.chestsLeft } : { data });
         return events;
       },

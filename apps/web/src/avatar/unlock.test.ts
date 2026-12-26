@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyData, type GamificationData } from '@/platform/gamification';
+import { PAGE_STICKERS, emptyData, type GamificationData } from '@/platform/gamification';
 import { testWardrobe as w } from '@/test/wardrobe';
 import { canCome, newlyWon, nextPiece, ownedBy, pieceKey, starsInAll, wayTo } from './unlock';
 
@@ -35,6 +35,13 @@ describe('the way to a piece', () => {
     expect(newlyWon(w, rich, [])).toEqual([]);
     expect(ownedBy(rich, [])('glasses', w.drawers.glasses[2]!)).toBe(false);
     expect(ownedBy(emptyData(), ['glasses/threeD'])('glasses', w.drawers.glasses[2]!)).toBe(true);
+  });
+
+  it('counts the full pages of the album: all of a game’s stickers, and a page begun is none', () => {
+    const page = (game: string, n = PAGE_STICKERS) => Array.from({ length: n }, (_, i) => `${game}/${i}`);
+    const data = { ...emptyData(), stickers: [...page('sarpele'), ...page('racheta', 3)] };
+    expect(wayTo({ pages: 3 }, data)).toEqual({ have: 1, of: 3, pages: true });
+    expect(wayTo({ pages: 3 }, { ...data, stickers: [...data.stickers, 'racheta/3', ...page('zidul'), ...page('goana')] }).have).toBe(3);
   });
 
   it('is not there for a piece of a game this version does not have', () => {

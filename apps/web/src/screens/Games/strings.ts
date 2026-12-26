@@ -233,6 +233,10 @@ const ro: GamesStrings = {
     xp: (n) => `Ai adunat ${count(n, 'XP', 'XP')}`,
     food: (n) => `Ai mâncat ${count(n, 'gustare', 'gustări')}`,
     powerUps: (n) => `Ai folosit ${count(n, 'putere specială', 'puteri speciale')}`,
+    games: (n) => `Ai jucat ${count(n, 'joc', 'jocuri')}`,
+    endless: (n) => `Ai jucat fără sfârșit în ${count(n, 'joc', 'jocuri')}`,
+    combo: (n) => `Cel mai mare combo al tău: x${n.toLocaleString('ro-RO')}`,
+    stickers: (n) => `Ai ${count(n, 'abțibild', 'abțibilduri')} în album`,
   }, labels: { locked: 'Spre bronz', fresh: 'Nou!', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
     gemsTitle: 'Pietre prețioase',
@@ -428,6 +432,10 @@ const en: GamesStrings = {
     xp: (n) => `You earned ${n.toLocaleString('en-GB')} XP`,
     food: (n) => `You ate ${enTotal(n, 'snack', 'snacks')}`,
     powerUps: (n) => `You used ${enTotal(n, 'power-up', 'power-ups')}`,
+    games: (n) => `You played ${enTotal(n, 'game', 'games')}`,
+    endless: (n) => `You played the endless mode of ${enTotal(n, 'game', 'games')}`,
+    combo: (n) => `Your best combo: x${n.toLocaleString('en-GB')}`,
+    stickers: (n) => `You have ${enTotal(n, 'sticker', 'stickers')} in the album`,
   }, labels: { locked: 'On to bronze', fresh: 'New!', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {
     gemsTitle: 'Gems',

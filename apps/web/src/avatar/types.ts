@@ -33,6 +33,8 @@ export type Need =
   | { game: string; stars: number }
   /** Stars won in all the games together. */
   | { stars: number }
+  /** Full pages of the album of stickers (D-255). */
+  | { pages: number }
   /** Gems, which are only ever won by playing: a fixed price, always shown. Pretty extras only, never a game's own piece nor what a child needs to look like themselves. */
   | { gems: number };
 

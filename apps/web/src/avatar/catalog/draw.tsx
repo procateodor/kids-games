@@ -60,3 +60,5 @@ export const HEART = 'M0 4.7C-3.2 2.4-5.2.5-5.2-1.9c0-1.7 1.2-2.9 2.7-2.9 1.2 0 
 export const flower = (petal: string, r = 2.2, eye = '#ffd23f') => <>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={0} cy={-r * 1.3} r={r} fill={petal} transform={`rotate(${a})`} />)}{o(0, 0, r * 0.85, eye)}</>;
 /** A piece of a puzzle about 0, 0, 8 across: a knob above and on the right, a hollow below and on the left. */
 export const PUZZLE = 'M-4-3.2q0-.8.8-.8h2C-1.9-5-1.5-6.8 0-6.8S1.9-5 1.2-4h2q.8 0 .8.8v2C5-1.9 6.8-1.5 6.8 0S5 1.9 4 1.2v2q0 .8-.8.8h-2C1.9 3 1.5 1.2 0 1.2S-1.9 3-1.2 4h-2q-.8 0-.8-.8v-2C-3 1.9-1.2 1.5-1.2 0S-3-1.9-4-1.2Z';
+/** A small thing cut out as a sticker: once more under itself in white, a little larger (the pieces won with the album, D-255). */
+export const stuck = (d: string, fill: string) => <>{at(0, 0, p(d, WHITE), 0, 1.55)}{p(d, fill)}</>;
