@@ -33,6 +33,7 @@ export const STACK_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 
 export const stackModule: GameModule = {
   eases: true,
+  friend: () => import('./friend'),
   Game: StackGame,
   levels: STACK_LEVELS,
   units: [

@@ -38,7 +38,7 @@ export function lastWon(data: GamificationData, gameId: string): string | null {
 
 /** Whether an open level of the game has beaten the child so often that all the help there is has been given. */
 export const isStuck = (data: GamificationData, gameId: string): boolean =>
-  Object.values(data.games[gameId]?.levels ?? {}).some((l) => !l.completed && (l.help ?? 0) >= MAX_LEVEL_HELP);
+  Object.values(data.games[gameId]?.levels ?? {}).some((l) => !l.completed && !l.skipped && (l.help ?? 0) >= MAX_LEVEL_HELP);
 
 /**
  * A game that asks for no hearts, for the screen that says there are none: the one of them played last, else, beside a

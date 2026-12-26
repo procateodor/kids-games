@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
+import { selectAutoHints, useSettings } from '@/platform/settings/settingsStore';
 import { TAU, clamp01, easeInOut, slab } from './canvas';
 import { readPad } from './gamepad';
 
@@ -28,6 +29,8 @@ export class FirstKeys {
   /** Whether there is anything to show in this run at all: a game looks no further when not. */
   on = false;
   private done = false;
+  /** For the whole run, and play never stands still for it: the sign for a child who has lost here again and again (D-274). */
+  private helping = false;
   private need: Way | null = null;
   private since = 0;
   private pressed = false;
@@ -43,8 +46,8 @@ export class FirstKeys {
   /** `press`: a finger rests on the board (a pedal, a puff); otherwise it strokes the board the way it wants to go. */
   constructor(private readonly press: boolean) {}
 
-  /** A new run: `on` when this is the first level and it has not been won. */
-  begin(on: boolean): void { this.on = on && !this.done; this.need = null; this.pressed = this.waits = false; }
+  /** A new run: `on` when this is the first level and it has not been won; `helping`: a level lost again and again. */
+  begin(on: boolean, helping = false): void { this.helping = helping && !(on && !this.done); this.on = this.helping || (on && !this.done); this.need = null; this.pressed = this.waits = false; }
 
   /** What the child plays with now (a gamepad's keys are read by the game, so the game says that one: `pad`). */
   with(by: 'touch' | 'keys' | 'pad'): void { this.by = by; }
@@ -54,7 +57,7 @@ export class FirstKeys {
   did(way: Way): void {
     this.pressed = this.answered = true;
     this.waits = false;
-    if (this.on && way === this.need) { this.done = true; this.on = false; }
+    if (this.on && !this.helping && way === this.need) { this.done = true; this.on = false; }
   }
 
   /**
@@ -67,7 +70,7 @@ export class FirstKeys {
     this.waits = false;
     if (!need || this.by === 'pad') return;
     const age = now - this.since;
-    this.waits = nowOrNever ? !this.answered : !this.pressed && age >= PATIENCE_MS;
+    this.waits = this.helping ? false : nowOrNever ? !this.answered : !this.pressed && age >= PATIENCE_MS;
     const k = still ? 0.5 : (age % CYCLE_MS) / CYCLE_MS;
     ctx.save();
     ctx.globalAlpha = still ? 1 : clamp01(age / 200);
@@ -124,6 +127,9 @@ function arrow(ctx: CanvasRenderingContext2D, way: Way, x: number, y: number, r:
   ctx.restore();
 }
 
+/** The signs come back after two losses at a level, or after four where little help is asked for („Ajutor în joc”). */
+const signsAfter = (tries: number): boolean => tries >= (selectAutoHints(useSettings.getState()) ? 2 : 4);
+
 /** A game's first key, listening for what the child plays with. Call `start` for each run, and `keys.pad()` where a gamepad steers. */
 export function useFirstKeys(gameId: string, levelId: string | undefined, coarse: boolean, autopilot: boolean, press = false): { keys: FirstKeys; start(): void } {
   const [keys] = useState(() => new FirstKeys(press));
@@ -135,6 +141,9 @@ export function useFirstKeys(gameId: string, levelId: string | undefined, coarse
     window.addEventListener('keydown', key, true);
     return () => { window.removeEventListener('pointerdown', finger, true); window.removeEventListener('keydown', key, true); };
   }, [keys, coarse]);
-  const start = () => keys.begin(levelId === 'u1-1' && !autopilot && !selectLevelRecord(useGamificationStore.getState().data, gameId, levelId)?.completed);
+  const start = () => {
+    const level = levelId && !autopilot ? selectLevelRecord(useGamificationStore.getState().data, gameId, levelId) : null;
+    keys.begin(levelId === 'u1-1' && !autopilot && !level?.completed, !!level && !level.completed && signsAfter(level.tries ?? 0));
+  };
   return { keys, start };
 }

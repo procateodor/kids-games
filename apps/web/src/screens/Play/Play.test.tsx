@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeartHint, LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
+import { HeartHint, LastHeart, LostAid, RivalPassed, endlessRun } from '@/games/kit/help';
 import { HudRewards } from '@/games/kit/Hud';
 import { PauseMenu } from '@/games/kit/Overlays';
 import { StandardIntro } from '@/games/kit/panels';
@@ -75,6 +75,59 @@ describe('an achievement', () => {
     const named = document.querySelector('[data-feat]')!.getAttribute('data-feat');
     expect(lastWonThere()).not.toContain(named);
     forgetPassed();
+  });
+});
+
+describe('a level lost again and again (D-274)', () => {
+  const tried = (tries: number) => act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: { 'u1-1': { stars: 0 as const, bestScore: 1, completed: false, plays: tries, lost: true as const, help: 1, tries } }, endlessBest: {} } } } }));
+  const Aided = (p: GameProps) => { const aid = use(LostAid); return <><Stub {...p} /><p data-aid="">{aid && `${aid.tries} ${aid.skip ? 'round' : ''} ${aid.other?.title ?? ''}`.trim()}</p>{aid?.skip && <button onClick={aid.skip}>round</button>}</>; };
+  const aid = () => document.querySelector('[data-aid]')!.textContent;
+  const game1 = () => useGamificationStore.getState().data.games.sarpele!;
+
+  it('has the way round and another game from the fourth loss on, and going round opens the next level, for nothing', () => {
+    tried(2);
+    open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Aided });
+    press('lose');
+    expect(aid()).toBe('3');
+    press('lose');
+    expect(aid()).toMatch(/^4 round \S/);
+    const gems = useGamificationStore.getState().data.gems;
+    press('round');
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
+    expect(game1().levels['u1-1']).toMatchObject({ completed: false, skipped: true, stars: 0 });
+    expect(useGamificationStore.getState().data.gems).toBe(gems);
+  });
+
+  it('has no way round the last level, where there is nothing to go on to', () => {
+    const won = { stars: 1 as const, bestScore: 1, completed: true, plays: 1 };
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: { 'u1-1': won, 'u1-2': won, 'u1-3': { ...won, stars: 0, completed: false, tries: 9 } }, endlessBest: {} } } } }));
+    open('/joaca/sarpele/nivel/u1-3', { ...module(), Game: Aided });
+    expect(aid()).toMatch(/^9 {2}\S/);
+  });
+
+  it('is won whole, and the friend is proud', () => {
+    tried(5);
+    open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Aided });
+    press('win');
+    expect(game1().levels['u1-1']).toMatchObject({ completed: true, stars: 3 });
+    expect(game1().levels['u1-1']!.tries).toBeUndefined();
+    expect(aid()).toBe('');
+  });
+
+  it('counts leaving a level that cannot be lost after a while as a try, and a glance at it as none', () => {
+    const clock = vi.spyOn(Date, 'now');
+    const start = Date.now();
+    const m = { ...module(), Game: Aided, gentle: true as const };
+    const one = open('/joaca/sarpele/nivel/u1-1', m);
+    clock.mockReturnValue(start + 5_000);
+    press('exit');
+    expect(useGamificationStore.getState().data.games.sarpele).toBeUndefined();
+    one.unmount();
+    open('/joaca/sarpele/nivel/u1-1', m);
+    clock.mockReturnValue(start + 60_000);
+    press('exit');
+    expect(game1().levels['u1-1']).toMatchObject({ tries: 1, plays: 0, completed: false });
+    clock.mockRestore();
   });
 });
 

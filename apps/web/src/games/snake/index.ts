@@ -82,6 +82,7 @@ export const SNAKE_LAYOUT: readonly UnitLayout[] = SNAKE_UNITS.map((u) => ({
  */
 export const snakeModule: GameModule = {
   eases: true,
+  friend: () => import('./friend'),
   Game: SnakeGame,
   levels: SNAKE_LEVELS,
   units: [

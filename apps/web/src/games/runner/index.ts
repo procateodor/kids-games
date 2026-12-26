@@ -34,6 +34,7 @@ export const RUNNER_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 
 export const runnerModule: GameModule = {
   eases: true,
+  friend: () => import('./friend'),
   Game: RunnerGame,
   levels: RUNNER_LEVELS,
   units: [

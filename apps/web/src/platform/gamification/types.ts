@@ -37,6 +37,13 @@ export interface LevelRecord {
    * out what it does not know, so there the help is forgotten and nothing else.
    */
   help?: number;
+  /**
+   * How often the child has tried since it was last won, without winning (D-274): the losses, and in a game that cannot be
+   * lost the times it was left after a while of play. From `SKIP_AFTER` on, the way round is offered.
+   */
+  tries?: number;
+  /** Passed by: the next level opens, this one keeps its place on the path and gives nothing; gone once it is won. */
+  skipped?: true;
 }
 
 export interface GameRecord {

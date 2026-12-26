@@ -198,6 +198,7 @@ const ro: GamesStrings = {
     start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
     lockedHint: 'Termină nivelurile de dinainte și se deschide și acesta.', chestDetail: 'O surpriză te așteaptă', aim: 'Țintește 3 stele', stars: (n) => `${n} din 3 stele`,
     states: { locked: 'blocat', available: 'deschis', current: 'urmează acum', completed: 'terminat', perfect: 'terminat cu trei stele' },
+    later: { state: 'te așteaptă, îl joci când vrei', line: 'Te așteaptă aici, îl joci când vrei' },
   },
   endless: {
     title: 'Fără sfârșit',
@@ -400,6 +401,7 @@ const en: GamesStrings = {
     start: 'Start', open: 'Open', replay: 'Play again', locked: 'Locked',
     lockedHint: 'Finish the levels before it and this one opens too.', chestDetail: 'A surprise is waiting', aim: 'Go for 3 stars', stars: (n) => `${n} of 3 stars`,
     states: { locked: 'locked', available: 'open', current: 'up next', completed: 'done', perfect: 'done with three stars' },
+    later: { state: 'waiting for you, play it any time', line: 'Waiting for you here, play it any time' },
   },
   endless: {
     title: 'Endless',

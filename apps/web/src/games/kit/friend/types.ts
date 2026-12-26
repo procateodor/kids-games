@@ -1,4 +1,6 @@
 import type { ComponentType } from 'react';
+import type { Locale } from '../types';
+import type { FilmOf } from './film';
 import type { Rules } from './stuck';
 
 /** A place on the board, in CSS pixels from the top left corner of its box (`data-board-box`). `r`: how large a thing lies there. */
@@ -25,13 +27,15 @@ export interface Friend<S = any, E = any, L = any> { // eslint-disable-line @typ
   sign?: 'own' | ((s: S, box: HTMLElement, layout: L) => readonly Point[] | null);
   /** The key of a tip that is true now (`tips.*.ts`), or null. Asked at step 2, and once more at step 3 in a game with `ownKey` (`sort.free`). */
   tip?(s: S): string | null;
+  /** Its tips' words, where they are not with the others' (`tips.board.*.ts`). */
+  tips?: Record<Locale, Tips>;
   /** Whether there is something to show now: asked before the key is offered. Left out: `show` is there. */
   can?(s: S): boolean;
   show?(s: S, box: HTMLElement, layout: L): Showing | null | Promise<Showing | null>;
   /** The game's own hint key is „Arată-mi”: it glows by itself from `stage.step` 3 on, calls `stage.show` when pressed, and the bubble has no key. */
   ownKey?: true;
   /** A game that moves: the friend plays a few seconds of the place where the child lost, in a picture of its own (kit/friend/Film.tsx). */
-  film?: import('./film').FilmOf<S>;
+  film?: FilmOf<S>;
 }
 
 /** A tip's words: one line of 6 to 10 words, the same for every way to play or one for each. */
