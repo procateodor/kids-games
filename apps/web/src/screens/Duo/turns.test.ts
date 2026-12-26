@@ -45,10 +45,17 @@ it('the games both can play at the same time are marked so on the pages that lea
 });
 
 it('two on one tablet are told apart, and neither goes without a lily', () => {
-  const { marks } = atOnce(ruleOf('sarpele')!);
-  for (const pace of ['calm', 'classic', 'turbo'] as const) {
+  // a weak round and a good one of simulated children, at each pace
+  const rounds = {
+    sarpele: { calm: [150, 1400], classic: [150, 1400], turbo: [150, 1400] },
+    culesul: { calm: [540, 1380], classic: [940, 3190], turbo: [710, 3280] },
+    zidul: { calm: [120, 350], classic: [130, 530], turbo: [180, 620] },
+  };
+  for (const [id, at] of Object.entries(rounds)) for (const pace of ['calm', 'classic', 'turbo'] as const) {
+    const { marks } = atOnce(ruleOf(id)!);
+    const [weak, good] = at[pace] as [number, number];
     expect(liliesFor(marks[pace], 0)).toBe(1);
-    expect(liliesFor(marks[pace], 1400) - liliesFor(marks[pace], 150)).toBeGreaterThanOrEqual(2);
+    expect(liliesFor(marks[pace], good) - liliesFor(marks[pace], weak), `${id} ${pace}`).toBeGreaterThanOrEqual(2);
   }
   expect(atOnce(ruleOf('goana')!)).toBe(ruleOf('goana'));
 });

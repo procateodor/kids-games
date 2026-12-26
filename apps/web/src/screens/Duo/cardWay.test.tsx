@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGamificationStore } from '@/platform/gamification';
 import { DuoCard } from './DuoCard';
 import { DuoGames } from './DuoGames';
+import { TURNS } from './turns';
 
 const GAME = { id: 'sarpele', slug: 'sarpele' };
 const show = (game?: typeof GAME) => render(<MemoryRouter><DuoCard game={game} locale="ro" still={false} /></MemoryRouter>);
@@ -28,8 +29,10 @@ describe('two who can play at the same time', () => {
   it('the list marks the games that can, by a sign and in words', () => {
     tablet();
     render(<MemoryRouter><DuoGames /></MemoryRouter>);
-    expect(document.querySelectorAll('[data-at-once]')).toHaveLength(2);
-    expect(screen.getAllByRole('link', { name: /Amândoi deodată/ })).toHaveLength(2);
+    const many = Object.values(TURNS).filter((rule) => rule.both).length;
+    expect(many).toBeGreaterThanOrEqual(4);
+    expect(document.querySelectorAll('[data-at-once]')).toHaveLength(many);
+    expect(screen.getAllByRole('link', { name: /Amândoi deodată/ })).toHaveLength(many);
     cleanup();
     vi.stubGlobal('innerWidth', 390);
     render(<MemoryRouter><DuoGames /></MemoryRouter>);
