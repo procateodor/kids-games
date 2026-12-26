@@ -26,6 +26,15 @@ test('endless counts the spoiled orders down to none, and only then is it over',
   expect([...seen]).toEqual([3, 2, 1, 0]);
 });
 
+test('the star for goes in a row does not count things: a thing has several lines, so it often asks for more than lie on the table', () => {
+  expect(LEVELS.some((l) => l.streak > l.things.length)).toBe(true);
+  for (const locale of ['ro', 'en'] as const) {
+    const t = STRINGS[locale];
+    const verb = t.goal(5, 1).split(' ')[0]!;
+    for (const l of LEVELS) expect(t.starStreak(l.streak).split(' ')).not.toContain(verb);
+  }
+});
+
 describe('Snap! on the page', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
