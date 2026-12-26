@@ -38,8 +38,6 @@ export interface GuardiansStrings extends ShellStrings {
   lost: { title: string; hint: string };
   intro: { rocket: string; pilot: string; clouds: string; camp: string; campAbout: string; drops: (n: number) => string };
   gave: (drops: number) => string;
-  /** After a stage lost, with raindrops enough for a part: where the help is. */
-  partWaits: (drops: number) => string;
   stats: ShellStrings['stats'] & { drops: string };
   boardLabel: (p: { wave: number; waves: number; left: number; bubbles: number; power: number; beam: string; flashes: number; score: number; boss: string; paused: boolean }) => string;
 }
@@ -91,7 +89,6 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     lost: { title: 'Racheta plutește spre casă', hint: 'Privește ce cade, nu norii: dungile luminate și drumurile cu puncte îți spun dinainte pe unde vine ceva. Sclipirea soarelui curăță tot.' },
     intro: { rocket: 'Racheta', pilot: 'Pilotul', clouds: 'Norii acestui cer', camp: 'Hangarul', campAbout: 'Rachete, piloți, piese și harta stelelor', drops: (n) => roCount(n, 'strop', 'stropi') },
     gave: (n) => `Ai adus acasă ${roCount(n, 'strop', 'stropi')} pentru hangar.`,
-    partWaits: (n) => `Ai ${roCount(n, 'strop', 'stropi')}: în hangar îți poți face racheta mai bună.`,
     stats: { ...shell.ro.stats, drops: 'Stropi' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>
       `${paused ? 'Pauză. ' : ''}Cerul jocului. ${waves ? `Valul ${wave} din ${waves}` : `Valul ${wave}`}${boss ? `: ${boss}` : `, ${left === 1 ? 'a rămas un nor' : `au rămas ${roCount(left, 'nor', 'nori')}`}`}. ${roCount(bubbles, 'balon-scut', 'baloane-scut')}. Raza: ${beam}, puterea ${power}. ${roCount(flashes, 'sclipire', 'sclipiri')}. ${roCount(score, 'punct', 'puncte')}.`,
@@ -140,7 +137,6 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     lost: { title: 'The rocket glides home', hint: 'Watch what falls, not the clouds: lit lanes and dotted paths tell you ahead where something is coming. The sun flash clears it all.' },
     intro: { rocket: 'Rocket', pilot: 'Pilot', clouds: 'This sky’s clouds', camp: 'The Hangar', campAbout: 'Rockets, pilots, parts and the star map', drops: (n) => enCount(n, 'raindrop', 'raindrops') },
     gave: (n) => `You brought home ${enCount(n, 'raindrop', 'raindrops')} for the hangar.`,
-    partWaits: (n) => `You have ${enCount(n, 'raindrop', 'raindrops')}: the hangar can make your rocket better.`,
     stats: { ...shell.en.stats, drops: 'Drops' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>
       `${paused ? 'Paused. ' : ''}The game’s sky. ${waves ? `Wave ${wave} of ${waves}` : `Wave ${wave}`}${boss ? `: ${boss}` : `, ${enCount(left, 'cloud', 'clouds')} left`}. ${enCount(bubbles, 'shield bubble', 'shield bubbles')}. Beam: ${beam}, power ${power}. ${enCount(flashes, 'sun flash', 'sun flashes')}. ${enCount(score, 'point', 'points')}.`,

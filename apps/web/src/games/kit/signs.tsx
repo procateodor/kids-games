@@ -11,17 +11,17 @@ import { cn } from '@poiana/ui';
 /** What a sign is about; each has its own colour, whatever the game. */
 const DISC = {
   /** Time, or that there is none. */
-  time: 'bg-blue-500 [--lip:var(--color-blue-700)]',
+  time: 'bg-blue-500',
   /** What a run is spent on: moves, turns, bubbles, letters. */
-  moves: 'bg-green-500 [--lip:var(--color-green-700)]',
+  moves: 'bg-green-500',
   /** What can still be lost before the run ends (one more chance is the same pink). */
-  lives: 'bg-pink-500 [--lip:var(--color-pink-600)]',
+  lives: 'bg-pink-500',
   /** A help. */
-  help: 'bg-purple-500 [--lip:var(--color-purple-700)]',
+  help: 'bg-purple-500',
   /** Something of this level alone: a rule, a prize, a visitor. */
-  news: 'bg-orange-500 [--lip:var(--color-orange-700)]',
+  news: 'bg-orange-500',
   /** Mistakes made. */
-  wrong: 'bg-red-500 [--lip:var(--color-red-700)]',
+  wrong: 'bg-red-500',
 } as const;
 
 /**
@@ -31,6 +31,6 @@ const DISC = {
 export function Sign({ icon: Icon, of }: { icon: ComponentType<{ className?: string; strokeWidth?: number }>; of: keyof typeof DISC }) {
   return (
     <Icon aria-hidden strokeWidth={3} data-sign={of}
-      className={cn('rounded-full border-[1.25px] border-transparent bg-clip-padding p-[3px] text-white shadow-none [background-image:linear-gradient(to_top,var(--lip)_1.5px,transparent_1.5px)]', DISC[of])} />
+      className={cn('rounded-full border-[1.25px] border-transparent bg-clip-padding p-[3px] text-white shadow-none [background-image:linear-gradient(to_top,rgb(0_0_0/0.25)_1.5px,transparent_1.5px)]', DISC[of])} />
   );
 }

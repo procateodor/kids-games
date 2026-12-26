@@ -19,7 +19,7 @@ import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOOSTS, MAX_FLASHES, MAX_POWER, POWER_STEPS, STEP_MS, applyBoosts, createGame, flash, hold, multiplier, nudge, steerTo, tick } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
-import { applyRewards, lent, loadoutOf, partWaits, readSave, type Save } from '../engine/save';
+import { applyRewards, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
 import type { BeamKind, GameEvent, GameState } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
@@ -31,16 +31,17 @@ import { STRINGS, type GuardiansStrings } from '../strings';
 import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
-import type { News, newsOf as NewsOf } from './news';
+import type { News, newsOf as NewsOf, waitsLine as WaitsLine } from './news';
 import { GuardiansSound } from './sound';
 
 export type GuardiansGameProps = GameProps;
 
 export const GAME_ID = 'paznicii';
 
-/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+/** What a win has to tell and whether the hangar has a part to give (ui/news.tsx), asked for as the game's file comes: neither is in the way of a start. */
 let newsOf: typeof NewsOf | null = null;
-void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
+let waitsLine: typeof WaitsLine | null = null;
+const newsComes = import('./news').then((m) => { newsOf = m.newsOf; waitsLine = m.waitsLine; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the hangar is first opened (they are not part of playing). */
 /** The sun flash's key over the picture, fetched only on a touch screen. */
@@ -104,7 +105,7 @@ function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
 function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      <CampLine camp={t.intro.camp} waits={!!partWaits(save)} onCamp={onCamp}
+      <CampLine camp={t.intro.camp} waits={!!waitsLine?.(save, locale)} onCamp={onCamp}
         art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />}
         lines={[
           <><span className="max-sm:sr-only">{t.intro.rocket}: </span><b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></>,
@@ -153,6 +154,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
   const [news, setNews] = useState<News | null>(null);
+  // (the start panel may be there before the news file: the hangar's sign is set as soon as it has come)
+  const [, setTold] = useState(false);
+  useEffect(() => { if (!waitsLine) void newsComes.then(() => setTold(true)); }, []);
   const session = useRef<Session<GameState, HudState> | null>(null);
   const bot = useRef<((s: GameState) => void) | null>(null);
   useEffect(() => {
@@ -381,6 +385,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
     double: { ...POWER.double, name: t.pill.double },
   }), [t, hud.beam, hud.power, hud.flashes]);
 
+  const waits = waitsLine?.(save, locale);
   const waves = level?.waves.length ?? 0;
   // behind the start panel the rocket may still change (a part bought in the hangar, another rocket): the board is
   // described as it stands now, not as it was when the run was made
@@ -427,9 +432,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: partWaits(save) ? `${t.partWaits(save.drops)} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
+          lost={{ heading: t.lost.title, hint: waits ? `${waits} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
-            more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
+            more: waits || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
           extra={news?.tile ?? { label: t.stats.drops, value: `+${gave}`, icon: <Droplet aria-hidden className="fill-current" />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

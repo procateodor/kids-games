@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { BackToPath, HeartWon, RivalPassed } from './help';
-import type { ResultWonProps } from './Overlays';
-import { Endless, Won } from './Results';
+import { bestLine, type ResultWonProps } from './Overlays';
+import { Endless, Lost, Won } from './Results';
 import { SHELL_STRINGS } from './strings';
 
 const t = SHELL_STRINGS.ro;
@@ -78,4 +78,11 @@ it('the friend of a result has room over their ears for the hop: the card scroll
   render(<Endless t={t} stars={3} score={10} xp={5} newBest best={4} still onRetry={() => {}} onExit={() => {}} />);
   expect(over()).toMatch(/max-sm:mt-1/);
   expect(over()).not.toMatch(/(^|[\s:])-mt-/);
+});
+
+test('a goal is written „3/8”, and a number of four digits has its point (D-268)', () => {
+  render(<Lost t={t} title="Gardul" heading="Gata" icon={null} hint="Mai încearcă." score={2334} goal={{ value: 3, max: 8, label: 'Mere' }} still onRetry={() => {}} onExit={() => {}} />);
+  expect(screen.getByText('3/8')).toBeInTheDocument();
+  expect(screen.getByText('2.334')).toBeInTheDocument();
+  expect(bestLine(t, 2334)).toBe('Record: 2.334');
 });

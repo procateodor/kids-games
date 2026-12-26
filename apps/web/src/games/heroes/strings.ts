@@ -169,7 +169,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     goalShort: 'Good mood',
     starAllUp: 'Nobody has to sit down for a rest',
     controlsKeys: 'Arrows and Enter place the team (B: best team). In the match, 1–5 or Space release the specials, A is auto, S is the speed.',
-    controlsTouch: 'Drag heroes onto the grid, or tap a hero and then a spot. In the match, tap the portrait that glows.',
+    controlsTouch: 'Drag heroes onto the grid, or tap one, then a spot. In the match, tap a glowing portrait.',
     floor: (n) => `Floor ${n}`,
     starLeft: (n) => `Time for the third star: ${n}`,
     columns: ['at the back', 'in the middle', 'in front'],

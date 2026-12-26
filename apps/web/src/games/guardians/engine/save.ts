@@ -1,4 +1,4 @@
-import { MAX_TIER, PARTS, PART_IDS, PART_PRICES, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS, type PartId, type PilotId, type RocketId } from './data';
+import { MAX_TIER, PARTS, PART_IDS, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS, type PartId, type PilotId, type RocketId } from './data';
 import type { Loadout } from './types';
 
 /**
@@ -123,9 +123,3 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
     },
   };
 }
-
-/** What the next tier of a part costs (null: it has them all). */
-export const partPrice = (save: Save, part: PartId): number | null => (save.parts[part] >= MAX_TIER ? null : PART_PRICES[save.parts[part]]!);
-
-/** Whether the raindrops kept would pay for a part now: what the hangar's key and card show with a small sign. */
-export const partWaits = (save: Save): boolean => PART_IDS.some((id) => (partPrice(save, id) ?? Infinity) <= save.drops);

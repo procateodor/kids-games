@@ -78,7 +78,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
         : (n === 0 ? 'Nu pierde niciun morcov' : n === 1 ? 'Pierde cel mult un morcov' : `Pierde cel mult ${roCount(n, 'morcov', 'morcovi')}`)
     ),
     controlsKeys: 'Fiecare vizuină are tasta ei, așezată ca pe tastatură (merg și cifrele). Săgețile mută cursorul, Spațiu gâdilă. P pune pauză.',
-    controlsTouch: 'Atinge cârtița când iese din vizuină. Nu atinge prietenii.',
+    controlsTouch: 'Atinge cârtițele, nu și prietenii.',
     carrots: 'morcovi',
     oops: (n, max) => `Prieteni atinși din greșeală: ${n} din ${max}`,
     wave: (n) => `Valul ${n}`,

@@ -155,7 +155,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     leavesGoal: (n, back) => `You have ${enCount(n, 'leaf', 'leaves')}: one falls when a try finds nothing${back ? `, one grows back with every ${back === 'word' ? 'word' : 'full board'}` : ''}.`,
     starMisses: (n) => `At most ${enCount(n, 'try', 'tries')} that find nothing`,
     starMore: (n, asks) => (n === 0 ? (asks ? `Press the light bulb ${asks === 1 ? 'once' : asks === 2 ? 'twice' : `${asks} times`} at most` : 'Do not press the light bulb') : `Put ${n === 1 ? 'one more word' : `${n} more words`} in the jar`),
-    controlsTouch: 'Draw through the letters, or tap them one by one and the last one twice. Tap a picture and it tells you about itself.',
+    controlsTouch: 'Draw through the letters, or tap them one by one, the last twice. Tap a picture to hear about it.',
     controlsKeys: 'Draw through the letters with the mouse, or type the word and press Enter. Backspace takes a letter back, Escape pauses.',
     leaves: 'leaves',
     sack: 'letters in the sack',

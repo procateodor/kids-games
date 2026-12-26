@@ -61,7 +61,7 @@ export const MOMENT_TIP: Text = t('De aici, în fiecare etapă un Mofturos se um
 /** How the Grumps stand in the stages that have a way of their own (levels.ts, `FORMS`), and what is good to do there. */
 export const FORM_TIPS = {
   same: t('Aici sunt toți la fel: ce merge cu unul merge cu toți.', 'They are all the same here: what works on one works on all.'),
-  sides: t('Rândul din mijloc e gol: ei vin pe sus și pe jos.', 'The middle row is empty: they come along the top and the bottom.'),
+  sides: t('Rândul din mijloc e gol: ei vin pe sus și pe jos.', 'The middle row is empty: they come along top and bottom.'),
   near: t('Stau strânși în față, iar în spate nu e nimeni. Pune-ți paznicul în față!', 'They crowd together in front, with nobody at the back. Put your guard in front!'),
   wall: t('Trei stau în față ca un zid, iar ceilalți vin din spatele lor. Scânteile care ajung la mai mulți sunt bune aici.', 'Three stand in front like a wall, and the others come from behind it. Specials that reach several are good here.'),
   few: t('Sunt numai trei, dar tare greu de urnit. Ai răbdare cu ei!', 'There are only three, but they are very hard to budge. Be patient with them!'),
