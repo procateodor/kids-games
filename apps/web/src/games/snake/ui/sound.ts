@@ -21,6 +21,10 @@ export class SnakeSound extends GameSound {
   }
   /** Two round notes that sink: „bleah”, never a buzzer. */
   poison() { this.tone(415, 0.15, { type: 'triangle', to: 330, gain: 0.08 }); this.tone(294, 0.2, { type: 'triangle', to: 196, delay: 0.13, gain: 0.09 }); }
+  /** A ring closed: a quick run round and up, and the light coming on. */
+  ring() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.055, gain: 0.13 })); this.tone(1568, 0.4, { type: 'sine', delay: 0.3, gain: 0.06 }); }
+  /** The apples' dance: two bars of a little round. */
+  dance() { [392, 494, 587, 494, 392, 494, 587, 784].forEach((f, i) => { this.tone(f, 0.13, { type: 'triangle', delay: i * 0.13, gain: 0.11 }); if (i % 2 === 0) this.tone(196, 0.1, { type: 'sine', delay: i * 0.13, gain: 0.08 }); }); }
   override power(kind?: PowerKind) {
     super.power();
     if (kind === 'shrink') this.tone(700, 0.2, { type: 'sine', to: 350, delay: 0.16, gain: 0.05 });

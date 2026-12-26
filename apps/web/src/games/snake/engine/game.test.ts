@@ -440,7 +440,7 @@ describe('power-ups', () => {
     const ev = tick(s);
     expect(ev).toContainEqual({ type: 'shrink', cut: 3 });
     expect(s.snake.length).toBe(3);
-    expect(s.power).toEqual({ slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 });
+    expect(s.power).toEqual({ slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0, ring: 0 });
   });
 
   test('double score doubles the points of a bite', () => {

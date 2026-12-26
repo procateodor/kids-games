@@ -6,6 +6,8 @@ import { DX, DY, type GameConfig, type GameState, type Item, type SnakeEvent } f
 import { BodyPath, drawGuard, drawHead, drawPortal, starPath, type HeadLook } from './actors';
 import { paintHedge, paintLawn, paintMeadow, paintWalls, paintWrapMarks, type FieldBox } from './field';
 import { SnakeLife, seats } from './life';
+import { RING_GLOW, drawClosed, drawTrail, ringSign } from './magic';
+import { crossing } from '../engine/game';
 import { crumple, dazed, recoil } from './crumple';
 import { mixRGB, rgb, type Palette } from './palette';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
@@ -124,6 +126,10 @@ export class SnakeRenderer {
   shakeHead(now: number): void { this.noAt = now; }
   private noAt = -1e9;
   /** Where the head was drawn last. */
+  /** The ring closed last, as places on the canvas, and when. */
+  private closed: { cells: number[]; line: number[]; at: number } | null = null;
+  /** Where a dancing apple is drawn: it glides to the cell it has stepped to. */
+  private readonly glide = new Map<number, [number, number]>();
   private headX = 0;
   private headY = 0;
   private headAngleSet = false;
@@ -180,6 +186,8 @@ export class SnakeRenderer {
     this.pal = inPlace(this.base, this.place);
     this.layerDirty = true;
     this.bornAt.clear();
+    this.glide.clear();
+    this.closed = null;
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     for (const r of this.rings) r.on = false;
@@ -354,6 +362,15 @@ export class SnakeRenderer {
           this.ring(this.cx(e.to), this.cy(e.to), color, now, 1.6, 500);
           break;
         }
+        case 'ring': {
+          const flat = (cells: readonly number[]) => cells.flatMap((c) => [this.cx(c), this.cy(c)]);
+          this.closed = { cells: flat(e.cells), line: flat(e.loop), at: now };
+          this.popupByHead(s.snake[0]!, s.dir, e.points, `+${e.points}`, pal.power.ring, now, true);
+          break;
+        }
+        case 'dance':
+          for (const c of e.cells) this.burst(this.cx(c), this.cy(c), pal.gold, 2, 2.4);
+          break;
         case 'spawn':
           this.bornAt.set(e.item.id, now);
           break;
@@ -451,7 +468,11 @@ export class SnakeRenderer {
 
     this.stir(s, now);
     this.drawPortals(now);
-    for (const it of s.items) this.drawItem(it, s, now);
+    const still = this.reducedMotion;
+    const at = (cells: readonly number[]) => cells.flatMap((c) => [this.cx(c), this.cy(c)]);
+    if (this.closed && now - this.closed.at < RING_GLOW) drawClosed(ctx, this.closed.cells, this.closed.line, this.cell, this.pal.power.ring, this.pal.gold, now - this.closed.at, still);
+    if (s.trail.length && s.status === 'playing') drawTrail(ctx, at(s.trail), this.cell, this.pal.power.ring, still ? 0 : now);
+    for (const it of s.items) this.drawItem(it, s, now, dt);
     this.drawPatrollers(s, a, now);
     if (s.status === 'lost' && s.cause !== 'time') this.drawCrash(s, now);
     this.drawSnake(s, prev, a, now, dt);
@@ -523,14 +544,21 @@ export class SnakeRenderer {
     return Math.max(0.01, easeOutBack(t));
   }
 
-  private drawItem(it: Item, s: GameState, now: number) {
+  private drawItem(it: Item, s: GameState, now: number, dt: number) {
     const ctx = this.ctx;
     const pal = this.pal;
     const cell = this.cell;
     const still = this.reducedMotion;
-    const x = this.cx(it.cell);
+    let x = this.cx(it.cell);
     // a gentle bob and sway, the same for every game's things (kit/collectibles.ts, D-179)
-    const y = this.cy(it.cell) + bob(now, it.id, still) * cell * 0.04;
+    let y = this.cy(it.cell) + bob(now, it.id, still) * cell * 0.04;
+    if (it.dance && !still) {
+      const g = this.glide.get(it.id) ?? [x, y];
+      const k = Math.min(1, dt * 9);
+      g[0] += (x - g[0]) * k; g[1] += (y - g[1]) * k;
+      this.glide.set(it.id, g);
+      x = g[0]; y = g[1] - Math.abs(Math.sin(now / 170 + it.id * 1.3)) * cell * 0.2;
+    }
     let scale = this.popIn(it, now);
     // items about to go fade in and out, softly, in their last two seconds, and shrink away at the end
     if (it.expiresMs && it.kind !== 'poison') {
@@ -559,7 +587,7 @@ export class SnakeRenderer {
         drawGlints(ctx, 0, 0, r, now, it.id, still, this.sprites.palette.glint);
         break;
       // the shared round token (kit/token.ts), its sign white
-      case 'power': this.sprites.drawToken(ctx, 0, 0, cell * 0.4, it.power!, pal.power[it.power!], '#ffffff'); break;
+      case 'power': this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'ring' ? 0.45 : 0.4), it.power === 'ring' ? ringSign : it.power!, pal.power[it.power!], '#ffffff'); break;
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -672,10 +700,20 @@ export class SnakeRenderer {
     // them as a wave, a win keeps them dancing in colours
     const spot = cell * 0.105;
     const passing = (i: number) => !held && (broken(i - 1) || broken(i)); // a piece passing a portal is half on each side
-    ctx.fillStyle = this.pal.snakeSpot;
-    ctx.beginPath();
-    for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot, 0, TAU); }
-    ctx.fill();
+    if (s.status === 'playing' && crossing(s)) {
+      // while it may go across itself its spots are big and of every colour
+      const hues = this.pal.portals;
+      for (let i = 1; i < n - 1; i++) {
+        if (passing(i)) continue;
+        ctx.fillStyle = [this.pal.power.ring, this.pal.gold, hues[0]!, hues[2]!, hues[1]!][(i + (still ? 0 : Math.floor(now / 160))) % 5]!;
+        ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * 1.75, 0, TAU); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = this.pal.snakeSpot;
+      ctx.beginPath();
+      for (let i = 1; i < n - 1; i++) if (!passing(i)) { ctx.moveTo(px[i]! + spot, py[i]!); ctx.arc(px[i]!, py[i]!, spot, 0, TAU); }
+      ctx.fill();
+    }
     // every ten pieces a ring of a new colour: how long a long run has made it
     if (cfg.mode === 'endless') for (let i = this.marks.every; i < n - 1; i += this.marks.every) {
       if (passing(i)) continue;

@@ -22,6 +22,10 @@ export interface SnakeStrings extends ShellStrings {
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
   poisoned: string;
+  /** A ring closed; the apples come to dance, and the longer line for a screen reader. */
+  ringed: string;
+  dance: string;
+  dancing: string;
   combo: (m: number) => string;
   boardLabel: (p: { length: number; score: number; goal: string | null; paused: boolean }) => string;
   announce: ShellStrings['announce'] & { power: (name: string) => string };
@@ -65,9 +69,13 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
       shield: { name: 'Scut', about: 'Te apără de o lovitură.' },
       shrink: { name: 'Foarfecă', about: 'Coada se scurtează cu trei.' },
       double: { name: 'Puncte duble', about: 'Fiecare mușcătură valorează dublu.' },
+      ring: { name: 'Cerc fermecat', about: 'Încercuiește ceva cu urma ta și e al tău.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
     poisoned: 'Otravă!',
+    ringed: 'Ce cerc!',
+    dance: 'Hora merelor!',
+    dancing: 'Hora merelor! Cât dansează, poți trece peste tine.',
     combo: (m) => `Combo x${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Tabla de joc${paused ? ', în pauză' : ''}. Șarpele are lungimea ${length}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -108,9 +116,13 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
       shield: { name: 'Shield', about: 'Saves you from one crash.' },
       shrink: { name: 'Scissors', about: 'Your tail gets three shorter.' },
       double: { name: 'Double points', about: 'Every bite is worth twice as much.' },
+      ring: { name: 'Magic ring', about: 'Go round a thing with your trail and it is yours.' },
     },
     shieldBroke: 'The shield saved you!',
     poisoned: 'Poison!',
+    ringed: 'What a ring!',
+    dance: 'The apples dance!',
+    dancing: 'The apples dance! While they do, you can go across yourself.',
     combo: (m) => `Combo x${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Game board${paused ? ', paused' : ''}. The snake is ${length} long. Score ${score}.${goal ? ` ${goal}` : ''}`,

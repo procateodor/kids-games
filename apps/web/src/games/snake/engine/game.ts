@@ -13,7 +13,11 @@ import {
  * give the same run. `tick` mutates the state in place (no allocations beyond the events of the tick).
  */
 
-export const POWER_MS: Record<TimedPower, number> = { slow: 6000, ghost: 5000, magnet: 8000, shield: 15000, double: 8000 };
+export const POWER_MS: Record<TimedPower, number> = { slow: 6000, ghost: 5000, magnet: 8000, shield: 15000, double: 8000, ring: 12000 };
+/** A ring closed is worth so much for every cell inside it, up to so many cells. */
+export const RING = { points: 10, most: 30 } as const;
+/** The apples' dance in a long run: after how many bites the first and each next one, how many dance, for how long, and a step every so many of the snake's. */
+export const DANCE = { first: 12, every: 20, apples: 5, ms: 12000, step: 3, slow: 1.35, after: 1500 } as const;
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
 export const GOLDEN_MS = 6000;
@@ -61,13 +65,14 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0,
     maxCombo: 0,
     comboUntilMs: 0,
-    power: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
-    powerFrom: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0 },
+    power: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0, ring: 0 },
+    powerFrom: { slow: 0, ghost: 0, magnet: 0, shield: 0, double: 0, ring: 0 },
     graceUsed: false,
     spare: 0,
     held: false,
     restUntilMs: 0,
     nextPowerMs: cfg.powerUps.length ? Math.round(cfg.powerEveryMs * 0.6) : NEVER,
+    trail: [], dance: null, freeUntilMs: 0, nextDance: cfg.mode === 'endless' ? DANCE.first : NEVER,
   };
   for (const g of cfg.gems) s.items.push({ id: s.nextId++, kind: 'gem', cell: g, bornMs: 0, expiresMs: 0 });
   const sink: SnakeEvent[] = [];
@@ -133,7 +138,8 @@ export function computeStepMs(s: GameState): number {
   const { startMs, minMs, perLenMs } = s.cfg.speed;
   const grown = Math.max(0, s.snake.length - s.cfg.startLength);
   const base = Math.max(minMs, startMs - perLenMs * grown);
-  return Math.round(base * (s.power.slow ? SLOW_FACTOR : 1));
+  // (while the apples dance the snake takes its time too, unless it is slower still)
+  return Math.round(base * (s.power.slow ? SLOW_FACTOR : s.dance ? DANCE.slow : 1));
 }
 
 export interface Target { cell: number; edge: boolean; via: 'move' | 'wrap' | 'portal'; portalFrom: number }
@@ -165,12 +171,15 @@ export function bodyCovers(s: GameState, cell: number): boolean {
 
 const patrollerAt = (s: GameState, cell: number) => s.patrollers.some((p) => p.cell === cell);
 
+/** Whether the snake may go across itself now: under the ring's power, and while the apples dance and a moment after. */
+export const crossing = (s: GameState): boolean => s.power.ring > 0 || s.dance !== null || s.timeMs < s.freeUntilMs;
+
 /** What a step onto `t` would hit, or null. Ghosts pass through everything. */
 function hazardOf(s: GameState, t: Target): CrashCause | null {
   if (s.power.ghost) return null;
   if (t.edge) return 'wall';
   if (s.cfg.walls[t.cell]) return 'wall';
-  if (bodyCovers(s, t.cell)) return 'self';
+  if (!crossing(s) && bodyCovers(s, t.cell)) return 'self';
   if (patrollerAt(s, t.cell)) return 'hazard';
   return null;
 }
@@ -192,7 +201,10 @@ export function tick(s: GameState): SnakeEvent[] {
   for (const p of TIMED_POWERS) {
     if (!s.power[p] || s.power[p] > t) continue;
     if (p === 'ghost' && headInSolid(s)) { s.power.ghost = t + s.stepMs; continue; }
+    // (nor does the ring's end leave it lying across itself)
+    if (p === 'ring' && s.snake.indexOf(s.snake[0]!, 1) > 0) { s.power.ring = t + s.stepMs; continue; }
     s.power[p] = 0;
+    if (p === 'ring') s.trail = [];
     ev.push({ type: 'powerEnd', power: p });
   }
   if (s.combo && t > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
@@ -211,6 +223,10 @@ export function tick(s: GameState): SnakeEvent[] {
   }
 
   for (const p of s.patrollers) movePatroller(s, p);
+  danceOn(s, ev);
+  // (nor does it end while the snake lies across itself)
+  if (s.dance) s.freeUntilMs = s.timeMs + DANCE.after;
+  else if (s.freeUntilMs > s.timeMs && s.freeUntilMs - s.timeMs <= s.stepMs && s.snake.indexOf(s.snake[0]!, 1) > 0) s.freeUntilMs += s.stepMs;
 
   const turn = s.queue.shift();
   if (turn !== undefined && turn !== opposite(heading(s))) s.dir = turn;
@@ -262,6 +278,7 @@ export function tick(s: GameState): SnakeEvent[] {
   const bite = s.items.findIndex((it) => it.cell === target.cell);
   if (bite >= 0) eat(s, bite, ev);
   if (s.power.magnet) pull(s, ev);
+  if (s.power.ring) draw(s, target.via === 'move', ev);
 
   if (s.cfg.powerUps.length && t >= s.nextPowerMs && !s.items.some((it) => it.kind === 'power')) {
     const kind = nextPower(s);
@@ -322,9 +339,9 @@ function eat(s: GameState, index: number, ev: SnakeEvent[]) {
       const points = doubled(s, POINTS[it.kind] * m);
       s.score += points;
       s.foodEaten++;
-      s.pendingGrowth += GROWTH[it.kind];
+      if (!it.dance) s.pendingGrowth += GROWTH[it.kind];
       ev.push({ type: 'eat', item: it.kind, cell: it.cell, points, multiplier: m });
-      if (it.kind === 'apple') {
+      if (it.kind === 'apple' && !it.dance) {
         spawnItem(s, 'apple', ev);
         if (s.cfg.goldenChance && !s.items.some((o) => o.kind === 'golden') && rand(s) < s.cfg.goldenChance) spawnItem(s, 'golden', ev);
       }
@@ -358,9 +375,92 @@ function eat(s: GameState, index: number, ev: SnakeEvent[]) {
       else {
         s.power[p] = t + POWER_MS[p];
         s.powerFrom[p] = t;
+        if (p === 'ring') s.trail = [];
       }
       break;
     }
+  }
+}
+
+/** The ring's line: the head's new cell goes on it, and where it meets itself again the ring is closed. */
+function draw(s: GameState, on: boolean, ev: SnakeEvent[]) {
+  const head = s.snake[0]!;
+  // (a jump, through a portal or round the edge, begins it anew)
+  if (!on) s.trail = [];
+  const from = s.trail.indexOf(head);
+  if (from < 0) { s.trail.push(head); return; }
+  const loop = s.trail.slice(from);
+  const cells = inside(s.cfg, loop);
+  s.trail = s.trail.slice(0, from + 1);
+  if (!cells.length) return;
+  s.trail = [head];
+  const points = doubled(s, RING.points * Math.min(RING.most, cells.length));
+  s.score += points;
+  ev.push({ type: 'ring', loop, cells, points });
+  // everything in it is the snake's; the poison is not, and goes elsewhere
+  for (const it of s.items.filter((o) => cells.includes(o.cell))) {
+    const i = s.items.indexOf(it);
+    if (it.kind !== 'poison') { eat(s, i, ev); continue; }
+    s.items.splice(i, 1);
+    ev.push({ type: 'expire', item: it });
+    spawnItem(s, 'poison', ev);
+  }
+}
+
+/** The floor inside a closed line: what cannot be reached from the edge without crossing it. */
+export function inside(cfg: GameConfig, loop: readonly number[]): number[] {
+  const { w, h, walls } = cfg;
+  // a border of one cell round the board, to come in from
+  const W = w + 2;
+  const seen = new Uint8Array(W * (h + 2));
+  for (const c of loop) seen[(Math.floor(c / w) + 1) * W + (c % w) + 1] = 1;
+  const stack = [0];
+  seen[0] = 1;
+  while (stack.length) {
+    const c = stack.pop()!;
+    const x = c % W;
+    for (const [d, ok] of [[1, x < W - 1], [-1, x > 0], [W, true], [-W, true]] as const) {
+      const n = c + d;
+      if (ok && n >= 0 && n < seen.length && !seen[n]) { seen[n] = 1; stack.push(n); }
+    }
+  }
+  const cells: number[] = [];
+  for (let c = 0; c < w * h; c++) if (!walls[c] && !seen[(Math.floor(c / w) + 1) * W + (c % w) + 1]) cells.push(c);
+  return cells;
+}
+
+/** The apples' dance: it begins on a free square of four by four away from the head, goes round, and ends by itself. */
+function danceOn(s: GameState, ev: SnakeEvent[]) {
+  const { w, h, walls, portal } = s.cfg;
+  if (s.dance) {
+    const { cells } = s.dance;
+    const all = s.items.filter((it) => it.dance);
+    if (!all.length || s.timeMs >= s.dance.until) { s.dance = null; return; }
+    if (s.tick % DANCE.step) return;
+    const to = all.map((it) => cells[(cells.indexOf(it.cell) + 1) % cells.length]!);
+    // (they wait while the snake, or anything else, is in their way)
+    if (to.some((c) => c < 0 || s.snake.includes(c) || s.items.some((o) => !o.dance && o.cell === c))) return;
+    all.forEach((it, i) => { it.cell = to[i]!; });
+    return;
+  }
+  if (s.foodEaten < s.nextDance) return;
+  const head = s.snake[0]!;
+  for (let tries = 0; tries < 12; tries++) {
+    const x0 = 1 + randInt(s, w - 5);
+    const y0 = 1 + randInt(s, h - 5);
+    if (Math.abs(x0 + 1.5 - (head % w)) + Math.abs(y0 + 1.5 - Math.floor(head / w)) < 6) continue;
+    const at = (x: number, y: number) => (y0 + y) * w + x0 + x;
+    const cells = [at(0, 0), at(1, 0), at(2, 0), at(3, 0), at(3, 1), at(3, 2), at(3, 3), at(2, 3), at(1, 3), at(0, 3), at(0, 2), at(0, 1)];
+    if (cells.some((c) => walls[c] || portal[c]! >= 0 || s.snake.includes(c) || s.items.some((it) => it.cell === c))) continue;
+    s.dance = { cells, until: s.timeMs + DANCE.ms };
+    s.nextDance = s.foodEaten + DANCE.every;
+    for (let i = 0; i < DANCE.apples; i++) {
+      const item: Item = { id: s.nextId++, kind: 'apple', cell: cells[i * 2]!, bornMs: s.timeMs, expiresMs: s.dance.until, dance: true };
+      s.items.push(item);
+      ev.push({ type: 'spawn', item });
+    }
+    ev.push({ type: 'dance', cells });
+    return;
   }
 }
 

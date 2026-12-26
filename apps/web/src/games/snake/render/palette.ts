@@ -33,7 +33,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   danger: string;
   shield: string;
   portals: readonly string[];
-  power: Record<'slow' | 'ghost' | 'magnet' | 'shield' | 'shrink' | 'double', string>;
+  power: Record<'slow' | 'ghost' | 'magnet' | 'shield' | 'shrink' | 'double' | 'ring', string>;
   /** The meadow round the board when it is drawn full screen (D-177): its ground, darker patches, tufts and small flowers. */
   meadow: string;
   meadowPatch: string;
@@ -124,6 +124,7 @@ export function readPalette(el: Element): Palette {
       shield: rgb(blue[700]),
       shrink: rgb(orange[500]),
       double: rgb(gold[600]),
+      ring: rgb(mixRGB(pink[500], [0, 0, 0], 0.12)),
     },
     // the meadow is quieter than the board: pale in the day, a dark green at night, its flowers muted so none of them
     // reads as something to eat

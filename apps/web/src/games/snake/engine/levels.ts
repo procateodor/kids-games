@@ -513,6 +513,7 @@ export const LEVELS: readonly LevelDef[] = [
   {
     id: 'u3-5', unit: 3, index: 5,
     title: { ro: 'Otravă și portaluri', en: 'Poison Portals' },
+    tip: { ro: 'Cu cercul fermecat, încercuiește un măr cu urma ta: ce e înăuntru e al tău, iar otrava fuge.', en: 'With the magic ring, go all the way round an apple: what is inside is yours, and the poison runs off.' },
     map: [
       '....................',
       '....................',
@@ -531,7 +532,7 @@ export const LEVELS: readonly LevelDef[] = [
     ],
     dir: 1, goal: { kind: 'score', score: 350 }, timeLimitSec: 120,
     speed: { startMs: 170, minMs: 120, perLenMs: 3 },
-    goldenChance: 0.2, poison: 3, powerUps: ['double', 'magnet', 'shield'], powerEveryMs: 7000,
+    goldenChance: 0.2, poison: 3, powerUps: ['ring'], powerEveryMs: 7000,
     par: { score: 350, timeSec: 18 },
   },
   {
@@ -613,7 +614,7 @@ export const LEVELS: readonly LevelDef[] = [
     ],
     dir: 1, goal: { kind: 'score', score: 800 }, timeLimitSec: 120,
     speed: { startMs: 165, minMs: 90, perLenMs: 3 },
-    goldenChance: 0.2, poison: 2, powerUps: ALL, powerEveryMs: 6000,
+    goldenChance: 0.2, poison: 2, powerUps: [...ALL, 'ring'], powerEveryMs: 6000,
     patrollers: [
       { path: [[5, 5], [14, 5]], every: 2 },
       { path: [[14, 8], [5, 8]], every: 2 },
