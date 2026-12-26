@@ -1,12 +1,14 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@poiana/shared';
 import { Button, cn } from '@poiana/ui';
 import { useAppSound } from '@/platform/audio/appSound';
+import { Face, faceColours } from '@/games/Face';
 import { GameIcon } from '@/games/icons';
-import { GAMES, gamePath } from '@/games/registry';
+import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { PROFILE_PATH } from '@/games/paths';
+import { useHub } from '@/platform/hub/hubStore';
 import { fullPages, type GamificationData } from '@/platform/gamification';
 import { Link } from 'react-router';
 import { StickerPage, useOwed } from './StickerPage';
@@ -19,7 +21,7 @@ const BOOK = GAMES.filter((g) => pageOf(g.id).length > 0);
 
 /**
  * The album (D-255): a book with a page for each game, open at the sticker that came last (or at the game last played),
- * and under it all the pages, each with its game's sign and a dot for each of its places. A full page is edged in gold.
+ * and under it all the pages, each with its game's sign and a dot for each of its places. A full page is edged in gold and has the game's face.
  */
 export default function Album({ data, played, locale, still }: { data: GamificationData; /** When each game was last played. */ played: Readonly<Record<string, number>>; locale: Locale; still: boolean }): ReactNode {
   useOwed(data);
@@ -82,7 +84,8 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
           <Button variant="quiet" size="icon" aria-label={w.after} title={w.after} data-turn="1" className="max-[19rem]:justify-self-end" onClick={() => turn(at + 1)}><ChevronRight aria-hidden /></Button>
         </div>
         <AnimatePresence mode="popLayout" initial={false} custom={from}>
-          <motion.div key={game.id} initial={still ? false : { opacity: 0, x: 48 * from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: still ? 0 : 0.22, ease: 'easeOut' }}>
+          <motion.div key={game.id} initial={still ? false : { opacity: 0, x: 48 * from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: still ? 0 : 0.22, ease: 'easeOut' }} className="grid grid-cols-[minmax(0,1fr)] gap-4">
+            {n === of && <Reward game={game} still={still} />}
             <StickerPage game={game} data={data} locale={locale} />
           </motion.div>
         </AnimatePresence>
@@ -108,5 +111,31 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
         })}
       </div>
     </section>
+  );
+}
+
+/**
+ * What a full page brings (D-278): the game's face over its four stickers. The first time it is seen it comes up out of the
+ * foot of the picture (with motion off it only fades in); after that it is simply there, whenever the page is turned to.
+ */
+function Reward({ game, still }: { game: GameMeta; still: boolean }) {
+  const [up, setUp] = useState(() => typeof IntersectionObserver === 'undefined' || useHub.getState().faces.includes(game.id));
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (up) return;
+    const eye = new IntersectionObserver((seen) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      setUp(true);
+      // (the app stills every transition with motion off; a fade moves nothing)
+      if (still) box.current?.querySelector('img')?.animate?.({ opacity: [0, 1] }, 500);
+      useHub.getState().remember({ faces: [...useHub.getState().faces, game.id] });
+    }, { threshold: 0.5 });
+    eye.observe(box.current!);
+    return () => eye.disconnect();
+  }, [up, still, game.id]);
+  return (
+    <div ref={box} data-reward={game.id} style={faceColours(game)} className="face-card slab-border overflow-hidden rounded-2xl">
+      <Face game={game} className={cn('h-40 sm:h-52', !still && '[&>img]:transition-[translate] [&>img]:duration-500 [&>img]:ease-(--ease-out)', !up && (still ? '[&>img]:opacity-0' : '[&>img]:translate-y-full'))} />
+    </div>
   );
 }
