@@ -29,7 +29,7 @@ export function SoundAsk({ t }: { t: ShellStrings }) {
   const muted = useSettings((s) => s.muted);
   const box = useRef<HTMLDivElement>(null);
   const [sound] = useState(() => new GameSound(() => { const s = useSettings.getState(); return s.muted ? 0 : s.sfxVolume; }));
-  // the band (D-259) is sent for and its first notes are made while the question stands, so „Da” is heard at once: 8 kB on three starts at most
+  // the band (D-259) is sent for and its first notes are made while the question stands, so „Da” is heard at once: 11 kB on three starts at most
   useEffect(() => { void prepare(['welcome']); return () => sound.dispose(); }, [sound]);
   const choose = (yes: boolean) => {
     useSettings.getState().set('muted', !yes);

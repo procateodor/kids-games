@@ -3,6 +3,7 @@ import { speaking } from '../speaking';
 import { CUES, type CueName, type Score } from './cues';
 import { between, RATE } from './dsp';
 import { KINDS, phrase, rung, type Kind } from './kinds';
+import { oldTone, type OldNote } from './oldTone';
 import { PLAIN, render, SOUNDS, type Sound, type SoundName, type Stroke, type Take } from './sounds';
 
 /** The most the sounds of one moment add up to at full volume: over 1 a sum is cut flat and crackles. */
@@ -79,25 +80,31 @@ let due = -Infinity;
 const idle = () => {
   const calm = 'requestIdleCallback' in window; // (Safari has none)
   due = performance.now() + (calm ? 250 : 12);
-  const wait = (f: () => void) => { if (calm) window.requestIdleCallback(f, { timeout: 250 }); else setTimeout(f, 12); };
-  wait(() => {
+  const some = (left?: IdleDeadline) => {
     due = -Infinity;
-    const at = chores.shift();
-    if (at && shelves.get(at.key) === at && at.takes.length < enough(at)) record(at);
+    // (as many as the pause has room for: one takes 1 to 3 ms, on a slow processor some 10)
+    do {
+      const at = chores.shift();
+      if (at && shelves.get(at.key) === at && at.takes.length < enough(at)) record(at);
+    } while (chores.length && left && left.timeRemaining() > 14);
     if (chores.length) idle();
-  });
+  };
+  if (calm) window.requestIdleCallback(some, { timeout: 250 }); else setTimeout(some, 12);
 };
 /** One more take of it, when there is a moment; first of all if it is being heard. */
 const soon = (at: Shelf, first = false) => { if (first) chores.unshift(at); else chores.push(at); if (performance.now() > due + 500) idle(); };
 
+/** What nearly every run has. */
+const GAME: readonly CueName[] = ['count', 'go', 'click', 'power', 'fade', 'shield', 'crash', 'golden', 'cleared', 'win', 'lose', 'star1', 'star2', 'star3'];
+
 /** Makes ready what these cues are played with, a take at a time in idle moments, so the first of them is heard as quickly as the tenth. */
-export function prepare(cues: readonly CueName[]) {
+export function prepare(cues: readonly CueName[] | 'game') {
   const learn = (name: SoundName, o: PlayOptions) => { const at = shelf(name, pitchOf(name, o), o); if (!at.takes.length && !chores.includes(at)) soon(at); };
   const score: Score = {
     play: (name, o = {}) => { if (name in CUES) CUES[name as CueName][2](score); else learn(name as SoundName, o); },
     tune: (name, steps, o = {}) => { for (const s of steps.flat()) if (s !== null) learn(name, { ...o, step: s, strong: Math.min(1, (o.strong ?? 0.5) * 0.86) }); },
   };
-  for (const c of cues) CUES[c][2](score);
+  for (const c of cues === 'game' ? GAME : cues) CUES[c][2](score);
 }
 
 /** Never the same take twice in a row: another one, or the same until a second is there. */
@@ -141,6 +148,8 @@ export class Mixer implements Score {
   private master: GainNode;
   /** Who is asking, by where they sit: −1 left to 1 right, 0 for who plays alone. Set before each ask. */
   seat = 0;
+  /** How long ago what is asked for now should have been, in seconds: it waited for the band. Set before each ask. */
+  behind = 0;
   /** The way out from each seat. */
   private readonly ways = new Map<number, AudioNode>();
   private notes: Note[] = [];
@@ -171,6 +180,7 @@ export class Mixer implements Score {
    * Without a kind it is as loud as its sounds are by nature, and only gives way to a win.
    */
   cue(kind: Kind | undefined, write: (b: Score) => void, { strong = 0.5, delay = 0, gain = 1 }: CueOptions = {}) {
+    delay -= this.behind;
     this.follow();
     const book: Want[] = this.book = [];
     try { write(this); } finally { this.book = null; }
@@ -241,6 +251,8 @@ export class Mixer implements Score {
 
   /** What a game asks for by one name: a sound, or a cue every game shares. */
   ask(name: SoundName | CueName, o: PlayOptions) {
+    // (a power of the game's own is the roll they all share)
+    if (!(name in CUES || name in SOUNDS) && name.startsWith('power')) name = 'power';
     if (name in CUES) { const [kind, strong, write] = CUES[name as CueName]; this.cue(o.as ?? kind, write, { strong: o.strong ?? strong, delay: o.delay, gain: o.gain }); }
     else if (o.as) this.cue(o.as, (b) => b.play(name, { ...o, gain: 1, delay: 0 }), { strong: o.strong, delay: o.delay, gain: o.gain });
     else this.cue(undefined, (b) => b.play(name, o));
@@ -280,13 +292,14 @@ export class Mixer implements Score {
   }
 
   /** A note of the games written before the band (`tone`): its nearest instrument, as loud as it asked. */
-  tone(name: SoundName, hz: number, level: number, o: PlayOptions) {
-    this.cue(undefined, () => { this.book?.push({ name, hz, level, from: this.ctx.currentTime + (o.delay ?? 0), o }); });
+  tone(freq: number, dur: number, note?: OldNote) {
+    const { o, ...n } = oldTone(freq, dur, note);
+    this.cue(undefined, () => { this.book?.push({ ...n, from: this.ctx.currentTime + (o.delay ?? 0), o }); });
   }
 
   private want(w: Want) {
-    // what is due now is played now; the rest of a tune not yet known is made a note at a time, so no frame waits for it
-    if (w.from - this.ctx.currentTime < 0.04 || shelf(w.name, w.hz, w.o).takes.length) this.place(w);
+    // what is due now is played now; the rest of a tune not yet known, or as long as a win, is made a note at a time, so no frame waits for it
+    if (w.from - this.ctx.currentTime < 0.04 || (w.cue!.rank < 7 && shelf(w.name, w.hz, w.o).takes.length)) this.place(w);
     else { this.coming.push(w); this.making ||= window.setTimeout(() => this.next(), 0); }
   }
 
