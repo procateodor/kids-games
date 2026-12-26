@@ -160,6 +160,28 @@ describe('The Pantry’s picture', () => {
     expect(r.cols).toBe(1);
   });
 
+  it('draws the cloth out to another round’s places, and does not put another one there between two frames', () => {
+    for (const still of [false, true]) {
+      const { r } = make();
+      r.reducedMotion = still;
+      r.resize(390, 700, 1);
+      const mat = () => (Reflect.get(r, 'mat') as number[])[2]!;
+      const s = LEVELS.map((l) => game(l.id)).find((q) => q.slots >= 6 && !q.shelf)!;
+      r.draw(s, 1, 0);
+      const wide = mat();
+      s.slots = 1;
+      r.draw(s, 1, 16);
+      const first = mat();
+      for (let now = 32; now < 700; now += 16) r.draw(s, 1, now);
+      const last = mat();
+      expect(last).toBeLessThan(wide - 40);
+      if (still) expect(first).toBe(last); else expect(wide - first).toBeLessThan((wide - last) / 2);
+      r.resize(390, 700, 1);
+      r.draw(s, 1, 716);
+      expect(mat()).toBe(last);
+    }
+  });
+
   it('tells the keys how many columns the table has', () => {
     const { r } = make();
     r.resize(390, 700, 1);

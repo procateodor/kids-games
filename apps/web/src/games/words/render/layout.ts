@@ -78,13 +78,19 @@ export function pointsAt(l: Layout, cells: readonly Cell[], slots: readonly Slot
   const things = [...cells.map((c) => ({ ...cellIn(t, c.x, c.y), weight: 1 })), ...slots.filter((q) => q.card !== 'none').map((q) => ({ ...cellIn(t, q.px, q.py), weight: q.got ? 1 : 12 }))];
   let best = tries[0]!; let least = Infinity;
   for (const p of tries) {
-    // (the drawing keeps them on the screen the same way)
-    p.x = clamp(p.x, room.side, l.w - room.side);
-    let hides = p.y - room.up < 0 ? u * u : 0;
+    // (the drawing keeps them on the screen the same way; and they start low enough to end under the bar, not behind its callout)
+    p.x = clamp(p.x, room.side, l.w - room.side); p.y = Math.max(p.y, room.up);
+    let hides = 0;
     for (const q of things) hides += q.weight * Math.max(0, Math.min(p.x + room.side, q.x + reach) - Math.max(p.x - room.side, q.x - reach)) * Math.max(0, Math.min(p.y + room.down, q.y + reach) - Math.max(p.y - room.up, q.y - reach));
     if (hides < least - 1) { least = hides; best = p; }
   }
   return best;
+}
+
+/** Where the points of a word out of the crate start, its letters `r` tall over and under `l.word`: over them, or under them where the line above leaves no room (they rose behind it). */
+export function heldPointsAt(l: Layout, r: number): Point {
+  const { up } = pointsRoom(pointsSize(l)); const over = l.word.y - r * 1.3;
+  return { x: l.word.x, y: over - up >= (l.note ? l.note.y + l.note.h : 0) ? over : l.word.y + r * 1.1 + up };
 }
 
 /** A level's round on a board: the crossing (or the tags) over the clearing, or beside it on a screen held sideways. */

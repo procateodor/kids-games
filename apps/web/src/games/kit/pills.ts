@@ -14,7 +14,8 @@ export const PILL = {
 
 /**
  * How a pill of the band comes and goes: it pops in on a spring and is gone in one short fade. (Out on the same spring it
- * swung past nothing and back: a pill that had gone showed again for a moment, faintly.)
+ * swung past nothing and back: a pill that had gone showed again for a moment, faintly.) One that moves up for another
+ * goes straight to its place: on the spring it swung 30 px past it, cut in two at the band's edge.
  */
-export const PILL_IN = (stiffness: number, damping: number) => ({ type: 'spring', stiffness, damping, opacity: { duration: 0.12 } }) as const;
+export const PILL_IN = (stiffness: number, damping: number) => ({ type: 'spring', stiffness, damping, opacity: { duration: 0.12 }, layout: { duration: 0.2, ease: 'easeOut' } }) as const;
 export const PILL_OUT = { duration: 0.14, ease: 'easeOut' } as const;

@@ -69,6 +69,8 @@ export interface Palette extends ThemePalette {
   beak: string;
   white: string;
   inkText: string;
+  /** Round the points that rise: the other end of the scale from their own colour (white round white in the dark told nobody anything). */
+  popEdge: string;
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.38 : 0.24)), light: rgb(mixRGB(c, WHITE, 0.45)) });
@@ -151,5 +153,6 @@ export function readPalette(el: Element): Palette {
     beak: rgb(hue.orange[500]),
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
+    popEdge: rgb(dark ? mixRGB(card, BLACK, 0.3) : WHITE),
   };
 }

@@ -113,6 +113,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
   private wonAt = Infinity;
   /** The layout, in the box's pixels (see `lay`). */
   private layKey = -1;
+  /** The cloth as it is drawn now (x, y, width, height, a place's size); null: at its measure at once. */
+  private mat: number[] | null = null;
   private wide = false;
   private pad = 8;
   private wallH = 80;
@@ -169,6 +171,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.surface.resize(width, height, dpr, bleed);
     this.sprites.setScale(this.surface.dpr);
     this.layKey = -1;
+    this.mat = null;
   }
 
   /** A new run: nothing of the last one stays on the picture. */
@@ -185,6 +188,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     this.drag.on = false;
     this.hand.id = -1;
     this.layKey = -1;
+    this.mat = null;
     this.waited = 0;
     this.stamp = -1;
   }
@@ -416,7 +420,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
     if (this.reducedMotion && this.row.busy() && feast > 400) this.row.settle(now);
     this.row.draw(ctx, now, sf.dpr, this.look, this.reducedMotion, feast > 0 ? feast - 700 : -1, this.small);
     if (feast > 0) this.garland(ctx, feast);
-    this.cloth(ctx, s);
+    this.cloth(ctx, s, dt);
     if (feast <= 0) this.friend(ctx, s, now);
     if (s.shelf > 0) this.belt(ctx, s, alpha);
     this.things(ctx, s, alpha, now);
@@ -572,16 +576,20 @@ export class TidyRenderer implements StageRenderer<Palette> {
   }
 
   /** The cloth the things lie on: a pale square with a stitched hem, as large as their places and still there when they are gone. */
-  private cloth(ctx: CanvasRenderingContext2D, s: GameState): void {
+  private cloth(ctx: CanvasRenderingContext2D, s: GameState, dt: number): void {
     if (s.shelf > 0) return;
-    const { pal, cell } = this;
+    const { pal } = this; let { cell } = this;
     const rows = Math.ceil(Math.max(1, s.slots) / this.cols);
     const more = cell * 0.14;
     // (on a wide screen Ilinca sits close at its left)
-    const x = Math.max(this.surface.left + 4, this.gridX - (this.wide ? more * 0.4 : more));
-    const w = this.cols * cell + 2 * (this.gridX - x);
-    const y = Math.max(this.wallH + 7, this.gridY - more);
-    const h = this.gridY + rows * cell + more * 0.6 - y;
+    let x = Math.max(this.surface.left + 4, this.gridX - (this.wide ? more * 0.4 : more));
+    let w = this.cols * cell + 2 * (this.gridX - x);
+    let y = Math.max(this.wallH + 7, this.gridY - more);
+    let h = this.gridY + rows * cell + more * 0.6 - y;
+    // another round, more things or fewer: the cloth is drawn out to their places (it was another one between two frames)
+    const to = [x, y, w, h, cell]; const k = 1 - Math.exp(-dt / 0.055);
+    this.mat = this.mat && !this.reducedMotion ? this.mat.map((v, i) => (Math.abs(to[i]! - v) < 0.5 ? to[i]! : lerp(v, to[i]!, k))) : to;
+    [x, y, w, h, cell] = this.mat as [number, number, number, number, number];
     slab(ctx, x, y, w, h, cell * 0.12, pal.cloth, pal.clothEdge, Math.max(2, cell * 0.035));
     const in1 = Math.max(4, cell * 0.075);
     ctx.strokeStyle = pal.clothHem;

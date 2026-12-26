@@ -176,6 +176,27 @@ describe('the Harvest’s picture', () => {
       expect(pop.x).toBeLessThan(r.x0 + r.fw);
     }
   });
+
+  it('lets what was in the air come down on the meadow once the harvest is in', () => {
+    const { r } = make();
+    r.resize(390, 600, 1);
+    const s = createGame(configFromLevel(LEVELS[0]!));
+    const it = { hang: 0 };
+    const y = (now: number, of = it): number => (Reflect.get(r, 'landed') as (...a: unknown[]) => number).call(r, s, of, 200, now);
+    expect(y(1000)).toBe(200);
+    s.status = 'won';
+    r.onEvents([{ type: 'won' } as GameEvent], 1000);
+    expect(y(1000)).toBe(200);
+    expect(y(1200)).toBeGreaterThan(200);
+    expect(y(1200)).toBeLessThan(y(1300));
+    const down = y(2500);
+    expect(y(9000)).toBe(down);
+    expect(Math.abs(down - r.ground)).toBeLessThan(r.u / 2);
+    // on its branch it stays there; with motion off it lies there at once
+    expect(y(2500, { hang: 1 })).toBe(200);
+    r.reducedMotion = true;
+    expect(y(1000)).toBe(down);
+  });
 });
 
 describe('the other child’s basket, where two play at once', () => {

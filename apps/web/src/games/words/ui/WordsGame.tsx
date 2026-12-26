@@ -131,7 +131,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const unit = level?.unit ?? 0;
   useEffect(() => { void fetchPictures(locale, unit || 8); }, [locale, unit]);
   // what a touched picture says of itself, over the letters for a while: the device's voice reads it too, where it is on
-  const [told, setTold] = useState<Pick<NoteView, 'text' | 'more' | 'x' | 'y' | 'w' | 'size'> | null>(null);
+  const [told, setTold] = useState<Pick<NoteView, 'text' | 'more' | 'x' | 'y' | 'w' | 'size'> & { /** How far over (x, y) it ends: letters held stand there, and are still read. */ up?: number } | null>(null);
   const toldNow = useRef(0);
   const hush = () => { if (toldNow.current) { toldNow.current = 0; setTold(null); } };
   const hand = useRef(new Hand());
@@ -209,7 +209,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             const clue = q.got ? upper(q.word) : clues[q.word] ?? (r.family ? t.note.family[r.family] ?? '' : t.note.mirror);
             const first = e.first ? t.say.hint(upper(e.first)) : '';
             sound.point(); voice.say(q.got ? q.word : clue); io.say(`${clue} ${first}`, true);
-            if (at) { toldNow.current = now + 2600 + clue.length * 55; setTold({ text: clue, more: first, x: at.word.x, y: at.word.y, w: Math.min(at.word.wide, 420), size: Math.max(16, Math.min(20, at.word.size * 0.52)) * Math.min(1.5, scale.current) }); }
+            if (at) { toldNow.current = now + 2600 + clue.length * 55; setTold({ text: clue, more: first, x: at.word.x, y: at.word.y, up: s.path.length > 0 && at.word.y > at.word.size * 2 ? at.word.size * 0.75 + 6 : 0, w: Math.min(at.word.wide, 420), size: Math.max(16, Math.min(20, at.word.size * 0.52)) * Math.min(1.5, scale.current) }); }
             break;
           }
           case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids), t))}`, true); break;
@@ -328,7 +328,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       {open && (
         <>
           {note && <Note {...note} can={voice.can} again={t.note.again} onSay={() => voice.say(note.say)} />}
-          {told && <p data-told="" aria-hidden className="pointer-events-none absolute w-max -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-border-strong bg-card px-3 py-1.5 text-center leading-[1.2] font-extrabold text-balance text-heading" style={{ left: told.x, top: told.y, maxWidth: told.w, fontSize: told.size }}>{told.text}{told.more && <span className="block text-success-text">{told.more}</span>}</p>}
+          {told && <p data-told="" aria-hidden className="pointer-events-none absolute w-max rounded-2xl border-2 border-border-strong bg-card px-3 py-1.5 text-center leading-[1.2] font-extrabold text-balance text-heading" style={{ left: told.x, top: told.y - (told.up ?? 0), translate: `-50% ${told.up ? '-100%' : '-50%'}`, maxWidth: told.w, fontSize: told.size }}>{told.text}{told.more && <span className="block text-success-text">{told.more}</span>}</p>}
           {/* the two keys in the lower corners: the letters mixed, a friend asked */}
           <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />

@@ -1153,6 +1153,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
           if (shed) this.sparks.burst(this.x0 + x, this.y0 + y, i % 2 ? pal.gold.face : pal.power.comet.light, 1, u * 2, u * 0.07, { life: 420, gravity: u * 3 });
         }
       }
+      // the wall is down: the ball's work is done (it hung still in the air, on the rainbow)
+      if (s.status === 'won') grow = still ? 0 : 1 - clamp01((now - this.wonAt) / 240);
+      q.dx = b.dx; q.dy = b.dy;
+      if (grow <= 0.02) continue;
       if (flown && !b.stuck) this.kite(ctx, s, x, y, u, now, i);
       if (hot && !b.stuck) {
         // a glow about it: coral, and gold inside
@@ -1163,14 +1167,12 @@ export class BricksRenderer implements StageRenderer<Palette> {
         ctx.beginPath(); ctx.arc(x, y, r * 1.55 * k, 0, TAU); ctx.fill();
         ctx.globalAlpha = 1;
       }
-      q.dx = b.dx; q.dy = b.dy;
-      if (grow <= 0.02) continue;
       // flat against what it hit, then round again; long the way it flies
       const flat = still ? 0 : clamp01(1 - (now - q.flatAt) / FLAT_MS);
       ctx.save();
       ctx.translate(x, y);
       if (flat > 0) ctx.scale((q.across ? 1 - 0.3 * flat : 1 + 0.22 * flat) * grow, (q.across ? 1 + 0.22 * flat : 1 - 0.3 * flat) * grow);
-      else if (!still && !b.stuck) { const a = Math.atan2(b.dy, b.dx); ctx.rotate(a); ctx.scale(1.06, 0.95); ctx.rotate(-a); }
+      else if (!still && !b.stuck) { const a = Math.atan2(b.dy, b.dx); ctx.rotate(a); ctx.scale(1.06 * grow, 0.95 * grow); ctx.rotate(-a); }
       else if (grow !== 1) ctx.scale(grow, grow);
       this.ball(ctx, r, still ? -0.6 : (x + y) / (r * 2.4));
       ctx.restore();

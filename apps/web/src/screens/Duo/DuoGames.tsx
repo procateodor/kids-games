@@ -40,8 +40,10 @@ export function DuoGames() {
       <ul aria-label={s.list.games} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.75rem),1fr))] gap-3 sm:gap-4">
         {GAMES.filter((g) => fitsTwo(g.id)).map((g, i) => (
           <li key={g.id} className="grid min-w-0">
-            <Link to={duoPath(g.slug)} aria-label={`${s.list.open(g.title[locale])}${room && playsAtOnce(g.id) ? `. ${s.list.both}` : ''}`} data-pad-start={i ? undefined : ''}
-              className="slab-border grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-2 rounded-2xl bg-card px-2 py-4 text-center no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-muted active:translate-y-0.5">
+            <Link to={duoPath(g.slug)} data-pad-start={i ? undefined : ''}
+              className="relative slab-border grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-2 rounded-2xl bg-card px-2 py-4 text-center no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-muted active:translate-y-0.5">
+              {/* (the link is named by its own text: with a label beside it, what is read here was not in its name word for word) */}
+              <span className="sr-only">{s.list.open(g.title[locale])}{room && playsAtOnce(g.id) && `. ${s.list.both}`}</span>
               <FaceSign game={g} className="size-22 rounded-xl short:size-16" />
               <span aria-hidden className="text-h3 leading-tight font-black text-heading [overflow-wrap:anywhere]">{g.title[locale]}</span>
               {room && playsAtOnce(g.id) && (

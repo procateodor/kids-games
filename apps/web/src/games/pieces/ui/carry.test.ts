@@ -29,6 +29,22 @@ describe('a piece in the hand', () => {
     expect(d.at.y).toBeLessThan(360);
   });
 
+  it('stays under the board’s top, where it was cut in two, and comes down with the finger from there', () => {
+    const c = taken();
+    c.hh = 45;
+    c.hw = 60;
+    steps(c, 60);
+    c.move(120, 60);
+    expect(c.at.y).toBeCloseTo(45, 6);
+    // leaning, its corner stays under it as well
+    c.at.lean = 0.2;
+    c.move(120, 60);
+    expect(c.at.y).toBeCloseTo(45 * Math.cos(0.2) + 60 * Math.sin(0.2), 6);
+    c.at.lean = 0;
+    c.move(120, 200);
+    expect(c.at.y).toBeCloseTo(130, 6);
+  });
+
   it('goes with the finger to the pixel, leans the way it is carried and hangs upright again at rest', () => {
     const c = taken();
     steps(c, 60);
