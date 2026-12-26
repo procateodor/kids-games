@@ -408,7 +408,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt="split" controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} onMiss={land} />}>
+      controlsAt="split" controlsIdle={phase !== 'playing' && phase !== 'countdown'} controls={coarse && <DPad t={t} onTurn={turn} onMiss={land} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} chances={CHANCES + help} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

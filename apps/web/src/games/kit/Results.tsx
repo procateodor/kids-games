@@ -1,5 +1,5 @@
 import { appSound } from '@/platform/audio/appSound';
-import { useContext, useDeferredValue, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, TrophyIcon, cn, formatCount } from '@poiana/ui';
@@ -19,9 +19,11 @@ const RISE_MS = 550;
 /** A score that runs up to where the run brought it, `after` ms from the panel's coming; short for the eye and whole for a screen reader, as `Count`. */
 function Rising({ n, after, still }: { n: number; after: number; still: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
+  // (before the first paint: the whole number stood there for a frame or two, then fell to nothing and ran up)
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el || still || n < 10) return;
+    el.textContent = formatCount(0);
     let raf = 0;
     let from = 0;
     const step = (now: number) => {
@@ -222,7 +224,7 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
   const last = useContext(LastHeart);
   // a level lost again: the friend shows the place, and from the fourth loss on there are ways on (D-274)
   const line = told?.[1] ? hint.replace(advice, told[1]) : hint;
-  const aid = useAid({ tell, advice: line, told: `${told?.[0] ?? heading} ${line}`, locale, still, full: !!more, onRetry });
+  const aid = useAid({ advice: line, told: `${told?.[0] ?? heading} ${line}`, locale, still, full: !!more, onRetry });
   if (aid.showing) return aid.showing;
   return (
     <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">

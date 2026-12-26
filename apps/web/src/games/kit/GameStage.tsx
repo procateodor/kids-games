@@ -40,6 +40,12 @@ export interface GameStageProps {
    * that draws past its box only.
    */
   bleed?: boolean;
+  /**
+   * The keys have nothing to do now (a panel lies over them): they keep their place and take no press, no focus and no reader.
+   * (Taken away under the start panel and the result, they gave their row to the board, which jumped by 84 px as the run began
+   * and again as its card came.)
+   */
+  controlsIdle?: boolean;
 }
 
 /*
@@ -57,7 +63,7 @@ const SPLIT_COLS = 'landscape:grid-cols-[calc(72px_+_max(8px,env(safe-area-inset
  * narrow column at each side. The root contains its layout, so a panel fixed to it (`Panel`) is centred on the whole
  * screen, bar and all, not on the board under the bar.
  */
-export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said, bleed = false }: GameStageProps) {
+export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said, bleed = false, controlsIdle = false }: GameStageProps) {
   const split = controlsAt === 'split' && !!controls;
   const over = controlsAt === 'over' && !!controls;
   const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
@@ -87,14 +93,14 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
         {over && (
           // the keys' box over the board (D-195): the whole stage, clear of the screen's own insets, letting every touch
           // through to the board except on the keys themselves, which stand in its two lower corners
-          <div data-controls="over" className="pointer-events-none absolute inset-0 flex items-end pr-[max(8px,env(safe-area-inset-right))] pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))]">
+          <div data-controls="over" inert={controlsIdle} className="pointer-events-none absolute inset-0 flex items-end pr-[max(8px,env(safe-area-inset-right))] pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))]">
             {controls}
           </div>
         )}
         {controls && !over && (
           // the keys' box: under the board; on a screen held sideways the split keys' box spans the whole row (its middle
           // lets every touch through to the board) and the row's keys stand in a column after the board
-          <div data-controls={split ? 'split' : 'row'} className={cn('flex min-w-0 px-[12px] pt-[8px] pb-[max(8px,env(safe-area-inset-bottom))]',
+          <div data-controls={split ? 'split' : 'row'} inert={controlsIdle} className={cn('flex min-w-0 px-[12px] pt-[8px] pb-[max(8px,env(safe-area-inset-bottom))]',
             split
               ? 'items-end landscape:pointer-events-none landscape:col-span-3 landscape:col-start-1 landscape:row-start-1 landscape:pt-[8px] landscape:pr-[max(8px,env(safe-area-inset-right))] landscape:pl-[max(8px,env(safe-area-inset-left))]'
               : 'justify-center landscape:col-start-2 landscape:row-start-1 landscape:items-center landscape:py-[8px] landscape:pr-[max(12px,env(safe-area-inset-right))] landscape:pl-[8px]')}>

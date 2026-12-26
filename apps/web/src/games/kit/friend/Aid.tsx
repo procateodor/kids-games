@@ -8,7 +8,7 @@ import { LostAid } from '../help';
 import type { Locale } from '../types';
 import { useCoarsePointer } from '../useCoarsePointer';
 import { Film, Pressed, usePressed } from './Film';
-import { hearShot, shotNow, type Shot } from './now';
+import { hearShot, shotNow, tipNow, type Shot } from './now';
 import { FRIEND_WORDS } from './words';
 
 /** From this many losses at a level on, its card shows the place; before that the words alone, as for anyone who loses once. */
@@ -31,9 +31,10 @@ export interface AidParts {
  * The help on the card of a level lost (D-274): what it was that went wrong is told by the card itself; this shows how it is
  * done and, when a level will not be won yet, the ways on. It is free, it asks nothing, and at the first loss it is not there.
  */
-export function useAid({ tell, advice, told, locale, still, full = false, onRetry }: { tell: string | undefined; advice: string; told: string; locale: Locale; still: boolean; /** The card has a key of the game's own: of the ways on, only the way round is there. */ full?: boolean; onRetry(): void }): AidParts {
+export function useAid({ advice, told, locale, still, full = false, onRetry }: { advice: string; told: string; locale: Locale; still: boolean; /** The card has a key of the game's own: of the ways on, only the way round is there. */ full?: boolean; onRetry(): void }): AidParts {
   const aid = useContext(LostAid);
   const shot = useSyncExternalStore(hearShot, shotNow, shotNow);
+  const [tip] = useState(tipNow);
   const [large, setLarge] = useState(false);
   const w = FRIEND_WORDS[locale];
   const helps = !!aid && aid.tries >= SHOWS_FROM;
@@ -50,7 +51,7 @@ export function useAid({ tell, advice, told, locale, still, full = false, onRetr
         <span className="min-w-0 flex-1 text-body font-extrabold [overflow-wrap:anywhere] short:text-small">{w.show}</span>
         <CirclePlay aria-hidden className="mr-1 size-8 shrink-0 text-blue-500 max-[359px]:hidden" />
       </button>
-    ) : tell && <Suspense fallback={null}><Tip tell={tell} still={still} /></Suspense>,
+    ) : tip && <Suspense fallback={null}><Tip tell={tip} still={still} /></Suspense>,
     keys: (aid.skip || other) && (
       <>
         {aid.skip && (

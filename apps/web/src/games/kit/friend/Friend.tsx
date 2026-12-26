@@ -11,7 +11,7 @@ import type { Locale } from '../types';
 import { useCoarsePointer } from '../useCoarsePointer';
 import type { FilmOf } from './film';
 import { Hand } from './Film';
-import { filming, friendOf } from './now';
+import { filming, friendOf, noteTip, tipNow } from './now';
 import { Stuck, type HelpStep } from './stuck';
 import { askTips, wordsOf } from './tips';
 import type { Feed, Friend as Knows, Gesture, Point, Showing, Tips } from './types';
@@ -105,6 +105,7 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
       stuck = new Stuck({ rules: F.rules, amount: much ? 'much' : 'little', losses: now.current.tries, own: thinks.get(gameId) });
       told = toldFree = filmed = false;
       since = 0;
+      noteTip(null);
       clear();
       F.begin?.(s);
     };
@@ -129,11 +130,13 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
       if (kept) light(kept);
       else if (step >= 1 && typeof F.sign === 'function' && box) { if (!F.waits || waits(s)) light(F.sign(s, box, stage.layout)); }
       else light(null);
+      if (now.current.tries > 0 && !F.film && !tipNow() && waits(s)) noteTip(F.tip?.(s) ?? null);
       if (step < 2 || !waits(s)) return;
       const say = (key: string | null | undefined) => {
         const words = key && lastTip.get(gameId) !== key ? wordsOf(tips.current[key], readPad() ? 'pad' : now.current.coarse ? 'touch' : 'keys') : null;
         if (!key || !words) return;
         lastTip.set(gameId, key);
+        noteTip(key);
         setTip(words);
       };
       if (!told) { told = true; say(F.tip?.(s)); }
@@ -181,6 +184,7 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
       stage.stepped = stage.heard = stage.show = null;
       stage.step = 0;
       stage.hold = false;
+      noteTip(null);
       filming.end();
     };
   }, [F, classroom, gameId, levelId, much]);
@@ -253,7 +257,7 @@ function Bubble({ line, offer, still, words: w, onShow, onHide }: { line: string
         <p aria-hidden className="min-w-0 flex-1 text-left text-small leading-tight font-extrabold text-balance [overflow-wrap:anywhere] max-[399px]:text-caption max-[399px]:leading-tight short:text-caption short:leading-tight">{line}</p>
         {offer && (
           <Button size="sm" data-show-me="" onClick={onShow} aria-label={w.show}
-            className="h-auto min-h-11 shrink-0 gap-1.5 px-2.5 text-small leading-tight whitespace-normal">
+            className="h-auto min-h-11 min-w-12 shrink-0 gap-1.5 px-2.5 text-small leading-tight whitespace-normal">
             <Hand className="size-7" /><span className="max-[399px]:sr-only slim:sr-only">{w.show}</span>
           </Button>
         )}
