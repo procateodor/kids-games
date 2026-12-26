@@ -17,7 +17,7 @@ export function botMove(s: GameState, m: Mind): void {
   }
   if (s.crate) {
     if (!s.lying?.length) return;
-    const good = s.lying.filter((q) => helps(s, q)); const from = good.length ? good : s.lying;
+    const wish = s.lying.filter((q) => q.word === s.wish); const good = wish.length ? wish : s.lying.filter((q) => helps(s, q)); const from = good.length ? good : s.lying;
     m.ids = (m.long || s.crate.aim === 'low' ? from.reduce((a, b) => (b.word.length > a.word.length ? b : a)) : from[0]!).ids.slice();
     return;
   }

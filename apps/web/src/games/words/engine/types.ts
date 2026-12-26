@@ -2,6 +2,8 @@ import type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 /** What the game's letters are: the ones of the two languages, each a letter of its own (Ă is not an A with a hat). */
 export type Letter = string;
+/** A ladybird sits on the stone: it stands for whatever letter its word needs (D-254). */
+export const JOKER = '*';
 
 /** A letter lying on the table. In a level it has a seat (`seat`); in the crate it is a ball that falls, rolls and rests. */
 export interface Stone {
@@ -55,6 +57,8 @@ export interface Round {
   aim?: Aim;
   stones?: number;
   sack?: number;
+  /** Ladybirds that lie in the crate from the start. */
+  jokers?: number;
 }
 
 export interface LevelDef {
@@ -104,6 +108,8 @@ export interface GameConfig {
   feast?: boolean;
   /** Words of the family that counts twice in a crate that asks for them. */
   family?: ReadonlySet<string>;
+  /** Endless: the words a friend may hold up a picture of (those that have one). */
+  wishes?: Pick<ReadonlySet<string>, 'has'>;
   starsAt?: readonly number[];
 }
 
@@ -135,6 +141,12 @@ export type GameEvent =
   | { type: 'drop'; id: number }
   | { type: 'hit'; id: number; force: number }
   | { type: 'shuffle' }
+  /** A ladybird has come into the crate; and the letter that one has stood for. */
+  | { type: 'joker'; id: number }
+  | { type: 'became'; id: number; ch: Letter }
+  /** A friend holds up the picture of a word that lies in the crate, or takes it down (null); it was found: so many letters for the sack. */
+  | { type: 'wish'; word: string | null }
+  | { type: 'granted'; word: string; letters: number }
   | { type: 'stir' }
   /** A friend points: at which stones, one after another, and for which word of the board. */
   /** A picture was touched: what it is gets told, and in the first unit its word's first letter. */
@@ -211,9 +223,17 @@ export interface GameState {
   /** Nothing is seen to fall (reduced motion): the heap lies as it will at once. */
   swift: boolean;
   /** The words that lie in the crate now, once it is still (null until counted). */
-  lying: { word: string; ids: number[] }[] | null;
+  lying: { word: string; ids: number[]; wild?: boolean }[] | null;
   nextId: number;
   goldDue: number;
+  /** Words found with no empty try before them since the last ladybird, the ladybirds due, and those used. */
+  clean: number;
+  jokerDue: number;
+  jokers: number;
+  /** The word whose picture a friend holds up, and after how many words the next one comes. */
+  wish: string | null;
+  wishAt: number;
+  wished: string[];
   endAt: number;
   events: GameEvent[];
 }

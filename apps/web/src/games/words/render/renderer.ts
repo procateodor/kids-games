@@ -3,8 +3,8 @@ import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { StillPicture, paintScenery } from '../../kit/scenery';
 import { joins, roundOf, stoneById, turnOf } from '../engine/game';
-import type { Flight, GameEvent, GameState } from '../engine/types';
-import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
+import { JOKER, type Flight, type GameEvent, type GameState } from '../engine/types';
+import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLadybird, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
 import { beside } from './beside';
 import { layoutCrate, layoutLevel, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
 import type { Material, Palette } from './palette';
@@ -56,6 +56,8 @@ export class WordsRenderer {
   /** When this board was laid: its cards come in one after another. */
   private laidAt = 0;
   private seenPic: { pic: string; at: number } | null = null;
+  /** The picture a friend holds up over the crate, and how far it is on its way to that friend, out of the way of a word. */
+  private wish: { pic: string; at: number; k: number } | null = null;
   /** What each word on its way to the board is worth, shown when it is whole. */
   private due: number[] = [];
   /** Numbers that wait for what they are for to arrive. */
@@ -100,7 +102,7 @@ export class WordsRenderer {
   reset(s: GameState): void {
     this.s = s;
     this.poses.clear(); this.flown.clear(); this.seen.clear(); this.landed = []; this.wholeAt = []; this.due = []; this.later = []; this.shows = []; this.jarred = []; this.leaves = []; this.verdict = null;
-    this.joyAt = this.noAt = this.jarAt = -1e9; this.wonAt = 0; this.laidAt = 0; this.seenPic = null; this.poked = []; this.feastAt = 0; this.listed = []; this.began = 0; this.finger = null; this.cursor = null; this.hintOf = null;
+    this.joyAt = this.noAt = this.jarAt = -1e9; this.wonAt = 0; this.laidAt = 0; this.seenPic = null; this.wish = null; this.poked = []; this.feastAt = 0; this.listed = []; this.began = 0; this.finger = null; this.cursor = null; this.hintOf = null;
     this.sparks.clear(); this.pops.clear();
     this.arrange();
   }
@@ -183,6 +185,9 @@ export class WordsRenderer {
           this.sparks.burst(at.x, at.y, p.lineLight, 5, 190, c.unit * 0.06);
           break;
         }
+        case 'wish': { const pic = e.word && pictureOf(e.word, s.cfg.locale); this.wish = pic ? { pic, at: now, k: 0 } : null; break; }
+        case 'granted': { this.wish = null; this.cheer(now, 1); const f = this.layout.friends[1]; if (f) p.party.forEach((ink) => this.sparks.burst(f.x, f.y, ink, 3, 240, f.u * 0.16, { gravity: 380, life: 900, square: true })); break; }
+        case 'joker': case 'became': { const h = this.home(s, e.id); const c = this.layout.crate; if (c) this.sparks.burst(h.x, h.y, e.type === 'joker' ? '#e8402c' : p.gold.face, 9, 200, c.unit * 0.07, { life: 600 }); break; }
         case 'hit': {
           const q = this.poses.get(e.id); const c = this.layout.crate;
           if (q && c) { q.vs -= Math.min(5, e.force * 0.5); if (e.force > 8) { const h = this.home(s, e.id); this.sparks.burst(h.x, h.y + c.unit * 0.45, p.sand.face, 3, 70, c.unit * 0.05, { angle: -Math.PI / 2, fan: 1.3 }); } }
@@ -285,6 +290,7 @@ export class WordsRenderer {
     this.line(g, s, calm);
     this.word(g, s, now, calm);
     this.held(g, now, calm);
+    if (this.wish) this.holdUp(g, s, now, dt, calm);
     this.pictures(g, now, calm);
     if (l.tray) this.flights(g, s, now, alpha, calm);
     this.tosses(g, now, calm);
@@ -494,6 +500,30 @@ export class WordsRenderer {
     g.restore();
   }
 
+  /** Where the friend's picture is, and how large: in the middle over the crate; while a word is made there, in the friend's own hands. */
+  private wishAt(): { x: number; y: number; size: number } | null {
+    const q = this.wish; const l = this.layout; const f = l.friends[1];
+    if (!q || !f || !l.crate) return null;
+    const S = clamp(l.word.size * 1.9, 52, 92); const y = Math.max(S / 2 + 2, l.word.y - S * 0.06); const k = easeInOut(q.k);
+    return { x: lerp(l.word.x, f.x, k), y: lerp(y, Math.max(f.u * 1.2, (this.perch[1] ?? f.y) + f.u * 0.2), k), size: lerp(S, Math.max(44, f.u * 2.2), k) };
+  }
+  /** Whether a finger at (x, y) means that picture. */
+  wishTouched(x: number, y: number): boolean { const a = this.wishAt(); return !!a && Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) < Math.max(26, a.size * 0.55); }
+  /** The picture nods when it is touched. */
+  nod(now: number): void { this.poked[0] = now; }
+  private holdUp(g: G, s: GameState, now: number, dt: number, calm: boolean): void {
+    const q = this.wish!;
+    const away = s.path.length > 0 || this.shows.length > 0 || !!this.verdict && now - this.verdict.at < NO_MS + 120;
+    q.k = calm ? (away ? 1 : 0) : clamp01(q.k + (away ? dt : -dt) * 5);
+    const a = this.wishAt()!; const t = (now - q.at) / 1000; const pop = calm ? 1 : easeOutBack(clamp01(t / 0.34));
+    if (pop <= 0) return;
+    const poke = calm || !this.poked[0] ? 9 : (now - this.poked[0]) / 1000; const nod = poke > 0.8 ? 0 : Math.exp(-4 * poke) * Math.sin(poke * 22);
+    g.save(); g.translate(a.x, a.y); g.scale(pop, pop); g.rotate(nod * 0.2 + (calm ? 0 : Math.sin(now / 520) * 0.035));
+    drawCard(g, 0, 0, a.size, true, this.pal, 0);
+    g.strokeStyle = this.pal.gold.face; g.lineWidth = a.size * 0.055; const m = a.size * 0.94 - g.lineWidth; g.beginPath(); g.roundRect(-m / 2, -m / 2, m, m, a.size * 0.21); g.stroke();
+    drawPicture(g, q.pic, 0, 0, a.size * 0.76); g.restore();
+  }
+
   private tagAt(i: number): { x: number; y: number; w: number; h: number } { const t = this.layout.tags!; const k = Math.min(i, t.n - 1); return { x: t.x + (k % t.cols) * (t.w + 10), y: t.y + Math.floor(k / t.cols) * (t.h + 8), w: t.w, h: t.h }; }
   /** Where any word will do: the words found, each on its tag. One through the golden letter takes two. */
   private tags(g: G, s: GameState, now: number, calm: boolean): void {
@@ -607,7 +637,7 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
     g.translate(at.x + (v?.kind === 'no' && !calm ? shakeOf(age) * size * 0.32 : 0), at.y - (v && v.kind !== 'no' && !calm ? easeOutCubic(gone) * size * 0.5 : 0));
     g.globalAlpha = 1 - gone;
     g.font = `900 ${Math.round(size)}px ${this.font}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    let wide = 0; const ws = [...text].map((c) => { const w = g.measureText(big(c)).width || size * 0.7; wide += w + size * 0.1; return w; });
+    let wide = 0; const ws = [...text].map((c) => { const w = c === JOKER ? size * 0.92 : g.measureText(big(c)).width || size * 0.7; wide += w + size * 0.1; return w; });
     const W = wide + size * 0.95; const Hh = size * 1.5;
     const ink = v?.kind === 'no' ? p.no : v ? p.yes : p.lineInk;
     g.fillStyle = p.shadow; g.beginPath(); g.roundRect(-W / 2, -Hh / 2 + 4, W, Hh, Hh / 2); g.fill();
@@ -618,7 +648,7 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
       const w = ws[i]!; const q = live && !calm ? this.poses.get(s.path[i]!) : undefined;
       // the newest letter drops in as its stone comes up
       const k = q ? clamp(0.55 + q.lift * 0.45, 0.5, 1.2) : 1;
-      g.save(); g.translate(x + w / 2 + size * 0.05, size * 0.35); g.scale(k, k); g.fillText(big(c), 0, 0); g.restore();
+      g.save(); g.translate(x + w / 2 + size * 0.05, size * 0.35); g.scale(k, k); if (c === JOKER) { g.translate(0, -size * 0.35); drawLadybird(g, size * 0.42); } else g.fillText(big(c), 0, 0); g.restore();
       x += w + size * 0.1;
     });
     g.restore();

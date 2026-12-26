@@ -13,10 +13,10 @@ import { configForEndless, configFromLevel } from '../engine/config';
 import { STEP_MS, ask, peek, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import type { GameEvent, GameState } from '../engine/types';
+import { JOKER, type GameEvent, type GameState } from '../engine/types';
 import { LOOKS, materialOf, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
-import { fetchPictures } from '../render/pictures';
+import { fetchPictures, pictureOf } from '../render/pictures';
 import { placeOf } from '../render/places';
 import { STRINGS, type Idea, type WordsStrings } from '../strings';
 import { SWATCH } from '../Swatch';
@@ -33,8 +33,9 @@ const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ['←', '→', '↑', '↓'], ['
 const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 const upper = (t: string): string => t.toLocaleUpperCase('ro');
-/** Letters one by one, as a voice should say them. */
-const spaced = (t: string): string => [...upper(t)].join(', ');
+/** Letters one by one, as a voice should say them; a ladybird among them by her name. */
+const named = (ch: string, t: WordsStrings): string => (ch === JOKER ? t.joker.name : upper(ch));
+const spaced = (word: string, t: WordsStrings): string => [...word].map((ch) => named(ch, t)).join(', ');
 const seen = (s: GameState, i: number): string => s.slots[i]!.cells.map((c) => (s.cells[c]!.open || s.cells[c]!.told ? upper(s.cells[c]!.ch) : '_')).join(' ');
 /** The letters as they are met: round the clearing, or down the crate a row at a time. */
 const inOrder = (s: GameState) => s.stones.slice().sort((a, b) => (s.crate ? Math.round(a.y) - Math.round(b.y) || a.x - b.x : a.seat - b.seat));
@@ -60,9 +61,9 @@ function noteOf(s: GameState, t: WordsStrings, { clues }: Book): NoteText | null
 const said = (t: string): string => t.replace(/____/g, '…');
 
 function describe(s: GameState, t: WordsStrings, { clues }: Book, paused: boolean): string {
-  const letters = inOrder(s).map((a) => upper(a.ch)).join(', ');
+  const letters = inOrder(s).map((a) => named(a.ch, t)).join(', ');
   const r = roundOf(s); const g = goalProgress(s); const leaves = Math.max(0, s.leaves);
-  if (s.crate) return `${t.crateLabel({ letters, sack: s.sack, score: s.score, paused })}${r?.aim && g ? ` ${t.note.aim[r.aim]} ${t.say.aim(g.value, g.max)}` : ''}`;
+  if (s.crate) return `${t.crateLabel({ letters, sack: s.sack, score: s.score, paused })}${s.wish ? ` ${t.wish.about(clues[s.wish] ?? '')}` : ''}${r?.aim && g ? ` ${t.note.aim[r.aim]} ${t.say.aim(g.value, g.max)}` : ''}`;
   const left = s.slots.map((q, i) => ({ q, i })).filter(({ q }) => !q.got);
   const words = (() => {
     const at = turnOf(s);
@@ -145,7 +146,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
     feasted: true, // (the last picture has jumped, the friend has danced)
-    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed), book.lex),
+    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed, { has: (w) => w in clues && pictureOf(w, locale) === w }), book.lex),
     stepMs: STEP_MS,
     tick: (s) => {
       s.swift = still;
@@ -167,7 +168,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       if (events.some((e) => e.type === 'pick' || e.type === 'round' || e.type === 'shuffle' || e.type === 'won')) hush();
       for (const e of events) {
         switch (e.type) {
-          case 'pick': sound.letter(e.n); io.say(spaced(spelt(s, s.path)), true); break;
+          case 'pick': sound.letter(e.n); io.say(spaced(spelt(s, s.path), t), true); break;
           case 'back': sound.back(e.n); break;
           case 'far': sound.far(); break;
           case 'found':
@@ -188,9 +189,13 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           case 'round': sound.round(); io.say(`${t.say.round(e.n + 1, s.cfg.rounds.length)} ${describe(s, t, book, false)}`, true); break;
           case 'feast': sound.feast(); io.cheer(); io.say(t.say.feast, true); break;
           case 'again': sound.again(); io.say(t.say.again(upper(e.word)), true); break;
-          case 'no': sound.no(); io.say(t.say.no(spaced(spelt(s, e.ids)), s.cfg.crate ? null : Math.max(0, s.leaves)), true); break;
+          case 'no': sound.no(); io.say(t.say.no(spaced(spelt(s, e.ids), t), s.cfg.crate ? null : Math.max(0, s.leaves)), true); break;
           case 'pop': sound.pop(e.n); break;
           case 'hit': hit = Math.max(hit, e.force); break;
+          case 'joker': sound.joker(); io.shout(t.joker.here, 'gold'); io.say(t.say.joker); break;
+          case 'became': sound.became(); io.say(t.say.became(upper(e.ch))); break;
+          case 'wish': if (e.word) { sound.wish(); io.shout(t.wish.here, 'gold'); io.say(`${t.wish.here} ${clues[e.word] ?? ''}`); } break;
+          case 'granted': sound.granted(); io.shout(t.wish.found(e.letters), 'super'); io.say(t.wish.found(e.letters)); io.cheer(); break;
           case 'shuffle': sound.shuffle(); if (!s.crate) io.say(t.say.shuffled(inOrder(s).map((a) => upper(a.ch)).join(', ')), true); break;
           case 'tell': {
             const q = s.slots[e.slot]!; const r = roundOf(s)!; const at = renderer.current?.layout;
@@ -200,7 +205,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             if (at) { toldNow.current = now + 2600 + clue.length * 55; setTold({ text: clue, more: first, x: at.word.x, y: at.word.y, w: Math.min(at.word.wide, 420), size: Math.max(16, Math.min(20, at.word.size * 0.52)) * Math.min(1.5, scale.current) }); }
             break;
           }
-          case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids)))}`, true); break;
+          case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids), t))}`, true); break;
           case 'last': sound.last(); io.shout(t.lastLetters, 'gold'); io.say(t.lastLetters); break;
           case 'won': sound.win(); break;
           case 'lost': if (!s.cfg.crate) sound.lose(); else sound.win(); break;
@@ -263,6 +268,13 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     sound.unlock();
     const { x, y } = boardPoint(e);
     if (hand.current.press(s, r, x, y)) return;
+    // the picture that a friend holds up tells its riddle
+    if (s.wish && !s.path.length && r.wishTouched(x, y)) {
+      const clue = clues[s.wish] ?? ''; const now = performance.now(); const { word, crate } = r.layout;
+      r.nod(now); sound.letter(1); voice.say(clue); game.say(clue, true); toldNow.current = now + 2600 + clue.length * 55;
+      setTold({ text: clue, more: '', x: word.x, y: crate!.floor - crate!.rim * crate!.unit + 44, w: Math.min(r.layout.w - 40, 420), size: 18 * Math.min(1.7, textScale()) });
+      return;
+    }
     const slot = r.pictureAt(s, x, y);
     if (slot !== null) { peek(s, slot); return; }
     clear(s);
@@ -309,7 +321,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}
           <div role="group" aria-label={t.letters} className="sr-only">
-            {letters.map((a) => <button key={a.id} type="button" tabIndex={-1} aria-pressed={a.on} onClick={act((s) => { if (s.path[s.path.length - 1] !== a.id) tap(s, a.id); })}>{t.letter(upper(a.ch), a.on, a.gold)}</button>)}
+            {letters.map((a) => <button key={a.id} type="button" tabIndex={-1} aria-pressed={a.on} onClick={act((s) => { if (s.path[s.path.length - 1] !== a.id) tap(s, a.id); })}>{t.letter(named(a.ch, t), a.on, a.gold)}</button>)}
             <button type="button" tabIndex={-1} onClick={act(submit)}>{t.done}</button>
             <button type="button" tabIndex={-1} onClick={act(back)}>{t.takeBack}</button>
           </div>

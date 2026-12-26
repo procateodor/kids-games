@@ -23,7 +23,7 @@ export const wordsModule: GameModule = {
   ],
   layout: [1, 2, 3, 4, 5, 6, 7, 8].map((unit) => ({ id: `unit-${unit}`, levels: LEVELS.filter((l) => l.unit === unit).map((l) => l.id) })),
   endless: {
-    about: { ro: 'O ladă plină cu litere: literele care se ating fac cuvinte, cuvintele sar afară și altele cad la loc.', en: 'A crate full of letters: letters that touch make words, words hop out and others tumble in.' },
+    about: { ro: 'O ladă plină cu litere: literele care se ating fac cuvinte, cuvintele sar afară și altele cad la loc. Șase cuvinte fără încercări goale aduc o buburuză, care ține loc de orice literă.', en: 'A crate full of letters: letters that touch make words, words hop out and others tumble in. Six words with no empty try bring a ladybird, who stands for any letter.' },
     difficulties: (['calm', 'classic', 'turbo'] as const).map((id) => ({ id, name: both((l) => STRINGS[l].difficulty[id].name), about: both((l) => STRINGS[l].difficulty[id].about) })),
   },
 };

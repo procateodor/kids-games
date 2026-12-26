@@ -13,6 +13,7 @@ import type { Aim, Put, Round } from './types';
  *     < podcal  pod dop cal lac         words and what they say backwards
  *     = calpr  cal cap car              a ladder: each word is the one above it with one letter changed
  *     o gold 3  16 20                   the crate: its aim, how many, the stones in it and the letters in the sack
+ *     o long 3  18 16 1               the same, with a ladybird in it that stands for any letter
  */
 export function readRounds(text: string): Map<string, Round[]> {
   const out = new Map<string, Round[]>();
@@ -38,7 +39,7 @@ function readRound(sign: string, r: string[]): Round {
     case '"': return { ...base, kind: 'say', letters: stones(r[0]!), put: [[r[1]!, 0, 0]], text: r.slice(2).join(' ') };
     case '<': return { ...base, kind: 'mirror', letters: stones(r[0]!), put: r.slice(1).map((w, i) => [w, i % 2 ? w.length + 1 : 0, i >> 1]) };
     case '=': return { ...base, kind: 'ladder', letters: stones(r[0]!), put: r.slice(1).map((w, i) => [w, 0, i]) };
-    case 'o': return { ...base, kind: 'crate', need: +r[1]!, aim: r[0] as Aim, stones: +r[2]!, sack: +r[3]! };
+    case 'o': return { ...base, kind: 'crate', need: +r[1]!, aim: r[0] as Aim, stones: +r[2]!, sack: +r[3]!, jokers: +(r[4] ?? 0) };
     default: return { ...base, letters: stones(r[0]!), put: r.slice(1).map(placed) };
   }
 }

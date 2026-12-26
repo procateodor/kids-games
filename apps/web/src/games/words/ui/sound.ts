@@ -36,6 +36,12 @@ export class WordsSound extends GameSound {
   round() { [0, 2, 4].forEach((n, i) => { this.clack(0.09, i * 0.07); this.bar(note(n), 0.08, i * 0.07, 0.18); }); }
   /** The feast's picture opens. */
   feast() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.5, { type: 'triangle', gain: 0.1, delay: i * 0.1 })); [262, 392].forEach((f) => this.tone(f, 0.9, { type: 'triangle', gain: 0.07 })); }
+  /** A ladybird flies in; she becomes a letter. */
+  joker() { [880, 1047, 988, 1175].forEach((f, i) => this.tone(f, 0.07, { type: 'sine', to: f * 1.06, gain: 0.09, delay: i * 0.055 })); this.bar(note(7), 0.1, 0.26); }
+  became() { this.tone(784, 0.2, { type: 'triangle', to: 1568, gain: 0.09 }); }
+  /** A friend holds up a picture; it was found. */
+  wish() { [0, 4, 5].forEach((n, i) => this.bar(note(n), 0.11, i * 0.13)); }
+  granted() { [0, 2, 4, 5, 7, 9].forEach((n, i) => this.bar(note(n), 0.11, 0.2 + i * 0.07)); }
   again() { [587, 587].forEach((f, i) => this.tone(f, 0.09, { type: 'triangle', gain: 0.1, delay: i * 0.12 })); }
   /** „Mm-mm”: soft and round, never a buzzer. */
   no() { this.tone(247, 0.13, { type: 'sine', to: 233, gain: 0.14 }); this.tone(208, 0.2, { type: 'sine', to: 196, gain: 0.14, delay: 0.15 }); this.tone(494, 0.08, { type: 'sine', to: 440, gain: 0.03 }); }
