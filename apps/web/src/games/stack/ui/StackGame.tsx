@@ -113,6 +113,8 @@ export function StackGame(props: StackGameProps) {
       let words = '';
       let force = false;
       const tell = (text: string, must = true) => { words = words ? `${words} ${text}` : text; force ||= must; };
+      // (a gift, a landing and the shower of stars can fall on one floor: the biggest of them is heard, not each cut off by the next)
+      const landing = events.some((e) => e.type === 'milestone'), feast = events.some((e) => e.type === 'feast');
       for (const e of events) {
         switch (e.type) {
           case 'drop': sound.let(); break;
@@ -130,7 +132,7 @@ export function StackGame(props: StackGameProps) {
             if (e.grew) { sound.grow(); tell(t.grew); }
             if (e.star) { sound.star(); io.shout(t.starWon, 'gold'); tell(t.starWon); io.cheer(); }
             if (e.magnet) { sound.power('magnet'); io.shout(t.power.magnet.name, 'super'); tell(t.magnetWon(MAGNET.planks)); io.cheer(); }
-            if (e.kind === 'gift') { sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
+            if (e.kind === 'gift') { if (!landing) sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
             if (e.fresh) {
               sound.plank();
               io.shout(t.brief.fresh, e.slip ? 'danger' : 'info');
@@ -154,7 +156,7 @@ export function StackGame(props: StackGameProps) {
           }
           case 'tilt': tell(`${t.tilt[tiltWord(e.tilt)]}.`); break;
           case 'marker': sound.marker(); if (s.cfg.mode === 'adventure' || e.floor % 10) { io.shout(t.floorReached(e.floor), 'info'); tell(t.floorReached(e.floor)); } break;
-          case 'milestone': sound.landing(); io.shout(t.brief.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
+          case 'milestone': if (!feast) sound.landing(); io.shout(t.brief.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
           case 'feast': sound.feast(); io.shout(t.feast, 'gold'); tell(t.feastSaid); io.cheer(); break;
           case 'gust':
             sound.gust(e.blowing);

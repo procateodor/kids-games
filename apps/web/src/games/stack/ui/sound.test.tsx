@@ -30,6 +30,8 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'marker', floor: 5 }], ['marker']],
   [[{ type: 'milestone', floor: 10, bonus: 5 }], ['landing']],
   [[{ type: 'feast' }], ['feast']],
+  [[{ ...LAND, kind: 'gift' }, { type: 'milestone', floor: 10, bonus: 5 }], ['land', false, 4], ['landing']],
+  [[{ ...LAND, kind: 'gift' }, { type: 'milestone', floor: 20, bonus: 5 }, { type: 'feast' }], ['land', false, 4], ['feast']],
   [[{ type: 'gust', dir: 1, blowing: true }], ['gust', true]],
   [[{ type: 'won' }], ['win']],
   [[{ type: 'lost', cause: 'slips' }], ['lose']],

@@ -6,7 +6,7 @@ import { GameSound } from '../../kit/sound';
  */
 export class StackSound extends GameSound {
   /** A plank let go: the clip opens, small, for the plank lands a tenth of a second later. */
-  let() { this.cue('hum', (b) => b.play('clack', { pitch: 0.85, strong: 0.3, long: 0.03 }), { strong: 0.5 }); }
+  let() { this.cue('hum', (b) => b.play('clack', { pitch: 0.85, strong: 0.3, long: 0.03 }), { strong: 0 }); }
   /** Plank on plank, a little higher with every floor of ten; `cut`: then one stroke of the saw, and the piece that falls in the grass. */
   land(cut: boolean, floor = 0) {
     this.cue('touch', (b) => {

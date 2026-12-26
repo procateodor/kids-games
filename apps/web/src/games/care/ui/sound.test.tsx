@@ -66,3 +66,17 @@ test('every cue is written with the band’s own things, none of them a bare ton
   for (const n of cues(own)) sound[n]!(...(({ arrive: [0.7], stage: [3, true], clean: [12], work: ['brush'], friend: ['mimi', 1.2], pop: [true] } as Record<string, unknown[]>)[n] ?? []));
   expect(tone).not.toHaveBeenCalled();
 });
+
+test('a long rub steps back so the ear rests, and is whole again after a pause', () => {
+  let now = 9000;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const sound = new CareSound(() => 1), strong: number[] = [];
+  Object.assign(sound, { cue: (_: string, __: unknown, o: { strong: number }) => { strong.push(o.strong); } });
+  for (let i = 0; i < 24; i++) { sound.work('sponge'); now += 100; }
+  expect(new Set(strong.slice(0, 16))).toEqual(new Set([strong[0]]));
+  for (let i = 17; i < 21; i++) expect(strong[i]).toBeLessThan(strong[i - 1]!);
+  expect(strong[23]).toBeCloseTo(-0.3);
+  now += 400; sound.work('sponge');
+  expect(strong[24]).toBe(strong[0]);
+  clock.mockRestore(); sound.dispose();
+});
