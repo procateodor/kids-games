@@ -142,7 +142,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
           setCheers((n) => n + 1);
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
-        case 'power': sound.power(); if (e.power === 'siren') sound.siren(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': {
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;

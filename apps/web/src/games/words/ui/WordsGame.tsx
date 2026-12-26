@@ -32,6 +32,8 @@ export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md
 const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ['←', '→', '↑', '↓'], ['Space']] as const;
 const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
+/** How long a word's pebbles are on their way to the jar (seconds), as they are drawn. */
+const THROWN_S = 0.5;
 const upper = (t: string): string => t.toLocaleUpperCase('ro');
 /** Letters one by one, as a voice should say them; a ladybird among them by her name. */
 const named = (ch: string, t: WordsStrings): string => (ch === JOKER ? t.joker.name : upper(ch));
@@ -187,8 +189,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             break;
           case 'land': sound.land(e.n); break;
           case 'whole': sound.whole(); io.cheer(); io.say(e.free ? t.say.free(upper(e.word)) : t.say.found(upper(e.word), s.slots.filter((q) => !q.got).length), true); break;
-          case 'jar': sound.jar(); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
-          case 'listed': { const g = goalProgress(s)!; sound.jar(); if (e.gold) sound.whole(0.55); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
+          case 'jar': sound.jar(e.word.length, still ? 0 : THROWN_S); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
+          case 'listed': { const g = goalProgress(s)!; sound.jar(e.word.length, still ? 0 : THROWN_S, true); if (e.gold) sound.whole(still ? 0.4 : 0.95); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
           case 'nearer': sound.nearer(); break;
           case 'round': sound.round(); io.say(`${t.say.round(e.n + 1, s.cfg.rounds.length)} ${describe(s, t, book, false)}`, true); break;
           case 'feast': sound.feast(); io.cheer(); io.say(t.say.feast, true); break;
@@ -205,14 +207,14 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             const q = s.slots[e.slot]!; const r = roundOf(s)!; const at = renderer.current?.layout;
             const clue = q.got ? upper(q.word) : clues[q.word] ?? (r.family ? t.note.family[r.family] ?? '' : t.note.mirror);
             const first = e.first ? t.say.hint(upper(e.first)) : '';
-            sound.letter(1); voice.say(q.got ? q.word : clue); io.say(`${clue} ${first}`, true);
+            sound.point(); voice.say(q.got ? q.word : clue); io.say(`${clue} ${first}`, true);
             if (at) { toldNow.current = now + 2600 + clue.length * 55; setTold({ text: clue, more: first, x: at.word.x, y: at.word.y, w: Math.min(at.word.wide, 420), size: Math.max(16, Math.min(20, at.word.size * 0.52)) * Math.min(1.5, scale.current) }); }
             break;
           }
           case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids), t))}`, true); break;
           case 'last': sound.last(); io.shout(t.lastLetters, 'gold'); io.say(t.lastLetters); break;
           case 'won': sound.win(); break;
-          case 'lost': if (!s.cfg.crate) sound.lose(); else sound.win(); break;
+          case 'lost': if (!s.cfg.crate) sound.lose(); else sound.crate(); break;
           default: break;
         }
       }
@@ -276,7 +278,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     // the picture that a friend holds up tells its riddle
     if (s.wish && !s.path.length && r.wishTouched(x, y)) {
       const clue = clues[s.wish] ?? ''; const now = performance.now(); const { word, crate } = r.layout;
-      r.nod(now); sound.letter(1); voice.say(clue); game.say(clue, true); toldNow.current = now + 2600 + clue.length * 55;
+      r.nod(now); sound.point(); voice.say(clue); game.say(clue, true); toldNow.current = now + 2600 + clue.length * 55;
       setTold({ text: clue, more: '', x: word.x, y: crate!.floor - crate!.rim * crate!.unit + 44, w: Math.min(r.layout.w - 40, 420), size: 18 * Math.min(1.7, textScale()) });
       return;
     }

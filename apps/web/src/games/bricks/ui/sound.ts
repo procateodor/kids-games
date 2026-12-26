@@ -1,40 +1,43 @@
 import { GameSound } from '../../kit/sound';
+import type { PowerKind } from '../engine/types';
 
-/**
- * The Wall's own blips, on the shared ones (kit/sound.ts): a block (a note higher with each one broken in a row, up
- * a pentatonic scale, so a long combo is a little tune), a knock on a tough block or a stone, the paddle, the field's
- * side, a coin, a gift, the comet, the kite, the magpie, what floats in the air, the net, a ball lost and a wall down.
- */
-const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
-
+/** A rubber ball in the open air, clay and wood (D-265), a magpie, a kite; the rest is the kit's. */
 export class BricksSound extends GameSound {
-  brick(combo: number) {
-    const f = 392 * Math.pow(2, SCALE[Math.min(SCALE.length - 1, Math.max(0, combo - 1))]! / 12);
-    this.tone(f, 0.09, { type: 'triangle', to: f * 1.25, gain: 0.2 });
-  }
-  knock() { this.tone(240, 0.06, { type: 'square', to: 180, gain: 0.07 }); }
-  stone() { this.tone(150, 0.07, { type: 'square', to: 110, gain: 0.08 }); }
-  paddle() { this.tone(300, 0.07, { type: 'sine', to: 420, gain: 0.16 }); }
-  side() { this.tone(520, 0.04, { type: 'sine', gain: 0.05 }); }
-  serve() { this.tone(360, 0.1, { type: 'sine', to: 620, gain: 0.12 }); }
-  coin() { [988, 1319].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.07, gain: 0.16 })); }
-  gift() { [440, 660, 990].forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 })); }
-  /** The comet: a rush upwards with a bell at its end. */
-  comet() { this.tone(220, 0.34, { type: 'sine', to: 1320, gain: 0.14 }); this.tone(330, 0.34, { type: 'triangle', to: 1980, delay: 0.05, gain: 0.05 }); this.tone(1568, 0.3, { type: 'sine', delay: 0.34, gain: 0.1 }); }
+  /** A block broken: a flowerpot tapped apart, two crumbs, and a bar, a step up for each one more in a row. */
+  brick(combo: number) { this.cue('gain', (b) => { b.play('pot', { pitch: 1.2, strong: 0.7, long: 0.04 }); b.play('gravel', { delay: 0.03, long: 0.06, gain: 1.1 }); b.play('marimba', { combo, delay: 0.015, strong: 0.5, gain: 0.5, long: 0.12 }); }, { strong: 0.6 }); }
+  /** A tough one, not yet: the same clay, dull and closed. */
+  tough() { this.cue('touch', (b) => { b.play('pot', { pitch: 0.85, strong: 0.2, long: 0.02 }); b.play('pof', { pitch: 1.1, strong: 0.4, gain: 0.8 }); }, { strong: 0.6 }); }
+  /** A stone, never: two pebbles, high and hard. */
+  stone() { this.cue('touch', (b) => { b.play('clack', { pitch: 1.35, strong: 0.8 }); b.play('clack', { pitch: 1.6, delay: 0.022, strong: 0.5, gain: 0.7 }); }, { strong: 0.6 }); }
+  /** Rubber on a wooden bat, firmer towards its edge (0 the middle, 1 the edge). */
+  paddle(edge = 0) { this.cue('touch', (b) => { b.play('knock', { pitch: 1.1 + 0.15 * edge, strong: 0.3 + 0.4 * edge, long: 0.06 }); b.play('pop', { pitch: 0.95, strong: 0.3, gain: 0.5, long: 0.06 }); }, { strong: 0.6 + 0.4 * edge }); }
+  /** Against the turf at the side or the top: as good as nothing. */
+  side() { this.play('pof', { pitch: 1.4, strong: 0.2, long: 0.03, as: 'hum' }); }
+  /** Up it goes: the bat, and a breath. */
+  serve() { this.cue('touch', (b) => { b.play('knock', { pitch: 1.2, strong: 0.4, long: 0.04 }); b.play('whoosh', { hz: 560, to: 1.7, long: 0.1, delay: 0.01, gain: 1.3 }); }, { strong: 0.6 }); }
+  /** A gem: a small stone set down, and it shines. */
+  coin() { this.cue('gain', (b) => { b.play('clack', { pitch: 1.1, strong: 0.9, gain: 2.6 }); b.play('bell', { step: 5, delay: 0.03, strong: 0.35, long: 0.3 }); }, { strong: 0.8 }); }
+  override power(kind?: PowerKind) { if (kind === 'comet') this.comet(); else if (kind === 'kite') this.kite(); else super.power(kind); }
+  /** The comet: a soft rush upwards, and one bell at its end. */
+  comet() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('whoosh', { hz: 480, to: 2.4, delay: 0.18, long: 0.36, strong: 0.8, gain: 1.9 }); b.play('bell', { step: 7, delay: 0.5, strong: 0.5 }); }, { strong: 0.6 }); }
+  /** The kite: its cloth opens, and the wind has it. */
+  kite() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('cloth', { hz: 800, delay: 0.16, long: 0.1, gain: 1.2 }); b.play('flutter', { pitch: 0.75, delay: 0.26, long: 0.16 }); b.play('whoosh', { hz: 340, to: 2, delay: 0.24, long: 0.4, gain: 1.6 }); }, { strong: 0.6 }); }
   /** What floats in the air, met by the ball, softer than any block: a soap bubble bursts, a seed whirls away, a firefly sings the note that is its own. */
-  bubble(i: number) { this.tone(720 + i * 70, 0.05, { type: 'sine', to: 1500 + i * 120, gain: 0.07 }); }
-  seed() { this.tone(980, 0.16, { type: 'sine', to: 620, gain: 0.025 }); }
-  firefly(i: number) { const f = 784 * Math.pow(2, SCALE[i % 6]! / 12); this.tone(f, 0.34, { type: 'sine', gain: 0.07 }); this.tone(f * 2, 0.2, { type: 'sine', delay: 0.02, gain: 0.025 }); }
-  /** The kite: the wind takes it up in two breaths, with a small flutter at the top. */
-  kite() { this.tone(392, 0.3, { type: 'sine', to: 784, gain: 0.13 }); this.tone(523, 0.32, { type: 'triangle', to: 1047, delay: 0.16, gain: 0.08 }); [1319, 1175, 1319].forEach((f, i) => this.tone(f, 0.06, { type: 'sine', delay: 0.44 + i * 0.07, gain: 0.07 })); }
-  /** The magpie calls as she comes, and laughs when her basket is touched. */
-  magpie() { [1240, 1240, 1500].forEach((f, i) => this.tone(f, 0.07, { type: 'triangle', to: f * 0.82, delay: i * 0.1, gain: 0.07 })); }
-  basket() { [880, 1109, 1319, 1760].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.05, gain: 0.13 })); }
-  feast() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: i * 0.09, gain: 0.15 })); }
-  net() { this.tone(700, 0.2, { type: 'triangle', to: 1100, gain: 0.14 }); }
-  /** Balloons take the wall back up. */
-  lift() { [330, 440, 587, 784].forEach((f, i) => this.tone(f, 0.18, { type: 'sine', to: f * 1.18, delay: i * 0.1, gain: 0.13 })); }
-  drop() { this.tone(330, 0.3, { type: 'sine', to: 120, gain: 0.18 }); }
-  wave() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.08, gain: 0.16 })); }
-  sink() { this.tone(140, 0.12, { type: 'sine', to: 100, gain: 0.12 }); this.tap(0.07); }
+  bubble(i: number) { this.cue('soft', (b) => { b.play('pop', { pitch: 1.9 + (i % 5) * 0.15, strong: 0.3, long: 0.04 }); b.play('rustle', { long: 0.04, gain: 0.4 }); }, { strong: 0.2 }); }
+  seed() { this.cue('hum', (b) => { b.play('flutter', { pitch: 0.8, long: 0.07 }); b.play('whoosh', { hz: 720, to: 0.6, long: 0.08, gain: 0.5 }); }, { strong: 0.4 }); }
+  firefly(i: number) { this.cue('soft', (b) => { b.play('flutter', { long: 0.08, gain: 0.8 }); b.play('kalimba', { step: i % 6, delay: 0.01, strong: 0.35, long: 0.14 }); }, { strong: 0.7 }); }
+  /** The magpie: wings, and a dry chatter. */
+  magpie() { this.cue('event', (b) => { b.play('flutter', { long: 0.24, gain: 1.6 }); [0.14, 0.2, 0.27, 0.36, 0.42].forEach((delay, i) => { b.play('clack', { pitch: [1, 1.15, 0.95, 1.2, 1.05][i], delay, strong: 0.6 }); b.play('creak', { hz: 1100, delay, long: 0.04, strong: 0.8, gain: 0.7 }); }); }, { strong: 0.1 }); }
+  /** Her basket is touched: wicker, and a gift. */
+  basket() { this.big(); this.cue('event', (b) => { b.play('pof', { pitch: 1.2, strong: 0.7 }); b.play('creak', { hz: 560, delay: 0.01, long: 0.08, gain: 0.8 }); b.play('drum', { pitch: 1.4, strong: 0.4, gain: 0.6 }); b.play('power', { delay: 0.1 }); }, { strong: 0.6 }); }
+  /** The whole wall is a feast: strings and a hand drum. */
+  feast() { this.cue('event', (b) => { b.tune('harp', [3, 2, 3, 5, null, 3, 5], { every: 0.105, strong: 0.55 }); for (const i of [0, 2, 3, 5, 6]) b.play('drum', { delay: i * 0.105, strong: i % 3 ? 0.4 : 0.6, gain: 0.6 }); }, { strong: 0.6 }); }
+  /** The net: the ropes give, and give back; all is well. */
+  net() { this.cue('event', (b) => { b.play('creak', { hz: 480, to: 1.35, long: 0.12, gain: 1.2 }); b.play('bounce', { pitch: 1.1, delay: 0.05, strong: 0.4, long: 0.12, gain: 0.7 }); b.play('kalimba', { step: 3, delay: 0.16, strong: 0.45 }); b.play('kalimba', { step: 2, delay: 0.26, strong: 0.4 }); }, { strong: 0.3 }); }
+  /** Balloons take the wall back up: rubber, each higher, and air. */
+  lift() { this.cue('event', (b) => { [0, 2, 3].forEach((step, i) => b.play('squeak', { step, to: 1.2, delay: i * 0.11, long: 0.09, strong: 0.4 })); b.play('whoosh', { hz: 480, to: 1.8, delay: 0.2, long: 0.4, gain: 1.6 }); }, { strong: 0.4 }); }
+  /** The ball is lost in the grass below, and hops twice more. */
+  drop() { this.cue('bump', (b) => { [0, 0.15, 0.25].forEach((delay, i) => { b.play('pof', { pitch: 1 + i * 0.12, delay, strong: 0.7 - i * 0.25, gain: 1 - i * 0.3 }); b.play('thud', { pitch: 1.3 + i * 0.15, delay, strong: 0.6 - i * 0.2, gain: 0.8 - i * 0.3, long: 0.08 }); }); b.play('rustle', { long: 0.12 }); }, { strong: 0.6 }); }
+  /** The wall comes a row down: a shelf set down on wood; when it is near, look out. */
+  sink(danger = false) { this.cue('call', (b) => { b.play('knock', { strong: 0.8, gain: 1.3 }); b.play('pot', { pitch: 0.8, delay: 0.008, strong: 0.5, gain: 0.7, long: 0.04 }); b.play('drum', { strong: 0.6, gain: 0.5, long: 0.12 }); b.play('gravel', { delay: 0.03, long: 0.08, gain: 0.8 }); if (danger) b.play('warn', { delay: 0.18 }); }, { strong: danger ? 0.6 : 0.2 }); }
 }

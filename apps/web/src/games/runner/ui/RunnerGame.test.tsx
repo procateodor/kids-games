@@ -13,7 +13,7 @@ describe('RunnerGame', () => {
     expect(screen.getByRole('dialog', { name: 'Primii pași' })).toBeInTheDocument();
     expect(screen.getByText('Aleargă 220 de metri, până la linia de sosire.')).toBeInTheDocument();
     expect(screen.getByText('Adună 35 de morcovi')).toBeInTheDocument();
-    expect(screen.getByText('1400 de puncte fără să te împiedici')).toBeInTheDocument();
+    expect(screen.getByText('1.400 de puncte fără să te împiedici')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Țup' })).toBeChecked();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
