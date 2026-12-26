@@ -7,7 +7,7 @@ import { speaking } from '@/platform/audio/speaking';
 import { ROOM, UNDER_VOICE } from '@/platform/audio/band';
 import { SOUNDS } from '@/platform/audio/band/sounds';
 import type { Score } from '@/platform/audio/band/cues';
-import { fetchBand, type Kind } from '@/platform/audio/player';
+import { Desk, fetchBand, type Kind } from '@/platform/audio/player';
 import { GameSound } from './sound';
 
 /** The games' sounds, on a context that writes down what it is given; nothing here can be heard, so it is added up, sample by sample. */
@@ -19,7 +19,8 @@ class Param {
   setValueAtTime(v: number, t: number) { this.steps.push(['set', v, t, 0]); this.value = v; }
   setTargetAtTime(v: number, t: number, ease: number) { this.steps.push(['target', v, t, ease]); this.value = v; }
 }
-class Gain { gain = new Param(); to: unknown = null; connect(n: unknown) { this.to = n; return n; } disconnect() { this.to = null; } }
+class Gain { gain = new Param(); to: unknown = null; also: unknown = null; connect(n: unknown) { if (this.to) this.also = n; else this.to = n; return n; } disconnect() { this.to = null; } }
+class Pan extends Gain { pan = new Param(); }
 class Source {
   playbackRate = { value: 1 };
   buffer: { data: Float32Array; rate: number } | null = null;
@@ -37,8 +38,10 @@ class Ctx {
   currentTime = 0;
   destination = {};
   played: Source[] = [];
-  constructor() { Ctx.last = this; }
+  constructor() { Ctx.last = this; Ctx.many++; }
+  static many = 0;
   createGain() { return new Gain(); }
+  createStereoPanner() { return new Pan(); }
   createBufferSource() { const s = new Source(); this.played.push(s); return s; }
   createBuffer(_: number, length: number, rate: number) { const data = new Float32Array(length); return { data, rate, length, copyToChannel(x: Float32Array) { data.set(x); }, getChannelData: () => data }; }
   resume = vi.fn(async () => {});
@@ -189,6 +192,47 @@ describe('what gives way when things meet', () => {
     expect(Ctx.last.played).toHaveLength(2);
     s.bite(4);
     expect(Ctx.last.played).toHaveLength(4);
+  });
+});
+
+describe('two players in one page', () => {
+  class Half extends GameSound { tell(k: Kind, step: number) { this.play('marimba', { step, as: k }); } }
+  const two = () => { const desk = new Desk(), n = Ctx.many; const [a, b] = [-0.35, 0.35].map((pan) => { const s = new Half(() => level).seatAt(desk, pan); s.unlock(); return s; }) as [Half, Half]; expect(Ctx.many).toBe(n + 1); return { a, b }; };
+  const pans = () => Ctx.last.played.map((s) => Ctx.last.way(s).flatMap((g) => (g instanceof Pan ? [g.pan.value] : [])));
+
+  it('share one context and one room, each a little to its own side', () => {
+    const { a, b } = two();
+    a.tell('gain', 0); b.tell('gain', 3);
+    expect(pans()).toEqual([[-0.35], [0.35]]);
+    for (let i = 0; i < 6; i++) { a.tell('big', i); b.tell('big', i + 6); Ctx.last.currentTime += 0.02; }
+    expect(Ctx.last.most()).toBeLessThanOrEqual(ROOM + 1e-6); // (as if both were in the middle; apart, each ear has less)
+  });
+  it('the same cue from both at once is one, from the middle', () => {
+    const { a, b } = two();
+    a.count(false); Ctx.last.currentTime += 0.03; b.count(false);
+    expect(Ctx.last.played).toHaveLength(1);
+    const out = Ctx.last.way(Ctx.last.played[0]!)[1]!;
+    expect([(out.to as Pan).pan.value, (out.also as Pan).pan.value]).toEqual([-0.35, 0.35]);
+    expect(out.gain.value).toBeCloseTo(Math.SQRT1_2, 3);
+  });
+  it('neither takes the other’s sounds away: not on one step, not with a win', async () => {
+    const { a, b } = two();
+    a.tell('event', 0); b.tell('touch', 3); b.tell('event', 4);
+    expect(Ctx.last.played.map((s) => s.t0)).toEqual([0, 0, 0]);
+    const n = Ctx.last.played.length;
+    a.win(); await pass(40);
+    const mine = Ctx.last.played.slice(0, n).map((s) => Ctx.last.way(s)[1]!.gain.value);
+    expect(mine[0]).toBeLessThan(0.5);
+    expect(mine[2]).toBe(1);
+  });
+  it('one leaves: the other plays on; the last one closes the context', () => {
+    const { a, b } = two(), ctx = Ctx.last;
+    a.dispose();
+    expect(ctx.close).not.toHaveBeenCalled();
+    b.tell('gain', 1);
+    expect(ctx.played).toHaveLength(1);
+    b.dispose();
+    expect(ctx.close).toHaveBeenCalled();
   });
 });
 

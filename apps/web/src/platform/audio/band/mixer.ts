@@ -19,8 +19,8 @@ const STEP_S = 0.012;
 const APART_S = 0.25, WAIT_S = 0.18;
 /** What is left of a cue beside something much bigger. */
 const BESIDE = 0.4;
-/** This many cues at once, and no more. */
-const CUES_AT_ONCE = 6;
+/** This many cues at once, and no more; of each of two players, so many. */
+const CUES_AT_ONCE = 6, OF_TWO = 4;
 /** How often a cue under way looks whether the sound was turned off or its volume changed. */
 const LOOK_MS = 50;
 /** What all the takes kept may weigh, in samples of four bytes: 5 MB, forty seconds. Second takes of what was not heard for longest go first, so the first is still there when it is asked for. */
@@ -99,7 +99,7 @@ function pick(at: Shelf): Take {
 /* ---------------- one player's desk ---------------- */
 
 /** One cue under way: what of it can still be softened or stopped, all together. `to`: when it is as good as over. */
-interface Cue { kind?: Kind; rank: number; same: string; asked: number; from: number; to: number; out: GainNode }
+interface Cue { seat: number; kind?: Kind; rank: number; same: string; asked: number; from: number; to: number; out: GainNode }
 interface Note { at: Shelf; hz: number; gain: number; from: number; to: number; cue: Cue }
 interface Want { name: SoundName; hz: number; level: number; from: number; o: PlayOptions; cue?: Cue }
 
@@ -127,6 +127,10 @@ function together(notes: readonly Want[]): number {
 /** Everything one `Player` sounds with, on its context: the sounds under way, the room they share, the volume. */
 export class Mixer implements Score {
   private master: GainNode;
+  /** Who is asking, by where they sit: −1 left to 1 right, 0 for who plays alone. Set before each ask. */
+  seat = 0;
+  /** The way out from each seat. */
+  private readonly ways = new Map<number, AudioNode>();
   private notes: Note[] = [];
   private cues: Cue[] = [];
   /** The cue being written down, before any of it sounds. */
@@ -165,18 +169,23 @@ export class Mixer implements Score {
     try { write(this); } finally { this.book = null; }
     let notes = book.filter((n) => n.hz > 0); // (a pitch that is no number would stop the game's step)
     if (!notes.length) return;
-    const now = this.ctx.currentTime, rank = kind ? KINDS[kind].rank : 3, live = this.cues = this.cues.filter((c) => c.to > now);
+    const now = this.ctx.currentTime, rank = kind ? KINDS[kind].rank : 3, live = this.cues = this.cues.filter((c) => c.to > now), mine = live.filter((c) => c.seat === this.seat);
     const same = notes.map((n) => `${n.name}${Math.round(n.hz)}`).join();
     let level = gain;
     if (kind) {
-      if (live.some((c) => c.kind === kind && c.same === same && now - c.asked < TWIN_CUE_S)) return;
-      const beside = live.filter((c) => c.kind && now - c.asked < STEP_S), top = Math.max(-1, ...beside.map((c) => c.rank));
+      const twin = live.find((c) => c.kind === kind && c.same === same && now - c.asked < TWIN_CUE_S);
+      if (twin) {
+        // (both players' at once: one, from the middle)
+        if (twin.seat !== this.seat) { twin.out.connect(this.way()); twin.out.gain.setTargetAtTime(Math.SQRT1_2, now, 0.014); }
+        return;
+      }
+      const beside = mine.filter((c) => c.kind && now - c.asked < STEP_S), top = Math.max(-1, ...beside.map((c) => c.rank));
       // in one moment the bigger is heard whole: the child's own touch is left out, of a gain only the thing stays, not its note
       if (rank < 2 && top > 2) return;
       if (rank < 4 && top > 3) { const things = notes.filter((n) => !sings(n)); if (things.length) notes = things; else level *= BESIDE; }
       for (const c of beside) if (c.rank < 2 && rank > 2) this.fade(c, 0, now); else if (c.rank < 4 && rank > 3) this.fade(c, BESIDE, now);
-      const sounding = this.cues.filter((c) => c.kind);
-      if (sounding.length >= CUES_AT_ONCE) {
+      const sounding = mine.filter((c) => c.kind && this.cues.includes(c));
+      if (sounding.length >= (this.ways.size > 1 ? OF_TWO : CUES_AT_ONCE)) {
         const least = sounding.reduce((a, b) => (b.rank < a.rank ? b : a));
         if (least.rank > rank) return;
         this.fade(least, 0, now);
@@ -184,17 +193,31 @@ export class Mixer implements Score {
       level *= lift(KINDS[kind].from + (KINDS[kind].to - KINDS[kind].from) * strong - together(notes)) * between(0.93, 1.07);
     }
     // two phrases are never sung at once: the next waits a little, and takes the word from the one before
-    const last = phrase(kind) ? this.cues.filter((c) => phrase(c.kind)).at(-1) : undefined;
+    const last = phrase(kind) ? this.cues.filter((c) => c.seat === this.seat && phrase(c.kind)).at(-1) : undefined;
     if (last) {
       if (last.rank <= rank) { delay += Math.max(0, Math.min(rank > 4 ? 0 : WAIT_S, last.from + APART_S - now - delay)); this.fade(last, 0, now + delay); }
     }
     const from = now + delay, to = Math.max(...notes.map((n) => n.from + (n.o.long ?? 0.1))) + delay + 0.25;
-    if (this.cues.some((c) => c.rank > 6 && c.rank > rank && c.to > from)) level *= BESIDE;
-    if (rank > 6) for (const c of this.cues) if (c.rank < rank) this.fade(c, BESIDE, now);
-    const cue: Cue = { kind, rank, same, asked: now, from, to, out: this.ctx.createGain() };
-    cue.out.connect(this.master);
+    if (this.cues.some((c) => c.seat === this.seat && c.rank > 6 && c.rank > rank && c.to > from)) level *= BESIDE;
+    if (rank > 6) for (const c of this.cues) if (c.seat === this.seat && c.rank < rank) this.fade(c, BESIDE, now);
+    const cue: Cue = { seat: this.seat, kind, rank, same, asked: now, from, to, out: this.ctx.createGain() };
+    cue.out.connect(this.way());
     this.cues.push(cue);
     for (const n of notes) this.want({ ...n, level: n.level * level, from: n.from + delay, cue });
+  }
+
+  /**
+   * From the seat to the master. A pan of ±0.35 gives one ear 0.87 of a sound and the other 0.49, so two games as loud as each
+   * other come to what one alone would be in the middle.
+   */
+  private way(): AudioNode {
+    let w = this.ways.get(this.seat);
+    if (!w) {
+      w = this.master;
+      if (this.seat && this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = this.seat; p.connect(this.master); w = p; }
+      this.ways.set(this.seat, w);
+    }
+    return w;
   }
 
   /** A cue under way made softer, or (`to` 0) stopped, the notes still to come with it. */
@@ -349,6 +372,7 @@ export class Mixer implements Score {
       window.setTimeout(() => master.disconnect(), 80);
     } else master.disconnect();
     this.master = this.newMaster();
+    this.ways.clear();
     this.notes = [];
     this.cues = [];
     this.coming = [];

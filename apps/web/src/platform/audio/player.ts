@@ -52,26 +52,23 @@ const STALE_MS = 250;
 const FIRST_MS = 700;
 
 /**
- * Plays the band on a context of its own. The context is made on the first `unlock()`, which must come from a gesture, as
- * browsers require. Every sound respects the app's mute and effects volume, read fresh through `level()`, also while it
- * plays. The context sleeps between sounds and while the page is hidden, so iOS does not take the app for a music player
- * (D-182).
+ * Where the band stands: one context, its room and its volume. A game has one of its own; two games side by side on a tablet
+ * share one (`Player.seatAt`), so what both sound together keeps to one room. The context is made on the first `open()`, which
+ * must come from a gesture, as browsers require. It sleeps between sounds and while the page is hidden, so iOS does not take
+ * the app for a music player (D-182).
  */
-export class Player {
-  private ctx: AudioContext | null = null;
+export class Desk {
+  ctx: AudioContext | null = null;
   private mixer: InstanceType<Band['Mixer']> | null = null;
   private readonly sleeper = new AudioSleeper(() => this.ctx);
   private unwatch: (() => void) | null = null;
   private asked = 0;
-  private waiting: { at: number; say: (m: InstanceType<Band['Mixer']>, b: Band, late: number) => void }[] = [];
+  private readonly players = new Set<() => number>();
+  private readonly level = () => Math.max(0, ...[...this.players].map((l) => l()));
 
-  /** `level()` returns 0 when muted, else the effects volume 0..1. */
-  constructor(protected readonly level: () => number) {
-    if (typeof window !== 'undefined' && window.AudioContext && level() > 0) void fetchBand();
-  }
-
-  unlock() {
+  open(player: () => number) {
     if (typeof window === 'undefined') return;
+    this.players.add(player);
     if (this.ctx) { this.wake(); this.sleeper.awake(); return; }
     if (!window.AudioContext) return;
     // before the context exists, so it is a game's sound from the start (D-182)
@@ -83,10 +80,22 @@ export class Player {
       this.unwatch = () => { rest(); for (const e of TOUCH) window.removeEventListener(e, this.touched, { capture: true }); };
       this.sleeper.awake();
       this.wake();
-      if (this.level() > 0) this.desk();
+      if (this.level() > 0) this.band();
     } catch {
       this.ctx = null;
     }
+  }
+
+  /** The last to leave puts out the light. */
+  leave(player: () => number) {
+    this.players.delete(player);
+    if (this.players.size) return;
+    this.unwatch?.();
+    this.unwatch = null;
+    this.mixer?.dispose();
+    this.mixer = null;
+    void this.ctx?.close?.();
+    this.ctx = null;
   }
 
   /**
@@ -95,30 +104,10 @@ export class Player {
    */
   private readonly touched = () => { if (this.sleeper.asleep && this.level() > 0 && document.visibilityState !== 'hidden') { this.wake(); this.sleeper.awake(); } };
 
-  dispose() {
-    this.unwatch?.();
-    this.unwatch = null;
-    this.mixer?.dispose();
-    this.mixer = null;
-    this.waiting = [];
-    void this.ctx?.close?.();
-    this.ctx = null;
-  }
-
-  /** The band at this context's desk, or null while it is on its way. */
-  private desk() {
-    if (!this.mixer && this.ctx) {
-      if (band) this.mixer = new band.Mixer(this.ctx, this.level);
-      else void fetchBand().then(() => this.catchUp());
-    }
+  /** The band, or null while it is on its way. */
+  private band() {
+    if (!this.mixer && this.ctx && band) this.mixer = new band.Mixer(this.ctx, this.level);
     return this.mixer;
-  }
-
-  private catchUp() {
-    const mine = this.waiting;
-    this.waiting = [];
-    if (!band || !this.desk()) return;
-    mine.forEach(({ at, say }, i) => { const late = performance.now() - at; if (late <= (i === mine.length - 1 ? FIRST_MS : STALE_MS)) this.sound(say, late / 1000); });
   }
 
   /**
@@ -132,16 +121,68 @@ export class Player {
     void this.ctx.resume?.()?.catch(() => {});
   }
 
-  /** Has the band sound something, once it is here. */
-  protected sound(say: (m: InstanceType<Band['Mixer']>, b: Band, late: number) => void, late = 0) {
-    if (!this.ctx || this.level() <= 0) return;
+  /** Sounds it from `pan` (−1 left, 1 right); false when the band is not here yet. */
+  sound(say: Say, pan: number, late: number): boolean {
     // wakes a sleeping context (a suspended one plays what is scheduled once it runs again) and keeps it awake to the end
     this.wake();
     this.asked = performance.now();
-    const m = this.desk();
-    if (!m) { this.waiting.push({ at: this.asked, say }); return; }
+    const m = this.band();
+    if (!m) return false;
+    m.seat = pan;
     say(m, band!, late);
-    this.sleeper.awake(Math.max(0, m.end - this.ctx.currentTime) * 1000);
+    this.sleeper.awake(Math.max(0, m.end - this.ctx!.currentTime) * 1000);
+    return true;
+  }
+}
+type Say = (m: InstanceType<Band['Mixer']>, b: Band, late: number) => void;
+
+/**
+ * Plays the band. Every sound respects the app's mute and effects volume, read fresh through `level()`, also while it plays.
+ */
+export class Player {
+  private desk = new Desk();
+  private pan = 0;
+  private waiting: { at: number; say: Say }[] = [];
+
+  /** `level()` returns 0 when muted, else the effects volume 0..1. */
+  constructor(protected readonly level: () => number) {
+    if (typeof window !== 'undefined' && window.AudioContext && level() > 0) void fetchBand();
+  }
+
+  /**
+   * Two players in one page, each with a whole game: both sit at one `desk` (`new Desk()`, kept by who holds the two), a little
+   * apart (`pan` −0.35 and 0.35). Together they are no louder than one game; the same cue from both within 60 ms is heard once,
+   * from the middle; what gives way to what is each player's own affair. Before the first `unlock()`.
+   */
+  seatAt(desk: Desk, pan = 0): this {
+    this.desk.leave(this.level);
+    this.desk = desk;
+    this.pan = pan;
+    return this;
+  }
+
+  unlock() {
+    this.desk.open(this.level);
+    if (!band && this.desk.ctx && this.level() > 0) void fetchBand();
+  }
+
+  dispose() {
+    this.waiting = [];
+    this.desk.leave(this.level);
+  }
+
+  private catchUp() {
+    const mine = this.waiting;
+    this.waiting = [];
+    if (!band) return;
+    mine.forEach(({ at, say }, i) => { const late = performance.now() - at; if (late <= (i === mine.length - 1 ? FIRST_MS : STALE_MS)) this.sound(say, late / 1000); });
+  }
+
+  /** Has the band sound something, once it is here. */
+  protected sound(say: Say, late = 0) {
+    if (!this.desk.ctx || this.level() <= 0 || this.desk.sound(say, this.pan, late)) return;
+    this.waiting.push({ at: performance.now(), say });
+    if (this.waiting.length < 2) void fetchBand().then(() => this.catchUp());
   }
 
   /**
