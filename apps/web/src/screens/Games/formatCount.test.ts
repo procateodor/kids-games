@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatCount } from '@poiana/ui';
+import { enCount, roCount } from '@/games/kit/strings';
 
 // D-176 (owner's note): counts in counters, cards and tiles are short from ten thousand up (from a thousand until D-216), in the reader's language.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -26,4 +27,11 @@ describe('formatCount', () => {
       expect(plain(formatCount(n, 'en')).length, String(n)).toBeLessThanOrEqual(5);
     }
   });
+});
+
+it('a counted number has its thousands apart, as the counters have', () => {
+  expect(roCount(2334, 'stea', 'stele')).toBe('2.334 de stele');
+  expect(roCount(1002, 'stea', 'stele')).toBe('1.002 stele');
+  expect(roCount(999, 'stea', 'stele')).toBe('999 de stele');
+  expect(enCount(2334, 'star', 'stars')).toBe('2,334 stars');
 });

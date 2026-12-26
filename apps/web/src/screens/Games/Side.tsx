@@ -4,7 +4,7 @@ import { Apple, ChevronsUp, Crown, Flame, Footprints, Gamepad2, Infinity as Infi
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
   PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
   flyTo, formatCount,
 } from '@poiana/ui';
@@ -165,7 +165,7 @@ function StreakPanel({ data, now, locale, s }: Part) {
       </div>
       <div className="grid gap-3 p-5">
         <p className="text-small text-muted-foreground">{s.streak.freezesAbout}</p>
-        <ShopLine icon={<Shield />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
+        <ShopLine icon={<FlameShieldIcon />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
       </div>
     </div>
@@ -194,7 +194,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
       <div className="grid gap-2">
         <ShopLine icon={<HeartIcon />} text={s.hearts.refillTitle} detail={hearts.nextHeartAt === null ? s.hearts.full : s.hearts.next(until(hearts.nextHeartAt, now, locale))}
           buy={s.hearts.refill(hearts.refillCost)} cost={hearts.refillCost} gems={gems.gems} full={hearts.hearts >= hearts.max} locale={locale} onBuy={() => buyHeartRefill()} />
-        <ShopLine icon={<Shield />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
+        <ShopLine icon={<FlameShieldIcon />} text={s.streak.freezes} detail={s.streak.freezesCount(streak.freezes, streak.maxFreezes)}
           buy={s.hearts.freeze(gems.freezeCost)} cost={gems.freezeCost} gems={gems.gems} full={streak.freezes >= streak.maxFreezes} locale={locale} onBuy={() => buyStreakFreeze()} />
         {/* the hearts and the shields are full most of the time, and thousands of gems lay unspent: the boosts are what
             else they buy, on the start panel of an endless run; the key leads to the one of the game played last */}
@@ -251,13 +251,13 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
     <div className="grid gap-2">
       {/* the icon sits at the top of the row, by the title (as the quests') */}
       <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
-        <BoltIcon className="size-10 shrink-0" />
+        <span className="grid size-12 shrink-0 place-items-center"><BoltIcon className="size-10" /></span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
-          <GoalBar value={goal.xpToday} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} state={goal.met ? 'open' : 'closed'} />} />
+          <GoalBar value={goal.xpToday} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} className="h-auto w-[2.125rem]" state={goal.met ? 'open' : 'closed'} />} />
+          {note && <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>}
         </div>
       </div>
-      {note && <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>}
     </div>
   );
 }
@@ -344,7 +344,7 @@ function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode;
 }
 
 /** A card's way to its page („Vezi toate”): small blue words, never underlined (it darkens under a pointer). */
-function SeeLink({ to, children }: { to: string; children: ReactNode }) {
+export function SeeLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link to={to} className="-mx-2 -my-3 shrink-0 rounded-md px-2 py-3 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline transition-opacity hover:opacity-75">
       {children}
@@ -424,16 +424,6 @@ function ShopLine({ icon, text, detail, buy, cost, gems, full, locale, onBuy }: 
         {cost}
       </Button>
     </div>
-  );
-}
-
-/** The mark of a flame's shield (the streak freeze). */
-function Shield() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="text-blue-500">
-      <path d="M12 2.5 20 5v6.5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V5Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M12.2 7c.6 2.2 3.3 3.3 3.3 6.3a3.5 3.5 0 0 1-7 0c0-1.7.9-2.5 1.5-3.5.5.5.9.9 1.1 1.4.8-1.2 1.2-2.6 1.1-4.2Z" fill="#fff" />
-    </svg>
   );
 }
 

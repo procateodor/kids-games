@@ -10,9 +10,18 @@ import { INSTANT } from './tones';
  */
 
 type IconProps = React.SVGProps<SVGSVGElement> & { title?: string };
+/**
+ * A sign's viewBox, cut round what it paints (left, top, right, bottom on the 24 × 24 grid, the lip and the rounding
+ * stroke included): the larger side fills nine tenths of the box and the drawing stands in its middle, so signs in a row
+ * are of one size and on one line. As they fell on the grid they filled 79 to 93 % of it (D-268; signs.test.tsx measures them).
+ */
+export function signBox(left: number, top: number, right: number, bottom: number): string {
+  const side = Math.max(right - left, bottom - top) / 0.9;
+  return [(left + right - side) / 2, (top + bottom - side) / 2, side, side].map((n) => +n.toFixed(2)).join(' ');
+}
 function Svg({ title, className, children, ...props }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined} className={cn('size-6 shrink-0 overflow-visible', className)} {...props}>
+    <svg aria-hidden={title ? undefined : true} role={title ? 'img' : undefined} className={cn('size-6 shrink-0 overflow-visible', className)} {...props}>
       {title && <title>{title}</title>}
       {children}
     </svg>
@@ -93,7 +102,7 @@ const STAR = 'M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4
 /** A flame: the streak (days played). An orange drop with a yellow heart and one lighter lick. */
 export function FlameIcon(props: IconProps) {
   return (
-    <Svg {...props}>
+    <Svg viewBox={signBox(3.2, 1.2, 20.8, 22.6)} {...props}>
       <Sticker d={FLAME} edge="fill-orange-700 stroke-orange-700" face="fill-orange-500 stroke-orange-500">
         <path className="fill-yellow-300" d="M12.2 20.4c-2.3 0-4-1.5-4-3.6 0-2.2 1.9-3.4 3.2-5.2 1.6 1.8 4.6 3 4.6 5.4 0 2-1.7 3.4-3.8 3.4Z" />
         <ellipse className={cn("fill-orange-300", GLOSS)} cx="7.3" cy="13.4" rx="1.05" ry="1.9" transform="rotate(18 7.3 13.4)" />
@@ -104,7 +113,7 @@ export function FlameIcon(props: IconProps) {
 /** A cut gem: the currency. A light crown over a blue body with one deeper facet. */
 export function GemIcon(props: IconProps) {
   return (
-    <Svg {...props}>
+    <Svg viewBox={signBox(1.6, 2.6, 22.4, 22.4)} {...props}>
       <Sticker d={GEM} edge="fill-blue-800 stroke-blue-800" face="fill-blue-500 stroke-blue-500">
         <path className="fill-blue-300" d="M7 3.6h10l4.4 5.5H2.6Z" />
         <path className="fill-blue-600" d="M8.2 9.1h7.6L12 20.4Z" />
@@ -120,7 +129,7 @@ export function GemIcon(props: IconProps) {
  */
 export function BookmarkIcon(props: IconProps) {
   return (
-    <Svg {...props}>
+    <Svg viewBox={signBox(4, 1.6, 20, 23.32)} {...props}>
       <Sticker d={BOOKMARK} edge="fill-purple-700 stroke-purple-700" face="fill-purple-500 stroke-purple-500">
         <path className="fill-purple-100 stroke-purple-100" strokeWidth="0.8" strokeLinejoin="round" d="M12 5.6l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" />
       </Sticker>
@@ -130,7 +139,7 @@ export function BookmarkIcon(props: IconProps) {
 /** A heart: a shield (a bonus that protects, never a life that ends play). */
 export function HeartIcon(props: IconProps) {
   return (
-    <Svg {...props}>
+    <Svg viewBox={signBox(2, 2.6, 22, 22.4)} {...props}>
       <Sticker d={HEART} edge="fill-red-700 stroke-red-700" face="fill-red-500 stroke-red-500">
         <ellipse className={cn("fill-red-200", GLOSS)} cx="7.7" cy="8" rx="1.5" ry="2.3" transform="rotate(38 7.7 8)" />
       </Sticker>
@@ -140,7 +149,7 @@ export function HeartIcon(props: IconProps) {
 /** A bolt: experience points. */
 export function BoltIcon(props: IconProps) {
   return (
-    <Svg {...props}>
+    <Svg viewBox={signBox(4, 1.2, 20, 23.6)} {...props}>
       <Sticker d={BOLT} edge="fill-gold-700 stroke-gold-700" face="fill-gold-500 stroke-gold-500">
         <path className="fill-yellow-300" d="M12.9 4.8 7.6 11.4h3.4Z" />
       </Sticker>
@@ -150,7 +159,7 @@ export function BoltIcon(props: IconProps) {
 /** A rounded star: stars earned. `empty` draws the slot of a star not earned yet (flat grey, no border). */
 export function StarIcon({ empty = false, ...props }: IconProps & { empty?: boolean }) {
   return (
-    <Svg {...props}>
+    <Svg viewBox={signBox(1.8, 1.7, 22.2, 22.1)} {...props}>
       {empty ? (
         <path className="fill-track stroke-track" strokeWidth="2.2" strokeLinejoin="round" d={STAR} />
       ) : (

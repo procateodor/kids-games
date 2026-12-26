@@ -41,6 +41,13 @@ describe('one good line on a result, at most', () => {
     expect(screen.getByText('Pilot nou!')).toBeInTheDocument();
   });
 
+  it('what the child has won to keep comes before the game’s own news: on a unit’s last level the sticker was never named', () => {
+    render(won({ news: 'Provocarea e trecută!' }, <span key="won">Abțibild nou: Cometa</span>));
+    expect(screen.getByText('Abțibild nou: Cometa')).toBeInTheDocument();
+    expect(document.querySelector('[data-rival-passed]')).not.toBeNull();
+    expect(screen.queryByText('Provocarea e trecută!')).toBeNull();
+  });
+
   it('an endless run too, unless it won a heart', () => {
     const run = (heart: boolean) => (
       <HeartWon.Provider value={heart}><RivalPassed.Provider value="Ai trecut de Vulpița!">

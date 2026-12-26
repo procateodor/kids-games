@@ -8,7 +8,7 @@ import { EndlessCard } from './EndlessCard';
 import { TodayCard } from './TodayCard';
 import { Buddy } from './Buddy';
 import { greeting } from './greetings';
-import { growthOf, skyAt } from './growth';
+import { THINGS, growthOf, skyAt } from './growth';
 import { notePassed } from './passed';
 import { hubProgress } from './progress';
 
@@ -83,6 +83,28 @@ describe('the hub’s first card', () => {
     expect(row()).toBeNull();
   });
 
+  it('back after weeks: the furthest level won stands beside the next one, as a warm-up; not after a few days, nor in a game with none won', () => {
+    const away = (days: number, id = 'u1-1', completed = true) => {
+      const d = played();
+      d.games.sarpele = { levels: { 'u1-1': { stars: 2, bestScore: 1, completed, plays: 1 }, [id]: { stars: 2, bestScore: 1, completed, plays: 1 } }, endlessBest: {} };
+      d.xp.byDay = { [dayKey(NOW - days * 86_400_000)]: 30 };
+      return d;
+    };
+    const warm = () => document.querySelector('[data-warm-up]');
+    let view = show(away(30, 'u1-2'));
+    expect(warm()).toHaveTextContent('Întâi o încălzire? Nivelul 2, îl știi deja');
+    expect(warm()).toHaveAttribute('href', '/joaca/sarpele/nivel/u1-2');
+    // (the main key still goes on, and no quest is asked of a child just back)
+    expect(document.querySelector('[data-pad-start]')).toHaveAttribute('href', '/joaca/sarpele/nivel/urmatorul');
+    expect(document.querySelector('[data-today-quest]')).toBeNull();
+    view.unmount();
+    view = show(away(5));
+    expect(warm()).toBeNull();
+    view.unmount();
+    show(away(30, 'u1-1', false));
+    expect(warm()).toBeNull();
+  });
+
   it('tells once of the rival the last run passed', () => {
     notePassed([{ id: 'vulpita-fulger', animal: 'fox', xp: 5, rank: 3, isPlayer: false, zone: 'safe' } satisfies LeagueRow]);
     const { unmount } = show(played());
@@ -113,6 +135,18 @@ describe('the meadow over the first card', () => {
     show(withStars(21), 'en');
     expect(grew()).toBeNull();
     expect(screen.getByText(/to today’s goal/)).toBeInTheDocument();
+  });
+
+  it('with the hearts resting it waits: how they come back is the one thing said, and the news is told on the next visit with hearts', async () => {
+    useHub.setState({ grown: 3 });
+    const d = withStars(21);
+    const rest = show({ ...d, hearts: { count: 0, regenFrom: Date.now() } });
+    expect(document.querySelector('[data-today]')).toHaveAttribute('data-today', 'rest');
+    expect(grew()).toBeNull();
+    expect(useHub.getState().grown).toBe(3);
+    rest.unmount();
+    show(d);
+    expect(await screen.findByText('Uite ce e nou în poiana ta: un iaz cu o rățușcă!')).toBeInTheDocument();
   });
 
   it('a child who played before there was a meadow finds it grown, with nothing to announce; so does one whose progress was wiped', () => {
@@ -149,7 +183,7 @@ describe('the meadow over the first card', () => {
 
   it('the sign over what comes next stays whole inside the narrowest picture, wherever that thing stands', () => {
     // (every thing in turn is the next one; the narrowest picture shows the middle half of the drawing)
-    for (const stars of [0, 12, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 424, 449, 470, 520]) {
+    for (const stars of THINGS.map((t) => t.stars - 1)) {
       const { unmount } = render(<Meadow sky={skyAt(NOW)} growth={growthOf(stars)} dark={false} still />);
       const sign = document.querySelector('[data-left]');
       if (sign) {

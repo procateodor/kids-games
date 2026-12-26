@@ -111,7 +111,7 @@ describe('HowManyGame', () => {
     expect(screen.getByText('2 wrong tries at most')).toBeInTheDocument();
     expect(screen.getByText('4 of 5 steps at the first try')).toBeInTheDocument();
     expect(boardLabel()).toBe('How many? Step 1 of 5. Which number comes next? Score 0.');
-    expect(screen.getByRole('radiogroup', { name: 'Your meadow' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Where shall we count?' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'The Flower Meadow' })).toBeChecked();
     expect(screen.getByRole('radio', { name: /^The Lily Pond\. Opens at 24 stars/ })).toHaveAttribute('aria-disabled', 'true');
     expect(LOOKS.at(-1)!.stars).toBeLessThanOrEqual(HOWMANY_LEVELS.length * 3);
