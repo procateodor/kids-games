@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, SearchX } from 'lucide-react';
@@ -7,7 +7,10 @@ import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon,
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { dayKey, selectDailyGoal, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { MedalMark } from '@/medals/MedalArt';
+import { MedalsBefore } from '@/medals/News';
+import { gameMedal } from '@/medals/steps';
+import { dayKey, selectDailyGoal, useGamification, useGamificationSync, useNow, type Material } from '@/platform/gamification';
 import { useHomeWay } from '@/platform/offline/homeScreen';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -32,6 +35,9 @@ import { turnWeek } from './week';
 
 const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
+/** Where the pictures of the new games stand three to a row, not two (Tailwind's `sm`). */
+const WIDE = '(min-width: 40rem)';
+const onWide = (cb: () => void) => { const q = window.matchMedia?.(WIDE); q?.addEventListener('change', cb); return () => q?.removeEventListener('change', cb); };
 const WeekCard = lazy(() => import('./WeekCard'));
 /** Its place, from the page's first picture on: the day's card stood there for a moment, and took what had come to the meadow for told (D-263). */
 const WEEK_COMES = <div className="slab-border h-[30rem] rounded-2xl bg-card" />;
@@ -106,6 +112,9 @@ export function Games() {
     locale,
   );
 
+  // (on the first days „În doi” comes after the first row of pictures: under them all it lay five screens down, and two who came together did not find it)
+  const row = useSyncExternalStore(onWide, () => (window.matchMedia?.(WIDE).matches ? 3 : 2));
+  const duoAt = settled ? -1 : Math.min(games.length, games.filter((g) => statusOf(g.progress) !== 'new').length + row) - 1;
   const three = !bye && settled && data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
 
   useUnseen(listRef, `${locale} ${games.map((g) => (tiles && statusOf(g.progress) === 'new' ? '' : '+') + g.game.id).join(' ')}`);
@@ -124,7 +133,7 @@ export function Games() {
   };
 
   return (
-    <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
+    <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still} tellsMedals={bye}>
       {/* (read aloud but not drawn where a screen is short for its letters, `em` here being the reader's own size: the tab says it too, and the
           first card's key has to be on the first screen) */}
       <header className="grid gap-2 [@media(max-height:38.75em)]:sr-only">
@@ -137,6 +146,7 @@ export function Games() {
         <>
           <LeagueNews data={data} locale={locale} still={still} onlyUp />
           <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
+          <MedalsBefore data={data} locale={locale} />
         </>
       )}
       {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
@@ -150,17 +160,19 @@ export function Games() {
           const tile = tiles && statusOf(progress) === 'new';
           const Card = tile ? NewGame : HubCard;
           return (
-            <li key={game.id} className={tile ? undefined : 'col-span-full'}>
-              <Card game={game} locale={locale} progress={progress} still={still}
+            <Fragment key={game.id}>
+            <li className={tile ? undefined : 'col-span-full'}>
+              <Card game={game} locale={locale} progress={progress} made={gameMedal(data, game).made} still={still}
                 favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
                 onOpen={() => noteOpen(game.id)} />
             </li>
+            {at === duoAt && <li className="col-span-full"><DuoCard locale={locale} still={still} /></li>}
+            </Fragment>
           );
         })}
         {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
         <li className="col-span-full"><SoonCard locale={locale} /></li>
       </ul>
-      {!settled && <DuoCard locale={locale} still={still} />}
     </GamesFrame>
   );
 }
@@ -182,7 +194,7 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
 /** A card's one link, laid over all of it. */
 const WHOLE_CARD = 'absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
+interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; /** What its medal is made of. */ made: Material | null; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
 
 /**
  * A game not played yet, as a picture among others like it (two to a row on a phone, three from a tablet up): its own
@@ -195,7 +207,7 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
   const title = game.title[locale];
   return (
     <article data-new-game={game.id}
-      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:active]:translate-y-0.5')}>
+      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:is(:active,[data-pressed=true])]:translate-y-0.5')}>
       {/* (over the whole card, under the bookmark) */}
       <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
@@ -215,7 +227,7 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
 }
 
 /** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
-function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
+function HubCard({ game, locale, progress: p, made, still, favourite, onFavourite, onOpen }: CardProps) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
   const title = game.title[locale];
@@ -223,7 +235,7 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
     <GameCard
       href={gamePath(game.slug)}
       title={title}
-      art={<GameIcon id={game.id} />}
+      art={<><GameIcon id={game.id} />{made && <MedalMark made={made} className="absolute -right-2.5 -bottom-2.5 size-7" />}</>}
       favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[
@@ -288,7 +300,7 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
         <rect x="-24" y="0" width="24" height="2" fill={`url(#${id}-l)`} />
         <rect x="58" y="52" width="2" height="24" fill={`url(#${id}-r)`} />
       </svg>
-      <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 active:[&_[data-mark]]:scale-85')}>
+      <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 group-active/heart:[&_[data-mark]]:scale-85')}>
         <svg aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
           <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" data-tab="" style={{ fill: 'var(--tab)' }} />
         </svg>
@@ -335,12 +347,12 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
     // finger gets no hover, so nothing moves under it (Tailwind's `hover:` is for devices that can hover). It always
     // has a translate (0 at rest): going from none to one made the browser lay the page out again each time a card
     // passed under a still mouse during a scroll
-    <article className={cn('group/card slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
+    <article className={cn('group/card slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[>a:is(:active,[data-pressed=true])]:translate-y-0.5')}>
       {/* (over the whole card, under the bookmark: children press the picture first, and it did nothing) */}
       <Link to={href} aria-label={next ? title : `${cta} ${title}`} data-pad-start={next ? undefined : ''} onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
-        <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
+        <span aria-hidden className="relative grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 max-[19rem]:basis-full">
           {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
               with large text, rather than being cut: „Poteca Stropi…”) */}
@@ -365,8 +377,8 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
           ))}
         </ul>
         {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
-        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<Play aria-hidden className="fill-current" /></Link></Button>
-          : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>}
+        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}><Play aria-hidden />{cta}</Link></Button>
+          : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:is(:active,[data-pressed=true])]/card:translate-y-(--depth) group-has-[[data-pad-start]:is(:active,[data-pressed=true])]/card:shadow-none')}>{cta}<ArrowRight /></span>}
       </div>
     </article>
   );
@@ -376,7 +388,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
 function SoonCard({ locale }: { locale: Locale }) {
   const s = GAMES_STRINGS[locale];
   return (
-    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-3xl border-2 border-dashed border-border-strong p-4 sm:p-5">
+    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-2xl border-2 border-dashed border-border-strong p-4 sm:px-5">
       <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted [&_svg]:size-7"><SparkleIcon /></span>
       <div className="grid gap-0.5">
         <h2 className="text-h3 font-black text-heading">{s.hub.soonTitle}</h2>

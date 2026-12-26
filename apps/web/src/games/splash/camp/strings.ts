@@ -25,7 +25,6 @@ export interface CampStrings {
   raise: (slot: string, price: number) => string;
   raised: (slot: string, tier: number) => string;
   full: string;
-  price: (n: number) => string;
   missing: (n: number) => string;
   branch: Record<Branch, string>;
   talent: Record<TalentId, { name: string; about: string }>;
@@ -89,8 +88,7 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     raise: (slot, price) => `Ridică o treaptă la ${slot}, pentru ${roCount(price, 'strop', 'stropi')}`,
     raised: (slot, tier) => `${slot}: treapta ${tier}.`,
     full: 'Treapta cea mai înaltă',
-    price: (n) => String(n),
-    missing: (n) => `Mai trebuie ${roCount(n, 'strop', 'stropi')}`,
+    missing: (n) => `Îți mai trebuie ${roCount(n, 'strop', 'stropi')}`,
     branch: { shine: 'Strălucire', pump: 'Pompă', step: 'Pas', luck: 'Noroc' },
     talent: {
       shine1: { name: 'Curat', about: 'O strălucire în plus.' },
@@ -168,7 +166,6 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     raise: (slot, price) => `Raise the ${slot} a tier, for ${enCount(price, 'drop', 'drops')}`,
     raised: (slot, tier) => `${slot}: tier ${tier}.`,
     full: 'Top tier',
-    price: (n) => String(n),
     missing: (n) => `${enCount(n, 'more drop', 'more drops')} needed`,
     branch: { shine: 'Shine', pump: 'Pump', step: 'Step', luck: 'Luck' },
     talent: {

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Grid3x3, Sprout } from 'lucide-react';
 import { TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { GameIntro } from '../../kit/GameIntro';
+import { ARROWS, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
+import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
 import { weedsOf } from '../engine/levels';
 import type { Difficulty, LevelDef, Locale, LostCause } from '../engine/types';
@@ -16,7 +18,7 @@ import type { BlocksStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys, as the start panel shows them: a patch's number, the arrows that move it, the key that plants it. */
-const KEY_CAPS = [['1', '2', '3'], { up: '↑', left: '←', down: '↓', right: '→' }, ['↵']] as const;
+const KEY_CAPS = [['1', '2', '3'], ARROWS, ['Enter']] as const;
 
 interface IntroProps {
   t: BlocksStrings;
@@ -45,7 +47,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.goal, weedsOf(level)) },
-        ...(level.budget ? [{ icon: <Sprout aria-hidden className="text-green-600 dark:text-green-400" />, text: t.budget(level.budget) }] : []),
+        ...(level.budget ? [{ icon: <Sign icon={Sprout} of="moves" />, text: t.budget(level.budget) }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },

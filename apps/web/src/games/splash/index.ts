@@ -45,6 +45,7 @@ const FRIENDS: ReadonlyArray<GameModule['units'][number]['friends']> = [
 
 export const splashModule: GameModule = {
   Game: SplashGame,
+  friend: () => import('./friend'),
   levels: SPLASH_LEVELS,
   units: UNITS.map((u, i) => ({ ...u, tone: TONES[i % TONES.length]!, friends: FRIENDS[i % FRIENDS.length]! })),
   layout: SPLASH_LAYOUT,

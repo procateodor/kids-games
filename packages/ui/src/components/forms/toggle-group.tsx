@@ -84,6 +84,8 @@ export const SegmentedControlItem = React.forwardRef<HTMLButtonElement, Segmente
         // the tap target reaches the track's edges (6 px above and below the item), so the small size is still 44 px tall, and
         // half the gap to the next segment, so a tap between two is never lost and „RO” is 44 px wide
         'after:absolute after:-inset-x-0.5 after:-inset-y-1.5',
+        // (over the chosen one, whose slab slides out from under them: coming from a later segment it hid the name it left)
+        'data-[state=off]:z-1',
         // (a finger has no hover: the segment under it answers as it comes down, not only once it is chosen)
         'hover:text-foreground hover:not-data-[state=on]:bg-card/50 active:not-disabled:not-data-[state=on]:bg-card active:not-disabled:not-data-[state=on]:text-foreground data-[state=on]:text-info-text',
         'disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:data-[state=on]:text-disabled-foreground disabled:hover:bg-transparent',

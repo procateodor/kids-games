@@ -18,7 +18,7 @@ export function OutOf({ n, of }: { n: number; of: number }) {
 /** `spoken`: the whole number for screen readers when `value` is shown short („12,5 K”, D-176). `slim`: one of three on a phone. */
 export function Fact({ icon, label, value, spoken, slim = false }: { icon: ReactNode; label: string; value: ReactNode; spoken?: string; slim?: boolean }) {
   return (
-    <div className={cn('grid min-w-max grow basis-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-3 max-[22.4rem]:px-2.5', slim && 'max-sm:gap-x-1.5 max-[22.4rem]:gap-x-1 max-[22.4rem]:px-2')}>
+    <div className={cn('grid min-w-max grow basis-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-2xl bg-muted px-4 py-3 max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-3 max-[22.4rem]:px-2.5', slim && 'max-sm:gap-x-1 max-sm:px-2.5 max-[22.4rem]:gap-x-1 max-[22.4rem]:px-2')}>
       <dt className="contents">
         <span aria-hidden className={cn('col-start-1 row-span-2 row-start-1 max-sm:row-span-1 [&_svg]:size-8 [&_svg]:shrink-0 max-sm:[&_svg]:size-7', slim && 'max-sm:[&_svg]:size-6 max-[22.4rem]:[&_svg]:size-5')}>{icon}</span>
         {/* (on a phone the icon stands before its number, and the word has the row under both to itself) */}

@@ -14,8 +14,8 @@
   },
   "count": {
     "level_one": "{{count}} nivel",
-    "level_few": "{{count}} niveluri",
-    "level_other": "{{count}} de niveluri",
+    "level_few": "{{count, number}} niveluri",
+    "level_other": "{{count, number}} de niveluri",
     "game_one": "{{count}} joc",
     "game_few": "{{count}} jocuri",
     "game_other": "{{count}} de jocuri",

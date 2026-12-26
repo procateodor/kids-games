@@ -1,6 +1,7 @@
 import { HEROES, ROLES, TEAM_SIZE, TALENT_COUNT, TALENT_PRICES, heroPower, talentTier, teamPower } from './data';
 import { LEVELS } from './levels';
-import { REPLAY_SHARE, buyGear, buyLevel, choicesDue, gearPrice, nextLevelPrice, ownedIds, raiseStar, starPrice, starsOf, talentOpen, teamOf, type Save } from './save';
+import { REPLAY_SHARE, choicesDue, ownedIds, starsOf, teamOf, type Save } from './save';
+import { buyGear, buyLevel, gearPrice, nextLevelPrice, raiseStar, starPrice, talentOpen } from './shop';
 import type { HeroId, Role } from './types';
 
 /**

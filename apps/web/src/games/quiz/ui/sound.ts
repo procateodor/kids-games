@@ -1,42 +1,31 @@
 import { GameSound } from '../../kit/sound';
 
 /**
- * Bright Sparks' own blips, on the shared ones (kit/sound.ts). All of them are soft. A right answer is a note that
- * climbs a pentatonic scale with the row of right answers, so a round without a slip is a small tune; „almost” is two
- * round, low notes that fall a little, never a buzzer.
+ * Bright Sparks' own sounds, on the band every game shares (kit/sound.ts): a lamp, a table, cards and a page. All of them
+ * are soft, for children think here. A right answer climbs a step with the row of right answers, so a round without a
+ * slip is a small tune; „almost” is two plucked notes that fall a little, never a buzzer.
  */
-const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
-
 export class QuizSound extends GameSound {
-  /** A right answer: a note up the scale with the row it stands in, and its fifth. */
-  right(streak: number) {
-    const f = 494 * Math.pow(2, SCALE[Math.min(SCALE.length - 1, Math.max(0, streak - 1))]! / 12);
-    this.tone(f, 0.11, { type: 'triangle', gain: 0.14 });
-    this.tone(f * 1.5, 0.16, { type: 'sine', delay: 0.08, gain: 0.11 });
-  }
+  /** A right answer: its note, and the one two steps over it. */
+  right(streak: number) { this.cue('gain', (b) => { b.play('step', { pitch: 1.2, strong: 0.6, gain: 6 }); b.play('kalimba', { combo: streak, delay: 0.014, strong: 0.55, long: 0.2 }); b.play('kalimba', { combo: streak + 2, delay: 0.095, strong: 0.5, gain: 0.8, long: 0.2 }); }, { strong: Math.min(1, 0.7 + 0.05 * streak) }); }
   /** Almost: „mm-hm”, kind. */
-  almost() { [392, 330].forEach((f, i) => this.tone(f, 0.14, { type: 'sine', delay: i * 0.14, gain: 0.09 })); }
-  /** The row of right answers lifts the multiplier: a small sparkle. */
-  streak() { [1175, 1568, 2093].forEach((f, i) => this.tone(f, 0.08, { type: 'sine', delay: 0.16 + i * 0.06, gain: 0.07 })); }
-  /** A help is taken. */
-  lifeline() { this.tone(520, 0.12, { type: 'sine', to: 780, gain: 0.09 }); }
+  almost() { this.cue('soft', (b) => { b.play('pof', { pitch: 0.9, strong: 0.2, gain: 0.7 }); b.tune('harp', [-1, -2], { every: 0.1, strong: 0.15, long: 0.08 }); }, { strong: 0.4 }); }
+  /** The row of right answers lifts the multiplier: two small bells, after its note. */
+  streak() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.3, gain: 0.7 }); b.tune('bell', [7, 8], { delay: 0.014, every: 0.09, strong: 0.25 }); }, { strong: 0.2, delay: 0.24 }); }
+  /** A help is taken: two cards slid over the table. */
+  lifeline() { this.cue('touch', (b) => { for (const delay of [0, 0.065]) { b.play('clack', { delay, pitch: delay ? 0.62 : 0.5, strong: 0.2, gain: 0.7, long: 0.03 }); b.play('pof', { delay: delay + 0.01, pitch: delay ? 1.45 : 1.15, strong: 0.2, long: 0.04 }); } }, { strong: 0.7 }); }
   /** The friend points. */
-  hint() { [660, 880].forEach((f, i) => this.tone(f, 0.1, { type: 'sine', delay: i * 0.1, gain: 0.09 })); }
-  /** On to the next question. */
-  turn() { this.tone(440, 0.05, { type: 'sine', to: 560, gain: 0.06 }); }
-  /** A row of right answers has given a spark: it is struck, and glows; used, it hisses softly upwards. */
-  spark() { [1319, 1760].forEach((f, i) => this.tone(f, 0.22, { type: 'triangle', delay: 0.4 + i * 0.1, gain: 0.1 })); }
-  sparkUsed() { this.tone(660, 0.24, { type: 'triangle', to: 1320, gain: 0.1 }); this.tone(1760, 0.14, { type: 'sine', delay: 0.18, gain: 0.07 }); }
-  /** The golden question comes: two bells; known: they ring all the way up. */
-  golden() { [880, 1319].forEach((f, i) => this.tone(f, 0.34, { type: 'sine', delay: i * 0.16, gain: 0.12 })); }
-  known() { [880, 1109, 1319, 1760, 2217].forEach((f, i) => this.tone(f, 0.2, { type: 'triangle', delay: i * 0.08, gain: 0.11 })); }
-  /** A round won: the shared fanfare; a perfect one adds a high sparkle. */
-  won(perfect: boolean) {
-    this.win();
-    if (perfect) [1568, 2093, 2637].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', delay: 0.45 + i * 0.08, gain: 0.08 }));
-  }
-  /** A round not won: three calm notes, the last one rising: „once more?”. */
-  again() { [392, 349, 440].forEach((f, i) => this.tone(f, 0.18, { type: 'sine', delay: i * 0.15, gain: 0.09 })); }
-  /** Something new for the child (a friend, a piece of gear, a look): a small bright run of bells, once the winning tune has had its say. */
-  fresh() { [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.2, { type: 'sine', delay: 0.62 + i * 0.09, gain: 0.12 })); }
+  hint() { this.play('hint', { as: 'soft', strong: 0.6 }); }
+  /** On to the next question: a page is turned. */
+  turn() { this.cue('touch', (b) => { b.play('whoosh', { hz: 380, to: 1.6, long: 0.13 }); b.play('rustle', { hz: 500, delay: 0.05, long: 0.11, gain: 1.2 }); }, { strong: 0.3 }); }
+  /** A row of right answers has given a spark: a match is struck, and it glows; used, it is blown up into the air. */
+  spark() { this.cue('event', (b) => { b.play('rustle', { hz: 1000, long: 0.12, strong: 0.9, gain: 1.2 }); b.play('bell', { step: 7, delay: 0.13, strong: 0.35 }); }, { strong: 0.2, delay: 0.42 }); }
+  sparkUsed() { this.cue('event', (b) => { b.play('whoosh', { hz: 600, to: 1.7, long: 0.22, gain: 1.6 }); b.tune('kalimba', [3, 5], { delay: 0.16, every: 0.1, strong: 0.5 }); }, { strong: 0.3 }); }
+  /** The golden question comes: two bells, slowly; known: up the tines, and bells on top. */
+  golden() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.3, gain: 0.8 }); b.tune('bell', [7, 8], { delay: 0.014, every: 0.17, strong: 0.35 }); }, { strong: 0.4 }); }
+  known() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.4, gain: 0.9 }); b.tune('kalimba', [0, 2, 3], { delay: 0.014, every: 0.08, strong: 0.5 }); b.tune('bell', [5, 7], { delay: 0.25, every: 0.09, strong: 0.35 }); }, { strong: 0.7 }); }
+  /** A round won; a perfect one with one bell more, on the last note. */
+  won(perfect: boolean) { this.win(); if (perfect) this.play('bell', { as: 'big', step: 8, delay: 0.94, strong: 0.35, gain: 0.5 }); }
+  /** A round not won: home again. */
+  again() { this.lose(); }
 }

@@ -45,6 +45,7 @@ const FRIENDS: ReadonlyArray<GameModule['units'][number]['friends']> = [
 
 export const guardiansModule: GameModule = {
   Game: GuardiansGame,
+  friend: () => import('./friend'),
   levels: GUARDIANS_LEVELS,
   units: UNITS.map((u, i) => ({ ...u, tone: TONES[i % TONES.length]!, friends: FRIENDS[i % FRIENDS.length]! })),
   layout: GUARDIANS_LAYOUT,

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeartHint, LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
+import { HeartHint, LastHeart, LostAid, RivalPassed, endlessRun } from '@/games/kit/help';
 import { HudRewards } from '@/games/kit/Hud';
 import { PauseMenu } from '@/games/kit/Overlays';
 import { StandardIntro } from '@/games/kit/panels';
@@ -11,6 +11,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
 import { ACHIEVEMENTS, dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
+import { noMedals, useMedalStore } from '@/medals/store';
 import { FROM_PAGE, leftFor } from './left';
 import { Play } from './Play';
 
@@ -57,24 +58,77 @@ describe('a sticker won', () => {
   });
 });
 
-describe('an achievement', () => {
+describe('a medal that grew', () => {
   const run = (n: number) => act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, xp: { total: 500, byDay: { '2026-01-01': 500 } }, stats: { ...s.data.stats, runs: n, wins: n } } })));
 
-  it('is named on the card of the level won, before the game’s own news; what no card names waits for the page of games', async () => {
-    const { lastWonThere, forgetPassed } = await import('@/screens/Games/passed');
-    forgetPassed();
+  it('is named on the card of the level won, before the game’s own news, and waits, untold, for the page after the run', () => {
+    act(() => useMedalStore.setState(noMedals()));
     run(1);
-    const Card = (p: GameProps) => <><Stub {...p} /><p data-feat-key="">{(use(RivalPassed) as { key?: string } | null)?.key}</p></>;
+    const Card = (p: GameProps) => <><Stub {...p} /><p data-news-key="">{(use(RivalPassed) as { key?: string } | null)?.key}</p></>;
     open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Card });
     press('win');
-    const { achievements } = useGamificationStore.getState().data;
-    const ids = Object.keys(achievements).filter((id) => achievements[id as keyof typeof achievements]);
-    expect(ids.length).toBeGreaterThan(0);
-    expect(document.querySelector('[data-feat]')).toHaveTextContent(/^Realizare nouă: \p{L}/u);
-    expect(document.querySelector('[data-feat-key]')).toHaveTextContent('won');
-    const named = document.querySelector('[data-feat]')!.getAttribute('data-feat');
-    expect(lastWonThere()).not.toContain(named);
-    forgetPassed();
+    expect(document.querySelector('[data-medal-won]')).toHaveTextContent('Medalie nouă: Șarpele, din frunze');
+    expect(document.querySelector('[data-news-key]')).toHaveTextContent('won');
+    expect(document.querySelector('[data-band]')).toHaveTextContent('3 medalii noi');
+    const { days, told } = useMedalStore.getState();
+    expect(days).toMatchObject({ sarpele: [dayKey(Date.now())], levels: [dayKey(Date.now())] });
+    expect(told).toEqual({});
+    // (a run that changes no medal says nothing of one)
+    press('win');
+    expect(document.querySelector('[data-medal-won]')).toBeNull();
+  });
+});
+
+describe('a level lost again and again (D-274)', () => {
+  const tried = (tries: number) => act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: { 'u1-1': { stars: 0 as const, bestScore: 1, completed: false, plays: tries, lost: true as const, help: 1, tries } }, endlessBest: {} } } } }));
+  const Aided = (p: GameProps) => { const aid = use(LostAid); return <><Stub {...p} /><p data-aid="">{aid && `${aid.tries} ${aid.skip ? 'round' : ''} ${aid.other?.title ?? ''}`.trim()}</p>{aid?.skip && <button onClick={aid.skip}>round</button>}</>; };
+  const aid = () => document.querySelector('[data-aid]')!.textContent;
+  const game1 = () => useGamificationStore.getState().data.games.sarpele!;
+
+  it('has the way round and another game from the fourth loss on, and going round opens the next level, for nothing', () => {
+    tried(2);
+    open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Aided });
+    press('lose');
+    expect(aid()).toBe('3');
+    press('lose');
+    expect(aid()).toMatch(/^4 round \S/);
+    const gems = useGamificationStore.getState().data.gems;
+    press('round');
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
+    expect(game1().levels['u1-1']).toMatchObject({ completed: false, skipped: true, stars: 0 });
+    expect(useGamificationStore.getState().data.gems).toBe(gems);
+  });
+
+  it('has no way round the last level, where there is nothing to go on to', () => {
+    const won = { stars: 1 as const, bestScore: 1, completed: true, plays: 1 };
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: { 'u1-1': won, 'u1-2': won, 'u1-3': { ...won, stars: 0, completed: false, tries: 9 } }, endlessBest: {} } } } }));
+    open('/joaca/sarpele/nivel/u1-3', { ...module(), Game: Aided });
+    expect(aid()).toMatch(/^9 {2}\S/);
+  });
+
+  it('is won whole, and the friend is proud', () => {
+    tried(5);
+    open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Aided });
+    press('win');
+    expect(game1().levels['u1-1']).toMatchObject({ completed: true, stars: 3 });
+    expect(game1().levels['u1-1']!.tries).toBeUndefined();
+    expect(aid()).toBe('');
+  });
+
+  it('counts leaving a level that cannot be lost after a while as a try, and a glance at it as none', () => {
+    const clock = vi.spyOn(Date, 'now');
+    const start = Date.now();
+    const m = { ...module(), Game: Aided, gentle: true as const };
+    const one = open('/joaca/sarpele/nivel/u1-1', m);
+    clock.mockReturnValue(start + 5_000);
+    press('exit');
+    expect(useGamificationStore.getState().data.games.sarpele).toBeUndefined();
+    one.unmount();
+    open('/joaca/sarpele/nivel/u1-1', m);
+    clock.mockReturnValue(start + 60_000);
+    press('exit');
+    expect(game1().levels['u1-1']).toMatchObject({ tries: 1, plays: 0, completed: false });
+    clock.mockRestore();
   });
 });
 
@@ -282,7 +336,7 @@ describe('a rival passed, on the result', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it.each([[90, /^Ai trecut de .+!$/], [0, /^$/]])('with %i XP from before today: a child who has met the league is told, one on the first day of all is not', (total, line) => {
-    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} }, achievements: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.tiers.length])) } }));
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} }, /* (its medal begun: one that grows takes the line) */ games: { sarpele: { levels: {}, endlessBest: { calm: 5 } } }, achievements: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.tiers.length])) } }));
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
     expect(document.querySelector('[data-rival]')!.textContent).toMatch(line);

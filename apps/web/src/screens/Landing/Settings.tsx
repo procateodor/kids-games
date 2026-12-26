@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, SquarePlus, Trash2, Volume2 } from 'lucide-react';
+import { Activity, CircleCheck, CloudDownload, Lightbulb, LoaderCircle, Lock, Palette, RefreshCw, School, SquarePlus, Trash2, Volume2 } from 'lucide-react';
 import {
   Button, Dialog, DialogContent, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
@@ -49,7 +49,7 @@ const ROW = 'min-h-13 items-center justify-between gap-4 px-4 py-2';
 /**
  * The device's settings for the library pages, as one panel under the bar's gear (D-132; a menu with nested menus
  * before, D-128): it slides in from the right on a laptop and up from the bottom on a phone, and everything is in it at
- * once, in four groups (the look, the class, the sound, offline and updates), each a card of rows. Motion follows the
+ * once, in five groups (the look, the class, the sound, the help in the games, offline and updates), each a card of rows. Motion follows the
  * system's own setting (the group that chose it was taken out, D-147). Nothing opens to the
  * side and nothing is two levels deep. Then the way to the adult area and the reset. Every change applies and stays at
  * once (no Save key, doc 04 §C.2). The gear itself becomes the trigger once this chunk has come in (on first press),
@@ -138,6 +138,12 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                 description={noVoice ? t(s.locale === 'en' ? 'settings.voiceUnavailable' : 'settings.voiceMissing') : undefined}
                 checked={s.voiceEnabled && !noVoice} onCheckedChange={(v) => s.set('voiceEnabled', v)} />
               {volume('voiceVolume', 'voice', t('settings.voiceVolume'), !s.voiceEnabled || noVoice)}
+            </Group>
+            {/* how soon the friend comes when a child is stuck in a game (D-274): „mult” is the way he comes by himself; in class he waits longer either way */}
+            <Group icon={<Lightbulb />} tone="bg-orange-500" label={t('settings.groupHints')}>
+              <Steps label={t('settings.autoHints')} value={s.autoHints === 'off' ? 'little' : 'much'} onChange={(v) => s.set('autoHints', v === 'little' ? 'off' : 'auto')}
+                options={[['much', t('settings.helpMuch')], ['little', t('settings.helpLittle')]]} />
+              <p className="px-4 pb-2.5 text-caption font-bold text-muted-foreground">{t('settings.autoHintsHelper')}</p>
             </Group>
             {/* offline and updates (D-147; the bar's chip before): whether the games are saved on the device, and a key that
                 looks for a newer version now (the app also looks by itself every hour). A browser that cannot save

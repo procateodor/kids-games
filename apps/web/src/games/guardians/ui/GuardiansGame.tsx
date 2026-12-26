@@ -1,14 +1,17 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Rocket, Snowflake, Sparkles, Sun } from 'lucide-react';
-import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Bug, Circle, CircleDot, Droplet, House, Lightbulb, Rainbow, Rocket, Sparkles, Sun } from 'lucide-react';
+import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { PowerChip } from '../../kit/Hud';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
@@ -16,7 +19,7 @@ import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOOSTS, MAX_FLASHES, MAX_POWER, POWER_STEPS, STEP_MS, applyBoosts, createGame, flash, hold, multiplier, nudge, steerTo, tick } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
-import { applyRewards, lent, loadoutOf, partWaits, readSave, type Save } from '../engine/save';
+import { applyRewards, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
 import type { BeamKind, GameEvent, GameState } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
@@ -25,18 +28,20 @@ import { wantFarSkies } from '../render/backdrop';
 import { readPalette } from '../render/palette';
 import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
-import type { News, newsOf as NewsOf } from './news';
+import type { News, newsOf as NewsOf, waitsLine as WaitsLine } from './news';
 import { GuardiansSound } from './sound';
 
 export type GuardiansGameProps = GameProps;
 
 export const GAME_ID = 'paznicii';
 
-/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+/** What a win has to tell and whether the hangar has a part to give (ui/news.tsx), asked for as the game's file comes: neither is in the way of a start. */
 let newsOf: typeof NewsOf | null = null;
-void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
+let waitsLine: typeof WaitsLine | null = null;
+const newsComes = import('./news').then((m) => { newsOf = m.newsOf; waitsLine = m.waitsLine; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the hangar is first opened (they are not part of playing). */
 /** The sun flash's key over the picture, fetched only on a touch screen. */
@@ -50,7 +55,7 @@ const HangarDialog = lazy(() => import('./HangarDialog').then((m) => ({ default:
 const KEY_ROOM = { w: 88, h: 88, side: 124 } as const;
 
 /** The keys that move the rocket and flash, as the start panel shows them. */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D'], ['Space']] as const;
+const KEY_CAPS = [ARROWS, WASD, [SPACE]] as const;
 
 const BEAM_ICON: Record<BeamKind, React.ReactNode> = {
   sun: <Sun aria-hidden />, spark: <Sparkles aria-hidden />, bubble: <CircleDot aria-hidden />, firefly: <Bug aria-hidden />, ribbon: <Rainbow aria-hidden />,
@@ -58,11 +63,8 @@ const BEAM_ICON: Record<BeamKind, React.ReactNode> = {
 
 /** The pills under the bar: the beam with its power and the sun flashes (always there), then each timed help while it lasts. */
 const PILL = {
-  beam: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
-  flash: { text: 'text-orange-700 dark:text-orange-300', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' },
-  magnet: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' },
-  slow: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
-  double: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
+  beam: LOOK.gold,
+  flash: LOOK.orange,
 } as const;
 const flashShare = (s: GameState): number => (s.rocket.flashes >= MAX_FLASHES ? 1 : s.rocket.charge / s.cfg.loadout.need);
 /** A pill's ring pulses under a quarter (its time is ending): the two that are always there keep above it. */
@@ -103,16 +105,13 @@ function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
 function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-3">
-        {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
-        <Art size={56} className="slim:hidden max-[359px]:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
-        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
-          <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
-          <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
-        </p>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" leading={partWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
+      <CampLine camp={t.intro.camp} waits={!!waitsLine?.(save, locale)} onCamp={onCamp}
+        art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />}
+        lines={[
+          <><span className="max-sm:sr-only">{t.intro.rocket}: </span><b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></>,
+          <><span className="max-sm:sr-only">{t.intro.pilot}: </span><b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b></>,
+          <span className="slim:hidden">{t.intro.drops(save.drops)}</span>,
+        ]} />
       {clouds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
         <div className="short:hidden">
@@ -155,6 +154,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
   const [news, setNews] = useState<News | null>(null);
+  // (the start panel may be there before the news file: the hangar's sign is set as soon as it has come)
+  const [, setTold] = useState(false);
+  useEffect(() => { if (!waitsLine) void newsComes.then(() => setTold(true)); }, []);
   const session = useRef<Session<GameState, HudState> | null>(null);
   const bot = useRef<((s: GameState) => void) | null>(null);
   useEffect(() => {
@@ -165,7 +167,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); r.onDodge = () => sound.whoosh(); });
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); r.onDodge = () => sound.near(); });
   const coarse = useCoarsePointer();
   useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot, save.parts); }, [renderer, paint, save.rocket, save.pilot, save.parts]);
 
@@ -226,15 +228,14 @@ export function GuardiansGame(props: GuardiansGameProps) {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
         switch (e.type) {
-          case 'fire': sound.fire(); break;
           case 'block': sound.block(); break;
           case 'cheer': sound.giggle(e.combo); if (e.combo === 4 || e.combo === 8 || e.combo === 16) io.cheer(); break;
           case 'pick':
             if (e.kind === 'drop') { sound.drop(); break; }
             io.cheer();
-            if (e.kind === 'shield' || e.kind === 'magnet' || e.kind === 'slow' || e.kind === 'double') { sound.gift(); io.shout(t.call.gift[e.kind], 'info'); io.say(t.say.gift[e.kind], true); }
+            if (e.kind === 'shield' || e.kind === 'magnet' || e.kind === 'slow' || e.kind === 'double') { sound.power(e.kind); io.shout(t.call.gift[e.kind], 'info'); io.say(t.say.gift[e.kind], true); }
             else if (e.changed) { sound.beam(); io.shout(BEAM_NAMES[e.beam][locale], 'super'); io.say(t.say.newBeam(BEAM_NAMES[e.beam][locale], e.power), true); }
-            else { sound.gift(); io.shout(t.call.power(e.power), 'info'); io.say(t.say.power(e.power), true); }
+            else { sound.power(); io.shout(t.call.power(e.power), 'info'); io.say(t.say.power(e.power), true); }
             break;
           case 'charged': sound.charged(); io.shout(t.call.flashReady, 'info'); io.say(t.say.flashReady(e.flashes), true); break;
           case 'bump':
@@ -243,10 +244,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
             if (e.left > 0) io.say(t.say.bump(e.left), true);
             break;
           case 'flash': sound.flash(); io.say(t.say.flash(s.rocket.flashes), true); break;
-          case 'noflash': sound.block(); break;
+          case 'noflash': sound.knock(); break;
           case 'tell': sound.tell(); break;
           case 'bored': io.shout(t.call.bored, 'info'); io.say(t.say.bored, true); break;
-          case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
+          case 'wind': sound.wind(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
           case 'waveStart':
             // (a stage lost before begins with a hand, and says so)
             if (!e.wave && s.cfg.help) { const given = t.easier.given(s.cfg.loadout.bubbles - loadoutOf(readGameSave(GAME_ID, readSave)).bubbles); io.shout(given, 'super'); io.say(given, true); }
@@ -254,16 +255,16 @@ export function GuardiansGame(props: GuardiansGameProps) {
             if (e.kind === 'boss') { sound.warn(); const name = BOSS_NAMES[e.boss]![locale]; if (!renderer.current?.announce(name, now)) io.shout(name, 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
             // (the last wave of a stage is the largest: a word, so it is met as a feast)
             else if (e.kind === 'form') { if (e.wave && e.wave + 1 === s.cfg.waves?.length) { io.shout(t.call.lastWave, 'super'); io.say(t.call.lastWave); } }
-            else { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
+            else { if (e.kind === 'bonus') sound.power(); else sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
             break;
           case 'wave':
-            if (s.status === 'playing') { sound.wave(); io.shout(t.call.waveDone, 'super'); io.say(t.say.waveDone(e.wave + 1, s.cfg.waves?.length ?? 0), true); io.cheer(); }
+            if (s.status === 'playing') { sound.cleared(); io.shout(t.call.waveDone, 'super'); io.say(t.say.waveDone(e.wave + 1, s.cfg.waves?.length ?? 0), true); io.cheer(); }
             break;
           case 'phase': sound.warn(); io.shout(t.call.phase(e.phase + 1), 'danger'); io.say(t.say.phase(BOSS_NAMES[e.boss]![locale], e.phase + 1), true); break;
           case 'weak': if (e.on) { sound.laugh(); io.shout(t.call.laughs, 'super'); if (s.boss) io.say(t.say.laughs(BOSS_NAMES[s.boss.id]![locale])); } break;
           case 'bossDown': sound.bossDown(); io.say(t.say.bossDown(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); break;
           case 'won': case 'lost': {
-            if (e.type === 'won') sound.win(); else sound.lose();
+            if (e.type === 'won') sound.win(events.some((x) => x.type === 'bossDown') ? 1 : 0); else sound.lose();
             // what the run gathered goes home to the camp, won or not; a first finish and new stars give more
             const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), drops: s.drops };
             const kept = readGameSave(GAME_ID, readSave);
@@ -353,7 +354,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       return;
     }
     const f = fingers.current.move(e);
-    if (!f?.moved) return;
+    if (!f) return;
     // (a finger that takes over brings the slide it has made so far)
     const from = slid.current.id === e.pointerId ? slid.current : f;
     const dx = e.clientX - from.x;
@@ -364,13 +365,14 @@ export function GuardiansGame(props: GuardiansGameProps) {
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const f = fingers.current.lift(e);
+    if (f) fingers.current.next(e);
     const s = game.state();
     const r = renderer.current;
     if (!f || f.moved || e.timeStamp - f.at >= 350 || !s || !r || !game.armed()) return;
     const p = boardPoint(e);
     steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y) - 1.3);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { if (fingers.current.lift(e)) fingers.current.next(e); };
 
   const flashNow = () => { const s = game.state(); if (s && game.live()) flash(s); };
 
@@ -378,11 +380,12 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const powers = useMemo(() => ({
     beam: { icon: BEAM_ICON[hud.beam], name: t.pill.power(hud.power), look: PILL.beam },
     flash: { icon: <Lightbulb aria-hidden />, name: `×${hud.flashes}`, look: PILL.flash },
-    magnet: { icon: <Magnet aria-hidden />, name: t.pill.magnet, look: PILL.magnet },
-    slow: { icon: <Snowflake aria-hidden />, name: t.pill.slow, look: PILL.slow },
-    double: { icon: 'x2', name: t.pill.double, look: PILL.double },
+    magnet: { ...POWER.magnet, name: t.pill.magnet },
+    slow: { ...POWER.slow, name: t.pill.slow },
+    double: { ...POWER.double, name: t.pill.double },
   }), [t, hud.beam, hud.power, hud.flashes]);
 
+  const waits = waitsLine?.(save, locale);
   const waves = level?.waves.length ?? 0;
   // behind the start panel the rocket may still change (a part bought in the hangar, another rocket): the board is
   // described as it stands now, not as it was when the run was made
@@ -398,7 +401,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'sori' }}
-          combo={t.combo} lives={{ icon: <Circle aria-hidden />, label: t.bubbles }} powers={powers}
+          combo={t.combo} lives={{ icon: <Sign icon={Circle} of="lives" />, label: t.bubbles }} powers={powers}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {game.coarse && game.canPause && (
@@ -429,10 +432,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: partWaits(save) ? `${t.partWaits(save.drops)} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
+          lost={{ heading: t.lost.title, hint: waits ? `${waits} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
-            more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
-          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+            more: waits || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
+          extra={news?.tile ?? { label: t.stats.drops, value: `+${gave}`, icon: <Droplet aria-hidden className="fill-current" />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

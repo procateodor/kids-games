@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Leaf, Lightbulb, ShoppingBag, Shuffle, Volume2 } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import { stage } from '../../kit/stage';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { ReadIntro, useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { STEP_MS, ask, peek, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
@@ -29,10 +30,12 @@ import { WordsSound } from './sound';
 export type WordsGameProps = GameProps;
 
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
-export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
-const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ['←', '→', '↑', '↓'], ['Space']] as const;
-const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+export const KEY = 'touch-none size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
+const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ARROWS, [SPACE]] as const;
+const STEPS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
+/** How long a word's pebbles are on their way to the jar (seconds), as they are drawn. */
+const THROWN_S = 0.5;
 const upper = (t: string): string => t.toLocaleUpperCase('ro');
 /** Letters one by one, as a voice should say them; a ladybird among them by her name. */
 const named = (ch: string, t: WordsStrings): string => (ch === JOKER ? t.joker.name : upper(ch));
@@ -134,6 +137,10 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const hush = () => { if (toldNow.current) { toldNow.current = 0; setTold(null); } };
   const hand = useRef(new Hand());
   const fingers = useRef(new Fingers());
+  /** The finger that the hand follows. */
+  const drawing = useRef(-1);
+  /** The other thumb, down while the first rests on its letter. */
+  const beside = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
   // the autopilot of the dev tools is fetched when it is asked for
   const bot = useRef<((s: GameState) => void) | null>(null);
   const { autopilot } = props;
@@ -184,8 +191,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             break;
           case 'land': sound.land(e.n); break;
           case 'whole': sound.whole(); io.cheer(); io.say(e.free ? t.say.free(upper(e.word)) : t.say.found(upper(e.word), s.slots.filter((q) => !q.got).length), true); break;
-          case 'jar': sound.jar(); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
-          case 'listed': { const g = goalProgress(s)!; sound.jar(); if (e.gold) sound.whole(0.55); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
+          case 'jar': sound.jar(e.word.length, still ? 0 : THROWN_S); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
+          case 'listed': { const g = goalProgress(s)!; sound.jar(e.word.length, still ? 0 : THROWN_S, true); if (e.gold) sound.whole(still ? 0.4 : 0.95); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
           case 'nearer': sound.nearer(); break;
           case 'round': sound.round(); io.say(`${t.say.round(e.n + 1, s.cfg.rounds.length)} ${describe(s, t, book, false)}`, true); break;
           case 'feast': sound.feast(); io.cheer(); io.say(t.say.feast, true); break;
@@ -202,14 +209,14 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             const q = s.slots[e.slot]!; const r = roundOf(s)!; const at = renderer.current?.layout;
             const clue = q.got ? upper(q.word) : clues[q.word] ?? (r.family ? t.note.family[r.family] ?? '' : t.note.mirror);
             const first = e.first ? t.say.hint(upper(e.first)) : '';
-            sound.letter(1); voice.say(q.got ? q.word : clue); io.say(`${clue} ${first}`, true);
+            sound.point(); voice.say(q.got ? q.word : clue); io.say(`${clue} ${first}`, true);
             if (at) { toldNow.current = now + 2600 + clue.length * 55; setTold({ text: clue, more: first, x: at.word.x, y: at.word.y, w: Math.min(at.word.wide, 420), size: Math.max(16, Math.min(20, at.word.size * 0.52)) * Math.min(1.5, scale.current) }); }
             break;
           }
           case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids), t))}`, true); break;
           case 'last': sound.last(); io.shout(t.lastLetters, 'gold'); io.say(t.lastLetters); break;
           case 'won': sound.win(); break;
-          case 'lost': if (!s.cfg.crate) sound.lose(); else sound.win(); break;
+          case 'lost': if (!s.cfg.crate) sound.lose(); else sound.crate(); break;
           default: break;
         }
       }
@@ -236,7 +243,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     onKeyDown: (e, s, phase) => {
       const r = renderer.current;
       const free = !onButton(e);
-      if (e.key in ARROWS) { const [dx, dy] = ARROWS[e.key]!; r?.step(s, dx, dy); return true; }
+      if (e.key in STEPS) { const [dx, dy] = STEPS[e.key]!; r?.step(s, dx, dy); return true; }
       if (e.key === 'Backspace') { back(s); return true; }
       if (e.key === 'Enter' && free) { if (!e.repeat && phase === 'playing') { if (s.path.length > 1) submit(s); else if (r && r.chosen !== null) tap(s, r.chosen); } return true; }
       if (e.key === ' ' && free) { if (!e.repeat && r) { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } return true; }
@@ -251,7 +258,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     onPad: (button, s) => {
       const r = renderer.current;
       if (!r) return;
-      if (button in ARROWS) { const [dx, dy] = ARROWS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
+      if (button in STEPS) { const [dx, dy] = STEPS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
     },
     spaceActs: true,
     unhurried: true,
@@ -260,12 +267,13 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const { phase, hud, outcome } = game;
   const open = phase === 'playing' || phase === 'countdown';
   useEffect(() => { setReading(phase === 'playing'); }, [phase]);
-  useEffect(() => { if (!open) { hand.current.drop(game.state(), renderer.current); fingers.current.clear(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!open) { hand.current.drop(game.state(), renderer.current); fingers.current.clear(); beside.current = null; } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     capture(e);
-    if (!fingers.current.press(e)) return;
+    if (!fingers.current.press(e)) { beside.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp }; return; }
+    drawing.current = e.pointerId;
     const s = game.state(); const r = renderer.current;
     if (!s || !r || !game.armed()) return;
     sound.unlock();
@@ -274,7 +282,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     // the picture that a friend holds up tells its riddle
     if (s.wish && !s.path.length && r.wishTouched(x, y)) {
       const clue = clues[s.wish] ?? ''; const now = performance.now(); const { word, crate } = r.layout;
-      r.nod(now); sound.letter(1); voice.say(clue); game.say(clue, true); toldNow.current = now + 2600 + clue.length * 55;
+      r.nod(now); sound.point(); voice.say(clue); game.say(clue, true); toldNow.current = now + 2600 + clue.length * 55;
       setTold({ text: clue, more: '', x: word.x, y: crate!.floor - crate!.rim * crate!.unit + 44, w: Math.min(r.layout.w - 40, 420), size: 18 * Math.min(1.7, textScale()) });
       return;
     }
@@ -283,19 +291,28 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     clear(s);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!fingers.current.move(e)) return;
+    const f = fingers.current.move(e);
+    if (!f) return;
     const s = game.state(); const r = renderer.current;
     if (!s || !r || !game.armed()) return;
     const box = e.currentTarget.getBoundingClientRect();
+    // (the finger that had the letters only rested: this one draws from where it came down, not from that one's place)
+    if (drawing.current !== e.pointerId) { drawing.current = e.pointerId; beside.current = null; hand.current.press(s, r, f.x - box.left, f.y - box.top); }
     const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const q of all) hand.current.move(s, r, q.clientX - box.left, q.clientY - box.top);
     const { x, y } = boardPoint(e);
     hand.current.move(s, r, x, y);
   };
   const letGo = (e: PointerEvent<HTMLDivElement>) => {
-    if (!fingers.current.lift(e)) return;
+    // (two thumbs touch the letters in turn, one down before the other is up: both letters count)
+    const had = fingers.current.lift(e);
+    const two = beside.current?.id === e.pointerId ? beside.current : null;
+    if (two) beside.current = null;
+    const other = !!two && e.type === 'pointerup' && wobbled(two, e) && !hand.current.drawing;
     const s = game.state(); const r = renderer.current;
     if (!s || !r) return;
+    if (other && game.armed()) { const { x, y } = boardPoint(e); hand.current.beside(s, r, x, y); }
+    if (!had) return;
     if (e.type === 'pointerup' && game.armed()) hand.current.lift(s, r); else hand.current.drop(s, r);
   };
   const act = (f: (s: GameState) => void) => () => { const s = game.state(); if (s && game.armed()) { sound.unlock(); f(s); } };
@@ -308,7 +325,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: host }}
-          lives={level ? { icon: <Leaf aria-hidden />, label: t.leaves } : { icon: <ShoppingBag aria-hidden />, label: t.sack }}
+          lives={level ? { icon: <Sign icon={Leaf} of="lives" />, label: t.leaves } : { icon: <Sign icon={ShoppingBag} of="moves" />, label: t.sack }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {open && (
@@ -316,10 +333,10 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           {note && <Note {...note} can={voice.can} again={t.note.again} onSay={() => voice.say(note.say)} />}
           {told && <p data-told="" aria-hidden className="pointer-events-none absolute w-max -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-border-strong bg-card px-3 py-1.5 text-center leading-[1.2] font-extrabold text-balance text-heading" style={{ left: told.x, top: told.y, maxWidth: told.w, fontSize: told.size }}>{told.text}{told.more && <span className="block text-success-text">{told.more}</span>}</p>}
           {/* the two keys in the lower corners: the letters mixed, a friend asked */}
-          <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
+          <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
           </Button>
-          <Button type="button" variant={gift ? 'primary' : 'neutral'} size="icon-lg" data-ask={gift ? 'gift' : ''} aria-label={gift ? t.gift : t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation', gift && !game.still && 'animate-nod')} onClick={act((s) => { ask(s, s.eyed, gift); stage.show?.(); })}>
+          <Button type="button" variant={gift ? 'primary' : 'neutral'} size="icon-lg" data-ask={gift ? 'gift' : ''} aria-label={gift ? t.gift : t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation', gift && !game.still && 'animate-nod')} onClick={act((s) => { ask(s, s.eyed, gift); stage.show?.(); })}>
             <Lightbulb aria-hidden />
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}
@@ -332,8 +349,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
-          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Leaf aria-hidden />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
+          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(

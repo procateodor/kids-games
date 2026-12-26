@@ -1,16 +1,4 @@
 {
-  "note": "Synthesised by scripts/make-placeholder-sfx.ts; replace with sourced or designed sounds (doc 09 §2.6).",
-  "files": {
-    "sfx.tap": 2089,
-    "sfx.open": 3343,
-    "sfx.close": 2925,
-    "sfx.start": 7941,
-    "sfx.hint": 8777,
-    "sfx.retry": 7941,
-    "sfx.success": 22987,
-    "sfx.confetti": 11702,
-    "sfx.sticker": 8777,
-    "sfx.pick": 2089,
-    "sfx.return": 4597
-  }
+  "note": "Effects still waiting for a sound of their own. None: the shared ones are played by the Glade's band (scripts/make-shared-sfx.ts, D-259).",
+  "files": {}
 }

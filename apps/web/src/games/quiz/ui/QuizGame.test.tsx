@@ -47,12 +47,12 @@ describe('QuizGame', () => {
     render(<QuizGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} seed={3} />);
     expect(screen.getByRole('dialog', { name: levelById('u1-1')!.title.ro })).toBeInTheDocument();
     expect(screen.getByText('Răspunde corect la cel puțin 5 din 7 întrebări.')).toBeInTheDocument();
-    expect(screen.getByText('Nu e niciun ceas: gândește-te în voie.')).toBeInTheDocument();
+    expect(screen.getByText('Fără ceas: gândește-te în voie.')).toBeInTheDocument();
     expect(screen.getByText('Câștigă runda: 5 din 7 corecte')).toBeInTheDocument();
     expect(screen.getByText('Toate cele 7 corecte')).toBeInTheDocument();
     expect(screen.getByText('Câștigă fără niciun ajutor')).toBeInTheDocument();
     // the first rounds have no helps yet, and say nothing of them
-    expect(screen.queryByText(/Ai (două ajutoare|un ajutor)/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^(Două ajutoare|Un ajutor), /)).not.toBeInTheDocument();
     expect(screen.getByText('Tastele 1–4 sau A–D aleg răspunsul. Săgețile mută, Enter apasă.')).toBeInTheDocument();
     expect(boardLabel()).toBe('Întrebarea 1 din 7. 0 răspunsuri corecte. Scor 0.');
     // nothing of the round is shown behind the start panel
@@ -140,8 +140,8 @@ describe('QuizGame', () => {
     render(<QuizGame mode="adventure" levelId="u4-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: levelById('u4-8')!.title.en })).toBeInTheDocument();
     expect(screen.getByText('Answer at least 7 of 10 questions right.')).toBeInTheDocument();
-    expect(screen.getByText('There is no clock: take your time.')).toBeInTheDocument();
-    expect(screen.getByText('You have two helps, each to use once: "Half" and "A friend\'s hint".')).toBeInTheDocument();
+    expect(screen.getByText('No clock: take your time.')).toBeInTheDocument();
+    expect(screen.getByText('Two helps, each to use once.')).toBeInTheDocument();
     expect(screen.getByText('Win the round: 7 of 10 right')).toBeInTheDocument();
     expect(screen.getByText('All 10 right')).toBeInTheDocument();
     expect(boardLabel()).toBe('Question 1 of 10. 0 right answers. Score 0.');
@@ -188,7 +188,7 @@ describe('a round played through', () => {
     vi.useFakeTimers();
     const onFinish = vi.fn();
     render(<QuizGame mode="adventure" levelId="u1-4" locale="ro" onExit={() => {}} onFinish={onFinish} seed={5} />);
-    expect(screen.getByText('Ai două ajutoare, fiecare o singură dată: „Jumătate” și „Părerea unui prieten”.')).toBeInTheDocument();
+    expect(screen.getByText('Două ajutoare, fiecare o singură dată.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     countDown();
 

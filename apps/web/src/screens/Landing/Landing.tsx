@@ -125,7 +125,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
             box is taller above its word than below (the leaf stands on the baseline), so the box's middle is not the
             drawing's: it is raised by the 0.12 em measured between the two, at every width. */}
         <div className="flex shrink-0 items-center">
-          <Link to="/" aria-label={t('nav.home')} className="flex min-h-11 shrink-0 items-center rounded-lg outline-offset-4 max-sm:min-w-11"><Logo compact className="-translate-y-[0.12em]" /></Link>
+          <Link to="/" aria-label={t('nav.home')} className="tap flex min-h-11 shrink-0 items-center rounded-lg outline-offset-4 max-sm:min-w-11"><Logo compact className="-translate-y-[0.12em]" /></Link>
           {/* from a laptop up, and on a phone held sideways, where the games pages drop their tab bar (D-176) */}
           <nav aria-label={t('nav.label')} className="ml-6 hidden items-center gap-1 max-lg:short:ml-2 max-sm:short:ml-1 max-sm:short:gap-0 short:flex lg:flex">
             {NAV.map(([to, key]) => (
@@ -227,7 +227,8 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
         {/* beside the picture (a laptop, a screen held sideways), the words start at the left; under it (a phone or a tablet
             held upright), they are centred */}
         <div className="flex min-w-0 flex-col items-start gap-5 short:gap-3 stack:items-center stack:text-center split:-order-1">
-          <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-balance text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
+          {/* (on a phone the words take two lines: no wider than they are, so the sign stands by them and not at the far edge) */}
+          <p className="inline-flex max-sm:max-w-[16.5rem] items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-balance text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
           <Title back={back} />

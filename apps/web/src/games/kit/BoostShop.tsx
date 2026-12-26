@@ -74,7 +74,7 @@ function Sign({ kind }: { kind: BoostKind }) {
     case 'magnet':
       return <path {...line} strokeWidth={6} strokeLinecap="butt" d="M17.2 15.6v9.6a6.8 6.8 0 0 0 13.6 0v-9.6" />;
     case 'slow':
-      return <><circle {...line} cx="24" cy="24" r="10" /><path {...line} d="M24 18.8V24l4 2" /></>;
+      return <><circle {...line} strokeWidth={3.4} cx="21.6" cy="22.6" r="7.2" /><circle fill="currentColor" cx="21.6" cy="22.6" r="2.6" /><path {...line} strokeWidth={3.4} d="M11.6 33.2H30q6 0 6-6v-6.8m-3.2-4.8 3.2 4.8 2.8-4.8" /></>;
     case 'double':
       return <text x="24" y="25.5" fill="currentColor" fontSize="20" fontWeight="900" textAnchor="middle" dominantBaseline="middle" fontFamily="var(--font-heading), system-ui, sans-serif">×2</text>;
     case 'chance':

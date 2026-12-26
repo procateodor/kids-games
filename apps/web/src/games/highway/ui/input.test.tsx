@@ -62,19 +62,41 @@ test('two thumbs that tap in turn, one down before the other is up, are two lane
   expect(asked()).toEqual([-1, 1]);
 });
 
-test('a quick flick is one lane, a long stroke two, and the way back needs no more than the first', () => {
+test('a flick is one lane however long, a finger that drags on slowly has two, and the way back needs no more than the first', () => {
   start();
   const board = screen.getByRole('img', { name: /^The road/ }).parentElement!.querySelector('.touch-none')!;
-  const stroke = (...xs: number[]) => {
+  const stroke = (ms: number, ...xs: number[]) => {
     vi.mocked(steer).mockClear();
     fireEvent.pointerDown(board, { pointerId: 1, clientX: xs[0] });
-    for (const x of xs) fireEvent.pointerMove(board, { pointerId: 1, clientX: x });
+    for (const x of xs.slice(1)) { act(() => { vi.advanceTimersByTime(ms); }); fireEvent.pointerMove(board, { pointerId: 1, clientX: x }); }
     fireEvent.pointerUp(board, { pointerId: 1, clientX: xs.at(-1) });
     return asked();
   };
-  expect(stroke(100, 110, 120, 130, 140, 150, 160)).toEqual([1]);
-  expect(stroke(100, 120, 140, 160, 180, 200)).toEqual([1, 1]);
-  expect(stroke(160, 140, 120, 140)).toEqual([-1, 1]);
+  expect(stroke(16, 100, 110, 120, 130, 140, 150, 160)).toEqual([1]);
+  expect(stroke(16, 60, 100, 160, 220, 280)).toEqual([1]);
+  expect(stroke(60, 100, 120, 140, 160, 180, 200)).toEqual([1, 1]);
+  expect(stroke(16, 160, 140, 120, 140)).toEqual([-1, 1]);
+});
+
+test('a thumb that has rested on the road changes no lane as it lifts', () => {
+  start();
+  const board = screen.getByRole('img', { name: /^The road/ }).parentElement!.querySelector('.touch-none')!;
+  fireEvent.pointerDown(board, { pointerId: 1, clientX: 300 });
+  pass(900);
+  fireEvent.pointerUp(board, { pointerId: 1, clientX: 301 });
+  expect(asked()).toEqual([]);
+});
+
+test('a swipe that begins in the gap between the on-screen keys is one on the road', () => {
+  const real = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ ...real(q), matches: q.includes('pointer: coarse') })) as typeof window.matchMedia;
+  onTestFinished(() => { window.matchMedia = real; });
+  start();
+  const pad = document.querySelector('[data-touch-pad]')!;
+  const board = document.querySelector('[data-board-box]')!;
+  fireEvent.pointerDown(pad, { pointerId: 1, clientX: 100 });
+  fireEvent.pointerMove(board, { pointerId: 1, clientX: 130 });
+  expect(asked()).toEqual([1]);
 });
 
 test('a gamepad: the cross changes lane, one lane a push; start pauses', () => {

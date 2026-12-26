@@ -8,7 +8,7 @@ import { normalize } from './engine';
 import { fullHeartsAt, nextHeartAt } from './hearts';
 import { LEAGUE_TIERS, standings, usualWeek, weekXp, type LeagueRow, type LeagueTier } from './league';
 import { questViews, type QuestView } from './quests';
-import { gameRecord, levelStatus, nextLevel } from './records';
+import { canSkip, gameRecord, levelStatus, nextLevel } from './records';
 import { streakWeek, type StreakDay } from './streak';
 import { addDays, dayKey, daysBetween, startOfDayMs, type Clock } from './time';
 import type { GameSave, GamificationData, LeagueResult, LevelStatus, UnitLayout } from './types';
@@ -130,6 +130,10 @@ export const selectLevelRecord = (data: GamificationData, gameId: string, levelI
 
 /** The help a level's next run begins with, after losses since it was last won: 0 for none, up to `MAX_LEVEL_HELP`. */
 export const selectLevelHelp = (data: GamificationData, gameId: string, levelId: string): number => selectLevelRecord(data, gameId, levelId)?.help ?? 0;
+
+/** How often a level was tried without a win since it was last won, and whether the way round it is offered now (D-274). */
+export const selectTries = (data: GamificationData, gameId: string, levelId: string): number => { const l = selectLevelRecord(data, gameId, levelId); return l?.tries ?? l?.help ?? 0; };
+export const selectCanSkip = (data: GamificationData, gameId: string, levelId: string): boolean => canSkip(gameRecord(data, gameId), levelId);
 
 export const selectEndlessBest = (data: GamificationData, gameId: string, difficulty = 'normal'): number =>
   gameRecord(data, gameId).endlessBest[difficulty] ?? 0;

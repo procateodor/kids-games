@@ -1,5 +1,6 @@
 import { createContext, type ReactNode } from 'react';
 import type { BoostKind } from '@/platform/gamification';
+import type { GameModule } from '@/games/registry';
 
 /**
  * A hand after losing (D-206): a level lost begins with a little help the next time, a little more after every further
@@ -13,6 +14,9 @@ import type { BoostKind } from '@/platform/gamification';
 /** The help as most games give it: so many more chances, through the same door as the endless shop's. */
 export const chances = (help: number): BoostKind[] => Array<BoostKind>(help).fill('chance');
 
+/** How far the help grows in a game that takes `more` of it: a child far slower than any other then wins each level too (simulated, D-274). */
+export const MOST_HELP = 9;
+
 /** The help the next run would begin with, for the panel of a level lost (kit/Overlays.tsx). */
 export const NextHelp = createContext(0);
 
@@ -21,6 +25,15 @@ export const NextHelp = createContext(0);
  * rest (D-262): on level 1 of all the games it was a page of 51 to 105 words. Null from the first win on.
  */
 export const FirstStart = createContext<ReactNode>(null);
+
+/**
+ * Whether the child knows how the game is steered: from the third level won on, its start card no longer shows it (with the
+ * goal, the tip and the stars it was a page of some sixty words again). It is still there for a screen reader, and the
+ * pause card always shows it.
+ */
+export const KnowsSteering = createContext(false);
+/** So many levels won in a game, and its steering is known. */
+export const STEERING_LEVELS = 3;
 
 /** The hearts left, for the same panel (`HeartsRow`, drawn by the play screen); null where a level costs none. */
 export const HeartsLeft = createContext<ReactNode>(null);
@@ -73,3 +86,15 @@ export function offersCalm(gameId: string, difficulty: string, run: { stars: num
   passedBy.set(gameId, n);
   return n <= OFFERS;
 }
+
+/**
+ * What the card of a level lost again offers (D-274; kit/friend/Aid.tsx draws it): from the second loss on the friend shows
+ * the place, from the fourth on there is a way round it (`skip`) and another game for a change. Null where nothing helps.
+ */
+export interface LostAid {
+  tries: number;
+  friend: GameModule['friend'];
+  skip?(): void;
+  other?: { icon: ReactNode; title: string; go(): void };
+}
+export const LostAid = createContext<LostAid | null>(null);

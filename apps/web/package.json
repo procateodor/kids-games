@@ -25,7 +25,8 @@
     "size": "tsx scripts/check-bundle-size.ts && tsx scripts/check-precache-size.ts",
     "audio:manifest": "tsx scripts/build-audio-manifest.ts",
     "voice:generate": "tsx scripts/generate-voice.ts",
-    "sfx:placeholders": "tsx scripts/make-placeholder-sfx.ts"
+    "sfx:shared": "tsx scripts/make-shared-sfx.ts",
+    "sound": "tsx scripts/sound-studio.ts"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",

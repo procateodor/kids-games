@@ -1,28 +1,42 @@
+import type { Score } from '@/platform/audio/band/cues';
 import { GameSound } from '../../kit/sound';
 
-/** A five-note scale over two octaves, climbing with the count; past ten the same climb comes again a fifth higher. */
-const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
-const note = (n: number): number => SCALE[(n - 1) % SCALE.length]! * (n > SCALE.length ? 1.5 : 1);
+/** The step of a number on the Glade's five notes: one is C4, ten is A5, and eleven to twenty go up the same way again. A number and its note are always the same pair. */
+const stepOf = (n: number): number => ((Math.max(1, n) - 1) % 10) - 5;
 
-/** How Many?'s own blips (D-202), on top of the ones every game has: soft and round, nothing that scolds. */
+/** The counter touches the table, and its note; the low ones with their octave, for a small loudspeaker has none of them. */
+const note = (b: Score, step: number, long: number) => {
+  b.play('step', { pitch: 1.2, strong: 0.6, gain: 6.5 }); b.play('clack', { pitch: 0.75, delay: 0.002, strong: 0.4, gain: 1.1 });
+  b.play('kalimba', { step, delay: 0.014, strong: 0.55, gain: step < 0 ? 0.45 : 1, long });
+  if (step < 0) b.play('kalimba', { step: step + 5, delay: 0.014, strong: 0.45, gain: 0.8, long });
+};
+
+/**
+ * How Many?'s own sounds (D-202), on the band every game shares (kit/sound.ts): a wooden counter set down for every thing
+ * counted, and a thumbed note a step higher with every number. The numbers are spoken: under a voice the band is softer by itself.
+ */
 export class HowManySound extends GameSound {
-  /** A thing is counted: one soft note, a step higher with every number. */
-  counted(n: number) { this.tone(note(n), 0.16, { type: 'sine', gain: 0.16 }); }
-  /** The last number: its note, and the same one again, warmer („that is how many”). */
-  total(n: number) { this.tone(note(n), 0.12, { type: 'sine', gain: 0.16 }); this.tone(note(n), 0.1, { type: 'triangle', delay: 0.12, gain: 0.12 }); }
-  /** A new task comes. */
-  turn() { this.tone(392, 0.08, { type: 'sine', gain: 0.07 }); }
-  /** Into the basket, and back out of it. */
-  put() { this.tone(330, 0.06, { type: 'sine', gain: 0.11 }); this.tone(494, 0.08, { type: 'sine', delay: 0.06, gain: 0.11 }); }
-  back() { this.tone(494, 0.06, { type: 'sine', gain: 0.09 }); this.tone(330, 0.08, { type: 'sine', delay: 0.06, gain: 0.09 }); }
-  /** Right: two warm notes; a third when it was right at the first try. */
-  right(first: boolean) {
-    this.tone(523, 0.14, { type: 'triangle', gain: 0.15 });
-    this.tone(659, 0.18, { type: 'triangle', delay: 0.1, gain: 0.15 });
-    if (first) this.tone(784, 0.24, { type: 'triangle', delay: 0.2, gain: 0.14 });
+  /** A thing is counted. Past ten a small bell goes with it, so eleven is not one. */
+  counted(n: number) {
+    this.cue('gain', (b) => {
+      note(b, stepOf(n), 0.2);
+      if (n > 10) b.play('bell', { step: stepOf(n), delay: 0.016, strong: 0.15, gain: 0.4, long: 0.15 });
+    }, { strong: 0.4 });
   }
-  /** Not this one: a low, round „hm”, never a buzzer. */
-  almost() { this.tone(349, 0.11, { type: 'sine', gain: 0.1 }); this.tone(277, 0.14, { type: 'sine', delay: 0.12, gain: 0.1 }); }
-  /** A touch that asks for nothing (a thing counted already). */
-  nope() { this.tone(262, 0.07, { type: 'sine', gain: 0.07 }); }
+  /** The last number: its note, and the same one again, wide and warm („that is how many”). */
+  total(n: number) {
+    const step = stepOf(n);
+    this.cue('event', (b) => { note(b, step, 0.16); b.tune('marimba', [step > 0 ? [step - 5, step] : [step, step + 5]], { delay: 0.17, strong: 0.55 }); if (n > 10) b.play('bell', { step, delay: 0.18, strong: 0.2, gain: 0.5 }); }, { strong: 0.6 });
+  }
+  /** A new task comes: a page is turned. */
+  turn() { this.cue('touch', (b) => { b.play('whoosh', { hz: 400, to: 1.8, long: 0.1 }); b.play('rustle', { hz: 500, delay: 0.02, long: 0.08, gain: 0.7 }); b.play('pof', { delay: 0.085, pitch: 1.5, strong: 0.2, gain: 0.8, long: 0.03 }); }, { strong: 0.5 }); }
+  /** Into the basket, and back out of it. */
+  put() { this.cue('touch', (b) => { b.play('pof', { pitch: 1.25, strong: 0.6, long: 0.07 }); b.play('knock', { pitch: 1.1, strong: 0.3, gain: 0.5, long: 0.06 }); b.play('rustle', { hz: 1500, delay: 0.008, long: 0.05, gain: 0.9 }); }, { strong: 0.8 }); }
+  back() { this.cue('touch', (b) => { b.play('knock', { pitch: 1.6, strong: 0.2, long: 0.04 }); b.play('whoosh', { hz: 620, to: 1.6, delay: 0.015, long: 0.09, gain: 1.2 }); }, { strong: 0.4 }); }
+  /** Right: two warm bars; a third when it was right at the first try. */
+  right(first: boolean) { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.4, gain: 0.8 }); b.tune('marimba', first ? [0, 2, 3] : [0, 2], { delay: 0.014, every: 0.12, strong: first ? 0.7 : 0.5 }); }, { strong: first ? 0.7 : 0.35 }); }
+  /** Not this one. */
+  almost() { this.play('nope', { strong: 0.6 }); }
+  /** A thing counted already: its counter wiggles. */
+  nope() { this.cue('soft', (b) => { b.play('clack', { pitch: 0.95, strong: 0.2 }); b.play('clack', { pitch: 0.85, delay: 0.05, strong: 0.1, gain: 0.6 }); }, { strong: 0.2 }); }
 }

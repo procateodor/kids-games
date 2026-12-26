@@ -33,6 +33,7 @@ export const HILLS_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 
 export const hillsModule: GameModule = {
   eases: true,
+  friend: () => import('./friend'),
   Game: HillsGame,
   levels: HILLS_LEVELS,
   units: [

@@ -4,15 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
 import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner, unitBannerKey } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
+import { FRIEND_WORDS } from '@/games/kit/friend/words';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
-import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { gamificationActions, selectCanSkip, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { FROM_PAGE, forgetLeft, leftFor, type Left } from '@/screens/Play/left';
+import { MedalKey } from '@/medals/MedalKey';
 import { GamesFrame } from './Frame';
 import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
@@ -130,6 +133,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   usePinnedTint(pinned, banner, shown.tone, still);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
+  const sound = useAppSound();
   const justDone = useJustDone(game.id, useStableMap(states));
   // not won once yet: the page opens with a first meeting (Meet.tsx) in place of its zeros
   const fresh = statusOf(p) === 'new';
@@ -157,6 +161,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
     return arrive(() => {
       const el = document.querySelector(`[data-path-id="${id}"]`);
       if (!el) return;
+      if (first) sound.sign(still ? 0 : undefined);
       const r = el.getBoundingClientRect();
       // (the bottom tenth and a bit is the phone's tab bar)
       if (!first && r.top >= 80 && r.bottom <= window.innerHeight - 110) return;
@@ -178,18 +183,20 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
       // a game made of levels only has no endless card, and no best score among its facts (D-193)
       asideTop={module.endless && <><EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" /><DuoCard game={game} locale={locale} still={still} className="max-lg:hidden" /></>}>
-      <header className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {/* (a first meeting has no medal yet: there is one thing to do on it) */}
+      <header className={cn('grid gap-x-4 gap-y-2', !fresh && 'grid-cols-[minmax(0,1fr)_auto] items-start')}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 self-center">
           {/* (with enlarged text a long name keeps to the screen instead of growing past it) */}
           <h1 id="game-title" tabIndex={-1} className="min-w-0 text-[length:min(var(--text-display),14vw)] leading-[1.1] font-black text-heading outline-none">{title}</h1>
           {fresh && activityOf(data, game.id) === 0 && <Pill tone="new" large>{s.meet.new}</Pill>}
         </div>
-        {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{whole(finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels)}</p>}
+        {!fresh && <MedalKey game={game} data={data} locale={locale} still={still} />}
+        {!fresh && <p className="col-span-full max-w-prose text-body-lg text-muted-foreground">{whole(finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels)}</p>}
       </header>
       {fresh ? <Meet game={game} progress={p} locale={locale} still={still} /> : (
         <section aria-labelledby="progress-title" className="grid gap-3">
           <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-          <dl className="flex flex-wrap gap-3 max-[359px]:gap-1.5">
+          <dl className="flex flex-wrap gap-3 max-sm:gap-2 max-[22.4rem]:gap-1.5">
             <Fact icon={<FinishIcon />} label={s.game.levels} value={<OutOf n={p.done} of={p.total} />} slim={!!module.endless} />
             <Fact icon={<StarIcon />} label={s.game.stars} value={<OutOf n={p.stars} of={p.maxStars} />} slim={!!module.endless} />
             {module.endless && <Fact slim icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}
@@ -241,7 +248,11 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         <div className="mx-auto grid w-full max-w-md gap-12">
         {module.units.map((u, k) => {
           const levels = module.levels.filter((l) => l.unit === u.unit);
-          const items = (unitsItems[k] ?? []).map((i) => (justDone.has(i.id) ? { ...i, justDone: true } : i));
+          const items = (unitsItems[k] ?? []).map((i) => ({
+            ...i, ...(justDone.has(i.id) && { justDone: true }),
+            // a level tried again and again: its card has the way round, as the card of a level lost has (D-274)
+            ...(i.id !== module.levels.at(-1)?.id && selectCanSkip(data, game.id, i.id) && { more: { label: FRIEND_WORDS[locale].skipLine, onPress: () => gamificationActions().skipLevel(game.id, i.id) } }),
+          }));
           const open = items.some((i) => i.state !== 'locked');
           return (
             <div key={u.unit} ref={(el) => { units.current[k] = el; }} className="relative">

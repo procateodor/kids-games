@@ -113,8 +113,9 @@ export interface GameModule {
    * hearts left too (the hearts are every game's, and a small child's game does not wait for an older one's).
    */
   gentle?: boolean;
-  /** A level lost begins with a little help the next time (kit/help.ts, D-206): the game takes `help` from its props. */
-  eases?: boolean;
+  /** A level lost begins with a little help the next time (kit/help.ts, D-206): the game takes `help` from its props. `more`: in a game
+   *  of chances it goes on growing for the few who need it, up to `MOST_HELP` (D-274). */
+  eases?: boolean | 'more';
   /** What the friend who helps knows of this game (D-274, kit/friend/types.ts): a file of its own, asked for once the game stands. */
   friend?: () => Promise<{ FRIEND: Friend }>;
   /**

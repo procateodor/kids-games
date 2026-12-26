@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChestArt, GamepadArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
@@ -10,6 +10,7 @@ import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
 import { GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
 import { MyFace, useThingsToSee } from '@/avatar/MyFace';
+import { MedalNews } from '@/medals/News';
 import { PROFILE_STRINGS } from '@/screens/Profile/strings';
 import { useToasts } from '@/ui/toastStore';
 import { GAMES_STRINGS } from './strings';
@@ -26,6 +27,8 @@ interface FrameProps {
   still: boolean;
   /** A page's own card at the top of the right-hand panel (a game's endless mode). */
   asideTop?: ReactNode;
+  /** The page tells the medals just won in a way of its own (the goodbye card). */
+  tellsMedals?: boolean;
   children: ReactNode;
 }
 
@@ -51,13 +54,21 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
   return top;
 }
 
+/** Whether a page has been shown in this visit. */
+let visited = false;
+
 /**
  * The frame of every games page (D-128), as Duolingo frames its own: the landing's bar (its tabs: the games, the league,
  * the quests; on a phone and a tablet the same tabs sit at the bottom), the page, and the right-hand panel: the four
  * counters (on a phone a flat band under the bar that scrolls away with the page, D-153: only a page's own header pins there), the page's own card if it has one, and short cards for the other tabs.
  */
-export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
+export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, tellsMedals, children }: FrameProps) {
   const { t } = useTranslation('shell');
+  // the page rises as one comes to it; back on it with the browser's own key it is where it was left, and played its
+  // whole entrance again over a page the child had just seen (D-276). (The first page of a visit counts as „back” to the router too.)
+  const back = useNavigationType() === 'POP' && visited;
+  const [rises] = useState(!still && !back);
+  useEffect(() => { visited = true; }, []);
   // „merge și fără internet” is told on one page, not on the next ones too
   useEffect(() => () => useToasts.getState().dismissId('offline-ready'), []);
   // before the first run of all: a new child met „0 0 5 0” (four signs that mean nothing yet), a league, a goal and
@@ -78,11 +89,12 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
         own ? 'max-w-6xl max-lg:pt-1' : fresh ? 'max-w-3xl' : 'max-w-6xl lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16')}>
         {/* the page's sections, then the column's cards, rise into place one after another as the page first appears
             (D-180), once: a scroll or a new number never plays it again; with motion off they are simply there */}
-        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4 [@media(orientation:landscape)_and_(max-height:27em)]:gap-4', !still && 'rise-stagger')}>{children}</main>
-        {!fresh && !own && <Aside data={data} now={now} locale={locale} page={page} top={asideTop} still={still} />}
+        <main className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-8 max-lg:short:gap-4 [@media(orientation:landscape)_and_(max-height:27em)]:gap-4', rises && !still && 'rise-stagger')}>{children}</main>
+        {!fresh && !own && <Aside data={data} now={now} locale={locale} page={page} top={asideTop} still={still || !rises} />}
         <FootSlot fresh={fresh} />
       </div>
       <TabBar page={page} data={data} now={now} locale={locale} still={still} />
+      <MedalNews data={data} locale={locale} still={still} quiet={tellsMedals} />
     </div>
   );
 }

@@ -127,7 +127,7 @@ test('nothing of the drawer is seen beside the stage or the signs as it scrolls 
   }
 });
 
-test('the numbers of the collection keep their height beside a tall card, and a prize stands against the end of its bar', async ({ page }) => {
+test('a prize, and the next medal, stand against the end of their bars; the sums are told once, on the card', async ({ page }) => {
   await start(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/jocuri/');
@@ -139,12 +139,11 @@ test('the numbers of the collection keep their height beside a tall card, and a 
   });
   await page.goto('/jocuri/profil/');
   await expect(page.locator('[data-next-piece]')).toBeVisible();
-  const heights = await page.locator('[data-collection] dl > div').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
-  expect(heights.length).toBeGreaterThan(1);
-  for (const h of heights) expect(h).toBeLessThan(90);
-  const apart = await page.locator('[data-next-piece] [data-slot="goal-bar"], [data-slot="achievement"]:has([data-next-badge]) [data-slot="goal-bar"]')
+  await expect(page.locator('[data-shelf] [data-next-medal] [data-slot="medal"]').first()).toBeVisible();
+  await expect(page.locator('[data-collection] dl')).toHaveCount(0);
+  const apart = await page.locator('[data-next-piece] [data-slot="goal-bar"], [data-next-medal] [data-slot="goal-bar"]')
     .evaluateAll((all) => all.map((el) => el.lastElementChild!.firstElementChild!.getBoundingClientRect().left - el.firstElementChild!.getBoundingClientRect().right));
-  expect(apart.length).toBeGreaterThan(3);
+  expect(apart).toHaveLength(2);
   for (const gap of apart) expect(gap).toBeLessThanOrEqual(0);
 });
 

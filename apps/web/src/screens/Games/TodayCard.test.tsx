@@ -29,6 +29,11 @@ const played = (xpToday = 0) => {
   return d;
 };
 
+/** With no hearts, and a game of the older ones played too: no small ones' game is offered then, but a run (today.ts). */
+const resting = (d: GamificationData): GamificationData => ({
+  ...d, hearts: { count: 0, regenFrom: NOW }, games: { ...d.games, bolidul: { levels: { 'u1-1': { stars: 0, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} } },
+});
+
 describe('the hub’s first card', () => {
   it('one key opens the next level, and says which', () => {
     show(emptyData());
@@ -37,18 +42,25 @@ describe('the hub’s first card', () => {
   });
 
   it('with no hearts the key opens an endless run, where one is won back', () => {
-    show({ ...played(), hearts: { count: 0, regenFrom: NOW } });
+    show(resting(played()), 'ro', { sarpele: 9 });
     expect(screen.getByRole('link')).toHaveAttribute('href', expect.stringContaining('/joaca/sarpele/fara-sfarsit/'));
   });
 
+  it('with no hearts a small child who has won before is offered a game that cannot be lost, and nothing else (D-274)', () => {
+    show({ ...played(), hearts: { count: 0, regenFrom: NOW } });
+    expect(document.querySelector('[data-today]')).toHaveAttribute('data-today', 'new');
+    expect(screen.getByText(/La jocul acesta nu poți pierde/)).toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
   it('that run is at the pace of the best score the card names; a calm one before any', () => {
-    const resting = (endlessBest: Record<string, number>): GamificationData => {
-      const d = { ...played(), hearts: { count: 0, regenFrom: NOW } };
+    const withBest = (endlessBest: Record<string, number>): GamificationData => {
+      const d = resting(played());
       d.games.sarpele!.endlessBest = endlessBest;
       return d;
     };
     for (const [best, pace] of [[{ classic: 180, calm: 420 }, 'calm'], [{ classic: 420, calm: 180 }, 'classic'], [{}, 'calm']] as const) {
-      const { unmount } = show(resting({ ...best }));
+      const { unmount } = show(withBest({ ...best }), 'ro', { sarpele: 9 });
       expect(screen.getByRole('link')).toHaveAttribute('href', `/joaca/sarpele/fara-sfarsit/${pace}`);
       if ('classic' in best) expect(screen.getByText('Poți trece de 420?')).toBeInTheDocument();
       unmount();
@@ -135,6 +147,18 @@ describe('the meadow over the first card', () => {
     show(withStars(21), 'en');
     expect(grew()).toBeNull();
     expect(screen.getByText(/to today’s goal/)).toBeInTheDocument();
+  });
+
+  it('with the hearts resting it waits: how they come back is the one thing said, and the news is told on the next visit with hearts', async () => {
+    useHub.setState({ grown: 3 });
+    const d = withStars(21);
+    const rest = show(resting(d), 'ro', { sarpele: 9 });
+    expect(document.querySelector('[data-today]')).toHaveAttribute('data-today', 'rest');
+    expect(grew()).toBeNull();
+    expect(useHub.getState().grown).toBe(3);
+    rest.unmount();
+    show(d);
+    expect(await screen.findByText('Uite ce e nou în poiana ta: un iaz cu o rățușcă!')).toBeInTheDocument();
   });
 
   it('a child who played before there was a meadow finds it grown, with nothing to announce; so does one whose progress was wiped', () => {

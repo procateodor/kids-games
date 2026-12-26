@@ -11,6 +11,7 @@ import {
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { usePad } from '../../kit/gamepad';
+import { ShortPress } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botFly } from '../engine/bot';
@@ -44,7 +45,7 @@ const KEY_FIRE: Record<string, Fire> = {
 /** A finger on the sky fires the thruster of the side it is on; the middle fifth of the sky fires both. */
 const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'right' : 'both');
 /** How often the thrusters' hum beats while they fire. */
-const HUM_MS = 105;
+const HUM_MS = 85;
 
 /**
  * The Rocket („Racheta”): one game, two modes on one engine. The adventure flies a course to its pad or its count;
@@ -138,6 +139,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   /* ---------- the thrusters: what is held, and what that fires ---------- */
 
+  // a tap too short for any step of the loop to see
+  const brief = useRef(new ShortPress());
   /** Which thrusters everything that is held adds up to. */
   const wanted = () => {
     const h = held.current;
@@ -152,6 +155,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the rocket each step). */
   const pressed = () => {
     const w = wanted();
+    brief.current.change((w.left ? 1 : 0) | (w.right ? 2 : 0));
+    if (phaseRef.current !== 'playing') brief.current.clear();
     if (w.left && w.right) first.keys.did('both');
     setFiring((f) => (f.left === w.left && f.right === w.right ? f : w));
   };
@@ -159,6 +164,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const h = held.current;
     h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false; h.pad = null;
     pressed();
+    brief.current.clear();
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
@@ -173,7 +179,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'ring': sound.ring(); setCheers((n) => n + 1); break;
-        case 'power': sound.power(); if (e.power === 'lantern') sound.lantern(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'bloom': sound.bloom(e.multiplier); setCheers((n) => n + 1); break;
         case 'star': sound.star(); setCheers((n) => n + 1); break;
@@ -182,10 +188,11 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
-        case 'bump': sound.bump(e.speed); break;
+        // (a hard landing has its own)
+        case 'bump': if (s.status !== 'won') sound.bump(e.speed); break;
         case 'land': sound.land(e.soft); if (e.soft) { shout(t.softLanding, 'gold'); say(t.softLanding, true); } break;
         case 'crash': sound.crash(); break;
-        case 'win': sound.win(); setWon(true); break;
+        case 'win': sound.win(events.some((x) => x.type === 'land') ? 0.3 : 0); setWon(true); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
         default: break;
       }
@@ -285,8 +292,9 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.x, r.s.y, r.s.tilt);
-      const fire = auto.current ? botFly(r.s) : wanted();
-      setThrust(r.s, fire.left, fire.right);
+      const fire = brief.current.step();
+      const bot = auto.current ? botFly(r.s) : null;
+      setThrust(r.s, bot ? bot.left : (fire & 1) > 0, bot ? bot.right : fire > 1);
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();

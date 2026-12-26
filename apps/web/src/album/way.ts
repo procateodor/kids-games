@@ -7,10 +7,10 @@ import { PACES, UNIT, type StickerDef } from './stickers';
 /** Where a sticker's key leads: straight to the run that can win it, on what the child has already opened. */
 export function goTo({ rule }: StickerDef, game: GameMeta, r: GameRecord, pace: Difficulty): string {
   const at = (n: number) => r.levels[`u${Math.floor(n / UNIT) + 1}-${(n % UNIT) + 1}`];
-  const open = (n: number) => n === 0 || !!at(n)?.completed || !!at(n - 1)?.completed;
+  const open = (n: number) => n === 0 || !!at(n)?.completed || !!at(n - 1)?.completed || !!at(n - 1)?.skipped;
   const level = (n: number) => playLevelPath(game.slug, `u${Math.floor(n / UNIT) + 1}-${(n % UNIT) + 1}`);
   const all = Array.from({ length: game.levelCount }, (_, n) => n);
-  const next = all.find((n) => !at(n)?.completed) ?? game.levelCount - 1;
+  const next = all.find((n) => !at(n)?.completed && !at(n)?.skipped) ?? all.find((n) => !at(n)?.completed) ?? game.levelCount - 1;
   const run = (p: Difficulty) => playEndlessPath(game.slug, p);
   switch (rule.kind) {
     case 'boss': { const n = rule.unit * UNIT - 1; return level(open(n) ? n : next); }

@@ -142,7 +142,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           setCheers((n) => n + 1);
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
-        case 'power': sound.power(); if (e.power === 'rain') sound.rain(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'flower': sound.flower(e.size); break;
         case 'flock': sound.swallows(); shout(t.flock, 'super'); say(t.flock, true); setCheers((n) => n + 1); break;

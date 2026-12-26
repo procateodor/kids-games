@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { BookHeart } from 'lucide-react';
-import { BadgeArt, Character, GoalBar, LeagueEmblem, StarIcon, type CharacterId } from '@poiana/ui';
+import { Character, GoalBar, LeagueEmblem, StarIcon, type CharacterId } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { fitLook } from '@/avatar/dress';
 import { nameFor, nameText } from '@/avatar/names';
@@ -11,17 +11,20 @@ import type { Closet } from '@/avatar/useCloset';
 import { GameIcon } from '@/games/icons';
 import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/paths';
 import { GAMES } from '@/games/registry';
-import { gamificationStrings, selectAchievements, selectLeague, type GamificationData } from '@/platform/gamification';
-import { ACHIEVEMENT_ICON, badgeOf } from '@/screens/Games/Side';
+import { gamificationStrings, selectLeague, type GamificationData } from '@/platform/gamification';
+import { MedalArt } from '@/medals/MedalArt';
+import { byWorth } from '@/medals/steps';
+import { useMedals } from '@/medals/store';
+import { nameOf } from '@/medals/words';
 import { NAMES } from '@/screens/Family/words';
 import { PROFILE_STRINGS } from './strings';
 
-/** How many trophies stand on the card: the highest ones. */
+/** How many medals stand on the card: those the child wears, else the most precious ones. */
 const BEST = 3;
 
 /**
  * The child's card, to be proud of: the character in its stance and its place, its name, the stars and the league, the
- * best trophies.
+ * medals worn.
  */
 export function ProfileCard({ closet, data, now, locale, friend = null }: { closet: Closet | null; data: GamificationData; now: number; locale: Locale; /** Who stands in for a child without a character. */ friend?: CharacterId | null }) {
   const s = PROFILE_STRINGS[locale];
@@ -31,7 +34,8 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
   const look = useMemo(() => (w ? fitLook(kept, w) : null), [w, kept]);
   const stars = starsInAll(data);
   const league = selectLeague(data, now);
-  const best = selectAchievements(data).filter((a) => a.tier > 0).sort((a, b) => b.tier - a.tier).slice(0, BEST);
+  const { all, worn } = useMedals(data);
+  const best = worn.length ? worn : all.filter((m) => m.made).sort(byWorth).slice(0, BEST);
   return (
     <section aria-labelledby="card-title" data-card="" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
       <h2 id="card-title" className="text-h2 font-black text-heading">{s.card.title}</h2>
@@ -49,7 +53,7 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
           {stars > 0 ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body font-extrabold text-heading [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_svg]:size-7 [&_svg]:shrink-0">
               <li><StarIcon aria-hidden />{s.card.stars(stars)}</li>
-              {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="-my-2 rounded-lg py-2.5 underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
+              {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="tap -my-2 inline-block rounded-lg py-2.5 underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
             </ul>
           ) : <p className="text-body font-bold text-foreground">{s.card.empty}</p>}
         </div>
@@ -58,8 +62,8 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
           <ul aria-label={s.card.best} className="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-3 sm:col-span-2">
             {best.map((a) => (
               <li key={a.id} className="grid grid-cols-[minmax(0,1fr)] content-start justify-items-center gap-1 text-center">
-                <BadgeArt tier={badgeOf(a.tier)} icon={ACHIEVEMENT_ICON[a.id]} size={56} aria-hidden />
-                <span className="text-caption leading-tight font-extrabold text-balance text-foreground">{g.achievement[a.id].name}</span>
+                <MedalArt id={a.id} made={a.made} size={64} />
+                <span className="text-caption leading-tight font-extrabold text-balance text-foreground">{nameOf(a, locale)}</span>
               </li>
             ))}
           </ul>
@@ -82,7 +86,7 @@ export function NextPiece({ closet, data, locale }: { closet: Closet | null; dat
   return (
     <section aria-labelledby="next-piece-title" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
       <h2 id="next-piece-title" className="text-h2 font-black text-heading">{s.card.next}</h2>
-      <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
+      <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 tap hover:bg-muted max-[19rem]:flex-wrap">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
         <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
           <span className="text-body leading-tight font-black text-heading">{next.piece.name[locale]}</span>

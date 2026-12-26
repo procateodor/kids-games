@@ -34,7 +34,8 @@ export function MyMeadow({ data, now, locale, still }: { data: GamificationData;
     <section id="poiana" aria-labelledby="meadow-title" data-my-meadow="" className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="meadow-title" tabIndex={-1} className="text-h2 font-black text-heading outline-none">{s.title}</h2>
       <div className="slab-border overflow-hidden rounded-2xl bg-card">
-        <Scene sky={skyAt(now)} growth={growth} still={still} className="h-56 sm:h-72 short:h-40">
+        {/* (how many stars it still takes stands under the picture: its sign in it was half behind a friend) */}
+        <Scene sky={skyAt(now)} growth={growth} still={still} className="h-56 sm:h-72 short:h-40 [&_[data-left]]:hidden">
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-1">
             {(company.length ? company : (['tup'] as const)).map((who, i) => <Buddy key={who} who={who} pose={i ? 'idle' : 'wave'} size={i ? 72 : 100} still={still} />)}
           </div>
@@ -46,9 +47,9 @@ export function MyMeadow({ data, now, locale, still }: { data: GamificationData;
             {next && <span aria-hidden><GoalBar size="sm" tone="green" value={stars - next.from} max={next.thing.stars - next.from} label={line} end={<Thing id={next.thing.id} className="relative -ml-1.5 size-9 shrink-0" />} /></span>}
           </div>
           {growth.have.length > 0 && (
-            <ul aria-label={s.here} className="flex flex-wrap gap-2">
+            <ul aria-label={s.here} className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2">
               {growth.have.map((t) => (
-                <li key={t.id} data-came={t.id} title={t.name[locale]} className="grid size-14 place-items-center rounded-xl bg-success-soft"><Thing id={t.id} className="size-11" /><span className="sr-only">{t.name[locale]}</span></li>
+                <li key={t.id} data-came={t.id} title={t.name[locale]} className="grid h-14 place-items-center rounded-xl bg-success-soft"><Thing id={t.id} className="size-11" /><span className="sr-only">{t.name[locale]}</span></li>
               ))}
             </ul>
           )}

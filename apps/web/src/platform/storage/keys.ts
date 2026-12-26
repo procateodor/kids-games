@@ -11,6 +11,7 @@ export const CHILD_KEYS = [
   'poiana.progress.v1',       // the older games' levels
   'poiana.avatar.v1',         // their character
   'poiana.goana.runner',      // the friend who runs in „Goana”
+  'poiana.medals.v1',         // the day each step of a medal was won, and the medals worn
   'poiana.album.v1',          // the older album's mark
 ] as const;
 

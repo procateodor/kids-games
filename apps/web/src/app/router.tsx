@@ -1,7 +1,8 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { createBrowserRouter, Outlet, redirect, replace, useLocation, useNavigationType } from 'react-router';
+import { Component, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createBrowserRouter, Outlet, redirect, replace, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { loadStage, ToastHost } from '@/ui/Toast';
+import { usePageTop } from './pageTop';
 import { SettingsEffects } from './providers';
 import { Landing as LandingPage } from '@/screens/Landing/Landing';
 import { OfflineStatus } from '@/platform/offline/OfflineStatus';
@@ -82,10 +83,7 @@ function Root() {
   useRouteFocus(pathname);
   useDoubleTap(pathname);
   useEffect(() => { const id = setTimeout(() => { for (const load of [loadErrorPage, loadStage]) load().catch(() => {}); }, 3000); return () => clearTimeout(id); }, []);
-  // A page opened by a link starts at its top (D-154: it kept the scroll of the page it was opened from, so a game's
-  // page came up somewhere down its path). Back and forward keep the place the browser remembers.
-  const how = useNavigationType();
-  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname, how]);
+  usePageTop();
   return (
     <SettingsEffects>
       <OfflineStatus />

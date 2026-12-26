@@ -2,6 +2,7 @@ import * as React from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotionConfig, useTransform } from 'motion/react';
 import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { wholeCount } from '../../lib/numbers';
 import { Button } from '../button';
 import { BadgeArt, ChestArt, type BadgeTier, type ChestState } from './art';
 import { INSTANT, SPRING_POP } from './tones';
@@ -99,7 +100,7 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
 export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', action, className, ...props }: DailyQuestCardProps) {
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
   return (
-    <div data-slot="daily-quest" data-status={status} className={cn('grid gap-3 py-3', className)} {...props}>
+    <div data-slot="daily-quest" data-status={status} className={cn('py-3', className)} {...props}>
       <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
         <span className={cn('grid size-12 shrink-0 place-items-center [&_svg]:size-10', status === 'claimed' && 'opacity-70')}>{icon}</span>
         <div className="grid min-w-0 flex-1 gap-2">
@@ -107,7 +108,7 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
           {/* the bar ends square, a gap, then its goal: the chest */}
           <GoalBar value={value} max={max} label={typeof title === 'string' ? title : 'Progresul misiunii'} end={
             <span className="relative">
-              <ChestArt fit size={34} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
+              <ChestArt fit size={34} className="h-auto w-[2.125rem]" state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
               {status === 'claimed' && (
                 <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-green-500 text-white ring-2 ring-card [&_svg]:size-3.5 [&_svg]:stroke-[3.5]">
                   <Check aria-hidden />
@@ -116,17 +117,17 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
             </span>
           } />
           {status === 'in-progress' && action}
+          {status === 'ready' && onClaim && (
+            // the key comes up as the quest is done (D-180): the bar's light crosses it and the key rises under it
+            <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
+          )}
+          {status === 'claimed' && (
+            <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
+              <Check aria-hidden /> {claimedLabel}
+            </p>
+          )}
         </div>
       </div>
-      {status === 'ready' && onClaim && (
-        // the key comes up as the quest is done (D-180): the bar's light crosses it and the key rises under it
-        <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
-      )}
-      {status === 'claimed' && (
-        <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
-          <Check aria-hidden /> {claimedLabel}
-        </p>
-      )}
     </div>
   );
 }
@@ -171,10 +172,10 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
   // paint and with motion off
   const count = useMotionValue(v);
   // (the fill's own 500 ms and curve, `GLIDE`; rounded down going up, so the last number comes as the fill arrives,
-  // not while it still has ground to cover: rounded to the nearest, „20 / 20” showed with the fill at two thirds)
+  // not while it still has ground to cover: rounded to the nearest, „20/20” showed with the fill at two thirds)
   const target = React.useRef(v);
   target.current = v;
-  const rounded = useTransform(count, (n) => (n <= target.current ? Math.floor(n + 1e-6) : Math.ceil(n - 1e-6)));
+  const rounded = useTransform(count, (n) => wholeCount(n <= target.current ? Math.floor(n + 1e-6) : Math.ceil(n - 1e-6)));
   React.useEffect(() => {
     if (reduce) { count.set(v); return; }
     const c = animate(count, v, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
@@ -190,12 +191,12 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
     if (full) setSweeps((n) => n + 1);
   }
   // (one box: the count sits in a grid cell, where loose text would make cells of its own)
-  const shown = <span><motion.span>{rounded}</motion.span> / {max}</span>;
+  const shown = <span><motion.span>{rounded}</motion.span>/{wholeCount(max)}</span>;
   return (
     <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-0.5', className)}>
       {/* the track is a container, so the count inside the fill can be as wide as the track whatever the fill's own width;
           `isolate` keeps the rounded clip on the sliding fill in WebKit */}
-      <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${v} / ${max}`} aria-label={label}
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${wholeCount(v)} / ${wholeCount(max)}`} aria-label={label}
         className={cn('relative isolate min-w-0 flex-1 overflow-hidden rounded-l-full bg-track [container-type:inline-size]', md ? 'h-5' : 'h-3')}>
         {md && <span aria-hidden className="absolute inset-0 grid place-items-center text-caption font-black tabular-nums text-heading">{shown}</span>}
         {/* The fill glides (D-180): it is as wide as the track and slid to the left by what is still to do, so a change
@@ -286,7 +287,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
           <div className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1.5">
             <div aria-hidden className={cn('flex flex-wrap items-baseline justify-between gap-x-3', next && 'pr-8')}>
               <span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{status}</span>
-              <span className="text-small font-extrabold tabular-nums text-muted-foreground">{progress.value} / {progress.max}</span>
+              <span className="text-small font-extrabold tabular-nums text-muted-foreground">{progress.value}/{progress.max}</span>
             </div>
             <GoalBar size="sm" value={progress.value} max={progress.max} label={status} className={next ? undefined : '[&>div]:rounded-full'}
               end={next && <BadgeArt data-next-badge={next} tier={next} size={32} icon={icon} className="relative -my-2.5 -ml-1" />} />

@@ -209,7 +209,7 @@ export function LeagueTable({
               layout={reduce ? false : 'position'}
               transition={SPRING_POP}
               aria-current={row.you ? 'true' : undefined}
-              className={cn('flex items-center gap-3 rounded-2xl px-3 py-2 max-[19rem]:flex-wrap max-[19rem]:gap-2 max-[19rem]:px-2', row.you && YOU[zoneAt(i)].row)}
+              className={cn('flex items-center gap-3 rounded-2xl px-3 py-2 max-[22.4rem]:gap-2 max-[22.4rem]:px-2 max-[19rem]:flex-wrap', row.you && YOU[zoneAt(i)].row)}
             >
               <span className={cn(
                 'grid w-10 shrink-0 place-items-center text-body max-[19rem]:w-7 font-extrabold tabular-nums',

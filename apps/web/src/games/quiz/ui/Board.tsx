@@ -1,4 +1,4 @@
-import { useDeferredValue, useRef, type ReactNode, type RefObject } from 'react';
+import { useDeferredValue, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Check, ChevronDown, Scissors, X } from 'lucide-react';
 import { Button, Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { KEY, MORE, useMoreBelow } from '../../kit/Overlays';
@@ -285,6 +285,19 @@ function Review({ s, t, look, host, still, idle, byKeys, onPointer, questionRef,
   );
 }
 
+/**
+ * A board that has all of itself in view has nothing to scroll, and says so: the browser took a press whose finger
+ * slid a little up or down for the start of a scroll, and the answer pressed was not given.
+ */
+function useStillWhenWhole() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el) el.style.touchAction = el.scrollHeight > el.clientHeight + 1 ? '' : 'none';
+  });
+  return ref;
+}
+
 export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byKeys, onPointer, onPet, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
   const golden = !!s.golden;
   const style = CARD[golden ? 'gold' : look];
@@ -294,6 +307,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   // the friends round the table come once the table is on the screen: START then shows it sooner
   const laid = useDeferredValue(true, false);
 
+  const whole = useStillWhenWhole();
   if (s.phase === 'review') return <Review {...{ s, t, look, host, still, idle, byKeys, onPointer, questionRef, onwardRef, onNext }} />;
 
   const q = current(s);
@@ -315,7 +329,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   return (
     <>
     {laid && <Audience host={host} friend={friend} mood={mood} stage={`${golden ? 'golden' : s.index}:${s.phase}:${s.hint >= 0}`} still={still} onPet={onPet} />}
-    <div data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
+    <div ref={whole} data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
       <div data-table className={cn(FRAME, 'short:max-w-none short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:content-center short:items-start short:gap-x-3 short:gap-y-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]')}>
         {/* the row of dots and the question */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 short:gap-2">

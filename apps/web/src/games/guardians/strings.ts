@@ -38,8 +38,6 @@ export interface GuardiansStrings extends ShellStrings {
   lost: { title: string; hint: string };
   intro: { rocket: string; pilot: string; clouds: string; camp: string; campAbout: string; drops: (n: number) => string };
   gave: (drops: number) => string;
-  /** After a stage lost, with raindrops enough for a part: where the help is. */
-  partWaits: (drops: number) => string;
   stats: ShellStrings['stats'] & { drops: string };
   boardLabel: (p: { wave: number; waves: number; left: number; bubbles: number; power: number; beam: string; flashes: number; score: number; boss: string; paused: boolean }) => string;
 }
@@ -61,12 +59,12 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     starBumps: 'Pierde cel mult un balon-scut',
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     controlsKeys: 'Săgețile (sau W, A, S, D) ori mouse-ul mișcă racheta. Razele pornesc singure. Spațiu sau clic: sclipirea soarelui. P pune pauză.',
-    controlsTouch: 'Plimbă degetul oriunde pe ecran: racheta se mișcă odată cu el. Razele pornesc singure. Butonul cu bec: sclipirea soarelui.',
+    controlsTouch: 'Plimbă degetul oriunde: racheta îl urmează. Razele pornesc singure. Butonul cu bec: sclipirea soarelui.',
     bubbles: 'baloane-scut',
     flashKey: 'Sclipirea soarelui',
     pill: { power: (n) => `Putere ${n}`, magnet: 'Magnet', slow: 'Mai încet', double: 'Dublu' },
     wave: (n) => `Valul ${n}`,
-    combo: (m) => `Serie ×${m}`,
+    combo: (m) => `Combo ×${m}`,
     call: {
       waveDone: 'Val înveselit!', lastWave: 'Ultimul val!', power: (n) => `Putere ${n}`, laughs: 'Râde! Acum!', phase: (n) => `Faza ${n}`, lastBubble: 'Ultimul balon!', flashReady: 'Sclipire gata!', bored: 'Au plecat',
       twist: { meteor: 'Stele căzătoare!', bonus: 'Stol cu stropi!', gap: 'Poarta!' }, wind: 'Vânt!',
@@ -91,7 +89,6 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     lost: { title: 'Racheta plutește spre casă', hint: 'Privește ce cade, nu norii: dungile luminate și drumurile cu puncte îți spun dinainte pe unde vine ceva. Sclipirea soarelui curăță tot.' },
     intro: { rocket: 'Racheta', pilot: 'Pilotul', clouds: 'Norii acestui cer', camp: 'Hangarul', campAbout: 'Rachete, piloți, piese și harta stelelor', drops: (n) => roCount(n, 'strop', 'stropi') },
     gave: (n) => `Ai adus acasă ${roCount(n, 'strop', 'stropi')} pentru hangar.`,
-    partWaits: (n) => `Ai ${roCount(n, 'strop', 'stropi')}: în hangar îți poți face racheta mai bună.`,
     stats: { ...shell.ro.stats, drops: 'Stropi' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>
       `${paused ? 'Pauză. ' : ''}Cerul jocului. ${waves ? `Valul ${wave} din ${waves}` : `Valul ${wave}`}${boss ? `: ${boss}` : `, ${left === 1 ? 'a rămas un nor' : `au rămas ${roCount(left, 'nor', 'nori')}`}`}. ${roCount(bubbles, 'balon-scut', 'baloane-scut')}. Raza: ${beam}, puterea ${power}. ${roCount(flashes, 'sclipire', 'sclipiri')}. ${roCount(score, 'punct', 'puncte')}.`,
@@ -110,12 +107,12 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     starBumps: 'Lose at most one shield bubble',
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     controlsKeys: 'The arrow keys (or W, A, S, D) or the mouse move the rocket. The beams fire by themselves. Space or a click: the sun flash. P pauses.',
-    controlsTouch: 'Slide a finger anywhere on the screen: the rocket moves along with it. The beams fire by themselves. The lamp key: the sun flash.',
+    controlsTouch: 'Slide a finger anywhere: the rocket follows it. The beams fire by themselves. The lamp key: the sun flash.',
     bubbles: 'shield bubbles',
     flashKey: 'Sun flash',
     pill: { power: (n) => `Power ${n}`, magnet: 'Magnet', slow: 'Slower', double: 'Double' },
     wave: (n) => `Wave ${n}`,
-    combo: (m) => `Streak ×${m}`,
+    combo: (m) => `Combo ×${m}`,
     call: {
       waveDone: 'Wave cleared!', lastWave: 'Last wave!', power: (n) => `Power ${n}`, laughs: 'Laughing! Now!', phase: (n) => `Phase ${n}`, lastBubble: 'Last bubble!', flashReady: 'Flash ready!', bored: 'They left',
       twist: { meteor: 'Shooting stars!', bonus: 'Raindrop flock!', gap: 'The gap!' }, wind: 'Wind!',
@@ -140,7 +137,6 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     lost: { title: 'The rocket glides home', hint: 'Watch what falls, not the clouds: lit lanes and dotted paths tell you ahead where something is coming. The sun flash clears it all.' },
     intro: { rocket: 'Rocket', pilot: 'Pilot', clouds: 'This sky’s clouds', camp: 'The Hangar', campAbout: 'Rockets, pilots, parts and the star map', drops: (n) => enCount(n, 'raindrop', 'raindrops') },
     gave: (n) => `You brought home ${enCount(n, 'raindrop', 'raindrops')} for the hangar.`,
-    partWaits: (n) => `You have ${enCount(n, 'raindrop', 'raindrops')}: the hangar can make your rocket better.`,
     stats: { ...shell.en.stats, drops: 'Drops' },
     boardLabel: ({ wave, waves, left, bubbles, power, beam, flashes, score, boss, paused }) =>
       `${paused ? 'Paused. ' : ''}The game’s sky. ${waves ? `Wave ${wave} of ${waves}` : `Wave ${wave}`}${boss ? `: ${boss}` : `, ${enCount(left, 'cloud', 'clouds')} left`}. ${enCount(bubbles, 'shield bubble', 'shield bubbles')}. Beam: ${beam}, power ${power}. ${enCount(flashes, 'sun flash', 'sun flashes')}. ${enCount(score, 'point', 'points')}.`,

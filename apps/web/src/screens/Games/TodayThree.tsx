@@ -26,7 +26,7 @@ export default function TodayThree({ three, locale, still, onOpen }: { three: Re
               className={cn('slab-border flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card text-heading no-underline', !still && 'transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 active:translate-y-0.5')}>
               <GamePicture game={game} className="h-20 short:h-16 sm:h-32" />
               <span className="flex flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-center">
-                <span className="text-small leading-tight font-black text-balance [overflow-wrap:anywhere] sm:text-body">{title}</span>
+                <span className="grid flex-1 content-center text-small max-[22.4rem]:text-caption leading-tight font-black text-balance [overflow-wrap:anywhere] sm:text-body">{title}</span>
                 {/* (one they know: their record, where there is one to pass) */}
                 {why === 'friend' && progress.best > 0
                   ? <Pill tone="record"><TrophyIcon aria-hidden /><span aria-hidden>{formatCount(progress.best, locale)}</span><span className="sr-only">{GAMES_STRINGS[locale].hub.best(progress.best)}</span></Pill>
