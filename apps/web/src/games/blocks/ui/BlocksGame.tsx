@@ -481,6 +481,8 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     }
     // a tap anywhere else puts a patch in hand back
     if (v.slot >= 0) { putBack(r); sound.back(); }
+    // and with nothing in hand what grows there, or Ilinca, is glad to be touched
+    else if (renderer.current?.pet(r.s, x, y, performance.now())) sound.chuckle();
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {

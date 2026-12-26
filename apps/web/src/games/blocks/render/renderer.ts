@@ -847,6 +847,17 @@ export class BlocksRenderer {
     this.busy(now + POPUP_MS);
   }
 
+  /** Something of the garden is touched: a plant wobbles as it did when it was planted, Ilinca hops. Whether there was one. */
+  pet(s: GameState, x: number, y: number, now: number): boolean {
+    const { plotX, plotY, cell } = this.layout;
+    const { friend } = this;
+    if (friend.u && Math.abs(x - friend.x) < friend.u * 1.3 && y < friend.y && y > friend.y - friend.u * 2.4) { if (!this.reducedMotion) this.cheer(now, 1); return true; }
+    const [cx, cy] = [Math.floor((x - plotX) / cell), Math.floor((y - plotY) / cell)];
+    if (cx < 0 || cy < 0 || cx >= N || cy >= N || s.cells[cy * N + cx] === FREE) return false;
+    if (!this.reducedMotion) { this.settled[cy * N + cx] = now; this.busy(now + SETTLE_MS); }
+    return true;
+  }
+
   /** The record falls: a fountain of golden petals from the plot's lower corners. */
   record(now: number) {
     if (this.reducedMotion) return;

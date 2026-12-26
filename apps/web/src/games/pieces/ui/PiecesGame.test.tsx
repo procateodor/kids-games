@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PIECES_LEVEL_COUNT } from '../count';
 import { configFromLevel } from '../engine/config';
 import { aim, createGame, fits, targetOf, turnsLeft } from '../engine/game';
@@ -7,6 +7,7 @@ import { PICTURES } from '../engine/pictures';
 import { boxOf } from '../engine/shapes';
 import type { GameState, Piece } from '../engine/types';
 import { PIECES_LEVELS, piecesModule } from '../index';
+import { GameSound } from '../../kit/sound';
 import { STRINGS } from '../strings';
 import { layout, toBoard } from './layout';
 import { HOSTS, PiecesGame } from './PiecesGame';
@@ -121,6 +122,35 @@ describe('PiecesGame', () => {
     fireEvent.click(piece(other.id), { detail: 1 });
     wait(100);
     expect(piece(other.id)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a piece already in the picture, touched, chuckles and gives a small shake; with a piece in hand it stays out of the way', () => {
+    const chuckle = vi.spyOn(GameSound.prototype, 'chuckle').mockImplementation(() => {});
+    const shaken: Array<string | null> = [];
+    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value(this: Element) { if (this.matches('[data-piece]')) shaken.push(this.getAttribute('data-piece')); return { cancel: () => {}, finished: Promise.resolve() }; } });
+    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
+    try {
+      const s = dealt('u2-3', 2);
+      show('u2-3', 2);
+      begin();
+      const l = layout({ w: 360, h: 560 }, s.picture, [...s.pieces].sort((a, b) => a.cell - b.cell), s.turning);
+      const [p, other] = s.pieces as [Piece, Piece];
+      const home = s.picture.slots[targetOf(s, p)]!;
+      const c = toBoard(l, home.x, home.y);
+      const touch = () => { fireEvent.pointerDown(board().querySelector('[data-card]')!, pointer(c.x, c.y, 'touch')); };
+      touch();
+      expect(chuckle).not.toHaveBeenCalled();
+      drag(p.id, c.x, c.y);
+      expect(at(p.id)).toBeGreaterThanOrEqual(0);
+      shaken.length = 0;
+      touch();
+      expect([chuckle.mock.calls.length, shaken]).toEqual([1, [String(p.id)]]);
+      fireEvent.click(piece(other.id), { detail: 0 });
+      expect(piece(other.id)).toHaveAttribute('aria-pressed', 'true');
+      touch();
+      expect(chuckle).toHaveBeenCalledTimes(1);
+      expect(piece(other.id)).toHaveAttribute('aria-pressed', 'true');
+    } finally { cleanup(); chuckle.mockRestore(); for (const k of ['animate', 'getAnimations']) Reflect.deleteProperty(Element.prototype, k); }
   });
 
   test('a finger let go on a small outline puts the piece in, though the piece hangs above the finger', () => {

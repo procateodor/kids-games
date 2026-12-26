@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGame } from '../engine/game';
 import { configFromLevel } from '../engine/config';
 import { levelById } from '../engine/levels';
+import { N } from '../engine/plot';
+import { FREE } from '../engine/types';
 import { layoutFor } from './layout';
 import { readPalette } from './palette';
 import { BlocksRenderer, newView } from './renderer';
@@ -71,7 +73,7 @@ describe('a garden nobody plays in', () => {
     const drawn = (now: number) => { const before = log.length; r.draw(s, v, now); return log.length - before; };
     drawn(1000);
     drawn(2000);
-    return { r, drawn };
+    return { r, s, drawn };
   };
 
   it('is drawn again only while a patch hops or the first planting is shown, and goes back to rest', () => {
@@ -86,6 +88,23 @@ describe('a garden nobody plays in', () => {
     expect(drawn(7000)).toBeGreaterThan(0);
     drawn(9000);
     expect(drawn(9100)).toBe(0);
+  });
+
+  it('what grows there wobbles when it is touched, and Ilinca hops; the bare earth has nothing to say', () => {
+    for (const still of [false, true]) {
+      const { r, s, drawn } = garden(still);
+      drawn(3000);
+      const { slab, plotX, plotY, cell } = r.layout;
+      const on = (x: number, y: number) => r.pet(s, plotX + (x + 0.5) * cell, plotY + (y + 0.5) * cell, 4000);
+      s.cells.fill(FREE);
+      expect(on(2, 3)).toBe(false);
+      s.cells[3 * N + 2] = 1;
+      expect(on(2, 3)).toBe(true);
+      expect(drawn(4100) > 0).toBe(!still);
+      drawn(5000);
+      expect(drawn(5100)).toBe(0);
+      expect(r.pet(s, slab.x - 9999, 0, 6000)).toBe(false);
+    }
   });
 
   it('with reduced motion no patch hops', () => {

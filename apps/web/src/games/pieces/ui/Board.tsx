@@ -41,6 +41,8 @@ export interface BoardActions {
   turn(id: number): void;
   /** The finished picture is touched, for the `n`th time: it jumps. */
   poke(n: number): void;
+  /** A piece already in the picture is touched, with none in hand. */
+  pat(): void;
 }
 
 export interface BoardProps {
@@ -309,6 +311,23 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
     ], { duration: 460, easing: 'ease-out' });
   };
 
+  // what is in the picture already is glad to be touched (heard on the way: a key that is out takes no press of its own),
+  // but only with nothing in hand, and never over an outline that still waits
+  const pat = (e: PointerEvent) => {
+    const b = area.current?.getBoundingClientRect();
+    if (!b || !waits || ghost !== null || s.pieces[s.held]?.at === -1 || (e.target as Element).closest('button:enabled')) return;
+    const [x, y] = [e.clientX - b.left, e.clientY - b.top];
+    // (the one that lies on top, as it is drawn)
+    let at = -1;
+    picture.slots.forEach((q, i) => {
+      const [c, size] = [toBoard(l, q.x, q.y), boxOf(q)];
+      if (s.filled[i]! >= 0 && Math.abs(x - c.x) <= (size.w * l.k) / 2 && Math.abs(y - c.y) <= (size.h * l.k) / 2) at = i;
+    });
+    if (at < 0) return;
+    on.pat();
+    if (!still) pieces.current.get(s.filled[at]!)?.animate?.([{ rotate: '0deg' }, { rotate: '-5deg', scale: '1.06' }, { rotate: '4deg' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 380, easing: 'ease-out' });
+  };
+
   /* ---- dragging ---- */
   // under a finger the piece would be hidden: it hangs above it
   const over = (e: PointerEvent, p: Piece): number => (e.pointerType === 'mouse' ? 0 : Math.min(84, (boxOf(p).h * l.k) / 2 + 30));
@@ -433,7 +452,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
   return (
     <div data-board={s.outline} data-phase={s.phase} data-round={s.round} data-wide={l.wide ? '' : undefined} inert={idle} data-keys={byKeys ? '' : undefined}
       className="group/table absolute inset-0 touch-none overflow-hidden select-none">
-      <div ref={area} data-area className="absolute top-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 w-[min(64rem,calc(100%-max(0.5rem,env(safe-area-inset-left))-max(0.5rem,env(safe-area-inset-right))))] -translate-x-1/2 sm:top-3 short:top-1.5">
+      <div ref={area} data-area onPointerDown={pat} className="absolute top-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 w-[min(64rem,calc(100%-max(0.5rem,env(safe-area-inset-left))-max(0.5rem,env(safe-area-inset-right))))] -translate-x-1/2 sm:top-3 short:top-1.5">
         {/* the friend and the line that asks (sideways it lies on the finished picture's place) */}
         <div className="absolute flex items-center gap-2" style={{ ...rect(l.line), zIndex: home && l.wide ? 76 : undefined }}>
           <SayAgain voice={voice} line={line} label={t.sayAgain}>
@@ -484,7 +503,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
                 data-piece={p.id} data-shape={p.shape} data-key={keyOf(p)} data-at={p.at} data-held={taken ? '' : undefined} data-nav={done ? undefined : ''} disabled={done}
                 aria-label={done ? t.label.placed(name) : taken ? t.label.held(name) : name} aria-pressed={done ? undefined : taken}
                 style={{ ...at, animationDelay: s.phase === 'in' && !still ? `${p.cell * 45}ms` : undefined }}
-                className={cn('pointer-events-auto absolute grid place-items-center', !done && KEY, done && 'cursor-default rounded-none',
+                className={cn('pointer-events-auto absolute grid place-items-center', !done && KEY, done && 'pointer-events-none rounded-none',
                   taken && 'bg-info-soft shadow-[0_0_0_3px_var(--color-ring)]', s.phase === 'in' && !still && 'animate-pop', ghost === p.id && 'opacity-30',
                   // (it answers the finger at once, before it is dragged anywhere)
                   !done && !still && '[&>*]:transition-transform [&>*]:duration-100 active:[&>*]:scale-110')}

@@ -258,6 +258,7 @@ export function PiecesGame(props: PiecesGameProps) {
     turn: (id) => act((st) => { turn(st, id); }),
     // the finished picture touched: it jumps, a note higher every time (nothing in the game changes)
     poke: (n) => { sound.unlock(); sound.poke(n); },
+    pat: () => { sound.unlock(); sound.chuckle(); },
   };
 
   // for those who cannot read yet, the lines a screen reader is given are said aloud (D-207)

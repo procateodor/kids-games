@@ -195,6 +195,8 @@ export interface BoardProps {
   byKeys: boolean;
   /** A finger or a mouse came down on the table. */
   onPointer(): void;
+  /** A friend of the crowd was touched. */
+  onPet(): void;
   /** Where the focus goes: the question when a new one comes, the key that goes on once it is answered. */
   questionRef: RefObject<HTMLHeadingElement | null>;
   onwardRef: RefObject<HTMLButtonElement | null>;
@@ -222,7 +224,7 @@ const FRAME = 'mx-auto grid min-h-full grid-cols-[minmax(0,1fr)] w-full max-w-3x
 /** On a small phone the table scrolls: its lower edge fades, so what goes on below is seen to go on. */
 const FADE = '[mask-image:linear-gradient(to_bottom,#000_calc(100%_-_1.5rem),transparent)] sm:[mask-image:none] short:[mask-image:none]';
 
-export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byKeys, onPointer, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
+export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byKeys, onPointer, onPet, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
   const style = CARD[look];
   const short = useShortScreen();
   const total = s.cfg.questions.length;
@@ -278,7 +280,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   const pose: Pose = shown ? (right ? 'cheer' : 'talk') : wondering ? 'point' : 'think';
   return (
     <>
-    {laid && <Audience host={host} friend={friend} mood={mood} stage={`${s.index}:${s.phase}:${s.hint >= 0}`} still={still} />}
+    {laid && <Audience host={host} friend={friend} mood={mood} stage={`${s.index}:${s.phase}:${s.hint >= 0}`} still={still} onPet={onPet} />}
     <div data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
       <div data-table className={cn(FRAME, 'short:max-w-none short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:content-center short:items-start short:gap-x-3 short:gap-y-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]')}>
         {/* the row of dots and the question */}

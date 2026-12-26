@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
@@ -155,6 +155,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const question = useRef<HTMLHeadingElement>(null);
   const onward = useRef<HTMLButtonElement>(null);
   const { sound, muted, toggleSound } = useGameSound((lvl) => new QuizSound(lvl));
+  const onPet = useCallback(() => { sound.unlock(); sound.chuckle(); }, [sound]);
   const looks = useLook('istetii', LOOKS);
   /** The round just lost and what was missed in it, for the next try alone; never kept with the save. */
   const lately = useRef<{ level: string; missed: readonly Question[] } | null>(null);
@@ -338,7 +339,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       )}>
       {s && laid && (
         <Board s={s} t={t} voice={voice} aloud={s.phase === 'ask' ? spoken(askedAloud(s), locale) : ''} look={look} host={cast.host} friend={cast.friend} still={game.still} idle={!playing}
-          byKeys={byKeys} onPointer={() => setByKeys(false)}
+          byKeys={byKeys} onPointer={() => setByKeys(false)} onPet={onPet}
           questionRef={question} onwardRef={onward} onPick={onPick} onUse={onUse} onNext={onNextKey} />
       )}
       <Confetti fire={confetti} count={48} spread={220} />

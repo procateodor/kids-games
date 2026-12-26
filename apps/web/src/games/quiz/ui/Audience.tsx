@@ -41,15 +41,18 @@ interface AudienceProps {
   /** Changes with the round: the room is measured again. */
   stage: string;
   still: boolean;
+  /** One of them was touched. */
+  onPet(): void;
 }
 
 /**
  * The friends of the meadow standing under the table and watching the round, where the screen has room for them (a
  * tall phone, a tablet, a desktop): they wait with the child, cheer a right answer and wave after another one. They say
- * nothing, take no press and are hidden from a screen reader. When the table needs the room they step out softly.
+ * nothing and are hidden from a screen reader; one that is touched hops and beams (the table lies over them, so the
+ * press is heard on the way and only where the table has nothing of its own). When the table needs the room they step out softly.
  * They answer a moment after the table: the mark on the answer pressed is painted before five friends are drawn anew.
  */
-export const Audience = memo(function Audience({ host, friend, mood: moodNow, stage: stageNow, still }: AudienceProps) {
+export const Audience = memo(function Audience({ host, friend, mood: moodNow, stage: stageNow, still, onPet }: AudienceProps) {
   const mood = useDeferredValue(moodNow);
   const stage = useDeferredValue(stageNow);
   const place = useRef<HTMLDivElement>(null);
@@ -63,6 +66,24 @@ export const Audience = memo(function Audience({ host, friend, mood: moodNow, st
   // a right answer: they hop once, then go on cheering
   const [hops, setHops] = useState(0);
   useEffect(() => { if (mood === 'right') setHops((n) => n + 1); }, [mood, stage]);
+  // (each one's own hops, by its place in the row)
+  const [pets, setPets] = useState<readonly number[]>([]);
+  useEffect(() => {
+    const box = place.current?.parentElement;
+    if (!box || !shown) return undefined;
+    const down = (e: PointerEvent) => {
+      if (e.button || (e.target as Element).closest('[data-table] > *, button, [data-scrim]')) return;
+      const at = [...place.current!.children].findIndex((el) => {
+        const r = el.getBoundingClientRect();
+        return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      });
+      if (at < 0) return;
+      setPets((was) => ALL.map((_, i) => (was[i] ?? 0) + (i === at ? 1 : 0)));
+      onPet();
+    };
+    box.addEventListener('pointerdown', down);
+    return () => box.removeEventListener('pointerdown', down);
+  }, [shown, onPet]);
   const others = ALL.filter((who) => who !== host && who !== friend);
   const many = size ? Math.max(2, Math.min(5, Math.floor((wide * 0.5) / (size * 0.8)))) : 0;
   const poseOf = (i: number): Pose => {
@@ -74,7 +95,7 @@ export const Audience = memo(function Audience({ host, friend, mood: moodNow, st
     <div ref={place} aria-hidden data-audience={shown ? many : 0}
       className={cn('pointer-events-none absolute inset-x-0 bottom-2 flex items-end justify-center transition-[opacity,translate] duration-300', shown ? 'opacity-100' : 'translate-y-6 opacity-0')}>
       {others.slice(0, many).map((who, i) => (
-        <Character key={who} who={who} size={size * (i % 2 ? 0.88 : 1)} motion={!still && shown} react={hops} pose={poseOf(i)}
+        <Character key={who} who={who} size={size * (i % 2 ? 0.88 : 1)} motion={!still && shown} react={hops + (pets[i] ?? 0)} pose={poseOf(i)}
           expression={mood === 'almost' ? 'happy' : undefined} flip={i >= many / 2} className="-mx-1 shrink-0" />
       ))}
     </div>

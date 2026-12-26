@@ -1,4 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { GameSound } from '../../kit/sound';
+import { BlocksRenderer } from '../render/renderer';
 import { BlocksGame } from './BlocksGame';
 
 // jsdom has no 2D canvas: the board stays blank and the rest of the game still works
@@ -50,4 +52,21 @@ test('a gamepad: A takes a patch, the cross moves it, B takes the next, A plants
   expect(said()).toMatch(/lanted/);
   push(START);
   expect(paused()).toBe(true);
+});
+
+test('the garden touched with nothing in hand chuckles; with a patch in hand the touch is the patch\u2019s', () => {
+  const pet = vi.spyOn(BlocksRenderer.prototype, 'pet').mockReturnValue(true);
+  const chuckle = vi.spyOn(GameSound.prototype, 'chuckle').mockImplementation(() => {});
+  const none = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true })) as unknown as typeof none;
+  start();
+  const touch = () => fireEvent.pointerDown(document.querySelector('[data-board-box]')!, { pointerId: 1, button: 0, pointerType: 'touch', clientX: -500, clientY: -500 });
+  touch();
+  expect([pet.mock.calls.length, chuckle.mock.calls.length]).toEqual([1, 1]);
+  push(A);
+  expect(said()).toMatch(/^In hand: /);
+  touch();
+  expect([pet.mock.calls.length, chuckle.mock.calls.length]).toEqual([1, 1]);
+  pet.mockRestore(); chuckle.mockRestore();
+  HTMLCanvasElement.prototype.getContext = none;
 });
