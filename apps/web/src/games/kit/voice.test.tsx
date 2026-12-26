@@ -56,10 +56,9 @@ describe('the voice of the games for those who cannot read yet', () => {
   });
 
   it('a game that says words of its own has its voice before there is a line, and a pause stops them', async () => {
-    let voice!: ReturnType<typeof useVoice>;
-    const Table = ({ live = true }) => { voice = useVoice('', false, 'ro', live); return null; };
+    const Table = ({ live = true }) => { const voice = useVoice('', false, 'ro', live); return <button type="button" onClick={() => voice.say('nasture')}>Găsit</button>; };
     const { rerender } = await show(<Table />);
-    voice.say('nasture');
+    fireEvent.click(screen.getByText('Găsit'));
     expect(spoken.map((u) => u.text)).toEqual(['nasture']);
     cancel.mockClear();
     rerender(<Table live={false} />);

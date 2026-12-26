@@ -55,8 +55,9 @@ function silence(): boolean {
   return at - cutAt < SETTLE;
 }
 
-function finish(): void {
-  if (line) told = { words: line.words, at: performance.now() };
+/** The line is over (`heard`: said to its end), and the one that waits begins. */
+function finish(heard = false): void {
+  if (line && heard) told = { words: line.words, at: performance.now() };
   now = null; line = null;
   clear();
   if (next) { const n = next; next = null; begin(n, false); return; }
@@ -113,7 +114,7 @@ function utter(): void {
 /** What was said is said: a breath, and the next stretch, or the line that waits. */
 function step(): void {
   const l = line;
-  if (!l || next || l.at + 1 >= l.parts.length) { finish(); return; }
+  if (!l || next || l.at + 1 >= l.parts.length) { finish(true); return; }
   const { rest } = l.parts[l.at++]!;
   l.tries = 0;
   after(rest, utter);
@@ -126,8 +127,8 @@ function another(failed: boolean): void {
   if (!l) { finish(); return; }
   if (next) { finish(); return; }
   if (failed || l.tries > 0) { l.voice++; l.tries = 0; } else l.tries++;
-  // (no voice left: the line stays on the screen, and the next one tries again from the best)
-  if (!voices[l.locale]?.[l.voice]) { finish(); return; }
+  // (no voice left, or three that would not: the line stays on the screen, and the next one tries again from the best)
+  if (l.voice > 2 || !voices[l.locale]?.[l.voice]) { finish(); return; }
   after(settle ? SETTLE : 0, utter);
 }
 

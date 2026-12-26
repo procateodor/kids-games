@@ -188,6 +188,10 @@ test('a speech stopped by another part of the app, or refused before a press, en
     const u = cur!; cur = null; hold.forEach(clearTimeout); u.onerror!({ error });
     await wait(5000);
     expect([texts().length, speaking.now]).toEqual([1, false]);
+    // (it was not heard, so it may come again)
+    speaker.say('Bună, prieten drag. Ce frumos e astăzi aici în poiană la noi!', 'ro', 1, true);
+    expect(texts()).toHaveLength(2);
+    speaker.hush();
   }
 });
 
