@@ -22,7 +22,7 @@ import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf, stillToWin } from '../engine/scoring';
 import type { Search } from '../engine/solver';
 import type { GameState, Limits, SortEvent } from '../engine/types';
-import { Board, type BoardSnap } from '../render/Board';
+import { Board, type BoardProps, type BoardSnap } from '../render/Board';
 import { GroundRenderer, readGroundPalette } from '../render/ground';
 import { basketAt, layoutFor, liftedAt, neighbour, slotAt, type Layout } from '../render/layout';
 import { BoardView, STAGGER_MS, type Way } from '../render/view';
@@ -100,7 +100,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const [keys, setKeys] = useState(false);
   const [denied, setDenied] = useState<{ basket: number; n: number } | null>(null);
   const [cheer, setCheer] = useState<{ basket: number; n: number } | null>(null);
-  const [fresh, setFresh] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<BoardProps['fresh']>(null);
   // the basket a dragged run is held over: it leans out to take it
   const [under, setUnder] = useState(-1);
   const [party, setParty] = useState(false);
@@ -274,7 +274,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
         case 'done':
           // (the last basket is the board's, or the level's: that says it)
           if (!events.some((q) => q.type === 'sorted' || q.type === 'win')) sound.done(lands + 0.06);
-          setFresh(e.basket);
+          setFresh({ basket: e.basket, after: lands });
           setCheers((n) => n + 1);
           shout(t.callout.done(t.friend(e.kind)), 'gold');
           lines.push(t.announce.done(e.basket + 1, t.kind(e.kind, 4), t.friend(e.kind)));
