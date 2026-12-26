@@ -23,7 +23,7 @@ export const CUES = {
   /* ---- the run ---- */
 
   /** „Here I am”: the sound has just been turned on. A string and a tine. */
-  click: ['gain', 0.5, (b) => { b.play('harp', { step: 0, strong: 0.3, long: 0.12 }); b.play('kalimba', { step: 3, delay: 0.012, strong: 0.4, gain: 0.8, long: 0.12 }); }],
+  click: ['gain', 0.5, (b) => { b.play('harp', { step: 0, strong: 0.15, long: 0.12 }); b.play('kalimba', { step: 3, delay: 0.012, strong: 0.2, gain: 0.8, long: 0.12 }); }],
   /** Three, two, one: one dry tap on the wooden block. */
   count: ['touch', 0.5, (b) => b.play('block', { hz: 698, strong: 0.45 })],
   /** „Hai!”: the same block an octave up, two bars, a flick of seeds. */
@@ -98,15 +98,15 @@ export const CUES = {
     // (tapped again and again, so it never laughs twice the same way)
     const pitch = about(1, 0.03), puffs = [[2, 3], [2, 3, 2], [2, 3, 2], [3, 5, 3], [2, 3, 2, 1]][Math.floor(between(0, 5))]!;
     let delay = 0;
-    puffs.forEach((step, i) => { b.play('pipe', { step, pitch, delay, long: between(0.05, 0.075), strong: between(0.25, 0.5), gain: i === 1 ? 1 : between(0.65, 0.9) }); delay += between(0.062, 0.092); });
+    puffs.forEach((step, i) => { b.play('pipe', { step, pitch, delay, long: between(0.045, 0.065), strong: between(0.25, 0.5), gain: i === 1 ? 1 : between(0.65, 0.9) }); delay += between(0.056, 0.076); });
   }],
   /** „Vrei sunet?” „Da”: the band says good day. */
   welcome: ['event', 0.7, (b) => { b.play('shaker', { strong: 0.5 }); b.tune('harp', [0, 2, 3], { delay: 0.1, every: 0.06, strong: 0.5 }); b.play('shaker', { delay: 0.3, strong: 0.4 }); b.play('bell', { step: 5, delay: 0.32, strong: 0.35, gain: 0.8 }); }],
 
   /* ---- dressing up (screens/Profile): cloth and corks, never a game's win ---- */
   wear: ['touch', 0.8, (b) => { b.play('cloth', { long: 0.1 }); b.play('pof', { delay: 0.05, pitch: 1.4, strong: 0.35, gain: 0.8 }); b.play('kalimba', { step: 3, delay: 0.08, strong: 0.25, gain: 0.3, long: 0.12 }); }],
-  unwear: ['touch', 0.4, (b) => { b.play('cloth', { hz: 1200, to: 0.7, long: 0.13 }); b.play('pop', { delay: 0.03, pitch: 0.9, strong: 0.2, gain: 0.3 }); }],
-  paint: ['touch', 0.7, (b) => b.play('drop', { strong: 0.4, pitch: 1.1 })],
+  unwear: ['touch', 0.4, (b) => { b.play('cloth', { hz: 1500, to: 0.75, long: 0.15 }); b.play('pop', { delay: 0.05, pitch: 0.9, strong: 0.25, gain: 0.6 }); }],
+  paint: ['touch', 0.7, (b) => { b.play('drop', { strong: 0.4, pitch: 1.1 }); b.play('cloth', { delay: 0.012, long: 0.08, gain: 0.9 }); }],
   mix: ['event', 0.3, (b) => { b.play('cloth', { long: 0.14, gain: 1.6 }); b.play('cloth', { delay: 0.13, hz: 1400, long: 0.16, gain: 1.6 }); b.tune('kalimba', [0, 2, 3], { delay: 0.2, every: 0.09, strong: 0.45 }); }],
   undo: ['touch', 0.5, (b) => { b.play('whoosh', { hz: 900, to: 0.7, long: 0.1 }); b.play('clack', { delay: 0.07, pitch: 0.8, strong: 0.3, gain: 0.8 }); }],
   redo: ['touch', 0.5, (b) => { b.play('whoosh', { hz: 700, to: 1.45, long: 0.1 }); b.play('clack', { delay: 0.07, strong: 0.3, gain: 0.8 }); }],

@@ -39,7 +39,7 @@ export const SOUNDS = {
     ring(out, [[hz, t, 1], [about(hz * 1.004, 0.001), t * 0.7, 0.25], [about(5.42 * hz, 0.01), 0.13, 0.34 + 0.2 * strong]], push((0.32 - 0.15 * strong) * slow(hz, 0.3)));
     ring(out, [[about(290, 0.04), 0.07, 0.16], [about(615, 0.04), 0.045, 0.12]], push(0.7));
     // the thumb slides off the tine: skin first, then the nail
-    air(out, { dur: between(0.014, 0.024), hz: between(1200, 1700), q: 0.6, amp: between(1.5, 2.2) + 0.5 * strong, up: 0.35, dull: 2.2 });
+    air(out, { dur: between(0.014, 0.024), hz: between(1200, 1700), q: 0.6, amp: between(1.9, 2.7) + 0.5 * strong, up: 0.35, dull: 2 });
   } },
   /** A small glockenspiel, 1 : 2.76 : 5.4, held short of shrill. C6 to C7. A light on top: gold, a star, a mark. */
   bell: { hz: 1046.5, loud: -33, long: 1.1, tuned: true, make(out, { hz, strong }) {

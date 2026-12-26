@@ -145,8 +145,8 @@ export function pipe(out: Wave, o: { at?: number; hz: number; to?: number; dur: 
   }
   air(out, { at: o.at, dur: o.dur, hz: o.hz, to: o.to, q: 3.5, amp: 1.6 * o.air * o.amp, up: 0.08, bow: 0.8 });
   // the breath over the hole: first of all, and a little of it to the end
-  air(out, { at: o.at, dur: Math.min(0.07, o.dur), hz: o.hz * 1.9, q: 0.9, amp: o.air * o.amp * 1.7, up: 0.15, dull: 1.6 });
-  air(out, { at: o.at, dur: o.dur, hz: o.hz * 1.8, q: 0.7, amp: o.air * o.amp * 0.7, up: 0.2, bow: 0.7, dull: 1.6, grain: 0.3 });
+  air(out, { at: o.at, dur: Math.min(0.07, o.dur), hz: o.hz * 2, q: 0.8, amp: o.air * o.amp * 2.4, up: 0.15, dull: 1.6 });
+  air(out, { at: o.at, dur: o.dur, hz: o.hz * 2.2, q: 0.6, amp: o.air * o.amp * 1.1, up: 0.2, bow: 0.7, dull: 1.6, grain: 0.3 });
 }
 
 /** The Glade's one light room, the same round everything: a few near walls of leaves and wood, and a breath of tail. */

@@ -235,6 +235,8 @@ export class Mixer implements Score {
     if (to) return;
     this.cues = this.cues.filter((x) => x !== c);
     this.coming = this.coming.filter((w) => w.cue !== c || w.from < at);
+    // (what nobody hears any more keeps no place from what comes next)
+    for (const n of this.notes) if (n.cue === c) n.to = Math.min(n.to, at + 0.08);
   }
 
   /** What a game asks for by one name: a sound, or a cue every game shares. */
@@ -300,7 +302,7 @@ export class Mixer implements Score {
     const s: Sound = SOUNDS[name];
     const at = shelf(name, hz, o), now = ctx.currentTime;
     this.notes = this.notes.filter((n) => n.to > now);
-    if (this.notes.length >= MANY || this.notes.some((n) => n.at === at && Math.abs(n.hz - hz) < hz * 0.01 && n.cue !== cue && n.gain >= level * 0.8 && Math.abs(n.from - from) < TWIN_S)) return;
+    if (this.notes.length >= (cue!.rank > 3 ? 2 : 1) * MANY || this.notes.some((n) => n.at === at && Math.abs(n.hz - hz) < hz * 0.01 && n.cue !== cue && n.gain >= level * 0.8 && Math.abs(n.from - from) < TWIN_S)) return;
     const take = pick(at);
     if (at.takes.length < enough(at)) soon(at, true);
     const rate = (hz / at.hz) * (s.tuned ? between(0.9975, 1.0025) : between(0.955, 1.045));
