@@ -257,7 +257,7 @@ export function SplashGame(props: SplashGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => { r.setCrew(...crewOf(save)); r.onDodge = () => sound.whoosh(); });
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new SplashRenderer(cv, pal), readPalette, (r) => { r.setCrew(...crewOf(save)); r.onDodge = () => sound.near(); });
   useEffect(() => { renderer.current?.setCrew(...crewOf(save)); }, [renderer, save]);
 
   const short = useShortScreen();
@@ -331,8 +331,8 @@ export function SplashGame(props: SplashGameProps) {
           case 'shut': sound.knock(); break;
           case 'land': if (!e.water) sound.plop(); break;
           case 'wash':
-            sound.giggle(e.boss >= 0);
-            if (e.boss >= 0) { sound.bossGone(); io.shout(t.call.bossGone, 'super'); io.say(t.say.bossGone(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); }
+            if (e.boss < 0) sound.giggle();
+            else { sound.bossGone(); io.shout(t.call.bossGone, 'super'); io.say(t.say.bossGone(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); }
             break;
           case 'splat':
             if (e.saved) { sound.pop(); io.say(t.say.saved, true); break; }
@@ -342,7 +342,7 @@ export function SplashGame(props: SplashGameProps) {
             break;
           case 'pick':
             if (e.kind === 'coin') { sound.drop(); break; }
-            sound.gift();
+            sound.power(e.kind === 'bubble' ? 'shield' : undefined);
             io.shout(t.call.pick[e.kind], 'info');
             io.say(t.say.pick[e.kind], true);
             break;
@@ -370,7 +370,7 @@ export function SplashGame(props: SplashGameProps) {
             io.say(t.say.offer(e.skills.map((id) => SKILL_NAMES[id][locale]).join(', ')), true);
             break;
           case 'skill':
-            sound.skill();
+            sound.power();
             setCards(null);
             io.shout(SKILL_NAMES[e.skill][locale], SKILLS[e.skill].tier === 2 ? 'super' : 'info');
             io.say(t.say.skill(SKILL_NAMES[e.skill][locale], e.level), true);
@@ -378,8 +378,8 @@ export function SplashGame(props: SplashGameProps) {
           case 'phase': { sound.warn(); const big = bossOf(s); if (big) io.say(t.say.phase(BOSS_NAMES[big.boss]![locale]), true); break; }
           case 'ease': io.shout(t.call.eased, 'info'); io.say(t.say.eased, true); break;
           case 'courier': io.shout(t.call.courier, 'info'); io.say(t.say.courier, true); break;
-          case 'second': sound.gift(); io.shout(t.call.second, 'super'); io.say(t.say.second, true); break;
-          case 'heal': sound.gift(); io.say(t.say.heal(e.left), true); break;
+          case 'second': sound.power(); io.shout(t.call.second, 'super'); io.say(t.say.second, true); break;
+          case 'heal': sound.heal(); io.say(t.say.heal(e.left), true); break;
           case 'won': case 'lost': {
             if (e.type === 'won') sound.win(); else sound.lose();
             renderer.current?.clearStick();

@@ -27,6 +27,8 @@ export type TidyGameProps = GameProps;
 
 /** The keys that move the ring, lift and let go, and put straight into a container, as the start panel shows them. */
 const KEY_CAPS = [['←', '↑', '↓', '→'], ['Space'], ['1', '2', '3', '4']] as const;
+/** When the picture has a thing in its container, set down again, and the lid shut under a wrong one (seconds: render/renderer.ts). */
+const LANDS_S = 0.29, DOWN_S = 0.18, SHUT_S = 0.1;
 /** How far a press may wander and still be a tap (pixels). */
 const TAP_SLOP = 10;
 
@@ -101,23 +103,24 @@ export function TidyGame(props: TidyGameProps) {
     onRun: () => renderer.current?.reset(),
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
+      const lands = still ? 0 : LANDS_S;
       for (const e of events) {
         switch (e.type) {
           case 'lift': {
-            sound.lift();
             const th = thingById(s, e.id);
+            sound.lift(!!th && th.food >= 0);
             if (th) io.say(t.lifted(t.thing(th, s.sized)));
             break;
           }
-          case 'down': sound.down(); break;
+          case 'down': sound.down(still ? 0 : DOWN_S, (thingById(s, e.id)?.food ?? -1) >= 0); break;
           case 'sorted':
-            sound.right(e.streak, e.golden);
+            sound.right(e.streak, e.golden, s.bins[e.bin]?.rule.other ? 'basket' : look, lands, e.full);
             if (e.golden) io.shout(t.short.golden, 'gold');
             if (e.streak === 3 || e.streak === 5) io.cheer();
             io.say(t.sorted(s.things.length));
             break;
           case 'wrong': {
-            sound.wrong();
+            sound.wrong(still ? 0 : SHUT_S);
             const th = thingById(s, e.id);
             const bin = s.bins[e.bin];
             if (e.twice) io.shout(t.short.twice, 'info');
@@ -128,7 +131,7 @@ export function TidyGame(props: TidyGameProps) {
           }
           case 'lap': sound.lap(); io.say(t.lap); break;
           case 'round':
-            if (!e.last) { sound.round(e.clean); if (!s.cfg.rounds[e.round + 1]?.same) sound.shelve(s.bins.length); }
+            if (!e.last) { sound.round(e.clean, lands + 0.1); if (!s.cfg.rounds[e.round + 1]?.same) sound.shelve(s.bins.length, look); }
             if (e.clean) io.shout(t.short.clean, 'super');
             io.say(t.roundDone(e.clean), true);
             io.cheer();
@@ -138,8 +141,8 @@ export function TidyGame(props: TidyGameProps) {
             if (e.fresh) io.shout(t.short.labels, 'info');
             io.say(t.newLabels(e.round + 1, signs(s), s.shelf > 0, e.fresh), true);
             break;
-          case 'deal': sound.deal(); break;
-          case 'won': sound.win(); break;
+          case 'deal': sound.deal(e.shelf); break;
+          case 'won': sound.win(lands); break;
         }
       }
     },

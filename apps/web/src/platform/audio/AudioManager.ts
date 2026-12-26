@@ -149,7 +149,8 @@ class AudioManagerImpl {
   /** The settings sheet's samples on slider release (doc 09 §10): loads the line if needed, then speaks it. */
   async sample(kind: 'sfx' | 'voice'): Promise<void> {
     await this.unlock();
-    if (kind === 'sfx') { await this.preloadShared(['sfx.tap']); return this.playSfx('sfx.tap'); }
+    // (a real cue of the games, by the band that plays them: the child sets what will be heard)
+    if (kind === 'sfx') return (await import('./appSound')).playSample();
     const id = 'shared.success.1';
     const e = manifest.voice[this.settings.locale]?.[id];
     if (e && !e.stale) await this.load(this.voice, id, e.file);

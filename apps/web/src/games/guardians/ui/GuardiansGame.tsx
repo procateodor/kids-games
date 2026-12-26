@@ -165,7 +165,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   }, [props.autopilot]);
 
   const still = useStill();
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); r.onDodge = () => sound.whoosh(); });
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new GuardiansRenderer(cv, pal), readPalette, (r) => { r.setLook(paint); r.setCrew(save.rocket, save.pilot, save.parts); r.onDodge = () => sound.near(); });
   const coarse = useCoarsePointer();
   useEffect(() => { renderer.current?.setLook(paint); renderer.current?.setCrew(save.rocket, save.pilot, save.parts); }, [renderer, paint, save.rocket, save.pilot, save.parts]);
 
@@ -226,15 +226,14 @@ export function GuardiansGame(props: GuardiansGameProps) {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
         switch (e.type) {
-          case 'fire': sound.fire(); break;
           case 'block': sound.block(); break;
           case 'cheer': sound.giggle(e.combo); if (e.combo === 4 || e.combo === 8 || e.combo === 16) io.cheer(); break;
           case 'pick':
             if (e.kind === 'drop') { sound.drop(); break; }
             io.cheer();
-            if (e.kind === 'shield' || e.kind === 'magnet' || e.kind === 'slow' || e.kind === 'double') { sound.gift(); io.shout(t.call.gift[e.kind], 'info'); io.say(t.say.gift[e.kind], true); }
+            if (e.kind === 'shield' || e.kind === 'magnet' || e.kind === 'slow' || e.kind === 'double') { sound.power(e.kind); io.shout(t.call.gift[e.kind], 'info'); io.say(t.say.gift[e.kind], true); }
             else if (e.changed) { sound.beam(); io.shout(BEAM_NAMES[e.beam][locale], 'super'); io.say(t.say.newBeam(BEAM_NAMES[e.beam][locale], e.power), true); }
-            else { sound.gift(); io.shout(t.call.power(e.power), 'info'); io.say(t.say.power(e.power), true); }
+            else { sound.power(); io.shout(t.call.power(e.power), 'info'); io.say(t.say.power(e.power), true); }
             break;
           case 'charged': sound.charged(); io.shout(t.call.flashReady, 'info'); io.say(t.say.flashReady(e.flashes), true); break;
           case 'bump':
@@ -243,10 +242,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
             if (e.left > 0) io.say(t.say.bump(e.left), true);
             break;
           case 'flash': sound.flash(); io.say(t.say.flash(s.rocket.flashes), true); break;
-          case 'noflash': sound.block(); break;
+          case 'noflash': sound.knock(); break;
           case 'tell': sound.tell(); break;
           case 'bored': io.shout(t.call.bored, 'info'); io.say(t.say.bored, true); break;
-          case 'wind': sound.warn(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
+          case 'wind': sound.wind(); io.shout(t.call.wind, 'danger'); io.say(t.say.wind(e.dir, !!renderer.current?.turned), true); break;
           case 'waveStart':
             // (a stage lost before begins with a hand, and says so)
             if (!e.wave && s.cfg.help) { const given = t.easier.given(s.cfg.loadout.bubbles - loadoutOf(readGameSave(GAME_ID, readSave)).bubbles); io.shout(given, 'super'); io.say(given, true); }
@@ -254,16 +253,16 @@ export function GuardiansGame(props: GuardiansGameProps) {
             if (e.kind === 'boss') { sound.warn(); const name = BOSS_NAMES[e.boss]![locale]; if (!renderer.current?.announce(name, now)) io.shout(name, 'danger'); io.say(t.say.boss(BOSS_NAMES[e.boss]![locale]), true); }
             // (the last wave of a stage is the largest: a word, so it is met as a feast)
             else if (e.kind === 'form') { if (e.wave && e.wave + 1 === s.cfg.waves?.length) { io.shout(t.call.lastWave, 'super'); io.say(t.call.lastWave); } }
-            else { sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
+            else { if (e.kind === 'bonus') sound.power(); else sound.warn(); io.shout(t.call.twist[e.kind], e.kind === 'bonus' ? 'super' : 'danger'); io.say(t.say.twist[e.kind], true); }
             break;
           case 'wave':
-            if (s.status === 'playing') { sound.wave(); io.shout(t.call.waveDone, 'super'); io.say(t.say.waveDone(e.wave + 1, s.cfg.waves?.length ?? 0), true); io.cheer(); }
+            if (s.status === 'playing') { sound.cleared(); io.shout(t.call.waveDone, 'super'); io.say(t.say.waveDone(e.wave + 1, s.cfg.waves?.length ?? 0), true); io.cheer(); }
             break;
           case 'phase': sound.warn(); io.shout(t.call.phase(e.phase + 1), 'danger'); io.say(t.say.phase(BOSS_NAMES[e.boss]![locale], e.phase + 1), true); break;
           case 'weak': if (e.on) { sound.laugh(); io.shout(t.call.laughs, 'super'); if (s.boss) io.say(t.say.laughs(BOSS_NAMES[s.boss.id]![locale])); } break;
           case 'bossDown': sound.bossDown(); io.say(t.say.bossDown(BOSS_NAMES[e.boss]![locale]), true); io.cheer(); break;
           case 'won': case 'lost': {
-            if (e.type === 'won') sound.win(); else sound.lose();
+            if (e.type === 'won') sound.win(events.some((x) => x.type === 'bossDown') ? 1 : 0); else sound.lose();
             // what the run gathered goes home to the camp, won or not; a first finish and new stars give more
             const result = { stage: level ? stageNumber(level.id) : 0, won: e.type === 'won', stars: adventureStars(s), drops: s.drops };
             const kept = readGameSave(GAME_ID, readSave);

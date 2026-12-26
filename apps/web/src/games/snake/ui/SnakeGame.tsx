@@ -181,7 +181,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     for (const e of events) {
       switch (e.type) {
         case 'eat':
-          if (e.item === 'golden') sound.golden(); else if (e.item === 'gem') sound.gem(); else sound.eat(e.multiplier);
+          if (e.item === 'golden') sound.golden(); else if (e.item === 'gem') sound.gem(); else sound.eat(s.combo);
           // every bite is a right answer: Țup hops
           setCheers((n) => n + 1);
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it

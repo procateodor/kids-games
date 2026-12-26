@@ -45,7 +45,7 @@ const KEY_FIRE: Record<string, Fire> = {
 /** A finger on the sky fires the thruster of the side it is on; the middle fifth of the sky fires both. */
 const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'right' : 'both');
 /** How often the thrusters' hum beats while they fire. */
-const HUM_MS = 105;
+const HUM_MS = 85;
 
 /**
  * The Rocket („Racheta”): one game, two modes on one engine. The adventure flies a course to its pad or its count;
@@ -179,7 +179,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'ring': sound.ring(); setCheers((n) => n + 1); break;
-        case 'power': sound.power(); if (e.power === 'lantern') sound.lantern(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'power': sound.power(e.power); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'bloom': sound.bloom(e.multiplier); setCheers((n) => n + 1); break;
         case 'star': sound.star(); setCheers((n) => n + 1); break;
@@ -188,10 +188,11 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
-        case 'bump': sound.bump(e.speed); break;
+        // (a hard landing has its own)
+        case 'bump': if (s.status !== 'won') sound.bump(e.speed); break;
         case 'land': sound.land(e.soft); if (e.soft) { shout(t.softLanding, 'gold'); say(t.softLanding, true); } break;
         case 'crash': sound.crash(); break;
-        case 'win': sound.win(); setWon(true); break;
+        case 'win': sound.win(events.some((x) => x.type === 'land') ? 0.3 : 0); setWon(true); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
         default: break;
       }

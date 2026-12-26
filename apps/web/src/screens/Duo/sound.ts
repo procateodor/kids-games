@@ -1,40 +1,34 @@
 import { GameSound } from '@/games/kit/sound';
 import type { Side } from './match';
 
-/** The five lilies of a turn, one step up each: a small tune that a good turn plays to its end. */
-const STEPS = [523.25, 587.33, 659.25, 783.99, 880];
-/** Each player's own two notes and voice: the left one low and round, the right one higher and brighter. */
-const CALL: Readonly<Record<Side, { notes: readonly [number, number]; type: OscillatorType; gain: number }>> = {
-  left: { notes: [329.63, 493.88], type: 'sine', gain: 0.2 },
-  right: { notes: [554.37, 830.61], type: 'triangle', gain: 0.13 },
-};
+/** Each player's own voice and two notes, always the same, so a child knows the call without looking: a clay pipe, low, on the left; tines, high, on the right. */
+const VOICE = { left: { name: 'pipe', call: [-2, 0], lily: 0 }, right: { name: 'kalimba', call: [3, 5], lily: 5 } } as const satisfies Record<Side, object>;
 
 /** The pond's sounds, beside the ones every game has: whose turn it is, a lily that opens, a hop, a clap. */
 export class DuoSound extends GameSound {
   call(side: Side) {
-    const { notes: [a, b], type, gain } = CALL[side];
-    this.tone(a, 0.16, { type, gain });
-    this.tone(b, 0.34, { type, gain, delay: 0.14 });
+    const { name, call } = VOICE[side];
+    this.cue('event', (b) => { b.play('step', { pitch: 1.2, strong: 0.6, gain: 4 }); b.play('whoosh', { hz: 700, to: 1.3, long: 0.08, gain: 1.6 }); b.tune(name, call, { delay: 0.014, every: 0.17, strong: 0.5 }); }, { strong: 0.5 });
   }
 
-  /** The `n`th lily of the turn (from 1) opens. */
+  /** The `n`th lily of the turn (from 1) opens, one step up each: a wet leaf that unfolds, and the player's own note. A good turn plays the small tune to its end. */
   bloom(n: number, side: Side) {
-    const f = STEPS[Math.max(0, Math.min(STEPS.length, n) - 1)]!;
-    this.tone(f, 0.18, { type: CALL[side].type, gain: 0.11 });
-    this.tone(f * 1.5, 0.22, { type: 'sine', gain: 0.05, delay: 0.06 });
+    const { name, lily } = VOICE[side];
+    this.cue('gain', (b) => { b.play('pof', { pitch: 1.4, strong: 0.2, gain: 0.7, long: 0.05 }); b.play('drop', { pitch: 0.9 + 0.05 * n, strong: 0.2, gain: 0.5, long: 0.06 }); b.play(name, { step: lily + Math.max(0, Math.min(5, n) - 1), delay: 0.04, strong: 0.45, long: 0.14 }); }, { strong: 0.4 });
   }
 
-  /** From one lily to the next: a drop falling into water. */
-  hop(n: number) { this.tone(300 + n * 26, 0.1, { type: 'sine', to: 170 + n * 15, gain: 0.12 }); }
+  /** From one lily to the next: a frog on a wet leaf, and the water under it. */
+  hop(n: number) { this.cue('touch', (b) => { b.play('pof', { pitch: 1.4 + 0.05 * (n % 5), strong: 0.3, long: 0.04 }); b.play('drop', { delay: 0.02, pitch: 1 + 0.06 * (n % 5), strong: 0.3, long: 0.07 }); }, { strong: 0.5 }); }
 
-  /** Two soft claps, no louder than the game under them. */
-  clap() { this.tone(1450, 0.03, { type: 'triangle', to: 900, gain: 0.05 }); this.tone(1650, 0.035, { type: 'triangle', to: 950, gain: 0.05, delay: 0.11 }); }
+  /** Two hand claps, no louder than the game under them. */
+  clap() { this.cue('event', (b) => { b.play('clap', { pitch: 0.72, strong: 0.4 }); b.play('clap', { delay: 0.17, pitch: 0.77, strong: 0.35, gain: 0.85 }); }, { strong: 0.1 }); }
 
-  chosen() { this.tone(620, 0.07, { type: 'sine', to: 780, gain: 0.09 }); }
+  /** A pebble set down. */
+  chosen() { this.cue('touch', (b) => { b.play('step', { pitch: 1.1, strong: 0.4, gain: 1.4 }); b.play('clack', { pitch: 0.62, strong: 0.35, long: 0.05 }); }, { strong: 0.5 }); }
 
-  /** A breath of wind over the water, up and down again. */
-  wind() { [[392, 587, 0], [523, 784, 0.2], [784, 494, 0.45]].forEach(([from, to, delay]) => this.tone(from!, 0.5, { type: 'sine', to: to!, gain: 0.07, delay: delay! })); }
+  /** A breath of wind over the water, up and down again, twice. */
+  wind() { this.cue('event', (b) => { b.play('whoosh', { hz: 420, to: 1.35, long: 0.55 }); b.play('whoosh', { hz: 560, to: 0.65, delay: 0.5, long: 0.65, gain: 0.9 }); }, { strong: 0.1 }); }
 
-  /** Everyone at the picnic. */
-  feast() { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => this.tone(f, i === 5 ? 0.5 : 0.18, { type: 'triangle', delay: i * 0.13, gain: 0.15 })); }
+  /** Everyone at the picnic: the win of every game. */
+  feast() { this.win(); }
 }

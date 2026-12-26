@@ -9,7 +9,7 @@ import { onBoard, onButton, useGameSession, useRenderer, useStill } from '../../
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, MAGNET, STEP_MS, applyBoosts, createGame, drop, height, tick } from '../engine/game';
+import { BOOST, BOOSTS, FLOOR_H, MAGNET, STEP_MS, applyBoosts, createGame, drop, height, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -32,6 +32,9 @@ const POWER_UI = {
   magnet: { icon: <Magnet aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
   shield: { icon: <LifeBuoy aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
 } as const;
+
+/** Seconds until what fell off the tower is heard in the grass, as it is drawn (render/renderer.ts, `thud`); from a tall tower, from out of sight, no later than a child still waits for it. */
+const fallFor = (s: GameState, fall: number): number => Math.min(0.55, Math.sqrt((s.floors.length * FLOOR_H) / fall));
 
 const tiltWord = (tilt: number): 'steady' | 'left' | 'right' => (tilt < 0 ? 'left' : tilt > 0 ? 'right' : 'steady');
 
@@ -110,12 +113,14 @@ export function StackGame(props: StackGameProps) {
       let words = '';
       let force = false;
       const tell = (text: string, must = true) => { words = words ? `${words} ${text}` : text; force ||= must; };
+      // (a gift, a landing and the shower of stars can fall on one floor: the biggest of them is heard, not each cut off by the next)
+      const landing = events.some((e) => e.type === 'milestone'), feast = events.some((e) => e.type === 'feast');
       for (const e of events) {
         switch (e.type) {
           case 'drop': sound.let(); break;
           case 'land':
-            sound.land(e.cut > 0.02);
-            if (e.perfect) {
+            if (!e.perfect) sound.land(e.cut > 0.02, e.floor);
+            else {
               sound.perfect(e.streak);
               const row = e.streak >= 3;
               // (the chip beside the score counts the row; the callout speaks up at its start and at round numbers)
@@ -126,16 +131,16 @@ export function StackGame(props: StackGameProps) {
             }
             if (e.grew) { sound.grow(); tell(t.grew); }
             if (e.star) { sound.star(); io.shout(t.starWon, 'gold'); tell(t.starWon); io.cheer(); }
-            if (e.magnet) { sound.magnet(); io.shout(t.power.magnet.name, 'super'); tell(t.magnetWon(MAGNET.planks)); io.cheer(); }
-            if (e.kind === 'gift') { sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
+            if (e.magnet) { sound.power('magnet'); io.shout(t.power.magnet.name, 'super'); tell(t.magnetWon(MAGNET.planks)); io.cheer(); }
+            if (e.kind === 'gift') { if (!landing) sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
             if (e.fresh) {
-              sound.fresh();
+              sound.plank();
               io.shout(t.brief.fresh, e.slip ? 'danger' : 'info');
               tell(e.slip && e.left > 0 ? `${t.freshPlank}. ${t.slipsLeft(e.left)}.` : `${t.freshPlank}.`);
             }
             break;
           case 'miss': {
-            sound.miss();
+            sound.miss(fallFor(s, 22));
             const text = e.spare ? t.shop.chanceUsed : e.left > 0 ? `${t.missed} ${t.slipsLeft(e.left)}` : t.missed;
             io.shout(e.spare ? text : t.missed, e.spare ? 'super' : 'danger');
             tell(text);
@@ -143,8 +148,7 @@ export function StackGame(props: StackGameProps) {
           }
           case 'caught': sound.caught(); io.shout(t.brief.rope, 'info'); tell(t.ropeHeld); break;
           case 'topple': {
-            sound.wobble();
-            sound.topple();
+            sound.topple(e.count, fallFor(s, 15));
             const text = e.spare ? `${t.slid}. ${t.shop.chanceUsed}` : e.left > 0 ? `${t.slid}. ${t.slipsLeft(e.left)}.` : `${t.slid}.`;
             io.shout(e.spare ? t.shop.chanceUsed : t.brief.slid, e.spare ? 'super' : 'danger');
             tell(text);
@@ -152,7 +156,7 @@ export function StackGame(props: StackGameProps) {
           }
           case 'tilt': tell(`${t.tilt[tiltWord(e.tilt)]}.`); break;
           case 'marker': sound.marker(); if (s.cfg.mode === 'adventure' || e.floor % 10) { io.shout(t.floorReached(e.floor), 'info'); tell(t.floorReached(e.floor)); } break;
-          case 'milestone': sound.landing(); io.shout(t.brief.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
+          case 'milestone': if (!feast) sound.landing(); io.shout(t.brief.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
           case 'feast': sound.feast(); io.shout(t.feast, 'gold'); tell(t.feastSaid); io.cheer(); break;
           case 'gust':
             sound.gust(e.blowing);
