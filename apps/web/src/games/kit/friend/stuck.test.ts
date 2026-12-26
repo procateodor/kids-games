@@ -18,7 +18,7 @@ describe('whether a child is stuck', () => {
     const s = new Stuck();
     for (let i = 0; i < 12; i++) { expect(wait(s, 9)).toBe(0); s.near(); }
     expect(wait(s, 24)).toBe(0);
-    expect(wait(s, 12)).toBe(1);
+    expect(wait(s, 4)).toBe(1);
     s.near();
     // what was learnt goes on into the next run, and a quick child is not made to wait less than the rules say
     expect(wait(new Stuck({ own: s.own }), 24)).toBe(0);
@@ -61,7 +61,7 @@ describe('whether a child is stuck', () => {
   it('comes sooner after losses, and later where little help is asked for, with no words before the last step', () => {
     expect(wait(new Stuck({ losses: 2 }), RULES.sign / 2 + 1)).toBe(1);
     const little = new Stuck({ amount: 'little' });
-    expect(wait(little, RULES.show)).toBe(1);
+    expect(wait(little, RULES.show + 1)).toBe(1);
     expect(wait(little, RULES.show * 1.6)).toBe(3);
   });
 

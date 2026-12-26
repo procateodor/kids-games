@@ -51,7 +51,7 @@ export class Stuck {
     this.rules = { ...RULES, ...rules };
     this.little = amount === 'little';
     this.pace = 1000 * (this.little ? LATER : 1) * SOONER[Math.min(losses, SOONER.length - 1)]!;
-    this.own = own ?? (this.rules.sign * 1000) / TIMES_OWN;
+    this.own = own ?? (this.rules.sign * this.pace) / TIMES_OWN;
   }
 
   /** A move was made after a thought (a moment between two presses is none). */

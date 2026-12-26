@@ -4,6 +4,7 @@ import { useSettings, defaultSettings } from '@/platform/settings/settingsStore'
 import { stage } from '../stage';
 import FriendLayer, { forgetTips } from './Friend';
 import type { Friend, Gesture } from './types';
+import { RULES } from './stuck';
 import { FRIEND_WORDS } from './words';
 
 const w = FRIEND_WORDS.ro;
@@ -44,16 +45,16 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
   it('comes a step at a time: a light, one line, then the hand that does it; and is gone when the child comes nearer', async () => {
     board();
     await act(async () => {});
-    wait(run, 7);
+    wait(run, RULES.sign - 1);
     expect(lights()).toBe(0);
     expect(stage.step).toBe(0);
     wait(run, 2);
     expect(lights()).toBe(1);
     expect(tip()).toBeNull();
-    wait(run, 8);
+    wait(run, RULES.tip - RULES.sign);
     expect(screen.getByRole('status')).toHaveTextContent('Apasă sus.');
     expect(screen.queryByRole('button', { name: w.show })).toBeNull();
-    wait(run, 12);
+    wait(run, RULES.show - RULES.tip);
     expect(stage.step).toBe(3);
     fireEvent.click(screen.getByRole('button', { name: w.show }));
     await act(async () => {});
@@ -71,25 +72,25 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
   it('gives a tip once a run, and never the same one twice running', async () => {
     board();
     await act(async () => {});
-    wait(run, 18);
+    wait(run, RULES.tip + 2);
     expect(tip()).not.toBeNull();
     act(() => stage.heard!([{ type: 'near' }], run));
     await gone();
-    wait(run, 18);
+    wait(run, RULES.tip + 2);
     expect(tip()).toBeNull();
     const again: S = { status: 'playing' };
-    wait(again, 18);
+    wait(again, RULES.tip + 2);
     expect(tip()).toBeNull();
     knows.tip = () => 'b';
     const third: S = { status: 'playing' };
-    wait(third, 18);
+    wait(third, RULES.tip + 2);
     expect(screen.getByRole('status')).toHaveTextContent('Altceva.');
   });
 
   it('one press sends it away, and it stays away until the child comes nearer', async () => {
     board();
     await act(async () => {});
-    wait(run, 18);
+    wait(run, RULES.tip + 2);
     fireEvent.click(screen.getByRole('button', { name: w.hide }));
     await gone();
     wait(run, 60);
@@ -109,7 +110,7 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
     useSettings.setState({ autoHints: 'off' });
     const one = board();
     await act(async () => {});
-    wait(run, 19);
+    wait(run, RULES.sign * 2.5 - 1);
     expect(stage.step).toBe(0);
     wait(run, 25);
     expect(tip()).toBeNull();

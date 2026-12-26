@@ -22,12 +22,12 @@ export const TIPS_BOARD: Tips = {
   'match.four': 'Four in a row make a special fruit.',
   'match.more': 'Any three in a row bring points.',
 
-  'sort.same': 'Put it on one of its kind or in an empty basket.',
+  'sort.same': 'Put it on one like it or in an empty basket.',
   'sort.full': 'That basket is full. Choose one with room.',
   'sort.empty': 'Keep one basket empty for what is in the way.',
   'sort.cloth': 'Take the top one: you will see what is under it.',
   'sort.dead': 'The lit key takes you back to the good way.',
-  'sort.free': { touch: 'Tap the light bulb: it shows a good move for free now.', keys: 'Press H: the light bulb shows a good move for free now.' },
+  'sort.free': { touch: 'Tap the light bulb: it shows a move for free now.', keys: 'Press H: the light bulb shows a move for free now.' },
 
   'bubbles.two': 'Aim where two of the same colour already are.',
   'bubbles.swap': { touch: 'Tap the waiting bubble: that one fits now.', keys: 'Press S: the waiting bubble fits now.', pad: 'Press B: the waiting bubble fits now.' },

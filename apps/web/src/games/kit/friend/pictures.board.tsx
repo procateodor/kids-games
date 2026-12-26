@@ -275,7 +275,7 @@ const Give = ({ still, how }: Way & { how: 'in' | 'out' }) => (
     </Bowl>
     {how === 'in'
       ? <Go still={still} to={[[78, 8], [78, 8], [78, 33]]} at={[0, 0.3, 0.6]}><Thing k={0} r={6.5} /><Finger /></Go>
-      : <Show still={still} from={0.85} off><Go still={still} to={[[71, 24], [71, 24], [90, 4]]} at={[0, 0.3, 0.65]}><Thing k={0} r={6.5} /><Finger /></Go></Show>}
+      : <Go still={still} to={[[71, 26], [71, 26], [71, 9]]} at={[0, 0.3, 0.65]}><Thing k={0} r={6.5} /><Finger /></Go>}
   </>
 );
 const Pairs2: Picture = ({ still }) => (
