@@ -150,5 +150,5 @@ PLACES[7] = {
 
 /* ---------------- their voices ---------------- */
 
-VOICES.creta = { rise: 0.6, creak: [[1500, 1650, 0.028, 't', 0.045], [600, 480, 0.02, 't', 0.05]], snap: [[2100, 520, 0.022, 'q', 0.075], [980, 260, 0.05, 't', 0.27], [1500, 800, 0.016, 'q', 0.028, 0.05], [1300, 700, 0.016, 'q', 0.018, 0.09]] };
-VOICES.lut = { rise: 0.7, creak: [[340, 270, 0.045, 't', 0.08], [700, 520, 0.018, 'q', 0.016]], snap: [[1250, 240, 0.035, 'q', 0.09], [540, 170, 0.1, 't', 0.3], [310, 120, 0.12, 't', 0.18, 0.01], [900, 420, 0.03, 't', 0.08, 0.06], [760, 380, 0.03, 't', 0.06, 0.11]] };
+VOICES.creta = { rise: 0.3, creak: [['clack', { pitch: 0.8, strong: 0.1, long: 0.02 }], ['cloth', { hz: 1500, long: 0.03, gain: 0.4 }]], snap: [['clack', { pitch: 0.85, strong: 0.7 }], ['knock', { pitch: 1.55, strong: 0.5, long: 0.05 }], ['gravel', { hz: 1200, long: 0.08, gain: 0.7, delay: 0.03 }]] };
+VOICES.lut = { rise: 0.4, creak: [['gravel', { hz: 1000, long: 0.025, gain: 0.8 }], ['pot', { pitch: 0.85, delay: 0.008, strong: 0.1, gain: 0.8, long: 0.015 }]], snap: [['pot', { pitch: 0.75, strong: 0.8 }], ['crack', { pitch: 0.7, strong: 0.6, gain: 0.7 }], ['pot', { pitch: 1.1, strong: 0.3, gain: 0.5, delay: 0.07, long: 0.1 }], ['pot', { pitch: 1.3, strong: 0.2, gain: 0.3, delay: 0.13, long: 0.1 }]] };
