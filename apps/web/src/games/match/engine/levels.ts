@@ -99,7 +99,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Lada cu găuri', en: 'The Crate with Holes' }, tip: { ro: 'Lada aceasta are găuri: fructele cad pe lângă ele.', en: 'This crate has holes: the fruit fall past them.' },
       shape: ['#.....#', '.......', '..#.#..', '.......', '..#.#..', '.......', '#.....#'], kinds: 5, moves: 22, goals: [pick(APPLE, 14), pick(GEM, 14)], par: [800, 3] },
     { title: { ro: 'Inima', en: 'The Heart' }, tip: { ro: 'Fructul de aur îți dă o scară: cu ea schimbi oricare două fructe, oricât de departe.', en: 'The golden fruit gives you a ladder: with it you swap any two fruit, however far apart.' },
-      shape: ['#..#..#', '.......', '.......', '.......', '#.....#', '##...##', '###.###'], stamps: [[1, 1, GOLD]], kinds: 5, moves: 24, goals: [score(1500)], par: [1800, 5] },
+      shape: ['#..#..#', '.......', '.......', '.......', '#.....#', '##...##', '###.###'], stamps: [[3, 2, GOLD]], kinds: 5, moves: 24, goals: [score(1500)], par: [1800, 5] },
     { title: { ro: 'Coșul cel mare', en: 'The Big Basket' }, tip: { ro: 'Șase feluri și o ladă cu colțuri lipsă. Fă fructe speciale!', en: 'Six kinds and a crate with missing corners. Make special fruit!' },
       shape: ['##...##', '#.....#', '.......', '.......', '.......', '#.....#', '##...##'], kinds: 6, moves: 32, goals: [pick(BERRY, 10), pick(CARROT, 10)], par: [1150, 5] },
   ]),
