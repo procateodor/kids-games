@@ -61,6 +61,7 @@ describe('a tap that wanders', () => {
     const from = { x: 100, y: 100, at: 1000 };
     expect(wobbled(from, at(1, 114, 114, { timeStamp: 1120 }))).toBe(true);
     expect(wobbled(from, at(1, 100, 125, { timeStamp: 1120 }))).toBe(false);
-    expect(wobbled(from, at(1, 104, 100, { timeStamp: 1400 }))).toBe(false);
+    expect(wobbled(from, at(1, 104, 100, { timeStamp: 1400 }))).toBe(true);
+    expect(wobbled(from, at(1, 104, 100, { timeStamp: 1520 }))).toBe(false);
   });
 });
