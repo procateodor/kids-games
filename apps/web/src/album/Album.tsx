@@ -86,7 +86,7 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
               className={cn('grid min-h-14 cursor-pointer place-items-center content-center gap-1 rounded-xl border-2 py-1 transition-[background-color,scale] duration-150 active:scale-95',
                 i === at ? 'border-blue-300 bg-info-soft' : got === places ? 'border-gold-500 bg-card' : 'border-transparent bg-muted hover:bg-track')}>
               <span aria-hidden className="grid size-7 [&>svg]:size-full"><GameIcon id={g.id} /></span>
-              <span aria-hidden className="flex gap-0.5">{Array.from({ length: places }, (_, k) => <i key={k} className={cn('size-1.5 rounded-full', k < got ? 'bg-gold-500' : 'bg-border-strong')} />)}</span>
+              <span aria-hidden className="flex gap-0.5">{Array.from({ length: places }, (_, k) => <i key={k} className={cn('size-1.75 rounded-full border', k < got ? 'border-gold-600 bg-gold-500' : 'border-border-strong')} />)}</span>
             </button>
           );
         })}
