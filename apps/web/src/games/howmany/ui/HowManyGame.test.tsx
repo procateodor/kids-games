@@ -257,6 +257,17 @@ describe('HowManyGame', () => {
     fireEvent.click(pool()[0]!, { detail: 1 });
     wait(100);
     expect(basket().dataset.basket).toBe('3');
+    // (and one that wanders further, over no basket, is one too, though no click follows it)
+    fireEvent.pointerDown(basket(), { pointerId: 4, pointerType: 'touch', clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(basket(), { pointerId: 4, pointerType: 'touch', clientX: 216, clientY: 200 });
+    fireEvent.pointerUp(basket(), { pointerId: 4, pointerType: 'touch', clientX: 216, clientY: 200 });
+    wait(100);
+    expect(basket().dataset.basket).toBe('2');
+    fireEvent.pointerDown(pool()[0]!, { pointerId: 5, pointerType: 'touch', clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(pool()[0]!, { pointerId: 5, pointerType: 'touch', clientX: 216, clientY: 200 });
+    fireEvent.pointerUp(pool()[0]!, { pointerId: 5, pointerType: 'touch', clientX: 216, clientY: 200 });
+    wait(100);
+    expect(basket().dataset.basket).toBe('3');
     // one too many, then "that is how many": nothing is lost, the things are paired with the card's dots
     fireEvent.click(pool()[0]!);
     fireEvent.click(doneKey());
