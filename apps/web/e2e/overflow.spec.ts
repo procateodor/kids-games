@@ -195,6 +195,8 @@ test.describe('a game with text at 200 % on a phone', () => {
         return r.width > 1 && (r.left < -1 || r.right > innerWidth + 1 || (!b.closest('[role="dialog"]') && (r.top < -1 || r.bottom > innerHeight + 1)));
       }).map((b) => b.getAttribute('aria-label') ?? b.textContent), scope);
       expect(await wide()).toBe(0);
+      await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
+      expect(await wide()).toBe(0);
       await page.getByRole('button', { name: 'Start', exact: true }).click();
       await expect(panel).toBeHidden();
       await page.waitForTimeout(400);
@@ -707,6 +709,8 @@ test.describe('a game on a phone whose own text is twice as large', () => {
       });
       await expect.poll(seen).toBe(true);
       await expect.poll(() => page.locator('[data-rest="start"] button').evaluateAll((keys) => Math.min(...keys.map((k) => k.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
+      await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
+      await expect.poll(seen).toBe(true);
     });
 
     test(`a level won at ${w}×${h}: the way on is seen without a scroll`, async ({ page }) => {

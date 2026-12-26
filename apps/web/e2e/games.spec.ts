@@ -271,6 +271,8 @@ test('the Highway opens from the hub, shows its roads and endless, and the bot d
   const intro = page.getByRole('dialog', { name: 'Pornim!' });
   await expect(intro.getByText('Condu 120 de metri, până la linia de sosire.')).toBeVisible();
   expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
+  expect(await axe(page)).toEqual([]);
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Drumul\. Mașina este pe banda \d din 3\./ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
@@ -304,6 +306,8 @@ test('the Rocket opens from the hub, shows its flights and endless, and the auto
   const intro = page.getByRole('dialog', { name: 'Decolarea' });
   await expect(intro.getByText('Zboară 39 de metri și aterizează pe platformă.')).toBeVisible();
   expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
+  expect(await axe(page)).toEqual([]);
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Cerul\. Racheta a zburat \d+ (de )?metr[iu]\./ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
@@ -335,6 +339,8 @@ test('the Hills open from the hub, show their drives and endless, and the autopi
   await goInApp(page, '/joaca/dealuri/nivel/u1-1?bot=1');
   const intro = page.getByRole('dialog', { name: 'Primul drum' });
   await expect(intro.getByText('Condu 100 de metri până la sosire.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
   expect(await axe(page)).toEqual([]);
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Dealurile\. Mașina a mers \d+ (de )?metr[iu]\./ })).toBeVisible();
@@ -404,6 +410,8 @@ test('the Jet Car opens from the hub, shows its roads and endless, and the autop
   const intro = page.getByRole('dialog', { name: 'Pornește motoarele' });
   await expect(intro.getByText('Condu 100 de metri, până la linia de sosire.')).toBeVisible();
   expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
+  expect(await axe(page)).toEqual([]);
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Drumul\. Mașina este (în stânga|la mijlocul|în dreapta)/ })).toBeVisible();
   await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
@@ -435,6 +443,8 @@ test('the Little Cloud opens from the hub, shows its skies and endless, and the 
   await goInApp(page, '/joaca/norisor/nivel/u1-1?bot=1');
   const intro = page.getByRole('dialog', { name: 'Primul zbor' });
   await expect(intro.getByText('Zboară 60 de metri, până la linia de sosire.')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
   expect(await axe(page)).toEqual([]);
   await intro.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('img', { name: /^Cerul\. Nori este (sus|la mijlocul cerului|jos)/ })).toBeVisible();
@@ -488,6 +498,8 @@ for (const g of BOT_GAMES) {
     await goInApp(page, `/joaca/${g.slug}/nivel/u1-1?bot=1`);
     const start = page.getByRole('button', { name: 'Start', exact: true });
     await expect(start).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
     expect(await axe(page)).toEqual([]);
     await start.click();
     await expect(page.getByText('Nivel terminat', { exact: false }).first()).toBeVisible({ timeout: 120_000 });
@@ -578,6 +590,8 @@ for (const [game, camp, tab] of [['turnirul', /^Tabăra/, 'Echipament'], ['pazni
     for (const [w, h] of [[390, 844], [320, 568]] as const) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(`/joaca/${game}/nivel/u1-1`);
+      // (a first start says little: the camp is one key away)
+      await page.getByRole('button', { name: 'Cum se joacă' }).click();
       await page.locator('[data-rest="start"]').getByRole('button', { name: camp }).click();
       const dialog = page.getByRole('dialog', { name: camp });
       await dialog.getByText(tab, { exact: true }).first().click();
