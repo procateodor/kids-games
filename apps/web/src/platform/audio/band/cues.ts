@@ -50,10 +50,14 @@ export const CUES = {
   mark: ['soft', 0.6, (b) => { b.play('kalimba', { step: 3, strong: 0.35, long: 0.3 }); b.play('bell', { step: 5, delay: 0.03, strong: 0.2, gain: 0.4, long: 0.3 }); }],
   /** A wave, a floor, a summit, a board, a picture: done, and the run goes on. Two in octaves. Never the win. */
   cleared: ['event', 0.7, (b) => { octaves(b, [3], { strong: 0.5, gain: 0.85 }); octaves(b, [5], { delay: 0.15, strong: 0.6 }); b.play('shaker', { delay: 0.075, strong: 0.35 }); }],
-  /** The n-th star sits down in the result card. */
-  star1: ['event', 0.2, (b) => star(b, 5)],
-  star2: ['event', 0.35, (b) => star(b, 7)],
-  star3: ['event', 0.5, (b) => star(b, 8)],
+  /** The goal is met, and the run goes on: done, and one pair of hands. */
+  goal: ['event', 0.7, (b) => { b.play('cleared'); b.play('clap', { delay: 0.15, strong: 0.5 }); }],
+  /** More time: a clock wound by hand, and it goes again. */
+  more: ['event', 0.3, (b) => { [0, 0.07, 0.135, 0.195, 0.25, 0.3].forEach((delay, i) => b.play('clack', { delay, pitch: 0.8 + i * 0.02, strong: 0.35 + i * 0.05 })); b.play('bell', { step: 5, delay: 0.38, strong: 0.35, gain: 0.8 }); }],
+  /** The n-th star sits down in the result card. (As loud as an event, but three may ring one into the next.) */
+  star1: ['gain', 1.05, (b) => star(b, 5)],
+  star2: ['gain', 1.15, (b) => star(b, 7)],
+  star3: ['gain', 1.3, (b) => star(b, 8)],
 
   /* ---- what is gathered and what is over ---- */
 

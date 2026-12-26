@@ -45,6 +45,9 @@ let coming: Promise<void> | null = null;
  */
 export const fetchBand = (): Promise<void> => (coming ??= import('./band').then((m) => { band = m; }, () => { coming = null; }));
 
+/** The band, and these cues made ready in idle moments before anyone asks for them. */
+export const prepare = (cues: readonly CueName[]): Promise<void> => fetchBand().then(() => band?.prepare(cues));
+
 const TOUCH = ['pointerdown', 'keydown'] as const;
 /** What was asked for this long ago is no longer news: only the newest cue waits for a context that stands still, or for the band. */
 const STALE_MS = 250;
@@ -142,12 +145,17 @@ type Say = (m: InstanceType<Band['Mixer']>, b: Band, late: number) => void;
 export class Player {
   private desk = new Desk();
   private pan = 0;
+  private asked = false;
   private waiting: { at: number; say: Say }[] = [];
 
   /** `level()` returns 0 when muted, else the effects volume 0..1. */
   constructor(protected readonly level: () => number) {
-    if (typeof window !== 'undefined' && window.AudioContext && level() > 0) void fetchBand();
+    if (typeof window !== 'undefined' && window.AudioContext && level() > 0) this.askAhead();
   }
+
+  /** The cues that will surely be asked for: made ready before they are. */
+  protected needs(): readonly CueName[] { return []; }
+  private askAhead() { this.asked = true; void prepare(this.needs()); }
 
   /**
    * Two players in one page, each with a whole game: both sit at one `desk` (`new Desk()`, kept by who holds the two), a little
@@ -163,7 +171,7 @@ export class Player {
 
   unlock() {
     this.desk.open(this.level);
-    if (!band && this.desk.ctx && this.level() > 0) void fetchBand();
+    if (this.desk.ctx && this.level() > 0 && !(this.asked && band)) this.askAhead();
   }
 
   dispose() {

@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { AppSound, useAppSound } from './appSound';
+import { AppSound, appSound, useAppSound } from './appSound';
 import { fetchBand } from './player';
 
 /** When each sound of the app begins, on a context that only writes it down. */
@@ -29,6 +29,18 @@ describe('the app’s own sounds', () => {
     expect(new Set(gems.map((t) => Math.floor((t - 0.775) / 0.07))).size).toBe(5);
     starts.length = 0;
     expect((await heard((s) => s.sticker()))[0]).toBeCloseTo(0.9, 2);
+  });
+  it('three stars ring one into the next, none cut or late', async () => {
+    const at = await heard((s) => { for (let i = 0; i < 3; i++) s.star(i + 1, 0.15 + i * 0.18); });
+    [0.15, 0.33, 0.51].forEach((t) => expect(at.some((x) => Math.abs(x - t) < 0.01)).toBe(true));
+    expect(at).toHaveLength(6);
+  });
+  it('the settings’ sample is a bite of the games, as loud as the slider says', async () => {
+    useSettings.getState().set('muted', false);
+    const { audio } = await import('./AudioManager');
+    await audio.sample('sfx');
+    expect(starts.length).toBeGreaterThan(1);
+    appSound().dispose();
   });
   it('muted: no context, nothing', async () => {
     expect(await heard((s) => { s.chest(); s.gems(); s.paid(); s.sticker(true); s.sign(); s.dayDone(); s.league(); s.star(2); s.page(); s.hello(); s.sample(); }, 0)).toEqual([]);
