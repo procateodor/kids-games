@@ -1,5 +1,5 @@
 import * as z from 'zod/mini';
-import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_SAVE_CHARS, MAX_STREAK_FREEZES, isBoostKind, type BoostKind } from './constants';
+import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_LEVEL_HELP, MAX_SAVE_CHARS, MAX_STREAK_FREEZES, isBoostKind, type BoostKind } from './constants';
 import { TOP_TIER } from './league';
 import { emptyData } from './state';
 import { isDayKey } from './time';
@@ -24,6 +24,7 @@ const levelRecord = z.object({
   plays: count(),
   // (a record from before D-241 does not say: its next loss is taken for the first)
   lost: z.optional(z.catch(z.optional(z.literal(true)), undefined)),
+  help: z.optional(z.catch(z.optional(upTo(MAX_LEVEL_HELP, 1)), undefined)),
 });
 
 const gameRecord = z.object({

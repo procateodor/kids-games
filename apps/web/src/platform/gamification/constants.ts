@@ -24,6 +24,9 @@ export const HEART_REGEN_MS = 30 * 60_000;
 /** A practice (endless) run scoring at least this many points gives a heart back, unless the caller passes its own. */
 export const DEFAULT_PRACTICE_MIN_SCORE = 50;
 
+/** The most help a level's next run begins with, however often it was lost (games/kit/help.ts). */
+export const MAX_LEVEL_HELP = 3;
+
 /** Gems: earned, never bought. */
 export const LEVEL_GEMS_BY_STARS = [0, 5, 10, 15] as const;
 export const HEART_REFILL_COST = 350;

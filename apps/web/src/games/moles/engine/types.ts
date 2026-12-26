@@ -168,6 +168,8 @@ export interface GameState {
   goalMet: boolean;
   /** Steps an adventure round was given over its own (a chance spent when the clock ran out). */
   extra: number;
+  /** The step the goal was met on. */
+  goalAt?: number;
   /**
    * Endless: the wave, the steps of it left, the calm after it, the steps to the next pop-up and to the wave's gift, the
    * score the next carrot grows at. (`rest` is also an adventure garden's breather after a carrot is taken, `Plan.ease`.)

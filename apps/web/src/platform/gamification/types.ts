@@ -30,6 +30,13 @@ export interface LevelRecord {
   plays: number;
   /** Set once the level has been lost: the first loss costs no heart (D-241). */
   lost?: true;
+  /**
+   * The help its next run begins with (1 to `MAX_LEVEL_HELP`): one more for each loss since it was last won, gone once it
+   * is won (D-206, kept here since D-246). Apart from `lost`, which a win does not take back: an older version of the site
+   * reads only `true` there, would have taken a number for „never lost” and given the first loss free again. It leaves
+   * out what it does not know, so there the help is forgotten and nothing else.
+   */
+  help?: number;
 }
 
 export interface GameRecord {

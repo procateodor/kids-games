@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { HEART_REFILL_COST, HEART_REGEN_MS, MAX_HEARTS } from '../constants';
+import { HEART_REFILL_COST, HEART_REGEN_MS, MAX_HEARTS, MAX_LEVEL_HELP } from '../constants';
 import { applyOutcome, buyHeartRefill } from '../engine';
 import { fullHeartsAt, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from '../hearts';
 import { parseData } from '../schema';
-import { selectHearts } from '../selectors';
+import { selectHearts, selectLevelHelp } from '../selectors';
 import { emptyData } from '../state';
 import type { GamificationData } from '../types';
 import { at, loss, run, inBucharestTime } from './helpers';
@@ -72,6 +72,38 @@ describe('hearts', () => {
     // kept, and read back
     expect(parseData(JSON.parse(JSON.stringify(one.d))).games).toEqual(one.d.games);
     expect(parseData({ games: { g: { levels: { a: { stars: 1, bestScore: 1, completed: true, plays: 2, lost: 'x' } }, endlessBest: {} } } }).games.g!.levels.a).toMatchObject({ stars: 1, completed: true, plays: 2 });
+  });
+
+  it('a level lost keeps the help its next run begins with: a step more each time, never past the last, gone with a win (D-206, D-246)', () => {
+    const lose = (d: GamificationData, levelId = 'u1-1') => applyOutcome(d, loss({ levelId }), T).data;
+    const help = (d: GamificationData, levelId = 'u1-1', game = loss().gameId) => selectLevelHelp(d, game, levelId);
+    let d = emptyData();
+    const seen = [help(d)];
+    for (let i = 0; i < 5; i++) { d = lose(d); seen.push(help(d)); }
+    expect(seen).toEqual([0, 1, 2, 3, MAX_LEVEL_HELP, MAX_LEVEL_HELP]);
+    // its own level's and its own game's only
+    expect(help(d, 'u1-2')).toBe(0);
+    expect(help(d, 'u1-1', 'another')).toBe(0);
+    // kept, and read back
+    expect(help(parseData(JSON.parse(JSON.stringify(d))))).toBe(3);
+    const won = applyOutcome(d, { ...loss({ levelId: 'u1-1' }), won: true, stars: 2 }, T).data;
+    expect(won.games[loss().gameId]!.levels['u1-1']).toEqual({ stars: 2, bestScore: expect.any(Number), completed: true, plays: 6, lost: true });
+    // won since, it has still been lost once: the next loss costs a heart, and brings the first step of help
+    const again = applyOutcome(won, loss({ levelId: 'u1-1' }), T);
+    expect([again.summary.hearts.lost, help(again.data)]).toEqual([1, 1]);
+  });
+
+  it('reads a damaged help as none, and keeps the rest of the level’s record', () => {
+    for (const help of ['2', -1, 0, 1.5, 4, null, true, {}]) {
+      const l = parseData({ games: { g: { levels: { a: { stars: 1, bestScore: 5, completed: true, plays: 2, lost: true, help } }, endlessBest: {} } } }).games.g!.levels.a!;
+      expect(l).toMatchObject({ stars: 1, bestScore: 5, completed: true, plays: 2, lost: true });
+      expect(l.help).toBeUndefined();
+    }
+  });
+
+  it('leaves `lost` as an older version of the site reads it, so that the first loss is not free twice there', () => {
+    const d = [1, 2, 3].reduce((x) => applyOutcome(x, loss({ levelId: 'u1-1' }), T).data, emptyData());
+    expect(d.games[loss().gameId]!.levels['u1-1']!.lost).toBe(true);
   });
 
   it('a practice run over the threshold gives one back (caller sets the threshold)', () => {

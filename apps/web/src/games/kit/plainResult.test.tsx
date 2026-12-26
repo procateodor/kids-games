@@ -16,7 +16,7 @@ describe('the cards that end a run well, when their file does not come', () => {
     const onRetry = vi.fn();
     const view = render(<ResultWon {...won} onNext={onNext} onRetry={onRetry} />);
     expect(await screen.findByRole('dialog', { name: `${t.won} ${t.starsOf(2)}` })).toBeInTheDocument();
-    await act(() => new Promise((r) => { setTimeout(r, 400); }));
+    await act(() => new Promise((r) => { setTimeout(r, 550); }));
     fireEvent.click(screen.getByRole('button', { name: t.next }));
     fireEvent.click(screen.getByRole('button', { name: t.playAgain }));
     expect([onNext.mock.calls.length, onRetry.mock.calls.length]).toEqual([1, 1]);

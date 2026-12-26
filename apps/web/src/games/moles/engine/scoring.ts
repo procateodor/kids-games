@@ -1,5 +1,5 @@
 import { starsFor, type GameOutcome, type RulesKept } from '../../kit/types';
-import { goalReached } from './game';
+import { goalReached, totalSteps } from './game';
 import type { Difficulty, GameState } from './types';
 
 /** XP: in the adventure 10 for a finished level and 5 per star; in endless a point per 10 score, at most 50 (as Snake's). */
@@ -62,6 +62,21 @@ export function goalProgress(s: GameState): { value: number; max: number } | nul
   if (g.kind === 'carrots') return { value: Math.min(s.cfg.plan.sec, Math.floor(s.step / 60)), max: s.cfg.plan.sec };
   const value = g.kind === 'count' ? s.tickled : g.kind === 'score' ? s.score : s.golds;
   return { value: Math.min(g.n, value), max: g.n };
+}
+
+/** How long the bar shows the goal met, full and gold, before it goes on. */
+const FULL_STEPS = 90;
+
+/**
+ * What the bar shows. A round goes on to the end of its clock after its goal (there are still points to make and carrots
+ * to keep), and stood under a bar that was full: the child waited eighteen seconds for an end already told (D-246). Now it
+ * fills once more, with the time left from then on: a full bar and the end of the round come together.
+ */
+export function barProgress(s: GameState): { value: number; max: number; time?: boolean } | null {
+  if (s.goalAt === undefined || s.step < s.goalAt + FULL_STEPS) return goalProgress(s);
+  const all = totalSteps(s) - s.goalAt;
+  // (a round that ends right after its goal has no second bar)
+  return all < 2 * FULL_STEPS ? goalProgress(s) : { value: Math.min(Math.floor(all / 60), Math.floor((s.step - s.goalAt) / 60)), max: Math.floor(all / 60), time: true };
 }
 
 export { goalReached };
