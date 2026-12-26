@@ -89,6 +89,7 @@ export function TidyGame(props: TidyGameProps) {
     readHud: (s) => readHud(s, t),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
+    ask: (s) => t.newLabels(s.round + 1, signs(s), s.shelf > 0, false),
     describe: (s, paused) => {
       // a pause puts the thing in hand back (below), so a paused board has none
       const held = paused ? null : heldThing(s);

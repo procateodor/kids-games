@@ -11,11 +11,12 @@ import { STANCES, type DrawerId, type Look, type Outfit, type Stance, type Wardr
 import { canCome, newlyWon, ownedBy, pieceKey, wayTo, type Won } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { SHELL_STRINGS } from '@/games/kit/strings';
+import { useSpeech } from '@/platform/audio/useSpeech';
 import { gamificationActions, useGamificationStore, type GamificationData } from '@/platform/gamification';
 import { Choice, Colours, GemKey, LockedKey, NoneKey, PickKey, PieceKey, SHELF } from './Keys';
 import { Stage } from './Stage';
 import { TryOn } from './TryOn';
-import { useDressingSound, useNameVoice } from './sound';
+import { useDressingSound } from './sound';
 import { PROFILE_STRINGS, type OpenId, type ProfileStrings } from './strings';
 
 /** The signs in the order a child meets them: who, then what is most fun. */
@@ -128,7 +129,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const [lost, setLost] = useState(false);
   const [said, setSaid] = useState('');
   const sound = useDressingSound();
-  const voice = useNameVoice(locale);
+  const voice = useSpeech(locale);
   const section = useRef<HTMLElement>(null);
   const held = useHeld(section);
   const owns = useMemo(() => ownedBy(data, won), [data, won]);

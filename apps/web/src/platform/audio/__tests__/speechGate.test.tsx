@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useVoice } from '@/games/kit/voice';
 import { useSettings } from '@/platform/settings/settingsStore';
+import '../speaker';
 import { openSpeech } from '../speechGate';
 
 /** Safari on an iPhone: what is said outside a press is dropped in silence, until a press has said something. */

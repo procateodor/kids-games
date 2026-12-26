@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A voice that speaks like a person (D-260).** Where the sound is on, the games and the friends use the most natural voice the device has. They breathe between sentences, let a word end before the next line, say numbers as they should be said („douăzeci și una de pete”, „două mere”) and no longer read signs aloud. After a pause the friend says again what there is to do.
 - **The large games, drawn anew (D-211).** Paznicii, Turnirul, Eroii and Poteca Stropilor have places that look different from one another, bosses with hands and poses of their own, and gear that is seen on whoever wears it.
 - **A place for every chapter in the calm games (D-211).** Isteții, Perechile, Coșurile, Câte sunt?, Bucățele, Baia and Cămara change their scenery as the child moves on: a farm, a pond, a fair, a mountain at dusk. In Câte sunt? the number cards no longer cut off dots above ten.
 - **Fairer levels (D-211).** Slow-motion slows everything on the road, no star is given for nothing on the points levels of four games, clocks stand only where they matter, and each kind of power-up comes before any repeats.
@@ -221,6 +222,9 @@
 - **The lower half of the profile and the prizes' bars (D-256).** The numbers of the collection are no longer stretched, the medals stand in one row, and every prize or medal to be won stands against the end of its bar.
 - **Fixed (D-257).** The gems won from a chest fly straight to the gem counter. They went out at the top of the page first.
 - **An album of stickers, and more to look forward to (D-255).** Every game has four stickers to win, each for something said in advance; there are thirteen kinds of daily quests instead of eight, further achievements with four new ones, and four things for the character that come with full pages of the album.
+- **A leaf in a turning ring while the app loads (D-267)**, from the page's first moment, in place of a white sheet on slow connections.
+- **The tab bar's four signs are one set**: the same size on one line, the games' own a filled drawing as the others are.
+- **The first two days**: a game's first card is short and never scrolls, the hub opens a few things at a time, a child who comes back is greeted, three losses lead to a game that cannot be lost, leaving a level is a step back, and the front page answers what parents ask, with the steps for the Home Screen (D-262).
 
 ## v0.1.0-prototype (2026-12-11)
 

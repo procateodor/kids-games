@@ -65,6 +65,8 @@ export interface SessionSpec<S extends Runnable, E, H> {
   settleHud?(h: H): H;
   /** The board in words, for a screen reader. */
   describe(s: S, paused: boolean): string;
+  /** What there is to do now, for a game that speaks: told again after a pause, which stopped the voice in the middle (D-260). */
+  ask?(s: S): string;
   /** Endless: the boosts the game offers and how a run takes them (D-174). */
   boosts?: { kinds: readonly BoostKind[]; apply(s: S, kinds: readonly BoostKind[]): void };
   /** A new run was made (the renderer takes its configuration). */
@@ -171,6 +173,8 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const pauseKey = useRef<HTMLButtonElement>(null);
   const run = useRef<Run<S> | null>(null);
   const phaseRef = useRef<Phase>('intro');
+  /** The countdown now is one after a pause. */
+  const back = useRef(false);
   phaseRef.current = phase;
   // when the bar and the board's description were last refreshed (now and then, not every frame)
   const lastHud = useRef(0);
@@ -272,6 +276,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   };
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
+    back.current = true;
     begin();
     refocus();
   };
@@ -279,6 +284,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     const p = latest.current.props;
     if (p.mode === 'adventure' && p.hearts === 0 && p.onOutOfHearts) { p.onOutOfHearts(); return; }
     setAttempt((a) => a + 1);
+    back.current = false;
     begin(COUNT_FROM.again);
     refocus();
   };
@@ -336,7 +342,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   // 3, 2, 1, go
   useCountdown({
     active: phase === 'countdown', count, setCount, sound, go: t.go,
-    onGo: (word) => say(word, true),
+    onGo: (word) => { const ask = back.current && run.current && latest.current.ask?.(run.current.s); back.current = false; say(ask ? `${word} ${ask}` : word, true); },
     onDone: () => {
       if (run.current) run.current.last = 0;
       setPhase('playing');

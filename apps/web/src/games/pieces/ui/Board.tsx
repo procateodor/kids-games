@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import type { RoomSpec } from '../../kit/rooms';
-import { SayAgain, type Voice } from '../../kit/voice';
+import { SayAgain } from '@/platform/audio/SayAgain';
+import type { Voice } from '../../kit/voice';
 import { HAND_AFTER, aim, glows, shown, targetOf, turnsLeft, pointed } from '../engine/game';
 import { boxOf, keyOf, pathOf } from '../engine/shapes';
 import type { Alive, GameState, Piece, Slot } from '../engine/types';

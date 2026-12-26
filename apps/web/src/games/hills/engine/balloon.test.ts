@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rand, randInt } from '../../kit/rng';
 import { botDrive } from './bot';
 import { configForEndless, configFromLevel } from './config';
-import { BALLOON, POWER_MS, RAINBOW, RIDE, createGame, groundAt, setPedal, softGround, tick, upsideDown } from './game';
+import { BALLOON, CATCH, LANDED, POWER_MS, RAINBOW, RIDE, createGame, groundAt, setPedal, softGround, tick, upsideDown } from './game';
 import { LEVELS } from './levels';
 import type { GameState, HillsEvent } from './types';
 
@@ -76,6 +76,50 @@ describe('the balloons (D-253)', () => {
       expect(s.sky).toBeNull();
     }
     expect(got / hung).toBeGreaterThan(0.7);
+  });
+
+  it('keep a shield whole while they fly, and set the car down firm on its wheels with nothing to lose for a moment', () => {
+    const s = createGame(configForEndless('classic', 4));
+    while (s.timeMs < 5000) go(s);
+    s.power.shield = s.timeMs + 5000; s.powerFrom.shield = s.timeMs;
+    s.items.push({ id: 9999, kind: 'power', power: 'balloon', x: s.x, y: s.y, bornMs: 0 });
+    go(s);
+    const left = s.power.shield - s.timeMs;
+    while (s.power.balloon) { s.items = s.items.filter((it) => it.power !== 'shield'); go(s); }
+    expect(s.power.shield - s.timeMs).toBeGreaterThan(left - 60);
+    // on its roof as the balloons let go: not lost before the mercy is over
+    const down = s.timeMs;
+    s.power.shield = 0; s.spare = 0;
+    while (s.status === 'playing' && s.timeMs < down + 8000) { s.a = Math.PI; s.w = 0; s.y = groundAt(s.land, s.x) - 0.6; s.vx = s.vy = 0; tick(s); }
+    expect(s.status).toBe('lost');
+    expect(s.timeMs - down).toBeGreaterThanOrEqual(LANDED.safe - 40);
+  });
+
+  it('after them a heavy foot on the gas does not tip the car over for as long as it is steadied', () => {
+    // the same car on the same land, with the gas held: how far its nose comes up in the time it is steadied
+    const nose = (steadied: boolean) => {
+      let most = 0;
+      for (let seed = 1; seed <= 8; seed++) {
+        const s = lifted('turbo', seed);
+        while (s.power.balloon) go(s);
+        if (!steadied) s.steadyUntilMs = 0;
+        for (let i = 0; i < 200; i++) { setPedal(s, 1); tick(s); most += Math.max(0, -Math.sin(s.a)); }
+      }
+      return most;
+    };
+    expect(nose(true)).toBeLessThan(nose(false) * 0.95);
+  });
+
+  it('let the driver reach further for the acorns in the air than on the land', () => {
+    const taken = (balloon: boolean) => {
+      const s = createGame(configForEndless('calm', 3));
+      while (s.timeMs < 5000) go(s);
+      if (balloon) { s.power.balloon = s.timeMs + 5000; s.powerFrom.balloon = s.timeMs; }
+      s.power.magnet = 0;
+      s.items = [{ id: 9998, kind: 'acorn', x: s.x, y: s.y - CATCH - 0.3, bornMs: 0 }];
+      return tick(s).some((e) => e.type === 'acorn');
+    };
+    expect([taken(false), taken(true)]).toEqual([false, true]);
   });
 
   it('are taught by the first drive that has them', () => {

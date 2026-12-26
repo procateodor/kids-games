@@ -444,6 +444,8 @@ export function tick(s: GameState): RocketEvent[] {
   for (const p of ALL_POWERS) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; if (p === 'lantern') s.blooms = s.blooms.filter((b) => b.openMs); ev.push({ type: 'powerEnd', power: p }); }
   }
+  // by the lantern no burr stings: a shield is kept whole until its light is out
+  if (s.power.lantern && s.power.shield) { s.power.shield += STEP_MS; s.powerFrom.shield += STEP_MS; }
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // the flight

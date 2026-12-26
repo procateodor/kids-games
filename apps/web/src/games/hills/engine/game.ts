@@ -132,8 +132,10 @@ export const MAX_MULTIPLIER = 5;
 export const POWER_MS: Record<PowerKind, number> = { shield: 20000, magnet: 9000, double: 9000, balloon: 8000 };
 /** Under the balloons the car floats `up` cells over the land, `reach` higher with the gas and lower with the brake, at its own steady `pace`; for the last `down` ms they let it down. */
 export const BALLOON = { up: 2, reach: 1.25, pace: 6.4, down: 1400 } as const;
-/** The acorns in the air: how far apart they hang, and how far up and down their line winds. */
-const SKY = { every: 2.1, wave: 1.1, turn: 2.7 } as const;
+/** Once down again, nothing is lost for `safe` ms, and for `steady` ms the car stands as firm as with all the help there is (`steady`): the hands were at the balloons a moment ago. */
+export const LANDED = { safe: 3000, steady: 4000 } as const;
+/** The acorns in the air: how far apart they hang, how far up and down their line winds, and from how far one is caught there (slow hands follow the line too). */
+const SKY = { every: 2.1, wave: 1.1, turn: 2.7, reach: 1.4 } as const;
 export const MAGNET_RADIUS = 3.2;
 /** An acorn is caught within this of the car's middle: more than the drawings touch, on purpose. */
 export const CATCH = 0.9;
@@ -613,7 +615,7 @@ export function createGame(cfg: GameConfig): GameState {
     combo: 0, maxCombo: 0, comboUntilMs: 0,
     power: { shield: 0, magnet: 0, double: 0, balloon: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0, balloon: 0 },
-    safeUntilMs: 0, spare: 0,
+    safeUntilMs: 0, steadyUntilMs: 0, spare: 0,
   };
   emit(s, START_FLAT, flat);
   // the first hills stand before the first step, so the land shows behind the start panel
@@ -694,12 +696,17 @@ export function tick(s: GameState): HillsEvent[] {
   for (const p of ALL_POWERS) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
+  // under the balloons nothing can be lost: a shield is kept whole until the car is down again
+  if (s.power.balloon && s.power.shield) { s.power.shield += STEP_MS; s.powerFrom.shield += STEP_MS; }
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // the car
   const flying = !s.g0 && !s.g1 && !s.hull;
   s.lift = powerOn(s, 'balloon') ? Math.min(1, (s.power.balloon - s.timeMs) / BALLOON.down) : 0;
+  const help = s.calm;
+  if (s.timeMs < s.steadyUntilMs) s.calm = 3;
   drive(s, s.land, s.pedal);
+  s.calm = help;
 
   // the way back: a soft edge that only stops the car
   const back = Math.max(s.land.x0 + CAR.half + 0.4, s.far - BACK);
@@ -788,7 +795,7 @@ export function tick(s: GameState): HillsEvent[] {
       it.y += (my / d) * pull;
       d -= pull;
     }
-    if (d > CATCH) continue;
+    if (d > (powerOn(s, 'balloon') && it.kind === 'acorn' ? SKY.reach : CATCH)) continue;
     s.items.splice(i, 1);
     if (it.kind === 'power') {
       const p = it.power!;
@@ -798,7 +805,8 @@ export function tick(s: GameState): HillsEvent[] {
       if (p === 'balloon') {
         s.sky = { next: Math.max(s.sky?.next ?? 0, s.x + 6), to: s.x + (BALLOON.pace * (POWER_MS.balloon - BALLOON.down)) / 1000 };
         // (and nothing is lost while they set it down)
-        s.safeUntilMs = Math.max(s.safeUntilMs, s.power.balloon + SAFE_MS);
+        s.safeUntilMs = Math.max(s.safeUntilMs, s.power.balloon + LANDED.safe);
+        s.steadyUntilMs = s.power.balloon + LANDED.steady;
       }
       ev.push({ type: 'power', power: p, x: it.x, y: it.y });
       continue;
