@@ -12,6 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
+import { Swipes } from '../../kit/swipe';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
@@ -51,11 +52,9 @@ const KEY_ACT: Record<string, Action> = {
   ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump', Spacebar: 'jump',
   ArrowDown: 'slide', s: 'slide', S: 'slide',
 };
+/** What a swipe asks, by its way: up, right, down, left. */
+const WAYS: readonly [Action, Action, Action, Action] = ['jump', 'right', 'slide', 'left'];
 const PAD_ACT: Partial<Record<PadButton, Action>> = { left: 'left', right: 'right', up: 'jump', a: 'jump', down: 'slide', b: 'slide' };
-
-/** A press shorter than this that moved less than this is a tap, not a swipe that did not come off. */
-const TAP_MS = 260;
-const TAP_PX = 9;
 
 /**
  * The Dash („Goana”, D-165): one game, two modes on one engine. The adventure runs a path towards its goal; endless
@@ -368,50 +367,32 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
 
-  /*
-   * A finger (or the mouse) on the path: a swipe is known while the finger still moves, as soon as it has gone a
-   * short way (about a twentieth of the board, 14 to 26 px), not when it lifts. Then the swipe starts again from where
-   * the finger is, so one stroke can go on to a second thing (right, then up); the same way again needs a longer
-   * stroke, so a quick flick is one lane, never two. Any other way counts from the farthest the finger went that way.
-   */
-  // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
-  const swipes = useRef(new Map<number, { x: number; y: number; fx: number; fy: number; last: Action | null; at: number }>());
+  // A finger (or the mouse) on the path (kit/swipe.ts): a swipe is known while the finger still moves; one flick is one
+  // lane, however long, and a finger that drags on slowly has the next lane a lane's width further.
+  const swipes = useRef(new Swipes());
+  /** A finger down on the path, or in the gap between the on-screen keys. */
+  const land = (e: PointerEvent) => {
+    swipes.current.press(e);
+    try { wrap.current?.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+  };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // a press on a panel's key is that key's: only the picture's own (full screen it lets touches through to the box
     // itself, D-177)
-    if (e.target !== e.currentTarget && e.target !== canvas.current) return;
-    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY, last: null, at: e.timeStamp });
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+    if (e.target === e.currentTarget || e.target === canvas.current) land(e);
   };
+  const laneWidth = () => { const r = renderer.current; return r ? r.laneX(1) - r.laneX(0) : 0; };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipes.current.get(e.pointerId);
-    if (!sw) return;
-    const { clientX: x, clientY: y } = e;
-    const box = e.currentTarget;
-    const least = Math.min(26, Math.max(14, Math.min(box.clientWidth, box.clientHeight) * 0.05));
-    /** How far on the same way as last time, from a place. */
-    const on = (x0: number, y0: number) => (sw.last === 'right' ? x - x0 : sw.last === 'left' ? x0 - x : sw.last === 'slide' ? y - y0 : sw.last ? y0 - y : 0);
-    if (on(sw.fx, sw.fy) > 0) { sw.fx = x; sw.fy = y; }
-    const dx = x - sw.fx;
-    const dy = y - sw.fy;
-    const again = on(sw.x, sw.y) >= least * 2.6;
-    if (!again && Math.max(Math.abs(dx), Math.abs(dy)) < least) return;
-    const a: Action = again ? sw.last! : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'slide' : 'jump';
-    press(a);
-    sw.x = sw.fx = x;
-    sw.y = sw.fy = y;
-    sw.last = a;
+    // (every way always leads somewhere: a slanted swipe to a lane that is not there must not become a jump)
+    swipes.current.move(e, (w) => press(WAYS[w]), () => true, Math.max(56, laneWidth()));
   };
-  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { swipes.current.drop(e); };
   /** A quick tap, no swipe: a lane towards where it landed, as on the Highway; on the runner's own lane, a jump. */
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipes.current.get(e.pointerId);
-    onPointerEnd(e);
     const r = renderer.current;
-    if (!sw || sw.last || !r || !run.current || e.timeStamp - sw.at > TAP_MS || Math.hypot(e.clientX - sw.x, e.clientY - sw.y) > TAP_PX) return;
+    if (!swipes.current.lift(e) || !r || !run.current) return;
     const off = e.clientX - e.currentTarget.getBoundingClientRect().left - r.laneX(run.current.s.lane);
-    press(Math.abs(off) < (r.laneX(1) - r.laneX(0)) / 2 ? 'jump' : off < 0 ? 'left' : 'right');
+    press(Math.abs(off) < laneWidth() / 2 ? 'jump' : off < 0 ? 'left' : 'right');
   };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
@@ -420,13 +401,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
 
   return (
     <GameStage gameId="goana" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
-      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerEnd }}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <Hud t={t} hud={hud} fruit={fruit} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <Keys t={t} onAct={press} over={over} />}>
+      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <Keys t={t} onAct={press} onMiss={land} over={over} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} fruit={fruit} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
