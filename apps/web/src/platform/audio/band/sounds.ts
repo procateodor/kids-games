@@ -188,6 +188,22 @@ export const SOUNDS = {
     pipe(out, { hz, to: end, dur: long, amp: 1, air: 0.25 });
     pipe(out, { hz: hz * 2, to: end * 2, dur: long, amp: 0.3, air: 0.1 });
   } },
+  /** The rubber bulb and small reed of a toy car's horn: a hoot, G4 to C6. A friendly one, 0.07 to 0.25 s. */
+  horn: { hz: 523.25, loud: -33, long: 0.09, held: true, tuned: true, wet: 0.6, make(out, { hz, to, strong, long }) {
+    // the reed's six partials, each as loud as the bell of the horn lets it be: most round 900 Hz, a little round 1900
+    const n = Math.round(long * RATE), bell = (f: number) => 1 / (1 + ((f - 900) / 330) ** 2) + 0.3 / (1 + ((f - 1900) / 420) ** 2) + 0.05;
+    const amps = [1, 2, 3, 4, 5, 6].map((k) => bell(k * hz) * k ** -0.35 * (k > 2 ? 0.6 + 0.6 * strong : 1) * about(1, 0.12)), up = 0.013 * RATE, down = Math.min(0.03 * RATE, n * 0.35);
+    let phase = rnd() * 6;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE, p = i / n, cents = -60 * Math.exp(-t / 0.011) - 40 * p * p;
+      phase += (2 * Math.PI * hz * (to / hz) ** p * 2 ** (cents / 1200)) / RATE;
+      let v = 0;
+      for (let k = 0; k < 6; k++) v += amps[k]! * Math.sin((k + 1) * phase + k * k * 0.7);
+      out[i]! += 0.5 * v * Math.min(1, i / up) ** 1.3 * Math.min(1, (n - i) / down) * (1 - 0.25 * p);
+    }
+    air(out, { dur: 0.03, hz: 1300, q: 0.8, amp: 0.3 + 0.15 * strong, up: 0.3 });
+    air(out, { at: long * 0.75, dur: Math.max(0.03, long * 0.25), hz: 1000, to: 700, q: 0.8, amp: 0.14, up: 0.3 });
+  } },
   /** A small bird, two quick calls. */
   chirp: { hz: 2100, loud: -37, long: 0.2, make(out, { hz }) {
     pipe(out, { hz: hz * 1.12, to: hz * 0.9, dur: 0.06, amp: 0.8, air: 0.06 });
