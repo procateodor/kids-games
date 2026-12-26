@@ -9,7 +9,7 @@ import {
 } from './constants';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
 import { playerRank, rolloverLeague, standings } from './league';
-import { chestGems, dailyQuests, progressQuests, questsFor, unopenedGems } from './quests';
+import { chestGems, dailyQuests, noteDressed, progressQuests, questsFor, unopenedGems } from './quests';
 import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
 import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
 import { dayKey, daysBetween, weekStartKey, type Clock } from './time';
@@ -58,9 +58,18 @@ export function normalize(data: GamificationData, now: Clock): { data: Gamificat
 
 const rankNow = (d: GamificationData, now: Clock) => playerRank(standings(d, d.league.weekStart ?? weekStartKey(now), now));
 
+/** What a run brings to the album: the stickers it won, and those the record had earned before the album was there to give them. */
+export type StickerJudge = (o: Outcome, before: GamificationData, after: GamificationData) => { won: string[]; quiet: string[] };
+
+/** Puts stickers in the album, each once. */
+export const addStickers = (data: GamificationData, ids: readonly string[]): GamificationData =>
+  ids.every((id) => data.stickers.includes(id)) ? data : { ...data, stickers: [...new Set([...data.stickers, ...ids])] };
+
 export interface RecordOptions {
   /** A practice (endless) run scoring at least this gives a heart back. */
   practiceMinScore?: number;
+  /** Who says which stickers the run won (`album/stickers.ts`; the feats are not part of the first load). */
+  stickers?: StickerJudge;
 }
 
 /** One finished level or run: updates everything at once and says what changed. */
@@ -138,8 +147,12 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   } };
 
   // quests
-  const q = progressQuests(d.quests, o, xpTotal);
+  const q = progressQuests(d.quests, o, xpTotal, !!level && !!start.games[o.gameId]?.levels[level.levelId]?.completed);
   d = { ...d, quests: q.quests };
+
+  // the album
+  const album = opts.stickers?.(o, start, d) ?? { won: [], quiet: [] };
+  d = addStickers(d, [...album.quiet, ...album.won]);
 
   // achievements
   const a = evaluateAchievements(d);
@@ -160,6 +173,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
       endless,
       quests: q.changes,
       achievements: a.unlocked,
+      stickers: album.won,
       league: { tier: d.league.tier, rankBefore, rankAfter: rankNow(d, now) },
     },
   };
@@ -220,6 +234,13 @@ export function spendGems(data: GamificationData, price: number, now: Clock): Sp
   const d = normalize(data, now).data;
   if (!Number.isInteger(price) || price <= 0 || d.gems < price) return { ok: false, reason: 'not-enough-gems' };
   return { ok: true, data: { ...d, gems: d.gems - price } };
+}
+
+/** The child changed something on their character (the quest `dress`). */
+export function dressed(data: GamificationData, now: Clock): GamificationData {
+  const d = normalize(data, now).data;
+  const quests = noteDressed(d.quests);
+  return quests === d.quests ? d : { ...d, quests };
 }
 
 /** Opens a finished quest's chest (once). */

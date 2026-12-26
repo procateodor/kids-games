@@ -6,12 +6,12 @@ import type { SignId } from '@/avatar/closet';
 import { buyPiece } from '@/avatar/buy';
 import { NONE, TINT_OF, describeLook, dressIn, fitLook, mayBeEmpty, paint, putOn, stand, surprise } from '@/avatar/dress';
 import { nameFor, nameOrder, nameParts, nameText, turnName, type NickName } from '@/avatar/names';
-import { useAvatar } from '@/avatar/store';
+import { sameLook, useAvatar } from '@/avatar/store';
 import { STANCES, type DrawerId, type Look, type Outfit, type Stance, type Wardrobe } from '@/avatar/types';
 import { canCome, newlyWon, ownedBy, pieceKey, wayTo, type Won } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { SHELL_STRINGS } from '@/games/kit/strings';
-import { useGamificationStore, type GamificationData } from '@/platform/gamification';
+import { gamificationActions, useGamificationStore, type GamificationData } from '@/platform/gamification';
 import { Choice, Colours, GemKey, LockedKey, NoneKey, PickKey, PieceKey, SHELF } from './Keys';
 import { Stage } from './Stage';
 import { TryOn } from './TryOn';
@@ -145,7 +145,10 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const change = useCallback((make: (look: Look, w: Wardrobe) => Look) => {
     setTrying(null);
     const { look: from, w: all } = now.current;
-    if (from && all) useAvatar.getState().wear(make(from, all), from);
+    if (!from || !all) return;
+    const next = make(from, all);
+    useAvatar.getState().wear(next, from);
+    if (!sameLook(from, next)) gamificationActions().noteDressed();
   }, [setTrying]);
 
   // what was won since the last visit: told once, with joy, and kept in a drawer of its own while the page is open

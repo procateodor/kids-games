@@ -17,6 +17,7 @@
 @source '../screens/Play';
 @source '../screens/Family';
 @source '../screens/Duo';
+@source '../album';
 /* the games (D-143): the registry (each game's tint on the landing), the kit every game shares (the bar, the panels,
    the screen's layout), then one line per game, for its own screens; the library pieces they use are below */
 @source '../games/registry.ts';

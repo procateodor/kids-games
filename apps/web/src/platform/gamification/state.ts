@@ -15,4 +15,5 @@ export const emptyData = (): GamificationData => ({
   games: {},
   boosts: {},
   saves: {},
+  stickers: [],
 });

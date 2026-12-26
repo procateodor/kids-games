@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, useGamificationStore, weekStartKey } from '@/platform/gamification';
+import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, selectQuests, useGamificationStore, weekStartKey, type GamificationData } from '@/platform/gamification';
+import { dressed } from '@/platform/gamification/engine';
 import { MemoryRouter } from 'react-router';
 import { AchievementGrid, LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
 import { GamesFrame } from './Frame';
@@ -289,10 +290,26 @@ describe('the counters of a new child', () => {
     let links = 0;
     for (let d = 1; d <= 12; d++) {
       const day = render(<MemoryRouter><QuestList data={emptyData()} now={new Date(2027, 2, d, 12).getTime()} locale="ro" s={GAMES_STRINGS.ro} played={{}} /></MemoryRouter>);
-      day.container.querySelectorAll('[data-quest-game]').forEach((a) => { links++; expect(a.getAttribute('href')).toMatch(/\/fara-sfarsit\/calm$/); });
+      day.container.querySelectorAll('[data-quest-game]').forEach((a) => {
+        const other = !!a.closest('[data-quest^="games-"]');
+        links++;
+        // (another game is met on its own page)
+        expect(a.getAttribute('href')).toMatch(other ? /\/jocuri\/\w+\/$/ : /\/fara-sfarsit\/calm$/);
+      });
       day.unmount();
     }
     expect(links).toBeGreaterThan(5);
+  });
+
+  it('the quest of the character leads to it until it is done', () => {
+    const dressDay = Array.from({ length: 13 }, (_, i) => new Date(2027, 2, 1 + i, 12).getTime()).find((t) => selectQuests(emptyData(), t).some((q) => q.kind === 'dress'))!;
+    const list = (data: GamificationData) => render(<MemoryRouter><QuestList data={data} now={dressDay} locale="ro" s={GAMES_STRINGS.ro} played={{}} /></MemoryRouter>);
+    const todo = list(emptyData());
+    expect(screen.getByRole('link', { name: 'Mergi la personaj' })).toHaveAttribute('href', expect.stringContaining('/jocuri/profil'));
+    todo.unmount();
+    list(dressed(emptyData(), dressDay));
+    expect(screen.queryByRole('link', { name: 'Mergi la personaj' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Ia cufărul/ })).toHaveLength(1);
   });
 });
 

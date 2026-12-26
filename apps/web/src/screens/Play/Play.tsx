@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Play as PlaySign } from 'lucide-react';
+import { ArrowLeft, Play as PlaySign, Sticker } from 'lucide-react';
 import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
@@ -29,6 +29,8 @@ import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { notePassed } from '@/screens/Games/passed';
 import { ownPace } from '@/screens/Games/progress';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
+import { judge, stickerById } from '@/album/stickers';
+import { ALBUM_WORDS } from '@/album/words';
 import { DEV_TOOLS } from '@/platform/devTools';
 import '@/design/ui.css';
 import { several } from '@/platform/storage/who';
@@ -59,6 +61,10 @@ export function Play({ game, module }: { game: GameMeta; module: GameModule }) {
 const whosRun = () => import('./WhosRun').catch(() => ({ default: () => null }));
 const WhosRun = lazy(whosRun);
 
+// a sticker's drawing, for the run that wins one (the drawings are a file of their own)
+const drawing = () => import('@/album/Won').catch(() => ({ default: () => null }));
+const Won = lazy(drawing);
+
 /** The first day's goal, reached and not told yet: it goes with the child from level to level (each is a screen of its own). */
 let waiting: { day: string; news: Omit<DayNews, 'chests'> } | null = null;
 const waitingNews = () => (waiting?.day === new Date().toDateString() ? waiting.news : null);
@@ -80,10 +86,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [heartWon, setHeartWon] = useState(false);
   const [heartSpent, setHeartSpent] = useState(false);
   // (asked for before the run and not at its pause: a file that has gone after a release reloads the page)
-  useEffect(() => { if (several()) void whosRun(); }, []);
+  useEffect(() => { if (several()) void whosRun(); void drawing(); }, []);
   const still = useReducedMotionSetting(useSettings((s) => s.reducedMotion));
   // the highest rival the last run passed, for its pill
   const [passed, setPassed] = useState<LeagueRow | null>(null);
+  // the stickers the last run won for the album: the first of them on its card (D-255)
+  const [stuck, setStuck] = useState<readonly string[]>([]);
   // the first day of all: the rival waits for the pages that show the league, not told on the card of a first win
   const [dayOne, setDayOne] = useState(false);
   // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
@@ -149,9 +157,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
       // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
       foodEaten: 0, maxLength: 0, powerUpsUsed: 0,
       ...o, stars: Math.max(0, Math.min(3, Math.round(o.stars))) as Stars, gameId: game.id, levelId: level ? o.levelId : undefined,
-    });
+    }, { stickers: judge });
     setSummary(earned);
     setEarnedXp(earned.xp.total);
+    setStuck(earned.stickers);
     setHeartWon(earned.hearts.gained > 0);
     setHeartSpent(earned.hearts.lost > 0);
     const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
@@ -203,7 +212,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <HeartWon.Provider value={heartWon}>
         {/* (no heart left and none won back this time: what brings one, in the words of the page of games) */}
         <HeartHint.Provider value={mode === 'endless' && hearts.hearts === 0 ? GAMES_STRINGS[locale].endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : null}>
-        <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
+        <RivalPassed.Provider value={stuck[0] ? <Suspense fallback={<StickerSaid ids={stuck} locale={locale} />}><Won id={stuck[0]} still={still}><StickerSaid ids={stuck} locale={locale} /></Won></Suspense> : passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <CalmPace.Provider value={calmer ? toCalm : null}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow spent={heartSpent} count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
@@ -247,6 +256,13 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
 
 /* ---------- what a run earned ---------- */
 
+/** „Abțibild nou: Cometa”: the good line of a run's card (it takes the place of a rival passed). */
+function StickerSaid({ ids, locale }: { ids: readonly string[]; locale: Locale }) {
+  const w = ALBUM_WORDS[locale];
+  const name = stickerById(ids[0]!)!.name[locale];
+  return <span data-sticker-won={ids[0]} className="min-w-0">{ids.length > 1 ? w.wonMore(name, ids.length - 1) : w.won(name)}</span>;
+}
+
 function Rewards({ summary, passed, locale, onGone }: { summary: OutcomeSummary | null; passed: LeagueRow | null; locale: Locale; onGone(): void }) {
   const s = GAMES_STRINGS[locale].rewards;
   const g = gamificationStrings[locale];
@@ -258,6 +274,7 @@ function Rewards({ summary, passed, locale, onGone }: { summary: OutcomeSummary 
   const chips: Array<{ key: string; icon: React.ReactNode; text: string; tone: string }> = [];
   if (summary) {
     if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <BoltIcon />, text: s.xp(summary.xp.total), tone: PILL.gold });
+    if (summary.stickers.length) chips.push({ key: 'sticker', icon: <Sticker aria-hidden />, text: ALBUM_WORDS[locale].pill, tone: PILL.green });
     if (summary.streak.extended) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: PILL.orange });
     if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: PILL.green });
     if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: PILL.red });

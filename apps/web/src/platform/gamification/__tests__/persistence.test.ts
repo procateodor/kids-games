@@ -29,6 +29,13 @@ describe('parseData (stored data → valid data)', () => {
     expect(parseData(JSON.parse(JSON.stringify(data)))).toEqual(data);
   });
 
+  it('a save from before the album opens with an empty one; each sticker is kept once, and only an id is one', () => {
+    const { stickers: _, ...before } = { ...emptyData(), gems: 70 };
+    expect(parseData(JSON.parse(JSON.stringify(before)))).toEqual({ ...emptyData(), gems: 70 });
+    expect(parseData({ ...before, stickers: ['sarpele/mere', 4, 'sarpele/mere', '<b>', 'joc-nou/ceva'] }).stickers).toEqual(['sarpele/mere', 'joc-nou/ceva']);
+    expect(parseData({ ...before, stickers: 'x' })).toMatchObject({ gems: 70, stickers: [] });
+  });
+
   it('bad fields fall back one by one, keeping the good ones', () => {
     const d = parseData({
       xp: { total: 50, byDay: { '2026-12-18': 10 } },

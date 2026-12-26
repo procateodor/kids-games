@@ -1,0 +1,88 @@
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { Locale } from '@poiana/shared';
+import { Button, cn } from '@poiana/ui';
+import { GameIcon } from '@/games/icons';
+import { GAMES, gamePath } from '@/games/registry';
+import type { GamificationData } from '@/platform/gamification';
+import { Link } from 'react-router';
+import { StickerPage, useOwed } from './StickerPage';
+import { STICKERS, pageOf } from './stickers';
+import { ALBUM_WORDS } from './words';
+
+const BOOK = GAMES.filter((g) => pageOf(g.id).length > 0);
+
+/**
+ * The album (D-255): a book with a page for each game, open at the sticker that came last (or at the game last played),
+ * and under it all the pages, each with its game's sign and a dot for each of its places. A full page is edged in gold.
+ */
+export default function Album({ data, played, locale, still }: { data: GamificationData; /** When each game was last played. */ played: Readonly<Record<string, number>>; locale: Locale; still: boolean }): ReactNode {
+  useOwed(data);
+  const w = ALBUM_WORDS[locale];
+  const [at, setAt] = useState(() => {
+    const last = data.stickers.at(-1)?.split('/')[0];
+    const first = BOOK.findIndex((g) => g.id === last);
+    return first >= 0 ? first : BOOK.reduce((a, g, i) => ((played[g.id] ?? 0) > (played[BOOK[a]!.id] ?? 0) ? i : a), 0);
+  });
+  const [from, setFrom] = useState(1);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const turn = (to: number, focus = false) => {
+    const next = (to + BOOK.length) % BOOK.length;
+    setFrom(to >= at ? 1 : -1);
+    setAt(next);
+    if (focus) tabs.current[next]?.focus({ preventScroll: true });
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    turn(at + step, true);
+  };
+  const count = (id: string) => pageOf(id).filter((s) => data.stickers.includes(s.id)).length;
+  const game = BOOK[at]!;
+  const title = game.title[locale];
+  const n = count(game.id);
+  const of = pageOf(game.id).length;
+  const all = STICKERS.filter((s) => data.stickers.includes(s.id)).length;
+  return (
+    <section id="album" aria-labelledby="album-title" data-album="" className="grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 id="album-title" tabIndex={-1} className="text-h2 font-black text-heading outline-none">{w.title}</h2>
+        <p className="text-small font-extrabold text-muted-foreground tabular-nums">{all === STICKERS.length ? w.all : w.count(all, STICKERS.length)}</p>
+      </div>
+      <div className={cn('slab-border grid grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden rounded-2xl bg-card p-4 max-[19rem]:p-3 sm:p-5', n === of && 'border-gold-500!')}>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <Button variant="quiet" size="icon" aria-label={w.before} title={w.before} data-turn="-1" onClick={() => turn(at - 1)}><ChevronLeft aria-hidden /></Button>
+          <div className="grid min-w-0 justify-items-center text-center" aria-live="polite">
+            <h3 className="min-w-0 max-w-full text-h3 leading-tight font-black text-heading">
+              <Link to={gamePath(game.slug)} className="inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
+            </h3>
+            <p className={cn('text-small font-extrabold tabular-nums', n === of ? 'text-warning-text' : 'text-muted-foreground')}>{n === of ? w.full : `${n}/${of}`}</p>
+          </div>
+          <Button variant="quiet" size="icon" aria-label={w.after} title={w.after} data-turn="1" onClick={() => turn(at + 1)}><ChevronRight aria-hidden /></Button>
+        </div>
+        <AnimatePresence mode="popLayout" initial={false} custom={from}>
+          <motion.div key={game.id} initial={still ? false : { opacity: 0, x: 48 * from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: still ? 0 : 0.22, ease: 'easeOut' }}>
+            <StickerPage game={game} data={data} locale={locale} />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <div role="radiogroup" aria-label={w.pages} className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2">
+        {BOOK.map((g, i) => {
+          const got = count(g.id);
+          const places = pageOf(g.id).length;
+          return (
+            <button key={g.id} ref={(el) => { tabs.current[i] = el; }} type="button" role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1}
+              aria-label={w.page(g.title[locale], got, places)} title={g.title[locale]} data-page={g.id} onClick={() => turn(i)} onKeyDown={onKey}
+              className={cn('grid min-h-14 cursor-pointer place-items-center content-center gap-1 rounded-xl border-2 py-1 transition-[background-color,scale] duration-150 active:scale-95',
+                i === at ? 'border-blue-300 bg-info-soft' : got === places ? 'border-gold-500 bg-card' : 'border-transparent bg-muted hover:bg-track')}>
+              <span aria-hidden className="grid size-7 [&>svg]:size-full"><GameIcon id={g.id} /></span>
+              <span aria-hidden className="flex gap-0.5">{Array.from({ length: places }, (_, k) => <i key={k} className={cn('size-1.5 rounded-full', k < got ? 'bg-gold-500' : 'bg-border-strong')} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

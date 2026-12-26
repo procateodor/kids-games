@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChestArt } from '@poiana/ui';
@@ -14,6 +14,12 @@ import { Collection } from './Collection';
 import { MyMeadow } from './MyMeadow';
 import { AchievementGrid, QuestList } from './Side';
 import { GAMES_STRINGS } from './strings';
+
+// (the drawings of the stickers are a file of their own; without the internet the page is whole without them)
+const Album = lazy(() => import('@/album/Album').catch(() => ({ default: () => null })));
+
+/** The places of the page an address may point at, each with its heading. */
+const PLACES: Readonly<Record<string, string>> = { '#poiana': 'meadow-title', '#album': 'album-title' };
 
 /**
  * `/jocuri/misiuni/`, the quests on a page of their own (D-128), as Duolingo's: a banner with a chest, today's quests
@@ -33,11 +39,18 @@ export function QuestsPage() {
   // the hub's „the next thing in your meadow” leads to the meadow itself (after the page has taken its place at the top)
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash !== '#poiana') return undefined;
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
-      document.getElementById('poiana')?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
-      document.getElementById('meadow-title')?.focus({ preventScroll: true });
-    }));
+    const title = PLACES[hash];
+    if (!title) return undefined;
+    let left = 40;
+    let frame = 0;
+    const go = () => {
+      const place = document.getElementById(hash.slice(1));
+      // (the album comes a moment after the page)
+      if (!place) { if (left--) frame = requestAnimationFrame(go); return; }
+      place.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+      document.getElementById(title)?.focus({ preventScroll: true });
+    };
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(go); });
     return () => cancelAnimationFrame(frame);
   }, [hash, still]);
   return (
@@ -53,6 +66,7 @@ export function QuestsPage() {
         <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} played={played} /></div>
       </section>
       <MyMeadow data={data} now={now} locale={locale} still={still} />
+      <Suspense fallback={<div className="h-128" />}><Album data={data} played={played} locale={locale} still={still} /></Suspense>
       <Collection data={data} locale={locale} />
       <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="badges-title" className="text-h2 font-black max-[12rem]:text-h3 text-heading">{s.achievements.title}</h2>

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyAvatar, useAvatar } from '@/avatar/store';
 import { openCloset, type Closet } from '@/avatar/useCloset';
-import { emptyData, useGamificationStore } from '@/platform/gamification';
+import { dailyQuests, emptyData, useGamificationStore } from '@/platform/gamification';
 import { Dressing } from './Dressing';
 
 let closet: Closet;
@@ -41,6 +41,18 @@ describe('dressing up', () => {
     expect(worn('hat')).toBe('cap');
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     expect(worn('hat')).toBe('none');
+  });
+
+  it('a change does the day’s quest that asks for one; the look worn already does not', () => {
+    const day = Array.from({ length: 13 }, (_, i) => `2027-03-${String(i + 1).padStart(2, '0')}`).find((d) => dailyQuests(d).some((q) => q.kind === 'dress'))!;
+    vi.useFakeTimers({ now: new Date(`${day}T12:00`), toFake: ['Date'] });
+    const done = () => useGamificationStore.getState().data.quests.progress['dress-1'] ?? 0;
+    show();
+    open('Pălării');
+    choose('Fără pălărie');
+    expect(done()).toBe(0);
+    choose('Șapcă');
+    expect(done()).toBe(1);
   });
 
   it('a child has no key that takes the clothes off; an animal has', () => {

@@ -20,6 +20,47 @@ const CUP = 'M6.6 3.2h10.8v6.4a5.4 5.4 0 0 1-10.8 0Z';
 const STEM = 'M10.6 13.6h2.8v4.4h-2.8Z';
 const BASE = 'M8 17.4h8a1.4 1.4 0 0 1 1.4 1.4v.6a1.2 1.2 0 0 1-1.2 1.2H7.8a1.2 1.2 0 0 1-1.2-1.2v-.6A1.4 1.4 0 0 1 8 17.4Z';
 
+const CARD = 'M10.4 6.2h7.4a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2h-7.4a2 2 0 0 1-2-2V8.2a2 2 0 0 1 2-2Z';
+const CARD_BACK = 'M5.6 3.4h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z';
+const SHIRT = 'M8.6 3.6c1 1.6 5.8 1.6 6.8 0l4.7 2.5c.5.3.7.9.4 1.4l-1.5 3c-.3.5-.8.7-1.3.5l-1-.4v8c0 .7-.6 1.3-1.3 1.3H8.6c-.7 0-1.3-.6-1.3-1.3v-8l-1 .4c-.5.2-1 0-1.3-.5l-1.5-3c-.3-.5-.1-1.1.4-1.4Z';
+const STAR = 'M12 8.2l1.2 2.4 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4Z';
+
+/** Two games' cards: different games in a day. */
+export function GamesIcon() {
+  return (
+    <Flat>
+      <StickerBorder d={[CARD_BACK, CARD]} />
+      <Sticker border={false} d={CARD_BACK} edge="fill-blue-700 stroke-blue-700" face="fill-blue-500 stroke-blue-500" />
+      <Sticker border={false} d={CARD} edge="fill-orange-700 stroke-orange-700" face="fill-orange-500 stroke-orange-500">
+        <path className="fill-white" d="M12.3 9.7c0-.6.6-.9 1.1-.6l3.7 2.7c.5.3.5 1 0 1.3l-3.7 2.7c-.5.3-1.1 0-1.1-.6Z" />
+      </Sticker>
+    </Flat>
+  );
+}
+
+/** A shirt: something new for the child's character. */
+export function ShirtIcon() {
+  return (
+    <Flat>
+      <Sticker d={SHIRT} edge="fill-purple-700 stroke-purple-700" face="fill-purple-500 stroke-purple-500">
+        <path className="fill-gold-300" d="M7.3 12.6h9.4v2.3H7.3Z" />
+      </Sticker>
+    </Flat>
+  );
+}
+
+/** A star in a ring that comes round: a level once more. */
+export function AgainIcon() {
+  return (
+    <Flat>
+      <Sticker d={DISC} edge="fill-green-700 stroke-green-700" face="fill-green-500 stroke-green-500">
+        <path className="fill-none stroke-white" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" d="M17.7 9.5a6.2 6.2 0 1 0 .4 3M18.2 6.6l-.4 3.2-3-.6" />
+        <path className="fill-white" d={STAR} transform="translate(2.4 2.3) scale(.8)" />
+      </Sticker>
+    </Flat>
+  );
+}
+
 export function AppleIcon() {
   return (
     <Flat>

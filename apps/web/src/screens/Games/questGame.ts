@@ -13,8 +13,15 @@ export const QUEST_GAMES: Partial<Record<QuestKind, readonly string[]>> = {
   length: ['sarpele'],
 };
 
-/** The game to do a quest in: of those that answer it, the one this child played last, else the first. */
-export function questGame(kind: QuestKind, played: Readonly<Record<string, number>>): GameMeta | null {
+/**
+ * The game to do a quest in: of those that answer it, the one this child played last, else the first. „Joacă 2 jocuri
+ * diferite” leads to a game for every age not played `today`, never met before if there is one, else the one left longest.
+ */
+export function questGame(kind: QuestKind, played: Readonly<Record<string, number>>, today: readonly string[] = []): GameMeta | null {
+  if (kind === 'games') {
+    const left = GAMES.filter((g) => !today.includes(g.id) && g.facets.ages.includes('3-6'));
+    return left.length ? left.reduce((a, b) => ((played[b.id] ?? 0) < (played[a.id] ?? 0) ? b : a)) : null;
+  }
   const ids = QUEST_GAMES[kind];
   if (!ids) return null;
   const id = ids.reduce((a, b) => ((played[b] ?? 0) > (played[a] ?? 0) ? b : a));
