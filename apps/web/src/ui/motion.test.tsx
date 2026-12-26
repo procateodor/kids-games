@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
-import { GoalBar, LearningPath, PathNode, flyTo } from '@poiana/ui';
+import { Checkbox, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem, flyTo } from '@poiana/ui';
 
 /*
  * The app's micro motion (D-180) in the library: what it must keep whatever the motion does. The bar's fill glides by
@@ -85,6 +85,16 @@ describe('LearningPath', () => {
 });
 
 describe('flyTo', () => {
+  it('tells once that it has landed, at once where nothing flies: a counter that waits for it always gets its number', () => {
+    const from = document.body.appendChild(document.createElement('div'));
+    const to = document.body.appendChild(document.createElement('div'));
+    const landed = vi.fn();
+    flyTo(from, to, { reduce: true, onLand: landed })();
+    expect(landed).toHaveBeenCalledTimes(1);
+    from.remove();
+    to.remove();
+  });
+
   it('flies nothing when motion is off, or when the counter is off the screen', () => {
     const from = document.createElement('span');
     const to = document.createElement('span');
@@ -125,5 +135,40 @@ describe('flyTo', () => {
     }
     from.remove();
     to.remove();
+  });
+});
+
+describe('a mark that was there already', () => {
+  const tick = () => document.querySelector<HTMLElement>('[data-slot=checkbox] > span')!;
+  const dot = (id: string) => document.querySelector<HTMLElement>(`[role=radio][value=${id}] > span`)!;
+
+  it('stands as the page opens, and pops only when it is chosen there (D-276)', () => {
+    render(<><Checkbox defaultChecked aria-label="Muzică" /><RadioGroup defaultValue="a" aria-label="Tema"><RadioGroupItem value="a" aria-label="Poiana" /><RadioGroupItem value="b" aria-label="Marea" /></RadioGroup></>);
+    expect(tick().style.transform).toBe('none');
+    expect(dot('a').style.transform).toBe('none');
+    fireEvent.click(screen.getByRole('radio', { name: 'Marea' }));
+    expect(dot('b').style.transform).toBe('scale(0)');
+    const box = screen.getByRole('checkbox', { name: 'Muzică' });
+    fireEvent.click(box);
+    fireEvent.click(box);
+    expect(tick().style.transform).toMatch(/scale\(0\.4\)/);
+  });
+
+  it('with motion off it is simply there, chosen or not before', () => {
+    render(<MotionConfig reducedMotion="always"><Checkbox aria-label="Muzică" /></MotionConfig>);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Muzică' }));
+    expect(tick().style.transform).toBe('none');
+  });
+});
+
+describe('a segmented control', () => {
+  it('keeps the names over the slab that slides from one to the other (D-276)', () => {
+    render(<SegmentedControl defaultValue="ro" aria-label="Limba"><SegmentedControlItem value="ro">RO</SegmentedControlItem><SegmentedControlItem value="en">EN</SegmentedControlItem></SegmentedControl>);
+    const [ro, en] = screen.getAllByRole('radio');
+    fireEvent.click(en!);
+    // the slab is drawn inside the chosen one; the one it left stands over it
+    expect(en!.querySelector('[aria-hidden]')).not.toBeNull();
+    expect(ro).toHaveAttribute('data-state', 'off');
+    expect(ro).toHaveClass('data-[state=off]:z-1');
   });
 });

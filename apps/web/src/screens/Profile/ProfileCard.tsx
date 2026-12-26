@@ -53,7 +53,7 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
           {stars > 0 ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body font-extrabold text-heading [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_svg]:size-7 [&_svg]:shrink-0">
               <li><StarIcon aria-hidden />{s.card.stars(stars)}</li>
-              {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="-my-2 rounded-lg py-2.5 underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
+              {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="tap -my-2 inline-block rounded-lg py-2.5 underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
             </ul>
           ) : <p className="text-body font-bold text-foreground">{s.card.empty}</p>}
         </div>
@@ -86,7 +86,7 @@ export function NextPiece({ closet, data, locale }: { closet: Closet | null; dat
   return (
     <section aria-labelledby="next-piece-title" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
       <h2 id="next-piece-title" className="text-h2 font-black text-heading">{s.card.next}</h2>
-      <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
+      <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 tap hover:bg-muted max-[19rem]:flex-wrap">
         <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
         <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
           <span className="text-body leading-tight font-black text-heading">{next.piece.name[locale]}</span>
