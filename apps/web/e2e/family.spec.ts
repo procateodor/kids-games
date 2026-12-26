@@ -219,7 +219,6 @@ test('a tablet left on a lost level: woken, or at „Mai încearcă”, it asks 
 test('another child chosen in another tab: the level that is open is the old child’s to its end, and the next page is the new one’s', async ({ page, context }) => {
   await seed(page);
   await family2(page, 0);
-  await page.goto('/jocuri/sarpele/');
   await page.goto('/joaca/sarpele/nivel/u1-1');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('[data-rest]')).toHaveCount(0);
@@ -228,8 +227,11 @@ test('another child chosen in another tab: the level that is open is the old chi
   await other.getByRole('button', { name: 'Oac', exact: true }).click();
   await expect(other.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
   await page.bringToFront();
+  await wake(page);
   await expect(page).toHaveURL(/nivel\/u1-1$/);
-  await page.goBack();
+  // (out by the game's own key: a step inside the app, not a page loaded anew)
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: 'Ieși', exact: true }).click();
   await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
   await expect(page).toHaveURL(/\/jocuri\/sarpele\/$/);
 });

@@ -17,7 +17,7 @@ Playing never needs an account. Signing up, signing out, starting over or deleti
 
 The other children lose nothing either way. The key in the settings leads here; where several children play the settings do not show it at all, so that one child cannot delete another's things. The progress of a class on the server is still deleted from the class's own page.
 
-**Whose turn it is.** Where several children play, the games open on „Cine se joacă?” when nobody has been here for half an hour: the first time each day, and after a longer break. The one who played last is marked, one press is enough, and the page that was asked for comes next (`/cine/?spre=…`). It never interrupts a game, and it is not there with one child or in class mode. The rule and the reason for the half hour are in `apps/web/src/platform/storage/turn.ts`.
+**Whose turn it is.** Where several children play, the games open on „Cine se joacă?” when nobody has been here for half an hour: the first time each day, and after a longer break. The one who played last is marked, one press is enough, and the page that was asked for comes next (`/cine/?spre=…`). It never interrupts a run: a level that was paused goes on and counts for the child who began it. On a card before or after a run the question comes as the tablet wakes, or at the first press. When another child is chosen in another tab, the next page opened in this one is that child's. It is not there with one child or in class mode, and in class mode „În doi” offers only the friends, not the family's children. The rule and the reason for the half hour are in `apps/web/src/platform/storage/turn.ts`.
 
 The language belongs to the device, not to a child: it stays when the face changes.
 
