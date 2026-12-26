@@ -26,10 +26,14 @@ export class SnapSound extends GameSound {
     const cue: Cue = (as, write, o) => this.cue(as, write, o), f = cues[name] as ((cue: Cue, ...a: unknown[]) => void) | undefined;
     if (f) f(cue, ...a); else this.play('crack', { as: 'touch' });
   }
-  creak(kind: ThingKind, k: number) { this.say('creak', kind, k); }
+  private creaked = -1e9;
+  private rested = -1e9;
+  /** Wood creaks when it is near to giving, not all through the bend, and ten times a second at the most. */
+  creak(kind: ThingKind, k: number) { const now = performance.now(); if (k < 0.6 || now - this.creaked < 100) return; this.creaked = now; this.say('creak', kind, k); }
   snap(kind: ThingKind, clean: boolean, streak: number, big = false) { this.say('snap', kind, clean, streak, big); }
   stick(n: number, kind: ThingKind) { this.say('stick', n, kind); }
-  rest(kind: ThingKind) { this.say('rest', kind); }
+  /** The pieces of one break come to rest together: heard once. */
+  rest(kind: ThingKind) { const now = performance.now(); if (now - this.rested < 60) return; this.rested = now; this.say('rest', kind); }
   bite(n: number) { this.say('bite', n); }
   come() { this.say('come'); }
   heave() { this.say('heave'); }

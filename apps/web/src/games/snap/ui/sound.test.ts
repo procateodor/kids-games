@@ -27,8 +27,26 @@ test('every cue is made of its own things once their file is here', async () => 
   Object.assign(sound, { play, cue: (as: string, write: (b: object) => void) => { heard.push(as); write({ play, tune: play }); } });
   for (const name of Object.keys(cues)) {
     heard.length = 0;
-    sound[name]!(...(/bite|wear|stick/.test(name) ? [1, 'creanga'] : ['creanga', false]));
+    sound[name]!(...(/bite|wear|stick/.test(name) ? [1, 'creanga'] : ['creanga', name === 'creak' ? 1 : false]));
     expect(heard.length, name).toBeGreaterThan(1);
     expect(['hum', 'touch', 'soft', 'gain', 'call', 'bump', 'event'], name).toContain(heard[0]);
   }
+});
+
+test('wood creaks only when it is near to giving, never twice within a tenth of a second, and the pieces of one break are laid down once', async () => {
+  await import('./cues');
+  let now = 5000;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const sound = new SnapSound(() => 1), other = new SnapSound(() => 1), heard: string[] = [];
+  Object.assign(sound, { play: () => {}, cue: (as: string) => { heard.push(as); } });
+  Object.assign(other, { play: () => {}, cue: () => { heard.push('other'); } });
+  const said = (f: () => void) => { heard.length = 0; f(); return heard.length; };
+  expect(said(() => sound.creak('creanga', 0.55))).toBe(0);
+  expect(said(() => { sound.creak('creanga', 0.6); sound.creak('creanga', 0.7); })).toBe(1);
+  now += 99; expect(said(() => sound.creak('creanga', 0.8))).toBe(0);
+  now += 1; expect(said(() => sound.creak('creanga', 0.9))).toBe(1);
+  // (two games side by side each have a clock of their own)
+  expect(said(() => { sound.rest('morcov'); sound.rest('morcov'); other.rest('morcov'); })).toBe(2);
+  now += 60; expect(said(() => sound.rest('morcov'))).toBe(1);
+  clock.mockRestore(); sound.dispose(); other.dispose();
 });

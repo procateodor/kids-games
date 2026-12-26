@@ -19,14 +19,14 @@ export class MatchSound extends GameSound {
       b.play('marimba', { combo: n, delay: 0.03, strong: 0.45, gain: 0.8, long: 0.14 });
       b.play('marimba', { combo: n + 1, delay: 0.1, strong: 0.5, gain: 0.8, long: 0.1 });
       if (cascade > 2) b.play('bell', { step: 5, delay: 0.1, strong: 0.15, gain: 0.35, long: 0.12 });
-    }, { strong: Math.min(1, 0.4 + 0.1 * cascade) });
+    }, { strong: Math.min(0.7, 0.13 + 0.07 * cascade) });
   }
   /** The fruit comes to rest in the crate: one dull roll for all of it. */
   land() { this.cue('hum', (b) => [0, 0.035, 0.06].forEach((delay, i) => b.play('pof', { delay, pitch: [1, 1.3, 1.15][i], strong: 0.3, gain: [1, 0.6, 0.45][i], long: 0.04 })), { strong: 0.9 }); }
   /** A special fruit is made: three bars up, and leaves that close round it. */
-  made() { this.cue('event', (b) => { b.play('rustle', { hz: 1900, long: 0.24, gain: 1.4 }); b.tune('marimba', [2, 3, 5], { every: 0.085, strong: 0.45 }); }, { strong: 0.3 }); }
+  made() { this.cue('event', (b) => { b.play('rustle', { hz: 1900, long: 0.24, gain: 1.4 }); b.tune('marimba', [2, 3, 5], { every: 0.085, strong: 0.45 }); }, { strong: 0.1 }); }
   /** A row or a column goes: a swish through the leaves from end to end, and the stalks after it. */
-  line() { this.cue('event', (b) => { b.play('whoosh', { hz: 560, to: 1.8, long: 0.22, strong: 0.7, gain: 1.4 }); b.play('rustle', { hz: 1600, long: 0.22, strong: 0.8, gain: 1.6 }); for (let i = 0; i < 4; i++) b.play('crack', { delay: 0.03 + i * 0.05, pitch: 0.85 + i * 0.1, strong: 0.5, long: 0.05 }); }, { strong: 0.2 }); }
+  line() { this.cue('event', (b) => { b.play('whoosh', { hz: 560, to: 1.8, long: 0.22, strong: 0.7, gain: 1.4 }); b.play('rustle', { hz: 1600, long: 0.22, strong: 0.8, gain: 1.6 }); for (let i = 0; i < 4; i++) b.play('crack', { delay: 0.03 + i * 0.05, pitch: 0.85 + i * 0.1, strong: 0.5, long: 0.05 }); }, { strong: 0 }); }
   /** A round of them goes: a basket tipped over, and the fruit tumbling out. */
   burst() { this.cue('event', (b) => { b.play('pof', { pitch: 0.75, strong: 0.8, gain: 1.3 }); b.play('knock', { pitch: 0.75, strong: 0.5 }); [0.09, 0.15, 0.2, 0.27, 0.36, 0.47].forEach((delay, i) => b.play(i % 2 ? 'pof' : 'knock', { delay, pitch: [1.3, 1.6, 1.15, 1.45, 1.35, 1.6][i], strong: 0.3, gain: 0.75 - 0.09 * i, long: 0.06 })); }, { strong: 0.4 }); }
   /** All of a kind: up all the tines. */
@@ -43,9 +43,9 @@ export class MatchSound extends GameSound {
   /** A golden fruit. */
   gold() { this.cue('event', (b) => { b.play('pof', { pitch: 1.5, strong: 0.3, gain: 0.7 }); b.play('golden', { delay: 0.03 }); }, { strong: 0.3 }); }
   /** Harvest day: a little dance in three. */
-  feast() { this.cue('event', (b) => { [0, 2, 2, 1, 3, 3, 2, 3, 5].forEach((step, i) => { b.play('harp', { step, delay: i * 0.12, strong: i % 3 ? 0.35 : 0.6, gain: i % 3 ? 0.8 : 1.1 }); if (i % 3 === 0) b.play('drum', { delay: i * 0.12, strong: 0.5, gain: 0.7 }); else b.play('shaker', { delay: i * 0.12, strong: 0.3, gain: 0.6 }); }); }, { strong: 0.6 }); }
+  feast() { this.cue('event', (b) => { [0, 2, 2, 1, 3, 3, 2, 3, 5].forEach((step, i) => { b.play('harp', { step, delay: i * 0.12, strong: i % 3 ? 0.35 : 0.6, gain: i % 3 ? 0.8 : 1.1 }); if (i % 3 === 0) b.play('drum', { delay: i * 0.12, strong: 0.5, gain: 0.7 }); else b.play('shaker', { delay: i * 0.12, strong: 0.3, gain: 0.6 }); }); }, { strong: 0.5 }); }
   /** A move is given back: light, for it comes often and most of the time beside something bigger. */
-  moveBack() { this.cue('event', (b) => { b.play('step', { pitch: 1.2, strong: 0.5, gain: 4 }); b.tune('kalimba', [3, 5], { delay: 0.014, every: 0.08, strong: 0.5 }); }, { delay: 0.2 }); }
+  moveBack() { this.cue('gain', (b) => { b.play('step', { pitch: 1.2, strong: 0.5, gain: 4 }); b.tune('kalimba', [3, 5], { delay: 0.014, every: 0.08, strong: 0.5, long: 0.1 }); }, { strong: 0.2, delay: 0.2 }); }
   /** Each move left turns into points, higher and higher to the last. */
   bonus(left: number) { this.cue('gain', (b) => { b.play('step', { pitch: 1.2, strong: 0.5, gain: 4 }); b.play('kalimba', { combo: left > 9 ? 1 + (left % 3) : 10 - Math.max(1, left), delay: 0.014, strong: 0.45, long: 0.09 }); }, { strong: 0.4 }); }
   /** All are shuffled: fruit rolled about in a crate. */

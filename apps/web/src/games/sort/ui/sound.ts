@@ -17,15 +17,15 @@ const into = (b: Score, things: number, depth: number, every: number, strong: nu
  */
 export class SortSound extends GameSound {
   /** The top things taken in hand: a creak of willow, and up. */
-  lift() { this.cue('touch', (b) => { b.play('creak', { hz: 880, to: 1.25, long: 0.08 }); b.play('whoosh', { hz: 620, to: 1.5, long: 0.08, gain: 0.5 }); }, { strong: 0.5 }); }
+  lift() { this.cue('touch', (b) => { b.play('creak', { hz: 880, to: 1.25, long: 0.08 }); b.play('whoosh', { hz: 620, to: 1.5, long: 0.08, gain: 0.5 }); }, { strong: 0.8 }); }
   /** `depth` is how many things the basket holds after it, `things` how many came. */
-  drop(depth: number, things = 1, after = 0, every = 0.045) { this.cue('touch', (b) => into(b, things, depth, every, 0.5), { strong: 0.6, delay: after }); }
+  drop(depth: number, things = 1, after = 0, every = 0.045) { this.cue('touch', (b) => into(b, things, depth, every, 0.5), { strong: 1.05, delay: after }); }
   /** Put back where they were. */
-  back() { this.cue('soft', (b) => { b.play('creak', { hz: 700, to: 0.8, long: 0.06, gain: 0.7 }); b.play('pof', { delay: 0.1, pitch: 0.85, strong: 0.3 }); }, { strong: 0.3 }); }
+  back() { this.cue('soft', (b) => { b.play('creak', { hz: 700, to: 0.8, long: 0.06, gain: 0.7 }); b.play('pof', { delay: 0.1, pitch: 0.85, strong: 0.3 }); }, { strong: 0.5 }); }
   /** A basket full of one kind: its wicker lid, and done. */
-  done(after = 0) { this.cue('event', (b) => { b.play('knock', { pitch: 1.35, strong: 0.35, gain: 0.7, long: 0.06 }); b.play('rustle', { hz: 1500, long: 0.06, gain: 0.8 }); b.play('cleared', { delay: 0.1 }); }, { strong: 0.4, delay: after }); }
+  done(after = 0) { this.cue('event', (b) => { b.play('knock', { pitch: 1.35, strong: 0.35, gain: 0.7, long: 0.06 }); b.play('rustle', { hz: 1500, long: 0.06, gain: 0.8 }); b.play('cleared', { delay: 0.1 }); }, { strong: 0.6, delay: after }); }
   /** Endless: a whole board is sorted. Done twice over, with two hands for it. */
-  sorted(after = 0) { this.cue('event', (b) => { b.play('knock', { pitch: 1.35, strong: 0.35, gain: 0.7, long: 0.06 }); b.play('cleared', { delay: 0.1 }); for (const delay of [0.42, 0.56]) b.play('clap', { delay, strong: 0.6 }); b.play('golden', { delay: 0.42, gain: 0.6 }); }, { strong: 0.8, delay: after }); }
+  sorted(after = 0) { this.cue('event', (b) => { b.play('knock', { pitch: 1.35, strong: 0.35, gain: 0.7, long: 0.06 }); b.play('cleared', { delay: 0.1 }); for (const delay of [0.42, 0.56]) b.play('clap', { delay, strong: 0.6 }); b.play('golden', { delay: 0.42, gain: 0.6 }); }, { strong: 1, delay: after }); }
   /** A press that cannot be: one block, stopped at once. */
   wrong() { this.knock(); }
   /** The board cannot be won from here, and the way back has just lit up: a question, not a mistake. */

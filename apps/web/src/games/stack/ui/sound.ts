@@ -5,31 +5,31 @@ import { GameSound } from '../../kit/sound';
  * bars for a plank laid exactly, bells for the stars.
  */
 export class StackSound extends GameSound {
-  /** A plank let go: the clip opens, and the rope springs up. */
-  let() { this.cue('touch', (b) => { b.play('clack', { pitch: 0.85, strong: 0.3 }); b.play('rustle', { hz: 1500, delay: 0.015, long: 0.07, gain: 1.2 }); }, { strong: 0.2 }); }
+  /** A plank let go: the clip opens, small, for the plank lands a tenth of a second later. */
+  let() { this.cue('hum', (b) => b.play('clack', { pitch: 0.85, strong: 0.3, long: 0.03 }), { strong: 0.5 }); }
   /** Plank on plank, a little higher with every floor of ten; `cut`: then one stroke of the saw, and the piece that falls in the grass. */
   land(cut: boolean, floor = 0) {
     this.cue('touch', (b) => {
       const pitch = 0.74 + 0.022 * (floor % 10);
       b.play('step', { pitch: 0.9, strong: 0.6, gain: 1.6 }); b.play('knock', { pitch, strong: 0.7, gain: 1.2, long: 0.09 }); b.play('knock', { pitch: pitch * 1.9, strong: 0.3, gain: 0.45, delay: 0.003, long: 0.05 });
       if (cut) { b.play('gravel', { hz: 1500, delay: 0.05, long: 0.08, strong: 1, gain: 1.5 }); b.play('step', { delay: 0.35, pitch: 0.8, strong: 0.3, gain: 0.6 }); }
-    }, { strong: 0.95 });
+    }, { strong: 0.7 });
   }
   /** Exactly on top: the knock, clean, and its bar in octaves, a step higher with each in a row. */
   perfect(streak: number) {
     this.cue('gain', (b) => {
       b.play('step', { pitch: 0.9, strong: 0.7, gain: 6 }); b.play('knock', { pitch: 0.95, strong: 0.7, long: 0.08 });
-      b.play('marimba', { combo: streak, delay: 0.014, strong: 0.55, long: 0.19 }); b.play('marimba', { combo: streak, pitch: 0.5, delay: 0.014, strong: 0.35, gain: 0.12, long: 0.19 });
-    }, { strong: Math.min(0.85, 0.4 + 0.06 * streak) });
+      b.play('marimba', { combo: streak, delay: 0.014, strong: 0.55, long: 0.12 }); b.play('marimba', { combo: streak, pitch: 0.5, delay: 0.014, strong: 0.35, gain: 0.12, long: 0.12 });
+    }, { strong: Math.min(0.75, 0.3 + 0.06 * streak) });
   }
   /** The plank grows back: wood that stretches. */
   grow() { this.cue('event', (b) => { b.play('creak', { hz: 520, to: 1.7, long: 0.22, strong: 0.7 }); b.play('knock', { delay: 0.23, pitch: 1.3, strong: 0.4, gain: 0.8 }); }, { strong: 0.2, delay: 0.14 }); }
   /** A star on the tower. */
-  star() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.3, gain: 0.7 }); b.play('bell', { step: 7, delay: 0.014, strong: 0.4 }); b.play('bell', { step: 8, delay: 0.1, strong: 0.45 }); b.play('sparkle', { delay: 0.12, gain: 0.45 }); }, { strong: 0.3, delay: 0.06 }); }
+  star() { this.cue('gain', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.3, gain: 0.7 }); b.play('bell', { step: 7, delay: 0.014, strong: 0.4, long: 0.12 }); b.play('bell', { step: 8, delay: 0.09, strong: 0.45, long: 0.09 }); }, { strong: 0.6, delay: 0.03 }); }
   /** The shower of stars: small bells coming down, no two showers alike. */
-  feast() { this.cue('event', (b) => { [8, 7, 6, 5, 4].forEach((step, i) => b.play('bell', { step, delay: i * 0.1, strong: 0.35, gain: 1 - 0.08 * i, long: 0.3 })); b.play('sparkle', { delay: 0.05, gain: 0.5 }); }, { strong: 0.5, delay: 0.3 }); }
+  feast() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.4 }); [8, 7, 6, 5, 4].forEach((step, i) => b.play('bell', { step, delay: i * 0.1, strong: 0.35, gain: 1 - 0.08 * i, long: 0.2 })); b.play('sparkle', { delay: 0.05, gain: 0.5 }); }, { strong: 0.3, delay: 0.3 }); }
   /** A gift opens: string, paper, and what was in it. */
-  gift() { this.cue('event', (b) => { b.play('crack', { pitch: 1.2, strong: 0.2, gain: 0.5, long: 0.04 }); b.play('rustle', { hz: 550, delay: 0.02, long: 0.14, strong: 0.5, gain: 0.45 }); b.play('power', { delay: 0.16 }); }, { strong: 0.4 }); }
+  gift() { this.cue('event', (b) => { b.play('crack', { pitch: 1.2, strong: 0.2, gain: 0.5, long: 0.04 }); b.play('rustle', { hz: 550, delay: 0.02, long: 0.14, strong: 0.5, gain: 0.45 }); b.play('power', { delay: 0.16 }); }, { strong: 0.2 }); }
   /** A new, wider plank is laid on the bench. */
   plank() { this.cue('event', (b) => { b.play('knock', { pitch: 0.7, strong: 0.6 }); b.play('knock', { pitch: 0.8, delay: 0.09, strong: 0.4, gain: 0.7 }); b.tune('marimba', [0, 2], { delay: 0.17, every: 0.11, strong: 0.5 }); }, { strong: 0.3 }); }
   /** A plank misses: it brushes the edge, and falls in the grass far below, `falls` seconds later. */
@@ -51,12 +51,10 @@ export class StackSound extends GameSound {
   }
   /** The wind is on its way: one breath; it blows: round a corner, up and down. */
   gust(blowing: boolean) {
-    this.cue('call', (b) => {
-      if (!blowing) { b.play('whoosh', { hz: 440, to: 1.3, long: 0.26 }); return; }
-      b.play('whoosh', { hz: 400, to: 1.6, long: 0.38 }); b.play('whoosh', { hz: 640, to: 0.62, delay: 0.3, long: 0.38, gain: 0.9 }); b.play('rustle', { hz: 900, delay: 0.15, long: 0.3, gain: 0.4 });
-    }, { strong: blowing ? 0.3 : 0.1 });
+    if (!blowing) this.play('whoosh', { as: 'call', hz: 440, to: 1.3, long: 0.26, strong: 0.1 });
+    else this.cue('soft', (b) => { b.play('whoosh', { hz: 400, to: 1.6, long: 0.18 }); b.play('whoosh', { hz: 640, to: 0.62, delay: 0.14, long: 0.18, gain: 0.9 }); b.play('rustle', { hz: 900, delay: 0.08, long: 0.15, gain: 0.4 }); }, { strong: 0.5 });
   }
   marker() { this.mark(); }
   /** Ten floors: a landing. */
-  landing() { this.cue('event', (b) => { b.play('cleared'); b.play('clap', { delay: 0.3, strong: 0.6, gain: 0.9 }); }, { strong: 0.7, delay: 0.1 }); }
+  landing() { this.cue('event', (b) => { b.play('cleared'); b.play('clap', { delay: 0.3, strong: 0.6, gain: 0.9 }); }, { strong: 0.5, delay: 0.1 }); }
 }
