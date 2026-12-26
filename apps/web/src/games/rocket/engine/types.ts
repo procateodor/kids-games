@@ -10,8 +10,9 @@ import type { Difficulty, Mode, Text } from '../../kit/types';
 
 export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
-export type PowerKind = 'shield' | 'magnet' | 'double';
-export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'double'];
+/** `lantern` (D-253): burrs and buds open into flowers in its light, so what was kept clear of is now gone after. */
+export type PowerKind = 'shield' | 'magnet' | 'double' | 'lantern';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'double', 'lantern'];
 
 export type Goal =
   /** Fly `cells` along the course and land on the pad at its end. */
@@ -122,7 +123,8 @@ export interface Wind {
 
 export interface Item {
   id: number;
-  kind: 'firefly' | 'power';
+  /** A `star` falls from the sky in a long flight. */
+  kind: 'firefly' | 'power' | 'star';
   power?: PowerKind;
   x: number;
   y: number;
@@ -130,6 +132,15 @@ export interface Item {
   bornMs: number;
 }
 
+/** A bud that comes up beside the way when the lantern is taken, or a burr its light has opened: harmless, and a flower once open. */
+export interface Bloom {
+  id: number;
+  x: number;
+  y: number;
+  bornMs: number;
+  /** When it opened (sim ms); 0 = a bud still. */
+  openMs: number;
+}
 /** A ring to fly through: it counts when the rocket crosses its line inside it. */
 export interface Ring {
   id: number;
@@ -183,6 +194,12 @@ export interface GameState extends Body {
   winds: Wind[];
   items: Item[];
   rings: Ring[];
+  blooms: Bloom[];
+  /** Endless: how far along the stars fall next, how many are still to fall, when the next one does, and their own dice (the course is the same whenever they come). */
+  nextStarsAt: number;
+  starsLeft: number;
+  nextStarMs: number;
+  starDice: { rng: number };
   pad: Pad | null;
   /** The clear way through the course, as a line of points: the fireflies lie along it, and the autopilot flies it. */
   guide: Point[];
@@ -231,6 +248,11 @@ export type RocketEvent =
   | { type: 'ringMiss'; x: number; y: number }
   | { type: 'power'; power: PowerKind; x: number; y: number }
   | { type: 'powerEnd'; power: PowerKind }
+  /** A bud or a burr opened in the lantern's light. */
+  | { type: 'bloom'; x: number; y: number; points: number; multiplier: number }
+  /** Stars begin to fall; one was caught. */
+  | { type: 'starfall' }
+  | { type: 'star'; x: number; y: number; points: number; multiplier: number }
   | { type: 'bump'; x: number; y: number; speed: number }
   /** A shield broke, or (`spare`) one more chance forgave the crash (D-174). */
   | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }

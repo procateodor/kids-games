@@ -49,6 +49,9 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   white: string;
   danger: RGB;
   power: Record<PowerKind, string>;
+  /** What opens in the lantern's light: its leaves, and its petals' colours. */
+  leaf: string;
+  petals: readonly string[];
   /** The pad's deck: its two squares, and its flag. */
   check: readonly [string, string];
   flag: string;
@@ -149,7 +152,9 @@ export function readPalette(el: Element): Palette {
     burrSpike: rgb(dark ? mixRGB(hue.purple[700], BLACK, 0.1) : hue.purple[700]),
     white: '#ffffff',
     danger: hue.red[500],
-    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), double: rgb(hue.gold[600]) },
+    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), double: rgb(hue.gold[600]), lantern: rgb(mixRGB(hue.orange[500], BLACK, 0.14)) },
+    leaf: rgb(dark ? mixRGB(brand[700], brand[500], 0.4) : brand[500]),
+    petals: [rgb(hue.pink[500]), rgb(mixRGB(hue.purple[500], WHITE, 0.25)), rgb(mixRGB(hue.red[500], WHITE, 0.15))],
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
     flag: rgb(hue.red[500]),
     rockLight: rgb(mixRGB(rock, WHITE, dark ? 0.12 : 0.38)),

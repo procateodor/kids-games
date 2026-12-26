@@ -1,5 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
+import { ALL_POWERS } from './types';
 import type { GameConfig, GameState, Gate, JetEvent, PowerKind } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -39,10 +40,19 @@ export const KERB_BOUNCE = 0.45;
 /** Gates are made this far ahead of the car (past the edge of any screen), the first one this far from the start. */
 export const SPAWN_AHEAD = 24;
 export const FIRST_GATE = 13;
-export const POINTS = { berry: 10, golden: 50, gate: 5 } as const;
+export const POINTS = { berry: 10, golden: 50, gate: 5, splash: 25, star: 5 } as const;
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
-export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000 };
+export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000, jelly: 8000 };
+/** When the jelly is over nothing hits the car for so long: it may be inside a barrier. */
+export const JELLY_AFTER = 900;
+/** The star road: how long it is, how far apart two of them are and where the first is laid, how far apart its stars, and how it winds. */
+export const STAR_ROAD = { long: 30, every: 260, first: 110, stars: 1.5, wave: 1.15, turn: 4.6 } as const;
+/** Where the star road runs at `x`: from the last opening to the road's middle, winding about it. */
+export function starLine(r: { x0: number; x1: number; y: number }, x: number, width: number): number {
+  const u = clamp((x - r.x0) / 7, 0, 1);
+  return r.y + (width / 2 - r.y) * u + STAR_ROAD.wave * Math.sin((x - r.x0) / STAR_ROAD.turn) * u;
+}
 export const SLOW_FACTOR = 0.6;
 export const MAGNET_RADIUS = 2.6;
 /** After a shield breaks nothing can hit the car for this long. */
@@ -62,13 +72,13 @@ export function createGame(cfg: GameConfig): GameState {
     cfg, status: 'playing', cause: null,
     rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
     dist: 0, speed: cfg.speed.start, y: mid, vy: 0, a: 0, w: 0, left: false, right: false,
-    gates: [], rocks: [], items: [], nextId: 1,
+    gates: [], rocks: [], items: [], nextId: 1, starRoad: null, nextStarsAt: cfg.mode === 'endless' ? STAR_ROAD.first : Infinity,
     nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, middleOpen: false, asideTo: 1, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
     score: 0, berries: 0, passed: 0, hurt: 0, kerbs: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
-    power: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    power: { shield: 0, magnet: 0, slow: 0, double: 0, jelly: 0 },
+    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0, jelly: 0 },
     safeUntilMs: 0, spare: 0, fresh: true, ease: 0, calm: 0, lentMs: 0,
   };
 }
@@ -190,6 +200,22 @@ function nextPower(s: GameState): PowerKind {
   return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
 }
 
+/** The star road: no barrier and no rock on it, a winding line of stars painted along it, and a golden strawberry at its end. */
+function layStars(s: GameState) {
+  const { width } = s.cfg;
+  const x0 = s.prevGateX + 2;
+  const r = { x0, x1: x0 + STAR_ROAD.long, y: s.prevMid };
+  s.starRoad = r;
+  let x = x0 + 1;
+  for (; x < r.x1 - 1; x += STAR_ROAD.stars) s.items.push({ id: s.nextId++, kind: 'star', x, y: starLine(r, x, width), bornMs: s.timeMs });
+  s.items.push({ id: s.nextId++, kind: 'golden', x, y: starLine(r, x, width), bornMs: s.timeMs });
+  s.prevGateX = r.x1;
+  s.prevMid = starLine(r, r.x1, width);
+  s.middleOpen = true;
+  s.nextGateX = r.x1 + gapNow(s);
+  s.nextStarsAt = x0 + STAR_ROAD.every;
+}
+
 /**
  * The next gate: a barrier with one opening. The opening stands no further from the last one than the car can get
  * across in the room between the two, so every road can be driven; strawberries mark the way from one to the next.
@@ -304,6 +330,15 @@ function onRock(s: GameState, x: number, y: number, r: number): boolean {
   return Math.hypot(Math.max(0, Math.abs(cos * dx + sin * dy) - NOSE), Math.max(0, Math.abs(cos * dy - sin * dx) - FLANK)) < r;
 }
 
+/** A catch in the combo: the multiplier it earned. */
+function chain(s: GameState): number {
+  const multiplier = s.combo && s.timeMs <= s.comboUntilMs ? Math.min(MAX_MULTIPLIER, s.combo + 1) : 1;
+  s.combo = multiplier;
+  s.maxCombo = Math.max(s.maxCombo, multiplier);
+  s.comboUntilMs = s.timeMs + COMBO_MS;
+  return multiplier;
+}
+
 /** One step of the simulation. Returns what happened, for the picture and the sound. */
 export function tick(s: GameState): JetEvent[] {
   const ev: JetEvent[] = [];
@@ -313,8 +348,8 @@ export function tick(s: GameState): JetEvent[] {
   s.timeMs += STEP_MS;
 
   // power-ups that ran out, and a combo that did
-  for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
-    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
+  for (const p of ALL_POWERS) {
+    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; if (p === 'jelly') s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + JELLY_AFTER); ev.push({ type: 'powerEnd', power: p }); }
   }
   const was = s.pace;
   s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) * CALM_PACE[s.calm]! - was) * Math.min(1, DT * 4);
@@ -368,7 +403,7 @@ export function tick(s: GameState): JetEvent[] {
   }
   if (powerOn(s, 'magnet')) {
     for (const it of s.items) {
-      if (it.kind === 'power') continue;
+      if (it.kind === 'power' || it.kind === 'star') continue;
       const mx = s.dist - it.x;
       const my = s.y - it.y;
       const d = Math.hypot(mx, my);
@@ -380,9 +415,10 @@ export function tick(s: GameState): JetEvent[] {
   if (!s.spawnDone) {
     while (s.nextGateX - s.dist < SPAWN_AHEAD) {
       if (cfg.goal?.kind === 'distance' && s.nextGateX > cfg.goal.cells - 4) { s.spawnDone = true; break; }
-      spawnGate(s);
+      if (s.nextGateX >= s.nextStarsAt) layStars(s); else spawnGate(s);
     }
   }
+  if (s.starRoad && !s.starRoad.on && s.dist >= s.starRoad.x0) { s.starRoad.on = true; ev.push({ type: 'starRoad' }); }
 
   // gather
   const double = powerOn(s, 'double') ? 2 : 1;
@@ -399,10 +435,13 @@ export function tick(s: GameState): JetEvent[] {
       ev.push({ type: 'power', power: p, x: it.x, y: it.y });
       continue;
     }
-    const multiplier = s.combo && s.timeMs <= s.comboUntilMs ? Math.min(MAX_MULTIPLIER, s.combo + 1) : 1;
-    s.combo = multiplier;
-    s.maxCombo = Math.max(s.maxCombo, multiplier);
-    s.comboUntilMs = s.timeMs + COMBO_MS;
+    const multiplier = chain(s);
+    if (it.kind === 'star') {
+      const points = POINTS.star * multiplier * double;
+      s.score += points;
+      ev.push({ type: 'star', x: it.x, y: it.y, points, multiplier });
+      continue;
+    }
     const golden = it.kind === 'golden';
     const points = (golden ? POINTS.golden : POINTS.berry) * multiplier * double;
     s.score += points;
@@ -435,6 +474,14 @@ export function tick(s: GameState): JetEvent[] {
     ev.push({ type: 'crash', cause: 'obstacle', x, y }, { type: 'lose', cause: 'obstacle' });
     return true;
   };
+  // through something that is jelly now: points, and nothing is hurt
+  const splash = (x: number, y: number) => {
+    const multiplier = chain(s);
+    const points = POINTS.splash * multiplier * double;
+    s.score += points;
+    ev.push({ type: 'splash', x, y, points, multiplier });
+  };
+  const jelly = powerOn(s, 'jelly');
   for (let i = s.gates.length - 1; i >= 0; i--) {
     const g = s.gates[i]!;
     if (g.x < s.dist - 7) { s.gates.splice(i, 1); continue; }
@@ -448,6 +495,7 @@ export function tick(s: GameState): JetEvent[] {
       continue;
     }
     if (!inBarrier(s, g.x, g.lo, g.hi)) continue;
+    if (jelly) { g.passed = true; g.hole = s.y; s.passed++; splash(g.x, s.y); continue; }
     if (safe) { wait(); continue; }
     // through the barrier with a shield: the gate counts as passed, and nothing else can hit for a moment
     g.passed = true;
@@ -461,6 +509,7 @@ export function tick(s: GameState): JetEvent[] {
     if (r.passed) continue;
     if (r.x + r.r < s.dist - PLAYER.len / 2) { r.passed = true; continue; }
     if (!onRock(s, r.x, r.y, r.r)) continue;
+    if (jelly) { r.passed = true; r.burst = true; splash(r.x, r.y); continue; }
     if (s.timeMs < s.safeUntilMs) { wait(); continue; }
     r.passed = true;
     if (meet((r.x + s.dist) / 2, (r.y + s.y) / 2)) return ev;

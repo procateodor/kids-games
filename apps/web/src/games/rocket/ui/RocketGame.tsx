@@ -173,8 +173,11 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
         case 'ring': sound.ring(); setCheers((n) => n + 1); break;
-        case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'power': sound.power(); if (e.power === 'lantern') sound.lantern(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
+        case 'bloom': sound.bloom(e.multiplier); setCheers((n) => n + 1); break;
+        case 'star': sound.star(); setCheers((n) => n + 1); break;
+        case 'starfall': sound.starfall(); shout(t.starfall, 'super'); say(t.starfall, true); break;
         case 'shieldBreak': {
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;

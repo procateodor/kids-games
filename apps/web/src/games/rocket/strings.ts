@@ -21,6 +21,8 @@ export interface RocketStrings extends ShellStrings {
   stats: ShellStrings['stats'] & { fireflies: string };
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
+  /** Stars begin to fall in a long flight. */
+  starfall: string;
   softLanding: string;
   /** A flight against the clock that begins with help has more time (beside the chances, which the bar shows). */
   moreTime: string;
@@ -65,8 +67,10 @@ export const STRINGS: Record<Locale, RocketStrings> = {
       shield: { name: 'Scut', about: 'Te apără de un scaiete.' },
       magnet: { name: 'Magnet', about: 'Licuricii vin spre tine.' },
       double: { name: 'Puncte duble', about: 'Fiecare licurici valorează dublu.' },
+      lantern: { name: 'Felinar', about: 'Scaieții se deschid în flori.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
+    starfall: 'Cad stele!',
     softLanding: 'Aterizare lină!',
     moreTime: 'Ai mai mult timp!',
     combo: (m) => `Combo x${m}`,
@@ -107,8 +111,10 @@ export const STRINGS: Record<Locale, RocketStrings> = {
       shield: { name: 'Shield', about: 'Saves you from one burr.' },
       magnet: { name: 'Magnet', about: 'Fireflies come to you.' },
       double: { name: 'Double points', about: 'Every firefly is worth twice as much.' },
+      lantern: { name: 'Lantern', about: 'Burrs open into flowers.' },
     },
     shieldBroke: 'The shield saved you!',
+    starfall: 'Falling stars!',
     softLanding: 'Gentle landing!',
     moreTime: 'You have more time!',
     combo: (m) => `Combo x${m}`,

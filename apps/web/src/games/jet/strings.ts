@@ -22,6 +22,8 @@ export interface JetStrings extends ShellStrings {
   shieldBroke: string;
   /** After a bump on a level lost before (`ease` in engine/game.ts). */
   calmer: string;
+  /** The star road begins. */
+  starRoad: string;
   /** Past where the last endless run ended. */
   further: string;
   /** Endless at the classic and turbo pace: the first bump, when it comes in the first seconds. */
@@ -69,9 +71,11 @@ export const STRINGS: Record<Locale, JetStrings> = {
       magnet: { name: 'Magnet', about: 'Căpșunile vin spre tine.' },
       slow: { name: 'Încetinire', about: 'Totul merge mai încet.' },
       double: { name: 'Puncte duble', about: 'Fiecare căpșună valorează dublu.' },
+      jelly: { name: 'Jeleu', about: 'Treci prin porți și prin pietre.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
     calmer: 'Drumul se liniștește!',
+    starRoad: 'Drumul de stele!',
     further: 'Mai departe ca data trecută!',
     firstFree: 'Prima nu se pune!',
     combo: (m) => `Combo x${m}`,
@@ -113,9 +117,11 @@ export const STRINGS: Record<Locale, JetStrings> = {
       magnet: { name: 'Magnet', about: 'Strawberries come to you.' },
       slow: { name: 'Slow-mo', about: 'Everything moves slower.' },
       double: { name: 'Double points', about: 'Every strawberry is worth twice as much.' },
+      jelly: { name: 'Jelly', about: 'You go through gates and rocks.' },
     },
     shieldBroke: 'The shield saved you!',
     calmer: 'The road is calming down!',
+    starRoad: 'The star road!',
     further: 'Further than last time!',
     firstFree: 'The first one doesn’t count!',
     combo: (m) => `Combo x${m}`,

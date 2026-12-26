@@ -15,10 +15,12 @@ import type { Difficulty, Mode, Text } from '../../kit/types';
 
 export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
-export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double';
-export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double'];
+/** `jelly` (D-253): barriers and rocks are jelly for a while: driving into them is fun, and worth points. */
+export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double' | 'jelly';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double', 'jelly'];
 
-export type ItemKind = 'berry' | 'golden' | 'power';
+/** A `star` is painted on the star road. */
+export type ItemKind = 'berry' | 'golden' | 'power' | 'star';
 
 export type Goal =
   | { kind: 'distance'; cells: number }
@@ -116,6 +118,8 @@ export interface Gate {
   built?: number;
   wide?: number;
   shut?: boolean;
+  /** Where across the road the car went through it as jelly. */
+  hole?: number;
 }
 
 /** A rock lying on the road. */
@@ -126,6 +130,8 @@ export interface Rock {
   /** Its radius, in cells. */
   r: number;
   passed: boolean;
+  /** The car went through it as jelly. */
+  burst?: boolean;
 }
 
 export interface Item {
@@ -172,6 +178,9 @@ export interface GameState {
   rocks: Rock[];
   items: Item[];
   nextId: number;
+  /** Endless: the star road, from `x0` to `x1` with its middle at `y` as it begins, `on` once the car is there; and where the next one is laid. */
+  starRoad: { x0: number; x1: number; y: number; on?: boolean } | null;
+  nextStarsAt: number;
   /** Where the next gate will stand, and the last one with its opening's middle. */
   nextGateX: number;
   prevGateX: number;
@@ -221,6 +230,11 @@ export type JetEvent =
   | { type: 'kerb'; x: number; y: number }
   /** A shield broke, or (`spare`) one more chance forgave the crash (D-174), or (`first` as well) it came so early that it does not count. `calmer`: the run lets go a little from here (`ease` in game.ts). */
   | { type: 'shieldBreak'; x: number; y: number; spare?: boolean; first?: boolean; calmer?: boolean }
+  /** Through a barrier or a rock of jelly. */
+  | { type: 'splash'; x: number; y: number; points: number; multiplier: number }
+  /** The star road begins; a star of it was driven over. */
+  | { type: 'starRoad' }
+  | { type: 'star'; x: number; y: number; points: number; multiplier: number }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win' }
