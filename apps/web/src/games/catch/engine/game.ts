@@ -1,4 +1,4 @@
-import { rand, randInt } from '../../kit/rng';
+import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import type { FruitKind, GameConfig, GameEvent, GameState, Item, PowerKind, Variant } from './types';
 
@@ -60,7 +60,7 @@ export function createGame(cfg: GameConfig): GameState {
     input: { target: null, dir: 0 },
     score: 0, combo: 0, maxCombo: 0, caught: 0, kindCaught: 0, goldens: 0, missed: 0, rotten: 0, slips: 0, spare: 0, shield: 0,
     power: { wide: 0, magnet: 0, slow: 0, bounce: 0 }, stork: null,
-    wind: r.gusts ? 0 : r.wind, windTo: r.gusts ? 0 : r.wind, gustIn: r.gusts ? 150 : 0,
+    wind: r.gusts ? 0 : r.wind, windTo: r.gusts ? 0 : r.wind, gustIn: r.gusts ? 150 : 0, gusts: 0,
     plan: { nextT: 0, x: FIELD.w / 2, lastT: 0, n: 0, giftT: r.giftEvery * 36, waveT: -1, visitT: -1 },
     wave: 1, goalMet: false, extra: 0, powerUpsUsed: 0,
   };
@@ -135,6 +135,11 @@ export function hold(s: GameState, dir: number): void {
 
 const events: GameEvent[] = [];
 
+/** The seed of the `nth` thing of its sort (`what`), where two play at once: the same on both sides, whatever either child has done before. */
+const seedOf = (s: GameState, what: number, nth: number): number => (s.cfg.seed ^ Math.imul(nth + 1, 0x9e3779b1) ^ Math.imul(what, 0x85ebca6b)) | 0;
+/** Whose chance decides: the run's own, or that of the thing itself where two play at once. */
+const chanceOf = (s: GameState, what: number, nth: number): HasRng => (s.cfg.shared ? { rng: seedOf(s, what, nth) } : s);
+
 /** Endless: how far the waves have come (0 in a level, which keeps its pace). */
 const grown = (s: GameState): number => (s.cfg.grow ? Math.floor(s.plan.n / s.cfg.grow.every) : 0);
 /** The fall of a plain fruit now, in units a second. */
@@ -202,8 +207,8 @@ function pickKind(s: GameState): FruitKind {
   return kinds[randInt(s, kinds.length)] ?? 'apple';
 }
 
-/** Whether the basket has been left standing. */
-const idle = (s: GameState): boolean => s.step - s.movedAt > IDLE_STEPS;
+/** Whether the basket has been left standing. (Where two play at once the fruit falls the same for both, and nobody's basket moves it.) */
+const idle = (s: GameState): boolean => !s.cfg.shared && s.step - s.movedAt > IDLE_STEPS;
 
 /** A landing place a player can reach from the last one in the time between the two, and never the same place twice. */
 function pickX(s: GameState, landT: number, lo: number, hi: number): number {
@@ -249,6 +254,7 @@ function nextGroup(s: GameState): void {
   const r = s.cfg.rules;
   const p = s.plan;
   const g = s.cfg.grow;
+  if (s.cfg.shared) s.rng = seedOf(s, 1, p.n);
   const wave = !!g && p.n > 0 && p.n % g.every === 0;
   if (wave) {
     // the stork comes in the quiet, once the last fruit is down, and the wave waits for it
@@ -257,7 +263,8 @@ function nextGroup(s: GameState): void {
   }
   const gap = gapSteps(s);
   const lead = leadSteps(s);
-  const t0 = Math.max(p.nextT, s.t + lead);
+  // (for two, by the plan alone: slow time brings the one of them to it a part of a step later)
+  const t0 = Math.max(p.nextT, (s.cfg.shared ? 0 : s.t) + lead);
   if (s.cfg.clockSec > 0 && t0 > clockEnd(s) - 12) { p.nextT = Infinity; return; }
   if (wave) p.waveT = t0 - lead;
   const lo = landLo(s);
@@ -442,9 +449,10 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (r.gusts) {
     s.gustIn -= rate;
     if (s.gustIn <= 0) {
-      const dir = s.windTo === 0 ? (rand(s) < 0.5 ? -1 : 1) : rand(s) < 0.25 ? 0 : -Math.sign(s.windTo);
+      const by = chanceOf(s, 2, s.gusts++);
+      const dir = s.windTo === 0 ? (rand(by) < 0.5 ? -1 : 1) : rand(by) < 0.25 ? 0 : -Math.sign(s.windTo);
       s.windTo = dir * r.wind;
-      s.gustIn = Math.round((4 + 3 * rand(s)) * 60);
+      s.gustIn = Math.round((4 + 3 * rand(by)) * 60);
       events.push({ type: 'gust', dir });
     }
     const turn = 1.4 * DT * rate;
@@ -460,8 +468,9 @@ export function tick(s: GameState): readonly GameEvent[] {
   }
   if (p.visitT >= 0 && s.t >= p.visitT) {
     p.visitT = -1;
-    const dir = rand(s) < 0.5 ? -1 : 1;
-    s.stork = { x: dir > 0 ? -1.5 : FIELD.w + 1.5, dir, drop: 3 + 4 * rand(s) };
+    const by = chanceOf(s, 3, s.wave);
+    const dir = rand(by) < 0.5 ? -1 : 1;
+    s.stork = { x: dir > 0 ? -1.5 : FIELD.w + 1.5, dir, drop: 3 + 4 * rand(by) };
     events.push({ type: 'stork' });
   }
   if (s.stork) {

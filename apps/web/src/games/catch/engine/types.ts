@@ -81,6 +81,8 @@ export interface GameConfig {
   levelId: string;
   difficulty?: Difficulty;
   seed: number;
+  /** Two play at once, each with a basket of their own: at the same pace the same fruit falls for both, whatever either has caught. */
+  shared?: boolean;
   /** What the level asks (null in endless). */
   goal: Goal | null;
   /** The harvest's length in seconds: when the clock ends the level is won if the goal was met. 0: no clock, the level ends at its goal. */
@@ -152,6 +154,8 @@ export interface GameState {
   wind: number;
   windTo: number;
   gustIn: number;
+  /** Gusts so far. */
+  gusts: number;
   /**
    * The planner: when the next group lands, where and when the last fruit to go for lands, the groups made, when the
    * next gift is due, and when the next wave's first fruit shows (-1: none waits). `visitT`: when the stork is due (-1: it is not).

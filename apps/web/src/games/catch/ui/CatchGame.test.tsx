@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { DuelTurn, type Half } from '../../kit/duel';
 import { LEVELS } from '../engine/levels';
 import { CATCH_GAME_ID, CATCH_LAYOUT, CATCH_LEVELS, catchModule } from '../index';
 import { STRINGS, type BoardNow } from '../strings';
@@ -218,4 +219,33 @@ describe('the record of an endless run', () => {
   };
   test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
   test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
+});
+
+describe('two at once (kit/duel.ts)', () => {
+  test('tells the other half where its basket is after every step, and goes on however much is lost, with no number of chances', () => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const told: number[][] = [];
+    let start = () => {};
+    const half = {
+      side: 'left', friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
+      mine: (e: KeyboardEvent) => /^Key[QWEASD]$|^Space$/.test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+    } as unknown as Half;
+    render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how: null, bar: null, half }}><CatchGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    const go = (ms: number) => { for (let i = 0; i < ms; i += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    act(() => start());
+    go(4500);
+    // the arrows are the other child's
+    fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+    go(500);
+    expect(told.at(-1)).toEqual([5, 2.3]);
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyA' });
+    go(40_000);
+    expect(told.at(-1)![0]).toBeCloseTo(told.at(-1)![1]! / 2);
+    expect(told.every((n) => n.length === 2)).toBe(true);
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(screen.getByRole('img', { name: /^Culesul\. Coșul e în stânga\. .* Scor \d+\.$/ })).toBeInTheDocument();
+    expect(screen.queryByText(/greșeli rămase|Mai ai/)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });

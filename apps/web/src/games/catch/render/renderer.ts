@@ -1,6 +1,7 @@
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette, drawGlints, drawRays } from '../../kit/collectibles';
+import type { Ghost } from '../../kit/duel';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
@@ -82,6 +83,9 @@ export class CatchRenderer implements StageRenderer<Palette> {
   /** The basket's width as drawn: it springs to its real one. */
   private shownW = 0;
   private wideV = 0;
+
+  /** Whose basket it is, where two play at once: a ribbon round it in the child's colour. */
+  ribbon: { face: string; edge: string } | null = null;
 
   /** What those who live in the orchard see. */
   private readonly seen: Seen = { now: 0, still: false, x: 0, y: 0, joy: 0, gasp: false };
@@ -248,7 +252,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
     for (const side of [-1, 1]) this.sparks.burst(side < 0 ? this.x0 + u * 0.4 : this.x0 + this.fw - u * 0.4, this.ground, pal.golden, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
-  draw(s: GameState, alpha: number, now: number): void {
+  /** `other`: the child who plays in the other half of the screen (kit/duel.ts): where their basket is, and how wide. */
+  draw(s: GameState, alpha: number, now: number, other?: Ghost | null): void {
     if (s.cfg !== this.cfg) {
       this.cfg = s.cfg;
       this.place = placeOf(s.cfg);
@@ -268,6 +273,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
+    if (other) this.drawOther(ctx, other, lerp(s.basket.px, s.basket.x, alpha));
     this.shadows(ctx, s, alpha);
     if (s.power.bounce > 0) this.trampoline(ctx, s.power.bounce, now);
     if (s.stork) this.stork(ctx, s.stork, now);
@@ -317,6 +323,30 @@ export class CatchRenderer implements StageRenderer<Palette> {
 
     this.sparks.draw(ctx, dt);
     this.points.draw(ctx, now, clamp(u * 0.5, 13, 26), this.font, pal.popEdge, this.reducedMotion, this.x0, this.x0 + this.fw);
+  }
+
+  /** The other child's basket, with the top of the bear's head over it: on the grass, under all that falls and under the child's own. */
+  private drawOther(ctx: CanvasRenderingContext2D, g: Ghost, mine: number): void {
+    const { u, bh } = this;
+    const at = g.at(0);
+    const wide = g.now[1]!;
+    // (right behind the child's own it would not be seen: there it stands a little beside, towards the field's middle; and always a step further back, so that the two never look like one wide basket)
+    const beside = 0.55 * clamp01(1.3 - Math.abs(at - mine)) * clamp((FIELD.w / 2 - mine) * 3, -1, 1);
+    const w = wide * this.ux;
+    g.figure(ctx, this.sx(at + beside), this.rim - u * 0.3, w / 2 + u * 0.2, `basket ${wide.toFixed(2)}`, (c) => {
+      const rimH = Math.max(5, u * 0.24);
+      const foot = w * 0.4;
+      c.beginPath();
+      c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.lineTo(foot, bh * 0.75); c.quadraticCurveTo(foot, bh, foot - bh * 0.25, bh);
+      c.lineTo(-foot + bh * 0.25, bh); c.quadraticCurveTo(-foot, bh, -foot, bh * 0.75); c.closePath();
+      c.roundRect(-w / 2 - u * 0.07, -rimH * 0.45, w + u * 0.14, rimH, rimH / 2);
+      c.fill();
+      // (all of him would be the largest thing on the grass: he peeps out)
+      c.beginPath();
+      c.ellipse(0, 0, u * 0.68, u * 0.62, 0, Math.PI, 0);
+      for (const side of [-1, 1]) { c.moveTo(side * u * 0.52 + u * 0.24, -u * 0.52); c.arc(side * u * 0.52, -u * 0.52, u * 0.24, 0, TAU); }
+      c.fill();
+    });
   }
 
   /** The fruit out of the game: they fly, hop on the grass and fade (with reduced motion they lie where they fell). */
@@ -996,6 +1026,22 @@ export class CatchRenderer implements StageRenderer<Palette> {
         ctx.moveTo(px, mid - bh * 0.14); ctx.lineTo(px * 0.97, mid + bh * 0.16);
       }
       ctx.stroke();
+    }
+    if (this.ribbon) {
+      const wide = bh * 0.26;
+      const at = (y: number) => w / 2 - (w / 2 - foot) * ((y + bh) / bh);
+      const top = mid - wide / 2;
+      ctx.fillStyle = this.ribbon.face;
+      ctx.strokeStyle = this.ribbon.edge;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1, u * 0.05);
+      ctx.beginPath(); ctx.moveTo(-at(top), top); ctx.lineTo(at(top), top); ctx.lineTo(at(top + wide), top + wide); ctx.lineTo(-at(top + wide), top + wide); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // its bow
+      const k = bh * 0.34;
+      ctx.beginPath();
+      for (const side of [-1, 1]) { ctx.moveTo(0, mid); ctx.lineTo(side * k * 1.25, mid - k * 0.85); ctx.quadraticCurveTo(side * k * 1.6, mid, side * k * 1.25, mid + k * 0.85); ctx.closePath(); }
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, mid, k * 0.36, 0, TAU); ctx.fill(); ctx.stroke();
     }
     // the rim, and Martinel's paws on it
     slab(ctx, -w / 2 - u * 0.07, -bh - rimH * 0.45, w + u * 0.14, rimH, rimH / 2, t.rim.face, t.rim.edge, Math.max(1.5, rimH * 0.28));

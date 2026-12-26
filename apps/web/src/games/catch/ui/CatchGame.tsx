@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { Apple, ArrowLeftRight, ChevronsUp, CircleSlash, TimerOff, Umbrella } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
+import { useHalf } from '../../kit/duel';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -61,8 +62,8 @@ function readHud(s: GameState, t: CatchStrings): StandardHudState {
   };
 }
 
-/** The board in words: where the basket is, what lands next and on which side of it, and how the harvest stands. */
-function describe(s: GameState, paused: boolean, t: CatchStrings): string {
+/** The board in words: where the basket is, what lands next and on which side of it, and how the harvest stands. `counted`: mistakes end it, and what is left of them is told. */
+function describe(s: GameState, paused: boolean, t: CatchStrings, counted: boolean): string {
   const b = s.basket;
   let next: Item | null = null;
   let soonest = Infinity;
@@ -80,7 +81,7 @@ function describe(s: GameState, paused: boolean, t: CatchStrings): string {
     goal: s.cfg.goal,
     progress: s.cfg.goal ? Math.min(s.cfg.goal.n, progress(s)) : 0,
     timeLeft: clockLeft(s),
-    slipsLeft: slipsLeft(s),
+    slipsLeft: counted ? slipsLeft(s) : -1,
     score: s.score,
   };
   return t.boardLabel(now);
@@ -88,6 +89,8 @@ function describe(s: GameState, paused: boolean, t: CatchStrings): string {
 
 /** A finger down this long without moving is a hand at rest, not one that plays. */
 const RESTING_MS = 1000;
+/** Mistakes forgiven at any moment where two play at once. */
+const CHANCES = 9;
 
 /**
  * The Harvest („Culesul”, D-185): the kit's session (kit/session.ts) run on this game's engine, picture, words and
@@ -104,17 +107,24 @@ export function CatchGame(props: CatchGameProps) {
   const { sound, muted, toggleSound } = useGameSound((lvl) => new CatchSound(lvl));
   const looks = useLook('culesul', LOOKS);
   const session = useRef<Session<GameState, StandardHudState> | null>(null);
+  /** Two play at once, and this is one of the two (kit/duel.ts). */
+  const half = useHalf();
 
   const still = useStill();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new CatchRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new CatchRenderer(cv, pal), readPalette, (r) => { r.setLook(look); r.ribbon = half?.ink ?? null; });
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
-    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
+    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : { ...configForEndless(difficulty, seed), ...(half ? { shared: true } : {}) }),
     stepMs: STEP_MS,
-    tick,
+    tick: (s) => {
+      const events = tick(s);
+      // (whoever misses goes on all the same, as often as it takes: two fruit may land at once, and never all of these)
+      if (half) { s.spare = CHANCES; half.tell((n) => n.push(s.basket.x, s.basket.w)); }
+      return events;
+    },
     before: (s, pad) => {
       const held = session.current?.held;
       const keys = held ? (held('ArrowRight') || held('d') ? 1 : 0) - (held('ArrowLeft') || held('a') ? 1 : 0) : 0;
@@ -124,10 +134,10 @@ export function CatchGame(props: CatchGameProps) {
     bot: botMove,
     outcome: outcomeOf,
     emptyHud: EMPTY_STANDARD_HUD,
-    readHud: (s) => readHud(s, t),
+    readHud: (s) => ({ ...readHud(s, t), ...(half ? { lives: null, spare: 0 } : {}) }),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
-    describe: (s, paused) => describe(s, paused, t),
+    describe: (s, paused) => describe(s, paused, t, !half),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
     onRun: () => renderer.current?.reset(),
     onEvents: (events, s, now, io) => {
@@ -144,12 +154,14 @@ export function CatchGame(props: CatchGameProps) {
           case 'rotten': {
             if (e.shielded) { sound.shield(); io.shout(t.shielded, 'info'); io.say(t.shielded, true); break; }
             sound.rotten();
+            // (with no end to the chances there is none to count)
+            if (half) { io.shout(t.short.rotten(0), 'info'); break; }
             io.shout(e.spare ? t.shop.chanceUsed : t.short.rotten(e.left), e.spare ? 'super' : 'danger'); io.say(e.spare ? t.shop.chanceUsed : t.rottenCaught(e.left), true);
             break;
           }
           case 'miss': {
             sound.miss(e.kind);
-            if (!e.counted) break;
+            if (!e.counted || half) break;
             io.shout(e.spare ? t.shop.chanceUsed : t.short.missed(e.left), e.spare ? 'super' : 'danger'); io.say(e.spare ? t.shop.chanceUsed : t.missed(e.left), true);
             break;
           }
@@ -166,7 +178,7 @@ export function CatchGame(props: CatchGameProps) {
       }
     },
     onRecord: (now) => renderer.current?.record(now),
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     // the keys that move the basket are the game's: the page does not scroll under them
     onKeyDown: (e) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
