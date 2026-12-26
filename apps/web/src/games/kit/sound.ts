@@ -17,8 +17,8 @@ export type { CueName, CueOptions, Kind, PlayOptions, SoundName, TuneOptions } f
  * loudness beside the others of its cue. Two takes in a row are never the same.
  */
 export class GameSound extends Player {
-  /** What this moment (one step of the game) has to say: nothing yet, a power's end, or something bigger over it. */
-  private moment: 'free' | 'fade' | 'big' = 'free';
+  /** What this moment (one step of the game) has to say: 0 nothing yet, 1 a power's end, 2 something bigger over it. */
+  private moment = 0;
 
   protected override needs() { return 'game' as const; }
 
@@ -63,13 +63,9 @@ export class GameSound extends Player {
    * together it sounds once, and not at all when the run ends, a shield breaks or a new power comes in the same moment.
    */
   fade() {
-    if (this.moment !== 'free') return;
-    this.moment = 'fade';
-    queueMicrotask(() => {
-      if (this.moment !== 'fade') return;
-      this.moment = 'free';
-      this.play('fade');
-    });
+    if (this.moment) return;
+    this.moment = 1;
+    queueMicrotask(() => { if (this.moment === 1) { this.moment = 0; this.play('fade'); } });
   }
   /** Something touched that has nothing to do just now, and likes it: a chuckle by a small clay bird. */
   chuckle() { this.play('chuckle'); }
@@ -86,5 +82,5 @@ export class GameSound extends Player {
   /** A wish that cannot be: a soft knock on wood. It was heard, and that is as far as it goes; never a telling-off. */
   knock() { this.play('nudge'); }
   /** Something big happened on this step, so a power that ends with it says nothing: for a game that puts its own cue in place of a shared one. */
-  protected big() { this.moment = 'big'; queueMicrotask(() => { this.moment = 'free'; }); }
+  protected big() { this.moment = 2; queueMicrotask(() => { this.moment = 0; }); }
 }

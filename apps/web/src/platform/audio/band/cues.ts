@@ -65,7 +65,7 @@ export const CUES = {
   /** Gold, or anything rare: two bells up, and one more, very soft. A game puts its thing before it. */
   golden: ['event', 0.4, (b) => { b.tune('bell', [7, 8], { every: 0.07, strong: 0.4 }); b.play('bell', { step: 5, pitch: 2, delay: 0.15, strong: 0.2, gain: 0.35 }); }],
   /** A power gathered: a roll of three up the strings over a breath of seeds; then, 150 ms on, the power's own thing. */
-  power: ['event', 0.5, (b) => { b.tune('harp', [-2, 0, 3], { every: 0.055, strong: 0.5 }); b.play('shaker', { strong: 0.3, gain: 0.7 }); b.play('shaker', { delay: 0.11, strong: 0.6 }); }],
+  power: ['event', 0.5, (b) => { b.tune('harp', [-2, 0, 3], { every: 0.055, strong: 0.15 }); b.play('shaker', { strong: 0.3, gain: 0.55 }); b.play('shaker', { delay: 0.11, strong: 0.5, gain: 0.7 }); }],
   /** The powers many games have, each with its own thing after the roll (GameSound.power): two bits of iron that click together … */
   'power-magnet': ['event', 0.5, (b) => { b.play('power'); b.play('clack', { delay: 0.17, pitch: 0.95, strong: 0.3, gain: 1.2 }); b.play('clack', { delay: 0.215, pitch: 1.12, strong: 0.3, gain: 1.2 }); }],
   /** … a coat put round the shoulders … */
