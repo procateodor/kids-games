@@ -48,6 +48,8 @@ export interface CatchStrings extends ShellStrings {
   /** The same in a few letters, for the callout beside the bar (the long line is cut on a phone held sideways). */
   gustShort: (dir: number) => string;
   goalMet: string;
+  /** The long ones in a few words, for the callout over the board (one line on a phone, which cut them). */
+  short: { rotten: (left: number) => string; missed: (left: number) => string; goal: string };
   wave: (n: number) => string;
   waveStart: (n: number) => string;
   lost: Record<LostCause, { title: string; hint: string }>;
@@ -107,6 +109,11 @@ export const STRINGS: Record<Locale, CatchStrings> = {
     gust: (dir) => (dir > 0 ? 'Vântul bate spre dreapta' : dir < 0 ? 'Vântul bate spre stânga' : 'Vântul s-a oprit'),
     gustShort: (dir) => (dir > 0 ? 'Vânt →' : dir < 0 ? '← Vânt' : 'Fără vânt'),
     goalMet: 'Țintă atinsă! Culege mai departe.',
+    short: {
+      rotten: (left) => (left <= 0 ? 'Fruct stricat!' : `Fruct stricat! Mai ai ${left === 1 ? 'una' : left}.`),
+      missed: (left) => (left <= 0 ? 'Fruct scăpat!' : `Fruct scăpat! Mai ai ${left === 1 ? 'una' : left}.`),
+      goal: 'Țintă atinsă!',
+    },
     wave: (n) => `Valul ${n}`,
     waveStart: (n) => `Valul ${n}!`,
     lost: {
@@ -179,6 +186,11 @@ export const STRINGS: Record<Locale, CatchStrings> = {
     gust: (dir) => (dir > 0 ? 'The wind blows to the right' : dir < 0 ? 'The wind blows to the left' : 'The wind has dropped'),
     gustShort: (dir) => (dir > 0 ? 'Wind →' : dir < 0 ? '← Wind' : 'No wind'),
     goalMet: 'Goal reached! Keep picking.',
+    short: {
+      rotten: (left) => (left <= 0 ? 'Rotten fruit!' : `Rotten fruit! ${left} left.`),
+      missed: (left) => (left <= 0 ? 'Missed one!' : `Missed one! ${left} left.`),
+      goal: 'Goal reached!',
+    },
     wave: (n) => `Wave ${n}`,
     waveStart: (n) => `Wave ${n}!`,
     lost: {

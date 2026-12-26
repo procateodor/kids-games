@@ -141,22 +141,20 @@ export function CatchGame(props: CatchGameProps) {
           case 'rotten': {
             if (e.shielded) { sound.shield(); io.shout(t.shielded, 'info'); io.say(t.shielded, true); break; }
             sound.rotten();
-            const words = e.spare ? t.shop.chanceUsed : t.rottenCaught(e.left);
-            io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
+            io.shout(e.spare ? t.shop.chanceUsed : t.short.rotten(e.left), e.spare ? 'super' : 'danger'); io.say(e.spare ? t.shop.chanceUsed : t.rottenCaught(e.left), true);
             break;
           }
           case 'miss': {
             sound.miss();
             if (!e.counted) break;
-            const words = e.spare ? t.shop.chanceUsed : t.missed(e.left);
-            io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
+            io.shout(e.spare ? t.shop.chanceUsed : t.short.missed(e.left), e.spare ? 'super' : 'danger'); io.say(e.spare ? t.shop.chanceUsed : t.missed(e.left), true);
             break;
           }
           case 'bounce': sound.bounce(); break;
           case 'stork': sound.stork(); io.shout(t.stork, 'info'); io.say(t.stork, true); break;
           case 'melon': sound.melon(); io.shout(t.melon, 'gold'); io.cheer(); break;
           case 'gust': sound.gust(); io.shout(t.gustShort(e.dir), 'info'); io.say(t.gust(e.dir)); break;
-          case 'goal': sound.goal(); io.shout(t.goalMet, 'super'); io.say(t.goalMet, true); io.cheer(); break;
+          case 'goal': sound.goal(); io.shout(t.short.goal, 'super'); io.say(t.goalMet, true); io.cheer(); break;
           case 'more': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'wave': sound.wave(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
           case 'won': sound.win(); break;
