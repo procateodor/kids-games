@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { FIELD, createGame, tick } from '../engine/game';
@@ -127,5 +128,40 @@ describe('the Wall’s picture', () => {
     s.bricks = [];
     const dashes = (status: 'playing' | 'won') => { s.status = status; calls.length = 0; r.draw(s, 1, 5000); return calls.filter(([k, [v]]) => k === 'setLineDash' && (v as unknown as number[]).length > 0).length; };
     expect(dashes('playing')).toBeGreaterThan(dashes('won'));
+  });
+});
+
+describe('the other child’s paddle, where two play at once', () => {
+  it('is one faint figure a frame, laid down before all that moves in the child’s own play, and under the look of its width alone', () => {
+    const { r, canvas, calls } = make();
+    r.resize(512, 600, 1);
+    const s = createGame(configForEndless('calm', 3));
+    for (let i = 0; i < 400; i++) tick(s);
+    const looks: string[] = [];
+    const now = [2, 2.8];
+    const ghost: Ghost = {
+      now, was: now, share: 1, at: (i) => now[i]!, shape: () => {}, band: () => {}, mark: () => {},
+      figure: (ctx, _x, _y, reach, look, paint) => { calls.push(['ghost', [reach]]); looks.push(look); ctx.save(); paint(ctx); ctx.restore(); },
+    };
+    const drawn = (g: Ghost | null) => { calls.length = 0; r.draw(s, 1, 5000, g); return calls.map(([k, v]) => `${k} ${v.map((n) => (typeof n === 'number' ? n.toFixed(2) : '')).join()}`); };
+    r.reducedMotion = true;
+    drawn(null);
+    const alone = drawn(null);
+    const two = drawn(ghost);
+    const at = two.findIndex((c) => c.startsWith('ghost'));
+    expect(two.filter((c) => c.startsWith('ghost'))).toHaveLength(1);
+    // the rest of the picture is as it was, and the ground is all that lies under the figure
+    const after = alone.length - (two.length - two.indexOf('restore ', at) - 1);
+    expect(two.slice(0, at)).toEqual(alone.slice(0, at));
+    expect(two.slice(two.indexOf('restore ', at) + 1)).toEqual(alone.slice(after));
+    expect(after).toBe(at);
+    // wherever it goes it is the same picture; only its width makes another
+    now[0] = 7.3;
+    drawn(ghost);
+    now[1] = 4.2;
+    drawn(ghost);
+    expect(looks[1]).toBe(looks[0]);
+    expect(looks[2]).not.toBe(looks[0]);
+    expect(canvas.width).toBeGreaterThan(0);
   });
 });

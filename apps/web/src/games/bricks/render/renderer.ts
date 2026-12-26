@@ -1,5 +1,6 @@
 import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import type { Ghost } from '../../kit/duel';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
@@ -62,6 +63,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
   private readonly rings: Ring[] = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, r: 1, color: '', born: 0 }));
   private readonly balls6: Seen[] = Array.from({ length: MAX_BALLS }, () => ({ dx: 0, dy: 0, flatAt: -1e9, across: false, n: 0, at: 0, xs: new Float32Array(TAIL), ys: new Float32Array(TAIL), ox: -99, oy: -99 }));
   private readonly dice = new Dice(5);
+  /** Whose paddle it is, where two play at once: a band at each end of it in the child's colour. */
+  band: { face: string; edge: string } | null = null;
   /** What floats between the wall and the paddle; the ball meets it on its way (air.ts). */
   private readonly air = new Air();
   /** The foot of the wall as last drawn (when the last block is gone, the air is as it was). */
@@ -286,7 +289,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
     for (const side of [-1, 1]) this.sparks.burst(side < 0 ? x0 + u * 0.4 : x0 + (FIELD.w - 0.4) * ux, y0 + FIELD.h * u, pal.gold.face, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
-  draw(s: GameState, alpha: number, now: number): void {
+  /** `other`: the child who plays in the other half of the screen (kit/duel.ts): where their paddle is, and how wide. */
+  draw(s: GameState, alpha: number, now: number, other?: Ghost | null): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); this.stale = true; }
     const { surface: sf, pal } = this;
@@ -320,6 +324,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 1;
     }
 
+    if (other) this.drawOther(ctx, other);
     const low = lowest(s);
     if (low >= 0) this.foot = footOf(low);
     this.air.step(place, this.foot, now, dt, this.reducedMotion);
@@ -1002,6 +1007,16 @@ export class BricksRenderer implements StageRenderer<Palette> {
     }
   }
 
+  /** The other child's paddle, and nothing else of theirs: a second ball would be taken for the child's own. */
+  private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
+    const { unit: u } = this;
+    const wide = g.now[1]!;
+    const w = wide * this.unitX;
+    const h = PADDLE.h * u + Math.max(2, u * 0.1);
+    // (just under the way of the child's own: side by side at one height the two looked like one wide paddle, and one behind the other was not seen)
+    g.figure(ctx, g.at(0) * this.unitX, (PADDLE.y + 0.5) * u + h / 2, w / 2, `plank ${wide.toFixed(2)}`, (c) => { c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill(); });
+  }
+
   private paddle(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number, dt: number): void {
     const { unit: u, pal } = this;
     const x = lerp(s.paddle.px, s.paddle.x, alpha) * this.unitX;
@@ -1038,6 +1053,14 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 1;
     }
     this.plank(ctx, x, y, w, h, lip - dip);
+    if (this.band) {
+      ctx.fillStyle = this.band.face;
+      ctx.strokeStyle = this.band.edge;
+      ctx.lineWidth = Math.max(1, u * 0.045);
+      ctx.beginPath();
+      for (const side of [-1, 1]) ctx.rect(x + side * (w / 2 - h * 0.9) - h * 0.36, y, h * 0.72, h);
+      ctx.fill(); ctx.stroke();
+    }
     ctx.restore();
   }
 

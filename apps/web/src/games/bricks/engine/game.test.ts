@@ -551,3 +551,47 @@ describe('endless and its boosts', () => {
     expect(s).toMatchObject({ status: 'lost', cause: 'wall' });
   });
 });
+
+describe('the walls two share', () => {
+  const walls = (pace: 'calm' | 'turbo', shared: boolean, used: number) => {
+    const s = createGame({ ...configForEndless(pace, 4711), shared });
+    const seen: string[] = [];
+    for (let n = 0; n < 9; n++) {
+      seen.push(s.bricks.map((b) => (b ? `${b.kind[0]}${b.kind[1]}${b.hue}` : '.')).join(' '));
+      // (the one has used up more of its own chance than the other)
+      s.rng ^= used;
+      s.bricks.fill(null);
+      s.left = 0;
+      tick(s);
+    }
+    return seen;
+  };
+  it('are the same for both, wall after wall, whatever either has done, and at every pace', () => {
+    const [a, b] = [walls('calm', true, 0), walls('turbo', true, 777)];
+    expect(new Set(a).size).toBeGreaterThan(6);
+    expect(b).toEqual(a);
+  });
+  it('and one child alone has walls of their own chance', () => {
+    const [a, b] = [walls('calm', false, 0), walls('calm', false, 777)];
+    expect(b[0]).toBe(a[0]);
+    expect(b.slice(1)).not.toEqual(a.slice(1));
+  });
+  it('the magpie comes from the same side at the same moment, with the same gift', () => {
+    const visits = (used: number) => {
+      const s = createGame({ ...configForEndless('calm', 5), shared: true });
+      const seen: string[] = [];
+      for (let i = 0; i < 60 * 150; i++) {
+        s.rng ^= used;
+        s.balls = [];
+        s.spare = 2;
+        // (a ball right on her basket as she crosses the middle)
+        if (s.guest && !s.guest.given && Math.abs(s.guest.x - 5) < 0.1) fly(s, s.guest.x, s.guest.y + 0.35, 0, -1, 0.1);
+        for (const e of tick(s)) if (e.type === 'guest') seen.push(`${i} ${s.guest!.dir} ${e.given ? s.drops.map((d) => d.kind).join() : ''}`);
+        s.drops = [];
+      }
+      return seen;
+    };
+    expect(visits(0).length).toBeGreaterThan(5);
+    expect(visits(777)).toEqual(visits(0));
+  });
+});
