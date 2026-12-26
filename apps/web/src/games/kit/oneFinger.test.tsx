@@ -30,6 +30,7 @@ vi.mock('../match/engine/game', told('swipe', 'tapCell'));
 vi.mock('../tidy/engine/game', told('lift', 'dropInto'));
 vi.mock('../snake/engine/game', told('queueTurn'));
 vi.mock('../blocks/engine/game', told('place'));
+vi.mock('../words/engine/game', told('tap', 'submit'));
 vi.mock('../runner/engine/game', async (original: () => Promise<Record<string, unknown>>) => { const real = await told('act')(original); const f = real.act as (...a: unknown[]) => unknown; return { ...real, act: (...a: unknown[]) => { asked.push(String(a[1])); return f(...a); } }; });
 const take = () => log.splice(0);
 /** What was asked of the Dash, by name. */
@@ -233,6 +234,101 @@ describe('a palm beside the finger', () => {
     expect(take()).toHaveLength(2);
     move(el, 1, 280, 300);
     expect(take()).toEqual([expect.stringMatching(/^swipe/)]);
+  });
+});
+
+describe('a tap that wanders, and two hands (D-273)', () => {
+  const cancel = (el: Element, id: number, x: number, y: number) => fireEvent.pointerCancel(el, p(id, x, y));
+  /** Where a press lifts something, and where one, with it in hand, puts it into a container. */
+  const tidy = async () => {
+    const el = await open('camara');
+    let thing: [number, number] | null = null;
+    for (let y = 80; y < 420 && !thing; y += 20) for (let x = 20; x < 380 && !thing; x += 20) { down(el, 9, x, y); up(el, 9, x, y); if (take().some((c) => c.startsWith('lift'))) thing = [x, y]; }
+    fireEvent.keyDown(window, { key: 'Backspace' });
+    take();
+    return { el, thing: thing!, bin: [100, 590] as [number, number] };
+  };
+
+  test('Tidy: a press that wandered 14 pixels leaves its thing lifted, and the next tap puts it in; taken away by the system it does not', async () => {
+    const { el, thing: [x, y], bin } = await tidy();
+    down(el, 1, x, y); move(el, 1, x + 14, y); cancel(el, 1, x + 14, y);
+    take();
+    down(el, 1, ...bin); up(el, 1, ...bin);
+    expect(take()).toEqual([]);
+    down(el, 1, x, y); move(el, 1, x + 14, y); up(el, 1, x + 14, y);
+    take();
+    down(el, 1, ...bin);
+    expect(take()).toEqual([expect.stringMatching(/^dropInto/)]);
+  });
+
+  test.each([['first', [1, 2]], ['last', [2, 1]]] as const)('Tidy: one hand takes the thing, the other taps its container, the thing’s finger lifting %s', async (_, order) => {
+    const { el, thing, bin } = await tidy();
+    down(el, 1, ...thing);
+    take();
+    down(el, 2, ...bin);
+    expect(take()).toEqual([]);
+    for (const id of order) up(el, id, ...(id === 1 ? thing : bin));
+    expect(take()).toEqual([expect.stringMatching(/^dropInto/)]);
+  });
+
+  test('Tidy: a palm that rests on a container puts nothing in', async () => {
+    const { el, thing, bin } = await tidy();
+    down(el, 1, ...thing);
+    down(el, 2, ...bin);
+    move(el, 2, bin[0], bin[1] - 40);
+    take();
+    up(el, 2, bin[0], bin[1] - 40);
+    expect(take()).toEqual([]);
+  });
+
+  test('Patches: a tap that wandered takes the patch in hand; two hands plant it', async () => {
+    const el = await open('peticele', 4500, 'u2-4');
+    const l = layoutFor(390, 600);
+    const at = l.slots[0]!;
+    const [x, y] = [at.x + at.w / 2, at.y + at.h / 2];
+    down(el, 1, x, y); move(el, 1, x + 14, y); up(el, 1, x + 14, y);
+    // (weeds stand about the plot: a tap where the patch does not fit leaves it in hand)
+    const plot: Array<[number, number]> = [];
+    for (let py = 60; py < 420; py += 40) for (let px = 40; px < 380; px += 40) plot.push([px, py]);
+    const planted = (tap: (at: [number, number]) => void) => plot.some((to) => { tap(to); pass(300); return take().some((c) => c.startsWith('place')); });
+    expect(planted((to) => { down(el, 1, ...to); up(el, 1, ...to); })).toBe(true);
+    pass(1500);
+    const next = l.slots[1]!;
+    const lie = [next.x + next.w / 2, next.y + next.h / 2] as const;
+    // (one hand on the patch, the other on the plot, and the first to land is the first to lift; one in hand already would be put back)
+    expect(planted((to) => { down(el, 1, ...lie); down(el, 2, ...to); up(el, 1, ...lie); up(el, 2, ...to); })).toBe(true);
+  });
+
+  test('Orchard: 12 pixels are a swipe, a flick too; the second thumb’s tap counts though the first has lifted', async () => {
+    const el = await open('livada');
+    down(el, 1, 195, 300); take(); move(el, 1, 206, 300);
+    expect(take()).toEqual([]);
+    move(el, 1, 208, 300);
+    expect(take()).toEqual([expect.stringMatching(/^swipe .* 1 0$/)]);
+    up(el, 1, 208, 300);
+    pass(1500);
+    take();
+    down(el, 1, 195, 300); down(el, 2, 330, 300); up(el, 1, 195, 300);
+    take();
+    up(el, 2, 330, 300);
+    expect(take()).toEqual([expect.stringMatching(/^tapCell/)]);
+  });
+
+  test.each([['first', [1, 2]], ['last', [2, 1]]] as const)('Words: two thumbs in turn, both letters are taken, the one that landed first lifting %s', async (_, order) => {
+    await (await import('../words/ui/table')).fetchTable('en');
+    const el = await open('cuvintel');
+    const letters = new Map<string, [number, number]>();
+    for (let y = 150; y < 600; y += 30) for (let x = 20; x < 380 && letters.size < 2; x += 30) {
+      down(el, 9, x, y); up(el, 9, x, y);
+      const got = take().find((c) => c.startsWith('tap'));
+      if (got && !letters.has(got)) letters.set(got, [x, y]);
+      fireEvent.keyDown(window, { key: 'Backspace' });
+    }
+    take();
+    const [a, b] = [...letters.values()] as [[number, number], [number, number]];
+    down(el, 1, ...a); down(el, 2, ...b);
+    for (const id of order) up(el, id, ...(id === 1 ? a : b));
+    expect(take()).toEqual([...letters.keys()]);
   });
 });
 
