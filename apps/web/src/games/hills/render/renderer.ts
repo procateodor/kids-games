@@ -8,6 +8,7 @@ import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../eng
 import { drawBody, drawWheel, type CarLook } from './car';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
+import { balloonSign, drawBalloons, drawRainbow } from './surprises';
 import { Trail } from '../../kit/trail';
 import { HAND, type FirstKeys } from '../../kit/firstKeys';
 import { Milestones, drawFlag } from '../../kit/milestone';
@@ -87,6 +88,7 @@ export class HillsRenderer {
   /** Where the last endless run ended a friend waits in this one (0: nobody), and when he was passed. */
   private letGoAt = -Infinity;
   private letGoFrom = 0;
+  private rainbow: GameState['rainbow'] = null;
   private waits = 0;
   private metAt = -Infinity;
   private readonly feel: Feeling = { now: 0, still: false, joy: 0, gasp: false };
@@ -414,6 +416,7 @@ export class HillsRenderer {
     this.stamps.use(cell, this.dpr, pal);
     this.drawFar(now);
     drawBehind(ctx, this.stamps, this.place, cell, this.cam + this.x0 / cell, this.cam + this.x1 / cell, (x) => this.sx(x), (x) => this.sy(groundAt(land, x)), this.reducedMotion ? 0 : now);
+    this.rainbow = s.rainbow;
     this.drawLand(land, now);
     this.drawMark(land, now);
     this.drawWaiting(land, now);
@@ -854,13 +857,16 @@ export class HillsRenderer {
       }
     }
 
+    const bow = this.rainbow;
+    if (bow && this.sx(bow.x1) > this.x0 - cell * 2 && this.sx(bow.x0) < this.x1 + cell * 2) drawRainbow(ctx, pal, bow.x0, bow.x1, (x) => this.sx(x), (x) => this.sy(groundAt(land, x)), cell, this.reducedMotion ? 0 : now);
+
     // what grows on the grass (not on mud, not on the arrows): tufts and stems in one path, then the flowers' heads
     const step = 0.92;
     const g0 = Math.floor((this.cam + this.x0 / cell) / step) - 1;
     const share = this.place === 1 ? 0.42 : this.place === 2 ? 0.2 : 0.16;
     const grows = (k: number): number => {
       const wx = k * step + noise(k * 7 + 3) * step * 0.8;
-      return wx < land.x0 + 0.5 || (land.patches.length && surfaceAt(land, wx)) ? NaN : wx;
+      return wx < land.x0 + 0.5 || (this.rainbow && wx > this.rainbow.x0 - 1 && wx < this.rainbow.x1 + 1) || (land.patches.length && surfaceAt(land, wx)) ? NaN : wx;
     };
     const breeze = (k: number) => (this.reducedMotion ? 0 : Math.sin(now / 620 + k * 0.8) * 0.13);
     ctx.strokeStyle = pal.tuft;
@@ -986,7 +992,7 @@ export class HillsRenderer {
     ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob(now, it.id, still) * cell * 0.05);
     if (it.kind === 'power') {
       ctx.rotate(sway(now, it.id, still) * 1.3);
-      this.sprites.drawToken(ctx, 0, 0, cell * 0.36, it.power!, pal.power[it.power!], pal.white);
+      this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'balloon' ? 0.4 : 0.36), it.power === 'balloon' ? balloonSign : it.power!, pal.power[it.power!], pal.white);
     } else {
       ctx.rotate(sway(now, it.id, still));
       drawGatherable(ctx, this.sprites, 'acorn', 'plain', 0, 0, cell * 0.3, now, it.id, still);
@@ -1026,12 +1032,20 @@ export class HillsRenderer {
       this.spawn(this.wheel.x + dir * 0.2, this.wheel.y + CAR.wheelR * 0.8, dir * (1.2 + this.rand() * 1.4), -0.5 - this.rand() * 1.1, 300 + this.rand() * 240, mud ? 0.07 + this.rand() * 0.04 : 0.08 + this.rand() * 0.06, mud ? pal.mudSpot : pal.dust, 0.06, mud ? 9 : 0);
     }
 
-    const safe = live && s.timeMs < s.safeUntilMs;
+    const floats = live && s.lift ? s.power.balloon - s.timeMs : 0;
+    const safe = live && !floats && s.timeMs < s.safeUntilMs;
     const cx = this.sx(b.x);
     const cy = this.sy(b.y);
     ctx.save();
     // (while it cannot be lost after a rescue it is see-through, coming and going softly)
     if (safe) ctx.globalAlpha = this.reducedMotion ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
+    if (floats) {
+      ctx.save();
+      ctx.translate(cx, cy - cell * 0.5);
+      const open = this.reducedMotion ? 1 : clamp01((s.timeMs - s.powerFrom.balloon) / 320);
+      drawBalloons(ctx, pal, cell, floats, this.reducedMotion ? 0 : clamp(-b.vx * 0.05 + s.pedal * 0.06, -0.5, 0.5), this.reducedMotion ? 1 : easeOutBack(open), this.reducedMotion ? 0 : now / 1000);
+      ctx.restore();
+    }
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(b.a);

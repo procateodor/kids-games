@@ -23,6 +23,8 @@ export interface HillsStrings extends ShellStrings {
   jump: string;
   /** On the top of a range of hills in an endless run. */
   summit: string;
+  /** The car comes to a rainbow hill. */
+  rainbow: string;
   /** Past where the last endless run ended. */
   further: string;
   /** The car stands on its tail because of the gas, or on its nose because of the brake: which one to let go. */
@@ -71,10 +73,12 @@ export const STRINGS: Record<Locale, HillsStrings> = {
       shield: { name: 'Scut', about: 'Te întoarce o dată pe roți.' },
       magnet: { name: 'Magnet', about: 'Ghindele vin spre tine.' },
       double: { name: 'Puncte duble', about: 'Fiecare ghindă valorează dublu.' },
+      balloon: { name: 'Baloane', about: 'Plutești peste dealuri.' },
     },
     shieldBroke: 'Scutul te-a pus pe roți!',
     jump: 'Săritură!',
     summit: 'Ai ajuns pe culme!',
+    rainbow: 'Curcubeul!',
     further: 'Mai departe ca data trecută!',
     letGo: { gas: 'Lasă gazul!', brake: 'Lasă frâna!' },
     steadier: 'Mașina e mai stabilă!',
@@ -117,10 +121,12 @@ export const STRINGS: Record<Locale, HillsStrings> = {
       shield: { name: 'Shield', about: 'Puts you back on your wheels once.' },
       magnet: { name: 'Magnet', about: 'Acorns come to you.' },
       double: { name: 'Double points', about: 'Every acorn is worth twice as much.' },
+      balloon: { name: 'Balloons', about: 'You float over the hills.' },
     },
     shieldBroke: 'The shield put you back on your wheels!',
     jump: 'Jump!',
     summit: 'You are at the top!',
+    rainbow: 'The rainbow!',
     further: 'Further than last time!',
     letGo: { gas: 'Let go of the gas!', brake: 'Let go of the brake!' },
     steadier: 'A steadier car!',
