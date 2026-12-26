@@ -566,7 +566,9 @@ test('on a small phone the games’ names and the medals’ counts are whole', a
   const lines = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((el) => {
     const r = document.createRange();
     r.selectNodeContents(el);
-    return { words: el.textContent!.trim(), lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size };
+    // (a line starts lower than the one before by most of its height; a number in a box of its own only by a pixel)
+    const tops = [...r.getClientRects()].sort((x, y) => x.top - y.top);
+    return { words: el.textContent!.trim(), lines: tops.filter((x, i) => !i || x.top - tops[i - 1]!.top > x.height / 2).length };
   }));
   await page.goto('/jocuri/');
   for (const width of [390, 375, 360, 320]) {
@@ -579,6 +581,9 @@ test('on a small phone the games’ names and the medals’ counts are whole', a
   const counts = (await lines('[data-next-medal] .tabular-nums')).filter((x) => x.words.includes('/'));
   expect(counts.length).toBeGreaterThan(0);
   expect(counts.filter((x) => x.lines > 1)).toEqual([]);
+  // (and the measure does see a count that breaks)
+  await page.addStyleTag({ content: '[data-next-medal] .tabular-nums > span { width: 1ch }' });
+  expect((await lines('[data-next-medal] .tabular-nums')).some((x) => x.lines > 1)).toBe(true);
 });
 
 test('the adults’ pages begin at one height, and the leaf stands level with the way back', async ({ page }) => {

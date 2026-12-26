@@ -30,8 +30,12 @@ test('a medal just won is told once, in three seconds, and the page takes presse
   const from = Date.now();
   await expect(moment).toHaveCSS('pointer-events', 'none', { timeout: 4000 });
   const play = page.locator('[data-today] [data-pad-start]');
-  const at = (await play.boundingBox())!;
-  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[data-pad-start]'), [at.x + at.width / 2, at.y + at.height / 2])).toBe(true);
+  // (where the key is and what a finger would meet there, read in one step: the page may still settle)
+  expect(await play.evaluate((key) => {
+    const r = key.getBoundingClientRect();
+    const met = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return key.contains(met) ? 'the key' : `${Math.round(r.top)}: ${met?.outerHTML.slice(0, 200)}`;
+  })).toBe('the key');
   await expect(moment).toHaveCount(0);
   // (3 and what a busy machine takes)
   expect(Date.now() - from).toBeLessThan(4500);
