@@ -20,6 +20,8 @@ export function SignUp() {
   const over = back.kind === 'device' && !!(state as { over?: boolean } | null)?.over;
   // (who is in already has an account; the trial one may still become an account of one's own)
   const [inAlready] = useState(() => !over && back.open()?.trial === false);
+  // (as the page opens: once the account is made, the line came up for the moment before the page left)
+  const [others] = useState(() => !over && (back.kind === 'server' || back.state() === 'locked'));
   const [accepted, setAccepted] = useState({ terms: false, privacy: false });
   const { asks } = back;
   const sender = useSend((v) => ({
@@ -51,7 +53,7 @@ export function SignUp() {
           </Field>
         ))}
       </Form>
-      {!over && (back.kind === 'server' || back.state() === 'locked') && <Line text={t.create.have} to="/cont/autentificare" link={t.signIn.title} />}
+      {others && <Line text={t.create.have} to="/cont/autentificare" link={t.signIn.title} />}
     </Sheet>
   );
 }

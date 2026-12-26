@@ -7,6 +7,7 @@ import {
   Button, Character, Kbd, KbdGroup, SegmentedControl, SegmentedControlItem, SpeechBubble, cn, type Pose,
 } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { themeChosen } from '@/platform/settings/theme';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
@@ -146,7 +147,7 @@ export function Bar({ onNavigate, still }: { onNavigate?(): void; still: boolean
           </SegmentedControl>
           {/* below 1280 px the dark key lives in Settings (its look), so the bar and its tabs fit; motion is only in Settings */}
           <Button variant="quiet" size="icon-sm" className={cn('max-xl:hidden', BAR_KEY)} aria-label={t('welcome.themeDark')} aria-pressed={dark}
-            onClick={() => set('theme', dark ? 'light' : 'dark')}>
+            onClick={() => { themeChosen(); set('theme', dark ? 'light' : 'dark'); }}>
             {dark ? <Sun /> : <Moon />}
           </Button>
           {/* the settings are a menu under the gear with nested menus (product owner) */}
@@ -183,8 +184,7 @@ function SearchField() {
     <button type="button" onClick={press} onPointerEnter={preloadCommands} data-pressed={coming} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
       className={cn('flex shrink-0 items-center gap-2 rounded-lg border-2 text-small font-bold outline-offset-2',
         'max-xl:pressable max-xl:face-quiet max-xl:size-10 max-xl:justify-center max-xl:border-(--neutral-edge) max-xl:after:absolute max-xl:after:-inset-x-1 max-xl:after:top-0 max-xl:after:-bottom-2',
-        'xl:h-(--control-sm) xl:w-52 xl:border-b-4 xl:border-border-strong xl:bg-input xl:px-3 xl:text-muted-foreground xl:transition-colors xl:hover:border-subtle',
-        'xl:active:mt-0.5 xl:active:h-[calc(var(--control-sm)-2px)] xl:active:border-b-2 xl:data-[pressed=true]:mt-0.5 xl:data-[pressed=true]:h-[calc(var(--control-sm)-2px)] xl:data-[pressed=true]:border-b-2')}>
+        'xl:h-[calc(var(--control-sm)-2px)] xl:w-52 xl:slab-key xl:bg-input xl:px-3 xl:text-muted-foreground xl:hover:[--rim:var(--subtle)]')}>
       <Search aria-hidden className="size-6 shrink-0 xl:size-4 xl:stroke-[2.75]" />
       <span className="max-xl:sr-only">{t('commands.button')}</span>
       <KbdGroup aria-hidden className="ml-auto max-xl:hidden [@media(pointer:coarse)]:hidden"><Kbd>{mac ? '⌘' : 'Ctrl'}</Kbd><Kbd>K</Kbd></KbdGroup>

@@ -99,6 +99,10 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
  */
 export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', action, className, ...props }: DailyQuestCardProps) {
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
+  // claimed here, just now: „Primită” keeps the key's height, or everything under the quest jumped up under the finger
+  // (D-276). Come upon already claimed, the row is as low as its words
+  const [offered, setOffered] = React.useState(false);
+  if (status === 'ready' && onClaim && !offered) setOffered(true);
   return (
     <div data-slot="daily-quest" data-status={status} className={cn('py-3', className)} {...props}>
       <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
@@ -122,7 +126,7 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
             <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
           )}
           {status === 'claimed' && (
-            <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
+            <p className={cn('flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]', offered && 'min-h-(--control-md)')}>
               <Check aria-hidden /> {claimedLabel}
             </p>
           )}
