@@ -90,8 +90,8 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     goalBadge: (hero) => `Prima victorie: o insignă pentru ${hero}. Trei stele: încă una.`,
     goalJoins: (hero) => `După victorie, ${hero} vine în echipă.`,
     goalShort: 'Voie bună',
-    starAllUp: 'Nimeni nu se așază să se odihnească',
-    controlsKeys: 'Săgețile și Enter așază echipa (B: cea mai bună echipă). În meci, 1–5 sau Space aprind scânteile, A e auto, S e viteza.',
+    starAllUp: 'Nimeni nu obosește de tot',
+    controlsKeys: 'Săgețile și Enter așază echipa (B: cea mai bună echipă). În meci, 1–5 sau Spațiu aprind scânteile, A e auto, S e viteza.',
     controlsTouch: 'Trage eroii pe grilă sau atinge eroul, apoi locul. În meci, atinge portretul care strălucește.',
     floor: (n) => `Etajul ${n}`,
     starLeft: (n) => `Timp pentru a treia stea: ${n}`,
@@ -152,7 +152,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     advice: {
       hero: 'Tabăra îți oferă un erou la alegere: ia-l în echipă.',
       star: (hero, to, badges, have) => `Ridică prietenia cu ${hero} la ${to} stele: ${roCount(badges, 'insignă', 'insigne')}, ai ${have}.`,
-      talent: (points, have) => `Ia un talent din magazinul taberei: ${roCount(points, 'punct de talent', 'puncte de talent')}, ai ${have}.`,
+      talent: (points, have) => `Ia un talent din prăvălia taberei: ${roCount(points, 'punct de talent', 'puncte de talent')}, ai ${have}.`,
       level: (to, coins, have) => `Urcă echipa la nivelul ${to}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
       gear: (role, coins, have) => `Ia echipament mai bun pentru ${role}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
       replay: (stage, coins) => `Etapa „${stage}” îți dă cei mai mulți bănuți când o joci din nou: ${coins}.`,
@@ -161,7 +161,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     },
     intro: {
       rivals: 'Mofturoșii de aici', team: 'Echipa ta', power: 'Puterea echipei', recommended: 'recomandat', weak: 'Echipa e sub puterea recomandată.',
-      camp: 'Tabăra', campAbout: 'Echipa, echipamentul și magazinul', coins: (n) => roCount(n, 'bănuț', 'bănuți'), tower: 'Urci cu echipa ta, etaj după etaj. Voia bună rămâne de la un etaj la altul.',
+      camp: 'Tabăra', campAbout: 'Echipa, echipamentul și prăvălia', coins: (n) => roCount(n, 'bănuț', 'bănuți'), tower: 'Urci cu echipa ta, etaj după etaj. Voia bună rămâne de la un etaj la altul.',
     },
     gave: { coins: (n) => `+${roCount(n, 'bănuț', 'bănuți')}` },
     stats: { ...shell.ro.stats, coins: 'Bănuți' },

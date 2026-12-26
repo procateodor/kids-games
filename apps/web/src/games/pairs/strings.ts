@@ -87,7 +87,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
     swaps: 'Din când în când, două cărți își schimbă locul.',
     starPairs: 'Găsește toate perechile',
     starMistakes: (n) => (n === 1 ? 'Cel mult o greșeală' : `Cel mult ${roCount(n, 'greșeală', 'greșeli')}`),
-    controlsKeys: 'Săgețile aleg o carte, Enter sau Spațiu o întoarce (ori clic pe carte). Escape pentru pauză.',
+    controlsKeys: 'Săgețile aleg o carte, Enter sau Spațiu o întoarce (ori clic pe carte). P pune pauză.',
     controlsTouch: 'Atinge o carte ca să o întorci.',
     hud: {
       ...shell.ro.hud,
@@ -160,7 +160,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
     swaps: 'Now and then two cards trade places.',
     starPairs: 'Find every pair',
     starMistakes: (n) => `At most ${enCount(n, 'mistake', 'mistakes')}`,
-    controlsKeys: 'The arrows choose a card, Enter or Space turns it (or click the card). Escape to pause.',
+    controlsKeys: 'The arrows choose a card, Enter or Space turns it (or click the card). P pauses.',
     controlsTouch: 'Tap a card to turn it.',
     hud: {
       ...shell.en.hud,

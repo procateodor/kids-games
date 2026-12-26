@@ -62,7 +62,7 @@ describe('HowManyGame', () => {
     expect(document.querySelector(`[data-game="${HOWMANY_GAME_ID}"]`)).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Coșul cu trepte' })).toBeInTheDocument();
     expect(screen.getByText('5 pași cu numere de la 2 la 5.')).toBeInTheDocument();
-    expect(screen.getByText('Nu e niciun ceas și nimic nu se pierde: numără în voie.')).toBeInTheDocument();
+    expect(screen.getByText('Fără ceas: numără în voie.')).toBeInTheDocument();
     expect(screen.getByText(levelById('u2-5')!.tip!.ro)).toBeInTheDocument();
     expect(screen.getByText('Termină nivelul')).toBeInTheDocument();
     expect(screen.getByText('Cel mult 3 încercări greșite')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('HowManyGame', () => {
     render(<HowManyGame mode="adventure" levelId="u4-3" locale="en" onExit={() => {}} onFinish={() => {}} seed={5} />);
     expect(screen.getByRole('dialog', { name: 'What Comes Next?' })).toBeInTheDocument();
     expect(screen.getByText('5 steps with numbers from 1 to 7.')).toBeInTheDocument();
-    expect(screen.getByText('There is no clock and nothing can be lost: take your time.')).toBeInTheDocument();
+    expect(screen.getByText('No clock: take your time.')).toBeInTheDocument();
     expect(screen.getByText('Finish the level')).toBeInTheDocument();
     expect(screen.getByText('2 wrong tries at most')).toBeInTheDocument();
     expect(screen.getByText('4 of 5 steps at the first try')).toBeInTheDocument();

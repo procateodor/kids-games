@@ -23,7 +23,7 @@ describe('MatchGame', () => {
     render(<MatchGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Trei la rând' })).toBeInTheDocument();
     expect(screen.getByText('Fă 300 de puncte.')).toBeInTheDocument();
-    expect(screen.getByText('Ai 12 mutări. Nu e niciun ceas: gândește-te în voie.')).toBeInTheDocument();
+    expect(screen.getByText('Ai 12 mutări, fără ceas.')).toBeInTheDocument();
     expect(screen.getByText('Fă 450 de puncte')).toBeInTheDocument();
     expect(screen.getByText('Termină cu cel puțin 4 mutări rămase')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Livada. Ladă de 6 pe 6. 12 mutări. Țintă: puncte: 0 din 300. Scor 0.' })).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('MatchGame', () => {
     expect(screen.getByText('Clear all the leaves.')).toBeInTheDocument();
     expect(screen.getByText('Break 3 little crates.')).toBeInTheDocument();
     expect(screen.getByText('Pick 12 apples.')).toBeInTheDocument();
-    expect(screen.getByText('You have 56 moves. There is no clock: take your time.')).toBeInTheDocument();
+    expect(screen.getByText('You have 56 moves and no clock.')).toBeInTheDocument();
     expect(screen.getByText('Finish with at least 15 moves left')).toBeInTheDocument();
   });
 

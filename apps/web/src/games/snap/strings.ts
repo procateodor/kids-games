@@ -84,7 +84,7 @@ export const STRINGS: Record<Locale, SnapStrings> = {
     starStreak: (n) => `Reușește de ${n} ori la rând din prima încercare`,
     starSlips: (n) => (n ? `Fă cel mult ${roCount(n, 'scăpare', 'scăpări')}` : 'Nu face nicio scăpare'),
     controlsTouch: 'Trage de un capăt în jos sau în sus. Ori folosește butonul: o atingere îndoaie puțin, ținut apăsat îndoaie tare.',
-    controlsKeys: 'Trage cu mausul de un capăt. Sau Spațiu: o apăsare scurtă îndoaie puțin, ținut apăsat îndoaie tare. Săgețile aleg partea sau bunătatea. P pune pauză.',
+    controlsKeys: 'Trage cu mouse-ul de un capăt. Sau Spațiu: o apăsare scurtă îndoaie puțin, ținut apăsat îndoaie tare. Săgețile aleg partea sau bunătatea. P pune pauză.',
     push: 'Îndoaie: apasă scurt pentru puțin, ține apăsat pentru tare',
     slipsLeft: 'scăpări rămase',
     thing: { grisina: 'Grisina', ciocolata: 'Ciocolata', biscuit: 'Biscuitul', covrig: 'Covrigul uscat', creanga: 'Creanga uscată', scoarta: 'Coaja de mesteacăn', pastaie: 'Păstaia', morcov: 'Morcovul', telina: 'Țelina', turture: 'Țurțurele', gheata: 'Gheața subțire', baston: 'Bastonul dulce', turta: 'Turta dulce', verde: 'Crenguța verde', nuia: 'Nuiaua', lumina: 'Bețișorul de lumină', creta: 'Creta', lut: 'Placa de lut', paste: 'Spaghetele', aluna: 'Aluna' },

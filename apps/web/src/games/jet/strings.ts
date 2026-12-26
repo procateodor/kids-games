@@ -59,7 +59,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
     controlsKeys: 'Săgeata stânga (sau A) pornește motorul din stânga, care întoarce mașina spre dreapta; săgeata dreapta (sau D) pe cel din dreapta. Un motor ținut apăsat o tot întoarce: îndreapt-o cu celălalt. Săgeata sus (sau W): amândouă. Spațiu: pauză.',
-    controlsTouch: 'Ține apăsat în stânga pentru motorul din stânga, care întoarce mașina spre dreapta, și în dreapta pentru celălalt. Un motor ținut apăsat o tot întoarce: îndreapt-o cu celălalt. Amândouă: drept înainte, mai repede.',
+    controlsTouch: 'Ține apăsat în stânga: mașina se întoarce spre dreapta. În dreapta: spre stânga. Amândouă: drept înainte, mai repede.',
     hud: { ...shell.ro.hud, berries: 'Căpșuni', powers: 'Puteri active' },
     lost: {
       obstacle: { title: 'Bum! Un obstacol.', hint: 'Motorul din stânga întoarce mașina spre dreapta. Apasă-l scurt, apoi îndreapt-o cu celălalt: un motor ținut apăsat o duce în barieră.' },
@@ -105,7 +105,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
     controlsKeys: 'The left arrow (or A) fires the left thruster, which turns the car to the right; the right arrow (or D) fires the right one. A thruster held keeps turning it: straighten it with the other. The up arrow (or W): both. Space: pause.',
-    controlsTouch: 'Hold the left side for the left thruster, which turns the car to the right, and the right side for the other. A thruster held keeps turning it: straighten it with the other. Both: straight on, faster.',
+    controlsTouch: 'Hold the left side: the car turns to the right. The right side: to the left. Both: straight on, faster.',
     hud: { ...shell.en.hud, berries: 'Strawberries', powers: 'Active power-ups' },
     lost: {
       obstacle: { title: 'Bonk! An obstacle.', hint: 'The left thruster turns the car to the right. Tap it, then straighten with the other: a thruster held takes the car into the barrier.' },

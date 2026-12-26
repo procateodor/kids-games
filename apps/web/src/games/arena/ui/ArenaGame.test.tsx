@@ -55,7 +55,7 @@ describe('ArenaGame', () => {
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={() => {}} hearts={4} />);
     const panel = screen.getByRole('dialog', { name: 'Primii pași' });
     expect(within(panel).getByText(/^Liga 1/)).toBeInTheDocument();
-    expect(within(panel).getByText(/^Împinge rivalul de pe buștean sau obosește-l până ridică steagul alb\.$/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Împinge rivalul de pe buștean sau obosește-l de tot\.$/)).toBeInTheDocument();
     expect(within(panel).getByText('Nu lăsa echilibrul să scadă sub o treime')).toBeInTheDocument();
     expect(within(panel).getByText(/^Câștigă în cel mult \d+ ture$/)).toBeInTheDocument();
     expect(within(panel).getByText(/^Rival: /)).toBeInTheDocument();

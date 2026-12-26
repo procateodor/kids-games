@@ -85,12 +85,12 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     game: 'Isteții',
     goal: (need, n) => `Răspunde corect la cel puțin ${need} din ${roCount(n, 'întrebare', 'întrebări')}.`,
     goalShort: 'Întrebări',
-    noClock: 'Nu e niciun ceas: gândește-te în voie.',
+    noClock: 'Fără ceas: gândește-te în voie.',
     helps: (h) => (h.length === 0 ? null : h.length === 1
-      ? 'Ai un ajutor, o singură dată: „Jumătate” scoate două răspunsuri greșite.'
-      : 'Ai două ajutoare, fiecare o singură dată: „Jumătate” și „Părerea unui prieten”.'),
+      ? 'Un ajutor, o dată: „Jumătate” scoate două răspunsuri greșite.'
+      : 'Două ajutoare, fiecare o singură dată.'),
     spark: {
-      rule: (n) => `${n} răspunsuri corecte la rând îți dau o scânteie: când nu nimerești, mai alegi o dată.`,
+      rule: (n) => `${n} corecte la rând: o scânteie, adică încă o alegere când greșești.`,
       held: 'Ai o scânteie: încă o alegere', got: 'Ai o scânteie!', used: 'Scânteia: mai alege!',
     },
     golden: {
@@ -156,12 +156,12 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     game: 'Bright Sparks',
     goal: (need, n) => `Answer at least ${need} of ${enCount(n, 'question', 'questions')} right.`,
     goalShort: 'Questions',
-    noClock: 'There is no clock: take your time.',
+    noClock: 'No clock: take your time.',
     helps: (h) => (h.length === 0 ? null : h.length === 1
-      ? 'You have one help, to use once: "Half" takes away two wrong answers.'
-      : 'You have two helps, each to use once: "Half" and "A friend\'s hint".'),
+      ? 'One help, once: "Half" takes away two wrong answers.'
+      : 'Two helps, each to use once.'),
     spark: {
-      rule: (n) => `${n} right answers in a row give you a spark: when you miss, you choose once more.`,
+      rule: (n) => `${n} right in a row: a spark, one more choice when you miss.`,
       held: 'You have a spark: one more choice', got: 'You have a spark!', used: 'The spark: choose again!',
     },
     golden: {

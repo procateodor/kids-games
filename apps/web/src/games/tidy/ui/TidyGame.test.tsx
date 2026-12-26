@@ -91,8 +91,8 @@ describe('TidyGame', () => {
     render(<TidyGame mode="adventure" levelId="u4-7" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: TIDY_LEVELS.find((l) => l.id === 'u4-7')!.title.en })).toBeInTheDocument();
     expect(screen.getByText(/^Put \d+ things away where they belong\.$/)).toBeInTheDocument();
-    expect(screen.getByText('Things ride the shelf. What you miss comes round again, but counts as a slip.')).toBeInTheDocument();
-    expect(screen.getByText('Golden things: three times the points.')).toBeInTheDocument();
+    expect(screen.getByText('Things ride the shelf. What you miss counts as a slip.')).toBeInTheDocument();
+    expect(screen.getByText('Golden things: triple points.')).toBeInTheDocument();
     expect(screen.getByText(/^Score \d+ points$/)).toBeInTheDocument();
     expect(screen.getByText('3 slips at most')).toBeInTheDocument();
     expect(board()).toMatch(/^The pantry\. Round 1 of \d\. The labels ask for: 1: .+; 2: .+\. \d+ things left on the moving shelf\. Score 0\.$/);

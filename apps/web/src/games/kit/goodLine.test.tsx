@@ -68,3 +68,14 @@ it('a friend cheers over a level won, as one is sad over a level lost (the card 
   expect(friend.getAttribute('role')).not.toBe('img');
   expect(friend.querySelector('svg') ?? friend).toBeInstanceOf(SVGElement);
 });
+
+it('the friend of a result has room over their ears for the hop: the card scrolls, and what goes past its top is cut', () => {
+  const { unmount } = render(won());
+  const over = () => document.querySelector('[role="dialog"] [data-slot="character"], [role="dialog"] svg')!.getAttribute('class') ?? '';
+  expect(over()).toMatch(/max-sm:mt-1/);
+  expect(over()).not.toMatch(/(^|[\s:])-mt-/);
+  unmount();
+  render(<Endless t={t} stars={3} score={10} xp={5} newBest best={4} still onRetry={() => {}} onExit={() => {}} />);
+  expect(over()).toMatch(/max-sm:mt-1/);
+  expect(over()).not.toMatch(/(^|[\s:])-mt-/);
+});

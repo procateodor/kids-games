@@ -23,7 +23,7 @@ describe('MolesGame', () => {
     expect(screen.getByText('Fă 140 de puncte')).toBeInTheDocument();
     expect(screen.getByText('Pierde cel mult un morcov')).toBeInTheDocument();
     // no friends come to the first rounds, so their rule is not said yet
-    expect(screen.queryByText(/Pe prieteni nu-i atinge:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nu atinge prietenii:/)).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Grădina: 4 vizuini, 2 pe 2. Nimic afară. 5 morcovi. Scor 0.' })).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
@@ -52,7 +52,7 @@ describe('MolesGame', () => {
     render(<MolesGame mode="adventure" levelId="u2-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Garden Party' })).toBeInTheDocument();
     expect(screen.getByText('Tickle 24 moles.')).toBeInTheDocument();
-    expect(screen.getByText('Do not tap the friends: at the third one tapped, the round stops.')).toBeInTheDocument();
+    expect(screen.getByText('Do not tap the friends: at the third, the round stops.')).toBeInTheDocument();
     expect(screen.getByText('One mistake at most (a carrot taken or a friend tapped)')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'The garden: 9 burrows, 3 by 3. Nothing out. 5 carrots. Score 0.' })).toBeInTheDocument();
   });
@@ -172,7 +172,7 @@ describe('the Moles’ words', () => {
 
   test('count in good Romanian and English', () => {
     expect(STRINGS.ro.goal({ kind: 'count', n: 20 })).toBe('Gâdilă 20 de cârtițe.');
-    expect(STRINGS.ro.goal({ kind: 'score', n: 1200 })).toBe('Fă 1200 de puncte.');
+    expect(STRINGS.ro.goal({ kind: 'score', n: 1200 })).toBe('Fă 1.200 de puncte.');
     expect(STRINGS.en.goal({ kind: 'gold', n: 1 })).toBe('Tickle 1 golden mole.');
     expect(STRINGS.ro.stolen(1)).toContain('unul singur');
     expect(STRINGS.en.stolen(3)).toBe('A carrot taken! 3 left.');

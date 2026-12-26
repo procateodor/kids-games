@@ -59,7 +59,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     starDrops: (n) => `Adună ${roCount(n, 'picătură', 'picături')}`,
     starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
-    controlsKeys: 'Apasă Spațiu (sau săgeata sus, ori clic) și Nori urcă puțin; altfel coboară singur. Escape pentru pauză.',
+    controlsKeys: 'Apasă Spațiu (sau săgeata sus, ori clic) și Nori urcă puțin; altfel coboară singur. P pune pauză.',
     controlsTouch: 'Atinge ecranul și Nori urcă puțin; altfel coboară singur.',
     hud: { ...shell.ro.hud, drops: 'Picături', powers: 'Puteri active' },
     lost: {
@@ -105,7 +105,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     starDrops: (n) => `Gather ${enCount(n, 'raindrop', 'raindrops')}`,
     starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
-    controlsKeys: 'Press Space (or the up arrow, or click) and Nori climbs a little; otherwise he sinks by himself. Escape to pause.',
+    controlsKeys: 'Press Space (or the up arrow, or click) and Nori climbs a little; otherwise he sinks by himself. P pauses.',
     controlsTouch: 'Tap the screen and Nori climbs a little; otherwise he sinks by himself.',
     hud: { ...shell.en.hud, drops: 'Raindrops', powers: 'Active power-ups' },
     lost: {

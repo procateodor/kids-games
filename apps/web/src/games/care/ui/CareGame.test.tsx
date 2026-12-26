@@ -48,7 +48,7 @@ describe('CareGame', () => {
     render(<CareGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Big Evening' })).toBeInTheDocument();
     expect(screen.getByText('Look after 4 friends: 27 spots in all.')).toBeInTheDocument();
-    expect(screen.getByText('After the bath, give what they wish for: the little cloud shows it.')).toBeInTheDocument();
+    expect(screen.getByText('After the bath, give what the little cloud shows.')).toBeInTheDocument();
     expect(screen.getByText(/^The sun sets in \d+ seconds\. After sunset the bath simply goes on\.$/)).toBeInTheDocument();
     expect(screen.getByText('Finish before the sun sets')).toBeInTheDocument();
     expect(screen.getByText('2 wrong picks at most')).toBeInTheDocument();

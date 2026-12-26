@@ -231,14 +231,14 @@ export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
  * column's edge stands at the top of the second, where there is room. With the text much enlarged (`dense:`) there is one
  * column, and the name and the goal come first in it, before a chooser of the runner's or the like.
  */
-const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
+const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
   'short:block short:columns-2 short:dense:flex short:dense:flex-col short:dense:items-stretch! short:gap-3 short:dense:gap-0 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
 /**
  * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
  * as the panel, its cards two by two. (As the second of two columns its cards lay one under another: a phone on its side
  * showed two and a half of them beside a column that was empty, and scrolled for the rest.)
  */
-const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2',
+const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2',
   '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:block [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:columns-2 [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:gap-3',
   '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*]:break-inside-avoid [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*+*]:mt-3');
 
@@ -257,7 +257,7 @@ export function IntroFrame({ labelledBy, describedBy, children, foot, shop = fal
   if (useContext(DuelTurn)) return <div hidden>{children}{foot}</div>;
   return (
     <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : !first} sudden="start">
-      <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
+      <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 low:gap-2 short:gap-2', CARD)}>
         {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
         <div ref={parts} className={cn('-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] [scrollbar-width:thin]', MORE)}>
           <div data-first={first && ''} className={shop ? SHOP_PARTS : first ? '' : PARTS}>{children}</div>
@@ -293,7 +293,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
 /** What to do: the goal (and the time, when there is a limit), each with its own sign. */
 export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
   return (
-    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading dense:-order-1 max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
+    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading dense:-order-1 max-sm:p-3 low:gap-1 low:py-2 low:text-small short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6 low:[&_svg]:size-5">
       {/* each sign is as tall as a line of the words, so it sits level with the first line when the goal wraps */}
       {lines.map((l, i) => (
         <li key={i} className="flex items-start gap-3">
@@ -308,7 +308,7 @@ export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
 /** A line about what is new in the level. */
 export function IntroTip({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text short:py-2">
+    <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text low:py-2 short:py-2">
       {/* the sign is as tall as a line of the words, so it sits level with the first line whether there is one or three */}
       <span aria-hidden className="flex h-[1lh] shrink-0 items-center [&>svg]:size-5"><Lightbulb /></span>
       <span>{children}</span>
@@ -316,15 +316,15 @@ export function IntroTip({ children }: { children: ReactNode }) {
   );
 }
 
-/** The stars, one line each: a star, then what it asks. */
+/** The stars, one line each: a star, then what it asks (on a phone the stars say what they are; their name is for a screen reader). */
 export function StarRows({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div className="grid gap-2">
-      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
-      <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small short:gap-1.5 short:px-3 short:py-2 short:text-small">
+      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{title}</p>
+      <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small low:gap-1 low:py-2 short:gap-1.5 short:px-3 short:py-2 short:text-small">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-3">
-            <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon className="size-7 shrink-0 max-sm:size-6 short:size-6" /></span>
+            <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon className="size-7 shrink-0 max-sm:size-6 low:size-5 short:size-6" /></span>
             <span className="min-w-0">{line}</span>
           </li>
         ))}
@@ -337,6 +337,11 @@ export function StarRows({ title, lines }: { title: string; lines: string[] }) {
 export interface CrossKeys { up: string; left: string; down: string; right: string }
 /** A group of key caps: a plain row, or the four directions as a cross. */
 export type KeyCaps = readonly string[] | CrossKeys;
+/* The keys of the games' hints, so each is drawn the same on every start card (D-269). */
+export const ARROWS = { up: '↑', left: '←', down: '↓', right: '→' } as const;
+export const WASD = { up: 'W', left: 'A', down: 'S', right: 'D' } as const;
+/** (the bar of a keyboard has no word on it, in either language) */
+export const SPACE = '␣';
 const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
 
 /**
@@ -372,7 +377,7 @@ function SteerLines({ coarse, touch, keys, caps }: Steering) {
               <Kbd className="col-start-3 row-start-2">{group.right}</Kbd>
             </span>
           ) : (
-            <span key={g} className="inline-flex gap-1">{group.map((c) => <Kbd key={c}>{c}</Kbd>)}</span>
+            <span key={g} className="inline-flex gap-1">{group.map((c) => <Kbd key={c} className={c === SPACE ? 'min-w-14' : undefined}>{c}</Kbd>)}</span>
           ),
         ])}
       </div>
@@ -449,12 +454,12 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
   return (
     <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
         <GoalTile id={`${id}goal`} lines={goals} />
         {tip && <IntroTip>{tip}</IntroTip>}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         {stars && <StarRows title={t.starsTitle} lines={stars} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} {...controls} />

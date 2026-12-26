@@ -61,7 +61,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     goalShort: (g) => ({ flag: 'Drum', acorns: 'Ghinde', jumps: 'Sărituri', score: 'Puncte' })[g.kind],
     starUpright: 'Nu te răsturna nicio dată',
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
-    controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. Spațiu pentru pauză.',
+    controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. P pune pauză.',
     controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
     hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
     lost: {
@@ -109,7 +109,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     goalShort: (g) => ({ flag: 'Way', acorns: 'Acorns', jumps: 'Jumps', score: 'Points' })[g.kind],
     starUpright: 'Never turn over',
     starScore: (score) => `Make ${enCount(score, 'point', 'points')}`,
-    controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. Space to pause.',
+    controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. P pauses.',
     controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
     hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },
     lost: {

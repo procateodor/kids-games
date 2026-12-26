@@ -56,7 +56,7 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
   useVoice(introLine(title, (goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')).filter(Boolean), tip), aloud, locale);
   return (
     <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
         <GoalTile id={`${id}goal`} lines={level ? (goals ?? []) : [
           { icon: <TargetIcon />, text: about ?? null },
@@ -65,7 +65,7 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
         {tip && <IntroTip>{tip}</IntroTip>}
         {shop && extra}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         {/* (a game's looks or its camp, after what to do: before it, on a small phone, the goal was a scroll away; on a phone
             on its side the second column has the room; with a shop, which is as wide as the panel, beside what to do) */}
         {!shop && extra}

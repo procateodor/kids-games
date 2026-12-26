@@ -53,7 +53,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     starCarrots: (n) => `Adună ${roCount(n, 'morcov', 'morcovi')}`,
     starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
-    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ca să schimbi banda, Spațiu pentru pauză.',
+    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ca să schimbi banda. P pune pauză.',
     controlsTouch: 'Atinge la stânga sau la dreapta mașinii, glisează ori folosește butoanele.',
     hud: { ...shell.ro.hud, carrots: 'Morcovi', powers: 'Puteri active' },
     lost: {
@@ -97,7 +97,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     starCarrots: (n) => `Gather ${enCount(n, 'carrot', 'carrots')}`,
     starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
-    controlsKeys: 'Left and right arrows (or A and D) to change lane, Space to pause.',
+    controlsKeys: 'Left and right arrows (or A and D) to change lane. P pauses.',
     controlsTouch: 'Tap left or right of the car, swipe, or use the buttons.',
     hud: { ...shell.en.hud, carrots: 'Carrots', powers: 'Active power-ups' },
     lost: {

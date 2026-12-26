@@ -70,7 +70,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
             : `Păstrează cel puțin ${roCount(n, 'morcov', 'morcovi')} până la sfârșit.`
     ),
     goalShort: { count: 'Cârtițe', score: 'Puncte', gold: 'De aur', carrots: 'Timp' },
-    friendsRule: (n) => `Pe prieteni nu-i atinge: la ${RO_NTH[n] ?? `al ${n}-lea`} atins, runda se oprește.`,
+    friendsRule: (n) => `Nu atinge prietenii: la ${RO_NTH[n] ?? `al ${n}-lea`}, runda se oprește.`,
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starMistakes: (n, friends) => (
       friends
@@ -78,7 +78,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
         : (n === 0 ? 'Nu pierde niciun morcov' : n === 1 ? 'Pierde cel mult un morcov' : `Pierde cel mult ${roCount(n, 'morcov', 'morcovi')}`)
     ),
     controlsKeys: 'Fiecare vizuină are tasta ei, așezată ca pe tastatură (merg și cifrele). Săgețile mută cursorul, Spațiu gâdilă. P pune pauză.',
-    controlsTouch: 'Atinge cârtița când iese din vizuină. Pe prieteni nu-i atinge.',
+    controlsTouch: 'Atinge cârtița când iese din vizuină. Nu atinge prietenii.',
     carrots: 'morcovi',
     oops: (n, max) => `Prieteni atinși din greșeală: ${n} din ${max}`,
     wave: (n) => `Valul ${n}`,
@@ -132,7 +132,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
             : `Keep at least ${enCount(n, 'carrot', 'carrots')} to the end.`
     ),
     goalShort: { count: 'Moles', score: 'Points', gold: 'Golden', carrots: 'Time' },
-    friendsRule: (n) => `Do not tap the friends: at the ${EN_NTH[n] ?? `${n}th`} one tapped, the round stops.`,
+    friendsRule: (n) => `Do not tap the friends: at the ${EN_NTH[n] ?? `${n}th`}, the round stops.`,
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starMistakes: (n, friends) => (
       friends
