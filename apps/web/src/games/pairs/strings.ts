@@ -111,7 +111,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       time: { title: 'A expirat timpul!', hint: 'Fiecare greșeală ia trei secunde din ceas. Mai bine te gândești o clipă decât să întorci la întâmplare.' },
     },
     stats: { ...shell.ro.stats, mistakes: 'Greșeli' },
-    streak: (n) => `Serie x${n}`,
+    streak: (n) => `Combo ×${n}`,
     shout: {
       pair: (a, b) => (b ? `${cap(a)} și ${b}!` : `${cap(a)}!`),
       swap: 'Schimb de locuri!',
@@ -184,7 +184,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       time: { title: 'Time’s up!', hint: 'Every mistake takes three seconds off the clock. Better to think for a moment than to turn cards at random.' },
     },
     stats: { ...shell.en.stats, mistakes: 'Mistakes' },
-    streak: (n) => `Row x${n}`,
+    streak: (n) => `Combo ×${n}`,
     shout: {
       pair: (a, b) => (b ? `${cap(a)} and ${b}!` : `${cap(a)}!`),
       swap: 'Trading places!',

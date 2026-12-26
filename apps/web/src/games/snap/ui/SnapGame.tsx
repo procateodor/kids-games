@@ -6,6 +6,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
 import { FREE, STEP_MS, configFromLevel, createGame, helped, layDown, offered, tableOf, tick } from '../engine/game';
@@ -188,7 +189,7 @@ export function SnapGame(props: SnapGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: host }}
-          combo={t.combo} lives={{ icon: <Cookie aria-hidden />, label: level ? t.slipsLeft : t.ordersLeft }} spare={{ name: t.boost.chance.name }}
+          combo={t.combo} lives={{ icon: <Sign icon={Cookie} of="lives" />, label: level ? t.slipsLeft : t.ordersLeft }} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {open && (
@@ -206,8 +207,8 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud
           goals={level ? [
-            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Cookie aria-hidden />, text: level.crumbs < FREE ? t.slipsAllowed(level.crumbs) : t.slipsFree },
-            ...(level.pick > 1 ? [{ icon: <HandHeart aria-hidden />, text: t.pickRule }] : []),
+            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Sign icon={Cookie} of="lives" />, text: level.crumbs < FREE ? t.slipsAllowed(level.crumbs) : t.slipsFree },
+            ...(level.pick > 1 ? [{ icon: <Sign icon={HandHeart} of="help" />, text: t.pickRule }] : []),
           ] : undefined} who={host}
           about={t.difficulty[difficulty].about} best={bestScore} boosts={game.offers}
           extra={level?.unit !== 2 && (

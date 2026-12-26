@@ -188,7 +188,7 @@ describe('the Moles’ words', () => {
       const t = STRINGS[loc];
       for (const cause of ['carrots', 'friends', 'time'] as const) expect(t.lost[cause].title.length * t.lost[cause].hint.length).toBeGreaterThan(0);
       for (const b of ['slow', 'double', 'chance', 'shield'] as const) expect(t.boost[b].about.length).toBeGreaterThan(0);
-      expect(t.combo(3)).toBe('Combo x3');
+      expect(t.combo(3)).toBe('Combo ×3');
       expect(t.wave(2)).toMatch(/2$/);
     }
   });

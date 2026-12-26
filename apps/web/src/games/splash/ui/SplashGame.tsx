@@ -10,6 +10,7 @@ import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameSta
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK, Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { configForEndless, configFromLevel, endlessLoadout, type Shape } from '../engine/config';
 import { PLACE_KINDS, SKILLS } from '../engine/data';
@@ -63,9 +64,9 @@ const STICK = 46;
 
 /** The pills under the bar: the skills gathered with the bar that fills towards the next (always there), then what holds for a while. */
 const PILL = {
-  xp: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-info-soft' },
-  tank: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
-  bubble: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
+  xp: LOOK.blue,
+  tank: LOOK.gold,
+  bubble: LOOK.purple,
 } as const;
 /** A pill's ring pulses under a quarter (its time is ending): the bar towards the next skill keeps above it. */
 const ring = (share: number): number => 0.27 + 0.73 * Math.max(0, Math.min(1, share));
@@ -560,7 +561,7 @@ export function SplashGame(props: SplashGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'oac' }}
-          lives={{ icon: <Sparkles aria-hidden />, label: t.shine }} powers={powers}
+          lives={{ icon: <Sign icon={Sparkles} of="lives" />, label: t.shine }} powers={powers}
           callout={game.callout && phase === 'playing' && !cards ? <Callout {...game.callout} /> : null} />
       )}>
       {short && phase !== 'intro' && phase !== 'over' && !cards && state?.cfg.skills && (

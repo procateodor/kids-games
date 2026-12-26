@@ -79,7 +79,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     flock: 'Vin rândunelele!',
     further: 'Mai departe ca înainte!',
     firstFree: 'Prima nu se pune!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     puff: 'Urcă',
     boardLabel: ({ height, score, goal, paused }) =>
       `Cerul${paused ? ', în pauză' : ''}. Nori este ${{ high: 'sus', middle: 'la mijlocul cerului', low: 'jos, aproape de iarbă' }[height]}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -125,7 +125,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     flock: 'Here come the swallows!',
     further: 'Further than last time!',
     firstFree: 'The first one doesn’t count!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     puff: 'Climb',
     boardLabel: ({ height, score, goal, paused }) =>
       `The sky${paused ? ', paused' : ''}. Nori is ${{ high: 'high up', middle: 'in the middle of the sky', low: 'low, near the grass' }[height]}. Score ${score}.${goal ? ` ${goal}` : ''}`,

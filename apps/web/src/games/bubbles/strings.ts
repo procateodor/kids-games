@@ -94,7 +94,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
       double: { name: 'Puncte duble', about: 'Puncte duble la primele 20 de bule.' },
       chance: { name: 'Încă o șansă', about: 'Prima trecere peste linie e iertată.' },
     },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Frunza lui Oac', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>
@@ -148,7 +148,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
       double: { name: 'Double points', about: 'Double points for the first 20 bubbles.' },
       chance: { name: 'One more chance', about: 'The first crossing of the line is forgiven.' },
     },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Oac’s pad', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
     boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>

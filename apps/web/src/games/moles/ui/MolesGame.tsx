@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
-import { Carrot, Feather, Fence, Hand, Snail, TimerOff } from 'lucide-react';
+import { Carrot, Feather, Fence, Hand, TimerOff } from 'lucide-react';
 import { ClockIcon, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -7,6 +7,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { useShortScreen } from '../../kit/screen';
 import { boardPoint, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { LOOK, POWER, Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends } from '../engine/config';
@@ -25,12 +26,12 @@ export type MolesGameProps = GameProps;
 
 /** Each power's sign and colours in the bar (the garden draws the same colours: render/palette.ts). */
 const POWER_UI = {
-  slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
-  sun: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
-  feather: { icon: <Feather aria-hidden />, look: { text: 'text-pink-600 dark:text-pink-500', ring: 'text-pink-500', soft: 'bg-pink-50 dark:bg-pink-500/15' } },
-  fence: { icon: <Fence aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
+  slow: POWER.slow,
+  sun: POWER.double,
+  feather: { icon: <Feather aria-hidden />, look: LOOK.pink },
+  fence: { icon: <Fence aria-hidden />, look: LOOK.blue },
   // the friends tapped by mistake: a ring that empties towards the last one the round forgives
-  oops: { icon: <Hand aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
+  oops: { icon: <Hand aria-hidden />, look: LOOK.red },
 } as const;
 
 const LOST_ICON: Record<LostCause, React.ReactNode> = { carrots: <Carrot aria-hidden />, friends: <Hand aria-hidden />, time: <TimerOff aria-hidden /> };
@@ -219,7 +220,7 @@ export function MolesGame(props: MolesGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={short ? undefined : hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={short ? undefined : { cheers: game.cheers, won: game.won, who: 'ilinca' }}
-          combo={t.combo} lives={{ icon: <Carrot aria-hidden />, label: t.carrots }} powers={powers} spare={{ name: t.boost.chance.name }}
+          combo={t.combo} lives={{ icon: <Sign icon={Carrot} of="lives" />, label: t.carrots }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
@@ -228,7 +229,7 @@ export function MolesGame(props: MolesGameProps) {
           goals={level ? [
             { icon: <TargetIcon />, text: t.goal(level.goal) },
             { icon: <ClockIcon />, text: t.timeLimit(level.plan.sec) },
-            ...(friends ? [{ icon: <Hand aria-hidden />, text: t.friendsRule(OOPS) }] : []),
+            ...(friends ? [{ icon: <Sign icon={Hand} of="lives" />, text: t.friendsRule(OOPS) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}

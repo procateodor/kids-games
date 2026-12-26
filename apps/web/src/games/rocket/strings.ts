@@ -73,7 +73,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     starfall: 'Cad stele!',
     softLanding: 'Aterizare lină!',
     moreTime: 'Ai mai mult timp!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     thrusters: { label: 'Motoarele rachetei', left: 'Motorul stâng', right: 'Motorul drept' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `Cerul${paused ? ', în pauză' : ''}. Racheta a zburat ${roCount(metres, 'metru', 'metri')}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -117,7 +117,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     starfall: 'Falling stars!',
     softLanding: 'Gentle landing!',
     moreTime: 'You have more time!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     thrusters: { label: 'The rocket’s thrusters', left: 'Left thruster', right: 'Right thruster' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `The sky${paused ? ', paused' : ''}. The rocket has flown ${enCount(metres, 'metre', 'metres')}. Score ${score}.${goal ? ` ${goal}` : ''}`,

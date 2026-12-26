@@ -8,6 +8,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
 import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
@@ -270,9 +271,9 @@ export function TidyGame(props: TidyGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={who}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.total) },
-            ...(level.rounds.length > 1 ? [{ icon: <Tags aria-hidden />, text: t.rounds(level.rounds.length) }] : []),
-            ...(shelf ? [{ icon: <MoveRight aria-hidden />, text: t.onShelf }] : []),
-            ...(gold ? [{ icon: <Sparkles aria-hidden />, text: t.hasGold }] : []),
+            ...(level.rounds.length > 1 ? [{ icon: <Sign icon={Tags} of="news" />, text: t.rounds(level.rounds.length) }] : []),
+            ...(shelf ? [{ icon: <Sign icon={MoveRight} of="news" />, text: t.onShelf }] : []),
+            ...(gold ? [{ icon: <Sign icon={Sparkles} of="news" />, text: t.hasGold }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}

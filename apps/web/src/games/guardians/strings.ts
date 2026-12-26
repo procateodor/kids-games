@@ -66,7 +66,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     flashKey: 'Sclipirea soarelui',
     pill: { power: (n) => `Putere ${n}`, magnet: 'Magnet', slow: 'Mai încet', double: 'Dublu' },
     wave: (n) => `Valul ${n}`,
-    combo: (m) => `Serie ×${m}`,
+    combo: (m) => `Combo ×${m}`,
     call: {
       waveDone: 'Val înveselit!', lastWave: 'Ultimul val!', power: (n) => `Putere ${n}`, laughs: 'Râde! Acum!', phase: (n) => `Faza ${n}`, lastBubble: 'Ultimul balon!', flashReady: 'Sclipire gata!', bored: 'Au plecat',
       twist: { meteor: 'Stele căzătoare!', bonus: 'Stol cu stropi!', gap: 'Poarta!' }, wind: 'Vânt!',
@@ -115,7 +115,7 @@ export const STRINGS: Record<Locale, GuardiansStrings> = {
     flashKey: 'Sun flash',
     pill: { power: (n) => `Power ${n}`, magnet: 'Magnet', slow: 'Slower', double: 'Double' },
     wave: (n) => `Wave ${n}`,
-    combo: (m) => `Streak ×${m}`,
+    combo: (m) => `Combo ×${m}`,
     call: {
       waveDone: 'Wave cleared!', lastWave: 'Last wave!', power: (n) => `Power ${n}`, laughs: 'Laughing! Now!', phase: (n) => `Phase ${n}`, lastBubble: 'Last bubble!', flashReady: 'Flash ready!', bored: 'They left',
       twist: { meteor: 'Shooting stars!', bonus: 'Raindrop flock!', gap: 'The gap!' }, wind: 'Wind!',

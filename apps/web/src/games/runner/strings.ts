@@ -89,7 +89,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     shieldBroke: 'Scutul te-a salvat!',
     feast: 'E sărbătoare!',
     stumbled: (left) => (left === 1 ? 'Au! Mai ai o șansă' : `Au! Mai ai ${left} șanse`),
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     pad: { label: 'Comenzi', up: 'Sari', down: 'Alunecă', left: 'Banda din stânga', right: 'Banda din dreapta' },
     who: { title: 'Cine aleargă?', names: NAMES },
     boardLabel: ({ who, lane, next, score, goal, paused }) => {
@@ -138,7 +138,7 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
     shieldBroke: 'The shield saved you!',
     feast: 'It’s a party!',
     stumbled: (left) => (left === 1 ? 'Ouch! One chance left' : `Ouch! ${left} chances left`),
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     pad: { label: 'Controls', up: 'Jump', down: 'Slide', left: 'Lane to the left', right: 'Lane to the right' },
     who: { title: 'Who runs?', names: NAMES },
     boardLabel: ({ who, lane, next, score, goal, paused }) => {

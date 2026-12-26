@@ -224,7 +224,7 @@ describe('Bath Time’s words', () => {
       .toBe('Baia. Prietenul 2 din 3: Oac e curat și vrea un morcov. Scor 150.');
     expect(en.boardLabel({ who: 'oac', left: 0, tool: 'towel', wants: null, friend: 1, friends: 1, score: 150, glad: true, paused: true }))
       .toBe('Bath Time, paused. Oac is clean and full. Score 150.');
-    expect(ro.combo(3)).toBe('Combo x3');
+    expect(ro.combo(3)).toBe('Combo ×3');
   });
 });
 

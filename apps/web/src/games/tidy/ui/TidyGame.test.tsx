@@ -135,8 +135,8 @@ describe('The Pantry’s words', () => {
     expect([ro.sorted(0), ro.sorted(1), ro.sorted(5), ro.sorted(20)]).toEqual(['Bine! Totul e la locul lui.', 'Bine! A mai rămas un lucru.', 'Bine! Au mai rămas 5 lucruri.', 'Bine! Au mai rămas 20 de lucruri.']);
     expect([en.sorted(0), en.sorted(1), en.sorted(5)]).toEqual(['Good! Everything is in its place.', 'Good! 1 thing left.', 'Good! 5 things left.']);
     expect(ro.looks.locked(24)).toBe('Se deschide la 24 de stele câștigate în joc.');
-    expect(ro.combo(3)).toBe('Șir x3');
-    expect(en.combo(5)).toBe('Streak x5');
+    expect(ro.combo(3)).toBe('Combo ×3');
+    expect(en.combo(5)).toBe('Combo ×5');
   });
 
   test('say what a label asks for and what is in hand', () => {

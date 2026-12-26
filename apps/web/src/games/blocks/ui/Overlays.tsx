@@ -3,6 +3,7 @@ import { Grid3x3, Sprout } from 'lucide-react';
 import { TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
+import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
 import { weedsOf } from '../engine/levels';
 import type { Difficulty, LevelDef, Locale, LostCause } from '../engine/types';
@@ -45,7 +46,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.goal, weedsOf(level)) },
-        ...(level.budget ? [{ icon: <Sprout aria-hidden className="text-green-600 dark:text-green-400" />, text: t.budget(level.budget) }] : []),
+        ...(level.budget ? [{ icon: <Sign icon={Sprout} of="moves" />, text: t.budget(level.budget) }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },

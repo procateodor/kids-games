@@ -7,6 +7,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -305,7 +306,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: host }}
-          lives={level ? { icon: <Leaf aria-hidden />, label: t.leaves } : { icon: <ShoppingBag aria-hidden />, label: t.sack }}
+          lives={level ? { icon: <Sign icon={Leaf} of="lives" />, label: t.leaves } : { icon: <Sign icon={ShoppingBag} of="moves" />, label: t.sack }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {open && (
@@ -330,7 +331,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud
-          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Leaf aria-hidden />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
+          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(

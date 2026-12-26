@@ -71,7 +71,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     shieldBroke: 'Scutul te-a salvat!',
     further: 'Mai departe ca înainte!',
     visit: 'Camionul cu morcovi!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     lanes: { label: 'Schimbă banda', left: 'O bandă la stânga', right: 'O bandă la dreapta' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
       `Drumul${paused ? ', în pauză' : ''}. Mașina este pe banda ${lane} din ${lanes}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -115,7 +115,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     shieldBroke: 'The shield saved you!',
     further: 'Further than last time!',
     visit: 'The carrot truck!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     lanes: { label: 'Change lane', left: 'One lane left', right: 'One lane right' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
       `The road${paused ? ', paused' : ''}. The car is in lane ${lane} of ${lanes}. Score ${score}.${goal ? ` ${goal}` : ''}`,

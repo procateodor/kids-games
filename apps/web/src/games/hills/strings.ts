@@ -82,7 +82,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     further: 'Mai departe ca înainte!',
     letGo: { gas: 'Lasă gazul!', brake: 'Lasă frâna!' },
     steadier: 'Mașina e mai stabilă!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     pedals: { label: 'Pedalele mașinii', gas: 'Gaz', brake: 'Frână' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `Dealurile${paused ? ', în pauză' : ''}. Mașina a mers ${roCount(metres, 'metru', 'metri')}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -130,7 +130,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     further: 'Further than last time!',
     letGo: { gas: 'Let go of the gas!', brake: 'Let go of the brake!' },
     steadier: 'A steadier car!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     pedals: { label: 'The car’s pedals', gas: 'Gas', brake: 'Brake' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `The hills${paused ? ', paused' : ''}. The car has gone ${enCount(metres, 'metre', 'metres')}. Score ${score}.${goal ? ` ${goal}` : ''}`,

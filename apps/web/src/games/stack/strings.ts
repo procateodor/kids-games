@@ -107,7 +107,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       double: { name: 'Puncte duble', about: 'Puncte duble la primele 20 de etaje.' },
       shield: { name: 'Frânghie', about: 'Prinde prima scândură scăpată.' },
     },
-    combo: (m) => `Perfect x${m}`,
+    combo: (m) => `Perfect ×${m}`,
     looks: { title: 'Lemnul tău', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, streak: 'La rând', floors: 'Etaje' },
     boardLabel: ({ floors, goal, from, tries, tilt, score, paused }) => {
@@ -173,7 +173,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       double: { name: 'Double points', about: 'Double points for the first 20 floors.' },
       shield: { name: 'Rope', about: 'Catches the first plank you miss.' },
     },
-    combo: (m) => `Perfect x${m}`,
+    combo: (m) => `Perfect ×${m}`,
     looks: { title: 'Your wood', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, streak: 'In a row', floors: 'Floors' },
     boardLabel: ({ floors, goal, from, tries, tilt, score, paused }) => {

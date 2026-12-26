@@ -7,6 +7,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
 import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
@@ -293,7 +294,7 @@ export function HowManyGame(props: HowManyGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.tasks, level.lo, level.hi) },
-            { icon: <Hourglass aria-hidden />, text: t.noClock },
+            { icon: <Sign icon={Hourglass} of="time" />, text: t.noClock },
           ]}
           stars={starRules}
           coarse={game.coarse}

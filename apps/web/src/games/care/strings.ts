@@ -122,7 +122,7 @@ export const STRINGS: Record<Locale, CareStrings> = {
     golden: 'Balonul ascundea o piatră prețioasă! Puncte în plus.',
     sunset: 'Soarele a apus. Termină liniștit: nu se pierde nimic.',
     never: { title: 'Mai încearcă', hint: 'Burete, apă, prosop, apoi ceva bun.' },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Locul de baie', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, how = 'full', early, paused }) =>
@@ -162,7 +162,7 @@ export const STRINGS: Record<Locale, CareStrings> = {
     golden: 'The bubble hid a gem! Extra points.',
     sunset: 'The sun has set. Finish in peace: nothing is lost.',
     never: { title: 'Try again', hint: 'Sponge, water, towel, then a treat.' },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'The wash place', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
     boardLabel: ({ who, left, tool, wants, friend, friends, score, glad, how = 'full', early, paused }) =>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeftRight, Hand, Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
 import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
 import type { BoostOffer } from '../../kit/BoostShop';
 import type { Difficulty, LevelDef, Locale, LoseCause } from '../engine/types';
@@ -44,9 +45,9 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.board) },
-        ...(level.turnLimit ? [{ icon: <Hand aria-hidden />, text: t.turnLimit(level.turnLimit) }] : []),
+        ...(level.turnLimit ? [{ icon: <Sign icon={Hand} of="moves" />, text: t.turnLimit(level.turnLimit) }] : []),
         ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
-        ...(level.swapEverySec ? [{ icon: <ArrowLeftRight aria-hidden />, text: t.swaps }] : []),
+        ...(level.swapEverySec ? [{ icon: <Sign icon={ArrowLeftRight} of="news" />, text: t.swaps }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },

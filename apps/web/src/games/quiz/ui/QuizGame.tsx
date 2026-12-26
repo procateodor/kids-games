@@ -11,6 +11,7 @@ import { readGameSave } from '../../kit/save';
 import { SceneryRenderer, readSceneryPalette } from '../../kit/scenery';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
+import { Sign } from '../../kit/signs';
 import type { GameProps, Locale } from '../../kit/types';
 import { starLine, useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
@@ -362,10 +363,10 @@ function Round(props: QuizGameProps & { bank: Bank }) {
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={cast.host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(level.need, level.questions) },
-            { icon: <Hourglass aria-hidden />, text: t.noClock },
-            ...(helps ? [{ icon: <LifeBuoy aria-hidden />, text: helps }] : []),
+            { icon: <Sign icon={Hourglass} of="time" />, text: t.noClock },
+            ...(helps ? [{ icon: <Sign icon={LifeBuoy} of="help" />, text: helps }] : []),
             // (the round that brings it in says it in its tip)
-            ...(level.extras && !level.tip ? [{ icon: <Spark />, text: t.spark.rule(SPARK_ROW) }] : []),
+            ...(level.extras && !level.tip ? [{ icon: <Sign icon={Spark} of="help" />, text: t.spark.rule(SPARK_ROW) }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}

@@ -1,10 +1,9 @@
-import { Lightbulb, Magnet, Shield, type LucideIcon } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
+import { LOOK, POWER, type PowerUi } from '../../kit/signs';
 import type { PowerKind } from '../engine/types';
 
 /** Each power-up's icon and colour in the bar (the sky draws the same colours: render/palette.ts). */
-export const POWER_UI: Record<PowerKind, { Icon: LucideIcon | null; text: string; ring: string; soft: string }> = {
-  shield: { Icon: Shield, text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' },
-  magnet: { Icon: Magnet, text: 'text-red-600 dark:text-red-500', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' },
-  double: { Icon: null, text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
-  lantern: { Icon: Lightbulb, text: 'text-orange-700 dark:text-orange-300', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' },
+export const POWER_UI: Record<PowerKind, PowerUi> = {
+  shield: POWER.shield, magnet: POWER.magnet, double: POWER.double,
+  lantern: { icon: <Lightbulb aria-hidden />, look: LOOK.orange },
 };

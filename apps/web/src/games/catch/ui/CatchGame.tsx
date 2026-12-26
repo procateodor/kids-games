@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
-import { Apple, ArrowLeftRight, ChevronsUp, CircleSlash, Hourglass, Magnet, TimerOff, Umbrella } from 'lucide-react';
+import { Apple, ArrowLeftRight, ChevronsUp, CircleSlash, TimerOff, Umbrella } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
@@ -7,6 +7,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK, POWER, Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel, hasRotten, parScore } from '../engine/config';
@@ -28,11 +29,11 @@ const KEY_CAPS = [['←', '→'], ['A', 'D']] as const;
 
 /** Each power's sign and colours in the bar (the field draws the same colours: render/palette.ts). */
 const POWER_UI = {
-  wide: { icon: <ArrowLeftRight aria-hidden />, look: { text: 'text-green-700 dark:text-green-300', ring: 'text-green-500', soft: 'bg-green-50 dark:bg-green-500/15' } },
-  magnet: { icon: <Magnet aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
-  slow: { icon: <Hourglass aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
-  shield: { icon: <Umbrella aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
-  bounce: { icon: <ChevronsUp aria-hidden />, look: { text: 'text-orange-700 dark:text-orange-300', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' } },
+  wide: { icon: <ArrowLeftRight aria-hidden />, look: LOOK.green },
+  magnet: POWER.magnet,
+  slow: POWER.slow,
+  shield: { icon: <Umbrella aria-hidden />, look: LOOK.blue },
+  bounce: { icon: <ChevronsUp aria-hidden />, look: LOOK.orange },
 } as const;
 
 const LOST_ICON: Record<LostCause, React.ReactNode> = { slips: <CircleSlash aria-hidden />, time: <TimerOff aria-hidden /> };
@@ -223,7 +224,7 @@ export function CatchGame(props: CatchGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
-          combo={t.combo} lives={{ icon: <Apple aria-hidden />, label: t.slipsLeft }} powers={powers} spare={{ name: t.boost.chance.name }}
+          combo={t.combo} lives={{ icon: <Sign icon={Apple} of="lives" />, label: t.slipsLeft }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
@@ -232,7 +233,7 @@ export function CatchGame(props: CatchGameProps) {
           goals={level ? [
             { icon: <TargetIcon />, text: t.goal(level.goal, level.clockSec) },
             ...(level.clockSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.clockSec) }] : []),
-            ...(level.rules.maxSlips > 0 ? [{ icon: <CircleSlash aria-hidden />, text: t.slipsRule(level.rules.maxSlips, level.rules.strict) }] : []),
+            ...(level.rules.maxSlips > 0 ? [{ icon: <Sign icon={Apple} of="lives" />, text: t.slipsRule(level.rules.maxSlips, level.rules.strict) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}

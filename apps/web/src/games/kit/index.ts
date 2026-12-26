@@ -7,6 +7,7 @@ export * from './types';
 export * from './rng';
 export * from './palette';
 export * from './strings';
+export * from './signs';
 export * from './sound';
 export * from './useCoarsePointer';
 export * from './Hud';

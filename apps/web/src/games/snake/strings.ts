@@ -76,7 +76,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     ringed: 'Ce cerc!',
     dance: 'Hora merelor!',
     dancing: 'Hora merelor! Cât dansează, poți trece peste tine.',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Tabla de joc${paused ? ', în pauză' : ''}. Șarpele are lungimea ${length}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
     announce: { ...shell.ro.announce, power: (name) => `Putere: ${name}.` },
@@ -123,7 +123,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     ringed: 'What a ring!',
     dance: 'The apples dance!',
     dancing: 'The apples dance! While they do, you can go across yourself.',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Game board${paused ? ', paused' : ''}. The snake is ${length} long. Score ${score}.${goal ? ` ${goal}` : ''}`,
     announce: { ...shell.en.announce, power: (name) => `Power-up: ${name}.` },

@@ -119,9 +119,9 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     roundDone: (clean) => (clean ? 'Rundă curată, fără nicio greșeală!' : 'Runda e gata.'),
     newLabels: (round, signs, shelf, fresh = true) => `Runda ${round}. Etichete${fresh ? ' noi' : ''}: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.${shelf ? ' Lucrurile vin pe raft.' : ''}`,
     never: { title: 'Mai încearcă', hint: 'Uită-te la etichetă, apoi la lucru.' },
-    combo: (m) => `Șir x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Borcanele tale', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
-    stats: { ...shell.ro.stats, combo: 'Șir' },
+    stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ round, rounds, signs, held, left, shelf, score, paused }) =>
       `Cămara${paused ? ', în pauză' : ''}.${rounds > 1 ? ` Runda ${round} din ${rounds}.` : ''} Etichetele cer: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.`
       + `${held ? ` În mână: ${held}.` : ''} ${left === 1 ? 'A rămas un lucru' : `Au rămas ${roCount(left, 'lucru', 'lucruri')}`}${shelf ? ' pe raftul care merge' : ' pe masă'}. Scor ${score}.`,
@@ -149,9 +149,9 @@ export const STRINGS: Record<Locale, TidyStrings> = {
     roundDone: (clean) => (clean ? 'A clean round, not a single slip!' : 'The round is done.'),
     newLabels: (round, signs, shelf, fresh = true) => `Round ${round}. ${fresh ? 'New labels' : 'Labels'}: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.${shelf ? ' Things come along the shelf.' : ''}`,
     never: { title: 'Try again', hint: 'Look at the label, then at the thing.' },
-    combo: (m) => `Streak x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Your jars', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
-    stats: { ...shell.en.stats, combo: 'Streak' },
+    stats: { ...shell.en.stats, combo: 'Combo' },
     boardLabel: ({ round, rounds, signs, held, left, shelf, score, paused }) =>
       `The pantry${paused ? ', paused' : ''}.${rounds > 1 ? ` Round ${round} of ${rounds}.` : ''} The labels ask for: ${signs.map((s, i) => `${i + 1}: ${s}`).join('; ')}.`
       + `${held ? ` In hand: ${held}.` : ''} ${enCount(left, 'thing', 'things')} left ${shelf ? 'on the moving shelf' : 'on the table'}. Score ${score}.`,

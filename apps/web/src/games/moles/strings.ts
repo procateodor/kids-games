@@ -104,7 +104,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       friends: { title: 'Prea mulți prieteni atinși', hint: 'Privește o clipă înainte să atingi: prietenii doar te salută, cârtițele vin după morcovi.' },
       time: { title: 'Timpul s-a terminat', hint: 'Gâdilă cârtițele cum ies și ține-le la rând: fiecare valorează tot mai mult.' },
     },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Ce poartă cârtițele', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boost: {
@@ -166,7 +166,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       friends: { title: 'Too many friends tapped', hint: 'Look for a moment before you tap: friends only wave, moles come for the carrots.' },
       time: { title: 'Time is up', hint: 'Tickle the moles as they pop up and keep them in a row: each one is worth more.' },
     },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'What the moles wear', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
     boost: {

@@ -1,13 +1,14 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Award, Coins, Moon, Tent, Timer, UserPlus } from 'lucide-react';
+import { Award, Coins, Moon, Tent, UserPlus } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
-import { Button, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Button, ClockIcon, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOSSES, GRUMPS, HEROES, teamPower } from '../engine/data';
@@ -507,7 +508,7 @@ export function HeroesGame(props: HeroesGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
-          moreChips={hud.star ? [{ id: 'star', icon: <span className="relative mr-1"><Timer aria-hidden className="size-5!" /><StarIcon className="absolute -top-1.5 -right-2 size-3.5!" /></span>, value: hud.star, digits: hud.star > 99 ? 3 : 2, role: 'timer', ariaLabel: t.starLeft(hud.star) }] : undefined}
+          moreChips={hud.star ? [{ id: 'star', icon: <span className="relative mr-1"><ClockIcon /><StarIcon className="absolute -top-1.5 -right-2 size-3.5!" /></span>, value: hud.star, digits: hud.star > 99 ? 3 : 2, role: 'timer', ariaLabel: t.starLeft(hud.star) }] : undefined}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {placeOn && (
@@ -523,8 +524,8 @@ export function HeroesGame(props: HeroesGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="martinel"
           goals={level ? [
             { icon: level.boss ? <TrophyIcon /> : <TargetIcon />, text: level.boss ? t.goalBoss(BOSS_NAMES[level.bossId]![locale]) : t.goal(level.rivals.length) },
-            { icon: <Award aria-hidden />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
-            ...(level.joins ? [{ icon: <UserPlus aria-hidden />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
+            { icon: <Sign icon={Award} of="news" />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
+            ...(level.joins ? [{ icon: <Sign icon={UserPlus} of="news" />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}

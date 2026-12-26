@@ -78,7 +78,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     starRoad: 'Drumul de stele!',
     further: 'Mai departe ca înainte!',
     firstFree: 'Prima nu se pune!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     thrusters: { label: 'Motoare', left: 'Motorul din stânga (întoarce spre dreapta)', right: 'Motorul din dreapta (întoarce spre stânga)' },
     boardLabel: ({ side, score, goal, paused }) =>
       `Drumul${paused ? ', în pauză' : ''}. Mașina este ${{ left: 'în stânga drumului', middle: 'la mijlocul drumului', right: 'în dreapta drumului' }[side]}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -124,7 +124,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     starRoad: 'The star road!',
     further: 'Further than last time!',
     firstFree: 'The first one doesn’t count!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     thrusters: { label: 'Thrusters', left: 'Left thruster (turns to the right)', right: 'Right thruster (turns to the left)' },
     boardLabel: ({ side, score, goal, paused }) =>
       `The road${paused ? ', paused' : ''}. The car is ${{ left: 'on the left of the road', middle: 'in the middle of the road', right: 'on the right of the road' }[side]}. Score ${score}.${goal ? ` ${goal}` : ''}`,

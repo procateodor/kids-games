@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Rocket, Snowflake, Sparkles, Sun } from 'lucide-react';
+import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Lightbulb, Rainbow, Rocket, Sparkles, Sun } from 'lucide-react';
 import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
@@ -9,6 +9,7 @@ import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameSta
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK, POWER, Sign } from '../../kit/signs';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { PowerChip } from '../../kit/Hud';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
@@ -58,11 +59,8 @@ const BEAM_ICON: Record<BeamKind, React.ReactNode> = {
 
 /** The pills under the bar: the beam with its power and the sun flashes (always there), then each timed help while it lasts. */
 const PILL = {
-  beam: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
-  flash: { text: 'text-orange-700 dark:text-orange-300', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' },
-  magnet: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' },
-  slow: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
-  double: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
+  beam: LOOK.gold,
+  flash: LOOK.orange,
 } as const;
 const flashShare = (s: GameState): number => (s.rocket.flashes >= MAX_FLASHES ? 1 : s.rocket.charge / s.cfg.loadout.need);
 /** A pill's ring pulses under a quarter (its time is ending): the two that are always there keep above it. */
@@ -378,9 +376,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const powers = useMemo(() => ({
     beam: { icon: BEAM_ICON[hud.beam], name: t.pill.power(hud.power), look: PILL.beam },
     flash: { icon: <Lightbulb aria-hidden />, name: `×${hud.flashes}`, look: PILL.flash },
-    magnet: { icon: <Magnet aria-hidden />, name: t.pill.magnet, look: PILL.magnet },
-    slow: { icon: <Snowflake aria-hidden />, name: t.pill.slow, look: PILL.slow },
-    double: { icon: 'x2', name: t.pill.double, look: PILL.double },
+    magnet: { ...POWER.magnet, name: t.pill.magnet },
+    slow: { ...POWER.slow, name: t.pill.slow },
+    double: { ...POWER.double, name: t.pill.double },
   }), [t, hud.beam, hud.power, hud.flashes]);
 
   const waves = level?.waves.length ?? 0;
@@ -398,7 +396,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'sori' }}
-          combo={t.combo} lives={{ icon: <Circle aria-hidden />, label: t.bubbles }} powers={powers}
+          combo={t.combo} lives={{ icon: <Sign icon={Circle} of="lives" />, label: t.bubbles }} powers={powers}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {game.coarse && game.canPause && (

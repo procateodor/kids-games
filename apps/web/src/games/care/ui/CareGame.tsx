@@ -8,6 +8,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
 import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
@@ -247,8 +248,8 @@ export function CareGame(props: CareGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud
           goals={[
             { icon: <TargetIcon />, text: level.friends.length > 1 ? t.goalFriends(level.friends.length, spots) : t.goalSpots(spots) },
-            ...(treats ? [{ icon: <Carrot aria-hidden />, text: t.treats }] : []),
-            ...(plan.sunSec ? [{ icon: <Sunset aria-hidden />, text: t.sun(plan.sunSec) }] : []),
+            ...(treats ? [{ icon: <Sign icon={Carrot} of="news" />, text: t.treats }] : []),
+            ...(plan.sunSec ? [{ icon: <Sign icon={Sunset} of="time" />, text: t.sun(plan.sunSec) }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}

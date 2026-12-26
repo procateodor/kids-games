@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
-import { ArrowDownToLine, Circle, CircleSlash, Eye, Snail } from 'lucide-react';
+import { ArrowDownToLine, Circle, CircleSlash, Eye } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
@@ -8,6 +8,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, cardRules, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK, POWER, Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -30,9 +31,9 @@ const KEY_CAPS = [['←', '→'], ['A', 'D'], ['Space'], ['S']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
 const POWER_UI = {
-  double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
-  slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
-  hints: { icon: <Eye aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
+  double: POWER.double,
+  slow: POWER.slow,
+  hints: { icon: <Eye aria-hidden />, look: LOOK.blue },
 } as const;
 
 const LOST_ICON: Record<LostCause, ReactNode> = { shots: <CircleSlash aria-hidden />, line: <ArrowDownToLine aria-hidden /> };
@@ -265,8 +266,8 @@ export function BubblesGame(props: BubblesGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="oac"
           goals={level ? [
             { icon: <TargetIcon />, text: t.goal(level.goal, game.state()?.total ?? 0) },
-            { icon: <Circle aria-hidden />, text: t.shotsLine(level.shots) },
-            ...(level.sinkEvery ? [{ icon: <ArrowDownToLine aria-hidden />, text: t.sinks(level.sinkEvery) }] : []),
+            { icon: <Sign icon={Circle} of="moves" />, text: t.shotsLine(level.shots) },
+            ...(level.sinkEvery ? [{ icon: <Sign icon={ArrowDownToLine} of="news" />, text: t.sinks(level.sinkEvery) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
