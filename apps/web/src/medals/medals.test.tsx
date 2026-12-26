@@ -43,8 +43,9 @@ describe('the shelf', () => {
     vi.useFakeTimers({ now: new Date(2027, 1, 1), toFake: ['Date'] });
     page(<Shelf data={at(9)} locale="ro" still />);
     await loaded();
-    fireEvent.click(place('sarpele'));
-    const big = await screen.findByRole('dialog');
+    // (its part is loaded: the press and all that comes of it are done here, with no clock to wait by)
+    await act(async () => { fireEvent.click(place('sarpele')); });
+    const big = screen.getByRole('dialog');
     expect(big).toHaveAccessibleName('Șarpele');
     expect(big).toHaveAccessibleDescription('din lemn · Ai terminat 8 niveluri · 12 ianuarie');
     expect(within(big).getAllByRole('listitem').map((li) => [li.dataset.step, li.dataset.won])).toEqual([['leaf', 'true'], ['wood', 'true'], ['silver', undefined], ['gold', undefined], ['crystal', undefined]]);
