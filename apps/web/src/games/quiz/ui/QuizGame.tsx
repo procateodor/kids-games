@@ -24,7 +24,6 @@ import { LOOKS, type LookId } from '../looks';
 import { placeOf } from '../places';
 import { EMPTY_BANK, loadBank, type Bank } from '../questions/bank';
 import { drawRound, keysOf, readSave } from '../questions/draw';
-import { spoken } from '../questions/words';
 import { LETTERS, STRINGS, WHO, type QuizStrings } from '../strings';
 import { Board, Spark } from './Board';
 import type { News, newsOf as NewsOf } from './news';
@@ -343,7 +342,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
   const asking = s && s.phase === 'ask' && !thinking(s) && s.hint < 0 && !forgiven ? askedAloud(s) : '';
   // what each star asks: on the start panel, and on the result's card for the first one missed
   const starRules = [t.starWin(level.need, level.questions), t.starAll(level.questions), t.starNoHelp];
-  const voice = useVoice(starLine(spoken(asking || game.said, locale), outcome, starRules, t.starToWin), phase === 'playing' || phase === 'over', locale);
+  const voice = useVoice(starLine(asking || game.said, outcome, starRules, t.starToWin), phase === 'playing' || phase === 'over', locale);
   return (
     <GameStage gameId="istetii" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
       hud={(
@@ -353,7 +352,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && laid && (
-        <Board s={s} t={t} voice={voice} aloud={s.phase === 'ask' ? spoken(askedAloud(s), locale) : ''} look={look} host={cast.host} friend={cast.friend} still={game.still} idle={!playing}
+        <Board s={s} t={t} voice={voice} aloud={s.phase === 'ask' ? askedAloud(s) : ''} look={look} host={cast.host} friend={cast.friend} still={game.still} idle={!playing}
           byKeys={byKeys} onPointer={() => setByKeys(false)} onPet={onPet}
           questionRef={question} onwardRef={onward} onPick={onPick} onUse={onUse} onNext={onNextKey} />
       )}

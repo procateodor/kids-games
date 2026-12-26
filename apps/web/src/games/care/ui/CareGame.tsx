@@ -12,7 +12,7 @@ import type { GameProps } from '../../kit/types';
 import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, trayTools } from '../engine/game';
+import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf, shownProgress } from '../engine/scoring';
 import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
@@ -100,6 +100,10 @@ export function CareGame(props: CareGameProps) {
     readHud: (s) => readHud(s, t),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
+    ask: (s) => {
+      const food = s.phase === 'feed' && s.friend.wants[s.friend.fed]; const need = lowest(s);
+      return food ? t.asks(s.friend.who, food, s.friend.early) : s.phase === 'wash' && need ? t.nowTake(toolFits(s) ? s.tool : need) : '';
+    },
     describe: (s, paused) => t.boardLabel({
       who: s.friend.who, left: spotsSeen(s), tool: s.tool, wants: s.phase === 'feed' ? s.friend.wants[s.friend.fed] ?? null : null,
       friend: s.index + 1, friends: s.cfg.friends.length, score: s.score, glad: s.phase === 'glad', how: standing(s), early: s.friend.early, paused,

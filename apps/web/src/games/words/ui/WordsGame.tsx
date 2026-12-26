@@ -118,7 +118,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const scale = useRef(1);
   const [reading, setReading] = useState(false);
   // (a sentence, a riddle, what the crate asks for: read out when it comes, by the device's own voice, over any word still being said)
-  const voice = useVoice(note?.say ?? '', reading && !!note, locale);
+  const voice = useVoice(note?.say ?? '', reading && !!note, locale, reading);
   const still = useStill();
   const looks = useLook('cuvintel', LOOKS);
   const look = materialOf(looks.look as LookId);

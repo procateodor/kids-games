@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Check } from 'lucide-react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
-import { SayAgain, type Voice } from '../../kit/voice';
+import { SayAgain } from '@/platform/audio/SayAgain';
+import type { Voice } from '../../kit/voice';
 import { cardsOpen, current, have, shook } from '../engine/game';
 import type { GameState, Group, Task } from '../engine/types';
 import type { HowManyStrings } from '../strings';

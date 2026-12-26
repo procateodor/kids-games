@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A voice that speaks like a person (D-260).** Where the sound is on, the games and the friends use the most natural voice the device has. They breathe between sentences, let a word end before the next line, say numbers as they should be said („douăzeci și una de pete”, „două mere”) and no longer read signs aloud. After a pause the friend says again what there is to do.
 - **The large games, drawn anew (D-211).** Paznicii, Turnirul, Eroii and Poteca Stropilor have places that look different from one another, bosses with hands and poses of their own, and gear that is seen on whoever wears it.
 - **A place for every chapter in the calm games (D-211).** Isteții, Perechile, Coșurile, Câte sunt?, Bucățele, Baia and Cămara change their scenery as the child moves on: a farm, a pond, a fair, a mountain at dusk. In Câte sunt? the number cards no longer cut off dots above ten.
 - **Fairer levels (D-211).** Slow-motion slows everything on the road, no star is given for nothing on the points levels of four games, clocks stand only where they matter, and each kind of power-up comes before any repeats.

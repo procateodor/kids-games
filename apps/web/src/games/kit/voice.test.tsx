@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { roSpoken } from './strings';
-import { SayAgain, starLine, useVoice } from './voice';
+import { SayAgain } from '@/platform/audio/SayAgain';
+import '@/platform/audio/speaker';
+import { introLine, starLine, useVoice } from './voice';
 
 const spoken: Array<{ text: string; lang: string }> = [];
 const cancel = vi.fn();
@@ -37,19 +38,12 @@ describe('the voice of the games for those who cannot read yet', () => {
     expect(spoken).toHaveLength(3);
   });
 
-  it('says a Romanian count in the gender of what is counted, and leaves every other number alone', async () => {
+  it('says a Romanian count in the gender of what is counted and every other number as a number', async () => {
     await show(<Reader line="Fă-ți prietenul curat: 2 pete." />);
     expect(spoken.at(-1)!.text).toBe('Fă-ți prietenul curat: două pete.');
-    for (const [shown, said] of [
-      ['Pune la locul lor 12 lucruri.', 'Pune la locul lor douăsprezece lucruri.'],
-      ['22 de pete cu totul', '20 și două de pete cu totul'],
-      ['21 de pete, 21 de lucruri', '20 și una de pete, 21 de lucruri'],
-      ['102 puncte', '100 două puncte'],
-      ['1 rundă și 1 lucru', 'o rundă și un lucru'],
-      ['Ai grijă de 2 prieteni: 6 pete.', 'Ai grijă de 2 prieteni: 6 pete.'],
-      ['Nivelul 2. Pete și numere de la 1 la 2.', 'Nivelul 2. Pete și numere de la 1 la 2.'],
-      ['2 locuri, 2 locuitori', 'două locuri, 2 locuitori'],
-    ]) expect(roSpoken(shown!)).toBe(said);
+    // (the whole table: platform/audio/__tests__/spoken.test.ts)
+    await show(<Reader line="102 puncte, 2 prieteni, de la 1 la 2." />);
+    expect(spoken.at(-1)!.text).toBe('o sută două puncte, doi prieteni, de la unu la doi.');
   });
 
   it('stops at a pause and says the line once more after it', async () => {
@@ -59,6 +53,16 @@ describe('the voice of the games for those who cannot read yet', () => {
     expect(cancel).toHaveBeenCalled();
     rerender(<Reader line="Unu" />);
     expect(spoken).toHaveLength(2);
+  });
+
+  it('a game that says words of its own has its voice before there is a line, and a pause stops them', async () => {
+    const Table = ({ live = true }) => { const voice = useVoice('', false, 'ro', live); return <button type="button" onClick={() => voice.say('nasture')}>Găsit</button>; };
+    const { rerender } = await show(<Table />);
+    fireEvent.click(screen.getByText('Găsit'));
+    expect(spoken.map((u) => u.text)).toEqual(['nasture']);
+    cancel.mockClear();
+    rerender(<Table live={false} />);
+    expect(cancel).toHaveBeenCalled();
   });
 
   it('is silent with the sound or the voice off, and shows no key', async () => {
@@ -90,4 +94,11 @@ it('over a result says the first star still to win, as the card shows it; the li
   expect(starLine('Bravo!', { kept: [true, true] }, rules, 'Stea de câștigat:')).toBe('Bravo!');
   expect(starLine('Bravo!', { kept: [true, false] }, rules, 'Stea de câștigat:')).toBe('Stea de câștigat: Fără greșeli');
   expect(starLine('Bravo!', { kept: [false, false] }, rules, 'Stea de câștigat:')).toBe('Stea de câștigat: Fă 300 de puncte');
+});
+
+it('a start panel says its name, what to do and the tip; the rest of it only where it stays short', () => {
+  expect(introLine('Trosc!', ['Rupe 6 lucruri.', 'O scăpare se iartă.'])).toBe('Trosc! Rupe 6 lucruri. O scăpare se iartă.');
+  const long = 'Nu e niciun ceas și nimic nu se pierde: numără în voie. Ia-o de la capăt oricând vrei tu, de câte ori vrei.';
+  expect(introLine('Perechi', ['6 pași.', long], 'Numără câte două.')).toBe('Perechi. 6 pași. Numără câte două.');
+  expect(introLine('Fără sfârșit', [])).toBe('Fără sfârșit.');
 });

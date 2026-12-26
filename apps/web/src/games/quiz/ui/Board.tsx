@@ -2,7 +2,8 @@ import { useDeferredValue, useRef, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, Scissors, X } from 'lucide-react';
 import { Button, Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { KEY, MORE, useMoreBelow } from '../../kit/Overlays';
-import { SayAgain, type Voice } from '../../kit/voice';
+import { SayAgain } from '@/platform/audio/SayAgain';
+import type { Voice } from '../../kit/voice';
 import { useShortScreen } from '../../kit/screen';
 import { asksGold, canUse, current, missed, multiplier, thinking } from '../engine/game';
 import type { GameState, Lifeline, Question } from '../engine/types';
