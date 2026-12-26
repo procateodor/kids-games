@@ -344,6 +344,22 @@ describe('gifts, coins and the net', () => {
     expect(s.power.kite).toBe(0);
   });
 
+  it('on the kite’s string no ball is lost: past the paddle it is drawn up again; without the string it falls', () => {
+    const falls = (kite: number) => {
+      const s = createGame(level(['bbbbbbbbbb'], { top: 0 } as Partial<GameConfig>));
+      const lives = s.lives;
+      fly(s, 9, PADDLE.y - 0.4, 0, 1);
+      s.power.kite = kite;
+      aimAt(s, 1);
+      const seen: GameEvent[] = [];
+      for (let i = 0; i < 60; i++) seen.push(...tick(s));
+      return { lost: lives - s.lives, up: seen.some((e) => e.type === 'wall' && e.y > PADDLE.y) };
+    };
+    expect(falls(POWER_STEPS.kite)).toEqual({ lost: 0, up: true });
+    expect(falls(0).up).toBe(false);
+    expect(falls(0).lost).toBe(1);
+  });
+
   it('a kite caught while the ball still waits takes it along, and counts as a power', () => {
     const s = createGame(level(['aaaaaaaaaa']));
     s.drops = [{ id: 1, kind: 'kite', x: 5, y: PADDLE.y, py: PADDLE.y }];
