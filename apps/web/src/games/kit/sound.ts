@@ -1,18 +1,20 @@
 import { Player } from '@/platform/audio/player';
 
-export type { CueName, PlayOptions, SoundName, TuneOptions } from '@/platform/audio/player';
+export type { CueName, CueOptions, Kind, PlayOptions, SoundName, TuneOptions } from '@/platform/audio/player';
 
 /**
- * What every game sounds with (D-143, D-259): the Glade's band (platform/audio/band), and the cues all games share, the
- * countdown, a key's click, a win, a loss, a crash, a power gathered and one that ran out. A game extends this class and
- * says what happened, in a line each:
+ * What every game sounds with (D-143, D-259): the Glade's band (platform/audio/band), and the cues all games share. A game
+ * extends this class and says what happened and what kind of thing it is; how loud that is, and what gives way when two meet,
+ * is the band's to see to (band/kinds.ts):
  *
- *     eat(combo: number) { this.play('crunch', { pitch: 1 + combo * 0.04 }); this.play('kalimba', { step: combo, delay: 0.05, gain: 0.7 }); }
- *     goal() { this.tune('marimba', [0, 2, 3, 5], { every: 0.09 }); }
+ *     eat(combo: number) { this.cue('gain', (b) => { b.play('crunch'); b.play('kalimba', { combo, delay: 0.03, gain: 0.5 }); }); }
+ *     golden() { this.cue('event', (b) => { b.play('crunch', { pitch: 0.8 }); b.play('golden', { delay: 0.05 }); }); }
+ *     turn() { this.play('rustle', { as: 'touch', long: 0.06 }); }
  *
- * `play` takes a sound's name (all of them, with what each is for, in band/sounds.ts) or a shared cue's; `tune` a line of
- * steps on the band's five notes. Neither needs a loudness: each sound has its own by nature, `strong` says how hard it was
- * struck. Two takes in a row are never the same, and however many sounds meet they share the room there is.
+ * A sound is asked for by name (all of them, with what each is for, in band/sounds.ts), a shared cue the same way
+ * (band/cues.ts: `cleared` for a wave or a floor, `golden`, `warn`, `hint`, `nope`, `near` …; `win` is a level won, nothing else);
+ * `tune` plays a line of steps on the band's five notes; `combo` is the ladder for one more in a row. `gain` is one sound's
+ * loudness beside the others of its cue. Two takes in a row are never the same.
  */
 export class GameSound extends Player {
   /** What this moment (one step of the game) has to say: nothing yet, a power's end, or something bigger over it. */
@@ -26,19 +28,26 @@ export class GameSound extends Player {
   /** The tap on top of a thud, from when a thud was one low note a phone could not play. The band's has its own. */
   protected tap(_gain: number) {}
 
-  /** A bump that ends the run: a soft tumble on the grass and a small „oh”, never a buzzer. */
+  /** A bump that ends the run: something soft takes it, never a buzzer. */
   crash() { this.big(); this.play('crash'); }
   win() { this.big(); this.play('win'); }
   lose() { this.big(); this.play('lose'); }
-  /** The record falls in the middle of a run: three short notes and a bright one that stays. */
+  /** A wave, a floor, a summit, a board: done, and the run goes on. Not a win. */
+  cleared() { this.big(); this.play('cleared'); }
+  /** The record falls in the middle of a run: two claps and four bars up. */
   record() { this.big(); this.play('record'); }
-  /** A mark goes by in a long run (kit/milestone.ts): two soft notes, as a bell on a gate. */
+  /** A mark goes by in a long run (kit/milestone.ts): a soft tine, as a bell on a gate. */
   mark() { this.play('mark'); }
   count(final: boolean) { this.play(final ? 'go' : 'count'); }
+  /** The sound has just been turned on: here I am. */
   click() { this.play('click'); }
-  /** A power gathered: a hand up the harp, the same in every game that has them. */
+  /** „Vrei sunet?” „Da”. */
+  welcome() { this.play('welcome'); }
+  /** The n-th star sits down in the result card (1 to 3). */
+  star(n: number) { this.play(`star${n > 2 ? 3 : n > 1 ? 2 : 1}`); }
+  /** A power gathered: a roll up the strings, the same in every game that has them. */
   power() { this.big(); this.play('power'); }
-  /** A shield taking the bump: it springs off, in the games that have one. */
+  /** A shield taking the bump: a cushion, and all is well. */
   shield() { this.big(); this.play('shield'); }
   /**
    * A power has run out: two small, round notes down. It waits for the end of the step: however many powers end
@@ -53,7 +62,7 @@ export class GameSound extends Player {
       this.play('fade');
     });
   }
-  /** Something touched that has nothing to do just now, and likes it: a small chuckle on the wooden bars. */
+  /** Something touched that has nothing to do just now, and likes it: a chuckle by a small clay bird. */
   chuckle() { this.play('chuckle'); }
   /** The steps each power still runs, told after every step of a run: `fade()` once one of them has just run out. */
   powers(left: Readonly<Record<string, number>>) {

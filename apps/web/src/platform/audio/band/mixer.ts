@@ -1,8 +1,9 @@
-import type { PlayOptions, TuneOptions } from '../player';
+import type { CueOptions, PlayOptions, TuneOptions } from '../player';
 import { speaking } from '../speaking';
 import { CUES, type CueName, type Score } from './cues';
 import { between, RATE } from './dsp';
-import { render, SOUNDS, type Sound, type SoundName, type Stroke, type Take } from './sounds';
+import { KINDS, phrase, rung, type Kind } from './kinds';
+import { PLAIN, render, SOUNDS, type Sound, type SoundName, type Stroke, type Take } from './sounds';
 
 /** The most the sounds of one moment add up to at full volume: over 1 a sum is cut flat and crackles. */
 export const ROOM = 0.8;
@@ -10,18 +11,24 @@ export const ROOM = 0.8;
 const SHARE = 0.7;
 /** How much of a cue is left while a line is spoken over it: softer, never gone. */
 export const UNDER_VOICE = 0.45;
-/** The same sound asked for again this soon (two crates broken on one step) is the one already sounding, not a louder one. */
-const TWIN_S = 0.02;
+/** The same sound asked for again this soon (two crates broken on one step) is the one already sounding, not a louder one; a whole cue, a little later still. */
+const TWIN_S = 0.02, TWIN_CUE_S = 0.06;
+/** What is asked for this close together belongs to one moment of the game. */
+const STEP_S = 0.012;
+/** From one phrase to the next, at least; and how long the next will wait for that. */
+const APART_S = 0.25, WAIT_S = 0.18;
+/** What is left of a cue beside something much bigger. */
+const BESIDE = 0.4;
+/** This many cues at once, and no more. */
+const CUES_AT_ONCE = 6;
 /** How often a cue under way looks whether the sound was turned off or its volume changed. */
 const LOOK_MS = 50;
-/** An ordinary sound's height, as the triangle of the same loudness would have it. */
-const PLAIN = 0.07;
-/** What all the takes kept may weigh, in samples of four bytes: 4 MB, half a minute. The ones not heard for longest go first. */
-const KEEP = 1 << 20;
+/** What all the takes kept may weigh, in samples of four bytes: 5 MB, forty seconds. Second takes of what was not heard for longest go first, so the first is still there when it is asked for. */
+const KEEP = 1_310_000;
 /** More than this many at once is a blur, whatever they are. */
 const MANY = 32;
 /** The running sum of all that sounds: so many samples a second, as many as go once round. */
-const SUM = 16000, LAP = SUM * 8;
+const SUM = 16000, LAP = SUM * 5;
 /** It knows a take's waves between two of its samples only nearly, and leaves so much for that. */
 const FULL = ROOM * 0.94;
 /** How fast a hand stills what rings. */
@@ -32,7 +39,7 @@ export const stepHz = (step: number): number => 523.25 * 2 ** (Math.floor(step /
 
 /* ---------------- the takes: every sound is played once in idle moments, two or three times over, then only heard ---------------- */
 
-interface Shelf { name: SoundName; stroke: Stroke; hz: number; takes: Take[]; last: number }
+interface Shelf { key: string; name: SoundName; stroke: Stroke; hz: number; takes: Take[]; last: number }
 /** By name, pitch and strength; the order is the order of use. Shared by all the page's players. */
 const shelves = new Map<string, Shelf>();
 let kept = 0;
@@ -40,14 +47,13 @@ let kept = 0;
 /** The one of a small number of pitches, strengths and lengths that is nearest to what is asked, and its place. */
 function shelf(name: SoundName, hz: number, o: PlayOptions): Shelf {
   const s: Sound = SOUNDS[name];
-  // a melody's instruments are played on every half-tone, the rest every minor third: between two of them the take runs a little faster
-  const grain = s.tuned ? 12 : 4;
-  const near = 440 * 2 ** (Math.round(grain * Math.log2(hz / 440)) / grain);
-  const strong = Math.round(Math.min(1, Math.max(0, o.strong ?? 0.5)) * 3) / 3;
+  // one take serves the half-tones beside it, running a little faster or slower
+  const near = 440 * 2 ** (Math.round(4 * Math.log2(hz / 440)) / 4);
+  const strong = Math.round(Math.min(1, Math.max(0, o.strong ?? 0.5)) * 2) / 2;
   const to = s.held ? Math.round(12 * Math.log2(o.to ?? 1)) : 0;
   const long = s.held ? Math.max(0.04, Math.round((o.long ?? s.long) * 25) / 25) : 0;
   const key = `${name} ${Math.round(near)} ${strong} ${to} ${long}`;
-  const at = shelves.get(key) ?? { name, stroke: { hz: near, to: near * 2 ** (to / 12), strong, long }, hz: near, takes: [], last: -1 };
+  const at = shelves.get(key) ?? { key, name, stroke: { hz: near, to: near * 2 ** (to / 12), strong, long }, hz: near, takes: [], last: -1 };
   shelves.delete(key);
   shelves.set(key, at);
   return at;
@@ -57,11 +63,11 @@ function record(at: Shelf) {
   const take = render(at.name, at.stroke);
   at.takes.push(take);
   kept += take.data.length;
-  for (const [key, old] of shelves) {
-    if (kept <= KEEP) break;
-    if (old === at) continue;
-    for (const t of old.takes) kept -= t.data.length;
-    shelves.delete(key);
+  // (what is being heard now keeps its two or three)
+  const now = new Set([...shelves.keys()].slice(-12));
+  for (const least of [1, 0]) for (const [key, old] of shelves) {
+    if (old === at || now.has(key)) continue;
+    while (kept > KEEP && old.takes.length > least) { kept -= old.takes.pop()!.data.length; if (!old.takes.length) shelves.delete(key); }
   }
 }
 
@@ -75,7 +81,7 @@ const idle = () => {
   window.setTimeout(() => {
     due = -Infinity;
     const at = chores.shift();
-    if (at && at.takes.length < enough(at)) record(at);
+    if (at && shelves.get(at.key) === at && at.takes.length < enough(at)) record(at);
     if (chores.length) idle();
   }, 12);
 };
@@ -92,13 +98,39 @@ function pick(at: Shelf): Take {
 
 /* ---------------- one player's desk ---------------- */
 
-interface Note { at: Shelf; gain: number; from: number; to: number }
-interface Want { name: SoundName; hz: number; level: number; from: number; o: PlayOptions }
+/** One cue under way: what of it can still be softened or stopped, all together. `to`: when it is as good as over. */
+interface Cue { kind?: Kind; rank: number; same: string; asked: number; from: number; to: number; out: GainNode }
+interface Note { at: Shelf; hz: number; gain: number; from: number; to: number; cue: Cue }
+interface Want { name: SoundName; hz: number; level: number; from: number; o: PlayOptions; cue?: Cue }
+
+const lift = (db: number) => 10 ** (db / 20);
+/** A bar, a tine, a string, a pipe: what sings, not what happens. */
+const sings = (w: Want) => ['marimba', 'kalimba', 'bell', 'harp', 'pipe', 'sparkle'].includes(w.name);
+
+/** How loud these notes will be together: each one's loudness is known, and near enough how it dies away. Strongest 200 ms. */
+function together(notes: readonly Want[]): number {
+  const W = 0.2;
+  let most = 1e-9;
+  for (const { from: t } of notes) {
+    let sum = 0;
+    for (const n of notes) {
+      const s: Sound = SOUNDS[n.name], d = n.from - t, e = 10 ** ((PLAIN + 20 * Math.log10(n.level)) / 10);
+      if (d >= W) continue;
+      if (s.held) { const long = Math.min(W, n.o.long ?? s.long), l = n.o.long ?? s.long; sum += e * Math.max(0, Math.min(1, (Math.min(t + W, n.from + l) - Math.max(t, n.from)) / long)); }
+      else { const fall = s.tuned ? 0.15 : 0.04; sum += e * (d < 0 ? Math.exp(d / fall) : (1 - Math.exp((d - W) / fall)) / (1 - Math.exp(-W / fall))); }
+    }
+    most = Math.max(most, sum);
+  }
+  return 10 * Math.log10(most);
+}
 
 /** Everything one `Player` sounds with, on its context: the sounds under way, the room they share, the volume. */
 export class Mixer implements Score {
   private master: GainNode;
   private notes: Note[] = [];
+  private cues: Cue[] = [];
+  /** The cue being written down, before any of it sounds. */
+  private book: Want[] | null = null;
   /** Notes to come whose take is not made yet: made one at a time, well before they are due. */
   private coming: Want[] = [];
   private readonly sum = new Float32Array(LAP);
@@ -114,8 +146,8 @@ export class Mixer implements Score {
   constructor(private readonly ctx: AudioContext, private readonly level: () => number) {
     this.master = this.newMaster();
     // the cues every game has, while the player counts down
-    const learn: Score = { play: (name, o = {}) => this.learn(name, o), tune: (name, steps, o = {}) => { for (const s of steps.flat()) if (s !== null) this.learn(name, { ...o, step: s }); } };
-    for (const c of ['count', 'go', 'click', 'win', 'power', 'fade', 'shield', 'crash', 'lose', 'mark'] as const) CUES[c](learn);
+    const learn: Score = { play: (name, o = {}) => { if (name in CUES) CUES[name as CueName][2](learn); else this.learn(name as SoundName, o); }, tune: (name, steps, o = {}) => { for (const s of steps.flat()) if (s !== null) this.learn(name, { ...o, step: s }); } };
+    for (const c of ['count', 'go', 'click', 'power', 'fade', 'shield', 'crash', 'golden', 'cleared', 'win', 'lose'] as const) CUES[c][2](learn);
   }
 
   private learn(name: SoundName, o: PlayOptions) { const at = shelf(name, pitchOf(name, o), o); if (!at.takes.length && !chores.includes(at)) soon(at); }
@@ -123,21 +155,79 @@ export class Mixer implements Score {
   /** Until when something sounds, on the context's clock. */
   get end(): number { return Math.max(0, ...this.notes.map((n) => n.to), ...this.coming.map((w) => w.from + 1.5)); }
 
-  /** A sound, a cue or a note of the old kind, as the player was asked for it. */
-  ask(name: SoundName | CueName, o: PlayOptions) {
+  /**
+   * One cue: written down first, then brought as a whole to the loudness of its kind, and let in beside what sounds already.
+   * Without a kind it is as loud as its sounds are by nature, and only gives way to a win.
+   */
+  cue(kind: Kind | undefined, write: (b: Score) => void, { strong = 0.5, delay = 0, gain = 1 }: CueOptions = {}) {
     this.follow();
-    if (name in CUES) {
-      this.late = o.delay ?? 0; this.soft = o.gain ?? 1;
-      try { CUES[name as CueName](this); } finally { this.late = 0; this.soft = 1; }
-    } else this.play(name as SoundName, o);
+    const book: Want[] = this.book = [];
+    try { write(this); } finally { this.book = null; }
+    let notes = book.filter((n) => n.hz > 0); // (a pitch that is no number would stop the game's step)
+    if (!notes.length) return;
+    const now = this.ctx.currentTime, rank = kind ? KINDS[kind].rank : 3, live = this.cues = this.cues.filter((c) => c.to > now);
+    const same = notes.map((n) => `${n.name}${Math.round(n.hz)}`).join();
+    let level = gain;
+    if (kind) {
+      if (live.some((c) => c.kind === kind && c.same === same && now - c.asked < TWIN_CUE_S)) return;
+      const beside = live.filter((c) => c.kind && now - c.asked < STEP_S), top = Math.max(-1, ...beside.map((c) => c.rank));
+      // in one moment the bigger is heard whole: the child's own touch is left out, of a gain only the thing stays, not its note
+      if (rank < 2 && top > 2) return;
+      if (rank < 4 && top > 3) { const things = notes.filter((n) => !sings(n)); if (things.length) notes = things; else level *= BESIDE; }
+      for (const c of beside) if (c.rank < 2 && rank > 2) this.fade(c, 0, now); else if (c.rank < 4 && rank > 3) this.fade(c, BESIDE, now);
+      const sounding = this.cues.filter((c) => c.kind);
+      if (sounding.length >= CUES_AT_ONCE) {
+        const least = sounding.reduce((a, b) => (b.rank < a.rank ? b : a));
+        if (least.rank > rank) return;
+        this.fade(least, 0, now);
+      }
+      level *= lift(KINDS[kind].from + (KINDS[kind].to - KINDS[kind].from) * strong - together(notes)) * between(0.93, 1.07);
+    }
+    // two phrases are never sung at once: the next waits a little, and takes the word from the one before
+    const last = phrase(kind) ? this.cues.filter((c) => phrase(c.kind)).at(-1) : undefined;
+    if (last) {
+      if (last.rank <= rank) { delay += Math.max(0, Math.min(rank > 4 ? 0 : WAIT_S, last.from + APART_S - now - delay)); this.fade(last, 0, now + delay); }
+    }
+    const from = now + delay, to = Math.max(...notes.map((n) => n.from + (n.o.long ?? 0.1))) + delay + 0.25;
+    if (this.cues.some((c) => c.rank > 6 && c.rank > rank && c.to > from)) level *= BESIDE;
+    if (rank > 6) for (const c of this.cues) if (c.rank < rank) this.fade(c, BESIDE, now);
+    const cue: Cue = { kind, rank, same, asked: now, from, to, out: this.ctx.createGain() };
+    cue.out.connect(this.master);
+    this.cues.push(cue);
+    for (const n of notes) this.want({ ...n, level: n.level * level, from: n.from + delay, cue });
+  }
+
+  /** A cue under way made softer, or (`to` 0) stopped, the notes still to come with it. */
+  private fade(c: Cue, to: number, at: number) {
+    c.out.gain.setTargetAtTime(to, at, 0.014);
+    if (to) return;
+    this.cues = this.cues.filter((x) => x !== c);
+    this.coming = this.coming.filter((w) => w.cue !== c || w.from < at);
+  }
+
+  /** What a game asks for by one name: a sound, or a cue every game shares. */
+  ask(name: SoundName | CueName, o: PlayOptions) {
+    if (name in CUES) { const [kind, strong, write] = CUES[name as CueName]; this.cue(o.as ?? kind, write, { strong: o.strong ?? strong, delay: o.delay, gain: o.gain }); }
+    else if (o.as) this.cue(o.as, (b) => b.play(name, { ...o, gain: 1, delay: 0 }), { strong: o.strong, delay: o.delay, gain: o.gain });
+    else this.cue(undefined, (b) => b.play(name, o));
   }
 
   /** A game's own line of notes. */
-  line(name: SoundName, steps: readonly (number | null | readonly number[])[], o: TuneOptions = {}) { this.follow(); this.tune(name, steps, o); }
+  line(name: SoundName, steps: readonly (number | null | readonly number[])[], o: TuneOptions = {}) {
+    if (o.as) this.cue(o.as, (b) => b.tune(name, steps, { ...o, gain: 1, delay: 0 }), { strong: o.strong, delay: o.delay, gain: o.gain });
+    else this.cue(undefined, (b) => b.tune(name, steps, o));
+  }
 
-  play(name: SoundName, o: PlayOptions = {}) {
-    const strong = o.strong ?? 0.5;
-    this.want({ name, hz: pitchOf(name, o), level: PLAIN * SOUNDS[name].loud * (o.gain ?? 1) * this.soft * (0.6 + 0.8 * strong), from: this.ctx.currentTime + this.late + (o.delay ?? 0), o });
+  /** (into the book: only `cue` has it sound) */
+  play(asked: SoundName | CueName, o: PlayOptions = {}) {
+    if (asked in CUES) { // a shared cue within another: the power's roll, and then the power's own thing
+      const { late, soft } = this;
+      this.late += o.delay ?? 0; this.soft *= o.gain ?? 1;
+      try { CUES[asked as CueName][2](this); } finally { this.late = late; this.soft = soft; }
+      return;
+    }
+    const name = asked as SoundName, strong = o.strong ?? 0.5;
+    this.book?.push({ name, hz: pitchOf(name, o), level: lift(SOUNDS[name].loud - PLAIN) * (o.gain ?? 1) * this.soft * (0.6 + 0.8 * strong), from: this.ctx.currentTime + this.late + (o.delay ?? 0), o });
   }
 
   /** As a player would: the first and the last note a little firmer, no two quite even, the last one let ring. */
@@ -157,12 +247,10 @@ export class Mixer implements Score {
 
   /** A note of the games written before the band (`tone`): its nearest instrument, as loud as it asked. */
   tone(name: SoundName, hz: number, level: number, o: PlayOptions) {
-    this.follow();
-    this.want({ name, hz, level, from: this.ctx.currentTime + (o.delay ?? 0), o });
+    this.cue(undefined, () => { this.book?.push({ name, hz, level, from: this.ctx.currentTime + (o.delay ?? 0), o }); });
   }
 
   private want(w: Want) {
-    if (!(w.hz > 0)) return; // (a pitch that is no number would stop the game's step)
     // what is due now is played now; the rest of a tune not yet known is made a note at a time, so no frame waits for it
     if (w.from - this.ctx.currentTime < 0.04 || shelf(w.name, w.hz, w.o).takes.length) this.place(w);
     else { this.coming.push(w); this.making ||= window.setTimeout(() => this.next(), 0); }
@@ -175,21 +263,21 @@ export class Mixer implements Score {
     if (this.coming.length) this.making = window.setTimeout(() => this.next(), 0);
   }
 
-  private place({ name, hz, level, from, o }: Want) {
+  private place({ name, hz, level, from, o, cue }: Want) {
     const { ctx } = this;
     const s: Sound = SOUNDS[name];
     const at = shelf(name, hz, o), now = ctx.currentTime;
     this.notes = this.notes.filter((n) => n.to > now);
-    if (this.notes.length >= MANY || this.notes.some((n) => n.at === at && n.gain >= level * 0.8 && Math.abs(n.from - from) < TWIN_S)) return;
+    if (this.notes.length >= MANY || this.notes.some((n) => n.at === at && Math.abs(n.hz - hz) < hz * 0.01 && n.cue !== cue && n.gain >= level * 0.8 && Math.abs(n.from - from) < TWIN_S)) return;
     const take = pick(at);
     if (at.takes.length < enough(at)) soon(at, true);
-    const rate = (hz / at.hz) * (s.tuned ? between(0.998, 1.002) : between(0.965, 1.035));
+    const rate = (hz / at.hz) * (s.tuned ? between(0.9975, 1.0025) : between(0.955, 1.045));
     const start = Math.max(from, now), whole = take.seconds / rate;
     // struck and held back by a hand: `long`
     const hand = !s.held && o.long && o.long < whole ? o.long : 0;
     const end = start + (hand ? Math.min(whole, hand + 0.1) : whole);
     const gain = this.fit(take, start, rate, end - start, hand, level * between(0.93, 1.07));
-    this.notes.push({ at, from: start, to: end, gain });
+    this.notes.push({ at, hz, from: start, to: end, gain, cue: cue! });
     if (!take.buffer) {
       take.buffer = ctx.createBuffer(1, take.data.length, RATE);
       take.buffer.copyToChannel(take.data as Float32Array<ArrayBuffer>, 0);
@@ -200,7 +288,7 @@ export class Mixer implements Score {
     src.playbackRate.value = rate;
     g.gain.setValueAtTime(gain, start);
     if (hand) g.gain.setTargetAtTime(0, start + hand, HAND_S);
-    src.connect(g).connect(this.master);
+    src.connect(g).connect(cue!.out);
     src.start(start);
     src.stop(end);
     this.look ||= window.setInterval(() => { this.follow(); if (this.end <= ctx.currentTime) this.rest(); }, LOOK_MS);
@@ -262,6 +350,7 @@ export class Mixer implements Score {
     } else master.disconnect();
     this.master = this.newMaster();
     this.notes = [];
+    this.cues = [];
     this.coming = [];
     this.sum.fill(0);
   }
@@ -271,5 +360,7 @@ export class Mixer implements Score {
 }
 
 function pitchOf(name: SoundName, o: PlayOptions): number {
-  return (o.hz ?? (o.step === undefined ? SOUNDS[name].hz : stepHz(o.step) * (name === 'bell' && o.step < 5 ? 2 : 1))) * (o.pitch ?? 1);
+  const step = o.combo === undefined ? o.step : rung(o.combo);
+  // (the small bells begin an octave higher than the rest)
+  return (o.hz ?? (step === undefined ? SOUNDS[name].hz : stepHz(step) * (name === 'bell' && step < 5 ? 2 : 1))) * (o.pitch ?? 1);
 }

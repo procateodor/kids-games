@@ -6,7 +6,8 @@ import { LEVELS } from '../highway/engine/levels';
 import { speaking } from '@/platform/audio/speaking';
 import { ROOM, UNDER_VOICE } from '@/platform/audio/band';
 import { SOUNDS } from '@/platform/audio/band/sounds';
-import { fetchBand } from '@/platform/audio/player';
+import type { Score } from '@/platform/audio/band/cues';
+import { fetchBand, type Kind } from '@/platform/audio/player';
 import { GameSound } from './sound';
 
 /** The games' sounds, on a context that writes down what it is given; nothing here can be heard, so it is added up, sample by sample. */
@@ -26,7 +27,7 @@ class Source {
   connect(n: Gain) { this.out = n; return n; }
   start(t: number) { this.t0 = t; }
   stop(t: number) { this.t1 = t; }
-  /** How high it was put: its own gain, of samples that reach about 1 to 5. */
+  /** How high it was put: its own gain, of samples that reach some 0.1 to 0.75. */
   get gain() { return this.out!.gain.steps[0]![1]; }
 }
 class Ctx {
@@ -43,12 +44,14 @@ class Ctx {
   resume = vi.fn(async () => {});
   suspend = vi.fn(async () => { this.state = 'suspended'; });
   close = vi.fn(async () => {});
+  /** What a sound goes through on its way out, and by how much it is turned down there. */
+  way(s: Source) { const all: Gain[] = []; for (let n: unknown = s.out; n instanceof Gain; n = n.to) all.push(n); return all; }
   /** The sounds that still reach the loudspeaker, and the highest sample all their waves together come to (at 16 kHz). */
-  heard() { return this.played.filter((s) => (s.out!.to as Gain | null)?.to === this.destination); }
+  heard() { return this.played.filter((s) => { const w = this.way(s); return w.at(-1)?.to === this.destination && w.slice(1, -1).every((g) => g.gain.value > 0); }); }
   most(): number {
     const RATE = 16000, all = this.heard(), end = Math.max(0, ...all.map((s) => s.t1)), sum = new Float32Array(Math.ceil(end * RATE) + 1);
     for (const s of all) {
-      const { data, rate } = s.buffer!, g = s.gain * (s.out!.to as Gain).gain.value, k = (rate * s.playbackRate.value) / RATE;
+      const { data, rate } = s.buffer!, g = this.way(s).slice(1).reduce((v, n) => v * n.gain.value, s.gain), k = (rate * s.playbackRate.value) / RATE;
       for (let i = Math.round(s.t0 * RATE), n = 0; i < s.t1 * RATE; i++, n++) sum[i]! += g * (data[Math.round(n * k)] ?? 0);
     }
     return sum.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -122,8 +125,75 @@ describe('many sounds together', () => {
   });
 });
 
+describe('what gives way when things meet', () => {
+  class Cues extends GameSound {
+    bite(n = 1) { this.cue('gain', (b) => { b.play('crunch'); b.play('kalimba', { combo: n, delay: 0.03 }); }); }
+    touch() { this.play('cloth', { as: 'touch' }); }
+    tell(k: Kind, hz: number, delay = 0) { this.play('marimba', { hz, as: k, delay }); }
+  }
+  /** What is left at the end of each sound asked for, in the order asked: 1 whole, 0 gone. */
+  const left = () => Ctx.last.played.map((s) => Ctx.last.way(s).slice(1, -1).reduce((v, g) => v * g.gain.value, 1));
+
+  it('a cue is brought to its kind’s loudness, however it was written', () => {
+    const height = (k: Kind, gain: number, strong: number, many: number) => { const s = make(Cues); (s as unknown as { cue(k: Kind, w: (b: Score) => void, o: object): void }).cue(k, (b) => { for (let i = 0; i < many; i++) b.play('marimba', { step: i, gain, delay: i * 0.001 }); }, { strong }); const n = Ctx.last.played.reduce((v, x) => v + x.gain ** 2, 0); s.dispose(); return 10 * Math.log10(n); };
+    for (const k of ['touch', 'gain', 'event'] as const) {
+      const one = height(k, 1, 0.5, 1);
+      expect(Math.abs(height(k, 0.2, 0.5, 1) - one)).toBeLessThan(2);
+      expect(Math.abs(height(k, 1, 0.5, 4) - one)).toBeLessThan(2);
+      expect(height(k, 1, 1, 1)).toBeGreaterThan(height(k, 1, 0, 1) + 2);
+    }
+    expect(height('event', 1, 0.5, 1)).toBeGreaterThan(height('gain', 1, 0.5, 1) + 2);
+    expect(height('gain', 1, 0.5, 1)).toBeGreaterThan(height('touch', 1, 0.5, 1) + 3);
+  });
+  it('on one step the child’s own touch is left out beside something gained, and of a gain beside an event only the thing stays', () => {
+    let s = make(Cues);
+    s.bite(); s.touch();
+    expect(Ctx.last.played).toHaveLength(2);
+    s = make(Cues);
+    s.touch(); s.bite();
+    expect(left()).toEqual([0, 1, 1]);
+    s = make(Cues);
+    s.tell('event', 523); s.bite();
+    expect(Ctx.last.played).toHaveLength(2);
+    expect(left()).toEqual([1, 1]);
+  });
+  it('a win makes the rest softer, what sounds and what comes while it does', async () => {
+    const s = make(Cues);
+    s.bite(); await pass(100);
+    s.win(); await pass(300);
+    const [bite] = left();
+    expect(bite).toBeLessThan(0.5);
+    const before = Ctx.last.played.length, loud = Ctx.last.played[0]!.gain;
+    s.bite();
+    expect(Ctx.last.played[before]!.gain).toBeLessThan(loud * 0.55);
+    await pass(3000);
+    s.bite();
+    expect(Ctx.last.played.at(-1)!.gain).toBeGreaterThan(Ctx.last.played[1]!.gain * 0.7);
+  });
+  it('two events do not sing at once: the second waits a little, and the first gives it the word', () => {
+    const s = make(Cues);
+    s.tell('event', 523); s.tell('event', 784);
+    const [a, b] = Ctx.last.played;
+    expect(b!.t0 - a!.t0).toBeCloseTo(0.18, 2);
+    expect(left()).toEqual([0, 1]);
+  });
+  it('at most six cues at once: the oldest of what matters least goes', () => {
+    const s = make(Cues);
+    s.tell('gain', 440);
+    for (let i = 0; i < 7; i++) { Ctx.last.currentTime += 0.02; s.tell(i === 2 ? 'touch' : 'gain', 523 + 60 * i); }
+    expect(left()).toEqual([0, 1, 1, 0, 1, 1, 1, 1]);
+  });
+  it('the same cue twice in a moment is one', async () => {
+    const s = make(Cues);
+    s.bite(3); await pass(30); s.bite(3);
+    expect(Ctx.last.played).toHaveLength(2);
+    s.bite(4);
+    expect(Ctx.last.played).toHaveLength(4);
+  });
+});
+
 describe('the mute and the volume', () => {
-  const master = () => (Ctx.last.played[0]!.out!.to as Gain).gain;
+  const master = () => Ctx.last.way(Ctx.last.played[0]!).at(-1)!.gain;
 
   it('muted: nothing at all', async () => {
     level = 0;
@@ -145,7 +215,7 @@ describe('the mute and the volume', () => {
     expect(Ctx.last.heard()).toHaveLength(0);
     s.hit(400);
     expect(Ctx.last.heard()).toHaveLength(1);
-    expect((Ctx.last.heard()[0]!.out!.to as Gain).gain.value).toBe(0.5);
+    expect(Ctx.last.way(Ctx.last.heard()[0]!).at(-1)!.gain.value).toBe(0.5);
   });
 
   it('turned off before the later notes of a tune were made: they are never made', async () => {
@@ -234,6 +304,29 @@ describe('a context that stands still', () => {
     expect(Ctx.last.heard()).toEqual([Ctx.last.played[4]]);
     s.unlock();
     expect(Ctx.last.heard()).toHaveLength(0);
+  });
+
+  it('is woken by a finger or a key going down, before the cue it brings; and sleeps again if none comes', async () => {
+    const s = make(Loud);
+    s.hit(400);
+    for (const e of ['pointerdown', 'keydown']) {
+      await pass(4000);
+      expect(Ctx.last.state).toBe('suspended');
+      Ctx.last.resume.mockClear(); Ctx.last.suspend.mockClear();
+      window.dispatchEvent(new Event(e));
+      expect(Ctx.last.resume).toHaveBeenCalled();
+      Ctx.last.state = 'running';
+      expect(Ctx.last.suspend).not.toHaveBeenCalled();
+    }
+    await pass(4000);
+    level = 0;
+    Ctx.last.resume.mockClear();
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(Ctx.last.resume).not.toHaveBeenCalled(); // (muted, it is left alone)
+    level = 1;
+    s.dispose();
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(Ctx.last.resume).not.toHaveBeenCalled();
   });
 
   it('sleeps only once the longest sound has ended, also when a short one came after it', async () => {

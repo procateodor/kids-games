@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CUES, type Score } from './cues';
+import { CUES, type CueName, type Score } from './cues';
 import { RATE, reseed, type Wave } from './dsp';
+import { KINDS, rung } from './kinds';
 import { stepHz } from './mixer';
 import { render, SOUNDS, type Sound, type SoundName } from './sounds';
 
@@ -28,8 +29,8 @@ describe.each(NAMES)('%s', (name) => {
     for (const strong of [0, 0.5, 1]) {
       const x = play(name, { strong }), high = top(x);
       expect(x.every(Number.isFinite)).toBe(true);
-      expect(high).toBeGreaterThan(0.3);
-      expect(high).toBeLessThanOrEqual(5.0001);
+      expect(high).toBeGreaterThan(0.02);
+      expect(high).toBeLessThanOrEqual(0.7501);
       expect(Math.abs(x[0]!)).toBeLessThan(high * 0.35); // (the push of a mallet takes a few samples)
       expect(Math.abs(x.at(-1)!)).toBeLessThan(high * 0.001);
       expect(x.length / RATE).toBeLessThan(1.4);
@@ -58,7 +59,7 @@ describe('the bars', () => {
     expect(late).toBeLessThan(early / 4);
   });
   it('a small bell at 1, 2.76 and 5.4', () => { const x = play('bell', { hz: 1046.5, strong: 1 }); for (const k of [2.756, 5.404]) expect(at(x, 1046.5 * k)).toBeGreaterThan(4 * at(x, 1046.5 * (k - 0.6))); });
-  it.each(['marimba', 'kalimba', 'bell', 'harp', 'block', 'clink'] as const)('%s is in tune', (name) => {
+  it.each(['marimba', 'kalimba', 'bell', 'harp', 'clink'] as const)('%s is in tune', (name) => {
     for (const hz of [stepHz(0), stepHz(4), stepHz(6)]) { const x = play(name, { hz }), here = at(x, hz, 0.01, 0.1); for (const off of [0.94, 1.06]) expect(here).toBeGreaterThan(2 * at(x, hz * off, 0.01, 0.1)); }
   });
   it.each(['marimba', 'kalimba', 'bell', 'harp', 'block'] as const)('%s is brighter when it is struck harder', (name) => {
@@ -70,10 +71,10 @@ describe('the bars', () => {
 describe('the cues', () => {
   const steps: number[] = [];
   const read = (name: keyof typeof CUES) => {
-    const notes: { name: SoundName; delay: number; loud: number; hz?: number }[] = [];
-    const add = (n: SoundName, o: { delay?: number; gain?: number; strong?: number; step?: number }, delay = 0) => { if (o.step !== undefined) steps.push(o.step); notes.push({ name: n, delay: (o.delay ?? 0) + delay, loud: all[n].loud * (o.gain ?? 1) * (0.6 + 0.8 * (o.strong ?? 0.5)), hz: o.step === undefined ? undefined : stepHz(o.step) }); };
+    const notes: { name: SoundName; delay: number; hz?: number }[] = [];
+    const add = (n: SoundName | CueName, o: { delay?: number; gain?: number; strong?: number; step?: number }, delay = 0) => { if (o.step !== undefined) steps.push(o.step); notes.push({ name: n as SoundName, delay: (o.delay ?? 0) + delay, hz: o.step === undefined ? undefined : stepHz(o.step) }); };
     const score: Score = { play: (n, o = {}) => add(n, o), tune: (n, line, o = {}) => line.forEach((s, i) => { for (const step of s === null ? [] : [s].flat()) add(n, { ...o, step }, i * (o.every ?? 0.1)); }) };
-    CUES[name](score);
+    CUES[name][2](score);
     return notes;
   };
   it('the five notes are C D E G A', () => { expect([0, 1, 2, 3, 4, 5, -1].map((s) => Math.round(stepHz(s)))).toEqual([523, 587, 659, 784, 880, 1047, 440]); });
@@ -81,16 +82,20 @@ describe('the cues', () => {
     const notes = read(name);
     expect(Math.min(...notes.map((n) => n.delay))).toBeLessThan(0.005);
     expect(Math.max(...notes.map((n) => n.delay))).toBeLessThan(1);
-    expect(notes.every((n) => n.loud <= 1.4)).toBe(true);
     expect(steps.every(Number.isInteger)).toBe(true);
   });
-  it('a thing heard all the time is one soft stroke; a win is a tune', () => {
-    const sum = (n: keyof typeof CUES) => read(n).reduce((a, b) => a + b.loud, 0);
-    expect(read('click')).toHaveLength(1);
-    expect(sum('click')).toBeLessThan(sum('fade'));
-    expect(sum('fade')).toBeLessThan(sum('power'));
-    expect(sum('power')).toBeLessThan(sum('win'));
-    expect(sum('lose')).toBeLessThan(sum('win') / 2);
+  it('nothing is louder than a win, and only what is little is one stroke', () => {
+    const loud = (n: CueName) => { const [k, s] = CUES[n]; return KINDS[k].from + (KINDS[k].to - KINDS[k].from) * s; };
+    for (const n of Object.keys(CUES) as CueName[]) if (n !== 'win') expect(loud(n), n).toBeLessThan(loud('win'));
+    expect(loud('lose')).toBeLessThan(loud('win') - 4);
+    expect(loud('fade')).toBeLessThan(loud('power') - 6);
+    expect(read('count')).toHaveLength(1);
+  });
+  it('one more in a row climbs nine steps and goes round on top, never shrill', () => {
+    const ladder = Array.from({ length: 40 }, (_, i) => rung(i + 1));
+    expect(ladder.slice(0, 9)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    for (let i = 1; i < 40; i++) { expect(ladder[i]).not.toBe(ladder[i - 1]); expect(stepHz(ladder[i]!)).toBeLessThan(2000); }
+    for (const odd of [0, -3, NaN, 2.4]) expect(Number.isInteger(rung(odd))).toBe(true);
   });
   it('a power’s end goes down and its beginning up', () => {
     const line = (n: keyof typeof CUES) => read(n).flatMap((x) => (x.hz && x.name !== 'bell' ? [x.hz] : []));

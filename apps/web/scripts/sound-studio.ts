@@ -17,12 +17,14 @@ export const RATE = 48000;
 class Param {
   steps: [kind: 'set' | 'target', value: number, at: number, ease: number][] = [];
   value: number;
+  /** What it was before anything was asked of it. */
+  private first?: number;
   constructor(v: number) { this.value = v; }
-  setValueAtTime(v: number, t: number) { this.steps.push(['set', v, t, 0]); this.value = v; }
-  setTargetAtTime(v: number, t: number, ease: number) { this.steps.push(['target', v, t, ease]); this.value = v; }
+  setValueAtTime(v: number, t: number) { this.first ??= this.value; this.steps.push(['set', v, t, 0]); this.value = v; }
+  setTargetAtTime(v: number, t: number, ease: number) { this.first ??= this.value; this.steps.push(['target', v, t, ease]); this.value = v; }
   /** The value over `n` samples from `from`. */
-  line(from: number, n: number, first: number): Float32Array {
-    const out = new Float32Array(n), steps = [...this.steps].sort((a, b) => a[2] - b[2]);
+  line(from: number, n: number): Float32Array {
+    const out = new Float32Array(n), steps = [...this.steps].sort((a, b) => a[2] - b[2]), first = this.first ?? this.value;
     let v = first, target = first, ease = 0, k = 0;
     for (let i = 0; i < n; i++) {
       const t = from + i / RATE;
@@ -33,7 +35,7 @@ class Param {
     return out;
   }
 }
-class Gain { gain = new Param(1); to: unknown = null; first = 1; connect(n: unknown) { this.to = n; return n; } disconnect() {} }
+class Gain { gain = new Param(1); to: unknown = null; connect(n: unknown) { this.to = n; return n; } disconnect() {} }
 class Source { playbackRate = { value: 1 }; buffer: { data: Float32Array; rate: number } | null = null; out: Gain | null = null; from = 0; to = 0; connect(n: Gain) { this.out = n; return n; } start(t: number) { this.from = t; } stop(t: number) { this.to = t; } }
 class Desk {
   static last: Desk;
@@ -48,9 +50,11 @@ class Desk {
     for (const s of this.sources) {
       const n = Math.min(Math.ceil((s.to - s.from) * RATE), out.length - Math.round(s.from * RATE));
       if (n <= 0) continue;
-      const g = s.out!.gain.line(s.from, n, 0), m = s.out!.to as Gain, v = m.gain.line(s.from, n, m.gain.steps.length ? m.gain.value : m.gain.value);
+      const g = new Float32Array(n).fill(1);
+      // its own gain, its cue's, the master's
+      for (let at: unknown = s.out; at instanceof Gain; at = at.to) at.gain.line(s.from, n).forEach((v, i) => { g[i]! *= v; });
       const { data, rate } = s.buffer!, k = (rate * s.playbackRate.value) / RATE, from = Math.round(s.from * RATE);
-      for (let i = 0; i < n; i++) { const p = i * k, j = Math.floor(p), a = data[j] ?? 0; out[from + i]! += (a + ((data[j + 1] ?? 0) - a) * (p - j)) * g[i]! * v[i]!; }
+      for (let i = 0; i < n; i++) { const p = i * k, j = Math.floor(p), a = data[j] ?? 0; out[from + i]! += (a + ((data[j + 1] ?? 0) - a) * (p - j)) * g[i]!; }
     }
     return out;
   }
@@ -80,9 +84,9 @@ export async function voiceOf(who: string): Promise<{ make: (level: () => number
   // (Snap's materials bring their voices with their art)
   if (who === 'snap') Object.assign(globalThis, { React: await import('react') });
   if (who === 'snap') await Promise.all(readdirSync(join(SRC, 'games/snap/render/goods')).filter((f) => /^[\w-]+\.ts$/.test(f)).map((f) => load(`games/snap/render/goods/${f}`)));
-  const mod = await load(who === 'kit' ? 'games/kit/sound.ts' : who === 'profile' ? 'screens/Profile/sound.ts' : who === 'duo' ? 'screens/Duo/sound.ts' : `games/${who}/ui/sound.ts`);
+  const mod = await load(who === 'kit' ? 'games/kit/sound.ts' : who === 'profile' ? 'screens/Profile/dressingSound.ts' : who === 'duo' ? 'screens/Duo/sound.ts' : `games/${who}/ui/sound.ts`);
   const Made = Object.values(mod).find((v) => typeof v === 'function' && (v as Made).prototype instanceof Player) as Made;
-  const own = Object.getOwnPropertyNames(Made.prototype).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune)$/.test(n) && !/private/.test(n));
+  const own = Object.getOwnPropertyNames(Made.prototype).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|say)$/.test(n) && !/private/.test(n));
   return { make: (l) => new Made(l), cues: own };
 }
 

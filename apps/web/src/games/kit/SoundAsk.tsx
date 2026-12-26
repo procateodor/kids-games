@@ -35,7 +35,7 @@ export function SoundAsk({ t }: { t: ShellStrings }) {
     useSettings.getState().set('muted', !yes);
     setAnswer(yes ? 'yes' : 'no');
     // heard at once, so the child knows what the answer did
-    if (yes) { sound.unlock(); void fetchBand().then(() => sound.win()); }
+    if (yes) { sound.unlock(); void fetchBand().then(() => sound.welcome()); }
     // (the key that was pressed goes: the next thing to press is START)
     box.current?.parentElement?.querySelector<HTMLElement>('[data-start]')?.focus({ preventScroll: true });
   };

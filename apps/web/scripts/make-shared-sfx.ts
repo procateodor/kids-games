@@ -11,11 +11,11 @@ import { loudness } from '../src/platform/audio/band/sounds';
 import { RATE, sing, wav } from './sound-studio';
 
 const OUT = join(import.meta.dirname, '../public/audio/sfx');
-/** How loud each kind is through a small loudspeaker, in dB (band/sounds.ts `loudness`); an ordinary note of the band is at −28. */
-const LEVEL = { quiet: -33, normal: -29, feature: -25 } as const;
+/** How loud each kind is through a small loudspeaker, in LUFS (band/sounds.ts `loudness`). The app plays them at its effects volume, 0.8. */
+const LEVEL = { quiet: -34, normal: -29 } as const;
 const CLIPS: Record<string, [cue: CueName, kind: keyof typeof LEVEL]> = {
   tap: ['tap', 'normal'], open: ['open', 'quiet'], close: ['close', 'quiet'], pick: ['pick', 'quiet'], return: ['return', 'quiet'],
-  start: ['start', 'normal'], hint: ['hint', 'normal'], retry: ['lose', 'normal'], sticker: ['sticker', 'normal'], confetti: ['confetti', 'normal'], success: ['win', 'feature'],
+  start: ['start', 'normal'], hint: ['hint', 'normal'], retry: ['lose', 'normal'], sticker: ['sticker', 'normal'], confetti: ['confetti', 'normal'], success: ['cleared', 'normal'],
 };
 const tmp = mkdtempSync(join(tmpdir(), 'poiana-sfx-'));
 try {
@@ -24,7 +24,7 @@ try {
     let end = x.length;
     while (end > 1 && Math.abs(x[end - 1]!) < 1e-4) end--;
     const y = x.slice(0, end), top = y.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-    const gain = Math.min(10 ** (LEVEL[kind] / 20) / loudness(y, RATE), 0.84 / top);
+    const gain = Math.min(10 ** ((LEVEL[kind] - loudness(y, RATE)) / 20), 0.84 / top);
     const src = join(tmp, `${name}.wav`);
     wav(src, y.map((v) => v * gain));
     // (the Xing frame says how much silence the encoder put in front, so a browser leaves it out and a tap is heard at once)
