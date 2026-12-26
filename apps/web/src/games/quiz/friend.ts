@@ -20,7 +20,7 @@ const left = (s: GameState): boolean => toCross(s) >= 0 && (crossed !== s.index 
 export const FRIEND: Friend<GameState, GameEvent> = {
   waits: (s) => s.status === 'playing' && s.phase === 'ask' && !s.golden && !thinking(s),
   begin(s) { least = s.spare + s.spared > 2 ? 2 : 0; missed = least; crossed = -1; times = 0; },
-  rules: { sign: 22, tip: 34, show: 50 },
+  rules: { sign: 22, tip: 34, show: 50, latest: 34 },
   hear(events, _s, feed) {
     for (const e of events) {
       if (e.type === 'question' || e.type === 'golden') { feed.near(); for (let i = 0; i < (missed > 1 ? 5 : missed ? 2 : 0); i++) feed.wrong(`${i}`); }

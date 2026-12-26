@@ -10,10 +10,12 @@ export interface Rules {
   sign: number;
   tip: number;
   show: number;
+  /** The light never waits longer than this, however slowly the child thinks: one who has stopped is not left alone. */
+  latest: number;
   /** The tries that did not help, for the same three; the same one again counts as two. */
   wrongs: readonly [number, number, number];
 }
-export const RULES: Rules = { sign: 18, tip: 30, show: 45, wrongs: [2, 3, 5] };
+export const RULES: Rules = { sign: 18, tip: 30, show: 45, latest: 26, wrongs: [2, 3, 5] };
 
 /**
  * A child who thinks is not stuck (D-275). How long this one takes before a move that is made is learnt as they play, and the help
@@ -72,10 +74,13 @@ export class Stuck {
   passed(step: HelpStep): void { this.most = Math.max(0, step - 1) as HelpStep; }
 
   get step(): HelpStep {
-    const { sign, tip, show, wrongs: w } = this.rules;
-    const at = this.waited / this.pace / Math.max(1, (this.own * TIMES_OWN) / (sign * this.pace));
+    const { sign, tip, show, latest, wrongs: w } = this.rules;
+    // for a slow child the light comes later; the line and the key soon after it
+    const light = Math.max(sign * this.pace, Math.min(latest * 1000, this.own * TIMES_OWN));
+    const line = Math.max(tip * this.pace, light + 8000);
+    const key = Math.max(show * this.pace, line + 12_000);
     const tries = this.wrongs > this.answered ? this.wrongs / (this.little ? LATER : 1) : 0;
-    const step = at >= show || tries >= w[2] ? 3 : at >= tip || tries >= w[1] ? 2 : at >= sign || tries >= w[0] ? 1 : 0;
+    const step = this.waited >= key || tries >= w[2] ? 3 : this.waited >= line || tries >= w[1] ? 2 : this.waited >= light || tries >= w[0] ? 1 : 0;
     const now = Math.min(step, this.most) as HelpStep;
     return this.little && now === 2 ? 1 : now;
   }

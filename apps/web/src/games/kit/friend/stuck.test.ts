@@ -28,6 +28,21 @@ describe('whether a child is stuck', () => {
     expect(wait(quick, 2)).toBe(1);
   });
 
+  it('has a ceiling: a slow child who stops altogether sees the light, and the line and the key soon after it', () => {
+    const s = new Stuck();
+    for (let i = 0; i < 30; i++) { wait(s, 14); s.near(); }
+    expect(wait(s, RULES.latest - 1)).toBe(0);
+    expect(wait(s, 2)).toBe(1);
+    expect(wait(s, 9)).toBe(2);
+    expect(wait(s, 13)).toBe(3);
+  });
+
+  it('counts the misses whatever the pace: a slow child who suddenly misses again and again is helped at once', () => {
+    const s = new Stuck({ own: 20_000 });
+    const steps = ['a', 'b', 'c', 'd', 'e'].map((what) => { s.wait(700); s.wrong(what); return s.step; });
+    expect(steps).toEqual([0, 1, 2, 2, 3]);
+  });
+
   it('is not misled by one long look away', () => {
     const s = new Stuck();
     wait(s, RULES.sign - 1); s.near();
