@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { botMove } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import {
-  AIM_MAX, BOOST_SHOTS, COLS, FIELD, FLY, LIMIT_ROW, MAX_COMBO, MORE_SHOTS, NB, POINTS, R, RAINBOW, ROW_H, SHOOT, SPLASH, STEP_MS, STONE,
+  AIM_MAX, BOOST_SHOTS, COLS, FIELD, FLY, LIMIT_ROW, MAX_COMBO, MORE_SHOTS, NB, PAINT, PAINT_STREAK, POINTS, R, RAINBOW, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, THANKS,
   aimAt, aimToward, applyBoosts, around, cellX, cellY, colorsNow, createGame, fire, goalMet, isShort, lowestRow, missLimit, multiplier,
   newTrace, nudge, pathPoint, previewOf, rowLen, swap, tick, trace, turn,
 } from './game';
@@ -316,6 +316,27 @@ describe('popping', () => {
     expect(s.grid[at(0, 1)]).toBe(1);
   });
 
+  it('a paint bubble paints all it touches the colour that takes the most with it, and pops them', () => {
+    // beside place 4: one a on its left, b with two more b behind it on its right, a stone under it
+    const s = game(['..ca.bbb..', ' ...S.....']);
+    const seen = put(s, PAINT, 0, 4);
+    expect(of(seen, 'paint').map((e) => e.kind)).toEqual([2, 2, 2]);
+    expect(of(seen, 'paint').map((e) => e.first)).toEqual([true, false, false]);
+    // the a turned b and went too; c, which it did not touch, stays, and so does the stone's place in the rules
+    expect(kinds(seen, 'pop')).toEqual([2, 2, 2, 2, 2]);
+    expect(s.grid[at(0, 2)]).toBe(3);
+    expect(s.powerUpsUsed).toBe(1);
+  });
+
+  it('a paint bubble is never wasted: it pops with a single bubble it touches, and one that touches none stays, any colour', () => {
+    const s = game(['.a......cc']);
+    const one = put(s, PAINT, 0, 2);
+    expect(kinds(one, 'pop')).toEqual([1, 1]);
+    put(s, PAINT, 0, 5);
+    expect(s.grid[at(0, 5)]).toBe(RAINBOW);
+    expect(s.grid).not.toContain(PAINT);
+  });
+
   it('frees a firefly when a pop touches its bubble', () => {
     const s = game(['.aa....cc.', ' .F.......']);
     const seen = put(s, 1, 0, 3);
@@ -387,6 +408,10 @@ describe('the frog’s bubbles', () => {
     expect(dealt[2]).toBe(SPLASH);
     expect(dealt[3]).toBe(RAINBOW);
     expect(dealt[5]).toBe(RAINBOW);
+    const p = game(['.aa..bb...'], { paintEvery: 3 });
+    const hand = [p.cur, p.next];
+    for (let i = 0; i < 4; i++) { shootAt(p, 1.2); hand.push(p.next); }
+    expect(hand.map((k) => k === PAINT)).toEqual([false, false, true, false, false, true]);
   });
 });
 
@@ -560,6 +585,45 @@ describe('the endless pond', () => {
     expect(colorsNow(s)).toBe(4);
     s.clears = 40;
     expect(colorsNow(s)).toBe(s.cfg.maxColors);
+  });
+
+  it('gives a paint bubble for five in a row that pop something, in the hand after a plain one', () => {
+    const s = createGame(configForEndless('calm', 5));
+    const hung = () => { s.grid.fill(0); for (const c of [1, 2, 8, 9]) s.grid[at(0, c)] = 1; };
+    for (let i = 1; i <= PAINT_STREAK; i++) {
+      hung();
+      s.next = 2;
+      const seen = put(s, 1, 0, 3);
+      expect(of(seen, 'earned'), `shot ${i}`).toHaveLength(i === PAINT_STREAK ? 1 : 0);
+      if (i < PAINT_STREAK) expect([s.cur, s.next, s.paints]).not.toContain(PAINT);
+    }
+    for (let i = 0; i < 3 && s.cur !== PAINT; i++) { hung(); s.combo = 0; put(s, 1, 0, 3); }
+    expect(s.cur).toBe(PAINT);
+    // never in a level
+    const level = game(['.aa....cc.']);
+    level.combo = PAINT_STREAK - 1;
+    expect(of(put(level, 1, 0, 3), 'earned')).toHaveLength(0);
+  });
+
+  it('every fifth firefly set free brings them all back to carry off the lowest two rows, never the top one', () => {
+    const s = createGame(configForEndless('calm', 5));
+    const hang = (rows: string[]) => { const g = game(rows); s.grid.splice(0, s.grid.length, ...g.grid); };
+    hang(['.aa...bcb.', ' .F...cbc.', '......bcb.', ' .....cSc.']);
+    s.flies = THANKS - 2;
+    expect(of(put(s, 1, 0, 3), 'thanks')).toHaveLength(0);
+    hang(['.aa...bcb.', ' .F...cbc.', '......bcb.', ' .....cSc.']);
+    const score = s.score;
+    const seen = put(s, 1, 0, 3);
+    expect(of(seen, 'thanks')).toHaveLength(6);
+    expect(of(seen, 'thanks').map((e) => e.n)).toEqual([0, 0, 0, 0, 0, 6]);
+    expect(s.score).toBe(score + of(seen, 'burst')[0]!.points + 6 * POINTS.pop);
+    expect(lowestRow(s.grid)).toBe(1);
+    // with only the top row hanging they leave it to the player
+    hang(['.aa...bcb.']);
+    s.flies = 2 * THANKS;
+    s.grid[at(0, 0)] = FLY;
+    expect(of(put(s, 1, 0, 3), 'thanks')).toHaveLength(0);
+    expect(s.grid[at(0, 7)]).toBe(3);
   });
 
   it('ends when a bubble crosses the line above the frog', () => {

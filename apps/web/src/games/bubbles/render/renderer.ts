@@ -5,7 +5,7 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { Feeling } from '../../kit/watchers';
 import type { StageRenderer } from '../../kit/session';
-import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
+import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
 import { drawGuests, drawOnPad, openAt, seat, type Open } from './life';
@@ -58,6 +58,9 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private readonly popping = pool(64);
   private readonly falling = pool(72);
   private readonly freed = pool(8);
+  /** Bubbles the thankful fireflies carry off, and the last dab of paint. */
+  private readonly carried = pool(20);
+  private readonly dab = { at: -1e9, x: 0, y: 0, kind: 0 };
   private readonly rings = pool(12);
   private lastDraw = 0;
   /** When the frog last blew, cheered and missed. */
@@ -148,8 +151,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.points.clear();
     this.shake.clear();
-    for (const list of [this.popping, this.falling, this.freed, this.rings]) for (const g of list) g.on = false;
-    this.blowAt = this.cheerAt = this.missAt = this.wonAt = this.lostAt = this.moreAt = this.swellAt = this.clearedAt = this.jolt.at = this.blast.at = -1e9;
+    for (const list of [this.popping, this.falling, this.freed, this.carried, this.rings]) for (const g of list) g.on = false;
+    this.blowAt = this.cheerAt = this.missAt = this.wonAt = this.lostAt = this.moreAt = this.swellAt = this.clearedAt = this.jolt.at = this.blast.at = this.dab.at = -1e9;
     this.combo = 0;
     this.wayRev = -1;
   }
@@ -163,7 +166,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
   private tone(kind: Kind): Tone {
     const p = this.pal;
-    return isColor(kind) ? p.hues[kind]! : kind === STONE ? p.stone : kind === SPLASH ? p.splash : kind === FLY ? p.clear : p.hues[5]!;
+    return isColor(kind) ? p.hues[kind]! : kind === STONE ? p.stone : kind === SPLASH ? p.splash : kind === FLY ? p.clear : kind === PAINT ? p.paint : p.hues[5]!;
   }
 
   /** What a step reported, as sparks, numbers and a shake. All places are in bubbles; the picture's own are in pixels. */
@@ -174,7 +177,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const chance = events.findIndex((e) => e.type === 'chance');
     const before = events[chance - 1]?.type;
     const swell = before === 'pop' || before === 'drop' || before === 'fly';
-    const wait = still ? 0 : swell ? 280 : 0;
+    // (paint is seen to spread before what it painted pops)
+    const wait = still ? 0 : swell ? 280 : events.some((e) => e.type === 'paint') ? 260 : 0;
     for (const e of events) {
       if (e.type === 'pop') this.take(this.popping, e.x, e.y, e.kind, now + wait + (still ? 0 : Math.min(e.i, 18) * 30));
       else if (e.type === 'drop') {
@@ -183,7 +187,15 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         g.vx = this.dice.spread() * 1.6;
         g.vy = -1.5 - this.dice.next() * 2;
       } else if (e.type === 'fly') this.take(this.freed, e.x, e.y, FLY, now + 120);
-      else if (e.type === 'shoot') { this.blowAt = now; if (!still) this.take(this.rings, SHOOT.x, FROG.pad + 0.12, 0, now).vx = 2.1; }
+      else if (e.type === 'paint') {
+        if (e.first) { this.dab.at = now; this.dab.x = e.x; this.dab.y = e.y; this.dab.kind = e.kind; }
+        this.sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.hues[e.kind]!.face, e.first ? 8 : 3, u * 3.4, u * 0.12, POP);
+      } else if (e.type === 'thanks') {
+        // one after another they are taken by their tops and carried up and away
+        const g = this.take(this.carried, e.x, e.y, e.kind, now + (still ? 0 : 350 + Math.abs(e.x - 5) * 60));
+        g.vx = this.dice.spread() * 0.5;
+        if (e.n) this.cheerAt = now;
+      } else if (e.type === 'shoot') { this.blowAt = now; if (!still) this.take(this.rings, SHOOT.x, FROG.pad + 0.12, 0, now).vx = 2.1; }
       else if (e.type === 'bounce') this.sparks.burst(x0 + (e.x < FIELD.w / 2 ? 0 : FIELD.w) * u, y0 + e.y * u, pal.white, 4, u * 3, u * 0.07, QUICK);
       else if (e.type === 'land') {
         this.sparks.burst(x0 + e.x * u, y0 + e.y * u, this.tone(e.kind).light, 3, u * 2.4, u * 0.06, QUICK);
@@ -576,6 +588,21 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         ctx.arc(x + Math.cos(a) * r * 0.56, y - lip * 0.5 + Math.sin(a) * r * 0.56, r * 0.11, 0, TAU);
       }
       ctx.fill();
+    } else if (kind === PAINT) {
+      // a white bubble with a brush across it and three dabs of colour round it
+      disc(ctx, x, y - lip * 0.5, f, pal.paint.face, pal.paint.edge, lip, pal.paint.light);
+      const cy = y - lip * 0.5;
+      for (const [k, a] of [[1, -2.5], [4, 2.3], [2, 0.75]] as const) {
+        ctx.fillStyle = pal.hues[k]!.face;
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.58, cy + Math.sin(a) * r * 0.58, r * 0.2, 0, TAU); ctx.fill();
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = pal.log.face; ctx.lineWidth = r * 0.2;
+      ctx.beginPath(); ctx.moveTo(x + r * 0.58, cy - r * 0.58); ctx.lineTo(x + r * 0.06, cy - r * 0.06); ctx.stroke();
+      ctx.fillStyle = pal.hues[5]!.face;
+      ctx.beginPath(); ctx.moveTo(x - r * 0.46, cy + r * 0.46);
+      ctx.quadraticCurveTo(x - r * 0.44, cy - r * 0.08, x - r * 0.08, cy - r * 0.16); ctx.lineTo(x + r * 0.16, cy + r * 0.08);
+      ctx.quadraticCurveTo(x + r * 0.08, cy + r * 0.44, x - r * 0.46, cy + r * 0.46); ctx.fill();
     } else if (kind === FLY) {
       const a = ctx.globalAlpha;
       ctx.globalAlpha = a * 0.62;
@@ -774,6 +801,32 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       ctx.strokeStyle = pal.white;
       ctx.lineWidth = Math.max(1, r * 0.14 * (1 - age));
       ctx.beginPath(); ctx.arc(g.x * u, g.y * u, r * (still ? 0.6 : 0.4 + 0.66 * k), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // the paint runs over all that the brush touched
+    const wet = (now - this.dab.at) / 300;
+    if (wet >= 0 && wet < 1) {
+      ctx.fillStyle = pal.hues[this.dab.kind]!.face;
+      ctx.globalAlpha = 0.55 * (1 - wet * wet);
+      ctx.beginPath();
+      const reach = (still ? 1 : 0.35 + 0.65 * easeOutCubic(wet)) * 1.5 * u;
+      ctx.arc(this.dab.x * u, this.dab.y * u, reach * 0.86, 0, TAU);
+      for (let k = 0; k < 7; k++) { const a = k * 0.9 + 0.3; const q = reach * (0.8 + 0.12 * (k % 3)); ctx.moveTo((this.dab.x + 0) * u + Math.cos(a) * q, this.dab.y * u + Math.sin(a) * q); ctx.arc(this.dab.x * u + Math.cos(a) * q, this.dab.y * u + Math.sin(a) * q, reach * 0.24, 0, TAU); }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // carried off: a firefly over each, up it goes, swaying, and out of sight
+    for (const g of this.carried) {
+      if (!g.on) continue;
+      const age = (now - g.at) / 1000;
+      const up = age <= 0 ? 0 : still ? 0 : age * age * 7;
+      const y = g.y - up;
+      if (y < -1.5 || (still && age > 0.6)) { g.on = false; continue; }
+      const x = (g.x + (age > 0 && !still ? Math.sin(age * 5 + g.x) * 0.16 + g.vx * age : 0)) * u;
+      if (still) ctx.globalAlpha = clamp01(1 - age / 0.6);
+      this.bubble(ctx, g.kind, x, y * u, r, now, 0);
+      const come = still ? 1 : clamp01(1 + age / 0.35);
+      this.sprites.drawFirefly(ctx, 'plain', x + (1 - come) * u * 3, (y - 0.72 - (1 - come) * 2) * u, r * 0.5, flap(now, Math.round(g.x * 3), still), 0.9);
       ctx.globalAlpha = 1;
     }
     // drops: down with their own weight and into the water with a plop

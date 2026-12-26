@@ -11,7 +11,7 @@ import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, ty
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, STEP_MS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
+import { BOOSTS, BOOST_SHOTS, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -60,7 +60,7 @@ function readHud(s: GameState, t: BubblesStrings): Hud {
     spare: s.boost.chance,
     powers,
     shots: endless ? Math.max(0, missLimit(s) - s.misses) : s.cfg.shots ? s.shotsLeft : null,
-    ...(endless ? { detail: t.cleared(s.clears) } : {}),
+    ...(endless ? { detail: t.freed(s.flies % THANKS, THANKS) } : {}),
   };
 }
 
@@ -127,10 +127,13 @@ export function BubblesGame(props: BubblesGameProps) {
             else if (e.dropped >= 4) { tell(t.call.drop(e.dropped), t.bigDrop(e.dropped), 'super'); io.cheer(); }
             else if (e.combo === 3 || e.combo === 5) io.cheer();
             break;
+          case 'paint': if (e.first) sound.paint(); break;
+          case 'earned': sound.earned(); tell(t.call.earned, t.earned, 'gold'); io.cheer(); break;
+          case 'thanks': if (e.n) { sound.thanks(); tell(t.call.thanks, t.thanks, 'super'); io.cheer(); } break;
           case 'miss': if (e.left === 1) tell(t.call.rowSoon, t.rowSoon, 'danger'); break;
           case 'warn': sound.warn(); tell(t.call.sinkSoon, t.sinkSoon, 'danger'); break;
           case 'sink': sound.sink(); if (e.danger) tell(t.call.near, t.near, 'danger'); break;
-          case 'cleared': sound.clear(); tell(t.call.pondClear, t.pondClear, 'super'); io.cheer(); break;
+          case 'cleared': sound.clear(); tell(t.call.pondClear(s.clears), t.pondClear, 'super'); io.cheer(); break;
           case 'chance': sound.more(); tell(t.call.chance, t.shop.chanceUsed, 'super'); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;

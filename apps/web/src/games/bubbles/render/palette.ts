@@ -32,6 +32,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   stone: Tone;
   stoneSpeck: string;
   splash: Tone;
+  paint: Tone;
   /** A firefly's clear bubble. */
   clear: Tone;
   rainbowEdge: string;
@@ -95,6 +96,7 @@ export function readPalette(el: Element): Palette {
     stone: tone(dark ? mixRGB(card, WHITE, 0.32) : mixRGB(ink, WHITE, 0.5), dark),
     stoneSpeck: rgb(dark ? mixRGB(card, WHITE, 0.2) : mixRGB(ink, WHITE, 0.34)),
     splash: tone(mixRGB(mixRGB(hue.blue[300], hue.green[500], 0.3), WHITE, 0.25), dark),
+    paint: tone(mixRGB(WHITE, card, dark ? 0.22 : 0.04), dark),
     clear: { face: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.16) : mixRGB(pond, WHITE, 0.45)), light: rgb(WHITE) },
     rainbowEdge: rgb(mixRGB(hue.purple[700], BLACK, 0.25)),
     looks: {
