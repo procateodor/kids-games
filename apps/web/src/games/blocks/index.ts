@@ -33,7 +33,7 @@ export const BLOCKS_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 
 export const blocksModule: GameModule = {
   friend: () => import('./friend'),
-  eases: true,
+  eases: 'more',
   Game: BlocksGame,
   levels: BLOCKS_LEVELS,
   units: [
