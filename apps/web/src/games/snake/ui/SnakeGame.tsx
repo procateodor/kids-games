@@ -164,7 +164,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   const newRun = (n: number) => {
     const runSeed = seed ?? (level ? hashString(level.id) + n * 7919 : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    build(level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed));
+    build(level ? configFromLevel(level, runSeed) : { ...configForEndless(difficulty, runSeed), ...(half ? { shared: true } : {}) });
   };
 
   /**
@@ -283,6 +283,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     try { r = new SnakeRenderer(cv, readPalette(el)); } catch { return null; }
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
+    r.scarf = half?.ink ?? null;
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
     return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };

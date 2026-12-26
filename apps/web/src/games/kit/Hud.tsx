@@ -352,7 +352,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!duel && ASIDE, !!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
-              {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]">{c.label}</span>}
+              {c.label && <span className={duel?.half ? 'sr-only' : 'text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]'}>{c.label}</span>}
               {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}
               <Reading value={c.value} digits={c.digits} still={still || c.role === 'timer'} />
             </Chip>

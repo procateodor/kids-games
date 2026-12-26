@@ -130,6 +130,7 @@ export function createTable(io: TableIo): Table {
   const half = (side: Side): Half => ({
     side,
     friend: io.friend[side],
+    ink: io.ink[side],
     tell(write, safe) {
       if (stage === 'before') return;
       shade[across(side)].tell(write, at[side].fresh, safe);

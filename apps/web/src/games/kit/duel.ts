@@ -34,6 +34,8 @@ export interface Half {
   readonly side: 'left' | 'right';
   /** Whom this child has chosen to be: one of the cast (`tup`, `martinel`, …), or a character of their own. */
   readonly friend: string;
+  /** This child's own colour, for a small thing their figure wears where both figures are alike. */
+  readonly ink: { face: string; edge: string };
   /** The few numbers that say where this half's figure is, written after a step of its run. `safe`: nothing can hit it for a moment, so the other sees it paler. */
   tell(write: (into: number[]) => void, safe?: boolean): void;
   /** The other child's play for this frame, or null when there is nothing to show of it. */

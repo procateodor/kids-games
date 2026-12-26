@@ -4,6 +4,7 @@ import {
 } from './game';
 import { adventureStars, endlessStars, goalProgress, outcomeOf } from './scoring';
 import { botDirection } from './bot';
+import { DX, DY } from './types';
 import type { Dir, GameState, Item, ItemKind, LevelDef, PowerKind, SnakeEvent } from './types';
 
 /** A small test level: open 10×8 unless a map is given; no apples unless asked, so items are placed by hand. */
@@ -635,5 +636,33 @@ describe('the power-ups of a run', () => {
     for (let i = 0; i < 11 && s.foodEaten < 2; i++) { if (s.snake.length > 9) s.snake.length = 3; tick(s); s.items = s.items.filter((it) => it.cell === at(s, x, y)); }
     expect(s.foodEaten).toBe(2);
     expect(s.score).toBe(30);
+  });
+});
+
+describe('a course two share', () => {
+  const both = (shared: boolean) => [1, 2].map(() => createGame({ ...configForEndless('calm', 4711), shared }));
+  /** Has the snake eat what lies nearest in the list, wherever it is: the n-th apple of its run. */
+  const next = (s: GameState) => {
+    const apple = s.items.find((it) => it.kind === 'apple')!;
+    const at = s.snake[0]!;
+    s.snake[0] = apple.cell - DX[s.dir]! - DY[s.dir]! * s.cfg.w;
+    tick(s);
+    s.snake[0] = at;
+    return s.items.filter((it) => it.kind === 'apple').at(-1)!.cell;
+  };
+  it('has the same ground, and its n-th apple at the same place, whatever else has happened on either side', () => {
+    const [a, b] = both(true) as [GameState, GameState];
+    expect(a.cfg.walls).toEqual(b.cfg.walls);
+    expect(a.items.map((it) => it.cell)).toEqual(b.items.map((it) => it.cell));
+    // (the one has used up more of its own chance than the other)
+    b.rng = 99;
+    const [first, second] = [Array.from({ length: 12 }, () => next(a)), Array.from({ length: 12 }, () => next(b))];
+    expect(first.filter((cell, i) => cell === second[i]).length).toBeGreaterThanOrEqual(11);
+  });
+  it('and one child alone keeps a course of their own chance', () => {
+    const [a, b] = both(false) as [GameState, GameState];
+    b.rng = 99;
+    const [first, second] = [Array.from({ length: 12 }, () => next(a)), Array.from({ length: 12 }, () => next(b))];
+    expect(first.filter((cell, i) => cell === second[i]).length).toBeLessThan(6);
   });
 });

@@ -652,6 +652,24 @@ export class SnakeRenderer {
     g.shape(ctx);
   }
 
+  /** Whose snake it is, where two play at once: a scarf in the child's colour behind the head, one end of it loose. */
+  scarf: { face: string; edge: string } | null = null;
+  private drawScarf({ face, edge }: { face: string; edge: string }, px: ArrayLike<number>, py: ArrayLike<number>) {
+    const { ctx, cell } = this;
+    const [dx, dy] = [px[0]! - px[1]!, py[0]! - py[1]!];
+    // (not across the edge of the field, nor a portal)
+    if (Math.hypot(dx, dy) > cell * 1.5) return;
+    ctx.save();
+    ctx.translate(px[1]! + dx * 0.42, py[1]! + dy * 0.42);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.fillStyle = face;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = Math.max(1, cell * 0.05);
+    ctx.beginPath(); ctx.roundRect(-cell * 0.62, cell * 0.2, cell * 0.5, cell * 0.24, cell * 0.08); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-cell * 0.17, -cell * 0.45, cell * 0.34, cell * 0.9, cell * 0.13); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
   private drawSnake(s: GameState, prev: readonly number[], a: number, now: number, dt: number) {
     const ctx = this.ctx;
     const cfg = this.cfg!;
@@ -768,6 +786,8 @@ export class SnakeRenderer {
         ctx.beginPath(); ctx.arc(px[i]!, py[i]!, spot * (0.6 + 1.15 * g), 0, TAU); ctx.fill();
       }
     }
+
+    if (this.scarf && n > 1) this.drawScarf(this.scarf, px, py);
 
     // the head
     const hx = this.headX = px[0]!;

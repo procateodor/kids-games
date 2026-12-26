@@ -1,5 +1,5 @@
 import { spawnBody } from './config';
-import { rand, randInt } from '../../kit/rng';
+import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import {
   DX, DY, TIMED_POWERS, opposite,
@@ -47,6 +47,7 @@ export function createGame(cfg: GameConfig): GameState {
     pendingGrowth: 0,
     items: [],
     nextId: 1,
+    laid: {},
     patrollers: cfg.patrollers.map((p): Patroller => ({
       cells: p.cells, i: 0, step: 1, every: p.every, loop: p.loop, wait: 0, cell: p.cells[0]!, prevCell: p.cells[0]!,
     })),
@@ -544,9 +545,9 @@ function movePatroller(s: GameState, p: Patroller) {
 
 /**
  * A random free cell for a new item: off walls, portals, patrol paths, the snake and other items; not on or next to
- * the head; and not in a dead-end pocket when there is a choice. -1 if the board is full.
+ * the head; and not in a dead-end pocket when there is a choice. -1 if the board is full. `by`: whose chance it is.
  */
-export function freeCell(s: GameState): number {
+export function freeCell(s: GameState, by: HasRng = s): number {
   const { w, h, walls, portal, noSpawn, wrap } = s.cfg;
   const n = w * h;
   const head = s.snake[0]!;
@@ -568,10 +569,10 @@ export function freeCell(s: GameState): number {
     return blocked < 3;
   };
   for (let i = 0; i < 48; i++) {
-    const c = randInt(s, n);
+    const c = randInt(by, n);
     if (ok(c, true)) return c;
   }
-  const start = randInt(s, n);
+  const start = randInt(by, n);
   for (const strict of [true, false]) for (let i = 0; i < n; i++) {
     const c = (start + i) % n;
     if (ok(c, strict)) return c;
@@ -580,7 +581,9 @@ export function freeCell(s: GameState): number {
 }
 
 function spawnItem(s: GameState, kind: ItemKind, ev: SnakeEvent[], power?: PowerKind): boolean {
-  const cell = freeCell(s);
+  const nth = (s.laid[kind] = (s.laid[kind] ?? 0) + 1);
+  // (on a course two share the third apple lies where the other's third apple lies, whatever each has eaten when)
+  const cell = freeCell(s, s.cfg.shared ? { rng: (s.cfg.seed ^ Math.imul(nth, 0x9e3779b1) ^ Math.imul(kind.charCodeAt(2), 0x85ebca6b)) | 0 } : s);
   if (cell < 0) return false;
   const t = s.timeMs;
   const expiresMs = kind === 'golden' ? t + GOLDEN_MS : kind === 'power' ? t + POWER_ITEM_MS : kind === 'poison' ? t + POISON_MOVE_MS : 0;
