@@ -452,7 +452,9 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (e.target !== e.currentTarget && e.target !== canvas.current) return;
     const r = run.current;
     const l = renderer.current?.layout;
-    if (phaseRef.current !== 'playing' || !r || !l || r.pending || auto.current) return;
+    // (a finger put on a patch during the 3-2-1 and kept there takes it with the first move after „Hai!”: onPointerMove)
+    const early = phaseRef.current === 'countdown';
+    if ((phaseRef.current !== 'playing' && !early) || !r || !l || r.pending || auto.current) return;
     const box = e.currentTarget.getBoundingClientRect();
     corner.current = { left: box.left, top: box.top };
     const { x, y } = local(e);
@@ -465,6 +467,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       if (!patch) fingers.current.lift(e);
       return;
     }
+    if (early) { if (!patch) fingers.current.lift(e); return; }
     drag.current = null;
     sound.unlock();
     if (patch) { carry(r, e, slot, x, y); return; }

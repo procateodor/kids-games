@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { GAMES } from '../registry';
+import { layoutFor } from '../blocks/render/layout';
 import { GameSound } from './sound';
 
 /*
@@ -28,6 +29,7 @@ vi.mock('../care/engine/game', told('pointAt'));
 vi.mock('../match/engine/game', told('swipe', 'tapCell'));
 vi.mock('../tidy/engine/game', told('lift', 'dropInto'));
 vi.mock('../snake/engine/game', told('queueTurn'));
+vi.mock('../blocks/engine/game', told('place'));
 vi.mock('../runner/engine/game', async (original: () => Promise<Record<string, unknown>>) => { const real = await told('act')(original); const f = real.act as (...a: unknown[]) => unknown; return { ...real, act: (...a: unknown[]) => { asked.push(String(a[1])); return f(...a); } }; });
 const take = () => log.splice(0);
 /** What was asked of the Dash, by name. */
@@ -117,6 +119,36 @@ describe('a press that cannot do what it asks is heard (D-243)', () => {
     const el = await open('baia');
     for (let y = 120; y < 420; y += 30) for (let x = 100; x < 300; x += 30) { down(el, 1, x, y); up(el, 1, x, y); }
     expect(chuckle).toHaveBeenCalled();
+  });
+});
+
+describe('a finger put down during the 3-2-1', () => {
+  /** The middle of the tray's first patch. */
+  const patch = () => { const at = layoutFor(390, 600).slots[0]!; return [at.x + at.w / 2, at.y + at.h / 2] as const; };
+
+  test('Patches: kept down, it carries its patch once the play begins', async () => {
+    const el = await open('peticele', 800, 'u2-4');
+    const [x, y] = patch();
+    down(el, 1, x, y);
+    pass(4000);
+    expect(take()).toEqual([]);
+    move(el, 1, 100, 300); move(el, 1, 100, 200);
+    up(el, 1, 100, 200);
+    pass(300);
+    expect(take()).toEqual([expect.stringMatching(/^place 0 /)]);
+  });
+
+  test('Patches: lifted before the play begins, it carries nothing, and the next one does', async () => {
+    const el = await open('peticele', 800, 'u2-4');
+    const [x, y] = patch();
+    down(el, 1, x, y); up(el, 1, x, y);
+    pass(4000);
+    move(el, 1, 100, 200);
+    pass(300);
+    expect(take()).toEqual([]);
+    down(el, 2, x, y); move(el, 2, 100, 300); move(el, 2, 100, 200); up(el, 2, 100, 200);
+    pass(300);
+    expect(take()).toHaveLength(1);
   });
 });
 
