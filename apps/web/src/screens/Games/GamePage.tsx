@@ -309,7 +309,8 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
       'max-lg:[body:has([data-slot=level-card][data-state=open])_&]:invisible',
       shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
       <Button variant="quiet" size="icon" className="max-[359px]:-mr-2 max-[359px]:size-11" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
-        onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
+        // the focus goes up with the page: it stayed on this key as it faded, on something not seen and hidden from a reader
+        onClick={() => { document.getElementById('game-title')?.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); }}>
         <ArrowUp aria-hidden />
       </Button>
     </div>
