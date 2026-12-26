@@ -82,7 +82,8 @@ for (const locale of ['ro', 'en'] as const) {
       await page.waitForTimeout(400);
       const past = (scope: string) => page.evaluate((q) => [...document.querySelectorAll(`${q} :is(button, a, p, h2, b, li)`)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.textContent), scope);
       expect(await past('[data-shelf]'), `${width}`).toEqual([]);
-      expect(await textOverflows(page)).toEqual([]);
+      // (the count on a sign of the wardrobe stands over its corner on purpose)
+      expect(await textOverflows(page, ['[data-sign]'])).toEqual([]);
       await page.locator('[data-medal-place="paznicii"]').click();
       await expect(page.locator('[data-big-medal]')).toBeVisible();
       await page.waitForTimeout(400);
