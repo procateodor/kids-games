@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@poiana/ui';
 import { useCloset } from '@/avatar/useCloset';
@@ -17,6 +17,7 @@ import { DEV_TOOLS } from '@/platform/devTools';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
+import { cameFromPage } from '@/screens/Play/left';
 import { usePadWords } from '@/screens/Play/usePadWords';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import '@/design/ui.css';
@@ -123,7 +124,9 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   }, [stage, board, match]);
   // (kit/duel.ts: what a game remembers of its last run is the other child's here)
   useLayoutEffect(() => { turnWatch.on = true; return () => { turnWatch.on = false; }; }, []);
-  const leave = () => navigate(gamePath(game.slug));
+  // (a step back where the game's page is right behind, as from a level: Play/left.ts)
+  const { state } = useLocation() as { state: unknown };
+  const leave = () => { if (cameFromPage(state)) void navigate(-1); else void navigate(gamePath(game.slug), { replace: true }); };
 
   /* ---------- the turn in play ---------- */
 
