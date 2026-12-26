@@ -8,6 +8,7 @@ import {
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
+import { CONT_PATH, WHO_WORDS } from '@/screens/Family/words';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
 import { GAMES, GAMES_PATH, gamePath } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
@@ -328,9 +329,29 @@ function Grownups() {
           ))}
         </ul>
         {/* not in the account build, which has its own adult pages (D-100), nor in classroom mode */}
-        {import.meta.env.VITE_PLATFORM !== 'on' && !classroom && <News />}
+        {import.meta.env.VITE_PLATFORM !== 'on' && !classroom && <><MoreChildren /><News /></>}
       </div>
     </section>
+  );
+}
+
+/** The way to the children of this device, for a grown-up who looks for it where the page speaks to them. */
+function MoreChildren() {
+  const { more } = WHO_WORDS[useSettings((s) => s.locale)];
+  return (
+    <Link to={CONT_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 transition-colors hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
+      <span aria-hidden className="flex shrink-0 items-end max-[19rem]:hidden">
+        <Character who="oac" size={52} motion={false} shadow={false} />
+        <Character who="mimi" size={60} motion={false} shadow={false} className="-ml-3 max-sm:hidden" />
+        <Character who="ilinca" size={52} motion={false} shadow={false} className="-ml-3" />
+      </span>
+      <span className="grid min-w-0 flex-1 gap-1 wrap-anywhere">
+        <span className="text-lg leading-tight font-extrabold text-heading">{more.title}</span>
+        <span className="text-small text-muted-foreground">{more.text}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5 text-small font-extrabold text-link max-sm:hidden">{more.go}<ArrowRight aria-hidden className="size-5" /></span>
+      <ArrowRight aria-hidden className="size-6 shrink-0 text-link sm:hidden" />
+    </Link>
   );
 }
 

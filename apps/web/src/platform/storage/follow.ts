@@ -1,8 +1,10 @@
-import { family, mend, page, saveAgain } from './family';
+import { family, mend, page, saveAgain, stillHere } from './family';
 import { showToast } from '@/ui/toastStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { keepAsking } from './persist';
 import { storageStatus, takeKept, together } from './safeStorage';
+import { useGamificationStore } from '@/platform/gamification/store';
+import { asks } from './turn';
 import { WHO_KEY, who } from './who';
 
 /**
@@ -47,7 +49,20 @@ function back(): void {
   // nor while something they won is only in this page's memory: then it stays, and says why
   if (family().now !== who && !inGame()) { void page.can().then((can) => { if (can) { if (saveAgain()) page.again(); else stay(); } }); return; }
   for (const s of together) takeKept(s);
+  // (opened again after a while: whose turn is it? In a game the question waits until it is left)
+  if (asks()) { if (!inGame()) ask(); } else touch();
 }
+
+/** The way to „Cine se joacă?” from an open page of the games (App.tsx). */
+let ask = () => {};
+let last = 0;
+/** Somebody presses something: noted once a minute, so that another tab, or the page after a crash, knows of it too. */
+function touch(): void {
+  if (Math.abs(Date.now() - last) < 60_000) return;
+  last = Date.now();
+  stillHere();
+}
+const SIGNS = ['pointerdown', 'keydown', 'click'] as const;
 
 const onStorage = (e: StorageEvent) => {
   if ((e.key === WHO_KEY || e.key === null) && !mine()) left();
@@ -57,17 +72,23 @@ const onShow = () => { if (!document.hidden) back(); };
 const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) back(); };
 
 /** Starts listening; returns the way to stop (tests). */
-export function startFollowing(): () => void {
+export function startFollowing(askWho = () => {}): () => void {
+  ask = askWho; last = 0;
   // (the turn was still with a child taken off a moment ago: this page is nobody's, and the next one is for a child there is)
   const right = mend();
   if (mine()) firstTime(false);
   else if (right && firstTime(true)) left();
   const quiet = keepAsking();
+  if (!document.hidden) touch();
+  for (const e of SIGNS) window.addEventListener(e, touch, { capture: true, passive: true });
+  // (played with a controller, a game says so only by its end)
+  const deaf = useGamificationStore.subscribe((s, was) => { if (s.data.stats.runs !== was.data.stats.runs) touch(); });
   window.addEventListener('storage', onStorage);
   window.addEventListener('visibilitychange', onShow, { capture: true });
   window.addEventListener('pageshow', onPageShow);
   return () => {
-    quiet();
+    quiet(); deaf();
+    for (const e of SIGNS) window.removeEventListener(e, touch, { capture: true });
     window.removeEventListener('storage', onStorage);
     window.removeEventListener('visibilitychange', onShow, { capture: true });
     window.removeEventListener('pageshow', onPageShow);

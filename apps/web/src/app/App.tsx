@@ -28,6 +28,17 @@ export function prepareRouter(timeoutMs = 3000): Promise<void> {
   });
 }
 
+/**
+ * A page of the games that comes back after a while (platform/storage/follow.ts): the router asks again whether it is still
+ * the right child's (router.tsx, `turn`). What was on the screen is not shown while the question is on its way.
+ */
+export async function askWho(): Promise<void> {
+  if (!/\/jocuri/.test(location.pathname)) return;
+  const root = document.getElementById('root')!;
+  root.style.visibility = 'hidden';
+  try { await router?.revalidate(); } finally { root.style.visibility = ''; }
+}
+
 export function App() {
   router ??= createRouter();
   return (

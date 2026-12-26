@@ -473,7 +473,7 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
 }
 
 /** Three children on the device, so the key and the row that lead to „Cine se joacă?” are there. */
-const several = (page: Page) => page.addInitScript(() => localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }, { id: 'abc235', face: 'mimi' }] })));
+const several = (page: Page) => page.addInitScript(() => localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', at: Date.now(), kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }, { id: 'abc235', face: 'mimi' }] })));
 const twice = async (page: Page) => (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
 
 test('where several children play, no page runs sideways with text twice as large', async ({ page }) => {
@@ -494,12 +494,12 @@ test('the face of who plays fills its key, on a phone of 360 too, and the bar ho
   await seed(page, 'ro');
   await playedBefore(page);
   await several(page);
-  for (const [w, h] of [[360, 740], [390, 844], [1280, 800]] as const) {
+  for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [820, 1180], [1280, 800]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/jocuri/');
     const key = page.getByTestId('who-key');
     await expect(key).toBeVisible();
-    expect((await key.locator('svg').boundingBox())!.width, `${w}`).toBeGreaterThanOrEqual(27);
+    expect((await key.locator('svg').boundingBox())!.width, `${w}`).toBeGreaterThanOrEqual(32);
     const keys = await page.locator('[data-landing-header] :is(a, button)').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => [r.left, r.right, r.top] as const));
     expect(Math.max(...keys.map(([, right]) => right)), `${w}`).toBeLessThanOrEqual(w);
     expect(Math.max(...keys.map(([, , top]) => top)), `the bar is one row at ${w}`).toBeLessThan(40);

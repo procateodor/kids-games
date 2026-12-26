@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import type { GamificationData } from '@/platform/gamification';
 import { fitLook } from './dress';
+import { FriendFace } from './FriendFace';
+import { myFriend } from './friend';
 import { useAvatar } from './store';
 import { newlyWon } from './unlock';
 import { useCloset } from './useCloset';
 
-/** A plain smiling face, for a child who has made nobody yet. */
+/** A plain smiling face, for a child who has made nobody yet and for whom nobody has chosen a friend. */
 const Smile = ({ size }: { size: number }) => (
   <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden focusable="false">
     <circle cx="16" cy="16" r="15" fill="var(--color-gold-500)" />
@@ -22,7 +24,7 @@ export function MyFace({ size }: { size: number }) {
   const look = useAvatar((s) => s.look);
   const closet = useCloset(!!look);
   const fitted = useMemo(() => look && closet && fitLook(look, closet.WARDROBE), [look, closet]);
-  if (!look) return <Smile size={size} />;
+  if (!look) { const friend = myFriend(); return friend ? <FriendFace who={friend} size={size} /> : <Smile size={size} />; }
   if (!closet || !fitted) return <span aria-hidden className="block rounded-full bg-track" style={{ width: size, height: size }} />;
   return <closet.AvatarFace look={fitted} size={size} />;
 }

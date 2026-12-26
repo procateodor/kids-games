@@ -6,7 +6,7 @@ import nunitoLatin from '@fontsource-variable/nunito/files/nunito-latin-wght-nor
 import '@/design/fonts.css';
 import '@/design/tokens.css';
 import '@/design/global.css';
-import { App, prepareRouter } from '@/app/App';
+import { App, askWho, prepareRouter } from '@/app/App';
 import { initI18n } from '@/platform/i18n/init';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { swEscapeHatch } from '@/platform/offline/sw-register';
@@ -48,7 +48,7 @@ async function start() {
     </StrictMode>,
   );
   // two tabs of one child never write over each other, and one left with another child makes way
-  void import('@/platform/storage/family').then((m) => m.startFollowing()).catch(() => {});
+  void import('@/platform/storage/family').then((m) => m.startFollowing(askWho)).catch(() => {});
 }
 // A start that throws (the router, the translations) shows a plain message with a reload button, not a blank page.
 start().catch((error: unknown) => showBootError(error));

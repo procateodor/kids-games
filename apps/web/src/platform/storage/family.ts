@@ -2,7 +2,8 @@ import type { CharacterId } from '@poiana/ui';
 import { SETTINGS_KEY, SETTINGS_VERSION, defaultSettings, useSettings, type Settings } from '@/platform/settings/settingsStore';
 import { CHILD_KEYS } from './keys';
 import { storageStatus, unsaved } from './safeStorage';
-import { WHO_KEY, keyOf, who } from './who';
+import { answered, asks } from './turn';
+import { WHO_KEY, keyOf, several, who } from './who';
 // (one chunk with the watch over two tabs, which main.tsx starts from here: another name in the first load costs more)
 export { startFollowing } from './follow';
 
@@ -95,7 +96,7 @@ export function family(): Family {
 }
 
 /** The one write behind every change; what this version does not know in the record stays. Whether it was made. */
-function commit(change: { now?: string; kids?: Kid[]; gone?: string[]; swept?: boolean }): boolean {
+function commit(change: { now?: string; kids?: Kid[]; gone?: string[]; swept?: boolean; at?: number }): boolean {
   const s = stored();
   const { now, kids, newer } = family();
   try {
@@ -119,10 +120,10 @@ function sweep(id: string): void {
   for (const k of own) { try { localStorage.removeItem(k); } catch { /* storage blocked: nothing kept */ } }
 }
 
-/** Of the settings, those that are the tablet's: they stay as they are whoever plays (the rest are each child's). */
-export const TABLET_SETTINGS = ['muted', 'soundAsked', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed'] as const satisfies readonly (keyof Settings)[];
+/** Of the settings, those that are the tablet's: they stay as they are whoever plays (the rest are each child's). The language is the family's: a parent's English was gone with the next face. */
+export const TABLET_SETTINGS = ['muted', 'soundAsked', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed', 'locale'] as const satisfies readonly (keyof Settings)[];
 
-/** Hands the tablet's settings on to the child whose turn comes. A new child also starts in the language and the look of now. */
+/** Hands the tablet's settings on to the child whose turn comes. A new child also starts in the look of now. */
 function handOver(id: string, isNew = false): boolean {
   const mine = useSettings.getState();
   const key = keyOf(SETTINGS_KEY, id);
@@ -130,7 +131,7 @@ function handOver(id: string, isNew = false): boolean {
   let theirs: Stored = {};
   try { const v = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown; if (isObject(v) && isObject(v.state)) theirs = v; } catch { /* unreadable: it starts again */ }
   // (high contrast is for one pair of eyes, not for the next child's)
-  const first = isNew ? { locale: mine.locale, theme: mine.theme === 'contrast' ? 'system' : mine.theme, brand: mine.brand } : {};
+  const first = isNew ? { theme: mine.theme === 'contrast' ? 'system' : mine.theme, brand: mine.brand } : {};
   try {
     localStorage.setItem(key, JSON.stringify({ version: SETTINGS_VERSION, ...theirs, state: { ...defaultSettings, ...first, ...(theirs.state as Stored | undefined), ...tablet } }));
     return true;
@@ -152,7 +153,8 @@ export function addKid(face: CharacterId): Kid | Refusal {
   if (f.newer) return 'newer';
   if (f.kids.length >= KIDS_MAX) return 'full';
   const kid: Kid = { id: newId(), face: f.kids.some((k) => k.face === face) ? FACES.find((x) => !f.kids.some((k) => k.face === x))! : face };
-  if (handOver(kid.id, true) && commit({ kids: [...f.kids, kid] })) return kid;
+  // (until now there was one child, so it is clear who has been playing: nobody is asked for a while)
+  if (handOver(kid.id, true) && commit({ now: f.now, kids: [...f.kids, kid], ...(f.kids.length === 1 ? { at: Date.now() } : {}) })) return kid;
   sweep(kid.id);
   return 'storage';
 }
@@ -246,6 +248,11 @@ export function leaveClasses(): void {
   }
 }
 
+/** Somebody is at the games here: from now on it is a while until they ask again who plays (turn.ts). Not before they have been answered. */
+export function stillHere(): void {
+  if (several() && !asks()) commit({ at: Date.now() });
+}
+
 /** Before the page is left for another: writes once more what found no room. Whether everything is kept now. */
 export function saveAgain(): boolean {
   if (storageStatus.closed) return true;               // (nothing of it is to be kept)
@@ -268,18 +275,22 @@ export const page = {
  * Whose turn it is. `here`: the one who already plays on this page. `away`: another child's page is on its way (this one
  * is over). Otherwise nothing has changed: `gone` (taken off in another tab), `offline` (the app is not saved on the
  * device yet and there is no internet, so the new page could not come), `storage` (no room to keep who
- * plays, or what the one who played here has won).
+ * plays, or what the one who played here has won). `to` is the page of the games they were on their way to.
  */
-export async function play(id: string): Promise<'here' | 'away' | 'gone' | 'offline' | 'storage'> {
+export async function play(id: string, to = '/jocuri/'): Promise<'here' | 'away' | 'gone' | 'offline' | 'storage'> {
   const here = () => family().kids.some((k) => k.id === id);
   if (!here()) return 'gone';
-  if (id === who) return family().now === id || commit({ now: id }) ? 'here' : 'storage';
+  if (id === who) {
+    if (!commit({ now: id, at: Date.now() }) && family().now !== id) return 'storage';
+    answered();                                        // (it may have found no room: this page knows it all the same)
+    return 'here';
+  }
   if (!(await page.can())) return 'offline';
   if (!here()) return 'gone';                          // (taken off in another tab while this one waited)
   if (!saveAgain()) return 'storage';                  // (what is only in this page's memory would go with it)
   handOver(id);
-  if (!commit({ now: id })) return 'storage';
-  page.load('jocuri/');
+  if (!commit({ now: id, at: Date.now() })) return 'storage';
+  page.load(to.slice(1));
   return 'away';
 }
 

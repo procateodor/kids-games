@@ -9,6 +9,7 @@ import { Ask } from './Ask';
 import { Face, hasCharacter, nameOf } from './Faces';
 import { Sheet } from './Frame';
 import { useWords } from './form';
+import { NAMES } from './words';
 
 /** Whether a child plays for the class of this device. (What was won in a class of the account is the class's page's to delete.) */
 function playsHere(id: string): boolean {
@@ -53,7 +54,10 @@ export function Fresh() {
         {kids.map((k) => (
           <li key={k.id} data-kid={k.face} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-muted p-2">
             <Face kid={k} size={64} className="size-16" />
-            <span className="min-w-0 flex-[1_1_5rem] text-body font-extrabold wrap-anywhere text-heading">{name(k)}</span>
+            <span className="grid min-w-0 flex-[1_1_5rem]">
+              <span className="text-body font-extrabold wrap-anywhere text-heading">{name(k)}</span>
+              {hasCharacter(k) && kids.length > 1 && <span className="text-caption text-muted-foreground">{t.home.friend(NAMES[k.face])}</span>}
+            </span>
             {playsHere(k.id)
               ? <Button variant="quiet" size="sm" className="ml-auto min-h-11 text-danger-text" leading={<Trash aria-hidden />} aria-label={t.fresh.key(name(k))} onClick={() => { setSaid(null); setAll(false); setAsked(k); }}>{t.fresh.short}</Button>
               : <span className="basis-full text-caption text-muted-foreground">{t.fresh.class}</span>}

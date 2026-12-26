@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { BadgeArt, GoalBar, LeagueEmblem, StarIcon } from '@poiana/ui';
+import { BadgeArt, Character, GoalBar, LeagueEmblem, StarIcon, type CharacterId } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { fitLook } from '@/avatar/dress';
 import { nameFor, nameText } from '@/avatar/names';
@@ -12,6 +12,7 @@ import { GAMES_PATH, LEAGUE_PATH, gamePath } from '@/games/paths';
 import { GAMES } from '@/games/registry';
 import { gamificationStrings, selectAchievements, selectLeague, type GamificationData } from '@/platform/gamification';
 import { ACHIEVEMENT_ICON, BADGE } from '@/screens/Games/Side';
+import { NAMES } from '@/screens/Family/words';
 import { PROFILE_STRINGS } from './strings';
 
 /** How many trophies stand on the card: the highest ones. */
@@ -21,7 +22,7 @@ const BEST = 3;
  * The child's card, to be proud of: the character in its stance and its place, its name, the stars and the league, the
  * best trophies. Under it the thing nearest to being won, with the way to it.
  */
-export function ProfileCard({ closet, data, now, locale }: { closet: Closet | null; data: GamificationData; now: number; locale: Locale }) {
+export function ProfileCard({ closet, data, now, locale, friend = null }: { closet: Closet | null; data: GamificationData; now: number; locale: Locale; /** Who stands in for a child without a character. */ friend?: CharacterId | null }) {
   const s = PROFILE_STRINGS[locale];
   const g = gamificationStrings[locale];
   const { look: kept, name: given, won } = useAvatar();
@@ -41,12 +42,12 @@ export function ProfileCard({ closet, data, now, locale }: { closet: Closet | nu
           {closet && look && (
             <>
               <div aria-hidden className="absolute inset-0 -z-10"><closet.Scene look={look} /></div>
-              <closet.Avatar look={look} className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto" />
+              {friend ? <Character who={friend} motion={false} className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto" /> : <closet.Avatar look={look} className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-auto" />}
             </>
           )}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] content-center gap-3 px-1 pb-1">
-          <p className="text-h2 leading-tight font-black text-balance text-heading">{nameText(given ?? nameFor(look?.pieces.kind ?? 'fox'), locale)}</p>
+          <p className="text-h2 leading-tight font-black text-balance text-heading">{friend ? NAMES[friend] : nameText(given ?? nameFor(look?.pieces.kind ?? 'fox'), locale)}</p>
           {stars > 0 ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body font-extrabold text-heading [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_svg]:size-7 [&_svg]:shrink-0">
               <li><StarIcon aria-hidden />{s.card.stars(stars)}</li>

@@ -33,9 +33,14 @@ export function WhoKey() {
   const [kids] = useState(() => family().kids);
   const kid = kids.find((k) => k.id === who);
   if (!kid || classroom) return null;
+  const name = nameOf(kid, kids, locale);
   return (
-    <Button asChild variant="quiet" size="icon-sm" className={cn(WHO_PLACE, '[&_svg]:size-7')}>
-      <Link to={CINE_PATH} aria-label={t.key(nameOf(kid, kids, locale))} title={t.title} data-testid="who-key"><KidFace kid={kid} size={30} /></Link>
+    <Button asChild variant="quiet" size="icon-sm" className={cn(WHO_PLACE, 'border-green-500 bg-success-soft [&_svg]:size-8.5 md:max-lg:w-auto md:max-lg:gap-2 md:max-lg:pr-3 md:max-lg:pl-0.5')}>
+      <Link to={CINE_PATH} aria-label={t.key(name)} title={t.title} data-testid="who-key">
+        <KidFace kid={kid} size={34} />
+        {/* (between a phone and a laptop the bar has room for the name too) */}
+        <span aria-hidden className="max-w-40 truncate text-small font-extrabold tracking-normal normal-case max-md:hidden lg:hidden">{name}</span>
+      </Link>
     </Button>
   );
 }
