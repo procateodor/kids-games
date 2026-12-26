@@ -316,6 +316,9 @@ for (const locale of ['ro', 'en'] as const) {
         // the hub whole too, with that row and the day's three games (a first visit has neither)
         await page.goto('/jocuri/');
         await expect(page.getByRole('button', { name: /^(Filtre|Filters)/ })).toBeVisible();
+        // (the first badges are given as it opens: their „+20” flies off the gems' counter, over its edge on purpose, and is gone)
+        await page.waitForTimeout(600);
+        await expect(page.locator('[data-slot="stat-pill"] > span.pointer-events-none')).toHaveCount(0);
         await fits(page);
         await page.goto('/jocuri/?domeniu=logica,matematica');
         await page.getByRole('button', { name: /^(Filtre|Filters)/ }).click();
