@@ -3,69 +3,58 @@
   "sfx": {
     "sfx.close": {
       "file": "sfx/shared/close.mp3",
-      "bytes": 2925,
-      "durationMs": 183,
-      "placeholder": true
+      "bytes": 6268,
+      "durationMs": 366
     },
     "sfx.confetti": {
       "file": "sfx/shared/confetti.mp3",
-      "bytes": 11702,
-      "durationMs": 731,
-      "placeholder": true
+      "bytes": 12955,
+      "durationMs": 784
     },
     "sfx.hint": {
       "file": "sfx/shared/hint.mp3",
-      "bytes": 8777,
-      "durationMs": 549,
-      "placeholder": true
+      "bytes": 12119,
+      "durationMs": 731
     },
     "sfx.open": {
       "file": "sfx/shared/open.mp3",
-      "bytes": 3343,
-      "durationMs": 209,
-      "placeholder": true
+      "bytes": 12537,
+      "durationMs": 758
     },
     "sfx.pick": {
       "file": "sfx/shared/pick.mp3",
-      "bytes": 2089,
-      "durationMs": 131,
-      "placeholder": true
+      "bytes": 4178,
+      "durationMs": 235
     },
     "sfx.retry": {
       "file": "sfx/shared/retry.mp3",
-      "bytes": 7941,
-      "durationMs": 496,
-      "placeholder": true
+      "bytes": 23822,
+      "durationMs": 1463
     },
     "sfx.return": {
       "file": "sfx/shared/return.mp3",
-      "bytes": 4597,
-      "durationMs": 287,
-      "placeholder": true
+      "bytes": 6686,
+      "durationMs": 392
     },
     "sfx.start": {
       "file": "sfx/shared/start.mp3",
-      "bytes": 7941,
-      "durationMs": 496,
-      "placeholder": true
+      "bytes": 12955,
+      "durationMs": 784
     },
     "sfx.sticker": {
       "file": "sfx/shared/sticker.mp3",
-      "bytes": 8777,
-      "durationMs": 549,
-      "placeholder": true
+      "bytes": 17971,
+      "durationMs": 1097
     },
     "sfx.success": {
       "file": "sfx/shared/success.mp3",
-      "bytes": 22987,
-      "durationMs": 1437,
-      "placeholder": true
+      "bytes": 29256,
+      "durationMs": 1802
     },
     "sfx.tap": {
       "file": "sfx/shared/tap.mp3",
-      "bytes": 2089,
-      "durationMs": 131,
-      "placeholder": true
+      "bytes": 7104,
+      "durationMs": 418
     }
   },
   "voice": {}
