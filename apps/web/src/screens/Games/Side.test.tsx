@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { describe, expect, it, vi } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, selectQuests, useGamificationStore, weekStartKey, type GamificationData } from '@/platform/gamification';
 import { dressed } from '@/platform/gamification/engine';
+import type * as Ui from '@poiana/ui';
 import { flyTo } from '@poiana/ui';
 import { MotionConfig } from 'motion/react';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router';
@@ -12,8 +13,8 @@ import { sentPace } from './progress';
 import { GAMES_STRINGS } from './strings';
 
 // (the flight itself is motion.test.tsx's; here one is held in the air)
-vi.mock('@poiana/ui', async (load) => { const ui = await load<typeof import('@poiana/ui')>(); return { ...ui, flyTo: vi.fn(ui.flyTo) }; });
-const real = await vi.importActual<typeof import('@poiana/ui')>('@poiana/ui');
+vi.mock('@poiana/ui', async (load) => { const ui = await load<typeof Ui>(); return { ...ui, flyTo: vi.fn(ui.flyTo) }; });
+const real = await vi.importActual<typeof Ui>('@poiana/ui');
 
 describe('chests left unopened', () => {
   it('say once, over the day’s quests, that their gems came by themselves (D-216)', () => {

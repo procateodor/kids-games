@@ -574,7 +574,6 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
   // the gems of the chest just opened, still held back, and the end of a flight under way (its own gems count at once)
   const held = useRef(0);
   const land = useRef<() => void>(() => {});
-  useEffect(() => () => { land.current(); holdGems(-held.current); held.current = 0; }, []);
   const flyGems = (id: string) => {
     let mine = held.current;
     held.current = 0;
@@ -587,6 +586,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
     land.current = () => { stop(); free(); };
     if (!reduce) sound.gems();
   };
+  useEffect(() => () => { land.current(); holdGems(-held.current); held.current = 0; }, []);
   const allDone = quests.every((q) => q.claimed);
   const late = useGamificationStore((st) => st.chestsLeft);
   return (
