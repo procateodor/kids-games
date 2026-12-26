@@ -269,7 +269,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   return (
     <div data-ui data-duo={stage} className={cn('fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none', noPinch && NO_PINCH)}>
       {stage === 'setup' || !match ? (
-        <Setup game={title} kids={kids} paces={paces} faces={faces} players={pair} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still} places={places} when={when} ghosts={ghosts} easier={linked && (pair.left.help || pair.right.help)} onWhen={sit} onGhosts={(on) => { seats.sit({ ghosts: on }); sound.unlock(); sound.chosen(); }}
+        <Setup game={title} kids={kids} paces={paces} faces={faces} players={pair} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still} places={places} when={when} ghosts={ghosts} easier={linked} onWhen={sit} onGhosts={(on) => { seats.sit({ ghosts: on }); sound.unlock(); sound.chosen(); }}
           onFace={(who, face) => { seats.choose(who, face, kids); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
       ) : parted && Both ? (
         <Both key={nth} module={module} game={game.id} rule={rule} match={match} next={between} players={pair} faces={faces} course={course} seats={places} seat={seat ?? last.current} ghosts={ghosts}

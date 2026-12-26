@@ -37,7 +37,7 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
   /** The ways both can play at once on this screen, the one that suits it first; none where they can only take turns. */
-  places: readonly Seat[]; when: When; ghosts: boolean; /** Both on one course, and one of them with help. */ easier: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
+  places: readonly Seat[]; when: When; ghosts: boolean; /** Both on one course: what help does besides its gift. */ easier: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
   onFace(side: Side, who: Who): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
   const tight = useMedia(TIGHT);
@@ -64,7 +64,7 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
         <div className={cn('mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center sm:gap-5 sm:px-5 max-[272px]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5', tight ? 'gap-1.5 px-2 pb-2' : 'gap-2 px-3 pb-3')}>
           {SIDES.map((side) => (
-            <Player key={side} side={side} tight={tight} row={rowOf(kids, side)} who={faces[side]} choice={players[side]} paces={paces} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
+            <Player key={side} side={side} tight={tight} row={rowOf(kids, side)} who={faces[side]} choice={players[side]} paces={paces} easier={easier ? s.both.easier : ''} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
           ))}
         </div>
       </div>
@@ -79,7 +79,6 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
                 ))}
               </div>
               {when !== 'turns' && <Pick on={ghosts} role="switch" name={s.both.ghosts} data-ghosts="" onClick={() => onGhosts(!ghosts)} className="px-3"><GhostSign className="h-[26px]" /></Pick>}
-              {easier && <p className="self-center text-center text-small leading-tight font-bold text-muted-foreground">{s.both.easier}</p>}
             </div>
           )}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} low={places.length > 0 && low} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
@@ -109,8 +108,8 @@ function WayKey({ name, about, picture, paint, main, tight, low, onClick }: { na
   );
 }
 
-function Player({ side, tight, row, who, choice, paces, s, still, onFace, onChoice }: {
-  side: Side; tight: boolean; row: readonly Who[]; who: Who; choice: PlayerChoice; paces: ReadonlyArray<{ id: Difficulty; name: string }>; s: DuoStrings; still: boolean; onFace(who: Who): void; onChoice(choice: PlayerChoice): void;
+function Player({ side, tight, row, who, choice, paces, easier, s, still, onFace, onChoice }: {
+  side: Side; tight: boolean; row: readonly Who[]; who: Who; choice: PlayerChoice; paces: ReadonlyArray<{ id: Difficulty; name: string }>; easier: string; s: DuoStrings; still: boolean; onFace(who: Who): void; onChoice(choice: PlayerChoice): void;
 }) {
   // the friend hops as it is chosen, and as anything is chosen for it
   const [hops, setHops] = useState(0);
@@ -133,12 +132,12 @@ function Player({ side, tight, row, who, choice, paces, s, still, onFace, onChoi
             className={cn('grid grid-cols-3', tight ? 'gap-[2px] *:h-[44px]' : 'gap-[6px] sm:gap-[8px] sm:[@media(min-height:880px)]:*:h-[60px] short:gap-[2px]')}
             options={paces.map(({ id, name }) => { const Sign = PACE[id]; return { id, name, picture: <Sign className={cn('size-[32px]', !tight && 'sm:[@media(min-height:880px)]:size-[44px]')} /> }; })} />
           {!tight && <p aria-hidden className="text-center text-small font-extrabold text-heading short:hidden">{pace?.name}</p>}
-          <button type="button" role="switch" aria-checked={choice.help} aria-label={`${s.help}. ${s.helpAbout(GIFT)}`} title={s.helpAbout(GIFT)} data-help=""
+          <button type="button" role="switch" aria-checked={choice.help} aria-label={`${s.help}. ${s.helpAbout(GIFT)}${easier && `. ${easier}`}`} title={s.helpAbout(GIFT)} data-help=""
             onClick={() => { onChoice({ ...choice, help: !choice.help }); setHops((n) => n + 1); }}
             className={cn('flex min-w-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-2 py-1 short:px-0 text-small leading-tight font-extrabold text-heading transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5', tight ? 'min-h-[44px]' : 'min-h-[48px]',
               choice.help ? [SIDE[side].edge, SIDE[side].soft] : 'border-border-strong bg-card hover:bg-muted')}>
             <HeartIcon className={cn('size-[24px] shrink-0 transition-[filter,opacity]', !choice.help && 'opacity-45 grayscale')} />
-            <span className="min-w-0 short:sr-only">{s.help}</span>
+            <span className="min-w-0 short:sr-only">{s.help}{choice.help && easier && <span className="block text-caption leading-none font-bold">{easier}</span>}</span>
             <span aria-hidden className={cn('relative h-[22px] w-[36px] shrink-0 rounded-full transition-[background-color] duration-150 max-[413px]:hidden short:hidden', choice.help ? (side === 'left' ? 'bg-blue-500' : 'bg-orange-500') : 'bg-track')}>
               <span className={cn('absolute top-[3px] left-[3px] size-[16px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/.3)] transition-[translate] duration-200 ease-(--ease-spring)', choice.help && 'translate-x-[14px]')} />
             </span>

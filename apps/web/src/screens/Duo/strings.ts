@@ -146,7 +146,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
       how: 'Cum vă așezați?', turns: 'Pe rând', side: 'Alături', face: 'Față în față', ghosts: 'Se vede și celălalt',
       half: (name) => `Jumătatea ${of(name)}`,
       ready: 'Ești gata?', press: 'Apasă', begin: (name) => `${name} e gata`, waits: (name) => `Mai așteptăm: ${name}`, go: 'Începem!',
-      paused: 'Pauză', resume: 'Continuați', leave: 'Ieșim', easier: 'Cu ajutor, nuferii se deschid mai ușor.',
+      paused: 'Pauză', resume: 'Continuați', leave: 'Ieșim', easier: 'nuferii se deschid mai ușor',
     },
     end: {
       first: (name) => `${name} a ajuns ${isShe(name) ? 'prima' : 'primul'}!`,
@@ -223,7 +223,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
       how: 'How do you sit?', turns: 'Taking turns', side: 'Side by side', face: 'Face to face', ghosts: 'See each other play',
       half: (name) => `${name}’s half`,
       ready: 'Ready?', press: 'Press', begin: (name) => `${name} is ready`, waits: (name) => `Waiting for ${name}`, go: 'Here we go!',
-      paused: 'Paused', resume: 'Go on', leave: 'Leave', easier: 'With help, the lilies open more easily.',
+      paused: 'Paused', resume: 'Go on', leave: 'Leave', easier: 'lilies open more easily',
     },
     end: {
       first: (name) => `${name} got there first!`,
