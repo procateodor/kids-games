@@ -3,7 +3,7 @@ import { Leaf, Lightbulb, ShoppingBag, Shuffle, Volume2 } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
@@ -30,8 +30,8 @@ export type WordsGameProps = GameProps;
 
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
 export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
-const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ['←', '→', '↑', '↓'], ['Space']] as const;
-const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ARROWS, [SPACE]] as const;
+const STEPS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 const upper = (t: string): string => t.toLocaleUpperCase('ro');
 /** Letters one by one, as a voice should say them; a ladybird among them by her name. */
@@ -234,7 +234,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     onKeyDown: (e, s, phase) => {
       const r = renderer.current;
       const free = !onButton(e);
-      if (e.key in ARROWS) { const [dx, dy] = ARROWS[e.key]!; r?.step(s, dx, dy); return true; }
+      if (e.key in STEPS) { const [dx, dy] = STEPS[e.key]!; r?.step(s, dx, dy); return true; }
       if (e.key === 'Backspace') { back(s); return true; }
       if (e.key === 'Enter' && free) { if (!e.repeat && phase === 'playing') { if (s.path.length > 1) submit(s); else if (r && r.chosen !== null) tap(s, r.chosen); } return true; }
       if (e.key === ' ' && free) { if (!e.repeat && r) { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } return true; }
@@ -249,7 +249,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     onPad: (button, s) => {
       const r = renderer.current;
       if (!r) return;
-      if (button in ARROWS) { const [dx, dy] = ARROWS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
+      if (button in STEPS) { const [dx, dy] = STEPS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
     },
     spaceActs: true,
     unhurried: true,

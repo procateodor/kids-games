@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { CircleSlash, Hammer } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
@@ -24,7 +24,7 @@ import { StackSound } from './sound';
 export type StackGameProps = GameProps;
 
 /** The keys that drop the plank, as the start panel shows them. */
-const KEY_CAPS = [['Space'], ['Enter'], ['↓']] as const;
+const KEY_CAPS = [[SPACE], ['Enter'], ['↓']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
 const POWER_UI = POWER;

@@ -4,7 +4,7 @@ import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { PadButton } from '../../kit/gamepad';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
@@ -27,7 +27,7 @@ import { TidySound } from './sound';
 export type TidyGameProps = GameProps;
 
 /** The keys that move the ring, lift and let go, and put straight into a container, as the start panel shows them. */
-const KEY_CAPS = [['←', '↑', '↓', '→'], ['Space'], ['1', '2', '3', '4']] as const;
+const KEY_CAPS = [ARROWS, [SPACE], ['1', '2', '3', '4']] as const;
 /** How far a press may wander and still be a tap (pixels). */
 const TAP_SLOP = 10;
 

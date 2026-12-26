@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Timer, TriangleAlert } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { SPACE, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
@@ -15,7 +15,7 @@ import type { CloudStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys that puff, as the start panel shows them. */
-const KEY_CAPS = [['␣'], ['↑']] as const;
+const KEY_CAPS = [[SPACE], ['↑']] as const;
 
 interface IntroProps {
   /** How many bumps this try forgives. */

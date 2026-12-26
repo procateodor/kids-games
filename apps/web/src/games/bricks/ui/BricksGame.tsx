@@ -3,7 +3,7 @@ import { ArrowLeftRight, Circle, CircleSlash, ArrowDownToLine } from 'lucide-rea
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
@@ -25,7 +25,7 @@ import { BricksSound } from './sound';
 export type BricksGameProps = GameProps;
 
 /** The keys that move the paddle and serve, as the start panel shows them. */
-const KEY_CAPS = [['←', '→'], ['A', 'D'], ['Space']] as const;
+const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE]] as const;
 
 /** Each power's sign and colours in the bar (the field draws the same colours: render/palette.ts). */
 const POWER_UI = {

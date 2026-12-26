@@ -3,7 +3,7 @@ import { Hourglass, Sparkles } from 'lucide-react';
 import { TargetIcon, cn, type CharacterId } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import type { PadButton } from '../../kit/gamepad';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
@@ -27,7 +27,7 @@ import { HowManySound } from './sound';
 export type HowManyGameProps = GameProps;
 
 /** The keys that move the ring, choose, and pick a card by its number, as the start panel shows them. */
-const KEY_CAPS = [['←', '↑', '↓', '→'], ['Enter'], ['1', '2', '3']] as const;
+const KEY_CAPS = [ARROWS, ['Enter'], ['1', '2', '3']] as const;
 
 /** The friend who asks in each unit (all seven take a turn; Sori, whose game it is, opens and closes the path). */
 export const HOSTS: readonly CharacterId[] = ['sori', 'tup', 'martinel', 'ilinca', 'oac', 'mimi', 'nori', 'sori'];

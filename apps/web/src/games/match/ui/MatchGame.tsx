@@ -4,7 +4,7 @@ import { StarIcon, TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, cardRules, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
@@ -26,7 +26,7 @@ import { MatchSound } from './sound';
 export type MatchGameProps = GameProps;
 
 /** The keys that move the cursor and pick a piece up, as the start panel shows them. */
-const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, ['Space']] as const;
+const KEY_CAPS = [ARROWS, [SPACE]] as const;
 const DIRS: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
 };

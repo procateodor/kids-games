@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { ChevronsDown, Cookie, HandHeart } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
@@ -30,7 +30,7 @@ export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md
 /** How long a level waits for its pictures, from when its card opens. */
 const ART_WAIT_MS = 6000;
 const NOTHING: readonly GameEvent[] = [];
-const KEY_CAPS = [['Space'], ['←', '→'], ['↑', '↓']] as const;
+const KEY_CAPS = [[SPACE], ['←', '→'], ['↑', '↓']] as const;
 
 const isEndless = (s: GameState): boolean => s.cfg.mode === 'endless';
 /** What may still go wrong: slips the table bears; in endless, the spoiled orders that end it (none left when it is over). */

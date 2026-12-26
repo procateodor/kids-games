@@ -3,7 +3,7 @@ import { Bug, Circle, CircleDot, Droplet, House, Lightbulb, Rainbow, Rocket, Spa
 import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
@@ -52,7 +52,7 @@ const HangarDialog = lazy(() => import('./HangarDialog').then((m) => ({ default:
 const KEY_ROOM = { w: 88, h: 88, side: 124 } as const;
 
 /** The keys that move the rocket and flash, as the start panel shows them. */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D'], ['Space']] as const;
+const KEY_CAPS = [ARROWS, WASD, [SPACE]] as const;
 
 const BEAM_ICON: Record<BeamKind, React.ReactNode> = {
   sun: <Sun aria-hidden />, spark: <Sparkles aria-hidden />, bubble: <CircleDot aria-hidden />, firefly: <Bug aria-hidden />, ribbon: <Rainbow aria-hidden />,
@@ -105,8 +105,8 @@ function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings;
       <CampLine camp={t.intro.camp} waits={!!partWaits(save)} onCamp={onCamp}
         art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />}
         lines={[
-          <>{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></>,
-          <>{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b></>,
+          <><span className="max-sm:sr-only">{t.intro.rocket}: </span><b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></>,
+          <><span className="max-sm:sr-only">{t.intro.pilot}: </span><b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b></>,
           <span className="slim:hidden">{t.intro.drops(save.drops)}</span>,
         ]} />
       {clouds.length > 0 && (

@@ -4,7 +4,7 @@ import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { PowerChip } from '../../kit/Hud';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
@@ -51,7 +51,7 @@ void import('../engine/skillLines').then((m) => { skillLines = m.SKILL_LINES; },
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
 
 /** The keys that walk the hero, as the start panel shows them (its line says the rest). */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D']] as const;
+const KEY_CAPS = [ARROWS, WASD] as const;
 
 /** A board this much wider than tall gets its rooms on their side. */
 const WIDE_BOARD = 1.15;
@@ -120,7 +120,7 @@ function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Lo
       <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
         art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />}
         lines={[
-          <>{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b></>,
+          <><span className="max-sm:sr-only">{t.intro.hero}: </span><b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b></>,
           <span className="max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>,
           t.intro.drops(save.coins),
         ]} />

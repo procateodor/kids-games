@@ -4,7 +4,7 @@ import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
 import { gamificationActions } from '@/platform/gamification';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave } from '../../kit/save';
@@ -38,7 +38,7 @@ let newsOf: typeof NewsOf | null = null;
 void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The keys that pick an answer, move among the keys on the table and press, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Enter']] as const;
+const KEY_CAPS = [['1', '2', '3', '4'], ARROWS, ['Enter']] as const;
 
 /** The question and the answers still open, as the voice says them. */
 const askedAloud = (s: GameState): string => {

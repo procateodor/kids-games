@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, Hand, Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { ARROWS, SPACE, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
 import type { BoostOffer } from '../../kit/BoostShop';
@@ -16,7 +16,7 @@ import type { PairsStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys, as the start panel shows them: the arrows as the cross they make, then the two that turn a card. */
-const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, ['↵'], ['␣']] as const;
+const KEY_CAPS = [ARROWS, ['Enter'], [SPACE]] as const;
 
 interface IntroProps {
   t: PairsStrings;

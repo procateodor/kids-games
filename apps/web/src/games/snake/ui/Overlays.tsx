@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Ghost, Skull, Timer, Zap } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { ARROWS, WASD, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';
@@ -14,7 +14,7 @@ import type { SnakeStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys that steer, as the start panel shows them. */
-const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, { up: 'W', left: 'A', down: 'S', right: 'D' }] as const;
+const KEY_CAPS = [ARROWS, WASD] as const;
 
 /* ---------------- before the start ---------------- */
 

@@ -3,7 +3,7 @@ import { Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
@@ -39,7 +39,7 @@ void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
 
 /** The keys that choose a move, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '…', '9'], ['←', '→', '↑', '↓'], ['Enter']] as const;
+const KEY_CAPS = [['1', '2', '3', '…', '9'], ARROWS, ['Enter']] as const;
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 /** The first matches: only the keys that help, no chances yet, and a hand on the one that helps now (match 3 is about the chances). */
 const FIRST = 2;
@@ -96,14 +96,14 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
         art={<Art size={56} className={cn('rounded-xl bg-success-soft', CAMP_ART)} draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />}
         lines={[
           <b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b>,
-          <>{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</>,
-          points > 0 && <span className="text-success-text">{t.intro.points(points)}</span>,
+          <>{t.intro.level(levelOfSave(save))}<span className="low:sr-only"> · {t.intro.coins(save.coins)}</span></>,
+          points > 0 && <span className="text-success-text low:sr-only">{t.intro.points(points)}</span>,
         ]} />
       <div className="flex items-center gap-3 short:hidden">
         <Art size={56} className={cn('rounded-xl bg-muted', CAMP_ART)} draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
         <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:text-caption max-sm:leading-tight">
           <span className="block text-foreground">{t.intro.rival(level.rival.name[locale], PERSONALITY_NAMES[level.rival.personality][locale])}</span>
-          <span className="block">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
+          <span className="block low:sr-only">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
         </p>
       </div>
       {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(supportOf(support, level.boss), lends(save, level.stage))}</p>}

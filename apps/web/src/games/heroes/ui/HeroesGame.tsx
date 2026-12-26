@@ -4,7 +4,7 @@ import { selectLevelRecord, useGamificationStore } from '@/platform/gamification
 import { ClockIcon, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { CampKey } from '../../kit/CampLine';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
@@ -53,7 +53,7 @@ const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.C
 const HOLD = 90;
 
 /** The keys that place the team and release the specials, as the start panel shows them. */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['Enter'], ['1', '…', '5'], ['Space']] as const;
+const KEY_CAPS = [ARROWS, ['Enter'], ['1', '…', '5'], [SPACE]] as const;
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 /** The bar's readings, and beside the usual ones what the keys over the picture show: the grid while the team is placed, the portraits in a match. */
@@ -149,7 +149,7 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="min-w-0 flex-1 slim:hidden">
           <p className={HEADING}>{t.intro.team}</p>
-          <ul className="flex items-center gap-0.5 max-[359px]:gap-0 max-[359px]:-space-x-1" aria-label={team.map((id) => HERO_NAMES[id][locale]).join(', ')}>
+          <ul className="flex items-center gap-0.5 max-[389px]:gap-0 max-[389px]:-space-x-1.5" aria-label={team.map((id) => HERO_NAMES[id][locale]).join(', ')}>
             {team.map((id) => (
               <li key={id} className="relative">
                 <HeroArt id={id} size={36} />
@@ -165,7 +165,7 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
           <span className="block">{t.intro.power}: <b className={weak ? 'text-warning-text' : 'text-foreground'}>{power}</b>{level && <> · {t.intro.recommended} <b className="text-foreground">{level.power}</b></>}</span>
           {/* under the recommended power: the one thing that would help most */}
           {weak ? <span className="block text-caption slim:hidden" data-advice><span className="max-sm:sr-only short:hidden">{t.intro.weak} </span>{adviceText?.(save, t, locale)}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
-          <span className={cn('block text-caption slim:hidden', weak && 'max-sm:hidden short:hidden')}>{t.intro.coins(save.coins)}</span>
+          <span className={cn('block text-caption low:sr-only slim:hidden', weak && 'max-sm:hidden short:hidden')}>{t.intro.coins(save.coins)}</span>
         </p>
       </div>
     </div>

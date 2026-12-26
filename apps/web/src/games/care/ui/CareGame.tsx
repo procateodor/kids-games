@@ -3,7 +3,7 @@ import { Carrot, Droplets, Sunset } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
@@ -27,7 +27,7 @@ import { CareSound } from './sound';
 export type CareGameProps = GameProps;
 
 /** The keys that pick a tool, move the ring and work, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Space']] as const;
+const KEY_CAPS = [['1', '2', '3', '4'], ARROWS, [SPACE]] as const;
 
 function readHud(s: GameState, t: CareStrings): StandardHudState {
   const g = goalProgress(s);

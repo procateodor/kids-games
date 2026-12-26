@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Grid3x3, Sprout } from 'lucide-react';
 import { TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { ARROWS, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
 import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
@@ -17,7 +17,7 @@ import type { BlocksStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys, as the start panel shows them: a patch's number, the arrows that move it, the key that plants it. */
-const KEY_CAPS = [['1', '2', '3'], { up: '↑', left: '←', down: '↓', right: '→' }, ['↵']] as const;
+const KEY_CAPS = [['1', '2', '3'], ARROWS, ['Enter']] as const;
 
 interface IntroProps {
   t: BlocksStrings;
