@@ -344,6 +344,22 @@ describe('gifts, coins and the net', () => {
     expect(s.power.kite).toBe(0);
   });
 
+  it('on the kite’s string no ball is lost: past the paddle it is drawn up again; without the string it falls', () => {
+    const falls = (kite: number) => {
+      const s = createGame(level(['bbbbbbbbbb'], { top: 0 } as Partial<GameConfig>));
+      const lives = s.lives;
+      fly(s, 9, PADDLE.y - 0.4, 0, 1);
+      s.power.kite = kite;
+      aimAt(s, 1);
+      const seen: GameEvent[] = [];
+      for (let i = 0; i < 60; i++) seen.push(...tick(s));
+      return { lost: lives - s.lives, up: seen.some((e) => e.type === 'wall' && e.y > PADDLE.y) };
+    };
+    expect(falls(POWER_STEPS.kite)).toEqual({ lost: 0, up: true });
+    expect(falls(0).up).toBe(false);
+    expect(falls(0).lost).toBe(1);
+  });
+
   it('a kite caught while the ball still waits takes it along, and counts as a power', () => {
     const s = createGame(level(['aaaaaaaaaa']));
     s.drops = [{ id: 1, kind: 'kite', x: 5, y: PADDLE.y, py: PADDLE.y }];
@@ -379,15 +395,15 @@ describe('gifts, coins and the net', () => {
     for (let i = 0; i < 60 * 120; i++) { l.balls[0]!.stuck = true; l.serveIn = 1e9; tick(l); expect(l.guest).toBeNull(); }
   });
 
-  it('every fifth wall of endless is a feast: gold, no stone, a wide paddle and the net', () => {
+  it('the third wall of endless, and every fifth after it, is a feast: gold, no stone, a wide paddle and the net', () => {
     const s = createGame(configForEndless('classic', 11));
-    s.wave = 4;
+    s.wave = 2;
     s.bricks.fill(null);
     s.bricks[0] = { kind: 'plain', hp: 1, hue: 0, hitAt: -1 };
     s.left = 1;
     fly(s, 0.5, 1.8, 0.01, -1);
     const wave = run(s, (_s, e) => e.some((x) => x.type === 'wave'), 60).find((e) => e.type === 'wave');
-    expect(wave).toMatchObject({ wave: 5, feast: true });
+    expect(wave).toMatchObject({ wave: 3, feast: true });
     expect(s.net).toBe(1);
     expect(s.power.wide).toBeGreaterThan(20 * 60);
     expect(s.bricks.filter((b) => b?.kind === 'gold').length).toBeGreaterThan(10);

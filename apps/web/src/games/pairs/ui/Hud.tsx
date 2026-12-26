@@ -78,7 +78,7 @@ export function Hud({ t, hud, still, ...bar }: HudProps) {
             <PowerChip key="clock" icon={<Timer aria-hidden />} name={t.hud.clock(hud.timeLeft)} left={hud.timeMax ? Math.min(1, hud.timeLeft / hud.timeMax) : 1} still={still} look={CLOCK_LOOK} />
           )}
           {!level && hud.budget > 0 && (
-            <PowerChip key="mistakes" icon={<CircleX aria-hidden />} name={t.hud.mistakesOf(hud.mistakes, hud.budget)} left={Math.max(0, (hud.budget - hud.mistakes) / hud.budget)} still={still} look={MISTAKES_LOOK} />
+            <PowerChip key="mistakes" icon={<CircleX aria-hidden />} word={t.hud.mistakesWord} name={t.hud.mistakesOf(hud.mistakes, hud.budget)} left={Math.max(0, (hud.budget - hud.mistakes) / hud.budget)} still={still} look={MISTAKES_LOOK} />
           )}
           {step > 1 && <ComboChip key={`row-${step}`} combo={step} label={t.streak(step)} still={still} />}
         </AnimatePresence>

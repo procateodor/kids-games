@@ -113,15 +113,15 @@ export class Air {
     ctx.scale((1 + wob) * (1 + t * 0.5), (1 - wob) * (1 + t * 0.5));
     const blue = pal.hues[4]!;
     ctx.fillStyle = blue.light;
-    ctx.globalAlpha = 0.24 * (1 - t);
+    ctx.globalAlpha = 0.24 * pal.air * (1 - t);
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
     ctx.strokeStyle = blue.face;
-    ctx.globalAlpha = 0.5 * (1 - t);
+    ctx.globalAlpha = 0.5 * pal.air * (1 - t);
     ctx.lineWidth = Math.max(1, r * 0.1);
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
     if (t) return;
     ctx.strokeStyle = pal.white; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, r * 0.17);
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.9 * pal.air;
     ctx.beginPath(); ctx.arc(0, 0, r * 0.68, -2.7, -1.75); ctx.stroke();
   }
 

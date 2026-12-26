@@ -303,6 +303,14 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
     events.push({ type: 'paddle', x: b.x, y: PADDLE.y });
   }
 
+  // on the kite's string no ball is lost: the string draws up again the one that has gone by beside the paddle
+  if (s.power.kite > 0 && b.dy > 0 && b.y + BALL_R > FIELD.h - 0.12) {
+    b.y = FIELD.h - 0.12 - BALL_R;
+    b.dy = -b.dy;
+    s.combo = 0;
+    events.push({ type: 'wall', x: b.x, y: FIELD.h });
+  }
+
   // the net under the paddle saves one ball
   if (s.net > 0 && b.dy > 0 && b.y + BALL_R > FIELD.h - 0.12) {
     s.net--;

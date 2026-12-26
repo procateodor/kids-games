@@ -195,7 +195,7 @@ describe('PairsGame', () => {
   test('calm endless: no clock, and the mistakes it allows are counted down in the band', () => {
     render(<PairsGame mode="endless" difficulty="calm" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByText('Table mici și niciun ceas. Jocul se termină la a opta greșeală.')).toBeInTheDocument();
-    expect(screen.getByText('Greșeli: 0 din 8')).toBeInTheDocument();
+    expect(screen.getByText('0 din 8')).toHaveTextContent(/^Greșeli: 0 din 8$/);
     expect(screen.queryByText(/^Timp:/)).not.toBeInTheDocument();
   });
 });

@@ -97,7 +97,7 @@ describe('endless', () => {
 
   it('builds walls that mirror, hold a gift and a golden block, and never shut a block in', () => {
     for (let seed = 1; seed <= 40; seed++) {
-      for (const wave of [1, 2, 5, 9, 14]) {
+      for (const wave of [1, 2, 3, 5, 8, 9, 14]) {
         const rows = waveLayout({ rng: seed * 7919 }, wave);
         expect(rows.length).toBeGreaterThanOrEqual(3);
         expect(rows.length).toBeLessThanOrEqual(8);

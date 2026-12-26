@@ -18,17 +18,17 @@ const SHAPES: readonly Shape[] = [
   (r, c) => c !== 2 || r % 3 === 0,
 ];
 
-/** Every fifth wall is a feast (D-254): a golden picture, with no stone and nothing tough in it, and a comet at its heart. */
+/** The third wall is a feast, and every fifth after it (D-254, D-258: the first was the fifth, some four minutes on, which few small children saw): a golden picture, with no stone and nothing tough in it, and a comet at its heart. */
 const FEASTS: ReadonlyArray<readonly string[]> = [
   ['.ee..', 'e*?e.', 'e***e', 'e**C*', '.e***', '..e**', '...e*'],
   ['...*c', '..*c?', '.*cc*', '*ccC*', '.*cc*', '..*cc', '...*c'],
   ['b*b*b', '*b?b*', 'b*C*b', '*b*b*', 'b*b*b'],
 ];
-export const isFeast = (wave: number): boolean => wave % 5 === 0;
+export const isFeast = (wave: number): boolean => wave % 5 === 3;
 const mirrored = (row: string): string => row + [...row].reverse().join('');
 
 export function waveLayout(s: HasRng, wave: number): string[] {
-  if (isFeast(wave)) return FEASTS[(wave / 5 - 1) % FEASTS.length]!.map(mirrored);
+  if (isFeast(wave)) return FEASTS[Math.floor(wave / 5) % FEASTS.length]!.map(mirrored);
   const rows = Math.min(8, 3 + Math.floor(wave / 2));
   const shape = SHAPES[wave === 1 ? 0 : randInt(s, SHAPES.length)]!;
   const tough = Math.min(0.3, 0.04 * (wave - 1));

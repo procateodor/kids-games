@@ -63,7 +63,8 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
   useEffect(() => () => useToasts.getState().dismissId('offline-ready'), []);
   // before the first run of all: a new child met „0 0 5 0” (four signs that mean nothing yet), a league, a goal and
   // three quests round the one thing to press. They come with the first run; until then the page is one calm column
-  const fresh = data.stats.runs === 0 && data.xp.total === 0;
+  // (or with the first gems: the quest of the character can be done before any game, and its gems need their counter)
+  const fresh = data.stats.runs === 0 && data.xp.total === 0 && data.gems === 0;
   // the child's own page is all the character's: no counters, no panel, the whole width
   const own = page === 'me';
   return (

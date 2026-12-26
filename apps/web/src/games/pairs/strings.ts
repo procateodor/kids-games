@@ -23,6 +23,7 @@ export interface PairsStrings extends ShellStrings {
   controlsTouch: string;
   hud: ShellStrings['hud'] & {
     mistakes: (n: number) => string;
+    mistakesWord: string;
     mistakesOf: (n: number, budget: number) => string;
     turnsLeft: (n: number) => string;
     /** The band under the bar: what ends an endless run, and the row of pairs. */
@@ -91,7 +92,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
     hud: {
       ...shell.ro.hud,
       mistakes: (n) => `Greșeli: ${n}`,
-      mistakesOf: (n, budget) => `Greșeli: ${n} din ${budget}`,
+      mistakesWord: 'Greșeli:',
+      mistakesOf: (n, budget) => `${n} din ${budget}`,
       turnsLeft: (n) => `Încercări rămase: ${n}`,
       band: 'Ceasul, greșelile și seria de perechi',
       clock: (sec) => `Timp: ${sec} s`,
@@ -115,8 +117,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swap: 'Schimb de locuri!',
       cost: (sec) => `−${sec} s`,
       bonus: (points) => `Tablă gata! +${points}`,
-      light: 'Felinarul luminează!',
-      party: 'Masa de sărbătoare!',
+      light: 'Felinarul!',
+      party: 'E petrecere!',
     },
     announce: {
       ...shell.ro.announce,
@@ -163,7 +165,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
     hud: {
       ...shell.en.hud,
       mistakes: (n) => `Mistakes: ${n}`,
-      mistakesOf: (n, budget) => `Mistakes: ${n} of ${budget}`,
+      mistakesWord: 'Mistakes:',
+      mistakesOf: (n, budget) => `${n} of ${budget}`,
       turnsLeft: (n) => `Tries left: ${n}`,
       band: 'The clock, the mistakes and the row of pairs',
       clock: (sec) => `Time: ${sec} s`,
@@ -187,8 +190,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swap: 'Trading places!',
       cost: (sec) => `−${sec} s`,
       bonus: (points) => `Board done! +${points}`,
-      light: 'The lantern shines!',
-      party: 'The party table!',
+      light: 'The lantern!',
+      party: 'Party time!',
     },
     announce: {
       ...shell.en.announce,

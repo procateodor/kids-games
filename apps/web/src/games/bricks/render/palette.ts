@@ -49,6 +49,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   fieldFar: string;
   fieldNear: string;
   white: string;
+  /** How much of its light a thing that only floats by keeps: at night the ball is the brightest there is. */
+  air: number;
   inkText: string;
   flash: RGB;
 }
@@ -123,7 +125,7 @@ export function readPalette(el: Element): Palette {
     post: tone(dark ? mixRGB(card, wood, 0.55) : mixRGB(wood, WHITE, 0.28), dark),
     vine: tone(dark ? mixRGB(card, hue.green[500], 0.62) : mixRGB(hue.green[500], hue.green[700], 0.35), dark),
     danger: rgb(hue.red[500]),
-    white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
+    white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE), air: dark ? 0.5 : 1,
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
     flash: WHITE,
   };

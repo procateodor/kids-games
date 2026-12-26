@@ -77,7 +77,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     shieldBroke: 'Scutul te-a salvat!',
     calmer: 'Cerul se liniștește!',
     flock: 'Vin rândunelele!',
-    further: 'Mai departe ca data trecută!',
+    further: 'Mai departe ca înainte!',
     firstFree: 'Prima nu se pune!',
     combo: (m) => `Combo x${m}`,
     puff: 'Urcă',

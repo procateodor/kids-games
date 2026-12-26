@@ -428,7 +428,8 @@ export function ComboChip({ combo, label, still, ref }: { combo: number; label: 
 export interface PowerLook { text: string; ring: string; soft: string }
 
 /** An active power-up: its icon in a ring that empties as its time runs out (`left` from 1 to 0), then its name. */
-export function PowerChip({ icon, name, left, still, look }: { icon: ReactNode; name: string; left: number; still: boolean; look: PowerLook }) {
+/** (`word`: what a reading is of, before it; said with no room for it, its sign telling it to the eye) */
+export function PowerChip({ icon, word, name, left, still, look }: { icon: ReactNode; word?: string; name: string; left: number; still: boolean; look: PowerLook }) {
   const r = 18;
   const c = 2 * Math.PI * r;
   const ending = left < 0.25;
@@ -448,7 +449,7 @@ export function PowerChip({ icon, name, left, still, look }: { icon: ReactNode; 
           {icon}
         </span>
       </span>
-      <span className={cn('text-small font-extrabold', !reads && 'group-data-signs/band:sr-only', look.text)}>{name}</span>
+      <span className={cn('text-small font-extrabold', !reads && 'group-data-signs/band:sr-only', look.text)}>{word && <span className="group-data-signs/band:sr-only">{word} </span>}{name}</span>
     </motion.span>
   );
 }

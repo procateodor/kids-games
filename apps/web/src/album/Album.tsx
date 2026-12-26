@@ -55,15 +55,15 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
         <p className="text-small font-extrabold text-muted-foreground tabular-nums">{all === STICKERS.length ? w.all : w.count(all, STICKERS.length)}</p>
       </div>
       <div className={cn('slab-border grid grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden rounded-2xl bg-card p-4 max-[19rem]:p-3 sm:p-5', n === of && 'border-gold-500!')}>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 max-[19rem]:grid-cols-2">
           <Button variant="quiet" size="icon" aria-label={w.before} title={w.before} data-turn="-1" onClick={() => turn(at - 1)}><ChevronLeft aria-hidden /></Button>
-          <div className="grid min-w-0 justify-items-center text-center" aria-live="polite">
+          <div className="grid min-w-0 justify-items-center text-center max-[19rem]:order-first max-[19rem]:col-span-full" aria-live="polite">
             <h3 className="min-w-0 max-w-full text-h3 leading-tight font-black text-heading">
               <Link to={gamePath(game.slug)} className="inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
             </h3>
             <p className={cn('text-small font-extrabold tabular-nums', n === of ? 'text-warning-text' : 'text-muted-foreground')}>{n === of ? w.full : `${n}/${of}`}</p>
           </div>
-          <Button variant="quiet" size="icon" aria-label={w.after} title={w.after} data-turn="1" onClick={() => turn(at + 1)}><ChevronRight aria-hidden /></Button>
+          <Button variant="quiet" size="icon" aria-label={w.after} title={w.after} data-turn="1" className="max-[19rem]:justify-self-end" onClick={() => turn(at + 1)}><ChevronRight aria-hidden /></Button>
         </div>
         <AnimatePresence mode="popLayout" initial={false} custom={from}>
           <motion.div key={game.id} initial={still ? false : { opacity: 0, x: 48 * from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: still ? 0 : 0.22, ease: 'easeOut' }}>
