@@ -55,6 +55,41 @@ function useJustDone(gameId: string, states: Map<string, PathNodeState>): Set<st
 
 const StickerCard = lazy(() => import('@/album/StickerCard').catch(() => ({ default: () => null })));
 
+/** How long after it arrives a page keeps the place it glided to, as its later parts (the prizes, the stickers) come in over it. */
+const SETTLES_MS = 2500;
+
+/**
+ * Takes the page to its place once it is laid out, and again whenever it grows in the first moments: a card that came
+ * over the path pushed the level just won down to the foot of the screen. The child's first touch, key or wheel ends it.
+ */
+function arrive(place: () => void): () => void {
+  let grown: ResizeObserver | undefined;
+  let late = 0;
+  const hands = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
+  const stop = () => {
+    grown?.disconnect();
+    clearTimeout(late);
+    hands.forEach((h) => window.removeEventListener(h, stop, true));
+  };
+  // after the page has taken its place at the top (the router's own scroll, and the layout of the path)
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      place();
+      if (typeof ResizeObserver !== 'function') return;
+      let tall = document.body.offsetHeight;
+      grown = new ResizeObserver(() => {
+        if (document.body.offsetHeight === tall) return;
+        tall = document.body.offsetHeight;
+        place();
+      });
+      grown.observe(document.body);
+      late = window.setTimeout(stop, SETTLES_MS);
+      hands.forEach((h) => window.addEventListener(h, stop, { capture: true, passive: true }));
+    });
+  });
+  return () => { cancelAnimationFrame(frame); stop(); };
+}
+
 /** Where the two friends of a unit stand: on the left of the path's first turn, on the right of its second. */
 const FRIEND_SPOTS = [{ side: 'left', top: '16%' }, { side: 'right', top: '64%' }] as const;
 
@@ -97,15 +132,14 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   useEffect(() => {
     if (returned) return;
     if (pace) {
-      const back = requestAnimationFrame(() => requestAnimationFrame(() => {
+      return arrive(() => {
         // (a laptop has one in the column too, already in view)
         const cards = [...document.querySelectorAll<HTMLElement>('[data-endless-card]')].filter((el) => el.offsetHeight > 0);
         if (cards.some((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight / 2; })) return;
         const r = cards[0]?.getBoundingClientRect();
         // its foot over the tabs and the key that goes back up, where the screen has the room
         if (r) window.scrollBy({ top: r.bottom - window.innerHeight + Math.max(0, Math.min(150, window.innerHeight - r.height - 8)), behavior: 'instant' });
-      }));
-      return () => cancelAnimationFrame(back);
+      });
     }
     // (nor on a first meeting, whose key is at the top; but „Înapoi la hartă” after a first level lost shows the map)
     if (fresh && !from?.level) return;
@@ -113,16 +147,14 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
     const next = unitsItems.flat().find((i) => i.state === 'current')?.id;
     const id = first ?? next;
     if (!id) return;
-    // after the page has taken its place at the top (the router's own scroll, and the layout of the path)
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+    return arrive(() => {
       const el = document.querySelector(`[data-path-id="${id}"]`);
       if (!el) return;
       const r = el.getBoundingClientRect();
       // (the bottom tenth and a bit is the phone's tab bar)
       if (!first && r.top >= 80 && r.bottom <= window.innerHeight - 110) return;
       el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
-    }));
-    return () => cancelAnimationFrame(frame);
+    });
     // once, as the page arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

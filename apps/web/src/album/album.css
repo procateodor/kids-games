@@ -2,8 +2,8 @@
 .sticker-cut *,
 .sticker-gone * { stroke-width: 7px; stroke-linecap: round; stroke-linejoin: round; }
 .sticker-cut * { stroke: var(--white); }
-.sticker-gone * { stroke: var(--sticker-gone, var(--border-strong)); }
+.sticker-gone * { stroke: var(--border-strong); }
 .sticker-cut :not([fill='none']) { fill: var(--white); }
-.sticker-gone :not([fill='none']) { fill: var(--sticker-gone, var(--border-strong)); stroke-width: 1px; }
+.sticker-gone :not([fill='none']) { fill: var(--border-strong); stroke-width: 1px; }
 .sticker-cut [fill='none'] { stroke-width: calc(var(--w) + 7px); }
 .sticker-gone [fill='none'] { stroke-width: calc(var(--w) + 1px); }
