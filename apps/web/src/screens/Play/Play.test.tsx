@@ -139,6 +139,8 @@ describe('the day’s goal reached', () => {
     press('exit');
     press('Gata pe azi');
     expect(at()).toBe('/jocuri/');
+    // (the page of games says goodbye: Games.tsx)
+    expect(document.querySelector('output')!.dataset.state).toBe(JSON.stringify({ bye: dayKey(Date.now()) }));
   });
 
   it('a run that does not reach it goes straight on', () => {

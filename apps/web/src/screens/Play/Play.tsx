@@ -18,7 +18,7 @@ import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { GameOutcome } from '@/games/kit/types';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  DEFAULT_PRACTICE_MIN_SCORE, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
+  DEFAULT_PRACTICE_MIN_SCORE, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
   useGamification, useGamificationStore, useGamificationSync, useNow, type AchievementId, type LeagueRow, type OutcomeSummary, type RivalId, type Stars,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -179,7 +179,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   if (dayDone) {
     return (
       <div data-ui className="fixed inset-0 bg-background text-foreground">
-        <DayDone news={dayDone.news} locale={locale} still={still} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH)} />
+        <DayDone news={dayDone.news} locale={locale} still={still} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH, { state: { bye: dayKey(now) } })} />
       </div>
     );
   }

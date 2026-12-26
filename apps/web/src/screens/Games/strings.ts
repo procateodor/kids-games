@@ -36,6 +36,8 @@ export interface GamesStrings {
   meet: { new: string; play: string; watch: (game: string) => string };
   /** The day's goal reached, on the way out of a run: a proud moment, and a good place to stop. */
   dayDone: { title: string; xp: (n: number) => string; chests: (n: number) => string; lead: string; more: string; stop: string };
+  /** After „Gata pe azi”: a goodbye, with no promise and no hurry back. */
+  bye: { title: string; lead: string };
   /** The hub's filters (D-168): the ages, the progress, the domain and the way to play in the drawer, the favourites beside it. */
   filters: {
     age: string; ages: Record<'3-6' | '7-10', string>;
@@ -151,6 +153,7 @@ const ro: GamesStrings = {
     lead: 'Te poți opri aici sau mai joci, cum vrei tu.',
     more: 'Mai departe', stop: 'Gata pe azi',
   },
+  bye: { title: 'Pe curând!', lead: 'Ai jucat frumos azi. Jocurile nu pleacă nicăieri.' },
   filters: {
     age: 'Vârstă', ages: { '3-6': '3–6 ani', '7-10': '7–10 ani' },
     domain: 'Domeniu',
@@ -345,6 +348,7 @@ const en: GamesStrings = {
     lead: 'You can stop here or play some more, as you like.',
     more: 'Go on', stop: 'Done for today',
   },
+  bye: { title: 'See you soon!', lead: 'You played well today. The games are not going anywhere.' },
   filters: {
     age: 'Age', ages: { '3-6': 'Ages 3–6', '7-10': 'Ages 7–10' },
     domain: 'Subject',

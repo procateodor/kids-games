@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
@@ -7,7 +7,7 @@ import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon,
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { dayKey, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
@@ -18,6 +18,7 @@ import { OutOf } from './Fact';
 import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { LeagueNews } from './Side';
+import { ByeCard } from './ByeCard';
 import { TodayCard } from './TodayCard';
 import { todayOf } from './today';
 import { GAMES_STRINGS } from './strings';
@@ -68,6 +69,9 @@ export function Games() {
   });
   // the first look of a new week turns the one before into a picture (week.ts), shown until the child has seen it
   const news = useHub((h) => h.news);
+  // the child has just said „Gata pe azi” (the entry may be opened again another day: then the day begins as ever)
+  const { state } = useLocation() as { state: { bye?: string } | null };
+  const [bye] = useState(() => state?.bye === dayKey(now));
   const levels = entries.reduce((n, e) => n + e.progress.done, 0);
   const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
   useEffect(() => {
@@ -75,7 +79,8 @@ export function Games() {
     if (turned) useHub.getState().remember(turned);
   }, [now, stars, levels, activity, data.xp.byDay]);
   const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
-  const three = data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
+  const last = entries.reduce((a, e) => (e.lastPlayed > a.lastPlayed ? e : a));
+  const three = !bye && data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
   // (only in the order by progress do the games not played yet stand together, so only there are they pictures side by side)
   const tiles = sort === 'progress';
   const games = orderGames(
@@ -109,7 +114,7 @@ export function Games() {
         <p className="max-w-prose text-body-lg text-muted-foreground max-sm:hidden">{s.hub.lead}</p>
       </header>
       {/* (a week just gone, one good picture and one key; then what to play today) */}
-      {news && data.xp.total > 0 ? <Suspense fallback={<div className="slab-border h-[30rem] rounded-2xl bg-card" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
+      {bye ? <ByeCard data={data} who={last.game.landing.host.who} now={now} locale={locale} still={still} /> : news && data.xp.total > 0 ? <Suspense fallback={<div className="slab-border h-[30rem] rounded-2xl bg-card" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
         <>
           <LeagueNews data={data} locale={locale} still={still} onlyUp />
           <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
