@@ -96,6 +96,26 @@ test('a stray tap does not take the next turn: a finger holds, and the way out a
   await context.close();
 });
 
+test('the browser’s own Back pauses a turn and asks before the next one; the second one leaves', async ({ page }) => {
+  const back = () => page.evaluate(() => { history.back(); });
+  await page.goto('/jocuri/sarpele/');
+  await page.getByRole('link', { name: /^În doi/ }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: /^Împreună/ }).click();
+  await expect(page.locator('[data-duo-pond]')).toHaveAttribute('data-duo-pond', 'ready', { timeout: 10_000 });
+  await back();
+  await page.getByRole('button', { name: 'Mai jucăm' }).click();
+  await take(page);
+  await page.waitForTimeout(1200);
+  for (let i = 0; i < 2; i++) {
+    await back();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await stage(page, 'play');
+    if (i === 0) { await page.getByRole('button', { name: /^Continuă/ }).click(); await expect(page.getByRole('dialog')).toHaveCount(0); await page.waitForTimeout(400); }
+  }
+  await back();
+  await expect(page).toHaveURL(/\/jocuri\/sarpele\/?$/);
+});
+
 test('the child’s own character is the first player, and the wardrobe comes only for a child who has one', async ({ page }) => {
   const wardrobe: string[] = [];
   page.on('request', (r) => { if (/\/closet-/.test(r.url())) wardrobe.push(r.url()); });

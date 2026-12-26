@@ -34,6 +34,8 @@ class Hands {
       await this.send('touchMove');
     }
   }
+  /** One of them, while the others stay. */
+  async raise(id: number) { const [x, y] = this.down.get(id)!; this.down.delete(id); await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); }
   /** All of them at once. */
   async lift() { this.down.clear(); await this.send('touchEnd'); }
 }
@@ -233,6 +235,106 @@ for (const game of ['sarpele', 'goana']) test(`the keys of the two lie at least 
     await expect(page.getByRole('button', { name: 'Pauză' })).toHaveCount(1);
     await context.close();
   }
+});
+
+test('two children who slide a finger at the same moment never enlarge the page, on any page of the two', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL);
+  const scale = () => page.evaluate(() => +window.visualViewport!.scale.toFixed(2));
+  const apart = async () => {
+    await hands.land({ 1: [360, 460], 2: [660, 460] });
+    await hands.slide({ 1: [240, 460], 2: [780, 460] }, 8);
+    await hands.lift();
+    await page.waitForTimeout(250);
+    return scale();
+  };
+  // (such fingers do enlarge a page of the app: whoever needs it larger has it so)
+  await page.goto('/jocuri/in-doi');
+  await expect(page.locator('h1')).toBeVisible();
+  expect(await apart()).toBeGreaterThan(1.2);
+  // (a page already enlarged is whole again where the two sit down)
+  await page.getByRole('link', { name: /^Goana/ }).evaluate((a: HTMLElement) => a.click());
+  await expect(page.locator('[data-duo="setup"]')).toBeVisible();
+  await expect.poll(scale, 'come to it enlarged').toBe(1);
+  await page.goto('/joaca/goana/in-doi?bot=1&turn=8&played=4');
+  await page.locator('[data-when="side"]').tap();
+  await expect(page.locator('[data-ghosts]')).toBeVisible();
+  expect(await apart(), 'set-up').toBe(1);
+  await page.getByRole('button', { name: /^Întrecere/ }).tap();
+  await waits(page);
+  expect(await apart(), 'ready?').toBe(1);
+  await bothReady(page, hands);
+  await running(page);
+  expect(await apart(), 'play').toBe(1);
+  await page.locator('[data-duo-pause]').tap();
+  await page.waitForTimeout(400);
+  expect(await apart(), 'pause').toBe(1);
+  await page.locator('[data-go]').tap();
+  await expect(page.locator('[data-praise]').first()).toBeVisible({ timeout: 25_000 });
+  expect(await apart(), 'end').toBe(1);
+  await context.close();
+});
+
+test('the browser’s own Back asks both first, and leaves the second time', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL);
+  const back = () => page.evaluate(() => { history.back(); });
+  const asks = (what: string) => expect(page.locator(`[data-duo-ask="${what}"]`)).toHaveCount(1);
+  await page.goto('/jocuri/in-doi');
+  await page.getByRole('link', { name: /^Goana/ }).tap();
+  await page.locator('[data-when="side"]').tap();
+  const steps = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: /^Întrecere/ }).tap();
+  await waits(page);
+  // while they sit down: „Ieșim?”, and staying is one press
+  await back();
+  await asks('leave');
+  await page.getByRole('button', { name: 'Mai jucăm' }).tap();
+  await expect(page.locator('[data-duo-ask]')).toHaveCount(0);
+  await bothReady(page, hands);
+  await running(page);
+  // in the round: the pause of both; they go on, and it asks again
+  for (let i = 0; i < 2; i++) {
+    await back();
+    await asks('pause');
+    await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză/);
+    if (i === 0) { await page.locator('[data-go]').tap(); await expect(page.locator('[data-duo-ask]')).toHaveCount(0); await page.waitForTimeout(400); }
+  }
+  // never more than one step more than there was
+  expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(steps + 1);
+  await back();
+  await expect(page).toHaveURL(/\/jocuri\/in-doi\/?$/);
+  await expect(page.locator('[data-half]')).toHaveCount(0);
+  await context.close();
+});
+
+test('an honest press of the ready key always counts: long, sliding, beside a palm, both together', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL);
+  await sitDown(page, 'side', 'turn=20');
+  await waits(page);
+  await page.waitForTimeout(600);
+  const [left, right] = [await spot(page, 'left', '[data-ready]'), await spot(page, 'right', '[data-ready]')];
+  const on = (side: Side) => page.locator(`[data-ready="${side}"]`);
+  const says = (side: Side, is: boolean) => expect(on(side)).toHaveAttribute('aria-pressed', String(is));
+  // a palm rests in the other half, and a finger stays 0.6 s
+  await hands.land({ 9: [right[0], 720] });
+  await hands.land({ 1: left });
+  await page.waitForTimeout(600);
+  await hands.raise(1);
+  await says('left', true);
+  await hands.lift();
+  await page.waitForTimeout(1000);
+  // a finger that slides 16 px on it
+  await hands.land({ 1: left });
+  await hands.slide({ 1: [left[0] + 16, left[1]] });
+  await hands.lift();
+  await says('left', false);
+  await page.waitForTimeout(1000);
+  // both together, for 0.7 s: they are off
+  await hands.land({ 1: left, 2: right });
+  await page.waitForTimeout(700);
+  await hands.lift();
+  await expect(page.locator('[data-duo-pond]')).toHaveCount(0);
+  await playing(page);
+  await context.close();
 });
 
 test('one keyboard: WASD steer the left half, the arrows the right one, Escape is for both', async ({ page }) => {

@@ -18,13 +18,15 @@ const FADE_MS = 350;
 
 export interface Ink { face: string; edge: string; dark: boolean; /** The orange one's. */ warm?: boolean }
 
-/** So many pictures of figures are kept: a stride and a jump of each of the two. */
-const KEPT = 48;
+/** So many pictures of figures are kept: a stride, a jump and a slide of each of the two. With fewer than the two need, each is painted again and again. */
+const KEPT = 60;
 /** The figures as they are drawn faintly, each made once for a pose, a size and a colour: tinting and outlining one anew in every frame cost more than the whole other game. */
 const pictures = new Map<string, HTMLCanvasElement>();
 /** The pictures are let go with the match. */
-export const dropPictures = (): void => pictures.clear();
-const paper = (size: number): CanvasRenderingContext2D | null => { const c = document.createElement('canvas'); c.width = c.height = size; return c.getContext('2d'); };
+export const dropPictures = (): void => { pictures.clear(); sheets = []; };
+const paper = (size: number, old?: CanvasRenderingContext2D | null): CanvasRenderingContext2D | null => { const c = old?.canvas ?? document.createElement('canvas'); c.width = c.height = size; return old ?? c.getContext('2d'); };
+/** Two sheets to work on, the same for every picture (a sheet given a size is blank again). */
+let sheets: (CanvasRenderingContext2D | null)[] = [];
 
 /** The ways the line round a figure is drawn from it. */
 const ROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
@@ -115,7 +117,8 @@ export class Shade implements Ghost {
 
   private picture(half: number, dpr: number, paint: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement | undefined {
     const size = half * 2;
-    const [a, b, both] = [paper(size), paper(size), paper(size)];
+    sheets = [paper(size, sheets[0]), paper(size, sheets[1])];
+    const [[a, b], both] = [sheets, paper(size)];
     if (!a || !b || !both) return undefined;
     // the figure as it is, then all of one colour
     a.save();

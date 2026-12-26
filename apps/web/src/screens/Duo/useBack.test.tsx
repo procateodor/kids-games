@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,9 +7,10 @@ import { useBack } from './useBack';
 let go: NavigateFunction;
 let trail: ReturnType<typeof useBack>;
 const back = vi.fn();
-function Match({ on, waits }: { on: boolean; waits: boolean }) { trail = useBack(on, waits, back); return null; }
+function Match({ on, waits }: { on: boolean; waits: boolean }) { const now = useBack(on, waits, back); useLayoutEffect(() => { trail = now; }); return null; }
 function Page({ on, waits }: { on: boolean; waits: boolean }) {
-  go = useNavigate();
+  const navigate = useNavigate();
+  useLayoutEffect(() => { go = navigate; });
   const { pathname } = useLocation();
   return <><output>{pathname}</output><Routes><Route path="/doi" element={<Match on={on} waits={waits} />} /><Route path="*" element={null} /></Routes></>;
 }
@@ -32,7 +34,6 @@ describe('the browser’s own Back in a match of two', () => {
     await press();
     await show(page(true, true), r);
     await show(page(true, false), r);
-    act(() => { trail.again(); trail.again(); });
     expect(trail.steps).toBe(2);
     await press();
     expect([at(), back.mock.calls.length]).toEqual(['/doi', 2]);

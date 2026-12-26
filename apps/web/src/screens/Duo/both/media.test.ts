@@ -38,4 +38,18 @@ describe('the page while the halves stand', () => {
     expect(window.matchMedia).toBe(before);
     expect(document.documentElement.style.getPropertyValue('--half-w')).toBe('');
   });
+  it('asks the browser once for each question, however many rounds are played', () => {
+    const browser = window.matchMedia as unknown as ReturnType<typeof vi.fn>;
+    for (let round = 0; round < 5; round++) {
+      fitMedia([512, 768]);
+      for (let i = 0; i < 4; i++) expect(window.matchMedia('(pointer: coarse)').media).toBe('(pointer: coarse)');
+      fitMedia(null);
+    }
+    // (asked anew as the halves come and go, and each time the old answer is let go)
+    expect(browser.mock.calls.length).toBeLessThanOrEqual(10);
+    const drops = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+    fitMedia([512, 768]);
+    expect(drops).toHaveBeenCalledTimes(1);
+    drops.mockRestore();
+  });
 });

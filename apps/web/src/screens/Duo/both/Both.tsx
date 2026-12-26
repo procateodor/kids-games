@@ -24,7 +24,7 @@ import { LINE, boxOf, type Seat } from './seats';
 import { createTable, type Table } from './table';
 import { turnBack } from './turned';
 import { Wait } from './Wait';
-import { NO_PINCH, isPlain, unzoom } from './zoom';
+import { isPlain, unzoom } from './zoom';
 
 /** „Gata!” over both games, with the lilies of each. */
 const DONE_MS = 1300;
@@ -89,14 +89,7 @@ export function Both(props: BothProps) {
     return () => watch.disconnect();
   }, [seat, ended]);
   useLayoutEffect(() => () => { fitMedia(null); dropPictures(); }, []);
-  // (both of them: the page may have been enlarged on the way here, and a browser may enlarge it for reasons of its own)
-  useEffect(() => {
-    let stop = unzoom();
-    const read = () => { if (!isPlain()) { stop(); stop = unzoom(); } };
-    window.visualViewport?.addEventListener('resize', read);
-    return () => { window.visualViewport?.removeEventListener('resize', read); stop(); };
-  }, []);
-  return <div ref={root} data-duo-both={seat} className={cn('absolute inset-0 overflow-hidden bg-background', NO_PINCH)}>{part && <Halves {...props} part={part} />}</div>;
+  return <div ref={root} data-duo-both={seat} className="absolute inset-0 overflow-hidden bg-background">{part && <Halves {...props} part={part} />}</div>;
 }
 
 type Stage = 'wait' | 'play' | 'done';

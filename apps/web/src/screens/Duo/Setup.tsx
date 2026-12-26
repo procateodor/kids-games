@@ -8,7 +8,6 @@ import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { BoltSign, BridgeSign, HareSign, LanesSign, SnailSign, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE } from './lily';
 import { Pick } from './both/Pick';
-import { NO_PINCH } from './both/zoom';
 import type { Seat, When } from './both/seats';
 import { GhostSign, SeatSign, TurnsSign } from './both/signs';
 import { Choice } from './Choice';
@@ -52,7 +51,7 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
   const page = useRef<HTMLElement>(null);
   return (
     // (the kit's key that nods for an answer keeps still here: it is the two ways to play that are to be looked at)
-    <main ref={page} className={cn(when !== 'turns' && NO_PINCH, 'duo-pond [&_[data-sound-ask]_svg]:animate-none! grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]')}>
+    <main ref={page} className="duo-pond [&_[data-sound-ask]_svg]:animate-none! grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-3 pt-3 pb-1 short:pt-2 short:pb-0">
         <Button variant="quiet" size="icon" aria-label={s.close} data-pad-back="" onClick={onClose} className="size-[48px] shrink-0 [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
         <div className={alone ? 'sr-only' : cn('min-w-0 flex-1 text-center', !beside && 'pr-[60px]')}>

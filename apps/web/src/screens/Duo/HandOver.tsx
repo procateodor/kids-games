@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { LilyRow, WindSign } from './art';
@@ -29,6 +29,9 @@ export interface HandOverProps {
   onStart(): void;
   /** The last turn has been seen: on to the picnic. */
   onPicnic(): void;
+  /** Whether it asks if they stop here (the browser's Back asks it too). */
+  leaving: boolean;
+  onAsk(asks: boolean): void;
   onLeave(): void;
 }
 
@@ -38,14 +41,13 @@ export interface HandOverProps {
  * already waits behind it, so nothing that is still tapped reaches it. After the last turn it shows how the match ends:
  * the bridge is finished, by a friend if need be, and all go on to the picnic.
  */
-export function HandOver({ match, chance, faces, s, still, coarse, sound, how, onStart, onPicnic, onLeave }: HandOverProps) {
+export function HandOver({ match, chance, faces, s, still, coarse, sound, how, onStart, onPicnic, leaving, onAsk, onLeave }: HandOverProps) {
   const id = useId();
   const turn = match.turns.length;
   const over = isOver(match);
   const side = whoseTurn(match);
   const last = match.turns.at(-1);
   const { stand, butterfly, helper, windy, ready } = useHops({ match, chance, faces, still, sound, onReady: () => sound.call(side), onPicnic });
-  const [leaving, setLeaving] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const missing = match.way === 'together' && over ? Math.max(0, match.bridge - laid(match)) : 0;
   useEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
@@ -70,12 +72,12 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
       className={cn('duo-pond absolute inset-0 z-40 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_clamp(216px,37vw,340px)] short:grid-rows-[minmax(0,1fr)]', !still && 'animate-[duo-fade_.18s_ease-out]')}>
       <Pond way={match.way} lilies={lengthOf(match)} faces={faces} {...stand} forward={ready ? side : null} butterfly={butterfly} helper={helper} wind={windy} still={still} onHop={(n) => sound.hop(n)}
         className="pt-[calc(60px+env(safe-area-inset-top))] short:pt-[calc(44px+env(safe-area-inset-top))]" />
-      <Button variant="quiet" size="icon" aria-label={s.close} aria-expanded={leaving} onClick={() => setLeaving(true)} {...(leaving ? {} : { 'data-pad-back': '' })}
+      <Button variant="quiet" size="icon" aria-label={s.close} aria-expanded={leaving} onClick={() => onAsk(true)} {...(leaving ? {} : { 'data-pad-back': '' })}
         className="absolute top-[max(12px,env(safe-area-inset-top))] left-[max(12px,env(safe-area-inset-left))] z-10 size-[48px] [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
       <div ref={panel} tabIndex={-1} data-slot="duo-footer"
         className="relative z-10 -mt-5 grid max-h-[62svh] min-w-0 grid-cols-[minmax(0,1fr)] content-center-safe overflow-y-auto rounded-t-3xl bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center outline-none [scrollbar-width:thin] short:mt-0 short:-ml-5 short:max-h-none short:rounded-t-none short:rounded-l-3xl short:py-2 short:pr-[max(.75rem,env(safe-area-inset-right))] short:pl-3">
         {leaving ? (
-          <Leave id={id} s={s} onStay={() => setLeaving(false)} onGo={onLeave} />
+          <Leave id={id} s={s} onStay={() => onAsk(false)} onGo={onLeave} />
         ) : (
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-2 short:gap-1.5">
             <p className="min-h-[1.4em] text-small leading-[1.4] font-extrabold text-muted-foreground">{small}</p>

@@ -40,6 +40,8 @@ const MAX_POPUPS = 4;
  * gathered close together (a line of carrots) is one number that grows (+10, +20 …) rather than a stack; each is gone soon.
  */
 const POP_MS = 650;
+/** A number's picture is this much finer than it is mostly shown: a big one stays sharp. */
+const POP_FINE = 1.25;
 const POP_MERGE_MS = 450;
 /** In lanes: from the runner's middle to the number's near side, and how far it drifts out; in lanes, how far down. */
 const POP = { gap: 0.46, out: 0.18, drift: 0.55 } as const;
@@ -107,6 +109,8 @@ export class RunnerRenderer {
   /** The numbers' font, at the size they are drawn at before their pop (made when the size or the font changes). */
   private popFont = '';
   private popSize = 0;
+  /** The numbers as pictures, each written once: outlining the letters anew in every frame cost a tenth of the whole picture. */
+  private readonly popPictures = new Map<string, HTMLCanvasElement>();
   private cfg: GameConfig | null = null;
   /** Where the path is (kit/place.ts, D-205): the glade, the grove or the forest; and what of it is on screen. */
   private place: Place = 1;
@@ -701,15 +705,16 @@ export class RunnerRenderer {
     const d = g.at(3);
     const who = RUNNERS[g.now[4]!] ?? 'tup';
     const pose = this.otherPose;
-    // (a stride in sixteen steps, a jump and a slide in six each: every one is painted once)
+    // (a stride in twelve steps, a jump and a slide in six each, a slide without its stride: some two dozen, each painted once)
     const high = Math.round(clamp(height / APEX, 0, 1.2) * 5) / 5;
-    const step = high ? 0 : Math.round(((g.at(2) * 2.3) % TAU) / TAU * 16) % 16;
-    pose.phase = (step / 16) * TAU;
+    const low = Math.round(d * d * (3 - 2 * d) * 5) / 5;
+    const step = high || low ? 0 : Math.round(((g.at(2) * 2.3) % TAU) / TAU * 12) % 12;
+    pose.phase = (step / 12) * TAU;
     pose.air = clamp01((high * APEX) / 0.35);
-    pose.duck = Math.round(d * d * (3 - 2 * d) * 5) / 5;
+    pose.duck = low;
     const k = 1 + 0.24 * high;
     const [sx, sy] = [k * (1 + 0.2 * pose.duck), k * (1 - 0.4 * pose.duck)];
-    g.figure(ctx, x, y - lift - FEET[who] * u * sy * size, u * 2.6 * k, `${who} ${step} ${high} ${pose.duck}`, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); }, size);
+    g.figure(ctx, x, y - lift - FEET[who] * u * sy * size, u * 2.6 * k, `${who} ${step} ${high} ${low}`, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); }, size);
   }
 
   private drawRunner(s: GameState, across: number, height: number, duck: number, now: number) {
@@ -865,11 +870,7 @@ export class RunnerRenderer {
   private drawPopups(now: number) {
     const { ctx, pal, cell } = this;
     const base = Math.max(13, cell * 0.3);
-    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; }
-    ctx.font = this.popFont;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
+    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; this.popPictures.clear(); }
     for (const p of this.popups) {
       if (!p.on) continue;
       const age = (now - p.born) / POP_MS;
@@ -882,17 +883,37 @@ export class RunnerRenderer {
       const x = clamp(this.runnerX + p.side * ((POP.gap + POP.out * go) * cell + half), half + 4, this.cssW - half - 4);
       const y = clamp(this.runnerY + POP.drift * go * cell, this.top + base, this.bottom - base * 0.7);
       ctx.globalAlpha = clamp01((1 - age) * 2.4);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(k, k);
-      ctx.lineWidth = Math.max(3, base * 0.26);
-      ctx.strokeStyle = pal.board;
-      ctx.strokeText(p.text, 0, 0);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, 0, 0);
-      ctx.restore();
+      const picture = this.popPicture(p.text, p.color, pal.board, base);
+      const [w, h] = [picture.width / POP_FINE / this.dpr, picture.height / POP_FINE / this.dpr];
+      ctx.drawImage(picture, x - (w * k) / 2, y - (h * k) / 2, w * k, h * k);
     }
     ctx.globalAlpha = 1;
+  }
+
+  private popPicture(text: string, color: string, edge: string, base: number): HTMLCanvasElement {
+    const key = `${text} ${color} ${edge} ${this.dpr}`;
+    let c = this.popPictures.get(key);
+    if (c) return c;
+    c = document.createElement('canvas');
+    const fine = this.dpr * POP_FINE;
+    c.width = Math.ceil(base * (0.75 * text.length + 0.6) * fine);
+    c.height = Math.ceil(base * 1.7 * fine);
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(fine, 0, 0, fine, c.width / 2, c.height / 2);
+      ctx.font = this.popFont;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(3, base * 0.26);
+      ctx.strokeStyle = edge;
+      ctx.strokeText(text, 0, 0);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, 0);
+    }
+    if (this.popPictures.size > 40) this.popPictures.clear();
+    this.popPictures.set(key, c);
+    return c;
   }
 
   dispose() {

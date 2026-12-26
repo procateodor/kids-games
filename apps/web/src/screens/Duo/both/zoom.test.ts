@@ -12,7 +12,7 @@ it('an enlarged page is told once that it is as large as it can be, and may be e
   const was = meta().content;
   unzoom();
   unzoom();
-  expect(meta().content).toBe(`${was}, maximum-scale=1`);
+  expect(meta().content).toBe(`${was}, initial-scale=1.0001, maximum-scale=1.0001`);
   vi.advanceTimersByTime(400);
   expect(meta().content).toBe(was);
   const stop = unzoom();

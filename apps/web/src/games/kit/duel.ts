@@ -17,6 +17,8 @@ export interface Duel {
   bar: ReactNode;
   /** Takes the game's pause, for the browser's own Back (screens/Duo/useBack.ts). */
   hold?(pause: () => void): void;
+  /** The game's pause panel is up; the answer is called once it goes. */
+  paused?(resume: () => void): () => void;
   /** Two play at the same time, and this game is one half of the screen (screens/Duo/both). */
   half?: Half;
 }
@@ -99,9 +101,10 @@ export const useHalf = (): Half | null => useDuel()?.half ?? null;
 export function useAside(go: () => void, over = false): Duel | null {
   const duel = useDuel();
   const half = duel?.half;
+  const paused = half?.paused ?? duel?.paused;
   const latest = useRef(go);
   latest.current = go;
-  useEffect(() => { const on = () => latest.current(); if (over) half?.out(on); else return half?.paused(on); }, [half, over]);
+  useEffect(() => { const on = () => latest.current(); if (over) half?.out(on); else return paused?.(on); }, [half, paused, over]);
   return duel;
 }
 

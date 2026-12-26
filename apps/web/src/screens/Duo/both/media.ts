@@ -109,7 +109,13 @@ let undo: Undo[] = [];
 let done = new WeakSet<CSSStyleSheet>();
 let real: typeof window.matchMedia | null = null;
 let sheets: MutationObserver | null = null;
-const asked = new Set<Asked>();
+/**
+ * One answer for each question, kept from round to round: the browser keeps whatever listens to it for as long as the page
+ * lives, and with an answer for each time it was asked there were a hundred more after every match.
+ */
+const asked = new Map<string, Asked>();
+/** Whose answers they are. */
+let own: typeof window.matchMedia | null = null;
 
 function read(): void {
   if (!size) return;
@@ -139,9 +145,14 @@ export function fitMedia(next: readonly [w: number, h: number] | null): void {
     const [w, h] = size;
     for (const [of, n] of [['w', w], ['h', h], ['min', Math.min(w, h)], ['max', Math.max(w, h)]] as const) root.setProperty(`--half-${of}`, `${n / 100}px`);
     if (!real) {
-      const own = real = window.matchMedia;
-      const ask = (query: string) => own.call(window, size ? forSize(query, ...size) : query);
-      window.matchMedia = (query) => { const answer = new Asked(query, ask); asked.add(answer); return answer; };
+      if (own !== window.matchMedia) asked.clear();
+      const browser = own = real = window.matchMedia;
+      const ask = (query: string) => browser.call(window, size ? forSize(query, ...size) : query);
+      window.matchMedia = (query) => {
+        let answer = asked.get(query);
+        if (!answer) asked.set(query, answer = new Asked(query, ask));
+        return answer;
+      };
       // (a panel's own styles come with it, and may come late)
       sheets = new MutationObserver((changes) => {
         read();
@@ -156,6 +167,5 @@ export function fitMedia(next: readonly [w: number, h: number] | null): void {
     if (real) window.matchMedia = real;
     real = sheets = null;
   }
-  for (const answer of [...asked]) answer.again();
-  if (!size) asked.clear();
+  for (const answer of [...asked.values()]) answer.again();
 }
