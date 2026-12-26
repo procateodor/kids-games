@@ -14,7 +14,7 @@ export class CloudSound extends GameSound {
   /** It begins to rain: drops on leaves, and they thin out. */
   rain() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('rain', { pitch: 0.75, delay: 0.16, long: 0.36, strong: 1, gain: 1.8 }); b.play('rain', { pitch: 0.85, delay: 0.44, long: 0.28, strong: 0, gain: 1.1 }); }); }
   /** A flower comes up under it: a leaf unfolds, and a tine, higher for a bigger one. */
-  flower(size: number) { this.cue('gain', (b) => { b.play('rustle', { long: 0.07, strong: 0.2 }); b.play('kalimba', { step: [0, 2, 3][size] ?? 3, delay: 0.02, strong: 0.35, gain: 0.8, long: 0.14 }); }, { strong: 0 }); }
+  flower(size: number) { this.cue('gain', (b) => { b.play('rustle', { long: 0.07, strong: 0.2 }); b.play('kalimba', { step: [0, 2, 3][size] ?? 3, delay: 0.02, strong: 0.35, gain: 0.8, long: 0.09 }); }, { strong: 0 }); }
   /** The swallows: wings, and two of them say something. */
   swallows() { this.cue('event', (b) => { b.play('flutter', { long: 0.32, gain: 2 }); b.play('chirp', { pitch: 0.72, delay: 0.16, strong: 0.5 }); b.play('chirp', { pitch: 0.8, delay: 0.4, strong: 0.4, gain: 0.8 }); }, { strong: 0.1 }); }
   /** The child's tap, eighty times a minute: a small breath up. */

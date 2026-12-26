@@ -5,15 +5,15 @@ import { GameSound } from '../../kit/sound';
 export class ArenaSound extends GameSound {
   private feet = 0;
   /** A bare foot on the log, left and right. */
-  step() { this.cue('touch', (b) => foot(b, this.feet++ % 2 ? 0.95 : 0.85, 0), { strong: 0.5 }); }
+  step() { this.cue('touch', (b) => foot(b, this.feet++ % 2 ? 0.95 : 0.85, 0), { strong: 0.8 }); }
   /** Off with both, a little air, and down again. */
   hop() { this.cue('touch', (b) => { foot(b, 0.95, 0); b.play('whoosh', { hz: 520, to: 1.4, delay: 0.02, long: 0.1 }); foot(b, 0.8, 0.14); }, { strong: 1 }); }
   /** Foam on wool: „pomf”, fuller and longer the bigger it is (1 a tap, 3 a shove). Never a punch. */
-  bop(size: number, delay = 0) { this.cue('gain', (b) => { b.play('pof', { pitch: 1.75 - size * 0.2, strong: size / 3, long: 0.04 + size * 0.04 }); b.play('cloth', { hz: 1000 - size * 80, long: 0.05 + size * 0.05, gain: 0.9 }); if (size > 1) b.play('thud', { pitch: 1.5 - size * 0.12, delay: 0.004, strong: size / 3, gain: 0.3 * size, long: 0.05 * size }); }, { strong: [0.2, 0.2, 0.6, 1][size], delay }); }
+  bop(size: number, delay = 0) { this.cue('gain', (b) => { b.play('pof', { pitch: 1.75 - size * 0.2, strong: size / 3, long: 0.04 + size * 0.04 }); b.play('cloth', { hz: 1000 - size * 80, long: 0.05 + size * 0.05, gain: 0.9 }); if (size > 1) b.play('thud', { pitch: 1.5 - size * 0.12, delay: 0.004, strong: size / 3, gain: 0.3 * size, long: 0.05 * size }); }, { strong: [0.4, 0.4, 0.8, 1.2][size], delay }); }
   /** A noodle through the air. */
   miss(delay = 0) { this.play('whoosh', { hz: 600, to: 0.75, long: 0.18, as: 'soft', delay }); }
   /** Foam on foam: it squeaks. */
-  block(delay = 0) { this.cue('touch', (b) => { b.play('pof', { pitch: 1.1, strong: 0.7, long: 0.04, gain: 0.7 }); b.play('squeak', { hz: 640, to: 1.25, delay: 0.01, long: 0.07, strong: 0.3 }); }, { strong: 1, delay }); }
+  block(delay = 0) { this.cue('touch', (b) => { b.play('pof', { pitch: 1.1, strong: 0.7, long: 0.04, gain: 0.5 }); b.play('squeak', { hz: 640, to: 1.35, delay: 0.005, long: 0.09, strong: 0.4, gain: 1.5 }); }, { strong: 1, delay }); }
   /** Two feet set, and the log gives a little. */
   brace() { this.cue('touch', (b) => { foot(b, 0.9, 0); foot(b, 0.8, 0.05); b.play('creak', { hz: 500, to: 0.85, delay: 0.02, long: 0.1 }); }, { strong: 0.7 }); }
   /** A long breath out. */
@@ -21,7 +21,7 @@ export class ArenaSound extends GameSound {
   /** The crowd likes a trick: a few small hands, no two together, and three bars. */
   cheer() { this.cue('event', (b) => { claps(b); b.tune('marimba', [0, 2, 3], { delay: 0.02, every: 0.09, strong: 0.5 }); }, { strong: 0.3 }); }
   /** The trick did nothing: one small puff. */
-  shrug() { this.cue('soft', (b) => { b.play('pipe', { step: -1, long: 0.12, strong: 0.2 }); b.play('whoosh', { hz: 520, to: 0.8, long: 0.12, gain: 0.7 }); }); }
+  shrug() { this.cue('soft', (b) => { b.play('pipe', { step: -1, long: 0.12, strong: 0.2 }); b.play('whoosh', { hz: 520, to: 0.8, long: 0.12, gain: 1.4 }); }); }
   /** Into the pond! All the water that goes up, and comes down again. */
   splash(delay = 0) { this.cue('event', (b) => { b.play('thud', { strong: 0.6, gain: 0.6 }); b.play('splash', { pitch: 0.8, strong: 1, gain: 1.4 }); b.play('rain', { delay: 0.3, long: 0.4, strong: 0.7 }); b.play('drop', { pitch: 0.7, delay: 0.34, strong: 0.7, gain: 0.8 }); }, { strong: 1, delay }); }
   /** Onto the grass: the flag flaps twice, and two strings down. */
