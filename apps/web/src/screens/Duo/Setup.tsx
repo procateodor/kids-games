@@ -110,12 +110,12 @@ function Player({ side, tight, row, who, choice, paces, s, still, onFace, onChoi
       <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-3xl),32px)] bg-card sm:gap-3 sm:p-4 short:gap-1 short:border-3 short:p-1', tight ? 'gap-1 border-3 p-[3px]' : 'gap-2 border-4 p-2', SIDE[side].edge)}>
         <Choice side={side} label={s.friend} value={who} start={side === 'left'} onChoose={(id) => { onFace(id); setHops((n) => n + 1); }}
           // (seven of them: the last row stands in the middle)
-          className={cn('flex flex-wrap justify-center *:min-w-[44px]', tight ? 'gap-[2px] *:h-[44px] *:flex-[0_0_calc((100%-4px)/3)]' : 'gap-[6px] *:flex-[0_0_calc((100%-12px)/3)] sm:gap-[8px] sm:*:h-[68px] sm:*:flex-[0_0_calc((100%-24px)/4)] short:gap-[4px] short:*:h-[44px] short:*:flex-[0_0_calc((100%-12px)/4)]')}
-          options={row.map((id) => ({ id, name: wholeName(id), picture: <PlayerFace who={id} size={36} head still className={tight ? undefined : 'sm:size-[56px] short:size-[36px]'} /> }))} />
+          className={cn('flex flex-wrap justify-center *:min-w-[44px]', tight ? 'gap-[2px] *:h-[44px] *:flex-[0_0_calc((100%-4px)/3)]' : 'gap-[6px] *:flex-[0_0_calc((100%-12px)/3)] sm:gap-[8px] sm:[@media(min-height:880px)]:*:h-[68px] sm:*:flex-[0_0_calc((100%-24px)/4)] short:gap-[4px] short:*:h-[44px] short:*:flex-[0_0_calc((100%-12px)/4)]')}
+          options={row.map((id) => ({ id, name: wholeName(id), picture: <PlayerFace who={id} size={36} head still className={tight ? undefined : 'sm:[@media(min-height:880px)]:size-[56px]'} /> }))} />
         <div className={cn('grid grid-cols-[minmax(0,1fr)]', tight ? 'gap-1' : 'gap-1.5 short:grid-cols-[minmax(0,1fr)_44px] short:items-center short:gap-[4px]')}>
           <Choice side={side} label={s.pace} value={choice.pace} onChoose={(id) => { onChoice({ ...choice, pace: id }); setHops((n) => n + 1); }}
-            className={cn('grid grid-cols-3', tight ? 'gap-[2px] *:h-[44px]' : 'gap-[6px] sm:gap-[8px] sm:*:h-[60px] short:gap-[2px] short:*:h-[48px]')}
-            options={paces.map(({ id, name }) => { const Sign = PACE[id]; return { id, name, picture: <Sign className={cn('size-[32px]', !tight && 'sm:size-[44px] short:size-[32px]')} /> }; })} />
+            className={cn('grid grid-cols-3', tight ? 'gap-[2px] *:h-[44px]' : 'gap-[6px] sm:gap-[8px] sm:[@media(min-height:880px)]:*:h-[60px] short:gap-[2px]')}
+            options={paces.map(({ id, name }) => { const Sign = PACE[id]; return { id, name, picture: <Sign className={cn('size-[32px]', !tight && 'sm:[@media(min-height:880px)]:size-[44px]')} /> }; })} />
           {!tight && <p aria-hidden className="text-center text-small font-extrabold text-heading short:hidden">{pace?.name}</p>}
           <button type="button" role="switch" aria-checked={choice.help} aria-label={`${s.help}. ${s.helpAbout(GIFT)}`} title={s.helpAbout(GIFT)} data-help=""
             onClick={() => { onChoice({ ...choice, help: !choice.help }); setHops((n) => n + 1); }}
