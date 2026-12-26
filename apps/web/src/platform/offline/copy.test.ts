@@ -120,6 +120,21 @@ describe('a page that stays open', () => {
     expect(p.reload).toHaveBeenCalledOnce();
   });
 
+  it('a line that carries only some seconds after it says „online” is not given up for half an hour', async () => {
+    let found: Found = { now: HERE };                  // (the host did not answer)
+    const w = worker((_, tell) => tell(found));
+    const p = await load();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    ends.push(p.followCopy(hears()));
+    await vi.advanceTimersByTimeAsync(6000);
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(w.asked).toEqual(['here', 'newest']);
+    found = { now: NEXT, host: NEXT };
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(p.reload).toHaveBeenCalledOnce();
+  });
+
   it('comes back to where it was down the page, once', async () => {
     worker((_, tell) => tell({ now: HERE }));
     const to = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -140,7 +155,7 @@ describe('a page that stays open', () => {
     expect(p.reload).toHaveBeenCalledOnce();
   });
 
-  it('what was cut is asked for again after a minute', async () => {
+  it('what was cut is asked for again, soon and then less often', async () => {
     const w = worker((m, tell) => tell(m.ask === 'here' ? { now: HERE } : { now: HERE, host: NEXT }));
     const p = await load();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -150,8 +165,12 @@ describe('a page that stays open', () => {
     void p.look();
     await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0), { timeout: 1000 });
     const before = w.asked.length;
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(5000);
     expect(w.asked.length).toBe(before + 1);
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(w.asked.length).toBe(before + 1);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(w.asked.length).toBe(before + 2);
   });
 
   it('a browser without a worker, or one that refuses it, says so', async () => {

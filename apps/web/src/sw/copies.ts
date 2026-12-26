@@ -48,8 +48,8 @@ const DEAF_MS = 2000;
 const STUCK_MS = 15_000;
 /** An older build is a host's cache that has not heard yet (ten minutes); past this it is a step back on purpose. */
 const BACK_MS = 20 * 60_000;
-const FULL_MS = 24 * 3_600_000;
-/** So much more free than when there was no room: worth trying again before the day is over. */
+const FULL_MS = 6 * 3_600_000;
+/** So much more free than when there was no room: worth trying again before that. (Chrome may name one round number whatever is free.) */
 const MORE = 2_000_000;
 const HASHED = /^assets\/.+-[\w-]{8}\.\w+$/;
 /** The precache of the worker before this one: its pages and its offline copy live there until ours is whole. */

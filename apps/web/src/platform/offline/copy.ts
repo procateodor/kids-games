@@ -16,8 +16,8 @@ const ANSWER_MS = 2500;
 /** A newer version is on its way: so long is it worth waiting for before anything is shown. */
 const WHOLE_MS = 6000;
 const EVERY_MS = 30 * 60_000;
-/** What was cut in the middle is asked for again, each time later. */
-const AGAIN_MS = 60_000;
+/** What had no answer or was cut in the middle is asked for again, each time later: a phone says „online” before its line carries. */
+const AGAIN_MS = 5000;
 const GAP_MS = 5000;
 
 /**
@@ -119,7 +119,7 @@ export async function look(onComing?: () => void): Promise<'latest' | 'newer' | 
   void registration.update().catch(() => {});
   const f = await ask(registration.active, { ask: 'newest' }, onComing);
   hear(f);
-  if (f.host && f.host !== f.now && !f.full) lookLater(); else wait = AGAIN_MS;
+  if (f.host ? f.host !== f.now && !f.full : navigator.onLine !== false) lookLater(); else wait = AGAIN_MS;
   return isNewer(f) || waiting ? 'newer' : f.host ? 'latest' : null;
 }
 
@@ -136,6 +136,7 @@ export function followCopy(on: Hears): () => void {
   const back = () => {
     if (document.hidden || navigator.onLine === false) return;
     clearTimeout(later);
+    wait = AGAIN_MS;
     const gap = GAP_MS - Math.abs(Date.now() - asked);
     if (gap > 0) later = setTimeout(back, gap); else void look();
   };

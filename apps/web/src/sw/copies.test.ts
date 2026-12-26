@@ -167,7 +167,7 @@ describe('a look on a line that has gone', () => {
 });
 
 describe('no room for the newer version', () => {
-  it('the copy there is stays whole and gets its room back; asked again only for another build or a day later', async () => {
+  it('the copy there is stays whole and gets its room back; asked again only for another build or some hours later', async () => {
     const p = phone(ONE);
     await p.kept.look();
     const before = p.dev.files();
@@ -180,7 +180,7 @@ describe('no room for the newer version', () => {
     expect(await p.kept.look()).toEqual({ now: ONE.name, host: TWO.name, full: true });
     expect(p.host.asked).toEqual(['offline.json']);
     expect((await p.kept.told()).full?.build).toBe(TWO.name);
-    p.later(25 * 3_600_000);
+    p.later(7 * 3_600_000);
     p.dev.room.left = Infinity;
     expect(await p.kept.look()).toEqual({ now: TWO.name, host: TWO.name });
     expect((await p.kept.told()).full).toBeUndefined();
