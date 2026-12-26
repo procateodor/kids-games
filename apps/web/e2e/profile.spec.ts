@@ -83,6 +83,29 @@ test('the character and a whole row of keys are on the first screen, at every si
   }
 });
 
+test('on a phone the stage and the row of signs leave the screen together at the drawer’s end', async ({ page }) => {
+  await start(page);
+  for (const [w, h] of [[320, 568], [390, 844]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/jocuri/profil/');
+    await expect(page.locator('[data-key="kind/fox"]')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    // (on a tall phone the stage takes its small size on the way down)
+    await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const apart = await page.evaluate(() => {
+      const out: string[] = [];
+      for (let y = 400; y <= document.documentElement.scrollHeight - innerHeight; y += 20) {
+        scrollTo({ top: y, behavior: 'instant' });
+        const gap = document.querySelector('[role=tablist]')!.getBoundingClientRect().top - document.querySelector('[data-stage]')!.getBoundingClientRect().bottom;
+        if (Math.abs(gap) > 1) out.push(`${Math.round(gap)} px apart, scrolled ${y}`);
+      }
+      return out;
+    });
+    expect(apart, `${w}×${h}`).toEqual([]);
+  }
+});
+
 test('nothing of the drawer is seen beside the stage or the signs as it scrolls under them', async ({ page }) => {
   await start(page);
   for (const [w, h] of [[320, 568], [402, 874], [700, 1000], [768, 1024]] as const) {
