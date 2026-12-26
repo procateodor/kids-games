@@ -12,7 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
-import { Swipes } from '../../kit/swipe';
+import { Swipes, type SwipeWay } from '../../kit/swipe';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
@@ -381,16 +381,18 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     // itself, D-177)
     if (e.target === e.currentTarget || e.target === canvas.current) land(e);
   };
+  const swiped = (w: SwipeWay) => press(WAYS[w]);
+  // (every way always leads somewhere: a slanted swipe to a lane that is not there must not become a jump)
+  const anyWay = () => true;
   const laneWidth = () => { const r = renderer.current; return r ? r.laneX(1) - r.laneX(0) : 0; };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    // (every way always leads somewhere: a slanted swipe to a lane that is not there must not become a jump)
-    swipes.current.move(e, (w) => press(WAYS[w]), () => true, Math.max(56, laneWidth()));
+    swipes.current.move(e, swiped, anyWay, Math.max(56, laneWidth()));
   };
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { swipes.current.drop(e); };
   /** A quick tap, no swipe: a lane towards where it landed, as on the Highway; on the runner's own lane, a jump. */
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const r = renderer.current;
-    if (!swipes.current.lift(e) || !r || !run.current) return;
+    if (!swipes.current.lift(e, swiped, anyWay) || !r || !run.current) return;
     const off = e.clientX - e.currentTarget.getBoundingClientRect().left - r.laneX(run.current.s.lane);
     press(Math.abs(off) < laneWidth() / 2 ? 'jump' : off < 0 ? 'left' : 'right');
   };

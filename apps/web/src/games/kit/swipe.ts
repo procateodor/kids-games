@@ -15,6 +15,9 @@ const DRIFT_MS = 400;
 /** What lifts sooner than this, and has gone no farther, was a tap (as kit/fingers.ts has it). */
 const TAP_MS = 350;
 const TAP_PX = 10;
+/** A finger that lifts within a tap's time, not SWIPE_PX away but this far and at this pace (pixels a ms), flicked: no tap slips so quickly. */
+const FLICK_PX = 7;
+const FLICK_PACE = 0.25;
 
 interface Stroke {
   /** Where it came down, when, and whether it may still be a tap. */
@@ -60,19 +63,25 @@ export class Swipes {
     }
   }
 
-  /** A finger lifted: whether it was a short tap, and no swipe. */
-  lift(e: PointerEvent): boolean {
+  /** A finger lifted: whether it was a short tap, and no swipe. The shortest flicks are known only here, and are asked (`ask` and `can` as for a move). */
+  lift(e: PointerEvent, ask: (w: SwipeWay) => void, can: (w: SwipeWay) => boolean): boolean {
     const s = this.on.get(e.pointerId);
     this.drop(e);
-    return !!s && s.tap && e.timeStamp - s.at <= TAP_MS && Math.hypot(e.clientX - s.x, e.clientY - s.y) <= TAP_PX;
+    const took = s ? e.timeStamp - s.at : 0;
+    if (!s?.tap || took > TAP_MS) return false;
+    const far = Math.hypot(e.clientX - s.x, e.clientY - s.y);
+    if (far <= TAP_PX && (far < FLICK_PX || far / Math.max(1, took) < FLICK_PACE)) return true;
+    const w = point(s, e.clientX, e.clientY, e.timeStamp, can, Infinity, FLICK_PX * Math.SQRT1_2);
+    if (w !== null) { for (const other of this.on.values()) other.tap = false; ask(w); }
+    return false;
   }
 
   /** A finger taken away (by a gesture of the phone's own): nothing comes of it. */
   drop(e: PointerEvent): void { this.on.delete(e.pointerId); }
 }
 
-/** One point of a finger's path: the way it asks for there, or null. */
-function point(s: Stroke, x: number, y: number, at: number, can: (w: SwipeWay) => boolean, again: number): SwipeWay | null {
+/** One point of a finger's path: the way it asks for there, or null. `least`: how far it must have gone. */
+function point(s: Stroke, x: number, y: number, at: number, can: (w: SwipeWay) => boolean, again: number, least = SWIPE_PX): SwipeWay | null {
   const from = () => { s.ax = x; s.ay = y; s.aAt = at; };
   const asked = (w: SwipeWay) => { from(); s.fx = x; s.fy = y; s.last = w; s.idle = !can(w); return w; };
   if (s.last !== null) {
@@ -88,7 +97,7 @@ function point(s: Stroke, x: number, y: number, at: number, can: (w: SwipeWay) =
   const dx = x - s.fx;
   const dy = y - s.fy;
   const [wide, tall] = [Math.abs(dx), Math.abs(dy)];
-  if (Math.max(wide, tall) < SWIPE_PX) {
+  if (Math.max(wide, tall) < least) {
     if (s.last === null && at - s.aAt > DRIFT_MS) { from(); s.fx = x; s.fy = y; }
     return null;
   }
@@ -96,6 +105,6 @@ function point(s: Stroke, x: number, y: number, at: number, can: (w: SwipeWay) =
   const upright: SwipeWay = dy > 0 ? 2 : 0;
   const [most, side] = wide > tall ? [across, upright] : [upright, across];
   const less = Math.min(wide, tall);
-  if (!can(most) && can(side) && less >= SLANT * Math.max(wide, tall)) return less >= SIDE_PX ? asked(side) : null;
+  if (!can(most) && can(side) && less >= SLANT * Math.max(wide, tall)) return less >= Math.min(SIDE_PX, least) ? asked(side) : null;
   return most === s.last ? null : asked(most);
 }

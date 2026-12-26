@@ -12,7 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
-import { Swipes } from '../../kit/swipe';
+import { Swipes, type SwipeWay } from '../../kit/swipe';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
@@ -336,12 +336,14 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     // itself, D-177)
     if (e.target === e.currentTarget || e.target === canvas.current) land(e);
   };
+  const swiped = (w: SwipeWay) => { if (w % 2) { sound.unlock(); turn(w === 1 ? 1 : -1); } };
+  const across = (w: SwipeWay) => w % 2 === 1;
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    swipes.current.move(e, (w) => { if (w % 2) { sound.unlock(); turn(w === 1 ? 1 : -1); } }, (w) => w % 2 === 1, Math.max(56, renderer.current?.cell ?? 0));
+    swipes.current.move(e, swiped, across, Math.max(56, renderer.current?.cell ?? 0));
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const r = renderer.current;
-    if (!swipes.current.lift(e) || !run.current || !r) return;
+    if (!swipes.current.lift(e, swiped, across) || !run.current || !r) return;
     // where the tap landed against the car's lane (the lanes are laid out from the box's left, not the canvas's: full
     // screen, the canvas begins at the screen's edge, D-177)
     const box = e.currentTarget.getBoundingClientRect();

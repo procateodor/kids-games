@@ -389,12 +389,12 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     // (a press on a panel's key is that key's; full screen, D-177, the canvas lies under the box and takes no touches)
     if (e.target === e.currentTarget || e.target === canvas.current) land(e);
   };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const s = run.current?.s;
-    if (!s) return;
-    swipes.current.move(e, (d) => { sound.unlock(); turn(d); }, (d) => (d + (s.queue.at(-1) ?? heading(s))) % 2 === 1);
-  };
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { swipes.current.lift(e); };
+  const swiped = (d: Dir) => { sound.unlock(); turn(d); };
+  /** Whether a way turns the snake: neither on as it goes nor straight back. */
+  const turning = (d: Dir) => { const s = run.current?.s; return !!s && (d + (s.queue.at(-1) ?? heading(s))) % 2 === 1; };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => { swipes.current.move(e, swiped, turning); };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { swipes.current.lift(e, swiped, turning); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { swipes.current.drop(e); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());
@@ -402,7 +402,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   return (
     <GameStage gameId="sarpele" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
-      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}

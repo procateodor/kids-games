@@ -9,6 +9,7 @@ const ev = (pointerId: number, [clientX, clientY, timeStamp]: At, path?: At[]) =
 }) as unknown as PointerEvent;
 
 const all = () => true;
+const none = () => { throw new Error('a swipe'); };
 /** What a stroke asks, a point at a time. */
 const stroke = (at: At[], can: (w: SwipeWay) => boolean = all, again?: number) => {
   const s = new Swipes();
@@ -91,16 +92,16 @@ test('several points in one event: the corner between two frames is not cut', ()
 test('a tap is short and still; a rest, a swipe, a finger taken away and one beside a swipe are none', () => {
   const s = new Swipes();
   s.press(ev(1, [100, 100, 0]));
-  expect(s.lift(ev(1, [104, 100, 300]))).toBe(true);
+  expect(s.lift(ev(1, [104, 100, 300]), none, all)).toBe(true);
   s.press(ev(1, [100, 100, 0]));
-  expect(s.lift(ev(1, [100, 100, 900]))).toBe(false);
+  expect(s.lift(ev(1, [100, 100, 900]), none, all)).toBe(false);
   s.press(ev(1, [100, 100, 0]));
   s.drop(ev(1, [100, 100, 50]));
-  expect(s.lift(ev(1, [100, 100, 60]))).toBe(false);
+  expect(s.lift(ev(1, [100, 100, 60]), none, all)).toBe(false);
   s.press(ev(1, [100, 100, 0])); s.press(ev(2, [300, 100, 10]));
   s.move(ev(1, [120, 100, 40]), () => {}, all);
-  expect(s.lift(ev(1, [100, 100, 80]))).toBe(false);
-  expect(s.lift(ev(2, [300, 100, 90]))).toBe(false);
+  expect(s.lift(ev(1, [100, 100, 80]), none, all)).toBe(false);
+  expect(s.lift(ev(2, [300, 100, 90]), none, all)).toBe(false);
 });
 
 test('two fingers in turn, the next one down before the last is up, are two swipes', () => {
@@ -108,6 +109,31 @@ test('two fingers in turn, the next one down before the last is up, are two swip
   const asked: SwipeWay[] = [];
   const go = (id: number, a: At) => s.move(ev(id, a), (w) => asked.push(w), all);
   s.press(ev(1, [100, 100, 0])); go(1, [115, 100, 20]);
-  s.press(ev(2, [300, 100, 30])); s.lift(ev(1, [120, 100, 40])); go(2, [300, 80, 60]);
+  s.press(ev(2, [300, 100, 30])); s.lift(ev(1, [120, 100, 40]), none, all); go(2, [300, 80, 60]);
   expect(asked).toEqual([RIGHT, UP]);
+});
+
+test('the shortest flicks are known as the finger lifts; a tap that slips slowly is a tap', () => {
+  const flick = (x: number, y: number, ms: number, can: (w: SwipeWay) => boolean = all) => {
+    const s = new Swipes();
+    const asked: SwipeWay[] = [];
+    s.press(ev(1, [100, 100, 0]));
+    const tap = s.lift(ev(1, [100 + x, 100 + y, ms]), (w) => asked.push(w), can);
+    return tap ? 'tap' : asked;
+  };
+  expect(flick(8, 1, 17)).toEqual([RIGHT]);
+  expect(flick(-2, -11, 60)).toEqual([UP]);
+  expect(flick(5.5, -6, 20)).toEqual([UP]);
+  expect(flick(8, 0, 90)).toBe('tap');
+  expect(flick(4, 0, 10)).toBe('tap');
+  expect(flick(9, 7, 20, (w) => w % 2 === 0)).toEqual([DOWN]);
+  // after a rest a lift is neither
+  expect(flick(11, 0, 900)).toEqual([]);
+  // nor does the lift of a finger that has swiped ask again
+  const s = new Swipes();
+  const asked: SwipeWay[] = [];
+  s.press(ev(1, [100, 100, 0]));
+  s.move(ev(1, [115, 100, 20]), (w) => asked.push(w), all);
+  s.lift(ev(1, [115, 109, 30]), (w) => asked.push(w), all);
+  expect(asked).toEqual([RIGHT]);
 });
