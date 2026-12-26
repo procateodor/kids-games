@@ -133,7 +133,7 @@ export interface CampStrings {
 
 export const CAMP: Record<Locale, CampStrings> = {
   ro: {
-    tabs: { team: 'Echipa', gear: 'Echipament', shop: 'Magazin', label: 'Tabăra' },
+    tabs: { team: 'Echipa', gear: 'Echipament', shop: 'Prăvălie', label: 'Tabăra' },
     coins: (n) => roCount(n, 'bănuț', 'bănuți'),
     points: (n) => roCount(n, 'punct de talent', 'puncte de talent'),
     stars: (n) => roCount(n, 'stea', 'stele'),
