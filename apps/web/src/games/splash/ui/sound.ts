@@ -12,7 +12,7 @@ export class SplashSound extends GameSound {
     if (now - this.sprayed < 320) return;
     if (now - this.sprayed > 900) this.since = now;
     this.sprayed = now;
-    this.play('spray', { pitch: 0.56, long: 0.1, as: 'hum', strong: now - this.since > 3000 ? 0.3 : 0.75 });
+    this.play('spray', { pitch: 0.42, long: 0.1, as: 'hum', strong: now - this.since > 3000 ? 0.3 : 0.75 });
   }
   /** A drop on mud, five a second at most, every one another size; on what stops it, a lid. */
   hit(blocked: boolean) {

@@ -1,9 +1,11 @@
-import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
+import { Pause, Volume2, VolumeX, X } from 'lucide-react';
+import { Button, Character, ClockIcon, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
 import { DuelTurn } from './duel';
 import { PILL, PILL_IN, PILL_OUT } from './pills';
+import type { PowerLook } from './powerLook';
+export type { PowerLook };
 import { useRestful } from './run';
 import { BIG_SCREEN, SHORT_SCREEN } from './screen';
 import type { ShellStrings } from './strings';
@@ -62,7 +64,7 @@ export interface HudChip {
 
 /** The seconds left on a timed level: a clock, red in the last ten seconds. */
 export const timeChip = (t: ShellStrings, timeLeft: number): HudChip => ({
-  id: 'time', icon: <Timer aria-hidden className="size-5!" />, value: timeLeft, digits: timeLeft > 99 ? 3 : 2, tone: timeLeft <= 10 ? 'alert' : 'plain', role: 'timer',
+  id: 'time', icon: <ClockIcon />, value: timeLeft, digits: timeLeft > 99 ? 3 : 2, tone: timeLeft <= 10 ? 'alert' : 'plain', role: 'timer',
   ariaLabel: `${t.hud.timeLeft}: ${timeLeft}`,
 });
 /** The score, under its word. */
@@ -272,6 +274,22 @@ function useBackPauses(live: boolean, pause: () => void) {
   }, [live]);
 }
 
+/**
+ * While a run goes on, a touch on the board itself is the game's from the moment it lands (D-272). The browser would keep
+ * its beginning to itself, though nothing there scrolls: Chrome on Android tells of no move in the first 15 pixels or so,
+ * and Safari may bring up its magnifier. Only on the board's own box: a key, a panel and the page keep their touches,
+ * and with them the click, the focus and the scrolling. (Not passive: a passive listener can take nothing.)
+ */
+function useBoardTouch(inside: RefObject<HTMLElement | null>, live: boolean) {
+  useEffect(() => {
+    const box = live && inside.current?.closest('[data-game]')?.querySelector('[data-board-box]');
+    if (!box) return;
+    const take = (e: Event) => { if (e.cancelable && (e.target === box || (e.target as Element).matches('[data-board-box] > canvas'))) e.preventDefault(); };
+    box.addEventListener('touchstart', take, { passive: false });
+    return () => box.removeEventListener('touchstart', take);
+  }, [inside, live]);
+}
+
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
 function Band({ children, aside }: { children: ReactNode; aside: boolean }) {
   return (
@@ -288,6 +306,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   // leave key, the readings and the keys they would be left narrower than READABLE (D-178, owner's notes: squeezed
   // between them it was a stub; first with a timer and a score, then on any phone). A phone on its side keeps one line.
   const row = useRef<HTMLDivElement>(null);
+  useBoardTouch(row, canPause);
   const duel = useContext(DuelTurn);
   const room = useRoom(row, !!progress || !!duel);
   const crowded = room === 'crowded';
@@ -406,9 +425,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
  * child of the game's own `AnimatePresence` (with `mode="popLayout"` and a key per chip), so it pops in and fades out.
  */
 
-/** The combo's pill: gold, orange from x3, dark red from x4. `label` is the game's wording („Combo x3”). */
+/** The combo's pill: gold, orange from ×3, dark red from ×4. `label` is the game's wording („Combo ×3”). */
 export function ComboChip({ combo, label, still, ref }: { combo: number; label: string; still: boolean; ref?: React.Ref<HTMLSpanElement> }) {
-  // („Combo x3”: where the band is full, „x3”)
+  // („Combo ×3”: where the band is full, „×3”)
   const [, word, times] = /^(.*\s)([x×]\d+)$/u.exec(label) ?? [];
   return (
     // (each step is a pill of its own: the old one goes the moment the next is there, where the two lay over each other
@@ -424,9 +443,6 @@ export function ComboChip({ combo, label, still, ref }: { combo: number; label: 
     </motion.span>
   );
 }
-
-/** A power-up's colours as full class names (so Tailwind sees them): its text, its ring and its soft ground. */
-export interface PowerLook { text: string; ring: string; soft: string }
 
 /** An active power-up: its icon in a ring that empties as its time runs out (`left` from 1 to 0), then its name. */
 /** (`word`: what a reading is of, before it; said with no room for it, its sign telling it to the eye) */

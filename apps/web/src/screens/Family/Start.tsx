@@ -4,13 +4,15 @@ import { LockOpen, Smartphone, Trash, UsersRound } from 'lucide-react';
 import { Button, Character } from '@poiana/ui';
 import type { DeviceAccounts } from '@/platform/account/device';
 import type { No } from '@/platform/account/types';
+import { family } from '@/platform/storage/family';
 import { Sheet } from './Frame';
+import { Played } from './Played';
 import { LINK, WRAPS, Note, Refusal, useWords } from './form';
 import { FRESH_PATH } from './words';
 
 /**
  * Behind the gate, on a device without an account: what one is good for, the two ways to have it, and in plain words
- * what it does and does not protect.
+ * what it does and does not protect; and what the children have played, account or not.
  */
 export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }) {
   const t = useWords();
@@ -44,6 +46,8 @@ export function Start({ back, onOpen }: { back: DeviceAccounts; onOpen(): void }
           ))}
         </ul>
       </div>
+      {/* (an adult without an account asks the same thing: what was played) */}
+      <Played kids={family().kids} />
       <p className="text-caption text-muted-foreground">{t.start.elsewhere}</p>
       <Link to={FRESH_PATH} className={LINK}>{t.fresh.link}</Link>
     </Sheet>

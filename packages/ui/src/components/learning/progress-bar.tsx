@@ -82,7 +82,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(fu
     if (flash) void animateTrack(track.current, { scale: [1, 1.04, 1] }, { duration: 0.45, delay: 0.25, ease: 'easeOut' });
   }, [flash, animateTrack, track]);
 
-  const text = valueLabel === true ? `${Math.round(clamped * 10) / 10} / ${max}` : valueLabel;
+  const text = valueLabel === true ? `${Math.round(clamped * 10) / 10}/${max}` : valueLabel;
   const inside = valueInside && size === 'lg' && text != null;
 
   return (

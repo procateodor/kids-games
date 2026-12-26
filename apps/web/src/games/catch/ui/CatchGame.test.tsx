@@ -180,7 +180,7 @@ describe('the Harvest’s words', () => {
     expect([en.missed(2), en.missed(1), en.missed(0)]).toEqual(['Missed one! 2 mistakes left.', 'Missed one! One more mistake ends the harvest.', 'Missed one!']);
     expect([ro.gust(1), ro.gust(-1), ro.gust(0)]).toEqual(['Vântul bate spre dreapta', 'Vântul bate spre stânga', 'Vântul s-a oprit']);
     expect([en.gust(1), en.gust(-1), en.gust(0)]).toEqual(['The wind blows to the right', 'The wind blows to the left', 'The wind has dropped']);
-    expect([ro.wave(3), ro.waveStart(3), en.wave(3), en.waveStart(3), ro.combo(4), en.combo(4)]).toEqual(['Valul 3', 'Valul 3!', 'Wave 3', 'Wave 3!', 'Combo x4', 'Combo x4']);
+    expect([ro.wave(3), ro.waveStart(3), en.wave(3), en.waveStart(3), ro.combo(4), en.combo(4)]).toEqual(['Valul 3', 'Valul 3!', 'Wave 3', 'Wave 3!', 'Combo ×4', 'Combo ×4']);
     expect([ro.starScore(1), en.starScore(1), en.looks.locked(1), ro.looks.locked(30)]).toEqual(['Fă 1 punct', 'Score 1 point', 'Opens at 1 star won in this game.', 'Se deschide la 30 de stele câștigate în joc.']);
     expect(en.slipsRule(3, true)).toBe('3 mistakes (a rotten fruit caught or a good one missed) end the harvest.');
     expect(ro.slipsRule(1, false)).toBe('La 1 fruct stricat prins culesul se oprește.');

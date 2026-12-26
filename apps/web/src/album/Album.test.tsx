@@ -90,7 +90,7 @@ describe('the album', () => {
     set({ stickers: ['racheta/luna', 'sarpele/mere'] });
     const Card = () => <StickerCard game={GAMES.find((g) => g.id === 'racheta')!} data={useGamification((d) => d)} locale="ro" />;
     render(<MemoryRouter><Card /></MemoryRouter>);
-    const card = screen.getByRole('region', { name: /Abțibildurile jocului 1\/4/ });
+    const card = screen.getByRole('region', { name: /Abțibilduri 1\/4/ });
     expect(within(card).getAllByRole('button', { name: /^Loc gol/ })).toHaveLength(3);
     expect(within(card).getByRole('link', { name: 'Vezi albumul' })).toHaveAttribute('href', expect.stringContaining('#album'));
   });

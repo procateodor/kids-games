@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { BookHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@poiana/shared';
 import { Button, cn } from '@poiana/ui';
+import { useAppSound } from '@/platform/audio/appSound';
 import { GameIcon } from '@/games/icons';
 import { GAMES, gamePath } from '@/games/registry';
 import { PROFILE_PATH } from '@/games/paths';
@@ -30,7 +31,9 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
   });
   const [from, setFrom] = useState(1);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const sound = useAppSound();
   const turn = (to: number, focus = false) => {
+    sound.page();
     const next = (to + BOOK.length) % BOOK.length;
     setFrom(to >= at ? 1 : -1);
     setAt(next);

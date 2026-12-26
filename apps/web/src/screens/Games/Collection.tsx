@@ -46,8 +46,8 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
   const left = next && SHELL_STRINGS[locale].newLook.left(next.look.stars - next.stars, next.look);
   const line = left && `${next.title}: ${left[0]!.toLocaleLowerCase(locale)}${left.slice(1)}`;
   return (
-    <section aria-labelledby="collection-title" data-collection="" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
-      <h2 id="collection-title" className="text-h2 font-black text-heading">{s.title}</h2>
+    <section id="colectia" aria-labelledby="collection-title" data-collection="" className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] content-start gap-3">
+      <h2 id="collection-title" tabIndex={-1} className="text-h2 font-black text-heading outline-none">{s.title}</h2>
       <dl className="flex flex-wrap gap-3 max-[359px]:gap-2">
         <Fact icon={<StarIcon />} label={s.stars} value={String(sum('stars'))} />
         <Fact icon={<FinishIcon />} label={s.levels} value={String(sum('done'))} />

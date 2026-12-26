@@ -11,10 +11,10 @@ export const SMALL_TARGET = "relative after:absolute after:inset-x-0 after:top-0
 /**
  * The button (D-125): a chunky 3D key. Solid variants are `pressable` slabs (a face over a darker edge; pressed, the face
  * sinks onto the edge); `ghost` and `link` are flat. Disabled is flat grey and never moves. Icons go left or right of
- * the label, or alone (`size="icon*"`, with an `aria-label`). `loading` keeps the width and shows a spinner.
+ * the label (a play sign always filled and always before it), or alone (`size="icon*"`, with an `aria-label`). `loading` keeps the width and shows a spinner.
  */
 export const buttonVariants = cva(
-  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-extrabold uppercase tracking-[0.06em] [&_svg]:pointer-events-none [&_svg]:shrink-0 font-heading',
+  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-extrabold uppercase tracking-[0.06em] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_.lucide-play]:fill-current font-heading',
   {
     variants: {
       variant: {

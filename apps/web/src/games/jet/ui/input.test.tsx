@@ -49,6 +49,17 @@ describe('held keys', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
+  test('a tap that comes and goes between two steps, as on a slow tablet, is felt all the same', () => {
+    pass(60);
+    vi.mocked(setThrust).mockClear();
+    fireEvent.keyDown(window, { key: 'd' });
+    fireEvent.keyUp(window, { key: 'd' });
+    pass(100);
+    expect(held()).toEqual([false, false]);
+    pass(60);
+    expect(vi.mocked(setThrust).mock.calls.filter((c) => c[2])).toHaveLength(4);
+  });
+
   test('a letter let go under Shift or Caps Lock is let go', () => {
     fireEvent.keyDown(window, { key: 'd' });
     expect(held()).toEqual([false, true]);
@@ -100,7 +111,8 @@ test('the first level waits, the hint up, for a child who only looks; the first 
   expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.keyDown(window, { key: 'ArrowLeft' });
   fireEvent.keyUp(window, { key: 'ArrowLeft' });
-  pass(20_000);
+  // (that tap lifts the car a little, so the road it goes before it crashes is longer than with no tap at all)
+  pass(30_000);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   begin.mockRestore();
   vi.useRealTimers();

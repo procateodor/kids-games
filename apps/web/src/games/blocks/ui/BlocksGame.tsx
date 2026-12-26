@@ -254,7 +254,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     for (const e of events) {
       switch (e.type) {
         case 'plant': {
-          sound.plant();
+          sound.plant(shapeAt(e.shape).size);
           const p = at(e.x, e.y);
           words.push(t.announce.planted(t.patch(shapeAt(e.shape)), p.row, p.col));
           break;
@@ -265,18 +265,18 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
           if (e.beds > 1) shout(t.many(e.beds), 'gold');
           words.push(t.announce.picked(e.beds, e.points));
           break;
-        case 'dew': sound.dew(); words.push(t.dew); break;
-        case 'dewPicked': sound.can(); shout(t.canCall, 'info'); words.push(t.canSaid); break;
+        case 'dew': sound.dew(still ? 0 : 0.4); words.push(t.dew); break;
+        case 'dewPicked': sound.can(0.32); shout(t.canCall, 'info'); words.push(t.canSaid); break;
         case 'water': sound.water(); setCheers((n) => n + 1); words.push(t.watered(e.cells.length)); break;
-        case 'sweep': sound.sweep(); shout(t.sweep, 'super'); words.push(t.sweep); break;
-        case 'deal': sound.deal(); words.push(t.announce.dealt(trayNames(s))); break;
+        case 'sweep': sound.sweep(still ? 0 : 0.26); shout(t.sweep, 'super'); words.push(t.sweep); break;
+        case 'deal': sound.deal(events.some((q) => q.type === 'pick') ? 0.45 : 0.12); words.push(t.announce.dealt(trayNames(s))); break;
         case 'rescue': {
           // a boost came to help as nothing fitted (D-174)
           const said = e.kind === 'seedling' ? t.rescued.seedling : t.rescued.clearing;
           sound.rescue(); shout(said, 'super'); words.push(said);
           break;
         }
-        case 'win': sound.win(); setWon(true); break;
+        case 'win': sound.win(events.some((q) => q.type === 'pick') ? 0.35 : 0.1); setWon(true); break;
         case 'lose': sound.lose(); break;
         default: break;
       }

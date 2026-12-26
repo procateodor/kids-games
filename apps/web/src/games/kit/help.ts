@@ -22,6 +22,15 @@ export const NextHelp = createContext(0);
  */
 export const FirstStart = createContext<ReactNode>(null);
 
+/**
+ * Whether the child knows how the game is steered: from the third level won on, its start card no longer shows it (with the
+ * goal, the tip and the stars it was a page of some sixty words again). It is still there for a screen reader, and the
+ * pause card always shows it.
+ */
+export const KnowsSteering = createContext(false);
+/** So many levels won in a game, and its steering is known. */
+export const STEERING_LEVELS = 3;
+
 /** The hearts left, for the same panel (`HeartsRow`, drawn by the play screen); null where a level costs none. */
 export const HeartsLeft = createContext<ReactNode>(null);
 

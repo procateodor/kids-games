@@ -7,13 +7,14 @@ import type { BoostKind, Locale } from './types';
  * data and small functions; Romanian counts follow the „20 de mere” rule.
  */
 
-/** „1 măr”, „2 mere”, „20 de mere”. */
+/** „1 măr”, „2 mere”, „20 de mere”, „2.334 de mere”: four digits have their point, as in the counters (D-268). */
 export function roCount(n: number, one: string, many: string): string {
   if (n === 1) return `1 ${one}`;
   const r = n % 100;
-  return n === 0 || (r >= 1 && r <= 19) ? `${n} ${many}` : `${n} de ${many}`;
+  const said = n < 1000 ? n : n.toLocaleString('ro-RO');
+  return n === 0 || (r >= 1 && r <= 19) ? `${said} ${many}` : `${said} de ${many}`;
 }
-export const enCount = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const enCount = (n: number, one: string, many: string) => `${n < 1000 ? n : n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
 /** A look as a thing to win, within a sentence: „găleata albastră”. */
 export const prizeName = (l: Look, locale: Locale): string => l.prize?.[locale] ?? l.name[locale].toLocaleLowerCase(locale);

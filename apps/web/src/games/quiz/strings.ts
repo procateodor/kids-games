@@ -85,12 +85,12 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     game: 'Isteții',
     goal: (need, n) => `Răspunde corect la cel puțin ${need} din ${roCount(n, 'întrebare', 'întrebări')}.`,
     goalShort: 'Întrebări',
-    noClock: 'Nu e niciun ceas: gândește-te în voie.',
+    noClock: 'Fără ceas: gândește-te în voie.',
     helps: (h) => (h.length === 0 ? null : h.length === 1
-      ? 'Ai un ajutor, o singură dată: „Jumătate” scoate două răspunsuri greșite.'
-      : 'Ai două ajutoare, fiecare o singură dată: „Jumătate” și „Părerea unui prieten”.'),
+      ? 'Un ajutor, o dată: „Jumătate” scoate două răspunsuri greșite.'
+      : 'Două ajutoare, fiecare o singură dată.'),
     spark: {
-      rule: (n) => `${n} răspunsuri corecte la rând îți dau o scânteie: când nu nimerești, mai alegi o dată.`,
+      rule: (n) => `${n} corecte la rând: o scânteie, adică încă o alegere când greșești.`,
       held: 'Ai o scânteie: încă o alegere', got: 'Ai o scânteie!', used: 'Scânteia: mai alege!',
     },
     golden: {
@@ -140,7 +140,7 @@ export const STRINGS: Record<Locale, QuizStrings> = {
       hint: (right, need) => `${right === 0 ? 'Runda asta a fost grea' : `Ai ${right === 1 ? 'un răspuns corect' : roCount(right, 'răspuns corect', 'răspunsuri corecte')}`}; pentru rundă îți trebuie ${need}.`,
       back: 'Mai încerci? Trei întrebări se întorc, iar acum le știi răspunsul. Celelalte sunt noi.',
     },
-    combo: (m) => `×${m}`,
+    combo: (m) => `Combo ×${m}`,
     loading: 'Pregătesc întrebările…',
     looks: { title: 'Cartonașele', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')}` },
     stats: { ...shell.ro.stats, right: 'Corecte' },
@@ -156,12 +156,12 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     game: 'Bright Sparks',
     goal: (need, n) => `Answer at least ${need} of ${enCount(n, 'question', 'questions')} right.`,
     goalShort: 'Questions',
-    noClock: 'There is no clock: take your time.',
+    noClock: 'No clock: take your time.',
     helps: (h) => (h.length === 0 ? null : h.length === 1
-      ? 'You have one help, to use once: "Half" takes away two wrong answers.'
-      : 'You have two helps, each to use once: "Half" and "A friend\'s hint".'),
+      ? 'One help, once: "Half" takes away two wrong answers.'
+      : 'Two helps, each to use once.'),
     spark: {
-      rule: (n) => `${n} right answers in a row give you a spark: when you miss, you choose once more.`,
+      rule: (n) => `${n} right in a row: a spark, one more choice when you miss.`,
       held: 'You have a spark: one more choice', got: 'You have a spark!', used: 'The spark: choose again!',
     },
     golden: {
@@ -211,7 +211,7 @@ export const STRINGS: Record<Locale, QuizStrings> = {
       hint: (right, need) => `${right === 0 ? 'This round was a hard one' : `You have ${enCount(right, 'right answer', 'right answers')}`}; the round needs ${need}.`,
       back: 'Try again? Three questions come back, and now you know their answers. The others are new.',
     },
-    combo: (m) => `×${m}`,
+    combo: (m) => `Combo ×${m}`,
     loading: 'Getting the questions ready…',
     looks: { title: 'The cards', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')}` },
     stats: { ...shell.en.stats, right: 'Right' },

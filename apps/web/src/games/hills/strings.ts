@@ -61,7 +61,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     goalShort: (g) => ({ flag: 'Drum', acorns: 'Ghinde', jumps: 'Sărituri', score: 'Puncte' })[g.kind],
     starUpright: 'Nu te răsturna nicio dată',
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
-    controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. Spațiu pentru pauză.',
+    controlsKeys: 'Săgeata dreapta (sau D) este gazul, săgeata stânga (sau A) este frâna. În aer, gazul ridică botul și frâna îl coboară. P pune pauză.',
     controlsTouch: 'Ține apăsat în dreapta pentru gaz și în stânga pentru frână. În aer, gazul ridică botul și frâna îl coboară.',
     hud: { ...shell.ro.hud, acorns: 'Ghinde', powers: 'Puteri active' },
     lost: {
@@ -82,7 +82,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     further: 'Mai departe ca înainte!',
     letGo: { gas: 'Lasă gazul!', brake: 'Lasă frâna!' },
     steadier: 'Mașina e mai stabilă!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     pedals: { label: 'Pedalele mașinii', gas: 'Gaz', brake: 'Frână' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `Dealurile${paused ? ', în pauză' : ''}. Mașina a mers ${roCount(metres, 'metru', 'metri')}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -109,7 +109,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     goalShort: (g) => ({ flag: 'Way', acorns: 'Acorns', jumps: 'Jumps', score: 'Points' })[g.kind],
     starUpright: 'Never turn over',
     starScore: (score) => `Make ${enCount(score, 'point', 'points')}`,
-    controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. Space to pause.',
+    controlsKeys: 'The right arrow (or D) is the gas, the left arrow (or A) is the brake. In the air the gas lifts the nose and the brake drops it. P pauses.',
     controlsTouch: 'Hold the right side for the gas and the left side for the brake. In the air the gas lifts the nose and the brake drops it.',
     hud: { ...shell.en.hud, acorns: 'Acorns', powers: 'Active power-ups' },
     lost: {
@@ -130,7 +130,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     further: 'Further than last time!',
     letGo: { gas: 'Let go of the gas!', brake: 'Let go of the brake!' },
     steadier: 'A steadier car!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     pedals: { label: 'The car’s pedals', gas: 'Gas', brake: 'Brake' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `The hills${paused ? ', paused' : ''}. The car has gone ${enCount(metres, 'metre', 'metres')}. Score ${score}.${goal ? ` ${goal}` : ''}`,

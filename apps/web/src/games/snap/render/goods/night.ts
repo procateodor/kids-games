@@ -119,4 +119,4 @@ PLACES[6] = {
 
 /* ---------------- their voices ---------------- */
 
-VOICES.lumina = { rise: 0.6, creak: [[900, 1150, 0.05, 's', 0.05]], snap: [[2200, 700, 0.02, 'q', 0.05], [480, 200, 0.06, 't', 0.2], [1047, 1047, 0.3, 's', 0.1, 0.02], [1568, 1568, 0.3, 's', 0.08, 0.07], [2093, 2093, 0.34, 's', 0.06, 0.13], [2637, 2637, 0.3, 's', 0.035, 0.2]] };
+VOICES.lumina = { rise: 0.25, creak: [['cloth', { hz: 700, long: 0.025, gain: 0.6 }], ['clink', { pitch: 0.63, delay: 0.01, strong: 0.1, gain: 0.7, long: 0.012 }]], snap: [['clack', { pitch: 0.75, strong: 0.7 }], ['pop', { pitch: 1, strong: 0.4, gain: 0.6 }], ['bell', { step: 5, strong: 0.3, gain: 0.8, delay: 0.03 }], ['bell', { step: 7, strong: 0.3, gain: 0.5, delay: 0.1 }], ['sparkle', { gain: 0.6, delay: 0.1 }]] };

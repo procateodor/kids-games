@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Footprints, Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { GameIntro } from '../../kit/GameIntro';
+import { ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
+import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
 import type { Difficulty, LevelDef, Limits, Locale, LoseCause } from '../engine/types';
 import type { SortStrings } from '../strings';
@@ -47,7 +49,7 @@ export function Intro({ t, locale, level, difficulty, baskets, limits, best, coa
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(baskets) },
-        ...(limits.moveLimit ? [{ icon: <Footprints aria-hidden className="text-brand-700 dark:text-brand-300" />, text: t.moveLimit(limits.moveLimit) }] : []),
+        ...(limits.moveLimit ? [{ icon: <Sign icon={Footprints} of="moves" />, text: t.moveLimit(limits.moveLimit) }] : []),
         ...(limits.timeLimitMs ? [{ icon: <ClockIcon />, text: t.timeLimit(limits.timeLimitMs / 1000) }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },

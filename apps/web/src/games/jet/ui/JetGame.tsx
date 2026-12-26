@@ -12,6 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
+import { ShortPress } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botThrust } from '../engine/bot';
@@ -225,6 +226,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     focusPause();
   };
   const live = () => phaseRef.current === 'playing' || phaseRef.current === 'countdown';
+  // a tap too short for any step of the loop to see
+  const brief = useRef(new ShortPress());
   /** Which thrusters everything that is held adds up to. */
   const wanted = () => {
     const h = held.current;
@@ -239,6 +242,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the car each step). */
   const pressed = () => {
     const w = wanted();
+    brief.current.change((w.left ? 1 : 0) | (w.right ? 2 : 0));
+    if (phaseRef.current !== 'playing') brief.current.clear();
     if (w.left || w.right) first.keys.did(w.left === w.right ? 'both' : w.left ? 'left' : 'right');
     setFiring((f) => {
       if (f.left === w.left && f.right === w.right) return f;
@@ -250,6 +255,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     const h = held.current;
     h.keys.clear(); h.fingers.clear(); h.left = false; h.right = false; h.pad = null;
     pressed();
+    brief.current.clear();
   };
   /** An on-screen key held or let go. */
   const hold = (side: Side, on: boolean) => {
@@ -292,8 +298,9 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.dist, r.s.y, r.s.a);
-      const fire = auto.current ? botThrust(r.s) : wanted();
-      setThrust(r.s, fire.left, fire.right);
+      const fire = brief.current.step();
+      const bot = auto.current ? botThrust(r.s) : null;
+      setThrust(r.s, bot ? bot.left : (fire & 1) > 0, bot ? bot.right : fire > 1);
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();

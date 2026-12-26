@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, Confetti, FlameIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import { gamificationStrings, type LeagueRow, type RivalId } from '@/platform/gamification';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { DayMeadow } from '@/screens/Games/DayMeadow';
@@ -19,7 +20,8 @@ export interface DayNews { xp: number; streak: number; chests: number; passed: L
 export function DayDone({ news, locale, still, onMore, onStop }: { news: DayNews; locale: Locale; still: boolean; onMore(): void; onStop(): void }) {
   const s = GAMES_STRINGS[locale];
   const more = useRef<HTMLButtonElement>(null);
-  useEffect(() => { more.current?.focus({ preventScroll: true }); }, []);
+  const sound = useAppSound();
+  useEffect(() => { more.current?.focus({ preventScroll: true }); sound.dayDone(); }, [sound]);
   const lines = [
     { key: 'xp', icon: <BoltIcon />, text: s.dayDone.xp(news.xp) },
     ...(news.streak > 1 ? [{ key: 'streak', icon: <FlameIcon />, text: s.rewards.streak(news.streak) }] : []),

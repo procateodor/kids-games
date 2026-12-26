@@ -23,6 +23,21 @@ const touch = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', pointerId: num
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
+test('the rocket goes with the finger from its first pixel, and two thumbs that tap in turn both count', () => {
+  render(<GuardiansGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  pass(3200);
+  vi.mocked(nudge).mockClear();
+  vi.mocked(steerTo).mockClear();
+  touch('pointerDown', 1, 100, 300);
+  touch('pointerMove', 1, 104, 300);
+  expect(vi.mocked(nudge).mock.calls.map((c) => c.slice(1))).toEqual([[5, 0]]);
+  touch('pointerDown', 2, 250, 300);
+  touch('pointerUp', 1, 104, 300);
+  touch('pointerUp', 2, 250, 300);
+  expect(steerTo).toHaveBeenCalledTimes(2);
+});
+
 test('a palm or a second finger does not take the rocket from the first', () => {
   render(<GuardiansGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: 'Start' }));

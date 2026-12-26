@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAMES } from '@/games/registry';
 import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
@@ -44,15 +44,19 @@ describe('the games not played yet', () => {
   it('until three games are begun the page has the first card and the pictures; then the row that orders and filters, and three for the day', async () => {
     const begun = (...ids: string[]) => act(() => useGamificationStore.setState({ data: { ...emptyData(), stats: { ...emptyData().stats, runs: ids.length }, games: Object.fromEntries(ids.map((id) => [id, { levels: { 'u1-1': { stars: 2, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} }])) } }));
     const row = () => screen.queryByRole('button', { name: /^Filtre/ });
-    const duoIsLast = () => !!(screen.getByRole('list', { name: 'Toate jocurile' }).compareDocumentPosition(document.querySelector('[data-duo-card]')!) & Node.DOCUMENT_POSITION_FOLLOWING);
+    /** How many pictures of new games stand before „În doi”. */
+    const beforeDuo = () => [...document.querySelectorAll('[data-new-game]')].filter((g) => g.compareDocumentPosition(document.querySelector('[data-duo-card]')!) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+    // (a phone, two pictures to a row: „În doi” is right under the first one)
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((media) => ({ media, matches: false, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
     begun('racheta', 'sarpele');
     const { unmount } = page();
-    expect([row(), document.querySelector('[data-three]'), duoIsLast()]).toEqual([null, null, true]);
+    expect([row(), document.querySelector('[data-three]'), beforeDuo()]).toEqual([null, null, 2]);
+    matchMedia.mockRestore();
     // (a third one: all of it is there)
     begun('racheta', 'sarpele', 'livada');
     expect(row()).not.toBeNull();
     await waitFor(() => expect(document.querySelector('[data-three]')).not.toBeNull());
-    expect([duoIsLast(), document.querySelectorAll('[data-new-game]').length]).toEqual([false, GAMES.length - 3]);
+    expect([beforeDuo(), document.querySelectorAll('[data-new-game]').length]).toEqual([0, GAMES.length - 3]);
     unmount();
     // an address with a filter, or a favourite, has the row from the first day, and it stays when the choice is cleared
     act(() => useGamificationStore.getState().reset());

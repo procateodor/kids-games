@@ -59,7 +59,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     starDrops: (n) => `Adună ${roCount(n, 'picătură', 'picături')}`,
     starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
-    controlsKeys: 'Apasă Spațiu (sau săgeata sus, ori clic) și Nori urcă puțin; altfel coboară singur. Escape pentru pauză.',
+    controlsKeys: 'Apasă Spațiu (sau săgeata sus, ori clic) și Nori urcă puțin; altfel coboară singur. P pune pauză.',
     controlsTouch: 'Atinge ecranul și Nori urcă puțin; altfel coboară singur.',
     hud: { ...shell.ro.hud, drops: 'Picături', powers: 'Puteri active' },
     lost: {
@@ -79,7 +79,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     flock: 'Vin rândunelele!',
     further: 'Mai departe ca înainte!',
     firstFree: 'Prima nu se pune!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     puff: 'Urcă',
     boardLabel: ({ height, score, goal, paused }) =>
       `Cerul${paused ? ', în pauză' : ''}. Nori este ${{ high: 'sus', middle: 'la mijlocul cerului', low: 'jos, aproape de iarbă' }[height]}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -105,7 +105,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     starDrops: (n) => `Gather ${enCount(n, 'raindrop', 'raindrops')}`,
     starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
-    controlsKeys: 'Press Space (or the up arrow, or click) and Nori climbs a little; otherwise he sinks by himself. Escape to pause.',
+    controlsKeys: 'Press Space (or the up arrow, or click) and Nori climbs a little; otherwise he sinks by himself. P pauses.',
     controlsTouch: 'Tap the screen and Nori climbs a little; otherwise he sinks by himself.',
     hud: { ...shell.en.hud, drops: 'Raindrops', powers: 'Active power-ups' },
     lost: {
@@ -125,7 +125,7 @@ export const STRINGS: Record<Locale, CloudStrings> = {
     flock: 'Here come the swallows!',
     further: 'Further than last time!',
     firstFree: 'The first one doesn’t count!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     puff: 'Climb',
     boardLabel: ({ height, score, goal, paused }) =>
       `The sky${paused ? ', paused' : ''}. Nori is ${{ high: 'high up', middle: 'in the middle of the sky', low: 'low, near the grass' }[height]}. Score ${score}.${goal ? ` ${goal}` : ''}`,

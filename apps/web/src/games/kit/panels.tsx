@@ -1,4 +1,4 @@
-import { useContext, useId, type ReactNode } from 'react';
+import { useContext, useId, type ComponentType, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { TargetIcon, TrophyIcon, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, SpareChip, useShopStart, type BoostOffer } from './BoostShop';
@@ -9,7 +9,7 @@ import {
 } from './Overlays';
 import { useNewLook } from './looks';
 import type { ShellStrings } from './strings';
-import { introLine, useVoice } from './voice';
+import type { IntroRead } from './voice';
 import type { BoostKind, GameOutcome, Locale, Text } from './types';
 
 /*
@@ -41,31 +41,31 @@ export interface StandardIntroProps {
   boosts?: readonly BoostOffer[];
   /** Under the goal and the tip: a choice of the game's own (`LookPicker`). */
   extra?: ReactNode;
-  /** For a game of those who cannot read yet: the title, the goal and the tip are read aloud (kit/voice.tsx, D-207). */
-  aloud?: boolean;
+  /** For a game of those who cannot read yet: the title, the goal and the tip are read aloud (`ReadIntro`, kit/voice.tsx, D-207). */
+  aloud?: ComponentType<IntroRead>;
   onStart(): void;
   onExit(): void;
 }
 
 /** Before the start: the level with its goal, its tip and its star rules; in endless the difficulty, the record and the shop. */
-export function StandardIntro({ t, locale, title, level, goals, stars, about, best, coarse, controls, who, boosts, extra, aloud = false, onStart, onExit }: StandardIntroProps) {
+export function StandardIntro({ t, locale, title, level, goals, stars, about, best, coarse, controls, who, boosts, extra, aloud: Aloud, onStart, onExit }: StandardIntroProps) {
   const id = useId();
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   const tip = level?.tip?.[locale];
-  useVoice(introLine(title, (goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')).filter(Boolean), tip), aloud, locale);
   return (
     <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
         <GoalTile id={`${id}goal`} lines={level ? (goals ?? []) : [
           { icon: <TargetIcon />, text: about ?? null },
           { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
         ]} />
         {tip && <IntroTip>{tip}</IntroTip>}
+        {Aloud && <Aloud title={title} goals={(goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')).filter(Boolean)} tip={tip} locale={locale} />}
         {shop && extra}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         {/* (a game's looks or its camp, after what to do: before it, on a small phone, the goal was a scroll away; on a phone
             on its side the second column has the room; with a shop, which is as wide as the panel, beside what to do) */}
         {!shop && extra}

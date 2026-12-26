@@ -1,27 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, Play } from 'lucide-react';
-import { Button, Character, ChestArt, Confetti, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { Button, Character, ChestArt, Confetti, TrophyIcon, cn, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
 import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
 import { MyFace } from '@/avatar/MyFace';
 import { useAvatar } from '@/avatar/store';
-import { playEndlessPath, type GameMeta } from '@/games/registry';
-import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
+import { playEndlessPath, playLevelPath, type GameMeta } from '@/games/registry';
+import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { playNextPath } from '@/screens/Play/next';
 import { AnimalFace } from './AnimalFace';
 import { Buddy } from './Buddy';
 import { greeting, guestOf, type Guest } from './greetings';
 import { growthOf, skyAt, type Growth, type ThingId } from './growth';
-import { forgetPassed, lastPassed } from './passed';
+import { forgetPassed, lastPassed, lastWonThere } from './passed';
 import { ownPace, type HubEntry } from './progress';
 import { QUEST_ICON } from './QuestIcons';
 import { Scene, Thing, askForMeadow } from './Scene';
 import { Speaker } from './Speaker';
 import { GAMES_STRINGS } from './strings';
-import { todayOf, type TodayMood } from './today';
+import { WARM_DAYS, lastWon, todayOf, type TodayMood } from './today';
 
 void askForMeadow();
 
@@ -79,26 +79,30 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
 }) {
   const s = GAMES_STRINGS[locale].today;
   const m = GAMES_STRINGS[locale].meadow;
-  const { mood, entry, mode, level } = todayOf(data, entries, now);
+  const { mood, entry, mode, level, eased } = todayOf(data, entries, now);
   const { game, title, progress: p } = entry;
   const goal = selectDailyGoal(data, now);
   // told once, on the first page after the run that did it
   const [passed] = useState(lastPassed);
+  const [won] = useState(lastWonThere);
   useEffect(() => forgetPassed, []);
   // the meadow grows by the stars alone; what has come since the hub last showed it is told on this visit to the page
   // (a child who had played before there was a meadow finds it grown, with nothing to announce)
   const growth = growthOf(entries.reduce((n, e) => n + e.progress.stars, 0));
   const [seen] = useState(() => useHub.getState().grown);
-  useEffect(() => { useHub.getState().remember({ grown: growth.have.length }); }, [growth.have.length]);
-  const came = growth.have.slice(seen ?? growth.have.length);
+  // (with the hearts resting, that and the way they come back are what there is to say; the meadow's news waits for the next visit with hearts)
+  const waits = mood === 'rest' && seen !== null && growth.have.length > seen;
+  useEffect(() => { if (!waits) useHub.getState().remember({ grown: growth.have.length }); }, [waits, growth.have.length]);
+  const came = growth.have.slice(waits ? growth.have.length : seen ?? growth.have.length);
   const last = entries.reduce<(HubEntry & { game: GameMeta }) | null>((a, e) => (e.lastPlayed > (a?.lastPlayed ?? 0) ? e : a), null);
   const who = mood === 'first' ? 'tup' : (last ?? entry).game.landing.host.who;
   const heading = mood === 'go' ? greeting(who, now, locale) : s.titles[mood];
   const lead = mood === 'first' ? s.first(title) : mood === 'back' ? s.back : mood === 'rest' ? s.rest(DEFAULT_PRACTICE_MIN_SCORE)
-    : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? (entries.some((e) => e.progress.done > 0) ? s.new : s.soft) : s.goal(goal.goal - goal.xpToday);
+    : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? (!eased ? s.new : game.gentle ? s.soft : s.again) : s.goal(goal.goal - goal.xpToday);
   const what = mode === 'level' ? s.level(level, p.total) : p.best > 0 ? s.best(p.best) : s.endless;
-  const grew = came.length > 0 && m.grew(came.at(-1)!.name[locale]);
+  const grew = came.length > 0 && m.grew(came.map((t) => t.name[locale]));
   const { next } = growth;
+  const warm = mood === 'back' && mode === 'level' && (selectDaysAway(data, now) ?? 0) >= WARM_DAYS ? lastWon(data, game.id) : null;
   const look = useAvatar((a) => a.look);
   const days = Object.values(data.xp.byDay).filter((n) => n > 0).length;
   return (
@@ -116,6 +120,12 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
             <p data-passed="" className="mt-1 flex items-center gap-2 text-small font-extrabold text-success-text">
               <AnimalFace animal={passed.animal} className="size-7 shrink-0" />
               {GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}
+            </p>
+          )}
+          {won.length > 0 && (
+            <p data-won-there="" className="mt-1 flex items-center gap-2 text-small font-extrabold text-success-text">
+              <TrophyIcon aria-hidden className="size-7 shrink-0" />
+              {`${GAMES_STRINGS[locale].rewards.achievement}: ${won.map((id) => gamificationStrings[locale].achievement[id].name).join(', ')}`}
             </p>
           )}
         </div>
@@ -138,11 +148,13 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
       {/* (nor before the first win: the quests and the meadow's next thing come once there is something to count) */}
       {mood !== 'first' && mood !== 'rest' && (mood !== 'again' || data.xp.total > 0) && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+          {/* (back after weeks: the next level is as hard as the day it was left, so an easy one stands beside it, in the place of the day's quest) */}
+          {warm && <Row to={playLevelPath(game.slug, warm)} data-warm-up={warm} icon={<GameIcon id={game.id} />} onClick={() => onOpen(game.id)}>{s.warm(p.done)}</Row>}
           {next && <Row to={`${QUESTS_PATH}#poiana`} data-meadow-next={next.thing.id} icon={<Thing id={next.thing.id} className="size-8" />}>{m.next(next.left, next.thing.name[locale])}</Row>}
-          {/* (nothing led to the character: one quiet line, on the first two days, while there is none and no chest waits) */}
-          {!look && data.stats.wins > 0 && days <= 2 && !selectQuests(data, now).some((q) => q.done && !q.claimed)
-            ? <Row to={PROFILE_PATH} data-make-me="" icon={<MyFace size={32} />}>{MAKE_ME[locale]}</Row>
-            : <TodayQuest data={data} now={now} locale={locale} />}
+            {/* (nothing led to the character: one quiet line, on the first two days, while there is none and no chest waits) */}
+            {!look && data.stats.wins > 0 && days <= 2 && !selectQuests(data, now).some((q) => q.done && !q.claimed)
+              ? <Row to={PROFILE_PATH} data-make-me="" icon={<MyFace size={32} />}>{MAKE_ME[locale]}</Row>
+              : !warm && <TodayQuest data={data} now={now} locale={locale} />}
         </div>
       )}
       </div>
@@ -151,7 +163,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
 }
 
 /** A line of the card that leads to a page: its sign, its words. */
-function Row({ to, icon, className, children, ...rest }: { to: string; icon: ReactNode; className?: string; children: ReactNode; [data: `data-${string}`]: string }) {
+function Row({ to, icon, className, children, ...rest }: { to: string; icon: ReactNode; className?: string; children: ReactNode; onClick?: () => void; [data: `data-${string}`]: string }) {
   return (
     <Link to={to} {...rest}
       className={cn('flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline hover:opacity-75 max-[19rem]:gap-2', className)}>

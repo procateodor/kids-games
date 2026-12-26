@@ -78,6 +78,7 @@ const enough = (at: Shelf) => ((SOUNDS[at.name] as Sound).tuned ? 2 : 3);
 /** When the next one is due (−∞: none is). */
 let due = -Infinity;
 const idle = () => {
+  if (typeof window === 'undefined') return; // (the page went while a chore waited)
   const calm = 'requestIdleCallback' in window; // (Safari has none)
   due = performance.now() + (calm ? 250 : 12);
   const some = (left?: IdleDeadline) => {

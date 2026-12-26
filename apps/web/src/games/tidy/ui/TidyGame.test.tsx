@@ -91,8 +91,8 @@ describe('TidyGame', () => {
     render(<TidyGame mode="adventure" levelId="u4-7" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: TIDY_LEVELS.find((l) => l.id === 'u4-7')!.title.en })).toBeInTheDocument();
     expect(screen.getByText(/^Put \d+ things away where they belong\.$/)).toBeInTheDocument();
-    expect(screen.getByText('Things ride the shelf. What you miss comes round again, but counts as a slip.')).toBeInTheDocument();
-    expect(screen.getByText('Golden things: three times the points.')).toBeInTheDocument();
+    expect(screen.getByText('Things ride the shelf. What you miss counts as a slip.')).toBeInTheDocument();
+    expect(screen.getByText('Golden things: triple points.')).toBeInTheDocument();
     expect(screen.getByText(/^Score \d+ points$/)).toBeInTheDocument();
     expect(screen.getByText('3 slips at most')).toBeInTheDocument();
     expect(board()).toMatch(/^The pantry\. Round 1 of \d\. The labels ask for: 1: .+; 2: .+\. \d+ things left on the moving shelf\. Score 0\.$/);
@@ -135,8 +135,8 @@ describe('The Pantry’s words', () => {
     expect([ro.sorted(0), ro.sorted(1), ro.sorted(5), ro.sorted(20)]).toEqual(['Bine! Totul e la locul lui.', 'Bine! A mai rămas un lucru.', 'Bine! Au mai rămas 5 lucruri.', 'Bine! Au mai rămas 20 de lucruri.']);
     expect([en.sorted(0), en.sorted(1), en.sorted(5)]).toEqual(['Good! Everything is in its place.', 'Good! 1 thing left.', 'Good! 5 things left.']);
     expect(ro.looks.locked(24)).toBe('Se deschide la 24 de stele câștigate în joc.');
-    expect(ro.combo(3)).toBe('Șir x3');
-    expect(en.combo(5)).toBe('Streak x5');
+    expect(ro.combo(3)).toBe('Combo ×3');
+    expect(en.combo(5)).toBe('Combo ×5');
   });
 
   test('say what a label asks for and what is in hand', () => {

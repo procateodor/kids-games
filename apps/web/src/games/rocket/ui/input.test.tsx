@@ -48,6 +48,17 @@ describe('held keys', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
+  test('a tap that comes and goes between two steps, as on a slow tablet, is felt all the same', () => {
+    pass(60);
+    vi.mocked(setThrust).mockClear();
+    fireEvent.keyDown(window, { key: 'd' });
+    fireEvent.keyUp(window, { key: 'd' });
+    pass(100);
+    expect(held()).toEqual([false, false]);
+    pass(60);
+    expect(vi.mocked(setThrust).mock.calls.filter((c) => c[2])).toHaveLength(4);
+  });
+
   test('a letter let go under Shift or Caps Lock is let go', () => {
     fireEvent.keyDown(window, { key: 'd' });
     expect(held()).toEqual([false, true]);

@@ -55,7 +55,7 @@ describe('ArenaGame', () => {
     render(<ArenaGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={() => {}} hearts={4} />);
     const panel = screen.getByRole('dialog', { name: 'Primii pași' });
     expect(within(panel).getByText(/^Liga 1/)).toBeInTheDocument();
-    expect(within(panel).getByText(/^Împinge rivalul de pe buștean sau obosește-l până ridică steagul alb\.$/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Împinge rivalul de pe buștean sau obosește-l de tot\.$/)).toBeInTheDocument();
     expect(within(panel).getByText('Nu lăsa echilibrul să scadă sub o treime')).toBeInTheDocument();
     expect(within(panel).getByText(/^Câștigă în cel mult \d+ ture$/)).toBeInTheDocument();
     expect(within(panel).getByText(/^Rival: /)).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe('the referee’s call', () => {
     expect(document.body.textContent).toMatch(/0\s*\/\s*4/);
     // (on a phone, where the bar has no room for its numbers, the turn's chip carries them)
     myTurn();
-    expect(document.querySelector('[data-line] > span:first-child')).toHaveTextContent(/1 \/ 4$/);
+    expect(document.querySelector('[data-line] > span:first-child')).toHaveTextContent(/1\/4$/);
     // the same match by hand, only resting: who the rule names
     const twin = createGame({ ...configFromLevel(level, cornerOf(kept()), 11, 0), limit: 4 });
     for (let i = 0; i < 4000 && twin.status === 'playing'; i++) { if (twin.phase === 'choose' && twin.turn === 0 && !twin.pick) choose(twin, 'rest'); tick(twin); }

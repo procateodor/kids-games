@@ -83,9 +83,13 @@ function drawSign(ctx: CanvasRenderingContext2D, r: number, sign: TokenSign, ink
       ctx.stroke();
       break;
     case 'slow':
-      // a clock
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, -r * 0.26); ctx.lineTo(0, 0); ctx.lineTo(r * 0.2, r * 0.1); ctx.stroke();
+      // a snail, as the game's bar and the shop show it (a clock is the time)
+      ctx.lineWidth = Math.max(1.5, r * 0.17);
+      ctx.beginPath(); ctx.arc(-r * 0.12, -r * 0.07, r * 0.36, 0, TAU);
+      ctx.moveTo(-r * 0.62, r * 0.46); ctx.lineTo(r * 0.3, r * 0.46); ctx.quadraticCurveTo(r * 0.6, r * 0.46, r * 0.6, r * 0.16); ctx.lineTo(r * 0.6, -r * 0.18);
+      ctx.moveTo(r * 0.44, -r * 0.42); ctx.lineTo(r * 0.6, -r * 0.18); ctx.lineTo(r * 0.74, -r * 0.42);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(-r * 0.12, -r * 0.07, r * 0.13, 0, TAU); ctx.fill();
       break;
     case 'double':
       ctx.font = `900 ${r * 1.02}px ${font}`;

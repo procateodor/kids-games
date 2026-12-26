@@ -134,6 +134,27 @@ export const CUES = {
   dayDone: ['big', 0.1, (b) => { b.tune('kalimba', [0, 2, 3], { every: 0.19, strong: 0.45 }); b.play('harp', { step: -5, strong: 0.4, gain: 0.8 }); [-5, 0, 2, 5].forEach((step, i) => b.play('harp', { step, delay: 0.66 + i * 0.04, strong: 0.45, gain: 0.7 })); b.play('kalimba', { step: 5, delay: 0.8, strong: 0.5 }); }],
   /** A step up in the league. The other outcomes are silent, always. */
   league: ['event', 0.5, (b) => { octaves(b, [3], { strong: 0.5, gain: 0.85 }); octaves(b, [5], { delay: 0.15, strong: 0.55 }); for (const delay of [0.33, 0.48, 0.58]) b.play('clap', { delay, strong: 0.45 }); }],
+  /* A medal turns into its new material: what it is made of is touched, then one line that goes a note further with each, C G C E G, and rings longer. (Silver and gold ask for more, being thin, and come out between wood and crystal.) */
+  'medal-leaf': ['event', -0.1, (b) => { b.play('rustle', { hz: 1700, long: 0.2, strong: 0.6, gain: 1.5 }); b.play('kalimba', { step: 0, delay: 0.11, strong: 0.4, long: 0.4 }); }],
+  'medal-wood': ['event', 0.1, (b) => { b.play('knock', { strong: 0.5 }); b.play('pof', { delay: 0.006, pitch: 1.6, strong: 0.5, gain: 0.7 }); b.tune('kalimba', [0, 3], { delay: 0.09, every: 0.12, strong: 0.5, gain: 0.75 }); }],
+  'medal-silver': ['event', 0.5, (b) => { b.play('clink', { hz: 1568, strong: 0.25, long: 0.12, gain: 0.8 }); b.tune('kalimba', [0, 3], { delay: 0.08, every: 0.11, strong: 0.4, gain: 0.8 }); b.play('bell', { step: 5, delay: 0.3, strong: 0.4, long: 0.5, gain: 1.1 }); }],
+  'medal-gold': ['event', 0.5, (b) => {
+    b.play('marimba', { step: 0, strong: 0.45, gain: 0.7 }); b.tune('kalimba', [0, 3], { delay: 0.012, every: 0.1, strong: 0.45, gain: 0.8 });
+    b.tune('bell', [5, 7], { delay: 0.21, every: 0.1, strong: 0.55, gain: 0.95 }); b.play('harp', { step: 3, delay: 0.31, strong: 0.35, gain: 0.6 });
+  }],
+  'medal-crystal': ['event', 0.4, (b) => {
+    b.play('clink', { hz: 1568, strong: 0.25, gain: 0.6 }); b.play('harp', { step: -5, strong: 0.45, gain: 0.8 });
+    b.tune('kalimba', [0, 3], { delay: 0.05, every: 0.085, strong: 0.45 }); b.tune('bell', [5, 7, 8], { delay: 0.215, every: 0.08, strong: 0.4, gain: 0.85 });
+    b.play('harp', { step: 0, delay: 0.38, strong: 0.4, gain: 0.7 }); b.play('clink', { hz: 2093, delay: 0.38, strong: 0.2, gain: 0.5 }); b.play('sparkle', { delay: 0.42, strong: 0.35, gain: 0.8 });
+  }],
+  /** The others won with it: strings brushed upwards, under its last note. */
+  medalMore: ['soft', 0.3, (b) => b.tune('harp', [-2, 0, 2, 3], { every: 0.05, strong: 0.25 })],
+  /** It lies down in its place: a small wooden tick. */
+  medalLand: ['touch', 0.8, (b) => { b.play('knock', { pitch: 1.3, strong: 0.3 }); b.play('block', { hz: 784, delay: 0.004, strong: 0.25, gain: 0.5 }); }],
+  /** Turned by a finger: its edge goes by, and by again. */
+  medalSpin: ['touch', 0.4, (b) => b.play('flutter', { hz: 760, long: 0.14, strong: 0.4 })],
+  /** Put on: cloth, and the pin that goes through it. */
+  medalWear: ['touch', 0.8, (b) => { b.play('cloth', { long: 0.06 }); b.play('clack', { delay: 0.045, pitch: 1.1, strong: 0.25, gain: 0.7 }); b.play('kalimba', { step: 3, delay: 0.05, strong: 0.2, gain: 0.3, long: 0.08 }); }],
   /** A page of the album: thick paper. */
   page: ['touch', 0.5, (b) => { b.play('rustle', { hz: 1150, long: 0.17 }); b.play('cloth', { delay: 0.12, hz: 800, long: 0.08, gain: 0.7 }); }],
   /** The settings' slider let go: a bite of the games as loud as it will be there. */

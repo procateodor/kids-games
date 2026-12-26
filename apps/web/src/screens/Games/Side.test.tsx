@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, selectQuests, useGamificationStore, weekStartKey, type GamificationData } from '@/platform/gamification';
 import { dressed } from '@/platform/gamification/engine';
@@ -183,6 +183,11 @@ describe('the league, for a child', () => {
     expect(screen.getByRole('heading')).toHaveTextContent(LEAGUE_TIERS[0] === 'bronze' ? 'Liga de Bronz' : '');
     expect(document.body.textContent).not.toContain('13'); // among the last five the place is left unsaid
     expect(document.body.textContent).toContain('Începe o săptămână nouă!');
+    cleanup();
+    // (the week that ended is the last one played, not always the one just gone: a child away for two months read „Săptămâna trecută”)
+    down.league.pending!.rank = 7;
+    render(<LeagueNews data={down} locale="ro" still />);
+    expect(screen.getByText('Ai terminat săptămâna pe locul 7.')).toBeInTheDocument();
     act(() => useGamificationStore.getState().reset());
   });
 });
