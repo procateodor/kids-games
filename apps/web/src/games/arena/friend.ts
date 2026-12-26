@@ -1,7 +1,7 @@
 import { spotOf, spotsOf } from '../kit/friend/spots';
 import type { Friend } from '../kit/friend/types';
 import { bestMove, moveWorth } from './engine/bot';
-import { callFor, canUse, gap, turnsLeft, wobbly } from './engine/game';
+import { callFor, canUse, chanceOf, gap, turnsLeft, wobbly } from './engine/game';
 import type { GameEvent, GameState, MoveId } from './engine/types';
 
 /**
@@ -44,7 +44,9 @@ export const FRIEND: Friend<GameState, GameEvent> = {
     if (turnsLeft(s) <= 3 && callFor(s).winner === 1 && m === 'push') return 'arena.last';
     if (m === 'rest') return 'arena.rest';
     if (m === 'brace') return wobbly(s.side[0]) ? 'arena.wobbly' : 'arena.brace';
-    if (m === 'push' || m === 'tap' || m === 'shove') return 'arena.sure';
+    // (the key under the light carries its own chance: „a big number” is said only of a big one)
+    if (m === 'shove' && gap(s) === 2) return 'arena.reach';
+    if (m === 'push' || m === 'tap' || m === 'shove') return chanceOf(s, 0, m) >= 65 ? 'arena.sure' : m === 'shove' ? 'arena.strong' : null;
     return (m === 'fwd' || m === 'hop') && gap(s) > 1 ? 'arena.near' : null;
   },
   tips: {
@@ -54,6 +56,8 @@ export const FRIEND: Friend<GameState, GameEvent> = {
       'arena.wobbly': 'Te clatini! Proptește-te, apoi împingi din nou.',
       'arena.brace': 'Proptește-te acum: ghiontul lui te mișcă mai puțin.',
       'arena.sure': 'Împinge când scrie un număr mare pe tastă.',
+      'arena.reach': 'Brânciul ajunge la el și de la doi pași.',
+      'arena.strong': 'Brânciul e cel mai tare, dar uneori dă greș.',
       'arena.near': 'Fă un pas înainte: de aici nu ajungi la el.',
     },
     en: {
@@ -62,6 +66,8 @@ export const FRIEND: Friend<GameState, GameEvent> = {
       'arena.wobbly': 'You are wobbling! Brace first, then push again.',
       'arena.brace': 'Brace now: his next nudge moves you less.',
       'arena.sure': 'Push when the number on the key is big.',
+      'arena.reach': 'A shove reaches him from two steps away.',
+      'arena.strong': 'A shove is the strongest, but it sometimes misses.',
       'arena.near': 'Take a step forward: you cannot reach him yet.',
     },
   },

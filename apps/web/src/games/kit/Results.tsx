@@ -227,7 +227,7 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
   return (
     <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
-        <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden')} />
+        <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden', aid.keys && '[@media(max-height:760px)]:hidden')} />
         <div className="grid gap-1">
           {/* (the sign goes with the first word: beside a heading of two lines it stood at the card's edge, far from it) */}
           <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{told?.[0] ?? heading}</h2>

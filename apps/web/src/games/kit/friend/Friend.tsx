@@ -34,7 +34,7 @@ export interface FriendProps {
 const LOOK_MS = 250;
 /** One gesture of the hand: it comes, presses, moves, goes. */
 const COME_MS = 260;
-const PRESS_MS = 420;
+const PRESS_MS = 900;
 const DRAG_MS = 800;
 const GO_MS = 220;
 

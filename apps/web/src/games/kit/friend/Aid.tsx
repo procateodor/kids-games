@@ -79,7 +79,7 @@ function Large({ shot, advice, locale, still, onBack, onRetry }: { shot: Shot; a
     <Panel labelledBy={id} describedBy={`${id}how`} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-3 text-center short:gap-2', CARD)}>
         <h2 id={id} className={TITLE}>{w.watch}</h2>
-        <Film shot={shot} still={still} rounds={ROUNDS.large} onPress={press} className="h-[min(22rem,42dvh)] w-full rounded-2xl border-2 border-border short:h-[min(12rem,40dvh)]" />
+        <Film shot={shot} still={still} rounds={ROUNDS.large} onPress={press} className="h-[min(22rem,42dvh)] w-full rounded-2xl border-2 border-border short:h-[min(12rem,40dvh)] short:w-[min(100%,20rem)]" />
         {keys && <Pressed ways={film.ways} way={way} touch={coarse ? film.touch : null} />}
         <p id={`${id}how`} className="text-body text-muted-foreground max-sm:text-small short:sr-only">{advice}</p>
         <div className={KEY_ROW}>

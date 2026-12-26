@@ -5,6 +5,7 @@ import { renderWithI18n } from '@/test/i18n';
 import { audio } from '@/platform/audio/AudioManager';
 import { gamificationActions, useGamificationStore } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { Corner } from '@/screens/Family/Corner';
 import { deleteProgress } from '@/ui/deleteProgress';
 import Settings from './Settings';
@@ -28,6 +29,17 @@ describe('the settings panel', () => {
     await open();
     await screen.findByRole('button', { name: /Pentru adulți/ });
     expect(screen.queryByRole('button', { name: 'Șterge progresul' })).toBeNull();
+  });
+
+  it('has how much help there is in the games, „mult” until someone chooses less (D-274)', async () => {
+    useSettings.setState({ autoHints: 'auto' });
+    await open();
+    const much = await screen.findByRole('radio', { name: 'Mult' });
+    expect(much).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Puțin' }));
+    expect(useSettings.getState().autoHints).toBe('off');
+    fireEvent.click(much);
+    expect(useSettings.getState().autoHints).toBe('auto');
   });
 
   it('leads to the steps for the Home Screen, and says nothing of them where the app is there already', async () => {

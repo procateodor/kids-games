@@ -52,8 +52,8 @@ function losing(film: FilmOf<any>, game: (typeof GAMES)[number][2], cfg: unknown
   const s = game.createGame(cfg);
   const reel = new Reel<any>();
   const play = film.player();
-  for (let ms = 0; film.live(s) && ms < 300_000;) {
-    if (ms < playsFor || ms % 9000 < 3000) play(s); else game.tick(s);
+  for (let ms = 0; film.live(s) && ms < 150_000;) {
+    if (ms < playsFor || (film.touch === 'board' && ms % 9000 < 1500)) play(s); else game.tick(s);
     ms += film.stepMs(s);
     reel.step(s, film.stepMs(s));
   }
@@ -65,7 +65,9 @@ describe('the film of the place where a child lost', () => {
   it.each(GAMES)('%s: it is the child’s own run, taken over before the loss, and the friend truly comes through', (_name, friend, game, cfgOf, levels) => {
     const film = friend.film!;
     let films = 0;
-    for (const level of [levels[2], levels[Math.floor(levels.length / 2)]]) {
+    // (some levels forgive a child who lets go, or are won by it: a few are tried until two are lost)
+    for (const level of levels) {
+      if (films === 2) break;
       const { lost, reel } = losing(film, game, cfgOf(level), 9000);
       if (film.live(lost) || film.won(lost)) continue;
       const shot = find(reel, film);

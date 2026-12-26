@@ -8,7 +8,7 @@ import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
 import { MyFace } from '@/avatar/MyFace';
 import { useAvatar } from '@/avatar/store';
 import { playEndlessPath, playLevelPath, type GameMeta } from '@/games/registry';
-import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
+import { DEFAULT_PRACTICE_MIN_SCORE, selectHearts, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { playNextPath } from '@/screens/Play/next';
 import { AnimalFace } from './AnimalFace';
@@ -91,7 +91,8 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const growth = growthOf(entries.reduce((n, e) => n + e.progress.stars, 0));
   const [seen] = useState(() => useHub.getState().grown);
   // (with the hearts resting, that and the way they come back are what there is to say; the meadow's news waits for the next visit with hearts)
-  const waits = mood === 'rest' && seen !== null && growth.have.length > seen;
+  const resting = selectHearts(data, now).adventureLocked;
+  const waits = resting && seen !== null && growth.have.length > seen;
   useEffect(() => { if (!waits) useHub.getState().remember({ grown: growth.have.length }); }, [waits, growth.have.length]);
   const came = growth.have.slice(waits ? growth.have.length : seen ?? growth.have.length);
   const last = entries.reduce<(HubEntry & { game: GameMeta }) | null>((a, e) => (e.lastPlayed > (a?.lastPlayed ?? 0) ? e : a), null);
@@ -146,7 +147,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
         </Button>
       </div>
       {/* (nor before the first win: the quests and the meadow's next thing come once there is something to count) */}
-      {mood !== 'first' && mood !== 'rest' && (mood !== 'again' || data.xp.total > 0) && (
+      {mood !== 'first' && !resting && (mood !== 'again' || data.xp.total > 0) && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           {/* (back after weeks: the next level is as hard as the day it was left, so an easy one stands beside it, in the place of the day's quest) */}
           {warm && <Row to={playLevelPath(game.slug, warm)} data-warm-up={warm} icon={<GameIcon id={game.id} />} onClick={() => onOpen(game.id)}>{s.warm(p.done)}</Row>}
