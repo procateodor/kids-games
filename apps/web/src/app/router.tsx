@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet, redirect, replace, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { loadStage, ToastHost } from '@/ui/Toast';
@@ -78,14 +78,21 @@ const FpsMeter = DEV_TOOLS ? lazy(() => import('@/dev/FpsMeter')) : null;
 const showFps = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('fps') === '1';
 
 function Root() {
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useRouteFocus(pathname);
   useDoubleTap(pathname);
   useEffect(() => { const id = setTimeout(() => { for (const load of [loadErrorPage, loadStage]) load().catch(() => {}); }, 3000); return () => clearTimeout(id); }, []);
   // A page opened by a link starts at its top (D-154: it kept the scroll of the page it was opened from, so a game's
   // page came up somewhere down its path). Back and forward keep the place the browser remembers.
   const how = useNavigationType();
-  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname, how]);
+  // (only as the page itself changes: the first filter pressed after a load writes the address too, and threw the child up to the top;
+  // … while the tab of the page one is on leads to its top, each time)
+  const at = useRef(pathname);
+  useLayoutEffect(() => {
+    const here = at.current === pathname;
+    at.current = pathname;
+    if (here ? how === 'PUSH' && !hash : how !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, how, hash, key]);
   return (
     <SettingsEffects>
       <OfflineStatus />
