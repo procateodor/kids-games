@@ -20,7 +20,7 @@ export class StackSound extends GameSound {
     this.cue('gain', (b) => {
       b.play('step', { pitch: 0.9, strong: 0.7, gain: 6 }); b.play('knock', { pitch: 0.95, strong: 0.7, long: 0.08 });
       b.play('marimba', { combo: streak, delay: 0.014, strong: 0.55, long: 0.19 }); b.play('marimba', { combo: streak, pitch: 0.5, delay: 0.014, strong: 0.35, gain: 0.12, long: 0.19 });
-    }, { strong: Math.min(1, 0.4 + 0.06 * streak) });
+    }, { strong: Math.min(0.85, 0.4 + 0.06 * streak) });
   }
   /** The plank grows back: wood that stretches. */
   grow() { this.cue('event', (b) => { b.play('creak', { hz: 520, to: 1.7, long: 0.22, strong: 0.7 }); b.play('knock', { delay: 0.23, pitch: 1.3, strong: 0.4, gain: 0.8 }); }, { strong: 0.2, delay: 0.14 }); }
@@ -29,7 +29,7 @@ export class StackSound extends GameSound {
   /** The shower of stars: small bells coming down, no two showers alike. */
   feast() { this.cue('event', (b) => { [8, 7, 6, 5, 4].forEach((step, i) => b.play('bell', { step, delay: i * 0.1, strong: 0.35, gain: 1 - 0.08 * i, long: 0.3 })); b.play('sparkle', { delay: 0.05, gain: 0.5 }); }, { strong: 0.5, delay: 0.3 }); }
   /** A gift opens: string, paper, and what was in it. */
-  gift() { this.cue('event', (b) => { b.play('crack', { pitch: 1.2, strong: 0.2, gain: 0.5, long: 0.04 }); b.play('rustle', { hz: 550, delay: 0.02, long: 0.14, strong: 0.5, gain: 0.7 }); b.play('power', { delay: 0.16 }); }, { strong: 0.4 }); }
+  gift() { this.cue('event', (b) => { b.play('crack', { pitch: 1.2, strong: 0.2, gain: 0.5, long: 0.04 }); b.play('rustle', { hz: 550, delay: 0.02, long: 0.14, strong: 0.5, gain: 0.45 }); b.play('power', { delay: 0.16 }); }, { strong: 0.4 }); }
   /** A new, wider plank is laid on the bench. */
   plank() { this.cue('event', (b) => { b.play('knock', { pitch: 0.7, strong: 0.6 }); b.play('knock', { pitch: 0.8, delay: 0.09, strong: 0.4, gain: 0.7 }); b.tune('marimba', [0, 2], { delay: 0.17, every: 0.11, strong: 0.5 }); }, { strong: 0.3 }); }
   /** A plank misses: it brushes the edge, and falls in the grass far below, `falls` seconds later. */

@@ -28,7 +28,7 @@ export class CareSound extends GameSound {
     const to = this.back ? 1.3 : 0.77;
     this.cue('hum', (b) => {
       if (tool === 'sponge') { b.play('pof', { pitch: this.back ? 1.35 : 1.15, strong: 0, long: 0.065 }); b.play('pop', { pitch: this.back ? 1.25 : 1.05, delay: 0.035, strong: 0, gain: 0.4, long: 0.04 }); }
-      else if (tool === 'shower') { b.play('spray', { hz: 1150, long: 0.075 }); b.play('drop', { pitch: this.back ? 1.5 : 1.2, delay: 0.03, strong: 0.2, gain: 0.5, long: 0.045 }); }
+      else if (tool === 'shower') { b.play('spray', { hz: 1150, long: 0.06 }); b.play('drop', { pitch: this.back ? 1.5 : 1.2, delay: 0.025, strong: 0.2, gain: 0.5, long: 0.03 }); }
       else if (tool === 'towel') { b.play('whoosh', { hz: this.back ? 480 : 640, to, long: 0.085 }); b.play('cloth', { hz: 700, to, long: 0.075, gain: 0.25 }); }
       else b.play('gravel', { hz: this.back ? 950 : 800, long: 0.09, strong: 0.7 });
     }, { strong: 0.8 });
