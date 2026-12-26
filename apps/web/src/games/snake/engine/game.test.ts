@@ -659,6 +659,24 @@ describe('a course two share', () => {
     const [first, second] = [Array.from({ length: 12 }, () => next(a)), Array.from({ length: 12 }, () => next(b))];
     expect(first.filter((cell, i) => cell === second[i]).length).toBeGreaterThanOrEqual(11);
   });
+  it('brings both the same powers in the same order, and turns the same apples golden', () => {
+    const seen = both(true).map((s, i) => {
+      if (i) s.rng = 99;
+      const [powers, golden]: [Array<PowerKind | undefined>, number[]] = [[], []];
+      for (let n = 0; n < 60 && s.status === 'playing'; n++) {
+        next(s);
+        const gold = s.items.findIndex((it) => it.kind === 'golden');
+        if (gold >= 0) { golden.push(s.foodEaten); s.items.splice(gold, 1); }
+        if (!s.items.some((it) => it.kind === 'power')) s.nextPowerMs = 0;
+        else { powers.push(s.items.find((it) => it.kind === 'power')!.power); s.items = s.items.filter((it) => it.kind !== 'power'); }
+        s.snake.length = Math.min(s.snake.length, 4);
+      }
+      return { powers: powers.slice(0, 8), golden: golden.slice(0, 4) };
+    });
+    expect(seen[0]!.powers).toHaveLength(8);
+    expect(seen[0]!.golden.length).toBeGreaterThan(1);
+    expect(seen[0]).toEqual(seen[1]);
+  });
   it('and one child alone keeps a course of their own chance', () => {
     const [a, b] = both(false) as [GameState, GameState];
     b.rng = 99;
