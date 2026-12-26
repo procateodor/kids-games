@@ -18,6 +18,8 @@ export function botSteer(s: GameState): -1 | 0 | 1 {
       if (!inLane) continue;
       const ahead = v.x - v.len / 2 - (s.dist + PLAYER.len / 2);
       if (ahead < -(v.len + PLAYER.len)) continue;
+      // (it will have made way for the siren by then)
+      if (s.power.siren - s.timeMs > (ahead / closing) * 1000 + 500) continue;
       best = Math.min(best, ahead);
     }
     return best;

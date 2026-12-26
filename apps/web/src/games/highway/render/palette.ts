@@ -169,7 +169,7 @@ export function readPalette(el: Element): Palette {
     goldShade: rgb(hue.gold[600]),
     blink: rgb(hue.orange[500]),
     danger: hue.red[500],
-    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]) },
+    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]), siren: rgb(mixRGB(hue.pink[500], BLACK, 0.12)) },
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
   };
 }

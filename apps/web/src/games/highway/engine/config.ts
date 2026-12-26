@@ -31,17 +31,17 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   calm: {
     lanes: 3, speed: { start: 5, max: 8, accel: 0.03 },
     traffic: { gap: 8.5, block: [1, 1], trucks: 0.15, movers: 0 }, tighten: 0.02, gapMin: 6.6,
-    carrots: 0.7, goldenChance: 0.05, powerUps: ['shield', 'magnet'], powerEvery: 110, starsAt: [300, 1000, 2500],
+    carrots: 0.7, goldenChance: 0.05, powerUps: ['shield', 'magnet', 'siren'], powerEvery: 100, visitEvery: 400, starsAt: [300, 1000, 2500],
   },
   classic: {
     lanes: 4, speed: { start: 6.5, max: 11, accel: 0.06 },
     traffic: { gap: 7.5, block: [1, 2], trucks: 0.25, movers: 0.12 }, tighten: 0.03, gapMin: 6.5,
-    carrots: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 120, starsAt: [500, 1800, 4500],
+    carrots: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double', 'siren'], powerEvery: 110, visitEvery: 500, starsAt: [500, 1800, 4500],
   },
   turbo: {
     lanes: 5, speed: { start: 8.5, max: 14, accel: 0.1 },
     traffic: { gap: 7, block: [2, 3], trucks: 0.3, movers: 0.2 }, tighten: 0.035, gapMin: 6.4,
-    carrots: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, starsAt: [800, 3000, 7000],
+    carrots: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double', 'siren'], powerEvery: 120, visitEvery: 600, starsAt: [800, 3000, 7000],
   },
 };
 

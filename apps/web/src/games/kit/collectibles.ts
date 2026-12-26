@@ -11,7 +11,7 @@
  * stands still under reduced motion. `CollectEffects` is the shared pop when an item is gathered.
  */
 import { BLACK, WHITE, mixRGB, rgb, type RGB, type ThemePalette } from './palette';
-import { drawPowerToken, type TokenSign } from './token';
+import { drawPowerToken, type OwnSign, type TokenSign } from './token';
 
 const TAU = Math.PI * 2;
 
@@ -477,7 +477,7 @@ function finish(canvas: HTMLCanvasElement | OffscreenCanvas): CanvasImageSource 
 const REACH = 1.42;
 const KIND_INDEX: Record<CollectibleKind | 'wings', number> = { apple: 0, carrot: 1, berry: 2, acorn: 3, drop: 4, firefly: 5, gem: 6, wings: 7 };
 const VARIANT_INDEX: Record<CollectibleVariant, number> = { plain: 0, golden: 1, poison: 2 };
-const SIGN_INDEX: Record<TokenSign, number> = { shield: 0, magnet: 1, slow: 2, double: 3, ghost: 4, shrink: 5 };
+const SIGN_INDEX: Record<Exclude<TokenSign, OwnSign>, number> = { shield: 0, magnet: 1, slow: 2, double: 3, ghost: 4, shrink: 5 };
 /** More sprites than this and the cache starts again (a board uses a handful: a few kinds at one or two sizes). */
 const MAX_SPRITES = 160;
 
@@ -559,7 +559,7 @@ export class CollectibleSprites {
       byColor = new Map();
       this.tokens.set(color, byColor);
     }
-    const key = Math.round(r * 4) * 8 + SIGN_INDEX[sign];
+    const key = Math.round(r * 4) * 8 + (typeof sign === 'function' ? 6 : SIGN_INDEX[sign]);
     let s = byColor.get(key);
     if (!s) {
       if (byColor.size >= 32) byColor.clear();

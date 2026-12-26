@@ -1,6 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
-import type { GameConfig, GameState, HighwayEvent, PowerKind, Vehicle } from './types';
+import { ALL_POWERS, type GameConfig, type GameState, type HighwayEvent, type PowerKind, type Vehicle } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
 export const STEP_MS = 1000 / 60;
@@ -20,11 +20,18 @@ export const SPAWN_AHEAD = 26;
 export const FIRST_WAVE = 15;
 /** How far a vehicle may stand off its wave's line. */
 export const JITTER = 0.45;
-export const POINTS = { carrot: 10, golden: 50, pass: 5 } as const;
+export const POINTS = { carrot: 10, golden: 50, pass: 5, gave: 10 } as const;
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
-export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000 };
+export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000, siren: 7000 };
 export const SLOW_FACTOR = 0.6;
+/**
+ * The siren (D-253): whatever is in the player's lane this far ahead moves over (near enough to be seen doing so), as quickly as the player's own car
+ * does, so the busy lane is the one to be in while it sounds.
+ */
+export const WAY_AT = 6.5;
+/** The carrot truck: how far ahead it drives, how many carrots it brings (the last one golden), how often one falls, and how many in a lane. */
+export const VISIT = { ahead: 5, carrots: 11, everyMs: 560, inLane: 3, speed: 11 } as const;
 export const MAGNET_RADIUS = 2.6;
 /** After a shield breaks nothing can hit the car for this long. */
 export const SAFE_MS = 1300;
@@ -43,9 +50,10 @@ export function createGame(cfg: GameConfig): GameState {
     nextPowerAt: cfg.powerEvery * 0.6,
     score: 0, carrots: 0, passed: 0, hurt: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
-    power: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    power: { shield: 0, magnet: 0, slow: 0, double: 0, siren: 0 },
+    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0, siren: 0 },
     safeUntilMs: 0, spare: 0,
+    visit: null, nextVisitAt: (cfg.visitEvery ?? Infinity) * 0.6,
   };
 }
 
@@ -163,6 +171,99 @@ function spawnWave(s: GameState) {
   s.nextWaveX = x + gap;
 }
 
+/** The lane a vehicle is in, or is on its way to (-1 and `lanes`: the grass on either side). */
+const laneOf = (v: Vehicle): number => Math.round(v.aside ?? (v.to >= 0 ? v.to : v.y));
+/** How far into the grass a car pulls over: clear of the lane beside it, and most of it still on a narrow screen. */
+const VERGE = 0.86;
+
+/**
+ * The siren sounds: whoever is ahead in the player's lane moves over, and those beside move up for them, as far as the
+ * first free lane or, with none, the grass. A car right beside the player never crosses in front of it.
+ */
+function makeWay(s: GameState, ev: HighwayEvent[]) {
+  const { lanes } = s.cfg;
+  for (const v of s.vehicles) {
+    const ahead = v.x - s.dist;
+    if (v.passed || ahead > WAY_AT || laneOf(v) !== s.lane) continue;
+    const beside = Math.abs(ahead) < (v.len + PLAYER.len) / 2 + 0.8;
+    const row = s.vehicles.filter((u) => u !== v && Math.abs(u.x - v.x) < (u.len + v.len) / 2 + 0.6);
+    let best: Vehicle[] = [];
+    let dir = 0;
+    let least = Infinity;
+    for (const d of v.id % 2 ? [1, -1] : [-1, 1]) {
+      const line = [v];
+      let l = s.lane + d;
+      for (; l >= 0 && l < lanes; l += d) {
+        const next = row.find((u) => laneOf(u) === l);
+        if (!next) break;
+        line.push(next);
+      }
+      const grass = l < 0 || l >= lanes;
+      const cost = line.length + (grass ? (row.some((u) => laneOf(u) === l) ? 5 : 1.5) : 0) + (beside && (v.y - s.y) * d < 0 ? 10 : 0);
+      if (cost < least) { least = cost; best = line; dir = d; }
+    }
+    if (v.aside === undefined) ev.push({ type: 'way', x: v.x, y: v.y });
+    for (const u of best) {
+      const l = laneOf(u) + dir;
+      u.aside = l < 0 ? -VERGE : l >= lanes ? lanes - 1 + VERGE : l;
+      u.to = -1;
+    }
+  }
+}
+
+/** How many cells a second the player closes on the traffic. */
+const closingNow = (s: GameState): number => Math.max(1, s.speed * (1 - s.cfg.ratio));
+
+/** The carrot truck's visit, a step of it. */
+function visitStep(s: GameState, ev: HighwayEvent[]) {
+  const every = s.cfg.visitEvery;
+  if (!every) return;
+  if (!s.visit) {
+    if (s.dist < s.nextVisitAt) return;
+    s.nextVisitAt = s.dist + every;
+    s.visit = { phase: 'soon', ahead: SPAWN_AHEAD, y: s.freeLane, lane: s.freeLane, left: VISIT.carrots, nextMs: 0 };
+  }
+  const v = s.visit;
+  const step = LANE_SPEED * 0.35 * s.pace * DT;
+  v.y += Math.max(-step, Math.min(step, v.lane - v.y));
+  if (v.phase === 'soon') {
+    // (nobody is left between it and the player)
+    if (s.vehicles.some((c) => !c.passed && c.x - s.dist > 1)) return;
+    v.phase = 'here';
+    v.y = v.lane = s.lane;
+    v.nextMs = s.timeMs + 1500;
+    ev.push({ type: 'visit' });
+  }
+  if (v.phase === 'off') {
+    v.ahead += VISIT.speed * DT;
+    if (v.ahead > SPAWN_AHEAD) s.visit = null;
+    return;
+  }
+  v.ahead += (VISIT.ahead - v.ahead) * Math.min(1, DT * 3.2);
+  if (s.timeMs < v.nextMs) return;
+  v.left--;
+  s.items.push({ id: s.nextId++, kind: v.left ? 'carrot' : 'golden', x: s.dist + v.ahead - 1.6, y: v.lane, bornMs: s.timeMs });
+  v.nextMs = s.timeMs + VISIT.everyMs / s.pace;
+  if (!v.left) { v.phase = 'off'; return; }
+  if ((VISIT.carrots - v.left) % VISIT.inLane === 0) {
+    const side = rand(s) < 0.5 ? -1 : 1;
+    v.lane += v.lane + side >= 0 && v.lane + side < s.cfg.lanes ? side : -side;
+    // (a little longer for the way across)
+    v.nextMs += 260;
+  }
+}
+
+/** While the truck is about no wave comes: the next is made only when it would arrive after the truck has left. */
+function roadHeld(s: GameState): boolean {
+  const v = s.visit;
+  if (!v || v.phase === 'off') return false;
+  if (v.phase === 'here' && (v.left * (VISIT.everyMs + 100)) / 1000 < (SPAWN_AHEAD - 12) / closingNow(s)) return false;
+  // (what comes next stands just past the edge of the screen when the road is let go)
+  s.nextWaveX = Math.max(s.nextWaveX, s.dist + SPAWN_AHEAD);
+  s.prevWaveX = s.nextWaveX - gapNow(s);
+  return true;
+}
+
 /** One step of the simulation. Returns what happened, for the picture and the sound. */
 export function tick(s: GameState): HighwayEvent[] {
   const ev: HighwayEvent[] = [];
@@ -172,7 +273,7 @@ export function tick(s: GameState): HighwayEvent[] {
   s.timeMs += STEP_MS;
 
   // power-ups that ran out, and a combo that did
-  for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+  for (const p of ALL_POWERS) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
   const was = s.pace;
@@ -198,8 +299,15 @@ export function tick(s: GameState): HighwayEvent[] {
   if (Math.abs(dy) <= stepY) { s.y = s.lane; s.vy = 0; } else { s.vy = dy > 0 ? 1 : -1; s.y += s.vy * stepY; }
 
   // the traffic
+  if (powerOn(s, 'siren')) makeWay(s, ev);
   for (const v of s.vehicles) {
     v.x += drift;
+    if (v.aside !== undefined) {
+      const d = v.aside - v.y;
+      v.vy = Math.abs(d) <= stepY ? 0 : Math.sign(d);
+      v.y = v.vy ? v.y + v.vy * stepY : v.aside;
+      continue;
+    }
     if (v.to < 0) continue;
     const ahead = v.x - s.dist;
     if (v.vy === 0 && v.y !== v.to && ahead < MOVE_AT) { v.vy = v.to > v.y ? 1 : -1; }
@@ -219,7 +327,8 @@ export function tick(s: GameState): HighwayEvent[] {
   }
 
   // new waves, until the finish is near
-  if (!s.spawnDone) {
+  visitStep(s, ev);
+  if (!s.spawnDone && !roadHeld(s)) {
     while (s.nextWaveX - s.dist < SPAWN_AHEAD) {
       if (cfg.goal?.kind === 'distance') {
         // where along the road the car would meet this wave: past the line there is nothing to meet
@@ -263,7 +372,7 @@ export function tick(s: GameState): HighwayEvent[] {
     if (v.passed || v.x + v.len / 2 >= s.dist - PLAYER.len / 2) continue;
     v.passed = true;
     s.passed++;
-    const points = POINTS.pass * double;
+    const points = (v.aside !== undefined ? POINTS.gave : POINTS.pass) * double;
     s.score += points;
     ev.push({ type: 'pass', x: v.x, y: v.y, points });
   }

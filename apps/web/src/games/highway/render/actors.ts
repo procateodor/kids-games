@@ -215,6 +215,42 @@ export function drawVehicle(ctx: G, L: number, W: number, paint: Paint, pal: Pal
   if (kind === 'truck') drawTruck(ctx, L, W * 1.06, paint, pal, which(id)); else drawCar(ctx, L, W, paint, pal, which(id));
 }
 
+/** The carrot truck that comes by in a long run: gold and white, its open back heaped with carrots, a string of small flags round it. */
+export function drawCarrotTruck(ctx: G, L: number, W: number, pal: Palette, now: number) {
+  const cab = W * 0.92;
+  const a = -L / 2; const len = L - cab - W * 0.08;
+  under(ctx, L, W, pal, [-0.37, -0.25, 0.34], W * 0.28);
+  ctx.fillStyle = pal.wheel;
+  ctx.beginPath(); rr(ctx, a + W * 0.1, -W * 0.2, len + W * 0.3, W * 0.4, W * 0.04); ctx.fill();
+  ctx.fillStyle = pal.goldShade; ctx.beginPath(); rr(ctx, a, -W / 2, len, W, W * 0.1); ctx.fill();
+  ctx.fillStyle = pal.gold; ctx.beginPath(); rr(ctx, a + W * 0.03, -W / 2, len - W * 0.03, W * 0.94, W * 0.1); ctx.fill();
+  ctx.fillStyle = pal.bark; ctx.beginPath(); rr(ctx, a + W * 0.1, -W * 0.39, len - W * 0.2, W * 0.76, W * 0.06); ctx.fill();
+  // the heap: carrots this way and that, each jolting a little
+  for (let i = 0; i < 11; i++) {
+    const x = a + W * 0.3 + (i % 6) * (len - W * 0.6) / 5.2 + (i > 5 ? W * 0.12 : 0);
+    const y = (i > 5 ? 0.17 : -0.17) * W + (noise(i + 9) - 0.5) * W * 0.12;
+    ctx.save();
+    ctx.translate(x, y + (now ? Math.sin(now / 90 + i * 2) * W * 0.012 : 0)); ctx.rotate((noise(i + 2) - 0.5) * 1.6 + (i % 2) * Math.PI);
+    ctx.fillStyle = pal.leaf; ctx.beginPath(); ctx.ellipse(-W * 0.2, 0, W * 0.1, W * 0.07, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.carrotShade; ctx.beginPath(); ctx.moveTo(-W * 0.13, -W * 0.1); ctx.quadraticCurveTo(W * 0.1, -W * 0.1, W * 0.24, W * 0.02); ctx.quadraticCurveTo(W * 0.08, W * 0.14, -W * 0.13, W * 0.11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.carrot; ctx.beginPath(); ctx.moveTo(-W * 0.13, -W * 0.1); ctx.quadraticCurveTo(W * 0.1, -W * 0.1, W * 0.24, W * 0.01); ctx.quadraticCurveTo(W * 0.08, W * 0.08, -W * 0.13, W * 0.06); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // flags along both sides
+  for (let i = 0; i < 6; i++) for (let side = -1; side <= 1; side += 2) {
+    const x = a + W * 0.2 + i * (len - W * 0.4) / 5;
+    ctx.fillStyle = i % 2 ? pal.white : pal.fruit;
+    ctx.beginPath(); ctx.moveTo(x - W * 0.08, side * W * 0.46); ctx.lineTo(x + W * 0.08, side * W * 0.46); ctx.lineTo(x, side * W * 0.62); ctx.closePath(); ctx.fill();
+  }
+  // the cab, with a carrot on its roof
+  const c = L / 2 - cab;
+  ctx.fillStyle = pal.goldShade; ctx.beginPath(); ctx.roundRect(c, -W / 2, cab, W, [W * 0.12, W * 0.26, W * 0.26, W * 0.12]); ctx.fill();
+  ctx.fillStyle = pal.gold; ctx.beginPath(); ctx.roundRect(c + W * 0.04, -W / 2, cab - W * 0.04, W * 0.93, [W * 0.12, W * 0.26, W * 0.26, W * 0.12]); ctx.fill();
+  ctx.fillStyle = pal.glass; ctx.beginPath(); rr(ctx, c + cab * 0.6, -W * 0.38, cab * 0.2, W * 0.76, W * 0.08); ctx.fill();
+  ctx.fillStyle = pal.white; ctx.beginPath(); rr(ctx, c + cab * 0.1, -W * 0.34, cab * 0.42, W * 0.68, W * 0.1); ctx.fill();
+  lamps(ctx, L, W, pal);
+}
+
 /* ---------- the player ---------- */
 
 export interface CarLook { /** The front wheels' turn (radians). */ steer: number; /** The ears' own swing. */ flap: number; dizzy: boolean; glad: boolean }

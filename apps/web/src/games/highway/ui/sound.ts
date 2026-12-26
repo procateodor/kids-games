@@ -25,5 +25,11 @@ export class HighwaySound extends GameSound {
   override crash() { super.crash(); for (const delay of HORN) { this.tone(415, 0.11, { type: 'square', delay, gain: 0.05 }); this.tone(523, 0.11, { type: 'square', delay, gain: 0.035 }); } }
   /** The car's own little horn, when it is tapped. */
   honk() { for (const delay of [0, 0.13]) { this.tone(440, 0.09, { type: 'triangle', delay, gain: 0.08 }); this.tone(554, 0.09, { type: 'triangle', delay, gain: 0.06 }); } }
+  /** The siren comes on: two soft notes in turn, three times, nothing shrill. */
+  siren() { for (let i = 0; i < 6; i++) this.tone(i % 2 ? 494 : 659, 0.2, { type: 'triangle', delay: 0.1 + i * 0.21, gain: 0.075 }); }
+  /** A car makes way: one small friendly toot. */
+  way() { this.tone(392, 0.08, { type: 'triangle', gain: 0.055 }); this.tone(494, 0.08, { type: 'triangle', gain: 0.04 }); }
+  /** The carrot truck: a little tune on its horn. */
+  visit() { [523, 659, 523, 784].forEach((f, i) => this.tone(f, i === 3 ? 0.24 : 0.1, { type: 'triangle', delay: i * 0.14, gain: 0.12 })); }
   pass() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
 }

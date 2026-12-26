@@ -22,6 +22,8 @@ export interface HighwayStrings extends ShellStrings {
   shieldBroke: string;
   /** Past where the last endless run ended. */
   further: string;
+  /** The carrot truck has come by. */
+  visit: string;
   combo: (m: number) => string;
   lanes: { label: string; left: string; right: string };
   boardLabel: (p: { lane: number; lanes: number; score: number; goal: string | null; paused: boolean }) => string;
@@ -64,9 +66,11 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
       magnet: { name: 'Magnet', about: 'Morcovii vin spre tine.' },
       slow: { name: 'Încetinire', about: 'Totul merge mai încet.' },
       double: { name: 'Puncte duble', about: 'Fiecare morcov valorează dublu.' },
+      siren: { name: 'Girofar', about: 'Mașinile din față îți fac loc.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
     further: 'Mai departe ca data trecută!',
+    visit: 'Camionul cu morcovi!',
     combo: (m) => `Combo x${m}`,
     lanes: { label: 'Schimbă banda', left: 'O bandă la stânga', right: 'O bandă la dreapta' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
@@ -106,9 +110,11 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
       magnet: { name: 'Magnet', about: 'Carrots come to you.' },
       slow: { name: 'Slow-mo', about: 'Everything moves slower.' },
       double: { name: 'Double points', about: 'Every carrot is worth twice as much.' },
+      siren: { name: 'Siren', about: 'The cars ahead make way for you.' },
     },
     shieldBroke: 'The shield saved you!',
     further: 'Further than last time!',
+    visit: 'The carrot truck!',
     combo: (m) => `Combo x${m}`,
     lanes: { label: 'Change lane', left: 'One lane left', right: 'One lane right' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
