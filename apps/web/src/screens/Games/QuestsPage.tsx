@@ -61,7 +61,7 @@ export function QuestsPage() {
         <ChestArt size={104} state="ready" aria-hidden className="max-sm:-my-2 max-sm:size-16 max-[19rem]:hidden sm:col-start-2 sm:row-span-2 sm:row-start-1" />
         <p className="text-body font-bold text-white max-sm:col-span-2 sm:self-start">{s.questsPage.lead}</p>
       </header>
-      <section aria-labelledby="daily-title" className="grid gap-3">
+      <section aria-labelledby="daily-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="daily-title" className="text-h2 font-black text-heading">{s.quests.title}</h2>
         <div className="slab-border rounded-2xl bg-card px-5 py-4 max-[19rem]:px-3"><QuestList data={data} now={now} locale={locale} s={s} played={played} /></div>
       </section>
