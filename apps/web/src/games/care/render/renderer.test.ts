@@ -317,6 +317,18 @@ describe('Bath Time’s picture', () => {
   });
 });
 
+describe('the points that rise', () => {
+  it('are told apart from the line round them, by day and by night', () => {
+    const light = (c: string) => { const [a, b, d] = c.match(/[\d.]+/g)!.map(Number); return a! * 0.3 + b! * 0.59 + d! * 0.11; };
+    for (const theme of ['light', 'dark']) {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      const pal = readPalette(document.body);
+      expect(Math.abs(light(pal.inkText) - light(pal.popEdge)), theme).toBeGreaterThan(120);
+    }
+    document.documentElement.classList.remove('dark');
+  });
+});
+
 describe('the food pictures come in a file of their own (D-225)', () => {
   it('draws the feast without them, and with them as soon as they are here', async () => {
     const draw = vi.spyOn(CollectibleSprites.prototype, 'draw');

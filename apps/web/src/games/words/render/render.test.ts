@@ -6,7 +6,7 @@ import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
 import { beside } from './beside';
 import { fetchPictures, pictureOf } from './pictures';
-import { cellIn, layoutCrate, layoutLevel, pointsAt, pointsRoom, pointsSize, seatAt } from './layout';
+import { cellIn, heldPointsAt, layoutCrate, layoutLevel, pointsAt, pointsRoom, pointsSize, seatAt } from './layout';
 import { readPalette } from './palette';
 import { WordsRenderer } from './renderer';
 
@@ -94,6 +94,15 @@ describe('the points of a word found', () => {
       });
     }
     expect(bad).toEqual([]);
+  });
+  it.each(BOXES)('at %i by %i never rise behind the line over a crate, nor off the top of a crossing', (w, h) => {
+    const lay = layoutCrate(w, h, 23, { chars: 38, scale: 1 }); const { up } = pointsRoom(pointsSize(lay));
+    for (const r of [0.5, 0.7, 0.85]) expect(heldPointsAt(lay, lay.word.size * r).y - up).toBeGreaterThanOrEqual(lay.note ? lay.note.y + lay.note.h : 0);
+    for (const [, rounds] of BOOK.ro.rounds) for (const q of rounds) {
+      if (q.kind !== 'cross' && q.kind !== 'gap') continue;
+      const { cells, slots } = layBoard(q); const l = layoutLevel(w, h, cells, slots, q.letters.length);
+      if (l.tray) for (const n of slots.keys()) if (pointsAt(l, cells, slots, n).y < pointsRoom(pointsSize(l)).up - 0.01) throw new Error(`${q.kind}: over the top`);
+    }
   });
 });
 

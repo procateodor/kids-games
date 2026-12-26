@@ -6,7 +6,7 @@ import { joins, roundOf, stoneById, turnOf } from '../engine/game';
 import { JOKER, type Flight, type GameEvent, type GameState } from '../engine/types';
 import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLadybird, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
 import { beside } from './beside';
-import { cellIn, layoutCrate, layoutLevel, pointsAt, pointsSize, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
+import { cellIn, heldPointsAt, layoutCrate, layoutLevel, pointsAt, pointsSize, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
 import type { Material, Palette } from './palette';
 import { drawPicture, pictureOf } from './pictures';
 import { placeOf } from './places';
@@ -665,7 +665,8 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
       const end = w.full ? Math.min(w.full + HOLD, w.hurry || Infinity) : Infinity;
       if (w.full && now >= w.full && !w.paid) {
         w.paid = true;
-        this.pops.add(at.x, at.y - r * 1.3, w.points, w.gold ? p.gold.deep : p.yes, now, w.of > 4);
+        const from = heldPointsAt(this.layout, r);
+        this.pops.add(from.x, from.y, w.points, w.gold ? p.gold.deep : p.yes, now, w.of > 4);
         this.sparks.burst(at.x, at.y, p.gold.face, 6 + w.of * 3, 210 + w.of * 24, r * 0.16, { life: 620 });
         if (w.of > 4) p.party.forEach((ink) => this.sparks.burst(at.x, at.y, ink, 4, 300, r * 0.15, { gravity: 380, life: 900, square: true }));
       }
