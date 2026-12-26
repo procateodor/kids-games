@@ -115,6 +115,16 @@ describe('the games open with „Cine se joacă?” after a while away', () => {
     await screen.findByRole('heading', { name: '/jocuri/clasament' });
   });
 
+  it('from „Cine se joacă?” itself, on the way back to the games: the faces stay, and a press goes on', async () => {
+    await start('/cine/');
+    await face(/^Țup/);
+    fireEvent.click(screen.getByRole('link', { name: 'Înapoi la jocuri' }));
+    await waitFor(() => expect(here()).toContain('spre='));
+    expect(screen.getByRole('heading', { name: 'Cine se joacă?' })).toBeVisible();
+    fireEvent.click(await face('Țup, a jucat ultima dată'));
+    await screen.findByRole('heading', { name: '/jocuri' });
+  });
+
   it('one child, or class mode: straight to the page', async () => {
     act(() => useSettings.getState().set('classroomMode', true));
     await start('/jocuri/');

@@ -19,6 +19,12 @@ import { CONT_PATH, NAMES, WHO_WORDS } from './words';
  * there is no way past the faces, and one press leads on to the page that was asked for.
  */
 export function Who() {
+  const to = wanted(useSearchParams()[0].toString());
+  // (built anew for each question: from here back to the games it is asked on this very page, which knew of none)
+  return <Faces key={to ?? ''} to={to} />;
+}
+
+function Faces({ to }: { to: string | null }) {
   const locale = useSettings((s) => s.locale);
   const t = WHO_WORDS[locale];
   const adults = useSettings((s) => !s.classroomMode);
@@ -27,7 +33,6 @@ export function Who() {
   const [kids, setKids] = useState(() => family().kids);
   const [picked, setPicked] = useState<string | null>(null);
   const [said, setSaid] = useState('');
-  const to = wanted(useSearchParams()[0].toString());
   const [asked] = useState(() => !!to && asks());
   // (answered already: in another tab, or before this page was loaded once more)
   const settle = useCallback(() => {
