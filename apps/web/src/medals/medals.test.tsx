@@ -109,6 +109,16 @@ describe('the moment of winning', () => {
     expect(moment()).toBeNull();
   });
 
+  it('with motion on a press lets the page through at once, while what is drawn over it lifts', async () => {
+    put({ met: false });
+    page(<MedalNews data={play(0, 1)} locale="ro" still={false} />);
+    await loaded();
+    await waitFor(() => expect(moment()).not.toBeNull());
+    fireEvent.click(moment()!);
+    expect(moment()!.style.pointerEvents).toBe('none');
+    await waitFor(() => expect(moment()).toBeNull());
+  });
+
   it('any key ends it, and that key does nothing else', async () => {
     put({ met: false });
     page(<MedalNews data={play(0, 1)} locale="ro" still />);
