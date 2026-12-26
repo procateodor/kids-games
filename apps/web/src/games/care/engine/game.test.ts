@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { configFromLevel, parScore, perfectScore, sunSeconds, toolsOf, worksOf } from './config';
 import {
   ARRIVE_STEPS, COMBO_STEP, GLAD_STEPS, MAX_MULT, MAX_SPOTS, POINTS, REACH, SIZE, SLOTS, act, createGame, cycleTool, feed, hintFood, hintTool, holdRing, leave,
-  lowest, moveRing, multiplier, needOf, pickTool, pointAt, press, spotDone, spotOpen, spotsLeft, tick, toolFits, trayTools,
+  lowest, moveRing, multiplier, needOf, passBy, pickTool, pointAt, press, spotDone, spotOpen, spotsLeft, tick, toolFits, trayTools,
   spotsSeen, standing,
 } from './game';
 import { adventureStars, enoughScore, fewMisses, goalProgress, inTime, outcomeOf, secondStar, shownProgress, xpFor } from './scoring';
@@ -174,6 +174,42 @@ describe('washing', () => {
     let rubbed = 0;
     while (c.stage === STAGE.mud && rubbed < 200) { pointAt(s, c.x + (rubbed % 2 ? 0.12 : -0.12), c.y); run(s, 1); rubbed++; }
     expect(rubbed).toBeLessThan(held / 2);
+  });
+
+  it('a quick wipe rubs every spot on its way, however few pictures the screen shows of it (D-273)', () => {
+    /** One wipe across the first spot and far past it, told in one step as `parts` places. */
+    const wipe = (parts: number) => {
+      const s = arrived({ friends: [{ who: 'tup', mud: 1, r: SIZE.big }] });
+      const sp = s.friend.spots[0]!;
+      pointAt(s, sp.x - 1, sp.y); press(s, true); run(s, 1);
+      for (let i = 1; i <= parts; i++) passBy(s, sp.x - 1 + (2 * i) / parts, sp.y);
+      pointAt(s, sp.x + 1, sp.y); run(s, 1);
+      return sp.work;
+    };
+    expect(wipe(0)).toBeGreaterThan(0.1);
+    expect(wipe(8)).toBeCloseTo(wipe(0), 1);
+    // lifted at once: what it had passed counts, and nothing after it
+    const s = arrived({ friends: [{ who: 'tup', mud: 1, r: SIZE.big }] });
+    const sp = s.friend.spots[0]!;
+    pointAt(s, sp.x - 1, sp.y); press(s, true); run(s, 1);
+    passBy(s, sp.x, sp.y); passBy(s, sp.x + 1, sp.y); pointAt(s, sp.x + 1, sp.y); press(s, false); run(s, 1);
+    const { work } = sp;
+    expect(work).toBeGreaterThan(0.1);
+    run(s, 5);
+    expect(sp.work).toBe(work);
+  });
+
+  it('the same rubbing takes the same time on a slow screen as on a quick one', () => {
+    const until = (every: number) => {
+      const s = arrived({ friends: [{ who: 'tup', mud: 1, r: SIZE.big }] });
+      const sp = s.friend.spots[0]!;
+      let n = 0;
+      const at = (k: number) => sp.x + 0.15 * Math.sin(k / 3);
+      pointAt(s, at(0), sp.y); press(s, true); run(s, 1);
+      while (sp.stage === STAGE.mud && n < 300) { n++; if (n % every === 0) { for (let k = n - every + 1; k <= n; k++) passBy(s, at(k), sp.y); pointAt(s, at(n), sp.y); } run(s, 1); }
+      return n;
+    };
+    expect(Math.abs(until(3) - until(1))).toBeLessThanOrEqual(3);
   });
 
   it('reaches a spot from a little past its edge, and no further', () => {

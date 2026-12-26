@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { ArrowLeftRight, CircleSlash, Leaf, Package, Wheat } from 'lucide-react';
 import { StarIcon, TargetIcon, cn } from '@poiana/ui';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -11,7 +11,7 @@ import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, us
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, moveCursor, press, swipe, tapCell, tick } from '../engine/game';
+import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, moveCursor, neighbour, press, swipe, tapCell, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { BURST, BIG, COL, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
@@ -21,6 +21,7 @@ import { readPalette } from '../render/palette';
 import { MatchRenderer } from '../render/renderer';
 import { STRINGS, type MatchStrings } from '../strings';
 import { MatchSound } from './sound';
+import { swipeWay } from './swipe';
 
 export type MatchGameProps = GameProps;
 
@@ -188,13 +189,15 @@ export function MatchGame(props: MatchGameProps) {
   });
   session.current = game;
 
-  // A finger or the mouse on the crate: a press picks the piece up (a ring shows it); a short drag, a third of a cell,
-  // swaps it with the neighbour on that side; a tap on a neighbour of the piece picked up swaps the two; a second tap
+  // A finger or the mouse on the crate: a press picks the piece up (a ring shows it); a short swipe
+  // (swipe.ts) swaps it with the neighbour on that side; a tap on a neighbour of the piece picked up swaps the two; a second tap
   // on the same piece puts it down.
   const fingers = useRef(new Fingers());
+  /** The other hand's finger, down while the first rests. */
+  const beside = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
   const drag = useRef<{ id: number; cell: number; x: number; y: number; done: boolean; fresh: boolean } | null>(null);
   // (a pause lets go: a finger kept down under the menu swaps nothing when it moves after it)
-  useEffect(() => { if (game.phase === 'paused') { drag.current = null; fingers.current.clear(); } }, [game.phase]);
+  useEffect(() => { if (game.phase === 'paused') { drag.current = beside.current = null; fingers.current.clear(); } }, [game.phase]);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     const s = game.state();
@@ -205,7 +208,7 @@ export function MatchGame(props: MatchGameProps) {
     const cell = r.cellAt(p.x, p.y);
     if (cell < 0) { if (!fingers.current.busy) cancel(s); return; }
     capture(e);
-    if (!fingers.current.press(e)) return;
+    if (!fingers.current.press(e)) { beside.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp }; return; }
     const before = s.sel;
     if (before !== cell) tapCell(s, cell);
     if (s.sel === cell && before !== cell) sound.take();
@@ -220,30 +223,35 @@ export function MatchGame(props: MatchGameProps) {
     const p = boardPoint(e);
     if (drag.current?.id !== e.pointerId) {
       // this finger has just taken the game from one that only rested: its drag began where it came down
+      beside.current = null;
       const x = p.x - (e.clientX - f.x);
       const y = p.y - (e.clientY - f.y);
       drag.current = { id: e.pointerId, cell: r.cellAt(x, y), x, y, done: false, fresh: true };
     }
     const d = drag.current;
     if (d.done) return;
-    const dx = p.x - d.x;
-    const dy = p.y - d.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < r.unit / 3) return;
+    if (swiped(s, d, p.x - d.x, p.y - d.y, false)) fingers.current.lift(e); // its swap is made: the other hand may go on before this finger is up
+  };
+  /** The piece goes the way of the swipe, once that is known. */
+  const swiped = (s: GameState, d: { cell: number; done: boolean }, dx: number, dy: number, lifted: boolean): boolean => {
+    const way = swipeWay(dx, dy, lifted, (x, y) => neighbour(s, d.cell, x, y) >= 0);
+    if (!way) return false;
     d.done = true;
-    fingers.current.lift(e); // its swap is made: the other hand may go on before this finger is up
     cancel(s);
-    const asked = Math.abs(dx) > Math.abs(dy) ? swipe(s, d.cell, dx > 0 ? 1 : -1, 0) : swipe(s, d.cell, 0, dy > 0 ? 1 : -1);
+    const asked = swipe(s, d.cell, ...way);
     // asked for while the rest still falls: it waits its turn, ringed, and is heard at once
     if (asked && s.phase !== 'idle') sound.take();
     // no neighbour there, or a piece that is on its way out: heard, and that is all
     else if (!asked) sound.knock();
+    return true;
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
     // (two hands tap in turn, one down before the other is up: both taps count)
-    const other = fingers.current.tapped(e);
     fingers.current.lift(e);
-    if (other && s && game.live()) {
+    const other = beside.current?.id === e.pointerId ? beside.current : null;
+    if (other) beside.current = null;
+    if (other && wobbled(other, e) && !drag.current?.done && s && game.live()) {
       const p = boardPoint(e);
       const cell = renderer.current?.cellAt(p.x, p.y) ?? -1;
       if (cell >= 0) tapCell(s, cell);
@@ -251,9 +259,12 @@ export function MatchGame(props: MatchGameProps) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (s && !d.done && !d.fresh && game.live()) tapCell(s, d.cell);
+    if (!s || d.done || !game.live()) return;
+    const p = boardPoint(e);
+    // (a flick is over before it is known which way it goes: what it was when it left the glass counts)
+    if (!swiped(s, d, p.x - d.x, p.y - d.y, true) && !d.fresh) tapCell(s, d.cell);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); if (drag.current?.id === e.pointerId) drag.current = null; };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); if (beside.current?.id === e.pointerId) beside.current = null; if (drag.current?.id === e.pointerId) drag.current = null; };
 
   const powers = useMemo(() => ({ double: { ...DOUBLE_UI, name: t.double }, ladder: { ...LADDER_UI, name: t.ladderName }, feast: { ...FEAST_UI, name: t.feastName } }), [t]);
   const { phase, hud, outcome } = game;

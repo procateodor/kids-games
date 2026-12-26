@@ -105,6 +105,9 @@
   html::-webkit-scrollbar, body::-webkit-scrollbar, body *::-webkit-scrollbar { display: none; }
 }
 
+/* pressed: by the mouse or a key as the browser has it, by a finger from the moment it lands (app/press.ts, D-273) */
+@custom-variant active (&:is(:active, [data-pressed='true']));
+
 /* `short:` (D-147): a screen under 520 px tall and wider than tall, which is a phone held on its side. A game's
    panels drop their pictures and lay their rows side by side there, so they fit the board without a scroll. */
 @custom-variant short (@media (max-height: 520px) and (orientation: landscape));
