@@ -407,7 +407,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       {short && phase !== 'intro' && phase !== 'over' && (
         // a phone on its side: the beam's power and the sun flashes stand at the sky's right edge, over the flash's key,
         // where the field leaves a column free (`KEY_ROOM.side`), as the bar's band has no room for them
-        <div data-side-pills className={cn('pointer-events-none absolute right-[max(0.5rem,env(safe-area-inset-right))] flex flex-col items-end gap-2', game.coarse ? 'bottom-[calc(max(1rem,env(safe-area-inset-bottom))_+_5.25rem)]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]')}>
+        <div data-side-pills className={cn('pointer-events-none absolute right-[max(--spacing(2),env(safe-area-inset-right))] flex flex-col items-end gap-2', game.coarse ? 'bottom-[calc(max(--spacing(4),env(safe-area-inset-bottom))_+_--spacing(21))]' : 'bottom-[max(--spacing(4),env(safe-area-inset-bottom))]')}>
           <PowerChip icon={BEAM_ICON[hud.beam]} name={t.pill.power(hud.power)} left={ring(hud.power / MAX_POWER)} still={game.still} look={PILL.beam} />
           <PowerChip icon={<Lightbulb aria-hidden />} name={`×${hud.flashes}`} left={ring(hud.charge)} still={game.still} look={PILL.flash} />
         </div>

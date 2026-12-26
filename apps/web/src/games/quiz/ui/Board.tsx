@@ -318,7 +318,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
                 <Character who={host} pose={pose} size={56} motion={!still} shadow={false} className={cn('shrink-0 max-[359px]:hidden', BIG.who, voice.can ? 'short:size-9' : 'short:hidden')} />
               </SayAgain>
               <h2 ref={questionRef} tabIndex={-1} data-question className="min-w-0 flex-1 text-lg leading-snug font-extrabold text-inherit outline-none [overflow-wrap:anywhere] sm:text-2xl short:text-base [@media(min-width:700px)_and_(min-height:900px)]:text-4xl [@media(min-width:700px)_and_(min-height:900px)]:leading-tight">
-                <span className={cn('mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70', BIG.small)}>{t.questionOf(s.index + 1, total)}</span>
+                <span className={cn('mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70 dense:sr-only', BIG.small)}>{t.questionOf(s.index + 1, total)}</span>
                 {q.text}
               </h2>
             </div>
@@ -328,7 +328,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
 
         {/* the answers, and under them the friend's word or what the answer was */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 short:col-start-2 short:row-span-2 short:row-start-1 short:gap-2">
-          <div role="group" aria-label={t.answers} className={cn('grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 sm:gap-3 short:grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,calc(50%_-_1rem))),1fr))] short:gap-2', brief && 'max-[359px]:grid-cols-2')}>
+          <div role="group" aria-label={t.answers} className={cn('grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 sm:gap-3 short:grid-cols-[repeat(auto-fit,minmax(min(100%,max(--spacing(32),calc(50%_-_--spacing(4)))),1fr))] short:gap-2', brief && 'max-[359px]:grid-cols-2')}>
             {/* keyed by the question too: a new question's keys are new ones, with none of the last one's colours fading on them */}
             {q.options.map((_, i) => <Answer key={`${s.index}:${i}`} i={i} q={q} s={s} t={t} look={look} brief={brief} friend={friendName} who={friend} still={still} onPick={onPick} />)}
           </div>

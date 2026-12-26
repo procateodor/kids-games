@@ -71,11 +71,11 @@ export function LookPicker({ title, locale, looks, look, stars, swatch, locked, 
                 <span aria-hidden className={cn('pointer-events-none grid size-9 place-items-center [&>svg]:size-9', shut && (l === aim ? 'opacity-80' : 'opacity-50'))}>{swatch(l.id)}</span>
               </button>
               {shut ? (
-                <span aria-hidden className="pointer-events-none absolute -right-1.5 -bottom-2 inline-flex h-5 items-center gap-0.5 rounded-full bg-card px-1 text-[0.6875rem] leading-none font-black text-heading shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3">
+                <span aria-hidden className="pointer-events-none absolute -right-1.5 -bottom-2 inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-full bg-card px-1 text-[calc(var(--text-xs)*11/12)] leading-none font-black text-heading shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3">
                   <Lock className="stroke-[3] text-muted-foreground" />{l.stars}<StarIcon />
                 </span>
               ) : l.id === isNew && (
-                <span aria-hidden className="pointer-events-none absolute -right-1.5 -bottom-2 inline-flex h-5 items-center rounded-full bg-super-soft px-1.5 text-[0.6875rem] leading-none font-black text-super-text shadow-[0_0_0_2px_var(--card)]">{w.fresh}</span>
+                <span aria-hidden className="pointer-events-none absolute -right-1.5 -bottom-2 inline-flex h-5 items-center rounded-full bg-super-soft px-1.5 text-[calc(var(--text-xs)*11/12)] leading-none font-black text-super-text shadow-[0_0_0_2px_var(--card)]">{w.fresh}</span>
               )}
             </span>
           );

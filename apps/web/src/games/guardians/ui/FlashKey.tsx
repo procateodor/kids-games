@@ -13,7 +13,7 @@ export function FlashKey({ label, count, onFlash }: { label: string; count: numb
   const down = (e: PointerEvent<HTMLButtonElement>) => { e.preventDefault(); e.stopPropagation(); onFlash(); };
   const click = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) onFlash(); };
   return (
-    <div className="pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none absolute right-[max(--spacing(3),env(safe-area-inset-right))] bottom-[max(--spacing(4),env(safe-area-inset-bottom))]">
       <Button type="button" variant="neutral" size="icon-lg" aria-label={`${label}: ${count}`} data-flash-key disabled={count <= 0}
         className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto relative touch-none text-orange-600 disabled:opacity-45')}
         onPointerDown={down} onClick={click} onContextMenu={(e) => e.preventDefault()}>

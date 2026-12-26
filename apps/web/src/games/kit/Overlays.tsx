@@ -209,7 +209,7 @@ export interface IntroLine { icon: ReactNode; text: ReactNode }
  * lines now fade out there, until the reader is at the end. (A result too: with the reader's text enlarged its keys lay
  * under the edge and nothing told of them.)
  */
-export const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
+export const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_--spacing(7))]';
 export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
@@ -227,10 +227,11 @@ export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
 /**
  * How the start panel's parts lie: one under another; in two columns on a screen wider than tall and under 820 px tall;
  * and on a phone on its side they flow through the two columns, evenly filled, so a tip that would lie under the first
- * column's edge stands at the top of the second, where there is room.
+ * column's edge stands at the top of the second, where there is room. With the text much enlarged (`dense:`) there is one
+ * column, and the name and the goal come first in it, before a chooser of the runner's or the like.
  */
 const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
-  'short:block short:columns-2 short:gap-3 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
+  'short:block short:columns-2 short:dense:flex short:dense:flex-col short:dense:items-stretch! short:gap-3 short:dense:gap-0 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
 /**
  * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
  * as the panel, its cards two by two. (As the second of two columns its cards lay one under another: a phone on its side
@@ -271,7 +272,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
   // („Fără sfârșit” over „Fără sfârșit · Clasic”: the line over the name has said it, so the pace alone is seen under it)
   const said = typeof eyebrow === 'string' && title.startsWith(`${eyebrow} · `) ? `${eyebrow} · ` : '';
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-3 dense:-order-2">
       <Character who={who} pose={pose} size={84} shadow={false} className="-my-2 -ml-2 shrink-0 max-sm:-my-[8px] max-sm:-ml-[8px] max-sm:size-[64px] short:-my-[8px] short:-ml-[8px] short:size-[56px]" />
       {/* (beside the friend, and under them where enlarged text needs the width) */}
       <div className="grid min-w-[min(100%,9rem)] flex-1 gap-1">
@@ -288,7 +289,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
 /** What to do: the goal (and the time, when there is a limit), each with its own sign. */
 export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
   return (
-    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
+    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading dense:-order-1 max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
       {/* each sign is as tall as a line of the words, so it sits level with the first line when the goal wraps */}
       {lines.map((l, i) => (
         <li key={i} className="flex items-start gap-3">
@@ -528,7 +529,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 /* ---------------- the end of a run ---------------- */
 
 /** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
-export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-3';
+export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
 
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {

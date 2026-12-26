@@ -9,10 +9,10 @@ import { Camp } from '../camp/Camp';
 export function HangarDialog({ open, onOpenChange, locale, title, about }: { open: boolean; onOpenChange(open: boolean): void; locale: Locale; title: string; about: string }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
+      <DialogContent size="lg" data-camp-dialog="" className="dense:max-h-[calc(100dvh-16px)] dense:gap-[8px] dense:py-[12px]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{about}</DialogDescription>
+          <DialogDescription className="dense:sr-only">{about}</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <Camp locale={locale} />
