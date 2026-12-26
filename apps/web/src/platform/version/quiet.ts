@@ -38,7 +38,8 @@ export function goingOn(now = Date.now()): string | null {
   if (!watching) return 'unknown';
   if (now - touched < STILL_MS) return 'hands';
   if (unsaved.size || !storageStatus.available || storageStatus.writeFailed) return 'unsaved';
-  if (!document.querySelector('#root > *') || document.querySelector('.boot, .crossing')) return 'loading';
+  // (the static page of the host brings its own picture and leaves it in place, hidden: scripts/prerender-hero.mjs)
+  if (!document.querySelector('#root > *') || document.querySelector('.boot:not([data-first]), .crossing')) return 'loading';
   try { if (document.querySelector(OPEN)) return 'open'; } catch { return 'unknown'; }
   if (document.activeElement?.matches(FIELD)) return 'writing';
   for (const f of document.querySelectorAll<HTMLInputElement>(FIELD)) {

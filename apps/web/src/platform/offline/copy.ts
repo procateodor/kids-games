@@ -117,7 +117,14 @@ export function followCopy(on: Hears): () => void {
   watchHands();
   const heard = (e: MessageEvent) => hear(e.data as Found);
   // a page that slept through a publish; one whose internet is back
-  const back = () => { if (!document.hidden && navigator.onLine !== false && Date.now() - asked > GAP_MS) void look(); };
+  // (several of these come together; one that comes just after a look is heard at the end of the gap, it may bring the net)
+  let later: ReturnType<typeof setTimeout> | undefined;
+  const back = () => {
+    if (document.hidden || navigator.onLine === false) return;
+    clearTimeout(later);
+    const gap = GAP_MS - Math.abs(Date.now() - asked);
+    if (gap > 0) later = setTimeout(back, gap); else void look();
+  };
   const timer = setInterval(() => { if (navigator.onLine !== false) void look(); }, EVERY_MS);
   serviceWorker?.addEventListener('message', heard);
   document.addEventListener('visibilitychange', back);
@@ -139,6 +146,7 @@ export function followCopy(on: Hears): () => void {
     if (hears === on) hears = undefined;
     clearInterval(timer);
     clearTimeout(again);
+    clearTimeout(later);
     clearInterval(clock);
     clock = undefined;
     serviceWorker?.removeEventListener('message', heard);

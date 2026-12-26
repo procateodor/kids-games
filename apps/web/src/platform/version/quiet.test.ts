@@ -60,6 +60,11 @@ describe('whether something is going on here', () => {
     expect(later()).toBeNull();
     // @ts-expect-error test cleanup (jsdom has none)
     delete document.getAnimations;
+    over('<div class="boot" data-first></div>');       // (left in the page by scripts/prerender-hero.mjs)
+    expect(later()).toBeNull();
+    over('<div role="status" class="crossing"></div>');
+    expect(later()).toBe('loading');
+    document.querySelector('.crossing')!.remove();
     document.querySelector('#root')!.innerHTML = '';
     expect(later()).toBe('loading');
   });

@@ -65,6 +65,8 @@ async function hosting() {
   const root = mkdtempSync(join(tmpdir(), 'poiana-host-'));
   cpSync(join(import.meta.dirname, '../dist'), root, { recursive: true });
   const files = ['index.html', 'offline.json'].map((f) => join(root, f));
+  // (the loading picture that scripts/prerender-hero.mjs leaves in the published page)
+  writeFileSync(files[0]!, readFileSync(files[0]!, 'utf8').replace('<div id="root">', '<div class="boot" data-first style="display:none"></div><div id="root">'));
   const was = files.map((f) => readFileSync(f, 'utf8'));
   const { build } = JSON.parse(was[1]!) as { build: string };
   let fault: 'foreign' | 'silent' | null = null;

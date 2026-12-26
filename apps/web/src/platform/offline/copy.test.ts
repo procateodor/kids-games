@@ -95,6 +95,23 @@ describe('a page that stays open', () => {
     expect(p.reload).toHaveBeenCalledOnce();
   });
 
+  it('the internet coming back just after a look is heard at the end of the gap', async () => {
+    let now = HERE;
+    const w = worker((_, tell) => tell({ now, host: now }));
+    const p = await load();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const on = hears();
+    ends.push(p.followCopy(on));
+    await vi.advanceTimersByTimeAsync(1000);
+    now = NEXT;
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('pageshow'));
+    expect(w.asked).toEqual(['here']);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(w.asked).toEqual(['here', 'newest']);
+    expect(p.reload).toHaveBeenCalledOnce();
+  });
+
   it('hears of a version another window brought', async () => {
     const w = worker((_, tell) => tell({ now: HERE }));
     const p = await load();
