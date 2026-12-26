@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
 import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, FinishIcon, LearningPath, StarIcon, TrophyIcon, type PathNodeState, UnitBanner, unitBannerKey } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
@@ -130,6 +131,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   usePinnedTint(pinned, banner, shown.tone, still);
   const unitsItems = module.units.map((u) => unitItems(data, game, module, u.unit, locale));
   const states = new Map(unitsItems.flat().map((i) => [i.id, i.state] as const));
+  const sound = useAppSound();
   const justDone = useJustDone(game.id, useStableMap(states));
   // not won once yet: the page opens with a first meeting (Meet.tsx) in place of its zeros
   const fresh = statusOf(p) === 'new';
@@ -157,6 +159,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
     return arrive(() => {
       const el = document.querySelector(`[data-path-id="${id}"]`);
       if (!el) return;
+      if (first) sound.sign(still ? 0 : undefined);
       const r = el.getBoundingClientRect();
       // (the bottom tenth and a bit is the phone's tab bar)
       if (!first && r.top >= 80 && r.bottom <= window.innerHeight - 110) return;

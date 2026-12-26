@@ -1,3 +1,4 @@
+import { appSound } from '@/platform/audio/appSound';
 import { useContext, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
@@ -36,11 +37,20 @@ function Rising({ n, after, still }: { n: number; after: number; still: boolean 
 /** The line of a rival passed: their face, then the words. */
 const RIVAL = 'flex items-center justify-center gap-2 text-foreground short:text-small [&_svg]:size-7 [&_svg]:shrink-0 short:[&_svg]:size-6';
 
+/** The card's stars are heard as each sits down (`every`: seconds from one to the next); with motion off they are there at once, and one is heard. */
+function useStars(n: number, every: number, still: boolean) {
+  useEffect(() => {
+    if (still) { if (n) appSound().star(n); return; }
+    for (let i = 0; i < n; i++) appSound().star(i + 1, 0.15 + i * every);
+  }, [n, every, still]);
+}
+
 /** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
 export function Won({ t, title, news, boss = false, stars, rules, kept, score, xp, ms, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const celebrate = useThrown(!still);
+  useStars(stars, 0.18, still);
   const earned = useContext(EarnedXp) ?? xp;
   // the first star missed, by its rule: in the start panel's words, so a child need not remember them
   const at = kept ? kept.indexOf(false) + 1 : 0;
@@ -120,6 +130,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const hint = useContext(HeartHint);
   const rival = !heart && !hint && passed;
   const celebrate = useThrown(newBest && !still);
+  useStars(stars, 0.15, still);
   const calm = useContext(CalmPace);
   return (
     <Panel labelledBy={id} describedBy={`${id}why ${id}good ${id}stats`} sudden="result">

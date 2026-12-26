@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Play as PlaySign, Sticker } from 'lucide-react';
 import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
 import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, RunOf, endlessRun, offersCalm } from '@/games/kit/help';
@@ -79,6 +80,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const { t } = useTranslation('shell');
   useLibraryPage();
   useGamificationSync();
+  useAppSound(); // (opened by the run's first press: the card's stars land when no finger is down)
   const navigate = useNavigate();
   const { state } = useLocation() as { state: unknown };
   const locale = useSettings((s) => s.locale) as Locale;
@@ -356,6 +358,7 @@ interface NoHeartsProps {
 function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPractice, onOther, onBack, gentle, beaten, onGentle }: NoHeartsProps) {
   const s = GAMES_STRINGS[locale].noHearts;
   const { buyHeartRefill } = gamificationActions();
+  const sound = useAppSound();
   const gentleFirst = !!gentle && beaten;
   const gentleKey = gentle && (
     <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} className="[&_svg]:size-8!" leading={<GameIcon id={gentle.id} />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
@@ -379,7 +382,7 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
           <Button size="lg" block variant={gentleFirst ? 'secondary' : undefined} data-pad-main={gentleFirst ? undefined : ''} leading={<PlaySign aria-hidden className="fill-current" />} onClick={onPractice ?? onOther}>{onPractice ? s.practice : s.other}</Button>
           {!gentleFirst && gentleKey}
           {canRefill && (
-            <Button size="lg" block variant="secondary" leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
+            <Button size="lg" block variant="secondary" leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => { buyHeartRefill(); sound.paid(); }}>
               {s.refill(refillCost)}
             </Button>
           )}
