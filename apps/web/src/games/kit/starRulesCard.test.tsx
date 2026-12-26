@@ -27,8 +27,6 @@ beforeAll(async () => {
   const [packs, snap, { LEVELS }] = await Promise.all([import('../snap/render/packs'), import('../snap/engine/game'), import('../snap/engine/levels')]);
   await packs.fetchArt({ ...snap.configFromLevel(LEVELS[0]!), cloth: false });
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
-  // (the start panel has its rules from the first win of all on)
-  act(() => { app.useGamificationStore.setState((st) => ({ data: { ...st.data, stats: { ...st.data.stats, wins: 1 } } })); });
   act(() => { app.useGamificationStore.getState().saveGame('turnirul', { ...EMPTY_SAVE, made: true }); });
 });
 afterEach(() => { vi.useRealTimers(); });

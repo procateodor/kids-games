@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Play as PlaySign, Sticker } from 'lucide-react';
@@ -7,7 +7,7 @@ import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, S
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, RunOf, endlessRun, offersCalm } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, RunOf, endlessRun, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -18,7 +18,7 @@ import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { GameOutcome } from '@/games/kit/types';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  DEFAULT_PRACTICE_MIN_SCORE, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
+  DEFAULT_PRACTICE_MIN_SCORE, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
   useGamification, useGamificationStore, useGamificationSync, useNow, type AchievementId, type LeagueRow, type OutcomeSummary, type RivalId, type Stars,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -36,6 +36,8 @@ import '@/design/ui.css';
 import { several } from '@/platform/storage/who';
 import { timeLeft } from '@/platform/i18n/duration';
 import { DayDone, type DayNews } from './DayDone';
+import { HowKey } from './HowKey';
+import { cameFromPage, noteLeft } from './left';
 import { NEXT_LEVEL } from './next';
 import { usePadWords } from './usePadWords';
 
@@ -50,9 +52,10 @@ import { usePadWords } from './usePadWords';
  */
 export function Play({ game, module }: { game: GameMeta; module: GameModule }) {
   const { levelId, difficulty } = useParams();
+  const { state } = useLocation() as { state: unknown };
   const next = useGamification((d) => (levelId === NEXT_LEVEL ? selectNextLevel(d, game.id, module.layout) : null));
   // (a finished path has no next level: its page shows what else there is)
-  if (levelId === NEXT_LEVEL) return <Navigate to={next ? playLevelPath(game.slug, next) : gamePath(game.slug)} replace />;
+  if (levelId === NEXT_LEVEL) return <Navigate to={next ? playLevelPath(game.slug, next) : gamePath(game.slug)} state={state} replace />;
   // a fresh screen per level or difficulty, so the heart check below is made once, on the way in
   return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} game={game} module={module} levelId={levelId} difficulty={difficulty} />;
 }
@@ -74,6 +77,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   useLibraryPage();
   useGamificationSync();
   const navigate = useNavigate();
+  const { state } = useLocation() as { state: unknown };
   const locale = useSettings((s) => s.locale) as Locale;
   const data = useGamification((d) => d);
   const now = useNow(15_000);
@@ -114,7 +118,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const page = gamePath(game.slug);
   // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path);
   // back from a level, the path is, for a child who has won nothing yet as well
-  const toPage = () => { void navigate(page, { state: difficulty ? { endless: difficulty } : { level: levelId } }); };
+  const toPage = () => {
+    const what = difficulty ? { endless: difficulty } : { level: levelId };
+    noteLeft(page, what);
+    if (cameFromPage(state)) void navigate(-1);
+    else void navigate(page, { state: what, replace: true });
+  };
   const onExit = () => {
     endlessRun.keep();
     leave(toPage);
@@ -123,12 +132,15 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const exit = useRef(onExit);
   useEffect(() => { exit.current = onExit; });
   const [backToPath] = useState(() => () => exit.current());
+  // a game without one level won: its start panel says little, until this key is pressed (kit/help.ts)
+  const [how, setHow] = useState(false);
+  const [first] = useState(() => !!level && selectGameTotals(data, game.id).done === 0);
   const [entered, setEntered] = useState(false);
   // a very short endless run: its card offers the calm pace, which opens with its own start panel (D-233)
   const [calmer, setCalmer] = useState(false);
   const toCalm = () => {
     if (proud.current) waiting = { day: new Date().toDateString(), news: proud.current };
-    navigate(playEndlessPath(game.slug, 'calm'), { replace: true });
+    navigate(playEndlessPath(game.slug, 'calm'), { replace: true, state });
   };
   // the tab is named after the game being played (and the level, in adventure), not after the games page
   const gameTitle = t('seo.game', { title: game.title[locale] });
@@ -181,16 +193,16 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
     if (after && firstDay.current && proud.current) {
       waiting = { day: new Date().toDateString(), news: proud.current };
-      navigate(playLevelPath(game.slug, after.id), { replace: true });
+      navigate(playLevelPath(game.slug, after.id), { replace: true, state });
       return;
     }
-    leave(() => navigate(after ? playLevelPath(game.slug, after.id) : page, { replace: true }));
+    leave(() => { if (after) navigate(playLevelPath(game.slug, after.id), { replace: true, state }); else toPage(); });
   };
 
   if (dayDone) {
     return (
       <div data-ui className="fixed inset-0 bg-background text-foreground">
-        <DayDone news={dayDone.news} locale={locale} still={still} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH, { state: { bye: dayKey(now) } })} />
+        <DayDone news={dayDone.news} locale={locale} still={still} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH, { replace: true, state: { bye: dayKey(now) } })} />
       </div>
     );
   }
@@ -200,8 +212,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
       {!entered && !canPlay ? (
         <NoHearts locale={locale} still={still} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
-          onPractice={module.endless ? () => leave(() => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true })) : undefined}
-          onOther={() => leave(() => navigate(GAMES_PATH))}
+          onPractice={module.endless ? () => leave(() => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true, state })) : undefined}
+          onOther={() => leave(() => navigate(GAMES_PATH, { replace: true }))}
           onBack={() => leave(toPage)} />
       ) : (
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
@@ -209,6 +221,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <HudRewards.Provider value={<Rewards summary={summary} dayOne={dayOne} passed={passed} locale={locale} onGone={() => setSummary(null)} />}>
         <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
+        <FirstStart.Provider value={first && !how ? <HowKey locale={locale} onOpen={() => setHow(true)} /> : null}>
         <RunOf.Provider value={several() ? <Suspense fallback={null}><WhosRun locale={locale} /></Suspense> : null}>
         <EarnedXp.Provider value={earnedXp}>
         <HeartWon.Provider value={heartWon}>
@@ -248,6 +261,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </HeartWon.Provider>
         </EarnedXp.Provider>
         </RunOf.Provider>
+        </FirstStart.Provider>
         </NextHelp.Provider>
         </PadWords.Provider>
         </HudRewards.Provider>
