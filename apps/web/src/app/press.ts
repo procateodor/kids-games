@@ -4,7 +4,8 @@
  *
  * - `:active` comes late on a touch screen, or not at all for a quick tap (the browser waits to see whether the page is
  *   being scrolled). The key pressed wears `data-pressed` from the moment the finger lands, and the `active:` styles
- *   answer to it as well (design/ui.css). It goes when the finger leaves the key, lifts, or scrolls the page.
+ *   answer to it as well (design/ui.css). It goes when the finger leaves the key
+ *   (unless the key keeps it, `touch-action: none`), lifts, or scrolls the page.
  * - A finger held still on a key opens no menu of the browser's (Android; Safari is told in design/global.css).
  * - A finger that slides more than some 15 pixels on its way up gets no click, and small fingers slide. A short press
  *   that came down on a key and lifted on it is sent the click the browser kept back.
@@ -21,7 +22,7 @@ const EDGE = 8;
 /** The browser's own click has come by then, if it comes at all (as games/kit/guards.ts has it). */
 const CLICK_MS = 40;
 
-interface Press { key: HTMLElement; box: DOMRect; x: number; y: number; at: number }
+interface Press { key: HTMLElement; /** Its touch-action. */ takes: string; box: DOMRect; x: number; y: number; at: number }
 
 const down = new Map<number, Press>();
 let clicked: Element | null = null;
@@ -37,12 +38,13 @@ function onDown(e: PointerEvent): void {
   if (e.isPrimary) for (const [id, p] of down) { down.delete(id); unmark(p); }
   const key = keyOf(e.target);
   if (!key || dead(key)) return;
-  down.set(e.pointerId, { key, box: key.getBoundingClientRect(), x: e.clientX, y: e.clientY, at: e.timeStamp });
+  down.set(e.pointerId, { key, takes: getComputedStyle(key).touchAction, box: key.getBoundingClientRect(), x: e.clientX, y: e.clientY, at: e.timeStamp });
   key.setAttribute('data-pressed', 'true');
 }
 function onMove(e: PointerEvent): void {
   const p = down.get(e.pointerId);
-  if (!p) return;
+  // (a key that keeps the finger to itself, a pedal or an arrow, acts until it lifts, wherever it has slid; a pad moves the sign itself)
+  if (!p || p.takes === 'none') return;
   const on = within(p.box, e.clientX, e.clientY);
   if (on === p.key.hasAttribute('data-pressed')) return;
   if (on) p.key.setAttribute('data-pressed', 'true'); else p.key.removeAttribute('data-pressed');
@@ -55,7 +57,7 @@ function onUp(e: PointerEvent): void {
   if (e.type === 'pointercancel' || held >= SHOW_MS) unmark(p); else window.setTimeout(unmark, SHOW_MS - held, p);
   if (e.type === 'pointercancel' || held > TAP_MS || Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLIDE || !within(p.box, e.clientX, e.clientY)) return;
   // (a key that is dragged, or scrolls its row, makes its own rules and says so in its touch-action)
-  if (!/^(auto|manipulation|)$/.test(getComputedStyle(p.key).touchAction)) return;
+  if (!/^(auto|manipulation|)$/.test(p.takes)) return;
   clicked = null;
   const { clientX, clientY } = e;
   window.setTimeout(() => {

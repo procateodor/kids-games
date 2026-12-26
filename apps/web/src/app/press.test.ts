@@ -32,6 +32,20 @@ describe('a finger on a key (D-273)', () => {
     expect(sign()).toBe(false);
   });
 
+  test('a key that keeps the finger to itself shows its press until the finger lifts, and is not marked again by a move', () => {
+    key.style.touchAction = 'none';
+    send(key, 'pointerdown', 120, 120);
+    send(key, 'pointermove', 120, 300);
+    expect(sign()).toBe(true);
+    // (a pad has given the sign to its next arrow)
+    key.removeAttribute('data-pressed');
+    send(key, 'pointermove', 120, 130);
+    expect(sign()).toBe(false);
+    key.setAttribute('data-pressed', 'true');
+    send(key, 'pointercancel', 120, 300);
+    expect(sign()).toBe(false);
+  });
+
   test('a page that scrolls under the finger takes the press away, and no click follows', () => {
     send(key, 'pointerdown', 120, 120);
     send(key, 'pointercancel', 120, 130);
