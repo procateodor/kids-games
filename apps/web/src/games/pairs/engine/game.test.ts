@@ -272,7 +272,7 @@ describe('endless', () => {
     expect(s.stage).toBe('between');
     expect(s.boardsDone).toBe(1);
     expect(types(steps(s, BETWEEN_MS - 100))).toEqual([]);
-    expect(steps(s, 200)).toEqual([{ type: 'deal', board: 1 }]);
+    expect(steps(s, 200)).toEqual([{ type: 'deal', board: 1, party: false }]);
     expect(s.spec.pairs).toBe(4);
     expect(s.cards).toHaveLength(8);
     for (let p = 0; p < 4; p++) { const [a, b] = pairOf(s, p); turn(s, a.id); turn(s, b.id); }

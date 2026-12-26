@@ -37,6 +37,21 @@ export function halfOf(slot: number, pairs: number): { half: number; mirror: num
   if (cutsLong(pairs)) return { half: c < long / 2 ? 0 : 1, mirror: r * long + long - 1 - c, copy: r * long + ((c + long / 2) % long) };
   return { half: r < short / 2 ? 0 : 1, mirror: (short - 1 - r) * long + c, copy: ((r + short / 2) % short) * long + c };
 }
+/** The slots that lie round a slot, corners too: where a lantern's light falls. */
+export function roundOf(slot: number, pairs: number): number[] {
+  const [long, short] = shapeOf(pairs);
+  const hole = holeOf(pairs);
+  const cell = hole >= 0 && slot >= hole ? slot + 1 : slot;
+  const [c, r] = [cell % long, Math.floor(cell / long)];
+  const out: number[] = [];
+  for (let y = Math.max(0, r - 1); y <= Math.min(short - 1, r + 1); y++) {
+    for (let x = Math.max(0, c - 1); x <= Math.min(long - 1, c + 1); x++) {
+      const at = y * long + x;
+      if (at !== cell && at !== hole) out.push(hole >= 0 && at > hole ? at - 1 : at);
+    }
+  }
+  return out;
+}
 /** Which line along the long side a slot is in: the order in which a peek goes over the table. */
 export function lineOf(slot: number, pairs: number): number {
   const hole = holeOf(pairs);

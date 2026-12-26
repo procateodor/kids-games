@@ -46,6 +46,8 @@ export interface BoardSpec {
   lay?: Lay;
   /** The peek goes along the table, one line of cards after another, and not over all of it at once. */
   wave?: boolean;
+  /** Pairs with a lantern on them (D-254): found, one shows the cards that lie round its two for a moment. Endless deals them by the board's size. */
+  lanterns?: number;
 }
 
 /** What ends a run that is not won: the tries ran out, the clock did, or (calm endless) the mistakes allowed were made. */
@@ -107,6 +109,8 @@ export interface Card {
   matched: boolean;
   /** Its face has been shown to the player (at the peek, or by a turn). */
   seen: boolean;
+  /** Its pair carries the lantern. */
+  lantern: boolean;
 }
 
 export type Status = 'playing' | 'won' | 'lost';
@@ -154,13 +158,24 @@ export interface GameState {
   /** When the next trade is announced. */
   nextSwapMs: number;
   /** Boosts (D-174): boards still to be shown for a moment before play, mistakes allowed on top of the budget. */
+  /** The cards a lantern shows now (face down all the same: a press turns one as ever), and until when; the lanterns found. */
+  lit: number[];
+  litUntilMs: number;
+  lanterns: number;
+  /** Endless: this board is the party table; the boards done since the last one, and the party tables dealt. */
+  party: boolean;
+  sinceParty: number;
+  parties: number;
   peeksLeft: number;
   extraMistakes: number;
 }
 
 export type PairsEvent =
   /** A new board is on the table (endless; the first is there from the start). */
-  | { type: 'deal'; board: number }
+  | { type: 'deal'; board: number; party: boolean }
+  /** The lantern's light falls on these cards, and is out again. */
+  | { type: 'light'; ids: readonly number[] }
+  | { type: 'lightEnd' }
   /** A peek that goes along the table shows its next line. */
   | { type: 'peekLine'; line: number }
   /** The peek is over: every card lies face down. */

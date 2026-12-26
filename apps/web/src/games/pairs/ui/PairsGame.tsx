@@ -34,8 +34,8 @@ export type PairsGameProps = GameProps;
 interface Run extends LoopClock { s: GameState; done: boolean; cheer: number[]; wrong: number[]; /** Its number, so a board's cards are new cards to the picture. */ n: number }
 
 /** The table as the picture needs it: which board (its key), what it asks, and its cards by id. */
-interface TableView { key: string; spec: BoardSpec; cards: CardView[] }
-const EMPTY_TABLE: TableView = { key: '', spec: { pairs: 2, kind: 'same', peekMs: 0 }, cards: [] };
+interface TableView { key: string; party: boolean; spec: BoardSpec; cards: CardView[] }
+const EMPTY_TABLE: TableView = { key: '', party: false, spec: { pairs: 2, kind: 'same', peekMs: 0 }, cards: [] };
 
 /** The steps the arrows and WASD take over the table. */
 const MOVES: Record<string, readonly [number, number]> = {
@@ -143,13 +143,15 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const old = prev.key === key ? prev.cards : null;
     return {
       key,
+      party: r.s.party,
       spec: r.s.spec,
       cards: r.s.cards.map((c) => {
         const p = old?.[c.id];
         const cheer = r.cheer[c.id] ?? 0;
         const wrong = r.wrong[c.id] ?? 0;
-        return p && p.face === c.face && p.slot === c.slot && p.up === c.up && p.matched === c.matched && p.cheer === cheer && p.wrong === wrong
-          ? p : { id: c.id, face: c.face, slot: c.slot, up: c.up, matched: c.matched, cheer, wrong };
+        const lit = r.s.lit.includes(c.id);
+        return p && p.lit === lit && p.face === c.face && p.slot === c.slot && p.up === c.up && p.matched === c.matched && p.cheer === cheer && p.wrong === wrong
+          ? p : { id: c.id, face: c.face, slot: c.slot, up: c.up, matched: c.matched, lantern: c.lantern, lit, cheer, wrong };
       }),
     };
   };
@@ -226,13 +228,20 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           break;
         case 'swapOff': endTrade(); break;
         case 'boardDone':
-          if (s.cfg.mode === 'endless') { sound.boardDone(); shout(t.shout.bonus(e.bonus), 'gold'); }
+          if (s.cfg.mode === 'endless') { sound.boardDone(); if (e.bonus) shout(t.shout.bonus(e.bonus), 'gold'); }
           break;
+        case 'light':
+          sound.light();
+          shout(t.shout.light, 'super');
+          say(t.announce.light(e.ids.map(name)), true);
+          break;
+        case 'lightEnd': sound.back(); break;
         case 'deal':
           r.cheer = [];
           r.wrong = [];
           setCursor(0);
-          say(t.announce.deal(e.board + 1, s.cards.length, s.spec.kind === 'belong'), true);
+          if (e.party) { sound.party(); shout(t.shout.party, 'gold'); setCheers((n) => n + 1); }
+          say(e.party ? t.announce.party(s.cards.length) : t.announce.deal(e.board + 1, s.cards.length, s.spec.kind === 'belong'), true);
           break;
         case 'win': sound.win(); setWon(true); break;
         case 'lose': sound.lose(); break;
@@ -485,7 +494,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
       >
-      <Board key={table.key} t={t} place={place} spec={table.spec} cards={table.cards} grid={grid} covered={!live} idle={phase !== 'playing'} still={still}
+      <Board key={table.key} t={t} place={place} party={table.party} spec={table.spec} cards={table.cards} grid={grid} covered={!live} idle={phase !== 'playing'} still={still}
         trade={trade} cursor={keys && phase === 'playing' ? Math.min(cursor, table.cards.length - 1) : null} tabSlot={Math.min(cursor, Math.max(0, table.cards.length - 1))}
         onPress={onCardPress} />
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}

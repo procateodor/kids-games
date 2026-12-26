@@ -20,5 +20,9 @@ export class PairsSound extends GameSound {
   /** Two cards are marked to trade places; then they go. */
   warn() { [740, 740].forEach((f, i) => this.tone(f, 0.07, { type: 'square', delay: i * 0.14, gain: 0.05 })); }
   trade() { this.tone(380, 0.5, { type: 'sine', to: 720, gain: 0.06 }); this.tone(720, 0.5, { type: 'sine', to: 380, gain: 0.05 }); }
+  /** The lantern is lit: a warm chord that opens slowly. */
+  light() { [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.5, { type: 'sine', delay: 0.32 + i * 0.09, gain: 0.09 })); }
+  /** The party table is laid. */
+  party() { [587, 740, 880, 740, 1175].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.09, gain: 0.13 })); }
   boardDone() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: 0.3 + i * 0.09, gain: 0.16 })); }
 }
