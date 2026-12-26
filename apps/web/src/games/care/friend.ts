@@ -38,6 +38,7 @@ export const FRIEND: Friend<GameState, GameEvent, CareRenderer> = {
     const way = wayOn(s);
     if (!way) return null;
     if (way.do === 'feed') return 'care.food';
+    // (which tool, where another is in hand or was tried; how it is rubbed, where the right one is)
     return way.tool || missed ? `care.${way.tool ?? s.tool}` : 'care.rub';
   },
   can: (s) => wayOn(s) !== null,

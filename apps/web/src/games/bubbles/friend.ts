@@ -36,7 +36,7 @@ export const FRIEND: Friend<GameState, GameEvent, BubblesRenderer> = {
     const shot = r && shotOf(s);
     if (!shot?.pops.length) return null;
     const at = toBox(r);
-    return shot.swap ? [at(NEXT.x, NEXT.y)] : spots(s, shot.pops, at);
+    return shot.swap ? [at(NEXT.x, NEXT.y)] : spots(s, shot.pops.slice(0, 3), at);
   },
   tip(s) {
     const shot = shotOf(s);
@@ -59,7 +59,8 @@ export const FRIEND: Friend<GameState, GameEvent, BubblesRenderer> = {
     const to = at(SHOOT.x + (x - SHOOT.x) * k, SHOOT.y + (y - SHOOT.y) * k);
     return {
       gestures: [...(shot.swap ? [{ do: 'press' as const, from: at(NEXT.x, NEXT.y) }] : []), { do: 'drag', from: at(SHOOT.x, SHOOT.y - 0.6), to }],
-      lit: [...spots(s, [shot.cell, ...shot.pops], at)],
+      // (what is to be done next stays lit: the bubble that waits, and the one place, not all that will pop)
+      lit: [...(shot.swap ? [at(NEXT.x, NEXT.y)] : []), ...spots(s, [shot.cell], at)],
     };
   },
 };

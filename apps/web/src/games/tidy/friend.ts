@@ -7,7 +7,7 @@ import type { TidyRenderer } from './render/renderer';
 /** What a friend knows of Camara (D-275): the label of the jar a thing really belongs in, which is what the child has to read. */
 let wrong: Extract<GameEvent, { type: 'wrong' }> | null = null;
 
-const jar = (s: GameState, i: number, r: TidyRenderer) => { const b = r.binBox(s, i); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 }; };
+const jar = (s: GameState, i: number, r: TidyRenderer) => { const b = r.binBox(s, i); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2, w: b.w, h: b.h }; };
 
 export const FRIEND: Friend<GameState, GameEvent, TidyRenderer> = {
   waits: (s) => s.status === 'playing' && s.phase === 'play' && s.things.some((t) => inReach(s, t)),

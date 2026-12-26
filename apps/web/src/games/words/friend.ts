@@ -7,7 +7,7 @@ import type { GameEvent, GameState } from './engine/types';
 let far = false;
 
 export const FRIEND: Friend<GameState, GameEvent> = {
-  waits: (s) => s.status === 'playing' && s.endAt < 0 && !s.path.length && !s.flights.length,
+  waits: (s) => s.status === 'playing' && !s.endAt && !s.path.length && !s.flights.length,
   begin() { far = false; },
   rules: { wrongs: [2, 3, 5] },
   hear(events, _s, feed) {
