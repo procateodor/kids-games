@@ -49,6 +49,14 @@ describe('three games for today', () => {
     expect(new Set(days.flat()).size).toBeGreaterThanOrEqual(GAMES.length - 3);
   });
 
+  it('with every game known, those with a level still to win come before the finished ones', () => {
+    const done = GAMES.slice(0, 12).map((g) => g.id);
+    const list = entries(Object.fromEntries(GAMES.map((g, i) => [g.id, i + 1]))).map((e) => (done.includes(e.game.id) ? { ...e, progress: { ...e.progress, done: e.progress.total } } : e));
+    const seen = new Set(Array.from({ length: 14 }, (_, n) => ids(threeFor(list, NOW + n * DAY, ''))).flat());
+    expect(done.filter((id) => seen.has(id))).toEqual([]);
+    expect(seen.size).toBeGreaterThanOrEqual(GAMES.length - done.length - 1);
+  });
+
   it('with every game known, three old friends; always three', () => {
     const all = Object.fromEntries(GAMES.map((g, i) => [g.id, i + 1]));
     expect(threeFor(entries(all), NOW, 'sarpele').map((t) => t.why)).toEqual(['friend', 'friend', 'friend']);

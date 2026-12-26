@@ -38,7 +38,9 @@ export function threeFor(entries: readonly Entry[], now: number, today: string):
   if (second) out.splice(1, 0, { entry: second, why: 'new' });
   // (every other one from the day's place in the ring, for one that is passed over today not to be tomorrow's)
   if (!untried.length) {
-    const ring = [...tried].sort((a, b) => a.index - b.index);
+    // (those with a level still to win, while there are enough of them for two days: a finished game has its place in the list)
+    const open = tried.filter((e) => statusOf(e.progress) !== 'done');
+    const ring = [...(open.length >= 8 ? open : tried)].sort((a, b) => a.index - b.index);
     out.length = 0;
     for (const third of [0, 1, 2]) {
       const from = day + Math.floor((ring.length * third) / 3);
