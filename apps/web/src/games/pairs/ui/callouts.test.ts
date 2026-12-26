@@ -10,4 +10,5 @@ const FITS = 12;
 describe.each(['ro', 'en'] as const)('the callouts of the lantern and of the party table leave the reading whole (%s)', (locale) => {
   const { shout } = STRINGS[locale];
   it.each(['light', 'party'] as const)('%s', (key) => { expect(shout[key].length).toBeLessThanOrEqual(FITS); });
+  it('a board done, with its points', () => { expect(shout.bonus(18).length).toBeLessThanOrEqual(FITS); });
 });
