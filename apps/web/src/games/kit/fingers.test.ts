@@ -1,5 +1,5 @@
 import type { PointerEvent } from 'react';
-import { Fingers } from './fingers';
+import { Fingers, wobbled } from './fingers';
 
 const at = (pointerId: number, x = 0, y = 0, more: Partial<PointerEvent> = {}) =>
   ({ pointerId, pointerType: 'touch', isPrimary: false, clientX: x, clientY: y, timeStamp: 0, ...more }) as PointerEvent;
@@ -71,5 +71,15 @@ describe('one finger has the game', () => {
     g.press(at(1)); g.move(at(1, 30)); g.press(at(2, 200, 0, { timeStamp: 1000 })); g.lift(at(1, 30, 0, { timeStamp: 2000 }));
     expect(g.next(at(1, 30, 0, { timeStamp: 2000 }))).toBeNull();
     expect(g.busy).toBe(false);
+  });
+});
+
+describe('a tap that wanders', () => {
+  test('is still a tap when it was short and ended near, and no other press is', () => {
+    const from = { x: 100, y: 100, at: 1000 };
+    expect(wobbled(from, at(1, 114, 114, { timeStamp: 1120 }))).toBe(true);
+    expect(wobbled(from, at(1, 100, 125, { timeStamp: 1120 }))).toBe(false);
+    expect(wobbled(from, at(1, 104, 100, { timeStamp: 1400 }))).toBe(true);
+    expect(wobbled(from, at(1, 104, 100, { timeStamp: 1520 }))).toBe(false);
   });
 });

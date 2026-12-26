@@ -382,7 +382,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
               360 px wide, where the bar has no room for more, with a reach of 44 past their faces (they stand 6 apart).
               Their lip's room is taken from above them, so the bar is no taller than the key that leaves.
               (The sound's key is named by what it does next, so it is not also „pressed”: „Oprește sunetul, apăsat”.) */}
-          <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
+          <Button variant="quiet" size="icon" data-sound-key="" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
           <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>

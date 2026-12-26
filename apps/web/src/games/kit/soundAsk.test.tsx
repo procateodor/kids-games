@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOUND_ASKS, defaultSettings, useSettings } from '@/platform/settings/settingsStore';
 import { IntroButtons, loadSoundAsk } from './Overlays';
 import { SHELL_STRINGS } from './strings';
@@ -46,6 +46,21 @@ describe('„Vrei sunet?” on the first starts (D-217)', () => {
     }
     panel();
     expect(asked()).toBe(false);
+  });
+
+  it('left unanswered to the end, the loudspeaker in the bar hops once as the run begins; not before, nor after a „no”', () => {
+    const hop = vi.fn();
+    const round = (press: string) => {
+      const { unmount } = render(<div data-game=""><IntroButtons t={t} onStart={() => {}} onExit={() => {}} /><button data-sound-key="" ref={(el) => { if (el) el.animate = hop; }} /></div>);
+      fireEvent.click(screen.getByRole('button', { name: press }));
+      unmount();
+    };
+    for (let i = 1; i <= SOUND_ASKS; i++) { round(t.start); expect(hop).toHaveBeenCalledTimes(i === SOUND_ASKS ? 1 : 0); }
+    round(t.start);
+    expect(hop).toHaveBeenCalledTimes(1);
+    useSettings.setState({ ...defaultSettings });
+    round(t.sound.notNow);
+    expect(hop).toHaveBeenCalledTimes(1);
   });
 
   it('is not asked in a classroom, nor where the sound is on', () => {

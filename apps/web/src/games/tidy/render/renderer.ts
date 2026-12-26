@@ -47,6 +47,9 @@ const JUMP_MS = 380;
 /** Where the first six things put into a container show, in container widths across and rows up. */
 const HEAP: ReadonlyArray<readonly [number, number]> = [[-0.25, 0], [0.25, 0], [0, 0], [-0.13, 1], [0.13, 1], [0, 2]];
 
+/** How fast a thing taken rises over the finger that has it (its share a second): it goes with the finger all the way, and never after it. */
+const RISE = 24;
+
 /** How long the hand that shows the way (kit/firstKeys.ts `HAND`) waits (seconds) for a child who does nothing, at the very start and later; and how long one showing takes. */
 const HAND_WAIT = [1, 9] as const;
 const HAND_SEC = 2.4;
@@ -97,8 +100,8 @@ export class TidyRenderer implements StageRenderer<Palette> {
   /** The containers of the rounds done, put away at the back. */
   private readonly row = new Row();
   private readonly drag = { on: false, x: 0, y: 0 };
-  /** Where the thing in hand is drawn: it eases to the finger, to the chosen container or to just over its place. */
-  private readonly hand = { id: -1, x: 0, y: 0, r: 30, /** how far it is lifted (0 … 1), and how it leans as it is carried, and swings */ up: 0, lean: 0, swing: 0 };
+  /** Where the thing in hand is drawn: with the finger from its first pixel (`ox`, `oy`: what is left of the way up to it), or on its way to the chosen container or to just over its place. */
+  private readonly hand = { id: -1, x: 0, y: 0, ox: 0, oy: 0, led: false, r: 30, /** how far it is lifted (0 … 1), and how it leans as it is carried, and swings */ up: 0, lean: 0, swing: 0 };
   private lastDraw = 0;
   /** How long nothing has been done (seconds), and what it was that was done last. */
   private waited = 0;
@@ -296,18 +299,18 @@ export class TidyRenderer implements StageRenderer<Palette> {
     return best;
   }
 
-  /** The container under a point of the box (its number, or -1): its own column, from a little over its rim to the screen's bottom. */
-  binAt(s: GameState, x: number, y: number): number {
+  /** The container under a point of the box (its number, or -1): its own column, from a little over its rim (`over`, in cells) to the screen's bottom. */
+  binAt(s: GameState, x: number, y: number, over = 0.2): number {
     this.lay(s);
-    if (y < this.binBase - this.binH - this.cell * 0.2) return -1;
+    if (y < this.binBase - this.binH - this.cell * over) return -1;
     for (let i = 0; i < s.bins.length; i++) if (Math.abs(x - this.binCx(i)) <= (this.binW + this.binGap) / 2) return i;
     return -1;
   }
 
-  /** The container a dragged thing is over: where the thing is drawn (a little above the finger), or else the finger itself. */
+  /** The container a dragged thing is over: where the thing is drawn (a little above the finger), or else the finger itself, held a little too high. */
   binUnder(s: GameState, x: number, y: number): number {
     const lifted = this.binAt(s, x, y - this.lift());
-    return lifted >= 0 ? lifted : this.binAt(s, x, y);
+    return lifted >= 0 ? lifted : this.binAt(s, x, y, 0.6);
   }
 
   private lift(): number { return Math.max(26, this.hand.r * 1.1); }
@@ -357,7 +360,7 @@ export class TidyRenderer implements StageRenderer<Palette> {
           // (one that was still on its way back is taken where it was)
           const m = this.moveOf(e.id);
           this.hand.id = e.id; this.hand.x = m ? m.x : this.px; this.hand.y = m ? m.y : this.py; this.hand.r = this.radius(s, t);
-          this.hand.up = this.hand.lean = this.hand.swing = 0;
+          this.hand.up = this.hand.lean = this.hand.swing = 0; this.hand.led = false;
           if (m) m.on = false;
         }
       } else if (e.type === 'down') {
@@ -863,16 +866,24 @@ export class TidyRenderer implements StageRenderer<Palette> {
     if (!t) { hand.id = -1; return; }
     this.place(s, t, alpha);
     const r = hand.r = this.radius(s, t);
-    if (hand.id !== t.id) { hand.id = t.id; hand.x = this.px; hand.y = this.py; }
+    if (hand.id !== t.id) { hand.id = t.id; hand.led = false; hand.x = this.px; hand.y = this.py; }
     let tx = this.px;
     let ty = this.py - r * 0.45 - 6;
     if (this.drag.on) { tx = this.drag.x; ty = this.drag.y - this.lift(); }
     else if (s.over >= 0 && s.over < s.bins.length) { tx = this.binCx(s.over); ty = this.binBase - this.binH * this.binScale(s.bins[s.over]) - r * 1.3 - 4; }
     const still = this.reducedMotion;
-    const k = still ? 1 : 1 - Math.exp(-dt * (this.drag.on ? 60 : 15));
     const x0 = hand.x;
-    hand.x += (tx - hand.x) * k;
-    hand.y += (ty - hand.y) * k;
+    if (this.drag.on) {
+      if (!hand.led) { hand.led = true; hand.ox = hand.x - tx; hand.oy = hand.y - ty; }
+      const rest = still ? 0 : Math.exp(-dt * RISE);
+      hand.ox *= rest; hand.oy *= rest;
+      hand.x = tx + hand.ox; hand.y = ty + hand.oy;
+    } else {
+      const k = still ? 1 : 1 - Math.exp(-dt * 15);
+      hand.led = false;
+      hand.x += (tx - hand.x) * k;
+      hand.y += (ty - hand.y) * k;
+    }
     // it comes up under the hand, leans back as it is carried and swings upright when the hand rests
     if (still) { hand.up = 1; hand.lean = 0; } else if (dt > 0) {
       hand.up += (1 - hand.up) * (1 - Math.exp(-dt * 18));

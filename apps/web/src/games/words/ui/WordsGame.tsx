@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Leaf, Lightbulb, ShoppingBag, Shuffle, Volume2 } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
@@ -133,6 +133,10 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const hush = () => { if (toldNow.current) { toldNow.current = 0; setTold(null); } };
   const hand = useRef(new Hand());
   const fingers = useRef(new Fingers());
+  /** The finger that the hand follows. */
+  const drawing = useRef(-1);
+  /** The other thumb, down while the first rests on its letter. */
+  const beside = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
   // the autopilot of the dev tools is fetched when it is asked for
   const bot = useRef<((s: GameState) => void) | null>(null);
   const { autopilot } = props;
@@ -257,12 +261,13 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const { phase, hud, outcome } = game;
   const open = phase === 'playing' || phase === 'countdown';
   useEffect(() => { setReading(phase === 'playing'); }, [phase]);
-  useEffect(() => { if (!open) { hand.current.drop(game.state(), renderer.current); fingers.current.clear(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!open) { hand.current.drop(game.state(), renderer.current); fingers.current.clear(); beside.current = null; } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     capture(e);
-    if (!fingers.current.press(e)) return;
+    if (!fingers.current.press(e)) { beside.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp }; return; }
+    drawing.current = e.pointerId;
     const s = game.state(); const r = renderer.current;
     if (!s || !r || !game.armed()) return;
     sound.unlock();
@@ -280,19 +285,28 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     clear(s);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!fingers.current.move(e)) return;
+    const f = fingers.current.move(e);
+    if (!f) return;
     const s = game.state(); const r = renderer.current;
     if (!s || !r || !game.armed()) return;
     const box = e.currentTarget.getBoundingClientRect();
+    // (the finger that had the letters only rested: this one draws from where it came down, not from that one's place)
+    if (drawing.current !== e.pointerId) { drawing.current = e.pointerId; beside.current = null; hand.current.press(s, r, f.x - box.left, f.y - box.top); }
     const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const q of all) hand.current.move(s, r, q.clientX - box.left, q.clientY - box.top);
     const { x, y } = boardPoint(e);
     hand.current.move(s, r, x, y);
   };
   const letGo = (e: PointerEvent<HTMLDivElement>) => {
-    if (!fingers.current.lift(e)) return;
+    // (two thumbs touch the letters in turn, one down before the other is up: both letters count)
+    const had = fingers.current.lift(e);
+    const two = beside.current?.id === e.pointerId ? beside.current : null;
+    if (two) beside.current = null;
+    const other = !!two && e.type === 'pointerup' && wobbled(two, e) && !hand.current.drawing;
     const s = game.state(); const r = renderer.current;
     if (!s || !r) return;
+    if (other && game.armed()) { const { x, y } = boardPoint(e); hand.current.beside(s, r, x, y); }
+    if (!had) return;
     if (e.type === 'pointerup' && game.armed()) hand.current.lift(s, r); else hand.current.drop(s, r);
   };
   const act = (f: (s: GameState) => void) => () => { const s = game.state(); if (s && game.armed()) { sound.unlock(); f(s); } };

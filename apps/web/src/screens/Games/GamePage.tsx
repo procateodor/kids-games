@@ -6,12 +6,13 @@ import { Button, Character, cn, formatCount, Dialog, DialogBody, DialogContent, 
 import type { Locale } from '@poiana/shared';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
-import { GAMES_PATH, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
+import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
+import { FROM_PAGE, forgetLeft, leftFor, type Left } from '@/screens/Play/left';
 import { GamesFrame } from './Frame';
 import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
@@ -108,14 +109,17 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const navigate = useNavigate();
   const s = GAMES_STRINGS[locale];
   const p = gameProgress(data, game, module);
-  const play = (d: Difficulty) => navigate(playEndlessPath(game.slug, d));
+  const play = (d: Difficulty) => navigate(playEndlessPath(game.slug, d), { state: FROM_PAGE });
   // back from an endless run: at which pace; or from a level, by a key of the game's own
-  const from = useLocation().state as { endless?: Difficulty; level?: string } | null;
+  // (told beside the trail when the way out was a step back: Play/left.ts)
+  const state = useLocation().state as Left | null;
+  const [from] = useState(() => leftFor(gamePath(game.slug)) ?? state);
+  useEffect(forgetLeft, []);
   const pace = module.endless?.difficulties.find((d) => d.id === from?.endless)?.id;
   // the browser's back and forward, to a page of this visit: it stands where it was left, and the browser sees to that
   // (but a level just won is brought into sight that way too: its sign pops, and the cards over the path may have grown)
   const how = useNavigationType();
-  const [returned] = useState(() => how === 'POP' && lastShown.has(game.id));
+  const [returned] = useState(() => how === 'POP' && from === state && lastShown.has(game.id));
   const units = useRef<Array<HTMLDivElement | null>>([]);
   const banner = useRef<HTMLDivElement>(null);
   const unit = useUnitInView(units, banner);
@@ -251,7 +255,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
               levelText={(i, n) => `${levels[i - 1]?.boss ? s.boss : s.level(i, n)} · ${levels[i - 1]?.goal[locale] ?? ''}`}
               pinnedTop={pinnedBottom}
               pinnedBottom={tabBar}
-              onStart={(id) => navigate(playLevelPath(game.slug, id))}
+              onStart={(id) => navigate(playLevelPath(game.slug, id), { state: FROM_PAGE })}
             />
             </div>
           );
