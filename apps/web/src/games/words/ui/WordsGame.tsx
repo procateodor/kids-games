@@ -154,7 +154,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
     feasted: true, // (the last picture has jumped, the friend has danced)
-    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed, { has: (w) => w in clues && pictureOf(w, locale) === w }), book.lex),
+    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals, props.help) : configForEndless(difficulty, locale, seed, { has: (w) => w in clues && pictureOf(w, locale) === w }), book.lex),
     stepMs: STEP_MS,
     tick: (s) => {
       s.swift = still;
@@ -350,7 +350,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
-          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
+          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves + (props.help ?? 0), level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(

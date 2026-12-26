@@ -73,6 +73,12 @@ describe('a line on the board', () => {
     expect(s.leaves).toBe(s.cfg.leaves);
   });
 
+  it('a level lost before has a leaf more for each loss, and its star is no easier (D-275)', () => {
+    const [first, third] = [level('u8-1', 'ro', 3, 0), level('u8-1', 'ro', 3, 2)];
+    expect(third.leaves).toBe(first.leaves + 2);
+    expect(third.cfg.misses).toBe(first.cfg.misses);
+  });
+
   it('a try that finds nothing costs one leaf, the same again costs none, two letters cost none, and a word grows one back', () => {
     const s = four();
     say(s, 'aes'); say(s, 'aes'); say(s, 'ec');
