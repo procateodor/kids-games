@@ -212,6 +212,9 @@
 - **Kinder and clearer words (D-248).** A lost level is told in three ways in turn. Peticele and Goana use simpler words. Cămara says „Etichete noi!” only when the labels are new.
 - **Whose game is it? (D-248)** Where several children share a device, a game paused for half an hour shows the face and name of the child who began it. „Gata pe azi” ends with a goodbye.
 - **Fixed (D-248).** „Vrei sunet?” no longer looks answered before it is. No black frame appears round a friend touched at the picnic. The browser's back key keeps the place on a game's page.
+- **Fixed: the profile page.** The colours of the wardrobe no longer show at both sides of the character as the page scrolls under it.
+- **On an iPhone or iPad (D-252).** The games' voice is heard from the first press of a visit. Pulling down from a game's bar no longer moves the page. Pictures are painted again after another app was in use.
+- **After more play-testing (D-250).** A finger already on a patch when Peticele begins carries it. Trosc's stars and free tables say what they mean. Long names fit the tiles of a won level on the narrowest phones.
 
 ## v0.1.0-prototype (2026-12-11)
 
