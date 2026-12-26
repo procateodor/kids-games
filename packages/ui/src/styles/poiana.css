@@ -369,6 +369,9 @@
   border-bottom-width: 4px;
 }
 
+/* (the scroll lock's measure, set on the body: read by nothing here, and inherited by every element of the page) */
+@property --removed-body-scroll-bar-size { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
 @layer base {
   /* Scoped to [data-ui] (D-127): the runbook sets it on <html>; the app sets it on the parts built with the library, so
      these rules never reach its older screens. */
@@ -389,6 +392,11 @@
   [data-ui] :is(h1, h2, h3, h4) { color: var(--heading); font-weight: 800; font-family: var(--font-heading); }
   /* no word left alone on a text's last line, where the browser can see to it */
   [data-ui] :where(p, li, dd, h1, h2, h3, h4) { text-wrap: pretty; }
+  /* A sheet or a dialog opens with a veil over the whole page, so nothing under it can be pressed. The library beneath also
+     takes the pointer from the body, a value every element inherits: the browser worked out the whole page's styles again
+     before the panel's first frame, and the hub's sheet came a quarter of a second later on a slow phone (D-276). Under a
+     veil it is not needed; a menu or a popover has none and keeps it. What hides the page from a screen reader stays. */
+  body:has(> [data-slot$='-overlay']) { pointer-events: auto !important; }
   /* everything clickable shows the hand (Tailwind v4 leaves buttons on the default arrow); disabled shows "not allowed" */
   [data-ui] :where(button, [role='button'], [role='option'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='tab'],
     [role='switch'], [role='checkbox'], [role='radio'], [role='slider'], [role='combobox'], summary, select, label[for], a[href], [cmdk-item]) {

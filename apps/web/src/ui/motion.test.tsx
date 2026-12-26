@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
-import { Checkbox, DailyQuestCard, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem, flyTo } from '@poiana/ui';
+import type { ReactElement } from 'react';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, Checkbox, DailyQuestCard, Dialog, DialogContent, DialogTitle, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem, Sheet, SheetContent, SheetTitle, flyTo } from '@poiana/ui';
 
 /*
  * The app's micro motion (D-180) in the library: what it must keep whatever the motion does. The bar's fill glides by
@@ -135,6 +136,25 @@ describe('flyTo', () => {
     }
     from.remove();
     to.remove();
+  });
+});
+
+describe('a sheet or a dialog over the page', () => {
+  // `body:has(> [data-slot$='-overlay'])` (poiana.css) spares the whole page a new reckoning of its styles as one opens: it holds
+  // only while the veil lies straight in the body, and what hides the page from a screen reader stays
+  it('lays its veil straight in the body, and hides the page from a screen reader (D-276)', () => {
+    const veiled = () => document.querySelectorAll("body > [data-slot$='-overlay']").length;
+    const page = (open: ReactElement) => render(<><main>the page</main>{open}</>);
+    for (const open of [
+      <Sheet key="s" open><SheetContent aria-describedby={undefined}><SheetTitle>a</SheetTitle></SheetContent></Sheet>,
+      <Dialog key="d" open><DialogContent aria-describedby={undefined}><DialogTitle>a</DialogTitle></DialogContent></Dialog>,
+      <AlertDialog key="a" open><AlertDialogContent><AlertDialogTitle>a</AlertDialogTitle><AlertDialogDescription>b</AlertDialogDescription></AlertDialogContent></AlertDialog>,
+    ]) {
+      const { unmount } = page(open);
+      expect(veiled()).toBe(1);
+      expect(screen.queryByRole('main')).toBeNull();
+      unmount();
+    }
   });
 });
 
