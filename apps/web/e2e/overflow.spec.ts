@@ -407,6 +407,31 @@ test('the English landing on the smallest phone with text twice as large', async
   })).toBe(true);
 });
 
+// („Autostrada” ran past a phone's edge: only the page of a game with a short name was looked at)
+for (const [locale, paths] of [['ro', ['autostrada', 'stropii', 'paznicii', 'turnirul', 'perechile']], ['en', ['turnirul', 'paznicii', 'cosurile']]] as const) {
+  test(`the games with the longest names on phones with text twice as large, ${locale}`, async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await seed(page, locale);
+    for (const path of paths) {
+      for (const width of [390, 320]) {
+        await test.step(`${path} ${width}`, async () => {
+          await page.setViewportSize({ width, height: 700 });
+          await page.goto(`/jocuri/${path}/`);
+          await expect(page.locator('#game-title')).toBeVisible();
+          await page.waitForTimeout(400);
+          expect(await textOverflows(page)).toEqual([]);
+          expect(await page.locator('#game-title').evaluate((h) => {
+            const words = document.createRange();
+            words.selectNodeContents(h);
+            return Math.max(...[...words.getClientRects()].map((r) => r.right)) - innerWidth;
+          })).toBeLessThanOrEqual(-8);
+        });
+      }
+    }
+  });
+}
+
 for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`text twice as large, ${w}×${h}`, () => {
     test.use({ viewport: { width: w, height: h } });

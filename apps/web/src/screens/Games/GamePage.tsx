@@ -133,7 +133,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       asideTop={module.endless && <><EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" /><DuoCard game={game} locale={locale} still={still} className="max-lg:hidden" /></>}>
       <header className="grid gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
+          {/* (with enlarged text a long name keeps to the screen instead of growing past it) */}
+          <h1 id="game-title" tabIndex={-1} className="min-w-0 text-[length:min(var(--text-display),14vw)] leading-[1.1] font-black text-heading outline-none">{title}</h1>
           {fresh && activityOf(data, game.id) === 0 && <Pill tone="new" large>{s.meet.new}</Pill>}
         </div>
         {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{whole(finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels)}</p>}
@@ -155,7 +156,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       {Camp && <Camp locale={locale} />}
       {/* a game with looks shows what its stars have won and what comes next, to try on here as in its start panel (D-183) */}
       {prizes && <PrizeCard gameId={game.id} prizes={prizes} locale={locale} />}
-      <div className="grid gap-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
         {/* on a phone and a tablet it pins at the very top (the counters scroll away, D-153) and, once pinned, grows
             into a bar from edge to edge with square corners, as the page's own bar is (D-161): its sides and the gap
@@ -169,7 +170,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
           title={shown.title[locale]}
           tone={shown.tone}
           leading={(
-            <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-black/10 transition-[background-color,scale] duration-150 hover:bg-black/20 active:scale-92 active:duration-75 [&_svg]:size-6 [&_svg]:stroke-[3]">
+            <Link to={GAMES_PATH} aria-label={s.game.back} data-pad-back="" className="relative grid size-11 max-[19rem]:size-[48px] shrink-0 place-items-center rounded-xl bg-black/10 transition-[background-color,scale] duration-150 hover:bg-black/20 active:scale-92 active:duration-75 [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
           )}

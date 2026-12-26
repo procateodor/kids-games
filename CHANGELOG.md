@@ -207,6 +207,7 @@
 - **„În doi”, both as themselves (D-245).** Brothers and sisters who share a device each play as their own character, and the one who waits can cheer while the other is steering.
 - **Whose turn, on a tablet left on a result too (D-244).** A tablet left on a game's result asks „Cine se joacă?” when it wakes or at the first press, so the next child's games no longer go to the one before; a child chosen in another tab is followed here too; in class mode „În doi” offers only the friends.
 - **Everything a child touches first answers (D-247).** The moving picture on a game's page leads to its big key; a press during 3-2-1 is felt, and a turn asked for then is not lost; placed pieces, the garden and the crowd like to be touched; Stropii's shut gate knocks; and on small screens the turn bar, the counts and words like „bate-ți” stay whole.
+- With text twice as large on a phone, a game with a long name („Autostrada”) keeps its title and its unit's header on the screen.
 
 ## v0.1.0-prototype (2026-12-11)
 
