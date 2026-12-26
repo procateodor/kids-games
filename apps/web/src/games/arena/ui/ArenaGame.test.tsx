@@ -11,6 +11,7 @@ import { LEVELS, configFromLevel, limitOf } from '../engine/levels';
 import type * as LevelsModule from '../engine/levels';
 import { EMPTY_SAVE, cornerOf, fullStats, levelOfSave, pointsLeft, readSave, type Save } from '../engine/save';
 import { ARENA_LAYOUT, ARENA_LEVELS, arenaModule } from '../index';
+import { ArenaRenderer } from '../render/renderer';
 import { ArenaGame, helps } from './ArenaGame';
 import { PLACES } from './MoveTray';
 
@@ -242,6 +243,11 @@ describe('ArenaGame', () => {
     vi.useFakeTimers();
     keep({ coins, ...(level ? { xp: xpForLevel(level) } : {}) });
     const onFinish = vi.fn();
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const top = this.hasAttribute('data-tray') ? 300 : 0;
+      return { x: 0, y: top, left: 0, top, right: 390, bottom: 600, width: 390, height: 600 - top, toJSON: () => ({}) };
+    });
+    const room = vi.spyOn(ArenaRenderer.prototype, 'setTray');
     // a brand-new champion against the last league's champion, only ever resting
     render(<ArenaGame mode="adventure" levelId="u12-8" locale="ro" seed={2} onExit={() => {}} onFinish={onFinish} />);
     expect(screen.getByText(/^Mișcarea campionului: /)).toBeInTheDocument();
@@ -256,6 +262,10 @@ describe('ArenaGame', () => {
     expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
     expect(screen.getByText((words) => words.endsWith(`Data viitoare publicul te susține (+15% la fiecare șansă) și îți împrumută putere.${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+    // (the tray is gone; the log has not fallen into its place)
+    expect(document.querySelector('[data-tray]:not([data-leaving])')).toBeNull();
+    expect(room.mock.lastCall).toEqual([300, 0]);
+    rect.mockRestore(); room.mockRestore();
     const save = kept();
     expect(save.coins).toBe(coins);
     // (what waits in the camp can be taken right there)
