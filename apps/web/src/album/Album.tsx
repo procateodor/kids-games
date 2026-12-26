@@ -59,7 +59,7 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
           <Button variant="quiet" size="icon" aria-label={w.before} title={w.before} data-turn="-1" onClick={() => turn(at - 1)}><ChevronLeft aria-hidden /></Button>
           <div className="grid min-w-0 justify-items-center text-center max-[19rem]:order-first max-[19rem]:col-span-full" aria-live="polite">
             <h3 className="min-w-0 max-w-full text-h3 leading-tight font-black text-heading">
-              <Link to={gamePath(game.slug)} className="inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline max-[19rem]:flex-wrap max-[19rem]:justify-center"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
+              <Link to={gamePath(game.slug)} className="inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline max-[19rem]:flex-wrap max-[19rem]:justify-center max-[19rem]:py-1"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
             </h3>
             <p className={cn('text-small font-extrabold tabular-nums', n === of ? 'text-warning-text' : 'text-muted-foreground')}>{n === of ? w.full : `${n}/${of}`}</p>
           </div>
