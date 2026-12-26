@@ -38,6 +38,30 @@ const Flower = ({ hue, k = 1 }: { hue: string; k?: number }) => (
 
 const Eye = ({ x, y, r = 1.1 }: { x: number; y: number; r?: number }) => <circle cx={x} cy={y} r={r} fill="#1d1a22" />;
 
+type Where = { x: number; y?: number };
+const Duckling = ({ x, y = 0 }: Where) => (
+  <g transform={`translate(${x} ${y})`}><path d="M-5-3c0-2 3-3 5-2 2 0 3 0 4-2 1 5-1 7-4 7-3 0-5-1-5-3z" fill="#ffe14a" /><circle cx="-3" cy="-7.500" r="3.200" fill="#ffe14a" /><circle cx="-4" cy="-8" r=".8" fill="#1d1a22" /><path d="M-6-7.500l-3 .8 3 .9z" fill="#ff8a1f" /></g>
+);
+const Bird = ({ x, y = 0, hue, way = 1 }: Where & { hue: string; way?: 1 | -1 }) => (
+  <g transform={`translate(${x} ${y}) scale(${way} 1)`}><path d="M-5-5l-6-3 2 6z" fill={hue} /><ellipse cx="0" cy="-5" rx="6" ry="5" fill={hue} /><ellipse cx="1.500" cy="-3.500" rx="3.500" ry="2.800" fill="#fff" /><circle cx="3" cy="-6.500" r="1" fill="#1d1a22" /><path d="M5.500-6l3.500 1-3.500 1z" fill="#ffc800" /></g>
+);
+const PondDuck = () => (
+  <g>
+    <path d="M-17-10c0-5 5-6 9-5 3-1 6-1 8-4 1 9-3 13-9 13-5 0-8-1-8-4z" fill="#ffd21a" />
+    <circle cx="-13" cy="-18" r="5.600" fill="#ffd21a" /><circle cx="-14.500" cy="-19" r="1.200" fill="#1d1a22" /><path d="M-18-18l-5 1.300 5 1.500z" fill="#ff8a1f" />
+  </g>
+);
+/** The engine and the wagon behind it. */
+const Engine = () => (
+  <>
+    <rect x="-22" y="-14" width="19" height="11" rx="2.500" fill="#4fb22a" /><circle cx="-12.500" cy="-15" r="4" fill="#c07f41" />
+    <path d="M0-3v-19h13v8h12c3 0 4 3 4 6v5z" fill="#f0463f" /><rect x="3" y="-19" width="7" height="6" rx="1.500" fill="#cfeaff" /><path d="M20-14v-7h5v7z" fill="#5b6472" />
+    <path d="M-3-6h3" stroke="#5b6472" strokeWidth="2" />
+    {[-17, -8, 6, 15, 24].map((x) => <circle key={x} cx={x} cy="-2.500" r="3" fill="#39414d" />)}
+  </>
+);
+const KiteSail = () => <><path d="M0-34L13-15 0 0-13-15z" fill="#ff5c8a" /><path d="M0-34L13-15H-13z" fill="#ff8fb0" /><path d="M0-34V0M-13-15H13" stroke="#fff" strokeWidth="1.400" /></>;
+
 const ART: Record<ThingId, () => ReactNode> = {
   flowers: () => <><g transform="translate(-9 0)"><Flower hue="#ff5c5c" k={1.5} /></g><g transform="translate(1 1)"><Flower hue="#ffffff" k={1.8} /></g><g transform="translate(11 0)"><Flower hue="#b36bff" k={1.4} /></g></>,
   mushroom: () => (
@@ -61,17 +85,14 @@ const ART: Record<ThingId, () => ReactNode> = {
       <ellipse cx="0" cy="-6" rx="42" ry="11.500" fill="#4db8f2" />
       <ellipse cx="-6" cy="-8.500" rx="27" ry="5" fill="#86d3fa" />
       <ellipse cx="25" cy="-3" rx="7" ry="2.600" fill="#58b92b" /><circle cx="26" cy="-5" r="2.600" fill="#ff9fc4" />
-      <g>
-        <path d="M-17-10c0-5 5-6 9-5 3-1 6-1 8-4 1 9-3 13-9 13-5 0-8-1-8-4z" fill="#ffd21a" />
-        <circle cx="-13" cy="-18" r="5.600" fill="#ffd21a" /><circle cx="-14.500" cy="-19" r="1.200" fill="#1d1a22" /><path d="M-18-18l-5 1.300 5 1.500z" fill="#ff8a1f" />
-      </g>
+      <PondDuck />
     </>
   ),
   kite: () => (
     <g>
       <path d="M0 0c-6 12 6 18-2 30s4 16-3 26" fill="none" stroke="#fff" strokeWidth="1.300" />
       <path d="M-4 12l-5-3v6zM-4 12l5-3v6zM-1 30l-5-3v6zM-1 30l5-3v6z" fill="#ffd21a" />
-      <path d="M0-34L13-15 0 0-13-15z" fill="#ff5c8a" /><path d="M0-34L13-15H-13z" fill="#ff8fb0" /><path d="M0-34V0M-13-15H13" stroke="#fff" strokeWidth="1.400" />
+      <KiteSail />
     </g>
   ),
   bench: () => (
@@ -154,11 +175,9 @@ const ART: Record<ThingId, () => ReactNode> = {
   ),
   train: () => (
     <>
-      <g fill="#ffd21a"><rect x="-44" y="-14" width="19" height="11" rx="2.500" /></g><rect x="-22" y="-14" width="19" height="11" rx="2.500" fill="#4fb22a" />
-      <circle cx="-34.500" cy="-15" r="4" fill="#f0d9b8" /><circle cx="-12.500" cy="-15" r="4" fill="#c07f41" />
-      <path d="M0-3v-19h13v8h12c3 0 4 3 4 6v5z" fill="#f0463f" /><rect x="3" y="-19" width="7" height="6" rx="1.500" fill="#cfeaff" /><path d="M20-14v-7h5v7z" fill="#5b6472" />
-      <path d="M-25-6h3M-3-6h3" stroke="#5b6472" strokeWidth="2" />
-      {[-39, -30, -17, -8, 6, 15, 24].map((x) => <circle key={x} cx={x} cy="-2.500" r="3" fill="#39414d" />)}
+      <rect x="-44" y="-14" width="19" height="11" rx="2.500" fill="#ffd21a" /><circle cx="-34.500" cy="-15" r="4" fill="#f0d9b8" />
+      <path d="M-25-6h3" stroke="#5b6472" strokeWidth="2" /><circle cx="-39" cy="-2.500" r="3" fill="#39414d" /><circle cx="-30" cy="-2.500" r="3" fill="#39414d" />
+      <Engine />
     </>
   ),
   treehouse: () => (
@@ -204,18 +223,14 @@ const ART: Record<ThingId, () => ReactNode> = {
       <path d="M-6-13l-1-7 5 3zM6-13l1-7-5 3z" fill="#8a93a3" /><circle cx="0" cy="-13" r="6" fill="#8a93a3" /><Eye x={-2.500} y={-13.500} /><Eye x={2.500} y={-13.500} /><path d="M-1-11.300h2l-1 1.200z" fill="#ff8fb0" />
     </>
   ),
-  ducklings: () => (
-    <>{[-13, 0, 13].map((x) => <g key={x} transform={`translate(${x} 0)`}><path d="M-5-3c0-2 3-3 5-2 2 0 3 0 4-2 1 5-1 7-4 7-3 0-5-1-5-3z" fill="#ffe14a" /><circle cx="-3" cy="-7.500" r="3.200" fill="#ffe14a" /><circle cx="-4" cy="-8" r=".8" fill="#1d1a22" /><path d="M-6-7.500l-3 .8 3 .9z" fill="#ff8a1f" /></g>)}</>
-  ),
+  ducklings: () => <>{[-13, 0, 13].map((x) => <Duckling key={x} x={x} />)}</>,
   puppy: () => (
     <>
       <path d="M8-6c4-2 5-5 4-8" stroke="#c98a4b" strokeWidth="2.800" fill="none" strokeLinecap="round" /><path d="M-7 0v-7c0-3 3-4 8-4s8 2 8 5v6H5v-3h-7v3z" fill="#e3a868" /><circle cx="-7" cy="-13" r="6" fill="#e3a868" /><path d="M-11-17c-4 1-4 7-2 9 2 0 3-5 2-9zM-3-17c4 0 4 6 3 8-3 0-3-5-3-8z" fill="#9a5f2c" />
       <Eye x={-9} y={-13.500} /><Eye x={-4.500} y={-13.500} /><ellipse cx="-7" cy="-10.500" rx="1.600" ry="1.200" fill="#1d1a22" /><path d="M-11-7.500c2 1.500 6 1.500 8 0" stroke="#f0463f" strokeWidth="1.800" fill="none" />
     </>
   ),
-  birds: () => (
-    <>{[[-7, '#3aa5f5', 1], [7, '#ff8f3d', -1]].map(([x, hue, way]) => <g key={x} transform={`translate(${x} 0) scale(${way} 1)`}><path d="M-5-5l-6-3 2 6z" fill={hue as string} /><ellipse cx="0" cy="-5" rx="6" ry="5" fill={hue as string} /><ellipse cx="1.500" cy="-3.500" rx="3.500" ry="2.800" fill="#fff" /><circle cx="3" cy="-6.500" r="1" fill="#1d1a22" /><path d="M5.500-6l3.500 1-3.500 1z" fill="#ffc800" /></g>)}</>
-  ),
+  birds: () => <><Bird x={-7} hue="#3aa5f5" /><Bird x={7} hue="#ff8f3d" way={-1} /></>,
   owl: () => (
     <>
       <path d="M-7-15l-1-5 5 3zM7-15l1-5-5 3z" fill="#8a5a33" /><ellipse cx="0" cy="-9" rx="8" ry="9" fill="#a8693a" /><ellipse cx="0" cy="-5.500" rx="4.800" ry="5" fill="#f0d9b8" /><circle cx="-3.200" cy="-12" r="3.500" fill="#fff" /><circle cx="3.200" cy="-12" r="3.500" fill="#fff" /><Eye x={-3} y={-12} r={1.600} /><Eye x={3} y={-12} r={1.600} /><path d="M-1.300-10h2.600L0-7.500z" fill="#ffb020" />
@@ -331,10 +346,39 @@ const ORDER = (Object.keys(PLACE) as ThingId[]);
 /** What hangs or flies, with the sky behind it. */
 const ALOFT: ReadonlySet<ThingId> = new Set(['kite', 'lights', 'balloon', 'birds', 'cat', 'stork', 'squirrel', 'rooster']);
 
+/**
+ * The things that are wide and low (or long and thin) in the meadow, grouped closer for a tile of their own: in one
+ * square after another the birds were 7 px high and the lights a thread, beside a mushroom of 43 (D-268).
+ */
+const ALONE: Partial<Record<ThingId, { box: readonly [number, number, number, number]; art: () => ReactNode }>> = {
+  birds: { box: [-16, -22, 32, 24], art: () => <><Bird x={-4.500} y={-10} hue="#3aa5f5" /><Bird x={4.500} y={1} hue="#ff8f3d" way={-1} /></> },
+  ducklings: { box: [-16, -21, 30, 23], art: () => <><Duckling x={2} y={-8.500} /><Duckling x={-6} /><Duckling x={9} /></> },
+  train: { box: [-24, -39, 55, 41], art: () => <><Engine /><g fill="#fff"><circle cx="21" cy="-26" r="3" /><circle cx="17" cy="-33" r="4.500" /></g></> },
+  pond: { box: [-29, -26, 58, 36], art: () => (
+    <>
+      <ellipse cx="0" cy="-5" rx="27" ry="13" fill="#4db8f2" /><ellipse cx="-3" cy="-8.500" rx="19" ry="6" fill="#86d3fa" />
+      <ellipse cx="14" cy="1.500" rx="6.500" ry="2.800" fill="#58b92b" /><circle cx="15" cy="-.8" r="2.800" fill="#ff9fc4" />
+      <g transform="translate(9 0)"><PondDuck /></g>
+    </>
+  ) },
+  kite: { box: [-22, -31, 44, 46], art: () => (
+    <>
+      <path d="M0 0c-9 1-4 9-11 9s-3 5-9 5" fill="none" stroke="#f59a2f" strokeWidth="1.800" strokeLinecap="round" />
+      <path d="M-7 7l-5-3v6zM-7 7l5-3v6z" fill="#ffd21a" /><g transform="rotate(35)"><KiteSail /></g>
+    </>
+  ) },
+  lights: { box: [-25, -15, 50, 28], art: () => (
+    <>
+      <path d="M-24-13Q0 17 24-13" fill="none" stroke="#7a5a3a" strokeWidth="1.800" strokeLinecap="round" />
+      {([[-18, -3], [-9.500, 4], [0, 6.500], [9.500, 4], [18, -3]] as const).map(([x, y], i) => <circle key={x} cx={x} cy={y} r="4.400" fill={['#ff5c5c', '#ffd21a', '#3aa5f5', '#58cc02', '#ff5c5c'][i]} />)}
+    </>
+  ) },
+};
+
 /** One of the things alone, in a tile. */
 export function ThingArt({ id, className }: { id: ThingId; className?: string }) {
-  const [x, y, w, h] = PLACE[id].box;
-  return <svg viewBox={`${x} ${y} ${w} ${h}`} className={className} focusable="false" aria-hidden>{ART[id]()}</svg>;
+  const { box: [x, y, w, h], art } = ALONE[id] ?? { box: PLACE[id].box, art: ART[id] };
+  return <svg viewBox={`${x} ${y} ${w} ${h}`} className={className} focusable="false" aria-hidden>{art()}</svg>;
 }
 
 /* ---------- the land ---------- */
