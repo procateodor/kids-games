@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
-import { CircleSlash, Hammer, LifeBuoy, Snail } from 'lucide-react';
+import { CircleSlash, Hammer, LifeBuoy, Magnet, Snail } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -9,7 +9,7 @@ import { onBoard, onButton, useGameSession, useRenderer, useStill } from '../../
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, STEP_MS, applyBoosts, createGame, drop, height, tick } from '../engine/game';
+import { BOOST, BOOSTS, MAGNET, STEP_MS, applyBoosts, createGame, drop, height, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -29,6 +29,7 @@ const KEY_CAPS = [['Space'], ['Enter'], ['↓']] as const;
 const POWER_UI = {
   slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
   double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
+  magnet: { icon: <Magnet aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
   shield: { icon: <LifeBuoy aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
 } as const;
 
@@ -39,6 +40,7 @@ function readHud(s: GameState, t: StackStrings): StandardHudState {
   const powers: Array<{ id: string; left: number }> = [];
   if (s.slowLeft > 0) powers.push({ id: 'slow', left: s.slowLeft / BOOST.slowFloors });
   if (s.doubleLeft > 0) powers.push({ id: 'double', left: s.doubleLeft / BOOST.doubleFloors });
+  if (s.pull > 0) powers.push({ id: 'magnet', left: s.pull / MAGNET.planks });
   if (s.shield > 0) powers.push({ id: 'shield', left: 1 });
   return {
     score: s.score,
@@ -124,6 +126,7 @@ export function StackGame(props: StackGameProps) {
             }
             if (e.grew) { sound.grow(); tell(t.grew); }
             if (e.star) { sound.star(); io.shout(t.starWon, 'gold'); tell(t.starWon); io.cheer(); }
+            if (e.magnet) { sound.magnet(); io.shout(t.power.magnet.name, 'super'); tell(t.magnetWon(MAGNET.planks)); io.cheer(); }
             if (e.kind === 'gift') { sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
             if (e.fresh) {
               sound.fresh();
@@ -150,6 +153,7 @@ export function StackGame(props: StackGameProps) {
           case 'tilt': tell(`${t.tilt[tiltWord(e.tilt)]}.`); break;
           case 'marker': sound.marker(); if (s.cfg.mode === 'adventure' || e.floor % 10) { io.shout(t.floorReached(e.floor), 'info'); tell(t.floorReached(e.floor)); } break;
           case 'milestone': sound.landing(); io.shout(t.brief.landing(e.floor), 'super'); tell(t.landing(e.floor)); io.cheer(); break;
+          case 'feast': sound.feast(); io.shout(t.feast, 'gold'); tell(t.feastSaid); io.cheer(); break;
           case 'gust':
             sound.gust(e.blowing);
             if (e.blowing) tell(t.gustNow, false);

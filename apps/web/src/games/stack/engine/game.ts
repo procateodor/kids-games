@@ -31,13 +31,20 @@ export const BOOST = { slowFloors: 15, slow: 0.65, doubleFloors: 20 } as const;
 export const WIND = { warn: 60, blow: 110, ease: 0.07 } as const;
 /** Endless: a landing every so many floors. */
 export const LANDING_EVERY = 10;
+/**
+ * The horseshoe (D-254): how many planks it draws, and from how far to each side of the middle (a log is too heavy for
+ * it). A wide lane, and an end: for a few planks a hasty tap is a perfect one.
+ */
+export const MAGNET = { planks: 5, reach: 1.3 } as const;
+/** Endless: with every second landing a shower of stars, a few whole planks each with a star on it (D-254). */
+export const FEAST = { every: 20, planks: 5 } as const;
 const SURGE = 0.45;
 const MARGIN = 0.2;
 
 /** The boosts an endless run can start with (D-174). */
 export const BOOSTS: readonly BoostKind[] = ['slow', 'chance', 'double', 'shield'];
 
-const KIND: Record<string, PlankKind> = { p: 'plain', b: 'bonus', g: 'gift', l: 'log' };
+const KIND: Record<string, PlankKind> = { p: 'plain', b: 'bonus', g: 'gift', l: 'log', m: 'magnet' };
 const MOTION: Record<string, Motion> = { s: 'steady', e: 'ease', h: 'pause', v: 'surge' };
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
@@ -77,7 +84,8 @@ function deal(s: GameState, n: number): void {
   const a = rand(s);
   const b = rand(s);
   if (!mix || n % LANDING_EVERY === 0) { s.spec.kind = mix ? 'gift' : 'plain'; s.spec.motion = 'steady'; return; }
-  s.spec.kind = n >= mix.log && a < 0.17 ? 'log' : n >= mix.bonus && a < 0.32 ? 'bonus' : 'plain';
+  if (s.feast > 0) { s.spec.kind = 'bonus'; s.spec.motion = 'steady'; return; }
+  s.spec.kind = n >= mix.log && a < 0.17 ? 'log' : n >= mix.bonus && a < 0.32 ? 'bonus' : n >= mix.magnet && a > 0.92 && s.pull <= 0 ? 'magnet' : 'plain';
   // the plain pace is the commonest; the others join in with height
   const open = 2 + (n >= mix.ease ? 1 : 0) + (n >= mix.pause ? 1 : 0) + (n >= mix.surge ? 1 : 0);
   const pick = Math.floor(b * open) - 2;
@@ -99,7 +107,7 @@ function spawn(s: GameState, fresh: boolean): void {
   const from = cfg.sides === 'left' || n % 2 ? -1 : 1;
   m.kind = s.spec.kind;
   m.motion = s.spec.motion;
-  m.w = m.kind === 'gift' ? cfg.width : m.kind === 'bonus' ? Math.min(s.width, Math.max(1, s.width * BONUS_W)) : s.width;
+  m.w = m.kind === 'gift' ? cfg.width : m.kind === 'bonus' && s.feast <= 0 ? Math.min(s.width, Math.max(1, s.width * BONUS_W)) : s.width;
   m.from = from;
   m.u = from;
   m.dir = -from;
@@ -120,7 +128,7 @@ export function createGame(cfg: GameConfig): GameState {
     width: cfg.start, spec: { kind: 'plain', motion: 'steady' },
     mover: { kind: 'plain', motion: 'steady', w: cfg.start, from: -1, u: -1, dir: 1, hold: 0, t: 0, speed: cfg.speed, x: 0, px: 0 },
     phase: 'moving', wait: 0, input: { drop: false },
-    lives: cfg.lives, spare: 0, shield: 0, slowLeft: 0, doubleLeft: 0,
+    lives: cfg.lives, spare: 0, shield: 0, slowLeft: 0, doubleLeft: 0, pull: 0, feast: 0,
     score: 0, streak: 0, maxStreak: 0, perfects: 0, stars: 0, slips: 0, built: 0, best: 0, rescued: false,
     lean: 0, joint: -1, tilt: 0,
     wind: { dir: 0, warn: 0, blow: 0, next: 0, off: 0 },
@@ -253,6 +261,9 @@ function miss(s: GameState): void {
   events.push({ type: 'miss', x: m.x, side: d.side, left: s.lives, spare });
 }
 
+/** Whether the horseshoe draws the plank now sliding if it is let go here. */
+export const drawn = (s: GameState): boolean => s.pull > 0 && s.mover.kind !== 'log' && Math.abs(s.mover.x - top(s).x) <= MAGNET.reach;
+
 /** The plank reaches the tower: what lies over the plank under it stays, the rest is sawn off. */
 function land(s: GameState): void {
   const { cfg, mover: m } = s;
@@ -262,6 +273,7 @@ function land(s: GameState): void {
   const off = Math.abs(dx);
   const perfect = off <= cfg.perfect;
   const star = m.kind === 'bonus' && off <= cfg.near;
+  const magnet = m.kind === 'magnet' && off <= cfg.near;
   // a bonus plank that wins its star counts as a whole plank would; a perfect drop sits right on the middle
   const whole = star ? s.width : m.w;
   const mid = perfect ? under.x : m.x;
@@ -314,17 +326,21 @@ function land(s: GameState): void {
   if (star) { s.stars++; points += POINTS.star; }
   if (s.doubleLeft > 0) { points *= 2; s.doubleLeft--; }
   if (s.slowLeft > 0) s.slowLeft--;
+  if (s.pull > 0 && m.kind !== 'log') s.pull--;
+  if (magnet) { s.pull = MAGNET.planks; s.powerUpsUsed++; }
+  if (s.feast > 0) s.feast--;
   s.score += points;
   s.built++;
   s.width = w;
   s.floors.push({ x, w, kind, hue: (n - 1) % 6, anchor, perfect: perfect && !fresh, star, at: s.step });
-  events.push({ type: 'land', x, w, floor: n, kind, perfect: perfect && !fresh, streak: s.streak, points, cut, star, grew, fresh, slip: slipped, left: s.lives });
+  events.push({ type: 'land', x, w, floor: n, kind, perfect: perfect && !fresh, streak: s.streak, points, cut, star, magnet, grew, fresh, slip: slipped, left: s.lives });
   if (n > s.best) {
     s.best = n;
     if (n % 5 === 0) events.push({ type: 'marker', floor: n });
     if (cfg.mode === 'endless' && n % LANDING_EVERY === 0) {
       s.score += POINTS.landing;
       events.push({ type: 'milestone', floor: n, bonus: POINTS.landing });
+      if (n % FEAST.every === 0) { s.feast = FEAST.planks; events.push({ type: 'feast' }); }
     }
   }
   s.phase = 'settle';
@@ -374,7 +390,10 @@ export function tick(s: GameState): readonly GameEvent[] {
       moveStep(m, s.cfg.amp);
       m.x = FIELD.mid + s.cfg.amp * across(m) + s.wind.off;
     }
-  } else if (--s.wait <= 0) {
+  } else if (--s.wait > 0) {
+    // the horseshoe draws it in as it falls
+    if (s.phase === 'falling' && drawn(s)) m.x += (top(s).x - m.x) / s.wait;
+  } else {
     if (s.phase === 'falling') land(s);
     else if (s.phase === 'settle' && goalMet(s)) {
       // (first: the last floor asked for, on the last try, is a tower finished)

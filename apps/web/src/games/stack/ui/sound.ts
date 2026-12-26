@@ -22,6 +22,10 @@ export class StackSound extends GameSound {
   }
   grow() { this.tone(392, 0.16, { type: 'sine', to: 784, gain: 0.1, delay: 0.08 }); }
   star() { [988, 1319, 1568].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: 0.05 + i * 0.07, gain: 0.14 })); }
+  /** The horseshoe: a wobbling hum that climbs. */
+  magnet() { [330, 392, 494].forEach((f, i) => { this.tone(f, 0.16, { type: 'triangle', to: f * 1.12, delay: 0.05 + i * 0.11, gain: 0.13 }); this.tone(f * 1.5, 0.12, { type: 'sine', to: f * 1.4, delay: 0.1 + i * 0.11, gain: 0.06 }); }); }
+  /** The shower of stars: small bells coming down. */
+  feast() { [2093, 1760, 1568, 1319, 1175, 1047].forEach((f, i) => this.tone(f, 0.2, { type: 'sine', delay: 0.35 + i * 0.09, gain: 0.08 })); }
   gift() { [440, 554, 659, 880].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.06, gain: 0.13 })); }
   fresh() { [330, 440].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', delay: i * 0.09, gain: 0.12 })); }
   miss() { this.tone(360, 0.34, { type: 'sine', to: 130, gain: 0.16 }); }

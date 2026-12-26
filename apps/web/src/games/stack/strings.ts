@@ -25,6 +25,10 @@ export interface StackStrings extends ShellStrings {
   grew: string;
   starWon: string;
   giftOpened: string;
+  /** The horseshoe won: so many planks are drawn to the middle; and the shower of stars, called and said in full. */
+  magnetWon: (n: number) => string;
+  feast: string;
+  feastSaid: string;
   freshPlank: string;
   missed: string;
   slid: string;
@@ -38,7 +42,7 @@ export interface StackStrings extends ShellStrings {
   /** The same news in a word or two, for the callout beside the score (a phone held sideways has room for little). */
   brief: { fresh: string; slid: string; gust: string; rope: string; gift: string; landing: (n: number) => string };
   lost: Record<LostCause, { title: string; hint: string }>;
-  power: Record<'slow' | 'double' | 'shield', { name: string }>;
+  power: Record<'slow' | 'double' | 'shield' | 'magnet', { name: string }>;
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { streak: string; floors: string };
@@ -77,6 +81,9 @@ export const STRINGS: Record<Locale, StackStrings> = {
     grew: 'Scândura crește!',
     starWon: 'Stea!',
     giftOpened: 'Platformă nouă!',
+    magnetWon: (n) => `Potcoava fermecată! Trage la mijloc următoarele ${roCount(n, 'scândură', 'scânduri')}.`,
+    feast: 'Ploaie de stele!',
+    feastSaid: 'Ploaie de stele! Fiecare scândură aduce o stea.',
     freshPlank: 'Martinel aduce o scândură nouă',
     missed: 'Pe lângă!',
     slid: 'Turnul s-a aplecat prea tare',
@@ -92,7 +99,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       slips: { title: 'Au scăpat prea multe scânduri', hint: 'Nu te grăbi: scândura se tot plimbă. Privește umbra ei pe turn și las-o când umbra îl acoperă.' },
       lean: { title: 'Turnul s-a aplecat prea tare', hint: 'Privește bula din nivelă. Când fuge într-o parte, pune bușteanul următor puțin spre cealaltă.' },
     },
-    power: { slow: { name: 'Scânduri domoale' }, double: { name: 'Puncte duble' }, shield: { name: 'Frânghie' } },
+    power: { slow: { name: 'Scânduri domoale' }, double: { name: 'Puncte duble' }, shield: { name: 'Frânghie' }, magnet: { name: 'Potcoava fermecată' } },
     boost: {
       ...shell.ro.boost,
       slow: { name: 'Scânduri domoale', about: 'Primele 15 scânduri merg mai încet.' },
@@ -140,6 +147,9 @@ export const STRINGS: Record<Locale, StackStrings> = {
     grew: 'The plank grows!',
     starWon: 'A star!',
     giftOpened: 'A new platform!',
+    magnetWon: (n) => `The magic horseshoe! It draws the next ${enCount(n, 'plank', 'planks')} to the middle.`,
+    feast: 'A shower of stars!',
+    feastSaid: 'A shower of stars! Every plank brings one.',
     freshPlank: 'Martinel brings a fresh plank',
     missed: 'Missed!',
     slid: 'The tower leaned too far',
@@ -155,7 +165,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       slips: { title: 'Too many planks got away', hint: 'No hurry: the plank keeps coming back. Watch its shadow on the tower and let go when the shadow covers it.' },
       lean: { title: 'The tower leaned too far', hint: 'Watch the bubble in the level. When it runs to one side, put the next log a little to the other.' },
     },
-    power: { slow: { name: 'Gentle planks' }, double: { name: 'Double points' }, shield: { name: 'Rope' } },
+    power: { slow: { name: 'Gentle planks' }, double: { name: 'Double points' }, shield: { name: 'Rope' }, magnet: { name: 'The magic horseshoe' } },
     boost: {
       ...shell.en.boost,
       slow: { name: 'Gentle planks', about: 'The first 15 planks move slower.' },
