@@ -560,13 +560,15 @@ test('on a small phone the day’s quests and the album stay inside the page, wh
   }
 });
 
-test('on a small phone the games’ names and the badges’ counts are whole', async ({ page }) => {
+test('on a small phone the games’ names and the medals’ counts are whole', async ({ page }) => {
   await seed(page, 'ro');
   await playedBefore(page);
   const lines = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((el) => {
     const r = document.createRange();
     r.selectNodeContents(el);
-    return { words: el.textContent!.trim(), lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size };
+    // (a line starts lower than the one before by most of its height; a number in a box of its own only by a pixel)
+    const tops = [...r.getClientRects()].sort((x, y) => x.top - y.top);
+    return { words: el.textContent!.trim(), lines: tops.filter((x, i) => !i || x.top - tops[i - 1]!.top > x.height / 2).length };
   }));
   await page.goto('/jocuri/');
   for (const width of [390, 375, 360, 320]) {
@@ -575,10 +577,13 @@ test('on a small phone the games’ names and the badges’ counts are whole', a
     expect((await lines('[data-new-game] h2')).filter((x) => !x.words.includes(' ') && x.lines > 1), `${width}`).toEqual([]);
   }
   await page.goto('/jocuri/profil/');
-  await expect(page.locator('[data-slot="achievement"]').first()).toBeVisible();
-  const counts = (await lines('[data-slot="achievement"] .tabular-nums')).filter((x) => x.words.includes('/'));
+  await expect(page.locator('[data-next-medal]')).toBeVisible();
+  const counts = (await lines('[data-next-medal] .tabular-nums')).filter((x) => x.words.includes('/'));
   expect(counts.length).toBeGreaterThan(0);
   expect(counts.filter((x) => x.lines > 1)).toEqual([]);
+  // (and the measure does see a count that breaks)
+  await page.addStyleTag({ content: '[data-next-medal] .tabular-nums > span { width: 1ch; word-break: break-all }' });
+  expect((await lines('[data-next-medal] .tabular-nums')).some((x) => x.lines > 1)).toBe(true);
 });
 
 test('the adults’ pages begin at one height, and the leaf stands level with the way back', async ({ page }) => {

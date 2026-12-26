@@ -5,7 +5,7 @@ export { useGamificationStore, type GamificationStore, type ActionResult } from 
 export { useGamification, gamificationActions, useNow, useGamificationSync } from './hooks';
 export * from './selectors';
 export { applyOutcome, normalize, sanitizeOutcome, type RecordOptions, type SpendResult, type StickerJudge } from './engine';
-export { ACHIEVEMENTS, type AchievementId, type AchievementView } from './achievements';
+export { ACHIEVEMENTS, MATERIALS, tierOf, type AchievementDef, type AchievementId, type AchievementView, type Material } from './achievements';
 export { QUEST_POOL, dailyQuests, type QuestKind, type QuestView } from './quests';
 export { LEAGUE_TIERS, RIVALS, TOP_TIER, type LeagueTier, type LeagueRow, type LeagueZone, type RivalId, type RivalAnimal } from './league';
 export { PAGE_STICKERS, fullPages, gameRecord, levelStatus, nextLevel, starsOf } from './records';

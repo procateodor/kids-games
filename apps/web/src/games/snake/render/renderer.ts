@@ -703,7 +703,9 @@ export class SnakeRenderer {
     if (since >= 0) this.push(s, since);
 
     const half = cell * 0.37;
-    const ghost = s.power.ghost > 0;
+    // what a power shows ends with the run, as its chip in the band does
+    const live = s.status === 'playing';
+    const ghost = live && s.power.ghost > 0;
     // a power that is about to end says so: what shows it fades in and out in its last second and a half
     const ending = (until: number) => (until - s.timeMs < 1500 ? 0.7 + 0.3 * Math.cos(((until - s.timeMs) / 500) * TAU) : 1);
     const won = s.status === 'won';
@@ -826,7 +828,7 @@ export class SnakeRenderer {
     ctx.globalAlpha = 1;
 
     // power-up auras round the head
-    if (s.power.magnet) {
+    if (live && s.power.magnet) {
       ctx.strokeStyle = this.pal.power.magnet;
       ctx.globalAlpha = 0.34 * ending(s.power.magnet);
       ctx.lineWidth = Math.max(2, cell * 0.07);
@@ -836,7 +838,7 @@ export class SnakeRenderer {
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
-    if (s.power.shield) {
+    if (live && s.power.shield) {
       const r = cell * (0.74 + (still ? 0 : Math.sin(now / 180) * 0.03));
       const on = ending(s.power.shield);
       ctx.fillStyle = this.pal.shield;
@@ -853,8 +855,8 @@ export class SnakeRenderer {
       ctx.beginPath(); ctx.arc(hx, hy, r * 0.8, Math.PI * 1.1, Math.PI * 1.4); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    if (s.power.double && !still && this.rand() < dt * 10) this.burst(hx, hy, this.pal.gold, 1, 1.5, 0.07);
-    if (s.power.slow && !still && this.rand() < dt * 6) this.burst(hx, hy, this.pal.power.slow, 1, 0.8, 0.06);
+    if (live && s.power.double && !still && this.rand() < dt * 10) this.burst(hx, hy, this.pal.gold, 1, 1.5, 0.07);
+    if (live && s.power.slow && !still && this.rand() < dt * 6) this.burst(hx, hy, this.pal.power.slow, 1, 0.8, 0.06);
     ctx.restore();
 
     if (crashed) this.drawDaze(hx, hy, now);

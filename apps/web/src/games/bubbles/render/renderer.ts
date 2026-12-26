@@ -267,8 +267,9 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const low = lowestRow(s.grid) + s.ceiling;
     const endless = s.cfg.mode === 'endless';
 
-    // the line the cluster must not reach: shown where a ceiling comes down or rows come in, and whenever the cluster hangs low
-    if (endless || s.cfg.sinkEvery > 0 || low >= LIMIT_ROW - 4) {
+    // the line the cluster must not reach: shown where a ceiling comes down or rows come in, and whenever the cluster hangs
+    // low; a pond won has nothing left to come down
+    if (s.status !== 'won' && (endless || s.cfg.sinkEvery > 0 || low >= LIMIT_ROW - 4)) {
       const near = low >= LIMIT_ROW - 3;
       ctx.strokeStyle = pal.danger;
       ctx.globalAlpha = near ? 0.6 + (still ? 0 : 0.25 * Math.sin(now / 220)) : 0.35;

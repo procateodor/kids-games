@@ -78,6 +78,8 @@ export class CloudRenderer {
   /** How far the screen goes past the box (D-177): the sky and the grass are drawn on into it, nothing is played there. */
   private bleed: Bleed = NO_BLEED;
   private get bleeds() { const b = this.bleed; return b.top + b.right + b.bottom + b.left > 0; }
+  /** Room the ground's and the sky's fills keep past the screen's edges, so a shake never shows an end to them (none in the box, whose clip hides it). */
+  private get slack() { return this.bleeds ? this.cell : 0; }
   /** What is on screen, in the box's own coordinates: from x0, y0 (≤ 0) to x1, y1 (≥ the box's width and height). */
   private get x0() { return -this.bleed.left; }
   private get x1() { return this.cssW + this.bleed.right; }
@@ -385,7 +387,9 @@ export class CloudRenderer {
 
     const ground = this.sy(SKY);
     const see = this.seen;
-    see.x0 = this.x0; see.x1 = this.x1; see.y0 = this.y0; see.y1 = this.y1; see.cell = cell; see.t = this.reducedMotion ? 0 : now / 1000;
+    // (a little past each edge: the shake of a crash showed the end of the grass, and the sky beyond it)
+    const past = this.slack;
+    see.x0 = this.x0 - past; see.x1 = this.x1 + past; see.y0 = this.y0 - past; see.y1 = this.y1 + past; see.cell = cell; see.t = this.reducedMotion ? 0 : now / 1000;
     this.foliage.use(GATE_LEN * cell, this.dpr, pal);
     this.drawFar(ground, this.reducedMotion ? 0 : now / 1000);
 
@@ -578,11 +582,12 @@ export class CloudRenderer {
   private drawDusk() {
     const { ctx, pal } = this;
     const n = pal.dusk.length;
+    const past = this.slack;
     const each = Math.ceil(this.sy(SKY) / (n || 1));
     for (let i = 1; i < n; i++) {
       ctx.fillStyle = pal.dusk[i]!;
       // (the last goes on to the screen's foot)
-      ctx.fillRect(this.x0, i * each, this.x1 - this.x0, i < n - 1 ? each + 1 : this.y1 - i * each);
+      ctx.fillRect(this.x0 - past, i * each, this.x1 - this.x0 + past * 2, i < n - 1 ? each + 1 : this.y1 + past - i * each);
     }
   }
 
@@ -808,10 +813,10 @@ export class CloudRenderer {
       }
     }
 
-    // the power-ups he carries: a ring each, emptying as the time goes
+    // the power-ups he carries while the run lasts: a ring each, emptying as the time goes
     let ring = R * 1.45;
     for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
-      if (!powerOn(s, p)) continue;
+      if (!live || !powerOn(s, p)) continue;
       const left = powerLeft(s, p);
       ctx.lineWidth = Math.max(2.5, cell * 0.07);
       ctx.lineCap = 'round';

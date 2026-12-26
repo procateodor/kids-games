@@ -128,6 +128,21 @@ describe('the pond’s picture', () => {
     expect(dots('short', true)).toEqual(full);
   });
 
+  it('draws the line the bubbles must not reach while there is something to reach it, not over a pond won', () => {
+    const { r, calls } = make();
+    r.resize(390, 600, 1);
+    const s = createGame(configFromLevel(levelById('u3-3')!));
+    const dashes = () => { const from = calls.length; r.draw(s, 1, 1000); return count(calls.slice(from), 'setLineDash'); };
+    s.cfg.sinkEvery = 5;
+    const running = dashes();
+    s.status = 'lost';
+    const lost = dashes();
+    s.status = 'won';
+    expect(dashes()).toBe(0);
+    expect(lost).toBeGreaterThan(0);
+    expect(running).toBeGreaterThan(0);
+  });
+
   it('writes nothing on the pond but the points', () => {
     const { r, calls } = make();
     r.resize(390, 600, 1);

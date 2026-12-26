@@ -467,6 +467,9 @@ export function HeroesGame(props: HeroesGameProps) {
   // (not here yet, on a line that dropped out: asked for again as the match is made ready, and shown at the bar's next change)
   const trayOn = !!Portraits && !!state && playing && hud.stage === 'match' && hud.slots.length > 0 && phase !== 'intro' && phase !== 'over';
 
+  // a match over, or won and in its feast: its keys go, and the field keeps its place till the card comes (it jumped into their room)
+  const stays = !!state && hud.stage === 'match' && phase !== 'intro';
+
   // the field keeps clear of the keys over the picture: the grid's card (at the left, or under), the portraits (under)
   const card = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
@@ -475,7 +478,10 @@ export function HeroesGame(props: HeroesGameProps) {
     const box = wrap.current;
     const el = placeOn ? card.current : trayOn ? tray.current : null;
     if (!r) return;
-    if (!el || !box) { r.setRooms(0, 0); return; }
+    if (!el || !box) {
+      if (!stays) r.setRooms(0, 0);
+      return;
+    }
     const measure = () => {
       const a = el.getBoundingClientRect();
       const b = box.getBoundingClientRect();
@@ -488,7 +494,7 @@ export function HeroesGame(props: HeroesGameProps) {
     ro.observe(el);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [renderer, placeOn, trayOn, upright, big, tight, hud.slots.length]);
+  }, [renderer, placeOn, trayOn, upright, big, tight, hud.slots.length, stays]);
 
   // behind the start panel and while the team is placed the board changes with no step running: it is described as it
   // stands now

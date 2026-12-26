@@ -1,59 +1,20 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, selectQuests, useGamificationStore, weekStartKey, type GamificationData } from '@/platform/gamification';
 import { dressed } from '@/platform/gamification/engine';
-import { MemoryRouter } from 'react-router';
-import { AchievementGrid, LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
+import type * as Ui from '@poiana/ui';
+import { flyTo } from '@poiana/ui';
+import { MotionConfig } from 'motion/react';
+import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router';
+import { LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
 import { GamesFrame } from './Frame';
+import { useHeldGems } from './heldGems';
 import { sentPace } from './progress';
 import { GAMES_STRINGS } from './strings';
 
-describe('the achievements', () => {
-  it('say their step in the page’s language (the English page read „Blocat”)', () => {
-    const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.getAllByText('On to bronze').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Spre bronz')).toBeNull();
-    first.unmount();
-    render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    expect(screen.getAllByText('Spre bronz').length).toBeGreaterThan(0);
-  });
-
-  it('with text twice as large on a small phone the count goes under the step’s name, not into it', () => {
-    render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    const bars = [...document.querySelectorAll('[data-slot=achievement] [data-slot=goal-bar]')];
-    expect(bars.length).toBeGreaterThan(0);
-    // (the step's name and the count are the row over the bar)
-    for (const bar of bars) expect(bar.previousElementSibling).toHaveClass('flex-wrap');
-  });
-
-  it('show the badge each bar leads to, and one won since the child last looked says it is new, once', () => {
-    const data = { ...emptyData(), achievements: { levels: 1 } };
-    const tile = () => screen.getByText('Explorer').closest<HTMLElement>('[data-slot=achievement]')!;
-    const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
-    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'bronze');
-    expect(screen.queryByText('New!')).toBeNull();
-    first.unmount();
-    const second = render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
-    expect(tile()).toHaveTextContent('New!');
-    expect(screen.getAllByText('New!')).toHaveLength(1);
-    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'silver');
-    second.unmount();
-    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.queryByText('New!')).toBeNull();
-  });
-
-  it('every step reached, a tile still says how much there is, and it goes on growing', () => {
-    const data = { ...emptyData(), achievements: { food: 3, streak: 4 } };
-    data.stats.foodTotal = 28_800;
-    data.streak.longest = 104;
-    const first = render(<AchievementGrid data={data} locale="ro" s={GAMES_STRINGS.ro} />);
-    expect(screen.getByText('Ai mâncat 28.800 de gustări')).toBeInTheDocument();
-    expect(screen.getByText('Recordul tău: 104 zile la rând')).toBeInTheDocument();
-    first.unmount();
-    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.getByText('You ate 28,800 snacks')).toBeInTheDocument();
-  });
-});
+// (the flight itself is motion.test.tsx's; here one is held in the air)
+vi.mock('@poiana/ui', async (load) => { const ui = await load<typeof Ui>(); return { ...ui, flyTo: vi.fn(ui.flyTo) }; });
+const real = await vi.importActual<typeof Ui>('@poiana/ui');
 
 describe('chests left unopened', () => {
   it('say once, over the day’s quests, that their gems came by themselves (D-216)', () => {
@@ -224,6 +185,80 @@ describe('the day', () => {
     await open();
     await waitFor(() => expect(document.activeElement).toHaveAttribute('data-quest', Object.keys(data.quests.progress)[2]));
     act(() => useGamificationStore.getState().reset());
+  });
+
+  it('the gem counter keeps its number while the chest is open, and takes the gems as they come to it (D-276)', async () => {
+    const { data, now } = withQuests(2);
+    data.gems = 40;
+    act(() => useGamificationStore.setState({ data }));
+    function Page() {
+      const d = useGamificationStore((s) => s.data);
+      return <><StatsRow data={d} now={now} locale="ro" /><QuestList data={d} now={now} locale="ro" s={GAMES_STRINGS.ro} /></>;
+    }
+    const { unmount } = render(<MemoryRouter><MotionConfig reducedMotion="always"><Page /></MotionConfig></MemoryRouter>);
+    const shown = () => document.querySelector('[data-slot=stat-pill][data-kind=gems]')!.textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Ia cufărul' }));
+    await screen.findByRole('dialog');
+    // the child's own from the first moment; the counter waits
+    const { gems } = useGamificationStore.getState().data;
+    expect(gems).toBeGreaterThan(40);
+    expect(shown()).toBe('40');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuă' }));
+    await waitFor(() => expect(shown()).toContain(String(gems)));
+    unmount();
+    act(() => useGamificationStore.getState().reset());
+  });
+
+  it('a second chest’s gems wait for their own flight: the first one’s landing does not let them go (D-276)', async () => {
+    const { data, now } = withQuests(1);
+    data.gems = 40;
+    act(() => useGamificationStore.setState({ data }));
+    function Page() {
+      const d = useGamificationStore((s) => s.data);
+      return <><StatsRow data={d} now={now} locale="ro" /><QuestList data={d} now={now} locale="ro" s={GAMES_STRINGS.ro} /></>;
+    }
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 40, 40));
+    const flights: Array<() => void> = [];
+    vi.mocked(flyTo).mockImplementation((_from, _to, o) => { flights.push(() => o?.onLand?.()); return () => {}; });
+    const { unmount } = render(<MemoryRouter><Page /></MemoryRouter>);
+    const shown = () => document.querySelector('[data-slot=stat-pill][data-kind=gems]')!.textContent;
+    const gems = () => useGamificationStore.getState().data.gems;
+    try {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Ia cufărul' })[0]!);
+      const one = gems();
+      fireEvent.click(await screen.findByRole('button', { name: 'Continuă' }));
+      expect(shown()).toBe('40');
+      expect(flights).toHaveLength(1);
+      // the next chest is opened with the first one's gems still in the air
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Ia cufărul' }));
+      expect(gems()).toBeGreaterThan(one);
+      act(() => flights[0]!());
+      await waitFor(() => expect(shown()).toContain(String(one)));
+      expect(shown()).not.toContain(String(gems()));
+    } finally {
+      unmount();
+      box.mockRestore();
+      vi.mocked(flyTo).mockReset().mockImplementation(real.flyTo);
+      act(() => useGamificationStore.getState().reset());
+    }
+    expect(useHeldGems.getState().held).toBe(0);
+  });
+
+  it('a page rises as one comes to it, and stands where it was on the way back (D-276)', () => {
+    const { data, now } = withQuests(3);
+    let go!: NavigateFunction;
+    function At() {
+      go = useNavigate();
+      const { pathname } = useLocation();
+      return <GamesFrame key={pathname} titleId="t" page="games" data={data} now={now} locale="ro" still={false}>x</GamesFrame>;
+    }
+    render(<MemoryRouter initialEntries={['/jocuri']}><At /></MemoryRouter>);
+    const rises = () => screen.getByRole('main').classList.contains('rise-stagger');
+    act(() => void go('/jocuri/misiuni'));
+    expect(rises()).toBe(true);
+    act(() => void go(-1));
+    expect(rises()).toBe(false);
   });
 
   it('chests that wait are counted on the quests’ tab', () => {

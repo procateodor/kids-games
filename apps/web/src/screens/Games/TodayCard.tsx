@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, Play } from 'lucide-react';
-import { Button, Character, ChestArt, Confetti, TrophyIcon, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { Button, Character, ChestArt, Confetti, cn, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { GameIcon } from '@/games/icons';
+import { FaceMark, FaceSign } from '@/games/Face';
 import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
 import { MyFace } from '@/avatar/MyFace';
 import { useAvatar } from '@/avatar/store';
@@ -15,7 +15,7 @@ import { AnimalFace } from './AnimalFace';
 import { Buddy } from './Buddy';
 import { greeting, guestOf, type Guest } from './greetings';
 import { growthOf, skyAt, type Growth, type ThingId } from './growth';
-import { forgetPassed, lastPassed, lastWonThere } from './passed';
+import { forgetPassed, lastPassed } from './passed';
 import { ownPace, type HubEntry } from './progress';
 import { QUEST_ICON } from './QuestIcons';
 import { Scene, Thing, askForMeadow } from './Scene';
@@ -84,7 +84,6 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const goal = selectDailyGoal(data, now);
   // told once, on the first page after the run that did it
   const [passed] = useState(lastPassed);
-  const [won] = useState(lastWonThere);
   useEffect(() => forgetPassed, []);
   // the meadow grows by the stars alone; what has come since the hub last showed it is told on this visit to the page
   // (a child who had played before there was a meadow finds it grown, with nothing to announce)
@@ -122,17 +121,11 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
               {GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}
             </p>
           )}
-          {won.length > 0 && (
-            <p data-won-there="" className="mt-1 flex items-center gap-2 text-small font-extrabold text-success-text">
-              <TrophyIcon aria-hidden className="size-7 shrink-0" />
-              {`${GAMES_STRINGS[locale].rewards.achievement}: ${won.map((id) => gamificationStrings[locale].achievement[id].name).join(', ')}`}
-            </p>
-          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className={cn('flex min-w-0 items-center gap-3 max-sm:portrait:w-full sm:flex-1 landscape:flex-1 max-[19rem]:flex-col max-[19rem]:items-start')}>
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
+          <FaceSign game={game} className="size-14 rounded-lg" />
           <span className="grid min-w-0">
             <span className="text-body leading-tight font-black text-heading [overflow-wrap:anywhere]">{title}</span>
             <span className="text-small font-bold text-foreground tabular-nums">{what}</span>
@@ -149,7 +142,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
       {mood !== 'first' && mood !== 'rest' && (mood !== 'again' || data.xp.total > 0) && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           {/* (back after weeks: the next level is as hard as the day it was left, so an easy one stands beside it, in the place of the day's quest) */}
-          {warm && <Row to={playLevelPath(game.slug, warm)} data-warm-up={warm} icon={<GameIcon id={game.id} />} onClick={() => onOpen(game.id)}>{s.warm(p.done)}</Row>}
+          {warm && <Row to={playLevelPath(game.slug, warm)} data-warm-up={warm} icon={<FaceMark game={game} className="size-8" />} onClick={() => onOpen(game.id)}>{s.warm(p.done)}</Row>}
           {next && <Row to={`${QUESTS_PATH}#poiana`} data-meadow-next={next.thing.id} icon={<Thing id={next.thing.id} className="size-8" />}>{m.next(next.left, next.thing.name[locale])}</Row>}
             {/* (nothing led to the character: one quiet line, on the first two days, while there is none and no chest waits) */}
             {!look && data.stats.wins > 0 && days <= 2 && !selectQuests(data, now).some((q) => q.done && !q.claimed)
@@ -166,7 +159,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
 function Row({ to, icon, className, children, ...rest }: { to: string; icon: ReactNode; className?: string; children: ReactNode; onClick?: () => void; [data: `data-${string}`]: string }) {
   return (
     <Link to={to} {...rest}
-      className={cn('flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline hover:opacity-75 max-[19rem]:gap-2', className)}>
+      className={cn('flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline tap hover:opacity-75 max-[19rem]:gap-2', className)}>
       <span aria-hidden className="grid w-12 shrink-0 place-items-center max-[19rem]:w-7 [&>svg]:size-7">{icon}</span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</span>
       <ChevronRight aria-hidden className="size-5 shrink-0 max-[19rem]:hidden" />

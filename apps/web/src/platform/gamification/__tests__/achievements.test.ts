@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, achievementViews, evaluateAchievements, tierGems, tierOf } from '../achievements';
+import { ACHIEVEMENTS, MATERIALS, achievementViews, evaluateAchievements, tierGems, tierOf } from '../achievements';
 import { GAMES } from '@/games/registry';
 import { STICKERS } from '@/album/stickers';
 import { applyOutcome, creditDue } from '../engine';
@@ -21,17 +21,31 @@ describe('achievements', () => {
   });
 
   it('reports every tier crossed, each once, with gems', () => {
-    const d: GamificationData = { ...emptyData(), stats: { ...emptyData().stats, bestLength: 55 } };
+    const d: GamificationData = { ...emptyData(), stats: { ...emptyData().stats, foodTotal: 1_200 } };
     const r = evaluateAchievements(d);
-    expect(r.unlocked).toEqual([{ id: 'length', tier: 1 }, { id: 'length', tier: 2 }]);
+    expect(r.unlocked).toEqual([{ id: 'food', tier: 1 }, { id: 'food', tier: 2 }]);
     expect(evaluateAchievements({ ...d, achievements: r.achievements }).unlocked).toEqual([]);
     expect([1, 2, 3, 4, 5].map(tierGems)).toEqual([10, 20, 40, 80, 80]);
   });
 
-  it('a run that reaches length 20 unlocks the first tier and pays for it', () => {
-    const r = applyOutcome(emptyData(), run({ maxLength: 20, foodEaten: 0, powerUpsUsed: 0, xp: 5 }), at('2026-12-18T10:00'));
-    expect(r.summary.achievements).toEqual([{ id: 'length', tier: 1 }]);
+  it('a run that eats its hundredth snack unlocks the first tier and pays for it', () => {
+    const r = applyOutcome(emptyData(), run({ maxLength: 20, foodEaten: 100, powerUpsUsed: 0, xp: 5 }), at('2026-12-18T10:00'));
+    expect(r.summary.achievements).toEqual([{ id: 'food', tier: 1 }]);
     expect(r.summary.gems.gained).toContainEqual({ source: 'achievement', amount: 10 });
+  });
+
+  it('the two of before are asked for no more, and stay with whoever has them (D-271)', () => {
+    const d: GamificationData = { ...emptyData(), xp: { total: 60_000, byDay: {} }, stats: { ...emptyData().stats, bestLength: 150 }, achievements: { xp: 2 } };
+    expect(evaluateAchievements(d)).toEqual({ achievements: { xp: 2 }, unlocked: [] });
+  });
+
+  it('every tier brings a material no lower than the one before it, and the last one is what its medal ends as', () => {
+    for (const a of ACHIEVEMENTS) {
+      expect(a.made, a.id).toHaveLength(a.tiers.length);
+      const at = a.made.map((m) => MATERIALS.indexOf(m));
+      expect(at, a.id).toEqual([...at].sort((x, y) => x - y));
+      if (!a.old) expect(at.at(-1), a.id).toBe(MATERIALS.length - 1);
+    }
   });
 
   it('views: tier, next threshold and progress; maxed at the top', () => {

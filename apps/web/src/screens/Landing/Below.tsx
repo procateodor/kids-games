@@ -10,11 +10,10 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { CONT_PATH, WHO_WORDS } from '@/screens/Family/words';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
-import { GAMES, GAMES_PATH, gamePath } from '@/games/registry';
-import { GameIcon } from '@/games/icons';
+import { GAMES, GAMES_PATH, gamePath, type GameMeta } from '@/games/registry';
+import { Face, faceColours } from '@/games/Face';
 import { Logo } from './Logo';
 import { Questions } from './Questions';
-import { GameScene } from './scenes';
 
 /*
  * The landing below the hero (D-127), loaded in its own chunk: the games as a grid of cards, one per game that exists
@@ -31,7 +30,7 @@ const PATH: Array<{ state: PathNodeState; kind?: 'lesson' | 'chest'; crown?: boo
 export default function Below({ onOpen, onEnter, still }: { onOpen(): void; onEnter(): void; still: boolean }) {
   return (
     <>
-      <Games onOpen={onOpen} still={still} />
+      <Games onOpen={onOpen} />
       <HowItPlays still={still} />
       <Grownups />
       <Ready onEnter={onEnter} still={still} />
@@ -101,29 +100,11 @@ function SectionHead({ id, eyebrow, title, lead, align = 'center' }: { id: strin
   );
 }
 
-/** A link whose ::after covers its card, so a tap anywhere on the card follows it; the ring is drawn around the card. */
-const STRETCHED = 'outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[\'\'] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring';
-
 /**
- * A game on the landing (D-132): a card in the grid, its host standing on its picture. One card per game of the
- * registry (games/registry.ts, D-143); a new game is an entry there (and its scene in art.tsx), and the grid grows by a card.
+ * A game on the landing (D-132): a card in the grid, with its face (D-278). One card per game of the registry
+ * (games/registry.ts, D-143); a new game is an entry there and a picture in games/faces, and the grid grows by a card.
  */
-interface LandingGame {
-  id: string;
-  /** Which scene of art.tsx is drawn behind its host. */
-  scene: string;
-  href: string;
-  title: string;
-  tagline: string;
-  /** Its own small icon, on the picture's corner. */
-  icon: ReactNode;
-  host: { who: CharacterId; pose: 'idle' | 'wave' | 'point' | 'think' | 'talk' };
-  /** The picture's tint, light and dark (full class names, so Tailwind sees them). */
-  tint: string;
-  /** Ages first (blue), then what it holds (outlined). */
-  ages: string[];
-  facts: string[];
-}
+interface LandingGame { game: GameMeta; title: string; tagline: string; ages: string[]; facts: string[] }
 
 /**
  * The games still to come: one quiet card with a friend waiting on it, so the grid shows there is room for more. It
@@ -146,12 +127,11 @@ const SOON_SPAN = {
  */
 const ON_A_PHONE = new Set(['sarpele', 'dealuri', 'perechile', 'livada', 'baia', 'istetii', 'catesunt', 'cuvintel']);
 
-function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
+function Games({ onOpen }: { onOpen(): void }) {
   const { t } = useTranslation(['shell', 'common']);
   const { locale } = useLocale();
   const games: LandingGame[] = GAMES.map((g) => ({
-    id: g.id, scene: g.landing.scene, href: gamePath(g.slug), title: g.title[locale], tagline: g.tagline[locale],
-    icon: <GameIcon id={g.id} className="size-11" />, host: g.landing.host, tint: g.landing.tint,
+    game: g, title: g.title[locale], tagline: g.tagline[locale],
     ages: g.facets.ages.map((a) => t(`common:age.${a}`)),
     // the ages and how many levels: one row of pills at any width (the endless mode is told on the game's own page)
     facts: [t('common:count.level', { count: g.levelCount })],
@@ -161,7 +141,7 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {games.map((g) => <li key={g.id} className={cn('flex', !ON_A_PHONE.has(g.id) && 'max-sm:hidden')}><GameCard game={g} still={still} onOpen={onOpen} /></li>)}
+          {games.map((g) => <li key={g.game.id} className={cn('flex', !ON_A_PHONE.has(g.game.id) && 'max-sm:hidden')}><GameCard game={g} onOpen={onOpen} /></li>)}
           <li className={cn('flex max-sm:hidden', SOON_SPAN.sm[(2 - (games.length % 2)) as 1 | 2], SOON_SPAN.lg[(3 - (games.length % 3)) as 1 | 2 | 3])}>
             <SoonCard who="ilinca" pose="idle" title={t('welcome.soonTitle')} lead={t('welcome.soonLead')} />
           </li>
@@ -174,19 +154,17 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   );
 }
 
-function GameCard({ game: g, still, onOpen }: { game: LandingGame; still: boolean; onOpen(): void }) {
-  const [near, setNear] = useState(false);
+function GameCard({ game: g, onOpen }: { game: LandingGame; onOpen(): void }) {
   return (
-    <article className="flex w-full" onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)}>
+    // (the ring round the whole card: the card's own round corners cut off one drawn inside it)
+    <article className="flex w-full rounded-2xl has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       <Card interactive padding="none" className="relative flex w-full flex-col overflow-hidden">
-        <div className={cn('relative flex h-44 items-end justify-center overflow-hidden', g.tint)}>
-          <span aria-hidden className="absolute top-3 left-3 z-10">{g.icon}</span>
-          <GameScene id={g.scene} />
-          <span aria-hidden className="absolute -bottom-10 h-20 w-[60%] rounded-[50%] bg-white/50 dark:bg-night-700" />
-          <Character who={g.host.who} pose={near ? 'cheer' : g.host.pose} size={150} motion={!still} className="relative -mb-2 h-auto w-[9.375rem]" />
+        {/* (its face and its name on the foot under it, as on its card in the app: D-278) */}
+        <div style={faceColours(g.game)} className="bg-(--foot) text-white">
+          <Face game={g.game} className="h-44" />
+          <h3 className="px-5 pb-3 text-xl text-white!"><Link to={gamePath(g.game.slug)} className="shadow-none! outline-none! after:absolute after:inset-0 after:content-['']" onClick={onOpen}>{g.title}</Link></h3>
         </div>
-        <div className="flex flex-1 flex-col gap-2 p-5">
-          <h3 className="text-xl"><Link to={g.href} className={STRETCHED} onClick={onOpen}>{g.title}</Link></h3>
+        <div className="flex flex-1 flex-col gap-2 p-5 pt-4">
           <p className="text-small text-muted-foreground">{g.tagline}</p>
           <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
             {g.ages.map((c) => <Badge key={c} size="md" variant="info">{c}</Badge>)}
@@ -346,7 +324,7 @@ function Grownups() {
 function MoreChildren() {
   const { more } = WHO_WORDS[useSettings((s) => s.locale)];
   return (
-    <Link to={CONT_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 transition-colors hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
+    <Link to={CONT_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 tap hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
       <span aria-hidden className="flex shrink-0 items-end max-[19rem]:hidden">
         <Character who="oac" size={52} motion={false} shadow={false} />
         <Character who="mimi" size={60} motion={false} shadow={false} className="-ml-3 max-sm:hidden" />

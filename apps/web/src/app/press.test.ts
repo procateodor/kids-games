@@ -176,3 +176,30 @@ describe('a finger on a key (D-273)', () => {
     expect(sign()).toBe(false);
   });
 });
+
+describe('every press answers a finger as it answers a mouse (D-276)', () => {
+  // `active:` knows both (design/ui.css); a rule written out by hand, `has-[button:active]`, knew only the mouse, and the
+  // hub's cards stood dead under a finger
+  it('no class asks for `:active` alone', () => {
+    const files = { ...import.meta.glob<string>('../**/*.tsx', { query: '?raw', import: 'default', eager: true }), ...import.meta.glob<string>('../../../../packages/ui/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) };
+    expect(Object.keys(files).length).toBeGreaterThan(200);
+    const alone = Object.entries(files).filter(([name]) => !name.includes('.test.')).flatMap(([name, text]) => [...text.matchAll(/(?:has-)?\[[^\s\]]*:active(?!,\[data-pressed)[^\s]*/g)].map((m) => `${name}: ${m[0]}`));
+    expect(alone).toEqual([]);
+  });
+
+  // the foot of a key is a shadow (`pressable`, `slab-key`): one made of border is laid out anew at each press, and moved
+  // what stands below
+  it('no key takes its foot out of its border as it goes down', () => {
+    const files = { ...import.meta.glob<string>('../{app,album,avatar,medals,screens,ui}/**/*.tsx', { query: '?raw', import: 'default', eager: true }), ...import.meta.glob<string>('../../../../packages/ui/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) };
+    expect(Object.keys(files).length).toBeGreaterThan(100);
+    expect(Object.entries(files).filter(([, text]) => /active:(?:border-b-|mb-|h-|p[btxy]?-)/.test(text)).map(([name]) => name)).toEqual([]);
+  });
+
+  // two names a letter apart: `--border-strong` is the old styles' line, a dark violet; the keys' rim is `--line-strong`.
+  // Every white key turned violet when the new foot took the wrong one
+  it('the shared styles draw no line in the old styles’ colour', () => {
+    const css = Object.values(import.meta.glob<string>('../../../../packages/ui/src/styles/*.css', { query: '?raw', import: 'default', eager: true })).join('\n');
+    expect(css).toContain('@utility slab-key');
+    expect(css).not.toMatch(/var\(--border-strong/);
+  });
+});

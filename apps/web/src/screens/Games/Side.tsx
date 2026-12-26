@@ -1,37 +1,40 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Apple, ChevronsUp, Crown, Flame, Footprints, Gamepad2, Infinity as InfinityIcon, Play, Ruler, Sticker, Trophy, Zap } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
-  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type StreakDay as WeekDay,
   flyTo, formatCount,
 } from '@poiana/ui';
 import { useReducedMotionConfig } from 'motion/react';
 import type { Locale } from '@poiana/shared';
 import {
-  DAILY_GOALS, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
-  selectQuests, selectStreak, nextRival, type AchievementId, type GamificationData, type LeagueView, type RivalId, type StreakDay,
+  DAILY_GOALS, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectDailyGoal, selectGems, selectHearts, selectLeague,
+  selectQuests, selectStreak, nextRival, type GamificationData, type LeagueView, type RivalId, type StreakDay,
   useGamificationStore,
 } from '@/platform/gamification';
 import { useAppSound } from '@/platform/audio/appSound';
 import { ToMe, YourRow } from '@/avatar/ToMe';
 import { MyFace } from '@/avatar/MyFace';
+import { MedalArt } from '@/medals/MedalArt';
+import { useMedals } from '@/medals/store';
 import { useAvatar } from '@/avatar/store';
 import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath, playEndlessPath } from '@/games/paths';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { sentPace } from './progress';
 import { boostGame, questGame } from './questGame';
+import { holdGems, useHeldGems } from './heldGems';
 import { useHub } from '@/platform/hub/hubStore';
 
 /*
  * The games' gamification (D-128), laid out as Duolingo lays out its own: each big part has a page (the games, the
- * week's league, today's quests with the achievements), and every page keeps a narrow right-hand panel with the four
+ * week's league, today's quests), and every page keeps a narrow right-hand panel with the four
  * counters and short cards that lead to the others. Everything reads the device-only gamification store; nothing here
  * knows about a game.
  */
@@ -57,6 +60,7 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const hearts = selectHearts(data, now);
   const goal = selectDailyGoal(data, now);
   const gems = selectGems(data, now).gems;
+  const held = useHeldGems((h) => h.held);
   // how much of the row's width a number's size may take: less once the four numbers are long together. After some weeks
   // of play („23”, „1,2 K”, „120”) the XP stood alone on a second line on every phone up to 390 px and on a tablet
   const signs = [streak.current, gems, hearts.hearts, goal.xpToday].map((n) => formatCount(n, locale)).join('').length;
@@ -72,7 +76,7 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
       </StatMenu>
-      <StatMenu label={s.stats.gems(gems)} tone="blue" pill={<StatPill kind="gems" value={gems} announce={false} />}>
+      <StatMenu label={s.stats.gems(gems)} tone="blue" pill={<StatPill kind="gems" value={gems - held} announce={false} />}>
         <GemsPanel {...p} />
       </StatMenu>
       <StatMenu label={s.stats.hearts(hearts.hearts)} tone="red" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
@@ -200,7 +204,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
         {/* the hearts and the shields are full most of the time, and thousands of gems lay unspent: the boosts are what
             else they buy, on the start panel of an endless run; the key leads to the one of the game played last */}
         <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3 max-[19rem]:flex-wrap">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&>svg]:size-7"><GameIcon id={game.id} /></span>
+          <FaceMark game={game} className="size-9" />
           <p className="grid min-w-0 flex-1 leading-snug">
             <span className="text-small font-extrabold text-heading">{s.pop.boosts}</span>
             <span className="text-small font-bold text-muted-foreground">{s.pop.boostsAbout}</span>
@@ -347,7 +351,7 @@ function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode;
 /** A card's way to its page („Vezi toate”): small blue words, never underlined (it darkens under a pointer). */
 export function SeeLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="-mx-2 -my-3 shrink-0 rounded-md px-2 py-3 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline transition-opacity hover:opacity-75">
+    <Link to={to} className="-mx-2 -my-3 shrink-0 rounded-md px-2 py-3 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline tap hover:opacity-75">
       {children}
     </Link>
   );
@@ -440,8 +444,9 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
   const mine = useAvatar((a) => !!a.look);
+  const worn = useMedals(data).worn[0];
   const rows = league.rows.map((r) => ({
-    id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
+    id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} medal={worn && <MedalArt id={worn.id} made={worn.made} size={32} />} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
     // (their faces: a child who cannot read yet met fourteen initials)
     avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!">{mine ? <MyFace size={44} /> : <StarIcon />}</span>,
   }));
@@ -558,22 +563,30 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
     const r = claimQuest(id);
     if (!r.ok) return;
     setChest({ open: true, gems: r.gems ?? 0, id });
+    held.current += r.gems ?? 0;
+    holdGems(r.gems ?? 0);
     sound.chest(1, reduce ? 0 : undefined);
   };
-  // as the dialog closes, the gems come out of the quest's chest and fly to the gem counter (D-180), which the dialog
-  // hid while it counted up: the child sees where they went. The counter in view (the laptop's column, or the phone's
+  // as the dialog closes, the gems come out of the quest's chest and fly to the gem counter (D-180), which counts
+  // up as the first one lands (heldGems.ts): the child sees where they went. The counter in view (the laptop's column, or the phone's
   // band when it is on screen); nothing flies when it has scrolled away or motion is off.
   const list = useRef<HTMLDivElement>(null);
-  const stopFlight = useRef<() => void>(() => {});
-  useEffect(() => () => stopFlight.current(), []);
+  // the gems of the chest just opened, still held back, and the end of a flight under way (its own gems count at once)
+  const held = useRef(0);
+  const land = useRef<() => void>(() => {});
   const flyGems = (id: string) => {
+    let mine = held.current;
+    held.current = 0;
+    const free = () => { holdGems(-mine); mine = 0; };
     const from = list.current?.querySelector(`[data-quest="${CSS.escape(id)}"] [data-slot=goal-bar] > :last-child`);
     const to = [...document.querySelectorAll('[data-slot=stat-pill][data-kind=gems]')].find((el) => el.getBoundingClientRect().width > 0);
-    stopFlight.current();
-    if (!from || !to) return;
-    stopFlight.current = flyTo(from, to, { reduce });
+    land.current();
+    if (!from || !to) { free(); return; }
+    const stop = flyTo(from, to, { reduce, onLand: free });
+    land.current = () => { stop(); free(); };
     if (!reduce) sound.gems();
   };
+  useEffect(() => () => { land.current(); holdGems(-held.current); held.current = 0; }, []);
   const allDone = quests.every((q) => q.claimed);
   const late = useGamificationStore((st) => st.chestsLeft);
   return (
@@ -617,7 +630,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
             ) : game && way && (
               <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
                 <Link to={way} data-quest-game={game.id}>
-                  <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
+                  <FaceMark game={game} className="size-7" />
                   {s.quests.play(game.title[locale])}
                 </Link>
               </Button>
@@ -643,57 +656,6 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
           if (next) { e.preventDefault(); next.focus({ preventScroll: true }); }
         }}
       />
-    </div>
-  );
-}
-
-/* ---------- achievements ---------- */
-
-export const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
-  length: <Ruler aria-hidden />,
-  levels: <Footprints aria-hidden />,
-  perfect: <Crown aria-hidden />,
-  streak: <Flame aria-hidden />,
-  xp: <Zap aria-hidden />,
-  food: <Apple aria-hidden />,
-  powerUps: <Trophy aria-hidden />,
-  games: <Gamepad2 aria-hidden />,
-  endless: <InfinityIcon aria-hidden />,
-  combo: <ChevronsUp aria-hidden />,
-  stickers: <Sticker aria-hidden />,
-};
-const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
-/** The badge of a tier; the steps past the fourth keep the legendary one. */
-export const badgeOf = (tier: number): BadgeTier => BADGE[Math.min(BADGE.length, Math.max(1, tier)) - 1]!;
-
-/**
- * The tier of each achievement as the child last saw it (or had it as the app opened), in memory for this visit alone:
- * one won since then pops as the page shows it, once, with „Nou!” beside its name.
- */
-const lastTiers = new Map<string, number>(selectAchievements(useGamificationStore.getState().data).map((a) => [a.id, a.tier]));
-
-/** Every achievement as a tile: its badge, what it asks for next, how far along, and the badge that brings. */
-export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'> & { className?: string }) {
-  const g = gamificationStrings[locale];
-  const all = selectAchievements(data);
-  const [won] = useState(() => new Set(all.filter((a) => a.tier > (lastTiers.get(a.id) ?? 0)).map((a) => a.id)));
-  useEffect(() => { for (const a of all) lastTiers.set(a.id, a.tier); });
-  return (
-    <div className={cn('grid gap-3', className)}>
-      {all.map((a) => (
-        <AchievementTile
-          key={a.id}
-          icon={ACHIEVEMENT_ICON[a.id]}
-          title={g.achievement[a.id].name}
-          description={a.next === null ? s.achievements.top[a.id](a.value) : g.achievement[a.id].goal(a.next)}
-          tier={badgeOf(a.tier)}
-          locked={a.tier === 0}
-          labels={s.achievements.labels}
-          justUnlocked={won.has(a.id)}
-          next={a.next === null ? undefined : badgeOf(a.tier + 1)}
-          progress={a.next === null ? undefined : { value: a.value, max: a.next }}
-        />
-      ))}
     </div>
   );
 }

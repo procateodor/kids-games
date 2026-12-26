@@ -14,6 +14,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { FROM_PAGE, forgetLeft, leftFor, type Left } from '@/screens/Play/left';
+import { MedalKey } from '@/medals/MedalKey';
 import { GamesFrame } from './Frame';
 import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
@@ -181,13 +182,15 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
     <GamesFrame titleId="game-title" page="games" data={data} now={now} locale={locale} still={still}
       // a game made of levels only has no endless card, and no best score among its facts (D-193)
       asideTop={module.endless && <><EndlessCard game={game} endless={module.endless} locale={locale} onPlay={play} pace={pace} className="max-lg:hidden" /><DuoCard game={game} locale={locale} still={still} className="max-lg:hidden" /></>}>
-      <header className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {/* (a first meeting has no medal yet: there is one thing to do on it) */}
+      <header className={cn('grid gap-x-4 gap-y-2', !fresh && 'grid-cols-[minmax(0,1fr)_auto] items-start')}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 self-center">
           {/* (with enlarged text a long name keeps to the screen instead of growing past it) */}
           <h1 id="game-title" tabIndex={-1} className="min-w-0 text-[length:min(var(--text-display),14vw)] leading-[1.1] font-black text-heading outline-none">{title}</h1>
           {fresh && activityOf(data, game.id) === 0 && <Pill tone="new" large>{s.meet.new}</Pill>}
         </div>
-        {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{whole(finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels)}</p>}
+        {!fresh && <MedalKey game={game} data={data} locale={locale} still={still} />}
+        {!fresh && <p className="col-span-full max-w-prose text-body-lg text-muted-foreground">{whole(finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels)}</p>}
       </header>
       {fresh ? <Meet game={game} progress={p} locale={locale} still={still} /> : (
         <section aria-labelledby="progress-title" className="grid gap-3">
@@ -237,8 +240,11 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}
           // on a phone held sideways (`short:`, D-176) it is slimmer, pinned or not: it took a third of a 320 px screen
-          className={cn('mb-0 transition-[margin,border-radius,padding,background-color,box-shadow,color] [transition-duration:200ms,200ms,200ms,300ms,300ms,300ms] ease-out max-lg:short:py-2', still && 'transition-none',
-            pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6 max-lg:short:pt-3' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
+          className={cn('relative isolate mb-0 transition-[background-color,color] duration-300 ease-out max-lg:mx-4 max-lg:mt-2 max-lg:short:py-2 sm:max-lg:mx-5',
+            // the bar it is once pinned lies on its slab, under its words, in the same colour, and only fades in: nothing is laid out again as
+            // the child scrolls (its sides, its top and its corners grew over 200 ms, each frame a new layout, D-276)
+            "max-lg:before:absolute max-lg:before:-inset-x-4 sm:max-lg:before:-inset-x-5 max-lg:before:-top-2 max-lg:before:bottom-0 max-lg:before:-z-1 max-lg:before:bg-inherit max-lg:before:[box-shadow:inherit] max-lg:before:transition-opacity max-lg:before:duration-200",
+            !pinned && 'before:opacity-0', still && 'transition-none before:transition-none')}
         />
         </div>
         <div className="mx-auto grid w-full max-w-md gap-12">
@@ -303,7 +309,8 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
       'max-lg:[body:has([data-slot=level-card][data-state=open])_&]:invisible',
       shown ? 'opacity-100' : 'pointer-events-none translate-y-3 scale-90 opacity-0')}>
       <Button variant="quiet" size="icon" className="max-[359px]:-mr-2 max-[359px]:size-11" aria-label={label} tabIndex={shown ? undefined : -1} aria-hidden={shown ? undefined : true}
-        onClick={() => window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })}>
+        // the focus goes up with the page: it stayed on this key as it faded, on something not seen and hidden from a reader
+        onClick={() => { document.getElementById('game-title')?.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); }}>
         <ArrowUp aria-hidden />
       </Button>
     </div>

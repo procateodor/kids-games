@@ -31,7 +31,7 @@ const MANY = 32;
 /** The running sum of all that sounds: so many samples a second, as many as go once round. */
 const SUM = 16000, LAP = SUM * 5;
 /** It knows a take's waves between two of its samples only nearly, and leaves so much for that. */
-const FULL = ROOM * 0.94;
+const FULL = ROOM * 0.92;
 /** How fast a hand stills what rings. */
 const HAND_S = 0.02;
 

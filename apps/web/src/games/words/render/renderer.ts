@@ -6,7 +6,7 @@ import { joins, roundOf, stoneById, turnOf } from '../engine/game';
 import { JOKER, type Flight, type GameEvent, type GameState } from '../engine/types';
 import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLadybird, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
 import { beside } from './beside';
-import { layoutCrate, layoutLevel, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
+import { cellIn, layoutCrate, layoutLevel, pointsAt, pointsSize, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
 import type { Material, Palette } from './palette';
 import { drawPicture, pictureOf } from './pictures';
 import { placeOf } from './places';
@@ -154,7 +154,7 @@ export class WordsRenderer {
     s.slots.forEach((q, i) => { const p = this.cellAt(q.px, q.py); const d = Math.max(Math.abs(p.x - x), Math.abs(p.y - y)); if (d < least) { least = d; best = i; } });
     return best;
   }
-  private cellAt(x: number, y: number): Point { const t = this.layout.tray!; return t.flip ? { x: t.x + y * t.cell, y: t.y + x * t.cell } : { x: t.x + x * t.cell, y: t.y + y * t.cell }; }
+  private cellAt(x: number, y: number): Point { return cellIn(this.layout.tray!, x, y); }
   /** The stone next to this one in a direction (arrows, a pad's cross). */
   beside(s: GameState, id: number | null, dx: number, dy: number): number | null {
     if (id === null || !stoneById(s, id)) { return s.path[s.path.length - 1] ?? s.stones[0]?.id ?? null; }
@@ -240,9 +240,7 @@ export class WordsRenderer {
           this.sparks.burst(at.x, at.y, p.gold.face, 14, 260, u * 0.075, { life: 620 });
           this.sparks.burst(at.x, at.y, p.party[2]!, 6, 200, u * 0.06, { life: 560 });
           if (this.due[e.slot]) {
-            const end = s.cells[q.cells[q.cells.length - 1]!]!; const to = this.cellAt(end.x, end.y);
-            const down = q.down !== this.layout.tray!.flip;
-            this.later.push({ x: to.x + (down ? u * 1.05 : 0), y: to.y - (down ? 0 : u * 0.7), points: this.due[e.slot]!, at: now + 160 });
+            this.later.push({ ...pointsAt(this.layout, s.cells, s.slots, e.slot), points: this.due[e.slot]!, at: now + 160 });
           }
           this.cheer(now, 1);
           break;
@@ -299,7 +297,7 @@ export class WordsRenderer {
     this.point(g, s, now, calm);
     for (const q of this.later) if (now >= q.at) this.pops.add(q.x, q.y, q.points, this.pal.yes, now);
     this.later = this.later.filter((q) => now < q.at);
-    this.pops.draw(g, now, clamp(l.word.size * 0.72, 20, 34), this.font, this.pal.paper.light, calm, 0, l.w);
+    this.pops.draw(g, now, pointsSize(l), this.font, this.pal.paper.light, calm, 0, l.w);
   }
 
   private move(s: GameState, dt: number, now: number, calm: boolean, alpha: number): void {

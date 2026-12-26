@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react';
 import { BoltIcon, Button, Character, Confetti, FinishIcon, GemIcon, LeagueEmblem, StarIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { useAppSound } from '@/platform/audio/appSound';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { GAMES } from '@/games/registry';
 import { LEAGUE_TIERS, gamificationActions, gamificationStrings, selectDaysAway, type GamificationData } from '@/platform/gamification';
 import { useHub, type WeekNews } from '@/platform/hub/hubStore';
@@ -59,7 +59,7 @@ export default function WeekCard({ news, data, now, locale, still }: { news: Wee
           ))}
         </ul>
         <ul aria-label={s.games} className="flex flex-wrap justify-center gap-2">
-          {games.map((g) => <li key={g.id} title={g.title[locale]} className="size-9 [&>svg]:size-full"><GameIcon id={g.id} /><span className="sr-only">{g.title[locale]}</span></li>)}
+          {games.map((g) => <li key={g.id} title={g.title[locale]}><FaceMark game={g} className="size-9" /><span className="sr-only">{g.title[locale]}</span></li>)}
         </ul>
         {up && (
           <p data-league-news="promoted" className="flex w-full items-center justify-center gap-3 rounded-2xl bg-warning-soft px-3 py-2 text-left text-body leading-snug font-extrabold text-heading">

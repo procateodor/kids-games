@@ -634,7 +634,7 @@ const CALLOUT_MS = 1300;
  * A short message over the board that goes away by itself after 1.3 s (see `Callout`). The newest replaces the one
  * before, but a message told to `hold` (a record) keeps its time: only a warning may take its place.
  */
-export function useCallout(): { callout: CalloutState | null; shout(text: string, tone: CalloutTone, hold?: boolean): void; clear(): void } {
+export function useCallout(): { callout: CalloutState | null; shout(text: string, tone: CalloutTone, hold?: boolean): void; calm(): void; clear(): void } {
   const [callout, setCallout] = useState<CalloutState | null>(null);
   const id = useRef(0);
   const held = useRef(0);
@@ -651,6 +651,8 @@ export function useCallout(): { callout: CalloutState | null; shout(text: string
       held.current = hold ? now + CALLOUT_MS : 0;
       setCallout({ text, tone, id: ++id.current });
     },
+    /** The run is won: a warning still up has nothing left to warn of („Coboară!” stood in red over the feast). */
+    calm: () => { setCallout((c) => (c?.tone === 'danger' ? null : c)); },
     clear: () => { held.current = 0; setCallout(null); },
   };
 }

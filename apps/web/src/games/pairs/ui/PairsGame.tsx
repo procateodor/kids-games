@@ -87,7 +87,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const [table, setTable] = useState<TableView>(EMPTY_TABLE);
   const [trade, setTrade] = useState<{ a: number; b: number; sliding: boolean } | null>(null);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
-  const { callout, shout, clear: clearCallout } = useCallout();
+  const { callout, shout, calm, clear: clearCallout } = useCallout();
   const { said, say } = useAnnouncer();
   const [attempt, setAttempt] = useState(0);
   // the keyboard's cursor: the slot it is on, and whether the keys are in use (a pointer's press puts the cursor away)
@@ -245,7 +245,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           if (e.party) { sound.party(); shout(t.shout.party, 'gold'); setCheers((n) => n + 1); }
           say(e.party ? t.announce.party(s.cards.length) : t.announce.deal(e.board + 1, s.cards.length, s.spec.kind === 'belong'), true);
           break;
-        case 'win': sound.win(); setWon(true); break;
+        case 'win': sound.win(); setWon(true); calm(); break;
         case 'lose': sound.lose(); break;
         default: break;
       }

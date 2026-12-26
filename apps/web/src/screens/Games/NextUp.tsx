@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { StarIcon } from '@poiana/ui';
 import type { ReactNode } from 'react';
 import type { Locale } from '@poiana/shared';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { GAMES, gamePath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import { selectLevelRecord, type GamificationData } from '@/platform/gamification';
 import { FROM_PAGE } from '@/screens/Play/left';
@@ -28,7 +28,7 @@ export function NextUp({ game, module, data, locale }: { game: GameMeta; module:
   return (
     <section aria-label={s.whatNext} data-next-up="" className="slab-border grid grid-cols-[minmax(0,1fr)] divide-y-2 divide-border rounded-2xl bg-card px-4 max-[19rem]:px-3">
       {level && <Row to={playLevelPath(game.slug, level.id)} state={FROM_PAGE} icon={<StarIcon />} text={s.starAt(level.title[locale])} />}
-      {other && <Row to={gamePath(other.slug)} icon={<GameIcon id={other.id} />} text={s.another(other.title[locale])} />}
+      {other && <Row to={gamePath(other.slug)} icon={<FaceMark game={other} className="size-9" />} text={s.another(other.title[locale])} />}
     </section>
   );
 }

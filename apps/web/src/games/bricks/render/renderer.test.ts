@@ -117,4 +117,15 @@ describe('the Wall’s picture', () => {
       expect(full).toBeGreaterThan(empty);
     }
   });
+
+  it('shows the line the wall must not reach while it can be reached, and no longer once the run is won', () => {
+    const { r, calls } = make();
+    r.reducedMotion = true;
+    r.resize(390, 700, 1);
+    const s = createGame(configFromLevel(LEVELS[23]!));
+    expect(s.cfg.sinkSec).toBeGreaterThan(0);
+    s.bricks = [];
+    const dashes = (status: 'playing' | 'won') => { s.status = status; calls.length = 0; r.draw(s, 1, 5000); return calls.filter(([k, [v]]) => k === 'setLineDash' && (v as unknown as number[]).length > 0).length; };
+    expect(dashes('playing')).toBeGreaterThan(dashes('won'));
+  });
 });

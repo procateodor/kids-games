@@ -46,6 +46,26 @@ describe('the adult gate', () => {
     expect((screen.getByRole('button', { name: '1' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('a wrong answer shows on the box itself until the next digit, moves no key, and leaves the focus where it was (D-276)', () => {
+    const box = () => screen.getByRole('group', { name: 'Răspunsul tău' });
+    const line = () => box().parentElement!.parentElement!.childElementCount;
+    const lines = line();
+    const send = screen.getByRole('button', { name: 'Continuă' });
+    expect(send).toHaveAttribute('aria-disabled', 'true');
+    press(String(product() + 1));
+    expect(send).not.toHaveAttribute('aria-disabled');
+    send.focus();
+    fireEvent.click(send);
+    expect(box()).toHaveAttribute('data-wrong');
+    expect(box()).toHaveClass('animate-shake', 'border-red-500');
+    expect(line()).toBe(lines);
+    expect(send).toHaveFocus();
+    fireEvent.click(send);                               // (pressed again with nothing written: not a try)
+    expect(useGate.getState().wrong).toBe(1);
+    press('1');
+    expect(box()).not.toHaveAttribute('data-wrong');
+  });
+
   it('takes the physical keyboard too', () => {
     for (const d of String(product())) fireEvent.keyDown(window, { key: d });
     fireEvent.keyDown(window, { key: 'Enter' });

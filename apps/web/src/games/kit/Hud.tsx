@@ -222,7 +222,8 @@ function useBandFit() {
     const ro = new ResizeObserver(fit);
     ro.observe(band);
     const mo = new MutationObserver(fit);
-    mo.observe(band, { childList: true, characterData: true, subtree: true });
+    // (a pill that starts to leave gives its room back at once, not a second time once it has gone)
+    mo.observe(band, { childList: true, characterData: true, subtree: true, attributeFilter: ['data-motion-pop-id'] });
     return () => { ro.disconnect(); mo.disconnect(); };
   }, []);
   return ref;
@@ -394,6 +395,8 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         </div>
       </div>
       {extras !== undefined && (
+        // (a pill on its way out is no pill to lie over: the new combo, first on the line, was pulled out over the band's edge
+        // beside the old one, and the whole row went with it and came back)
         // The band keeps its height whether or not anything is in it, so the board under it never moves. It is taller
         // than its pills by their foot and the spring they pop in with, and reaches past its own ends by as much (the
         // first pill pops from the band's very edge, where a scrolling box would cut it, D-154). Its pills grow shorter
@@ -405,7 +408,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // of „În doi”, whose bar is not to be covered, where the readings do.
         <Band aside={!!duel}>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
+            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>:not([data-motion-pop-id])~*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
             {rewards !== null && <div className="hidden min-w-0 has-[>:not(:empty)]:flex">{rewards}</div>}

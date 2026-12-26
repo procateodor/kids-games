@@ -18,9 +18,10 @@
 @source '../screens/Family';
 @source '../screens/Duo';
 @source '../album';
-/* the games (D-143): the registry (each game's tint on the landing), the kit every game shares (the bar, the panels,
+@source '../medals';
+/* the games (D-143): the face on their cards, the kit every game shares (the bar, the panels,
    the screen's layout), then one line per game, for its own screens; the library pieces they use are below */
-@source '../games/registry.ts';
+@source '../games/Face.tsx';
 @source '../games/kit';
 @source '../games/snake';
 /* the Highway (games/highway, D-144) */
@@ -189,6 +190,21 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
 }
 
 /*
+ * A card that is a game's face (D-278, games/Face.tsx): the foot under the picture in the game's dark tone, with white
+ * words, and the card's own line in it. The sign on it is white with that tone.
+ */
+.face-card {
+  --card-edge: var(--foot);
+  --tab-on: #fff;
+  border-bottom-color: color-mix(in srgb, var(--foot) 72%, #000);
+  background-color: var(--foot);
+  color: #fff;
+  :is(h2, h3) { color: inherit; }
+  [data-favourite][aria-pressed='false'] [data-mark] { opacity: 0.8; filter: grayscale(1) brightness(3); }
+}
+.face-key { background: #fff; color: var(--foot); box-shadow: 0 3px 0 rgb(0 0 0 / 0.28); }
+
+/*
  * The high-contrast theme for everything built with the library: the light theme with black text, black lines round
  * controls and cards, no greys to read and nothing see-through behind words. Only the library's own custom properties
  * change, in one place; the ramps (`--color-*`) stay as they are, because pictures and the games' boards are painted
@@ -249,6 +265,7 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
   [data-favourite][aria-pressed='false'] { --tab: var(--disabled); }
   [data-favourite] [data-mark] { opacity: 1; }
   [data-favourite][aria-pressed='false'] [data-mark] { filter: grayscale(1) brightness(0.45); }
+  .face-card { --card-edge: #000000; border-color: #000000; }
   /* and the line goes on round it: fading into the tab, it left the card open at that corner */
   [data-favourite] rect { fill: #000000; }
   [data-favourite] [data-tab] { stroke: #000000; stroke-width: 2px; }

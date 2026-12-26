@@ -35,6 +35,9 @@ describe('the full containers put away', () => {
     expect(row.lands(0, there - 1)).toBe(false);
     expect(row.lands(0, there)).toBe(true);
     expect(row.lands(0, there + 16)).toBe(false);
+    // and is not on the table again while the others are still on their way
+    expect(row.leaving(0, there + 16)).toBe(row.kept[0]);
+    expect(row.leaving(1, there + 16)).toBe(row.kept[1]);
     row.settle(there + 400);
     expect(row.busy()).toBe(false);
   });

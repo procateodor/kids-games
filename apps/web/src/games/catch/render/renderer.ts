@@ -154,6 +154,13 @@ export class CatchRenderer implements StageRenderer<Palette> {
     g.on = true; g.x = x; g.y = y; g.vx = vx; g.vy = vy; g.turn = 0; g.kind = kind; g.look = look; g.at = at; g.life = life;
   }
 
+  /** Where points gathered at `x` show: beside the basket and never over the bear in it (D-170), behind his run, or on the fruit's side while he stands; at the field's edge, on the other side. */
+  private beside(x: number): number {
+    const side = Math.abs(this.run) > 0.1 ? -Math.sign(this.run) : x < this.bx ? -1 : 1;
+    const at = this.bx + side * (this.shownW * 0.5 + this.u * 0.9);
+    return at > this.x0 + this.u * 0.6 && at < this.x0 + this.fw - this.u * 0.6 ? at : this.bx * 2 - at;
+  }
+
   /** What a step reported, as sparks, numbers, a squash and a shake. */
   onEvents(events: readonly GameEvent[], now: number): void {
     const { u, pal } = this;
@@ -171,7 +178,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
         // (the longer the run of fruit, the more jumps out with each)
         this.sparks.burst(x, this.rim, e.golden ? pal.golden : pal.fruit[e.kind], e.golden ? 12 : 5 + Math.min(5, e.combo >> 1), u * 5, u * 0.1, { angle: -Math.PI / 2, fan: 1.1, gravity: u * 14, life: 520 });
         const hot = e.golden || e.combo >= 6;
-        this.points.add(x, this.rim - u * 1.1, e.points, hot ? pal.golden : pal.inkText, now, hot, u * 1.6);
+        this.points.add(this.beside(x), this.rim - u * 1.1, e.points, hot ? pal.golden : pal.inkText, now, hot, u * 1.6);
         if (e.golden || (e.counted && e.combo % 5 === 0)) this.cheerAt = now;
       } else if (e.type === 'gift') {
         const x = this.sx(e.x);
@@ -179,7 +186,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
         this.cheerAt = now;
         this.sparks.burst(x, this.rim, pal.power[e.power].face, 12, u * 6, u * 0.11, { angle: -Math.PI / 2, fan: 1.4, life: 560 });
         this.sparks.burst(x, this.rim, pal.white, 5, u * 4, u * 0.08, { angle: -Math.PI / 2, fan: 1.4, life: 420 });
-        this.points.add(x, this.rim - u * 1.1, e.points, pal.inkText, now, false, u * 1.6);
+        this.points.add(this.beside(x), this.rim - u * 1.1, e.points, pal.inkText, now, false, u * 1.6);
       } else if (e.type === 'rotten') {
         const x = this.sx(e.x);
         if (e.shielded) {
@@ -203,7 +210,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
         this.shake.kick(u * 0.12);
         this.sparks.burst(x, this.rim, pal.fruit.berry, 12, u * 7, u * 0.13, { angle: -Math.PI / 2, fan: 1.3, gravity: u * 13, life: 700 });
         this.sparks.burst(x, this.rim, pal.golden, 10, u * 6, u * 0.11, { angle: -Math.PI / 2, fan: 1.5, gravity: u * 11, life: 760 });
-        this.points.add(x, this.rim - u * 1.1, e.points, pal.golden, now, true, u * 1.6);
+        this.points.add(this.beside(x), this.rim - u * 1.1, e.points, pal.golden, now, true, u * 1.6);
       } else if (e.type === 'miss') {
         this.gaspAt = now - 350;
         if (e.counted) this.shake.kick(u * 0.14);

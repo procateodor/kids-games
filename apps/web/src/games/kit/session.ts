@@ -165,7 +165,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<H>(spec.emptyHud);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
-  const { callout, shout, clear: clearCallout } = useCallout();
+  const { callout, shout, calm, clear: clearCallout } = useCallout();
   const { said, say } = useAnnouncer();
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -226,7 +226,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     const o = l.outcome(r.s, l.props.bestScore ?? 0);
     const h = l.readHud(r.s);
     setHud(l.settleHud ? l.settleHud(h) : h);
-    if (r.s.status === 'won') setWon(true);
+    if (r.s.status === 'won') { setWon(true); calm(); }
     l.props.onFinish(o);
     result.current.drop();
     result.current = resultAfter(r.s.status === 'won', () => {

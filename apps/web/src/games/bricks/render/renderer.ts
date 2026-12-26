@@ -308,8 +308,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
 
     if (s.status === 'won') this.rainbow(ctx, now);
 
-    // the line the wall must not reach
-    if (s.cfg.sinkSec > 0) {
+    // the line the wall must not reach (once the run is won it warns of nothing, and lay across the rainbow)
+    if (s.cfg.sinkSec > 0 && s.status !== 'won') {
       const y = (GRID.top + DANGER_ROW * GRID.bh) * u;
       ctx.strokeStyle = pal.danger;
       ctx.globalAlpha = 0.45 + (this.reducedMotion ? 0 : 0.2 * Math.sin(now / 260));
