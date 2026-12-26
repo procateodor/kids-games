@@ -38,9 +38,9 @@ export class PiecesSound extends GameSound {
   /** A touch that asks for nothing. */
   nope() { this.play('clack', { as: 'soft', pitch: 0.75, strong: 0.2 }); }
   /** The picture is whole, and moves in its own way: done, and its own sound. (The level is won only later, and that is the win.) */
-  alive(how: Alive = 'grow', after = 0) { this.cue('event', (b) => { b.play('cleared'); OWN[how](b, 0.34, 1); }, { strong: 1.3, delay: after }); }
+  alive(how: Alive = 'grow', after = 0) { this.cue('event', (b) => { b.play('cleared'); (OWN[how] ?? OWN.grow)(b, 0.34, 1); }, { strong: 1.3, delay: after }); }
   /** The finished picture is touched and jumps: a spring, and its own sound, another each time. */
-  poke(n: number, how: Alive = 'grow') { const up = [1, 1.12, 1.26, 1.06, 1.19][(n - 1) % 5]!; this.cue('touch', (b) => { b.play('step', { strong: 0.5, gain: 3 }); b.play('bounce', { pitch: 1.35 * up, strong: 0.4, long: 0.09 }); OWN[how](b, 0.04, up); }, { strong: 0.9 }); }
+  poke(n: number, how: Alive = 'grow') { const up = [1, 1.12, 1.26, 1.06, 1.19][(n - 1) % 5]!; this.cue('touch', (b) => { b.play('step', { strong: 0.5, gain: 3 }); b.play('bounce', { pitch: 1.35 * up, strong: 0.4, long: 0.09 }); (OWN[how] ?? OWN.grow)(b, 0.04, up); }, { strong: 0.9 }); }
   /** A new picture arrives: its pieces are poured out of a cloth bag. */
   dealt() { this.cue('touch', (b) => { b.play('cloth', { hz: 900, long: 0.16, gain: 1.2 }); [0.03, 0.08, 0.14, 0.18, 0.25, 0.32].forEach((delay, i) => b.play(i % 2 ? 'clack' : 'knock', { delay, pitch: i % 2 ? 0.75 + 0.05 * i : 1.2 + 0.08 * i, strong: 0.3, gain: 0.9 - 0.1 * i, long: 0.05 })); }, { strong: 0.6 }); }
 }

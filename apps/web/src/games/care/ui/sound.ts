@@ -3,6 +3,7 @@ import type { Food, Tool, Who } from '../engine/types';
 
 /** Where each friend's clay pipe lies on the band's five notes: the bear's low, the mouse's high. */
 const VOICE: Record<Who, number> = { martinel: -2, oac: -1, tup: 0, ilinca: 2, mimi: 3 };
+const voiceOf = (who: Who) => VOICE[who] ?? VOICE.tup;
 
 /**
  * Bath Time's own sounds, on the band every game shares (kit/sound.ts): warm water, foam, a brush, towels, and a small
@@ -51,18 +52,18 @@ export class CareSound extends GameSound {
     }, { strong: 0.7 });
   }
   /** The wrong tool or the wrong treat: the friend's own „mm-mm”, soft. */
-  nope(who: Who = 'tup') { const step = Math.max(-1, Math.min(0, VOICE[who])), slow = who === 'martinel' ? 1.12 : 1; this.cue('soft', (b) => { b.play('pof', { pitch: 1.2, strong: 0.2, gain: 0.6, long: 0.05 }); b.tune('pipe', [step, step - 1], { delay: 0.014, every: 0.13 * slow, strong: 0.3, long: 0.08 * slow }); }); }
+  nope(who: Who = 'tup') { const step = Math.max(-1, Math.min(0, voiceOf(who))), slow = who === 'martinel' ? 1.12 : 1; this.cue('soft', (b) => { b.play('pof', { pitch: 1.2, strong: 0.2, gain: 0.6, long: 0.05 }); b.tune('pipe', [step, step - 1], { delay: 0.014, every: 0.13 * slow, strong: 0.3, long: 0.08 * slow }); }); }
   /** The tool landed on a spot that is not its own: a small „over here”. */
   here() { this.play('hint', { as: 'soft', strong: 0.5 }); }
   /** Hidden spots show: the foam slides away, and one bubble. */
   reveal() { this.cue('soft', (b) => { b.play('whoosh', { hz: 700, to: 0.6, long: 0.16 }); b.play('cloth', { hz: 600, to: 0.6, long: 0.14, gain: 0.3 }); b.play('pop', { pitch: 1.2, delay: 0.13, strong: 0.3, gain: 0.5 }); }, { strong: 0.7 }); }
   /** The friend asks for a treat: „hm-hm?” */
-  ask(who: Who = 'tup') { this.cue('event', (b) => { b.play('whoosh', { hz: 700, to: 1.3, long: 0.08, gain: 0.8 }); b.tune('pipe', [VOICE[who], VOICE[who] + 2], { delay: 0.014, strong: 0.2, every: 0.17, long: 0.14 }); }, { strong: 0.2 }); }
+  ask(who: Who = 'tup') { this.cue('event', (b) => { b.play('whoosh', { hz: 700, to: 1.3, long: 0.08, gain: 0.8 }); b.tune('pipe', [voiceOf(who), voiceOf(who) + 2], { delay: 0.014, strong: 0.2, every: 0.17, long: 0.14 }); }, { strong: 0.2 }); }
   /** A treat eaten, once it has reached the mouth: three bites, juicy for a berry, hard for an acorn. */
   munch(food: Food = 'carrot', delay = 0) {
-    const pitch = { carrot: 0.92, apple: 0.8, berry: 0.6, acorn: 0.9 }[food];
+    const pitch = { carrot: 0.92, apple: 0.8, berry: 0.6, acorn: 0.9 }[food] ?? 1;
     this.cue('gain', (b) => [0, 0.09, 0.17].forEach((at, i) => {
-      b.play('crunch', { pitch: pitch * (1 - i * 0.05), delay: at, strong: 0.4 - i * 0.15, gain: 1 - i * 0.25, long: 0.05 });
+      b.play('crunch', { pitch: pitch * (1 - i * 0.05), delay: at, strong: 0.3 - i * 0.1, gain: 1 - i * 0.25, long: 0.05 });
       if (food === 'acorn') b.play('knock', { pitch: 1.5 - i * 0.1, delay: at, strong: 0.4, gain: 0.8, long: 0.04 });
       if (food === 'berry') b.play('drop', { pitch: 0.8 + i * 0.1, delay: at + 0.01, strong: 0.2, gain: 0.6, long: 0.05 });
     }), { strong: 0.4, delay });
@@ -74,7 +75,7 @@ export class CareSound extends GameSound {
       b.play('cleared');
       b.play('flutter', { hz: 1000, long: 0.45, delay: 0.02, gain: 1.4 });
       b.play('rain', { long: 0.4, delay: 0.06, strong: 0.6, gain: 0.7 });
-      [0, 1, 0].forEach((up, i) => b.play('pipe', { step: VOICE[who] + up, delay: 0.42 + i * 0.075, long: 0.06, strong: 0.35, gain: 0.55 }));
+      [0, 1, 0].forEach((up, i) => b.play('pipe', { step: voiceOf(who) + up, delay: 0.42 + i * 0.075, long: 0.06, strong: 0.35, gain: 0.55 }));
       if (out) b.play('splash', { delay: out, pitch: 1.2, strong: 0.2, gain: 0.35 });
     }, { strong: 0.5 });
   }

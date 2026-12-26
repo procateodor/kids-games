@@ -36,7 +36,7 @@ export class MatchSound extends GameSound {
   /** A slat pulled off a crate. */
   crate() { this.cue('gain', (b) => { b.play('creak', { hz: 620, to: 1.5, long: 0.09 }); b.play('knock', { delay: 0.08, pitch: 0.9, strong: 0.5, gain: 1.2 }); }, { strong: 0.4, delay: 0.05 }); }
   /** The chance's moves: five picked up one after another, then all there. */
-  more() { this.cue('event', (b) => { for (let i = 0; i < 5; i++) { b.play('crack', { delay: i * 0.1, pitch: 1.1, strong: 0.2, gain: 0.35, long: 0.03 }); b.play('harp', { step: i, delay: i * 0.1, strong: 0.45 }); } b.play('marimba', { step: 5, delay: 0.55, strong: 0.6 }); }, { strong: 0.5 }); }
+  more() { this.cue('event', (b) => { for (let i = 0; i < 5; i++) { b.play('crack', { delay: i * 0.1, pitch: 1.1, strong: 0.2, gain: 0.35, long: 0.03 }); b.play('harp', { step: i - 2, delay: i * 0.1, strong: 0.45 }); } b.play('marimba', { step: 3, delay: 0.55, strong: 0.6 }); }, { strong: 0.5 }); }
   /** The ladder: wood on wood up its rungs, and a bar at the top; climbed, three quick steps. */
   ladder() { this.cue('event', (b) => { [523, 659, 587, 784, 880].forEach((hz, i) => b.play('block', { hz, delay: i * 0.07, strong: 0.5 })); b.play('marimba', { step: 5, delay: 0.37, strong: 0.6, gain: 1.2 }); }, { strong: 0.4 }); }
   climb() { this.cue('gain', (b) => [784, 880, 1047].forEach((hz, i) => b.play('block', { hz, delay: i * 0.055, strong: 0.35 })), { strong: 0.4 }); }

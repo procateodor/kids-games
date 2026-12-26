@@ -31,7 +31,7 @@ export class HeroesSound extends GameSound {
     const now = performance.now();
     if (now - this.lastMove < 250) return;
     this.lastMove = now;
-    this.cue('hum', MOVE[role], { strong: 0.5 });
+    this.cue('hum', MOVE[role] ?? MOVE.cheer, { strong: 0.5 });
   }
   /** A wooden figure set on the board; taken off it; no room for it, or nothing to ask of it. */
   place() { this.cue('touch', (b) => { b.play('knock', { pitch: 1, strong: 0.45, long: 0.09 }); b.play('clack', { pitch: 0.55, strong: 0.3, gain: 0.5 }); }, { strong: 0.7 }); }
@@ -41,7 +41,7 @@ export class HeroesSound extends GameSound {
   /** A spark is ready: the child's moment, so it cuts through. */
   ready() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.5 }); b.tune('kalimba', [3, 5], { delay: 0.014, every: 0.09, strong: 0.65 }); b.play('shaker', { delay: 0.1, pitch: 0.8, strong: 0.5, gain: 0.8 }); }, { strong: 0.9 }); }
   /** A special: the roll of every power, and what its hero does. */
-  special(role: Role = 'cheer') { this.big(); this.cue('event', (b) => { b.play('power'); SPECIAL[role](b); }, { strong: 0.6 }); }
+  special(role: Role = 'cheer') { this.big(); this.cue('event', (b) => { b.play('power'); (SPECIAL[role] ?? SPECIAL.cheer)(b); }, { strong: 0.6 }); }
   /** A heavy special (or a boss) comes down on the turf. */
   land() { this.cue('bump', (b) => { b.play('thud', { pitch: 1.3, strong: 0.7 }); b.play('drum', { strong: 0.5, gain: 0.8 }); b.play('pof', { pitch: 1.2, strong: 0.5, gain: 0.8 }); }, { strong: 0.5 }); }
   /** A Grump is cheered up: two puffs of a clay pipe, no two Grumps alike; a big one: four, and lower. */
