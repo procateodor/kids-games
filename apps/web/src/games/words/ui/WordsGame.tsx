@@ -29,7 +29,7 @@ import { WordsSound } from './sound';
 export type WordsGameProps = GameProps;
 
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
-export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
+export const KEY = 'touch-none size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
 const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ARROWS, [SPACE]] as const;
 const STEPS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 

@@ -30,7 +30,7 @@ const Swatch = lazy(async (): Promise<{ default: ComponentType<{ id: LookId }> }
 const Reader = lazy(async (): Promise<{ default: ComponentType<IntroRead> }> => import('../../kit/voice').then((m) => ({ default: m.ReadIntro }), () => ({ default: () => null })));
 const ReadIntro = (said: IntroRead) => <Suspense fallback={null}><Reader {...said} /></Suspense>;
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
-export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
+export const KEY = 'touch-none size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
 /** How long a level waits for its pictures, from when its card opens. */
 const ART_WAIT_MS = 6000;
 const NOTHING: readonly GameEvent[] = [];
