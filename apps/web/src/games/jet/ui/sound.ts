@@ -17,6 +17,13 @@ export class JetSound extends GameSound {
   }
   /** A thruster lighting: a short rising puff, lower for the left one. */
   thrust(side: 'left' | 'right' | 'both') { const f = side === 'left' ? 300 : side === 'right' ? 380 : 340; this.tone(f, 0.08, { type: 'sawtooth', to: f * 1.5, gain: 0.035 }); }
+  /** All of it turns to jelly: a wobble that settles. */
+  jelly() { [330, 392, 349, 415].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', to: f * (i % 2 ? 0.86 : 1.16), delay: i * 0.09, gain: 0.12 })); }
+  /** Through the jelly: a round, wet „boing”, higher with each combo step. */
+  splash(multiplier: number) { const f = 210 * Math.pow(1.122, Math.min(8, multiplier - 1)); this.tone(f, 0.16, { type: 'sine', to: f * 2.1, gain: 0.2 }); this.tone(f * 3, 0.07, { type: 'triangle', to: f * 2, delay: 0.09, gain: 0.07 }); }
+  /** The star road: a glitter up the scale; and each star of it, up a step for as long as none is missed. */
+  starRoad() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, { type: 'sine', delay: i * 0.07, gain: 0.09 })); }
+  star(multiplier: number) { const f = 880 * Math.pow(1.122, Math.min(8, multiplier - 1) * 1.5); this.tone(f, 0.08, { type: 'sine', gain: 0.1 }); }
   /** Through a gate. */
   gate() { this.tone(980, 0.05, { type: 'sine', gain: 0.045 }); }
   /** Past something by a hair: a small breath let out, falling. */

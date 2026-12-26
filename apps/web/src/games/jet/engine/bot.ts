@@ -1,4 +1,4 @@
-import { ACROSS, GATE_LEN, LEAN, PLAYER, openingAt } from './game';
+import { ACROSS, GATE_LEN, LEAN, PLAYER, openingAt, starLine } from './game';
 import type { GameState } from './types';
 
 /**
@@ -39,6 +39,9 @@ export function botThrust(s: GameState): { left: boolean; right: boolean } {
       target = round > half && round < width - half ? round : r.y - side * need;
     }
   }
+  // the star road: along its stars
+  const r = s.starRoad;
+  if (r && s.dist > r.x0 - 1 && s.dist < r.x1 - 2) target = starLine(r, s.dist + 0.9 + s.speed * 0.14, width);
   // the speed across it wants for how far off it is, and so where the nose should point
   const off = target - s.y;
   const most = s.speed * Math.sin(LEAN) * ACROSS;

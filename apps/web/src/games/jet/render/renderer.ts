@@ -3,12 +3,13 @@ import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { turnWatch } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { GATE_LEN, PLAYER, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
+import { GATE_LEN, PLAYER, flowAt, powerLeft, powerOn, openingAt, starLine } from '../engine/game';
 import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
 import { drawBar, drawCone, drawPlayerCar, drawRock, drawWheel, drawSurface, star, type CarLook, type Road } from './actors';
+import { drawBlobs, drawJellyBar, drawJellyRock, drawRibbon, jellySign } from './jelly';
 import { loseCone, loseWheel, spin, type Loose, type Spin } from './spin';
 import { drawPhew } from '../../kit/phew';
 import { Roadside, drawLife, type Mood, type View } from './scenery';
@@ -314,6 +315,15 @@ export class JetRenderer {
           this.bumpAt = now;
           this.burst(e.x, e.y, pal.power[e.power], 14, 3.6, 0.11);
           break;
+        case 'splash':
+          this.bumpAt = now;
+          this.burst(e.x, e.y, pal.jelly, 16, 4.5, 0.15);
+          this.popup(e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2, s);
+          break;
+        case 'star':
+          this.burst(e.x, e.y, pal.roadStar, 7, 2.8, 0.09);
+          this.popup(e.points, pal.goldShade, now, false, s);
+          break;
         case 'kerb':
           if (!this.reducedMotion) this.shake = Math.max(this.shake, cell * 0.1);
           this.burst(e.x, e.y, pal.mark, 8, 3, 0.08);
@@ -436,16 +446,29 @@ export class JetRenderer {
       }
     }
 
+    const way = s.starRoad;
+    if (way && this.sx(way.x1) > u0 && this.sx(way.x0) < u1) {
+      const line: number[] = [];
+      for (let q = way.x0; q <= way.x1; q += 0.75) line.push(this.sx(q), this.sy(starLine(way, q, cfg.width)));
+      drawRibbon(ctx, line, cell * 1.15, pal.roadStar, '#ffffff');
+    }
+    // what the jelly has softened: all the car can come to while it lasts
+    const soft = live && powerOn(s, 'jelly') ? s.dist + ((s.power.jelly - s.timeMs) / 1000) * s.speed : -1;
+    const wobble = this.reducedMotion ? 0 : now / 1000;
     // what lies on the road, then what drives on it
     for (const r of s.rocks) {
       const x = this.sx(r.x);
+      if (r.burst) { drawBlobs(ctx, x, this.sy(r.y), r.r * cell, pal.jelly, this.reducedMotion ? 1 : (s.dist - r.x) / 4, r.id); continue; }
+      if (r.x < soft && x > u0 - cell && x < u1 + cell) { drawJellyRock(ctx, x, this.sy(r.y), r.r * cell, pal.jelly, pal.jellyLight, wobble, r.id); continue; }
       if (x > u0 - cell && x < u1 + cell) drawRock(ctx, pal, x + (r.id === this.hitRock ? this.tremble(now) : 0), this.sy(r.y), r.r * cell, r.id);
     }
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
     const at = flowAt(s, share);
-    for (const g of s.gates) this.drawGate(g, cfg.width, at, now);
+    for (const g of s.gates) {
+      if (g.hole !== undefined || g.x < soft) this.drawSoft(g, cfg.width, at, wobble); else this.drawGate(g, cfg.width, at, now);
+    }
     this.drawPlayer(s, now, dt);
 
     // sparks
@@ -661,7 +684,14 @@ export class JetRenderer {
     if (it.kind === 'power') {
       ctx.rotate(sway(now, it.id, still) * 1.3);
       // the sign white in both themes (D-179)
-      this.sprites.drawToken(ctx, 0, 0, cell * 0.33, it.power!, pal.power[it.power!], '#ffffff');
+      this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'jelly' ? 0.37 : 0.33), it.power === 'jelly' ? jellySign : it.power!, pal.power[it.power!], '#ffffff');
+    } else if (it.kind === 'star') {
+      // painted on the road
+      const k = still ? 1 : 1 + Math.sin(now / 260 + it.id * 0.9) * 0.1;
+      ctx.fillStyle = pal.goldShade;
+      ctx.beginPath(); star(ctx, 0, cell * 0.045, cell * 0.31 * k); ctx.fill();
+      ctx.fillStyle = pal.roadStar;
+      ctx.beginPath(); star(ctx, 0, 0, cell * 0.29 * k); ctx.fill();
     } else {
       ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
@@ -702,6 +732,20 @@ export class JetRenderer {
         const c = loseCone(u, this.hitSide, this.loose);
         // (it stays on the road)
         this.drawLoose(this.sx(g.x) + c.along * cell, this.sy(clamp((side ? hi : lo) + (side ? 0.2 : -0.2) + c.across, 0.25, width - 0.25)), c, () => drawCone(ctx, pal, 0, 0, cone));
+      }
+    }
+  }
+
+  /** A barrier while it is jelly, and with the hole the car left in it. */
+  private drawSoft(g: Gate, width: number, timeMs: number, t: number) {
+    const { ctx, pal, cell } = this;
+    const { lo, hi } = g.amp ? openingAt(g, timeMs, width) : g;
+    const x = this.sx(g.x);
+    if (x < this.u0 - cell || x > this.u1 + cell) return;
+    for (const [a, b] of [[0, lo], [hi, width]] as const) {
+      const cut = g.hole ?? -9;
+      for (const [y0, y1] of cut > a - 0.6 && cut < b + 0.6 ? [[a, cut - 0.6], [cut + 0.6, b]] as const : [[a, b]] as const) {
+        if (y1 > y0) drawJellyBar(ctx, x, this.sy(y0), (y1 - y0) * cell, GATE_LEN * cell * 0.95, pal.jelly, pal.jellyLight, t, g.id);
       }
     }
   }

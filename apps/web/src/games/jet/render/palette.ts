@@ -67,6 +67,11 @@ export interface Palette extends ThemePalette {
   goldShade: string;
   danger: RGB;
   power: Record<PowerKind, string>;
+  /** What is jelly for a while, and its gloss. */
+  jelly: string;
+  jellyLight: string;
+  /** The stars painted on the star road, and its glow. */
+  roadStar: string;
   /** The finish line's two squares. */
   check: readonly [string, string];
 }
@@ -174,7 +179,9 @@ export function readPalette(el: Element): Palette {
     gold: rgb(hue.gold[500]),
     goldShade: rgb(hue.gold[600]),
     danger: hue.red[500],
-    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]) },
+    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]), jelly: rgb(mixRGB(hue.pink[500], BLACK, 0.12)) },
+    roadStar: rgb(hue.gold[500]),
+    jelly: rgb(hue.pink[500]), jellyLight: rgb(mixRGB(hue.pink[500], WHITE, 0.6)),
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
   };
 }
