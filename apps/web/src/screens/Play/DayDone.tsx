@@ -2,13 +2,16 @@ import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { BoltIcon, Button, ChestArt, Confetti, FlameIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { MedalArt } from '@/medals/MedalArt';
+import type { MedalView } from '@/medals/steps';
+import { MEDAL_WORDS } from '@/medals/words';
 import { gamificationStrings, type LeagueRow, type RivalId } from '@/platform/gamification';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { DayMeadow } from '@/screens/Games/DayMeadow';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 
 /** What the day has brought by the time its goal is reached. */
-export interface DayNews { xp: number; streak: number; chests: number; passed: LeagueRow | null }
+export interface DayNews { xp: number; streak: number; chests: number; medals: readonly MedalView[]; passed: LeagueRow | null }
 
 /**
  * The day's goal reached: once a day, as the child leaves the run that did it. On the play screen the news was a green
@@ -22,6 +25,7 @@ export function DayDone({ news, locale, still, onMore, onStop }: { news: DayNews
   useEffect(() => { more.current?.focus({ preventScroll: true }); }, []);
   const lines = [
     { key: 'xp', icon: <BoltIcon />, text: s.dayDone.xp(news.xp) },
+    ...(news.medals.length ? [{ key: 'medals', icon: <MedalArt id={news.medals[0]!.id} made={news.medals[0]!.made} size={36} />, text: MEDAL_WORDS[locale].news(news.medals.length) }] : []),
     ...(news.streak > 1 ? [{ key: 'streak', icon: <FlameIcon />, text: s.rewards.streak(news.streak) }] : []),
     ...(news.passed?.animal ? [{ key: 'passed', icon: <AnimalFace animal={news.passed.animal} />, text: s.leaguePage.passed(gamificationStrings[locale].rival[news.passed.id as RivalId]) }] : []),
     ...(news.chests > 0 ? [{ key: 'chests', icon: <ChestArt fit size={32} />, text: s.dayDone.chests(news.chests) }] : []),

@@ -4,6 +4,7 @@ import type { Locale } from '@poiana/shared';
 import type { CharacterId } from '@poiana/ui';
 import { dayKey, type GamificationData } from '@/platform/gamification';
 import { AWAY_MS } from '@/platform/storage/turn';
+import { DayMedals } from '@/medals/News';
 import { Buddy } from './Buddy';
 import { Scene } from './Scene';
 import { growthOf, skyAt } from './growth';
@@ -43,6 +44,7 @@ export function ByeCard({ data, who, now, locale, still }: { data: GamificationD
       </Scene>
       <div className="grid gap-1 p-4 text-center sm:px-5">
         <h2 id="bye-title" className="text-h2 leading-tight font-black text-balance text-heading">{s.title}</h2>
+        <DayMedals data={data} locale={locale} className="py-1" />
         <p className="text-body font-bold text-foreground">{s.lead}</p>
       </div>
     </section>
