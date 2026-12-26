@@ -1,4 +1,5 @@
 import { TAU, easeOutBack, noise } from '../../kit/canvas';
+import { JOKER } from '../engine/types';
 import type { Material, Palette, Tone } from './palette';
 
 export type G = CanvasRenderingContext2D;
@@ -67,7 +68,29 @@ const LONG = [0, 0, 0.98, 0.76, 0.62, 0.52, 0.45];
 export const letterSize = (ch: string, r: number): number => r * (ch.length > 1 ? LONG[ch.length] ?? 0.4 : /[ăâîșț]/.test(ch) ? 1.16 : 1.3);
 const shown = new Map<string, string>();
 export const big = (ch: string): string => { let c = shown.get(ch); if (!c) { c = ch.toLocaleUpperCase('ro'); shown.set(ch, c); } return c; };
+/** The ladybird that stands for any letter, `r` from her middle to her edge: told by her shape, not by her red alone. */
+export function drawLadybird(g: G, r: number): void {
+  const ink = '#33201a';
+  g.save(); g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = r * 0.12;
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    g.moveTo(s * r * 0.16, -r * 0.8); g.quadraticCurveTo(s * r * 0.24, -r * 1.12, s * r * 0.5, -r * 1.12);
+    for (const y of [-0.2, 0.2, 0.55]) { g.moveTo(s * r * 0.6, r * y); g.lineTo(s * r * 1.02, r * (y * 1.35)); }
+  }
+  g.stroke();
+  // (a pale edge, so that red on green is no riddle for an eye that sees them alike)
+  g.fillStyle = '#fff6e6'; g.beginPath(); g.ellipse(0, r * 0.14, r * 0.9, r * 0.88, 0, 0, TAU); g.arc(0, -r * 0.6, r * 0.5, 0, TAU); g.fill();
+  g.fillStyle = ink; g.beginPath(); g.arc(0, -r * 0.6, r * 0.42, 0, TAU); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-r * 0.17, -r * 0.7, r * 0.11, 0, TAU); g.arc(r * 0.17, -r * 0.7, r * 0.11, 0, TAU); g.fill();
+  g.fillStyle = '#e8402c'; g.beginPath(); g.ellipse(0, r * 0.14, r * 0.8, r * 0.78, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgb(255 255 255 / 0.4)'; g.beginPath(); g.ellipse(-r * 0.4, -r * 0.2, r * 0.17, r * 0.1, -0.7, 0, TAU); g.fill();
+  g.strokeStyle = ink; g.lineWidth = r * 0.09; g.beginPath(); g.moveTo(0, -r * 0.6); g.lineTo(0, r * 0.9); g.stroke();
+  g.fillStyle = ink; g.beginPath();
+  for (const s of [-1, 1]) for (const [x, y, q] of [[0.4, 0.02, 0.15], [0.34, 0.5, 0.14]] as const) { g.moveTo(s * r * x + r * q, r * y); g.arc(s * r * x, r * y, r * q, 0, TAU); }
+  g.fill(); g.restore();
+}
 export function drawLetter(g: G, ch: string, r: number, font: string, ink: string): void {
+  if (ch === JOKER) { drawLadybird(g, r * 0.58); return; }
   g.font = `900 ${Math.round(letterSize(ch, r))}px ${font}`;
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.fillStyle = ink;

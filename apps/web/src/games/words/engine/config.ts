@@ -18,7 +18,7 @@ export const ENDLESS: Record<Difficulty, Crate & { patience: number; starsAt: re
   turbo: { stones: 27, sack: 46, back: [0, 0, 0, 0, 2, 5, 7, 9, 11], miss: 1, patience: 20, starsAt: [400, 1000, 2000] },
 };
 
-export function configForEndless(difficulty: Difficulty, locale: Locale, seed: number): GameConfig {
+export function configForEndless(difficulty: Difficulty, locale: Locale, seed: number, wishes?: GameConfig['wishes']): GameConfig {
   const { patience, starsAt, ...crate } = ENDLESS[difficulty];
-  return { mode: 'endless', levelId: `endless-${difficulty}`, locale, difficulty, seed, rounds: [], leaves: 0, grow: 'word', misses: 0, more: 0, asks: 0, tells: false, patience, given: 0, crate, starsAt };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, locale, difficulty, seed, rounds: [], leaves: 0, grow: 'word', misses: 0, more: 0, asks: 0, tells: false, patience, given: 0, crate, starsAt, wishes };
 }

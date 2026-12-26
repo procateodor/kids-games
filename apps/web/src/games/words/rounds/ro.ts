@@ -114,7 +114,7 @@ u5-3
 + trenmu munte14 tren31d turn12
 + dulapi dulap11 lup31d pui33
 u5-4
-o long 3 18 16
+o long 3 18 16 1
 ~ co,pac,clo,pot co-pac10 clo-pot11
 u5-5
 ~ ra,che,tă,șo,se ra-che-tă10 șo-se-tă11
@@ -173,7 +173,7 @@ u7-3
 " covrigi covrigi Am mâncat doi ____ calzi.
 + trenumo munte13 turn22d nor25 tren51d
 u7-4
-o long 4 20 17
+o long 4 20 17 1
 " scarăe scară Urc în pom pe o ____.
 " săniuță săniuță Cobor dealul cu o ____ iute.
 u7-5

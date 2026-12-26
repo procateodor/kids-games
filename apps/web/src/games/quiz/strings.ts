@@ -18,6 +18,9 @@ export interface QuizStrings extends ShellStrings {
   goalShort: string;
   noClock: string;
   helps: (helps: readonly Lifeline[]) => string | null;
+  /** The spark that a row of right answers gives (D-254): what it takes, in hand, used; and the golden question. */
+  spark: { rule: (row: number) => string; held: string; got: string; used: string };
+  golden: { name: string; lead: string; known: string; said: string };
   starWin: (need: number, questions: number) => string;
   starAll: (questions: number) => string;
   starNoHelp: string;
@@ -86,6 +89,14 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     helps: (h) => (h.length === 0 ? null : h.length === 1
       ? 'Ai un ajutor, o singură dată: „Jumătate” scoate două răspunsuri greșite.'
       : 'Ai două ajutoare, fiecare o singură dată: „Jumătate” și „Părerea unui prieten”.'),
+    spark: {
+      rule: (n) => `${n} răspunsuri corecte la rând îți dau o scânteie: când nu nimerești, mai alegi o dată.`,
+      held: 'Ai o scânteie: încă o alegere', got: 'Ai o scânteie!', used: 'Scânteia: mai alege!',
+    },
+    golden: {
+      name: 'Întrebarea de aur', lead: 'Ai citit răspunsul adineauri. Runda e câștigată oricum.', known: 'Acum o știi!',
+      said: 'Întrebarea de aur: una dintre întrebările noi, încă o dată. Runda e câștigată oricum.',
+    },
     starWin: (need, n) => `Câștigă runda: ${need} din ${n} corecte`,
     starAll: (n) => `Toate cele ${n} corecte`,
     starNoHelp: 'Câștigă fără niciun ajutor',
@@ -149,6 +160,14 @@ export const STRINGS: Record<Locale, QuizStrings> = {
     helps: (h) => (h.length === 0 ? null : h.length === 1
       ? 'You have one help, to use once: "Half" takes away two wrong answers.'
       : 'You have two helps, each to use once: "Half" and "A friend\'s hint".'),
+    spark: {
+      rule: (n) => `${n} right answers in a row give you a spark: when you miss, you choose once more.`,
+      held: 'You have a spark: one more choice', got: 'You have a spark!', used: 'The spark: choose again!',
+    },
+    golden: {
+      name: 'The golden question', lead: 'You read its answer just now. The round is won anyway.', known: 'Now you know it!',
+      said: 'The golden question: one of the new ones, once more. The round is won anyway.',
+    },
     starWin: (need, n) => `Win the round: ${need} of ${n} right`,
     starAll: (n) => `All ${n} right`,
     starNoHelp: 'Win without any help',

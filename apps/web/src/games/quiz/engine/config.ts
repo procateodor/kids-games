@@ -6,5 +6,5 @@ import { hashString } from '../../kit/rng';
 import type { GameConfig, LevelDef, Question } from './types';
 
 export function configFromLevel(level: LevelDef, questions: readonly Question[], seed: number = hashString(level.id)): GameConfig {
-  return { mode: 'adventure', levelId: level.id, seed, questions, need: Math.min(level.need, questions.length), lifelines: level.lifelines };
+  return { mode: 'adventure', levelId: level.id, seed, questions, need: Math.min(level.need, questions.length), lifelines: level.lifelines, ...(level.extras ? { extras: true } : {}) };
 }

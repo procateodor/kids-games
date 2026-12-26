@@ -114,7 +114,7 @@ u5-3
 + trainl train13 nail41d rain11
 + snailo snail11 lion51d nail21d
 u5-4
-o long 3 18 16
+o long 3 18 16 1
 ~ tur,tle,ap,ple tur-tle10 ap-ple11
 u5-5
 ~ but,ter,fly,el,e,phant but-ter-fly10 el-e-phant11
@@ -173,7 +173,7 @@ u7-3
 " cookies cookies We baked a tray of sweet ____.
 + ttreenai rain23 train31d tree31 tent15
 u7-4
-o long 4 20 17
+o long 4 20 17 1
 " ladders ladder I climb the tree on a ____.
 " sledges sledge I go down the snowy hill on a ____.
 u7-5

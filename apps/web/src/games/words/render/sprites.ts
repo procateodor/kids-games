@@ -1,4 +1,5 @@
 import { isVowel } from '../engine/lexicon';
+import { JOKER } from '../engine/types';
 import { drawLetter, drawStone, type G } from './art';
 import type { Material, Palette, Tone } from './palette';
 
@@ -41,12 +42,12 @@ export class Sprites {
     if (c) g.drawImage(c, -side / 2, -side / 2, side, side); else paint(g);
   }
 
-  tone(ch: string, id: number): Tone { const list = isVowel(ch) ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other; return list[id % list.length]!; }
+  tone(ch: string, id: number): Tone { if (ch === JOKER) return this.pal.leaf; const list = isVowel(ch) ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other; return list[id % list.length]!; }
 
   /** What tells one stone's look from another's. */
   private bodyKey(size: number, ch: string, id: number, gold: boolean, look: Look): string {
     const v = isVowel(ch); const n = (v ? this.pal.stones[this.material].vowel : this.pal.stones[this.material].other).length;
-    return `${this.material}|${size}|${look === 'lit' ? 'lit' : `${v ? 'v' : 'c'}${id % n}`}|${id % SHAPES}|${gold ? 'g' : ''}${look}`;
+    return `${this.material}|${size}|${look === 'lit' ? 'lit' : ch === JOKER ? 'joker' : `${v ? 'v' : 'c'}${id % n}`}|${id % SHAPES}|${gold ? 'g' : ''}${look}`;
   }
   private paintBody(g: G, size: number, ch: string, id: number, gold: boolean, look: Look): void {
     drawStone(g, size, (id % SHAPES) + 1, look === 'lit' ? this.pal.lit : this.tone(ch, id), { flat: look === 'set' ? 1 : 0, rim: gold ? this.pal.gold : undefined, ring: look === 'lit' ? this.pal.line : undefined, of: this.material });

@@ -1,24 +1,41 @@
 import { randInt, rand, type HasRng } from '../../kit/rng';
+import { JOKER } from './types';
 import { beginsRude, isRude, isVowel, type Lexicon, type Node } from './lexicon';
 
 /** What lies in the crate: a letter to each place ('' where one is still to be chosen) and each place's neighbours. */
 export interface Net { ch: string[]; next: readonly number[][] }
 
-/** Every word of three letters or more that lies in the net, once each, with one way to draw it. */
-export function wordsIn(net: Net, lex: Lexicon, least = 3): Map<string, { ids: number[]; common: boolean }> {
-  const out = new Map<string, { ids: number[]; common: boolean }>();
+/** Every word of three letters or more that lies in the net, once each, with one way to draw it: one that does without a ladybird where there is such (`wild` where there is not). */
+export function wordsIn(net: Net, lex: Lexicon, least = 3): Map<string, { ids: number[]; common: boolean; wild: boolean }> {
+  const out = new Map<string, { ids: number[]; common: boolean; wild: boolean }>();
   const used = net.ch.map(() => false);
   const way: number[] = [];
-  const go = (i: number, at: Node) => {
+  const go = (i: number, at: Node, wild = false) => {
+    if (net.ch[i] === JOKER) { for (const n of at.next.values()) on(i, n, true); return; }
     const n = at.next.get(net.ch[i]!);
-    if (!n) return;
+    if (n) on(i, n, wild);
+  };
+  const on = (i: number, n: Node, wild: boolean) => {
     used[i] = true; way.push(i);
-    if (n.end && way.length >= least && !out.has(n.word)) out.set(n.word, { ids: way.slice(), common: n.end === 2 });
-    for (const j of net.next[i]!) if (!used[j]) go(j, n);
+    if (n.end && way.length >= least && (wild ? !out.has(n.word) : out.get(n.word)?.wild !== false)) out.set(n.word, { ids: way.slice(), common: n.end === 2, wild });
+    for (const j of net.next[i]!) if (!used[j]) go(j, n, wild);
     used[i] = false; way.pop();
   };
   for (let i = 0; i < net.ch.length; i++) if (net.ch[i]) go(i, lex.root);
   return out;
+}
+
+/** What letters with a ladybird among them say: a word that `first` likes, else a common one, else any; null when there is none. */
+export function meant(lex: Lexicon, letters: readonly string[], first: (word: string) => boolean = () => false): string | null {
+  let best: string | null = null; let most = 0;
+  const go = (at: Node, i: number): void => {
+    if (i === letters.length) { const worth = at.end && (first(at.word) ? 3 : at.end); if (worth > most) { most = worth; best = at.word; } return; }
+    if (letters[i] === JOKER) { for (const n of at.next.values()) go(n, i + 1); return; }
+    const n = at.next.get(letters[i]!);
+    if (n) go(n, i + 1);
+  };
+  go(lex.root, 0);
+  return best;
 }
 
 /** The places of something that must not be read, if it lies in the net; `fresh` asks only for what goes through one of these places. */

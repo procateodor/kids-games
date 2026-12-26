@@ -2,8 +2,8 @@ import { rand, randInt } from '../../kit/rng';
 import { layBoard, whole } from './board';
 import { plain, type Lexicon } from './lexicon';
 import { SLEEP, copyOf, fall, near, neighbours } from './pile';
-import { rudeIn, tryLetters, wayFor, wordsIn, type Net } from './search';
-import type { GameConfig, GameEvent, GameState, Round, Slot, Stone } from './types';
+import { meant, rudeIn, tryLetters, wayFor, wordsIn, type Net } from './search';
+import { JOKER, type GameConfig, type GameEvent, type GameState, type Round, type Slot, type Stone } from './types';
 
 /**
  * Words from letters (pure and seeded). Two tables share one gesture: a line drawn through letters, or the letters one
@@ -25,6 +25,10 @@ const BETWEEN = 92;
 const HELP_AFTER = 2;
 /** A level's points for a letter, on the board and for the jar; the crate's for a whole word by its length. */
 export const POINTS = { board: 10, jar: 5, crate: [0, 0, 0, 30, 60, 100, 150, 210, 280, 360] } as const;
+/** Endless: after so many words, each found with no empty try before it, a ladybird comes with the next stones (one at a time). */
+export const JOKER_EVERY = 6;
+/** Endless: a friend holds up a picture after so many words, the first time and then; found, it brings letters for the sack and its word counts twice. */
+export const WISH = { first: 4, every: 7, letters: 5 } as const;
 const NONE: readonly GameEvent[] = [];
 
 /** The lexicon a run is played with stands beside the state, not in it: it is large and never changes. */
@@ -35,6 +39,7 @@ export function createGame(cfg: GameConfig, lex: Lexicon): GameState {
   const s: GameState = {
     cfg, status: 'playing', rng: cfg.seed | 0, step: 0, timeMs: 0, score: 0, stones: [], path: [], cells: [], slots: [], flights: [], jar: [], words: 0, longest: '', tried: new Set(),
     leaves: cfg.leaves, misses: 0, missRow: 0, asked: 0, eyed: undefined, quiet: 0, hint: null, w: 5.4, sack: 0, popped: [], coming: [], rest: 0, lying: null, nextId: 0, goldDue: 0, endAt: 0, plan: null, swift: false, events: [],
+    clean: 0, jokerDue: 0, jokers: 0, wish: null, wishAt: WISH.first, wished: [],
     round: 0, got: 0, list: [], crate: null, typed: '', stirs: 0, aided: false,
   };
   books.set(s, lex);
@@ -69,6 +74,7 @@ function openCrate(s: GameState): void {
   for (let i = 0; i < c.stones; i++) s.coming.push({ stone: dropped(s, i), at: s.step + 6 + i * DROP });
   // the golden ones lie in the middle of the heap, neither on the floor nor on top
   if (c.aim === 'gold') { const n = roundOf(s)!.need; for (let i = 0; i < n; i++) s.coming[Math.floor(c.stones * (0.3 + (0.45 * (i + rand(s) * 0.8)) / n))]!.stone.gold = true; }
+  for (let i = 0; i < (roundOf(s)?.jokers ?? 0); i++) s.coming[Math.floor(c.stones * (0.55 + i * 0.2))]!.stone.ch = JOKER;
   lookAhead(s, 5);
   decide(s, true);
 }
@@ -149,7 +155,9 @@ export function type(s: GameState, ch: string): boolean {
   const net = netOf(s);
   const leaving = new Set(s.popped.map((p) => p.id));
   s.stones.forEach((a, i) => { if (leaving.has(a.id)) net.ch[i] = ''; });
-  const way = wayFor(net, want, (a, b) => a === b, true) ?? wayFor(net, want, (a, b) => a === b || plain(b) === a, true);
+  // (a ladybird only where no letter will do)
+  const same = (a: string, b: string) => a === b; const alike = (a: string, b: string) => same(a, b) || plain(b) === a;
+  const way = wayFor(net, want, same, true) ?? wayFor(net, want, alike, true) ?? wayFor(net, want, (a, b) => b === JOKER || same(a, b), true) ?? wayFor(net, want, (a, b) => b === JOKER || alike(a, b), true);
   if (!way) return false;
   s.path = way.map((i) => s.stones[i]!.id);
   s.typed = want;
@@ -163,16 +171,33 @@ export function type(s: GameState, ch: string): boolean {
 /** The line is let go: what does it say? */
 export function submit(s: GameState): void {
   if (s.status !== 'playing' || !s.path.length) return;
-  const ids = s.path;
+  const ids = s.path; const { typed } = s;
   s.path = [];
   s.typed = '';
   s.quiet = 0;
   const kind = roundOf(s)?.kind;
   if (kind === 'gap') { inGap(s, ids); return; }
   if (ids.length < 2) { s.events.push({ type: 'back', n: 0 }); return; }
-  const word = spelt(s, ids);
+  const birds = s.jokers;
+  const word = says(s, ids, typed);
   const gold = ids.some((id) => stoneById(s, id)?.gold);
-  if (s.crate) inCrate(s, word, ids, gold); else if (kind === 'free') onList(s, word, ids, gold); else onBoard(s, word, ids, gold);
+  if (s.crate) inCrate(s, word, ids, gold, s.jokers > birds); else if (kind === 'free') onList(s, word, ids, gold); else onBoard(s, word, ids, gold);
+}
+
+/** What the line says. With a ladybird in it: the word that was typed, or else the one it helps to make; the stone shows that letter then. */
+function says(s: GameState, ids: readonly number[], typed: string): string {
+  const own = spelt(s, ids);
+  if (ids.length < 3 || !own.includes(JOKER)) return own;
+  const word = typed.length === ids.length && bookOf(s).has(typed) ? typed : meant(bookOf(s), ids.map((id) => stoneById(s, id)!.ch), (w) => !!s.cfg.family?.has(w));
+  if (!word) return own;
+  ids.forEach((id, i) => {
+    const a = stoneById(s, id)!;
+    if (a.ch !== JOKER) return;
+    a.ch = word[i]!;
+    s.jokers++;
+    s.events.push({ type: 'became', id, ch: a.ch });
+  });
+  return word;
 }
 
 const regrow = (s: GameState): void => { s.leaves = Math.min(s.cfg.leaves, s.leaves + 1); };
@@ -257,7 +282,7 @@ function missed(s: GameState, word: string, ids: number[]): void {
 function easiest(s: GameState, slot?: number): { ids: number[]; slot: number } | null {
   if (s.crate) {
     if (!s.lying?.length) return null;
-    return { ids: (s.lying.find((q) => helps(s, q)) ?? s.lying[0]!).ids, slot: -1 };
+    return { ids: (s.lying.find((q) => q.word === s.wish) ?? s.lying.find((q) => helps(s, q)) ?? s.lying[0]!).ids, slot: -1 };
   }
   const kind = roundOf(s)!.kind;
   if (kind === 'free') {
@@ -355,7 +380,7 @@ function dropped(s: GameState, i: number): Stone {
   a.x = a.px = s.w / 2 + ((i % 3) - 1 + (rand(s) - 0.5) * 0.7) * ((s.w - 2 * a.r) * 0.24);
   a.y = a.py = -rimOf(s.crate!.stones, s.w) - 1;
   a.vx = (rand(s) - 0.5) * 2; a.vy = 5;
-  if (s.goldDue > 0) { s.goldDue--; a.gold = true; }
+  if (s.goldDue > 0) { s.goldDue--; a.gold = true; } else if (s.jokerDue > 0) { s.jokerDue--; a.ch = JOKER; }
   return a;
 }
 const awake = (s: GameState): void => { s.rest = 0; s.lying = null; if (s.endAt > 0 && s.cause === 'letters') { s.endAt = 0; s.cause = undefined; } };
@@ -410,22 +435,28 @@ function leave(s: GameState, ids: readonly number[], back: number, refill = true
 /** Some stones change places with others from the sack. */
 const swap = (s: GameState, ids: readonly number[]): void => leave(s, ids, ids.length);
 
-function inCrate(s: GameState, word: string, ids: number[], gold: boolean): void {
+function inCrate(s: GameState, word: string, ids: number[], gold: boolean, bird: boolean): void {
   if (word.length < 3 || !bookOf(s).has(word)) { missed(s, word, ids); return; }
-  const p = POINTS.crate; const points = p[Math.min(p.length - 1, word.length)]! * (gold ? 2 : 1);
+  const wish = word === s.wish;
+  const p = POINTS.crate; const points = p[Math.min(p.length - 1, word.length)]! * (gold ? 2 : 1) * (wish ? 2 : 1);
   s.score += points;
+  const clean = !s.missRow;
   found(s, word);
   // a long word is thanked with a golden stone among the next ones
   const { back: b, aim } = s.crate!;
   if (word.length >= 5 && !aim) s.goldDue++;
+  // words found with no guessing before them bring a ladybird
+  if (clean && !aim && ++s.clean >= JOKER_EVERY && !s.jokerDue && !s.stones.some((a) => a.ch === JOKER)) { s.clean = 0; s.jokerDue = 1; }
   s.events.push({ type: 'found', word, ids, slot: -1, points, gold });
+  if (wish) { s.wish = null; s.wishAt = s.words + WISH.every; s.events.push({ type: 'granted', word, letters: WISH.letters }); }
   if (aim) {
     s.stirs = 0;
     const by = aim === 'gold' ? ids.filter((id) => stoneById(s, id)?.gold).length : aim === 'low' ? ids.length : aim === 'animals' ? (helps(s, { word, ids }) ? 2 : 1) : helps(s, { word, ids }) ? 1 : 0;
     s.got += by;
     if (by) s.events.push({ type: 'nearer', by });
   }
-  leave(s, ids, b[Math.min(b.length - 1, word.length)]!, aim !== 'low');
+  // (a ladybird is no letter: her word brings back what one a letter shorter does)
+  leave(s, ids, b[Math.min(b.length - 1, word.length - (bird ? 1 : 0))]! + (wish ? WISH.letters : 0), aim !== 'low');
 }
 
 /** The crate takes another shape (the screen was turned): the same stones tumble into it. */
@@ -440,7 +471,7 @@ export function reshape(s: GameState, w: number): void {
   s.hint = null;
   awake(s);
   // (letters still to come were chosen for the other shape)
-  if (s.coming.length) { for (const c of s.coming) c.stone.ch = ''; lookAhead(s, s.stones.length ? 1 : 5); decide(s, true); }
+  if (s.coming.length) { for (const c of s.coming) if (c.stone.ch !== JOKER) c.stone.ch = ''; lookAhead(s, s.stones.length ? 1 : 5); decide(s, true); }
 }
 
 function crate(s: GameState): void {
@@ -456,7 +487,7 @@ function crate(s: GameState): void {
     s.rest = 0;
     s.events.push({ type: 'pop', id, n, of, ch: a.ch, gold: a.gold, x: a.x, y: a.y });
   }
-  while (s.coming.length && s.coming[0]!.at <= s.step) { const { stone } = s.coming.shift()!; s.stones.push(stone); s.rest = 0; s.events.push({ type: 'drop', id: stone.id }); }
+  while (s.coming.length && s.coming[0]!.at <= s.step) { const { stone } = s.coming.shift()!; s.stones.push(stone); s.rest = 0; s.events.push({ type: 'drop', id: stone.id }); if (stone.ch === JOKER) s.events.push({ type: 'joker', id: stone.id }); }
   for (const { id, force } of fall(s)) s.events.push({ type: 'hit', id, force });
   if (s.lying || s.rest < SLEEP || s.popped.length || s.coming.length) return;
   // what was asked for is out
@@ -466,22 +497,38 @@ function crate(s: GameState): void {
   // (stones that rolled together must not say something rude: one of them goes back into the sack for another)
   const bad = s.path.length ? null : rudeIn(net, bookOf(s));
   if (bad) { leave(s, [s.stones[bad.find((i) => !s.stones[i]!.gold) ?? bad[1]!]!.id], 1); return; }
-  s.lying = [...wordsIn(net, bookOf(s))].sort((a, b) => Number(b[1].common) - Number(a[1].common) || a[0].length - b[0].length).map(([word, { ids }]) => ({ word, ids: ids.map((i) => s.stones[i]!.id) }));
+  s.lying = [...wordsIn(net, bookOf(s))]
+    // (those that need the ladybird come last: a friend points at a word of letters)
+    .sort((a, b) => Number(a[1].wild) - Number(b[1].wild) || Number(b[1].common) - Number(a[1].common) || a[0].length - b[0].length).map(([word, { ids, wild }]) => ({ word, ids: ids.map((i) => s.stones[i]!.id), ...(wild ? { wild } : {}) }));
   // golden letters that no word goes through: those beside them are changed for others
   if (s.crate!.aim === 'gold' && !s.path.length && s.stirs < 4 && !s.lying.some((q) => helps(s, q))) {
     const gold = s.stones.filter((a) => a.gold); const far = (a: Stone) => Math.min(...gold.map((q) => Math.hypot(q.x - a.x, q.y - a.y)));
     s.stirs++;
     s.events.push({ type: 'stir' });
-    swap(s, s.stones.filter((a) => !a.gold).sort((a, b) => far(a) - far(b)).slice(0, 4).map((a) => a.id));
+    swap(s, s.stones.filter((a) => !a.gold && a.ch !== JOKER).sort((a, b) => far(a) - far(b)).slice(0, 4).map((a) => a.id));
     return;
   }
-  if (s.lying.length) { if (s.crate!.aim !== 'gold') s.stirs = 0; return; }
+  if (s.lying.length) { if (s.crate!.aim !== 'gold') s.stirs = 0; holdUp(s); return; }
   if (s.sack > 0 && !s.path.length && s.stirs < 8) {
     // no word at all, which is rare: a few stones go back into the sack for others
     s.stirs++;
     s.events.push({ type: 'stir' });
-    swap(s, s.stones.filter((a) => !a.gold).sort((a, b) => a.y - b.y).slice(0, 4).map((a) => a.id));
+    swap(s, s.stones.filter((a) => !a.gold && a.ch !== JOKER).sort((a, b) => a.y - b.y).slice(0, 4).map((a) => a.id));
   } else if (!s.path.length) { s.cause = 'letters'; s.endAt = s.step + 30; }
+}
+
+/** The crate lies still: a friend holds up the picture of a word that lies in it now, where one is due; one whose word has gone apart is taken down, and another comes soon. */
+function holdUp(s: GameState): void {
+  const { wishes } = s.cfg;
+  if (!wishes) return;
+  const letters = s.lying!.filter((q) => !q.wild);
+  if (s.wish && !letters.some((q) => q.word === s.wish)) { s.wish = null; s.wishAt = s.words + 1; s.events.push({ type: 'wish', word: null }); }
+  if (s.wish || s.words < s.wishAt) return;
+  const can = letters.filter((q) => wishes.has(q.word) && !s.wished.includes(q.word));
+  if (!can.length) return;
+  s.wish = can[randInt(s, can.length)]!.word;
+  s.wished = [...s.wished, s.wish].slice(-12);
+  s.events.push({ type: 'wish', word: s.wish });
 }
 
 /** Reduced motion: what is due happens now, and the heap is shown where it comes to lie. */
@@ -491,7 +538,7 @@ function hurry(s: GameState): void {
   if (!s.popped.length) {
     for (const c of s.coming) c.at = s.step;
     const heap = { stones: s.stones, w: s.w, rest: s.rest };
-    for (let t = 0; heap.rest < SLEEP - 1 && t < 400; t++) { const c = t % DROP ? undefined : s.coming.shift(); if (c) { s.stones.push(c.stone); s.events.push({ type: 'drop', id: c.stone.id }); heap.rest = 0; } fall(heap); }
+    for (let t = 0; heap.rest < SLEEP - 1 && t < 400; t++) { const c = t % DROP ? undefined : s.coming.shift(); if (c) { s.stones.push(c.stone); s.events.push({ type: 'drop', id: c.stone.id }); if (c.stone.ch === JOKER) s.events.push({ type: 'joker', id: c.stone.id }); heap.rest = 0; } fall(heap); }
     for (const a of s.stones) { a.px = a.x; a.py = a.y; }
     s.rest = SLEEP - 1;
   }

@@ -12,7 +12,8 @@ export function adventureStars(s: GameState): number {
 }
 /** The rules of the second and the third star the run kept; the result's card names the first one missed. */
 export const rulesKept = (s: GameState): RulesKept => [allRight(s), noHelp(s)];
-export const allRight = (s: GameState) => s.right === s.cfg.questions.length && s.spared === 0;
+export const allRight = (s: GameState) => s.right === s.cfg.questions.length && s.spared + s.sparked === 0;
+/** (the spark is no help that was asked for: it was earned by answers, and leaves this star as it is) */
 export const noHelp = (s: GameState) => s.used === 0 && s.spared === 0;
 
 /** What a round of `n` questions gives when every answer is right. */
@@ -35,12 +36,12 @@ export function outcomeOf(s: GameState): GameOutcome {
     won: s.status === 'won',
     stars,
     score: s.score,
-    // the platform's counters, in this game's terms: the right answers are the food eaten; the helps used are the powers
+    // the platform's counters, in this game's terms: the right answers are the food eaten; the helps and the sparks used are the powers
     foodEaten: s.right,
     maxLength: 0,
     maxCombo: s.maxStreak,
     durationMs: Math.round(s.timeMs),
-    powerUpsUsed: s.used,
+    powerUpsUsed: s.used + s.sparked,
     xp: xpFor(s, stars),
     ...(s.status === 'won' ? { kept: rulesKept(s) } : {}),
     ...(s.status === 'lost' ? { cause: 'few' } : {}),

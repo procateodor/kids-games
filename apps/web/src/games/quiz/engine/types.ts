@@ -67,6 +67,8 @@ export interface LevelDef {
   need: number;
   /** The helps on offer (the very first rounds show them one at a time). */
   lifelines: readonly Lifeline[];
+  /** From the round that brings them in (D-254): the spark that right answers in a row give, and the golden question. */
+  extras?: boolean;
 }
 
 export interface GameConfig {
@@ -78,6 +80,7 @@ export interface GameConfig {
   /** Right answers needed to win. */
   need: number;
   lifelines: readonly Lifeline[];
+  extras?: boolean;
 }
 
 /** What a player may ask of the round; taken at the next step. */
@@ -123,6 +126,12 @@ export interface GameState {
   /** Wrong answers still forgiven (the help after a round was lost, kit/help.ts), and how many were. */
   spare: number;
   spared: number;
+  /** A spark in hand: the next answer that is not right goes, and the question waits once more; how many were used so. */
+  spark: boolean;
+  sparked: number;
+  /** The golden question: one of the facts just read again, asked once more at the end of a won round; and whether it was known. */
+  golden: Question | null;
+  known: boolean;
   /** The points the last right answer gave. */
   gained: number;
   /** What the player asked for, until the next step takes it. */
@@ -133,8 +142,13 @@ export interface GameState {
 
 export type GameEvent =
   | { type: 'answered'; right: boolean; option: number; points: number; streak: number }
-  /** A wrong answer was forgiven: it goes from the table and the question waits. */
-  | { type: 'spared'; option: number }
+  /** A wrong answer was forgiven: it goes from the table and the question waits. `spark`: the spark in hand did it. */
+  | { type: 'spared'; option: number; spark?: true }
+  /** Right answers in a row have given a spark. */
+  | { type: 'spark' }
+  /** The golden question is on the table; and its answer. */
+  | { type: 'golden' }
+  | { type: 'goldenAnswered'; right: boolean; points: number }
   | { type: 'half' }
   /** The friend was asked and thinks; then points. */
   | { type: 'asked' }

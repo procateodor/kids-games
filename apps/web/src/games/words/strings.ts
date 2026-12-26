@@ -36,6 +36,9 @@ export interface WordsStrings extends ShellStrings {
   jar: (word: string) => string;
   super: string;
   lastLetters: string;
+  /** The ladybird that stands for any letter, by her name and as she comes; the picture that a friend holds up over the crate. */
+  joker: { name: string; here: string };
+  wish: { here: string; found: (letters: number) => string; about: (clue: string) => string };
   say: {
     line: (letters: string) => string;
     found: (word: string, left: number) => string;
@@ -51,6 +54,8 @@ export interface WordsStrings extends ShellStrings {
     aim: (done: number, of: number) => string;
     feast: string;
     noLetter: (ch: string) => string;
+    joker: string;
+    became: (ch: string) => string;
   };
   lost: { title: string; hint: string; letters: string; lettersHint: string };
   /** An endless run over, with the longest word it found. */
@@ -75,7 +80,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     goals: {
       draw: 'Găsește cuvintele din poze.', jar: 'Găsește cuvintele din poze.', cross: 'Găsește cuvintele care se întâlnesc.', crate: 'Fă cuvinte din literele care se ating în ladă.',
       low: 'Scoate pietre din ladă până când prietenul poate sări afară.', gap: 'Pune fiecărui cuvânt litera care îi lipsește.', gold: 'Fă cuvinte istețe din literele pe care le ai.', out: 'Scoate literele aurii din ladă.',
-      parts: 'Leagă silabele și fă cuvintele din poze.', long: 'Fă cuvinte lungi, de patru litere sau mai mult.', family: 'Găsește cuvintele din aceeași familie.', animals: 'Fă cuvinte în ladă. Caută mai ales animale.',
+      parts: 'Leagă silabele și fă cuvintele din poze.', long: 'Fă cuvinte lungi, de patru litere sau mai mult.', joker: 'Fă cuvinte lungi, de patru litere sau mai mult.', family: 'Găsește cuvintele din aceeași familie.', animals: 'Fă cuvinte în ladă. Caută mai ales animale.',
       say: 'Fă cuvântul care lipsește din vorba prietenului.', mirror: 'Găsește ce scrie în oglindă.', ladder: 'Urcă scara: schimbă câte o literă.', feast: 'Umple tabla cea mare și se deschide o poză.',
     },
     rounds: (n) => `Sunt ${n} table scurte, una după alta.`,
@@ -104,6 +109,8 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     jar: (w) => `Și ${w}!`,
     super: 'Ce cuvânt lung!',
     lastLetters: 'Ultimele pietre!',
+    joker: { name: 'buburuza', here: 'Buburuza: orice literă!' },
+    wish: { here: 'Cuvântul din poză e în ladă!', found: (n) => `Ai găsit poza! Încă ${roCount(n, 'literă', 'litere')}`, about: (clue) => `Poza pe care o ține prietenul: ${clue}` },
     say: {
       line: (l) => l,
       found: (w, left) => `${w}! ${left ? `Mai ${left === 1 ? 'e un cuvânt' : `sunt ${left} cuvinte`}.` : 'Ai găsit toate cuvintele.'}`,
@@ -115,6 +122,8 @@ export const STRINGS: Record<Locale, WordsStrings> = {
       hint: (l) => `Începe cu ${l}.`,
       shuffled: (l) => `Literele acum: ${l}.`,
       noLetter: (ch) => `${ch} nu se poate pune aici.`,
+      joker: 'O buburuză a venit în ladă. Ține loc de orice literă.',
+      became: (ch) => `Buburuza e ${ch}.`,
       listed: (w, done, of) => `${w}! Ai ${done} din ${of}.`,
       round: (n, of) => `Tabla ${n} din ${of}.`,
       aim: (done, of) => `${done} din ${of}.`,
@@ -138,7 +147,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     goals: {
       draw: 'Find the words of the pictures.', jar: 'Find the words of the pictures.', cross: 'Find the words that meet.', crate: 'Make words from letters that touch in the crate.',
       low: 'Take stones out of the crate until the friend can hop out.', gap: 'Give each word the letter that it lacks.', gold: 'Make clever words from the letters you have.', out: 'Let the golden letters out of the crate.',
-      parts: 'Join the parts and make the words of the pictures.', long: 'Make long words, of four letters or more.', family: 'Find the words of one family.', animals: 'Make words in the crate. Look for animals most of all.',
+      parts: 'Join the parts and make the words of the pictures.', long: 'Make long words, of four letters or more.', joker: 'Make long words, of four letters or more.', family: 'Find the words of one family.', animals: 'Make words in the crate. Look for animals most of all.',
       say: 'Make the word that is missing from what the friend says.', mirror: 'Find what the mirror says.', ladder: 'Climb the ladder: change one letter at a time.', feast: 'Fill the big board and a picture opens.',
     },
     rounds: (n) => `There are ${n} short boards, one after another.`,
@@ -167,6 +176,8 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     jar: (w) => `And ${w}!`,
     super: 'What a long word!',
     lastLetters: 'The last stones!',
+    joker: { name: 'the ladybird', here: 'Ladybird: any letter!' },
+    wish: { here: 'The picture’s word is in the crate!', found: (n) => `You found the picture! ${enCount(n, 'more letter', 'more letters')}`, about: (clue) => `The picture the friend holds up: ${clue}` },
     say: {
       line: (l) => l,
       found: (w, left) => `${w}! ${left ? `${enCount(left, 'word', 'words')} to go.` : 'You have found all the words.'}`,
@@ -178,6 +189,8 @@ export const STRINGS: Record<Locale, WordsStrings> = {
       hint: (l) => `It begins with ${l}.`,
       shuffled: (l) => `The letters now: ${l}.`,
       noLetter: (ch) => `${ch} cannot go here.`,
+      joker: 'A ladybird has come into the crate. She stands for any letter.',
+      became: (ch) => `The ladybird is ${ch}.`,
       listed: (w, done, of) => `${w}! You have ${done} of ${of}.`,
       round: (n, of) => `Board ${n} of ${of}.`,
       aim: (done, of) => `${done} of ${of}.`,

@@ -4,7 +4,7 @@ import { Button, Character, cn, type CharacterId, type Pose } from '@poiana/ui';
 import { KEY, MORE, useMoreBelow } from '../../kit/Overlays';
 import { SayAgain, type Voice } from '../../kit/voice';
 import { useShortScreen } from '../../kit/screen';
-import { canUse, current, missed, multiplier, thinking } from '../engine/game';
+import { asksGold, canUse, current, missed, multiplier, thinking } from '../engine/game';
 import type { GameState, Lifeline, Question } from '../engine/types';
 import type { LookId } from '../looks';
 import { LETTERS, WHO, type QuizStrings } from '../strings';
@@ -50,7 +50,7 @@ const CARD: Record<LookId, { card: string; answer: string; badge: string }> = {
 };
 
 /** A four-pointed spark: the sign of right answers in a row (no flame anywhere). */
-function Spark({ className }: { className?: string }) {
+export function Spark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn('block', className)}>
       <path d="M12 1.5c1.6 6.6 3.9 8.9 10.5 10.5-6.6 1.6-8.9 3.9-10.5 10.5C10.4 15.9 8.1 13.6 1.5 12 8.1 10.4 10.4 8.1 12 1.5Z" fill="currentColor" />
@@ -90,6 +90,16 @@ function Dots({ s, t }: { s: GameState; t: QuizStrings }) {
         );
       })}
     </div>
+  );
+}
+
+/** A spark in hand (one more choice): the spark in a ring of rays, beside the row that gave it. */
+function Held({ t }: { t: QuizStrings }) {
+  return (
+    <span data-spark title={t.spark.held} className="relative grid size-7 shrink-0 animate-settle place-items-center rounded-full border-2 border-dashed border-purple-500 bg-super-soft text-super-text">
+      <Spark className="size-4" />
+      <span className="sr-only">{t.spark.held}</span>
+    </span>
   );
 }
 
@@ -268,14 +278,15 @@ function Review({ s, t, look, host, still, idle, byKeys, onPointer, questionRef,
           </div>
           <span aria-hidden data-more-below className="pointer-events-none absolute bottom-1 left-1/2 grid size-[32px] -translate-x-1/2 place-items-center rounded-full bg-card text-heading opacity-0 shadow-[0_2px_8px_rgb(0_0_0/0.25)] transition-opacity duration-150 peer-data-more:opacity-100"><ChevronDown strokeWidth={3} className="size-[20px]" /></span>
         </div>
-        <Button ref={onwardRef} data-nav data-onward size="lg" block onClick={onNext} className={cn(KEY, 'shrink-0 max-[19rem]:min-h-[52px] max-[19rem]:py-1 sm:mx-auto sm:w-auto sm:min-w-64 short:col-start-1 short:row-start-2 short:w-full short:min-w-0', RING)}>{t.toResult}</Button>
+        <Button ref={onwardRef} data-nav data-onward size="lg" block onClick={onNext} className={cn(KEY, 'shrink-0 max-[19rem]:min-h-[52px] max-[19rem]:py-1 sm:mx-auto sm:w-auto sm:min-w-64 short:col-start-1 short:row-start-2 short:w-full short:min-w-0', RING)}>{asksGold(s) ? t.onward : t.toResult}</Button>
       </div>
     </div>
   );
 }
 
 export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byKeys, onPointer, onPet, questionRef, onwardRef, onPick, onUse, onNext }: BoardProps) {
-  const style = CARD[look];
+  const golden = !!s.golden;
+  const style = CARD[golden ? 'gold' : look];
   const short = useShortScreen();
   const total = s.cfg.questions.length;
   const friendName = WHO[friend] ?? friend;
@@ -295,34 +306,36 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
   // so the explanation has the column's whole width
   const onward = (
     <Button ref={onwardRef} data-nav data-onward size="lg" block onClick={onNext} className={cn('h-auto min-h-14 py-1 leading-tight whitespace-normal', short ? 'col-start-1 row-start-2 min-h-12 px-3' : 'sm:w-auto sm:min-w-40', RING)}>
-      {last ? (s.right < total ? t.toFacts : t.toResult) : t.onward}
+      {golden ? t.toResult : last ? (s.right < total ? t.toFacts : t.toResult) : t.onward}
     </Button>
   );
   const mood = shown ? (right ? 'right' : 'almost') : wondering ? 'wondering' : 'asking';
   const pose: Pose = shown ? (right ? 'cheer' : 'talk') : wondering ? 'point' : 'think';
   return (
     <>
-    {laid && <Audience host={host} friend={friend} mood={mood} stage={`${s.index}:${s.phase}:${s.hint >= 0}`} still={still} onPet={onPet} />}
+    {laid && <Audience host={host} friend={friend} mood={mood} stage={`${golden ? 'golden' : s.index}:${s.phase}:${s.hint >= 0}`} still={still} onPet={onPet} />}
     <div data-board={s.phase} inert={idle} data-keys={byKeys ? '' : undefined} onPointerDownCapture={onPointer} className={cn('group/table absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain', FADE)}>
       <div data-table className={cn(FRAME, 'short:max-w-none short:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] short:content-center short:items-start short:gap-x-3 short:gap-y-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]')}>
         {/* the row of dots and the question */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 short:gap-2">
           <div className="flex items-center gap-3">
             <Dots s={s} t={t} />
+            {s.spark && <Held t={t} />}
             <Sparks s={s} t={t} />
           </div>
-          <div data-card={look} className={cn('relative grid grid-cols-[minmax(0,1fr)] gap-3 rounded-3xl p-3 sm:p-5 short:gap-2 short:p-2.5', style.card)}>
-            {look === 'gold' && <GoldStars />}
+          <div data-card={look} data-golden={golden || undefined} className={cn('relative grid grid-cols-[minmax(0,1fr)] gap-3 rounded-3xl p-3 sm:p-5 short:gap-2 short:p-2.5', style.card)}>
+            {(golden || look === 'gold') && <GoldStars />}
             <div className="relative flex items-start gap-3">
               <SayAgain voice={voice} line={aloud || [q.options[q.right], q.why].join('. ')} label={t.sayAgain} className="short:size-9">
                 <Character who={host} pose={pose} size={56} motion={!still} shadow={false} className={cn('shrink-0 max-[359px]:hidden', BIG.who, voice.can ? 'short:size-9' : 'short:hidden')} />
               </SayAgain>
               <h2 ref={questionRef} tabIndex={-1} data-question className="min-w-0 flex-1 text-lg leading-snug font-extrabold text-inherit outline-none [overflow-wrap:anywhere] sm:text-2xl short:text-base [@media(min-width:700px)_and_(min-height:900px)]:text-4xl [@media(min-width:700px)_and_(min-height:900px)]:leading-tight">
-                <span className={cn('mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70 dense:sr-only', BIG.small)}>{t.questionOf(s.index + 1, total)}</span>
+                <span className={cn('mb-0.5 block text-xs font-bold tracking-wide uppercase opacity-70', !golden && 'dense:sr-only', BIG.small)}>{golden ? t.golden.name : t.questionOf(s.index + 1, total)}</span>
                 {q.text}
               </h2>
             </div>
             {q.picture && <Picture picture={q.picture} alt={q.alt ?? ''} className="relative mx-auto" />}
+            {golden && !shown && <p className={cn('pl-5 text-sm font-semibold', BIG.small)}>{t.golden.lead}</p>}
           </div>
         </div>
 
@@ -330,7 +343,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 short:col-start-2 short:row-span-2 short:row-start-1 short:gap-2">
           <div role="group" aria-label={t.answers} className={cn('grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 sm:gap-3 short:grid-cols-[repeat(auto-fit,minmax(min(100%,max(--spacing(32),calc(50%_-_--spacing(4)))),1fr))] short:gap-2', brief && 'max-[359px]:grid-cols-2')}>
             {/* keyed by the question too: a new question's keys are new ones, with none of the last one's colours fading on them */}
-            {q.options.map((_, i) => <Answer key={`${s.index}:${i}`} i={i} q={q} s={s} t={t} look={look} brief={brief} friend={friendName} who={friend} still={still} onPick={onPick} />)}
+            {q.options.map((_, i) => <Answer key={`${golden ? 'golden' : s.index}:${i}`} i={i} q={q} s={s} t={t} look={golden ? 'gold' : look} brief={brief} friend={friendName} who={friend} still={still} onPick={onPick} />)}
           </div>
 
           {shown ? (
@@ -340,7 +353,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
                 {/* where there is no room for the friends under the table, one of them is here with the words */}
                 <Character who={friend} pose={right ? 'cheer' : 'wave'} expression="happy" size={52} motion={!still} shadow={false} className="float-right -mt-1 ml-2 sm:hidden short:hidden" />
                 <p className="flex flex-wrap items-baseline gap-x-2 text-lg leading-tight font-extrabold short:text-base [@media(min-width:700px)_and_(min-height:900px)]:text-3xl">
-                  <span>{right ? t.right : t.almost}</span>
+                  <span>{golden && right ? t.golden.known : right ? t.right : t.almost}</span>
                   {right && <span className={cn('text-sm', BIG.small)}>{t.points(s.gained)}</span>}
                 </p>
                 {!right && <p className={cn('text-sm font-bold', BIG.small)}>{t.itWas(q.options[q.right]!)}</p>}
@@ -362,7 +375,7 @@ export function Board({ s, t, voice, aloud, look, host, friend, still, idle, byK
         {short && shown && onward}
 
         {/* the helps: after the answers for a reader and for Tab; on a phone held sideways, under the question */}
-        {!shown && s.cfg.lifelines.length > 0 && (
+        {!shown && !golden && s.cfg.lifelines.length > 0 && (
           <div role="group" aria-label={t.helpsTitle} className="flex min-w-0 gap-2 short:col-start-1 short:row-start-2 slim:flex-col">
             {s.cfg.lifelines.includes('half') && <Help which="half" s={s} t={t} icon={<Scissors className="size-4" />} onUse={onUse} />}
             {s.cfg.lifelines.includes('friend') && (

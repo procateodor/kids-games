@@ -20,7 +20,7 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
   return {
     mode, levelId, won, stars, score: s.score,
     // the platform's counters: words found are the food. (No length: that is the snake's, a long word must not finish „Crește șarpele”)
-    foodEaten: s.words, maxLength: 0, maxCombo: 0, powerUpsUsed: 0,
+    foodEaten: s.words, maxLength: 0, maxCombo: 0, powerUpsUsed: s.jokers,
     durationMs: Math.round(s.timeMs),
     xp: endless ? Math.min(XP.endlessCap, Math.floor(s.score / XP.endlessDivisor)) : won ? XP.base + XP.perStar * stars : 0,
     ...(endless ? { difficulty, newBest } : won ? { kept: rulesKept(s) } : {}),
