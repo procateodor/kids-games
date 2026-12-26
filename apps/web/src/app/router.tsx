@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { createBrowserRouter, Outlet, useLocation, useNavigationType } from 'react-router';
+import { createBrowserRouter, Outlet, redirect, replace, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { loadStage, ToastHost } from '@/ui/Toast';
 import { SettingsEffects } from './providers';
@@ -10,6 +10,7 @@ import { StorageNotice } from '@/ui/StorageNotice';
 // Spelled out here (not imported from platform/devTools) so the bundler drops the tools' chunks from other builds.
 const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'on';
 import { accountRoutes } from '@/screens/account/routes';
+import { ASK, asks } from '@/platform/storage/turn';
 import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
@@ -128,6 +129,23 @@ function gameRoutes(game: GameMeta) {
   ];
 }
 
+/**
+ * Before a page of the games, where several children share the device and nobody has been here for a while: „Cine se
+ * joacă?”, and then on to the page asked for (platform/storage/turn.ts). A loader, so nothing of the page is drawn before
+ * the answer, whether it is opened by its address, from the landing or on the way out of a game.
+ */
+export const turn = {
+  loader: ({ request }: { request: Request }) => {
+    if (!asks()) return null;
+    const { pathname, search } = new URL(request.url);
+    const to = `/cine/?${new URLSearchParams({ [ASK]: pathname.slice(import.meta.env.BASE_URL.length - 1) + search })}`;
+    // (the page asked for is in the browser's history already, unless it was pressed on another page of the app)
+    return request.url === location.href.split('#')[0] ? replace(to) : redirect(to);
+  },
+  // (a level that is open stays open: only another page asks)
+  shouldRevalidate: ({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) => asks() && !(/\/joaca\//.test(nextUrl.pathname) && currentUrl.pathname === nextUrl.pathname),
+};
+
 /** Routes of doc 04 §A: the landing, the games hub (`/jocuri`), the league and the quests, each game's page and its play screens (D-128). */
 /**
  * `/` without a loader (D-101): a route with a loader renders nothing on the first pass, which cleared the pre-rendered
@@ -146,12 +164,17 @@ export const routes = [
     children: [
       { path: '/', element: <Landing /> },
       // The games pages and the games are wholly the library's, like the landing (D-128): no shell around them.
-      { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
-      { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
-      { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
-      { path: '/jocuri/profil', lazy: async () => ({ Component: (await import('@/screens/Profile/ProfilePage')).ProfilePage }) },
-      { path: '/jocuri/in-doi', lazy: async () => ({ Component: (await import('@/screens/Duo/DuoGames')).DuoGames }) },
-      ...GAMES.flatMap(gameRoutes),
+      {
+        ...turn,
+        children: [
+          { path: '/jocuri', lazy: async () => ({ Component: (await import('@/screens/Games/Games')).Games }) },
+          { path: '/jocuri/clasament', lazy: async () => ({ Component: (await import('@/screens/Games/LeaguePage')).LeaguePage }) },
+          { path: '/jocuri/misiuni', lazy: async () => ({ Component: (await import('@/screens/Games/QuestsPage')).QuestsPage }) },
+          { path: '/jocuri/profil', lazy: async () => ({ Component: (await import('@/screens/Profile/ProfilePage')).ProfilePage }) },
+          { path: '/jocuri/in-doi', lazy: async () => ({ Component: (await import('@/screens/Duo/DuoGames')).DuoGames }) },
+          ...GAMES.flatMap(gameRoutes),
+        ],
+      },
       {
         // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
         // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.

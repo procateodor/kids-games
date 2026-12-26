@@ -8,7 +8,7 @@
  */
 export const WHO_KEY = 'poiana.who.v1';
 
-const stored = (): { now?: unknown; kids?: unknown[]; } => {
+const stored = (): { now?: unknown; kids?: unknown[]; at?: unknown } => {
   try { return JSON.parse(localStorage.getItem(WHO_KEY)!) ?? {}; } catch { return {}; }
 };
 const { now } = stored();
@@ -18,6 +18,9 @@ export const who = typeof now === 'string' && /^[\w-]*$/.test(now) ? now : '';
 
 /** Where a child's record of this name is kept: `keyOf('poiana.avatar.v1')` for the one who plays here. */
 export const keyOf = (key: string, child = who): string => (child ? `${key}@${child}` : key);
+
+/** When somebody was last seen at the games here (turn.ts); kept only where several children play. */
+export const lastHere = (): unknown => stored().at;
 
 /** Whether more than one child plays on this device (asked each time: a grown-up may have just added one). */
 export const several = (): boolean => (stored().kids?.length ?? 0) > 1;

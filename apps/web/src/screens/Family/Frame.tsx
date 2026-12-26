@@ -13,17 +13,18 @@ import '@/design/ui.css';
  * A page beside the games, in the library's look: the logo, one way back to the games that is always there, and one
  * thing to do. Its parts scroll with it; nothing is pinned over a form. The adults' pages begin at one height, so going
  * from one to the next, or an answer that adds a line, moves nothing already read; `middle` is for a page of a few keys.
+ * Without the way back (`back`) only where the games themselves wait for an answer.
  */
-export function Frame({ middle = false, children }: { middle?: boolean; children: ReactNode }) {
+export function Frame({ middle = false, back = true, children }: { middle?: boolean; back?: boolean; children: ReactNode }) {
   useLibraryPage({ fluid: true });
   const locale = useSettings((s) => s.locale);
   return (
     <div data-ui className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 short:py-1 sm:px-5">
         <Link to="/" className="inline-flex min-h-11 min-w-11 items-center rounded-xl"><Logo compact /></Link>
-        <Button asChild variant="ghost" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
+        {back && <Button asChild variant="ghost" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
-        </Button>
+        </Button>}
       </header>
       <main id="main" className={cn('grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4 px-[min(1rem,4vw)] pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] short:pb-4 sm:px-5', middle ? 'content-center' : 'content-start sm:pt-8 short:pt-2')}>{children}</main>
     </div>

@@ -96,7 +96,7 @@ describe('several children', () => {
     expect(memory(await openPage())).toEqual(none);
   });
 
-  it('keeps each child’s own settings, and the tablet’s sound and class mode whoever plays', async () => {
+  it('keeps each child’s own settings, and the tablet’s language, sound and class mode whoever plays', async () => {
     const p = await openPage();
     p.settings.getState().set('locale', 'en');
     p.settings.getState().set('theme', 'contrast');
@@ -112,7 +112,14 @@ describe('several children', () => {
     q.settings.getState().set('muted', true);
     await q.family.play('');
     const r = await openPage();
-    expect(r.settings.getState()).toMatchObject({ locale: 'en', theme: 'contrast', muted: true });
+    expect(r.settings.getState()).toMatchObject({ locale: 'ro', theme: 'contrast', muted: true });   // (the language is the family's)
+  });
+
+  it('a second child on a device that has kept nothing yet: the turn stays with the first', async () => {
+    localStorage.clear();
+    const p = await openPage();
+    p.family.addKid('oac');
+    expect([list().now, list().kids.map((k) => k.face)]).toEqual(['', ['tup', 'oac']]);
   });
 
   it('tells the one who plays here from the one who played last', async () => {
@@ -496,7 +503,7 @@ describe('a list that is broken, lost or not of this version', () => {
     expect(p.family.family().newer).toBe(true);
     expect([p.family.addKid('nori'), p.family.removeKid(id), p.family.removeAll(), p.family.changeFace(id, 'nori')]).toEqual(['newer', 'newer', 'newer', 'newer']);
     expect(await p.family.play(id)).toBe('away');
-    expect(JSON.parse(localStorage.getItem(WHO)!)).toEqual({ ...newer, now: id });
+    expect(JSON.parse(localStorage.getItem(WHO)!)).toEqual({ ...newer, now: id, at: expect.any(Number) as number });
   });
 
   it('the first child, once gone, does not come back by what was left when the deletion was cut short; it goes at the next start', async () => {

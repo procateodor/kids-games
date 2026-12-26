@@ -59,8 +59,8 @@ De acolo puteți **descărca raportul (CSV)**, îl puteți **tipări** sau pute�
 - Se păstrează:
   - setările: limba, aspectul, modul clasă, sunetul și numele clasei;
   - progresul clasei: ce niveluri s-au jucat, de câte ori și cât timp;
-  - pentru fiecare copil care se joacă aici: ce a strâns în jocuri, personajul făcut din piesele aplicației, cu un nume ales din listele ei, și, dacă sunt mai mulți copii, chipul după care se recunoaște fiecare;
+  - pentru fiecare copil care se joacă aici: ce a strâns în jocuri, personajul făcut din piesele aplicației, cu un nume ales din listele ei, și, dacă sunt mai mulți copii, chipul după care se recunoaște fiecare și ora la care s-a jucat cineva ultima dată (ca aplicația să știe când să întrebe din nou „Cine se joacă?”);
   - contul adultului, dacă și-a făcut unul: o valoare de verificare calculată din adresa (sau numele) și parola scrise, după care aplicația o recunoaște, câte încercări greșite au fost și dacă adultul este conectat. Adresa și parola însele nu se păstrează;
   - starea de funcționare offline.
 - Nu se păstrează niciun nume, vârstă, fotografie sau alt identificator al unui copil. **La „Numele clasei” nu scrieți nume de copii.**
-- Pentru ștergere: din „Setări” (butonul din dreapta sus al paginii) alegeți **„Șterge progresul”**. Se deschide pagina adulților, după o înmulțire, și alegeți ce se șterge. (Dacă pe dispozitiv se joacă mai mulți copii, pagina se află la „Pentru adulți”, „Șterge ce a strâns un copil”.) Puteți și să ștergeți datele site-ului din setările browserului.
+- Pentru ștergere: din „Setări” (butonul din dreapta sus al paginii) alegeți **„Șterge progresul”**. Se deschide pagina adulților, după o înmulțire, și alegeți ce se șterge. (Dacă pe dispozitiv se joacă mai mulți copii, pagina se află la „Pentru adulți”, „Șterge doar progresul unui copil”.) Puteți și să ștergeți datele site-ului din setările browserului.
