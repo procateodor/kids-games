@@ -41,6 +41,9 @@ export class AppSound extends Player {
 let one: AppSound | null = null;
 export const appSound = (): AppSound => (one ??= new AppSound(() => { const s = useSettings.getState(); return s.muted ? 0 : s.sfxVolume; }));
 
+/** The effects' slider let go. */
+export const playSample = () => fetchBand().then(() => appSound().sample());
+
 /**
  * The app's sounds, for a page that gives something: the band is fetched if the sound is on, and the first tap on the page
  * opens the context, since what is given may come when no finger is down (a page that arrives, a card that lands).
