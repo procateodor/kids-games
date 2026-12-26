@@ -265,14 +265,20 @@ function boxPlace(): CSSProperties | null {
   return r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
 }
 
+/** The ring round a thing; round a wide key a frame, so that it does not cut through its words. */
+function round({ x, y, r = 24, w, h }: Point): CSSProperties {
+  if (w && h) return { left: x - w / 2 - 4, top: y - h / 2 - 4, width: w + 8, height: h + 8, borderRadius: 20 };
+  const R = Math.max(18, r + 6);
+  return { left: x - R, top: y - R, width: 2 * R, height: 2 * R, borderRadius: '50%' };
+}
+
 /** A soft light round what helps, over the board and under every finger; it breathes, and with motion off it only stands there. */
 function Lights({ at, still }: { at: readonly Point[]; still: boolean }) {
   const place = usePlace(boxPlace);
   return place && (
     <div aria-hidden data-lights="" style={place} className="pointer-events-none fixed z-10 overflow-hidden">
       {at.map((p, i) => {
-        const r = Math.max(18, (p.r ?? 24) + 6);
-        return <span key={i} style={{ left: p.x - r, top: p.y - r, width: 2 * r, height: 2 * r }} className={cn('absolute rounded-full border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85),0_0_18px_6px_color-mix(in_oklab,var(--color-gold-500),transparent_45%)]', !still && 'animate-breathe')} />;
+        return <span key={i} style={round(p)} className={cn('absolute border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85),0_0_18px_6px_color-mix(in_oklab,var(--color-gold-500),transparent_45%)]', !still && 'animate-breathe')} />;
       })}
     </div>
   );
@@ -320,11 +326,10 @@ function Shows({ gestures, done, still }: { gestures: readonly Gesture[]; done()
       {place && (
         <div style={place} className="pointer-events-none absolute">
           {g && [g.from, ...(g.to ? [g.to] : [])].map((p, k) => {
-            const r = Math.max(18, (p.r ?? 24) + 6);
-            return <span key={`${i}-${k}`} style={{ left: p.x - r, top: p.y - r, width: 2 * r, height: 2 * r }} className={cn('absolute rounded-full border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85)]', k > 0 && 'border-dashed')} />;
+            return <span key={`${i}-${k}`} style={round(p)} className={cn('absolute border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85)]', k > 0 && 'border-dashed')} />;
           })}
           <div ref={ref} key={i} className="absolute top-0 left-0">
-            <Hand className="absolute -top-1 -left-[21px] size-14 drop-shadow-md" />
+            <Hand className="absolute -top-1 -left-[21px] size-14 max-w-none drop-shadow-md" />
           </div>
         </div>
       )}

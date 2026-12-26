@@ -3,8 +3,8 @@ import type { Locale } from '../types';
 import type { FilmOf } from './film';
 import type { Rules } from './stuck';
 
-/** A place on the board, in CSS pixels from the top left corner of its box (`data-board-box`). `r`: how large a thing lies there. */
-export interface Point { x: number; y: number; r?: number }
+/** A place on the board, in CSS pixels from the top left corner of its box (`data-board-box`). `r`: how large a thing lies there; `w`, `h`: its size, where it is a wide key. */
+export interface Point { x: number; y: number; r?: number; w?: number; h?: number }
 export interface Gesture { do: 'press' | 'hold' | 'drag'; from: Point; /** Where a drag ends. */ to?: Point }
 /** What „Arată-mi” shows: up to two gestures of a ghost hand (none where the game shows it itself), and what stays lit after it until the child has done it. */
 export interface Showing { gestures: readonly Gesture[]; lit?: readonly Point[] }

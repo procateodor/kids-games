@@ -6,7 +6,9 @@ export function spotOf(box: HTMLElement, what: string | Element | null | undefin
   if (!el) return null;
   const a = el.getBoundingClientRect();
   const b = box.getBoundingClientRect();
-  return a.width ? { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2, r: Math.min(a.width, a.height) / 2 } : null;
+  if (!a.width) return null;
+  const at = { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2, r: Math.min(a.width, a.height) / 2 };
+  return a.width > a.height * 1.3 ? { ...at, w: a.width, h: a.height } : at;
 }
 
 /** Those that are there, or null where none is. */

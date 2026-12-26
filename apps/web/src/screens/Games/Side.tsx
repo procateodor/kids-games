@@ -1,23 +1,25 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Apple, ChevronsUp, Crown, Flame, Footprints, Gamepad2, Infinity as InfinityIcon, Play, Ruler, Sticker, Trophy, Zap } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
 import {
-  AchievementTile, BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
-  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type BadgeTier, type StreakDay as WeekDay,
+  BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
+  PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type StreakDay as WeekDay,
   flyTo, formatCount,
 } from '@poiana/ui';
 import { useReducedMotionConfig } from 'motion/react';
 import type { Locale } from '@poiana/shared';
 import {
-  DAILY_GOALS, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectAchievements, selectDailyGoal, selectGems, selectHearts, selectLeague,
-  selectQuests, selectStreak, nextRival, type AchievementId, type GamificationData, type LeagueView, type RivalId, type StreakDay,
+  DAILY_GOALS, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectDailyGoal, selectGems, selectHearts, selectLeague,
+  selectQuests, selectStreak, nextRival, type GamificationData, type LeagueView, type RivalId, type StreakDay,
   useGamificationStore,
 } from '@/platform/gamification';
 import { useAppSound } from '@/platform/audio/appSound';
 import { ToMe, YourRow } from '@/avatar/ToMe';
 import { MyFace } from '@/avatar/MyFace';
+import { MedalArt } from '@/medals/MedalArt';
+import { useMedals } from '@/medals/store';
 import { useAvatar } from '@/avatar/store';
 import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
@@ -31,7 +33,7 @@ import { useHub } from '@/platform/hub/hubStore';
 
 /*
  * The games' gamification (D-128), laid out as Duolingo lays out its own: each big part has a page (the games, the
- * week's league, today's quests with the achievements), and every page keeps a narrow right-hand panel with the four
+ * week's league, today's quests), and every page keeps a narrow right-hand panel with the four
  * counters and short cards that lead to the others. Everything reads the device-only gamification store; nothing here
  * knows about a game.
  */
@@ -440,8 +442,9 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
   const mine = useAvatar((a) => !!a.look);
+  const worn = useMedals(data).worn[0];
   const rows = league.rows.map((r) => ({
-    id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
+    id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} medal={worn && <MedalArt id={worn.id} made={worn.made} size={32} />} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
     // (their faces: a child who cannot read yet met fourteen initials)
     avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!">{mine ? <MyFace size={44} /> : <StarIcon />}</span>,
   }));
@@ -643,57 +646,6 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
           if (next) { e.preventDefault(); next.focus({ preventScroll: true }); }
         }}
       />
-    </div>
-  );
-}
-
-/* ---------- achievements ---------- */
-
-export const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
-  length: <Ruler aria-hidden />,
-  levels: <Footprints aria-hidden />,
-  perfect: <Crown aria-hidden />,
-  streak: <Flame aria-hidden />,
-  xp: <Zap aria-hidden />,
-  food: <Apple aria-hidden />,
-  powerUps: <Trophy aria-hidden />,
-  games: <Gamepad2 aria-hidden />,
-  endless: <InfinityIcon aria-hidden />,
-  combo: <ChevronsUp aria-hidden />,
-  stickers: <Sticker aria-hidden />,
-};
-const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
-/** The badge of a tier; the steps past the fourth keep the legendary one. */
-export const badgeOf = (tier: number): BadgeTier => BADGE[Math.min(BADGE.length, Math.max(1, tier)) - 1]!;
-
-/**
- * The tier of each achievement as the child last saw it (or had it as the app opened), in memory for this visit alone:
- * one won since then pops as the page shows it, once, with „Nou!” beside its name.
- */
-const lastTiers = new Map<string, number>(selectAchievements(useGamificationStore.getState().data).map((a) => [a.id, a.tier]));
-
-/** Every achievement as a tile: its badge, what it asks for next, how far along, and the badge that brings. */
-export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'> & { className?: string }) {
-  const g = gamificationStrings[locale];
-  const all = selectAchievements(data);
-  const [won] = useState(() => new Set(all.filter((a) => a.tier > (lastTiers.get(a.id) ?? 0)).map((a) => a.id)));
-  useEffect(() => { for (const a of all) lastTiers.set(a.id, a.tier); });
-  return (
-    <div className={cn('grid gap-3', className)}>
-      {all.map((a) => (
-        <AchievementTile
-          key={a.id}
-          icon={ACHIEVEMENT_ICON[a.id]}
-          title={g.achievement[a.id].name}
-          description={a.next === null ? s.achievements.top[a.id](a.value) : g.achievement[a.id].goal(a.next)}
-          tier={badgeOf(a.tier)}
-          locked={a.tier === 0}
-          labels={s.achievements.labels}
-          justUnlocked={won.has(a.id)}
-          next={a.next === null ? undefined : badgeOf(a.tier + 1)}
-          progress={a.next === null ? undefined : { value: a.value, max: a.next }}
-        />
-      ))}
     </div>
   );
 }
