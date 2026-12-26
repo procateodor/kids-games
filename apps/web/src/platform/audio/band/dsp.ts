@@ -52,11 +52,11 @@ export function ring(out: Wave, modes: readonly Mode[], hit: Wave, at = 0, amp =
 /** How loud a breath is over its length (`p` from 0 to 1): `up` is the part of it that rises, `bow` how steeply it falls. */
 const swell = (p: number, up: number, bow: number): number => (p < up ? Math.sin((p / up) * (Math.PI / 2)) ** 2 : ((1 - p) / (1 - up)) ** bow);
 
-/** Air: noise through a band around `hz` (sliding to `to`, over `top` in the middle where given), `q` how narrow. */
-export function air(out: Wave, o: { at?: number; dur: number; hz: number; to?: number; top?: number; q?: number; amp: number; up?: number; bow?: number; grain?: number }) {
+/** Air: noise through a band around `hz` (sliding to `to`, over `top` in the middle where given), `q` how narrow; `dull`: without the hiss over so many times `hz`. */
+export function air(out: Wave, o: { at?: number; dur: number; hz: number; to?: number; top?: number; q?: number; amp: number; up?: number; bow?: number; grain?: number; dull?: number }) {
   const from = Math.round((o.at ?? 0) * RATE), n = Math.round(o.dur * RATE), end = Math.min(n, out.length - from);
   const k = 1 / (o.q ?? 1), up = o.up ?? 0.1, bow = o.bow ?? 2;
-  let s1 = 0, s2 = 0, g = 0, a1 = 0, level = 0, rough = 1, want = 1;
+  let s1 = 0, s2 = 0, g = 0, a1 = 0, level = 0, rough = 1, want = 1, d1 = 0, d2 = 0, cut = 1;
   for (let i = 0; i < end; i++) {
     if (i % 32 === 0) {
       const p = i / n;
@@ -64,6 +64,7 @@ export function air(out: Wave, o: { at?: number; dur: number; hz: number; to?: n
       const hz = o.top ? line * (o.top / line) ** Math.sin(Math.PI * p) : line;
       g = Math.tan((Math.PI * Math.min(hz, RATE * 0.45)) / RATE);
       a1 = 1 / (1 + g * (g + k));
+      if (o.dull) cut = 1 - Math.exp((-2 * Math.PI * hz * o.dull) / RATE);
       level = swell(p, up, bow) * o.amp;
       if (o.grain) { if (rnd() < 0.25) want = rnd() < o.grain ? rnd() ** 2 * 0.5 : between(0.7, 1.4); rough += (want - rough) * 0.5; }
     }
@@ -71,7 +72,8 @@ export function air(out: Wave, o: { at?: number; dur: number; hz: number; to?: n
     const v1 = a1 * s1 + g * a1 * v3;
     const v2 = s2 + g * v1;
     s1 = 2 * v1 - s1; s2 = 2 * v2 - s2;
-    out[from + i]! += v1 * k * level * rough;
+    d1 += (v1 - d1) * cut; d2 += (d1 - d2) * cut;
+    out[from + i]! += d2 * k * level * rough;
   }
 }
 
@@ -122,26 +124,29 @@ export function string(out: Wave, hz: number, t60: number, bright: number, amp: 
   }
 }
 
-/** A soft pipe of clay: nearly a pure note, breath round it, the pitch settling as the breath does, a slow shake later on. */
+/** A soft pipe of clay: nearly a pure note that flutters with the breath that makes it and is slow to speak, never twice alike; breath round it, the pitch settling as the breath does, a slow shake later on. */
 export function pipe(out: Wave, o: { at?: number; hz: number; to?: number; dur: number; amp: number; air: number }) {
   const from = Math.round((o.at ?? 0) * RATE), n = Math.min(out.length - from, Math.round(o.dur * RATE));
-  const up = Math.min(0.045, o.dur * 0.3) * RATE, down = Math.min(0.09, o.dur * 0.45) * RATE, shake = between(4.8, 5.6), late = rnd() * 6;
-  let phase = 0, wander = 0, turn = 0, e = 0, rise = 0;
+  const up = Math.min(between(0.045, 0.075), o.dur * between(0.32, 0.45)) * RATE, down = Math.min(0.09, o.dur * 0.45) * RATE, shake = between(4.8, 5.6), late = rnd() * 6;
+  let phase = 0, wander = 0, turn = 0, e = 0, rise = 0, puff = 1;
+  const low = between(35, 70), edge = between(0.09, 0.17);
   for (let i = 0; i < n; i++, e += rise) {
     if (i % 16 === 0) {
       const t = i / RATE, p = i / n, q = Math.min(1, (i + 16) / n);
-      if (i % 64 === 0) wander += (between(-0.004, 0.004) - wander) * 0.12;
+      if (i % 64 === 0) { wander += (between(-0.007, 0.007) - wander) * 0.14; puff += (between(0.6, 1.4) - puff) * 0.16; }
       // a slide begins and ends gently, as a finger rolls off a hole
       const s = p * p * (3 - 2 * p);
-      const cents = -45 * Math.exp(-t / 0.018) + 11 * Math.min(1, Math.max(0, (t - 0.16) / 0.2)) * Math.sin(2 * Math.PI * shake * t + late);
+      const cents = -low * Math.exp(-t / 0.024) + 11 * Math.min(1, Math.max(0, (t - 0.16) / 0.2)) * Math.sin(2 * Math.PI * shake * t + late);
       turn = (2 * Math.PI * o.hz * ((o.to ?? o.hz) / o.hz) ** s * 2 ** (cents / 1200) * (1 + wander)) / RATE;
-      rise = (Math.min(1, (q * n) / up) ** 1.4 * Math.min(1, (n - q * n) / down) ** 1.3 * (1 - 0.18 * q) - e) / 16;
+      rise = (Math.min(1, (q * n) / up) ** 1.4 * Math.min(1, (n - q * n) / down) ** 1.3 * (1 - 0.18 * q) * puff - e) / 16;
     }
     phase += turn;
-    out[from + i]! += o.amp * e * (Math.sin(phase) + 0.12 * e * Math.sin(2 * phase) + 0.055 * e * Math.sin(3 * phase));
+    out[from + i]! += o.amp * e * (Math.sin(phase) + edge * e * Math.sin(2 * phase) + 0.07 * e * Math.sin(3 * phase));
   }
-  air(out, { at: o.at, dur: o.dur, hz: o.hz, to: o.to, q: 5, amp: o.air * o.amp, up: 0.12, bow: 0.8 });
-  air(out, { at: o.at, dur: Math.min(0.05, o.dur), hz: o.hz * 2.4, q: 1.2, amp: o.air * o.amp * 0.9, up: 0.2 });
+  air(out, { at: o.at, dur: o.dur, hz: o.hz, to: o.to, q: 3.5, amp: 1.6 * o.air * o.amp, up: 0.08, bow: 0.8 });
+  // the breath over the hole: first of all, and a little of it to the end
+  air(out, { at: o.at, dur: Math.min(0.07, o.dur), hz: o.hz * 1.9, q: 0.9, amp: o.air * o.amp * 1.7, up: 0.15, dull: 1.6 });
+  air(out, { at: o.at, dur: o.dur, hz: o.hz * 1.8, q: 0.7, amp: o.air * o.amp * 0.7, up: 0.2, bow: 0.7, dull: 1.6, grain: 0.3 });
 }
 
 /** The Glade's one light room, the same round everything: a few near walls of leaves and wood, and a breath of tail. */

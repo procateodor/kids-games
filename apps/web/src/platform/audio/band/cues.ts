@@ -1,5 +1,6 @@
 import type { PlayOptions, TuneOptions } from '../player';
 import type { Kind } from './kinds';
+import { about, between } from './dsp';
 import type { SoundName } from './sounds';
 
 /** What a cue is written with: one sound (or a shared cue, to build on), or a line of notes on one instrument. */
@@ -22,7 +23,7 @@ export const CUES = {
   /* ---- the run ---- */
 
   /** „Here I am”: the sound has just been turned on. A string and a tine. */
-  click: ['gain', 0.5, (b) => { b.play('harp', { step: 0, strong: 0.45, long: 0.12 }); b.play('kalimba', { step: 3, delay: 0.012, strong: 0.4, gain: 0.8, long: 0.12 }); }],
+  click: ['gain', 0.5, (b) => { b.play('harp', { step: 0, strong: 0.3, long: 0.12 }); b.play('kalimba', { step: 3, delay: 0.012, strong: 0.4, gain: 0.8, long: 0.12 }); }],
   /** Three, two, one: one dry tap on the wooden block. */
   count: ['touch', 0.5, (b) => b.play('block', { hz: 698, strong: 0.45 })],
   /** „Hai!”: the same block an octave up, two bars, a flick of seeds. */
@@ -66,7 +67,7 @@ export const CUES = {
   /** A power gathered: a roll of three up the strings over a breath of seeds; then, 150 ms on, the power's own thing. */
   power: ['event', 0.5, (b) => { b.tune('harp', [-2, 0, 3], { every: 0.055, strong: 0.5 }); b.play('shaker', { strong: 0.3, gain: 0.7 }); b.play('shaker', { delay: 0.11, strong: 0.6 }); }],
   /** The powers many games have, each with its own thing after the roll (GameSound.power): two bits of iron that click together … */
-  'power-magnet': ['event', 0.5, (b) => { b.play('power'); b.play('clack', { delay: 0.17, pitch: 1.5, strong: 0.5, gain: 1.1 }); b.play('clack', { delay: 0.215, pitch: 1.7, strong: 0.5, gain: 1.1 }); }],
+  'power-magnet': ['event', 0.5, (b) => { b.play('power'); b.play('clack', { delay: 0.17, pitch: 0.95, strong: 0.3, gain: 1.2 }); b.play('clack', { delay: 0.215, pitch: 1.12, strong: 0.3, gain: 1.2 }); }],
   /** … a coat put round the shoulders … */
   'power-shield': ['event', 0.5, (b) => { b.play('power'); b.play('cloth', { delay: 0.16, long: 0.12, gain: 1.8 }); b.play('pof', { delay: 0.21, pitch: 1.3, strong: 0.5, gain: 1.1 }); }],
   /** … a clock that takes its time … */
@@ -74,7 +75,7 @@ export const CUES = {
   /** … the same note, twice. */
   'power-double': ['event', 0.5, (b) => { b.play('power'); b.play('kalimba', { step: 5, delay: 0.18, strong: 0.45, gain: 0.8, long: 0.2 }); b.play('kalimba', { step: 5, delay: 0.26, strong: 0.55, gain: 0.8 }); }],
   /** A power has run out: two tines down, a thumb left on them. */
-  fade: ['soft', 0.5, (b) => { b.play('kalimba', { step: 2, strong: 0.25, long: 0.1 }); b.play('kalimba', { step: 0, delay: 0.11, strong: 0.2, gain: 0.9, long: 0.14 }); }],
+  fade: ['soft', 0.5, (b) => { b.play('kalimba', { step: 2, strong: 0.25, long: 0.1 }); b.play('kalimba', { step: 0, delay: between(0.095, 0.13), strong: 0.2, gain: 0.9, long: 0.14 }); }],
   /** A shield takes the bump: a big cushion, and two tines: caught, all is well. */
   shield: ['event', 0.35, (b) => { b.play('pof', { pitch: 0.85, strong: 0.7, gain: 1.3 }); b.play('whoosh', { hz: 480, to: 0.7, long: 0.2, gain: 0.7 }); b.play('kalimba', { step: 3, delay: 0.075, strong: 0.4, gain: 0.8 }); b.play('kalimba', { step: 2, delay: 0.175, strong: 0.35, gain: 0.8 }); }],
   /** Paid: three small stones into a wooden bowl, and a soft bell. */
@@ -87,19 +88,24 @@ export const CUES = {
   /** A hint, a question: two tines up. */
   hint: ['gain', 0.3, (b) => b.tune('kalimba', [1, 3], { every: 0.13, strong: 0.35 })],
   /** „Mm-mm”: not this one. Two low bars with a hand on them; no telling-off. */
-  nope: ['soft', 0.4, (b) => { b.play('marimba', { step: -1, strong: 0, long: 0.07 }); b.play('marimba', { step: -2, delay: 0.13, strong: 0, long: 0.09, gain: 0.9 }); }],
+  nope: ['soft', 0.4, (b) => { b.play('marimba', { step: -1, strong: 0, long: 0.07 }); b.play('marimba', { step: -2, delay: between(0.11, 0.15), strong: 0, long: 0.09, gain: 0.9 }); }],
   /** Cannot be done now: one block, stopped at once. It was heard, and that is as far as it goes. */
   nudge: ['soft', 0.4, (b) => b.play('block', { hz: 698, strong: 0.2, long: 0.05 })],
   /** By a hair: a breath of air, no note. */
-  near: ['soft', 0.5, (b) => b.play('whoosh', { hz: 620, to: 1.5, long: 0.13 })],
+  near: ['soft', 0.5, (b) => b.play('whoosh', { hz: about(470, 0.1), to: 1.45, long: between(0.12, 0.16), strong: 0.2 })],
   /** Something touched that has nothing to do just now, and likes it: three quick puffs of a clay bird. */
-  chuckle: ['soft', 0.6, (b) => [2, 3, 2].forEach((step, i) => b.play('pipe', { step, delay: i * 0.066, long: 0.055, strong: 0.35, gain: i === 1 ? 1 : 0.8 }))],
+  chuckle: ['soft', 0.6, (b) => {
+    // (tapped again and again, so it never laughs twice the same way)
+    const pitch = about(1, 0.03), puffs = [[2, 3], [2, 3, 2], [2, 3, 2], [3, 5, 3], [2, 3, 2, 1]][Math.floor(between(0, 5))]!;
+    let delay = 0;
+    puffs.forEach((step, i) => { b.play('pipe', { step, pitch, delay, long: between(0.05, 0.075), strong: between(0.25, 0.5), gain: i === 1 ? 1 : between(0.65, 0.9) }); delay += between(0.062, 0.092); });
+  }],
   /** „Vrei sunet?” „Da”: the band says good day. */
   welcome: ['event', 0.7, (b) => { b.play('shaker', { strong: 0.5 }); b.tune('harp', [0, 2, 3], { delay: 0.1, every: 0.06, strong: 0.5 }); b.play('shaker', { delay: 0.3, strong: 0.4 }); b.play('bell', { step: 5, delay: 0.32, strong: 0.35, gain: 0.8 }); }],
 
   /* ---- dressing up (screens/Profile): cloth and corks, never a game's win ---- */
   wear: ['touch', 0.8, (b) => { b.play('cloth', { long: 0.1 }); b.play('pof', { delay: 0.05, pitch: 1.4, strong: 0.35, gain: 0.8 }); b.play('kalimba', { step: 3, delay: 0.08, strong: 0.25, gain: 0.3, long: 0.12 }); }],
-  unwear: ['touch', 0.4, (b) => { b.play('cloth', { hz: 1350, to: 0.7, long: 0.13 }); b.play('pop', { delay: 0.03, pitch: 0.9, strong: 0.2, gain: 0.3 }); }],
+  unwear: ['touch', 0.4, (b) => { b.play('cloth', { hz: 1200, to: 0.7, long: 0.13 }); b.play('pop', { delay: 0.03, pitch: 0.9, strong: 0.2, gain: 0.3 }); }],
   paint: ['touch', 0.7, (b) => b.play('drop', { strong: 0.4, pitch: 1.1 })],
   mix: ['event', 0.3, (b) => { b.play('cloth', { long: 0.14, gain: 1.6 }); b.play('cloth', { delay: 0.13, hz: 1400, long: 0.16, gain: 1.6 }); b.tune('kalimba', [0, 2, 3], { delay: 0.2, every: 0.09, strong: 0.45 }); }],
   undo: ['touch', 0.5, (b) => { b.play('whoosh', { hz: 900, to: 0.7, long: 0.1 }); b.play('clack', { delay: 0.07, pitch: 0.8, strong: 0.3, gain: 0.8 }); }],
@@ -129,7 +135,7 @@ export const CUES = {
   /** A step up in the league. The other outcomes are silent, always. */
   league: ['event', 0.5, (b) => { octaves(b, [3], { strong: 0.5, gain: 0.85 }); octaves(b, [5], { delay: 0.15, strong: 0.55 }); for (const delay of [0.33, 0.48, 0.58]) b.play('clap', { delay, strong: 0.45 }); }],
   /** A page of the album: thick paper. */
-  page: ['touch', 0.5, (b) => { b.play('rustle', { hz: 1700, long: 0.17 }); b.play('cloth', { delay: 0.12, hz: 800, long: 0.08, gain: 0.7 }); }],
+  page: ['touch', 0.5, (b) => { b.play('rustle', { hz: 1150, long: 0.17 }); b.play('cloth', { delay: 0.12, hz: 800, long: 0.08, gain: 0.7 }); }],
   /** The settings' slider let go: a bite of the games as loud as it will be there. */
   sample: ['gain', 0.7, (b) => { b.play('crunch'); b.play('kalimba', { step: 3, delay: 0.03, gain: 0.5 }); }],
 

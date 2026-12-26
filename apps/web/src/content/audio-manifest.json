@@ -13,8 +13,8 @@
     },
     "sfx.hint": {
       "file": "sfx/shared/hint.mp3",
-      "bytes": 12955,
-      "durationMs": 784
+      "bytes": 12537,
+      "durationMs": 758
     },
     "sfx.open": {
       "file": "sfx/shared/open.mp3",
