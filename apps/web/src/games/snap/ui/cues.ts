@@ -32,7 +32,7 @@ export function rest(cue: Cue, kind: ThingKind) {
   const food = FOOD.has(kind);
   cue('touch', (b) => { b.play('knock', { pitch: food ? 1.5 : 1.1, strong: 0.25, long: 0.07 }); if (ICY.has(kind)) b.play('clink', { pitch: 0.8, strong: 0.2, long: 0.08 }); }, { strong: 0.1 });
 }
-export function bite(cue: Cue, n: number) { cue('gain', (b) => { b.play('crunch', { pitch: 0.6 + 0.07 * n, strong: 0.7 - 0.15 * n, long: 0.12 }); b.play('pof', { pitch: 1.1, delay: 0.05, strong: 0.2, gain: 0.7, long: 0.05 }); }, { strong: 0.5 - 0.15 * n }); }
+export function bite(cue: Cue, n: number) { cue('gain', (b) => { b.play('crunch', { pitch: 0.58 + 0.04 * n, strong: 0.6 - 0.12 * n, long: 0.12 }); b.play('pof', { pitch: 1.1, delay: 0.04, strong: 0.2, gain: 1, long: 0.06 }); }, { strong: 0.5 - 0.15 * n }); }
 /** The next one is put on the board. */
 export function come(cue: Cue) { cue('touch', (b) => { b.play('knock', { pitch: 0.95, strong: 0.3, long: 0.08 }); b.play('cloth', { hz: 900, long: 0.07, gain: 0.8 }); }, { strong: 0.2 }); }
 /** A friend sets to and pulls: hei-rup! */
