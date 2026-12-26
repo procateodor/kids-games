@@ -5,10 +5,11 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
-import { BASKET, FIELD, GROUND_Y, HANG_Y, MORE_SEC, RIM_Y, STEP_MS, fallTime, multiplier, stepsToRim } from '../engine/game';
+import { BASKET, FIELD, GROUND_Y, HANG_Y, MORE_SEC, RIM_Y, POWER_STEPS, STEP_MS, STORK, multiplier, rimTime, stepsToRim } from '../engine/game';
 import type { GameConfig, GameEvent, GameState, Item, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import { drawBees, drawBird, drawHedgehog, drawSides, drawSprig, type Seen } from './life';
+import { bounceSign, drawMelon, drawStork, drawTrampoline } from './visit';
 import type { BasketTone, Palette } from './palette';
 
 /** A fruit's half-height in the picture's own unit, and the trees' spacing across the field. */
@@ -72,6 +73,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
   private shieldAt = -1e9;
   private goalAt = -1e9;
   private moreAt = -1e9;
+  /** Where fruit last struck the trampoline, and when. */
+  private readonly struck = Array.from({ length: 5 }, () => ({ x: 0, at: -1e9 }));
   private wonAt = -1e9;
   /** When the umbrella opened. */
   private openAt = -1e9;
@@ -189,6 +192,18 @@ export class CatchRenderer implements StageRenderer<Palette> {
           this.shake.kick(u * 0.28);
           this.sparks.burst(x, this.rim, pal.rotten, 9, u * 4.5, u * 0.11, { angle: -Math.PI / 2, fan: 1.3, gravity: u * 12, life: 560 });
         }
+      } else if (e.type === 'bounce') {
+        const x = this.sx(e.x);
+        const g = this.struck.reduce((a, b) => (b.at < a.at ? b : a));
+        g.x = x; g.at = now;
+        this.sparks.burst(x, this.ground - u * 0.3, pal.power.bounce.light, 5, u * 4, u * 0.09, { angle: -Math.PI / 2, fan: 1.2, gravity: u * 14, life: 420 });
+      } else if (e.type === 'melon') {
+        const x = this.sx(e.x);
+        this.catchAt = this.cheerAt = now;
+        this.shake.kick(u * 0.12);
+        this.sparks.burst(x, this.rim, pal.fruit.berry, 12, u * 7, u * 0.13, { angle: -Math.PI / 2, fan: 1.3, gravity: u * 13, life: 700 });
+        this.sparks.burst(x, this.rim, pal.golden, 10, u * 6, u * 0.11, { angle: -Math.PI / 2, fan: 1.5, gravity: u * 11, life: 760 });
+        this.points.add(x, this.rim - u * 1.1, e.points, pal.golden, now, true, u * 1.6);
       } else if (e.type === 'miss') {
         this.gaspAt = now - 350;
         if (e.counted) this.shake.kick(u * 0.14);
@@ -247,6 +262,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.shadows(ctx, s, alpha);
+    if (s.power.bounce > 0) this.trampoline(ctx, s.power.bounce, now);
+    if (s.stork) this.stork(ctx, s.stork, now);
     const bx = this.sx(lerp(s.basket.px, s.basket.x, alpha));
     // the basket's width comes to its real one over a moment
     const full = s.basket.w * this.ux;
@@ -676,14 +693,37 @@ export class CatchRenderer implements StageRenderer<Palette> {
     for (const it of s.items) {
       const iy = lerp(it.py, it.y, alpha);
       if (iy > RIM_Y + 0.2) continue;
-      const lx = clamp(lerp(it.px, it.x, alpha) + s.wind * fallTime(iy, it.speed), 0.5, FIELD.w - 0.5);
-      const near = clamp01((iy - HANG_Y) / (RIM_Y - HANG_Y));
+      const lx = it.melonX ?? clamp(lerp(it.px, it.x, alpha) + s.wind * rimTime(it, iy), 0.5, FIELD.w - 0.5);
+      const near = it.vy! < 0 ? 0.3 : clamp01((iy - HANG_Y) / (RIM_Y - HANG_Y));
       const rx = FRUIT_R * u * (0.62 + 0.6 * near);
       ctx.fillStyle = it.variant === 'rotten' ? pal.rottenShade : pal.shade;
       ctx.globalAlpha = 0.24 + 0.3 * near;
       ctx.beginPath(); ctx.ellipse(this.sx(lx), y, rx, rx * 0.32, 0, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** The trampoline runs along the whole field; it unfolds and folds away, and gives where a fruit struck it. */
+  private trampoline(ctx: CanvasRenderingContext2D, left: number, now: number): void {
+    const { u, fw, x0 } = this;
+    const still = this.reducedMotion;
+    const open = still ? 1 : easeOutCubic(clamp01(Math.min(POWER_STEPS.bounce - left, left) / 16));
+    ctx.save();
+    ctx.globalAlpha = lit(left) ? 1 : 0.5;
+    const dents = this.struck.map((g) => { const t = (now - g.at) / 420; return { x: g.x, d: t < 0 || t > 1 || still ? 0 : u * 0.42 * Math.cos(t * Math.PI * 2.5) * (1 - t) }; });
+    drawTrampoline(ctx, this.pal, x0 + fw * 0.5 - fw * 0.49 * open, x0 + fw * 0.5 + fw * 0.49 * open, this.ground - u * 0.34, u, dents);
+    ctx.restore();
+  }
+
+  /** The stork on its way across, under the crowns. */
+  private stork(ctx: CanvasRenderingContext2D, k: NonNullable<GameState['stork']>, now: number): void {
+    const { u } = this;
+    const still = this.reducedMotion;
+    ctx.save();
+    ctx.translate(this.sx(k.x) - k.dir * u * 1.75, this.sy(STORK.y) - u * 0.85 + (still ? 0 : Math.sin(now / 190) * u * 0.08));
+    ctx.scale(k.dir, 1);
+    drawStork(ctx, this.pal, u, still ? 0.2 : 0.5 + 0.5 * Math.sin(now / 150), k.drop !== null);
+    ctx.restore();
   }
 
   private items(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
@@ -744,7 +784,8 @@ export class CatchRenderer implements StageRenderer<Palette> {
           ctx.globalAlpha = 1;
         }
       }
-      if (it.power) this.token(ctx, it.power, r * 0.95);
+      if (it.melonX !== undefined) drawMelon(ctx, pal, r * 1.4, still ? 0 : clamp((it.x - it.px) * 7, -0.3, 0.3), true);
+      else if (it.power) this.token(ctx, it.power, r * 0.95);
       else {
         if (golden) drawRays(ctx, 0, 0, r, now, still, pal.golden);
         this.sprites.draw(ctx, it.kind, it.variant === 'rotten' ? 'poison' : it.variant, 0, 0, r);
@@ -753,7 +794,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
       ctx.restore();
       // the leaves it hangs from tremble with it, and spring back as it goes
       const gone = it.hang > 0 ? 0 : clamp01((it.y - HANG_Y) / 1.6);
-      if (gone < 1) drawSprig(ctx, pal, x, this.sy(HANG_Y) - r, u, 1 - it.hang / whole, gone, still, now, it.id);
+      if (gone < 1 && it.vy === undefined && it.melonX === undefined) drawSprig(ctx, pal, x, this.sy(HANG_Y) - r, u, 1 - it.hang / whole, gone, still, now, it.id);
     }
   }
 
@@ -761,7 +802,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
   private token(ctx: CanvasRenderingContext2D, power: PowerKind, r: number): void {
     const { pal } = this;
     const t = pal.power[power];
-    if (power === 'magnet' || power === 'slow') { drawPowerToken(ctx, r, power, t.face, pal.white, this.font); return; }
+    if (power === 'magnet' || power === 'slow' || power === 'bounce') { drawPowerToken(ctx, r * (power === 'bounce' ? 1.1 : 1), power === 'bounce' ? bounceSign : power, t.face, pal.white, this.font); return; }
     disc(ctx, 0, 0, r, t.face, t.edge, Math.max(1, r * 0.14), t.light);
     ctx.fillStyle = pal.white;
     ctx.strokeStyle = pal.white;

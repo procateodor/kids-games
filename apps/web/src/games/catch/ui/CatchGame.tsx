@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
-import { Apple, ArrowLeftRight, CircleSlash, Hourglass, Magnet, TimerOff, Umbrella } from 'lucide-react';
+import { Apple, ArrowLeftRight, ChevronsUp, CircleSlash, Hourglass, Magnet, TimerOff, Umbrella } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
@@ -32,6 +32,7 @@ const POWER_UI = {
   magnet: { icon: <Magnet aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
   slow: { icon: <Hourglass aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
   shield: { icon: <Umbrella aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
+  bounce: { icon: <ChevronsUp aria-hidden />, look: { text: 'text-orange-700 dark:text-orange-300', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' } },
 } as const;
 
 const LOST_ICON: Record<LostCause, React.ReactNode> = { slips: <CircleSlash aria-hidden />, time: <TimerOff aria-hidden /> };
@@ -43,6 +44,7 @@ function readHud(s: GameState, t: CatchStrings): StandardHudState {
   if (s.power.wide > 0) powers.push({ id: 'wide', left: s.power.wide / POWER_STEPS.wide });
   if (s.power.magnet > 0) powers.push({ id: 'magnet', left: Math.min(1, s.power.magnet / POWER_STEPS.magnet) });
   if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
+  if (s.power.bounce > 0) powers.push({ id: 'bounce', left: s.power.bounce / POWER_STEPS.bounce });
   if (s.shield > 0) powers.push({ id: 'shield', left: 1 });
   return {
     score: s.score,
@@ -150,6 +152,9 @@ export function CatchGame(props: CatchGameProps) {
             io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
             break;
           }
+          case 'bounce': sound.bounce(); break;
+          case 'stork': sound.stork(); io.shout(t.stork, 'info'); io.say(t.stork, true); break;
+          case 'melon': sound.melon(); io.shout(t.melon, 'gold'); io.cheer(); break;
           case 'gust': sound.gust(); io.shout(t.gustShort(e.dir), 'info'); io.say(t.gust(e.dir)); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'super'); io.say(t.goalMet, true); io.cheer(); break;
           case 'more': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
@@ -207,6 +212,7 @@ export function CatchGame(props: CatchGameProps) {
     magnet: { ...POWER_UI.magnet, name: t.power.magnet.name },
     slow: { ...POWER_UI.slow, name: t.power.slow.name },
     shield: { ...POWER_UI.shield, name: t.power.shield.name },
+    bounce: { ...POWER_UI.bounce, name: t.power.bounce.name },
   }), [t]);
 
   const { phase, hud, outcome } = game;

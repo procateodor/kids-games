@@ -444,7 +444,7 @@ describe('how a run ends', () => {
     drop(s, 5, { power: 'magnet', y: RIM_Y }); drop(s, 5, { power: 'slow', y: RIM_Y });
     tick(s);
     expect(s.powerUpsUsed).toBe(2);
-    expect(s.power).toEqual({ wide: 0, magnet: before.magnet - 1, slow: before.slow - 1 });
+    expect(s.power).toEqual({ wide: 0, magnet: before.magnet - 1, slow: before.slow - 1, bounce: 0 });
   });
 
   it('nothing is left in the air when a clock ends', () => {
