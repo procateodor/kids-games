@@ -61,10 +61,7 @@ export function Hud({ t, hud, still, ...bar }: HudProps) {
       extras={(
         <AnimatePresence initial={false} mode="popLayout">
           {hud.combo > 1 && <ComboChip key={`combo-${hud.combo}`} combo={hud.combo} label={t.combo(hud.combo)} still={still} />}
-          {hud.powers.map((p) => {
-            const { Icon, ...look } = POWER_UI[p.kind];
-            return <PowerChip key={p.kind} icon={Icon ? <Icon aria-hidden /> : 'x2'} name={t.power[p.kind].name} left={p.left} still={still} look={look} />;
-          })}
+          {hud.powers.map((p) => <PowerChip key={p.kind} {...POWER_UI[p.kind]} name={t.power[p.kind].name} left={p.left} still={still} />)}
           {hud.spare > 0 && <SpareChip key="spare" name={t.boost.chance.name} still={still} count={hud.spare} />}
         </AnimatePresence>
       )} />

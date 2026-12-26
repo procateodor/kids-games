@@ -223,6 +223,7 @@
 - **Fixed (D-257).** The gems won from a chest fly straight to the gem counter. They went out at the top of the page first.
 - **An album of stickers, and more to look forward to (D-255).** Every game has four stickers to win, each for something said in advance; there are thirteen kinds of daily quests instead of eight, further achievements with four new ones, and four things for the character that come with full pages of the album.
 - **A leaf in a turning ring while the app loads (D-267)**, from the page's first moment, in place of a white sheet on slow connections.
+- **Fingers are understood better (D-273).** Every key goes down as the finger lands. A careless tap, whose finger slides a little, is still a tap; two hands may play together in Cămara, Peticele, Livada and Cuvintel. Pieces, heroes and jars follow the finger from the start, a short swipe is enough in Livada on any screen, and the album's pages turn under a finger.
 - **The tab bar's four signs are one set**: the same size on one line, the games' own a filled drawing as the others are.
 - **The first two days**: a game's first card is short and never scrolls, the hub opens a few things at a time, a child who comes back is greeted, three losses lead to a game that cannot be lost, leaving a level is a step back, and the front page answers what parents ask, with the steps for the Home Screen (D-262).
 

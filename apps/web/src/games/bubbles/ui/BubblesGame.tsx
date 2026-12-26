@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
-import { ArrowDownToLine, Circle, CircleSlash, Eye, Snail } from 'lucide-react';
+import { ArrowDownToLine, Circle, CircleSlash, Eye } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, cardRules, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
+import { BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -26,13 +29,13 @@ import { BubblesSound } from './sound';
 export type BubblesGameProps = GameProps;
 
 /** The keys that aim, blow and swap, as the start panel shows them. */
-const KEY_CAPS = [['←', '→'], ['A', 'D'], ['Space'], ['S']] as const;
+const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE], ['S']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
 const POWER_UI = {
-  double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
-  slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
-  hints: { icon: <Eye aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
+  double: POWER.double,
+  slow: POWER.slow,
+  hints: { icon: <Eye aria-hidden />, look: LOOK.blue },
 } as const;
 
 const LOST_ICON: Record<LostCause, ReactNode> = { shots: <CircleSlash aria-hidden />, line: <ArrowDownToLine aria-hidden /> };
@@ -112,6 +115,8 @@ export function BubblesGame(props: BubblesGameProps) {
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       let spoke = false;
+      // (what hangs lets go one by one and falls to the water: render/renderer.ts, `drop`)
+      const plop = events.reduce((first, e) => e.type === 'drop' ? Math.min(first, still ? 0.2 : 0.12 + Math.min(e.i, 18) * 0.024 + (2.5 + Math.sqrt(6.25 + 92 * Math.max(0, FIELD.h - 0.3 - e.y))) / 46) : first, 1);
       // a word or two beside the bar, the whole sentence for the screen reader
       const tell = (short: string, words: string, tone: 'gold' | 'danger' | 'info' | 'super') => { io.shout(short, tone); io.say(words, true); spoke = true; };
       for (const e of events) {
@@ -122,13 +127,13 @@ export function BubblesGame(props: BubblesGameProps) {
           case 'swap': sound.swap(); break;
           case 'burst':
             sound.pop(e.combo, e.popped);
-            if (e.dropped) sound.fall(e.dropped);
+            if (e.dropped) sound.fall(e.dropped, plop);
             if (e.flies) { sound.firefly(); tell(t.call.fly(e.flies), t.flyFree(e.flies), 'gold'); io.cheer(); }
             else if (e.dropped >= 4) { tell(t.call.drop(e.dropped), t.bigDrop(e.dropped), 'super'); io.cheer(); }
             else if (e.combo === 3 || e.combo === 5) io.cheer();
             break;
           case 'paint': if (e.first) sound.paint(); break;
-          case 'earned': sound.earned(); tell(t.call.earned, t.earned, 'gold'); io.cheer(); break;
+          case 'earned': sound.power(); tell(t.call.earned, t.earned, 'gold'); io.cheer(); break;
           case 'thanks': if (e.n) { sound.thanks(); tell(t.call.thanks, t.thanks, 'super'); io.cheer(); } break;
           case 'miss': if (e.left === 1) tell(t.call.rowSoon, t.rowSoon, 'danger'); break;
           case 'warn': sound.warn(); tell(t.call.sinkSoon, t.sinkSoon, 'danger'); break;
@@ -242,7 +247,7 @@ export function BubblesGame(props: BubblesGameProps) {
   const cfg = game.state()?.cfg;
   const shots: HudChip[] = hud.shots === null ? [] : [{
     id: 'shots',
-    icon: level ? <Circle aria-hidden className="fill-current" /> : <ArrowDownToLine aria-hidden />,
+    icon: level ? <Sign icon={Circle} of="moves" /> : <Sign icon={ArrowDownToLine} of="news" />,
     value: hud.shots,
     digits: 2,
     ariaLabel: `${hud.shots} ${level ? t.shots : t.misses}`,
@@ -265,8 +270,8 @@ export function BubblesGame(props: BubblesGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="oac"
           goals={level ? [
             { icon: <TargetIcon />, text: t.goal(level.goal, game.state()?.total ?? 0) },
-            { icon: <Circle aria-hidden />, text: t.shotsLine(level.shots) },
-            ...(level.sinkEvery ? [{ icon: <ArrowDownToLine aria-hidden />, text: t.sinks(level.sinkEvery) }] : []),
+            { icon: <Sign icon={Circle} of="moves" />, text: t.shotsLine(level.shots) },
+            ...(level.sinkEvery ? [{ icon: <Sign icon={ArrowDownToLine} of="news" />, text: t.sinks(level.sinkEvery) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
@@ -282,7 +287,7 @@ export function BubblesGame(props: BubblesGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, tell: `bubbles.${cause}`, icon: LOST_ICON[cause] }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

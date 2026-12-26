@@ -45,7 +45,7 @@ export function StickerPage({ game, data, locale }: { game: GameMeta; data: Gami
             <li key={s.id}>
               <button type="button" aria-pressed={on} data-sticker={s.id} data-won={won || undefined} title={s.name[locale]}
                 aria-label={won ? w.here(s.name[locale]) : w.empty(s.name[locale], s.ask[locale])} onClick={() => setAsked(s.id)}
-                className={cn('grid w-full cursor-pointer justify-items-center gap-1 rounded-2xl border-2 px-1 pt-2 pb-1.5 transition-[background-color,scale] duration-150 active:scale-95',
+                className={cn('grid h-full w-full cursor-pointer content-start justify-items-center gap-1 rounded-2xl border-2 px-1 pt-2 pb-1.5 transition-[background-color,scale] duration-150 active:scale-95',
                   won ? 'border-transparent bg-info-soft' : 'border-dashed bg-muted', on ? 'border-blue-300' : !won && 'border-border-strong')}>
                 <Sticker id={s.id} empty={!won} className="h-auto w-full max-w-24" />
                 {won ? <span aria-hidden className="grid size-6 place-items-center rounded-full bg-green-500 text-white [&_svg]:size-4"><Check strokeWidth={4} /></span> : <Sign sticker={s} played={played} locale={locale} />}

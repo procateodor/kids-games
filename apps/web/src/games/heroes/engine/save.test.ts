@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GEAR_PRICES, MAX_LEVEL, POOL, STARS_PER_CHOICE, TALENT_PRICES, levelPrice } from './data';
 import { LEVELS } from './levels';
-import { EMPTY_SAVE, GENTLER, GENTLE_MOST, REPLAY_SHARE, TRY_SHARE, applyRewards, gentle, buyGear, buyLevel, choicesDue, clearedCount, gearPrice, hasTalent, keepLineup, nextLevelPrice, ownedIds, owns, raiseStar, readSave, roadLevel, starPrice, starsOf, talentOpen, teamOf, totalStars, towerCoins, type Save } from './save';
-import { buyTalent, chooseHero, nextChoiceAt, offer } from './shop';
+import { EMPTY_SAVE, GENTLER, GENTLE_MOST, REPLAY_SHARE, TRY_SHARE, applyRewards, gentle, choicesDue, clearedCount, hasTalent, keepLineup, ownedIds, owns, readSave, roadLevel, starsOf, teamOf, totalStars, towerCoins, type Save } from './save';
+import { buyGear, buyLevel, buyTalent, chooseHero, gearPrice, nextChoiceAt, nextLevelPrice, offer, raiseStar, starPrice, talentOpen } from './shop';
 
 const rich = (more: Partial<Save> = {}): Save => ({ ...EMPTY_SAVE, coins: 100_000, sparks: 500, ...more });
 

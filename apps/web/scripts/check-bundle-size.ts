@@ -44,6 +44,12 @@ for (const [key, chunk] of Object.entries(manifest)) {
   console.log(`game ${m[1]}  ${kb(own)} = ${kb(alone)} + kit ${kb(kit)} (budget ${budget} kB)  ${chunk.file}`);
   if (own > budget * 1024) fails.push(`game ${m[1]} over budget`);
 }
+// The Glade's band (D-259): every sound of the app in one chunk, asked for only by who has the sound on.
+const bandKey = Object.keys(manifest).find((k) => /src\/platform\/audio\/band\/index\.ts$/.test(k));
+const band = bandKey ? [...closure(bandKey)].filter((k) => !loaded.has(k)).reduce((s, k) => s + gz(manifest[k]!.file), 0) : 0;
+console.log(`the band    ${kb(band)} (budget 14 kB)`);
+if (!bandKey || !manifest[bandKey]!.file || loaded.has(bandKey)) fails.push('the band is not a chunk of its own');
+if (band > 14 * 1024) fails.push('the band over budget');
 const assets = join(DIST, 'assets');
 const css = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.css')).reduce((s, f) => s + gz(`assets/${f}`), 0) : 0;
 console.log(`CSS total   ${kb(css)} (budget 57 kB)`);

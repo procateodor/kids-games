@@ -73,7 +73,7 @@ export const LEVELS: readonly LevelDef[] = [
       sec: 50, goal: ['count', 12], gap: [1.9, 1.6], stay: [3.4, 3], mix: { mole: 3, quick: 1 }, first: ['mole', 'mole', 'quick'] },
     { title: { ro: 'Cârtița de aur', en: 'The Golden Mole' }, tip: { ro: 'Cârtița de aur vine rar și valorează cât cinci. Ea nu ia morcovi: vrea doar să se joace.', en: 'The golden mole comes rarely and is worth five. It takes no carrots: it only wants to play.' },
       sec: 50, goal: ['score', 300], gap: [1.9, 1.6], stay: [3.4, 3], mix: { mole: 4, quick: 1, gold: 1 }, first: ['mole', 'gold'] },
-    { title: { ro: 'Cadoul', en: 'The Gift' }, tip: { ro: 'Din vizuini ies și cadouri. Atinge ceasul: o vreme, cârtițele stau afară de două ori mai mult.', en: 'Gifts pop out of the burrows too. Tap the clock: for a while the moles stay out twice as long.' },
+    { title: { ro: 'Cadoul', en: 'The Gift' }, tip: { ro: 'Din vizuini ies și cadouri. Atinge melcul: o vreme, cârtițele stau afară de două ori mai mult.', en: 'Gifts pop out of the burrows too. Tap the snail: for a while the moles stay out twice as long.' },
       sec: 50, goal: ['count', 14], gap: [1.8, 1.5], stay: [3.2, 2.8], mix: { mole: 4, quick: 1.2, gold: 0.4 }, gifts: ['slow'] },
     { title: { ro: 'Grădina Ilincăi', en: 'Ilinca’s Garden' }, tip: { ro: 'Toată grădina, cu tot ce ai învățat: gâdilă la rând și nu lăsa morcovii să plece.', en: 'The whole garden, with all you have learnt: tickle in a row and do not let the carrots go.' },
       sec: 60, goal: ['count', 20], gap: [1.7, 1.3], stay: [3.1, 2.5], mix: { mole: 4, quick: 1.5, gold: 0.5 }, gifts: ['slow'] },

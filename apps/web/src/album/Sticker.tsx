@@ -30,7 +30,9 @@ export function Sign({ sticker, played, locale }: { sticker: StickerDef; /** The
   const times = (count: number) => <><span className="text-caption leading-none font-black">×</span>{n(count)}</>;
   const Pace = rule.kind === 'points' ? PACE_SIGN[rule.pace] : Snail;
   return (
-    <span aria-hidden data-sign={rule.kind} className="inline-flex min-h-6 max-w-full flex-wrap items-center justify-center gap-0.5 text-heading [&_svg]:size-5 [&_svg]:shrink-0">
+    <span aria-hidden data-sign={rule.kind} className={cn('min-h-6 items-center justify-center gap-0.5 text-heading',
+      // (three signs share one row however narrow the place is: the third went under the two and made that place taller than its neighbours)
+      rule.kind === 'full' || rule.kind === 'paces' ? 'grid w-full max-w-16 grid-cols-3 [&_svg]:h-auto [&_svg]:w-full' : 'inline-flex max-w-full flex-wrap [&_svg]:size-5 [&_svg]:shrink-0')}>
       {rule.kind === 'boss' ? <><TrophyIcon />{n(rule.unit)}</>
         : rule.kind === 'full' ? <><StarIcon /><StarIcon /><StarIcon /></>
           : rule.kind === 'again' ? <><RotateCcw strokeWidth={3} /><StarIcon /></>

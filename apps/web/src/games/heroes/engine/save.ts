@@ -1,4 +1,4 @@
-import { GEAR_PRICES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, POOL, ROLES, STARS_PER_CHOICE, STARTERS, STAR_BADGES, TALENT_COUNT, TEAM_SIZE, freeCell, isHero, levelPrice, talentTier } from './data';
+import { HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, POOL, ROLES, STARS_PER_CHOICE, STARTERS, TALENT_COUNT, TEAM_SIZE, freeCell, isHero, talentTier } from './data';
 import { LEVELS, STAGES } from './levels';
 import type { HeroId, TeamConfig } from './types';
 
@@ -183,36 +183,6 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
   }
   next = { ...next, coins: Math.min(9_999_999, next.coins + won.coins), sparks: Math.min(999, next.sparks + won.sparks) };
   return { save: next, won };
-}
-
-/* ---------------- the camp's shop ---------------- */
-
-/** What the next team level costs (null: the team is at the top). */
-export const nextLevelPrice = (save: Save): number | null => (save.level >= MAX_LEVEL ? null : levelPrice(save.level));
-export function buyLevel(save: Save): Save | null {
-  const price = nextLevelPrice(save);
-  return price === null || save.coins < price ? null : { ...save, coins: save.coins - price, level: save.level + 1 };
-}
-
-/** What the next tier of a role's gear costs (null: it has them all). */
-export const gearPrice = (save: Save, slot: number): number | null => ((save.gear[slot] ?? MAX_TIER) >= MAX_TIER ? null : GEAR_PRICES[save.gear[slot]!]!);
-export function buyGear(save: Save, slot: number): Save | null {
-  const price = gearPrice(save, slot);
-  if (price === null || save.coins < price) return null;
-  const gear = [...save.gear];
-  gear[slot]!++;
-  return { ...save, coins: save.coins - price, gear };
-}
-
-/** Whether a talent can be bought now: not bought yet, the one before it in its branch bought, enough sparkles. */
-export const talentOpen = (save: Save, i: number): boolean => !hasTalent(save, i) && (talentTier(i) === 0 || hasTalent(save, i - 1));
-
-/** The badges a hero's next star of friendship asks (null: five stars already, or not joined). */
-export const starPrice = (save: Save, id: HeroId): number | null => { const n = save.heroes[id] ?? 0; return n < 1 || n >= MAX_STARS ? null : STAR_BADGES[n - 1]!; };
-export function raiseStar(save: Save, id: HeroId): Save | null {
-  const price = starPrice(save, id);
-  if (price === null || (save.badges[id] ?? 0) < price) return null;
-  return { ...save, heroes: { ...save.heroes, [id]: (save.heroes[id] ?? 1) + 1 }, badges: { ...save.badges, [id]: (save.badges[id] ?? 0) - price } };
 }
 
 /** The grid as the child left it (only heroes who have joined, each once, five at most). */

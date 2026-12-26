@@ -23,9 +23,9 @@
    by margin-bottom: nothing around it moves). */
 .interactive:focus-within { translate: 0 -4px; }
 @media (hover: hover) { .interactive:hover { translate: 0 -4px; } }
-.interactive:active { transition-duration: var(--dur-press); }
-.paper.interactive:active { translate: 0 var(--edge-md); box-shadow: none; }
-.slab.interactive:active { translate: 0 var(--edge-lg); box-shadow: none; }
+.interactive:is(:active, [data-pressed='true']) { transition-duration: var(--dur-press); }
+.paper.interactive:is(:active, [data-pressed='true']) { translate: 0 var(--edge-md); box-shadow: none; }
+.slab.interactive:is(:active, [data-pressed='true']) { translate: 0 var(--edge-lg); box-shadow: none; }
 :global(html[data-reduced-motion='true']) .interactive:hover, :global(html[data-reduced-motion='true']) .interactive:focus-within { translate: none; }
 :global(html[data-theme='contrast']) .paper { border-color: var(--border-strong); }
 :global(html[data-theme='contrast']) .slab { box-shadow: 0 0 0 var(--border-width) var(--border-strong); margin-bottom: 0; }

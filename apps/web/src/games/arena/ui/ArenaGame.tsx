@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ChevronsUp, Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
+import { Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
-import { Button, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
@@ -20,6 +20,7 @@ import { drawPortrait } from '../render/art';
 import { readPalette } from '../render/palette';
 import { ArenaRenderer } from '../render/renderer';
 import { STRINGS, type ArenaStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import { MoveTray, PLACES, type TrayKey } from './MoveTray';
 import type { News, newsOf as NewsOf } from './news';
@@ -38,7 +39,7 @@ void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
 
 /** The keys that choose a move, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '…', '9'], ['←', '→', '↑', '↓'], ['Enter']] as const;
+const KEY_CAPS = [['1', '2', '3', '…', '9'], ARROWS, ['Enter']] as const;
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 /** The first matches: only the keys that help, no chances yet, and a hand on the one that helps now (match 3 is about the chances). */
 const FIRST = 2;
@@ -91,21 +92,18 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
   const mine = cornerOf(save).look;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Art size={56} className="rounded-xl bg-success-soft max-sm:size-[44px]! short:hidden" draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />
-        <p className="min-w-20 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:leading-tight">
-          <span className="block"><b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b></span>
-          <span className="block">{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</span>
-          {points > 0 && <span className="block text-success-text">{t.intro.points(points)}</span>}
-        </p>
-        <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
-      <div className="flex items-center gap-2 short:hidden">
-        <Art size={56} className="rounded-xl bg-muted max-sm:size-[44px]!" draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
+      <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
+        art={<Art size={56} className={cn('rounded-xl bg-success-soft', CAMP_ART)} draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />}
+        lines={[
+          <b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b>,
+          <>{t.intro.level(levelOfSave(save))}<span className="low:sr-only"> · {t.intro.coins(save.coins)}</span></>,
+          points > 0 && <span className="text-success-text low:sr-only">{t.intro.points(points)}</span>,
+        ]} />
+      <div className="flex items-center gap-3 short:hidden">
+        <Art size={56} className={cn('rounded-xl bg-muted', CAMP_ART)} draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
         <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:text-caption max-sm:leading-tight">
           <span className="block text-foreground">{t.intro.rival(level.rival.name[locale], PERSONALITY_NAMES[level.rival.personality][locale])}</span>
-          <span className="block">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
+          <span className="block low:sr-only">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
         </p>
       </div>
       {support > 0 && <p className="text-small font-bold text-success-text" data-support>{t.intro.support(supportOf(support, level.boss), lends(save, level.stage))}</p>}
@@ -214,8 +212,8 @@ export function ArenaGame(props: ArenaGameProps) {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
         switch (e.type) {
-          case 'sig': sigFirst.current = true; sound.sig(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
-          case 'wobbly': after(() => io.shout(t.call.wobbly, 'danger')); break;
+          case 'sig': sigFirst.current = true; sound.power(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
+          case 'wobbly': after(() => { sound.wobbly(); io.shout(t.call.wobbly, 'danger'); }); break;
           case 'turn': if (e.who === 0) { sound.turn(); } break;
           case 'soon': {
             // the referee's call is near: said in time, so nobody is surprised by it
@@ -248,6 +246,8 @@ export function ArenaGame(props: ArenaGameProps) {
             // (the first time a champion shows its own move, the line says what it does)
             const first = sigFirst.current && a.move === 'sig';
             const long = a.move === 'sig' ? SIG_PACE : 1;
+            // (when the picture has them meet: render/renderer.ts, HIT and CONTACT)
+            const hit = a.move === 'sig' ? 0.76 : 0.4;
             let text: string;
             const says: Array<() => void> = [];
             if (spec.kind === 'walk') { text = t.line.walk(mine, rival, a.move as 'fwd'); if (a.move === 'hop') sound.hop(); else sound.step(); }
@@ -259,7 +259,7 @@ export function ArenaGame(props: ArenaGameProps) {
             } else {
               text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
               if (a.ok) {
-                if (a.blocked) sound.block(0.38 * long); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, 0.38 * long);
+                if (a.blocked) sound.block(hit); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, hit);
                 if (mine) says.push(() => { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); });
               } else { sound.miss(0.3 * long); if (mine) says.push(() => io.shout(t.call.miss, 'info')); }
             }
@@ -269,7 +269,7 @@ export function ArenaGame(props: ArenaGameProps) {
             if (a.out) {
               seen = `${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: ${quoted(locale, (a.out === 'flag' && sig.tired ? sig.tired : sig.bye)[locale])}` : ''}`;
               text = `${text} ${seen}`;
-              if (a.out === 'pond') { sound.splash(0.72 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
+              if (a.out === 'pond') { sound.splash(0.75 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
             } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) { text = `${text} ${t.line.wobbly}`; if (!first) seen = text; }
             // (told as it lands: before that the line gave the ending away)
             says.push(() => { setLine(seen); io.say(text, true); });
@@ -422,7 +422,7 @@ export function ArenaGame(props: ArenaGameProps) {
       {trayOn && (
         <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
           turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
-          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)} / ${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
+          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)}/${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (

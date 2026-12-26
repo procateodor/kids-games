@@ -1,7 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
-import { OVER_KEY, PAD_KEY } from '../../kit/TouchPad';
+import { KEYS_ACROSS, OVER_KEY, PAD_KEY } from '../../kit/TouchPad';
 import type { HillsStrings } from '../strings';
 
 export type Pedal = 'gas' | 'brake';
@@ -38,7 +38,7 @@ export function Pedals({ t, held, ease = null, onHold, className }: {
     );
   };
   return (
-    <div role="group" aria-label={t.pedals.label} className={cn('pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] flex items-end justify-between', className)}>
+    <div role="group" aria-label={t.pedals.label} className={cn(KEYS_ACROSS, className)}>
       {key('brake')}
       {key('gas')}
     </div>

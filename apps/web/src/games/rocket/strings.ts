@@ -55,8 +55,8 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     starFireflies: (n) => `Prinde ${roCount(n, 'licurici', 'licurici')}`,
     starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starClean: 'Nu te lovi tare de nimic',
-    controlsKeys: 'Săgeata stânga și săgeata dreapta (sau A și D) pornesc câte un motor: unul singur întoarce racheta. Ține-le pe amândouă ca să urci. Spațiu pentru pauză.',
-    controlsTouch: 'Ține apăsat în stânga sau în dreapta pentru câte un motor (unul singur întoarce racheta), și în mijloc pentru amândouă.',
+    controlsKeys: 'Săgeata stânga și săgeata dreapta (sau A și D) pornesc câte un motor: unul singur întoarce racheta. Ține-le pe amândouă ca să urci. P pune pauză.',
+    controlsTouch: 'Ține apăsat în stânga sau în dreapta: un motor întoarce racheta. În mijloc: pornesc amândouă.',
     hud: { ...shell.ro.hud, fireflies: 'Licurici', powers: 'Puteri active' },
     lost: {
       burr: { title: 'Au! Un scaiete.', hint: 'Rămâi pe linia licuricilor: ea ocolește scaieții. Dă drumul motoarelor ca să cobori.' },
@@ -73,7 +73,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     starfall: 'Cad stele!',
     softLanding: 'Aterizare lină!',
     moreTime: 'Ai mai mult timp!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     thrusters: { label: 'Motoarele rachetei', left: 'Motorul stâng', right: 'Motorul drept' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `Cerul${paused ? ', în pauză' : ''}. Racheta a zburat ${roCount(metres, 'metru', 'metri')}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -99,8 +99,8 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     starFireflies: (n) => `Catch ${enCount(n, 'firefly', 'fireflies')}`,
     starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starClean: 'No hard knock against anything',
-    controlsKeys: 'The left and right arrows (or A and D) each fire one thruster: one alone turns the rocket. Hold both to climb. Space to pause.',
-    controlsTouch: 'Hold the left or the right side for one thruster (one alone turns the rocket), and the middle for both.',
+    controlsKeys: 'The left and right arrows (or A and D) each fire one thruster: one alone turns the rocket. Hold both to climb. P pauses.',
+    controlsTouch: 'Hold the left or the right side: one thruster turns the rocket. The middle: both fire.',
     hud: { ...shell.en.hud, fireflies: 'Fireflies', powers: 'Active power-ups' },
     lost: {
       burr: { title: 'Ouch! A burr.', hint: 'Stay on the line of fireflies: it goes round the burrs. Let go of the thrusters to come down.' },
@@ -117,7 +117,7 @@ export const STRINGS: Record<Locale, RocketStrings> = {
     starfall: 'Falling stars!',
     softLanding: 'Gentle landing!',
     moreTime: 'You have more time!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     thrusters: { label: 'The rocket’s thrusters', left: 'Left thruster', right: 'Right thruster' },
     boardLabel: ({ metres, score, goal, paused }) =>
       `The sky${paused ? ', paused' : ''}. The rocket has flown ${enCount(metres, 'metre', 'metres')}. Score ${score}.${goal ? ` ${goal}` : ''}`,

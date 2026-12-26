@@ -5,7 +5,8 @@ import { enCount, roCount } from '../../kit/strings';
 import type { Locale } from '../../kit/types';
 import { PART_IDS, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS } from '../engine/data';
 import { PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
-import { partPrice, partWaits, pilotOpen, rocketOpen, type Save } from '../engine/save';
+import { pilotOpen, rocketOpen, type Save } from '../engine/save';
+import { partPrice, partWaits } from '../engine/shop';
 import { LOOKS, type PaintId } from '../looks';
 import { drawRocket } from '../render/art';
 import { Art } from './Art';
@@ -27,6 +28,7 @@ const WORDS = {
     toPaint: (n: number, name: string) => (n === 1 ? `Încă o stea până la culoarea ${name}.` : `Încă ${roCount(n, 'stea', 'stele')} până la culoarea ${name}.`),
     toPart: (n: number) => (n === 1 ? 'Încă un strop până la o piesă nouă.' : `Încă ${roCount(n, 'strop', 'stropi')} până la o piesă nouă.`),
     part: 'Ai destui stropi pentru o piesă nouă în hangar.',
+    waits: (n: number) => `Ai ${roCount(n, 'strop', 'stropi')}: în hangar îți poți face racheta mai bună.`,
   },
   en: {
     fresh: 'New',
@@ -37,8 +39,12 @@ const WORDS = {
     toPaint: (n: number, name: string) => `${enCount(n, 'more star', 'more stars')} to the paint ${name}.`,
     toPart: (n: number) => `${enCount(n, 'more raindrop', 'more raindrops')} to a new part.`,
     part: 'You have the raindrops for a new part in the hangar.',
+    waits: (n: number) => `You have ${enCount(n, 'raindrop', 'raindrops')}: the hangar can make your rocket better.`,
   },
 } as const;
+
+/** What a stage lost says of the hangar while it has a part to give for the drops kept (empty: nothing); the hangar's key has its small sign as long. */
+export const waitsLine = (save: Save, locale: Locale): string => (partWaits(save) ? WORDS[locale].waits(save.drops) : '');
 
 /**
  * After a stage won: what is new (a pilot, a rocket, a paint), or else the one thing nearest to look forward to. Asked

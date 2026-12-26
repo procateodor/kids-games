@@ -137,6 +137,18 @@ describe('the meadow over the first card', () => {
     expect(screen.getByText(/to today’s goal/)).toBeInTheDocument();
   });
 
+  it('with the hearts resting it waits: how they come back is the one thing said, and the news is told on the next visit with hearts', async () => {
+    useHub.setState({ grown: 3 });
+    const d = withStars(21);
+    const rest = show({ ...d, hearts: { count: 0, regenFrom: Date.now() } });
+    expect(document.querySelector('[data-today]')).toHaveAttribute('data-today', 'rest');
+    expect(grew()).toBeNull();
+    expect(useHub.getState().grown).toBe(3);
+    rest.unmount();
+    show(d);
+    expect(await screen.findByText('Uite ce e nou în poiana ta: un iaz cu o rățușcă!')).toBeInTheDocument();
+  });
+
   it('a child who played before there was a meadow finds it grown, with nothing to announce; so does one whose progress was wiped', () => {
     show(withStars(48)).unmount();
     expect(useHub.getState().grown).toBe(6);

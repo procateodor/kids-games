@@ -5,9 +5,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Play as PlaySign, Sticker } from 'lucide-react';
 import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, STICKER_BORDER, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, LastHeart, LostAid, RivalPassed, NextHelp, RunOf, endlessRun, offersCalm } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, KnowsSteering, LastHeart, LostAid, RivalPassed, NextHelp, RunOf, STEERING_LEVELS, endlessRun, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -86,6 +87,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const { t } = useTranslation('shell');
   useLibraryPage();
   useGamificationSync();
+  useAppSound(); // (opened by the run's first press: the card's stars land when no finger is down)
   const navigate = useNavigate();
   const { state } = useLocation() as { state: unknown };
   const locale = useSettings((s) => s.locale) as Locale;
@@ -152,7 +154,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [backToPath] = useState(() => () => exit.current());
   // a game without one level won: its start panel says little, until this key is pressed (kit/help.ts)
   const [how, setHow] = useState(false);
-  const [first] = useState(() => !!level && selectGameTotals(data, game.id).done === 0);
+  const [won] = useState(() => selectGameTotals(data, game.id).done);
+  const first = !!level && won === 0;
   const [entered, setEntered] = useState(false);
   // a very short endless run: its card offers the calm pace, which opens with its own start panel (D-233)
   const [calmer, setCalmer] = useState(false);
@@ -267,6 +270,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <NextHelp.Provider value={help}>
         <LostAid.Provider value={aid}>
         <FirstStart.Provider value={first && !how ? <HowKey locale={locale} onOpen={() => setHow(true)} /> : null}>
+        <KnowsSteering.Provider value={won >= STEERING_LEVELS}>
         <RunOf.Provider value={several() ? <Suspense fallback={null}><WhosRun locale={locale} /></Suspense> : null}>
         <EarnedXp.Provider value={earnedXp}>
         <HeartWon.Provider value={heartWon}>
@@ -310,6 +314,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </HeartWon.Provider>
         </EarnedXp.Provider>
         </RunOf.Provider>
+        </KnowsSteering.Provider>
         </FirstStart.Provider>
         {module.friend && !autopilot && (
           <Suspense fallback={null}>
@@ -395,6 +400,7 @@ interface NoHeartsProps {
 function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPractice, onOther, onBack, gentle, beaten, onGentle }: NoHeartsProps) {
   const s = GAMES_STRINGS[locale].noHearts;
   const { buyHeartRefill } = gamificationActions();
+  const sound = useAppSound();
   const gentleFirst = !!gentle && beaten;
   const gentleKey = gentle && (
     <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} className="[&_svg]:size-8!" leading={<GameIcon id={gentle.id} />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
@@ -407,7 +413,7 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
       <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-3 max-[359px]:p-[14px] sm:p-[32px] short:gap-3 short:p-[20px]">
         <Character who="tup" pose="sleep" size={128} motion={!still} className={cn('-my-2 short:hidden', gentle ? 'max-[359px]:hidden' : 'max-[359px]:size-24')} />
-        <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
+        <h1 id="no-hearts-title" className="text-[length:min(var(--text-h1),13vw)] leading-tight font-black text-heading short:text-h2">{s.title}</h1>
         <p className="text-body text-foreground">{onPractice ? s.lead(DEFAULT_PRACTICE_MIN_SCORE) : s.leadLevels}</p>
         {nextHeartAt !== null && <p className="flex items-center justify-center gap-2 text-small font-bold text-muted-foreground [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon />{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
         <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
@@ -418,7 +424,7 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
           <Button size="lg" block variant={gentleFirst ? 'secondary' : undefined} data-pad-main={gentleFirst ? undefined : ''} leading={<PlaySign aria-hidden className="fill-current" />} onClick={onPractice ?? onOther}>{onPractice ? s.practice : s.other}</Button>
           {!gentleFirst && gentleKey}
           {canRefill && (
-            <Button size="lg" block variant="secondary" leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
+            <Button size="lg" block variant="secondary" leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => { buyHeartRefill(); sound.paid(); }}>
               {s.refill(refillCost)}
             </Button>
           )}

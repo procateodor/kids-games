@@ -262,7 +262,7 @@ describe('SplashGame', () => {
     expect(kept()).toMatchObject({ coins: 50, talents: ['shine1'] });
     // fifty drops do not buy the next one: its price is still shown, and what is missing
     expect(screen.getByRole('button', { name: 'Învață Prosop moale, pentru 140 de stropi' })).toBeDisabled();
-    expect(screen.getByText('Mai trebuie 90 de stropi')).toBeInTheDocument();
+    expect(screen.getByText('Îți mai trebuie 90 de stropi')).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     // back at the start panel, the board behind it is described as the hero stands now
     await screen.findByRole('button', { name: 'Start' });
@@ -504,7 +504,7 @@ describe('the camp', () => {
     render(<Camp locale="ro" />);
     fireEvent.click(screen.getByRole('radio', { name: 'Prăvălie' }));
     expect(screen.getByRole('button', { name: 'Cumpără Butoiașul, pentru 340 de stropi' })).toBeDisabled();
-    expect(screen.getByText('Mai trebuie 40 de stropi')).toBeInTheDocument();
+    expect(screen.getByText('Îți mai trebuie 40 de stropi')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cumpără Cizmele de cauciuc, pentru 220 de stropi' }));
     // (on the hero at once: the picture of it is in the shop as well)
     expect(kept()).toMatchObject({ coins: 80, owned: ['wellies'], gear: { boots: 'wellies' } });

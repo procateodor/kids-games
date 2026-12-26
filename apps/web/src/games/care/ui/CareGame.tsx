@@ -3,16 +3,17 @@ import { Carrot, Droplets, Sunset } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
+import { ARRIVE_STEPS, COMBO_STEP, GLAD_STEPS, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, passBy, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf, shownProgress } from '../engine/scoring';
 import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
@@ -25,8 +26,10 @@ import { CareSound } from './sound';
 
 export type CareGameProps = GameProps;
 
+/** When the picture has a treat at the friend's mouth, and a washed friend over the tub's rim (render/renderer.ts). */
+const FLY_S = 0.34, LEAVE_S = (GLAD_STEPS * 0.62 * STEP_MS) / 1000;
 /** The keys that pick a tool, move the ring and work, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Space']] as const;
+const KEY_CAPS = [['1', '2', '3', '4'], ARROWS, [SPACE]] as const;
 
 function readHud(s: GameState, t: CareStrings): StandardHudState {
   const g = goalProgress(s);
@@ -120,24 +123,24 @@ export function CareGame(props: CareGameProps) {
             io.say(t.arrives(e.who, e.spots, e.party, e.what, e.again), true);
             break;
           case 'tool':
-            sound.pick();
+            sound.pick(e.tool);
             if (e.auto) { io.shout(t.short.take(e.tool), 'info'); io.say(t.nowTake(e.tool), true); }
             else io.say(t.took(e.tool));
             break;
           case 'work': sound.work(e.tool); break;
           case 'stage':
-            if (e.done) sound.clean(e.combo); else sound.stage(e.combo);
+            if (e.done) sound.clean(e.combo); else sound.stage(e.combo, e.to === STAGE.wet);
             if (e.combo % COMBO_STEP === 0 && e.combo / COMBO_STEP < MAX_MULT) io.cheer();
             break;
           case 'reveal': sound.reveal(); io.shout(t.short.more, 'info'); io.say(t.revealed(e.count), true); break;
-          case 'nope': sound.nope(); io.say(t.needs(e.need)); break;
+          case 'nope': sound.nope(s.friend.who); io.say(t.needs(e.need)); break;
           case 'elsewhere': sound.here(); io.say(t.isFor(e.tool, whatFor(s, e.tool))); break;
           case 'under': sound.reveal(); io.shout(t.short.under, 'info'); io.say(t.under); break;
           case 'crumbs': sound.reveal(); io.shout(t.short.jam, 'info'); io.say(t.crumbs(e.count), true); break;
-          case 'ask': sound.ask(); io.say(t.asks(e.who, e.food, e.early), true); break;
-          case 'fed': sound.munch(); if (e.next) io.say(t.asksNext(e.next), true); break;
-          case 'refuse': sound.nope(); io.say(t.refuses(e.want)); break;
-          case 'friend': sound.friend(); sound.shake(); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
+          case 'ask': sound.ask(e.who); io.say(t.asks(e.who, e.food, e.early), true); break;
+          case 'fed': sound.munch(e.food, still ? 0 : FLY_S); if (e.next) io.say(t.asksNext(e.next), true); break;
+          case 'refuse': sound.nope(s.friend.who); io.say(t.refuses(e.want)); break;
+          case 'friend': sound.friend(e.who, e.last ? 0 : LEAVE_S); io.shout(s.cfg.last === STAGE.clean ? t.short.clean : t.short.done, 'super'); io.say(t.friendDone(e.who, e.last, standing(s)), true); io.cheer(); break;
           case 'pop': sound.pop(e.gem); if (e.gem) { io.shout(t.short.golden, 'gold'); io.say(t.golden); } break;
           case 'sunset': sound.sunset(); io.shout(t.short.sunset, 'info'); io.say(t.sunset, true); break;
           case 'won': sound.win(); break;
@@ -216,6 +219,16 @@ export function CareGame(props: CareGameProps) {
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const mine = fingers.current.move(e) !== null;
+    // a quick wipe has been in more places since the last picture than the one it is in now
+    const s = game.state();
+    const r = renderer.current;
+    if (mine && s && r) {
+      const box = e.currentTarget.getBoundingClientRect();
+      for (const q of e.nativeEvent.getCoalescedEvents?.() ?? []) {
+        const h = r.hit(q.clientX - box.left, q.clientY - box.top, s);
+        if (h.kind === 'board') passBy(s, h.x, h.y);
+      }
+    }
     if (mine || (e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current))) aim(e, false, mine);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -244,11 +257,11 @@ export function CareGame(props: CareGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
           goals={[
             { icon: <TargetIcon />, text: level.friends.length > 1 ? t.goalFriends(level.friends.length, spots) : t.goalSpots(spots) },
-            ...(treats ? [{ icon: <Carrot aria-hidden />, text: t.treats }] : []),
-            ...(plan.sunSec ? [{ icon: <Sunset aria-hidden />, text: t.sun(plan.sunSec) }] : []),
+            ...(treats ? [{ icon: <Sign icon={Carrot} of="news" />, text: t.treats }] : []),
+            ...(plan.sunSec ? [{ icon: <Sign icon={Sunset} of="time" />, text: t.sun(plan.sunSec) }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}
@@ -263,7 +276,7 @@ export function CareGame(props: CareGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Droplets aria-hidden /> }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

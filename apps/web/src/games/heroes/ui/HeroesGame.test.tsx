@@ -49,7 +49,7 @@ describe('HeroesGame', () => {
     expect(screen.getByRole('dialog', { name: 'Primii Mofturoși' })).toBeInTheDocument();
     expect(screen.getByText('Înveselește-i pe cei 2 Mofturoși.')).toBeInTheDocument();
     expect(screen.getByText('Prima victorie: o insignă pentru Țup. Trei stele: încă una.')).toBeInTheDocument();
-    expect(screen.getByText('Nimeni nu se așază să se odihnească')).toBeInTheDocument();
+    expect(screen.getByText('Nimeni nu obosește de tot')).toBeInTheDocument();
     expect(screen.getByText(/^Termină în cel mult \d+ de secunde$/)).toBeInTheDocument();
     expect(screen.getByText(/Mofturel ×2/)).toBeInTheDocument();
     expect(document.querySelector('[data-power]')).toHaveTextContent(/^Puterea echipei: \d+ · recomandat \d+/);
@@ -409,7 +409,7 @@ describe('HeroesGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
     await fetched();
     const camp = await screen.findByRole('dialog', { name: 'Tabăra' });
-    fireEvent.click(await within(camp).findByRole('radio', { name: 'Magazin' }));
+    fireEvent.click(await within(camp).findByRole('radio', { name: 'Prăvălie' }));
     fireEvent.click(within(camp).getByRole('button', { name: 'Urcă la nivelul 2, 45 de bănuți' }));
     expect(kept()).toMatchObject({ coins: 55, level: 2 });
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
@@ -460,6 +460,55 @@ describe('the bench', () => {
     <PlaceBoard t={STRINGS.ro} locale="ro" grid={['', '', '', '', '', '', '', '', '']} roster={roster} picked={null} side={false} byKeys={false} boxRef={{ current: null }}
       onPick={none} onCell={none} onDrop={none} onBest={none} onGo={none} />
   );
+});
+
+describe('a hero carried by the finger (D-273)', () => {
+  /** The grid's cells lie at 100, 170, 240 across and down, 64 wide with 6 between. */
+  const lay = (grid: Array<HeroId | ''>) => {
+    const onDrop = vi.fn(); const onCell = vi.fn(); const onPick = vi.fn(); const none = () => {};
+    const at = (el: Element) => { const n = Number(el.getAttribute('data-cell') ?? NaN); return Number.isNaN(n) ? new DOMRect(0, 0, 390, 600) : new DOMRect(100 + (n % 3) * 70, 100 + Math.floor(n / 3) * 70, 64, 64); };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return at(this); });
+    render(<PlaceBoard t={STRINGS.ro} locale="ro" grid={grid} roster={['tup', 'ilinca', 'martinel']} picked={null} side={false} byKeys={false} boxRef={{ current: null }}
+      onPick={onPick} onCell={onCell} onDrop={onDrop} onBest={none} onGo={none} />);
+    return { onDrop, onCell, onPick };
+  };
+  const p = (pointerId: number, clientX: number, clientY: number) => ({ pointerId, pointerType: 'touch', isPrimary: pointerId === 1, button: 0, clientX, clientY });
+  const grid: Array<HeroId | ''> = ['tup', '', '', '', 'ilinca', '', '', '', ''];
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  test('let go between two cells it goes into the nearer one, lit on the way; far from all it leaves the grid', () => {
+    const { onDrop } = lay(grid);
+    fireEvent.pointerDown(cell(0), p(1, 130, 130));
+    fireEvent.pointerMove(cell(0), p(1, 165, 312));
+    expect(document.querySelector('[data-under]')).toBe(cell(6));
+    fireEvent.pointerUp(cell(0), p(1, 165, 312));
+    expect(onDrop).toHaveBeenLastCalledWith('tup', 6);
+    expect(document.querySelector('[data-under]')).toBeNull();
+    fireEvent.pointerDown(cell(0), p(1, 130, 130));
+    fireEvent.pointerMove(cell(0), p(1, 130, 560));
+    fireEvent.pointerUp(cell(0), p(1, 130, 560));
+    expect(onDrop).toHaveBeenLastCalledWith('tup', -1);
+  });
+
+  test('a second finger takes nothing from the one that carries; a tap that wandered picks up, once; one taken away does nothing', () => {
+    const { onDrop, onCell, onPick } = lay(grid);
+    fireEvent.pointerDown(cell(0), p(1, 130, 130));
+    fireEvent.pointerMove(cell(0), p(1, 200, 180));
+    fireEvent.pointerDown(cell(4), p(2, 200, 200));
+    fireEvent.pointerUp(cell(4), p(2, 200, 200));
+    fireEvent.pointerUp(cell(0), p(1, 200, 172));
+    expect(onDrop.mock.calls).toEqual([['tup', 1]]);
+    fireEvent.pointerDown(cell(0), p(1, 130, 130));
+    fireEvent.pointerMove(cell(0), p(1, 146, 130));
+    fireEvent.pointerUp(cell(0), p(1, 146, 130));
+    fireEvent.click(cell(0), { detail: 1 });
+    expect(onCell.mock.calls).toEqual([[0]]);
+    fireEvent.pointerDown(chip('martinel'), p(1, 60, 500));
+    fireEvent.pointerMove(chip('martinel'), p(1, 60, 484));
+    fireEvent.pointerCancel(chip('martinel'), p(1, 60, 484));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(onDrop).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the camp', () => {
@@ -599,18 +648,18 @@ describe('the camp', () => {
     rung.mockRestore();
     expect(screen.getByText('You got: Cushion with dots.')).toBeInTheDocument();
     // 380 coins do not buy the bells' third tier: its price is shown, and what is missing
-    expect(screen.queryByRole('button', { name: /^Buy: Jingle Bells/ })).not.toBeInTheDocument();
-    expect(screen.getByText('You need 320 more coins.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Buy: Jingle Bells/ })).toBeDisabled();
+    expect(screen.getByText('320 more coins needed')).toBeInTheDocument();
   });
 
   test('the shop sells the team’s one level and the talents, each at its shown price; talents are paid with the points stars give', () => {
     keep({ coins: 100, sparks: 16, level: 2 });
     render(<Camp locale="ro" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Magazin' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Prăvălie' }));
     expect(screen.getByText('Deschide darul pentru: Țup, Martinel, Ilinca.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Urcă la nivelul 3, \d+ de bănuți$/ }));
     expect(kept().level).toBe(3);
-    expect(document.querySelector('[data-points]')).toHaveTextContent('16 puncte de talent');
+    expect(document.querySelector('[data-purse=points]')).toHaveTextContent('16 puncte de talent');
     expect(document.querySelectorAll('[data-talent]')).toHaveLength(12);
     // the first of each path is open; the next opens once it is taken
     expect(screen.getAllByText(/Ia întâi talentul de dinainte\.$/)).toHaveLength(9);

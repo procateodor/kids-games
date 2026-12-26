@@ -59,7 +59,7 @@ function Chances({ t, lives, max }: { t: RunnerStrings; lives: number; max: numb
   if (max <= 1) return null;
   return (
     <span role="img" aria-label={t.hud.chances(lives)} data-chances={lives}
-      className={cn('inline-flex h-9 shrink-0 items-center gap-0.5 rounded-full px-2.5 [&_svg]:size-5 [&_svg]:stroke-[2.5]', lives <= 1 ? 'bg-danger-soft text-danger-text' : 'bg-muted text-green-600 dark:text-green-400')}>
+      className={cn('inline-flex h-10 shrink-0 items-center gap-0.5 rounded-full px-2.5 [&_svg]:size-5 [&_svg]:stroke-[2.5]', lives <= 1 ? 'bg-danger-soft text-danger-text' : 'bg-muted text-green-600 dark:text-green-400')}>
       {Array.from({ length: max }, (_, i) => <Clover key={i} aria-hidden className={i < lives ? undefined : 'opacity-30'} />)}
     </span>
   );
@@ -82,10 +82,7 @@ export function Hud({ t, hud, fruit, still, ...bar }: HudProps) {
         <Chances t={t} lives={hud.lives} max={hud.maxLives} />
         <AnimatePresence initial={false} mode="popLayout">
           {hud.combo > 1 && <ComboChip key={`combo-${hud.combo}`} combo={hud.combo} label={t.combo(hud.combo)} still={still} />}
-          {hud.powers.map((p) => {
-            const { Icon, ...look } = POWER_UI[p.kind];
-            return <PowerChip key={p.kind} icon={Icon ? <Icon aria-hidden /> : 'x2'} name={t.power[p.kind].name} left={p.left} still={still} look={look} />;
-          })}
+          {hud.powers.map((p) => <PowerChip key={p.kind} {...POWER_UI[p.kind]} name={t.power[p.kind].name} left={p.left} still={still} />)}
         </AnimatePresence>
         </>
       )} />

@@ -332,7 +332,7 @@ describe('the camp', () => {
     expect(screen.getByRole('img', { name: 'Tier 4 of 5' })).toBeInTheDocument();
     expect(screen.getAllByText(/^Now: /)).toHaveLength(5);
     expect(screen.getAllByText(/^Next tier: /)).toHaveLength(4);
-    fireEvent.click(screen.getByRole('button', { name: 'Buy The Nose: 1300 raindrops' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buy The Nose: 1,300 raindrops' }));
     expect(kept()).toMatchObject({ drops: 3700, parts: { nose: 5 } });
     expect(screen.getByText('The Nose: tier 5.')).toBeInTheDocument();
     expect(screen.getAllByText('The highest tier')).toHaveLength(2);

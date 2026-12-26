@@ -124,6 +124,27 @@ describe('PiecesGame', () => {
     expect(piece(other.id)).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('a tap that wanders a little is still a tap: the piece stays in hand, a second one lets it go; a longer way is a drag (D-273)', () => {
+    const s = dealt('u2-3', 2);
+    show('u2-3', 2);
+    begin();
+    const p = s.pieces[0]!;
+    const wander = (by: number) => {
+      const el = piece(p.id);
+      fireEvent.pointerDown(el, pointer(5, 555, 'touch'));
+      fireEvent.pointerMove(el, pointer(5 + by, 555, 'touch'));
+      fireEvent.pointerUp(el, pointer(5 + by, 555, 'touch'));
+      wait(100);
+    };
+    wander(14);
+    expect(at(p.id)).toBe(-1);
+    expect(piece(p.id)).toHaveAttribute('aria-pressed', 'true');
+    wander(20);
+    expect(piece(p.id)).toHaveAttribute('aria-pressed', 'false');
+    wander(40);
+    expect(piece(p.id)).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('a piece already in the picture, touched, chuckles and gives a small shake; with a piece in hand it stays out of the way', () => {
     const chuckle = vi.spyOn(GameSound.prototype, 'chuckle').mockImplementation(() => {});
     const shaken: Array<string | null> = [];

@@ -1,15 +1,16 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { MoveRight, Sparkles, Tags } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { PadButton } from '../../kit/gamepad';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, act, createGame, dropInto, heldThing, hover, lift, moveCursor, multiplier, pickBin, pointed, putDown, rightBin, setCols, thingById, tick } from '../engine/game';
@@ -26,7 +27,9 @@ import { TidySound } from './sound';
 export type TidyGameProps = GameProps;
 
 /** The keys that move the ring, lift and let go, and put straight into a container, as the start panel shows them. */
-const KEY_CAPS = [['←', '↑', '↓', '→'], ['Space'], ['1', '2', '3', '4']] as const;
+const KEY_CAPS = [ARROWS, [SPACE], ['1', '2', '3', '4']] as const;
+/** When the picture has a thing in its container, set down again, and the lid shut under a wrong one (seconds: render/renderer.ts). */
+const LANDS_S = 0.29, DOWN_S = 0.18, SHUT_S = 0.1;
 /** How far a press may wander and still be a tap (pixels). */
 const TAP_SLOP = 10;
 
@@ -101,23 +104,24 @@ export function TidyGame(props: TidyGameProps) {
     onRun: () => renderer.current?.reset(),
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
+      const lands = still ? 0 : LANDS_S;
       for (const e of events) {
         switch (e.type) {
           case 'lift': {
-            sound.lift();
             const th = thingById(s, e.id);
+            sound.lift(!!th && th.food >= 0);
             if (th) io.say(t.lifted(t.thing(th, s.sized)));
             break;
           }
-          case 'down': sound.down(); break;
+          case 'down': sound.down(still ? 0 : DOWN_S, (thingById(s, e.id)?.food ?? -1) >= 0); break;
           case 'sorted':
-            sound.right(e.streak, e.golden);
+            sound.right(e.streak, e.golden, s.bins[e.bin]?.rule.other ? 'basket' : look, lands, e.full);
             if (e.golden) io.shout(t.short.golden, 'gold');
             if (e.streak === 3 || e.streak === 5) io.cheer();
             io.say(t.sorted(s.things.length));
             break;
           case 'wrong': {
-            sound.wrong();
+            sound.wrong(still ? 0 : SHUT_S);
             const th = thingById(s, e.id);
             const bin = s.bins[e.bin];
             if (e.twice) io.shout(t.short.twice, 'info');
@@ -128,7 +132,7 @@ export function TidyGame(props: TidyGameProps) {
           }
           case 'lap': sound.lap(); io.say(t.lap); break;
           case 'round':
-            if (!e.last) { sound.round(e.clean); if (!s.cfg.rounds[e.round + 1]?.same) sound.shelve(s.bins.length); }
+            if (!e.last) { sound.round(e.clean, lands + 0.1); if (!s.cfg.rounds[e.round + 1]?.same) sound.shelve(s.bins.length, look); }
             if (e.clean) io.shout(t.short.clean, 'super');
             io.say(t.roundDone(e.clean), true);
             io.cheer();
@@ -138,8 +142,8 @@ export function TidyGame(props: TidyGameProps) {
             if (e.fresh) io.shout(t.short.labels, 'info');
             io.say(t.newLabels(e.round + 1, signs(s), s.shelf > 0, e.fresh), true);
             break;
-          case 'deal': sound.deal(); break;
-          case 'won': sound.win(); break;
+          case 'deal': sound.deal(e.shelf); break;
+          case 'won': sound.win(lands); break;
         }
       }
     },
@@ -175,11 +179,13 @@ export function TidyGame(props: TidyGameProps) {
   // thing stays lifted, and the next tap on a container puts it in (a tap elsewhere puts it back).
   const fingers = useRef(new Fingers());
   const press = useRef<{ pointer: number; id: number; x: number; y: number; moved: boolean; again: boolean } | null>(null);
+  /** The other hand's finger, come down on a container while the first still rests on its thing. */
+  const beside = useRef<{ pointer: number; x: number; y: number; at: number } | null>(null);
   // a pause puts the thing in hand back: nothing hangs in the air under the menu
   useEffect(() => {
     if (phase === 'playing' || phase === 'countdown') return;
     const s = game.state();
-    press.current = null;
+    press.current = beside.current = null;
     fingers.current.clear();
     renderer.current?.dragEnd();
     if (s) putDown(s);
@@ -195,6 +201,7 @@ export function TidyGame(props: TidyGameProps) {
     if (!fingers.current.press(e)) {
       // another finger has a thing already: this one may only take the game from it on a thing of its own (below)
       if (r.thingAt(s, p.x, p.y) >= 0) capture(e); else fingers.current.lift(e);
+      if (r.binAt(s, p.x, p.y) >= 0) beside.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
       return;
     }
     press.current = null;
@@ -234,19 +241,29 @@ export function TidyGame(props: TidyGameProps) {
     if (s.held === pr.id) hover(s, pr.moved ? r.binUnder(s, p.x, p.y) : -1);
   };
   const release = (e: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    fingers.current.lift(e);
+    const f = fingers.current.lift(e);
     const pr = press.current;
-    if (!pr || pr.pointer !== e.pointerId) return;
-    press.current = null;
     const s = game.state();
     const r = renderer.current;
+    const other = beside.current;
+    if (other?.pointer === e.pointerId) {
+      // one hand takes the thing, the other taps its container, whichever of the two lifts first
+      beside.current = null;
+      if (cancelled || !wobbled(other, e) || pr?.moved || !s || !r || s.held < 0 || !game.armed()) return;
+      const p = boardPoint(e);
+      const bin = r.binAt(s, p.x, p.y);
+      if (bin >= 0) { press.current = null; fingers.current.clear(); r.dragEnd(); dropInto(s, bin); }
+      return;
+    }
+    if (!pr || pr.pointer !== e.pointerId) return;
+    press.current = null;
     r?.dragEnd();
     if (!s || !r || s.held !== pr.id) return;
     const p = boardPoint(e);
     const bin = pr.moved && !cancelled ? r.binUnder(s, p.x, p.y) : -1;
     if (bin >= 0) dropInto(s, bin);
-    // dragged and let go anywhere else, or tapped a second time: back where it was; a first tap leaves it lifted
-    else if (pr.moved || pr.again || cancelled) putDown(s);
+    // dragged and let go anywhere else, or tapped a second time: back where it was; a first tap leaves it lifted, though the finger wandered
+    else if ((pr.moved && !(f && wobbled(f, e))) || pr.again || cancelled) putDown(s);
     else hover(s, -1);
   };
 
@@ -267,12 +284,12 @@ export function TidyGame(props: TidyGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={who}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={who}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.total) },
-            ...(level.rounds.length > 1 ? [{ icon: <Tags aria-hidden />, text: t.rounds(level.rounds.length) }] : []),
-            ...(shelf ? [{ icon: <MoveRight aria-hidden />, text: t.onShelf }] : []),
-            ...(gold ? [{ icon: <Sparkles aria-hidden />, text: t.hasGold }] : []),
+            ...(level.rounds.length > 1 ? [{ icon: <Sign icon={Tags} of="news" />, text: t.rounds(level.rounds.length) }] : []),
+            ...(shelf ? [{ icon: <Sign icon={MoveRight} of="news" />, text: t.onShelf }] : []),
+            ...(gold ? [{ icon: <Sign icon={Sparkles} of="news" />, text: t.hasGold }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}
@@ -287,7 +304,7 @@ export function TidyGame(props: TidyGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={who}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Tags aria-hidden /> }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

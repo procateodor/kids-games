@@ -7,6 +7,9 @@
   a[href], [role='button'], [role='link'], [role='tab'], [role='switch'], [role='menuitem'], [role='option'], summary, select,
   input[type='checkbox'], input[type='radio'], input[type='range'], input[type='file'], label[for] { cursor: pointer; }
   button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+  /* a finger held on a key or a picture brings up no preview of Safari's and selects no words (D-273, app/press.ts) */
+  a, button, [role='button'], [role='tab'], [role='radio'], img, svg, canvas { -webkit-touch-callout: none; }
+  button, [role='button'], [role='tab'], [role='radio'] { -webkit-user-select: none; user-select: none; }
   img, svg { display: block; max-width: 100%; }
   /* react-aria's pressable rule, shipped here instead of the inline <style> it would insert (index.html). */
   [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; }

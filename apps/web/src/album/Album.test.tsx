@@ -26,6 +26,25 @@ describe('the album', () => {
     expect(page()).toBe('zidul');
   });
 
+  it('turns its page under a finger drawn sideways, once for a stroke, and not for one drawn down the page or a mouse (D-273)', () => {
+    set({ stickers: ['livada/lada'] });
+    show();
+    const book = document.querySelector('[data-book]')!;
+    const at = GAMES.findIndex((g) => g.id === 'livada');
+    const draw = (dx: number, dy: number, pointerType = 'touch') => {
+      const p = (x: number, y: number) => ({ pointerId: 1, pointerType, isPrimary: true, clientX: x, clientY: y });
+      fireEvent.pointerDown(book, p(200, 200));
+      for (const k of [0.3, 0.6, 1]) fireEvent.pointerMove(book, p(200 + dx * k, 200 + dy * k));
+      fireEvent.pointerUp(book, p(200 + dx, 200 + dy));
+    };
+    draw(-20, 0); draw(-40, 60); draw(-90, 0, 'mouse');
+    expect(page()).toBe('livada');
+    draw(-90, 10);
+    expect(page()).toBe(GAMES[at + 1]!.id);
+    draw(90, 10);
+    expect(page()).toBe('livada');
+  });
+
   it('says on each empty place what it asks, and leads to it; a won one is there and leads nowhere', () => {
     set({ stickers: ['sarpele/mere'] });
     show();
@@ -71,7 +90,7 @@ describe('the album', () => {
     set({ stickers: ['racheta/luna', 'sarpele/mere'] });
     const Card = () => <StickerCard game={GAMES.find((g) => g.id === 'racheta')!} data={useGamification((d) => d)} locale="ro" />;
     render(<MemoryRouter><Card /></MemoryRouter>);
-    const card = screen.getByRole('region', { name: /Abțibildurile jocului 1\/4/ });
+    const card = screen.getByRole('region', { name: /Abțibilduri 1\/4/ });
     expect(within(card).getAllByRole('button', { name: /^Loc gol/ })).toHaveLength(3);
     expect(within(card).getByRole('link', { name: 'Vezi albumul' })).toHaveAttribute('href', expect.stringContaining('#album'));
   });

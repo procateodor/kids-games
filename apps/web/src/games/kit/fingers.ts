@@ -64,3 +64,9 @@ export class Fingers {
     if (this.lead === id) this.lead = null;
   }
 }
+
+/** A small child's tap also takes its time. */
+const WOBBLE_MS = 500;
+
+/** A child's tap wanders further than a tap should: a press this short that ended this near is still one, where its game found nothing to do with it as a drag. Ask it of a lift only, never of a touch taken away. */
+export const wobbled = (f: { x: number; y: number; at: number }, e: { clientX: number; clientY: number; timeStamp: number }): boolean => e.timeStamp - f.at < WOBBLE_MS && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 24;
