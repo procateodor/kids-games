@@ -9,16 +9,16 @@ export const TIPS_BOARD: Tips = {
   /* Peticele */
   'blocks.big': 'Plantează întâi peticul mare, cât mai are loc.',
   'blocks.row': 'Caută rândul aproape plin și umple-l.',
-  'blocks.weeds': 'Umple rândul cu buruieni: când îl culegi, pleacă și ele.',
+  'blocks.weeds': 'Umple rândul cu buruieni și pleacă și ele.',
   'blocks.close': 'Lipește peticele unul de altul, fără găuri între ele.',
 
   /* Perechile */
-  'pairs.near': 'Aici perechile stau una lângă alta. Caută alături!',
+  'pairs.near': 'Aici perechile stau una lângă alta.',
   'pairs.halves': 'Perechea e mereu în cealaltă jumătate a mesei.',
   'pairs.mirror': 'Masa e ca o oglindă: perechea stă de partea cealaltă.',
   'pairs.copy': 'A doua jumătate e așezată la fel ca prima.',
   'pairs.belong': 'Fiecare prieten își caută lucrul lui, nu un geamăn.',
-  'pairs.seen': 'Perechea ei ai mai văzut-o. Unde era?',
+  'pairs.seen': 'Perechea ei ai mai văzut-o undeva.',
   'pairs.order': 'Întoarce cărțile pe rând, de la un colț.',
 
   /* Livada */
@@ -26,15 +26,15 @@ export const TIPS_BOARD: Tips = {
   'match.pick': 'Uită-te sus: fructul acela îl culegi acum.',
   'match.leaves': 'Fă trei la rând chiar peste frunze.',
   'match.crates': 'Fă trei la rând lângă o lădiță, și se sparge.',
-  'match.four': 'Caută patru la rând: fac un fruct special.',
-  'match.more': 'Orice trei la rând aduc puncte. Caută de jos!',
+  'match.four': 'Patru la rând fac un fruct special.',
+  'match.more': 'Orice trei la rând aduc puncte.',
 
   /* Coșurile */
   'sort.same': 'Pune lucrul peste unul la fel sau într-un coș gol.',
   'sort.full': 'Coșul acela e plin. Alege unul cu loc.',
   'sort.empty': 'Păstrează un coș gol pentru ce stă în cale.',
   'sort.cloth': 'Ia lucrul de deasupra: se vede ce e sub șervet.',
-  'sort.dead': 'Drumul s-a închis aici. Tasta aprinsă te duce înapoi.',
+  'sort.dead': 'Tasta aprinsă te duce înapoi pe drumul bun.',
   'sort.free': { touch: 'Atinge becul: acum îți arată pe gratis mutarea bună.', keys: 'Apasă H: becul îți arată acum pe gratis mutarea bună.' },
 
   /* Bulele */
@@ -47,25 +47,25 @@ export const TIPS_BOARD: Tips = {
 
   /* Bucățelele */
   'pieces.shape': 'Uită-te la forma bucățicii și caută conturul la fel.',
-  'pieces.size': 'Forma e bună. Caută un contur de aceeași mărime.',
+  'pieces.size': 'Caută un contur la fel de mare.',
   'pieces.turn': { touch: 'Întoarce bucățica: mai atinge-o o dată.', keys: 'Întoarce bucățica: apasă R.' },
-  'pieces.place': 'Bucățica e bună. Caută-i alt loc în umbră.',
+  'pieces.place': 'Caută-i bucățicii alt loc în umbră.',
   'pieces.drag': { touch: 'Trage bucățica până pe conturul ei.', keys: 'Alege bucățica cu Enter, apoi conturul ei.' },
 
   /* Cămara */
   'tidy.hue': 'Uită-te la culoarea de pe etichetă.',
-  'tidy.size': 'Uită-te la mărime: mare la mare, mic la mic.',
+  'tidy.size': 'Ce e mare merge la mare, ce e mic la mic.',
   'tidy.shape': 'Uită-te la forma de pe etichetă.',
   'tidy.food': 'Uită-te ce e desenat pe etichetă.',
-  'tidy.two': 'Eticheta cere două lucruri deodată. Uită-te la amândouă.',
-  'tidy.count': 'Borcanul acela e plin: numără punctele de pe etichetă.',
+  'tidy.two': 'Uită-te la amândouă desenele de pe etichetă.',
+  'tidy.count': 'Numără punctele de pe etichetă: atâtea intră în borcan.',
   'tidy.each': 'Aici intră câte unul din fiecare fel.',
   'tidy.other': 'Ce nu se potrivește nicăieri merge în coșul separat.',
   'tidy.drag': { touch: 'Trage lucrul în borcanul cu eticheta potrivită.', keys: 'Ridică lucrul cu Spațiu, apoi alege borcanul.' },
 
   /* Baia */
-  'care.brush': 'Frunzele le scoți cu peria. Freacă ușurel!',
-  'care.sponge': 'Întâi buretele: freacă bine petele.',
+  'care.brush': 'Frunzele le scoți cu peria.',
+  'care.sponge': 'Freacă petele cu buretele.',
   'care.shower': 'Unde e spumă, clătește cu dușul.',
   'care.towel': 'E ud: șterge-l cu prosopul.',
   'care.rub': { touch: 'Plimbă degetul înainte și înapoi pe locul aprins.', keys: 'Ține apăsat Spațiu până când locul e curat.' },
@@ -75,8 +75,8 @@ export const TIPS_BOARD: Tips = {
   'howmany.tap': { touch: 'Atinge fiecare lucru o dată și numără cu mine.', keys: 'Alege fiecare lucru o dată și numără cu mine.' },
   'howmany.count': 'Numără cu degetul, unul câte unul, fără să sari.',
   'howmany.give': 'Pune în coș atâtea câte puncte are cartonașul.',
-  'howmany.over': 'Sunt prea multe în coș. Scoate câte unul.',
-  'howmany.under': 'Mai trebuie în coș. Numără punctele de pe cartonaș.',
+  'howmany.over': 'Sunt prea multe în coș: scoate unul.',
+  'howmany.under': 'Mai pune în coș, câte puncte are cartonașul.',
   'howmany.pairs': 'Fă perechi: unde rămâne unul singur sunt mai multe.',
   'howmany.together': 'Numără-le pe toate la un loc, de la unu.',
   'howmany.row': 'Spune numerele la rând, cu voce tare.',
@@ -86,7 +86,7 @@ export const TIPS_BOARD: Tips = {
   'quiz.fingers': 'Socotește pe degete, unul câte unul.',
   'quiz.say': 'Spune cuvintele cu voce tare și ascultă-le.',
   'quiz.look': 'Uită-te bine la poză: acolo e răspunsul.',
-  'quiz.not': 'Sari peste ce sigur nu e. Ce rămâne?',
+  'quiz.not': 'Gândește-te care răspuns sigur nu e bun.',
 
   /* Cuvintel */
   'words.say': 'Spune cuvântul rar. Cu ce literă începe?',

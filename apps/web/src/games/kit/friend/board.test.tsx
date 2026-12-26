@@ -26,6 +26,23 @@ describe('the tips of the board games', () => {
     }
   });
 
+  it('have the whole hand inside the picture, wherever it goes', () => {
+    for (const [id, Drawn] of Object.entries(PICTURES_BOARD)) for (const still of [true, false]) {
+      const { container } = render(<Drawn still={still} />);
+      for (const hand of container.querySelectorAll('[data-hand]')) {
+        // where its fingertip is: every place its group goes to, and what is moved with it
+        let at: Array<[number, number]> = [[0, 0]];
+        for (let g = hand.parentElement; g && g.tagName !== 'svg'; g = g.parentElement) {
+          const moves = [...g.children].find((c) => c.tagName === 'animateTransform' && c.getAttribute('type') === 'translate');
+          const places = moves ? moves.getAttribute('values')!.split(';').map((v) => v.split(' ').map(Number)) : [/translate\((\S+) (\S+)\)/.exec(g.getAttribute('transform') ?? '')?.slice(1).map(Number) ?? [0, 0]];
+          at = at.flatMap(([x, y]) => places.map(([a, b]): [number, number] => [x + a!, y + b!]));
+        }
+        for (const [x, y] of at) { expect(x, `${id} x`).toBeGreaterThanOrEqual(6); expect(x, `${id} x`).toBeLessThanOrEqual(88); expect(y, `${id} y`).toBeGreaterThanOrEqual(2); expect(y, `${id} y`).toBeLessThanOrEqual(46); }
+      }
+      cleanup();
+    }
+  });
+
   it('keep still when motion is off, and move under three seconds a loop otherwise', () => {
     for (const [id, Drawn] of Object.entries(PICTURES_BOARD)) {
       const still = render(<Drawn still />).container;

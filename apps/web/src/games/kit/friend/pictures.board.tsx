@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Character, type CharacterId } from '@poiana/ui';
 import { HAND } from '../firstKeys';
 import type { Picture, Pictures } from './types';
 
@@ -58,7 +59,7 @@ function Ring({ still, x, y, r }: Way & { x: number; y: number; r: number }) {
   );
 }
 /** The hand, its fingertip at 0, 0. */
-const Finger = () => <path d={HAND} transform="translate(-7 -1) scale(.4)" fill="#fff" stroke="#4a3020" strokeWidth={3.4} strokeLinejoin="round" />;
+const Finger = () => <path data-hand="" d={HAND} transform="translate(-7 -1) scale(.4)" fill="#fff" stroke="#4a3020" strokeWidth={3.4} strokeLinejoin="round" />;
 const At = ({ x, y, children }: { x: number; y: number; children: ReactNode }) => <g transform={`translate(${x} ${y})`}>{children}</g>;
 
 /* ---------------- things ---------------- */
@@ -105,8 +106,8 @@ const BIG: readonly P[] = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]];
 /* ---------------- Perechile ---------------- */
 
 function Cards({ still, up, face = [0, 0], cut, first, all }: Way & { /** Two of eight, four in a row. */ up: readonly [number, number]; face?: readonly [Kind | 'friend' | 'carrot', Kind | 'friend' | 'carrot']; cut?: boolean; first?: boolean; all?: boolean }) {
-  const mid = (i: number): P => [15 + (i % 4) * 22, 17 + Math.floor(i / 4) * 30];
-  const look = (f: Kind | 'friend' | 'carrot') => (f === 'friend' ? <Tup /> : f === 'carrot' ? <Carrot /> : <Thing k={f} />);
+  const mid = (i: number): P => [15 + (i % 4) * 22, 16 + Math.floor(i / 4) * 29];
+  const look = (f: Kind | 'friend' | 'carrot') => (f === 'friend' ? <Pal /> : f === 'carrot' ? <Carrot /> : <Thing k={f} />);
   const [a, b] = [mid(up[0]), mid(up[1])];
   return (
     <>
@@ -121,7 +122,8 @@ function Cards({ still, up, face = [0, 0], cut, first, all }: Way & { /** Two of
     </>
   );
 }
-const Tup = () => <g><ellipse cx={-3} cy={-7} rx={2} ry={5} fill="#cdb8a4" /><ellipse cx={3} cy={-7} rx={2} ry={5} fill="#cdb8a4" /><circle r={6} fill="#e4d3c1" /><circle cx={-2.2} cy={-1} r={1} fill="#3a2a1a" /><circle cx={2.2} cy={-1} r={1} fill="#3a2a1a" /></g>;
+/** One of the seven, as they are drawn everywhere (packages/ui/src/characters), about a middle; the picture's own things move, the friend stands. */
+const Pal = ({ who = 'tup', x = 0, y = 0, size = 20, talks }: { who?: CharacterId; x?: number; y?: number; size?: number; talks?: boolean }) => <Character who={who} x={x - size / 2} y={y - size / 2} size={size} pose={talks ? 'talk' : 'idle'} motion={false} shadow={false} />;
 const Carrot = () => <g><path d="M-3.5 -4H3.5L0 8Z" fill="#f08a3c" stroke="#f08a3c" strokeWidth={2} strokeLinejoin="round" /><path d="M0 -5v-4M0 -5l-3 -3M0 -5l3 -3" stroke={GREEN} strokeWidth={2} strokeLinecap="round" /></g>;
 
 /* ---------------- Livada ---------------- */
@@ -168,13 +170,13 @@ const Bulb = ({ x, y }: { x: number; y: number }) => (
   <At x={x} y={y}><rect x={-18} y={-16} width={36} height={37} rx={9} fill={FOOT} /><rect x={-18} y={-18} width={36} height={36} rx={9} fill={GREEN} />
     <circle cy={-3} r={8} fill="#fff3b0" /><path d="M-4 6H4V10H-4Z" fill="#fff" /><path d="M0 -15v-1M-11 -9l-2 -1M11 -9l2 -1" stroke="#fff3b0" strokeWidth={2.5} strokeLinecap="round" /></At>
 );
-const Free: Picture = ({ still }) => <><Bulb x={48} y={28} /><Ring still={still} x={48} y={28} r={25} /><Go still={still} to={[[70, 56], [56, 36], [56, 36]]} at={[0, 0.4, 0.8]}><Finger /></Go></>;
+const Free: Picture = ({ still }) => <><Bulb x={48} y={28} /><Ring still={still} x={48} y={28} r={25} /><Go still={still} to={[[80, 44], [56, 34], [56, 34]]} at={[0, 0.4, 0.8]}><Finger /></Go></>;
 
 /* ---------------- Bulele ---------------- */
 
 type Bubbles = ReadonlyArray<readonly [x: number, y: number, k: Kind]>;
 const Bub = ({ k }: { k: Kind }) => <g><circle r={8} fill="#fff" fillOpacity={0.55} stroke="#7fb4dc" strokeWidth={1.4} /><Thing k={k} r={4.4} /></g>;
-const Oac = <g><ellipse cx={48} cy={66} rx={14} ry={9} fill="#6cb84a" /><circle cx={42} cy={57} r={3.4} fill="#6cb84a" /><circle cx={54} cy={57} r={3.4} fill="#6cb84a" /></g>;
+const Oac = <Pal who="oac" x={48} y={56} size={24} />;
 function Pond({ still, there, k, way, falls, flies }: Way & { there: Bubbles; k: Kind; way: readonly P[]; falls?: Bubbles; flies?: P }) {
   const n = way.length;
   return (
@@ -199,9 +201,14 @@ const FORM: Record<Form, string> = {
 };
 const Hole = ({ f, x, y }: { f: Form; x: number; y: number }) => <path d={FORM[f]} transform={`translate(${x} ${y})`} fill="var(--color-muted)" stroke={INK} strokeWidth={2} strokeDasharray="4 3.5" strokeLinejoin="round" />;
 const Piece = ({ f }: { f: Form }) => <path d={FORM[f]} fill="#ef7f45" stroke="#c95f29" strokeWidth={2} strokeLinejoin="round" />;
-/** A piece dragged from below to its outline. */
-const Fit = ({ still, f, holes, to, from = [24, 50] }: Way & { f: Form; holes: ReadonlyArray<readonly [Form, number, number]>; to: P; from?: P }) => (
-  <>{holes.map(([h, x, y]) => <Hole key={`${x}`} f={h} x={x} y={y} />)}<Go still={still} to={[from, from, to]} at={[0, 0.25, 0.65]}><Piece f={f} /><Finger /></Go></>
+/** A piece dragged from the left to its outline on the right; its way stays drawn. */
+const Fit = ({ still, f, holes, to, big = 1.2 }: Way & { f: Form; holes: ReadonlyArray<readonly [Form, number, number]>; to: P; big?: number }) => (
+  <>
+    {holes.map(([h, x, y]) => <g key={`${x}${y}`} transform={`translate(${x} ${y}) scale(${big})`}><Hole f={h} x={0} y={0} /></g>)}
+    <g transform={`translate(20 32) scale(${big})`} opacity={0.3}><Piece f={f} /></g>
+    <path d={`M36 32L${to[0] - 17} ${to[1]}`} stroke={INK} strokeOpacity={0.5} strokeWidth={2.4} strokeDasharray="1 6" strokeLinecap="round" />
+    <Go still={still} to={[[20, 32], [20, 32], to]} at={[0, 0.25, 0.65]}><g transform={`scale(${big})`}><Piece f={f} /></g><Finger /></Go>
+  </>
 );
 
 /* ---------------- Camara ---------------- */
@@ -221,7 +228,7 @@ const Dots = ({ n, all }: { n: number; all?: boolean }) => <>{Array.from({ lengt
 
 /* ---------------- Baia ---------------- */
 
-const Bear = <g><circle cx={24} cy={20} r={7} fill="#a8713f" /><circle cx={60} cy={20} r={7} fill="#a8713f" /><circle cx={42} cy={36} r={24} fill="#b98250" /><circle cx={34} cy={32} r={2.2} fill="#3a2a1a" /><circle cx={50} cy={32} r={2.2} fill="#3a2a1a" /><path d="M36 42q6 5 12 0" stroke="#3a2a1a" strokeWidth={2} fill="none" strokeLinecap="round" /></g>;
+const Bear = <Pal who="martinel" x={38} y={32} size={64} />;
 const TOOL: Record<string, ReactNode> = {
   brush: <g><rect x={-9} y={-9} width={18} height={6} rx={2.5} fill="#8a5a2c" /><path d="M-7 -3V4M-3.5 -3V4M0 -3V4M3.5 -3V4M7 -3V4" stroke="#4a7fd6" strokeWidth={2} strokeLinecap="round" /></g>,
   sponge: <g><rect x={-10} y={-7} width={20} height={14} rx={5} fill={GOLD} /><circle cx={-4} cy={-1} r={1.6} fill="#c88f00" /><circle cx={3} cy={2} r={1.9} fill="#c88f00" /></g>,
@@ -237,8 +244,8 @@ const SPOT: Record<string, ReactNode> = {
 const Rub = ({ still, tool }: Way & { tool: string }) => (
   <>
     {Bear}
-    <Show still={still} from={0.82} off><At x={60} y={42}>{SPOT[tool === 'hand' ? 'sponge' : tool]}</At></Show>
-    <Go still={still} to={[[84, 50], [52, 42], [68, 42], [52, 42], [68, 42]]} at={[0, 0.25, 0.42, 0.6, 0.78]}>{TOOL[tool]}<Finger /></Go>
+    <Show still={still} from={0.82} off><At x={46} y={42}>{SPOT[tool === 'hand' ? 'sponge' : tool]}</At></Show>
+    <Go still={still} to={[[84, 40], [38, 41], [56, 41], [38, 41], [56, 41]]} at={[0, 0.25, 0.42, 0.6, 0.78]}>{TOOL[tool]}<Finger /></Go>
   </>
 );
 
@@ -295,7 +302,7 @@ const Fingers: Picture = ({ still }) => (
   </>
 );
 const Waves = ({ still, x, y }: Way & { x: number; y: number }) => <>{[0, 1, 2].map((i) => <Show key={i} still={still} from={0.15 + i * 0.2}><path d={`M${x + i * 8} ${y - 6 - i * 4}q${5 + i * 2} ${6 + i * 4} 0 ${12 + i * 8}`} stroke="#4a7fd6" strokeWidth={3} fill="none" strokeLinecap="round" /></Show>)}</>;
-const Say: Picture = ({ still }) => <><At x={28} y={36}><g transform="scale(3.1)"><Tup /></g></At><ellipse cx={28} cy={45} rx={5} ry={still ? 4 : 3} fill="#8a3b3b">{!still && <animate attributeName="ry" dur="0.65s" repeatCount="indefinite" values="1;5;1" />}</ellipse><Waves still={still} x={56} y={42} /></>;
+const Say: Picture = ({ still }) => <><Pal x={30} y={32} size={62} talks /><Waves still={still} x={62} y={32} /></>;
 const Look: Picture = ({ still }) => (
   <>
     <rect x={26} y={5} width={44} height={36} rx={5} fill="#fff" stroke={WOOD} strokeWidth={3} /><At x={38} y={23}><Thing k={0} r={5} /></At><At x={52} y={23}><Thing k={3} r={5} /></At><circle cx={63} cy={14} r={3} fill={GOLD} />
@@ -333,7 +340,7 @@ function Stick({ still, bends, times, snap = true, n = 1, extra }: Way & { bends
   return (
     <>
       {Array.from({ length: n }, (_, i) => {
-        const y = 26 + (i - (n - 1) / 2) * 10;
+        const y = 24 + (i - (n - 1) / 2) * 10;
         const stick = (
           <path d={d(0, y)} stroke={i % 2 ? '#d9a35f' : WOOD} strokeWidth={n > 1 ? 7 : 11} strokeLinecap="round" fill="none">
             {!still && <animate attributeName="d" dur={LOOP} repeatCount="indefinite" values={all.map((b) => d(b, y)).join(';')} keyTimes={keys.join(';')} />}
@@ -345,21 +352,21 @@ function Stick({ still, bends, times, snap = true, n = 1, extra }: Way & { bends
       })}
       {snap && <Show still={still} from={0.76}><path d="M48 6V-1M37 9l-4 -5M59 9l4 -5" transform="translate(0 4)" stroke={GOLD} strokeWidth={3.2} strokeLinecap="round" /></Show>}
       {extra}
-      <Go still={still} to={bends.map((b): P => [84, 30 + b])} at={times}><Finger /></Go>
+      <Go still={still} to={bends.map((b): P => [82, 28 + b])} at={times}><Finger /></Go>
     </>
   );
 }
 
 /* ---------------- Eroii ---------------- */
 
-const Face = ({ x, y, c, glow }: { x: number; y: number; c: string; glow?: boolean }) => <g><rect x={x - 9} y={y - 9} width={18} height={18} rx={6} fill="#fff" stroke={glow ? GOLD : FOOT} strokeWidth={glow ? 3 : 1.6} /><circle cx={x} cy={y} r={5.6} fill={c} /><circle cx={x - 2} cy={y - 1} r={0.9} fill="#2b3a4a" /><circle cx={x + 2} cy={y - 1} r={0.9} fill="#2b3a4a" /></g>;
-const TEAM = ['#e4d3c1', '#b98250', '#8fc95a', '#6cb84a', '#f0a24a'];
+const Face = ({ x, y, who, glow }: { x: number; y: number; who: CharacterId; glow?: boolean }) => <g><rect x={x - 9} y={y - 9} width={18} height={18} rx={6} fill="#fff" stroke={glow ? GOLD : FOOT} strokeWidth={glow ? 3 : 1.6} /><Pal who={who} x={x} y={y} size={16} /></g>;
+const TEAM: readonly CharacterId[] = ['tup', 'martinel', 'ilinca', 'oac', 'sori'];
 const Spark = ({ x, y, r = 8 }: { x: number; y: number; r?: number }) => <At x={x} y={y}><path d={star(r)} fill={GOLD} /></At>;
 
 const DRAWN: Pictures = {
   'blocks.big': ({ still }) => <Patch still={still} rows={['#....', '#....', '##...', '.....', '.....']} patch={BIG} from={[68, 6]} to={[3, 0]} rest={<Cell x={76} y={48} c="#f08a3c" />} />,
-  'blocks.row': ({ still }) => <Patch still={still} rows={['.....', '.....', '..#..', '##.##', '.#...']} patch={[[0, 0]]} from={[72, 14]} to={[2, 3]} flash={3} />,
-  'blocks.weeds': ({ still }) => <Patch still={still} rows={['.....', '#....', '..#..', 'w#.w#', '.....']} patch={[[0, 0]]} from={[72, 14]} to={[2, 3]} flash={3} />,
+  'blocks.row': ({ still }) => <Patch still={still} rows={['.....', '..#..', '##.##', '.#...', '##...']} patch={[[0, 0]]} from={[72, 14]} to={[2, 2]} flash={2} />,
+  'blocks.weeds': ({ still }) => <Patch still={still} rows={['#....', '..#..', 'w#.w#', '.....', '.#...']} patch={[[0, 0]]} from={[72, 14]} to={[2, 2]} flash={2} />,
   'blocks.close': ({ still }) => <Patch still={still} rows={['.....', '.....', '#....', '##...', '###..']} patch={[[0, 0], [0, 1], [1, 1]]} from={[68, 10]} to={[2, 2]} />,
 
   'pairs.near': ({ still }) => <Cards still={still} up={[1, 2]} />,
@@ -372,30 +379,30 @@ const DRAWN: Pictures = {
 
   'match.three': ({ still }) => <Crate still={still} rows={[[1, 0, 3], [0, 2, 0], [3, 1, 2]]} swap={[[1, 0], [1, 1]]} line={[0, 1, 3]} />,
   'match.pick': ({ still }) => <Crate still={still} goal={0} rows={[[1, 0, 3], [0, 2, 0], [3, 1, 2]]} swap={[[1, 0], [1, 1]]} line={[0, 1, 3]} />,
-  'match.leaves': ({ still }) => <Crate still={still} under rows={[[1, 0, 2], [2, 3, 1], [3, 0, 3]]} swap={[[1, 1], [1, 2]]} line={[0, 2, 3]} />,
+  'match.leaves': ({ still }) => <Crate still={still} under rows={[[1, 3, 0], [3, 0, 3], [2, 1, 2]]} swap={[[1, 0], [1, 1]]} line={[0, 1, 3]} />,
   'match.crates': ({ still }) => <Crate still={still} rows={[[1, 0, 3, 2], [0, 2, 0, null], [3, 1, 2, 1]]} swap={[[1, 0], [1, 1]]} crate={[3, 1]} line={[0, 1, 3]} />,
-  'match.four': ({ still }) => <Crate still={still} rows={[[1, 2, 3, 2], [0, 0, 1, 0], [3, 1, 0, 1]]} swap={[[2, 2], [2, 1]]} line={[0, 1, 4]} />,
-  'match.more': ({ still }) => <Crate still={still} rows={[[1, 2, 3], [0, 3, 1], [3, 0, 3]]} swap={[[1, 1], [1, 2]]} line={[0, 2, 3]} />,
+  'match.four': ({ still }) => <Crate still={still} rows={[[1, 2, 0, 2], [0, 0, 1, 0], [3, 1, 2, 1]]} swap={[[2, 0], [2, 1]]} line={[0, 1, 4]} />,
+  'match.more': ({ still }) => <Crate still={still} rows={[[2, 0, 2], [0, 2, 1], [1, 3, 0]]} swap={[[1, 1], [1, 0]]} line={[0, 0, 3]} />,
 
-  'sort.same': ({ still }) => <><Basket x={16} things={[1, 1]} /><Basket x={48} things={[0, 0]} /><Basket x={80} things={[]} /><Hop still={still} k={0} from={[16, 29]} to={[48, 29]} /><Taps still={still} from={[18, 44]} to={[50, 44]} /></>,
-  'sort.full': ({ still }) => <><Basket x={16} things={[1]} /><Basket x={48} things={[0, 3, 3, 0]} /><Basket x={80} things={[0, 0]} /><Cross x={48} y={36} r={10} /><Hop still={still} k={0} from={[16, 41]} to={[80, 29]} /><Taps still={still} from={[18, 50]} to={[82, 50]} /></>,
-  'sort.empty': ({ still }) => <><Basket x={16} things={[0, 0, 0]} /><Basket x={48} things={[0]} /><Basket x={80} things={[]} /><Hop still={still} k={1} from={[48, 41]} to={[80, 53]} /><Taps still={still} from={[50, 50]} to={[82, 50]} /></>,
-  'sort.cloth': ({ still }) => <><Basket x={24} things={[2, 3]} cloth={1} /><Show still={still} from={0.4} off><rect x={15} y={35} width={18} height={12} rx={3} fill="#d96a6a" /></Show><Basket x={70} things={[1]} /><Hop still={still} k={1} from={[24, 29]} to={[70, 41]} /><Taps still={still} from={[26, 34]} to={[72, 50]} /></>,
-  'sort.dead': ({ still }) => <><rect x={30} y={12} width={36} height={39} rx={9} fill={FOOT} /><rect x={30} y={10} width={36} height={38} rx={9} fill={GREEN} /><path d="M41 22l-6 6l6 6M35 28h15a6.5 6.5 0 0 1 0 13h-4" stroke="#fff" strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Ring still={still} x={48} y={29} r={26} /><Go still={still} to={[[72, 58], [58, 38], [58, 38]]} at={[0, 0.4, 0.8]}><Finger /></Go></>,
+  'sort.same': ({ still }) => <><Basket x={16} things={[1, 1]} /><Basket x={48} things={[0, 0]} /><Basket x={80} things={[]} /><Hop still={still} k={0} from={[16, 29]} to={[48, 29]} /><Taps still={still} from={[18, 38]} to={[50, 38]} /></>,
+  'sort.full': ({ still }) => <><Basket x={16} things={[1]} /><Basket x={48} things={[0, 3, 3, 0]} /><Basket x={80} things={[0, 0]} /><Cross x={48} y={36} r={10} /><Hop still={still} k={0} from={[16, 41]} to={[80, 29]} /><Taps still={still} from={[18, 44]} to={[82, 44]} /></>,
+  'sort.empty': ({ still }) => <><Basket x={16} things={[0, 0, 0]} /><Basket x={48} things={[0]} /><Basket x={80} things={[]} /><Hop still={still} k={1} from={[48, 41]} to={[80, 53]} /><Taps still={still} from={[50, 44]} to={[82, 44]} /></>,
+  'sort.cloth': ({ still }) => <><Basket x={24} things={[2, 3]} cloth={1} /><Show still={still} from={0.4} off><rect x={15} y={35} width={18} height={12} rx={3} fill="#d96a6a" /></Show><Basket x={70} things={[1]} /><Hop still={still} k={1} from={[24, 29]} to={[70, 41]} /><Taps still={still} from={[26, 34]} to={[72, 44]} /></>,
+  'sort.dead': ({ still }) => <><rect x={30} y={12} width={36} height={39} rx={9} fill={FOOT} /><rect x={30} y={10} width={36} height={38} rx={9} fill={GREEN} /><path d="M41 22l-6 6l6 6M35 28h15a6.5 6.5 0 0 1 0 13h-4" stroke="#fff" strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" /><Ring still={still} x={48} y={29} r={26} /><Go still={still} to={[[80, 44], [58, 36], [58, 36]]} at={[0, 0.4, 0.8]}><Finger /></Go></>,
   'sort.free': Free,
 
-  'bubbles.two': ({ still }) => <Pond still={still} there={[[30, 9, 1], [47, 9, 0], [64, 9, 0], [81, 9, 2]]} k={0} way={[[48, 50], [55, 24]]} />,
-  'bubbles.swap': ({ still }) => <><g>{Oac}</g><At x={30} y={9}><Bub k={0} /></At><At x={47} y={9}><Bub k={0} /></At><Go still={still} to={[[48, 46], [48, 46], [78, 42]]} at={[0, 0.35, 0.65]}><Bub k={1} /></Go><Go still={still} to={[[78, 42], [78, 42], [48, 46]]} at={[0, 0.35, 0.65]}><Bub k={0} /></Go><Go still={still} to={[[90, 56], [79, 46], [79, 46]]} at={[0, 0.3, 0.8]}><Finger /></Go></>,
-  'bubbles.wall': ({ still }) => <Pond still={still} there={[[14, 9, 0], [31, 9, 0], [22, 24, 1], [39, 24, 2], [48, 9, 3]]} k={0} way={[[48, 50], [82, 30], [58, 12]]} />,
-  'bubbles.hang': ({ still }) => <Pond still={still} there={[[30, 9, 0], [47, 9, 0]]} falls={[[30, 25, 1], [47, 25, 2]]} k={0} way={[[48, 50], [66, 30], [64, 9]]} />,
-  'bubbles.flies': ({ still }) => <Pond still={still} there={[[30, 9, 0], [47, 9, 0]]} flies={[38, 24]} k={0} way={[[48, 50], [64, 9]]} />,
-  'bubbles.beside': ({ still }) => <><Pond still={still} there={[[30, 9, 1], [47, 9, 3], [81, 9, 2]]} k={0} way={[[48, 50], [64, 9]]} /><At x={14} y={9}><Bub k={2} /></At></>,
+  'bubbles.two': ({ still }) => <Pond still={still} there={[[30, 9, 1], [47, 9, 0], [64, 9, 0], [81, 9, 2]]} k={0} way={[[48, 40], [55, 22]]} />,
+  'bubbles.swap': ({ still }) => <>{Oac}<At x={39} y={9}><Bub k={0} /></At><At x={56} y={9}><Bub k={0} /></At><Go still={still} to={[[48, 38], [48, 38], [78, 38]]} at={[0, 0.35, 0.65]}><Bub k={1} /></Go><Go still={still} to={[[78, 38], [78, 38], [48, 38]]} at={[0, 0.35, 0.65]}><Bub k={0} /></Go><Go still={still} to={[[86, 44], [79, 40], [79, 40]]} at={[0, 0.3, 0.8]}><Finger /></Go></>,
+  'bubbles.wall': ({ still }) => <Pond still={still} there={[[14, 9, 0], [31, 9, 0], [22, 24, 1], [39, 24, 2], [48, 9, 3]]} k={0} way={[[48, 40], [82, 27], [62, 14]]} />,
+  'bubbles.hang': ({ still }) => <Pond still={still} there={[[30, 9, 0], [47, 9, 0]]} falls={[[30, 25, 1], [47, 25, 2]]} k={0} way={[[48, 40], [62, 25], [64, 9]]} />,
+  'bubbles.flies': ({ still }) => <Pond still={still} there={[[30, 9, 0], [47, 9, 0]]} flies={[38, 24]} k={0} way={[[48, 40], [64, 9]]} />,
+  'bubbles.beside': ({ still }) => <><Pond still={still} there={[[30, 9, 1], [47, 9, 3], [81, 9, 2]]} k={0} way={[[48, 40], [64, 9]]} /><At x={14} y={9}><Bub k={2} /></At></>,
 
-  'pieces.shape': ({ still }) => <Fit still={still} f="tri" holes={[['sq', 24, 17], ['tri', 70, 17]]} to={[70, 17]} />,
-  'pieces.size': ({ still }) => <Fit still={still} f="round" holes={[['small', 24, 17], ['round', 70, 17]]} to={[70, 17]} />,
-  'pieces.turn': ({ still }) => <><Hole f="ell" x={72} y={32} /><At x={26} y={32}><g transform="rotate(-90)"><Turn still={still} deg={90} from={0.4} to={0.6}><Piece f="ell" /></Turn></g></At><path d="M38 14a18 18 0 0 1 7 12M45 26l-5 -4M45 26l4 -5" stroke="#4a7fd6" strokeWidth={3} fill="none" strokeLinecap="round" /><Go still={still} to={[[40, 54], [27, 36], [27, 36]]} at={[0, 0.35, 0.75]}><Finger /></Go></>,
-  'pieces.place': ({ still }) => <><path d="M14 6H82V44H14Z" fill={INK} fillOpacity={0.28} /><At x={28} y={20}><rect x={-10} y={-10} width={20} height={20} rx={2} fill="#4a7fd6" /></At><Go still={still} to={[[28, 34], [28, 34], [64, 24]]} at={[0, 0.3, 0.65]}><Piece f="sq" /><Finger /></Go></>,
-  'pieces.drag': ({ still }) => <Fit still={still} f="sq" holes={[['sq', 70, 20]]} to={[70, 20]} from={[24, 44]} />,
+  'pieces.shape': ({ still }) => <Fit still={still} f="tri" big={1.05} holes={[['tri', 74, 17], ['sq', 74, 47]]} to={[74, 17]} />,
+  'pieces.size': ({ still }) => <Fit still={still} f="round" big={1.15} holes={[['round', 74, 18], ['small', 74, 49]]} to={[74, 18]} />,
+  'pieces.turn': ({ still }) => <><g transform="translate(74 32) scale(1.5)"><Hole f="ell" x={0} y={0} /></g><At x={24} y={32}><g transform="rotate(-90) scale(1.5)"><Turn still={still} deg={90} from={0.4} to={0.6}><Piece f="ell" /></Turn></g></At><path d="M40 12a20 20 0 0 1 8 14M48 26l-6 -4M48 26l4 -6" stroke="#4a7fd6" strokeWidth={3} fill="none" strokeLinecap="round" /><Go still={still} to={[[44, 44], [27, 34], [27, 34]]} at={[0, 0.35, 0.75]}><Finger /></Go></>,
+  'pieces.place': ({ still }) => <><path d="M10 6H86V58H10Z" fill={INK} fillOpacity={0.28} /><At x={26} y={22}><rect x={-14} y={-14} width={28} height={28} rx={2} fill="#4a7fd6" /></At><Go still={still} to={[[30, 34], [30, 34], [70, 34]]} at={[0, 0.3, 0.65]}><g transform="scale(1.4)"><Piece f="sq" /></g><Finger /></Go></>,
+  'pieces.drag': ({ still }) => <Fit still={still} f="sq" big={1.5} holes={[['sq', 74, 32]]} to={[74, 32]} />,
 
   'tidy.hue': ({ still }) => <Sorted still={still} k={0} left={<Swatch c="#e0524a" />} right={<Swatch c="#4a7fd6" />} />,
   'tidy.size': ({ still }) => <Sorted still={still} k={0} big left={<circle r={7.5} fill={INK} />} right={<circle r={3} fill={INK} />} />,
@@ -412,7 +419,7 @@ const DRAWN: Pictures = {
   'care.shower': ({ still }) => <Rub still={still} tool="shower" />,
   'care.towel': ({ still }) => <Rub still={still} tool="towel" />,
   'care.rub': ({ still }) => <Rub still={still} tool="hand" />,
-  'care.food': ({ still }) => <><g transform="translate(-14 4)">{Bear}</g><path d="M60 14a9 9 0 0 1 17 -4a8 8 0 0 1 9 13a7 7 0 0 1 -9 5H64a8 8 0 0 1 -4 -14Z" fill="#fff" stroke={FOOT} strokeWidth={2} /><circle cx={56} cy={33} r={2.4} fill="#fff" stroke={FOOT} strokeWidth={1.5} /><At x={73} y={18}><g transform="scale(.75)"><Carrot /></g></At><Go still={still} to={[[84, 54], [84, 54], [36, 46]]} at={[0, 0.3, 0.7]}><Carrot /><Finger /></Go></>,
+  'care.food': ({ still }) => <><Pal who="martinel" x={28} y={33} size={60} /><path d="M60 14a9 9 0 0 1 17 -4a8 8 0 0 1 9 13a7 7 0 0 1 -9 5H64a8 8 0 0 1 -4 -14Z" fill="#fff" stroke={FOOT} strokeWidth={2} /><circle cx={56} cy={33} r={2.4} fill="#fff" stroke={FOOT} strokeWidth={1.5} /><At x={73} y={18}><g transform="scale(.75)"><Carrot /></g></At><Go still={still} to={[[80, 40], [80, 40], [34, 36]]} at={[0, 0.3, 0.7]}><Carrot /><Finger /></Go></>,
 
   'howmany.tap': ({ still }) => <Along still={still} />,
   'howmany.count': ({ still }) => <Along still={still} k={3} />,
@@ -429,8 +436,8 @@ const DRAWN: Pictures = {
   'quiz.look': Look,
   'quiz.not': Not,
 
-  'words.say': ({ still }) => <><At x={26} y={36}><g transform="scale(2.9)"><Tup /></g></At><ellipse cx={26} cy={44} rx={4.5} ry={3.5} fill="#8a3b3b" /><path d="M52 12q0 -7 7 -7h26q7 0 7 7v20q0 7 -7 7H64l-9 8v-9q-3 -1 -3 -6Z" fill="#fff" stroke={FOOT} strokeWidth={2} /><Show still={still} from={0.25}><Num x={64} y={29} n="M" size={19} /></Show><Show still={still} from={0.5}><circle cx={77} cy={25} r={2} fill={INK} /><circle cx={84} cy={25} r={2} fill={INK} /></Show></>,
-  'words.picture': ({ still }) => <>{Framed}<Waves still={still} x={58} y={32} /><Go still={still} to={[[44, 56], [30, 38], [30, 38]]} at={[0, 0.2, 0.8]}><Finger /></Go></>,
+  'words.say': ({ still }) => <><Pal x={26} y={33} size={60} talks /><path d="M52 12q0 -7 7 -7h26q7 0 7 7v20q0 7 -7 7H64l-9 8v-9q-3 -1 -3 -6Z" fill="#fff" stroke={FOOT} strokeWidth={2} /><Show still={still} from={0.25}><Num x={64} y={29} n="M" size={19} /></Show><Show still={still} from={0.5}><circle cx={77} cy={25} r={2} fill={INK} /><circle cx={84} cy={25} r={2} fill={INK} /></Show></>,
+  'words.picture': ({ still }) => <>{Framed}<Waves still={still} x={58} y={32} /><Go still={still} to={[[46, 44], [30, 36], [30, 36]]} at={[0, 0.2, 0.8]}><Finger /></Go></>,
   'words.near': ({ still }) => <Spell still={still} on={[[16, 18, 'M'], [38, 14, 'A'], [58, 22, 'C']]} off={[[82, 48, 'R'], [84, 16, 'I']]} />,
   'words.free': Free,
   'words.any': ({ still }) => <><path d="M34 14H62V20q5 3 5 9v24q0 7 -7 7H36q-7 0 -7 -7V29q0 -6 5 -9Z" fill="#d8ebf5" stroke="#7fa9c0" strokeWidth={2.4} /><path d="M37 50h22M37 42h22" stroke={GREEN} strokeWidth={5} strokeLinecap="round" /><Go still={still} to={[[48, -6], [48, -6], [48, 34]]} at={[0, 0.15, 0.6]}><rect x={-12} y={-3} width={24} height={6} rx={3} fill="#f08a3c" /></Go><Show still={still} from={0.7}><Spark x={78} y={18} /></Show></>,
@@ -440,16 +447,16 @@ const DRAWN: Pictures = {
   'snap.gentle': ({ still }) => <Stick still={still} bends={[4, 8, 12]} times={[0.25, 0.5, 0.73]} extra={<path d="M10 56h6M24 56h6M38 56h6" stroke={INK} strokeWidth={3} strokeLinecap="round" />} />,
   'snap.hold': ({ still }) => <Stick still={still} bends={[9, 9, 9]} times={[0.25, 0.5, 0.73]} extra={<><path d="M66 38h10" stroke={GREEN} strokeWidth={3.6} strokeLinecap="round" /><path d="M66 38l-5 -4v8Z" fill={GREEN} /></>} />,
   'snap.order': ({ still }) => <Stick still={still} snap={false} bends={[0, 0, 0]} times={[0.2, 0.5, 0.9]} extra={<><path d="M34 20v12M62 20v12" stroke="#7a4f25" strokeWidth={2.4} strokeDasharray="3 2" /><circle cx={34} cy={42} r={2.8} fill={INK} /><circle cx={59} cy={42} r={2.8} fill={INK} /><circle cx={66} cy={42} r={2.8} fill={INK} /><Show still={still} from={0.2}><circle cx={34} cy={26} r={11} fill="none" stroke={GOLD} strokeWidth={3} /></Show><Show still={still} from={0.6}><circle cx={62} cy={26} r={11} fill="none" stroke={GOLD} strokeWidth={3} /></Show></>} />,
-  'snap.fits': ({ still }) => <><rect x={8} y={20} width={80} height={12} rx={6} fill={WOOD} /><path d="M62 18v16" stroke="#7a4f25" strokeWidth={2.4} strokeDasharray="3 2" /><rect x={63} y={44} width={25} height={12} rx={6} fill="none" stroke={INK} strokeWidth={2} strokeDasharray="4 3" /><Show still={still} from={0.45}><rect x={62} y={17} width={28} height={18} rx={8} fill="none" stroke={GOLD} strokeWidth={3} /></Show><Go still={still} to={[[82, 30], [82, 30], [82, 46]]} at={[0, 0.5, 0.75]}><Finger /></Go></>,
+  'snap.fits': ({ still }) => <><rect x={8} y={10} width={80} height={14} rx={7} fill={WOOD} /><path d="M60 8v18" stroke="#7a4f25" strokeWidth={2.4} strokeDasharray="3 2" /><rect x={34} y={40} width={28} height={14} rx={7} fill="none" stroke={INK} strokeWidth={2.2} strokeDasharray="4 3" /><Show still={still} from={0.4}><rect x={59} y={7} width={32} height={20} rx={9} fill="none" stroke={GOLD} strokeWidth={3} /></Show><Go still={still} to={[[74, 20], [74, 20], [48, 42]]} at={[0, 0.5, 0.75]}><Finger /></Go></>,
   'snap.beat': ({ still }) => <Stick still={still} bends={[0, 0, 14]} times={[0.3, 0.62, 0.73]} extra={<><path d="M48 16v20" stroke="#7a4f25" strokeWidth={2.4} strokeDasharray="3 2" /><Go still={still} to={[[14, 8], [48, 8], [48, 8]]} at={[0.05, 0.6, 0.8]}><circle r={7} fill={GOLD} fillOpacity={0.35} /><circle r={3.6} fill={GOLD} /></Go></>} />,
   'snap.fro': ({ still }) => <Stick still={still} bends={[10, -10, 10, -10]} times={[0.17, 0.35, 0.52, 0.72]} extra={<path d="M22 44v14M18 48l4 -4l4 4M18 54l4 4l4 -4" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />} />,
-  'snap.spring': ({ still }) => <Stick still={still} bends={[6, 12, 18]} times={[0.3, 0.5, 0.72]} extra={<path d="M22 42v17M17 54l5 5l5 -5" stroke={INK} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />} />,
+  'snap.spring': ({ still }) => <Stick still={still} bends={[5, 10, 15]} times={[0.3, 0.5, 0.72]} extra={<path d="M22 42v17M17 54l5 5l5 -5" stroke={INK} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />} />,
   'snap.pile': ({ still }) => <Stick still={still} n={3} bends={[5, 10, 14]} times={[0.25, 0.5, 0.74]} />,
-  'snap.heave': ({ still }) => <><Stick still={still} bends={[0, 13, 13]} times={[0.25, 0.65, 0.9]} /><Go still={still} to={[[10, 34], [10, 47], [10, 47]]} at={[0.25, 0.65, 0.9]}><Tup /></Go></>,
+  'snap.heave': ({ still }) => <><Stick still={still} bends={[0, 13, 13]} times={[0.25, 0.65, 0.9]} /><Go still={still} to={[[13, 34], [13, 47], [13, 47]]} at={[0.25, 0.65, 0.9]}><Pal size={26} /></Go></>,
 
-  'heroes.best': ({ still }) => <><rect x={18} y={43} width={60} height={18} rx={7} fill={FOOT} /><rect x={18} y={41} width={60} height={18} rx={7} fill={GOLD} /><Spark x={32} y={50} r={6} /><path d="M42 50h28" stroke="#5a3d00" strokeWidth={4} strokeLinecap="round" />{TEAM.map((c, i) => <Show key={c} still={still} from={0.4 + i * 0.07}><Face x={12 + i * 18} y={i % 2 ? 26 : 14} c={c} /></Show>)}<Show still={still} from={0.4} off><Go still={still} to={[[70, 62], [60, 52]]} at={[0, 0.3]}><Finger /></Go></Show></>,
-  'heroes.go': ({ still }) => <>{TEAM.map((c, i) => <Face key={c} x={12 + i * 18} y={i % 2 ? 26 : 14} c={c} />)}<rect x={26} y={41} width={44} height={20} rx={8} fill="#3f8f2f" /><rect x={26} y={39} width={44} height={19} rx={8} fill="#5cb84a" /><path d="M43 43l9 5.5l-9 5.5Z" fill="#fff" stroke="#fff" strokeWidth={2} strokeLinejoin="round" /><Go still={still} to={[[78, 60], [62, 47], [62, 47]]} at={[0, 0.4, 0.9]}><Finger /></Go></>,
-  'heroes.spark': ({ still }) => <>{TEAM.slice(0, 3).map((c, i) => <Face key={c} x={20 + i * 28} y={44} c={c} glow={i === 1} />)}<Ring still={still} x={48} y={44} r={15} /><Go still={still} to={[[66, 56], [52, 44], [52, 44]]} at={[0, 0.35, 0.9]}><Finger /></Go><Show still={still} from={0.45}><Spark x={48} y={15} r={12} /></Show></>,
+  'heroes.best': ({ still }) => <><rect x={18} y={43} width={60} height={18} rx={7} fill={FOOT} /><rect x={18} y={41} width={60} height={18} rx={7} fill={GOLD} /><Spark x={32} y={50} r={6} /><path d="M42 50h28" stroke="#5a3d00" strokeWidth={4} strokeLinecap="round" />{TEAM.map((c, i) => <Show key={c} still={still} from={0.4 + i * 0.07}><Face x={12 + i * 18} y={i % 2 ? 26 : 14} who={c} /></Show>)}<Show still={still} from={0.4} off><Go still={still} to={[[76, 44], [62, 44]]} at={[0, 0.3]}><Finger /></Go></Show></>,
+  'heroes.go': ({ still }) => <>{TEAM.map((c, i) => <Face key={c} x={12 + i * 18} y={i % 2 ? 26 : 14} who={c} />)}<rect x={26} y={41} width={44} height={20} rx={8} fill="#3f8f2f" /><rect x={26} y={39} width={44} height={19} rx={8} fill="#5cb84a" /><path d="M43 43l9 5.5l-9 5.5Z" fill="#fff" stroke="#fff" strokeWidth={2} strokeLinejoin="round" /><Go still={still} to={[[80, 44], [62, 44], [62, 44]]} at={[0, 0.4, 0.9]}><Finger /></Go></>,
+  'heroes.spark': ({ still }) => <>{TEAM.slice(0, 3).map((c, i) => <Face key={c} x={20 + i * 28} y={42} who={c} glow={i === 1} />)}<Ring still={still} x={48} y={42} r={15} /><Go still={still} to={[[70, 44], [52, 43], [52, 43]]} at={[0, 0.35, 0.9]}><Finger /></Go><Show still={still} from={0.45}><Spark x={48} y={15} r={12} /></Show></>,
 };
 
 /** By the key of the line (tips.board.*.ts). */
