@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
-import { Checkbox, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, flyTo } from '@poiana/ui';
+import { Checkbox, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem, flyTo } from '@poiana/ui';
 
 /*
  * The app's micro motion (D-180) in the library: what it must keep whatever the motion does. The bar's fill glides by
@@ -158,5 +158,17 @@ describe('a mark that was there already', () => {
     render(<MotionConfig reducedMotion="always"><Checkbox aria-label="Muzică" /></MotionConfig>);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Muzică' }));
     expect(tick().style.transform).toBe('none');
+  });
+});
+
+describe('a segmented control', () => {
+  it('keeps the names over the slab that slides from one to the other (D-276)', () => {
+    render(<SegmentedControl defaultValue="ro" aria-label="Limba"><SegmentedControlItem value="ro">RO</SegmentedControlItem><SegmentedControlItem value="en">EN</SegmentedControlItem></SegmentedControl>);
+    const [ro, en] = screen.getAllByRole('radio');
+    fireEvent.click(en!);
+    // the slab is drawn inside the chosen one; the one it left stands over it
+    expect(en!.querySelector('[aria-hidden]')).not.toBeNull();
+    expect(ro).toHaveAttribute('data-state', 'off');
+    expect(ro).toHaveClass('data-[state=off]:z-1');
   });
 });
