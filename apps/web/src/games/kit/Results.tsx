@@ -48,9 +48,9 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   // a star of time missed: how long the child took stands beside what it asks (rounded up, so it never reads as kept)
   const slow = !news && !!ms && !!missed && missed === t.starTime(Number(/\d+/.exec(missed)?.[0]));
   const third = slow ? { label: t.stats.time, value: `${Math.ceil(ms / 1000)} s`, tone: 'green' as const } : extra;
-  // a rival passed takes the place of the game's own news when there is none: one good line at most
+  // one good line at most: what the run won for the child to keep (it comes with a `key`: a sticker, an achievement), else the game's own news, else a rival passed
   const rival = useContext(RivalPassed);
-  const good = news ? <b className="block text-foreground short:text-small">{news}</b>
+  const good = news && !(rival as { key?: unknown } | null)?.key ? <b className="block text-foreground short:text-small">{news}</b>
     : rival && <b data-rival-passed="" className={RIVAL}>{rival}</b>;
   const leave = useContext(BackToPath);
   const told = `${title}${news ? `. ${news}` : ''}`;

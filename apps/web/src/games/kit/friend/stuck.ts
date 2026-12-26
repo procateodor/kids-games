@@ -1,0 +1,63 @@
+/**
+ * Whether a child is stuck in a run, in plain numbers (D-274): how long the game has waited for them since they last came
+ * nearer, and the tries that did not help. No clock and no screen of its own, so that tests and simulated children can
+ * drive it. Nothing of it is kept, sent or shown as a judgement: it only says how much help to offer now.
+ */
+export type HelpStep = 0 | 1 | 2 | 3;
+
+export interface Rules {
+  /** Seconds the game has waited since the child last came nearer: until the sign, the tip, and „Arată-mi”. */
+  sign: number;
+  tip: number;
+  show: number;
+  /** The tries that did not help, for the same three; the same one again counts as two. */
+  wrongs: readonly [number, number, number];
+}
+export const RULES: Rules = { sign: 8, tip: 16, show: 28, wrongs: [2, 3, 5] };
+
+/** „Ajutor în joc”: `much`, the way it comes by itself; `little`: later, and no words until the end of the ladder. */
+export type HelpAmount = 'much' | 'little';
+const LATER = 2.5;
+/** After one loss at the level, and after more: a child who has been here before waits less. */
+const SOONER = [1, 0.75, 0.5];
+
+export class Stuck {
+  private readonly rules: Rules;
+  private readonly little: boolean;
+  private readonly pace: number;
+  private waited = 0;
+  private wrongs = 0;
+  private last = '';
+  /** The wrong tries answered already (`did`): they count again only with another one. */
+  private answered = 0;
+  /** What was refused does not come back before the next step nearer. */
+  private most: HelpStep = 3;
+
+  constructor({ rules, amount = 'much', losses = 0 }: { rules?: Partial<Rules>; amount?: HelpAmount; losses?: number } = {}) {
+    this.rules = { ...RULES, ...rules };
+    this.little = amount === 'little';
+    this.pace = 1000 * (this.little ? LATER : 1) * SOONER[Math.min(losses, SOONER.length - 1)]!;
+  }
+
+  /** The child came nearer to the goal: all of it begins again. */
+  near(): void { this.waited = this.wrongs = this.answered = 0; this.last = ''; this.most = 3; }
+  /** What was shown was done, or something else that is right and not nearer yet: the light goes out, the time begins again. */
+  did(): void { this.waited = 0; this.answered = this.wrongs; }
+  /** Busy with something neither right nor wrong (a new card turned, a piece turned round): the time begins again, nothing else. */
+  busy(): void { this.waited = 0; }
+  /** A try that did not help; `what` is a short key of the thing and its place. */
+  wrong(what: string): void { this.wrongs += what && what === this.last ? 2 : 1; this.last = what; }
+  /** The game waited for the child this long. */
+  wait(ms: number): void { this.waited += ms; }
+  /** Refused, or given: no more than the step before it until the child comes nearer. */
+  passed(step: HelpStep): void { this.most = Math.max(0, step - 1) as HelpStep; }
+
+  get step(): HelpStep {
+    const { sign, tip, show, wrongs: w } = this.rules;
+    const at = this.waited / this.pace;
+    const tries = this.wrongs > this.answered ? this.wrongs / (this.little ? LATER : 1) : 0;
+    const step = at >= show || tries >= w[2] ? 3 : at >= tip || tries >= w[1] ? 2 : at >= sign || tries >= w[0] ? 1 : 0;
+    const now = Math.min(step, this.most) as HelpStep;
+    return this.little && now === 2 ? 1 : now;
+  }
+}

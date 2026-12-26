@@ -114,6 +114,15 @@ describe('the first look of a new week', () => {
     expect(document.querySelector('[data-today]')).toHaveAttribute('data-today', 'back');
   });
 
+  it('what came to the meadow in the week before is still told once its picture is closed, all of it by name', async () => {
+    act(() => useHub.setState({ grown: 2 }));
+    page();
+    await waitFor(() => expect(card()).not.toBeNull());
+    expect(useHub.getState().grown).toBe(2);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Super!' })); });
+    expect(document.querySelector('[data-grew]')).toHaveTextContent('Uite ce e nou în poiana ta: o căsuță de păsări și un iaz cu o rățușcă!');
+  });
+
   it('stays until it is seen, and a wiped progress takes it away', async () => {
     page().unmount();
     expect(useHub.getState().news).toMatchObject({ days: 3, stars: 15 });
@@ -141,7 +150,7 @@ describe('the end of the day', () => {
   it('is in the child’s own meadow: what came today is named and springs up, and is not news again on the hub', async () => {
     act(() => { useGamificationStore.setState({ data: child() }); useHub.setState({ grown: 2, played: { livada: 9 } }); });
     const end = render(<DayMeadow locale="ro" still />);
-    expect(document.querySelector('[data-grew]')).toHaveTextContent('Uite ce e nou în poiana ta: un iaz cu o rățușcă!');
+    expect(document.querySelector('[data-grew]')).toHaveTextContent('Uite ce e nou în poiana ta: o căsuță de păsări și un iaz cu o rățușcă!');
     await waitFor(() => expect(document.querySelector('[data-things="4"]')).not.toBeNull());
     expect(document.querySelector('[data-buddy]')).toHaveAttribute('data-buddy', 'mimi');
     expect(useHub.getState().grown).toBe(4);

@@ -43,8 +43,8 @@ export default function CommandPalette({ open, onClose, onLeave }: { open: boole
     const pages: Entry[] = [
       { id: 'p-games', label: t('commands.pages.games'), icon: <LayoutGrid />, tone: 'bg-green-500', run: go(GAMES_PATH) },
       { id: 'p-league', label: t('commands.pages.league'), icon: <Trophy />, tone: 'bg-gold-500', keywords: ['liga', 'league'], run: go(LEAGUE_PATH) },
-      { id: 'p-quests', label: t('commands.pages.quests'), icon: <Target />, tone: 'bg-purple-500', keywords: ['misiuni', 'realizari', 'quests'], run: go(QUESTS_PATH) },
-      { id: 'p-me', label: t('commands.pages.me'), icon: <Smile />, tone: 'bg-gold-500', keywords: ['profil', 'personaj', 'eu', 'profile', 'character', 'avatar', 'me'], run: go(PROFILE_PATH) },
+      { id: 'p-quests', label: t('commands.pages.quests'), icon: <Target />, tone: 'bg-purple-500', keywords: ['misiuni', 'poiana', 'album', 'quests', 'meadow'], run: go(QUESTS_PATH) },
+      { id: 'p-me', label: t('commands.pages.me'), icon: <Smile />, tone: 'bg-gold-500', keywords: ['profil', 'personaj', 'eu', 'profile', 'character', 'avatar', 'me', 'realizari', 'colectia', 'premii', 'achievements'], run: go(PROFILE_PATH) },
       ...(PLATFORM ? ([
         { id: 'p-account', label: t('commands.pages.account'), icon: <House />, tone: 'bg-blue-500', run: go('/cont') },
         { id: 'p-classes', label: t('commands.pages.classes'), icon: <GraduationCap />, tone: 'bg-blue-500', run: go('/cont/clase') },
