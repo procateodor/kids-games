@@ -17,11 +17,11 @@ export class CatchSound extends GameSound {
   /** The umbrella takes it: stretched cloth, and all is well. */
   override shield() { this.big(); this.cue('event', (b) => { b.play('drum', { pitch: 1.7, strong: 0.5, long: 0.09 }); b.play('cloth', { long: 0.08, gain: 1.6 }); b.play('kalimba', { step: 3, delay: 0.09, strong: 0.45 }); b.play('kalimba', { step: 2, delay: 0.19, strong: 0.4 }); }, { strong: 0.3 }); }
   /** On the grass, by its size. */
-  miss(kind: FruitKind = 'apple') { this.cue('soft', (b) => { b.play('thud', { pitch: 1.3 * SMALL[kind], strong: 0.4, long: 0.08 }); b.play('rustle', { delay: 0.01, long: 0.07, gain: 0.9 }); }, { strong: 0.4 }); }
+  miss(kind: FruitKind = 'apple') { this.cue('soft', (b) => { b.play('thud', { pitch: 1.25 * Math.sqrt(SMALL[kind]), strong: 0.5, long: 0.09, gain: 1.4 }); b.play('rustle', { pitch: 0.8, delay: 0.02, long: 0.07, gain: 0.7 }); }, { strong: 0.4 }); }
   /** The trampoline throws a fruit up. */
   bounce() { this.cue('touch', (b) => { b.play('bounce', { pitch: 1.15, strong: 0.6, long: 0.12 }); b.play('creak', { hz: 620, to: 1.3, long: 0.06, gain: 0.7 }); b.play('cloth', { hz: 900, long: 0.04, gain: 0.8 }); }, { strong: 1 }); }
   /** The stork claps its beak, faster and faster. */
-  stork() { this.cue('event', (b) => { for (let i = 0, delay = 0; i < 9; i++, delay += 0.085 - i * 0.006) { b.play('knock', { hz: 980 + (i % 2) * 110, delay, strong: 0.4 + i * 0.04, long: 0.03 }); b.play('clack', { pitch: 1.05, delay, strong: 0.3, gain: 0.5 }); } }, { strong: 0.1 }); }
+  stork() { this.cue('event', (b) => { for (let i = 0, delay = 0; i < 9; i++, delay += 0.085 - i * 0.006) { b.play('knock', { hz: 800 + (i % 2) * 70, delay, strong: 0.4 + i * 0.04, long: 0.03 }); b.play('clack', { pitch: 0.8, delay, strong: 0.3, gain: 0.5 }); } }, { strong: 0.1 }); }
   /** The great melon: one big hollow knock, the wicker under it, and one deep chord. */
   melon() { this.cue('event', (b) => { b.play('drum', { pitch: 1.25, strong: 0.6, gain: 0.5 }); b.play('knock', { pitch: 0.95, strong: 0.7, gain: 1.4 }); b.play('creak', { hz: 620, to: 0.8, delay: 0.05, long: 0.16 }); [-5, -2, 0].forEach((step, i) => b.play('marimba', { step, delay: 0.03 + i * 0.012, strong: 0.6 })); }, { strong: 0.9 }); }
   /** A fruit leaves its bough, fifty times a minute. */

@@ -27,7 +27,7 @@ export class SplashSound extends GameSound {
   /** One is about to throw: a thick bubble in the mud. */
   tell() { this.cue('call', (b) => { b.play('splash', { pitch: 0.6, strong: 0.1, long: 0.08 }); b.play('pop', { pitch: 0.75, strong: 0.5 }); b.play('drop', { pitch: 0.7, delay: 0.03, strong: 0.2, gain: 0.6 }); }, { strong: 0.1 }); }
   /** Mud on the path. */
-  plop() { this.cue('soft', (b) => { b.play('thud', { pitch: 1.5, strong: 0.4, long: 0.05 }); b.play('pof', { strong: 0.5, long: 0.06, gain: 0.7 }); b.play('drop', { pitch: 0.75, delay: 0.02, strong: 0.3, gain: 0.8, long: 0.06 }); }, { strong: 0.3 }); }
+  plop() { this.cue('soft', (b) => { b.play('thud', { pitch: 1.5, strong: 0.4, long: 0.05 }); b.play('pof', { strong: 0.5, long: 0.06, gain: 0.7 }); b.play('gravel', { pitch: 0.6, delay: 0.03, long: 0.05, gain: 0.5 }); }, { strong: 0.3 }); }
   /** Mud on the child: a fat, wet splat, and a drip after it. */
   splat() { this.cue('bump', (b) => { b.play('splash', { pitch: 0.7, strong: 0.7, long: 0.12 }); b.play('pof', { pitch: 1.1, strong: 0.9 }); b.play('drop', { pitch: 0.9, delay: 0.2, strong: 0.4, gain: 0.6 }); }, { strong: 0.6 }); }
   /** The big bubble took it: it bursts, and all is well. */

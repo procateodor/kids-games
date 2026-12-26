@@ -27,7 +27,7 @@ export class MolesSound extends GameSound {
   /** A friend was tapped: „oh!”, and a hand on the drum. */
   oops() { this.cue('bump', (b) => { b.play('drum', { pitch: 1.2, strong: 0.4, gain: 0.5, long: 0.06 }); b.play('pof', { pitch: 1.2, strong: 0.6 }); b.play('pipe', { step: -1, long: 0.1, strong: 0.4 }); b.play('pipe', { step: -2, delay: 0.13, long: 0.12, strong: 0.3, gain: 0.85 }); }, { strong: 0.2 }); }
   /** A pat on bare soil. */
-  miss() { this.cue('soft', (b) => { b.play('thud', { pitch: 1.4, strong: 0.3, long: 0.06 }); b.play('gravel', { pitch: 0.8, long: 0.04, gain: 0.7 }); }, { strong: 0.2 }); }
+  miss() { this.cue('soft', (b) => { b.play('thud', { pitch: 1.4, strong: 0.3, long: 0.06, gain: 0.8 }); b.play('pof', { pitch: 1.1, strong: 0.3, long: 0.05 }); b.play('gravel', { pitch: 0.8, long: 0.05 }); }, { strong: 0.2 }); }
   /** A carrot is pulled down: „pluck!”, and crumbs after it. */
   stolen() { this.cue('bump', (b) => { b.play('pop', { pitch: 0.85, strong: 0.8 }); b.play('squeak', { hz: 520, to: 1.3, long: 0.06, strong: 0.3, gain: 0.5 }); b.play('gravel', { pitch: 0.8, delay: 0.05, long: 0.16, gain: 1.4 }); }, { strong: 0.4 }); }
   /** It is kept: back it goes, and two bars. */

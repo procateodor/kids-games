@@ -21,7 +21,7 @@ export class BricksSound extends GameSound {
   /** The comet: a soft rush upwards, and one bell at its end. */
   comet() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('whoosh', { hz: 480, to: 2.4, delay: 0.18, long: 0.36, strong: 0.8, gain: 1.9 }); b.play('bell', { step: 7, delay: 0.5, strong: 0.5 }); }, { strong: 0.6 }); }
   /** The kite: its cloth opens, and the wind has it. */
-  kite() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('cloth', { delay: 0.16, long: 0.1, gain: 2 }); b.play('flutter', { delay: 0.26, long: 0.16, gain: 1.6 }); b.play('whoosh', { hz: 440, to: 2, delay: 0.24, long: 0.4, gain: 1.6 }); }, { strong: 0.6 }); }
+  kite() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('cloth', { hz: 800, delay: 0.16, long: 0.1, gain: 1.2 }); b.play('flutter', { pitch: 0.75, delay: 0.26, long: 0.16 }); b.play('whoosh', { hz: 340, to: 2, delay: 0.24, long: 0.4, gain: 1.6 }); }, { strong: 0.6 }); }
   /** What floats in the air, met by the ball, softer than any block: a soap bubble bursts, a seed whirls away, a firefly sings the note that is its own. */
   bubble(i: number) { this.cue('soft', (b) => { b.play('pop', { pitch: 1.9 + (i % 5) * 0.15, strong: 0.3, long: 0.04 }); b.play('rustle', { long: 0.04, gain: 0.4 }); }, { strong: 0.2 }); }
   seed() { this.cue('hum', (b) => { b.play('flutter', { pitch: 0.8, long: 0.07 }); b.play('whoosh', { hz: 720, to: 0.6, long: 0.08, gain: 0.5 }); }, { strong: 0.4 }); }
