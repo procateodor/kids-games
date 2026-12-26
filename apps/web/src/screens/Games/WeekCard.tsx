@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { BoltIcon, Button, Character, Confetti, FinishIcon, GemIcon, LeagueEmblem, StarIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import { GameIcon } from '@/games/icons';
 import { GAMES } from '@/games/registry';
 import { LEAGUE_TIERS, gamificationActions, gamificationStrings, selectDaysAway, type GamificationData } from '@/platform/gamification';
@@ -26,6 +27,9 @@ export default function WeekCard({ news, data, now, locale, still }: { news: Wee
   const games = GAMES.filter((g) => news.games.includes(g.id));
   const friends = [...new Set(games.map((g) => g.landing.host.who))].slice(0, 3);
   const up = leagueUp(data);
+  const sound = useAppSound();
+  const heard = !!up;
+  useEffect(() => { if (heard) sound.league(); }, [heard, sound]);
   const tier = LEAGUE_TIERS[data.league.pending?.toTier ?? 0] ?? 'bronze';
   const close = () => {
     useHub.getState().remember({ news: null });
