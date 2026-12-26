@@ -4,7 +4,6 @@ import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { BadgeArt, ChestArt, type BadgeTier, type ChestState } from './art';
-import { ProgressBar } from './progress-bar';
 import { INSTANT, SPRING_POP } from './tones';
 
 /* ---------- RewardChest ---------- */

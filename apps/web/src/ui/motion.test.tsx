@@ -91,4 +91,32 @@ describe('flyTo', () => {
     from.remove();
     to.remove();
   });
+
+  it('goes straight to the sign: every step is nearer, and none is over the counter at the top of the page', () => {
+    const from = document.createElement('span');
+    const to = document.createElement('span');
+    to.innerHTML = '<svg></svg>';
+    document.body.append(from, to);
+    from.getBoundingClientRect = () => new DOMRect(300, 600, 40, 40);
+    to.getBoundingClientRect = () => new DOMRect(180, 8, 90, 40);
+    to.querySelector('svg')!.getBoundingClientRect = () => new DOMRect(188, 14, 28, 28);
+    const ways: Array<Array<{ x: number; y: number }>> = [];
+    const was = Element.prototype.animate;
+    Element.prototype.animate = function (frames) {
+      ways.push((frames as Keyframe[]).map((f) => { const [, x, y] = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec(String(f.transform))!; return { x: Number(x), y: Number(y) }; }));
+      return { cancel() {} } as Animation;
+    };
+    const stop = flyTo(from, to);
+    stop();
+    Element.prototype.animate = was;
+    expect(ways).toHaveLength(5);
+    for (const way of ways) {
+      const far = way.map((p) => Math.hypot(p.x - 202, p.y - 28));
+      for (let i = 1; i < far.length; i++) expect(far[i]!).toBeLessThan(far[i - 1]!);
+      expect(far.at(-1)).toBeCloseTo(0);
+      expect(Math.min(...way.map((p) => p.y))).toBeGreaterThanOrEqual(28 - 0.01);
+    }
+    from.remove();
+    to.remove();
+  });
 });
