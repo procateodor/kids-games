@@ -40,7 +40,7 @@ describe('what stands in the meadow', () => {
   });
 
   it('more stars never take anything away, and never bring two things for one star', () => {
-    for (let n = 1; n <= 640; n++) {
+    for (let n = 1; n <= 1960; n++) {
       const [before, after] = [growthOf(n - 1), growthOf(n)];
       expect(after.have.slice(0, before.have.length)).toEqual(before.have);
       expect(after.have.length - before.have.length).toBeLessThanOrEqual(1);
@@ -53,5 +53,12 @@ describe('what stands in the meadow', () => {
     expect(steps[0]).toBeLessThanOrEqual(3);
     expect(Math.max(...steps)).toBeLessThanOrEqual(80);
     steps.slice(1).forEach((s, i) => expect(s).toBeGreaterThanOrEqual(steps[i]!));
+  });
+
+  it('goes on for three months of play: a child of twenty minutes a day has about 1,100 stars by then, and more to come', () => {
+    expect(growthOf(1250).next).not.toBeNull();
+    expect(growthOf(1100).have.length - growthOf(600).have.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(THINGS.map((t) => t.id)).size).toBe(THINGS.length);
+    for (const locale of ['ro', 'en'] as const) expect(new Set(THINGS.map((t) => t.name[locale])).size).toBe(THINGS.length);
   });
 });

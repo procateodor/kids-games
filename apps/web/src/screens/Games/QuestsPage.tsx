@@ -1,8 +1,10 @@
-import { Suspense, lazy, useEffect } from 'react';
-import { useLocation } from 'react-router';
+import { Suspense, lazy } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ChestArt } from '@poiana/ui';
+import { ChevronRight } from 'lucide-react';
+import { ChestArt, TrophyIcon } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { PROFILE_PATH } from '@/games/paths';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -10,10 +12,10 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { GamesFrame } from './Frame';
-import { Collection } from './Collection';
 import { MyMeadow } from './MyMeadow';
-import { AchievementGrid, QuestList } from './Side';
+import { QuestList } from './Side';
 import { GAMES_STRINGS } from './strings';
+import { usePlace } from './usePlace';
 
 // (the drawings of the stickers are a file of their own; without the internet the page is whole without them)
 const Album = lazy(() => import('@/album/Album').catch(() => ({ default: () => null })));
@@ -23,7 +25,7 @@ const PLACES: Readonly<Record<string, string>> = { '#poiana': 'meadow-title', '#
 
 /**
  * `/jocuri/misiuni/`, the quests on a page of their own (D-128), as Duolingo's: a banner with a chest, today's quests
- * (and when new ones come), then what the child has gathered in every game, and the achievements, two to a row.
+ * (and when new ones come), then what grows by playing, the meadow and the album, and the way to what is already won (D-263).
  */
 export function QuestsPage() {
   const { t } = useTranslation('shell');
@@ -36,23 +38,8 @@ export function QuestsPage() {
   const now = useNow(30_000);
   const played = useHub((h) => h.played);
   const s = GAMES_STRINGS[locale];
-  // the hub's „the next thing in your meadow” leads to the meadow itself (after the page has taken its place at the top)
-  const { hash } = useLocation();
-  useEffect(() => {
-    const title = PLACES[hash];
-    if (!title) return undefined;
-    let left = 40;
-    let frame = 0;
-    const go = () => {
-      const place = document.getElementById(hash.slice(1));
-      // (the album comes a moment after the page)
-      if (!place) { if (left--) frame = requestAnimationFrame(go); return; }
-      place.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
-      document.getElementById(title)?.focus({ preventScroll: true });
-    };
-    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(go); });
-    return () => cancelAnimationFrame(frame);
-  }, [hash, still]);
+  // the hub's „the next thing in your meadow” leads to the meadow itself
+  usePlace(PLACES, still);
   return (
     <GamesFrame titleId="quests-title" page="quests" data={data} now={now} locale={locale} still={still}>
       {/* the chest beside the name; on a phone the line runs under both */}
@@ -67,11 +54,14 @@ export function QuestsPage() {
       </section>
       <MyMeadow data={data} now={now} locale={locale} still={still} />
       <Suspense fallback={<div className="h-128" />}><Album data={data} played={played} locale={locale} still={still} /></Suspense>
-      <Collection data={data} locale={locale} />
-      <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <h2 id="badges-title" className="text-h2 font-black max-[12rem]:text-h3 text-heading">{s.achievements.title}</h2>
-        <AchievementGrid data={data} locale={locale} s={s} className="grid-cols-[minmax(0,1fr)] sm:grid-cols-2" />
-      </section>
+      {/* (what is already won has one home, the child's own page: it stood here too, whole, and the page was five screens long) */}
+      {(data.stats.runs > 0 || data.xp.total > 0) && (
+        <Link to={`${PROFILE_PATH}#colectia`} data-to-collection="" className="slab-border flex min-h-14 items-center gap-3 rounded-2xl bg-card p-4 text-body font-extrabold text-heading no-underline transition-colors hover:bg-muted max-[19rem]:p-3">
+          <TrophyIcon aria-hidden className="size-8 shrink-0" />
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{s.questsPage.mine}</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0" />
+        </Link>
+      )}
     </GamesFrame>
   );
 }

@@ -12,6 +12,7 @@ import { Collection, isTall } from '@/screens/Games/Collection';
 import { GamesFrame } from '@/screens/Games/Frame';
 import { AchievementGrid } from '@/screens/Games/Side';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
+import { usePlace } from '@/screens/Games/usePlace';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { Dressing } from './Dressing';
 import { NextPiece, ProfileCard } from './ProfileCard';
@@ -20,6 +21,9 @@ import { PROFILE_STRINGS } from './strings';
 
 // (asked for with the page's own code, not after its first picture)
 void openCloset().catch(() => {});
+
+/** The place of the page an address may point at (the quests' page does), with its heading. */
+const PLACES: Readonly<Record<string, string>> = { '#colectia': 'collection-title' };
 
 /**
  * `/jocuri/profil/`, „Profilul meu”: the child's character, dressed up out of a wardrobe of drawers, then the card to be
@@ -44,6 +48,7 @@ export function ProfilePage() {
   useEffect(() => { if (making) document.getElementById('me-title')?.focus({ preventScroll: true }); }, [making]);
   const played = data.stats.runs > 0 || data.xp.total > 0;
   const tall = isTall(data);
+  usePlace(PLACES, still);
   return (
     <GamesFrame titleId="me-title" page="me" data={data} now={now} locale={locale} still={still}>
       {friend && !making ? <Standin friend={friend} closet={closet} titleId="me-title" s={PROFILE_STRINGS[locale]} still={still} onMake={() => setMaking(true)} />

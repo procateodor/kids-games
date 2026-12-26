@@ -571,7 +571,7 @@ test('on a small phone the games’ names and the badges’ counts are whole', a
     await expect(page.locator('[data-new-game="autostrada"] h2')).toBeVisible();
     expect((await lines('[data-new-game] h2')).filter((x) => !x.words.includes(' ') && x.lines > 1), `${width}`).toEqual([]);
   }
-  await page.goto('/jocuri/misiuni/');
+  await page.goto('/jocuri/profil/');
   await expect(page.locator('[data-slot="achievement"]').first()).toBeVisible();
   const counts = (await lines('[data-slot="achievement"] .tabular-nums')).filter((x) => x.words.includes('/'));
   expect(counts.length).toBeGreaterThan(0);
