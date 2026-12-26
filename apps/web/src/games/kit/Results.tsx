@@ -155,7 +155,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
           {/* (a snail says it to a child who cannot read yet; the focus and Enter stay with playing again) */}
           {calm && <Button size="lg" variant="quiet" data-calm-pace="" className={cn(KEY, '[&_svg]:size-8!')} leading={<Snail aria-hidden />} onClick={calm}>{t.calmer}</Button>}
-          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
+          <Button size="lg" variant="quiet" className={KEY} data-leaves="" onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>
     </Panel>
@@ -195,7 +195,7 @@ export function Lost({ t, title, heading, icon, hint, who = 'tup', pose = 'sad',
         <div className={KEY_ROW}>
           <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
           {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
-          <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
+          <Button size="lg" variant="quiet" className={KEY} data-leaves="" onClick={onExit}>{t.backToMap}</Button>
         </div>
       </Card>
     </Panel>

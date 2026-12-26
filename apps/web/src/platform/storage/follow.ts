@@ -5,7 +5,7 @@ import { keepAsking } from './persist';
 import { storageStatus, takeKept, together } from './safeStorage';
 import { useGamificationStore } from '@/platform/gamification/store';
 import { asks, inApp, isChilds, unsure } from './turn';
-import { WHO_KEY, who } from './who';
+import { WHO_KEY, several, who } from './who';
 
 /**
  * Two tabs on one device, as far as the child is concerned. What each store takes from another tab as it is written is
@@ -66,10 +66,10 @@ function back(): void {
 
 /** The way to „Cine se joacă?” from an open page of the games, and then on to `to` (App.tsx). */
 let ask: (to: string) => void = () => {};
-/** Where the one who is chosen goes on: this page; from a level that is won its game's path, where the next one is marked for each child. */
-function askedFor(): string {
+/** Where the one who is chosen goes on: this page; from a level that is won, or by a key that leaves the game (`data-leaves`), its game's path, where the next one is marked for each child. */
+function askedFor(leaving = false): string {
   const path = inApp(location.pathname);
-  return document.querySelector('[data-rest] [data-back-to-path]') ? path.replace(/^\/joaca\/([^/]+).*/, '/jocuri/$1/') : path + location.search;
+  return leaving || document.querySelector('[data-rest] [data-back-to-path]') ? path.replace(/^\/joaca\/([^/]+).*/, '/jocuri/$1/') : path + location.search;
 }
 /**
  * A press on a page that may be the wrong child's: „Mai încearcă” on a card left there since the afternoon, a chest on a
@@ -81,7 +81,7 @@ function onClick(e: Event): void {
   const at = e.target as Element;
   if (at.closest('a[href]') || (inRun() && !at.closest('[data-again]'))) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  ask(askedFor());
+  ask(askedFor(!!at.closest('[data-leaves]')));
 }
 let last = 0;
 /** Somebody presses something: noted once a minute, so that another tab, or the page after a crash, knows of it too. */
@@ -108,6 +108,8 @@ export function startFollowing(askWho: (to: string) => void = () => {}): () => v
   else if (right && firstTime(true)) left();
   const quiet = keepAsking();
   if (!document.hidden) touch();
+  // (the question is here before it is needed: on a net that hangs it would keep the page hidden for as long)
+  if (several()) void import('@/screens/Family/route').catch(() => {});
   for (const e of SIGNS) window.addEventListener(e, touch, { capture: true, passive: true });
   window.addEventListener('click', onClick, { capture: true });
   // (played with a controller, a game says so only by its end)

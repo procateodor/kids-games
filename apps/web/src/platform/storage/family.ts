@@ -250,7 +250,8 @@ export function leaveClasses(): void {
 
 /** Somebody is at the games here: from now on it is a while until they ask again who plays (turn.ts). Not before they have been answered. */
 export function stillHere(): void {
-  if (several() && !asks()) commit({ at: Date.now() });
+  // (no room for it: then at least this page knows, or it would ask a child who is playing every half an hour)
+  if (several() && !asks() && !commit({ at: Date.now() })) answered();
 }
 
 /** Before the page is left for another: writes once more what found no room. Whether everything is kept now. */

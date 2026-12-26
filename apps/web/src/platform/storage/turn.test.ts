@@ -157,6 +157,17 @@ describe('when the games ask who plays', () => {
     expect(asked('/cont', '')).toBeNull();
   });
 
+  it('„Înapoi la hartă” on an old card: after the question the map, not the level again', async () => {
+    const { p } = await two();
+    later(5 * HOUR);
+    at('/joaca/sarpele/nivel/u1-2');
+    document.body.innerHTML = GAME(REST('result', '<button id="again"></button><button data-leaves></button>'));
+    document.querySelector<HTMLElement>('[data-leaves]')!.click();
+    expect(p.to).toBe('/jocuri/sarpele/');
+    document.querySelector<HTMLElement>('#again')!.click();
+    expect(p.to).toBe('/joaca/sarpele/nivel/u1-2');
+  });
+
   it('a press on a page left in sight: the question comes and the press does nothing; in a run it plays on', async () => {
     const { p } = await two();
     let done = 0;
@@ -242,6 +253,11 @@ describe('when the games ask who plays', () => {
     const real = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (k === WHO) throw new DOMException('full', 'QuotaExceededError'); real.call(this, k, v); });
     expect([await p.family.play(''), p.asks()]).toEqual(['here', false]);
+    // and whoever goes on playing is not asked every half an hour
+    for (let m = 0; m < 45; m += 3) { later(3 * MIN); press(); }
+    expect(p.asks()).toBe(false);
+    later(31 * MIN);
+    expect(p.asks()).toBe(true);
   });
 
   it('a list of a newer version keeps all it has beside the turn and the time', async () => {

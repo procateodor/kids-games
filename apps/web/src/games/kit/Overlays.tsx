@@ -649,7 +649,7 @@ export function ResultLost(props: ResultLostProps) {
     <PlainResult heading={`${heading} ${hint}`}>
       <Button size="lg" className={KEY} onClick={onRetry}>{t.retry}</Button>
       {more && <Button size="lg" variant="quiet" className={KEY} onClick={more.onPress}>{more.label}</Button>}
-      <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.backToMap}</Button>
+      <Button size="lg" variant="quiet" className={KEY} data-leaves="" onClick={onExit}>{t.backToMap}</Button>
     </PlainResult>
   );
 }
@@ -663,7 +663,7 @@ export function ResultEndless(props: ResultEndlessProps) {
   return (
     <PlainResult heading={newBest ? t.newBest : t.endlessOver}>
       <Button size="lg" className={KEY} onClick={onRetry}>{t.playAgain}</Button>
-      <Button size="lg" variant="quiet" className={KEY} onClick={onExit}>{t.exit}</Button>
+      <Button size="lg" variant="quiet" className={KEY} data-leaves="" onClick={onExit}>{t.exit}</Button>
     </PlainResult>
   );
 }
