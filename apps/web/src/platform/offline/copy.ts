@@ -30,8 +30,9 @@ const TOP = 'poianaTop';
 const read = (): Record<string, unknown> => { const s: unknown = typeof history === 'undefined' ? null : history.state; return s && typeof s === 'object' ? (s as Record<string, unknown>) : {}; };
 let tried = read()[MARK];
 
-/** Whether the worker has a later version whole than this page. */
-const isNewer = (f: Found | null): boolean => !!f?.now && f.now > BUILD && f.now !== tried;
+/** What the page would be if it were loaded again: the copy, or with no room for the newest one the host's own (sw.ts). */
+const next = (f: Found | null): string => (f?.full ? f.host : f?.now) ?? '';
+const isNewer = (f: Found | null): boolean => next(f) > BUILD && next(f) !== tried;
 
 /** (apart, so tests can stand in for the browser) */
 export const page = { reload: () => { location.reload(); } };
@@ -71,7 +72,7 @@ export async function openNewest(): Promise<boolean> {
     // (the worker began to look as it answered with this page)
     ask(worker, { ask: 'newest', within: 5000 }, coming).then((f) => { clearTimeout(timer); resolve(f); }, () => resolve(null));
   });
-  return isNewer(found) && move(found!.now);
+  return isNewer(found) && move(next(found));
 }
 
 interface Hears {
@@ -90,7 +91,7 @@ let clock: ReturnType<typeof setInterval> | undefined;
 function hear(f: Found | null): void {
   if (f?.now) hears?.ready(); else if (f?.full) hears?.not();
   if (!isNewer(f)) return;
-  waiting = f!.now;
+  waiting = next(f);
   hears?.newer();
   clock ??= setInterval(() => { if (waiting && isQuiet()) { clearInterval(clock); clock = undefined; moveNow(); } }, 1000);
 }

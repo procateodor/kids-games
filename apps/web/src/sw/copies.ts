@@ -17,8 +17,8 @@ interface Told {
   before: string[];
   /** The one being fetched. */
   coming?: string;
-  /** The one there was no room for, and when. */
-  full?: { build: string; at: number };
+  /** The one there was no room for, when, and how much was free then. */
+  full?: { build: string; at: number; free: number };
   /** An older build than ours offered by the host, and since when. */
   older?: { build: string; at: number };
   /** The windows that said which version they are. */
@@ -32,6 +32,8 @@ export interface World {
   caches: CacheStorage;
   fetch(url: string, init?: RequestInit): Promise<Response>;
   clock(): number;
+  /** Bytes free for this site, as the browser counts them; 0 when it does not say. */
+  free(): Promise<number>;
   /** The windows of the app that are open, by id. */
   windows(): Promise<string[]>;
   /** A new version is whole and opens from now on. */
@@ -47,6 +49,8 @@ const STUCK_MS = 15_000;
 /** An older build is a host's cache that has not heard yet (ten minutes); past this it is a step back on purpose. */
 const BACK_MS = 20 * 60_000;
 const FULL_MS = 24 * 3_600_000;
+/** So much more free than when there was no room: worth trying again before the day is over. */
+const MORE = 2_000_000;
 const HASHED = /^assets\/.+-[\w-]{8}\.\w+$/;
 /** The precache of the worker before this one: its pages and its offline copy live there until ours is whole. */
 const OLD = /-precache-/;
@@ -185,7 +189,7 @@ export function copies(world: World) {
       if (older?.build !== host) await say((t) => ({ ...t, older: { build: host, at: clock() } }));
       if (older?.build !== host || clock() - older.at < BACK_MS) return { now, host: now };
     }
-    if (full?.build === host && clock() - full.at < FULL_MS) return { now, host, full: true };
+    if (full?.build === host && clock() - full.at < FULL_MS && await world.free() < full.free + MORE) return { now, host, full: true };
     lists.set(host, list);
     try {
       if (host !== now) {
@@ -201,9 +205,10 @@ export function copies(world: World) {
     } catch (e) {
       if (!(e instanceof NoRoom) || host === now) return { now, host };
       // no room: the copy there is stays, and gets back what this one took; the pages come from the net (sw.ts)
-      const t: Told = { ...await told(), coming: undefined, full: { build: host, at: clock() } };
+      const t: Told = { ...await told(), coming: undefined };
       await tidy(t).catch(() => {});
-      await say((was) => ({ ...was, coming: undefined, full: t.full })).catch(() => {});
+      const none = { build: host, at: clock(), free: await world.free() };
+      await say((was) => ({ ...was, coming: undefined, full: none })).catch(() => {});
       return { now, host, full: true };
     }
     if (host !== now) world.tell(host);

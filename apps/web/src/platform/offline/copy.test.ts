@@ -53,6 +53,14 @@ describe('an opening', () => {
     expect(again.reload).not.toHaveBeenCalled();
   });
 
+  it('with no room for the newest, it is the newest from the host while there is internet, once', async () => {
+    worker((_, tell) => tell({ now: HERE, host: NEXT, full: true }));
+    const p = await load();
+    expect(await p.openNewest()).toBe(true);
+    expect(await (await load()).openNewest()).toBe(false);
+    expect(history.state).toMatchObject({ poianaVersion: NEXT });
+  });
+
   it('never goes back to an older one', async () => {
     worker((_, tell) => tell({ now: PAST, host: PAST }));
     expect(await (await load()).openNewest()).toBe(false);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Always the newest version (D-279).** With the internet the app opens in the newest version at once, and one left open moves to it by itself, never in a game or with a panel open. Without the internet the last whole version opens, whatever the Wi-Fi answers. An update costs a phone what has changed, from 0.1 MB, instead of 2 MB each time.
 - **Medals worth having (D-271).** Every game has a medal that grows with it, from leaves to wood, silver, gold and crystal, and nine more are for feats across the games. They stand on a shelf on the child's page, each in a place of its own; a press shows a medal large, says what it was won for and leads to what comes next. A new one is told after the run, never during it, and up to three can be worn. Everything won before is already there.
 - **A voice that speaks like a person (D-260).** Where the sound is on, the games and the friends use the most natural voice the device has. They breathe between sentences, let a word end before the next line, say numbers as they should be said („douăzeci și una de pete”, „două mere”) and no longer read signs aloud. After a pause the friend says again what there is to do.
 - **The large games, drawn anew (D-211).** Paznicii, Turnirul, Eroii and Poteca Stropilor have places that look different from one another, bosses with hands and poses of their own, and gear that is seen on whoever wears it.

@@ -28,7 +28,9 @@ const NET_MS = 3000;
 
 const windows = async () => (await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((w) => w.url.startsWith(SCOPE));
 const kept = copies({
-  scope: SCOPE, caches, clock: Date.now, fetch: (url, init) => fetch(url, init),
+  scope: SCOPE, caches, clock: Date.now,
+  free: async () => { try { const { quota = 0, usage = 0 } = await navigator.storage.estimate(); return quota - usage; } catch { return 0; } },
+  fetch: (url, init) => fetch(url, init),
   windows: async () => (await windows()).map((w) => w.id),
   tell: (now) => void windows().then((all) => all.forEach((w) => w.postMessage({ now }))),
 });

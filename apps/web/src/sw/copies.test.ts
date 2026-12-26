@@ -54,7 +54,7 @@ function phone(first: Build, dev = device()) {
   const windows = ['w1'];
   const told: string[] = [];
   const boot = () => copies({
-    scope: SCOPE, caches: dev.storage, clock: () => clock, windows: async () => windows, tell: (now) => told.push(now),
+    scope: SCOPE, caches: dev.storage, clock: () => clock, free: async () => dev.room.left, windows: async () => windows, tell: (now) => told.push(now),
     fetch: async (u, init) => {
       const path = u.slice(SCOPE.length).split('?')[0]!;
       host.asked.push(path);
@@ -175,7 +175,7 @@ describe('no room for the newer version', () => {
     p.host.now = TWO;
     expect(await p.kept.look()).toEqual({ now: ONE.name, host: TWO.name, full: true });
     expect(p.dev.files()).toEqual(before);
-    p.dev.room.left = 1000;
+    p.dev.room.left += 1000;
     p.host.asked = [];
     expect(await p.kept.look()).toEqual({ now: ONE.name, host: TWO.name, full: true });
     expect(p.host.asked).toEqual(['offline.json']);
@@ -184,6 +184,15 @@ describe('no room for the newer version', () => {
     p.dev.room.left = Infinity;
     expect(await p.kept.look()).toEqual({ now: TWO.name, host: TWO.name });
     expect((await p.kept.told()).full).toBeUndefined();
+  });
+  it('is tried again as soon as there is clearly more room', async () => {
+    const p = phone(ONE);
+    await p.kept.look();
+    p.dev.room.left = 20 + TWO.files['offline.json']!.length;
+    p.host.now = TWO;
+    expect((await p.kept.look()).full).toBe(true);
+    p.dev.room.left += 3_000_000;
+    expect(await p.kept.look()).toEqual({ now: TWO.name, host: TWO.name });
   });
 });
 
