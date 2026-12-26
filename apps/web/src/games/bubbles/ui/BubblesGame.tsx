@@ -283,7 +283,7 @@ export function BubblesGame(props: BubblesGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, tell: `bubbles.${cause}`, icon: LOST_ICON[cause] }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

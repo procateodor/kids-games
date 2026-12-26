@@ -249,7 +249,7 @@ export function CatchGame(props: CatchGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, tell: `catch.${cause}`, icon: LOST_ICON[cause] }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { FirstStart, RunOf, endlessRun } from './help';
+import { FirstStart, KnowsSteering, RunOf, endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -13,6 +13,7 @@ import type * as Results from './Results';
 import { focusBoard } from './run';
 import { BIG_SCREEN } from './screen';
 import type { SoundAsk } from './SoundAsk';
+import type { PowerLook } from './signs';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { RulesKept } from './types';
@@ -341,11 +342,24 @@ const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
 /**
  * How to steer, quietly under the keys: on a finger's screen the touch hint; otherwise the keys' caps (groups parted
  * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them. With a controller
- * connected, its own line instead (kit/padHints.ts).
+ * connected, its own line instead (kit/padHints.ts). Once the game is known (`KnowsSteering`) the start card leaves it to
+ * the pause card, and to who listens to the card instead of looking at it.
  */
-export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
+export function KeysHint(steering: Steering) {
+  const known = useContext(KnowsSteering);
+  const duel = useContext(DuelTurn);
+  useEffect(() => { steered = steering; });
+  const lines = <SteerLines {...steering} />;
+  return useHandOver(known && !duel ? <div className="sr-only" data-steering-known="">{lines}</div> : lines);
+}
+
+interface Steering { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }
+/** How the game on the screen is steered, as its start card had it, for its pause card. */
+let steered: Steering | null = null;
+
+function SteerLines({ coarse, touch, keys, caps }: Steering) {
   const pad = useContext(PadWords);
-  return useHandOver(pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p> : (
+  return pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p> : (
     <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
       <div aria-hidden className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
         {caps.flatMap((group, g) => [
@@ -364,7 +378,7 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
       </div>
       <p>{keys}</p>
     </div>
-  ));
+  );
 }
 
 /**
@@ -469,6 +483,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
           {!duel && <Button size="lg" variant="quiet" data-again="" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
           <Button size="lg" variant="quiet" className={KEY} leading={<House aria-hidden />} onClick={onExit}>{t.exit}</Button>
         </div>
+        {steered && <SteerLines {...steered} />}
       </Card>
     </Panel>
   );
@@ -534,12 +549,15 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 /** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
 export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
 
-/** One number of a result: its name over the value. */
-export function Stat({ label, value }: { label: string; value: ReactNode }) {
+/**
+ * One number of a result: its name on a band over the value, as the tiles of a level won, in the quiet form of the same
+ * colours (a plain grey tile beside those read as a reproach, D-269).
+ */
+export function Stat({ label, value, icon, look }: { label: string; value: ReactNode; icon?: ReactNode; look: PowerLook }) {
   return (
-    <div className="grid gap-0.5 rounded-2xl bg-muted px-2 py-3 max-sm:py-2 short:py-2 [@media(max-height:340px)]:flex [@media(max-height:340px)]:flex-wrap [@media(max-height:340px)]:items-baseline [@media(max-height:340px)]:justify-center [@media(max-height:340px)]:gap-x-2 [@media(max-height:340px)]:py-1">
-      <dt className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{label}</dt>
-      <dd className="text-h2 font-black text-heading tabular-nums max-sm:text-h3 short:text-h3">{value}</dd>
+    <div className={cn('overflow-hidden rounded-2xl border-2 border-current/35 bg-card [@media(max-height:340px)]:flex [@media(max-height:340px)]:items-stretch', look.text)}>
+      <dt className={cn('px-1 py-1 text-caption font-black tracking-[0.06em] uppercase max-sm:py-0.5 short:py-0.5 max-[379px]:tracking-normal [@media(max-height:340px)]:grid [@media(max-height:340px)]:place-items-center [@media(max-height:340px)]:px-2', look.soft)}>{label}</dt>
+      <dd className="flex grow items-center justify-center gap-1.5 px-2 py-2 text-h2 font-black text-heading tabular-nums max-sm:py-1 max-sm:text-h3 short:py-1 short:text-h3 [&_svg]:size-6 [&_svg]:shrink-0 max-sm:[&_svg]:size-5">{icon}{value}</dd>
     </div>
   );
 }

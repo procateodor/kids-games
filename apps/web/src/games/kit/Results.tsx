@@ -1,9 +1,10 @@
 import { useContext, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
-import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn, formatCount } from '@poiana/ui';
+import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, TrophyIcon, cn, formatCount } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
 import { askAgain, tellAgain } from './again';
+import { LOOK } from './signs';
 import { SHELL_STRINGS } from './strings';
 import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 
@@ -103,8 +104,11 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   );
 }
 
-/** The friend over a result: beside enough room for the rest of the card. */
-const FRIEND = '-mt-2 -mb-4 max-sm:size-20 short:hidden dense:hidden [@media(max-height:600px)]:hidden';
+/**
+ * The friend over a result: beside enough room for the rest of the card, and with room over their ears for the hop of joy
+ * (the card's box scrolls, so it cuts what goes past its top).
+ */
+const FRIEND = '-mb-4 max-sm:mt-1 max-sm:size-20 short:hidden dense:hidden [@media(max-height:600px)]:hidden';
 
 /** A star of an endless run's card: the middle one is larger. */
 const STAR = (i: number) => cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9');
@@ -125,7 +129,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
     <Panel labelledBy={id} describedBy={`${id}why ${id}good ${id}stats`} sudden="result">
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {celebrate && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
+        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mb-3 max-sm:mt-1 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
           {[0, 1, 2].map((i) => (
             // (the three places stand there from the start and the stars won land in them: a grey one sprang up with the same feast as a gold one)
@@ -152,10 +156,10 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           {rival && <p id={`${id}good`} data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
         </div>
         <dl id={`${id}stats`} className={STATS}>
-          <Stat label={t.stats.score} value={<Rising n={score} after={200} still={still} />} />
+          <Stat label={t.stats.score} value={<Rising n={score} after={200} still={still} />} look={LOOK.gold} />
           {/* (a new record is the score itself: the same number stood there twice) */}
-          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} />}
-          <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} />
+          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} icon={<TrophyIcon />} look={LOOK.gold} />}
+          <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} icon={<BoltIcon />} look={LOOK.purple} />
         </dl>
         <div className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
@@ -203,8 +207,8 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
           {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         <dl className={STATS}>
-          <Stat label={t.stats.score} value={<Count n={score} />} />
-          {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
+          <Stat label={t.stats.score} value={<Count n={score} />} look={LOOK.gold} />
+          {goal && <Stat label={goal.label} value={`${goal.value}/${goal.max}`} look={LOOK.green} />}
         </dl>
         <div className={KEY_ROW}>
           <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>

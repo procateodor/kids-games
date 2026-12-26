@@ -292,7 +292,7 @@ export function MatchGame(props: MatchGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="mimi"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: t.lost.hint, tell: 'match.moves', icon: <CircleSlash aria-hidden /> }}
-          extra={{ label: t.stats.combo, value: `×${Math.max(1, Math.min(MAX_MULT, outcome.maxCombo ?? 1))}`, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: `×${Math.max(1, Math.min(MAX_MULT, outcome.maxCombo ?? 1))}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

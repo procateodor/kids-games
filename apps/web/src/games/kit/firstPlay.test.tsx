@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOUND_ASKS, defaultSettings, useSettings } from '@/platform/settings/settingsStore';
 import { FirstKeys } from './firstKeys';
 import { Hud } from './Hud';
-import { PauseMenu } from './Overlays';
+import { KnowsSteering } from './help';
+import { GameIntro, PauseMenu } from './Overlays';
 import { RESULT_DELAY_MS, resultAfter } from './run';
 import { SoundAsk } from './SoundAsk';
 import { SHELL_STRINGS } from './strings';
@@ -123,4 +124,23 @@ it('a hint that is right on this square alone holds the play at once, every time
   keys.did('right');
   draw('right');
   expect(keys.waits).toBe(false);
+});
+
+describe('how to steer', () => {
+  const card = (known: boolean) => (
+    <KnowsSteering.Provider value={known}>
+      <GameIntro t={t} eyebrow="1" title="Poiana" goals={[]} stars={['a', 'b', 'c']} coarse controls={{ touch: 'Trage cu degetul.', keys: 'k', caps: [] }} onStart={noop} onExit={noop} />
+    </KnowsSteering.Provider>
+  );
+
+  it('is seen on the start card until three levels are won, then only heard there; the pause card always shows it', () => {
+    const { rerender } = render(card(false));
+    expect(screen.getByText('Trage cu degetul.').closest('.sr-only')).toBeNull();
+    rerender(card(true));
+    // (once, inside the card, for who listens to it)
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByText('Trage cu degetul.'));
+    expect(screen.getByText('Trage cu degetul.').closest('.sr-only')).not.toBeNull();
+    rerender(<PauseMenu t={t} onResume={noop} onRestart={noop} onExit={noop} />);
+    expect(screen.getByText('Trage cu degetul.').closest('.sr-only')).toBeNull();
+  });
 });
