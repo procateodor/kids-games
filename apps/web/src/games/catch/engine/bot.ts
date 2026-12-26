@@ -28,7 +28,7 @@ export function botMove(s: GameState): void {
     const t = stepsToRim(it) / rate;
     if (Math.abs(landingX(s, it) - b.x) - (half - 0.2) > PACE * (t + 4)) continue;
     if (it.must) { if (t < mustT) { must = it; mustT = t; } }
-    else if ((it.power || it.variant === 'golden') && t < bonusT) { bonus = it; bonusT = t; }
+    else if ((it.power || it.variant === 'golden' || it.melonX !== undefined) && t < bonusT) { bonus = it; bonusT = t; }
   }
   let target = must;
   let targetT = mustT;

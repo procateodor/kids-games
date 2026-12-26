@@ -20,6 +20,12 @@ export class CatchSound extends GameSound {
   rotten() { this.tone(370, 0.12, { type: 'triangle', to: 311, gain: 0.08 }); this.tone(277, 0.18, { type: 'triangle', to: 185, delay: 0.1, gain: 0.09 }); }
   shield() { this.tone(700, 0.2, { type: 'triangle', to: 1100, gain: 0.14 }); }
   miss() { this.tone(360, 0.16, { type: 'sine', to: 210, gain: 0.11 }); }
+  /** The trampoline throws a fruit up: a round springy note that goes up with it. */
+  bounce() { this.tone(170, 0.16, { type: 'sine', to: 420, gain: 0.17 }); this.tone(340, 0.09, { type: 'triangle', to: 560, delay: 0.05, gain: 0.05 }); }
+  /** The stork claps its beak. */
+  stork() { for (let i = 0; i < 9; i++) this.tone(760 + (i % 2) * 90, 0.025, { type: 'triangle', delay: i * (0.05 + i * 0.003), gain: 0.05 }); }
+  /** The melon lands in the basket. */
+  melon() { this.tone(150, 0.14, { type: 'sine', to: 90, gain: 0.2 }); [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: 0.06 + i * 0.07, gain: 0.14 })); }
   rustle() { this.tone(1500, 0.03, { type: 'triangle', to: 900, gain: 0.025 }); }
   gust() { this.tone(240, 0.5, { type: 'sine', to: 420, gain: 0.05 }); }
   /** More time: a clock wound back, tick by tick, and its bell. */

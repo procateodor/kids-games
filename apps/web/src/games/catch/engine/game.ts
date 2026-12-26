@@ -22,14 +22,18 @@ const SIDE = 0.5;
  */
 export const BASKET = { speed: 9.5, wide: 1.5, pad: 0.22, depth: 0.45 } as const;
 /** How long each timed power runs, in steps. */
-export const POWER_STEPS = { wide: 12 * 60, magnet: 10 * 60, slow: 8 * 60 } as const;
+export const POWER_STEPS = { wide: 12 * 60, magnet: 10 * 60, slow: 8 * 60, bounce: 10 * 60 } as const;
 /** As the other games name it for the shop's tests: the same in ms. */
-export const POWER_MS = { wide: 12_000, magnet: 10_000, slow: 8_000 } as const;
+export const POWER_MS = { wide: 12_000, magnet: 10_000, slow: 8_000, bounce: 10_000 } as const;
 /** Slow time: the share of its pace the game's own time keeps. */
 export const SLOW = 0.55;
 /** The magnet: how far to the side it reaches, how fast it draws a fruit in, and from how far down the field. */
 const MAGNET = { reach: 3.4, pull: 3.6, from: 3 } as const;
-export const POINTS = { fruit: 10, golden: 50, gift: 20, other: 5 } as const;
+export const POINTS = { fruit: 10, golden: 50, gift: 20, other: 5, melon: 100 } as const;
+/** The trampoline: how fast it throws a fruit up and what draws it down again. It rises a third of the field and is back at the rim in some two seconds. */
+export const BOUNCE = { up: 6.9, g: 5.6 } as const;
+/** The stork: before which waves it comes (the third, then each third), its height and pace, and its melon's fall and swing. */
+export const STORK = { every: 3, y: 2.7, pace: 4.2, rest: 260, fall: 2.3, swing: 0.8 } as const;
 const GOLDEN_SPEED = 1.4;
 const GIFT_SPEED = 0.85;
 /** The pace a player is asked to keep between two fruit, in units a second: well under the basket's own under a key. */
@@ -55,9 +59,9 @@ export function createGame(cfg: GameConfig): GameState {
     basket: { x: FIELD.w / 2, px: FIELD.w / 2, w: r.basket },
     input: { target: null, dir: 0 },
     score: 0, combo: 0, maxCombo: 0, caught: 0, kindCaught: 0, goldens: 0, missed: 0, rotten: 0, slips: 0, spare: 0, shield: 0,
-    power: { wide: 0, magnet: 0, slow: 0 },
+    power: { wide: 0, magnet: 0, slow: 0, bounce: 0 }, stork: null,
     wind: r.gusts ? 0 : r.wind, windTo: r.gusts ? 0 : r.wind, gustIn: r.gusts ? 150 : 0,
-    plan: { nextT: 0, x: FIELD.w / 2, lastT: 0, n: 0, giftT: r.giftEvery * 36, waveT: -1 },
+    plan: { nextT: 0, x: FIELD.w / 2, lastT: 0, n: 0, giftT: r.giftEvery * 36, waveT: -1, visitT: -1 },
     wave: 1, goalMet: false, extra: 0, powerUpsUsed: 0,
   };
 }
@@ -108,9 +112,14 @@ function fallBy(y: number, speed: number, dt: number): number {
   return speedUp * GRAVITY * (t + speedUp / 2) + (dt - speedUp) * speed;
 }
 /** Game steps until a thing reaches the basket's rim. */
-export const stepsToRim = (it: Item): number => it.hang + fallTime(it.y, it.speed) * 60;
+export const stepsToRim = (it: Item): number => it.hang + rimTime(it) * 60;
+/** The seconds a thing in the air needs to the rim, from height `y`; one the trampoline threw up goes up first. */
+export const rimTime = (it: Item, y = it.y): number =>
+  it.vy === undefined ? fallTime(y, it.speed) : Math.max(0, (Math.sqrt(Math.max(0, it.vy * it.vy + 2 * BOUNCE.g * (RIM_Y - y))) - it.vy) / BOUNCE.g);
+/** Where the melon is at height `y`: it swings, and hangs still again as it comes to the rim. */
+const melonAt = (x: number, y: number): number => x + STORK.swing * Math.sin(((RIM_Y - y) / (RIM_Y - STORK.y)) * Math.PI * 3);
 /** Where a thing will reach the basket's rim if the wind stays as it is: its shadow on the grass lies there. */
-export const landingX = (s: GameState, it: Item): number => clamp(it.x + s.wind * fallTime(it.y, it.speed), SIDE, FIELD.w - SIDE);
+export const landingX = (s: GameState, it: Item): number => it.melonX ?? clamp(it.x + s.wind * rimTime(it), SIDE, FIELD.w - SIDE);
 
 /* ---------------- input: plain values the screen writes before a step ---------------- */
 
@@ -241,7 +250,11 @@ function nextGroup(s: GameState): void {
   const p = s.plan;
   const g = s.cfg.grow;
   const wave = !!g && p.n > 0 && p.n % g.every === 0;
-  if (wave) p.nextT += CALM_STEPS;
+  if (wave) {
+    // the stork comes in the quiet, once the last fruit is down, and the wave waits for it
+    if ((p.n / g.every) % STORK.every === STORK.every - 1) { p.visitT = Math.max(p.lastT, s.t); p.nextT += STORK.rest; }
+    p.nextT += CALM_STEPS;
+  }
   const gap = gapSteps(s);
   const lead = leadSteps(s);
   const t0 = Math.max(p.nextT, s.t + lead);
@@ -331,6 +344,11 @@ function endIfSpent(s: GameState): void {
 
 /** Something fell into the basket. */
 function take(s: GameState, it: Item): void {
+  if (it.melonX !== undefined) {
+    s.score += POINTS.melon;
+    events.push({ type: 'melon', x: it.x, points: POINTS.melon });
+    return;
+  }
   if (it.power) {
     s.powerUpsUsed++;
     if (it.power === 'shield') s.shield = 1;
@@ -365,14 +383,23 @@ function take(s: GameState, it: Item): void {
   if (s.combo > s.maxCombo) s.maxCombo = s.combo;
   if (golden) s.goldens++;
   if (s.cfg.goal?.type === 'kind' && it.kind === s.cfg.goal.kind) s.kindCaught++;
-  const points = (golden ? POINTS.golden : POINTS.fruit) * multiplier(s);
+  const points = (golden ? POINTS.golden : POINTS.fruit) * multiplier(s) * (it.vy === undefined ? 1 : 2);
   s.score += points;
   events.push({ type: 'catch', x: it.x, kind: it.kind, golden, points, combo: s.combo, counted: true });
 }
 
 /** Something reached the grass. Only a good fruit that counts is a loss. */
 function land(s: GameState, it: Item): void {
-  if (!it.must) {
+  // the trampoline throws up again whatever is worth catching
+  if (s.power.bounce > 0 && (it.must || it.variant === 'golden' || it.power)) {
+    it.y = GROUND_Y - 0.2;
+    it.vy = -BOUNCE.up;
+    s.items.push(it);
+    events.push({ type: 'bounce', x: it.x });
+    return;
+  }
+  // (what it threw up and let go of as it was folded away is no loss)
+  if (!it.must || it.vy !== undefined) {
     events.push({ type: 'gone', x: it.x, variant: it.variant, gift: !!it.power });
     return;
   }
@@ -400,6 +427,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (s.power.wide > 0) s.power.wide--;
   if (s.power.magnet > 0) s.power.magnet--;
   if (s.power.slow > 0) s.power.slow--;
+  if (s.power.bounce > 0) s.power.bounce--;
 
   // the basket: to the finger's place at once (a child's hand is the basket), or along at a steady pace under a key
   const b = s.basket;
@@ -430,6 +458,21 @@ export function tick(s: GameState): readonly GameEvent[] {
     s.wave++;
     events.push({ type: 'wave', wave: s.wave });
   }
+  if (p.visitT >= 0 && s.t >= p.visitT) {
+    p.visitT = -1;
+    const dir = rand(s) < 0.5 ? -1 : 1;
+    s.stork = { x: dir > 0 ? -1.5 : FIELD.w + 1.5, dir, drop: 3 + 4 * rand(s) };
+    events.push({ type: 'stork' });
+  }
+  if (s.stork) {
+    const k = s.stork;
+    k.x += k.dir * STORK.pace * rate * DT;
+    if (k.drop !== null && (k.x - k.drop) * k.dir >= 0) {
+      s.items.push({ id: s.nextId++, kind: 'apple', variant: 'plain', power: null, must: false, x: k.drop, y: STORK.y, px: k.drop, py: STORK.y, speed: STORK.fall, hang: 0, at: s.t, melonX: k.drop });
+      k.drop = null;
+    }
+    if (k.x < -2.5 || k.x > FIELD.w + 2.5) s.stork = null;
+  }
   for (let i = s.queue.length - 1; i >= 0; i--) {
     const q = s.queue[i]!;
     if (q.at > s.t) continue;
@@ -447,17 +490,19 @@ export function tick(s: GameState): readonly GameEvent[] {
     it.px = it.x;
     it.py = it.y;
     if (it.hang > 0) { it.hang -= rate; continue; }
-    it.y += fallBy(it.y, it.speed, rate * DT);
-    it.x += s.wind * rate * DT;
-    if (magnet && it.variant !== 'rotten' && it.y > MAGNET.from && Math.abs(b.x - it.x) < MAGNET.reach) {
+    if (it.vy === undefined) it.y += fallBy(it.y, it.speed, rate * DT);
+    else { it.vy += BOUNCE.g * rate * DT; it.y += it.vy * rate * DT; }
+    if (it.melonX !== undefined) it.x = melonAt(it.melonX, it.y);
+    else it.x += s.wind * rate * DT;
+    if (magnet && it.melonX === undefined && it.variant !== 'rotten' && it.y > MAGNET.from && Math.abs(b.x - it.x) < MAGNET.reach) {
       const pull = MAGNET.pull * DT;
       it.x += clamp(b.x - it.x, -pull, pull);
     }
     it.x = clamp(it.x, SIDE, FIELD.w - SIDE);
-    if (it.y >= RIM_Y - 0.15 && it.y <= RIM_Y + BASKET.depth && Math.abs(it.x - b.x) <= (it.variant === 'rotten' ? b.w / 2 : reach)) {
+    if (!(it.vy! < 0) && it.y >= RIM_Y - 0.15 && it.y <= RIM_Y + BASKET.depth && Math.abs(it.x - b.x) <= (it.variant === 'rotten' ? b.w / 2 : reach)) {
       s.items.splice(i, 1);
       take(s, it);
-    } else if (it.y >= GROUND_Y - 0.2) {
+    } else if (!(it.vy! < 0) && it.y >= GROUND_Y - 0.2) {
       s.items.splice(i, 1);
       land(s, it);
     }

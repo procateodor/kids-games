@@ -13,9 +13,9 @@ export type FruitKind = 'apple' | 'berry' | 'carrot' | 'acorn';
 export const FRUITS: readonly FruitKind[] = ['apple', 'berry', 'carrot', 'acorn'];
 /** A fruit is good, golden (worth much more, falls faster) or rotten (let it fall). */
 export type Variant = 'plain' | 'golden' | 'rotten';
-/** What a gift holds: a wider basket, a magnet that draws the fruit in, slower time, a leaf umbrella that forgives one rotten fruit. */
-export type PowerKind = 'wide' | 'magnet' | 'slow' | 'shield';
-export const POWERS: readonly PowerKind[] = ['wide', 'magnet', 'slow', 'shield'];
+/** What a gift holds: a wider basket, a magnet that draws the fruit in, slower time, a leaf umbrella that forgives one rotten fruit, a trampoline along the grass that throws good fruit back up (D-253). */
+export type PowerKind = 'wide' | 'magnet' | 'slow' | 'shield' | 'bounce';
+export const POWERS: readonly PowerKind[] = ['wide', 'magnet', 'slow', 'shield', 'bounce'];
 /** How a group of fruit comes down: one, a row across, a zigzag, two far apart, a good one between rotten ones, a golden streak. */
 export type PatternKind = 'single' | 'row' | 'zigzag' | 'pair' | 'trap' | 'rush';
 
@@ -36,6 +36,10 @@ export interface Item {
   hang: number;
   /** The game time it appears at. */
   at: number;
+  /** Thrown back up by the trampoline: its own speed down the field, in units a second (below 0 it still rises). Caught now it is worth twice, and landing costs nothing. */
+  vy?: number;
+  /** The stork's melon: it swings on its leaf about this place as it comes down. */
+  melonX?: number;
 }
 
 /** What a level asks: so many fruit, so many of one kind, or a score. */
@@ -143,16 +147,18 @@ export interface GameState {
   /** Rotten fruit the leaf umbrella will still forgive. */
   shield: number;
   /** Steps each timed power still runs. */
-  power: { wide: number; magnet: number; slow: number };
+  power: { wide: number; magnet: number; slow: number; bounce: number };
   /** The wind now, what it is turning to, and the steps until the next gust. */
   wind: number;
   windTo: number;
   gustIn: number;
   /**
    * The planner: when the next group lands, where and when the last fruit to go for lands, the groups made, when the
-   * next gift is due, and when the next wave's first fruit shows (-1: none waits).
+   * next gift is due, and when the next wave's first fruit shows (-1: none waits). `visitT`: when the stork is due (-1: it is not).
    */
-  plan: { nextT: number; x: number; lastT: number; n: number; giftT: number; waveT: number };
+  plan: { nextT: number; x: number; lastT: number; n: number; giftT: number; waveT: number; visitT: number };
+  /** Endless: the stork on its way across, with the place it lets its melon go over (null once it has). */
+  stork: { x: number; dir: number; drop: number | null } | null;
   /** Endless: the wave being played, from 1. */
   wave: number;
   /** A clocked level's goal is met (the harvest goes on to the clock's end). */
@@ -170,6 +176,11 @@ export type GameEvent =
   | { type: 'miss'; x: number; kind: FruitKind; counted: boolean; spare: boolean; left: number }
   | { type: 'gone'; x: number; variant: Variant; gift: boolean }
   | { type: 'gust'; dir: number }
+  /** The trampoline threw a fruit back up. */
+  | { type: 'bounce'; x: number }
+  /** The stork comes by; its melon was caught. */
+  | { type: 'stork' }
+  | { type: 'melon'; x: number; points: number }
   | { type: 'goal' }
   /** The clock ran out before the goal and a chance bought more time. */
   | { type: 'more' }

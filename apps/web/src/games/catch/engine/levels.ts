@@ -101,10 +101,10 @@ export const LEVELS: readonly LevelDef[] = [
       goal: fruit(24), rules: { fall: 4.5, gap: 0.9, firstGift: 'slow', gifts: ['slow'], giftEvery: 9, patterns: ['single', 'row', 'zigzag'] } },
     { title: { ro: 'Iute ca vântul', en: 'Fast as the Wind' }, tip: { ro: 'Un fruct bun între două stricate: stai chiar sub el.', en: 'A good fruit between two rotten ones: stand right under it.' },
       goal: fruit(32), clock: 45, par: 1700, slips: 2, rules: { fall: 4.5, gap: 0.85, gifts: ['wide', 'shield', 'slow'], patterns: ['single', 'row', 'zigzag', 'trap'] } },
-    { title: { ro: 'Fără scăpări', en: 'None Dropped' }, tip: { ro: 'Aici și un fruct bun scăpat e o greșeală. La cinci greșeli culesul se oprește.', en: 'Here a good fruit missed is a mistake too. Five mistakes end the harvest.' },
-      goal: fruit(20), rules: { kinds: ['apple', 'berry', 'carrot'], strict: true, maxSlips: 5, patterns: ['single', 'row', 'zigzag'] } },
+    { title: { ro: 'Fără scăpări', en: 'None Dropped' }, tip: { ro: 'Un fruct bun scăpat e o greșeală aici, iar la cinci culesul se oprește. Trambulina din cadou aruncă fructele înapoi în sus.', en: 'A good fruit missed is a mistake here, and five end the harvest. The trampoline in the gift throws the fruit back up.' },
+      goal: fruit(20), rules: { kinds: ['apple', 'berry', 'carrot'], strict: true, maxSlips: 5, firstGift: 'bounce', gifts: ['bounce'], patterns: ['single', 'row', 'zigzag'] } },
     { title: { ro: 'Marea furtună', en: 'The Great Storm' }, tip: { ro: 'Cel mai lung cules: rafale, șiruri, fructe stricate și toate cadourile.', en: 'The longest harvest: gusts, rows, rotten fruit and every gift.' },
-      goal: fruit(50), clock: 75, par: 4000, rules: { fall: 4.3, gap: 0.9, kinds: ['apple', 'berry', 'carrot', 'acorn'], wind: 0.9, gusts: true, rotten: 0.25, golden: 0.12, gifts: ['wide', 'shield', 'magnet', 'slow'], giftEvery: 10, patterns: ['single', 'single', 'row', 'row', 'zigzag', 'pair', 'trap', 'rush'] } },
+      goal: fruit(50), clock: 75, par: 4000, rules: { fall: 4.3, gap: 0.9, kinds: ['apple', 'berry', 'carrot', 'acorn'], wind: 0.9, gusts: true, rotten: 0.25, golden: 0.12, gifts: ['wide', 'shield', 'magnet', 'slow', 'bounce'], giftEvery: 10, patterns: ['single', 'single', 'row', 'row', 'zigzag', 'pair', 'trap', 'rush'] } },
   ]),
 ];
 
