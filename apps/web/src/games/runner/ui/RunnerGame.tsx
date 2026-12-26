@@ -78,7 +78,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
-  const { callout, shout, clear: clearCallout } = useCallout();
+  const { callout, shout, calm, clear: clearCallout } = useCallout();
   const { said, say } = useAnnouncer();
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -187,7 +187,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'lane': sound.lane(); break;
         case 'edge': sound.knock(); break;
         case 'splash': sound.splash(); break;
-        case 'win': sound.win(); setWon(true); break;
+        case 'win': sound.win(); setWon(true); calm(); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
         default: break;
       }

@@ -89,7 +89,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
-  const { callout, shout, clear: clearCallout } = useCallout();
+  const { callout, shout, calm, clear: clearCallout } = useCallout();
   const { said, say } = useAnnouncer();
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -341,7 +341,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
         case 'win':
           sound.win(lands);
           setParty(true);
-          setWon(true);
+          setWon(true); calm();
           break;
         case 'lose':
           sound.lose();
