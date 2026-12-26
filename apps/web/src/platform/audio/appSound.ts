@@ -31,6 +31,18 @@ export class AppSound extends Player {
   star(n: number, at = 0) { this.say(n > 2 ? 'star3' : n > 1 ? 'star2' : 'star1', at); }
   /** A page of the album. */
   page() { this.say('page'); }
+  /**
+   * A medal turns into what it is now made of: called as the new one is seen. `others`: how many were won with it; however
+   * many, one soft ripple 0.35 s later.
+   */
+  medal(made: 'leaf' | 'wood' | 'silver' | 'gold' | 'crystal', others = 0, at = 0) { this.say(`medal-${made}`, at); if (others > 0) this.say('medalMore', at + 0.35); }
+  /** The medal comes to its place, at the end of a flight of 0.45 s; pass the flight's own length if it is another. */
+  land(at = 0.45) { this.say('medalLand', at); }
+  /** A medal turned round by a press; presses during a turn's sound add none. */
+  spin() { const now = performance.now(); if (now - this.spun < 220) return; this.spun = now; this.say('medalSpin'); }
+  private spun = -Infinity;
+  /** A medal put on. Nothing when it is taken off. */
+  wear() { this.say('medalWear'); }
   /** „Cine se joacă?”: the character greets who tapped their own face. */
   hello() { this.say('hello'); }
   /** The effects' slider let go: heard as loud as the games will be. */

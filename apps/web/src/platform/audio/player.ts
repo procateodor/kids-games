@@ -48,9 +48,6 @@ export const fetchBand = (): Promise<void> => (coming ??= import('./band').then(
 /** The band, and these cues made ready in idle moments before anyone asks for them. */
 export const prepare = (cues: readonly CueName[] | 'game'): Promise<void> => fetchBand().then(() => band?.prepare(cues));
 
-/** Whether this browser makes sound at all. */
-const able = () => 'AudioContext' in globalThis && !!AudioContext;
-
 const TOUCH = ['pointerdown', 'keydown'] as const;
 /** What was asked for this long ago is no longer news: only the newest cue waits for a context that stands still, or for the band. */
 const STALE_MS = 250;
@@ -74,16 +71,14 @@ export class Desk {
 
   open(player: () => number) {
     this.players.add(player);
-    if (this.ctx) { this.wake(); this.sleeper.awake(); return; }
-    if (!able()) return;
-    // before the context exists, so it is a game's sound from the start (D-182)
+    if (this.ctx) { this.wake(); return; }
+    // before the context exists, so it is a game's sound from the start (D-182); a browser without any ends in `catch`
     setAmbientSession();
     try {
       this.ctx = new AudioContext();
       const rest = this.sleeper.watch();
       for (const e of TOUCH) window.addEventListener(e, this.touched, { capture: true, passive: true });
       this.unwatch = () => { rest(); for (const e of TOUCH) window.removeEventListener(e, this.touched, { capture: true }); };
-      this.sleeper.awake();
       this.wake();
       if (this.level() > 0) this.band();
     } catch {
@@ -107,7 +102,7 @@ export class Desk {
    * A finger or a key goes down: what it does will be heard in a moment, so a context asleep is woken now and the cue itself
    * is on time (waking takes some 20 to 100 ms). If nothing follows it sleeps again, `IDLE_MS` later.
    */
-  private readonly touched = () => { if (this.sleeper.asleep && this.level() > 0 && document.visibilityState !== 'hidden') { this.wake(); this.sleeper.awake(); } };
+  private readonly touched = () => { if (this.sleeper.asleep && this.level() > 0 && document.visibilityState !== 'hidden') this.wake(); };
 
   /** The band, or null while it is on its way. */
   private band() {
@@ -118,10 +113,12 @@ export class Desk {
   /**
    * Asks the browser to run the context, whatever holds it: a gesture not made yet, or on an iPhone a call or another
    * app that took the sound (`interrupted`, not `suspended`), which is given back only when asked for. Its clock stood
-   * still meanwhile, so what was asked for long ago would all sound now, at once: that is dropped.
+   * still meanwhile, so what was asked for long ago would all sound now, at once: that is dropped. And it stays awake a while.
    */
   private wake() {
-    if (!this.ctx || this.ctx.state === 'running') return;
+    if (!this.ctx) return;
+    this.sleeper.awake();
+    if (this.ctx.state === 'running') return;
     if (performance.now() - this.asked > STALE_MS) this.mixer?.silence();
     void this.ctx.resume?.()?.catch(() => {});
   }
@@ -153,7 +150,8 @@ export class Player {
 
   /** `level()` returns 0 when muted, else the effects volume 0..1. */
   constructor(protected readonly level: () => number) {
-    if (able()) this.ahead();
+    // (nothing is fetched for a browser that makes no sound)
+    if (globalThis.AudioContext) this.ahead();
   }
 
   /** The cues that will surely be asked for, made ready before they are: these, or what nearly every run has. */
