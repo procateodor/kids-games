@@ -91,7 +91,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const who = mood === 'first' ? 'tup' : (last ?? entry).game.landing.host.who;
   const heading = mood === 'go' ? greeting(who, now, locale) : s.titles[mood];
   const lead = mood === 'first' ? s.first(title) : mood === 'back' ? s.back : mood === 'rest' ? s.rest(DEFAULT_PRACTICE_MIN_SCORE)
-    : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? s.new : s.goal(goal.goal - goal.xpToday);
+    : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? (entries.some((e) => e.progress.done > 0) ? s.new : s.soft) : s.goal(goal.goal - goal.xpToday);
   const what = mode === 'level' ? s.level(level, p.total) : p.best > 0 ? s.best(p.best) : s.endless;
   const grew = came.length > 0 && m.grew(came.at(-1)!.name[locale]);
   const { next } = growth;

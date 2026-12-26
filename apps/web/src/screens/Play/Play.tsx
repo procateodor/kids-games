@@ -92,7 +92,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [passed, setPassed] = useState<LeagueRow | null>(null);
   // the stickers the last run won for the album: the first of them on its card (D-255)
   const [stuck, setStuck] = useState<readonly string[]>([]);
-  // the first day of all: the rival waits for the pages that show the league, not told on the card of a first win
+  // the first day of all: what nobody has met yet is not told (a first win earned six pills at once): no rival, no day in
+  // a row, and the day's goal has its own screen as the child leaves
   const [dayOne, setDayOne] = useState(false);
   // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
   const proud = useRef<Omit<DayNews, 'chests'> | null>(waitingNews());
@@ -163,11 +164,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     setStuck(earned.stickers);
     setHeartWon(earned.hearts.gained > 0);
     setHeartSpent(earned.hearts.lost > 0);
-    const climbed = passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
-    setPassed(climbed[0] ?? null);
-    notePassed(climbed);
     const newcomer = data.xp.total + earned.xp.total === earned.xp.today;
     setDayOne(newcomer);
+    // (nor on that day's last screen: „Ai trecut de Lupul Zâmbăreț!” came before anybody had said there is a league)
+    const climbed = newcomer ? [] : passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
+    setPassed(climbed[0] ?? null);
+    notePassed(climbed);
     // the first day of all: the first win reached a goal nobody had told the child of, and its screen stood between them
     // and their second level. That day it waits until they leave the game
     if (earned.xp.dailyGoalReached) firstDay.current = newcomer;
@@ -204,7 +206,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
       ) : (
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought
-        <HudRewards.Provider value={<Rewards summary={summary} passed={passed} locale={locale} onGone={() => setSummary(null)} />}>
+        <HudRewards.Provider value={<Rewards summary={summary} dayOne={dayOne} passed={passed} locale={locale} onGone={() => setSummary(null)} />}>
         <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
         <RunOf.Provider value={several() ? <Suspense fallback={null}><WhosRun locale={locale} /></Suspense> : null}>
@@ -212,7 +214,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <HeartWon.Provider value={heartWon}>
         {/* (no heart left and none won back this time: what brings one, in the words of the page of games) */}
         <HeartHint.Provider value={mode === 'endless' && hearts.hearts === 0 ? GAMES_STRINGS[locale].endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : null}>
-        <RivalPassed.Provider value={stuck[0] ? <Suspense fallback={<StickerSaid ids={stuck} locale={locale} />}><Won id={stuck[0]} still={still}><StickerSaid ids={stuck} locale={locale} /></Won></Suspense> : passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
+        <RivalPassed.Provider value={stuck[0] ? <Suspense fallback={<StickerSaid ids={stuck} locale={locale} />}><Won id={stuck[0]} still={still}><StickerSaid ids={stuck} locale={locale} /></Won></Suspense> : passed?.animal ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <CalmPace.Provider value={calmer ? toCalm : null}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow spent={heartSpent} count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
@@ -263,7 +265,7 @@ function StickerSaid({ ids, locale }: { ids: readonly string[]; locale: Locale }
   return <span data-sticker-won={ids[0]} className="min-w-0">{ids.length > 1 ? w.wonMore(name, ids.length - 1) : w.won(name)}</span>;
 }
 
-function Rewards({ summary, passed, locale, onGone }: { summary: OutcomeSummary | null; passed: LeagueRow | null; locale: Locale; onGone(): void }) {
+function Rewards({ summary, dayOne, passed, locale, onGone }: { summary: OutcomeSummary | null; dayOne: boolean; passed: LeagueRow | null; locale: Locale; onGone(): void }) {
   const s = GAMES_STRINGS[locale].rewards;
   const g = gamificationStrings[locale];
   useEffect(() => {
@@ -275,8 +277,8 @@ function Rewards({ summary, passed, locale, onGone }: { summary: OutcomeSummary 
   if (summary) {
     if (summary.xp.total > 0) chips.push({ key: 'xp', icon: <BoltIcon />, text: s.xp(summary.xp.total), tone: PILL.gold });
     if (summary.stickers.length) chips.push({ key: 'sticker', icon: <Sticker aria-hidden />, text: ALBUM_WORDS[locale].pill, tone: PILL.green });
-    if (summary.streak.extended) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: PILL.orange });
-    if (summary.xp.dailyGoalReached) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: PILL.green });
+    if (summary.streak.extended && !dayOne) chips.push({ key: 'streak', icon: <FlameIcon />, text: s.streak(summary.streak.current), tone: PILL.orange });
+    if (summary.xp.dailyGoalReached && !dayOne) chips.push({ key: 'goal', icon: <TargetIcon />, text: s.goal, tone: PILL.green });
     if (summary.hearts.gained > 0) chips.push({ key: 'heart', icon: <HeartIcon />, text: s.heart, tone: PILL.red });
     if (passed?.animal) chips.push({ key: 'passed', icon: <AnimalFace animal={passed.animal} />, text: s.passed(g.rival[passed.id as RivalId]), tone: PILL.blue });
     for (const q of summary.quests.filter((q) => q.completed)) chips.push({ key: `q-${q.id}`, icon: <ChestArt fit size={22} />, text: s.quest, tone: PILL.blue });
