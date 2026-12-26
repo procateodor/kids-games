@@ -16,6 +16,12 @@ export const chances = (help: number): BoostKind[] => Array<BoostKind>(help).fil
 /** The help the next run would begin with, for the panel of a level lost (kit/Overlays.tsx). */
 export const NextHelp = createContext(0);
 
+/**
+ * The start panel of a game no level of which is won yet shows the friend, the name and the goal alone, and this key, which opens the
+ * rest (D-262): on level 1 of all the games it was a page of 51 to 105 words. Null from the first win on.
+ */
+export const FirstStart = createContext<ReactNode>(null);
+
 /** The hearts left, for the same panel (`HeartsRow`, drawn by the play screen); null where a level costs none. */
 export const HeartsLeft = createContext<ReactNode>(null);
 

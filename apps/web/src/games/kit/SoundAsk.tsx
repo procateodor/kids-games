@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
-import { useSettings } from '@/platform/settings/settingsStore';
+import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { GameSound } from './sound';
 import type { ShellStrings } from './strings';
 
@@ -13,6 +13,8 @@ const KEY = 'h-auto min-h-[44px] max-w-full px-[10px] py-[4px] text-[length:min(
 
 /** Each of the two is a picture first, its word under it (beside it on a phone on its side, which has no height to spare). */
 const BIG = 'min-h-[60px] min-w-[100px] flex-col gap-0 px-[8px] short:min-h-[48px] short:min-w-0 short:flex-row short:gap-[8px] [&_svg]:size-[28px] @max-[300px]:min-w-0 @max-[300px]:grow @max-[300px]:basis-0 dense:min-h-[44px] dense:flex-row dense:gap-[6px] dense:whitespace-nowrap dense:[&_svg]:size-[22px]';
+
+const HOPS: Keyframe[] = [{ scale: 1 }, { scale: 1.25 }, { scale: 1 }];
 
 /**
  * „Vrei sunet?” over START, on a device where nobody has chosen yet (D-217): the sound is off until someone turns it on
@@ -26,12 +28,24 @@ export function SoundAsk({ t }: { t: ShellStrings }) {
   const id = useId();
   const [answer, setAnswer] = useState<'yes' | 'no' | null>(null);
   const muted = useSettings((s) => s.muted);
+  const answered = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const [sound] = useState(() => new GameSound(() => { const s = useSettings.getState(); return s.muted ? 0 : s.sfxVolume; }));
   useEffect(() => () => sound.dispose(), [sound]);
+  // the last time it is asked and START was the answer: the loudspeaker in the bar hops as the run begins, so a child who
+  // cannot read knows where the sound is from now on
+  useEffect(() => {
+    const game = box.current?.closest('[data-game]');
+    return () => {
+      const s = useSettings.getState();
+      if (!s.muted || s.soundAsked < SOUND_ASKS || answered.current) return;
+      game?.querySelector('[data-sound-key]')?.animate?.(HOPS, { duration: 700, iterations: 3, easing: 'ease-in-out' });
+    };
+  }, []);
   const choose = (yes: boolean) => {
     useSettings.getState().set('muted', !yes);
     setAnswer(yes ? 'yes' : 'no');
+    answered.current = true;
     // heard at once, so the child knows what the answer did
     if (yes) { sound.unlock(); sound.win(); }
     // (the key that was pressed goes: the next thing to press is START)
