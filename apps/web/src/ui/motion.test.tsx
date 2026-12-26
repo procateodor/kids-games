@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
-import { Checkbox, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem, flyTo } from '@poiana/ui';
+import { Checkbox, DailyQuestCard, GoalBar, LearningPath, PathNode, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem, flyTo } from '@poiana/ui';
 
 /*
  * The app's micro motion (D-180) in the library: what it must keep whatever the motion does. The bar's fill glides by
@@ -135,6 +135,18 @@ describe('flyTo', () => {
     }
     from.remove();
     to.remove();
+  });
+});
+
+describe('a quest claimed', () => {
+  it('keeps the height of its key where it was claimed, and is as low as its words where it was already (D-276)', () => {
+    const row = (status: 'ready' | 'claimed') => <DailyQuestCard icon={null} title="Adună 3 stele" value={3} max={3} status={status} onClaim={() => {}} claimedLabel="Primit" />;
+    const here = render(row('ready'));
+    here.rerender(row('claimed'));
+    expect(screen.getByText('Primit')).toHaveClass('min-h-(--control-md)');
+    here.unmount();
+    render(row('claimed'));
+    expect(screen.getByText('Primit')).not.toHaveClass('min-h-(--control-md)');
   });
 });
 
