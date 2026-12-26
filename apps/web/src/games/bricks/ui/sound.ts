@@ -4,7 +4,7 @@ import type { PowerKind } from '../engine/types';
 /** A rubber ball in the open air, clay and wood (D-265), a magpie, a kite; the rest is the kit's. */
 export class BricksSound extends GameSound {
   /** A block broken: a flowerpot tapped apart, two crumbs, and a bar, a step up for each one more in a row. */
-  brick(combo: number) { this.cue('gain', (b) => { b.play('pot', { pitch: 1.2, strong: 0.7, long: 0.04 }); b.play('gravel', { delay: 0.03, long: 0.06, gain: 1.1 }); b.play('marimba', { combo, delay: 0.015, strong: 0.5, gain: 0.5, long: 0.12 }); }, { strong: 0.9 }); }
+  brick(combo: number) { this.cue('gain', (b) => { b.play('pot', { pitch: 1.2, strong: 0.7, long: 0.04 }); b.play('gravel', { delay: 0.03, long: 0.06, gain: 1.1 }); b.play('marimba', { combo, delay: 0.015, strong: 0.5, gain: 0.5, long: 0.12 }); }, { strong: 0.6 }); }
   /** A tough one, not yet: the same clay, dull and closed. */
   tough() { this.cue('touch', (b) => { b.play('pot', { pitch: 0.85, strong: 0.2, long: 0.02 }); b.play('pof', { pitch: 1.1, strong: 0.4, gain: 0.8 }); }, { strong: 0.6 }); }
   /** A stone, never: two pebbles, high and hard. */
