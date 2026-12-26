@@ -33,13 +33,13 @@ describe('the settings panel', () => {
   it('leads to the steps for the Home Screen, and says nothing of them where the app is there already', async () => {
     const router = createMemoryRouter([{ path: '/', element: <Settings gear={<button type="button">Setări</button>} startOpen /> }]);
     const { unmount } = await renderWithI18n(<RouterProvider router={router} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Poiana pe ecranul principal' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pe ecranul principal' }));
     await waitFor(() => expect(router.state.location.hash).toBe('#ecran'));
     unmount();
     vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: /standalone/.test(q), media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
     await open();
     await screen.findByRole('button', { name: /Pentru adulți/ });
-    expect(screen.queryByRole('button', { name: 'Poiana pe ecranul principal' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pe ecranul principal' })).toBeNull();
   });
 
   it('what is deleted behind the gate is what the games keep: the levels, the stars, the gems, the saves', () => {

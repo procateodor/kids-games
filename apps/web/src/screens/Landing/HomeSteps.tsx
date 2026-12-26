@@ -7,7 +7,7 @@ import { install, type HomeWay } from '@/platform/offline/homeScreen';
 /** Where a grown-up finds how to put Poiana on the Home Screen: a question on the first page (Questions.tsx). */
 export const HOME_PATH = '/#ecran';
 
-export const HOME_TITLE: Record<Locale, string> = { ro: 'Poiana pe ecranul principal', en: 'Poiana on the Home Screen' };
+export const HOME_TITLE: Record<Locale, string> = { ro: 'Pe ecranul principal', en: 'On the Home Screen' };
 
 const WORDS: Record<Locale, {
   key: string; ask: string; ios: string[]; android: string[]; desktop: string; apart: string;
@@ -44,9 +44,9 @@ export function HomeSteps({ way, locale }: { way: HomeWay; locale: Locale }) {
     <div className="grid gap-3">
       <ol className="grid gap-3">
         {w[way].map((text, i) => (
-          <li key={text} className="flex items-center gap-3">
+          <li key={text} className="flex flex-wrap items-center gap-3">
             <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-info-soft font-extrabold text-info-text [&_svg]:size-5">{SIGNS[way][i] ?? i + 1}</span>
-            <span className="min-w-0">{text}</span>
+            <span className="min-w-[min(100%,9rem)] flex-1">{text}</span>
           </li>
         ))}
       </ol>

@@ -313,6 +313,13 @@ for (const locale of ['ro', 'en'] as const) {
       });
       test('the filters, with some on', async ({ page }) => {
         await threeGamesBegun(page);
+        // the hub whole too, with that row and the day's three games (a first visit has neither)
+        await page.goto('/jocuri/');
+        await expect(page.getByRole('button', { name: /^(Filtre|Filters)/ })).toBeVisible();
+        // (the first badges are given as it opens: their „+20” flies off the gems' counter, over its edge on purpose, and is gone)
+        await page.waitForTimeout(600);
+        await expect(page.locator('[data-slot="stat-pill"] > span.pointer-events-none')).toHaveCount(0);
+        await fits(page);
         await page.goto('/jocuri/?domeniu=logica,matematica');
         await page.getByRole('button', { name: /^(Filtre|Filters)/ }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
@@ -708,9 +715,11 @@ test.describe('a game on a phone whose own text is twice as large', () => {
         return name.top >= box.top && name.bottom <= box.bottom && first.top >= box.top && first.bottom <= box.bottom;
       });
       await expect.poll(seen).toBe(true);
-      await expect.poll(() => page.locator('[data-rest="start"] button').evaluateAll((keys) => Math.min(...keys.map((k) => k.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
-      await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too)
+      const lowest = () => page.locator('[data-rest="start"] button:visible').evaluateAll((keys) => Math.min(...keys.map((k) => k.getBoundingClientRect().height)));
+      await expect.poll(lowest).toBeGreaterThanOrEqual(44);
+      await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card too, with its choosers)
       await expect.poll(seen).toBe(true);
+      await expect.poll(lowest).toBeGreaterThanOrEqual(44);
     });
 
     test(`a level won at ${w}×${h}: the way on is seen without a scroll`, async ({ page }) => {

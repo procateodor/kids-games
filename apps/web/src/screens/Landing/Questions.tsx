@@ -47,7 +47,7 @@ export function Questions() {
   return (
     <section aria-labelledby="asked-title" className="mt-12">
       <h3 id="asked-title" className="mb-4 text-xl max-sm:text-lg">{w.title}</h3>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 [overflow-wrap:anywhere]">
         {w.list.map(([q, a]) => <Question key={q} q={q}>{a}</Question>)}
         {way && <Question ref={home} id={HOME_PATH.slice(2)} q={w.home}><HomeSteps way={way} locale={locale} /></Question>}
       </div>

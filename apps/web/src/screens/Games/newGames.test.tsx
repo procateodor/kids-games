@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GAMES } from '@/games/registry';
@@ -41,7 +41,7 @@ describe('the games not played yet', () => {
     expect(useHub.getState().favourites).toEqual(['livada']);
   });
 
-  it('until three games are begun the page has the first card and the pictures; then the row that orders and filters, and three for the day', () => {
+  it('until three games are begun the page has the first card and the pictures; then the row that orders and filters, and three for the day', async () => {
     const begun = (...ids: string[]) => act(() => useGamificationStore.setState({ data: { ...emptyData(), stats: { ...emptyData().stats, runs: ids.length }, games: Object.fromEntries(ids.map((id) => [id, { levels: { 'u1-1': { stars: 2, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} }])) } }));
     const row = () => screen.queryByRole('button', { name: /^Filtre/ });
     const duoIsLast = () => !!(screen.getByRole('list', { name: 'Toate jocurile' }).compareDocumentPosition(document.querySelector('[data-duo-card]')!) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -51,6 +51,7 @@ describe('the games not played yet', () => {
     // (a third one: all of it is there)
     begun('racheta', 'sarpele', 'livada');
     expect(row()).not.toBeNull();
+    await waitFor(() => expect(document.querySelector('[data-three]')).not.toBeNull());
     expect([duoIsLast(), document.querySelectorAll('[data-new-game]').length]).toEqual([false, GAMES.length - 3]);
     unmount();
     // an address with a filter, or a favourite, has the row from the first day, and it stays when the choice is cleared
