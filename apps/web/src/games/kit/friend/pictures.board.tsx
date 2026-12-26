@@ -448,6 +448,7 @@ const DRAWN: Pictures = {
   'snap.heave': ({ still }) => <><Stick still={still} bends={[0, 13, 13]} times={[0.25, 0.65, 0.9]} /><Go still={still} to={[[10, 34], [10, 47], [10, 47]]} at={[0.25, 0.65, 0.9]}><Tup /></Go></>,
 
   'heroes.best': ({ still }) => <><rect x={18} y={43} width={60} height={18} rx={7} fill={FOOT} /><rect x={18} y={41} width={60} height={18} rx={7} fill={GOLD} /><Spark x={32} y={50} r={6} /><path d="M42 50h28" stroke="#5a3d00" strokeWidth={4} strokeLinecap="round" />{TEAM.map((c, i) => <Show key={c} still={still} from={0.4 + i * 0.07}><Face x={12 + i * 18} y={i % 2 ? 26 : 14} c={c} /></Show>)}<Show still={still} from={0.4} off><Go still={still} to={[[70, 62], [60, 52]]} at={[0, 0.3]}><Finger /></Go></Show></>,
+  'heroes.go': ({ still }) => <>{TEAM.map((c, i) => <Face key={c} x={12 + i * 18} y={i % 2 ? 26 : 14} c={c} />)}<rect x={26} y={41} width={44} height={20} rx={8} fill="#3f8f2f" /><rect x={26} y={39} width={44} height={19} rx={8} fill="#5cb84a" /><path d="M43 43l9 5.5l-9 5.5Z" fill="#fff" stroke="#fff" strokeWidth={2} strokeLinejoin="round" /><Go still={still} to={[[78, 60], [62, 47], [62, 47]]} at={[0, 0.4, 0.9]}><Finger /></Go></>,
   'heroes.spark': ({ still }) => <>{TEAM.slice(0, 3).map((c, i) => <Face key={c} x={20 + i * 28} y={44} c={c} glow={i === 1} />)}<Ring still={still} x={48} y={44} r={15} /><Go still={still} to={[[66, 56], [52, 44], [52, 44]]} at={[0, 0.35, 0.9]}><Finger /></Go><Show still={still} from={0.45}><Spark x={48} y={15} r={12} /></Show></>,
 };
 

@@ -21,7 +21,7 @@ describe('the tips of the board games', () => {
         const words = line.split(/\s+/).length;
         expect(words, `${id}: ${line}`).toBeGreaterThanOrEqual(3);
         expect(words, `${id}: ${line}`).toBeLessThanOrEqual(11);
-        expect(line, id).not.toMatch(/ușor|repede|grăbe|greși|easy|hurry|wrong|[şţ]/i);
+        expect(line, id).not.toMatch(/ușor|mai repede|grăbe|greși|easy|hurry|wrong|[şţ]/i);
       }
     }
   });

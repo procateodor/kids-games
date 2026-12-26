@@ -29,7 +29,7 @@ async function runs(g: string): Promise<Array<{ s: any; step(): readonly any[] }
     return LEVELS.filter((_, i) => i % 6 === 0).map((l) => { const s = level(l.id); return { s, step: () => tick(s) }; });
   }
   const [game, config, levels, bot] = await Promise.all([
-    import(`../../${g}/engine/game.ts`), import(`../../${g}/engine/config.ts`), import(`../../${g}/engine/levels.ts`), import(`../../${g}/engine/bot.ts`)]) as any[];
+    import(`../../${g}/engine/game.ts`), (g === 'snap' ? import('../../snap/engine/game') : import(`../../${g}/engine/config.ts`)), import(`../../${g}/engine/levels.ts`), import(`../../${g}/engine/bot.ts`)]) as any[];
   const mind = bot.newMind?.();
   return levels.LEVELS.filter((_: unknown, i: number) => i % 5 === 0).map((def: any) => {
     const s = g === 'quiz' ? null : game.createGame(g === 'heroes' ? config.configFromLevel(def) : config.configFromLevel(def, 7));

@@ -68,7 +68,7 @@ export const TIPS_BOARD: Tips = {
   'care.sponge': 'Întâi buretele: freacă bine petele.',
   'care.shower': 'Unde e spumă, clătește cu dușul.',
   'care.towel': 'E ud: șterge-l cu prosopul.',
-  'care.rub': { touch: 'Plimbă degetul înainte și înapoi peste pată.', keys: 'Ține apăsat Spațiu până pleacă pata.' },
+  'care.rub': { touch: 'Plimbă degetul înainte și înapoi pe locul aprins.', keys: 'Ține apăsat Spațiu până când locul e curat.' },
   'care.food': 'Uită-te în norișor: asta îi e poftă să mănânce.',
 
   /* Câte sunt? */
@@ -110,5 +110,6 @@ export const TIPS_BOARD: Tips = {
 
   /* Eroii */
   'heroes.best': { touch: 'Atinge „Cea mai bună echipă”: așază ea eroii.', keys: 'Apasă B: așază ea cea mai bună echipă.' },
+  'heroes.go': 'Echipa e așezată bine. Apasă „Hai!”',
   'heroes.spark': { touch: 'Atinge portretul care strălucește: aprinde scânteia!', keys: 'Apasă Spațiu când strălucește un portret.' },
 };

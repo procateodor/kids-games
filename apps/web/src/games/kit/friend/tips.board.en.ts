@@ -56,7 +56,7 @@ export const TIPS_BOARD: Tips = {
   'care.sponge': 'The sponge comes first: rub the spots well.',
   'care.shower': 'Where there is foam, rinse with the shower.',
   'care.towel': 'All wet: dry it with the towel.',
-  'care.rub': { touch: 'Move your finger to and fro over the spot.', keys: 'Keep Space down until the spot is gone.' },
+  'care.rub': { touch: 'Rub to and fro with your finger on the lit spot.', keys: 'Keep Space down until the lit spot is clean.' },
   'care.food': 'Look in the little cloud: that is what it wants.',
 
   'howmany.tap': { touch: 'Tap each thing once and count with me.', keys: 'Choose each thing once and count with me.' },
@@ -93,5 +93,6 @@ export const TIPS_BOARD: Tips = {
   'snap.heave': 'Pull together with your friend: heave-ho!',
 
   'heroes.best': { touch: 'Tap “Best team”: it places the heroes for you.', keys: 'Press B: it places the best team for you.' },
+  'heroes.go': 'The team is well placed. Press “Go!”',
   'heroes.spark': { touch: 'Tap the portrait that glows to set off its spark!', keys: 'Press Space when a portrait glows.' },
 };
