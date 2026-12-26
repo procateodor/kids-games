@@ -419,6 +419,15 @@
 @utility animate-float-out { animation: float-out 100ms ease-out forwards; }
 
 /*
+ * The press of what is pressed but is no slab: a link in a line of text, a row, a whole card (D-276). It gives a little
+ * under the finger, as a slab key sinks, and comes back; a slab key keeps `pressable`.
+ */
+@utility tap {
+  transition: scale 90ms var(--ease-press), background-color 150ms var(--ease-out), opacity 150ms var(--ease-out);
+  &:is(:active, [data-pressed='true']) { scale: 0.97; }
+}
+
+/*
  * A page's sections arriving (D-180): its children rise one after another, 50 ms apart (the fifth and later with the
  * fourth, so the last is in place within half a second). Played only as they first appear: an animation runs when the
  * element is made, never on a scroll or a re-render. With motion off the app stills it (global.css), and a page that

@@ -58,11 +58,11 @@ export function Questions() {
 function Question({ q, id, ref, children }: { q: string; id?: string; ref?: React.Ref<HTMLDetailsElement>; children: ReactNode }) {
   return (
     <details ref={ref} id={id} className="group slab-border rounded-2xl bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 font-extrabold text-heading outline-offset-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 font-extrabold text-heading tap outline-offset-2 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">{q}</span>
-        <ChevronDown aria-hidden className="size-6 shrink-0 text-muted-foreground group-open:rotate-180" />
+        <ChevronDown aria-hidden className="size-6 shrink-0 text-muted-foreground transition-[rotate] duration-200 ease-(--ease-out) group-open:rotate-180" />
       </summary>
-      <div className="px-4 pb-4 text-muted-foreground">{children}</div>
+      <div className="px-4 pb-4 text-muted-foreground group-open:animate-float-in">{children}</div>
     </details>
   );
 }

@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { Checkbox as CheckboxPrimitive } from 'radix-ui';
-import { motion, useReducedMotionConfig } from 'motion/react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
+import { Tick, TickStroke, useHere } from './tick';
 import { ControlRow } from './control-row';
 import { useFieldControl } from './field';
 
@@ -47,7 +47,7 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(funct
   const base = React.useId();
   const descriptionId = description ? `${base}-description` : undefined;
   const field = useFieldControl({ id, disabled, required, invalid, 'aria-describedby': [describedBy, descriptionId].filter(Boolean).join(' ') || undefined });
-  const reduce = useReducedMotionConfig();
+  const here = useHere();
   const box = (
     <CheckboxPrimitive.Root
       ref={ref}
@@ -62,19 +62,20 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(funct
       {...props}
     >
       <CheckboxPrimitive.Indicator asChild>
-        <motion.span
-          initial={reduce ? false : { scale: 0.4, rotate: -12 }}
+        <Tick
+          here={here}
+          from={{ scale: 0.4, rotate: -12 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 600, damping: 18 }}
           className="flex items-center justify-center text-white group-disabled/box:text-disabled-foreground"
         >
           <svg viewBox="0 0 24 24" aria-hidden className={cn('group-data-[state=indeterminate]/box:hidden', size === 'lg' ? 'size-6' : 'size-5')} fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
-            <motion.path d="M5 12.5 9.8 17 19 7" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1], delay: 0.04 }} />
+            <TickStroke here={here} />
           </svg>
           <svg viewBox="0 0 24 24" aria-hidden className={cn('hidden group-data-[state=indeterminate]/box:block', size === 'lg' ? 'size-6' : 'size-5')} fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round">
             <path d="M6 12h12" />
           </svg>
-        </motion.span>
+        </Tick>
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

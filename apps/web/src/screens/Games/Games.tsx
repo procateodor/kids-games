@@ -207,7 +207,7 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
   const title = game.title[locale];
   return (
     <article data-new-game={game.id}
-      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:active]:translate-y-0.5')}>
+      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:is(:active,[data-pressed=true])]:translate-y-0.5')}>
       {/* (over the whole card, under the bookmark) */}
       <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
@@ -300,7 +300,7 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
         <rect x="-24" y="0" width="24" height="2" fill={`url(#${id}-l)`} />
         <rect x="58" y="52" width="2" height="24" fill={`url(#${id}-r)`} />
       </svg>
-      <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 active:[&_[data-mark]]:scale-85')}>
+      <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 group-active/heart:[&_[data-mark]]:scale-85')}>
         <svg aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
           <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" data-tab="" style={{ fill: 'var(--tab)' }} />
         </svg>
@@ -347,7 +347,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
     // finger gets no hover, so nothing moves under it (Tailwind's `hover:` is for devices that can hover). It always
     // has a translate (0 at rest): going from none to one made the browser lay the page out again each time a card
     // passed under a still mouse during a scroll
-    <article className={cn('group/card slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5')}>
+    <article className={cn('group/card slab-border relative grid gap-3 rounded-2xl bg-card p-4 sm:px-5', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[>a:is(:active,[data-pressed=true])]:translate-y-0.5')}>
       {/* (over the whole card, under the bookmark: children press the picture first, and it did nothing) */}
       <Link to={href} aria-label={next ? title : `${cta} ${title}`} data-pad-start={next ? undefined : ''} onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
@@ -378,7 +378,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
         </ul>
         {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
         {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}><Play aria-hidden />{cta}</Link></Button>
-          : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>}
+          : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:is(:active,[data-pressed=true])]/card:translate-y-(--depth) group-has-[[data-pad-start]:is(:active,[data-pressed=true])]/card:shadow-none')}>{cta}<ArrowRight /></span>}
       </div>
     </article>
   );

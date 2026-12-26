@@ -17,7 +17,7 @@ export function ToMe({ locale }: { locale: Locale }) {
   const words = WORDS[locale];
   return (
     <Link to={PROFILE_PATH} data-to-me="" aria-label={name ? `${words.mine}: ${name}` : undefined}
-      className="inline-flex min-h-14 max-w-full items-center gap-2 rounded-2xl border-2 border-border bg-card py-1 pr-4 pl-2 text-small leading-tight font-extrabold text-heading hover:bg-muted">
+      className="inline-flex min-h-14 max-w-full items-center gap-2 rounded-2xl border-2 border-border bg-card py-1 pr-4 pl-2 text-small leading-tight font-extrabold text-heading tap hover:bg-muted">
       <MyFace size={40} />
       <span className="min-w-0 [overflow-wrap:anywhere]">{name ?? words.invite}</span>
     </Link>
@@ -28,7 +28,7 @@ export function ToMe({ locale }: { locale: Locale }) {
 export function YourRow({ you, locale, medal }: { you: string; locale: Locale; medal?: ReactNode }) {
   const name = useMyName(locale);
   return (
-    <Link to={PROFILE_PATH} className="relative grid min-h-11 content-center after:absolute after:inset-y-0 after:right-0 after:-left-16">
+    <Link to={PROFILE_PATH} className="tap relative grid min-h-11 content-center after:absolute after:inset-y-0 after:right-0 after:-left-16">
       <span className="flex items-center gap-1.5">{you}{medal}</span>
       {name && <span className="text-small font-bold">{name}</span>}
     </Link>

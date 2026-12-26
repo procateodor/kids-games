@@ -176,3 +176,14 @@ describe('a finger on a key (D-273)', () => {
     expect(sign()).toBe(false);
   });
 });
+
+describe('every press answers a finger as it answers a mouse (D-276)', () => {
+  // `active:` knows both (design/ui.css); a rule written out by hand, `has-[button:active]`, knew only the mouse, and the
+  // hub's cards stood dead under a finger
+  it('no class asks for `:active` alone', () => {
+    const files = { ...import.meta.glob<string>('../**/*.tsx', { query: '?raw', import: 'default', eager: true }), ...import.meta.glob<string>('../../../../packages/ui/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) };
+    expect(Object.keys(files).length).toBeGreaterThan(200);
+    const alone = Object.entries(files).filter(([name]) => !name.includes('.test.')).flatMap(([name, text]) => [...text.matchAll(/(?:has-)?\[[^\s\]]*:active(?!,\[data-pressed)[^\s]*/g)].map((m) => `${name}: ${m[0]}`));
+    expect(alone).toEqual([]);
+  });
+});

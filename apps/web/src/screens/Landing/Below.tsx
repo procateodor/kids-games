@@ -346,7 +346,7 @@ function Grownups() {
 function MoreChildren() {
   const { more } = WHO_WORDS[useSettings((s) => s.locale)];
   return (
-    <Link to={CONT_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 transition-colors hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
+    <Link to={CONT_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 tap hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
       <span aria-hidden className="flex shrink-0 items-end max-[19rem]:hidden">
         <Character who="oac" size={52} motion={false} shadow={false} />
         <Character who="mimi" size={60} motion={false} shadow={false} className="-ml-3 max-sm:hidden" />

@@ -40,12 +40,22 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
   const sound = useAppSound();
   const gone = useRef(onGone);
   useEffect(() => { gone.current = onGone; });
+  /** A press ends it: the page is the child's at once, and what is drawn over it lifts (it was cut off in one frame). */
+  const stop = useRef<() => void>(() => {});
   // (told as it begins: a page left in the middle of it does not tell it again)
   useEffect(() => { tellWon(won.map((x) => x.m)); }, [won]);
   useEffect(() => {
     let over = false;
     const end = () => { if (!over) { over = true; gone.current(); } };
-    const onKey = (e: KeyboardEvent) => { if (['Enter', ' ', 'Escape'].includes(e.key)) e.preventDefault(); end(); };
+    stop.current = () => {
+      if (still || !scope.current) { end(); return; }
+      if (over) return;
+      over = true;
+      window.removeEventListener('keydown', onKey, true);
+      scope.current.style.pointerEvents = 'none';
+      void animate(scope.current, { opacity: 0 }, { duration: 0.15, ease: 'easeOut' }).then(() => gone.current());
+    };
+    const onKey = (e: KeyboardEvent) => { if (['Enter', ' ', 'Escape'].includes(e.key)) e.preventDefault(); stop.current(); };
     window.addEventListener('keydown', onKey, true);
     const late = still ? window.setTimeout(end, STILL) : 0;
     const wait = (s: number) => new Promise((r) => window.setTimeout(r, s * 1000));
@@ -71,6 +81,8 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
         // (nothing ends the flight now, so its landing can be asked for here)
         sound.land(FLY);
         await animate(star, { x: b.left + b.width / 2 - a.left - a.width / 2, y: b.top + b.height / 2 - a.top - a.height / 2, scale: Math.max(0.16, Math.min(b.width, b.height, 88) / a.width), opacity: [1, 1, 0.4] }, { duration: FLY, ease: [0.5, 0, 0.75, 0.4] });
+        // (its place takes it, as a counter takes its gems)
+        if (!over) home.animate?.([{ scale: 1 }, { scale: 1.15 }, { scale: 0.96 }, { scale: 1 }], { duration: 360, easing: 'ease-out' });
       } else await animate(star, { scale: 0.6, opacity: 0 }, { duration: 0.25 });
       end();
     };
@@ -83,7 +95,7 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
   const seen = still ? {} : { initial: { opacity: 0, y: 8 }, animate: turned ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 } };
   return createPortal(
     // (what it says is said by the page, News.tsx; the press that ends it goes no further)
-    <div ref={scope} data-ui aria-hidden data-moment={best.m.id} onClick={onGone} className="fixed inset-0 z-50 cursor-pointer touch-manipulation overflow-hidden bg-transparent! select-none">
+    <div ref={scope} data-ui aria-hidden data-moment={best.m.id} onClick={() => stop.current()} className="fixed inset-0 z-50 cursor-pointer touch-manipulation overflow-hidden bg-transparent! select-none">
       <motion.div data-fades="" initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="pointer-events-none absolute inset-0 bg-overlay" />
       {/* (what is drawn never takes a press, the layer does: a part in the middle of its own animation may keep the old rule
           when the layer lets go, and the flying medal then caught the press meant for the key under it) */}

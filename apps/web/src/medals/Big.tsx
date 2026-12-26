@@ -76,7 +76,8 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
           {way && <Button asChild size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" data-go={m.id}><Link to={way.to}><Play aria-hidden className="fill-current" />{way.game ? w.play(way.game.title[locale]) : w.album}</Link></Button>}
           {m.made && <Button size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" variant={way ? 'quiet' : 'secondary'} data-wear="" aria-pressed={on} onClick={() => { wear(m.id); if (!on) sound.wear(); }}>{on ? w.takeOff : w.wear}</Button>}
         </DialogFooter>
-        {on && <p role="status" className="-mt-2 text-center text-small font-bold text-muted-foreground">{w.worn}</p>}
+        {/* (its line is kept free: as it came the whole card grew, and the key went from under the finger) */}
+        {m.made && <p role="status" className="-mt-2 min-h-lh text-center text-small font-bold text-muted-foreground">{on && w.worn}</p>}
         {voice.can && (
           <button type="button" data-say="" aria-label={`${w.say}: ${line}`} onClick={() => voice.say(line)}
             className="absolute top-3 left-3 grid size-11 cursor-pointer place-items-center rounded-full bg-blue-500 text-white transition-transform active:scale-95 [&_svg]:size-6"><Volume2 aria-hidden strokeWidth={3} /></button>
