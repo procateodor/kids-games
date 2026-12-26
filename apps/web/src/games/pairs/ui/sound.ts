@@ -33,7 +33,7 @@ export class PairsSound extends GameSound {
   /** Then they go, one past the other: two long strokes on the wood. */
   trade() { this.cue('touch', (b) => { b.play('whoosh', { hz: 480, to: 1.5, delay: 0.08, long: 0.42 }); b.play('cloth', { hz: 700, to: 1.3, delay: 0.08, long: 0.42, gain: 0.4 }); b.play('whoosh', { hz: 700, to: 0.7, delay: 0.32, long: 0.42, gain: 0.8 }); b.play('pof', { delay: 0.8, pitch: 1.5, strong: 0.3, gain: 0.7 }); }, { strong: 0.6 }); }
   /** The lantern is lit, once its pair is found: a match, and a chord that opens. */
-  light() { this.cue('event', (b) => { b.play('spray', { hz: 1500, long: 0.12, gain: 1 }); [-5, -2, 2].forEach((step, i) => b.play('harp', { step, delay: 0.1 + i * 0.13, strong: 0.45, gain: 1 })); }, { strong: 0.4, delay: this.lies + 0.25 }); }
+  light() { this.cue('event', (b) => { b.play('spray', { hz: 1300, long: 0.12, gain: 0.8 }); [-5, -2, 2].forEach((step, i) => b.play('harp', { step, delay: 0.1 + i * 0.13, strong: 0.45, gain: 1 })); }, { strong: 0.4, delay: this.lies + 0.25 }); }
   /** The party table is laid: a skipping line, and two hands. */
   party() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.5 }); ([[0, 0.014], [2, 0.16], [3, 0.24], [2, 0.4], [5, 0.48]] as const).forEach(([step, delay], i) => b.play('kalimba', { step, delay, strong: i % 2 ? 0.4 : 0.6 })); for (const delay of [0.16, 0.4]) b.play('clap', { delay, strong: 0.5, gain: 0.7 }); }, { strong: 0.6 }); }
   /** Endless: the table is cleared, a moment after its last pair. */
