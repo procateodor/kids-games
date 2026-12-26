@@ -10,7 +10,7 @@ export class SnakeSound extends GameSound {
   /** A small stone set down, and it shines. */
   gem() { this.cue('gain', (b) => { b.play('clack', { pitch: 1.1, strong: 0.9, gain: 2.6 }); b.play('bell', { step: 5, delay: 0.03, strong: 0.5, gain: 0.8, long: 0.3 }); }, { strong: 0.8 }); }
   /** A bad mushroom: a rubbery „blup” among the leaves, and mm-mm. */
-  poison() { this.cue('soft', (b) => { b.play('pop', { pitch: 0.8, strong: 0.6 }); b.play('rustle', { pitch: 0.8, long: 0.12, strong: 0.8, gain: 2.4 }); b.play('nope', { delay: 0.05 }); }, { strong: 0.9 }); }
+  poison() { this.cue('soft', (b) => { b.play('pop', { pitch: 0.8, strong: 0.6 }); b.play('rustle', { long: 0.08, strong: 0.8, gain: 2.4 }); b.play('nope', { delay: 0.03 }); }, { strong: 0.9 }); }
   /** A ring closed: a swish all the way round, tines on the way, seeds as it closes. */
   ring() { this.cue('event', (b) => { b.play('whoosh', { hz: 600, to: 2.6, long: 0.36, gain: 1.3 }); b.tune('kalimba', [0, 1, 2, 3], { every: 0.085, strong: 0.5 }); b.play('shaker', { delay: 0.34, strong: 0.7 }); }, { strong: 0.6 }); }
   /** The apples' dance: one bar of a round on the strings, the hand drum under it, apples knocking between. */
@@ -28,7 +28,7 @@ export class SnakeSound extends GameSound {
     this.cue('event', (b) => { b.play('power'); b.play('squeak', { hz: 620, to: 0.67, long: 0.12, delay: 0.24, strong: 0.3 }); });
   }
   /** The nose in the hedge, and let off this once. */
-  bump() { this.cue('bump', (b) => { b.play('rustle', { pitch: 0.7, long: 0.12, strong: 0.5 }); b.play('pof', { pitch: 1.1, strong: 0.9, gain: 1.6 }); }, { strong: 0.2 }); }
+  bump() { this.cue('bump', (b) => { b.play('rustle', { pitch: 0.85, long: 0.12, strong: 0.5 }); b.play('pof', { pitch: 1.1, strong: 0.9, gain: 1.6 }); }, { strong: 0.2 }); }
   /** Into a hollow log, and out at its other end: a drop, and the same a fifth higher. */
   portal() { this.cue('event', (b) => { for (const [delay, up] of [[0, 1], [0.13, 1.5]] as const) { b.play('pop', { hz: 392 * up, delay, strong: 0.6 }); b.play('knock', { hz: 392 * up, delay: delay + 0.004, strong: 0.2, gain: 0.5 }); } }, { strong: 0.1 }); }
   /** Head first into the hedge: leaves and twigs, and it sits down. */
