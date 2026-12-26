@@ -72,7 +72,7 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
   cartitele: { row: 'maxCombo', marks: { calm: [660, 910, 1140, 1360], classic: [990, 1300, 1580, 1880], turbo: [1340, 1690, 2120, 2510] } },
   culesul: {
     both: 'own', marks: { calm: [710, 920, 1120, 1290], classic: [1320, 1810, 2310, 2840], turbo: [1790, 2460, 3160, 3970] },
-    atOnce: { calm: [350, 650, 950, 1250], classic: [600, 1200, 1900, 2700], turbo: [600, 1200, 2000, 2900] },
+    atOnce: { calm: [250, 500, 850, 1250], classic: [450, 1000, 1700, 2500], turbo: [450, 1000, 1750, 2700] },
   },
   perechile: {
     acts: { of: 9, from: ['turns'], rest: (run) => (run.picked as unknown[]).length === 0 }, opens: 'foundAll', own: true, row: 'maxCombo',
