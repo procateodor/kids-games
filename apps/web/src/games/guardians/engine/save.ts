@@ -127,15 +127,5 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
 /** What the next tier of a part costs (null: it has them all). */
 export const partPrice = (save: Save, part: PartId): number | null => (save.parts[part] >= MAX_TIER ? null : PART_PRICES[save.parts[part]]!);
 
-/** The save with a part one tier up, paid for; null when it cannot be bought (no tier left, or not enough raindrops). */
 /** Whether the raindrops kept would pay for a part now: what the hangar's key and card show with a small sign. */
 export const partWaits = (save: Save): boolean => PART_IDS.some((id) => (partPrice(save, id) ?? Infinity) <= save.drops);
-export function buyPart(save: Save, part: PartId): Save | null {
-  const price = partPrice(save, part);
-  if (price === null || save.drops < price) return null;
-  return { ...save, drops: save.drops - price, parts: { ...save.parts, [part]: save.parts[part] + 1 } };
-}
-
-/** The rocket and the pilot in use, changed only to ones that are open. */
-export const pickRocket = (save: Save, id: RocketId): Save => (rocketOpen(save, id) ? { ...save, rocket: id } : save);
-export const pickPilot = (save: Save, id: PilotId): Save => (pilotOpen(save, id) ? { ...save, pilot: id } : save);

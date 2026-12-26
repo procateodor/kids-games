@@ -9,7 +9,7 @@ import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { ReadIntro, useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { STEP_MS, ask, peek, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
@@ -344,7 +344,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
           goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}

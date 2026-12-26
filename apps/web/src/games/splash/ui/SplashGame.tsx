@@ -10,7 +10,8 @@ import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameSta
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
-import { LOOK, Sign } from '../../kit/signs';
+import { LOOK } from '../../kit/powerLook';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { configForEndless, configFromLevel, endlessLoadout, type Shape } from '../engine/config';
 import { PLACE_KINDS, SKILLS } from '../engine/data';

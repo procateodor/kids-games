@@ -10,7 +10,7 @@ import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, act, createGame, dropInto, heldThing, hover, lift, moveCursor, multiplier, pickBin, pointed, putDown, rightBin, setCols, thingById, tick } from '../engine/game';
@@ -281,7 +281,7 @@ export function TidyGame(props: TidyGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={who}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={who}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.total) },
             ...(level.rounds.length > 1 ? [{ icon: <Sign icon={Tags} of="news" />, text: t.rounds(level.rounds.length) }] : []),

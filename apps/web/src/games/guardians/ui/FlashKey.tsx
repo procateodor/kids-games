@@ -1,7 +1,7 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
-import { KeyCount } from '../../kit/signs';
+import { KeyCount } from '../../kit/KeyCount';
 import { KEYS_AT, OVER_KEY, PAD_KEY } from '../../kit/TouchPad';
 
 /**

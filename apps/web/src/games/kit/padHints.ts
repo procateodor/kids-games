@@ -28,7 +28,7 @@ export const PAD_HINTS: Readonly<Record<string, Line>> = {
   camara: { ro: 'Crucea alege lucrul, apoi borcanul. {a} ridică și dă drumul, {b} lasă jos.', en: 'The D-pad picks the thing, then the jar. {a} lifts and lets go, {b} puts down.' },
   istetii: { ro: 'Crucea alege răspunsul, {a} îl apasă.', en: 'The D-pad picks, {a} answers.' },
   paznicii: { ro: 'Stick-ul sau crucea mișcă racheta. Razele pornesc singure. {a}: sclipirea soarelui. {s}: pauză.', en: 'The stick or the D-pad moves the rocket. The beams fire by themselves. {a}: the sun flash. {s}: pause.' },
-  turnirul: { ro: 'Crucea alege mișcarea, {a} o face. {s}: pauză.', en: 'The D-pad picks a move, {a} makes it. {s}: pause.' },
+  turnirul: { ro: 'Crucea alege, {a} face mișcarea. {s}: pauză.', en: 'The D-pad picks, {a} plays it. {s}: pause.' },
   stropii: { ro: 'Stick-ul sau crucea te duce prin cameră. Stai pe loc și stropești. {a} alege abilitatea. {s}: pauză.', en: 'The stick or the D-pad walks you about. Stand still and you spray. {a} chooses a skill. {s}: pause.' },
   eroii: { ro: 'Crucea și {a} așază echipa, {b}: cea mai bună echipă. În meci, {a} aprinde scânteia.', en: 'The D-pad and {a} place the team, {b}: best team. In the match, {a} releases a special.' },
   catesunt: { ro: 'Crucea mută cercul, {a} alege, {b} ia înapoi. {s}: pauză.', en: 'The D-pad moves the ring, {a} chooses, {b} takes back. {s}: pause.' },

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Timer, TriangleAlert } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { SPACE, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { GameIntro } from '../../kit/GameIntro';
+import { SPACE, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';

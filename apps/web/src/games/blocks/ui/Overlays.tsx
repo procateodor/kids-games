@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Grid3x3, Sprout } from 'lucide-react';
 import { TargetIcon, TrophyIcon } from '@poiana/ui';
-import { ARROWS, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { GameIntro } from '../../kit/GameIntro';
+import { ARROWS, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { BoostOffer } from '../../kit/BoostShop';
 import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';

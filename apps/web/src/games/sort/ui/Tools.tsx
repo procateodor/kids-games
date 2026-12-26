@@ -2,7 +2,7 @@ import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { BIG_SCREEN } from '../../kit/screen';
-import { KeyCount } from '../../kit/signs';
+import { KeyCount } from '../../kit/KeyCount';
 import type { SortStrings } from '../strings';
 
 interface ToolsProps {

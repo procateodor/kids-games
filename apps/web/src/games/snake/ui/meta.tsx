@@ -1,5 +1,6 @@
 import { Ghost, Scissors, Sparkles } from 'lucide-react';
-import { LOOK, POWER, type PowerUi } from '../../kit/signs';
+import { LOOK } from '../../kit/powerLook';
+import { POWER, type PowerUi } from '../../kit/powers';
 import type { PowerKind } from '../engine/types';
 
 /** Each power-up's icon and colour in the HUD (the board draws the same colours: render/palette.ts). */

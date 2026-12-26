@@ -4,7 +4,8 @@ import { SOUND_ASKS, defaultSettings, useSettings } from '@/platform/settings/se
 import { FirstKeys } from './firstKeys';
 import { Hud } from './Hud';
 import { KnowsSteering } from './help';
-import { GameIntro, PauseMenu } from './Overlays';
+import { GameIntro } from './GameIntro';
+import { PauseMenu } from './Overlays';
 import { RESULT_DELAY_MS, resultAfter } from './run';
 import { SoundAsk } from './SoundAsk';
 import { SHELL_STRINGS } from './strings';

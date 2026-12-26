@@ -9,7 +9,7 @@ import { useGameSound } from '../../kit/run';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, addOne, cardsOpen, createGame, current, done, pickCard, pickSide, putIn, takeBack, tapThing, tellTotal, tick } from '../engine/game';
@@ -291,7 +291,7 @@ export function HowManyGame(props: HowManyGameProps) {
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.tasks, level.lo, level.hi) },
             { icon: <Sign icon={Hourglass} of="time" />, text: t.noClock },

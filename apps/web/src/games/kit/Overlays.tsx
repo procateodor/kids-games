@@ -4,7 +4,6 @@ import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
-import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { FirstStart, KnowsSteering, RunOf, endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
@@ -13,7 +12,6 @@ import type * as Results from './Results';
 import { focusBoard } from './run';
 import { BIG_SCREEN } from './screen';
 import type { SoundAsk } from './SoundAsk';
-import type { PowerLook } from './signs';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { RulesKept } from './types';
@@ -164,8 +162,8 @@ export function Panel({ labelledBy, describedBy, children, wide = false, sudden 
         // on a screen wider than tall and under 820 px tall a start panel is as wide as on a phone on its side, for its
         // two columns)
         className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 text-pretty [scrollbar-width:thin]', MORE, BIG_SCREEN,
-          wide === 'shop' ? 'max-w-2xl short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
-            : wide ? 'max-w-lg short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
+          wide === 'shop' ? 'max-w-2xl short:max-w-3xl wide:max-w-3xl'
+            : wide ? 'max-w-lg short:max-w-3xl wide:max-w-3xl'
               : 'max-w-md short:max-w-lg')}>
         {children}
       </motion.div>
@@ -231,7 +229,7 @@ export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
  * column's edge stands at the top of the second, where there is room. With the text much enlarged (`dense:`) there is one
  * column, and the name and the goal come first in it, before a chooser of the runner's or the like.
  */
-const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
+const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 wide:grid-cols-2 wide:items-start',
   'short:block short:columns-2 short:dense:flex short:dense:flex-col short:dense:items-stretch! short:gap-3 short:dense:gap-0 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
 /**
  * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
@@ -239,8 +237,8 @@ const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 [@
  * showed two and a half of them beside a column that was empty, and scrolled for the rest.)
  */
 const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2',
-  '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:block [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:columns-2 [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:gap-3',
-  '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*]:break-inside-avoid [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*+*]:mt-3');
+  'wide:[&>:first-child]:block wide:[&>:first-child]:columns-2 wide:[&>:first-child]:gap-3',
+  'wide:[&>:first-child>*]:break-inside-avoid wide:[&>:first-child>*+*]:mt-3');
 
 /**
  * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
@@ -418,56 +416,6 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
   );
 }
 
-export interface GameIntroProps {
-  t: ShellStrings;
-  /** The small line over the name: the unit and the level, or the mode. */
-  eyebrow: ReactNode;
-  /** A challenge's badge beside it. */
-  badge?: string;
-  title: string;
-  /** What to do, a line each with its sign. */
-  goals: IntroLine[];
-  /** What is new in this level. */
-  tip?: string;
-  /** What each star asks (adventure). */
-  stars?: string[];
-  coarse: boolean;
-  /** How to steer: by touch, by keys, and the keys' caps in groups. */
-  controls: { touch: string; keys: string; caps: readonly KeyCaps[] };
-  /** The friend who greets: Țup, unless the game is another friend's. */
-  who?: CharacterId;
-  /** Endless: the boosts the run offers, shown as the shop over the keys (D-174) when the play screen opens one. */
-  boosts?: readonly BoostOffer[];
-  onStart(): void;
-  onExit(): void;
-}
-
-/**
- * Before the start (redrawn in D-132): Țup beside the level's name, then the goal as one clear line with its own sign,
- * the three stars one line each (a star, then what it asks), a hint if the level has one, in endless the shop of
- * boosts (D-174), how to steer in one quiet line, and START.
- */
-export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, boosts, onStart, onExit }: GameIntroProps) {
-  const id = useId();
-  const start = useShopStart(boosts, onStart);
-  const shop = useContext(ShopGame) !== null && !!boosts?.length;
-  return (
-    <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
-      {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
-        <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
-        <GoalTile id={`${id}goal`} lines={goals} />
-        {tip && <IntroTip>{tip}</IntroTip>}
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
-        {stars && <StarRows title={t.starsTitle} lines={stars} />}
-        {shop && <BoostShop t={t} offers={boosts!} />}
-        <KeysHint coarse={coarse} {...controls} />
-      </div>
-    </IntroFrame>
-  );
-}
-
 /* ---------------- paused ---------------- */
 
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
@@ -550,22 +498,6 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 }
 
 /* ---------------- the end of a run ---------------- */
-
-/** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
-export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
-
-/**
- * One number of a result: its name on a band over the value, as the tiles of a level won, in the quiet form of the same
- * colours (a plain grey tile beside those read as a reproach, D-269).
- */
-export function Stat({ label, value, icon, look }: { label: string; value: ReactNode; icon?: ReactNode; look: PowerLook }) {
-  return (
-    <div className={cn('overflow-hidden rounded-2xl border-2 border-current/35 bg-card [@media(max-height:340px)]:flex [@media(max-height:340px)]:items-stretch', look.text)}>
-      <dt className={cn('px-1 py-1 text-caption font-black tracking-[0.06em] uppercase max-sm:py-0.5 short:py-0.5 max-[379px]:tracking-normal [@media(max-height:340px)]:grid [@media(max-height:340px)]:place-items-center [@media(max-height:340px)]:px-2', look.soft)}>{label}</dt>
-      <dd className="flex grow items-center justify-center gap-1.5 px-2 py-2 text-h2 font-black text-heading tabular-nums max-sm:py-1 max-sm:text-h3 short:py-1 short:text-h3 [&_svg]:size-6 [&_svg]:shrink-0 max-sm:[&_svg]:size-5">{icon}{value}</dd>
-    </div>
-  );
-}
 
 export interface ResultWonProps {
   t: ShellStrings;

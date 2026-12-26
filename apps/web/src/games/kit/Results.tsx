@@ -1,10 +1,10 @@
-import { useContext, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
+import { useContext, useDeferredValue, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, TrophyIcon, cn, formatCount } from '@poiana/ui';
-import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
+import { CARD, Count, KEY, KEY_ROW, Panel, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
 import { askAgain, tellAgain } from './again';
-import { LOOK } from './signs';
+import { LOOK, type PowerLook } from './powerLook';
 import { SHELL_STRINGS } from './strings';
 import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 
@@ -32,6 +32,22 @@ function Rising({ n, after, still }: { n: number; after: number; still: boolean 
     return () => { cancelAnimationFrame(raf); el.textContent = formatCount(n); };
   }, [n, after, still]);
   return <><span ref={ref} aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
+}
+
+/** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
+const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
+
+/**
+ * One number of a result: its name on a band over the value, as the tiles of a level won, in the quiet form of the same
+ * colours (a plain grey tile beside those read as a reproach, D-269).
+ */
+function Stat({ label, value, icon, look }: { label: string; value: ReactNode; icon?: ReactNode; look: PowerLook }) {
+  return (
+    <div className={cn('overflow-hidden rounded-2xl border-2 border-current/35 bg-card [@media(max-height:340px)]:flex [@media(max-height:340px)]:items-stretch', look.text)}>
+      <dt className={cn('px-1 py-1 text-caption font-black tracking-[0.06em] uppercase max-sm:py-0.5 short:py-0.5 max-[379px]:tracking-normal [@media(max-height:340px)]:grid [@media(max-height:340px)]:place-items-center [@media(max-height:340px)]:px-2', look.soft)}>{label}</dt>
+      <dd className="flex grow items-center justify-center gap-1.5 px-2 py-2 text-h2 font-black text-heading tabular-nums max-sm:py-1 max-sm:text-h3 short:py-1 short:text-h3 [&_svg]:size-6 [&_svg]:shrink-0 max-sm:[&_svg]:size-5">{icon}{value}</dd>
+    </div>
+  );
 }
 
 /** The line of a rival passed: their face, then the words. */

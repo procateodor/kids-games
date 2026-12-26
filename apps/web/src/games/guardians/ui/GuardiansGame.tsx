@@ -9,7 +9,9 @@ import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameSta
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
-import { LOOK, POWER, Sign } from '../../kit/signs';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { PowerChip } from '../../kit/Hud';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';

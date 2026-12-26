@@ -7,6 +7,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { Sign } from '../../kit/signs';
+import type { IntroRead } from '../../kit/voice';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
 import { FREE, STEP_MS, configFromLevel, createGame, helped, layDown, offered, tableOf, tick } from '../engine/game';
@@ -25,6 +26,9 @@ export type SnapGameProps = GameProps;
 
 /** The pictures on the keys that choose a cloth: they come after the card. */
 const Swatch = lazy(async (): Promise<{ default: ComponentType<{ id: LookId }> }> => import('../Swatch').then((m) => ({ default: m.Swatch }), () => ({ default: () => null })));
+/** What reads the start card to a child who cannot read yet: only the card has words to say here, so the voice comes after it too. */
+const Reader = lazy(async (): Promise<{ default: ComponentType<IntroRead> }> => import('../../kit/voice').then((m) => ({ default: m.ReadIntro }), () => ({ default: () => null })));
+const ReadIntro = (said: IntroRead) => <Suspense fallback={null}><Reader {...said} /></Suspense>;
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
 export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
 /** How long a level waits for its pictures, from when its card opens. */
@@ -205,7 +209,7 @@ export function SnapGame(props: SnapGameProps) {
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
           goals={level ? [
             { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Sign icon={Cookie} of="lives" />, text: level.crumbs < FREE ? t.slipsAllowed(level.crumbs) : t.slipsFree },
             ...(level.pick > 1 ? [{ icon: <Sign icon={HandHeart} of="help" />, text: t.pickRule }] : []),

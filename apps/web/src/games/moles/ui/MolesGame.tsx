@@ -7,7 +7,9 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { useShortScreen } from '../../kit/screen';
 import { boardPoint, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
-import { LOOK, POWER, Sign } from '../../kit/signs';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends } from '../engine/config';

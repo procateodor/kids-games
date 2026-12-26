@@ -9,8 +9,8 @@ import { HEROES, HERO_IDS, JOINS, MAX_LEVEL, MAX_STARS, MAX_TIER, PER_TIER, POOL
 import { teamWaits } from '../engine/advice';
 import { LEVELS, stageNumber } from '../engine/levels';
 import { FAMILY_NAMES, HERO_NAMES, ROLE_NAMES, SPECIAL_NAMES, UNIT_NAMES } from '../engine/names';
-import { buyGear, buyLevel, choicesDue, clearedCount, gearPrice, hasTalent, nextLevelPrice, ownedIds, owns, raiseStar, readSave, roadLevel, starPrice, starsOf, talentOpen, teamOf, totalStars, type Save } from '../engine/save';
-import { buyTalent, chooseHero, nextChoiceAt, offer } from '../engine/shop';
+import { choicesDue, clearedCount, hasTalent, ownedIds, owns, readSave, roadLevel, starsOf, teamOf, totalStars, type Save } from '../engine/save';
+import { buyGear, buyLevel, buyTalent, chooseHero, gearPrice, nextChoiceAt, nextLevelPrice, offer, raiseStar, starPrice, talentOpen } from '../engine/shop';
 import type { HeroId } from '../engine/types';
 import { isFriend } from '../render/art';
 import { drawGear } from '../render/gearArt';

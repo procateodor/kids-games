@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Ghost, Skull, Timer, Zap } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { ARROWS, WASD, GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { GameIntro } from '../../kit/GameIntro';
+import { ARROWS, WASD, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale, SnakeOutcome } from '../engine/types';
 import type { SnakeStrings } from '../strings';

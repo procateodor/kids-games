@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { STRINGS as CARE } from '../care/strings';
 import { GoalTile } from './Overlays';
-import { POWER, Sign } from './signs';
+import { POWER } from './powers';
+import { Sign } from './signs';
 
 const games = resolve(__dirname, '..');
 const sources = readdirSync(games, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== 'kit').flatMap((d) => {

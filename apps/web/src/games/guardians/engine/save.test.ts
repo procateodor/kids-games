@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TIER, PARTS, PART_IDS, PART_PRICES, PILOTS, PILOT_IDS, ROCKETS, ROCKET_IDS } from './data';
-import {
-  BASE_LOADOUT, EMPTY_SAVE, STAGES, applyRewards, buyPart, firstBonus, lent, loadoutOf, partPrice, partWaits, pickPilot, pickRocket, pilotOpen, readSave, rocketOpen, starBonus,
-  starsOf, type Save,
-} from './save';
+import { BASE_LOADOUT, EMPTY_SAVE, STAGES, applyRewards, firstBonus, lent, loadoutOf, partPrice, partWaits, pilotOpen, readSave, rocketOpen, starBonus, starsOf, type Save } from './save';
+import { buyPart, pickPilot, pickRocket } from './shop';
 import { spend, tiers } from './sim';
 
 const rich: Save = { ...EMPTY_SAVE, drops: 100_000, cleared: 96 };

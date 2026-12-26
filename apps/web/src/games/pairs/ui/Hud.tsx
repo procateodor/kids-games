@@ -2,7 +2,8 @@ import { AnimatePresence } from 'motion/react';
 import { CircleX, Hand, Timer, X } from 'lucide-react';
 import type { CharacterId } from '@poiana/ui';
 import { ComboChip, Hud as GameHud, PowerChip, scoreChip, timeChip, type HudChip } from '../../kit/Hud';
-import { LOOK, Sign } from '../../kit/signs';
+import { LOOK } from '../../kit/powerLook';
+import { Sign } from '../../kit/signs';
 import { MAX_MULTIPLIER } from '../engine/game';
 import type { PairsStrings } from '../strings';
 

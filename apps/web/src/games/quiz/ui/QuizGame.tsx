@@ -13,7 +13,7 @@ import { onButton, useGameSession, useRenderer, useStill, type Session } from '.
 import type { PadButton } from '../../kit/gamepad';
 import { Sign } from '../../kit/signs';
 import type { GameProps, Locale } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
@@ -360,7 +360,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       <Confetti fire={confetti} count={48} spread={220} />
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={cast.host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={cast.host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(level.need, level.questions) },
             { icon: <Sign icon={Hourglass} of="time" />, text: t.noClock },

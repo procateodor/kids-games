@@ -4,7 +4,7 @@ import { Pause, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, ClockIcon, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
 import { DuelTurn } from './duel';
 import { PILL, PILL_IN, PILL_OUT } from './pills';
-import type { PowerLook } from './signs';
+import type { PowerLook } from './powerLook';
 export type { PowerLook };
 import { useRestful } from './run';
 import { BIG_SCREEN, SHORT_SCREEN } from './screen';
