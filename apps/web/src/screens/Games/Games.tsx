@@ -212,14 +212,14 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
       <Face game={game} className="h-36 rounded-t-[calc(var(--radius-2xl)-2px)]" />
       {/* (where a card is narrow for its letters the name has the row to itself, over the levels and the sign: beside the sign it was „Autostra-da”) */}
-      <div className="flex flex-1 items-center gap-x-2 px-3 pb-2 max-[24rem]:grid max-[24rem]:grid-cols-[minmax(0,1fr)_auto] max-[24rem]:content-between max-[24rem]:gap-y-1 max-[22.4rem]:px-2">
+      <div className="flex flex-1 items-center gap-x-1 px-2.5 pb-2 max-[24rem]:grid max-[24rem]:grid-cols-[minmax(0,1fr)_auto] max-[24rem]:content-between max-[24rem]:gap-y-1 max-[22.4rem]:px-2 sm:px-3">
         <div className="grid min-w-0 flex-1 gap-0.5 max-[24rem]:contents">
           <h2 className="text-body leading-tight font-black text-balance [overflow-wrap:anywhere] max-[24rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
           {/* (how many levels it has, as on every card: D-157) */}
           <p className="flex items-center gap-1 text-small font-black tabular-nums [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>
         {/* (a sign, not a key: the whole card is the key) */}
-        <span aria-hidden className="face-key -mt-3 mb-1 grid size-10 shrink-0 self-end place-items-center rounded-lg [&_svg]:size-5"><Play className="fill-current" /></span>
+        <span aria-hidden className="face-key mb-1 grid min-[24.01rem]:-mt-3 size-10 shrink-0 self-end place-items-center rounded-lg [&_svg]:size-5"><Play className="fill-current" /></span>
       </div>
     </article>
   );
@@ -351,7 +351,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
       <Link to={href} aria-label={next ? title : `${cta} ${title}`} data-pad-start={next ? undefined : ''} onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
-        <span aria-hidden className="relative size-18 shrink-0 sm:size-22">{art}</span>
+        <span aria-hidden className="relative size-18 max-[19rem]:size-14 shrink-0 sm:size-22">{art}</span>
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 max-[19rem]:basis-full">
           {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
               with large text, rather than being cut: „Poteca Stropi…”) */}

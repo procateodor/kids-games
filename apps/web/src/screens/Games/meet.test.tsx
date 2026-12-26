@@ -65,7 +65,7 @@ describe('a first meeting with a game', () => {
     page();
     await waitFor(() => expect(meet()).not.toBeNull());
     expect(document.querySelector('[data-clip]')).toBeNull();
-    fireEvent.load(meet()!.querySelector('img')!);
+    fireEvent.load([...meet()!.querySelectorAll('img')].at(-1)!);
     expect(draw).toHaveBeenCalledTimes(1);
   });
 

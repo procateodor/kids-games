@@ -100,9 +100,6 @@ function SectionHead({ id, eyebrow, title, lead, align = 'center' }: { id: strin
   );
 }
 
-/** A link whose ::after covers its card, so a tap anywhere on the card follows it; the ring is drawn around the card. */
-const STRETCHED = 'outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[\'\'] focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring';
-
 /**
  * A game on the landing (D-132): a card in the grid, with its face (D-278). One card per game of the registry
  * (games/registry.ts, D-143); a new game is an entry there and a picture in games/faces, and the grid grows by a card.
@@ -159,12 +156,13 @@ function Games({ onOpen }: { onOpen(): void }) {
 
 function GameCard({ game: g, onOpen }: { game: LandingGame; onOpen(): void }) {
   return (
-    <article className="flex w-full">
+    // (the ring round the whole card: the card's own round corners cut off one drawn inside it)
+    <article className="flex w-full rounded-2xl has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       <Card interactive padding="none" className="relative flex w-full flex-col overflow-hidden">
         {/* (its face and its name on the foot under it, as on its card in the app: D-278) */}
         <div style={faceColours(g.game)} className="bg-(--foot) text-white">
           <Face game={g.game} className="h-44" />
-          <h3 className="px-5 pb-3 text-xl text-white!"><Link to={gamePath(g.game.slug)} className={STRETCHED} onClick={onOpen}>{g.title}</Link></h3>
+          <h3 className="px-5 pb-3 text-xl text-white!"><Link to={gamePath(g.game.slug)} className="shadow-none! outline-none! after:absolute after:inset-0 after:content-['']" onClick={onOpen}>{g.title}</Link></h3>
         </div>
         <div className="flex flex-1 flex-col gap-2 p-5 pt-4">
           <p className="text-small text-muted-foreground">{g.tagline}</p>
