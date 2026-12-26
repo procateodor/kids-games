@@ -3,6 +3,7 @@ import { RouterProvider, createBrowserRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/platform/settings/settingsStore';
 import * as family from '@/platform/storage/family';
+import { unsaved } from '@/platform/storage/safeStorage';
 import { WHO_KEY } from '@/platform/storage/who';
 import { faces } from '@/screens/Family/route';
 import { renderWithI18n } from '@/test/i18n';
@@ -22,7 +23,7 @@ beforeEach(() => {
   family.addKid('oac');
   vi.setSystemTime(Date.now() + 10 * HOUR);
 });
-afterEach(() => { vi.useRealTimers(); window.history.replaceState(null, '', '/'); });
+afterEach(() => { vi.restoreAllMocks(); unsaved.clear(); vi.useRealTimers(); window.history.replaceState(null, '', '/'); });
 
 async function start(path: string) {
   window.history.replaceState(null, '', path);
@@ -109,7 +110,7 @@ describe('the games open with „Cine se joacă?” after a while away', () => {
     const s = JSON.parse(localStorage.getItem(WHO_KEY)!) as { now: string; kids: { id: string }[] };
     localStorage.setItem(WHO_KEY, JSON.stringify({ ...s, now: s.kids[1]!.id, at: Date.now() }));
     act(() => { window.dispatchEvent(new StorageEvent('storage', { key: WHO_KEY })); });
-    expect(loads).toEqual(['jocuri/clasament/']);
+    await waitFor(() => expect(loads).toEqual(['jocuri/clasament/']));
     localStorage.setItem(WHO_KEY, JSON.stringify({ ...s, at: Date.now() }));
     act(() => { window.dispatchEvent(new StorageEvent('storage', { key: WHO_KEY })); });
     await screen.findByRole('heading', { name: '/jocuri/clasament' });
@@ -123,6 +124,55 @@ describe('the games open with „Cine se joacă?” after a while away', () => {
     expect(screen.getByRole('heading', { name: 'Cine se joacă?' })).toBeVisible();
     fireEvent.click(await face('Țup, a jucat ultima dată'));
     await screen.findByRole('heading', { name: '/jocuri' });
+  });
+
+  /** In another tab the other child is chosen, a moment ago. */
+  const inAnotherTab = () => { const s = JSON.parse(localStorage.getItem(WHO_KEY)!) as { kids: { id: string }[] }; localStorage.setItem(WHO_KEY, JSON.stringify({ ...s, now: s.kids[1]!.id, at: Date.now() })); };
+
+  it('another tab has chosen another child: the next page comes as theirs, and nobody is asked again', async () => {
+    const router = await start('/joaca/sarpele/nivel/u1-1');
+    fireEvent.click(await face(/^Țup/));
+    await screen.findByRole('heading', { name: '/joaca/sarpele/nivel/:levelId' });
+    inAnotherTab();
+    await act(() => router.revalidate());
+    expect([here(), loads]).toEqual(['/joaca/sarpele/nivel/u1-1', []]);      // (the level that is open stays)
+    drawn.length = 0;
+    await act(() => router.navigate('/jocuri/clasament/'));
+    await waitFor(() => expect(loads).toEqual(['jocuri/clasament/']));
+    expect([drawn, screen.queryByRole('button', { name: /Țup/ })]).toEqual([[], null]);
+  });
+
+  it.each([['offline', async () => { Object.assign(family.page, { can: async () => false }); }, /internet/], ['a win that is only in memory', async () => {
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) { if (k === 'poiana.won') throw new DOMException('full', 'QuotaExceededError'); real.call(this, k, v); });
+    unsaved.set('poiana.won', '1');
+  }, /nu mai are loc/]] as const)(
+    'their page cannot come (%s): the faces do, with the reason, and the one who is here can go on', async (_, spoil, why) => {
+      const router = await start('/jocuri/');
+      fireEvent.click(await face(/^Țup/));
+      await screen.findByRole('heading', { name: '/jocuri' });
+      inAnotherTab();
+      await spoil();
+      await act(() => router.navigate('/jocuri/clasament/'));
+      expect(await screen.findByText(why)).toBeTruthy();
+      expect(loads).toEqual([]);
+      fireEvent.click(await face('Țup, se joacă acum'));
+      await screen.findByRole('heading', { name: '/jocuri/clasament' });
+    });
+
+  it('the tapping that brought the question chooses nobody', async () => {
+    let now = 1_000_000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    fireEvent.pointerDown(document.body);
+    now += 200;
+    await start('/jocuri/');
+    const oac = await face('Oac');
+    const tap = () => { fireEvent.pointerDown(oac); fireEvent.click(oac); };
+    now += 100; tap();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(loads).toEqual([]);
+    now += 700; tap();
+    await waitFor(() => expect(loads).toEqual(['jocuri/']));
   });
 
   it('one child, or class mode: straight to the page', async () => {

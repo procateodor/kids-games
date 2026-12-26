@@ -1,6 +1,7 @@
 import { RouterProvider } from 'react-router/dom';
 import { I18nextProvider } from 'react-i18next';
 import { getI18n } from '@/platform/i18n/init';
+import { askFor } from '@/platform/storage/turn';
 import { createRouter } from './router';
 
 type Router = ReturnType<typeof createRouter>;
@@ -28,15 +29,19 @@ export function prepareRouter(timeoutMs = 3000): Promise<void> {
   });
 }
 
+let asking = false;
 /**
- * A page of the games that comes back after a while (platform/storage/follow.ts): the router asks again whether it is still
- * the right child's (router.tsx, `turn`). What was on the screen is not shown while the question is on its way.
+ * From an open page of the games to „Cine se joacă?” (platform/storage/follow.ts), in its own place in the history. What was
+ * on the screen is not shown while the question is on its way; on a slow net the page's own ground, with the leaf and the
+ * bar it always starts with (`.boot`, design/global.css).
  */
-export async function askWho(): Promise<void> {
-  if (!/\/jocuri/.test(location.pathname)) return;
+export async function askWho(to: string): Promise<void> {
+  if (asking) return;
+  asking = true;
   const root = document.getElementById('root')!;
   root.style.visibility = 'hidden';
-  try { await router?.revalidate(); } finally { root.style.visibility = ''; }
+  document.body.classList.add('boot');
+  try { await router?.navigate(askFor(to), { replace: true }); } finally { asking = false; root.style.visibility = ''; document.body.classList.remove('boot'); }
 }
 
 export function App() {

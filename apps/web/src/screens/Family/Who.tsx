@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Check, Lock } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
-import { family, page, play, type Kid } from '@/platform/storage/family';
+import { useStrayPress } from '@/games/kit/strayPress';
+import { family, makeWay, page, play, type Kid } from '@/platform/storage/family';
 import { asks, wanted } from '@/platform/storage/turn';
 import { who } from '@/platform/storage/who';
 import { KidFace, nameOf } from './Faces';
@@ -34,11 +35,23 @@ function Faces({ to }: { to: string | null }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const [asked] = useState(() => !!to && asks());
+  // (when asked, the one who played last on the device: another tab may have been theirs)
+  const [marked] = useState(() => (asked ? family().now : who));
+  const [shown, setShown] = useState(!to || asked);
+  const leaving = useRef(false);
+  // (the tapping on a card or a chest goes on for a moment after the question has taken its place: it chooses nobody)
+  const dropStray = useStrayPress(false);
   // (answered already: in another tab, or before this page was loaded once more)
   const settle = useCallback(() => {
-    if (!to || asks()) return;
-    if (family().now === who) void navigate(to, { replace: true }); else page.load(to.slice(1));
-  }, [to, navigate]);
+    if (!to || asks() || leaving.current) return;
+    if (family().now === who) { void navigate(to, { replace: true }); return; }
+    leaving.current = true;
+    void makeWay(() => page.load(to.slice(1))).then((how) => {
+      leaving.current = false;
+      // (the other child's page cannot come: the faces do, so the one who is here can go on)
+      if (how !== 'away') { setShown(true); setSaid(t[how]); }
+    });
+  }, [to, navigate, t]);
   useEffect(() => { settle(); window.addEventListener('storage', settle); return () => window.removeEventListener('storage', settle); }, [settle]);
   const choose = async ({ id }: Kid) => {
     if (picked !== null) return;
@@ -50,13 +63,13 @@ function Faces({ to }: { to: string | null }) {
     if (how === 'away') return;
     setPicked(null); setKids(family().kids); setSaid(t[how]);
   };
-  if (to && !asked) return null;
+  if (!shown) return <div className="boot" />;
   return (
-    <Frame middle back={!asked}>
+    <Frame middle back={!to}>
       <Title className="text-center text-[length:min(2.25rem,13vw)]">{t.title}</Title>
-      <ul className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
+      <ul onClickCapture={dropStray} className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
         {kids.map((k) => {
-          const now = k.id === who;
+          const now = k.id === marked;
           const name = nameOf(k, kids, locale);
           return (
             <li key={k.id}>

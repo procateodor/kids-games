@@ -583,6 +583,24 @@ describe('while one plays', () => {
     wait(500);
     fireEvent.click(cheer);
     expect(screen.getByText('Bravo!')).toBeInTheDocument();
+    // a second finger, which makes no click; then the keyboard: one clap each
+    const said = () => document.querySelector('[data-cheer]')!.nextElementSibling!.textContent;
+    wait(500);
+    fireEvent.pointerDown(cheer); fireEvent.pointerUp(cheer);
+    const finger = said();
+    expect(finger).not.toBe('Bravo!');
+    wait(500);
+    fireEvent.click(cheer);
+    const key = said();
+    expect(key).not.toBe(finger);
+    // (and the finger that does make one is heard once, however long it stays down)
+    wait(500);
+    fireEvent.pointerDown(cheer);
+    const held = said();
+    wait(450);
+    fireEvent.pointerUp(cheer); fireEvent.click(cheer);
+    expect(held).not.toBe(key);
+    expect(said()).toBe(held);
     expect(stage()).toBe('play');
   });
 });

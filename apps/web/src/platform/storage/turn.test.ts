@@ -10,6 +10,9 @@ let hidden = false;
 const list = () => JSON.parse(localStorage.getItem(WHO)!) as { now: string; at?: number; kids: unknown[] };
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
 const press = () => window.dispatchEvent(new Event('pointerdown'));
+/** The game's own marks on the page (Overlays.tsx): a card before or after a run, or none over a run that goes on. */
+const GAME = (inside: string) => `<div data-game="sarpele">${inside}</div>`;
+const REST = (kind: string, inside = '') => `<div data-scrim data-rest="${kind}">${inside}</div>`;
 /** The address is a page of the games. */
 const at = (path: string) => window.history.replaceState(null, '', path);
 
@@ -19,14 +22,14 @@ beforeEach(() => {
   vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
   at('/jocuri/');
 });
-afterEach(() => { stops.splice(0).forEach((s) => s()); vi.useRealTimers(); vi.restoreAllMocks(); at('/'); });
+afterEach(() => { stops.splice(0).forEach((s) => s()); vi.useRealTimers(); vi.restoreAllMocks(); at('/'); document.body.innerHTML = ''; });
 
 /** A page of the app from its load; `asked` counts how often an open page went to ask. */
 async function open() {
   const p = await openPage();
   const { asks, wanted } = await import('@/platform/storage/turn');
-  const page = { ...p, asks, wanted, asked: 0, atStart: asks() };
-  stops.push(p.follow.startFollowing(() => { page.asked++; }));
+  const page = { ...p, asks, wanted, asked: 0, to: '', atStart: asks() };
+  stops.push(p.follow.startFollowing((to) => { page.asked++; page.to = to; }));
   return page;
 }
 async function two() {
@@ -129,8 +132,88 @@ describe('when the games ask who plays', () => {
     expect(p.asked).toBe(0);
     later(20 * HOUR); toFront();
     expect(p.asked).toBe(1);
-    at('/joaca/sarpele/nivel/u1-1'); toFront(); press(); playOnce(p);
+    at('/joaca/sarpele/nivel/u1-1'); document.body.innerHTML = GAME(''); toFront(); press(); playOnce(p);
     expect([p.asked, p.asks()]).toEqual([1, true]);    // (the router asks on the way out: router.tsx)
+  });
+
+  it('woken on a card before or after a run it asks at once; in a run, played or paused, it does not', async () => {
+    const { p } = await two();
+    later(5 * HOUR);
+    const asked = (path: string, html: string) => { at(path); document.body.innerHTML = html; p.asked = 0; p.to = ''; toFront(); return p.asked ? p.to : null; };
+    const level = '/joaca/sarpele/nivel/u1-2';
+    expect(asked(level, GAME(REST('start')))).toBe(level);
+    expect(asked('/joaca/sarpele/fara-sfarsit/calm?a=1', GAME(REST('result')))).toBe('/joaca/sarpele/fara-sfarsit/calm?a=1');
+    // a level won: on to the path, where each child's own next level is marked
+    expect(asked(level, GAME(REST('result', '<button data-back-to-path></button>')))).toBe('/jocuri/sarpele/');
+    // what the game's page shows without the game (no hearts, the day's goal)
+    expect(asked(level, '<main></main>')).toBe(level);
+    expect(asked(level, GAME(''))).toBeNull();
+    expect(asked(level, GAME('<div data-scrim><button>Continuă</button></div>'))).toBeNull();
+    // the picture of a card that melts away over a run that has begun
+    expect(asked(level, GAME('<div data-rest="start" data-leaving></div>'))).toBeNull();
+    const duo = '/joaca/sarpele/in-doi';
+    expect(['setup', 'pond', 'play', 'done', 'end'].map((s) => asked(duo, `<div data-duo="${s}"></div>`))).toEqual([duo, null, null, null, duo]);
+    // not a page of the games
+    expect(asked('/cont', '')).toBeNull();
+  });
+
+  it('a press on a page left in sight: the question comes and the press does nothing; in a run it plays on', async () => {
+    const { p } = await two();
+    let done = 0;
+    const press = (path: string, html: string) => {
+      at(path); document.body.innerHTML = html;
+      document.querySelector('[data-press]')!.addEventListener('click', (e) => { done++; e.preventDefault(); });
+      p.asked = done = 0;
+      document.querySelector<HTMLElement>('[data-press]')!.click();
+      return [p.asked, done];
+    };
+    const key = '<button data-press>x</button>';
+    const level = '/joaca/sarpele/nivel/u1-2';
+    expect([press('/jocuri/misiuni/', key), press(level, GAME(REST('result', key)))]).toEqual([[0, 1], [0, 1]]);
+    later(2 * HOUR);
+    expect(press('/jocuri/misiuni/', key)).toEqual([1, 0]);
+    for (const card of ['start', 'result']) expect(press(level, GAME(REST(card, key)))).toEqual([1, 0]);
+    expect(press('/joaca/sarpele/in-doi', `<div data-duo="end">${key}</div>`)).toEqual([1, 0]);
+    // in a run: „Continuă” goes on with it; „De la capăt” would begin another
+    expect(press(level, GAME(`<div data-scrim>${key}</div>`))).toEqual([0, 1]);
+    expect(press(level, GAME('<div data-scrim><button data-again data-press>x</button></div>'))).toEqual([1, 0]);
+    // a link: the router asks on the way, and then goes on to where it leads
+    expect(press('/jocuri/', '<a href="/jocuri/misiuni/" data-press>x</a>')).toEqual([0, 1]);
+    expect(press('/cont', key)).toEqual([0, 1]);
+    p.settings.getState().set('classroomMode', true);
+    expect(press('/jocuri/misiuni/', key)).toEqual([0, 1]);
+  });
+
+  it('another child chosen in another tab: a press here leads to their page, but a run goes on to its end', async () => {
+    const { p: a, id } = await two();
+    const b = await open();
+    await b.family.play(id);
+    at('/joaca/sarpele/nivel/u1-1'); document.body.innerHTML = GAME('<button>x</button>');
+    document.querySelector('button')!.click();
+    expect(a.asked).toBe(0);
+    document.body.innerHTML = GAME(REST('result', '<button>x</button>'));
+    document.querySelector('button')!.click();
+    expect(a.asked).toBe(1);
+  });
+
+  it('is another child’s only if a page loaded now would be that child’s: a list nobody can read right leads round and round nowhere', async () => {
+    const KIDS = [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }];
+    const lists: unknown[] = [
+      { now: 'abc234', kids: KIDS }, { v: 9, now: 'abc234', kids: KIDS, more: 1 }, { now: 'zzz999', kids: KIDS }, { now: 'abc234', kids: KIDS, gone: ['abc234'] }, { now: 'a b', kids: [...KIDS, { id: 'a b' }] },
+      { now: 7, kids: [...KIDS, { id: 7 }] }, { now: 'abc234', kids: 'x' }, { now: 'abc234', kids: [null, 3] }, { kids: KIDS }, null, 5,
+    ];
+    const found: unknown[] = [];
+    for (const it of lists) {
+      localStorage.clear();
+      const old = await open();                           // the first child's page, before the list was written
+      localStorage.setItem(WHO, JSON.stringify(it));
+      const was = old.elsewhere();
+      found.push(was);
+      if (was) expect(old.family.family().now).not.toBe(old.who);
+      await open();                                       // (the first page to load it may have put it right, and makes way: follow.ts)
+      expect((await open()).elsewhere(), JSON.stringify(it)).toBe(false);
+    }
+    expect(found).toEqual([true, true, ...Array(9).fill(false)]);
   });
 
   it('two tabs: what is answered or played in one counts in the other', async () => {
@@ -173,6 +256,7 @@ describe('when the games ask who plays', () => {
     const { wanted } = await open();
     const to = (spre: string) => wanted(new URLSearchParams({ spre }).toString());
     expect(['/jocuri', '/jocuri/', '/jocuri/clasament/?a=1', '/joaca/sarpele/nivel/u1-1'].map(to)).toEqual(['/jocuri', '/jocuri/', '/jocuri/clasament/?a=1', '/joaca/sarpele/nivel/u1-1']);
-    expect(['', '/', '/cont', '//rau.test', 'https://rau.test/jocuri/', 'javascript:0', '/jocurile'].map(to)).toEqual(Array(7).fill(null));
+    expect(['', '/', '/cont', '//rau.test', 'https://rau.test/jocuri/', 'javascript:0', '/jocurile', '/jocuri/../cont', '/jocuri/..//rau.test', '/jocuri/%2e%2e/cont', '/\\rau.test/jocuri', 'http://'].map(to)).toEqual(Array(12).fill(null));
+    expect(['/jocuri?a=1', '/jocuri/clasament/../misiuni/', 'jocuri/'].map(to)).toEqual(['/jocuri?a=1', '/jocuri/misiuni/', '/jocuri/']);
   });
 });

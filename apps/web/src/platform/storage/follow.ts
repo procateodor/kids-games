@@ -1,10 +1,10 @@
-import { family, mend, page, saveAgain, stillHere } from './family';
+import { family, makeWay, mend, page, stillHere } from './family';
 import { showToast } from '@/ui/toastStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { keepAsking } from './persist';
 import { storageStatus, takeKept, together } from './safeStorage';
 import { useGamificationStore } from '@/platform/gamification/store';
-import { asks } from './turn';
+import { asks, inApp, isChilds, unsure } from './turn';
 import { WHO_KEY, who } from './who';
 
 /**
@@ -15,6 +15,17 @@ import { WHO_KEY, who } from './who';
  */
 
 const inGame = () => /\/joaca\//.test(location.pathname);
+/**
+ * Whether a run is under way, played or paused: it belongs to the child who began it, and nothing takes it from them. Not
+ * on a start panel or a result (`data-rest`, games/kit/Overlays.tsx), on what the game's page shows without the game, nor
+ * before and after a match for two (`data-duo`, screens/Duo/Duo.tsx).
+ */
+function inRun(): boolean {
+  if (!inGame()) return false;
+  const two = document.querySelector<HTMLElement>('[data-duo]');
+  if (two) return !['setup', 'end'].includes(two.dataset.duo!);
+  return !!document.querySelector('[data-game]') && !document.querySelector('[data-rest]:not([data-leaving])');
+}
 
 /** This page's child was taken off the device in another tab: it keeps nothing any more, and makes way. */
 function left(): void {
@@ -47,14 +58,31 @@ function back(): void {
   if (!mine()) { left(); return; }
   // (another child plays on the device now: this page makes way for theirs, but never in the middle of a game)
   // nor while something they won is only in this page's memory: then it stays, and says why
-  if (family().now !== who && !inGame()) { void page.can().then((can) => { if (can) { if (saveAgain()) page.again(); else stay(); } }); return; }
+  if (family().now !== who && !inRun()) { void makeWay().then((how) => { if (how === 'storage') stay(); }); return; }
   for (const s of together) takeKept(s);
-  // (opened again after a while: whose turn is it? In a game the question waits until it is left)
-  if (asks()) { if (!inGame()) ask(); } else touch();
+  // (opened again after a while: whose turn is it? In the middle of a run the question waits for its end)
+  if (!asks()) touch(); else if (isChilds(inApp(location.pathname)) && !inRun()) ask(askedFor());
 }
 
-/** The way to „Cine se joacă?” from an open page of the games (App.tsx). */
-let ask = () => {};
+/** The way to „Cine se joacă?” from an open page of the games, and then on to `to` (App.tsx). */
+let ask: (to: string) => void = () => {};
+/** Where the one who is chosen goes on: this page; from a level that is won its game's path, where the next one is marked for each child. */
+function askedFor(): string {
+  const path = inApp(location.pathname);
+  return document.querySelector('[data-rest] [data-back-to-path]') ? path.replace(/^\/joaca\/([^/]+).*/, '/jocuri/$1/') : path + location.search;
+}
+/**
+ * A press on a page that may be the wrong child's: „Mai încearcă” on a card left there since the afternoon, a chest on a
+ * page that was in sight all the while. The question comes first, and the press does nothing. In a run only „De la început”
+ * waits for it (`data-again`); a link is the router's, which asks on the way and then goes on to where it leads.
+ */
+function onClick(e: Event): void {
+  if (!unsure() || !isChilds(inApp(location.pathname))) return;
+  const at = e.target as Element;
+  if (at.closest('a[href]') || (inRun() && !at.closest('[data-again]'))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  ask(askedFor());
+}
 let last = 0;
 /** Somebody presses something: noted once a minute, so that another tab, or the page after a crash, knows of it too. */
 function touch(): void {
@@ -72,7 +100,7 @@ const onShow = () => { if (!document.hidden) back(); };
 const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) back(); };
 
 /** Starts listening; returns the way to stop (tests). */
-export function startFollowing(askWho = () => {}): () => void {
+export function startFollowing(askWho: (to: string) => void = () => {}): () => void {
   ask = askWho; last = 0;
   // (the turn was still with a child taken off a moment ago: this page is nobody's, and the next one is for a child there is)
   const right = mend();
@@ -81,6 +109,7 @@ export function startFollowing(askWho = () => {}): () => void {
   const quiet = keepAsking();
   if (!document.hidden) touch();
   for (const e of SIGNS) window.addEventListener(e, touch, { capture: true, passive: true });
+  window.addEventListener('click', onClick, { capture: true });
   // (played with a controller, a game says so only by its end)
   const deaf = useGamificationStore.subscribe((s, was) => { if (s.data.stats.runs !== was.data.stats.runs) touch(); });
   window.addEventListener('storage', onStorage);
@@ -89,6 +118,7 @@ export function startFollowing(askWho = () => {}): () => void {
   return () => {
     quiet(); deaf();
     for (const e of SIGNS) window.removeEventListener(e, touch, { capture: true });
+    window.removeEventListener('click', onClick, { capture: true });
     window.removeEventListener('storage', onStorage);
     window.removeEventListener('visibilitychange', onShow, { capture: true });
     window.removeEventListener('pageshow', onPageShow);

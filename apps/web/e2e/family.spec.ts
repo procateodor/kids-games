@@ -148,7 +148,7 @@ test('the next day begins with „Cine se joacă?”: nothing of the last child�
   expect(await seen(page)).not.toContain('Cine se joacă?');
 });
 
-test('a page left open asks when it comes back to the front; a game is left alone until it is left', async ({ page }) => {
+test('a page left open asks when it comes back to the front; a run is left alone until it is left', async ({ page }) => {
   await page.clock.install();
   await seed(page);
   await family2(page, 0);
@@ -165,13 +165,73 @@ test('a page left open asks when it comes back to the front; a game is left alon
   await page.clock.runFor(1000);
   await expect(page.getByTestId('who-key')).toBeVisible();
   await page.goto('/joaca/sarpele/nivel/u1-1');
-  await expect(page.locator('[data-landing-header]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('[data-rest]')).toHaveCount(0);
   await page.clock.runFor(1000);
   await back();
   await page.clock.runFor(1000);
   await expect(page).toHaveURL(/\/joaca\/sarpele\/nivel\/u1-1$/);
   await page.goBack();
   await asks(page);
+});
+
+/** The page's own clock goes on by five hours. */
+const hoursLater = async (page: Page) => page.clock.setSystemTime(await page.evaluate(() => Date.now() + 5 * 3_600_000));
+const wake = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+
+test('a tablet left on a lost level: woken, or at „Mai încearcă”, it asks first; the paused run stays the child’s who began it', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
+  await seed(page, { muted: true });
+  await family2(page, 0);
+  await page.goto('/joaca/sarpele/nivel/u1-1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  // paused for hours: nobody is asked, and it goes on
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Continuă' })).toBeVisible();
+  await hoursLater(page);
+  await wake(page);
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  // (up, and nothing more: the snake meets the hedge)
+  const again = page.getByRole('button', { name: 'Mai încearcă' });
+  const lose = () => expect(async () => { await page.keyboard.press('ArrowUp'); await expect(again).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 60_000 });
+  await lose();
+  expect(await runs(page, 'poiana.gamification.v1')).toBe(1);
+  await page.waitForTimeout(1600);
+  // pressed on the card that was in sight all the while: no new run, the question
+  await again.click();
+  await asks(page);
+  await expect(page).toHaveURL(/\/cine\/\?spre=%2Fjoaca%2Fsarpele%2Fnivel%2Fu1-1$/);
+  await page.waitForTimeout(1600);
+  await page.getByRole('button', { name: /^Țup/ }).click();
+  // the start panel, woken hours later: the other child goes on to the same level, with a record of their own
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await hoursLater(page);
+  await wake(page);
+  await asks(page);
+  await page.getByRole('button', { name: 'Oac', exact: true }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await lose();
+  expect([await runs(page, 'poiana.gamification.v1'), await runs(page, 'poiana.gamification.v1@abc234')]).toEqual([1, 1]);
+});
+
+test('another child chosen in another tab: the level that is open is the old child’s to its end, and the next page is the new one’s', async ({ page, context }) => {
+  await seed(page);
+  await family2(page, 0);
+  await page.goto('/jocuri/sarpele/');
+  await page.goto('/joaca/sarpele/nivel/u1-1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('[data-rest]')).toHaveCount(0);
+  const other = await context.newPage();
+  await other.goto('/cine/');
+  await other.getByRole('button', { name: 'Oac', exact: true }).click();
+  await expect(other.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
+  await page.bringToFront();
+  await expect(page).toHaveURL(/nivel\/u1-1$/);
+  await page.goBack();
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Oac');
+  await expect(page).toHaveURL(/\/jocuri\/sarpele\/$/);
 });
 
 test('everything of a child deleted in one tab does not come back from another', async ({ page, context }) => {

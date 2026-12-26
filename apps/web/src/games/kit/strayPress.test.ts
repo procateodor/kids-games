@@ -51,6 +51,19 @@ describe('a press meant for the game does not press the panel that came up under
     expect(isStray(q, 1000, 1800)).toBe(false);
   });
 
+  it('drops the click of a key held since before the card, also as it comes up; then a click without a press of its own is heard (a screen reader’s, a switch’s)', () => {
+    const p = newPresses();
+    press(p, 0);
+    for (let at = 500; at <= 2000; at += 30) press(p, at, true);
+    expect(isStray(p, 1000, 2010)).toBe(true);
+    p.up = 2020;
+    expect(isStray(p, 1000, 2021)).toBe(true);
+    expect(isStray(p, 1000, 9000)).toBe(false);
+    // let go in another window: nobody heard it come up, but it has long been silent
+    p.up = -Infinity;
+    expect(isStray(p, 1000, 9000)).toBe(false);
+  });
+
   it('takes a press made for the panel, and never keeps a child who goes on tapping waiting for long', () => {
     const p = newPresses();
     press(p, 0);

@@ -61,10 +61,15 @@ test.each(GAMES.map((g) => [g.id, g] as const))('%s: Space plays (or pauses) on 
     expect(paused(), `Space ${when}`).toBe(SPACE_PAUSES.includes(id));
     if (paused()) { click('Continuă'); pass(350); }
   };
+  // (before a run it may be asked whose turn it is, and not once it has begun: platform/storage/follow.ts)
+  const rest = () => document.querySelector('[data-game] [data-rest]:not([data-leaving])') !== null;
+  expect(rest(), 'the start panel').toBe(true);
   click('Start');
+  expect(rest(), 'begun').toBe(false);
   space('on the first try');
   press(pause);
   expect(paused(), 'P pauses').toBe(true);
+  expect([rest(), button('De la capăt')!.hasAttribute('data-again')], 'paused').toEqual([false, true]);
   for (let i = 0; i < 3; i++) { press('Escape', true); expect(paused(), 'a held Escape').toBe(true); }
   click('Continuă');
   space('after a pause');

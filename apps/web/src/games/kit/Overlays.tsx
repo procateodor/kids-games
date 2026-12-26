@@ -133,7 +133,8 @@ let standing = 0;
  * phone): it is fixed to the game's screen (`GameStage` contains its layout, so that is the screen the game fills),
  * clear of the notch and the home bar. It is never taller than the screen (D-153): on a small phone a panel that does
  * not fit scrolls inside itself, so nothing of it lies under the screen's edge (the start panel keeps its keys in view
- * and scrolls only what is over them: `IntroFrame`). `sudden`: a panel that comes up by itself (a start, a result), so
+ * and scrolls only what is over them: `IntroFrame`). `sudden`: a panel that comes up by itself (a start, a result): nothing
+ * is under way behind it (`data-rest`: here it may be asked whose turn it is, platform/storage/follow.ts), and
  * the tapping that was meant for the game, or for the panel before it, does not press its keys (kit/strayPress.ts).
  * `describedBy`: what a screen reader says after the panel's name (the goal, the advice): the focus goes straight to the
  * main key, past the words over it. A panel that comes in another's place (the next level's, after a result) finds the
@@ -153,7 +154,7 @@ export function Panel({ labelledBy, describedBy, children, wide = false, sudden 
   const [dimmed] = useState(() => standing > 0);
   useEffect(() => { standing++; return () => { standing--; }; }, []);
   return (
-    <motion.div ref={scrim} data-scrim="" onClickCapture={sudden ? dropStray : undefined} initial={dimmed ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }}
+    <motion.div ref={scrim} data-scrim="" data-rest={sudden} onClickCapture={sudden ? dropStray : undefined} initial={dimmed ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }}
       className={cn('fixed inset-0 z-30 flex justify-center overflow-hidden bg-background/75 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur-[3px] short:p-2 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))]', sudden === 'start' ? FOOT : 'items-center')}>
       <motion.div ref={inside} role="dialog" aria-labelledby={labelledBy} aria-describedby={describedBy}
         initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
@@ -459,7 +460,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
         </div>
         <div className={KEY_ROW}>
           <Button ref={resume} size="lg" className={KEY} leading={<Play aria-hidden />} onClick={onResume}>{t.resume}</Button>
-          {!duel && <Button size="lg" variant="quiet" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
+          {!duel && <Button size="lg" variant="quiet" data-again="" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
           <Button size="lg" variant="quiet" className={KEY} leading={<House aria-hidden />} onClick={onExit}>{t.exit}</Button>
         </div>
       </Card>

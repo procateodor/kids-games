@@ -37,8 +37,9 @@ export function press(p: Presses, now: number, repeat = false): void {
 
 /** Whether a click at `now` on a panel that came up at `shown` was meant for what was there before it; `result`: not a start panel, which only waits out a double tap. */
 export function isStray(p: Presses, shown: number, now: number, result = true): boolean {
-  // a key held down since before the panel
-  if (p.repeat && p.burst < shown) return true;
+  // a key held down since before the panel, until it has come up (or, let go in another window, has long been silent)
+  const heldOn = now - p.up <= OWN_MS || (p.up < shown && now - p.last <= UNSEEN_MS);
+  if (p.repeat && p.burst < shown && heldOn) return true;
   // (a click with no press before it is a controller's or a screen reader's: it began as it came)
   const began = now - p.last > UNSEEN_MS && now - p.up > OWN_MS ? now : p.last;
   if (result && began - shown < SETTLE_MS) return true;

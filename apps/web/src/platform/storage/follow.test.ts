@@ -6,6 +6,10 @@ const stops: Array<() => void> = [];
 const tab = async (): Promise<Page> => { const p = await openPage(); stops.push(p.follow.startFollowing()); return p; };
 const at = (path: string) => window.history.replaceState(null, '', path);
 afterEach(() => { stops.splice(0).forEach((stop) => stop()); at('/'); });
+/** The game's own marks on the page (Overlays.tsx, Duo.tsx): a run that goes on, or a card that comes before or after one. */
+const RUN = '<div data-game="sarpele"></div>';
+const CARD = '<div data-game="sarpele"><div data-rest="result"><button>Mai încearcă</button></div></div>';
+afterEach(() => { document.body.innerHTML = ''; });
 const kidOf = (p: Page) => (p.family.addKid('mimi') as { id: string }).id;
 
 describe('two tabs, one child', () => {
@@ -195,10 +199,21 @@ describe('two tabs, two children', () => {
     await a.family.play(kidOf(a));
     a.loads.length = 0;
     at('/joaca/sarpele/nivel/u1-1');
+    document.body.innerHTML = RUN;
     toFront();
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 20));
     expect(a.loads).toEqual([]);
     at('/jocuri/');
+    toFront();
+    await vi.waitFor(() => expect(a.loads).toEqual(['again']));
+  });
+
+  it('a tab left on a result does too: nothing is under way there', async () => {
+    const a = await tab();
+    await a.family.play(kidOf(a));
+    a.loads.length = 0;
+    at('/joaca/sarpele/nivel/u1-1');
+    document.body.innerHTML = CARD;
     toFront();
     await vi.waitFor(() => expect(a.loads).toEqual(['again']));
   });

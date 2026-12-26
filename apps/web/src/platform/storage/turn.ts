@@ -1,5 +1,5 @@
 import { useSettings } from '@/platform/settings/settingsStore';
-import { lastHere, several } from './who';
+import { elsewhere, lastHere, several } from './who';
 
 /**
  * Whose turn is it? Where several children share the device, the games open on „Cine se joacă?” when nobody has been here
@@ -23,11 +23,23 @@ const recent = (at: unknown) => typeof at === 'number' && Math.abs(Date.now() - 
 /** Whether the games are to ask first who plays. Never with one child, never in class mode. */
 export const asks = (): boolean => several() && !useSettings.getState().classroomMode && !recent(known) && !recent(lastHere());
 
+/** Whether this page may be the wrong child's: nobody has been here for a while, or another tab has chosen another child. */
+export const unsure = (): boolean => elsewhere() || asks();
+
 /** The pages that belong to a child: the games' own, and the games. */
 const CHILDS = /^\/(jocuri|joaca)(\/|$)/;
-export const ASK = 'spre';
-/** The page asked for, out of the address of „Cine se joacă?”; nothing but a page of the games counts. */
+const ASK = 'spre';
+/** The address of a page inside the app: without the sub-path the app may be served under. */
+export const inApp = (pathname: string): string => pathname.slice(import.meta.env.BASE_URL.length - 1);
+export const isChilds = (path: string): boolean => CHILDS.test(path);
+/** „Cine se joacă?”, and then on to this page of the games. */
+export const askFor = (path: string): string => `/cine/?${new URLSearchParams({ [ASK]: path })}`;
+/** The page asked for, out of the address of „Cine se joacă?”; nothing but a page of the games counts, read as the browser would (`/jocuri/../cont` is not one). */
 export function wanted(search: string): string | null {
   const to = new URLSearchParams(search).get(ASK);
-  return to && CHILDS.test(to) ? to : null;
+  if (!to) return null;
+  try {
+    const { origin, pathname, search: more } = new URL(to, location.origin);
+    return origin === location.origin && isChilds(pathname) ? pathname + more : null;
+  } catch { return null; }
 }

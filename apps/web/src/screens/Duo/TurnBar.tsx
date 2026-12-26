@@ -10,6 +10,8 @@ import type { DuoStrings } from './strings';
 
 /** The claps are heard no closer together than this. */
 const CLAP_MS = 420;
+/** The click of a finger comes this soon after it has lifted, if it comes at all. */
+const OWN_CLICK_MS = 300;
 
 /**
  * The bar's middle while a turn is played, in place of the pace and the record: who plays, in a ring that empties with
@@ -70,13 +72,15 @@ function CheerKey({ who, name, side, glad, s, still, onCheer }: { who: Who; name
     onCheer();
   };
   // It answers the finger as it comes down, not the click after it: while the other child's finger steers, a second one
-  // never makes a click, and the key was dead for most of a turn. (A keyboard and a controller make only the click.)
+  // never makes a click, and the key was dead for most of a turn. (A keyboard and a controller make only the click:
+  // it was lost after a finger that had made none.)
   const touched = useRef(false);
+  const lifted = () => { window.setTimeout(() => { touched.current = false; }, OWN_CLICK_MS); };
   const said = s.cheers[(cheers - 1 + s.cheers.length) % s.cheers.length];
   return (
     <span className="relative shrink-0">
       <button type="button" data-cheer="" aria-label={s.cheer(name)}
-        onPointerDown={(e) => { if (e.button) return; touched.current = true; cheer(); }} onClick={() => { if (!touched.current) cheer(); touched.current = false; }}
+        onPointerDown={(e) => { if (e.button) return; touched.current = true; cheer(); }} onPointerUp={lifted} onPointerCancel={lifted} onPointerLeave={lifted} onClick={() => { if (!touched.current) cheer(); touched.current = false; }}
         style={KEY_PAINT[side]} className="pressable grid size-[44px] place-items-center rounded-2xl [--t-depth:3px]">
         <span className="grid size-[36px] place-items-center rounded-xl bg-white/85 dark:bg-black/25"><PlayerFace who={who} size={33} head still={still} react={cheers + glad} expression={cheers + glad ? 'excited' : 'happy'} /></span>
         <ClapSign className="absolute -right-[7px] -bottom-[7px] size-[22px] drop-shadow-[0_1px_0_rgb(0_0_0/.25)]" />

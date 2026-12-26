@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { avatarOf } from '@/avatar/store';
 import type { NickName } from '@/avatar/names';
 import type { Look } from '@/avatar/types';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { family } from '@/platform/storage/family';
 import { who as here } from '@/platform/storage/who';
 import type { CharacterId } from '@poiana/ui';
@@ -17,15 +18,18 @@ export interface Child extends Kid { face: CharacterId; look: Look | null; name:
 export const useKids = create<{ kids: readonly Child[] }>(() => ({ kids: [] }));
 export const kidOf = (who: Who): Child | undefined => useKids.getState().kids.find((k) => k.who === who);
 
+/** A class sits down as the friends: the children of the family whose device it is are nobody's to choose there. */
+const listed = () => (useSettings.getState().classroomMode ? [] : family().kids);
+
 /** Whether the wardrobe is needed at all: a child of the device has made a character. */
-export const anyMade = (): boolean => family().kids.some((k) => avatarOf(k.id).look);
+export const anyMade = (): boolean => listed().some((k) => avatarOf(k.id).look);
 
 /**
  * Reads them, the one who plays on this page first. A child is their own character, or, until they make one (and if the
  * wardrobe could not come: `drawn`), the friend their parent chose for them.
  */
 export function readKids(drawn: boolean): readonly Child[] {
-  const kids = family().kids.map(({ id, face }): Child => {
+  const kids = listed().map(({ id, face }): Child => {
     const { look, name } = avatarOf(id);
     return { id, face, look, name, who: look && drawn ? `kid:${id}` satisfies KidWho : face };
   }).sort((a, b) => Number(b.id === here) - Number(a.id === here));

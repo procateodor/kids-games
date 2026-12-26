@@ -272,6 +272,17 @@ export const page = {
 };
 
 /**
+ * This page gives its place to another (`go`), when the child on it is not the one who plays any more: only once a page can
+ * come at all, and once nothing they won is only in this one's memory. Otherwise it stays, and the answer is why.
+ */
+export async function makeWay(go: () => void = page.again): Promise<'away' | 'offline' | 'storage'> {
+  if (!(await page.can())) return 'offline';
+  if (!saveAgain()) return 'storage';
+  go();
+  return 'away';
+}
+
+/**
  * Whose turn it is. `here`: the one who already plays on this page. `away`: another child's page is on its way (this one
  * is over). Otherwise nothing has changed: `gone` (taken off in another tab), `offline` (the app is not saved on the
  * device yet and there is no internet, so the new page could not come), `storage` (no room to keep who

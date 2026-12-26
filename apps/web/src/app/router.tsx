@@ -10,7 +10,7 @@ import { StorageNotice } from '@/ui/StorageNotice';
 // Spelled out here (not imported from platform/devTools) so the bundler drops the tools' chunks from other builds.
 const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'on';
 import { accountRoutes } from '@/screens/account/routes';
-import { ASK, asks } from '@/platform/storage/turn';
+import { askFor, inApp, unsure } from '@/platform/storage/turn';
 import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
 import { reloadAfterPreloadError } from './preloadReload';
@@ -131,19 +131,20 @@ function gameRoutes(game: GameMeta) {
 
 /**
  * Before a page of the games, where several children share the device and nobody has been here for a while: „Cine se
- * joacă?”, and then on to the page asked for (platform/storage/turn.ts). A loader, so nothing of the page is drawn before
+ * joacă?”, and then on to the page asked for (platform/storage/turn.ts). The same way when another tab has chosen another
+ * child: nobody is asked again, and the page comes as that child's (screens/Family/Who.tsx). A loader, so nothing of the page is drawn before
  * the answer, whether it is opened by its address, from the landing or on the way out of a game.
  */
 export const turn = {
   loader: ({ request }: { request: Request }) => {
-    if (!asks()) return null;
+    if (!unsure()) return null;
     const { pathname, search } = new URL(request.url);
-    const to = `/cine/?${new URLSearchParams({ [ASK]: pathname.slice(import.meta.env.BASE_URL.length - 1) + search })}`;
+    const to = askFor(inApp(pathname) + search);
     // (the page asked for is in the browser's history already, unless it was pressed on another page of the app)
     return request.url === location.href.split('#')[0] ? replace(to) : redirect(to);
   },
   // (a level that is open stays open: only another page asks)
-  shouldRevalidate: ({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) => asks() && !(/\/joaca\//.test(nextUrl.pathname) && currentUrl.pathname === nextUrl.pathname),
+  shouldRevalidate: ({ currentUrl, nextUrl }: { currentUrl: URL; nextUrl: URL }) => unsure() && !(/\/joaca\//.test(nextUrl.pathname) && currentUrl.pathname === nextUrl.pathname),
 };
 
 /** Routes of doc 04 §A: the landing, the games hub (`/jocuri`), the league and the quests, each game's page and its play screens (D-128). */

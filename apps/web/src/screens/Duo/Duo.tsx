@@ -77,6 +77,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   // has added one, taken one off, or given one another character)
   const closet = !!useCloset(useMemo(anyMade, []));
   const [kids, setKids] = useState(() => readKids(closet));
+  const inClass = useSettings((x) => x.classroomMode);
   useEffect(() => {
     if (stage !== 'setup') return;
     const read = (e?: Event) => { if (!(e instanceof StorageEvent) || e.key === null || /^poiana\.(who|avatar)\./.test(e.key)) setKids(readKids(closet)); };
@@ -85,7 +86,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     window.addEventListener('storage', read);
     document.addEventListener('visibilitychange', shown);
     return () => { window.removeEventListener('storage', read); document.removeEventListener('visibilitychange', shown); };
-  }, [stage, closet]);
+  }, [stage, closet, inClass]);
   const faces = useMemo(() => facesOf(seats, kids), [seats, kids]);
   const [match, setMatch] = useState<Match | null>(null);
   /** Whether to stop here is being asked, over a game that is paused. */
