@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, Trash2, Volume2 } from 'lucide-react';
+import { Activity, CircleCheck, CloudDownload, LoaderCircle, Lock, Palette, RefreshCw, School, SquarePlus, Trash2, Volume2 } from 'lucide-react';
 import {
   Button, Dialog, DialogContent, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
@@ -10,12 +10,14 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import { resolveTheme, type ThemeSetting } from '@/platform/settings/theme';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
+import { useHomeWay } from '@/platform/offline/homeScreen';
 import { diagnosticsRequested } from '@/platform/perf/perf';
 import { audio } from '@/platform/audio/recorded';
 import { Diagnostics } from '@/ui/Diagnostics';
 import type { Locale } from '@poiana/shared';
 import { several } from '@/platform/storage/who';
 import { CONT_PATH, FRESH_PATH } from '@/screens/Family/words';
+import { HOME_PATH, HOME_TITLE } from './HomeSteps';
 import { Swatches } from './Swatches';
 import '@/design/ui.css';
 
@@ -93,7 +95,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   const adults = !s.classroomMode;
   // (behind the adults' gate; where several children play it stands only there, each child by their face)
   const reset = s.activeClassId === 'local' && !several();
-  const iPhone = typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
+  const homeWay = useHomeWay();
   const volume = (key: 'sfxVolume' | 'voiceVolume', kind: 'sfx' | 'voice', label: string, disabled: boolean) => (
     <Steps label={label} disabled={disabled} value={levelOf(s[key])}
       options={LEVELS.map(([id]) => [id, t(`settings.volume.${id}`)])}
@@ -148,12 +150,12 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
             {(diagnosticsRequested() || adults || reset) && (
               <div className="grid gap-2">
                 {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => leadTo(() => setDiag(true))}>{t('diag.title')}</Button>}
+                {/* (no version line: product owner) */}
+                {adults && homeWay && <Button variant="quiet" block leading={<SquarePlus />} onClick={() => leadTo(() => navigate(HOME_PATH))}>{HOME_TITLE[s.locale]}</Button>}
                 {adults && <Button variant="quiet" block leading={<Lock />} onClick={() => navigate(CONT_PATH)}>{t('settings.adultsLabel')}</Button>}
                 {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => navigate(FRESH_PATH)}>{t('settings.reset')}</Button>}
               </div>
             )}
-            {/* no version line (product owner); only the notes that matter, when they apply */}
-            {iPhone && <p className="px-1 text-caption font-bold text-muted-foreground">{t('settings.iphone')}</p>}
           </SheetBody>
         </SheetContent>
       </Sheet>

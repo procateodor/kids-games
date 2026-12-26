@@ -39,21 +39,57 @@ describe('the hub’s first card', () => {
     expect(today(both, { sarpele: 6, autostrada: 5 })).toMatchObject({ mood: 'go', game: 'sarpele', level: 4 });
   });
 
+  it('a child who only loses meets a game that cannot be lost, until the first win of all', () => {
+    const d = emptyData();
+    const lost = (help: number) => { d.games.sarpele = { levels: { 'u1-1': { stars: 0, bestScore: 10, completed: false, plays: help, lost: true, help } }, endlessBest: {} }; d.stats.runs = help; };
+    lost(2);
+    expect(today(d, { sarpele: 5 })).toMatchObject({ mood: 'again', game: 'sarpele' });
+    lost(3);
+    expect(today(d, { sarpele: 5 })).toEqual({ mood: 'new', game: 'baia', mode: 'level', level: 1 });
+    // (another gentle one, once the child has gone to it)
+    expect(today(d, { sarpele: 5, catesunt: 6 })).toMatchObject({ game: 'catesunt' });
+    // (once one is won it goes on: the lost level waits in the list, D-263)
+    d.stats.wins = 1;
+    d.games.baia = { levels: { 'u1-1': { stars: 2, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
+    expect(today(d, { sarpele: 9, baia: 6 })).toEqual({ mood: 'go', game: 'baia', mode: 'level', level: 2 });
+  });
+
   it('goes on where the child left off, in the game played last', () => {
     const d = played({ sarpele: 3, perechile: 5 });
     expect(today(d, { sarpele: 1, perechile: 2 })).toEqual({ mood: 'go', game: 'perechile', mode: 'level', level: 6 });
     expect(today(d, { sarpele: 3, perechile: 2 })).toMatchObject({ game: 'sarpele', level: 4 });
   });
 
-  it('a level lost three times over waits while another game goes on; alone, it is still there', () => {
-    const d = played({ sarpele: 3, perechile: 5 });
-    d.games.perechile!.levels['u1-6'] = { stars: 0, bestScore: 1, completed: false, plays: 2, lost: true, help: 2 };
-    expect(today(d, { sarpele: 1, perechile: 2 })).toMatchObject({ game: 'perechile', level: 6 });
-    d.games.perechile!.levels['u1-6'].help = 3;
+  /** A child who has won five levels of a game and lost the sixth three times over. */
+  const beaten = (id: string, more: Record<string, number> = {}, hearts?: number) => {
+    const d = played({ [id]: 5, ...more }, hearts === undefined ? {} : { hearts });
+    d.games[id]!.levels['u1-6'] = { stars: 0, bestScore: 1, completed: false, plays: 3, lost: true, help: 3 };
+    return d;
+  };
+
+  it('a level lost three times over waits while another game goes on; two losses are none too many', () => {
+    const d = beaten('perechile', { sarpele: 3 });
     expect(today(d, { sarpele: 1, perechile: 2 })).toEqual({ mood: 'go', game: 'sarpele', mode: 'level', level: 4 });
-    const alone = played({ perechile: 5 });
-    alone.games.perechile!.levels['u1-6'] = d.games.perechile!.levels['u1-6'];
-    expect(today(alone, { perechile: 2 })).toMatchObject({ game: 'perechile', level: 6 });
+    d.games.perechile!.levels['u1-6']!.help = 2;
+    expect(today(d, { sarpele: 1, perechile: 2 })).toMatchObject({ game: 'perechile', level: 6 });
+  });
+
+  it('with no other game under way, one not tried yet for the same ages: for the small ones it cannot be lost', () => {
+    const next = (id: string) => { const d = beaten(id); return GAMES.find((g) => g.id === today(d, { [id]: 2 }).game)!; };
+    for (const g of GAMES.filter((x) => !x.gentle)) {
+      const other = next(g.id);
+      expect(other.id, g.id).not.toBe(g.id);
+      expect(other.facets.ages.some((a) => g.facets.ages.includes(a)), g.id).toBe(true);
+      if (g.facets.ages.includes('3-6')) expect(other.gentle, g.id).toBe(true);
+    }
+    expect(today(beaten('sarpele'), { sarpele: 2 }).mood).toBe('new');
+    // (everything tried: the level is there all the same)
+    const all = beaten('sarpele', Object.fromEntries(GAMES.filter((g) => g.id !== 'sarpele').map((g) => [g.id, g.levelCount])));
+    expect(today(all, { sarpele: 2 })).toMatchObject({ game: 'sarpele', level: 6 });
+  });
+
+  it('with no hearts either, the game that needs none and is under way comes before an endless run of the one that beat them', () => {
+    expect(today(beaten('sarpele', { bucatele: 1 }, 0), { sarpele: 9, bucatele: 1 })).toEqual({ mood: 'go', game: 'bucatele', mode: 'level', level: 2 });
   });
 
   it('welcomes a child back after some days, not after a weekend’s gap of a day', () => {

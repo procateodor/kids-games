@@ -7,7 +7,8 @@ import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon,
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { dayKey, selectDailyGoal, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { useHomeWay } from '@/platform/offline/homeScreen';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
@@ -20,6 +21,7 @@ import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSor
 import { LeagueNews } from './Side';
 import { ByeCard, useBye } from './ByeCard';
 import { TodayCard } from './TodayCard';
+import { homeOffer } from './homeOffer';
 import { todayOf } from './today';
 import { GAMES_STRINGS } from './strings';
 import { useUnseen } from './unseen';
@@ -30,6 +32,9 @@ import { turnWeek } from './week';
 const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
 const WeekCard = lazy(() => import('./WeekCard'));
+/** Its place, from the page's first picture on: the day's card stood there for a moment, and took what had come to the meadow for told (D-263). */
+const WEEK_COMES = <div className="slab-border h-[30rem] rounded-2xl bg-card" />;
+const HomeCard = lazy(() => import('./HomeCard'));
 
 /*
  * `/jocuri`, the games (D-128): every game as a card in the middle column, as Duolingo shows its sections (what is
@@ -73,13 +78,18 @@ export function Games() {
   const bye = useBye(now);
   const levels = entries.reduce((n, e) => n + e.progress.done, 0);
   const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
-  useEffect(() => {
-    const turned = turnWeek(useHub.getState().week, now, { stars, levels, seen: activity, byDay: data.xp.byDay });
-    if (turned) useHub.getState().remember(turned);
-  }, [now, stars, levels, activity, data.xp.byDay]);
+  const mark = useHub((h) => h.week);
+  const turned = useMemo(() => turnWeek(mark, now, { stars, levels, seen: activity, byDay: data.xp.byDay }), [mark, now, stars, levels, activity, data.xp.byDay]);
+  useEffect(() => { if (turned) useHub.getState().remember(turned); }, [turned]);
   const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
   const last = entries.reduce((a, e) => (e.lastPlayed > a.lastPlayed ? e : a));
   const three = !bye && data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
+  // once, on a day that went well: a grown-up is told of the Home Screen (homeOffer.ts)
+  const asked = useSettings((s) => s.homeAsked);
+  const classroom = useSettings((s) => s.classroomMode);
+  const today = dayKey(now);
+  useHomeWay();
+  const home = classroom ? null : homeOffer({ asked, today, goalMet: selectDailyGoal(data, now).met, days: Object.values(data.xp.byDay).filter((n) => n > 0).length });
   // (only in the order by progress do the games not played yet stand together, so only there are they pictures side by side)
   const tiles = sort === 'progress';
   const games = orderGames(
@@ -113,7 +123,7 @@ export function Games() {
         <p className="max-w-prose text-body-lg text-muted-foreground max-sm:hidden">{s.hub.lead}</p>
       </header>
       {/* (a week just gone, one good picture and one key; then what to play today) */}
-      {bye ? <ByeCard data={data} who={last.game.landing.host.who} now={now} locale={locale} still={still} /> : news && data.xp.total > 0 ? <Suspense fallback={<div className="slab-border h-[30rem] rounded-2xl bg-card" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
+      {bye ? <ByeCard data={data} who={last.game.landing.host.who} now={now} locale={locale} still={still} /> : news && data.xp.total > 0 ? <Suspense fallback={WEEK_COMES}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : turned?.news && data.xp.total > 0 ? WEEK_COMES : (
         <>
           <LeagueNews data={data} locale={locale} still={still} onlyUp />
           <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
@@ -121,6 +131,7 @@ export function Games() {
       )}
       {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
       <DuoCard locale={locale} still={still} />
+      {home && <Suspense fallback={null}><HomeCard way={home} today={today} locale={locale} /></Suspense>}
       <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />
       <ul ref={listRef} aria-label={s.hub.gamesLabel}

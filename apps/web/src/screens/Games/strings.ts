@@ -21,7 +21,7 @@ export interface GamesStrings {
   today: {
     label: string;
     titles: Record<'first' | 'back' | 'rest' | 'done' | 'again' | 'new' | 'go', string>;
-    first: (game: string) => string; back: string; rest: (points: number) => string; done: string; /** Tried, not won yet. */ again: string; new: string; goal: (xp: number) => string;
+    first: (game: string) => string; back: string; rest: (points: number) => string; done: string; /** Tried, not won yet. */ again: string; new: string; /** After losses alone: a game that cannot be lost. */ soft: string; goal: (xp: number) => string;
     level: (n: number, total: number) => string; endless: string; best: (n: number) => string; play: string;
     /** One of the day's quests, still to do. */
     quest: (title: string) => string;
@@ -29,7 +29,7 @@ export interface GamesStrings {
     warm: (level: number) => string;
   };
   /** The child's own meadow: what has come to it, and what comes next. */
-  meadow: { title: string; lead: string; grew: (thing: string) => string; next: (stars: number, thing: string) => string; full: string; here: string; /** The friend's key, that says the line aloud. */ say: string };
+  meadow: { title: string; lead: string; grew: (things: readonly string[]) => string; next: (stars: number, thing: string) => string; full: string; here: string; /** The friend's key, that says the line aloud. */ say: string };
   /** The picture of a week just gone. */
   week: { title: string; /** The same picture for a child back after some days away. */ back: string; days: (n: number) => string; games: string; stars: string; levels: string; xp: string; ack: string };
   /** Three games for today. */
@@ -93,7 +93,7 @@ export interface GamesStrings {
   /** What the child has gathered in every game. */
   collection: { title: string; stars: string; levels: string; prizes: string; empty: string; records: string; record: (game: string, n: number) => string };
   achievements: { title: string; /** Every tier reached: the count, which goes on growing. */ top: Record<AchievementId, (n: number) => string>; labels: AchievementLabels };
-  noHearts: { title: string; lead: (points: number) => string; leadLevels: string; practice: string; other: string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
+  noHearts: { title: string; lead: (points: number) => string; leadLevels: string; practice: string; other: string; /** A game whose levels need no hearts. */ gentle: (game: string) => string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
   rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; achievement: string; passed: (name: string) => string; promoted: (tier: string) => string };
   days: Array<{ label: string; name: string }>;
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
@@ -101,6 +101,12 @@ export interface GamesStrings {
 
 /** A Romanian count with its thousands apart („28.800 de gustări”). */
 const count = (n: number, one: string, many: string) => roCount(n, one, many).replace(String(n), n.toLocaleString('ro-RO'));
+
+/** All that came, in one breath: „un zmeu, o băncuță și un stup”; of more than four, the first three and how many others. */
+const listed = (all: readonly string[], and: string, more: (n: number) => string) => {
+  const said = all.length > 4 ? [...all.slice(0, 3), more(all.length - 3)] : all;
+  return said.length < 2 ? said.join('') : `${said.slice(0, -1).join(', ')} ${and} ${said.at(-1)}`;
+};
 
 const ro: GamesStrings = {
   title: 'Jocuri',
@@ -127,6 +133,7 @@ const ro: GamesStrings = {
     done: 'Te poți opri aici sau mai joci, cum vrei tu.',
     again: 'Sau alege alt joc de mai jos, cum vrei tu.',
     new: 'Ai terminat jocurile începute. Bravo!',
+    soft: 'La jocul acesta nu poți pierde.',
     goal: (xp) => `Încă ${roDe(xp)} XP până la ținta de azi.`,
     level: (n, total) => `Nivelul ${n} din ${total}`,
     endless: 'Fără sfârșit',
@@ -138,7 +145,7 @@ const ro: GamesStrings = {
   meadow: {
     title: 'Poiana ta',
     lead: 'Crește cu fiecare stea și tot ce vine în ea rămâne al tău.',
-    grew: (t) => `Uite ce e nou în poiana ta: ${t}!`,
+    grew: (t) => `Uite ce e nou în poiana ta: ${listed(t, 'și', (n) => `încă ${n}`)}!`,
     next: (n, t) => `Încă ${n === 1 ? 'o stea' : roCount(n, 'stea', 'stele')} și poiana ta primește ${t}!`,
     full: 'Poiana ta le are pe toate. Ce frumos ai crescut-o!',
     here: 'Au venit în poiană', say: 'Ascultă',
@@ -279,6 +286,7 @@ const ro: GamesStrings = {
     leadLevels: 'Până se întorc, hai la alt joc!',
     practice: 'Joacă fără sfârșit',
     other: 'Alege alt joc',
+    gentle: (g) => `${g}: nu cere inimi`,
     refill: (c) => `Umple inimile · ${c}`,
     wait: (left) => `O inimă se întoarce singură în ${left}`,
     back: 'Înapoi la potecă',
@@ -327,6 +335,7 @@ const en: GamesStrings = {
     done: 'You can stop here or play some more, as you like.',
     again: 'Or pick another game below, as you like.',
     new: 'You finished the games you started. Well done!',
+    soft: 'In this game you cannot lose.',
     goal: (xp) => `${xp} XP to today’s goal.`,
     level: (n, total) => `Level ${n} of ${total}`,
     endless: 'Endless',
@@ -338,7 +347,7 @@ const en: GamesStrings = {
   meadow: {
     title: 'Your meadow',
     lead: 'It grows with every star, and all that comes to it stays yours.',
-    grew: (t) => `Look what’s new in your meadow: ${t}!`,
+    grew: (t) => `Look what’s new in your meadow: ${listed(t, 'and', (n) => `${n} more`)}!`,
     next: (n, t) => `${enCount(n, 'more star', 'more stars')} and your meadow gets ${t}!`,
     full: 'Your meadow has everything. How beautifully you grew it!',
     here: 'Now in your meadow', say: 'Listen',
@@ -479,6 +488,7 @@ const en: GamesStrings = {
     leadLevels: 'Until they come back, let’s play another game!',
     practice: 'Play Endless',
     other: 'Pick another game',
+    gentle: (g) => `${g}: no hearts needed`,
     refill: (c) => `Refill hearts · ${c}`,
     wait: (left) => `A heart comes back by itself in ${left}`,
     back: 'Back to the path',

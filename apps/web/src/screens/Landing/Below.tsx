@@ -13,6 +13,7 @@ import { CONT_PATH, WHO_WORDS } from '@/screens/Family/words';
 import { GAMES, GAMES_PATH, gamePath } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
 import { Logo } from './Logo';
+import { Questions } from './Questions';
 import { GameScene } from './scenes';
 
 /*
@@ -139,6 +140,12 @@ const SOON_SPAN = {
   },
 } as const;
 
+/**
+ * On a phone the cards are one under another: with 27 of them the grown-ups' part began twelve screens down. Eight stand
+ * there, one of each kind and for every age; „Vezi toate jocurile” under them opens the rest.
+ */
+const ON_A_PHONE = new Set(['sarpele', 'dealuri', 'perechile', 'livada', 'baia', 'istetii', 'catesunt', 'cuvintel']);
+
 function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
   const { t } = useTranslation(['shell', 'common']);
   const { locale } = useLocale();
@@ -154,8 +161,8 @@ function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {games.map((g) => <li key={g.id} className="flex"><GameCard game={g} still={still} onOpen={onOpen} /></li>)}
-          <li className={cn('flex', SOON_SPAN.sm[(2 - (games.length % 2)) as 1 | 2], SOON_SPAN.lg[(3 - (games.length % 3)) as 1 | 2 | 3])}>
+          {games.map((g) => <li key={g.id} className={cn('flex', !ON_A_PHONE.has(g.id) && 'max-sm:hidden')}><GameCard game={g} still={still} onOpen={onOpen} /></li>)}
+          <li className={cn('flex max-sm:hidden', SOON_SPAN.sm[(2 - (games.length % 2)) as 1 | 2], SOON_SPAN.lg[(3 - (games.length % 3)) as 1 | 2 | 3])}>
             <SoonCard who="ilinca" pose="idle" title={t('welcome.soonTitle')} lead={t('welcome.soonLead')} />
           </li>
         </ul>
@@ -329,7 +336,7 @@ function Grownups() {
           ))}
         </ul>
         {/* not in the account build, which has its own adult pages (D-100), nor in classroom mode */}
-        {import.meta.env.VITE_PLATFORM !== 'on' && !classroom && <><MoreChildren /><News /></>}
+        {import.meta.env.VITE_PLATFORM !== 'on' && !classroom && <><MoreChildren /><Questions /><News /></>}
       </div>
     </section>
   );

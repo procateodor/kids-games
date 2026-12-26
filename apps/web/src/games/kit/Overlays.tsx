@@ -6,6 +6,7 @@ import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
 import { RunOf, endlessRun } from './help';
+import { useGamificationStore } from '@/platform/gamification';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -312,9 +313,12 @@ export function IntroTip({ children }: { children: ReactNode }) {
   );
 }
 
-/** The stars, one line each: a star, then what it asks. */
+/**
+ * The stars, one line each: a star, then what it asks. Not before the first win of all: three rules about time and points
+ * stood on the first card a child ever met, before they had seen a star (D-262). The card of that win shows them.
+ */
 export function StarRows({ title, lines }: { title: string; lines: string[] }) {
-  return (
+  return useGamificationStore.getState().data.stats.wins > 0 && (
     <div className="grid gap-2">
       <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
       <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small short:gap-1.5 short:px-3 short:py-2 short:text-small">

@@ -3,12 +3,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeartHint, LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
+import { HudRewards } from '@/games/kit/Hud';
 import { PauseMenu } from '@/games/kit/Overlays';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
-import { dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
+import { ACHIEVEMENTS, dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
 import { Play } from './Play';
 
 const game = GAMES[0]!;
@@ -17,7 +18,7 @@ const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: f
 /** A game that ends at a press. */
 function Stub({ levelId, help, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
   const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 3 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? 25 : 0 });
-  return <><p>level {levelId}</p><p data-help="">{help}</p><p data-hint="">{use(HeartHint)}</p><p data-rival="">{use(RivalPassed)}</p><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+  return <><p>level {levelId}</p><p data-help="">{help}</p><p data-hint="">{use(HeartHint)}</p><p data-rival="">{use(RivalPassed)}</p><div data-band="">{use(HudRewards)}</div><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
 }
 const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
@@ -51,6 +52,47 @@ describe('a sticker won', () => {
     await waitFor(() => expect(document.querySelector('[data-rival] svg')).not.toBeNull());
     press('win');
     expect(document.querySelector('[data-sticker-won]')).toBeNull();
+  });
+});
+
+describe('an achievement', () => {
+  const run = (n: number) => act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, xp: { total: 500, byDay: { '2026-01-01': 500 } }, stats: { ...s.data.stats, runs: n, wins: n } } })));
+
+  it('is named on the card of the level won, before the game’s own news; what no card names waits for the page of games', async () => {
+    const { lastWonThere, forgetPassed } = await import('@/screens/Games/passed');
+    forgetPassed();
+    run(1);
+    let key: unknown = null;
+    const Card = (p: GameProps) => { const line = use(RivalPassed); key = (line as { key?: unknown } | null)?.key; return <Stub {...p} />; };
+    open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Card });
+    press('win');
+    const { achievements } = useGamificationStore.getState().data;
+    const ids = Object.keys(achievements).filter((id) => achievements[id as keyof typeof achievements]);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-feat]')).toHaveTextContent(/^Realizare nouă: \p{L}/u);
+    expect(key).toBe('won');
+    const named = document.querySelector('[data-feat]')!.getAttribute('data-feat');
+    expect(lastWonThere()).not.toContain(named);
+    forgetPassed();
+  });
+});
+
+describe('no hearts, and a game that asks for none', () => {
+  const none = (more: object) => act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: 0, regenFrom: Date.now() }, ...more } }));
+  const lost = (help: number) => ({ levels: { 'u1-1': { stars: 0 as const, bestScore: 1, completed: false, plays: 3, lost: true as const, help } }, endlessBest: {} });
+  const known = { levels: { 'u1-1': { stars: 3 as const, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
+  const keys = () => screen.getAllByRole('button').map((b) => b.textContent);
+
+  it('is named, the one played before; it comes first for a child whom the level has beaten again and again', () => {
+    none({ games: { sarpele: lost(1), bucatele: known } });
+    const first = open('/joaca/sarpele/nivel/u1-1');
+    expect(keys().slice(0, 2)).toEqual(['Joacă fără sfârșit', 'Bucățele: nu cere inimi']);
+    first.unmount();
+    none({ games: { sarpele: lost(3), bucatele: known } });
+    open('/joaca/sarpele/nivel/u1-1');
+    expect(keys().slice(0, 2)).toEqual(['Bucățele: nu cere inimi', 'Joacă fără sfârșit']);
+    press('Bucățele: nu cere inimi');
+    expect(at()).toBe('/joaca/bucatele/nivel/urmatorul');
   });
 });
 
@@ -166,12 +208,27 @@ describe('the day’s goal reached', () => {
   });
 });
 
+describe('what the first day tells', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 12) }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([[90, true], [0, false]])('with %i XP from before today, the goal, the day in a row and the rival have pills: %s', (total, told) => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} } } }));
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    const band = document.querySelector('[data-band]')!;
+    expect(band).toHaveTextContent('+40 XP');
+    for (const line of [/Ținta zilei/, /la rând/, /Ai trecut de/]) expect(line.test(band.textContent!), String(line)).toBe(told);
+    if (!told) { press('exit'); expect(document.querySelector('[data-news=passed]')).toBeNull(); }
+  });
+});
+
 describe('a rival passed, on the result', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 12) }); });
   afterEach(() => { vi.useRealTimers(); });
 
   it.each([[90, /^Ai trecut de .+!$/], [0, /^$/]])('with %i XP from before today: a child who has met the league is told, one on the first day of all is not', (total, line) => {
-    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} } } }));
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} }, achievements: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.tiers.length])) } }));
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
     expect(document.querySelector('[data-rival]')!.textContent).toMatch(line);

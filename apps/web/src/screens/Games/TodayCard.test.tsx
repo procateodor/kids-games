@@ -239,3 +239,12 @@ describe('the endless card', () => {
     expect(screen.getByText(/50 de puncte.*inimă|inimă.*50 de puncte/)).toBeInTheDocument();
   });
 });
+
+it('three losses and no win yet: the card offers a game that cannot be lost, and says so', () => {
+  const d = emptyData();
+  d.games.sarpele = { levels: { 'u1-1': { stars: 0, bestScore: 10, completed: false, plays: 3, lost: true, help: 3 } }, endlessBest: {} };
+  d.stats.runs = 3;
+  show(d, 'ro', { sarpele: 5 });
+  expect(screen.getByText('Baia')).toBeInTheDocument();
+  expect(screen.getByText('La jocul acesta nu poți pierde.')).toBeInTheDocument();
+});
