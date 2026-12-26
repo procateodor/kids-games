@@ -215,6 +215,8 @@
 - **Fixed: the profile page.** The colours of the wardrobe no longer show at both sides of the character as the page scrolls under it.
 - **On an iPhone or iPad (D-252).** The games' voice is heard from the first press of a visit. Pulling down from a game's bar no longer moves the page. Pictures are painted again after another app was in use.
 - **After more play-testing (D-250).** A finger already on a patch when Peticele begins carries it. Trosc's stars and free tables say what they mean. Long names fit the tiles of a won level on the narrowest phones.
+- **New powers and visitors (D-253, D-254).** In Autostrada a siren makes the cars ahead give way, and in endless a truck comes by and drops carrots. In Zidul the ball flies on a kite's string to where the paddle goes; in endless a magpie crosses with a basket to be hit, and every fifth wall is golden.
+- **With text twice as large on a phone (D-249)** the games' boards, start panels, results and camps keep their room. The champion, the rocket and the hero that stay over a list no longer let it show round them.
 
 ## v0.1.0-prototype (2026-12-11)
 
