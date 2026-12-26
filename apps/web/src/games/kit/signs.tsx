@@ -26,14 +26,19 @@ const DISC = {
 
 /**
  * A line sign as a small sticker beside the target, the clock and the cup: white on a disc with a lip. The disc fills
- * its box as theirs do (20 of 24, `signs.test.tsx`), so a list or a row of them reads as one set.
+ * its box as theirs do (nine tenths, as `signBox` in packages/ui), so a list or a row of them reads as one set.
  */
 export function Sign({ icon: Icon, of }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; of: keyof typeof DISC }) {
   return (
     <Icon aria-hidden strokeWidth={3} data-sign={of}
-      className={cn('rounded-full border-2 border-b-1 border-transparent bg-clip-padding p-[3px] text-white shadow-none [background-image:linear-gradient(to_top,var(--lip)_1.5px,transparent_1.5px)]', DISC[of])} />
+      className={cn('rounded-full border-[1.25px] border-transparent bg-clip-padding p-[3px] text-white shadow-none [background-image:linear-gradient(to_top,var(--lip)_1.5px,transparent_1.5px)]', DISC[of])} />
   );
 }
+
+/** How many times a key may still be pressed, on its corner. */
+export const KeyCount = ({ n }: { n: number }) => (
+  <span aria-hidden className="absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-(--neutral-edge) bg-card px-1 text-caption font-black text-heading tabular-nums">{n}</span>
+);
 
 /** A power's colours as full class names (so Tailwind sees them): its words, its ring and its soft ground. */
 export interface PowerLook { text: string; ring: string; soft: string }

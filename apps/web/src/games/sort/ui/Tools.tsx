@@ -2,6 +2,7 @@ import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { BIG_SCREEN } from '../../kit/screen';
+import { KeyCount } from '../../kit/signs';
 import type { SortStrings } from '../strings';
 
 interface ToolsProps {
@@ -42,9 +43,7 @@ function Tool({ label, count, disabled, nudge, lit, again, onPress, onNope, chil
         nudge && 'before:pointer-events-none before:absolute before:-inset-1 before:animate-ping before:rounded-[inherit] before:border-4 before:border-green-400 before:content-[""]')}
       onPointerDown={down} onClick={click} onContextMenu={(e) => e.preventDefault()}>
       {children}
-      {count !== undefined && (
-        <span aria-hidden className="absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-(--neutral-edge) bg-card px-1 text-caption font-black text-heading tabular-nums">{count}</span>
-      )}
+      {count !== undefined && <KeyCount n={count} />}
     </Button>
   );
 }

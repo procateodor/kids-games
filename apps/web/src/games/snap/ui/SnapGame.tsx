@@ -194,7 +194,7 @@ export function SnapGame(props: SnapGameProps) {
       )}>
       {open && (
         // the one key: tapped it bends a little, held it bends hard, for a hand that cannot drag, a switch or a screen reader
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(10px,env(safe-area-inset-bottom))] landscape:justify-end landscape:pr-[max(14px,env(safe-area-inset-right))]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(8px,env(safe-area-inset-bottom))] landscape:justify-end landscape:pr-[max(14px,env(safe-area-inset-right))]">
           <Button type="button" variant="neutral" size="icon-lg" data-push="" data-down={pushed || undefined} aria-label={t.push} className={cn(KEY, 'pointer-events-auto relative touch-none')}
             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone already */ } push(true); }}
             onPointerUp={() => push(false)} onPointerCancel={() => push(false)} onLostPointerCapture={() => push(false)}
@@ -222,7 +222,7 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} best={bestScore} still={game.still} goal={hud.goal}
           lost={{ heading: level ? t.lost : t.lostOrders, hint: slipped, tell: 'snap.crumbs', icon: <Cookie aria-hidden /> }}
-          who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

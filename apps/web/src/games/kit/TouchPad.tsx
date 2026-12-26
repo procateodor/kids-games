@@ -20,6 +20,10 @@ export const PAD_KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px
  */
 export const OVER_KEY = 'bg-[color-mix(in_oklab,var(--neutral-face)_62%,transparent)]! backdrop-blur-[2px]';
 
+/** Where a game's own keys over the board stand: as far from the edges as the pad's row, in every game (D-269). */
+export const KEYS_AT = 'pointer-events-none absolute right-[max(12px,env(safe-area-inset-right))] bottom-[max(8px,env(safe-area-inset-bottom))]';
+export const KEYS_ACROSS = `${KEYS_AT} left-[max(12px,env(safe-area-inset-left))] flex items-end justify-between`;
+
 /** Which keys stand under which thumb: the left one steers across, the right one up and down. */
 const HALVES: Record<NonNullable<TouchPadProps['axes']>, readonly [PadDir[], PadDir[]]> = {
   both: [['left', 'right'], ['up', 'down']],

@@ -314,10 +314,10 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           {note && <Note {...note} can={voice.can} again={t.note.again} onSay={() => voice.say(note.say)} />}
           {told && <p data-told="" aria-hidden className="pointer-events-none absolute w-max -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-border-strong bg-card px-3 py-1.5 text-center leading-[1.2] font-extrabold text-balance text-heading" style={{ left: told.x, top: told.y, maxWidth: told.w, fontSize: told.size }}>{told.text}{told.more && <span className="block text-success-text">{told.more}</span>}</p>}
           {/* the two keys in the lower corners: the letters mixed, a friend asked */}
-          <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
+          <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
           </Button>
-          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
+          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
             <Lightbulb aria-hidden />
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}
