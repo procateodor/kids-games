@@ -11,9 +11,10 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 /**
  * What slides in: a plain plank; a short bonus plank with a star on it (won by a drop on or near the middle); a wide
- * gift plank that opens into a new platform; a sturdy log, which is never sawn and lands whole, overhang and all.
+ * gift plank that opens into a new platform; a sturdy log, which is never sawn and lands whole, overhang and all; a
+ * plank with a horseshoe on it (D-254), which won near the middle draws the next few to the middle.
  */
-export type PlankKind = 'plain' | 'bonus' | 'gift' | 'log';
+export type PlankKind = 'plain' | 'bonus' | 'gift' | 'log' | 'magnet';
 /** A floor of the tower: a plank that landed, the foundation, or the fresh plank Martinel brings when one came out too thin. */
 export type FloorKind = PlankKind | 'base' | 'fresh';
 /** How a plank moves: at one pace; slow at the ends and quick in the middle; waiting at each end; now quicker, now slower. */
@@ -86,10 +87,10 @@ export interface GameConfig {
   lives: number;
   /** Adventure: what to reach. */
   goal: { kind: GoalKind; n: number } | null;
-  /** Adventure: each floor's kind (p plain, b bonus, g gift, l log) and motion (s steady, e ease, h pause, v surge), in turn. */
+  /** Adventure: each floor's kind (p plain, b bonus, g gift, l log, m horseshoe) and motion (s steady, e ease, h pause, v surge), in turn. */
   plan: { kinds: string; motions: string } | null;
   /** Endless: the floor from which each thing joins in. */
-  mix: { bonus: number; log: number; ease: number; pause: number; surge: number } | null;
+  mix: { bonus: number; magnet: number; log: number; ease: number; pause: number; surge: number } | null;
   /** Whether a leaning tower can slide (the balance is taught in unit 2). */
   balance: boolean;
   /** Gusts: from which floor, about how many seconds apart, and how far one pushes the plank. */
@@ -151,6 +152,10 @@ export interface GameState {
   shield: number;
   slowLeft: number;
   doubleLeft: number;
+  /** Planks the horseshoe still draws to the middle. */
+  pull: number;
+  /** Endless: planks left of the shower of stars, each with a star on it. */
+  feast: number;
   score: number;
   /** Perfect drops in a row; the multiplier is this, at most 5. */
   streak: number;
@@ -183,7 +188,7 @@ export type GameEvent =
   | {
     type: 'land'; x: number; w: number; floor: number; kind: FloorKind; perfect: boolean; streak: number; points: number;
     /** How much was sawn off, a star won, the plank grown back, a fresh plank brought (and whether it cost a slip). */
-    cut: number; star: boolean; grew: boolean; fresh: boolean; slip: boolean; left: number;
+    cut: number; star: boolean; magnet: boolean; grew: boolean; fresh: boolean; slip: boolean; left: number;
   }
   | { type: 'miss'; x: number; side: number; left: number; spare: boolean }
   | { type: 'caught'; x: number }
@@ -191,6 +196,7 @@ export type GameEvent =
   | { type: 'tilt'; tilt: number }
   | { type: 'marker'; floor: number }
   | { type: 'milestone'; floor: number; bonus: number }
+  | { type: 'feast' }
   | { type: 'gust'; dir: number; blowing: boolean }
   | { type: 'won' }
   | { type: 'lost'; cause: LostCause };

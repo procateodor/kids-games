@@ -34,6 +34,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   log: Tone;
   logEnd: string;
   gift: Tone;
+  /** The horseshoe, and the lane it draws from. */
+  magnet: Tone;
   ribbon: string;
   base: Tone;
   fresh: Tone;
@@ -127,6 +129,7 @@ export function readPalette(el: Element): Palette {
     rope: rgb(mixRGB(hue.gold[600], WHITE, 0.2)),
     level: tone(mixRGB(hue.gold[500], hue.orange[700], 0.3), dark),
     glass: rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE),
+    magnet: tone(hue.red[500], dark),
     ok: rgb(hue.green[500]),
     danger: rgb(hue.red[500]),
     tag: rgb(dark ? mixRGB(card, WHITE, 0.12) : WHITE),

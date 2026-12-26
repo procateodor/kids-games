@@ -3,7 +3,7 @@ import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
-import { FIELD, FLOOR_H, HOVER, LEANING, MAX_MULT, STEP_MS, TIMING } from '../engine/game';
+import { FIELD, FLOOR_H, HOVER, LEANING, MAGNET, MAX_MULT, STEP_MS, TIMING } from '../engine/game';
 import type { FloorKind, GameEvent, GameState } from '../engine/types';
 import type { LookId } from '../looks';
 import { SKY_STEPS, type Palette, type Tone } from './palette';
@@ -22,6 +22,9 @@ const SIGHTS = ['birds', 'kite', 'balloon', 'birds', 'balloon', 'planet', 'comet
 const SIGHT_STEP = 4.4;
 /** The floors that slid off: how long they lean before they go, how fast they fall (units a second squared), how long they are seen. */
 const SLIDE = { lean: 330, fall: 15, life: 1700 } as const;
+/** The shower of stars: where each star hangs across the field, how far down, and how long they take to come and go. */
+const STARS = [[0.7, 1.5], [2.1, 0.7], [3.6, 1.8], [5, 0.9], [6.4, 1.9], [7.9, 0.8], [9.3, 1.6]] as const;
+const FEAST_MS = 500;
 /** How long the friend takes to float down under a leaf when the floor went from under him. */
 const FLOAT_MS = 1250;
 
@@ -59,6 +62,9 @@ export class StackRenderer implements StageRenderer<Palette> {
   private gaspAt = -1e9;
   private startAt = -1;
   private wonAt = -1e9;
+  /** When the shower of stars began, and when its last star was laid. */
+  private feastAt = -1e9;
+  private feastEnd = -1e9;
   /** When the last plank landed, was cut, or missed (by the clock: the steps stand still once the run is over). */
   private landAt = -1e9;
   private cutAt = -1e9;
@@ -113,7 +119,7 @@ export class StackRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    this.hopAt = this.cheerAt = this.gaspAt = this.wonAt = this.toppleAt = this.landAt = this.cutAt = this.missAt = -1e9;
+    this.hopAt = this.cheerAt = this.gaspAt = this.wonAt = this.toppleAt = this.landAt = this.cutAt = this.missAt = this.feastAt = this.feastEnd = -1e9;
     this.startAt = -1;
     this.party = this.thudAt = 0;
     this.snap = true;
@@ -149,6 +155,8 @@ export class StackRenderer implements StageRenderer<Palette> {
           this.cheerAt = now;
           if (e.grew) this.sparks.burst(x, y, pal.gold.face, 8, u * 5, u * 0.09, { life: 520 });
         }
+        if (this.feastAt > this.feastEnd && s.feast <= 0) this.feastEnd = now;
+        if (e.magnet) this.sparks.burst(x, y - u * 0.4, pal.magnet.face, 12, u * 6, u * 0.1, { life: 620 });
         if (e.star) this.sparks.burst(x, y - u * 0.4, pal.gold.face, 12, u * 6, u * 0.1, { life: 620 });
         if (e.fresh) this.sparks.burst(x, y, pal.fresh.light, 8, u * 4, u * 0.09, { life: 480, square: true });
         if (e.slip) { this.gaspAt = now; this.shake.kick(u * 0.18); }
@@ -171,6 +179,8 @@ export class StackRenderer implements StageRenderer<Palette> {
         this.sparks.burst(this.sx(s.floors[s.floors.length - 1]!.x), this.sy(s.floors.length * FLOOR_H), pal.wood.pine.light, 10, u * 4, u * 0.09, { gravity: u * 12, life: 620, square: true });
       } else if (e.type === 'marker') {
         this.sparks.burst(this.sx(FIELD.w - 0.75), this.sy((e.floor + 0.5) * FLOOR_H), pal.gold.face, 6, u * 3, u * 0.07, { life: 420 });
+      } else if (e.type === 'feast') {
+        this.feastAt = this.cheerAt = now;
       } else if (e.type === 'milestone' || e.type === 'won') {
         this.cheerAt = now;
         if (e.type === 'won') { this.wonAt = now; this.party = 4; } else {
@@ -229,6 +239,8 @@ export class StackRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.markers(ctx, s);
+    this.stars(ctx, now);
+    this.lane(ctx, s);
     this.tower(ctx, s, now);
     this.loose(ctx, s, alpha, now);
     this.mover(ctx, s, alpha, now);
@@ -804,6 +816,73 @@ export class StackRenderer implements StageRenderer<Palette> {
     }
   }
 
+  /** The shower of stars: paper stars let down on threads from above, for as long as its planks come. */
+  private stars(ctx: CanvasRenderingContext2D, now: number): void {
+    const going = this.feastEnd > this.feastAt ? (now - this.feastEnd) / FEAST_MS : 0;
+    const k = Math.min(clamp01((now - this.feastAt) / FEAST_MS), 1 - clamp01(going));
+    if (this.feastAt < 0 || k <= 0) return;
+    const { unit: u, pal } = this;
+    const still = this.reducedMotion;
+    const top = this.surface.top;
+    ctx.globalAlpha = still ? k : 1;
+    STARS.forEach(([x, down], i) => {
+      const long = (still ? 1 : easeOutBack(k)) * (down * u - top) - (1 - k) * u;
+      const swing = still ? 0 : Math.sin(now / 700 + i * 1.7) * u * 0.12;
+      const px = this.sx(x) + swing;
+      const py = top + long;
+      ctx.strokeStyle = pal.rope;
+      ctx.lineWidth = Math.max(1, u * 0.03);
+      ctx.beginPath(); ctx.moveTo(this.sx(x), top); ctx.lineTo(px, py); ctx.stroke();
+      const r = u * (i % 2 ? 0.26 : 0.34);
+      const turn = swing / u;
+      ctx.fillStyle = pal.gold.edge;
+      ctx.beginPath(); starPath(ctx, px, py + Math.max(1.5, u * 0.05), r, turn); ctx.fill();
+      ctx.fillStyle = pal.gold.face;
+      ctx.beginPath(); starPath(ctx, px, py, r, turn); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  /** While the horseshoe draws: the lane over the tower in which a plank let go comes to the middle. */
+  private lane(ctx: CanvasRenderingContext2D, s: GameState): void {
+    if (s.pull <= 0 || s.mover.kind === 'log' || (s.phase !== 'moving' && s.phase !== 'falling')) return;
+    const { unit: u, pal } = this;
+    const top = s.floors[s.floors.length - 1]!;
+    const y1 = this.sy(s.floors.length * FLOOR_H);
+    const y0 = y1 - (FLOOR_H + HOVER + 0.5) * u;
+    const w = MAGNET.reach * u;
+    const x = this.sx(top.x);
+    const over = Math.abs(s.mover.x - top.x) <= MAGNET.reach;
+    ctx.fillStyle = pal.magnet.face;
+    ctx.globalAlpha = over ? 0.3 : 0.16;
+    ctx.beginPath(); ctx.roundRect(x - w, y0, w * 2, y1 - y0, u * 0.2); ctx.fill();
+    // its sides, bent in towards the middle as the lines about a magnet are
+    ctx.globalAlpha = over ? 1 : 0.7;
+    ctx.strokeStyle = pal.magnet.face;
+    ctx.lineWidth = Math.max(2, u * 0.08);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const side of [-1, 1]) { ctx.moveTo(x + side * w, y0); ctx.quadraticCurveTo(x + side * w, y1 - u * 0.6, x + side * w * 0.72, y1 - u * 0.06); }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** A horseshoe standing on its bend at (x, y), its two pale ends up, `r` its half-width. */
+  private horseshoe(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+    const { magnet, white } = this.pal;
+    const t = r * 0.56;
+    ctx.lineCap = 'butt';
+    for (let pass = 0; pass < 2; pass++) {
+      const d = pass ? 0 : Math.max(1.5, r * 0.18);
+      ctx.strokeStyle = pass ? magnet.face : magnet.edge;
+      ctx.lineWidth = t;
+      ctx.beginPath(); ctx.moveTo(x - r * 0.72, y - r * 0.7 + d); ctx.lineTo(x - r * 0.72, y + d); ctx.arc(x, y + d, r * 0.72, Math.PI, 0, true); ctx.lineTo(x + r * 0.72, y - r * 0.7 + d); ctx.stroke();
+    }
+    ctx.fillStyle = white;
+    ctx.fillRect(x - r * 0.72 - t / 2, y - r * 1.02, t, r * 0.4);
+    ctx.fillRect(x + r * 0.72 - t / 2, y - r * 1.02, t, r * 0.4);
+  }
+
   private ropes(ctx: CanvasRenderingContext2D, x: number, y: number, w: number): void {
     const u = this.unit;
     ctx.strokeStyle = this.pal.rope;
@@ -852,6 +931,8 @@ export class StackRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); starPath(ctx, this.sx(mx), sy + Math.max(1.5, u * 0.06), r); ctx.fill();
       ctx.fillStyle = pal.gold.face;
       ctx.beginPath(); starPath(ctx, this.sx(mx), sy, r); ctx.fill();
+    } else if (m.kind === 'magnet') {
+      this.horseshoe(ctx, this.sx(mx), y - u * 0.42 + (still ? 0 : Math.sin(now / 260) * u * 0.05), u * 0.36);
     } else if (m.kind === 'gift') {
       // the bow on the gift
       ctx.fillStyle = pal.ribbon;

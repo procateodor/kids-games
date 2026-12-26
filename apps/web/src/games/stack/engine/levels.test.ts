@@ -41,7 +41,7 @@ describe('the adventure', () => {
 
   it('writes every tower in known signs, with a goal it can reach and a second star of its own', () => {
     for (const l of LEVELS) {
-      expect(l.kinds, l.id).toMatch(/^[pbgl]+$/);
+      expect(l.kinds, l.id).toMatch(/^[pbglm]+$/);
       expect(l.motions, l.id).toMatch(/^[sehv]+$/);
       expect(l.goal[1]).toBeGreaterThan(0);
       if (l.goal[0] === 'stars') expect(l.kinds).toContain('b');
@@ -60,11 +60,14 @@ describe('the adventure', () => {
     expect(configFromLevel(LEVELS[0]!).sides).toBe('left');
     for (const l of LEVELS) {
       const cfg = configFromLevel(l);
-      if (l.unit === 1) { expect(l.kinds, l.id).toMatch(/^[pb]+$/); expect(l.motions, l.id).toBe('s'); expect(cfg.balance).toBe(false); }
+      if (l.unit === 1) { expect(l.kinds, l.id).toMatch(/^[pbm]+$/); expect(l.motions, l.id).toBe('s'); expect(cfg.balance).toBe(false); }
       if (l.kinds.includes('l')) expect(cfg.balance, l.id).toBe(true);
       if (l.unit < 3) expect(cfg.wind, l.id).toBeNull();
     }
     expect(LEVELS.filter((l) => l.unit === 3 && l.wind).length).toBeGreaterThanOrEqual(4);
+    // the horseshoe is met with a tip, and nowhere before
+    expect(LEVELS.filter((l) => l.kinds.includes('m')).map((l) => l.id)).toEqual(['u1-7', 'u3-4', 'u3-5', 'u3-7']);
+    expect(levelById('u1-7')!.tip!.ro).toContain('potcoavă');
     // the pace never jumps: each unit starts no faster than the last one ended
     const speeds = LEVELS.map((l) => l.speed);
     expect(Math.min(...speeds)).toBe(speeds[0]);
@@ -109,7 +112,7 @@ describe('endless', () => {
       }
       botMove(s); tick(s);
     }
-    expect([...seen].sort()).toEqual(['bonus', 'ease', 'gift', 'log', 'pause', 'plain', 'steady', 'surge']);
+    expect([...seen].sort()).toEqual(['bonus', 'ease', 'gift', 'log', 'magnet', 'pause', 'plain', 'steady', 'surge']);
     expect(first.log).toBeGreaterThanOrEqual(cfg.mix!.log);
     expect(first.ease).toBeGreaterThanOrEqual(cfg.mix!.ease);
     expect(first.surge).toBeGreaterThanOrEqual(cfg.mix!.surge);
