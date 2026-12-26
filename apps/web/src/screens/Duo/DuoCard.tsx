@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Character, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { useGamification } from '@/platform/gamification';
+import { FROM_PAGE } from '@/screens/Play/left';
 import { DUO_CARD } from './card';
 import { INK, LeafPart, LilyPart } from './lily';
 import { DUO_PATH, duoPath, fitsTwo } from './paths';
@@ -22,7 +23,7 @@ export function DuoCard({ game, locale, still, className }: { game?: { id: strin
   const s = DUO_CARD[locale];
   return (
     <section aria-label={s.title} data-duo-card="" className={cn('min-w-0', className)}>
-      <Link to={game ? duoPath(game.slug) : DUO_PATH}
+      <Link to={game ? duoPath(game.slug) : DUO_PATH} state={game && FROM_PAGE}
         className="group slab-border flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-info-soft py-2 pr-3 pl-2 no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-info-soft/70 active:translate-y-0.5 max-[19rem]:gap-[10px] max-[19rem]:px-[10px] sm:gap-4 sm:pr-4 sm:pl-4">
         <TwoFriends still={still || !started} className="w-[clamp(96px,33%,168px)] shrink-0 max-[19rem]:w-[clamp(72px,28%,168px)]" />
         <span className="@container grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">

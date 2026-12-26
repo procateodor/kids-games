@@ -14,5 +14,5 @@ export function HowKey({ locale, onOpen }: { locale: Locale; onOpen(): void }) {
     key.current?.closest('[role=dialog]')?.querySelector<HTMLElement>('[data-start]')?.focus({ preventScroll: true });
     onOpen();
   };
-  return <Button ref={key} variant="quiet" size="icon-sm" data-how="" aria-label={WORDS[locale]} title={WORDS[locale]} className="absolute top-3 right-3 z-10" onClick={open}><Lightbulb /></Button>;
+  return <Button ref={key} variant="quiet" size="icon-sm" data-how="" aria-label={WORDS[locale]} title={WORDS[locale]} className="absolute top-2.5 right-2.5 z-10 size-11" onClick={open}><Lightbulb /></Button>;
 }

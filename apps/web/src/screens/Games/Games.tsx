@@ -365,7 +365,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
           ))}
         </ul>
         {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
-        {next ? <Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen} className={cn(buttonVariants(), KEY_WIDTH, 'z-2')}>{cta}<Play aria-hidden className="fill-current" /></Link>
+        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<Play aria-hidden className="fill-current" /></Link></Button>
           : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>}
       </div>
     </article>

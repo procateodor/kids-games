@@ -12,7 +12,7 @@ import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale } from '@/platform/i18n/init';
 import { GAMES } from '@/games/registry';
-import { useGamificationStore } from '@/platform/gamification';
+import { hasPlayed } from './hasPlayed';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
 import { WhoSlot } from '@/screens/Family/slots';
@@ -212,7 +212,7 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   const games = t('common:count.game', { count: GAMES.length });
   const levels = t('common:count.level', { count: GAMES.reduce((n, g) => n + g.levelCount, 0) });
   // `/` stays the front page for everybody (D-118), but it greeted a child who plays here every day as a stranger
-  const back = useGamificationStore((g) => g.data.stats.runs > 0);
+  const [back] = useState(hasPlayed);
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
