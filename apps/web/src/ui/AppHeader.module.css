@@ -27,7 +27,7 @@
     transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), scale var(--dur-press) var(--ease-press); }
   .tab svg { flex: none; }
   .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tab:active { scale: 0.95; }
+  .tab:is(:active, [data-pressed='true']) { scale: 0.95; }
   /* the current tab is the chosen block (D-106): the violet face on its darker edge, inside its own box */
   .tab { box-sizing: border-box; border: var(--border-width) solid transparent; border-bottom-width: calc(var(--border-width) + var(--edge-sm)); }
   .tab[aria-current='page'] { background: var(--action-face); color: var(--action-label); border-color: var(--action-face); border-bottom-color: var(--action-edge); }

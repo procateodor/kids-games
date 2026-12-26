@@ -188,7 +188,8 @@ export interface GameState {
    * What the player asks: where the tool is (a finger, the mouse, the ring), whether it is pressed, a press that has
    * just begun (a tap is a pass), whether a pointer is there at all, a treat chosen, a tool just picked.
    */
-  input: { x: number; y: number; down: boolean; tap: boolean; seen: boolean; food: number; picked: boolean };
+  /** (`way`: the places the finger passed since the last step, x and y in turn; `idle`: the steps since it last moved, on a screen slower than the steps) */
+  input: { x: number; y: number; way: number[]; idle: number; down: boolean; tap: boolean; seen: boolean; food: number; picked: boolean };
   /** The tool's place now and a step ago (the picture draws between the two; rubbing is the way between them). */
   hand: { x: number; y: number; px: number; py: number };
   /** Keys and a gamepad: the spot (or the treat) the ring is on, and whether the ring shows. */

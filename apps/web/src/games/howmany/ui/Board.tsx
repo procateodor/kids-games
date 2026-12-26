@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { Check } from 'lucide-react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { SayAgain } from '@/platform/audio/SayAgain';
 import type { Voice } from '../../kit/voice';
 import { cardsOpen, current, have, shook } from '../engine/game';
@@ -618,6 +618,8 @@ function Answers({ s, t, task, still, idle, on, drag }: Omit<SceneProps, 'w' | '
 
 /** How a thing hangs in the hand: over the finger by this share of its size (a mouse hides nothing), and it comes up to it within this long (ms). */
 const RAISE = 0.62;
+/** So many pixels of a finger on a thing take it along. */
+const TAKE = 4;
 const GRIP_MS = 120;
 
 export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byKeys, on }: BoardProps) {
@@ -717,7 +719,8 @@ export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byK
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
       },
       onPointerMove: (e) => {
-        if (!fingers.current.move(e)?.moved) return;
+        const f = fingers.current.move(e);
+        if (!f || (dragging.current !== i && Math.hypot(e.clientX - f.x, e.clientY - f.y) < TAKE)) return;
         const b = root.current?.getBoundingClientRect();
         const last = s.basket[s.basket.length - 1];
         const which = i >= 0 ? i : last;
@@ -737,7 +740,8 @@ export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byK
         lights(overBasket(e));
       },
       onPointerUp: (e) => {
-        if (!fingers.current.lift(e) || dragging.current !== i) return;
+        const f = fingers.current.lift(e);
+        if (!f || dragging.current !== i) return;
         dragging.current = null;
         const d = hold.current;
         const was = { at: { x: d.x, y: d.y, size }, lean: d.lean };
@@ -747,7 +751,8 @@ export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byK
         // let go after a drag: over the basket a thing goes in, away from it the basket's last comes out; the click that follows is not a tap
         skipClick.current = true;
         const had = s.basket.length;
-        if (i >= 0 ? over : !over) {
+        // (a tap may wander a little: it does what a tap does)
+        if ((i >= 0 ? over : !over) || !f.moved || wobbled(f, e)) {
           letGo.current = was;
           if (i >= 0) on.put(i); else on.back();
         }
