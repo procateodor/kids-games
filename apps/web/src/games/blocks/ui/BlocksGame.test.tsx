@@ -104,6 +104,8 @@ describe('what the registry is handed', () => {
     expect(BLOCKS_LEVELS.find((l) => l.id === 'u2-2')!.goal).toEqual({ ro: 'Scoate toate cele 4 buruieni. Ai 18 petice.', en: 'Pull out all 4 weeds. You have 18 patches.' });
     // one word for what is picked, all through the game, and one a child knows
     expect(JSON.stringify([BLOCKS_LEVELS, blocksModule.units, blocksModule.endless])).not.toMatch(/\bstrat|brazd|\bbeds?\b|furrow/i);
+    // (and nothing is named that the garden does not have)
+    expect(JSON.stringify(BLOCKS_LEVELS)).not.toMatch(/bolovan|pietr|boulder|stone/i);
     expect(BLOCKS_LEVELS.filter((l) => l.boss).map((l) => l.id)).toEqual(['u1-8', 'u2-8', 'u3-8']);
     expect(BLOCKS_LAYOUT.map((u) => u.levels.length)).toEqual([8, 8, 8]);
     expect(BLOCKS_LAYOUT.flatMap((u) => u.levels)).toEqual(BLOCKS_LEVELS.map((l) => l.id));

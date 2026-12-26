@@ -115,7 +115,7 @@ export const LEVELS: readonly LevelDef[] = [
       goal: score(1500), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 23, chain: 3 } },
     { title: { ro: 'Loc pentru cel mare', en: 'Room for the Big One' },
       goal: beds(9), budget: 32, mix: { small: 1, mid: 3, big: 3 }, par: { patches: 28, score: 1700 } },
-    { title: { ro: 'Buruieni și bolovani', en: 'Weeds and Big Patches' },
+    { title: { ro: 'Buruieni și petice mari', en: 'Weeds and Big Patches' },
       goal: WEEDS, budget: 30, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 24, score: 700 }, seed: 7,
       plot: ['........', '........', '.#....#.', '...##...', '...##...', '.#....#.', '........', '........'] },
     { title: { ro: 'Lanțul lung', en: 'The Long Chain' },
