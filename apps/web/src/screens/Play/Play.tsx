@@ -353,13 +353,14 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
     // side the friend goes and the keys stand side by side, so they are in view without a scroll
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
       <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-3 max-[359px]:p-[14px] sm:p-[32px] short:gap-3 short:p-[20px]">
-        <Character who="tup" pose="sleep" size={128} motion={!still} className="-my-2 max-[359px]:size-24 short:hidden" />
+        <Character who="tup" pose="sleep" size={128} motion={!still} className={cn('-my-2 short:hidden', gentle ? 'max-[359px]:hidden' : 'max-[359px]:size-24')} />
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
         <p className="text-body text-foreground">{onPractice ? s.lead(DEFAULT_PRACTICE_MIN_SCORE) : s.leadLevels}</p>
         {nextHeartAt !== null && <p className="flex items-center justify-center gap-2 text-small font-bold text-muted-foreground [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon />{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
         <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
           // (side by side while the words have room: with enlarged text they go one under another)
-          canRefill ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
+          // (four of them in two rows, so that the way back is in view)
+          gentle ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]' : canRefill ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
           {gentleFirst && gentleKey}
           <Button size="lg" block variant={gentleFirst ? 'secondary' : undefined} data-pad-main={gentleFirst ? undefined : ''} leading={<PlaySign aria-hidden className="fill-current" />} onClick={onPractice ?? onOther}>{onPractice ? s.practice : s.other}</Button>
           {!gentleFirst && gentleKey}

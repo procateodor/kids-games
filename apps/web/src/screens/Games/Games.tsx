@@ -79,7 +79,7 @@ export function Games() {
   const levels = entries.reduce((n, e) => n + e.progress.done, 0);
   const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
   const mark = useHub((h) => h.week);
-  const turned = useMemo(() => turnWeek(mark, now, { stars, levels, seen: activity, byDay: data.xp.byDay }), [mark, now, stars, levels, activity, data.xp.byDay]);
+  const turned = turnWeek(mark, now, { stars, levels, seen: activity, byDay: data.xp.byDay });
   useEffect(() => { if (turned) useHub.getState().remember(turned); }, [turned]);
   const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
   const last = entries.reduce((a, e) => (e.lastPlayed > a.lastPlayed ? e : a));
