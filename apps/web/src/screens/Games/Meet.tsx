@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { Play } from 'lucide-react';
 import { Button, FinishIcon, StarIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { Face } from '@/games/Face';
 import type { GameMeta } from '@/games/registry';
-import { GameScene } from '@/screens/Landing/scenes';
 import { FROM_PAGE } from '@/screens/Play/left';
 import { playNextPath } from '@/screens/Play/next';
 import { Buddy } from './Buddy';
@@ -23,7 +23,7 @@ const RING: Keyframe = { outline: '4px solid var(--ring)', outlineOffset: '3px' 
 /**
  * The first meeting with a game, in place of a progress that would be all zeros: what one does in it, moving; one key
  * that starts its first level; its friend, who says what it is about (aloud too, when pressed, where the device has a
- * voice). The game's own scene stands there until the picture has come, and stays where it cannot (no network, an old
+ * voice). The game's face stands there until the picture has come, and stays where it cannot (no network, an old
  * browser). With motion off the picture is a still one.
  *
  * A child who taps the picture means to play what it shows: the friend hops and the key that starts it bounces (with
@@ -42,12 +42,12 @@ export default function Meet({ game, progress, locale, still }: { game: GameMeta
     play.current?.animate?.(still ? [RING, RING] : [{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'scale(0.98)' }, { transform: 'none' }], { duration: still ? 900 : 420, easing: 'ease-out' });
   };
   const src = CLIPS[`./clips/${game.id}.avif`] ?? CLIPS[`./clips/${game.id}.${locale}.avif`];
-  const { host, scene, tint } = game.landing;
+  const { host } = game.landing;
   const cover = cn('absolute inset-0 size-full object-cover', !still && 'transition-opacity duration-300', !shown && 'opacity-0');
   return (
     <section aria-label={s.meet.watch(game.title[locale])} data-meet={game.id} className="slab-border overflow-hidden rounded-2xl bg-card">
-      <div aria-hidden onClick={lead} className={cn('relative cursor-pointer aspect-[8/5] max-h-[max(24dvh,8.5rem)] w-full overflow-hidden sm:max-h-[42dvh]', tint)}>
-        <GameScene id={scene} />
+      <div aria-hidden onClick={lead} className={cn('relative cursor-pointer aspect-[8/5] max-h-[max(24dvh,8.5rem)] w-full overflow-hidden sm:max-h-[42dvh]')}>
+        <Face game={game} bare className="size-full" />
         {src && (still
           // (a moving picture cannot be stopped where it stands: its first frame is drawn instead)
           ? <><canvas ref={frame} width={640} height={400} className={cover} />

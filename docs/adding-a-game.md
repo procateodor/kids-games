@@ -52,7 +52,7 @@ A game with a play component of its own reads the gamepad with `usePad` (kit/gam
 ## Registering it
 
 1. **`src/games/registry.ts`**: one entry in `GAMES` (id, slug, names, tag line, search keywords, level count, the
-   filters' facets, the landing card's scene and host, the SEO key) with `load: () => import('./<name>').then((m) => m.<name>Module)`.
+   filters' facets, its host, the two colours of its face, the SEO key) with `load: () => import('./<name>').then((m) => m.<name>Module)`.
    The hub, the search, the landing grid and the routes (`/jocuri/<slug>/`, `/joaca/<slug>/nivel/:id`,
    `/joaca/<slug>/fara-sfarsit/:difficulty`) all read this list. The registry must not import an engine, a level list
    or a renderer: only the icon and the count.
@@ -60,7 +60,11 @@ A game with a play component of its own reads the gamepad with `usePad` (kit/gam
    registry is in the first paint, the icons are not.
 2. **`src/design/ui.css`**: `@source '../games/<name>';`. Without it the game's Tailwind classes are not generated and
    its screens render half-styled (D-136).
-3. **`src/screens/Landing/scenes.tsx`**: the card's scene in `SCENES`, under the key the entry names.
+3. **`src/games/faces/<id>.svg`** (D-278): the face on its cards. 600 × 216, `viewBox="-200 0 600 216"`: the ground in one flat
+   colour over the whole frame, the face within x 14–186 and y 8–190 with nothing that matters in the top right corner (the
+   bookmark is there), the foot's edge between y 190 and 206 and only the foot's colour under it. Flat pieces of paper, no
+   gradients, words, ids or classes, under 2.5 kB gzipped; the entry's `face` holds the same two colours, and
+   `faces.test.tsx` checks all of this.
 4. **`packages/i18n/src/locales/{ro,en}/shell.json`**: the page's description under `seo`, at most 160 characters.
 5. **`scripts/write-static-pages.mjs`**: one line in `GAME_PAGES` (the script is plain Node and cannot read the registry).
 6. **`scripts/record-clips.mjs`**: one line in `RUNS`, then `node scripts/record-clips.mjs <id>` (its head says how). It

@@ -6,7 +6,7 @@ import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
 import { Games } from './Games';
 
-await Promise.all([import('./Meadow'), import('./GamePicture'), import('./TodayThree')]);
+await Promise.all([import('./Meadow'), import('./TodayThree')]);
 
 const page = (address = '/jocuri/') => render(<MemoryRouter initialEntries={[address]}><Games /></MemoryRouter>);
 const list = () => within(screen.getByRole('list', { name: 'Toate jocurile' }));
@@ -27,6 +27,8 @@ describe('the games not played yet', () => {
       const tile = document.querySelector(`[data-new-game="${g.id}"]`)!;
       expect(tile.querySelector('h2')).toHaveTextContent(g.title.ro);
       const link = tile.querySelector('a')!;
+      // (its face adds no name to the one the card says)
+      expect([...tile.querySelectorAll('img')].map((i) => [i.alt, !!i.closest('[aria-hidden]')])).toEqual([['', true]]);
       expect([link.getAttribute('aria-label'), link.getAttribute('href')]).toEqual([`Începe ${g.title.ro}`, `/jocuri/${g.slug}/`]);
     }
   });

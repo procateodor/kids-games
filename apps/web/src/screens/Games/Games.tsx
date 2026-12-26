@@ -6,7 +6,7 @@ import { TrophyIcon } from './QuestIcons';
 import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
-import { GameIcon } from '@/games/icons';
+import { Face, faceColours } from '@/games/Face';
 import { MedalMark } from '@/medals/MedalArt';
 import { MedalsBefore } from '@/medals/News';
 import { gameMedal } from '@/medals/steps';
@@ -33,7 +33,6 @@ import { activityOf, hubProgress, orderGames, statusOf, type GameProgress } from
 import { threeFor } from './three';
 import { turnWeek } from './week';
 
-const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
 /** Where the pictures of the new games stand three to a row, not two (Tailwind's `sm`). */
 const WIDE = '(min-width: 40rem)';
@@ -198,7 +197,7 @@ interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; /*
 
 /**
  * A game not played yet, as a picture among others like it (two to a row on a phone, three from a tablet up): its own
- * scene with its friend, its name and a play sign; the whole of it is the way in. A child met a long column of the same
+ * face on its own colour (D-278), its name on the foot and a play sign; the whole of it is the way in. A child met a long column of the same
  * card with zeros on it; now what there is to discover is seen at a glance, by one who cannot read too. Only in the
  * order by progress, where the new games stand together, after those under way.
  */
@@ -206,27 +205,27 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
   const s = GAMES_STRINGS[locale];
   const title = game.title[locale];
   return (
-    <article data-new-game={game.id}
-      className={cn('slab-border relative flex h-full flex-col rounded-2xl bg-card', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:is(:active,[data-pressed=true])]:translate-y-0.5')}>
+    <article data-new-game={game.id} style={faceColours(game)}
+      className={cn('slab-border face-card relative flex h-full flex-col rounded-2xl', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:is(:active,[data-pressed=true])]:translate-y-0.5')}>
       {/* (over the whole card, under the bookmark) */}
       <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
       <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
-      <Suspense fallback={<span className={cn('h-28 rounded-t-[calc(1rem-2px)] sm:h-32', game.landing.tint)} />}><GamePicture game={game} className="h-28 rounded-t-[calc(1rem-2px)] sm:h-32" /></Suspense>
+      <Face game={game} className="h-36 rounded-t-[calc(var(--radius-2xl)-2px)]" />
       {/* (where a card is narrow for its letters the name has the row to itself, over the levels and the sign: beside the sign it was „Autostra-da”) */}
-      <div className="flex flex-1 items-center gap-2 p-3 max-[24rem]:grid max-[24rem]:grid-cols-[minmax(0,1fr)_auto] max-[24rem]:content-between max-[24rem]:gap-y-1 max-[22.4rem]:p-2">
-        <div className="grid min-w-0 flex-1 gap-1 max-[24rem]:contents">
-          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere] max-[24rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
+      <div className="flex flex-1 items-center gap-x-2 px-3 pb-2 max-[24rem]:grid max-[24rem]:grid-cols-[minmax(0,1fr)_auto] max-[24rem]:content-between max-[24rem]:gap-y-1 max-[22.4rem]:px-2">
+        <div className="grid min-w-0 flex-1 gap-0.5 max-[24rem]:contents">
+          <h2 className="text-body leading-tight font-black text-balance [overflow-wrap:anywhere] max-[24rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
           {/* (how many levels it has, as on every card: D-157) */}
-          <p className="flex items-center gap-1 text-small font-black tabular-nums text-muted-foreground [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
+          <p className="flex items-center gap-1 text-small font-black tabular-nums [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>
         {/* (a sign, not a key: the whole card is the key) */}
-        <span aria-hidden className={cn(buttonVariants({ size: 'icon-sm' }), 'shrink-0')}><Play className="fill-current" /></span>
+        <span aria-hidden className="face-key -mt-3 mb-1 grid size-10 shrink-0 self-end place-items-center rounded-lg [&_svg]:size-5"><Play className="fill-current" /></span>
       </div>
     </article>
   );
 }
 
-/** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
+/** A game of the registry as the hub's card: its face, what is inside, how far the child is, its bookmark and the way in. */
 function HubCard({ game, locale, progress: p, made, still, favourite, onFavourite, onOpen }: CardProps) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
@@ -235,7 +234,7 @@ function HubCard({ game, locale, progress: p, made, still, favourite, onFavourit
     <GameCard
       href={gamePath(game.slug)}
       title={title}
-      art={<><GameIcon id={game.id} />{made && <MedalMark made={made} className="absolute -right-2.5 -bottom-2.5 size-7" />}</>}
+      art={<><Face game={game} bare className="size-full rounded-xl shadow-[0_3px_0_var(--foot)]" />{made && <MedalMark made={made} className="absolute -right-2.5 -bottom-2.5 size-7" />}</>}
       favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[
@@ -278,7 +277,7 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
     <button type="button" aria-pressed={on} aria-label={label} data-favourite="" data-pad-side="" onClick={onToggle}
       className={cn('group/heart absolute -top-0.5 -right-0.5 z-10 h-[3.25rem] w-[3.75rem] cursor-pointer',
         // (the tab's colour does not change on hover: a gradient's stops keep the colour they were drawn with)
-        on ? '[--tab:color-mix(in_oklab,var(--color-purple-500)_32%,var(--card))]' : '[--tab:var(--card-edge)]')}>
+        on ? '[--tab:color-mix(in_oklab,var(--color-purple-500)_32%,var(--tab-on,var(--card)))]' : '[--tab:var(--card-edge)]')}>
       {/* where the border runs into the tab (it stays put while the tab peels); drawn afresh when the tab turns on or
           off: a gradient's stops kept the colour they had, and the purple stayed */}
       <svg key={on ? 'on' : 'off'} aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
@@ -319,7 +318,7 @@ const KEY_WIDTH = 'min-w-40 max-sm:w-full max-[19rem]:min-w-0 max-[19rem]:shrink
 interface GameCardProps {
   href: string;
   title: string;
-  /** The game's icon (an app-style tile in itself). */
+  /** The game's face, with its medal on the corner. */
   art: ReactNode;
   /** The favourite key, a tab in the card's top right corner. */
   favourite: ReactNode;
@@ -335,7 +334,7 @@ interface GameCardProps {
 }
 
 /**
- * One game as a tile in two rows (many fit on the page), its heart a tab in the top right corner: its icon beside its name
+ * One game as a tile in two rows (many fit on the page), its heart a tab in the top right corner: its face beside its name
  * and the levels bar ending in the finish; then how many levels it has, its stars and its record as flat tiles (a large
  * sign and the bare number, as the counters at the top of the page) with the way in at the end (a key named with the
  * game, „Începe Șarpele”). The key keeps one width whatever it says, so the rows above never move between „Începe” and
@@ -352,7 +351,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
       <Link to={href} aria-label={next ? title : `${cta} ${title}`} data-pad-start={next ? undefined : ''} onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
-        <span aria-hidden className="relative grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
+        <span aria-hidden className="relative size-18 shrink-0 sm:size-22">{art}</span>
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 max-[19rem]:basis-full">
           {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
               with large text, rather than being cut: „Poteca Stropi…”) */}
