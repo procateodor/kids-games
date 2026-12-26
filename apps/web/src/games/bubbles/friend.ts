@@ -24,6 +24,8 @@ const spots = (s: GameState, cells: readonly number[], at: ReturnType<typeof toB
 
 export const FRIEND: Friend<GameState, GameEvent, BubblesRenderer> = {
   waits: (s) => s.status === 'playing' && !s.shot.on,
+  // (two shots that pop nothing are how a good player lays the next one: three are not)
+  rules: { wrongs: [3, 4, 6] },
   begin() { seen = null; },
   hear(events, s, feed) {
     for (const e of events) {
