@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithI18n } from '@/test/i18n';
@@ -30,4 +30,17 @@ it('the settings’ key stays down while their code comes (on a slow net the pre
   expect(gear).toHaveAttribute('data-pressed', 'true');
   await act(async () => settings.come());
   expect(await screen.findByText('Panoul')).toBeInTheDocument();
+});
+
+it('a child who has played here is welcomed back, and the key says that the play goes on', async () => {
+  localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { stats: { runs: 1 } } }, version: 2 }));
+  await renderWithI18n(<MemoryRouter><Landing /></MemoryRouter>);
+  expect(screen.getByRole('heading', { level: 1, name: 'Bine ai revenit în Poiana!' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Joacă mai departe' })).toBeInTheDocument();
+  cleanup();
+  // (what cannot be read is a first visit)
+  localStorage.setItem('poiana.gamification.v1', '{');
+  await renderWithI18n(<MemoryRouter><Landing /></MemoryRouter>);
+  expect(screen.getByRole('heading', { level: 1, name: 'Bun venit în Poiana!' })).toBeInTheDocument();
+  localStorage.removeItem('poiana.gamification.v1');
 });

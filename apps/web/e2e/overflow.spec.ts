@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { passGate } from './support/gate';
 import { controlsPastPadding, textOverflows } from './support/overflow';
-import { playedBefore, returningVisit } from './support/visit';
+import { playedBefore, returningVisit, threeGamesBegun } from './support/visit';
 
 /**
  * doc 14 §8.3: no text overflows in English or in the pseudo-locale (accented, bracketed, about 40 % longer, over
@@ -136,6 +136,7 @@ test('the first game’s key is on a laptop’s first screen with text at 200 %'
 
 /** The filters' two keys stay where they are while the count of games changes: at 360 px one hopped from the other's side to under it. */
 test('the keys of the filters’ drawer do not move as the choice changes', async ({ page }) => {
+  await threeGamesBegun(page);
   await seed(page, 'ro');
   for (const w of [320, 360, 390, 414]) {
     await page.setViewportSize({ width: w, height: 740 });
@@ -309,6 +310,7 @@ for (const locale of ['ro', 'en'] as const) {
         }
       });
       test('the filters, with some on', async ({ page }) => {
+        await threeGamesBegun(page);
         await page.goto('/jocuri/?domeniu=logica,matematica');
         await page.getByRole('button', { name: /^(Filtre|Filters)/ }).click();
         await expect(page.getByRole('dialog')).toBeVisible();

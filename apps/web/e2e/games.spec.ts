@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { returningVisit } from './support/visit';
+import { returningVisit, threeGamesBegun } from './support/visit';
 
 // The games hub and Snake's page (D-128). Kept seen, so the classroom-mode offer never covers the page; a returning
 // visit, so the first visit's offline notice never slides in during a scan.
@@ -12,6 +12,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the hub shows Snake as a card that opens its page, with the progress and the path', async ({ page }) => {
+  // (on the very first days the first card's own game is not in the list again)
+  await threeGamesBegun(page);
   await page.goto('/jocuri/');
   const list = page.getByRole('list', { name: 'Toate jocurile' });
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
@@ -57,6 +59,7 @@ const YOUNG_MATH_GAMES = 1;
 const games = (n: number) => (n === 1 ? '1 joc' : n === 0 || (n % 100 >= 1 && n % 100 <= 19) ? `${n} jocuri` : `${n} de jocuri`);
 
 test('the filters narrow the games, live in the address, and an empty choice offers to clear them; favourites and the order', async ({ page }) => {
+  await threeGamesBegun(page);
   await page.goto('/jocuri/');
   const list = page.getByRole('list', { name: 'Toate jocurile' });
   // one row (D-168): the favourites key, the order and „Filtre”; the drawer holds the ages, the progress, the domain and the way to play
