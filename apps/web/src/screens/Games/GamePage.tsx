@@ -240,8 +240,11 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
           onGuidebook={() => setGuide(true)}
           guidebookLabel={s.game.guide}
           // on a phone held sideways (`short:`, D-176) it is slimmer, pinned or not: it took a third of a 320 px screen
-          className={cn('mb-0 transition-[margin,border-radius,padding,background-color,box-shadow,color] [transition-duration:200ms,200ms,200ms,300ms,300ms,300ms] ease-out max-lg:short:py-2', still && 'transition-none',
-            pinned ? 'max-lg:mx-0 max-lg:mt-0 max-lg:rounded-none max-lg:pt-6 max-lg:short:pt-3' : 'max-lg:mx-4 max-lg:mt-2 sm:max-lg:mx-5')}
+          className={cn('relative isolate mb-0 transition-[background-color,color] duration-300 ease-out max-lg:mx-4 max-lg:mt-2 max-lg:short:py-2 sm:max-lg:mx-5',
+            // the bar it is once pinned lies on its slab, under its words, in the same colour, and only fades in: nothing is laid out again as
+            // the child scrolls (its sides, its top and its corners grew over 200 ms, each frame a new layout, D-276)
+            "max-lg:before:absolute max-lg:before:-inset-x-4 sm:max-lg:before:-inset-x-5 max-lg:before:-top-2 max-lg:before:bottom-0 max-lg:before:-z-1 max-lg:before:bg-inherit max-lg:before:[box-shadow:inherit] max-lg:before:transition-opacity max-lg:before:duration-200",
+            !pinned && 'before:opacity-0', still && 'transition-none before:transition-none')}
         />
         </div>
         <div className="mx-auto grid w-full max-w-md gap-12">
