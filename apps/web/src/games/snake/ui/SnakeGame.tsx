@@ -192,6 +192,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
+        case 'ring': sound.ring(); shout(t.ringed, 'super'); say(t.ringed, true); setCheers((n) => n + 1); break;
+        case 'dance': sound.dance(); shout(t.dance, 'super'); say(t.dancing, true); break;
         case 'grace': sound.bump(); break;
         case 'portal': sound.portal(); break;
         case 'crash': sound.crash(); break;

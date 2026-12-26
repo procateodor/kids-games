@@ -22,15 +22,15 @@ export interface EndlessSpec {
 export const ENDLESS: Record<Difficulty, EndlessSpec> = {
   calm: {
     wrap: true, speed: { startMs: 170, minMs: 110, perLenMs: 2 }, apples: 2, goldenChance: 0.15, poison: 0,
-    powerUps: ['slow', 'magnet', 'shield', 'double', 'shrink'], powerEveryMs: 10000, obstacles: 0, starsAt: [100, 300, 600],
+    powerUps: ['slow', 'magnet', 'shield', 'double', 'shrink', 'ring'], powerEveryMs: 9000, obstacles: 0, starsAt: [100, 300, 600],
   },
   classic: {
     wrap: false, speed: { startMs: 135, minMs: 70, perLenMs: 2 }, apples: 1, goldenChance: 0.15, poison: 0,
-    powerUps: ['slow', 'ghost', 'magnet', 'shield', 'double', 'shrink'], powerEveryMs: 10000, obstacles: 0, starsAt: [150, 400, 800],
+    powerUps: ['slow', 'ghost', 'magnet', 'shield', 'double', 'shrink', 'ring'], powerEveryMs: 9000, obstacles: 0, starsAt: [150, 400, 800],
   },
   turbo: {
     wrap: false, speed: { startMs: 105, minMs: 52, perLenMs: 1.5 }, apples: 1, goldenChance: 0.2, poison: 1,
-    powerUps: ['slow', 'ghost', 'magnet', 'shield', 'double', 'shrink'], powerEveryMs: 9000, obstacles: 9, starsAt: [200, 500, 1000],
+    powerUps: ['slow', 'ghost', 'magnet', 'shield', 'double', 'shrink', 'ring'], powerEveryMs: 8000, obstacles: 9, starsAt: [200, 500, 1000],
   },
 };
 

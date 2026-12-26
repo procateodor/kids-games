@@ -8,6 +8,8 @@ import { opposite, type Dir, type GameState } from './types';
  * the dev page can let it play.
  */
 export function botDirection(s: GameState): Dir {
+  const round = s.power.ring > s.timeMs ? roundIt(s) : null;
+  if (round !== null) return round;
   const cfg = s.cfg;
   const n = cfg.w * cfg.h;
   const blocked = new Uint8Array(n);
@@ -50,6 +52,47 @@ export function botDirection(s: GameState): Dir {
   if (best) return best.d;
   options.sort((a, b) => b.room - a.room);
   return options[0]!.d;
+}
+
+/** With the ring's power: the way round the nearest thing worth having that has free floor on all its sides, or null. */
+function roundIt(s: GameState): Dir | null {
+  const { w, h, walls, portal } = s.cfg;
+  const head = s.snake[0]!;
+  const hx = head % w;
+  const hy = Math.floor(head / w);
+  let best: Dir | null = null;
+  let near = 7;
+  for (const it of s.items) {
+    if (it.kind === 'poison' || it.kind === 'gem') continue;
+    const x = it.cell % w;
+    const y = Math.floor(it.cell / w);
+    if (x < 1 || y < 1 || x > w - 2 || y > h - 2) continue;
+    const ring = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].map(([dx, dy]) => (y + dy!) * w + x + dx!);
+    if (ring.some((c) => walls[c] || portal[c]! >= 0 || s.patrollers.some((p) => p.cells.includes(c)) || s.items.some((o) => o.cell === c && o.kind === 'poison'))) continue;
+    const step = (c: number): Dir | null => { for (let d = 0 as Dir; d < 4; d = (d + 1) as Dir) if (d !== opposite(heading(s))) { const t = nextCell(s.cfg, head, d, false); if (!t.edge && t.cell === c) return d; } return null; };
+    const k = ring.indexOf(head);
+    if (k >= 0) {
+      // on it already: round it, whichever way it was going
+      const ways = [ring[(k + 1) % 8]!, ring[(k + 7) % 8]!].map(step);
+      const on = ways.find((d) => d === s.dir) ?? ways.find((d) => d !== null);
+      if (on !== undefined && on !== null) return on;
+      continue;
+    }
+    // to a cell of it, straight over the open floor
+    for (const c of ring) {
+      const dx = (c % w) - hx; const dy = Math.floor(c / w) - hy;
+      const dist = Math.abs(dx) + Math.abs(dy);
+      if (dist >= near) continue;
+      for (const d of [dx > 0 ? 1 : dx < 0 ? 3 : -1, dy > 0 ? 2 : dy < 0 ? 0 : -1]) {
+        if (d < 0 || d === opposite(heading(s))) continue;
+        const t = nextCell(s.cfg, head, d as Dir, false);
+        if (t.edge || t.via !== 'move' || walls[t.cell] || s.patrollers.some((p) => p.cells.includes(t.cell)) || s.items.some((o) => o.cell === t.cell && o.kind === 'poison')) continue;
+        best = d as Dir; near = dist;
+        break;
+      }
+    }
+  }
+  return best;
 }
 
 function free(blocked: Uint8Array): number {
