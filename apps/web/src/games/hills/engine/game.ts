@@ -1,5 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
+import { ALL_POWERS } from './types';
 import type { Body, GameConfig, GameState, HillsEvent, Land, PowerKind, Shape } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -128,7 +129,11 @@ export const POINTS = { acorn: 10, metre: 1, jump: 20, finish: 50 } as const;
 /** A combo lasts this long after a catch; the multiplier stops at this. */
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
-export const POWER_MS: Record<PowerKind, number> = { shield: 20000, magnet: 9000, double: 9000 };
+export const POWER_MS: Record<PowerKind, number> = { shield: 20000, magnet: 9000, double: 9000, balloon: 8000 };
+/** Under the balloons the car floats `up` cells over the land, `reach` higher with the gas and lower with the brake, at its own steady `pace`; for the last `down` ms they let it down. */
+export const BALLOON = { up: 2, reach: 1.25, pace: 6.4, down: 1400 } as const;
+/** The acorns in the air: how far apart they hang, and how far up and down their line winds. */
+const SKY = { every: 2.1, wave: 1.1, turn: 2.7 } as const;
 export const MAGNET_RADIUS = 3.2;
 /** An acorn is caught within this of the car's middle: more than the drawings touch, on purpose. */
 export const CATCH = 0.9;
@@ -218,6 +223,9 @@ export function wheelAt(b: Body, i: 0 | 1, out: { x: number; y: number }): void 
 }
 
 /* ---------- the car ---------- */
+
+/** The lie of the land with its bumps smoothed away: what a car under balloons floats over. */
+export const softGround = (land: Land, x: number): number => (groundAt(land, x - 1) + groundAt(land, x + 0.5) + groundAt(land, x + 2) + groundAt(land, x + 3.5)) / 4;
 
 /**
  * One step of the driving model on a bare body: springs, wheels, the body against the land, gravity, the pedals. No
@@ -318,7 +326,15 @@ function substep(b: Body, land: Land, pedal: number): number {
   b.hull = hull;
   b.roof = roof;
 
-  if (wheels === 0) {
+  if (b.lift) {
+    // the balloons hold it level over the land, at the height the pedals ask for, and the breeze takes it on
+    const under = softGround(land, b.x);
+    const want = under - RIDE - (BALLOON.up + BALLOON.reach * pedal) * b.lift;
+    const goes = (softGround(land, b.x + 0.5) - softGround(land, b.x - 0.5)) * b.vx;
+    fy += clamp(16 * (want - b.y) - 7 * (b.vy - goes), -20, 20) - GRAVITY;
+    fx += 4 * (BALLOON.pace - b.vx);
+    turn = turn * 0.2 + INERTIA * (30 * (clamp(b.vy * 0.06, -0.28, 0.28) - (b.a - Math.round(b.a / (Math.PI * 2)) * Math.PI * 2)) - 9 * b.w);
+  } else if (wheels === 0) {
     // in the air the pedals turn the car, and it is drawn towards the lie of the land it will come down on; a car
     // that lies on the land with no wheel down can do neither
     if (!hull) {
@@ -529,7 +545,21 @@ function laySummit(s: GameState) {
   emit(s, RANGE.top, flat);
   s.summit = { x: from + RANGE.up + RANGE.top / 2, y: s.base, n: ++s.summits };
   s.nextSummitAt = landEnd(s.land) + RANGE.long;
+  s.nextRainbowAt = Math.max(s.nextRainbowAt, landEnd(s.land) + 60);
   acornsOver(s, from + 2, from + RANGE.up + RANGE.top - 2, RANGE.acorns);
+}
+
+/** A rainbow hill (D-253): how long and tall its one smooth arch is, how far apart two of them are, and where the first stands. */
+export const RAINBOW = { long: 24, tall: 2.8, every: 300, first: 140, acorns: 12 } as const;
+/** A rainbow over the road in a long run: one great arch, gentle enough for any car from standing still, a row of acorns all the way over it. */
+function layRainbow(s: GameState) {
+  emit(s, 2, flat);
+  const x0 = landEnd(s.land);
+  emit(s, RAINBOW.long, (u) => (-RAINBOW.tall * (1 - Math.cos(u * Math.PI * 2))) / 2, true);
+  s.rainbow = { x0, x1: landEnd(s.land) };
+  emit(s, 2, flat);
+  acornsOver(s, x0 + 1, s.rainbow.x1 - 1, RAINBOW.acorns);
+  s.nextRainbowAt = x0 + RAINBOW.every;
 }
 
 /** The finish: flat land to the line, a row of acorns along it, and a run past it. */
@@ -557,6 +587,8 @@ function lay(s: GameState) {
       layFinish(s, g.cells);
     } else if (s.cfg.grow && landEnd(s.land) >= s.nextSummitAt) {
       laySummit(s);
+    } else if (s.cfg.grow && landEnd(s.land) >= s.nextRainbowAt) {
+      layRainbow(s);
     } else {
       layStretch(s);
     }
@@ -573,14 +605,14 @@ export function createGame(cfg: GameConfig): GameState {
     ...parked(land, START_X),
     pedal: 0,
     far: START_X,
-    land, logs: [], items: [], finish: null, summit: null, summits: 0, nextSummitAt: START_X + RANGE.long,
+    land, logs: [], items: [], finish: null, summit: null, summits: 0, nextSummitAt: START_X + RANGE.long, rainbow: null, nextRainbowAt: START_X + RAINBOW.first, sky: null,
     nextId: 1, base: 0, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.5,
     score: 0, acorns: 0, jumps: 0, metres: 0,
     thudAtMs: -1e9, airMs: 0, roofMs: 0, stuckMs: 0, reared: false, spent: false, saves: 0, savedFar: 0, hurt: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
-    power: { shield: 0, magnet: 0, double: 0 },
-    powerFrom: { shield: 0, magnet: 0, double: 0 },
+    power: { shield: 0, magnet: 0, double: 0, balloon: 0 },
+    powerFrom: { shield: 0, magnet: 0, double: 0, balloon: 0 },
     safeUntilMs: 0, spare: 0,
   };
   emit(s, START_FLAT, flat);
@@ -659,13 +691,14 @@ export function tick(s: GameState): HillsEvent[] {
   s.timeMs += STEP_MS;
 
   // power-ups that ran out, and a combo that did
-  for (const p of ['shield', 'magnet', 'double'] as const) {
+  for (const p of ALL_POWERS) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
   // the car
   const flying = !s.g0 && !s.g1 && !s.hull;
+  s.lift = powerOn(s, 'balloon') ? Math.min(1, (s.power.balloon - s.timeMs) / BALLOON.down) : 0;
   drive(s, s.land, s.pedal);
 
   // the way back: a soft edge that only stops the car
@@ -679,7 +712,8 @@ export function tick(s: GameState): HillsEvent[] {
     s.thudAtMs = s.timeMs;
     ev.push({ type: 'thud', x: s.x, y: s.y + RIDE, speed: s.hit });
   }
-  if (!s.g0 && !s.g1 && !s.hull) {
+  if (s.lift) s.airMs = 0;
+  else if (!s.g0 && !s.g1 && !s.hull) {
     s.airMs += STEP_MS;
   } else {
     if (flying && s.airMs >= (cfg.goal?.kind === 'jumps' ? ASKED_JUMP_MS : JUMP_MS) && (s.g0 || s.g1) && !s.roof && !upsideDown(s)) {
@@ -692,7 +726,7 @@ export function tick(s: GameState): HillsEvent[] {
 
   // up on its tail or its nose, and down on its wheels again (over on its back it is neither)
   const up = noseUp(s, s.land);
-  if (s.roof || Math.abs(up) > FALL_BACK.gone) s.reared = false;
+  if (s.lift || s.roof || Math.abs(up) > FALL_BACK.gone) s.reared = false;
   else if (!s.reared) {
     if (Math.abs(up) > REARED.up && Math.cos(s.a) < REARED.tip && (s.g0 || s.g1 || s.hull)) {
       s.reared = true;
@@ -719,6 +753,18 @@ export function tick(s: GameState): HillsEvent[] {
     s.land.x0 += drop * DX;
     s.land.patches = s.land.patches.filter((p) => p.x1 >= behind);
     s.logs = s.logs.filter((l) => l.x >= behind);
+  }
+
+  if (s.rainbow && !s.rainbow.on && s.x >= s.rainbow.x0) {
+    s.rainbow.on = true;
+    ev.push({ type: 'rainbow', x: s.x, y: s.y });
+  }
+  // the acorns in the air hang as far ahead as the land is laid
+  while (s.sky && s.sky.next < Math.min(s.sky.to, landEnd(s.land) - 4)) {
+    const x = s.sky.next;
+    acorn(s, x, softGround(s.land, x) - RIDE - BALLOON.up - SKY.wave * Math.sin(x / SKY.turn));
+    s.sky.next += SKY.every;
+    if (s.sky.next >= s.sky.to) s.sky = null;
   }
 
   // past the flag on a range's summit
@@ -749,6 +795,11 @@ export function tick(s: GameState): HillsEvent[] {
       s.power[p] = s.timeMs + POWER_MS[p];
       s.powerFrom[p] = s.timeMs;
       s.powerUpsUsed++;
+      if (p === 'balloon') {
+        s.sky = { next: Math.max(s.sky?.next ?? 0, s.x + 6), to: s.x + (BALLOON.pace * (POWER_MS.balloon - BALLOON.down)) / 1000 };
+        // (and nothing is lost while they set it down)
+        s.safeUntilMs = Math.max(s.safeUntilMs, s.power.balloon + SAFE_MS);
+      }
       ev.push({ type: 'power', power: p, x: it.x, y: it.y });
       continue;
     }

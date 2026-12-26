@@ -125,6 +125,11 @@ const SNAP = 0.8;
 export function snap(rows: readonly number[], shape: Shape, ox: number, oy: number): { x: number; y: number } | null {
   const rx = Math.round(ox);
   const ry = Math.round(oy);
+  if (shape.family === 'can') {
+    // (it fits everywhere: over the plot's edge it is kept on the plot, so a tap on a corner waters the corner)
+    if (rx < -2 || ry < -2 || rx > N - 1 || ry > N - 1) return null;
+    return { x: clamp(rx, 0, N - shape.w), y: clamp(ry, 0, N - shape.h) };
+  }
   if (fits(rows, shape, rx, ry)) return { x: rx, y: ry };
   let best: { x: number; y: number } | null = null;
   let bestD = SNAP;

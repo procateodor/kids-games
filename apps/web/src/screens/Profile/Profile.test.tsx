@@ -98,7 +98,7 @@ describe('what is won by playing', () => {
     useAvatar.setState({ look: closet.WARDROBE.first });
     show({ stickers: ['a/1', 'a/2', 'a/3', 'a/4'] });
     expect(screen.getByRole('heading', { name: 'Bravo! Ai câștigat: Album cu abțibilduri' })).toBeInTheDocument();
-    choose('Album cu abțibilduri');
+    tap('Album cu abțibilduri');
     expect(useAvatar.getState().look?.pieces.hand).toBe('album');
   });
 

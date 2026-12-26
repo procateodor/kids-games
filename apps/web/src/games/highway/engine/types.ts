@@ -10,8 +10,8 @@ import type { Difficulty, Mode, Text } from '../../kit/types';
 
 export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
-export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double';
-export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double'];
+export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double' | 'siren';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double', 'siren'];
 
 export type ItemKind = 'carrot' | 'golden' | 'power';
 /** A mover changes lane once, a little ahead of the player, with its indicator on first. */
@@ -88,6 +88,8 @@ export interface GameConfig {
   par: { score: number; carrots: number; seconds: number };
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
+  /** Endless: about how many cells between two visits of the carrot truck (D-253). */
+  visitEvery?: number;
 }
 
 export interface Vehicle {
@@ -105,6 +107,8 @@ export interface Vehicle {
   /** -1, 0 or 1 while a mover is changing lane. */
   vy: number;
   passed: boolean;
+  /** Where it has gone, or is going, to make way for the siren: a lane, or the grass beside the road. Passing it is worth more. */
+  aside?: number;
 }
 
 export interface Item {
@@ -115,6 +119,22 @@ export interface Item {
   y: number;
   /** Sim time it appeared (for the pop-in). */
   bornMs: number;
+}
+
+/**
+ * A friend's truck that comes by in a long run (D-253): the road empties, it drives ahead from lane to lane and carrots
+ * roll off it. It cannot be run into, and nothing is lost by not following it.
+ */
+export interface Visit {
+  /** `soon`: the last cars are still being passed; `here`: it drives ahead; `off`: it speeds away. */
+  phase: 'soon' | 'here' | 'off';
+  /** How far ahead of the player its middle is, and its lane as a number that moves. */
+  ahead: number;
+  y: number;
+  lane: number;
+  /** Carrots still to come, and when the next one falls. */
+  left: number;
+  nextMs: number;
 }
 
 export type Status = 'playing' | 'won' | 'lost';
@@ -176,6 +196,9 @@ export interface GameState {
   safeUntilMs: number;
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
+  /** The carrot truck, while it is about, and the distance at which it comes next. */
+  visit: Visit | null;
+  nextVisitAt: number;
 }
 
 export type HighwayEvent =
@@ -183,6 +206,10 @@ export type HighwayEvent =
   | { type: 'power'; power: PowerKind; x: number; y: number }
   | { type: 'powerEnd'; power: PowerKind }
   | { type: 'pass'; x: number; y: number; points: number }
+  /** Cars ahead begin to make way for the siren. */
+  | { type: 'way'; x: number; y: number }
+  /** The carrot truck has come. */
+  | { type: 'visit' }
   /** A shield broke, or (`spare`) one more chance forgave the crash. */
   | { type: 'shieldBreak'; x: number; y: number; spare?: boolean }
   | { type: 'comboEnd' }

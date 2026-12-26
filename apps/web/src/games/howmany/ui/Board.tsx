@@ -93,7 +93,7 @@ const rect = (b: Box): CSSProperties => ({ left: b.x, top: b.y, width: b.w, heig
 function Mark({ n, told = false, small = false }: { n: number; told?: boolean; small?: boolean }) {
   return (
     <span data-mark={n} className={cn('pointer-events-none absolute z-10 grid place-items-center rounded-full font-heading leading-none font-black text-white tabular-nums',
-      small ? 'top-1/2 left-1/2 h-4.5 min-w-4.5 -translate-1/2 px-0.5 text-[0.6875rem]' : '-top-1 -right-1 h-7 min-w-7 px-1 text-base [@media(min-width:700px)_and_(min-height:900px)]:h-10 [@media(min-width:700px)_and_(min-height:900px)]:min-w-10 [@media(min-width:700px)_and_(min-height:900px)]:text-xl',
+      small ? 'top-1/2 left-1/2 h-4.5 min-w-4.5 -translate-1/2 px-0.5 text-[calc(var(--text-xs)*11/12)]' : '-top-1 -right-1 h-7 min-w-7 px-1 text-base [@media(min-width:700px)_and_(min-height:900px)]:h-10 [@media(min-width:700px)_and_(min-height:900px)]:min-w-10 [@media(min-width:700px)_and_(min-height:900px)]:text-xl',
       told ? 'bg-blue-600 shadow-[0_2px_0_var(--color-blue-800)]' : 'bg-green-600 shadow-[0_2px_0_var(--color-green-800)]')}>
       {n}
     </span>
@@ -808,14 +808,14 @@ export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byK
     <div ref={root} data-board={task.kind} data-form={task.form} data-phase={s.phase} data-step={s.at} inert={idle} data-keys={byKeys ? '' : undefined}
       className="group/table absolute inset-0 touch-none overflow-hidden">
       <div className={cn('mx-auto grid h-full w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] gap-2 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-4',
-        'short:max-w-none short:grid-cols-[minmax(0,1fr)_minmax(13rem,38%)] short:gap-2 short:p-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))]',
+        'short:max-w-none short:grid-cols-[minmax(0,1fr)_minmax(--spacing(52),38%)] short:gap-2 short:p-2 short:pr-[max(--spacing(2),env(safe-area-inset-right))] short:pl-[max(--spacing(2),env(safe-area-inset-left))]',
         'short:grid-rows-[auto_minmax(0,1fr)]')}>
         {/* the host and the line that asks */}
         <div className={cn('flex min-w-0 items-center gap-2', bare ? 'short:col-span-2' : 'short:col-start-2 short:row-start-1')}>
           <SayAgain voice={voice} line={line} label={t.sayAgain}>
             <Character who={host} pose={pose} size={64} motion={!still && !idle} shadow={false} react={cheers} className={cn('shrink-0 short:size-10', feast && 'invisible')} />
           </SayAgain>
-          <h2 data-line className={cn('grid min-h-[3.875rem] min-w-0 flex-1 content-center rounded-2xl px-3 py-2 text-base leading-snug font-extrabold slab-border sm:min-h-0 sm:text-xl short:min-h-[3.5625rem] short:px-2.5 short:py-1.5 short:text-sm',
+          <h2 data-line className={cn('grid min-h-15.5 min-w-0 flex-1 content-center rounded-2xl px-3 py-2 text-base leading-snug font-extrabold slab-border sm:min-h-0 sm:text-xl short:min-h-[--spacing(14.25)] short:px-2.5 short:py-1.5 short:text-sm',
             done ? 'border-green-600 bg-success-soft text-success-text' : 'bg-card text-heading')}>
             <span className="sr-only">{t.label.step(step, total)}. </span>
             {line}

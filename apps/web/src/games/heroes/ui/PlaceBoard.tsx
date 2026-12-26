@@ -98,7 +98,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
           return (
             <Button key={i} type="button" variant="neutral" data-nav data-cell={i} data-hero={id || undefined}
               aria-label={t.place.cell(cap(t.columns[col]!), t.rows[lane]!, id ? HERO_NAMES[id][locale] : t.place.empty)} aria-pressed={id ? mine : undefined}
-              className={cn('relative size-14 touch-none rounded-2xl p-0 short:size-[3.25rem] [@media(max-height:340px)]:size-12 lg:size-16 [@media(orientation:portrait)_and_(max-height:700px)]:size-11', !id && 'border-dashed bg-transparent! shadow-none!', !id && picked && 'border-success', mine && 'outline-4 outline-gold-500', byKeys && RING)}
+              className={cn('relative size-14 touch-none rounded-2xl p-0 short:size-13 [@media(max-height:340px)]:size-12 lg:size-16 [@media(orientation:portrait)_and_(max-height:700px)]:size-11', !id && 'border-dashed bg-transparent! shadow-none!', !id && picked && 'border-success', mine && 'outline-4 outline-gold-500', byKeys && RING)}
               onPointerDown={id ? down(id, i) : undefined} onPointerMove={id ? move : undefined} onPointerUp={id ? up : undefined} onPointerCancel={id ? up : undefined}
               onClick={tap(() => onCell(i))}>
               {id && <HeroArt id={id} size={44} className={cn('absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2', dragging === id && 'opacity-30')} />}
@@ -107,7 +107,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
           );
         })}
       </div>
-      <p aria-hidden className="mt-1 grid grid-cols-3 gap-1.5 text-center text-caption leading-tight font-extrabold text-muted-foreground [@media(max-height:340px)]:gap-1 [@media(max-height:340px)]:text-[0.625rem] [@media(orientation:portrait)_and_(max-height:700px)]:text-[0.625rem]">
+      <p aria-hidden className="mt-1 grid grid-cols-3 gap-1.5 text-center text-caption leading-tight font-extrabold text-muted-foreground [@media(max-height:340px)]:gap-1 [@media(max-height:340px)]:text-[calc(var(--text-xs)*5/6)] [@media(orientation:portrait)_and_(max-height:700px)]:text-[calc(var(--text-xs)*5/6)]">
         {t.columns.map((c) => <span key={c}>{cap(c)}</span>)}
       </p>
     </div>
@@ -116,19 +116,19 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   const waiting = roster.filter((id) => !grid.includes(id));
   const bench = (
     <div ref={row} role="group" aria-label={t.place.bench} data-bench
-      className={cn('flex min-h-0 gap-1.5', side ? 'flex-1 flex-wrap content-start overflow-y-auto overscroll-contain' : tight ? 'max-h-[10.25rem] flex-1 flex-wrap content-start overflow-y-auto overscroll-contain' : 'min-h-[5.25rem] overflow-x-auto overscroll-contain pb-1')}>
+      className={cn('flex min-h-0 gap-1.5', side ? 'flex-1 flex-wrap content-start overflow-y-auto overscroll-contain' : tight ? 'max-h-41 flex-1 flex-wrap content-start overflow-y-auto overscroll-contain' : 'min-h-21 overflow-x-auto overscroll-contain pb-1')}>
       {waiting.length === 0 && <p data-bench-empty className="self-center text-caption font-bold text-muted-foreground">{t.place.allIn}</p>}
       {waiting.map((id) => {
         const d = HEROES[id];
         return (
           <Button key={id} type="button" variant="neutral" data-nav data-chip={id} aria-pressed={picked === id}
-            className={cn('relative h-auto shrink-0 flex-col gap-0 rounded-2xl px-0.5 pt-0.5 pb-1 tracking-normal normal-case', tight ? 'w-[3.9rem]' : 'w-[4.25rem] [@media(max-height:340px)]:w-[3.6rem]', side || tight ? 'touch-pan-y' : 'touch-pan-x', picked === id && 'outline-4 outline-gold-500', byKeys && RING)}
+            className={cn('relative h-auto shrink-0 flex-col gap-0 rounded-2xl px-0.5 pt-0.5 pb-1 tracking-normal normal-case', tight ? 'w-[--spacing(15.6)]' : 'w-17 [@media(max-height:340px)]:w-[--spacing(14.4)]', side || tight ? 'touch-pan-y' : 'touch-pan-x', picked === id && 'outline-4 outline-gold-500', byKeys && RING)}
             onPointerDown={down(id, -1)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             onClick={tap(() => onPick(picked === id ? null : id))}>
             <HeroArt id={id} size={40} className={cn(dragging === id && 'opacity-30')} />
             <FamSign fam={d.fam} className="absolute top-0.5 right-0.5 size-3.5" />
             <span className="max-w-full truncate text-caption leading-tight font-extrabold text-heading">{HERO_NAMES[id][locale]}</span>{' '}
-            <span className="max-w-full truncate text-[0.625rem] leading-tight font-bold text-muted-foreground [@media(max-height:340px)]:hidden [@media(orientation:portrait)_and_(max-height:700px)]:hidden">{ROLE_NAMES[d.role][locale]}</span>
+            <span className="max-w-full truncate text-[calc(var(--text-xs)*5/6)] leading-tight font-bold text-muted-foreground [@media(max-height:340px)]:hidden [@media(orientation:portrait)_and_(max-height:700px)]:hidden">{ROLE_NAMES[d.role][locale]}</span>
             <span className="sr-only">, {t.place.chip(FAMILY_NAMES[d.fam]![locale])}</span>
           </Button>
         );
@@ -138,7 +138,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   const head = (
     <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">
-        <h2 className="text-body leading-tight font-black text-heading"><span className={cn(side && '[@media(max-width:700px)]:sr-only')}>{t.place.title} ·</span>{' '}<span className="font-extrabold whitespace-nowrap text-muted-foreground tabular-nums">{t.place.count(count)}</span></h2>
+        <h2 className={cn('text-body leading-tight font-black text-heading', side && 'dense:text-[15px]')}><span className={cn(side && '[@media(max-width:700px)]:sr-only')}>{t.place.title} ·</span>{' '}<span className="font-extrabold whitespace-nowrap text-muted-foreground tabular-nums">{t.place.count(count)}</span></h2>
         {/* (on the smallest screens only what a child would miss: a place left free while a hero waits) */}
         <p data-place-hint className={cn('text-caption leading-tight font-bold', room && !picked ? 'text-info-text' : ['text-muted-foreground [@media(orientation:portrait)_and_(max-height:700px)]:hidden', side && 'short:hidden'])}>
           {picked ? t.place.picked(HERO_NAMES[picked][locale]) : count >= TEAM_SIZE ? t.place.full : room ? t.place.room(room) : t.place.hint}
@@ -149,15 +149,15 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   );
   const keys = (
     <div className="flex gap-2">
-      <Button type="button" variant="secondary" size="sm" data-nav data-best aria-keyshortcuts="B" className={cn('h-11 min-w-0 flex-1 px-2 text-center leading-tight tracking-normal whitespace-normal normal-case', byKeys && RING)} onClick={onBest}>{t.place.best}</Button>
+      <Button type="button" variant="secondary" size="sm" data-nav data-best aria-keyshortcuts="B" className={cn('h-11 min-w-0 flex-1 px-2 text-center leading-tight tracking-normal whitespace-normal normal-case dense:text-[15px]', byKeys && RING)} onClick={onBest}>{t.place.best}</Button>
       <Button type="button" variant="primary" size="sm" data-nav="first" data-go aria-disabled={count === 0 || undefined} className={cn('h-11 min-w-24 flex-1 px-3 text-body', byKeys && RING)} onClick={onGo}>{t.place.go}</Button>
     </div>
   );
   return (
     <div ref={boxRef} data-place={side ? 'side' : 'bottom'} data-tight={(!side && tight) || undefined}
       className={cn('pointer-events-auto absolute flex flex-col gap-2 bg-card/90 backdrop-blur-sm', side
-        ? 'top-0 bottom-0 left-0 w-[min(58%,31rem)] rounded-r-3xl pt-2 pr-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] [@media(min-height:521px)]:top-6 [@media(min-height:521px)]:bottom-auto [@media(min-height:521px)]:left-3 [@media(min-height:521px)]:max-h-[calc(100%-3rem)] [@media(min-height:521px)]:rounded-3xl [@media(min-height:521px)]:p-4'
-        : 'right-0 bottom-0 left-0 rounded-t-3xl px-[max(0.75rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [@media(orientation:portrait)_and_(max-height:700px)]:gap-1.5 [@media(orientation:portrait)_and_(max-height:700px)]:pt-2')}>
+        ? 'top-0 bottom-0 left-0 w-[min(58%,--spacing(124))] rounded-r-3xl pt-2 pr-3 pb-[max(--spacing(2),env(safe-area-inset-bottom))] pl-[max(--spacing(3),env(safe-area-inset-left))] [@media(min-height:521px)]:top-6 [@media(min-height:521px)]:bottom-auto [@media(min-height:521px)]:left-3 [@media(min-height:521px)]:max-h-[calc(100%-3rem)] [@media(min-height:521px)]:rounded-3xl [@media(min-height:521px)]:p-4'
+        : 'right-0 bottom-0 left-0 rounded-t-3xl px-[max(--spacing(3),env(safe-area-inset-left))] pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))] [@media(orientation:portrait)_and_(max-height:700px)]:gap-1.5 [@media(orientation:portrait)_and_(max-height:700px)]:pt-2')}>
       {side ? (
         <>
           <div className="flex min-h-0 flex-1 gap-3">

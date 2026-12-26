@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { N } from '../engine/plot';
-import { shapeById } from '../engine/shapes';
+import { CAN_SHAPE, shapeById } from '../engine/shapes';
 import { heldOrigin, layoutFor, onPlot, slotAt, snap } from './layout';
 
 const inside = (outer: { w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
@@ -61,5 +61,16 @@ describe('the layout', () => {
     expect(snap(rows, sq, 6.6, 0)).toEqual({ x: 6, y: 0 });
     rows.fill(0xff);
     expect(snap(rows, sq, 2, 2)).toBeNull();
+  });
+});
+
+describe('the watering can in hand', () => {
+  it('finds a place anywhere on the plot, taken or not, kept inside it at the edges, and none away from it', () => {
+    const full = new Array<number>(8).fill(255);
+    expect(snap(full, CAN_SHAPE, 2.3, 4.4)).toEqual({ x: 2, y: 4 });
+    // a tap on a corner's cell has the can's corner off the plot
+    expect(snap(full, CAN_SHAPE, -1, -1)).toEqual({ x: 0, y: 0 });
+    expect(snap(full, CAN_SHAPE, 6, 6)).toEqual({ x: 5, y: 5 });
+    expect(snap(full, CAN_SHAPE, 3, 10)).toBeNull();
   });
 });

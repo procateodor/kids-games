@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { BookHeart } from 'lucide-react';
 import { BadgeArt, Character, GoalBar, LeagueEmblem, StarIcon, type CharacterId } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { fitLook } from '@/avatar/dress';
@@ -8,7 +9,6 @@ import { useAvatar } from '@/avatar/store';
 import { nextPiece, starsInAll } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { GameIcon } from '@/games/icons';
-import { BookHeart } from 'lucide-react';
 import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/paths';
 import { GAMES } from '@/games/registry';
 import { gamificationStrings, selectAchievements, selectLeague, type GamificationData } from '@/platform/gamification';
@@ -21,20 +21,17 @@ const BEST = 3;
 
 /**
  * The child's card, to be proud of: the character in its stance and its place, its name, the stars and the league, the
- * best trophies. Under it the thing nearest to being won, with the way to it.
+ * best trophies.
  */
 export function ProfileCard({ closet, data, now, locale, friend = null }: { closet: Closet | null; data: GamificationData; now: number; locale: Locale; /** Who stands in for a child without a character. */ friend?: CharacterId | null }) {
   const s = PROFILE_STRINGS[locale];
   const g = gamificationStrings[locale];
-  const { look: kept, name: given, won } = useAvatar();
+  const { look: kept, name: given } = useAvatar();
   const w = closet?.WARDROBE;
   const look = useMemo(() => (w ? fitLook(kept, w) : null), [w, kept]);
-  const next = useMemo(() => (w ? nextPiece(w, data, won) : null), [w, data, won]);
   const stars = starsInAll(data);
   const league = selectLeague(data, now);
   const best = selectAchievements(data).filter((a) => a.tier > 0).sort((a, b) => b.tier - a.tier).slice(0, BEST);
-  const game = GAMES.find((x) => x.id === next?.way.game);
-  const title = game?.title[locale] ?? '';
   return (
     <section aria-labelledby="card-title" data-card="" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
       <h2 id="card-title" className="text-h2 font-black text-heading">{s.card.title}</h2>
@@ -55,28 +52,44 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
               {league.playerXp > 0 && <li><LeagueEmblem tier={league.tierId} size={28} aria-hidden /><Link to={LEAGUE_PATH} className="-my-2 rounded-lg py-2.5 underline-offset-4 hover:underline">{g.leagueName(league.tierId)}</Link></li>}
             </ul>
           ) : <p className="text-body font-bold text-foreground">{s.card.empty}</p>}
-          {best.length > 0 && (
-            <ul aria-label={s.card.best} className="flex flex-wrap gap-3">
-              {best.map((a) => (
-                <li key={a.id} className="grid w-20 justify-items-center gap-1 text-center">
-                  <BadgeArt tier={badgeOf(a.tier)} icon={ACHIEVEMENT_ICON[a.id]} size={56} aria-hidden />
-                  <span className="text-caption leading-tight font-extrabold text-balance text-foreground">{g.achievement[a.id].name}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
+        {/* (in a row of their own: beside the picture three stood as two and one) */}
+        {best.length > 0 && (
+          <ul aria-label={s.card.best} className="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-2 gap-y-3 sm:col-span-2">
+            {best.map((a) => (
+              <li key={a.id} className="grid grid-cols-[minmax(0,1fr)] content-start justify-items-center gap-1 text-center">
+                <BadgeArt tier={badgeOf(a.tier)} icon={ACHIEVEMENT_ICON[a.id]} size={56} aria-hidden />
+                <span className="text-caption leading-tight font-extrabold text-balance text-foreground">{g.achievement[a.id].name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      {closet && look && next && (
-        <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
-          <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
-          <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
-            <span className="text-body leading-tight font-black text-heading">{s.card.next}: {next.piece.name[locale]}</span>
-            <span className="flex items-center gap-1.5 text-small leading-snug font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">{game && <GameIcon id={game.id} />}{s.left(next.way, title)}</span>
-            <span aria-hidden><GoalBar size="sm" value={next.way.have} max={next.way.of} label="" end={next.way.pages ? <BookHeart className="size-6 text-purple-500" /> : <StarIcon className="size-6" />} /></span>
-          </span>
-        </Link>
-      )}
+    </section>
+  );
+}
+
+/** The thing for the character that is nearest to being won, with the way to it. */
+export function NextPiece({ closet, data, locale }: { closet: Closet | null; data: GamificationData; locale: Locale }) {
+  const s = PROFILE_STRINGS[locale];
+  const { look: kept, won } = useAvatar();
+  const w = closet?.WARDROBE;
+  const look = useMemo(() => (w ? fitLook(kept, w) : null), [w, kept]);
+  const next = useMemo(() => (w ? nextPiece(w, data, won) : null), [w, data, won]);
+  if (!closet || !look || !next) return null;
+  const game = GAMES.find((x) => x.id === next.way.game);
+  const title = game?.title[locale] ?? '';
+  return (
+    <section aria-labelledby="next-piece-title" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
+      <h2 id="next-piece-title" className="text-h2 font-black text-heading">{s.card.next}</h2>
+      <Link to={next.way.pages ? `${QUESTS_PATH}#album` : game ? gamePath(game.slug) : GAMES_PATH} data-next-piece={next.piece.id} className="slab-border flex items-center gap-3 rounded-2xl bg-card p-3 transition-colors hover:bg-muted max-[19rem]:flex-wrap">
+        <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
+        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
+          <span className="text-body leading-tight font-black text-heading">{next.piece.name[locale]}</span>
+          <span className="flex items-center gap-1.5 text-small leading-snug font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">{game && <GameIcon id={game.id} />}{s.left(next.way, title)}</span>
+          <span aria-hidden><GoalBar size="sm" value={next.way.have} max={next.way.of} label="" end={next.way.pages ? <BookHeart className="relative -ml-1 size-6 text-purple-500" /> : <StarIcon className="relative -ml-1 size-6" />} /></span>
+        </span>
+      </Link>
     </section>
   );
 }

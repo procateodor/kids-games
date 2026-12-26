@@ -20,9 +20,10 @@ describe('the achievements', () => {
 
   it('with text twice as large on a small phone the count goes under the step’s name, not into it', () => {
     render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    const bars = [...document.querySelectorAll('[data-slot=achievement] [data-slot=progress-bar]')];
+    const bars = [...document.querySelectorAll('[data-slot=achievement] [data-slot=goal-bar]')];
     expect(bars.length).toBeGreaterThan(0);
-    for (const bar of bars) expect(bar.className).toContain('max-[19rem]:[&>:first-child]:flex-wrap');
+    // (the step's name and the count are the row over the bar)
+    for (const bar of bars) expect(bar.previousElementSibling).toHaveClass('flex-wrap');
   });
 
   it('show the badge each bar leads to, and one won since the child last looked says it is new, once', () => {

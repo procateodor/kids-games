@@ -2,11 +2,12 @@ import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { turnWatch } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { BLINK_AT, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
+import { BLINK_AT, LENGTH, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
+import type { OwnSign, TokenSign } from '../../kit/token';
 import { clamp, clamp01, easeOutBack, TAU, noise } from '../../kit/canvas';
-import { drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
+import { drawCarrotTruck, drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
 import { HORN, shoved, thrown, type Shunt } from './shunt';
-import type { GameConfig, GameState, HighwayEvent, Item, Vehicle } from '../engine/types';
+import { ALL_POWERS, type GameConfig, type GameState, type HighwayEvent, type Item, type PowerKind, type Vehicle } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
@@ -29,6 +30,17 @@ import { Milestones, drawFlag } from '../../kit/milestone';
  */
 
 const DT = STEP_MS / 1000;
+
+/** The siren's sign: a beacon on its foot, with three rays. */
+const sirenSign: OwnSign = (ctx, r, ink) => {
+  ctx.beginPath(); ctx.moveTo(-r * 0.3, r * 0.26); ctx.lineTo(-r * 0.3, 0); ctx.arc(0, 0, r * 0.3, Math.PI, 0); ctx.lineTo(r * 0.3, r * 0.26); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = ink;
+  ctx.beginPath(); ctx.roundRect(-r * 0.46, r * 0.33, r * 0.92, r * 0.18, r * 0.07); ctx.fill();
+  ctx.lineWidth = r * 0.13;
+  ctx.beginPath(); for (const a of [-0.9, 0, 0.9]) { ctx.moveTo(Math.sin(a) * r * 0.46, -Math.cos(a) * r * 0.46); ctx.lineTo(Math.sin(a) * r * 0.63, -Math.cos(a) * r * 0.63); } ctx.stroke();
+};
+/** The sign on a power's token. */
+const signOf = (p: PowerKind): TokenSign => (p === 'siren' ? sirenSign : p);
 const MAX_PARTICLES = 90;
 const MAX_POPUPS = 4;
 /**
@@ -478,7 +490,10 @@ export class HighwayRenderer {
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, drift, now);
     for (const v of s.vehicles) this.drawTraffic(v, s, drift, now);
+    if (s.visit && s.visit.phase !== 'soon') this.drawVisit(s, now);
+    if (live && powerOn(s, 'siren')) this.drawSiren(s, now);
     this.drawPlayer(s, now, dt);
+    if (live && powerOn(s, 'siren')) this.drawBeacon(now);
     if (this.cam < this.at + 6) this.box(() => drawBunting(ctx, pal, this.lay(top, roadH), now, this.reducedMotion));
 
     // sparks
@@ -746,7 +761,7 @@ export class HighwayRenderer {
     if (it.kind === 'power') {
       ctx.rotate(sway(now, it.id, still) * 1.3);
       // the sign white in both themes (D-179)
-      this.sprites.drawToken(ctx, 0, 0, cell * 0.33, it.power!, pal.power[it.power!], '#ffffff');
+      this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'siren' ? 0.36 : 0.33), signOf(it.power!), pal.power[it.power!], '#ffffff');
     } else {
       ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
@@ -793,6 +808,59 @@ export class HighwayRenderer {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    ctx.restore();
+  }
+
+  /** The carrot truck (engine `Visit`): it drives ahead of the player, so its place is the player's own and more. */
+  private drawVisit(s: GameState, now: number) {
+    const { ctx, cell, pal } = this;
+    const v = s.visit!;
+    const L = LENGTH.truck * cell;
+    const x = this.sx(this.cam + v.ahead);
+    if (x > this.u1 + L) return;
+    ctx.save();
+    ctx.translate(x, this.sy(v.y));
+    if (!this.reducedMotion) ctx.rotate(clamp(v.lane - v.y, -1, 1) * 0.1);
+    drawCarrotTruck(ctx, L, cell * PLAYER.wid * 1.06, pal, this.reducedMotion ? 0 : now);
+    ctx.restore();
+  }
+
+  /** The siren's reach: the player's lane ahead lit softly, with arrows to both sides where the cars will go. No flashing. */
+  private drawSiren(s: GameState, now: number) {
+    const { ctx, cell, pal } = this;
+    const fade = clamp01(powerLeft(s, 'siren') * 8);
+    const from = this.sx(this.cam + PLAYER.len * 0.6); const y = this.sy(this.across);
+    const w = cell * LANE * 0.5;
+    ctx.save();
+    ctx.fillStyle = ctx.strokeStyle = pal.power.siren;
+    ctx.globalAlpha = 0.22 * fade;
+    ctx.beginPath(); ctx.moveTo(from, y - w * 0.45); ctx.lineTo(this.u1 + cell, y - w); ctx.lineTo(this.u1 + cell, y + w); ctx.lineTo(from, y + w * 0.45); ctx.fill();
+    ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, cell * 0.07);
+    const run = this.reducedMotion ? 0.5 : (now / 900) % 1;
+    for (let i = 0; i < 3; i++) {
+      const k = (i + run) / 3;
+      const x = from + cell * (0.6 + k * 5.4);
+      ctx.globalAlpha = 0.85 * fade * Math.sin(k * Math.PI);
+      ctx.beginPath();
+      for (const side of [-1, 1]) { const t = y + side * w * 0.72; const d = cell * 0.13; ctx.moveTo(x - d, t - side * d); ctx.lineTo(x, t); ctx.lineTo(x + d, t - side * d); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /** The beacon on the car's tail deck, its light going slowly round. */
+  private drawBeacon(now: number) {
+    const { ctx, cell, pal } = this;
+    const r = cell * 0.13;
+    const a = this.reducedMotion ? 0 : (now / 1100) * TAU;
+    ctx.save();
+    ctx.translate(this.sx(this.cam - PLAYER.len * 0.36), this.sy(this.across));
+    ctx.fillStyle = pal.power.siren;
+    ctx.globalAlpha = 0.3;
+    ctx.beginPath(); for (let i = 0; i < 2; i++) { const b = a + i * Math.PI; ctx.moveTo(0, 0); ctx.arc(0, 0, cell * 0.8, b - 0.32, b + 0.32); ctx.closePath(); } ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = pal.wheel; ctx.beginPath(); ctx.arc(0, 0, r * 1.35, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.power.siren; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r * 0.38, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
@@ -878,7 +946,7 @@ export class HighwayRenderer {
 
     // the power-ups it carries: a ring each, emptying as the time goes
     let ring = Math.max(L, wid) * 0.62;
-    for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+    for (const p of ALL_POWERS) {
       if (!powerOn(s, p)) continue;
       const left = powerLeft(s, p);
       ctx.lineWidth = Math.max(2.5, cell * 0.07);

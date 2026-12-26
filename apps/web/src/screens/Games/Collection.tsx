@@ -14,6 +14,12 @@ import { GAMES_STRINGS } from './strings';
 /** A tile that leads to its game. */
 const TILE = 'relative inline-flex min-h-14 items-center justify-center rounded-2xl border-2 border-b-4 border-border-strong bg-card transition-[background-color,translate] duration-150 ease-out hover:bg-muted active:translate-y-0.5 active:border-b-2';
 
+/** Whether the collection is a tall one: looks and records, not only the numbers. */
+export const isTall = (data: GamificationData): boolean => {
+  const all = GAMES.map((game) => ({ id: game.id, ...hubProgress(data, game) }));
+  return all.some((g) => g.best > 0) && all.some((g) => g.stars > 0 && PRIZE_GAMES.includes(g.id));
+};
+
 /**
  * What the child has gathered in all the games, in one place to be proud of (nothing new is kept: it is read from the
  * record): the stars, the levels and the looks won, each look leading to the game it is worn in; the look nearest to
@@ -40,7 +46,7 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
   const left = next && SHELL_STRINGS[locale].newLook.left(next.look.stars - next.stars, next.look);
   const line = left && `${next.title}: ${left[0]!.toLocaleLowerCase(locale)}${left.slice(1)}`;
   return (
-    <section aria-labelledby="collection-title" data-collection="" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <section aria-labelledby="collection-title" data-collection="" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
       <h2 id="collection-title" className="text-h2 font-black text-heading">{s.title}</h2>
       <dl className="flex flex-wrap gap-3 max-[359px]:gap-2">
         <Fact icon={<StarIcon />} label={s.stars} value={String(sum('stars'))} />
@@ -65,7 +71,7 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
           {next && (
             <Link to={gamePath(next.game.slug)} data-next-prize={next.look.id} className="grid min-h-11 grid-cols-[minmax(0,1fr)] gap-1 rounded-2xl bg-muted p-3 transition-colors hover:bg-track">
               <span className="text-small leading-snug font-extrabold text-heading">{line}</span>
-              <span aria-hidden><GoalBar size="sm" value={next.stars} max={next.look.stars} label={line!} end={<span className="grid size-8 shrink-0 place-items-center [&>svg]:size-8">{next.art}</span>} /></span>
+              <span aria-hidden><GoalBar size="sm" value={next.stars} max={next.look.stars} label={line!} end={<span className="relative -ml-1.5 grid size-8 place-items-center [&>svg]:size-8">{next.art}</span>} /></span>
             </Link>
           )}
           {records.length > 0 && (

@@ -39,8 +39,9 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
     won: endless ? !!newBest : s.status === 'won',
     stars,
     score: s.score,
-    // of the platform's counters only the chain has a meaning here (a garden has no food, no length, no power-ups)
+    // of the platform's counters the chain and the watering cans have a meaning here (a garden has no food and no length)
     maxCombo: s.maxChain,
+    powerUpsUsed: s.watered,
     durationMs: Math.round(s.timeMs),
     xp: xpFor(s, stars),
     ...(endless ? { difficulty: s.cfg.difficulty as Difficulty, newBest } : s.status === 'won' ? { kept: rulesKept(s) } : {}),

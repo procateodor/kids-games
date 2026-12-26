@@ -14,14 +14,20 @@ export const DOWN_STEPS = 16;
 /** A tickled mole giggles a moment on its way down. */
 export const GIGGLE_STEPS = 30;
 /** How long each kind stays up, as a share of a plain mole's stay. */
-export const STAY: Record<Kind, number> = { mole: 1, helmet: 1.5, quick: 0.6, gold: 0.7, sleepy: 0.9, friend: 0.85, slow: 1.4, sun: 1.4, scare: 1.4 };
+export const STAY: Record<Kind, number> = { mole: 1, helmet: 1.5, quick: 0.6, gold: 0.7, sleepy: 0.9, friend: 0.85, slow: 1.4, sun: 1.4, scare: 1.4, feather: 1.4 };
 /** A gift never stays less than this. */
 const GIFT_STEPS = 3 * 60;
 /** The scarecrow's moles stay up this long, and leave without a carrot. */
 export const SCARE_STEPS = 4.5 * 60;
 /** How long a gift's power runs, and how long the shop's (D-174). */
-export const POWER_STEPS = { slow: 10 * 60, double: 12 * 60 } as const;
+export const POWER_STEPS = { slow: 10 * 60, double: 12 * 60, feather: 9 * 60 } as const;
 export const BOOST_STEPS = { slow: 60 * 60, double: 40 * 60 } as const;
+/**
+ * Endless: after every so many waves the moles come in a parade (D-254), one after another along the burrows, so far
+ * apart (a share of the garden's first pause). None of them takes a carrot; the last brings one back.
+ */
+export const PARADE_EVERY = 3;
+const PARADE_GAP = 0.42;
 /** The shop's fence stops this many moles. */
 export const FENCE = 2;
 /** Where a garden eases (`Plan.ease`): after a carrot is taken nothing new rises for this long, and each mole already out stays at least that long more. */
@@ -37,7 +43,7 @@ const MAX_TAPS = 8;
 export const BOOSTS: readonly BoostKind[] = ['slow', 'double', 'chance', 'shield'];
 
 const STEALS: Record<MoleKind, boolean> = { mole: true, helmet: true, quick: true, sleepy: true, gold: false };
-export const isGift = (k: Kind | null): k is GiftKind => k === 'slow' || k === 'sun' || k === 'scare';
+export const isGift = (k: Kind | null): k is GiftKind => k === 'slow' || k === 'sun' || k === 'scare' || k === 'feather';
 export const isMole = (k: Kind | null): k is MoleKind => k !== null && k !== 'friend' && !isGift(k);
 
 /* ---------------- the keys: every burrow has its own, placed as on a keyboard ---------------- */
@@ -59,7 +65,7 @@ export function holeForKey(key: string, cols: number, rows: number): number {
 
 /* ---------------- a run ---------------- */
 
-const newHole = (): Hole => ({ kind: null, phase: 'down', t: 0, len: 0, hp: 0, who: 0, stage: 0, safe: false, how: 'left', hitAt: -1000 });
+const newHole = (): Hole => ({ kind: null, phase: 'down', t: 0, len: 0, hp: 0, who: 0, stage: 0, safe: false, march: 0, how: 'left', hitAt: -1000 });
 
 export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
@@ -67,9 +73,10 @@ export function createGame(cfg: GameConfig): GameState {
     holes: Array.from({ length: cfg.grid.cols * cfg.grid.rows }, newHole),
     script: [], next: 0, taps: [], tapAt: -1000, cursor: 0,
     carrots: cfg.carrots, spare: 0, fence: 0, oops: 0,
-    score: 0, combo: 0, maxCombo: 0, power: { slow: 0, double: 0 },
+    score: 0, combo: 0, maxCombo: 0, power: { slow: 0, double: 0, feather: 0 },
     tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false, extra: 0,
     wave: 1, waveLeft: cfg.pace ? cfg.pace.waveSec * 60 : 0, rest: 0, spawnIn: 60, giftIn: -1, nextGrow: cfg.pace ? cfg.pace.regrow : 0,
+    parade: 0, paradeIn: 0,
   };
   if (cfg.plan) s.script = buildScript(s, cfg.plan, cfg.grid.cols, cfg.grid.rows);
   return s;
@@ -155,7 +162,7 @@ function put(s: GameState, i: number, kind: Kind, phase: Hole['phase'], len: num
   h.kind = kind; h.phase = phase; h.t = 0; h.len = len;
   h.hp = kind === 'helmet' ? 2 : 1;
   h.who = kind === 'friend' ? randInt(s, FRIENDS.length) : 0;
-  h.stage = 0; h.safe = safe; h.how = 'left'; h.hitAt = -1000;
+  h.stage = 0; h.safe = safe; h.march = 0; h.how = 'left'; h.hitAt = -1000;
   return h;
 }
 
@@ -195,6 +202,7 @@ function takeGift(s: GameState, kind: GiftKind, hole: number): void {
   s.gifts++;
   if (kind === 'slow') s.power.slow = Math.max(s.power.slow, POWER_STEPS.slow);
   else if (kind === 'sun') s.power.double = Math.max(s.power.double, POWER_STEPS.double);
+  else if (kind === 'feather') s.power.feather = Math.max(s.power.feather, POWER_STEPS.feather);
   else {
     // the scarecrow: a mole jumps out of every free burrow, and none of them takes a carrot
     for (let i = 0; i < s.holes.length; i++) if (s.holes[i]!.kind === null) put(s, i, 'mole', 'up', SCARE_STEPS, true);
@@ -202,38 +210,70 @@ function takeGift(s: GameState, kind: GiftKind, hole: number): void {
   events.push({ type: 'gift', hole, kind });
 }
 
+/** The burrows next door (left, right, above, below): where the big feather reaches. */
+export function nextDoor(i: number, cols: number, rows: number): number[] {
+  const c = i % cols;
+  const out: number[] = [];
+  if (c > 0) out.push(i - 1);
+  if (c < cols - 1) out.push(i + 1);
+  if (i >= cols) out.push(i - cols);
+  if (i < cols * (rows - 1)) out.push(i + cols);
+  return out;
+}
+
+/** The big feather: a tap tickles the moles out next door too. Friends and gifts there are only brushed: nothing happens to them. */
+function brush(s: GameState, i: number): number {
+  if (s.power.feather <= 0) return 0;
+  const { cols, rows } = s.cfg.grid;
+  const near = nextDoor(i, cols, rows).filter((n) => s.holes[n]!.phase === 'up' && isMole(s.holes[n]!.kind));
+  events.push({ type: 'brush', hole: i, reached: near.length });
+  for (const n of near) tickle(s, n);
+  return near.length;
+}
+
 function tap(s: GameState, i: number): void {
   const h = s.holes[i]!;
   s.tapAt = s.step;
+  if (h.kind === 'friend' && h.phase === 'up' && h.t >= RISE_STEPS) { friend(s, i); return; }
+  if (isGift(h.kind) && h.phase === 'up') {
+    const kind = h.kind;
+    h.hitAt = s.step;
+    leave(h, 'taken');
+    takeGift(s, kind, i);
+    return;
+  }
+  const out = h.phase === 'up' && isMole(h.kind);
+  if (out) tickle(s, i);
+  // (a tap on an empty burrow between two moles is a good one while the feather is in hand)
+  if (brush(s, i) > 0 || out) return;
   if (h.kind === null) {
     // an empty burrow: nothing lost but the combo
     s.combo = 0;
     events.push({ type: 'miss', hole: i });
     return;
   }
-  if (h.phase !== 'up' || (h.kind === 'friend' && h.t < RISE_STEPS)) {
-    // a moment too early or too late: no harm done (nor is there in a friend still on the way out: the finger was
-    // already coming down when only the crumbs moved, and nobody could have seen who it was)
-    events.push({ type: 'puff', hole: i });
-    return;
-  }
+  // a moment too early or too late: no harm done (nor is there in a friend still on the way out: the finger was
+  // already coming down when only the crumbs moved, and nobody could have seen who it was)
+  events.push({ type: 'puff', hole: i });
+}
+
+/** A friend tapped by mistake. */
+function friend(s: GameState, i: number): void {
+  const h = s.holes[i]!;
   h.hitAt = s.step;
-  if (h.kind === 'friend') {
-    // (in a round, one more chance also forgives the friend that would have stopped it)
-    const spare = !!s.cfg.plan && s.spare > 0 && s.oops + 1 >= s.cfg.oops;
-    if (spare) s.spare--; else s.oops++;
-    s.mistakes++;
-    s.combo = 0;
-    leave(h, 'oops');
-    events.push({ type: 'oops', hole: i, who: h.who, left: Math.max(0, s.cfg.oops - s.oops), spare });
-    return;
-  }
-  if (isGift(h.kind)) {
-    const kind = h.kind;
-    leave(h, 'taken');
-    takeGift(s, kind, i);
-    return;
-  }
+  // (in a round, one more chance also forgives the friend that would have stopped it)
+  const spare = !!s.cfg.plan && s.spare > 0 && s.oops + 1 >= s.cfg.oops;
+  if (spare) s.spare--; else s.oops++;
+  s.mistakes++;
+  s.combo = 0;
+  leave(h, 'oops');
+  events.push({ type: 'oops', hole: i, who: h.who, left: Math.max(0, s.cfg.oops - s.oops), spare });
+}
+
+/** A mole that is out is tickled: a pot comes off first, a sleepy one moves on, any other giggles and dives back. */
+function tickle(s: GameState, i: number): void {
+  const h = s.holes[i]!;
+  h.hitAt = s.step;
   if (--h.hp > 0) {
     events.push({ type: 'pot', hole: i });
     return;
@@ -251,11 +291,17 @@ function tap(s: GameState, i: number): void {
       return;
     }
   }
-  const points = award(s, kind === 'sleepy' && h.stage === 1 ? POINTS.sleepy - POINTS.nudge : POINTS[kind]);
+  const full = s.carrots >= s.cfg.carrots;
+  const points = award(s, h.march === 2 && full ? POINTS.back : kind === 'sleepy' && h.stage === 1 ? POINTS.sleepy - POINTS.nudge : POINTS[kind]);
   s.tickled++;
   if (kind === 'gold') s.golds++;
   leave(h, 'tickled');
   events.push({ type: 'tickle', hole: i, kind, points, combo: s.combo });
+  if (h.march === 2) {
+    // the parade's last mole gives its carrot to the garden
+    if (!full) s.carrots++;
+    events.push({ type: 'back', hole: i, carrots: s.carrots, full });
+  }
 }
 
 /** A mole nobody tickled goes back in with a carrot, unless the fence or the spare chance stops it. */
@@ -298,7 +344,7 @@ function advance(s: GameState): void {
     if (h.phase === 'tell') {
       h.phase = 'up';
       h.t = 0;
-      h.len = isGift(h.kind) ? Math.max(GIFT_STEPS, stayNow(s) * STAY[h.kind]) : stayNow(s) * STAY[h.kind];
+      h.len = h.march ? s.cfg.pace!.stay[0] * 60 : isGift(h.kind) ? Math.max(GIFT_STEPS, stayNow(s) * STAY[h.kind]) : stayNow(s) * STAY[h.kind];
       events.push({ type: 'up', hole: i, kind: h.kind, who: h.who });
     } else if (h.phase === 'up') {
       if (isMole(h.kind) && STEALS[h.kind] && !h.safe) steal(s, h, i);
@@ -326,10 +372,35 @@ function scripted(s: GameState): void {
 
 const MIX: Plan['mix'] = { mole: 10, quick: 0, friend: 0, helmet: 0, gold: 0, sleepy: 0 };
 
-/** Endless: waves that tighten, each with a calm moment after it; new kinds join as the waves go, and every wave from the second has a gift. */
+/** The burrows as the parade walks them: the top row from the left, the next from the right, and so on. */
+export function paradePath(cols: number, rows: number): number[] {
+  const path: number[] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) path.push(r * cols + (r % 2 ? cols - 1 - c : c));
+  return path;
+}
+
+/** The parade's next mole starts to come, in its own burrow (one still taken is passed by; the last goes wherever there is room). */
+function march(s: GameState): void {
+  if (--s.paradeIn > 0) return;
+  const { cols, rows } = s.cfg.grid;
+  const last = s.parade === 1;
+  const at = paradePath(cols, rows)[cols * rows - s.parade]!;
+  s.paradeIn = Math.round(s.cfg.pace!.gap[0] * PARADE_GAP * 60);
+  if (s.holes[at]!.kind === null || last) {
+    const i = s.holes[at]!.kind === null ? at : freeHole(s);
+    // (no room for the last one yet: it waits)
+    if (i < 0) return;
+    put(s, i, 'mole', 'tell', tellSteps(s), true).march = last ? 2 : 1;
+    events.push({ type: 'tell', hole: i });
+  }
+  if (--s.parade === 0) s.rest = Math.max(s.rest, tellSteps(s) + s.cfg.pace!.stay[0] * 60 + 60);
+}
+
+/** Endless: waves that tighten, each with a calm moment after it (or the moles' parade, every third time); new kinds join as the waves go, and every wave from the second has a gift. */
 function waves(s: GameState): void {
   const p = s.cfg.pace!;
   if (s.rest > 0) {
+    if (s.parade > 0) { march(s); return; }
     if (--s.rest > 0) return;
     s.wave++;
     s.waveLeft = p.waveSec * 60;
@@ -338,7 +409,16 @@ function waves(s: GameState): void {
     events.push({ type: 'wave', wave: s.wave });
     return;
   }
-  if (--s.waveLeft <= 0) { s.rest = Math.round(p.restSec * 60); return; }
+  if (--s.waveLeft <= 0) {
+    s.rest = Math.round(p.restSec * 60);
+    if (s.wave % PARADE_EVERY === 0) {
+      s.parade = s.holes.length;
+      // (a moment first, for the wave's last moles to go)
+      s.paradeIn = 90;
+      events.push({ type: 'parade' });
+    }
+    return;
+  }
   if (s.giftIn > 0 && --s.giftIn === 0 && !spawn(s, GIFTS[randInt(s, GIFTS.length)]!, -1)) s.giftIn = 30;
   if (--s.spawnIn > 0) return;
   const w = s.wave;
@@ -385,6 +465,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   s.timeMs += STEP_MS;
   if (s.power.slow > 0) s.power.slow--;
   if (s.power.double > 0) s.power.double--;
+  if (s.power.feather > 0) s.power.feather--;
 
   for (let i = 0; i < s.taps.length; i++) tap(s, s.taps[i]!);
   s.taps.length = 0;

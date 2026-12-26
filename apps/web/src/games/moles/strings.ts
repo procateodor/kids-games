@@ -26,6 +26,10 @@ export interface MolesStrings extends ShellStrings {
   fenceSaved: string;
   grown: string;
   oopsSaid: (left: number) => string;
+  /** The moles' parade: called over the garden, and said in full; its last mole's carrot. */
+  parade: string;
+  paradeSaid: string;
+  back: (full: boolean) => string;
   /** What has popped up and where, for a screen reader: „Cârtiță la vizuina 3”. */
   upAt: (kind: Kind, n: number) => string;
   /** The same thing at the same burrow as a moment ago: said differently, so that a screen reader reads it again. */
@@ -41,11 +45,11 @@ const shell = SHELL_STRINGS;
 
 const RO_KIND: Record<Kind, string> = {
   mole: 'Cârtiță', helmet: 'Cârtiță cu oală', quick: 'Cârtiță grăbită', gold: 'Cârtiță de aur', sleepy: 'Cârtiță somnoroasă',
-  friend: 'Prieten', slow: 'Cadou: ceasul', sun: 'Cadou: floarea-soarelui', scare: 'Cadou: sperietoarea',
+  friend: 'Prieten', slow: 'Cadou: ceasul', sun: 'Cadou: floarea-soarelui', scare: 'Cadou: sperietoarea', feather: 'Cadou: pana cea mare',
 };
 const EN_KIND: Record<Kind, string> = {
   mole: 'Mole', helmet: 'Mole with a pot', quick: 'Quick mole', gold: 'Golden mole', sleepy: 'Sleepy mole',
-  friend: 'Friend', slow: 'Gift: the clock', sun: 'Gift: the sunflower', scare: 'Gift: the scarecrow',
+  friend: 'Friend', slow: 'Gift: the clock', sun: 'Gift: the sunflower', scare: 'Gift: the scarecrow', feather: 'Gift: the big feather',
 };
 const RO_NTH = ['', 'primul', 'al doilea', 'al treilea', 'al patrulea', 'al cincilea'];
 const EN_NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
@@ -83,11 +87,15 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       slow: { name: 'Cârtițe răbdătoare' },
       sun: { name: 'Puncte duble' },
       scare: { name: 'Sperietoarea!' },
+      feather: { name: 'Pana cea mare' },
       fence: { name: 'Gărduleț' },
     },
     stolen: (left) => (left === 1 ? 'Un morcov luat! A rămas unul singur.' : `Un morcov luat! Mai ai ${left}.`),
     fenceSaved: 'Gărdulețul a oprit-o!',
     grown: 'A crescut un morcov!',
+    parade: 'Parada cârtițelor!',
+    paradeSaid: 'Parada cârtițelor! Ies pe rând, nu iau nimic, iar ultima aduce un morcov.',
+    back: (full) => (full ? 'Toți morcovii sunt acasă!' : 'Un morcov înapoi!'),
     oopsSaid: (left) => (left === 1 ? 'Ups, e un prieten! Încă unul și runda se oprește.' : 'Ups, e un prieten!'),
     upAt: (kind, n) => `${RO_KIND[kind]} la vizuina ${n}${kind === 'friend' ? ': nu atinge' : ''}`,
     again: (words) => `Din nou: ${words}`,
@@ -141,11 +149,15 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       slow: { name: 'Patient moles' },
       sun: { name: 'Double points' },
       scare: { name: 'The scarecrow!' },
+      feather: { name: 'The big feather' },
       fence: { name: 'Little fence' },
     },
     stolen: (left) => (left === 1 ? 'A carrot taken! Only one left.' : `A carrot taken! ${left} left.`),
     fenceSaved: 'The fence stopped it!',
     grown: 'A carrot grew back!',
+    parade: 'The moles’ parade!',
+    paradeSaid: 'The moles’ parade! They come one by one and take nothing, and the last one brings a carrot.',
+    back: (full) => (full ? 'All the carrots are home!' : 'A carrot back!'),
     oopsSaid: (left) => (left === 1 ? 'Oops, that is a friend! One more and the round stops.' : 'Oops, that is a friend!'),
     upAt: (kind, n) => `${EN_KIND[kind]} at burrow ${n}${kind === 'friend' ? ': do not tap' : ''}`,
     again: (words) => `Again: ${words}`,

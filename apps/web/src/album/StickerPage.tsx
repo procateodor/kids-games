@@ -60,7 +60,7 @@ export function StickerPage({ game, data, locale }: { game: GameMeta; data: Gami
           <p className="text-body leading-snug font-extrabold text-heading">{at.name[locale]}</p>
           <p className="text-small leading-snug text-muted-foreground">{at.ask[locale]}</p>
         </div>
-        {way && way.of > 1 && way.have > 0 && <GoalBar size="sm" value={way.have} max={way.of} label={at.ask[locale]} className="col-span-full" />}
+        {way && way.of > 1 && way.have > 0 && <GoalBar size="sm" value={way.have} max={way.of} label={at.ask[locale]} end={<Sticker id={at.id} empty className="relative -ml-1.5 size-8" />} className="col-span-full" />}
         {!mine && (
           <Link to={goTo(at, game, record, sentPace(data, game.id))} data-go={at.id} data-slot="button" className={cn(buttonVariants({ variant: 'secondary' }), 'col-span-full')}>
             <Play aria-hidden className="fill-current" />{w.go}

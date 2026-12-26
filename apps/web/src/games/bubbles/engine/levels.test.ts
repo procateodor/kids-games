@@ -71,13 +71,16 @@ describe('the adventure', () => {
       // stones, rainbows and splashes wait for unit 2, a ceiling that comes down for unit 3; unit 1 shows the whole way
       if (l.unit === 1) {
         expect(l.layout.join(''), l.id).not.toMatch(/[RSB]/);
-        expect(l.rainbowEvery ?? l.splashEvery, l.id).toBeUndefined();
+        expect(l.rainbowEvery ?? l.splashEvery ?? l.paintEvery, l.id).toBeUndefined();
         expect(l.preview, l.id).toBe('full');
       }
       if (l.unit < 3) expect(l.sinkEvery, l.id).toBeUndefined();
       if (l.unit === 3 && l.index > 1) expect(l.preview, l.id).toBe('short');
       if (l.goal.kind === 'flies') expect(l.layout.join('').split('F').length - 1, l.id).toBeGreaterThanOrEqual(l.goal.n);
     }
+    // the paint bubble is met in unit 3, with a tip in the first level that has it
+    expect(LEVELS.filter((l) => l.paintEvery).map((l) => l.id)).toEqual(['u3-6', 'u3-7', 'u3-8']);
+    expect(levelById('u3-6')!.tip!.en).toContain('paint bubble');
     expect(LEVELS.filter((l) => l.sinkEvery).map((l) => l.id)).toEqual(['u3-3', 'u3-4', 'u3-5', 'u3-6', 'u3-7', 'u3-8']);
   });
 

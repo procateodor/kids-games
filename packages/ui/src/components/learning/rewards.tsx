@@ -4,7 +4,6 @@ import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { BadgeArt, ChestArt, type BadgeTier, type ChestState } from './art';
-import { ProgressBar } from './progress-bar';
 import { INSTANT, SPRING_POP } from './tones';
 
 /* ---------- RewardChest ---------- */
@@ -260,6 +259,7 @@ export interface AchievementTileProps extends Omit<React.HTMLAttributes<HTMLDivE
 export function AchievementTile({ title, description, tier = 'gold', icon, locked = false, level: _level, progress, next, labels = RO_ACHIEVEMENT_LABELS, justUnlocked = false, className, ...props }: AchievementTileProps) {
   const reduce = useReducedMotionConfig();
   const pop = justUnlocked && !locked && !reduce;
+  const status = locked ? labels.locked : labels.tiers[tier];
   return (
     <div data-slot="achievement" className={cn('slab-border flex items-center gap-4 rounded-2xl bg-card p-4 max-[22.4rem]:gap-3 max-[22.4rem]:p-3 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-2 max-[19rem]:p-3', className)} {...props}>
       <motion.div
@@ -282,11 +282,14 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
         </div>
         {description && <p className="text-small text-muted-foreground">{description}</p>}
         {progress && (
-          <div className="mt-1 flex items-end gap-2">
-            <ProgressBar className="min-w-0 flex-1 max-[19rem]:[&>:first-child]:flex-wrap max-[19rem]:[&>:first-child]:gap-y-0" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
-              label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? labels.locked : labels.tiers[tier]}</span>}
-              valueLabel={`${progress.value} / ${progress.max}`} />
-            {next && <BadgeArt aria-hidden data-next-badge={next} tier={next} size={30} icon={icon} className="-mb-1.5" />}
+          // (the next medal stands against the end of its bar, as the chest does)
+          <div className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1.5">
+            <div aria-hidden className={cn('flex flex-wrap items-baseline justify-between gap-x-3', next && 'pr-8')}>
+              <span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{status}</span>
+              <span className="text-small font-extrabold tabular-nums text-muted-foreground">{progress.value} / {progress.max}</span>
+            </div>
+            <GoalBar size="sm" value={progress.value} max={progress.max} label={status} className={next ? undefined : '[&>div]:rounded-full'}
+              end={next && <BadgeArt data-next-badge={next} tier={next} size={32} icon={icon} className="relative -my-2.5 -ml-1" />} />
           </div>
         )}
       </div>

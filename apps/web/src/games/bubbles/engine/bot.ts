@@ -1,4 +1,4 @@
-import { AIM_MAX, COLS, LIMIT_ROW, NB, RAINBOW, SPLASH, aimAt, around, fire, isColor, lowestRow, newResult, newTrace, previewOf, resolve, swap, trace } from './game';
+import { AIM_MAX, COLS, LIMIT_ROW, NB, PAINT, RAINBOW, SPLASH, aimAt, around, fire, isColor, lowestRow, newResult, newTrace, previewOf, resolve, swap, trace } from './game';
 import type { GameState, Kind } from './types';
 
 /**
@@ -38,7 +38,7 @@ function worth(s: GameState, cell: number, kind: Kind): number {
     }
     v += same * 40 - other * 3 - Math.floor(cell / COLS) * 6;
     // a special bubble is kept for a better moment when the other one can go first
-    if (kind === RAINBOW || kind === SPLASH) v -= 70;
+    if (kind === RAINBOW || kind === SPLASH || kind === PAINT) v -= 70;
   }
   // the lower the cluster hangs, the more it matters to bring its bottom up
   return v - Math.max(0, low - (LIMIT_ROW - 6)) * 45;

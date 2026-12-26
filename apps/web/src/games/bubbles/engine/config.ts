@@ -18,6 +18,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     sinkEvery: def.sinkEvery ?? 0,
     rainbowEvery: def.rainbowEvery ?? 0,
     splashEvery: def.splashEvery ?? 0,
+    paintEvery: def.paintEvery ?? 0,
     colors, maxColors: colors, rows: 0, missLimit: [0, 0], stones: false,
     par: { score: def.par, shots: def.spare },
   };
@@ -38,7 +39,7 @@ export const ENDLESS: Record<Difficulty, Endless> = {
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   return {
-    mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, goal: { kind: 'clear' }, shots: 0, sinkEvery: 0,
+    mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, goal: { kind: 'clear' }, shots: 0, sinkEvery: 0, paintEvery: 0,
     par: { score: 0, shots: 0 }, ...ENDLESS[difficulty],
   };
 }

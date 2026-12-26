@@ -57,9 +57,12 @@ const overlayMotion = 'data-[state=open]:animate-in data-[state=open]:fade-in-0 
 /** The sheet's look, shared by the live sheet and the static preview. */
 const sheetPanelClass = 'flex flex-col gap-4 border-card-edge bg-card p-5 pt-3 text-foreground outline-none';
 
+/** On a phone the head is one row: the handle lies in the panel's own top edge, the title and the way out side by side under it. */
+const HEAD_BOTTOM = 'gap-3 pt-[1.375rem]';
+
 /** The grab handle on a bottom sheet. */
 function SheetHandle() {
-  return <div aria-hidden data-slot="sheet-handle" className="mx-auto mb-3 mt-3 h-1.5 w-12 shrink-0 rounded-full bg-border-strong" />;
+  return <div aria-hidden data-slot="sheet-handle" className="absolute inset-x-0 top-2 mx-auto h-1.5 w-12 rounded-full bg-border-strong" />;
 }
 
 export interface SheetContentProps extends React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> {
@@ -88,13 +91,13 @@ export const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
           local.current?.focus({ preventScroll: true });
         }}
         onCloseAutoFocus={restore}
-        className={cn('fixed z-50', sheetPanelClass, panelBySide[direction], motionBySide[direction], direction !== 'bottom' && 'pt-5', className)} {...props}>
+        className={cn('fixed z-50', sheetPanelClass, panelBySide[direction], motionBySide[direction], direction === 'bottom' ? HEAD_BOTTOM : 'pt-5', className)} {...props}>
         <OpenerMark openerRef={opener} />
         <BackCloses />
         {direction === 'bottom' && <SheetHandle />}
         {children}
         {showClose && (
-          <DrawerPrimitive.Close data-slot="sheet-close" aria-label={closeLabel} className={cn(closeKeyClass, 'absolute right-3', direction === 'bottom' ? 'top-4' : 'top-3')}>
+          <DrawerPrimitive.Close data-slot="sheet-close" aria-label={closeLabel} className={cn(closeKeyClass, 'absolute top-3 right-3')}>
             <X aria-hidden />
           </DrawerPrimitive.Close>
         )}
@@ -109,7 +112,7 @@ export function SheetStatic({ className, side = 'bottom', children, ...props }: 
     <DrawerPrimitive.Root open={false} direction={side}>
       <SheetContext.Provider value={side}>
         <div data-slot="sheet-content" data-static="" data-side={side}
-          className={cn('relative', sheetPanelClass, side === 'bottom' ? 'w-full rounded-t-3xl border-x-2 border-t-2' : 'h-full w-80 rounded-l-3xl border-y-2 border-l-2 pt-5', className)} {...props}>
+          className={cn('relative', sheetPanelClass, side === 'bottom' ? `w-full rounded-t-3xl border-x-2 border-t-2 ${HEAD_BOTTOM}` : 'h-full w-80 rounded-l-3xl border-y-2 border-l-2 pt-5', className)} {...props}>
           {side === 'bottom' && <SheetHandle />}
           {children}
         </div>
@@ -119,7 +122,9 @@ export function SheetStatic({ className, side = 'bottom', children, ...props }: 
 }
 
 export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="sheet-header" className={cn('grid gap-1 pr-12', className)} {...props} />;
+  // (from the bottom, what is said under the title stands beside it while there is room)
+  const beside = React.useContext(SheetContext) === 'bottom';
+  return <div data-slot="sheet-header" className={cn('pr-12', beside ? 'flex flex-wrap items-baseline gap-x-2.5' : 'grid gap-1', className)} {...props} />;
 }
 export const SheetTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>>(function SheetTitle({ className, ...props }, ref) {
   return <DrawerPrimitive.Title ref={ref} data-slot="sheet-title" className={cn('text-h2 font-black tracking-tight text-heading', className)} {...props} />;

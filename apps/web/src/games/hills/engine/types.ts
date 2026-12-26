@@ -10,8 +10,9 @@ import type { Difficulty, Mode, Text } from '../../kit/types';
 
 export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
-export type PowerKind = 'shield' | 'magnet' | 'double';
-export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'double'];
+/** `balloon` (D-253): three balloons lift the car over the hills; the gas takes it higher, the brake lower. */
+export type PowerKind = 'shield' | 'magnet' | 'double' | 'balloon';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'double', 'balloon'];
 
 export type Goal =
   /** Drive to the finish line, `cells` along the course. */
@@ -149,6 +150,8 @@ export interface Body {
   hit: number;
   /** How much steadier the car stands: 0 (or none) as it is, up to 3 after a level was lost again and again. */
   calm?: number;
+  /** Balloons carry it (D-253): 1 as high as they go, less as they let it down, 0 (or none) not at all. */
+  lift?: number;
   /** It stands on its tail or its nose, past the point where its own weight would bring it back. */
   reared?: boolean;
   /** Its nose has come down by itself here often enough: this time it goes over (endless only). */
@@ -177,6 +180,11 @@ export interface GameState extends Body {
   summit: { x: number; y: number; n: number; done?: boolean } | null;
   summits: number;
   nextSummitAt: number;
+  /** Endless: the rainbow hill laid last (`on` once the car has come to it), and where the next is due. */
+  rainbow: { x0: number; x1: number; on?: boolean } | null;
+  nextRainbowAt: number;
+  /** Under the balloons: where the next acorn hangs in the air, and where the last one may. */
+  sky: { next: number; to: number } | null;
   nextId: number;
   /** The land's height where the next stretch starts. */
   base: number;
@@ -224,6 +232,8 @@ export type HillsEvent =
   | { type: 'acorn'; x: number; y: number; points: number; multiplier: number }
   | { type: 'power'; power: PowerKind; x: number; y: number }
   | { type: 'powerEnd'; power: PowerKind }
+  /** The car comes to a rainbow hill. */
+  | { type: 'rainbow'; x: number; y: number }
   /** Something met the land hard: a wheel after a jump, or the body. */
   | { type: 'thud'; x: number; y: number; speed: number }
   | { type: 'jump'; x: number; y: number; points: number; airMs: number }

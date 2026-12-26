@@ -567,3 +567,36 @@ test('a round of the quiz with everything wrong: its list scrolls and the way on
   await expect(page).toHaveURL(/\/jocuri\/istetii\/?$/);
   await expect(page.locator('[data-path-id="u1-1"] [data-slot="path-node"]')).toBeInViewport();
 });
+
+// The champion, the rocket and the hero stay in sight over the camp's lists: a card alone let the list pass in view at both its sides.
+for (const [game, camp, tab] of [['turnirul', /^Tabăra/, 'Echipament'], ['paznicii', /^Hangarul/, 'Piese'], ['stropii', /^Tabăra/, 'Prăvălie']] as const) {
+  test(`${game}: nothing of the camp's list is seen round what stays in sight over it`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'desktop', 'the sizes are set here');
+    for (const [w, h] of [[390, 844], [320, 568]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(`/joaca/${game}/nivel/u1-1`);
+      await page.locator('[data-rest="start"]').getByRole('button', { name: camp }).click();
+      const dialog = page.getByRole('dialog', { name: camp });
+      await dialog.getByText(tab, { exact: true }).first().click();
+      const strip = dialog.locator('[data-camp] .sticky');
+      await expect(strip).toBeVisible();
+      const seen = await strip.evaluate((el) => {
+        const body = el.closest<HTMLElement>('[data-slot=dialog-body]')!, list = el.parentElement!.querySelector('ul, li')!.parentElement!;
+        (el as HTMLElement).style.pointerEvents = 'auto'; // (what is seen, not what is pressed)
+        const out: string[] = [];
+        let held = 0;
+        for (let y = 0; y <= body.scrollHeight - body.clientHeight; y += 20) {
+          body.scrollTop = y;
+          const box = el.getBoundingClientRect(), top = body.getBoundingClientRect().top, sides = list.getBoundingClientRect();
+          if (box.top > top + 1) continue;
+          held++;
+          for (let at = top + 1; at < box.bottom - 1; at += 6) for (const x of [sides.left + 1, sides.left + 20, sides.right - 20, sides.right - 1]) {
+            if (document.elementFromPoint(x, at)?.closest('li')) out.push(`${Math.round(x)}, ${Math.round(at)}, scrolled ${y}`);
+          }
+        }
+        return { held: held > 0, out };
+      });
+      expect(seen, `${w}×${h}`).toEqual({ held: true, out: [] });
+    }
+  });
+}

@@ -12,7 +12,7 @@ import type { ShellStrings } from './strings';
 const KEY = 'h-auto min-h-[44px] max-w-full px-[10px] py-[4px] text-[length:min(var(--text-button),5vmin)] leading-tight whitespace-normal rounded-[14px]';
 
 /** Each of the two is a picture first, its word under it (beside it on a phone on its side, which has no height to spare). */
-const BIG = 'min-h-[60px] min-w-[100px] flex-col gap-0 px-[8px] short:min-h-[48px] short:min-w-0 short:flex-row short:gap-[8px] [&_svg]:size-[28px] @max-[300px]:min-w-0 @max-[300px]:grow @max-[300px]:basis-0';
+const BIG = 'min-h-[60px] min-w-[100px] flex-col gap-0 px-[8px] short:min-h-[48px] short:min-w-0 short:flex-row short:gap-[8px] [&_svg]:size-[28px] @max-[300px]:min-w-0 @max-[300px]:grow @max-[300px]:basis-0 dense:min-h-[44px] dense:flex-row dense:gap-[6px] dense:whitespace-nowrap dense:[&_svg]:size-[22px]';
 
 /**
  * „Vrei sunet?” over START, on a device where nobody has chosen yet (D-217): the sound is off until someone turns it on
@@ -43,7 +43,7 @@ export function SoundAsk({ t }: { t: ShellStrings }) {
   return (
     <div ref={box} role="group" aria-labelledby={id} data-sound-ask={said ?? ''} className="@container shrink-0 rounded-[16px] bg-info-soft px-[12px] py-[6px]">
       {/* (in a narrow card the question stands over its two keys, which share the line) */}
-      <div className="flex min-h-[60px] flex-wrap items-center gap-x-[8px] gap-y-[4px] short:min-h-[48px]">
+      <div className="flex min-h-[60px] flex-wrap items-center gap-x-[8px] gap-y-[4px] short:min-h-[48px] dense:min-h-[44px]">
       {/* the answer, seen as one: its loudspeaker on the colour of a thing chosen */}
       {said ? <span aria-hidden className={cn('grid size-[44px] shrink-0 place-items-center rounded-full', said === 'yes' ? 'bg-blue-500 text-white' : 'bg-card text-heading')}><Icon className="size-[26px]" /></span> : (
         <Button variant="quiet" className={cn(KEY, BIG)} onClick={() => choose(true)}><Volume2 aria-hidden />{t.sound.turnOn}</Button>

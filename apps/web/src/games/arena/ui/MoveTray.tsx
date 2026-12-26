@@ -84,10 +84,10 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
   return (
     <div ref={boxRef} data-tray={side ? 'side' : 'bottom'}
       className={cn('pointer-events-none absolute flex flex-col gap-1.5', side
-        ? 'top-0 right-0 bottom-0 w-[min(46%,19rem)] justify-end py-1.5 pr-[max(0.375rem,env(safe-area-inset-right))] pl-1.5'
-        : 'right-0 bottom-0 left-0 px-[max(0.5rem,env(safe-area-inset-left))] pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]')}>
+        ? 'top-0 right-0 bottom-0 w-[min(46%,--spacing(76))] justify-end py-1.5 pr-[max(--spacing(1.5),env(safe-area-inset-right))] pl-1.5'
+        : 'right-0 bottom-0 left-0 px-[max(--spacing(2),env(safe-area-inset-left))] pt-1.5 pb-[max(--spacing(2),env(safe-area-inset-bottom))]')}>
       <p aria-hidden data-line className={cn('pointer-events-none mx-auto flex w-full max-w-3xl items-center gap-2 rounded-xl bg-card/90 px-3 py-1.5 text-small leading-tight font-bold text-foreground', // under the picture its height is that of a full line, so the log stays where it is whatever is said
-        side ? 'min-h-10' : 'h-[min(4rem,12vh)] sm:h-[min(3rem,12vh)] [@media(orientation:portrait)_and_(max-height:640px)]:h-[min(3.25rem,12vh)] [@media(orientation:portrait)_and_(max-height:640px)]:py-1')}>
+        side ? 'min-h-10' : 'h-[min(--spacing(16),12vh)] sm:h-[min(--spacing(12),12vh)] [@media(orientation:portrait)_and_(max-height:640px)]:h-[min(--spacing(13),12vh)] [@media(orientation:portrait)_and_(max-height:640px)]:py-1')}>
         <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-center text-[length:min(var(--text-caption),4vmin)] leading-tight font-extrabold whitespace-nowrap', waiting ? 'bg-muted text-muted-foreground' : 'bg-success-soft text-success-text')}>
           {/* (on the lowest screens the colour alone says whose turn it is, with the arrow over its head: the words need the room) */}
           <span className={cn(side && count && '[@media(max-height:340px)]:hidden')}>{turn}</span>{count && <span className="block font-bold tabular-nums sm:hidden">{count}</span>}
@@ -100,20 +100,20 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
           const place = PLACES.indexOf(k.id);
           return (
             <Button key={k.id} type="button" variant="neutral" data-nav={k.hidden ? undefined : ''} data-move={k.id} aria-disabled={off || undefined} aria-label={k.label} aria-keyshortcuts={String(i + 1)}
-              className={cn(OVER_KEY, '@container relative h-auto w-full min-w-0 flex-col gap-0 rounded-2xl px-1 py-1 tracking-normal normal-case', side ? 'min-h-[min(4rem,20.5vh)]' : 'min-h-[min(4rem,12vh)]',
+              className={cn(OVER_KEY, '@container relative h-auto w-full min-w-0 flex-col gap-0 rounded-2xl px-1 py-1 tracking-normal normal-case', side ? 'min-h-[min(--spacing(16),20.5vh)]' : 'min-h-[min(--spacing(16),12vh)]',
                 k.why !== null ? 'opacity-45' : waiting && 'opacity-75', k.ends && 'border-success-text', place >= OVER && (side ? '-order-1' : 'max-lg:-order-1'), k.hidden && 'invisible', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')}
               onClick={() => onPick(k.id)}>
-              {plain && <MoveIcon id={k.id} className={cn(side ? 'size-[min(1.75rem,9vh)]!' : 'size-[min(2.25rem,7vh)]!', 'text-info-text')} />}
-              <span className="flex max-w-full items-center gap-[min(0.25rem,3cqi)] text-[length:min(var(--text-caption),14cqi)] leading-tight font-extrabold text-heading">
-                {!side && !plain && <MoveIcon id={k.id} className="size-[min(1.5rem,22cqi)]! text-info-text" />}
+              {plain && <MoveIcon id={k.id} className={cn(side ? 'size-[min(--spacing(7),9vh)]!' : 'size-[min(--spacing(9),7vh)]!', 'text-info-text')} />}
+              <span className="flex max-w-full items-center gap-[min(--spacing(1),3cqi)] text-[length:min(var(--text-caption),14cqi)] leading-tight font-extrabold text-heading">
+                {!side && !plain && <MoveIcon id={k.id} className="size-[min(--spacing(6),22cqi)]! text-info-text" />}
                 <span className="min-w-0 truncate">{k.name}</span>
               </span>
-              {!plain && <span className={cn('flex items-center leading-none', side ? 'gap-[min(0.25rem,4cqi)]' : 'gap-[min(0.375rem,5cqi)]')}>
-                {side && <MoveIcon id={k.id} className="hidden size-[min(0.875rem,16cqi)]! text-info-text @min-[4.75rem]:block" />}
+              {!plain && <span className={cn('flex items-center leading-none', side ? 'gap-[min(--spacing(1),4cqi)]' : 'gap-[min(--spacing(1.5),5cqi)]')}>
+                {side && <MoveIcon id={k.id} className="hidden size-[min(--spacing(3.5),16cqi)]! text-info-text @min-[4.75rem]:block" />}
                 <span className={cn('font-black tabular-nums', side ? 'text-[length:min(var(--text-small),22cqi)]' : 'text-[length:min(var(--text-body),22cqi)]', k.chance >= 100 ? 'text-success-text' : k.chance >= 60 ? 'text-heading' : 'text-warning-text')}>{k.chance}%</span>
                 {k.cost > 0 && (
                   <span className="inline-flex items-center gap-0.5 text-[length:min(var(--text-caption),16cqi)] font-extrabold tabular-nums text-info-text">
-                    <span className="inline-block size-[min(0.5rem,9cqi)] rounded-xs bg-blue-500" />{k.cost}
+                    <span className="inline-block size-[min(--spacing(2),9cqi)] rounded-xs bg-blue-500" />{k.cost}
                   </span>
                 )}
               </span>}
@@ -123,7 +123,7 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
                   {k.ends === 'flag' ? <Flag aria-hidden /> : <Waves aria-hidden />}
                 </span>
               )}
-              {fine && <span className="absolute top-1 left-1.5 text-[0.625rem] leading-none font-extrabold text-muted-foreground">{i + 1}</span>}
+              {fine && <span className="absolute top-1 left-1.5 text-[calc(var(--text-xs)*5/6)] leading-none font-extrabold text-muted-foreground">{i + 1}</span>}
             </Button>
           );
         })}

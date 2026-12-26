@@ -1,8 +1,8 @@
 import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import { FULL, N, bits, fits, fitsAnywhere, fullBeds, pick, put, taken } from './plot';
-import { BY_TIER, DOT, SHAPES } from './shapes';
-import { FREE, TIERS, TRAY, WEED, type BlocksEvent, type GameConfig, type GameState, type Mix, type Picked, type Shape, type Tier } from './types';
+import { BY_TIER, CAN, DOT, shapeAt as shapeOf } from './shapes';
+import { FREE, TIERS, TRAY, WEED, type BlocksEvent, type GameConfig, type GameState, type Mix, type Picked, type Tier } from './types';
 
 /**
  * Patches („Peticele”, D-164): the rules. A run is its seed and the patches planted, nothing else: `place` is the one
@@ -22,14 +22,16 @@ export const CHAIN_GAP = 3;
 export const CHAIN_TOP = 5;
 /** A pick that leaves the whole plot bare. */
 export const SWEEP_POINTS = 300;
+/** The watering can: for each cell it frees. */
+export const WATER_POINTS = 5;
+/** Endless: beds picked until the first dewdrop, and until the next once one was taken. */
+export const DEW = { first: 4, next: 8 } as const;
 
 /** What a pick of `beds` beds pays as step `chain` of a chain: half as much again for every step after the first. */
 export function pickPoints(beds: number, chain: number): number {
   const base = (BED_POINTS * beds * (beds + 1)) / 2;
   return (base * (1 + Math.min(Math.max(1, chain), CHAIN_TOP))) / 2;
 }
-
-const shapeOf = (index: number): Shape => SHAPES[index]!;
 
 /* ---------- the deal ---------- */
 
@@ -106,7 +108,11 @@ const smallest = (mix: Mix): Tier => TIERS.find((t) => (mix[t] ?? 0) > 0) ?? 'ti
  * patches in the same order on every try while they can be planted.
  */
 function deal(s: GameState): void {
-  const count = s.cfg.budget ? Math.min(TRAY, s.cfg.budget - s.dealt) : TRAY;
+  // (the can earned takes the last place; it is a gift, not one of the level's counted patches)
+  const can = s.cans > 0;
+  if (can) s.cans--;
+  const room = can ? TRAY - 1 : TRAY;
+  const count = s.cfg.budget ? Math.min(room, s.cfg.budget - s.dealt) : room;
   const stream: HasRng = { rng: (s.cfg.seed + Math.imul(s.deals + 1, 0x9e3779b1)) | 0 };
   rand(stream);
   const mix = mixAt(s.cfg, s.deals);
@@ -124,6 +130,7 @@ function deal(s: GameState): void {
     for (let i = 0; i < count; i++) hand.push(DOT);
   }
   for (let i = 0; i < TRAY; i++) s.tray[i] = i < count ? { shape: hand[i]!, id: s.dealt + i + 1 } : null;
+  if (can) s.tray[TRAY - 1] = { shape: CAN, id: -1000 - s.deals };
   s.dealt += count;
   s.deals++;
 }
@@ -137,6 +144,7 @@ export function createGame(cfg: GameConfig): GameState {
     cells, rows: new Array<number>(N).fill(0), tray: [null, null, null],
     dealt: 0, deals: 0, placed: 0, score: 0, beds: 0, weedsAtStart: 0, weedsLeft: 0,
     chain: 0, idle: 0, maxChain: 0, bestPick: 0, sweeps: 0, rescues: { seedling: 0, clearing: 0 },
+    dew: cfg.dew ? cfg.dew[1] * N + cfg.dew[0] : -1, dewIn: DEW.first, cans: 0, watered: 0,
   };
   // weeds by the seed (endless): never more than three in a row or a column, so no bed starts nearly lost to them
   for (let left = cfg.weeds, guard = 0; left > 0 && guard < 400; guard++) {
@@ -182,7 +190,7 @@ export function fitsSomewhere(s: GameState, slot: number): boolean {
 
 /** The patches still to plant where a level counts them (the tray's and those not dealt yet), or null where it does not. */
 export const patchesLeft = (s: GameState): number | null =>
-  s.cfg.budget ? s.cfg.budget - s.dealt + s.tray.filter((p) => p !== null).length : null;
+  s.cfg.budget ? s.cfg.budget - s.dealt + s.tray.filter((p) => p !== null && p.shape !== CAN).length : null;
 
 /** Whether the level's goal is met. */
 export function goalMet(s: GameState): boolean {
@@ -204,6 +212,7 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
   if (!canPlace(s, slot, x, y)) return [];
   const events: BlocksEvent[] = [];
   const shape = shapeOf(s.tray[slot]!.shape);
+  if (shape.index === CAN) return water(s, slot, x, y);
   put(s.rows, shape, x, y);
   for (const [cx, cy] of shape.cells) s.cells[(y + cy) * N + x + cx] = shape.kind;
   s.tray[slot] = null;
@@ -236,6 +245,16 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
     const points = pickPoints(beds, s.chain);
     s.score += points;
     events.push({ type: 'pick', rows: rowMask, cols: colMask, beds, cells, points, chain: s.chain, weeds });
+    s.dewIn -= beds;
+    if (s.dew >= 0 && (rowMask & (1 << ((s.dew / N) | 0)) || colMask & (1 << (s.dew % N)))) {
+      events.push({ type: 'dewPicked', x: s.dew % N, y: (s.dew / N) | 0 });
+      s.dew = -1;
+      s.dewIn = DEW.next;
+      s.cans++;
+    } else if (!s.cfg.goal && s.dew < 0 && s.dewIn <= 0) {
+      s.dew = randInt(s, N * N);
+      events.push({ type: 'dew', x: s.dew % N, y: (s.dew / N) | 0 });
+    }
     if (taken(s.rows) === 0) {
       s.sweeps++;
       s.score += SWEEP_POINTS;
@@ -246,9 +265,34 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
     if (s.chain > 0 && s.idle >= CHAIN_GAP) { s.chain = 0; events.push({ type: 'chainEnd' }); }
   }
 
+  return goOn(s, events);
+}
+
+/** The watering can poured with its top left corner on (`x`, `y`): what stands on the nine cells is free ground again, weeds too. No bed is picked, and the chain is as it was. */
+function water(s: GameState, slot: number, x: number, y: number): BlocksEvent[] {
+  const cells: Picked[] = [];
+  let weeds = 0;
+  for (let cy = y; cy < y + 3; cy++) for (let cx = x; cx < x + 3; cx++) {
+    const i = cy * N + cx;
+    if (s.cells[i] === FREE) continue;
+    if (s.cells[i] === WEED) weeds++;
+    cells.push({ x: cx, y: cy, cell: s.cells[i]! });
+    s.cells[i] = FREE;
+    s.rows[cy]! &= ~(1 << cx);
+  }
+  s.tray[slot] = null;
+  s.weedsLeft -= weeds;
+  s.watered++;
+  const points = cells.length * WATER_POINTS;
+  s.score += points;
+  return goOn(s, [{ type: 'water', x, y, cells, points, weeds }]);
+}
+
+/** After a move: the goal, the next deal, and whether anything offered fits. */
+function goOn(s: GameState, events: BlocksEvent[]): BlocksEvent[] {
   if (goalMet(s)) return win(s, events);
   if (s.tray.every((p) => p === null)) {
-    if (s.cfg.budget && s.dealt >= s.cfg.budget) return lose(s, 'budget', events);
+    if (s.cfg.budget && s.dealt >= s.cfg.budget && !s.cans) return lose(s, 'budget', events);
     deal(s);
     events.push({ type: 'deal' });
   }

@@ -29,6 +29,7 @@ interface Row {
   sink?: number;
   rainbow?: number;
   splash?: number;
+  paint?: number;
 }
 
 /** How much of the shot's way each unit shows. */
@@ -51,6 +52,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     ...(r.sink ? { sinkEvery: r.sink } : {}),
     ...(r.rainbow ? { rainbowEvery: r.rainbow } : {}),
     ...(r.splash ? { splashEvery: r.splash } : {}),
+    ...(r.paint ? { paintEvery: r.paint } : {}),
   }));
 }
 
@@ -102,12 +104,12 @@ export const LEVELS: readonly LevelDef[] = [
       rows: ['aabbccddee', ' cFdeeFfaa', 'eeffaabbcc', ' aFbccdFee', 'cc.dFee.aa'], goal: { kind: 'flies', n: 4 }, sink: 6, shots: 31, spare: 11, par: 650 },
     { title: { ro: 'Ciorchinele uriaș', en: 'The Giant Bunch' }, tip: { ro: 'Culorile se țin în șiruri lungi: o bulă bine pusă pocnește un șir întreg.', en: 'The colours run in long strings: one well-placed bubble pops a whole string.' },
       rows: ['aabbccddee', ' cddeeffaa', 'eeffaabbcc', ' abbccddee', 'ccddeeffaa', ' effaabbcc', 'aa.bb..dd.'], sink: 12, rainbow: 6, shots: 70, spare: 18, par: 2500 },
-    { title: { ro: 'Pietre sub tavan', en: 'Stones under the Ceiling' },
-      rows: ['ccddeeffaa', ' abbccddee', 'eeffaabbcc', ' cSdeefSaa', 'aab....dee'], sink: 12, rainbow: 6, shots: 80, spare: 27, par: 2150 },
+    { title: { ro: 'Pietre sub tavan', en: 'Stones under the Ceiling' }, tip: { ro: 'Bula-pensulă vopsește tot ce atinge într-o singură culoare și le pocnește pe toate.', en: 'The paint bubble paints all it touches one colour, and pops them all.' },
+      rows: ['ccddeeffaa', ' abbccddee', 'eeffaabbcc', ' cSdeefSaa', 'aab....dee'], sink: 12, rainbow: 6, paint: 5, shots: 80, spare: 27, par: 2150 },
     { title: { ro: 'De toate', en: 'A Bit of Everything' },
-      rows: ['aabbccddee', ' cBdeeffBa', 'eeffRRbbcc', ' aFbccdFee', 'ccddeeffaa', ' e.fa.bb.c'], sink: 7, rainbow: 5, splash: 7, shots: 60, spare: 20, par: 1550 },
+      rows: ['aabbccddee', ' cBdeeffBa', 'eeffRRbbcc', ' aFbccdFee', 'ccddeeffaa', ' e.fa.bb.c'], sink: 7, rainbow: 5, splash: 7, paint: 8, shots: 60, spare: 20, par: 1550 },
     { title: { ro: 'Adâncul iazului', en: 'The Deep of the Pond' }, tip: { ro: 'Cel mai mare ciorchine din iaz. Începe de jos și nu lăsa tavanul să te prindă.', en: 'The biggest bunch in the pond. Start from below and do not let the ceiling catch you.' },
-      rows: ['aabbccddee', ' cFdeeffSa', 'eeffaabbcc', ' aSbcFddee', 'ccddeeffaa', ' efBaabbFc', 'aabbccddee', ' c.d.e.f.a'], sink: 10, rainbow: 6, splash: 9, shots: 82, spare: 24, par: 3550 },
+      rows: ['aabbccddee', ' cFdeeffSa', 'eeffaabbcc', ' aSbcFddee', 'ccddeeffaa', ' efBaabbFc', 'aabbccddee', ' c.d.e.f.a'], sink: 10, rainbow: 6, splash: 9, paint: 11, shots: 82, spare: 24, par: 3550 },
   ]),
 ];
 

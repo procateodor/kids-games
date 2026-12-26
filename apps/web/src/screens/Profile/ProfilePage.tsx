@@ -8,13 +8,13 @@ import { useLibraryPage } from '@/design/useLibraryPage';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
-import { Collection } from '@/screens/Games/Collection';
+import { Collection, isTall } from '@/screens/Games/Collection';
 import { GamesFrame } from '@/screens/Games/Frame';
 import { AchievementGrid } from '@/screens/Games/Side';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { Dressing } from './Dressing';
-import { ProfileCard } from './ProfileCard';
+import { NextPiece, ProfileCard } from './ProfileCard';
 import { Standin } from './Standin';
 import { PROFILE_STRINGS } from './strings';
 
@@ -43,13 +43,21 @@ export function ProfilePage() {
   // (the key that was pressed is gone: the page goes on from its heading)
   useEffect(() => { if (making) document.getElementById('me-title')?.focus({ preventScroll: true }); }, [making]);
   const played = data.stats.runs > 0 || data.xp.total > 0;
+  const tall = isTall(data);
   return (
     <GamesFrame titleId="me-title" page="me" data={data} now={now} locale={locale} still={still}>
       {friend && !making ? <Standin friend={friend} closet={closet} titleId="me-title" s={PROFILE_STRINGS[locale]} still={still} onMake={() => setMaking(true)} />
         : <Dressing closet={closet} data={data} locale={locale} still={still} titleId="me-title" />}
-      <div className={played ? 'grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2 lg:gap-10' : 'grid max-w-2xl grid-cols-[minmax(0,1fr)]'}>
-        <ProfileCard closet={closet} data={data} now={now} locale={locale} friend={friend} />
-        {played && <Collection data={data} locale={locale} />}
+      <div className={played ? 'grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2 lg:gap-10' : 'grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-8'}>
+        {/* (what comes next stands in the shorter column: beside the card of a child who has just begun, under it later) */}
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-8">
+          <ProfileCard closet={closet} data={data} now={now} locale={locale} friend={friend} />
+          {tall && <NextPiece closet={closet} data={data} locale={locale} />}
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-8">
+          {!tall && <NextPiece closet={closet} data={data} locale={locale} />}
+          {played && <Collection data={data} locale={locale} />}
+        </div>
       </div>
       {played && (
         <section aria-labelledby="badges-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">

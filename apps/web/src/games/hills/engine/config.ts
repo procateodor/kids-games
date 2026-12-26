@@ -25,17 +25,17 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   calm: {
     course: whole({ shapes: ['hill', 'hill', 'dip', 'rise', 'fall', 'bumps'], size: 0.7, acorns: 2.6 }),
     grow: 0.08, sizeMax: 1.8, patient: true,
-    powerUps: ['shield', 'magnet'], powerEvery: 70, starsAt: [1500, 5000, 12000],
+    powerUps: ['shield', 'magnet', 'balloon'], powerEvery: 58, starsAt: [1500, 5000, 12000],
   },
   classic: {
     course: whole({ shapes: ['hill', 'dip', 'rise', 'fall', 'bumps', 'logs', 'ramp'], size: 1, acorns: 2.6, mud: 0.15, boost: 0.1 }),
     grow: 0.1, sizeMax: 2, close: { from: 150, over: 300 },
-    powerUps: ['shield', 'magnet', 'double'], powerEvery: 80, starsAt: [2000, 7000, 15000],
+    powerUps: ['shield', 'magnet', 'double', 'balloon'], powerEvery: 62, starsAt: [2000, 7000, 15000],
   },
   turbo: {
     course: whole({ shapes: ['hill', 'rise', 'fall', 'logs', 'ramp', 'ramp', 'bumps'], size: 1.3, acorns: 2.6, mud: 0.2, boost: 0.3 }),
     grow: 0.12, sizeMax: 2, close: { from: 250, over: 600 },
-    powerUps: ['shield', 'magnet', 'double'], powerEvery: 90, starsAt: [2500, 8000, 18000],
+    powerUps: ['shield', 'magnet', 'double', 'balloon'], powerEvery: 70, starsAt: [2500, 8000, 18000],
   },
 };
 

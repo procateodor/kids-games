@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
-import { ArrowLeftRight, CircleSlash, Leaf, Package } from 'lucide-react';
+import { ArrowLeftRight, CircleSlash, Leaf, Package, Wheat } from 'lucide-react';
 import { StarIcon, TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
@@ -11,7 +11,7 @@ import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, us
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, moveCursor, press, swipe, tapCell, tick } from '../engine/game';
+import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, moveCursor, press, swipe, tapCell, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { BURST, BIG, COL, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
@@ -33,6 +33,13 @@ const PAD_DIRS: Record<string, readonly [number, number]> = { left: [-1, 0], rig
 
 const DOUBLE_UI = { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } } as const;
 
+/** A ladder, leaning. */
+const LadderIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M5 21 11 3M13 21 19 3M7 15.5h8M8.8 10h8M10.4 5.5h8" /></svg>
+);
+const LADDER_UI = { icon: <LadderIcon />, look: { text: 'text-orange-700 dark:text-orange-200', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' } };
+const FEAST_UI = { icon: <Wheat aria-hidden />, look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } };
+
 /** A goal's small sign on the start panel. */
 const goalIcon = (g: Goal) => (g.type === 'score' ? <StarIcon /> : g.type === 'leaves' ? <Leaf aria-hidden /> : g.type === 'crates' ? <Package aria-hidden /> : <TargetIcon />);
 
@@ -49,7 +56,11 @@ function readHud(s: GameState, t: MatchStrings): MatchHud {
     combo: s.cascade > 1 ? Math.min(MAX_MULT, s.cascade) : 0,
     lives: null,
     spare: s.spare,
-    powers: s.doubleMoves > 0 ? [{ id: 'double', left: s.doubleMoves / BOOST.doubleMoves }] : [],
+    powers: [
+      ...(s.ladder > 0 ? [{ id: 'ladder', left: 1 }] : []),
+      ...(s.feast > 0 ? [{ id: 'feast', left: s.feast / HARVEST.moves }] : []),
+      ...(s.doubleMoves > 0 ? [{ id: 'double', left: s.doubleMoves / BOOST.doubleMoves }] : []),
+    ],
     ...(s.cfg.mode === 'endless' ? { detail: t.stage(s.stage + 1) } : {}),
     moves: s.moves,
   };
@@ -119,6 +130,10 @@ export function MatchGame(props: MatchGameProps) {
             break;
           case 'leaf': sound.leaf(); break;
           case 'crate': sound.crate(); break;
+          case 'gold': sound.gold(); break;
+          case 'ladder': sound.ladder(); io.shout(t.ladder, 'gold'); io.say(t.ladderSaid, true); io.cheer(); break;
+          case 'climb': sound.climb(); break;
+          case 'feast': sound.feast(); io.shout(t.feast, 'super'); io.say(t.feastSaid, true); io.cheer(); break;
           case 'land': sound.land(); break;
           case 'goal': {
             sound.goal();
@@ -240,7 +255,7 @@ export function MatchGame(props: MatchGameProps) {
   };
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); if (drag.current?.id === e.pointerId) drag.current = null; };
 
-  const powers = useMemo(() => ({ double: { ...DOUBLE_UI, name: t.double } }), [t]);
+  const powers = useMemo(() => ({ double: { ...DOUBLE_UI, name: t.double }, ladder: { ...LADDER_UI, name: t.ladderName }, feast: { ...FEAST_UI, name: t.feastName } }), [t]);
   const { phase, hud, outcome } = game;
   const movesChip: HudChip = {
     id: 'moves', icon: <ArrowLeftRight aria-hidden />, value: hud.moves, digits: 2, ariaLabel: t.moves(hud.moves),

@@ -178,8 +178,9 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           setCheers((n) => n + 1);
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
           break;
-        case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
-        case 'powerEnd': sound.fade(); break;
+        case 'power': sound.power(); if (e.power === 'balloon') sound.balloons(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'powerEnd': if (e.power === 'balloon') sound.pops(); else sound.fade(); break;
+        case 'rainbow': sound.rainbow(); shout(t.rainbow, 'super'); say(t.rainbow, true); setCheers((n) => n + 1); break;
         case 'shieldBreak': {
           const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;

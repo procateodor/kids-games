@@ -1,5 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
+import { ALL_POWERS } from './types';
 import type { Action, GameConfig, GameState, Item, Obstacle, ObstacleKind, PowerKind, RowKind, RunnerEvent } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -63,7 +64,11 @@ export const POINTS = { fruit: 10, golden: 50, row: 5, metre: 1 } as const;
 export const COMBO_MS = 4000;
 export const COMBO_STEP = 8;
 export const MAX_MULTIPLIER = 5;
-export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000 };
+export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000, kite: 6500 };
+/** The kite: how high it carries the runner (over everything on the path), how fast it lifts, how long nothing hits after it lets go. */
+export const KITE = { high: 3.2, rise: 9, safeMs: 1100 } as const;
+/** A feast's length along the path, and the first one's place as a share of the way between two. */
+export const FEAST = { long: 40, first: 0.6 } as const;
 export const SLOW_FACTOR = 0.6;
 /** The magnet reaches this far ahead, across the whole path. */
 export const MAGNET_REACH = 9;
@@ -104,8 +109,9 @@ export function createGame(cfg: GameConfig): GameState {
     nextPowerAt: cfg.powerEvery * 0.5,
     score: 0, paid: 0, fruits: 0, rows: 0, hitRow: 0, lives: cfg.lives, bonusLives: 0, stumbles: 0, powerUpsUsed: 0, powersDue: [],
     streak: 0, combo: 1, maxCombo: 1, comboUntilMs: 0,
-    power: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    power: { shield: 0, magnet: 0, slow: 0, double: 0, kite: 0 },
+    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0, kite: 0 },
+    feast: null, nextFeastAt: cfg.feastEvery ? cfg.feastEvery * FEAST.first : Infinity,
     safeUntilMs: 0, soggyUntilMs: 0,
   };
 }
@@ -223,6 +229,7 @@ function line(s: GameState, lane: number, z: number, v: number, need: 'free' | '
 function spawnRow(s: GameState) {
   const { cfg } = s;
   const z = s.nextRowZ;
+  if (z >= s.nextFeastAt) { spawnFeast(s, z); return; }
   const v = speedAt(cfg, z);
   const row = ++s.rowCount;
   let kind = pickRow(s);
@@ -309,6 +316,41 @@ function spawnRow(s: GameState) {
   s.nextRowZ = Math.max(z + restAfter(s, z) * v, far + 6);
 }
 
+/**
+ * A feast (D-253): `FEAST.long` metres of path with nothing on it but a line of fruit that winds from lane to lane, a
+ * leap over the middle of it, and three golden ones side by side at its end.
+ */
+function spawnFeast(s: GameState, z: number) {
+  s.feast = { from: z - 2, to: z + FEAST.long, on: false };
+  s.nextFeastAt = z + s.cfg.feastEvery!;
+  const turn = rand(s) < 0.5 ? 0 : 2;
+  const lanes = [1, turn, 1, 2 - turn, 1];
+  lanes.forEach((lane, i) => { for (let k = 0; k < 4; k++) drop(s, 'fruit', lane, ITEM_Y + (i === 2 ? jumpHeight(AIR * (0.2 + 0.2 * k)) : 0), z + i * 7 + k * 1.5); });
+  for (let l = 0; l < LANES; l++) drop(s, 'golden', l, ITEM_Y, z + 36);
+  s.way = 1;
+  s.nextRowZ = z + FEAST.long + restAfter(s, z) * speedAt(s.cfg, z);
+}
+
+/**
+ * The kite is up: fruit in the air all the way it will carry the runner, winding from lane to lane, the last golden.
+ * Where they lie comes from the place it was taken at, not from the run's dice: the path below stays the same path.
+ */
+function skyLine(s: GameState) {
+  const v = speedAt(s.cfg, s.dist) * s.pace;
+  const end = s.dist + v * (POWER_MS.kite / 1000 - 0.35);
+  let lane = s.lane;
+  let dir = s.lane === 0 ? 1 : s.lane === 2 ? -1 : Math.floor(s.dist) % 2 ? 1 : -1;
+  let n = 0;
+  for (let z = s.dist + v * 0.75; z < end; z += v * 0.19) {
+    drop(s, z + v * 0.19 >= end ? 'golden' : 'fruit', lane, KITE.high + ITEM_Y, z);
+    if (++n % 4) continue;
+    // (a lane over, with room to get there)
+    if (lane + dir < 0 || lane + dir >= LANES) dir = -dir;
+    lane += dir;
+    z += v * 0.12;
+  }
+}
+
 /* ---------------- a step ---------------- */
 
 function startJump(s: GameState, ev: RunnerEvent[]) {
@@ -333,8 +375,13 @@ export function tick(s: GameState): RunnerEvent[] {
   s.tick++;
   s.timeMs += STEP_MS;
 
-  for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
-    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
+  for (const p of ALL_POWERS) {
+    if (s.power[p] && s.power[p] <= s.timeMs) {
+      s.power[p] = 0;
+      ev.push({ type: 'powerEnd', power: p });
+      // let down from the kite, on whatever lies there: nothing hits for a moment
+      if (p === 'kite') s.safeUntilMs = Math.max(s.safeUntilMs, s.timeMs + KITE.safeMs);
+    }
   }
   const was = s.pace;
   s.pace += ((powerOn(s, 'slow') ? SLOW_FACTOR : 1) - was) * Math.min(1, DT * 3);
@@ -354,6 +401,8 @@ export function tick(s: GameState): RunnerEvent[] {
       const dir = a === 'left' ? -1 : 1;
       const to = clamp(s.lane + dir, 0, LANES - 1);
       if (to !== s.lane) { s.lane = to; s.turnedMs = s.timeMs; s.turnDir = dir; ev.push({ type: 'lane', dir }); } else ev.push({ type: 'edge', dir });
+    } else if (powerOn(s, 'kite')) {
+      // (under the kite there is nothing to jump over or to slide under)
     } else if (a === 'jump') {
       if (s.y <= 0) startJump(s, ev);
       else { s.jumpAskedMs = s.timeMs; s.slideOnLand = false; }
@@ -367,7 +416,10 @@ export function tick(s: GameState): RunnerEvent[] {
   s.x += clamp(s.lane - s.x, -across, across);
 
   // up and down
-  if (s.y > 0 || s.vy > 0) {
+  if (powerOn(s, 'kite')) {
+    s.y += (KITE.high - s.y) * Math.min(1, KITE.rise * DT);
+    s.vy = 0;
+  } else if (s.y > 0 || s.vy > 0) {
     s.vy -= GRAVITY * flow;
     s.y += s.vy * flow;
     if (s.y <= 0) {
@@ -392,6 +444,10 @@ export function tick(s: GameState): RunnerEvent[] {
   const metres = Math.floor(s.dist);
   if (metres > s.paid) { s.score += (metres - s.paid) * POINTS.metre; s.paid = metres; }
 
+  if (s.feast) {
+    if (!s.feast.on && s.dist >= s.feast.from) { s.feast.on = true; ev.push({ type: 'feast' }); }
+    if (s.dist > s.feast.to + BEHIND) s.feast = null;
+  }
   if (!s.spawnDone) {
     while (s.nextRowZ - s.dist < SPAWN_AHEAD) {
       if (cfg.goal && cfg.goal.kind !== 'items' && s.nextRowZ > cfg.goal.metres - FINISH_CLEAR) { s.spawnDone = true; break; }
@@ -420,6 +476,7 @@ export function tick(s: GameState): RunnerEvent[] {
       s.power[p] = s.timeMs + POWER_MS[p];
       s.powerFrom[p] = s.timeMs;
       s.powerUpsUsed++;
+      if (p === 'kite') { s.slideUntilMs = 0; s.jumpAskedMs = -1; s.slideOnLand = false; skyLine(s); }
       ev.push({ type: 'power', power: p, x: it.x, y: it.y, z: it.z });
       continue;
     }
@@ -453,7 +510,7 @@ export function tick(s: GameState): RunnerEvent[] {
       }
       continue;
     }
-    if (o.hit || dz > half) continue;
+    if (o.hit || dz > half || powerOn(s, 'kite')) continue;
     const ox = o.kind === 'hog' ? hogX(o, s.flowMs) : o.lane;
     if (o.span === 1 && Math.abs(s.x - ox) >= (o.kind === 'hog' ? HOG_ACROSS : HIT_ACROSS)) continue;
     let touch = true;

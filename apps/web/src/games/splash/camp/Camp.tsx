@@ -193,10 +193,12 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
 
       {tab === 'shop' && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          {/* (it stays in sight over the goods: what is bought is on the hero at once) */}
-          <div className="sticky top-0 z-10 flex items-center short:static gap-3 rounded-2xl border-2 border-blue-300 bg-info-soft p-2 pr-3">
-            <Mirror save={save} beat={beatOf('shop')} />
-            <p className="min-w-0 flex-1 text-small font-bold text-foreground">{t.shopAbout}</p>
+          {/* (it stays in sight over the goods, which pass under the ground it stands on: what is bought is on the hero at once) */}
+          <div className="pointer-events-none sticky top-0 z-10 -mx-1 -my-2 bg-card px-1 py-2 short:static">
+            <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border-2 border-blue-300 bg-info-soft p-2 pr-3">
+              <Mirror save={save} beat={beatOf('shop')} />
+              <p className="min-w-0 flex-1 text-small font-bold text-foreground">{t.shopAbout}</p>
+            </div>
           </div>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
             {ITEM_IDS.filter((id) => ITEMS[id].price !== undefined).map((id) => {

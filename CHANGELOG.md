@@ -212,6 +212,14 @@
 - **Kinder and clearer words (D-248).** A lost level is told in three ways in turn. Peticele and Goana use simpler words. Cămara says „Etichete noi!” only when the labels are new.
 - **Whose game is it? (D-248)** Where several children share a device, a game paused for half an hour shows the face and name of the child who began it. „Gata pe azi” ends with a goodbye.
 - **Fixed (D-248).** „Vrei sunet?” no longer looks answered before it is. No black frame appears round a friend touched at the picnic. The browser's back key keeps the place on a game's page.
+- **Fixed: the profile page.** The colours of the wardrobe no longer show at both sides of the character as the page scrolls under it.
+- **On an iPhone or iPad (D-252).** The games' voice is heard from the first press of a visit. Pulling down from a game's bar no longer moves the page. Pictures are painted again after another app was in use.
+- **After more play-testing (D-250).** A finger already on a patch when Peticele begins carries it. Trosc's stars and free tables say what they mean. Long names fit the tiles of a won level on the narrowest phones.
+- **New powers and visitors (D-253, D-254).** In Autostrada a siren makes the cars ahead give way, and in endless a truck comes by and drops carrots. In Zidul the ball flies on a kite's string to where the paddle goes; in endless a magpie crosses with a basket to be hit, and every fifth wall is golden. In Culesul a trampoline throws missed fruit back up and a stork brings a melon. In Bulele a paint bubble turns its neighbours one colour, and fireflies set free come back to help. In Livada a golden fruit gives a ladder that swaps any two fruit, and every third stage of endless begins with a harvest day.
+- **With text twice as large on a phone (D-249)** the games' boards, start panels, results and camps keep their room. The champion, the rocket and the hero that stay over a list no longer let it show round them.
+- **More room on a phone (D-256).** The heads of the drawers (settings, filters) take half the height they took. On the profile page the character grows small as the wardrobe is scrolled, so more clothes are seen at once.
+- **The lower half of the profile and the prizes' bars (D-256).** The numbers of the collection are no longer stretched, the medals stand in one row, and every prize or medal to be won stands against the end of its bar.
+- **Fixed (D-257).** The gems won from a chest fly straight to the gem counter. They went out at the top of the page first.
 
 ## v0.1.0-prototype (2026-12-11)
 

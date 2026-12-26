@@ -114,7 +114,7 @@ describe('BubblesGame', () => {
     expect(screen.getByLabelText('35 bubbles to blow')).toBeInTheDocument();
     // a finger: down on the pond, slid, lifted
     // (the pond is drawn full screen under everything: touches land on the board's box over it)
-    const pond = container.querySelector('.touch-none')!;
+    const pond = container.querySelector('[data-board-box]')!;
     fireEvent.pointerDown(pond, { pointerId: 3, pointerType: 'touch', clientX: 100, clientY: 200 });
     fireEvent.pointerMove(pond, { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 180 });
     fireEvent.pointerUp(pond, { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 180 });
@@ -135,7 +135,7 @@ describe('BubblesGame', () => {
     const { container } = render(<BubblesGame mode="adventure" levelId="u1-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     wait(4000);
-    const pond = container.querySelector('.touch-none')!;
+    const pond = container.querySelector('[data-board-box]')!;
     const touch = (type: 'pointerDown' | 'pointerUp', pointerId: number, clientX: number, at: number) => {
       const e = createEvent[type](pond, { pointerId, pointerType: 'touch', clientX, clientY: 200 });
       Object.defineProperty(e, 'timeStamp', { value: at });
@@ -187,13 +187,13 @@ describe('Bubbles’ words', () => {
   test('are all there in both languages, with a name for every kind of bubble', () => {
     for (const loc of ['ro', 'en'] as const) {
       const t = STRINGS[loc];
-      expect(t.bubble).toHaveLength(11);
+      expect(t.bubble).toHaveLength(12);
       expect(t.bubble.slice(1).every((w) => w.length > 2)).toBe(true);
-      expect(new Set(t.bubble).size).toBe(11);
+      expect(new Set(t.bubble).size).toBe(12);
       for (const n of [1, 2, 5, 20]) {
-        for (const line of [t.flyFree(n), t.bigDrop(n), t.shotsLow(n), t.shotsLine(n), t.sinks(n), t.starScore(n * 100), t.starShots(n), t.cleared(n), t.combo(n), t.looks.locked(n)]) expect(line.length).toBeGreaterThan(3);
+        for (const line of [t.flyFree(n), t.bigDrop(n), t.shotsLow(n), t.shotsLine(n), t.sinks(n), t.starScore(n * 100), t.starShots(n), t.freed(n, 5), t.earned, t.thanks, t.combo(n), t.looks.locked(n)]) expect(line.length).toBeGreaterThan(3);
         // what is called out beside the bar is a word or two
-        for (const short of [t.call.fly(n), t.call.drop(n), t.call.low(n), t.call.sinkSoon, t.call.rowSoon, t.call.near, t.call.pondClear, t.call.chance]) expect(short.split(' ').length).toBeLessThanOrEqual(3);
+        for (const short of [t.call.fly(n), t.call.drop(n), t.call.low(n), t.call.sinkSoon, t.call.rowSoon, t.call.near, t.call.pondClear(n), t.call.chance, t.call.earned, t.call.thanks]) expect(short.split(' ').length).toBeLessThanOrEqual(3);
       }
       expect(t.goal({ kind: 'clear' }, 1)).toMatch(/1 (bulă|bubble)\./);
       for (const kind of ['hints', 'slow', 'double', 'chance'] as const) expect(t.boost[kind].about.length).toBeGreaterThan(10);

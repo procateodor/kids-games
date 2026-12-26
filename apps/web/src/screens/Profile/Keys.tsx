@@ -105,7 +105,7 @@ export const LockedKey = memo(function LockedKey({ closet, drawer, piece, shown,
             <p className="text-small leading-snug font-bold text-foreground">{asks}</p>
           </div>
         </div>
-        <GoalBar value={have} max={of} label={s.have(way)} end={pages ? <BookHeart className="size-7 text-purple-500" /> : <StarIcon className="size-7" />} />
+        <GoalBar value={have} max={of} label={s.have(way)} end={pages ? <BookHeart className="relative -ml-1 size-7 text-purple-500" /> : <StarIcon className="relative -ml-1 size-7" />} />
         <Button asChild block leading={pages ? <BookHeart aria-hidden /> : from ? <GameIcon id={from.id} /> : <Play aria-hidden />}>
           <Link to={pages ? `${QUESTS_PATH}#album` : from ? gamePath(from.slug) : GAMES_PATH}>{pages ? s.album : from ? s.goThere(title) : s.play}</Link>
         </Button>

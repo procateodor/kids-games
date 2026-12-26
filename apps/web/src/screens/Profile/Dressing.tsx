@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, ArrowRight, Volume2 } from 'lucide-react';
 import { Button, GemIcon, SparkleIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
@@ -130,6 +130,7 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const sound = useDressingSound();
   const voice = useNameVoice(locale);
   const section = useRef<HTMLElement>(null);
+  const held = useHeld(section);
   const owns = useMemo(() => ownedBy(data, won), [data, won]);
 
   // (read by the keys, which keep the same function while everything round them changes)
@@ -225,15 +226,15 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const pickStance = useCallback((id: string) => { sound().wear(); change((from) => stand(from, id as Stance)); }, [change, sound]);
 
   return (
-    <section ref={section} aria-label={s.signs.label} data-dressing="" className="grid grid-cols-[minmax(0,1fr)] content-start [--stage:clamp(172px,calc(60svh-180px),416px)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]!">
+    <section ref={section} aria-label={s.signs.label} data-dressing="" data-held={held || undefined} className={cn('grid [--shown:var(--stage)] data-held:[--shown:var(--held)]', !still && '*:transition-[height,margin-bottom,top] *:duration-200 *:ease-out', 'grid-cols-[minmax(0,1fr)] content-start [--held:clamp(172px,22svh,240px)] [--stage:clamp(172px,calc(60svh-180px),416px)] split:[--held:var(--stage)] short:[--held:var(--stage)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]!')}>
       {/* (as wide as the row of colours, which runs to the screen's edges: held at the top, the stage hides what goes under it there too) */}
       <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
         tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); focusOn(`[data-gems="${tried.piece.id}"]`); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
-        className="sticky top-0 z-20 -mx-4 h-(--stage) px-4 sm:-mx-5 sm:px-5 split:mx-0 split:px-0 [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
-      <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--stage) z-20 max-[19rem]:static split:static short:sticky short:top-0" />
+        className="sticky top-0 z-20 -mx-4 mb-(--rest) h-(--shown) scroll-mb-(--held) px-4 [--rest:calc(var(--stage)-var(--shown))] sm:-mx-5 sm:px-5 split:mx-0 split:px-0 [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
+      <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--shown) z-20 max-[19rem]:static split:static short:sticky short:top-0" />
       <div role="tabpanel" id="drawer" aria-labelledby={`sign-${open}`} data-drawer={open} className="grid min-h-60 grid-cols-[minmax(0,1fr)] content-start gap-3 pt-1 split:px-1">
         {closet && look && <Drawer key={open} open={open} closet={closet} look={look} gifts={gifts} owns={owns} data={data} locale={locale} s={s} past={past} pick={pick} pickSet={pickSet} pickStance={pickStance} trying={trying} onTry={onTry}
           onPaint={(id) => { const tint = open === 'name' || open === 'new' || open === 'sets' || open === 'stance' ? undefined : TINT_OF[open]; if (tint) { sound().paint(); change((from) => paint(from, tint, id)); } }}
@@ -242,6 +243,30 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
       <p role="status" className="sr-only">{said}</p>
     </section>
   );
+}
+
+/**
+ * Whether the stage is small: on a phone it and the row of signs held nearly half of the screen while the child looked
+ * through a drawer. Once the page has gone on by as much as the stage gives up, it takes its small size, and what it gave
+ * stays under it as a margin: nothing in the page moves but the two that are pinned, and the drawer shows a row more.
+ */
+function useHeld(section: RefObject<HTMLElement | null>): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const look = () => {
+      const stage = section.current?.firstElementChild;
+      if (!stage) return;
+      const css = getComputedStyle(stage);
+      // (its height and the margin that makes up for it: the whole size, at any moment of the change)
+      const gives = stage.clientHeight + parseFloat(css.marginBottom) - parseFloat(css.scrollMarginBottom);
+      setHeld(css.position === 'sticky' && gives > 8 && -section.current!.getBoundingClientRect().top >= gives);
+    };
+    look();
+    window.addEventListener('scroll', look, { passive: true });
+    window.addEventListener('resize', look);
+    return () => { window.removeEventListener('scroll', look); window.removeEventListener('resize', look); };
+  }, [section]);
+  return held;
 }
 
 /** The drawer that is open: its name and what is worn from it, its colours, the child's own things, those still to be won. */

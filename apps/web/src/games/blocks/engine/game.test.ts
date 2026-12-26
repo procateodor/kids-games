@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel, readPlot } from './config';
-import { BED_POINTS, CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, advance, canPlace, createGame, mixAt, pickPoints, place, plantable } from './game';
+import { BED_POINTS, CHAIN_GAP, DEW, PLANT_POINTS, SWEEP_POINTS, WATER_POINTS, advance, canPlace, createGame, mixAt, patchesLeft, pickPoints, place, plantable } from './game';
+import { botMove } from './bot';
 import { LEVELS } from './levels';
 import { FULL, N, fits, fullBeds, pick, put, taken, wouldPick } from './plot';
 import { adventureStars, endlessStars, goalProgress, outcomeOf } from './scoring';
-import { BY_TIER, SHAPES, shapeById } from './shapes';
+import { BY_TIER, CAN, SHAPES, shapeById } from './shapes';
 import { FREE, WEED, type GameConfig, type GameState, type Goal } from './types';
 
 /** A run on a plot drawn as eight lines, with the tray set by hand to the shapes named. */
@@ -255,5 +256,80 @@ describe('scoring', () => {
     expect(goalProgress(s)).toBeNull();
     const l = createGame(configFromLevel(LEVELS[0]!));
     expect(goalProgress(l)).toEqual({ value: 0, max: 2 });
+  });
+});
+
+describe('the dewdrop and the watering can', () => {
+  it('the bed picked through the dewdrop brings the can with the next deal; another bed does not', () => {
+    const plot = [...withRow(7, '1111111.')];
+    plot[6] = '1111111.';
+    const s = game(plot, ['dot', 'dot', 'dot'], { dew: [2, 7] });
+    const other = place(s, 0, 7, 6);
+    expect(other.some((e) => e.type === 'dewPicked')).toBe(false);
+    const ev = place(s, 1, 7, 7);
+    expect(ev).toContainEqual({ type: 'dewPicked', x: 2, y: 7 });
+    expect([s.dew, s.cans]).toEqual([-1, 1]);
+    place(s, 2, 0, 0);
+    expect(s.tray.map((p) => p!.shape === CAN)).toEqual([false, false, true]);
+    expect(s.cans).toBe(0);
+  });
+
+  it('a column through it counts as well, and a level’s counted patches are still all dealt', () => {
+    const plot = EMPTY.map((_, y) => (y ? '1.......' : '........'));
+    const s = game(plot, ['dot', 'dot', 'dot'], { dew: [0, 4], budget: 9 });
+    place(s, 0, 0, 0);
+    expect(s.cans).toBe(1);
+    place(s, 1, 3, 3);
+    place(s, 2, 5, 5);
+    // the can is a gift: two of the nine come with it and four are still to come
+    expect(s.dealt).toBe(5);
+    expect(patchesLeft(s)).toBe(6);
+  });
+
+  it('the can frees nine places wherever it is poured, weeds too, and is no patch planted, no bed and no break of the chain', () => {
+    const s = game(['11......', '1#2.....', '.33.....', '........', '........', '........', '........', '........'], ['dot', 'dot'], { goal: null });
+    s.tray[2] = { shape: CAN, id: -1 };
+    s.chain = 2; s.idle = 1;
+    expect(canPlace(s, 2, 0, 0)).toBe(true);
+    expect(canPlace(s, 2, 6, 0)).toBe(false);
+    const ev = place(s, 2, 0, 0);
+    expect(ev).toHaveLength(1);
+    expect(ev[0]).toMatchObject({ type: 'water', x: 0, y: 0, points: 7 * WATER_POINTS, weeds: 1 });
+    expect(taken(s.rows)).toBe(0);
+    expect(s.cells.every((c) => c === FREE)).toBe(true);
+    expect([s.placed, s.beds, s.chain, s.idle, s.weedsLeft, s.tray[2]]).toEqual([0, 0, 2, 1, 0, null]);
+    expect(outcomeOf(s).powerUpsUsed).toBe(1);
+  });
+
+  it('pulls the last weed of a level, and while it is in hand the run cannot be stuck', () => {
+    const s = game(withRow(3, '...#....'), [], { goal: { kind: 'weeds' }, mode: 'adventure' });
+    s.tray[2] = { shape: CAN, id: -1 };
+    place(s, 2, 2, 2);
+    expect(s.status).toBe('won');
+    // every other place taken in a pattern no patch fits: the can still does, and frees room
+    const full = Array.from({ length: 8 }, (_, y) => (y % 2 ? '1.1.1.1.' : '.1.1.1.1'));
+    const t = game(full, ['square-2', 'square-2']);
+    t.tray[2] = { shape: CAN, id: -1 };
+    place(t, 2, 0, 0);
+    expect(t.status).toBe('playing');
+    expect(botMove(t)).not.toBeNull();
+  });
+
+  it('settles in endless after the first beds, one at a time, and never by itself in a level', () => {
+    const s = createGame(configForEndless('classic', 3));
+    let drops = 0;
+    let used = 0;
+    while (s.status === 'playing' && s.placed < 160) {
+      const m = botMove(s)!;
+      for (const e of place(s, m.slot, m.x, m.y)) {
+        if (e.type === 'dew') { drops++; expect(s.beds).toBeGreaterThanOrEqual(DEW.first); }
+        if (e.type === 'water') used++;
+      }
+    }
+    expect(drops).toBeGreaterThan(2);
+    expect(used).toBeGreaterThan(1);
+    expect(s.watered).toBe(used);
+    const level = createGame(configFromLevel(LEVELS[7]!));
+    while (level.status === 'playing') { const m = botMove(level)!; expect(place(level, m.slot, m.x, m.y).some((e) => e.type === 'dew')).toBe(false); }
   });
 });

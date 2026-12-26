@@ -7,7 +7,12 @@ import { BLACK, WHITE, mixRGB, parseColor, rgb } from './palette';
  * sheen along its upper left, and the sign with a lip of its own so it reads on the light faces (the gold ×2).
  * `ghost` and `shrink` are Snake's signs, there for when its board uses these tokens too.
  */
-export type TokenSign = 'shield' | 'magnet' | 'slow' | 'double' | 'ghost' | 'shrink';
+export type TokenSign = 'shield' | 'magnet' | 'slow' | 'double' | 'ghost' | 'shrink' | OwnSign;
+/**
+ * A power that one game alone has (D-253) draws its own sign, in `ink`, with `face` for its holes; its token has a
+ * scalloped edge, so it is told from the ones every game shares by its shape. Its colour must be its own in the game.
+ */
+export type OwnSign = (ctx: CanvasRenderingContext2D, r: number, ink: string, face: string) => void;
 
 const TAU = Math.PI * 2;
 
@@ -28,10 +33,14 @@ export function drawPowerToken(ctx: CanvasRenderingContext2D, r: number, sign: T
   const { edge, light } = tonesOf(color);
   const lip = Math.max(1, r * 0.14);
   // (no white border round it: the owner did not like it on the collectibles, D-179; the lip carries the sticker look)
-  ctx.fillStyle = edge;
-  ctx.beginPath(); ctx.arc(0, lip, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  for (const y of [lip, 0]) {
+    ctx.fillStyle = y ? edge : color;
+    ctx.beginPath();
+    if (typeof sign === 'function') for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; ctx.moveTo(0, y); ctx.arc(Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8, r * 0.34, 0, TAU); }
+    ctx.moveTo(r, y);
+    ctx.arc(0, y, typeof sign === 'function' ? r * 0.9 : r, 0, TAU);
+    ctx.fill();
+  }
   ctx.strokeStyle = light;
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.12);
@@ -52,6 +61,7 @@ function drawSign(ctx: CanvasRenderingContext2D, r: number, sign: TokenSign, ink
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2, r * 0.2);
+  if (typeof sign === 'function') { sign(ctx, r, ink, face); return; }
   switch (sign) {
     case 'shield':
       ctx.beginPath();

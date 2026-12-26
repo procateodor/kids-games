@@ -1,5 +1,5 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
-import { RAINBOW, ROW, COL, type Difficulty, type Goal, type Locale } from './engine/types';
+import { RAINBOW, ROW, COL, GOLD, type Difficulty, type Goal, type Locale } from './engine/types';
 
 /**
  * The Orchard's own words, Romanian first, English second, on top of the words every game shares (kit/strings.ts,
@@ -31,9 +31,17 @@ export interface MatchStrings extends ShellStrings {
   shuffle: string;
   newKind: (kind: number) => string;
   newLeaves: string;
+  /** The golden fruit's ladder and harvest day: a word for the callout, the whole of it for the screen reader. */
+  ladder: string;
+  ladderSaid: string;
+  feast: string;
+  feastSaid: string;
   stage: (n: number) => string;
   lost: { title: string; hint: string };
   double: string;
+  /** The names of the ladder and of harvest day in the bar. */
+  ladderName: string;
+  feastName: string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
   boardLabel: (p: { cols: number; rows: number; moves: number; goals: readonly string[]; score: number; paused: boolean; cursor: string | null }) => string;
@@ -89,9 +97,15 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     shuffle: 'Nicio mutare: amestec fructele!',
     newKind: (k) => `Un fel nou: ${RO_KINDS[k]![1]}!`,
     newLeaves: 'Frunze! Curăță-le ca să primești mutări.',
+    ladder: 'Scara: schimbă oricare două!',
+    ladderSaid: 'Ai o scară! Alege un fruct, apoi oricare altul cu care se potrivește, oricât de departe.',
+    feast: 'Ziua recoltei!',
+    feastSaid: 'Ziua recoltei! Cinci mutări în care și trei la rând fac un fruct special.',
     stage: (n) => `Treapta ${n}`,
     lost: { title: 'Ai rămas fără mutări', hint: 'Uită-te sus la ce ai de cules și caută întâi potrivirile acelea. Patru la rând fac un fruct special.' },
     double: 'Puncte duble',
+    ladderName: 'Scara',
+    feastName: 'Ziua recoltei',
     boost: {
       ...shell.ro.boost,
       moves: { name: 'Mutări în plus', about: 'Cinci mutări în plus în coș.' },
@@ -104,7 +118,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     boardLabel: ({ cols, rows, moves, goals, score, paused, cursor }) =>
       `Livada${paused ? ', în pauză' : ''}. Ladă de ${cols} pe ${rows}. ${roCount(moves, 'mutare', 'mutări')}.${goals.length ? ` Țintă: ${goals.join('; ')}.` : ''} Scor ${score}.${cursor ? ` ${cursor}` : ''}`,
     cursorAt: (row, col, what, held) => `Cursor: rândul ${row}, coloana ${col}, ${what}${held ? ', ridicat' : ''}.`,
-    piece: (k, special) => (k === RAINBOW ? 'curcubeu' : k > RAINBOW ? 'lădiță' : k < 0 ? 'gol' : `${RO_KINDS[k]![0]}${special === ROW || special === COL ? ' cu săgeată' : special ? ' exploziv' : ''}`),
+    piece: (k, special) => (k === RAINBOW ? 'curcubeu' : k > RAINBOW ? 'lădiță' : k < 0 ? 'gol' : `${RO_KINDS[k]![0]}${special === ROW || special === COL ? ' cu săgeată' : special === GOLD ? ' de aur' : special ? ' exploziv' : ''}`),
   },
   en: {
     ...shell.en,
@@ -135,9 +149,15 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     shuffle: 'No moves left: shuffling the fruit!',
     newKind: (k) => `A new kind: ${EN_KINDS[k]![1]}!`,
     newLeaves: 'Leaves! Clear them to earn moves.',
+    ladder: 'The ladder: swap any two!',
+    ladderSaid: 'You have a ladder! Pick a fruit, then any other that makes a match, however far away.',
+    feast: 'Harvest day!',
+    feastSaid: 'Harvest day! For five moves even three in a row make a special fruit.',
     stage: (n) => `Stage ${n}`,
     lost: { title: 'No moves left', hint: 'Look at the top for what to pick and go for those matches first. Four in a line make a special fruit.' },
     double: 'Double points',
+    ladderName: 'The ladder',
+    feastName: 'Harvest day',
     boost: {
       ...shell.en.boost,
       moves: { name: 'Extra moves', about: 'Five more moves in the basket.' },
@@ -150,6 +170,6 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     boardLabel: ({ cols, rows, moves, goals, score, paused, cursor }) =>
       `The orchard${paused ? ', paused' : ''}. A crate of ${cols} by ${rows}. ${enCount(moves, 'move', 'moves')}.${goals.length ? ` Goal: ${goals.join('; ')}.` : ''} Score ${score}.${cursor ? ` ${cursor}` : ''}`,
     cursorAt: (row, col, what, held) => `Cursor: row ${row}, column ${col}, ${what}${held ? ', picked up' : ''}.`,
-    piece: (k, special) => (k === RAINBOW ? 'rainbow' : k > RAINBOW ? 'little crate' : k < 0 ? 'empty' : `${special === ROW || special === COL ? 'arrow ' : special ? 'burst ' : ''}${EN_KINDS[k]![0]}`),
+    piece: (k, special) => (k === RAINBOW ? 'rainbow' : k > RAINBOW ? 'little crate' : k < 0 ? 'empty' : `${special === ROW || special === COL ? 'arrow ' : special === GOLD ? 'golden ' : special ? 'burst ' : ''}${EN_KINDS[k]![0]}`),
   },
 };

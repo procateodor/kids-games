@@ -325,6 +325,75 @@ describe('gifts, coins and the net', () => {
     expect(through(POWER_STEPS.comet, ['bbbbbbbbbb', 'aaaaSaaaaa', 'aaaaaaaaaa', 'aaaaaaaaaa']).broke).toEqual(['plain', 'plain']);
   });
 
+  it('the kite: for a while the ball flies to where the paddle is taken, going up and coming down; then it flies by itself again', () => {
+    const s = createGame(level(['....bbbbbb', 'a.........'], { top: 0 } as Partial<GameConfig>));
+    const goes = (kite: number, dy: number) => {
+      fly(s, 8, dy < 0 ? 9.5 : 4, 0.05, dy);
+      s.power.kite = kite;
+      aimAt(s, 2);
+      for (let i = 0; i < 60; i++) tick(s);
+      return s.balls[0]!.x;
+    };
+    expect(goes(POWER_STEPS.kite, -1)).toBeLessThan(5);
+    expect(goes(POWER_STEPS.kite, 1)).toBeLessThan(5);
+    expect(goes(0, -1)).toBeGreaterThan(7.5);
+    // it is over by itself, and no step of it lets the ball fly flat
+    fly(s, 8, 9, 0, -1);
+    s.power.kite = POWER_STEPS.kite;
+    for (let i = 0; i < POWER_STEPS.kite; i++) { aimAt(s, i % 90 < 45 ? 1 : 9); tick(s); if (s.balls[0] && !s.balls[0].stuck) expect(Math.abs(s.balls[0].dy)).toBeGreaterThan(0.25); }
+    expect(s.power.kite).toBe(0);
+  });
+
+  it('a kite caught while the ball still waits takes it along, and counts as a power', () => {
+    const s = createGame(level(['aaaaaaaaaa']));
+    s.drops = [{ id: 1, kind: 'kite', x: 5, y: PADDLE.y, py: PADDLE.y }];
+    expect(tick(s).map((e) => e.type)).toEqual(expect.arrayContaining(['serve', 'caught']));
+    expect(s.powerUpsUsed).toBe(1);
+    expect(s.balls[0]!.stuck).toBe(false);
+  });
+
+  it('endless: a magpie crosses now and then; a ball that touches her basket brings down a gift and a coin, once; missed, she is simply gone', () => {
+    const s = createGame(configForEndless('calm', 7));
+    const ever = (max: number, each: () => void = () => {}) => { const all: GameEvent[] = []; for (let i = 0; i < max && !(all.length && !s.guest); i++) { s.balls = [{ x: 5, y: 10.8, px: 5, py: 10.8, dx: 0, dy: -1, speed: 0, stuck: true }]; s.serveIn = 1e9; each(); all.push(...tick(s).filter((e) => e.type === 'guest')); } return all; };
+    // nobody touches her
+    expect(ever(60 * 60)).toEqual([expect.objectContaining({ given: false })]);
+    expect(s.drops).toHaveLength(0);
+    expect(s.score).toBe(0);
+    // a ball over her basket
+    const ev = ever(60 * 90, () => { const g = s.guest; if (g && !g.given && Math.abs(g.x - 5) < 0.3) fly(s, g.x, g.y + 0.3, 0, -1, 0.1); });
+    expect(ev.map((e) => e.type === 'guest' && e.given)).toEqual([false, true]);
+    // (they fell on the paddle, which stood under her)
+    expect([s.coins, s.powerUpsUsed]).toEqual([1, 1]);
+  });
+
+  it('the magpie’s gift is one of the run’s own powers with a coin beside it; no level has her', () => {
+    const s = createGame(configForEndless('turbo', 3));
+    s.guest = { x: 5, px: 5, y: 7, dir: 1, given: false };
+    fly(s, 5, 7.3, 0, -1);
+    tick(s);
+    expect(s.drops.map((d) => d.kind === 'coin' || s.cfg.powers.includes(d.kind))).toEqual([true, true]);
+    expect(s.drops.filter((d) => d.kind === 'coin')).toHaveLength(1);
+    tick(s);
+    expect(s.drops).toHaveLength(2);
+    const l = createGame(level(['aaaaaaaaaa']));
+    for (let i = 0; i < 60 * 120; i++) { l.balls[0]!.stuck = true; l.serveIn = 1e9; tick(l); expect(l.guest).toBeNull(); }
+  });
+
+  it('every fifth wall of endless is a feast: gold, no stone, a wide paddle and the net', () => {
+    const s = createGame(configForEndless('classic', 11));
+    s.wave = 4;
+    s.bricks.fill(null);
+    s.bricks[0] = { kind: 'plain', hp: 1, hue: 0, hitAt: -1 };
+    s.left = 1;
+    fly(s, 0.5, 1.8, 0.01, -1);
+    const wave = run(s, (_s, e) => e.some((x) => x.type === 'wave'), 60).find((e) => e.type === 'wave');
+    expect(wave).toMatchObject({ wave: 5, feast: true });
+    expect(s.net).toBe(1);
+    expect(s.power.wide).toBeGreaterThan(20 * 60);
+    expect(s.bricks.filter((b) => b?.kind === 'gold').length).toBeGreaterThan(10);
+    expect(s.bricks.some((b) => b?.kind === 'stone' || b?.kind === 'tough')).toBe(false);
+  });
+
   it('the coins in the air as the wall comes down are kept; a gift falls on into the next wall (D-243)', () => {
     const won = createGame(level(['a.........']));
     won.drops.push({ id: 90, kind: 'coin', x: 2, y: 5, py: 5 });

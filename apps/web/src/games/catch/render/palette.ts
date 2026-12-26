@@ -87,7 +87,7 @@ export function readPalette(el: Element): Palette {
       flowers: { ...tone(cream, dark), rim: tone(hue.pink[500], dark), mark: rgb(hue.pink[500]) },
       gold: { ...tone(amber, dark), rim: tone(mixRGB(hue.gold[500], WHITE, 0.35), dark), mark: rgb(WHITE) },
     },
-    power: { wide: tone(hue.green[500], dark), magnet: tone(hue.red[500], dark), slow: tone(hue.purple[500], dark), shield: tone(hue.blue[500], dark) },
+    power: { wide: tone(hue.green[500], dark), magnet: tone(hue.red[500], dark), slow: tone(hue.purple[500], dark), shield: tone(hue.blue[500], dark), bounce: tone(hue.orange[500], dark) },
     fruit: { apple: rgb(hue.red[500]), berry: rgb(hue.red[500]), carrot: rgb(hue.orange[500]), acorn: rgb(mixRGB(hue.orange[500], hue.gold[500], 0.35)) },
     golden: rgb(hue.gold[500]),
     rotten: rgb(mixRGB(hue.purple[500], hue.purple[700], 0.55)),

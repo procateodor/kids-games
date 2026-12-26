@@ -4,6 +4,7 @@ import { SHARP, SMALL, botMove } from './bot';
 import { CARROTS, ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends, parScore } from './config';
 import { RISE_STEPS,
   BOOSTS, BOOST_STEPS, BREATH_STEPS, DOWN_STEPS, FENCE, GIGGLE_STEPS, MAX_COMBO, MORE_SEC, POINTS, POWER_STEPS, SCARE_STEPS, STAY, STEP_MS, WAIT_STEPS, applyBoosts, capNow,
+  PARADE_EVERY, nextDoor, paradePath,
   createGame, eased, gapNow, goalReached, holeForKey, isGift, isMole, keyOf, moveCursor, multiplier, stayNow, tapAt, tapCursor, tick, timeLeft, totalSteps,
 } from './game';
 import { LEVELS } from './levels';
@@ -26,7 +27,7 @@ function garden(goal: Goal = { kind: 'count', n: 3 }, over: Partial<GameConfig> 
 }
 /** Something already out of a burrow (a friend far enough out to be known). */
 function put(s: GameState, i: number, kind: Kind, len = UP): void {
-  Object.assign(s.holes[i]!, { kind, phase: 'up', t: kind === 'friend' ? RISE_STEPS : 0, len, hp: kind === 'helmet' ? 2 : 1, who: 0, stage: 0, safe: false, how: 'left', hitAt: -1000 });
+  Object.assign(s.holes[i]!, { kind, phase: 'up', t: kind === 'friend' ? RISE_STEPS : 0, len, hp: kind === 'helmet' ? 2 : 1, who: 0, stage: 0, safe: false, march: 0, how: 'left', hitAt: -1000 });
 }
 /** Steps until `done` (or `max`), gathering what happened. */
 function run(s: GameState, max: number, done?: (ev: readonly GameEvent[]) => boolean): GameEvent[] {
@@ -401,6 +402,60 @@ describe('the gifts', () => {
   });
 });
 
+describe('the big feather (D-254)', () => {
+  const armed = () => { const s = garden(); put(s, 8, 'feather'); tapNow(s, 8); run(s, 20); return s; };
+
+  it('knows the burrows next door: beside, above and below, never across a corner or over an edge', () => {
+    expect(nextDoor(4, 3, 3).sort()).toEqual([1, 3, 5, 7]);
+    expect(nextDoor(2, 3, 3).sort()).toEqual([1, 5]);
+    expect(nextDoor(3, 3, 3).sort()).toEqual([0, 4, 6]);
+  });
+
+  it('for a while a tap tickles the moles next door too, each one more in a row', () => {
+    const s = armed();
+    expect(s.power.feather).toBeGreaterThan(POWER_STEPS.feather - 30);
+    expect(s.gifts).toBe(1);
+    put(s, 4, 'mole'); put(s, 3, 'quick'); put(s, 1, 'helmet'); put(s, 0, 'mole');
+    const ev = tapNow(s, 4);
+    expect(of(ev, 'tickle').map((e) => e.hole).sort()).toEqual([3, 4]);
+    expect(of(ev, 'tickle').at(-1)!.combo).toBe(2);
+    // a pot comes off next door as it does under the finger; the corner is out of reach
+    expect(of(ev, 'pot').map((e) => e.hole)).toEqual([1]);
+    expect(s.holes[0]!.phase).toBe('up');
+    expect(of(ev, 'brush')).toEqual([{ type: 'brush', hole: 4, reached: 2 }]);
+    s.power.feather = 0;
+    put(s, 4, 'mole'); put(s, 5, 'mole');
+    expect(of(tapNow(s, 4), 'tickle')).toHaveLength(1);
+    expect(s.holes[5]!.phase).toBe('up');
+  });
+
+  it('makes a tap between two moles a good one, and only brushes the friends and the gifts next door', () => {
+    const s = armed();
+    s.combo = 2;
+    put(s, 3, 'mole'); put(s, 5, 'mole'); put(s, 1, 'friend'); put(s, 7, 'sun');
+    const ev = tapNow(s, 4);
+    expect(of(ev, 'tickle')).toHaveLength(2);
+    expect(of(ev, 'miss')).toHaveLength(0);
+    expect(s.combo).toBe(4);
+    expect(s.oops).toBe(0);
+    expect(s.holes[1]!.phase).toBe('up');
+    expect(s.holes[7]!.phase).toBe('up');
+    // a friend under the finger is still a friend, and a tap that reaches nobody is still an empty one
+    expect(of(tapNow(s, 1), 'oops')).toHaveLength(1);
+    run(s, 40, () => false);
+    s.holes.forEach((h) => { h.kind = null; });
+    expect(of(tapNow(s, 4), 'miss')).toHaveLength(1);
+  });
+
+  it('has the bot tap where most moles are reached', () => {
+    const s = armed();
+    put(s, 3, 'mole', 300); put(s, 5, 'mole', 300); put(s, 1, 'mole', 300); put(s, 0, 'friend', 300);
+    run(s, SHARP.react + 1);
+    botMove(s);
+    expect(s.taps).toEqual([4]);
+  });
+});
+
 describe('the goal and the clock', () => {
   it('says so once when so many moles are tickled, and wins at the end of the clock with a little for each carrot', () => {
     const s = garden({ kind: 'count', n: 2 });
@@ -659,7 +714,7 @@ describe('the boosts of an endless run', () => {
   it('start the powers, and stop the first moles: the fence two, the spare chance one more', () => {
     const s = createGame(configForEndless('classic', 5));
     applyBoosts(s, ['slow', 'double', 'chance', 'shield']);
-    expect(s.power).toEqual({ slow: BOOST_STEPS.slow, double: BOOST_STEPS.double });
+    expect(s.power).toEqual({ slow: BOOST_STEPS.slow, double: BOOST_STEPS.double, feather: 0 });
     expect(s.fence).toBe(FENCE);
     expect(s.spare).toBe(1);
     s.waveLeft = 1e9; s.spawnIn = 1e9;
@@ -766,6 +821,46 @@ describe('endless', () => {
     f.waveLeft = 1e9; f.spawnIn = 1e9;
     for (let n = 0; n < ENDLESS.turbo.oops; n++) { put(f, n, 'friend'); tapNow(f, n); }
     expect(f.cause).toBe('friends');
+  });
+});
+
+describe('the moles’ parade (D-254)', () => {
+  const parade = (carrots: number) => {
+    const s = createGame(configForEndless('classic', 5));
+    s.wave = PARADE_EVERY; s.waveLeft = 1; s.carrots = carrots;
+    return s;
+  };
+
+  it('walks every burrow, row after row, there and back', () => {
+    expect(paradePath(3, 2)).toEqual([0, 1, 2, 5, 4, 3]);
+  });
+
+  it('comes after every third wave: a mole out of each burrow in turn, none of whom takes a carrot, and then the next wave', () => {
+    const s = parade(3);
+    expect(of([...tick(s)], 'parade')).toHaveLength(1);
+    const ev = run(s, 60 * 30, (e) => e.some((x) => x.type === 'wave'));
+    expect(of(ev, 'up').map((e) => e.hole)).toEqual(paradePath(3, 3));
+    expect(of(ev, 'stolen')).toHaveLength(0);
+    expect(of(ev, 'back')).toHaveLength(0);
+    expect(s.carrots).toBe(3);
+    expect(s.mistakes).toBe(0);
+    expect(s.wave).toBe(PARADE_EVERY + 1);
+    const plain = parade(3);
+    plain.wave = PARADE_EVERY + 1;
+    expect(of(run(plain, 60 * 20), 'parade')).toHaveLength(0);
+  });
+
+  it('ends with the one who brings a carrot back; a garden that has them all gets points', () => {
+    for (const [carrots, after] of [[3, 4], [5, 5]] as const) {
+      const s = parade(carrots);
+      run(s, 60 * 30, () => s.holes.some((h) => h.march === 2 && h.phase === 'up'));
+      const i = s.holes.findIndex((h) => h.march === 2);
+      s.combo = 0;
+      const ev = tapNow(s, i);
+      expect(of(ev, 'back')).toEqual([{ type: 'back', hole: i, carrots: after, full: carrots === 5 }]);
+      expect(of(ev, 'tickle')[0]!.points).toBe(carrots === 5 ? POINTS.back : POINTS.mole);
+      expect(s.carrots).toBe(after);
+    }
   });
 });
 

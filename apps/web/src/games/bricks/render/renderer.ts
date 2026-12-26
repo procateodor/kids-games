@@ -227,6 +227,11 @@ export class BricksRenderer implements StageRenderer<Palette> {
         if (e.points) this.pops.add(x, y - u * 0.4, e.points, pal.gold.face, now, true, u * 1.6);
         this.ring(e.x, e.y + PADDLE.h / 2, 1.5, pal.power[e.kind].face, now);
         this.cheerAt = now;
+      } else if (e.type === 'guest') {
+        if (!e.given) continue;
+        this.ring(e.x, e.y, 1.1, pal.gold.face, now);
+        this.sparks.burst(x0 + e.x * ux, y0 + e.y * u, pal.gold.face, 12, u * 5, u * 0.1, { gravity: u * 9, life: 640 });
+        this.cheerAt = now;
       } else if (e.type === 'net') {
         this.netAt = now;
         this.netX = e.x;
@@ -250,7 +255,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
         if (e.type === 'won') this.wonAt = now; else { this.enterAt = now; this.lowRow = -1; }
         // (a number of its own, not added to the last block's)
         if (e.type === 'wave') this.pops.add(x0 + (FIELD.w / 2) * ux, y0 + FIELD.h * 0.55 * u, e.bonus, pal.gold.face, now, true, 0);
-        this.party = e.type === 'won' ? 3 : 1;
+        this.party = e.type === 'won' || e.feast ? 3 : 1;
         this.confetti();
       }
     }
@@ -321,6 +326,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     this.air.draw(ctx, place, pal, u, this.unitX, now, this.reducedMotion);
     this.wall(ctx, s, now);
     this.net(ctx, s, now);
+    this.magpie(ctx, s, alpha, now);
     this.drops(ctx, s, alpha, now);
     this.paddle(ctx, s, alpha, now, dt);
     this.balls(ctx, s, alpha, now);
@@ -964,7 +970,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** The signs of the powers the kit's tokens do not have: a paddle with arrows (wider), three balls, a star with its tail (the comet). */
+  /** The signs of the powers the kit's tokens do not have: a paddle with arrows (wider), three balls, a star with its tail (the comet), a kite. */
   private sign(ctx: CanvasRenderingContext2D, kind: PowerKind, r: number): void {
     ctx.fillStyle = this.pal.white;
     ctx.strokeStyle = this.pal.white;
@@ -984,6 +990,10 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.moveTo(r * 0.32, r * 0.18); ctx.lineTo(r * 0.62, -r * 0.12);
       ctx.stroke();
       ctx.beginPath(); starPath(ctx, -r * 0.16, r * 0.18, r * 0.46, -0.3); ctx.fill();
+    } else if (kind === 'kite') {
+      ctx.moveTo(r * 0.12, -r * 0.66); ctx.lineTo(r * 0.56, -r * 0.2); ctx.lineTo(r * 0.12, r * 0.3); ctx.lineTo(-r * 0.32, -r * 0.2); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = Math.max(1.5, r * 0.13);
+      ctx.beginPath(); ctx.moveTo(r * 0.12, r * 0.3); ctx.quadraticCurveTo(r * 0.06, r * 0.62, -r * 0.2, r * 0.5); ctx.quadraticCurveTo(-r * 0.42, r * 0.4, -r * 0.5, r * 0.66); ctx.stroke();
     } else {
       ctx.arc(0, -r * 0.3, r * 0.2, 0, TAU);
       ctx.moveTo(-r * 0.16, r * 0.26); ctx.arc(-r * 0.36, r * 0.26, r * 0.2, 0, TAU);
@@ -1085,6 +1095,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     this.hot = comet > 0;
     // (it flickers when it is nearly over)
     const hot = comet > 0 && (still || comet > ENDING || (comet >> 3) % 2 === 0);
+    const flown = s.power.kite > 0 && (still || s.power.kite > ENDING || (s.power.kite >> 3) % 2 === 0);
     const shed = this.hot && !still && now - this.shedAt > 45;
     if (shed) this.shedAt = now;
     for (let i = 0; i < s.balls.length; i++) {
@@ -1119,6 +1130,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
           if (shed) this.sparks.burst(this.x0 + x, this.y0 + y, i % 2 ? pal.gold.face : pal.power.comet.light, 1, u * 2, u * 0.07, { life: 420, gravity: u * 3 });
         }
       }
+      if (flown && !b.stuck) this.kite(ctx, s, x, y, u, now, i);
       if (hot && !b.stuck) {
         // a glow about it: coral, and gold inside
         const k = still ? 1 : 1 + 0.08 * Math.sin(now / 60);
@@ -1141,6 +1153,88 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.restore();
     }
     this.wasStuck = !!s.balls[0]?.stuck;
+  }
+
+  /** The ball flies on a kite: its string runs down to the paddle with a bow or two on it, and the wind plays with its tail. */
+  private kite(ctx: CanvasRenderingContext2D, s: GameState, x: number, y: number, u: number, now: number, i: number): void {
+    const { pal } = this;
+    const wind = this.reducedMotion ? 0 : Math.sin(now / 170 + i * 1.7);
+    const px = s.paddle.x * this.unitX;
+    const py = PADDLE.y * u;
+    // the string hangs a little to one side
+    const mx = (x + px) / 2 + (x < px ? -1 : 1) * u * 0.35 + wind * u * 0.12;
+    const my = (y + py) / 2 + u * 0.3;
+    const at = (k: number, a: number, m: number, z: number) => (1 - k) * (1 - k) * a + 2 * k * (1 - k) * m + k * k * z;
+    const t = pal.power.kite;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = pal.inkText;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = Math.max(1.5, u * 0.045);
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(mx, my, x, y); ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (Math.hypot(px - x, py - y) > u * 2) {
+      for (const k of [0.36, 0.62]) {
+        const bx = at(k, px, mx, x); const by = at(k, py, my, y); const w = u * 0.16;
+        ctx.fillStyle = k < 0.5 ? pal.gold.face : pal.gift.face;
+        ctx.beginPath();
+        ctx.moveTo(bx, by); ctx.lineTo(bx - w, by - w * 0.7); ctx.lineTo(bx - w, by + w * 0.7); ctx.closePath();
+        ctx.moveTo(bx, by); ctx.lineTo(bx + w, by - w * 0.7); ctx.lineTo(bx + w, by + w * 0.7); ctx.closePath();
+        ctx.fill();
+      }
+    }
+    // the kite itself, behind the ball: two colours about its cross, always nose up
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(clamp((x - px) / (u * 9), -0.5, 0.5) + wind * 0.08);
+    const h = u * 0.62;
+    const w = u * 0.46;
+    ctx.strokeStyle = t.edge;
+    ctx.lineWidth = Math.max(1.5, u * 0.06);
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.bezierCurveTo(wind * u * 0.22, h + u * 0.25, -wind * u * 0.3, h + u * 0.42, wind * u * 0.18, h + u * 0.66); ctx.stroke();
+    ctx.fillStyle = t.edge;
+    ctx.beginPath(); ctx.moveTo(0, -h - u * 0.05); ctx.lineTo(w + u * 0.05, -h * 0.12); ctx.lineTo(0, h + u * 0.07); ctx.lineTo(-w - u * 0.05, -h * 0.12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = t.face;
+    ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(w, -h * 0.12); ctx.lineTo(0, h * 0.95); ctx.lineTo(-w, -h * 0.12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.gold.light;
+    ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(w, -h * 0.12); ctx.lineTo(0, -h * 0.12); ctx.lineTo(0, h * 0.95); ctx.lineTo(-w, -h * 0.12); ctx.lineTo(0, -h * 0.12); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /** Endless: the magpie on her way across, black and white with a blue wing, and the golden basket under her until a ball has touched it. */
+  private magpie(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    const g = s.guest;
+    if (!g) return;
+    const { unit: u, pal } = this;
+    const still = this.reducedMotion;
+    const beat = still ? 0.4 : Math.sin(now / (g.given ? 60 : 95));
+    const ink = pal.crack;
+    const wear = pal.dark ? pal.white : ink;
+    ctx.save();
+    ctx.translate(lerp(g.px, g.x, alpha) * this.unitX, (g.y - (g.given ? 0.25 : 0)) * u + (still ? 0 : -beat * u * 0.08));
+    if (!g.given) {
+      // the basket on its two strings
+      ctx.strokeStyle = pal.inkText; ctx.lineWidth = Math.max(1, u * 0.04);
+      ctx.beginPath(); ctx.moveTo(0, u * 0.14); ctx.lineTo(-u * 0.24, u * 0.42); ctx.moveTo(0, u * 0.14); ctx.lineTo(u * 0.24, u * 0.42); ctx.stroke();
+      ctx.fillStyle = pal.gift.face;
+      ctx.beginPath(); ctx.arc(-u * 0.06, u * 0.38, u * 0.15, 0, TAU); ctx.fill();
+      ctx.fillStyle = pal.gold.light;
+      ctx.beginPath(); ctx.arc(u * 0.12, u * 0.4, u * 0.11, 0, TAU); ctx.fill();
+      slab(ctx, -u * 0.32, u * 0.4, u * 0.64, u * 0.3, u * 0.12, pal.gold.face, pal.gold.edge, Math.max(1.5, u * 0.07));
+    }
+    ctx.scale(g.dir, 1);
+    // tail, body, white breast, head, beak, eye, wing
+    ctx.strokeStyle = wear; ctx.fillStyle = wear; ctx.lineCap = 'round';
+    ctx.lineWidth = u * 0.13;
+    ctx.beginPath(); ctx.moveTo(-u * 0.3, 0); ctx.lineTo(-u * 0.82, -u * 0.1); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, u * 0.38, u * 0.24, -0.12, 0, TAU); ctx.arc(u * 0.38, -u * 0.16, u * 0.19, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.dark ? ink : pal.white;
+    ctx.beginPath(); ctx.ellipse(u * 0.1, u * 0.09, u * 0.24, u * 0.12, -0.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(u * 0.42, -u * 0.2, u * 0.055, 0, TAU); ctx.fill();
+    ctx.fillStyle = pal.gold.face;
+    ctx.beginPath(); ctx.moveTo(u * 0.55, -u * 0.22); ctx.lineTo(u * 0.78, -u * 0.13); ctx.lineTo(u * 0.55, -u * 0.07); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.power.net.face;
+    ctx.beginPath(); ctx.moveTo(u * 0.14, -u * 0.08); ctx.quadraticCurveTo(-u * 0.1, -u * (0.2 + 0.55 * beat), -u * 0.46, -u * (0.06 + 0.6 * beat)); ctx.quadraticCurveTo(-u * 0.22, u * 0.06, u * 0.14, -u * 0.08); ctx.fill();
+    ctx.restore();
   }
 
   /** The ball alone, about (0, 0): a dark rim, white, and a red stripe that rolls the way it goes. */

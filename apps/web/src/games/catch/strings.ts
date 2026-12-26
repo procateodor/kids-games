@@ -41,6 +41,9 @@ export interface CatchStrings extends ShellStrings {
   rottenCaught: (left: number) => string;
   missed: (left: number) => string;
   shielded: string;
+  /** The stork comes by with its melon; it was caught. */
+  stork: string;
+  melon: string;
   gust: (dir: number) => string;
   /** The same in a few letters, for the callout beside the bar (the long line is cut on a phone held sideways). */
   gustShort: (dir: number) => string;
@@ -92,12 +95,15 @@ export const STRINGS: Record<Locale, CatchStrings> = {
       magnet: { name: 'Magnet' },
       slow: { name: 'Timp încetinit' },
       shield: { name: 'Umbrelă de frunză' },
+      bounce: { name: 'Trambulină' },
     },
     combo: (m) => `Combo x${m}`,
     goldenCaught: 'Fruct de aur!',
     rottenCaught: (left) => (left < 0 ? 'Fruct stricat!' : left === 0 ? 'Fruct stricat!' : left === 1 ? 'Fruct stricat! Încă o greșeală și culesul se oprește.' : `Fruct stricat! Mai ai voie ${roCount(left, 'greșeală', 'greșeli')}.`),
     missed: (left) => (left <= 0 ? 'Fruct scăpat!' : left === 1 ? 'Fruct scăpat! Încă o greșeală și culesul se oprește.' : `Fruct scăpat! Mai ai voie ${roCount(left, 'greșeală', 'greșeli')}.`),
     shielded: 'Umbrela te-a apărat!',
+    stork: 'Barza aduce un pepene!',
+    melon: 'Ce pepene!',
     gust: (dir) => (dir > 0 ? 'Vântul bate spre dreapta' : dir < 0 ? 'Vântul bate spre stânga' : 'Vântul s-a oprit'),
     gustShort: (dir) => (dir > 0 ? 'Vânt →' : dir < 0 ? '← Vânt' : 'Fără vânt'),
     goalMet: 'Țintă atinsă! Culege mai departe.',
@@ -161,12 +167,15 @@ export const STRINGS: Record<Locale, CatchStrings> = {
       magnet: { name: 'Magnet' },
       slow: { name: 'Slow time' },
       shield: { name: 'Leaf umbrella' },
+      bounce: { name: 'Trampoline' },
     },
     combo: (m) => `Combo x${m}`,
     goldenCaught: 'Golden fruit!',
     rottenCaught: (left) => (left <= 0 ? 'Rotten fruit!' : left === 1 ? 'Rotten fruit! One more mistake ends the harvest.' : `Rotten fruit! ${left} mistakes left.`),
     missed: (left) => (left <= 0 ? 'Missed one!' : left === 1 ? 'Missed one! One more mistake ends the harvest.' : `Missed one! ${left} mistakes left.`),
     shielded: 'The umbrella saved you!',
+    stork: 'The stork brings a melon!',
+    melon: 'What a melon!',
     gust: (dir) => (dir > 0 ? 'The wind blows to the right' : dir < 0 ? 'The wind blows to the left' : 'The wind has dropped'),
     gustShort: (dir) => (dir > 0 ? 'Wind →' : dir < 0 ? '← Wind' : 'No wind'),
     goalMet: 'Goal reached! Keep picking.',

@@ -7,7 +7,7 @@ import { advance, createGame, place } from './game';
 import { LEVELS, UNITS, levelById, weedsOf } from './levels';
 import { N, bits, fits, wouldPick } from './plot';
 import { adventureStars, endlessStars } from './scoring';
-import { SHAPES } from './shapes';
+import { shapeAt } from './shapes';
 import { WEED, type GameConfig, type GameState } from './types';
 
 /** A run played by `choose` one patch at a time, for at most `cap` patches. */
@@ -37,7 +37,7 @@ function firstFit(s: GameState): Move | null {
   for (let slot = 0; slot < s.tray.length; slot++) {
     const p = s.tray[slot];
     if (!p) continue;
-    const shape = SHAPES[p.shape]!;
+    const shape = shapeAt(p.shape);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(s.rows, shape, x, y)) return { slot, x, y };
   }
   return null;
@@ -49,7 +49,7 @@ const atRandom = (r: HasRng) => (s: GameState): Move | null => {
   for (let slot = 0; slot < s.tray.length; slot++) {
     const p = s.tray[slot];
     if (!p) continue;
-    const shape = SHAPES[p.shape]!;
+    const shape = shapeAt(p.shape);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(s.rows, shape, x, y)) all.push({ slot, x, y });
   }
   return all.length ? all[Math.floor(rand(r) * all.length)]! : null;
@@ -66,11 +66,13 @@ const oneAtATime = (r: HasRng) => (s: GameState): Move | null => {
   for (let slot = 0; slot < s.tray.length; slot++) {
     const p = s.tray[slot];
     if (!p) continue;
-    const shape = SHAPES[p.shape]!;
+    const shape = shapeAt(p.shape);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       if (!fits(s.rows, shape, x, y)) continue;
       let v = shape.size * 1.5 + bits(wouldPick(s.rows, shape, x, y)) * 30 + rand(r) * 6;
-      for (const [cx, cy] of shape.cells) {
+      // (the watering can goes where the most stands, weeds first)
+      if (shape.family === 'can') { v = rand(r) * 6; for (const [cx, cy] of shape.cells) v += s.cells[(y + cy) * N + x + cx] === WEED ? 12 : s.rows[y + cy]! & (1 << (x + cx)) ? 3 : 0; }
+      else for (const [cx, cy] of shape.cells) {
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
           const nx = x + cx + dx;
           const ny = y + cy + dy;
@@ -213,6 +215,14 @@ describe('the adventure', () => {
       best = Math.min(best, (performance.now() - t0) / 10);
     }
     expect(best).toBeLessThan(300);
+  });
+});
+
+describe('the dewdrop', () => {
+  it('is met in u2-5, with a tip, where two weeds stand close enough for one can, then again in plots of many weeds', () => {
+    expect(LEVELS.filter((l) => l.dew).map((l) => l.id)).toEqual(['u2-5', 'u2-8', 'u3-4', 'u3-8']);
+    expect(levelById('u2-5')!.tip!.en).toContain('dewdrop');
+    for (const l of LEVELS) if (l.dew) { expect(l.goal.kind).toBe('weeds'); expect(Math.max(...l.dew)).toBeLessThan(N); }
   });
 });
 

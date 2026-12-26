@@ -3,7 +3,7 @@ import { NO_BLEED, type Bleed } from '../../kit/run';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { fence, planting, type Keep } from './garden';
 import { FULL, N } from '../engine/plot';
-import { SHAPES } from '../engine/shapes';
+import { CAN, shapeAt } from '../engine/shapes';
 import { FREE, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
 import { heldOrigin, layoutFor, trayCellFor, type Layout } from './layout';
 import type { Palette } from './palette';
@@ -68,6 +68,7 @@ const HOP_MS = 520;
 const SHOW_MS = 2600;
 const SHOW_GO = 0.42;
 const LOSS_MS = 700;
+const DEW_MS = 420;
 /** What is picked flies to the basket; Ilinca hops for it; the watering can tips for what is planted; now and then a butterfly comes by. */
 const FLY_MS = 560;
 const BUMP_MS = 300;
@@ -160,6 +161,7 @@ export class BlocksRenderer {
   private readonly run = { at: -1e9, rows: 0, cols: 0, x: 3.5, y: 3.5, big: false };
   private rescueAt = -1e9;
   private rescueSlot = -1;
+  private dewAt = -1e9;
   private wonAt = -1e9;
   private lostAt = -1e9;
   /** A garden left bare: flowers open over all of it, from the middle out. */
@@ -724,7 +726,7 @@ export class BlocksRenderer {
     for (const e of events) {
       switch (e.type) {
         case 'plant': {
-          const shape = SHAPES[e.shape]!;
+          const shape = shapeAt(e.shape);
           this.lastX = e.x + shape.w / 2 - 0.5;
           this.lastY = e.y + shape.h / 2 - 0.5;
           for (const [cx, cy] of shape.cells) {
@@ -765,6 +767,27 @@ export class BlocksRenderer {
           this.cheer(now, big ? 2 : 1);
           this.gather(e.cells);
           this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, big);
+          break;
+        }
+        case 'dew':
+          if (!this.reducedMotion) { this.dewAt = now; this.busy(now + DEW_MS + 40); }
+          break;
+        case 'dewPicked':
+          if (!this.reducedMotion) for (let k = 0; k < 12; k++) this.puff(e.x + 0.5, e.y + 0.5, 0, this.pal.face[2], 1.5);
+          break;
+        case 'water': {
+          // it rains on the nine cells, and what stood there closes in flowers
+          if (!this.reducedMotion) {
+            for (let k = 0; k < 27; k++) this.puff(e.x + (k % 3) + 0.2 + this.rand() * 0.6, e.y + ((k / 3) | 0) % 3 + 0.2, k * 14, this.pal.face[2], 1.2);
+            for (const c of e.cells) {
+              this.settled[c.y * N + c.x] = -1e9;
+              const b = this.blooms[c.y * N + c.x]!;
+              b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + 120 + (c.x - e.x + c.y - e.y) * 50;
+              this.busy(b.from + BLOOM_MS);
+            }
+          }
+          this.cheer(now, 1);
+          if (e.points) this.popup(e.x + 1.5, e.y + 1.5, `+${e.points}`, now, false);
           break;
         }
         case 'sweep':
@@ -926,10 +949,45 @@ export class BlocksRenderer {
   }
 
   private patch(shape: Shape, x: number, y: number, size: number) {
+    if (shape.index === CAN) { this.watering(x, y, size); return; }
     for (let i = 0; i < shape.cells.length; i++) {
       const c = shape.cells[i]!;
       this.stamp(shape.kind, x + c[0] * size, y + c[1] * size, size);
     }
+  }
+
+  /** The watering can as it is carried: the nine cells it frees, wet, each with a drop, and the can over them. */
+  private watering(x: number, y: number, size: number) {
+    const { ctx, pal } = this;
+    const a = ctx.globalAlpha;
+    ctx.fillStyle = pal.face[2]!;
+    ctx.globalAlpha = a * 0.3;
+    ctx.beginPath(); ctx.roundRect(x + size * 0.05, y + size * 0.05, size * 2.9, size * 2.9, size * 0.4); ctx.fill();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = pal.lip[2]!;
+    ctx.lineWidth = Math.max(1.5, size * 0.07);
+    ctx.setLineDash([size * 0.26, size * 0.2]);
+    ctx.beginPath(); ctx.roundRect(x + size * 0.05, y + size * 0.05, size * 2.9, size * 2.9, size * 0.4); ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < 9; i++) if (i !== 4 && i !== 1 && i !== 7) this.drop(x + ((i % 3) + 0.5) * size, y + (((i / 3) | 0) + 0.56) * size, size * 0.17);
+    this.can(ctx, x + size * 1.62, y + size * 2.28, size * 0.98);
+  }
+
+  /** A drop of water about (x, y), `r` its half width, in a pale rim so that it is seen on any plant. */
+  private drop(x: number, y: number, r: number) {
+    const { ctx, pal } = this;
+    for (let pass = 0; pass < 2; pass++) {
+      const k = pass ? r : r * 1.34;
+      ctx.fillStyle = pass ? pal.face[2]! : pal.pointsEdge;
+      ctx.beginPath();
+      ctx.moveTo(x, y - k * 1.7);
+      ctx.bezierCurveTo(x + k * 0.3, y - k * 0.8, x + k, y - k * 0.3, x + k, y + k * 0.2);
+      ctx.arc(x, y + k * 0.2, k, 0, Math.PI);
+      ctx.bezierCurveTo(x - k, y - k * 0.3, x - k * 0.3, y - k * 0.8, x, y - k * 1.7);
+      ctx.fill();
+    }
+    ctx.fillStyle = pal.gloss[2]!;
+    ctx.beginPath(); ctx.ellipse(x - r * 0.36, y + r * 0.1, r * 0.2, r * 0.4, 0.4, 0, TAU); ctx.fill();
   }
 
   draw(s: GameState, view: View, now: number) {
@@ -1003,8 +1061,17 @@ export class BlocksRenderer {
       } else this.stamp(kind, x, y, cell);
     }
 
+    // the dewdrop on its cell, planted or not; it falls there from above
+    if (s.dew >= 0 && s.status === 'playing') {
+      const t = clamp01((now - this.dewAt) / DEW_MS);
+      const y = plotY + (((s.dew / N) | 0) + 0.56) * cell;
+      ctx.globalAlpha = clamp01(t * 3);
+      this.drop(plotX + ((s.dew % N) + 0.5) * cell, y - (moving && t < 1 ? (1 - t * t) * cell * 2 : 0), cell * 0.25);
+      ctx.globalAlpha = 1;
+    }
+
     const held = view.slot >= 0 ? s.tray[view.slot] : null;
-    const heldShape = held ? SHAPES[held.shape]! : null;
+    const heldShape = held ? shapeAt(held.shape) : null;
 
     // where the patch in hand would go: its cells, lighter, and the beds it would complete, lit
     if (heldShape && view.gx >= 0) {
@@ -1123,7 +1190,7 @@ export class BlocksRenderer {
       if (inHand && (view.carried || view.planting)) continue;
       const glide = this.glides[i]!;
       if (glide.on) continue;
-      const shape = SHAPES[patch.shape]!;
+      const shape = shapeAt(patch.shape);
       let size = trayCellFor(l, shape) * (inHand ? 1.14 : 1);
       const age = now - this.dealtAt[i]!;
       if (age < 0) continue;
@@ -1168,7 +1235,7 @@ export class BlocksRenderer {
     const show = (now - this.shown.at) / SHOW_MS;
     const showing = show >= 0 && show < 1 ? s.tray[this.shown.slot] : null;
     if (showing) {
-      const shape = SHAPES[showing.shape]!;
+      const shape = shapeAt(showing.shape);
       const box = l.slots[this.shown.slot]!;
       const go = moving ? clamp01((show - 0.06) / SHOW_GO) : 1;
       const k = go * go * (3 - 2 * go);
@@ -1199,7 +1266,7 @@ export class BlocksRenderer {
       const t = (now - g.from) / GLIDE_MS;
       const patch = s.tray[g.slot];
       if (t >= 1 || !patch || patch.shape !== g.shape) { g.on = false; this.dirty = true; continue; }
-      const shape = SHAPES[g.shape]!;
+      const shape = shapeAt(g.shape);
       const box = l.slots[g.slot]!;
       const k = easeOut(clamp01(t));
       const small = trayCellFor(l, shape);
@@ -1228,7 +1295,7 @@ export class BlocksRenderer {
       ctx.fillStyle = pal.shadow;
       ctx.beginPath();
       const off = scale * 0.16;
-      for (let i = 0; i < heldShape.cells.length; i++) { const c = heldShape.cells[i]!; ctx.rect(c[0] * scale + off * 0.6, c[1] * scale + off, scale, scale); }
+      if (heldShape.index !== CAN) for (let i = 0; i < heldShape.cells.length; i++) { const c = heldShape.cells[i]!; ctx.rect(c[0] * scale + off * 0.6, c[1] * scale + off, scale, scale); }
       ctx.fill();
       this.patch(heldShape, 0, 0, scale);
       ctx.restore();

@@ -49,6 +49,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   leaf: Tone;
   /** The gifts: the colour of each, and the scarecrow's sack and stick. */
   power: Record<GiftKind, string>;
+  feather: Tone;
   sunCore: string;
   sack: Tone;
   stick: string;
@@ -116,7 +117,8 @@ export function readPalette(el: Element): Palette {
     shades: rgb(hue.night[900]),
     carrot: { face: rgb(hue.orange[500]), edge: rgb(hue.orange[700]), light: rgb(mixRGB(hue.orange[500], WHITE, 0.4)) },
     leaf: { face: rgb(hue.green[500]), edge: rgb(hue.green[700]), light: rgb(mixRGB(hue.green[500], WHITE, 0.4)) },
-    power: { slow: rgb(hue.purple[500]), sun: rgb(hue.gold[500]), scare: rgb(hue.orange[500]) },
+    power: { slow: rgb(hue.purple[500]), sun: rgb(hue.gold[500]), scare: rgb(hue.orange[500]), feather: rgb(hue.pink[500]) },
+    feather: tone(hue.pink[500], dark),
     sunCore: rgb(mixRGB(earth, hue.night[900], 0.2)),
     sack: tone(mixRGB(hue.gold[500], WHITE, 0.55), dark),
     stick: rgb(mixRGB(earth, WHITE, 0.2)),

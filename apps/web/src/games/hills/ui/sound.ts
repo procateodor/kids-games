@@ -13,6 +13,12 @@ export class HillsSound extends GameSound {
   }
   /** A dull knock, louder the harder it was. */
   thud(speed: number) { this.tone(130, 0.12, { type: 'triangle', to: 60, gain: Math.min(0.2, 0.05 + speed * 0.02) }); this.tap(Math.min(0.09, 0.02 + speed * 0.01)); }
+  /** The balloons: three soft puffs, each higher, and up it goes. */
+  balloons() { [392, 494, 587].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', to: f * 1.4, delay: i * 0.11, gain: 0.12 })); this.tone(440, 0.6, { type: 'sine', to: 880, delay: 0.34, gain: 0.07 }); }
+  /** They let go: three little pops. */
+  pops() { [880, 740, 620].forEach((f, i) => this.tone(f, 0.04, { type: 'triangle', to: f * 0.5, delay: i * 0.08, gain: 0.1 })); }
+  /** A rainbow under the wheels: up the scale. */
+  rainbow() { [523, 587, 659, 784, 880, 1047].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: i * 0.08, gain: 0.1 })); }
   jump() { [660, 880].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.06, gain: 0.14 })); }
   /** Up on its tail: the scrape of it on the road, rising as a question does. */
   rear() { this.tone(240, 0.26, { type: 'sawtooth', to: 430, gain: 0.045 }); this.tone(620, 0.2, { type: 'sine', to: 880, delay: 0.05, gain: 0.07 }); }

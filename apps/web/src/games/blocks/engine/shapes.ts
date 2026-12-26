@@ -6,7 +6,7 @@ import type { Family, Shape, Tier } from './types';
  * each family plants its own seedling (its colour on the plot).
  */
 
-const KIND: Record<Family, number> = { dot: 1, line: 2, corner: 3, square: 4, tee: 5, step: 6, block: 7 };
+const KIND: Record<Family, number> = { dot: 1, line: 2, corner: 3, square: 4, tee: 5, step: 6, block: 7, can: 0 };
 
 /** [id, family, tier, the shape's rows: `X` a cell of it, `.` none]. */
 const DRAWN: ReadonlyArray<readonly [string, Family, Tier, readonly string[]]> = [
@@ -61,6 +61,19 @@ export const SHAPES: readonly Shape[] = DRAWN.map(([id, family, tier, lines], in
   });
   return { index, id, family, tier, kind: KIND[family], w: lines[0]!.length, h: lines.length, size: cells.length, cells, rows };
 });
+
+/**
+ * The watering can: carried and set down as a patch is, on any nine cells of the plot, taken or not. It covers no cell
+ * by itself (its rows have no bits, so it fits everywhere); what stands under it is what it frees (game.ts `place`).
+ * It is no patch of the dealer's: it is not in `SHAPES`, and no tier has it.
+ */
+export const CAN = SHAPES.length;
+export const CAN_SHAPE: Shape = {
+  index: CAN, id: 'can', family: 'can', tier: 'big', kind: 0, w: 3, h: 3, size: 9, rows: [0, 0, 0],
+  cells: [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => [x, y] as const)),
+};
+/** A patch's shape by the number the tray holds. */
+export const shapeAt = (index: number): Shape => (index === CAN ? CAN_SHAPE : SHAPES[index]!);
 
 export const shapeById = (id: string): Shape => {
   const found = SHAPES.find((s) => s.id === id);

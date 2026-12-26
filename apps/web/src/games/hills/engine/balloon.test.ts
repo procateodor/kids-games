@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { rand, randInt } from '../../kit/rng';
+import { botDrive } from './bot';
+import { configForEndless, configFromLevel } from './config';
+import { BALLOON, POWER_MS, RAINBOW, RIDE, createGame, groundAt, setPedal, softGround, tick, upsideDown } from './game';
+import { LEVELS } from './levels';
+import type { GameState, HillsEvent } from './types';
+
+const DIFFS = ['calm', 'classic', 'turbo'] as const;
+const go = (s: GameState): HillsEvent[] => { setPedal(s, botDrive(s)); return tick(s); };
+/** A drive some seconds old with balloons right at the car. */
+function lifted(d: (typeof DIFFS)[number], seed: number, after = 6000): GameState {
+  const s = createGame(configForEndless(d, seed));
+  while (s.timeMs < after && s.status === 'playing') go(s);
+  s.items.push({ id: 9999, kind: 'power', power: 'balloon', x: s.x, y: s.y, bornMs: 0 });
+  go(s);
+  return s;
+}
+const height = (s: GameState) => softGround(s.land, s.x) - RIDE - s.y;
+
+describe('the balloons (D-253)', () => {
+  it('carry the car level over any land, whatever the pedals do, and set it down on its wheels', () => {
+    for (const d of DIFFS) for (let seed = 1; seed <= 20; seed++) {
+      const s = lifted(d, seed);
+      const dice = { rng: seed * 131 };
+      const from = s.x;
+      while (s.power.balloon) {
+        if (s.tick % 25 === 0) setPedal(s, (randInt(dice, 3) - 1) as -1 | 0 | 1);
+        tick(s);
+        expect(s.status, `${d} ${seed}`).toBe('playing');
+        if (s.power.balloon - s.timeMs < POWER_MS.balloon - 1500) {
+          expect(Math.abs(Math.sin(s.a)), `${d} ${seed}`).toBeLessThan(0.45);
+          expect(s.roof).toBe(false);
+        }
+      }
+      expect(s.x - from).toBeGreaterThan(BALLOON.pace * 6);
+      expect(groundAt(s.land, s.x) - s.y).toBeLessThan(2.4);
+      // whatever is held as it lands, nothing is lost for a while
+      for (let i = 0; i < 80; i++) { if (rand(dice) < 0.05) setPedal(s, 1); tick(s); }
+      expect(s.status).toBe('playing');
+    }
+  });
+
+  it('gas is up and brake is down, and a car on its back is turned over by them', () => {
+    const at: Record<string, number> = {};
+    for (const pedal of [1, 0, -1] as const) {
+      const s = lifted('calm', 3);
+      for (let i = 0; i < 200; i++) { setPedal(s, pedal); tick(s); }
+      at[pedal] = height(s);
+    }
+    expect(at[1]! - at[0]!).toBeGreaterThan(0.7);
+    expect(at[0]! - at[-1]!).toBeGreaterThan(0.7);
+    expect(at[-1]!).toBeGreaterThan(0.2);
+    const s = lifted('calm', 3);
+    s.a = Math.PI;
+    expect(upsideDown(s)).toBe(true);
+    for (let i = 0; i < 90; i++) tick(s);
+    expect(upsideDown(s)).toBe(false);
+  });
+
+  it('have acorns in the air in reach of the pedals, most of them gathered by one who goes after them', () => {
+    let hung = 0; let got = 0;
+    for (const d of DIFFS) for (let seed = 1; seed <= 8; seed++) {
+      const s = lifted(d, seed);
+      const sky = new Set<number>();
+      while (s.power.balloon) {
+        for (const it of s.items) if (it.kind === 'acorn' && softGround(s.land, it.x) - it.y > RIDE + 0.8 && it.x > s.x + 5) {
+          if (!sky.has(it.id)) { sky.add(it.id); const h = softGround(s.land, it.x) - RIDE - it.y; expect(Math.abs(h - BALLOON.up)).toBeLessThan(BALLOON.reach + 0.4); }
+        }
+        const had = new Set(s.items.map((it) => it.id));
+        go(s);
+        const has = new Set(s.items.map((it) => it.id));
+        for (const id of had) if (!has.has(id) && sky.has(id)) got++;
+      }
+      hung += sky.size;
+      expect(s.sky).toBeNull();
+    }
+    expect(got / hung).toBeGreaterThan(0.7);
+  });
+
+  it('are taught by the first drive that has them', () => {
+    const first = LEVELS.find((l) => l.powerUps?.includes('balloon'))!;
+    expect(first.powerUps).toEqual(['balloon']);
+    expect(first.tip!.ro).toContain('Baloanele');
+    const s = createGame(configFromLevel(first));
+    while (!s.powerUpsUsed && s.status === 'playing') go(s);
+    expect(s.power.balloon).toBeGreaterThan(s.timeMs);
+  });
+});
+
+describe('the rainbow hill (D-253)', () => {
+  it('stands in every long run, in one smooth arch any car gets up from standing still, and is told of once', () => {
+    for (const d of DIFFS) {
+      const s = createGame(configForEndless(d, 5));
+      let told = 0; let seen = 0; let last = 0;
+      while (s.x < 520 && s.timeMs < 200_000) {
+        s.power.shield = 1e9;
+        for (const e of go(s)) if (e.type === 'rainbow') told++;
+        const r = s.rainbow;
+        if (!r || r.x0 === last || r.x0 < s.land.x0) continue;
+        last = r.x0;
+        seen++;
+        let top = Infinity;
+        for (let x = r.x0; x < r.x1; x += 0.25) {
+          expect(Math.abs(groundAt(s.land, x + 0.25) - groundAt(s.land, x)) / 0.25).toBeLessThan(0.4);
+          top = Math.min(top, groundAt(s.land, x));
+        }
+        expect(groundAt(s.land, r.x0) - top).toBeCloseTo(RAINBOW.tall, 1);
+        expect(s.items.filter((it) => it.x > r.x0 && it.x < r.x1).length).toBeGreaterThanOrEqual(RAINBOW.acorns);
+      }
+      expect(seen, d).toBeGreaterThanOrEqual(2);
+      expect(told, d).toBeGreaterThanOrEqual(seen - 1);
+      expect(told).toBeLessThanOrEqual(seen);
+    }
+    for (const l of LEVELS) expect(createGame(configFromLevel(l)).rainbow).toBeNull();
+  });
+});

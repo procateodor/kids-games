@@ -118,7 +118,7 @@ export function readPalette(el: Element): Palette {
       cloud: tone(mixRGB(hue.blue[300], WHITE, 0.25), dark),
       rainbow: { ...tone(hue.purple[500], dark), stripes: [rgb(hue.red[500]), rgb(hue.orange[500]), rgb(yellow), rgb(hue.green[500]), rgb(hue.blue[500]), rgb(hue.purple[500])] },
     },
-    power: { wide: tone(hue.green[500], dark), multi: tone(hue.orange[500], dark), slow: tone(hue.purple[500], dark), net: tone(hue.blue[500], dark), comet: tone(mixRGB(hue.red[500], hue.orange[500], 0.25), dark), coin: tone(hue.gold[500], dark) },
+    power: { wide: tone(hue.green[500], dark), multi: tone(hue.orange[500], dark), slow: tone(hue.purple[500], dark), net: tone(hue.blue[500], dark), comet: tone(mixRGB(hue.red[500], hue.orange[500], 0.25), dark), kite: tone(mixRGB(hue.blue[500], hue.green[500], 0.4), dark), coin: tone(hue.gold[500], dark) },
     net: rgb(hue.blue[500]),
     post: tone(dark ? mixRGB(card, wood, 0.55) : mixRGB(wood, WHITE, 0.28), dark),
     vine: tone(dark ? mixRGB(card, hue.green[500], 0.62) : mixRGB(hue.green[500], hue.green[700], 0.35), dark),

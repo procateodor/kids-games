@@ -3,7 +3,7 @@ import { GameSound } from '../../kit/sound';
 /**
  * The Wall's own blips, on the shared ones (kit/sound.ts): a block (a note higher with each one broken in a row, up
  * a pentatonic scale, so a long combo is a little tune), a knock on a tough block or a stone, the paddle, the field's
- * side, a coin, a gift, the comet, what floats in the air, the net, a ball lost and a wall down.
+ * side, a coin, a gift, the comet, the kite, the magpie, what floats in the air, the net, a ball lost and a wall down.
  */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
@@ -25,6 +25,12 @@ export class BricksSound extends GameSound {
   bubble(i: number) { this.tone(720 + i * 70, 0.05, { type: 'sine', to: 1500 + i * 120, gain: 0.07 }); }
   seed() { this.tone(980, 0.16, { type: 'sine', to: 620, gain: 0.025 }); }
   firefly(i: number) { const f = 784 * Math.pow(2, SCALE[i % 6]! / 12); this.tone(f, 0.34, { type: 'sine', gain: 0.07 }); this.tone(f * 2, 0.2, { type: 'sine', delay: 0.02, gain: 0.025 }); }
+  /** The kite: the wind takes it up in two breaths, with a small flutter at the top. */
+  kite() { this.tone(392, 0.3, { type: 'sine', to: 784, gain: 0.13 }); this.tone(523, 0.32, { type: 'triangle', to: 1047, delay: 0.16, gain: 0.08 }); [1319, 1175, 1319].forEach((f, i) => this.tone(f, 0.06, { type: 'sine', delay: 0.44 + i * 0.07, gain: 0.07 })); }
+  /** The magpie calls as she comes, and laughs when her basket is touched. */
+  magpie() { [1240, 1240, 1500].forEach((f, i) => this.tone(f, 0.07, { type: 'triangle', to: f * 0.82, delay: i * 0.1, gain: 0.07 })); }
+  basket() { [880, 1109, 1319, 1760].forEach((f, i) => this.tone(f, 0.1, { type: 'triangle', delay: i * 0.05, gain: 0.13 })); }
+  feast() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: i * 0.09, gain: 0.15 })); }
   net() { this.tone(700, 0.2, { type: 'triangle', to: 1100, gain: 0.14 }); }
   /** Balloons take the wall back up. */
   lift() { [330, 440, 587, 784].forEach((f, i) => this.tone(f, 0.18, { type: 'sine', to: f * 1.18, delay: i * 0.1, gain: 0.13 })); }

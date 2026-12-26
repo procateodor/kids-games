@@ -49,17 +49,17 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
  */
 export const ENDLESS: Record<Difficulty, { rules: Rules; grow: Growth; starsAt: readonly [number, number, number] }> = {
   calm: {
-    rules: { basket: 2.6, fall: 2.8, gap: 1.5, hang: 0.6, kinds: ['apple', 'berry', 'acorn'], rotten: 0.22, golden: 0.1, gifts: ['wide', 'shield', 'magnet', 'slow'], giftEvery: 14, patterns: ['single', 'single', 'single', 'row', 'zigzag'], wind: 0, gusts: false, maxSlips: 5, strict: true },
+    rules: { basket: 2.6, fall: 2.8, gap: 1.5, hang: 0.6, kinds: ['apple', 'berry', 'acorn'], rotten: 0.22, golden: 0.1, gifts: ['wide', 'shield', 'magnet', 'slow', 'bounce'], giftEvery: 14, patterns: ['single', 'single', 'single', 'row', 'zigzag'], wind: 0, gusts: false, maxSlips: 5, strict: true },
     grow: { fall: 0.14, fallMax: 4.6, gapK: 0.95, gapMin: 0.85, rotten: 0.01, rottenMax: 0.3, every: 8 },
     starsAt: [400, 1500, 4000],
   },
   classic: {
-    rules: { basket: 2.3, fall: 3.3, gap: 1.25, hang: 0.5, kinds: ['apple', 'berry', 'carrot', 'acorn'], rotten: 0.4, golden: 0.1, gifts: ['wide', 'shield', 'magnet', 'slow'], giftEvery: 15, patterns: ['single', 'single', 'single', 'row', 'zigzag', 'pair', 'rush'], wind: 0, gusts: false, maxSlips: 3, strict: true },
+    rules: { basket: 2.3, fall: 3.3, gap: 1.25, hang: 0.5, kinds: ['apple', 'berry', 'carrot', 'acorn'], rotten: 0.4, golden: 0.1, gifts: ['wide', 'shield', 'magnet', 'slow', 'bounce'], giftEvery: 15, patterns: ['single', 'single', 'single', 'row', 'zigzag', 'pair', 'rush'], wind: 0, gusts: false, maxSlips: 3, strict: true },
     grow: { fall: 0.2, fallMax: 5.8, gapK: 0.94, gapMin: 0.62, rotten: 0.015, rottenMax: 0.5, every: 8 },
     starsAt: [600, 2500, 6000],
   },
   turbo: {
-    rules: { basket: 2.1, fall: 4, gap: 1, hang: 0.42, kinds: ['apple', 'berry', 'carrot', 'acorn'], rotten: 0.28, golden: 0.12, gifts: ['wide', 'shield', 'magnet', 'slow'], giftEvery: 16, patterns: ['single', 'single', 'row', 'zigzag', 'pair', 'trap', 'rush'], wind: 0.8, gusts: true, maxSlips: 3, strict: true },
+    rules: { basket: 2.1, fall: 4, gap: 1, hang: 0.42, kinds: ['apple', 'berry', 'carrot', 'acorn'], rotten: 0.28, golden: 0.12, gifts: ['wide', 'shield', 'magnet', 'slow', 'bounce'], giftEvery: 16, patterns: ['single', 'single', 'row', 'zigzag', 'pair', 'trap', 'rush'], wind: 0.8, gusts: true, maxSlips: 3, strict: true },
     grow: { fall: 0.25, fallMax: 6.8, gapK: 0.93, gapMin: 0.5, rotten: 0.015, rottenMax: 0.38, every: 8 },
     starsAt: [800, 3500, 8000],
   },
