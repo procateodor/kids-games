@@ -4,7 +4,7 @@ import { cellOf, cutsLong, type Grid } from '../engine/layout';
 import { friendOf, isFriend, type BoardSpec, type FaceId } from '../engine/types';
 import type { Place } from '../../kit/place';
 import type { PairsStrings } from '../strings';
-import { Back, Sparks, backOf } from './Back';
+import { Back, Lantern, Sparks, backOf } from './Back';
 import { FRIEND_COLOR, Face } from './faces';
 
 /*
@@ -26,6 +26,9 @@ export interface CardView {
   slot: number;
   up: boolean;
   matched: boolean;
+  /** Its pair carries the lantern; and a lantern's light is on it now: it shows its face, though it lies face down. */
+  lantern: boolean;
+  lit: boolean;
   /** Raised when its pair is found (it hops) and when a try with it differs (it shakes its head). */
   cheer: number;
   wrong: number;
@@ -63,6 +66,7 @@ interface CardProps {
   still: boolean;
   /** Which chapter's back it has. */
   place: Place;
+  party: boolean;
   /** The board is finished: how long after the last pair this card hops, in milliseconds (null while it is not). */
   wave: number | null;
   /** Its turn in the deal, for the cards' arrival one after another. */
@@ -74,7 +78,7 @@ interface CardProps {
 /** How long the friends on a pair just found stay lively: a hop and a cheer, then they keep still again. */
 const PARTY_MS = 1500;
 
-const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked, sliding, cursor, tabbable, still, place: where, wave, order, onPress }: CardProps) {
+const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked, sliding, cursor, tabbable, still, place: where, party: feast, wave, order, onPress }: CardProps) {
   const lift = useRef<HTMLSpanElement>(null);
   const seen = useRef({ cheer: card.cheer, wrong: card.wrong });
   const [party, setParty] = useState(false);
@@ -163,14 +167,15 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
       <Sparks fire={card.cheer} still={still} size={w} />
       <span ref={lift} className="block size-full" style={{ transformStyle: 'preserve-3d' }}>
         <span className="relative block size-full" style={{ transformStyle: 'preserve-3d', transform: shown ? 'rotateY(180deg)' : 'rotateY(0deg)', transition: still ? 'none' : FLIP }}>
-          <span className={cn('absolute inset-0 grid place-items-center rounded-[18%]', backOf(where))} style={{ backfaceVisibility: 'hidden' }}>
-            <Back place={where} />
+          <span className={cn('absolute inset-0 grid place-items-center rounded-[18%]', backOf(where, feast))} style={{ backfaceVisibility: 'hidden' }}>
+            <Back place={where} party={feast} />
           </span>
           <span
             className={cn('absolute inset-0 grid place-items-center overflow-hidden rounded-[18%] border-[3px] bg-card',
-              card.matched ? 'border-gold-500 shadow-[0_5px_0_var(--color-gold-600)]' : 'border-card-edge shadow-[0_5px_0_var(--card-edge)]')}
+              card.matched ? 'border-gold-500 shadow-[0_5px_0_var(--color-gold-600)]' : card.lit && !card.up ? 'border-dashed border-orange-500 shadow-[0_5px_0_var(--color-gold-600)]' : 'border-card-edge shadow-[0_5px_0_var(--card-edge)]')}
             style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
             <Face face={card.face} size={art} lively={party && !still} cheer={card.cheer} />
+            {card.lantern && <span aria-hidden className={cn('absolute top-[4%] right-[4%] block', card.matched && 'opacity-60')}><Lantern size={Math.max(16, Math.round(w * 0.24))} lively={card.up && !card.matched && !still} /></span>}
             {belong && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[9%]" style={{ background: FRIEND_COLOR[who] }} />}
             {belong && !isFriend(card.face) && (
               <span aria-hidden className="absolute top-[3%] left-[3%] block"><Face face={who} size={Math.max(18, Math.round(w * 0.3))} /></span>
@@ -189,6 +194,8 @@ const Card = memo(function Card({ card, shown, label, x, y, w, h, belong, marked
 export interface BoardProps {
   t: PairsStrings;
   place: Place;
+  /** The party table: its cards have a back of their own. */
+  party: boolean;
   spec: BoardSpec;
   cards: readonly CardView[];
   grid: Grid;
@@ -217,7 +224,7 @@ function Middle({ pairs, grid }: { pairs: number; grid: Grid }) {
 }
 
 /** The table: every card at its place, as a group of buttons. */
-export function Board({ t, place, spec, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
+export function Board({ t, place, party, spec, cards, grid, covered, idle, still, trade, cursor, tabSlot, onPress }: BoardProps) {
   const { pairs, kind } = spec;
   // the pair found last is the one the hop starts from, once every card has found its own
   const last = useRef<number[]>([]);
@@ -234,14 +241,14 @@ export function Board({ t, place, spec, cards, grid, covered, idle, still, trade
       {spec.lay && spec.lay !== 'near' && <Middle pairs={pairs} grid={grid} />}
       {cards.map((card) => {
         const { col, row } = cellOf(card.slot, pairs, grid);
-        const shown = card.matched || (card.up && !covered);
+        const shown = card.matched || ((card.up || card.lit) && !covered);
         const marked = !!trade && (trade.a === card.id || trade.b === card.id);
         return (
           <Card key={card.id} card={card} shown={shown}
-            label={t.card({ row: row + 1, col: col + 1, face: shown ? t.face[card.face] : null, matched: card.matched })}
+            label={t.card({ row: row + 1, col: col + 1, face: shown ? t.face[card.face] : null, matched: card.matched, lantern: card.lantern })}
             x={grid.x0 + col * (grid.cardW + grid.gap)} y={grid.y0 + row * (grid.cardH + grid.gap)} w={grid.cardW} h={grid.cardH}
             belong={kind === 'belong'} marked={marked} sliding={marked && !!trade?.sliding}
-            cursor={cursor === card.slot} tabbable={tabSlot === card.slot} still={still} place={place}
+            cursor={cursor === card.slot} tabbable={tabSlot === card.slot} still={still} place={place} party={party}
             wave={done && !last.current.includes(card.slot) ? 260 + Math.round(Math.hypot(col - from.col, row - from.row) * 50) : null} order={card.slot} onPress={onPress} />
         );
       })}

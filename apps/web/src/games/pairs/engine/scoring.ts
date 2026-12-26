@@ -40,6 +40,7 @@ export function outcomeOf(s: GameState, bestScore = 0): GameOutcome {
     score: s.score,
     // of the platform's counters only the combo has a meaning here: the longest row of pairs with no mistake between them
     maxCombo: s.maxStreak,
+    powerUpsUsed: s.lanterns,
     durationMs: s.timeMs,
     xp: xpFor(s, stars),
     ...(endless ? { difficulty: s.cfg.difficulty as Difficulty, newBest } : s.status === 'won' ? { kept: rulesKept(s) } : {}),

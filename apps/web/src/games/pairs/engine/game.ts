@@ -1,6 +1,6 @@
 import { randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
-import { halfOf, lineOf, shapeOf } from './layout';
+import { halfOf, lineOf, roundOf, shapeOf } from './layout';
 import { FRIENDS, THINGS, THING_OF, type BoardSpec, type Card, type FaceId, type GameConfig, type Difficulty, type GameState, type LoseCause, type PairsEvent } from './types';
 
 /** The simulation's fixed step: 60 a second. Only time passes in a step (the clock, the look at two cards that differ, a trade of places); a card turns the moment it is pressed (`turn`). */
@@ -14,10 +14,23 @@ export const SWAP_WARN_MS = 1400;
 /** A trade leaves the board alone once fewer cards than this still lie face down: there is nothing left to mix up. */
 export const SWAP_MIN_CARDS = 4;
 /** A pair's points (times the row of pairs without a mistake, to `MAX_MULTIPLIER`), and the points for each second a board is finished under its par. */
-export const POINTS = { pair: 10, second: 2 } as const;
+export const POINTS = { pair: 10, party: 20, second: 2 } as const;
 export const MAX_MULTIPLIER = 5;
 /** The par for speed: this long for every pair of the board. */
 export const SPEED_PAR_MS = 6000;
+
+/** How long a lantern shines. A clock waits meanwhile: there is something to look at. */
+export const LIGHT_MS = 2600;
+/** Endless: a board of this many pairs has a lantern, and one of so many has two. */
+export const LANTERN_FROM = 5;
+export const LANTERNS_FROM = 10;
+/**
+ * Endless: after every so many boards the party table (D-254). A small one, shown before it is played; the clock
+ * stands, a try that differs is never a mistake, and the row of pairs waits as it is: every pair is worth the same, so
+ * luck there does not make a score.
+ */
+export const PARTY_EVERY = 4;
+export const PARTY: BoardSpec = { pairs: 4, kind: 'same', peekMs: 2500 };
 
 /** Nothing happened: one shared list, so a step in which nothing happens makes no new one. */
 const NONE: readonly PairsEvent[] = Object.freeze([]) as readonly PairsEvent[];
@@ -77,9 +90,15 @@ function slotsFor(s: HasRng, { pairs, lay }: BoardSpec): number[] {
 
 /** Lays board `board` on the table: its pairs, over the slots (`slotsFor`); shown for the peek where the board has one. */
 function deal(s: GameState, board: number): void {
-  const spec = s.cfg.boards[Math.min(board, s.cfg.boards.length - 1)]!;
+  // (the party table comes between two boards of the list: it takes no board's place)
+  s.party = s.sinceParty >= PARTY_EVERY;
+  if (s.party) { s.sinceParty = 0; s.parties++; }
+  const spec = s.party ? PARTY : s.cfg.boards[Math.min(board - s.parties, s.cfg.boards.length - 1)]!;
   const faces = facesFor(s, spec);
   const slots = slotsFor(s, spec);
+  // (which pairs carry a lantern is drawn aside: the deal itself is the one the seed has always given)
+  const many = spec.lanterns ?? (s.cfg.mode !== 'endless' || s.party || spec.pairs < LANTERN_FROM ? 0 : spec.pairs < LANTERNS_FROM ? 1 : 2);
+  const lit = new Set(many ? shuffled({ rng: s.rng ^ 0x5bd1e995 }, faces.map((_, i) => i)).slice(0, many) : []);
   // a board with no peek of its own is shown for a moment while the boost of the peek lasts (D-174)
   const boosted = spec.peekMs <= 0 && s.peeksLeft > 0;
   if (boosted) s.peeksLeft--;
@@ -90,7 +109,7 @@ function deal(s: GameState, board: number): void {
     for (const face of [a, b]) {
       const slot = slots[cards.length]!;
       const up = peek && (!spec.wave || lineOf(slot, spec.pairs) === 0);
-      cards.push({ id: cards.length, face, pair, slot, up, matched: false, seen: up });
+      cards.push({ id: cards.length, face, pair, slot, up, matched: false, seen: up, lantern: lit.has(pair) });
     }
   });
   s.board = board;
@@ -100,6 +119,8 @@ function deal(s: GameState, board: number): void {
   s.stageUntilMs = peek ? s.timeMs + peekMs : 0;
   s.picked = [];
   s.hideAtMs = 0;
+  s.lit = [];
+  s.litUntilMs = 0;
   s.boardMs = 0;
   s.found = 0;
   s.swap = null;
@@ -114,7 +135,7 @@ export function createGame(cfg: GameConfig): GameState {
     picked: [], hideAtMs: 0, boardMs: 0,
     clockMs: cfg.clockMs, turns: 0, turnsLeft: cfg.turnLimit,
     found: 0, foundAll: 0, mistakes: 0, streak: 0, maxStreak: 0, score: 0, boardsDone: 0,
-    swap: null, nextSwapMs: 0, peeksLeft: 0, extraMistakes: 0,
+    swap: null, nextSwapMs: 0, peeksLeft: 0, lit: [], litUntilMs: 0, lanterns: 0, party: false, sinceParty: 0, parties: 0, extraMistakes: 0,
   };
   deal(s, 0);
   return s;
@@ -188,9 +209,9 @@ function pair(s: GameState, a: Card, b: Card, ev: PairsEvent[]): void {
   s.picked = [];
   s.found++;
   s.foundAll++;
-  s.streak++;
+  if (!s.party) s.streak++;
   s.maxStreak = Math.max(s.maxStreak, s.streak);
-  const points = pairPoints(s.streak);
+  const points = s.party ? POINTS.party : pairPoints(s.streak);
   s.score += points;
   // (a clock the boost of time wound past its top keeps what it has: a pair never takes time away)
   if (s.cfg.clockPerPairMs) s.clockMs = Math.max(s.clockMs, Math.min(s.cfg.clockCapMs, s.clockMs + s.cfg.clockPerPairMs));
@@ -201,11 +222,25 @@ function pair(s: GameState, a: Card, b: Card, ev: PairsEvent[]): void {
     s.nextSwapMs = s.timeMs + s.cfg.swapEveryMs;
     ev.push({ type: 'swapOff' });
   }
+  // the pair's lantern shows what lies face down round its two cards. What it shows does not count as seen: it is a
+  // gift to the memory, and never the reason a try becomes a mistake
+  if (a.lantern) {
+    s.lanterns++;
+    const round = new Set([...roundOf(a.slot, s.spec.pairs), ...roundOf(b.slot, s.spec.pairs)]);
+    const ids = s.cards.filter((c) => round.has(c.slot) && !c.matched).map((c) => c.id);
+    if (ids.length) {
+      s.lit = ids;
+      s.litUntilMs = s.timeMs + LIGHT_MS;
+      ev.push({ type: 'light', ids });
+    }
+  }
   if (s.found < s.spec.pairs) return;
   // the board is done: points for every second under its par
-  const bonus = POINTS.second * Math.max(0, Math.floor((s.spec.pairs * SPEED_PAR_MS - s.boardMs) / 1000));
+  // (none at the party table: nobody hurries there)
+  const bonus = s.party ? 0 : POINTS.second * Math.max(0, Math.floor((s.spec.pairs * SPEED_PAR_MS - s.boardMs) / 1000));
   s.score += bonus;
   s.boardsDone++;
+  if (s.cfg.mode === 'endless' && !s.party) s.sinceParty++;
   if (s.swap) { s.swap = null; ev.push({ type: 'swapOff' }); }
   ev.push({ type: 'boardDone', board: s.board, bonus });
   if (s.cfg.mode === 'adventure') {
@@ -224,7 +259,7 @@ function pair(s: GameState, a: Card, b: Card, ev: PairsEvent[]): void {
  * A mistake ends the row of pairs and, where a clock runs, takes a little off it.
  */
 function miss(s: GameState, a: Card, b: Card, ev: PairsEvent[]): void {
-  const mistake = partnerOf(s, a).seen || b.seen;
+  const mistake = !s.party && (partnerOf(s, a).seen || b.seen);
   b.seen = true;
   s.picked = [a.id, b.id];
   s.hideAtMs = s.timeMs + LOOK_MS;
@@ -321,7 +356,7 @@ export function tick(s: GameState): readonly PairsEvent[] {
   if (s.stage === 'between') {
     if (s.timeMs < s.stageUntilMs) return NONE;
     deal(s, s.board + 1);
-    return [{ type: 'deal', board: s.board }];
+    return [{ type: 'deal', board: s.board, party: s.party }];
   }
   if (s.stage === 'peek') {
     if (s.timeMs < s.stageUntilMs) return s.spec.wave ? nextLine(s) : NONE;
@@ -332,7 +367,8 @@ export function tick(s: GameState): readonly PairsEvent[] {
   s.boardMs += STEP_MS;
   let ev: PairsEvent[] | null = null;
   if (s.hideAtMs && s.timeMs >= s.hideAtMs) hide(s, ev ??= []);
-  if (s.cfg.clockMs) {
+  if (s.litUntilMs && s.timeMs >= s.litUntilMs) { s.lit = []; s.litUntilMs = 0; (ev ??= []).push({ type: 'lightEnd' }); }
+  if (s.cfg.clockMs && !s.litUntilMs && !s.party) {
     s.clockMs -= STEP_MS;
     if (s.clockMs <= 0) {
       s.clockMs = 0;

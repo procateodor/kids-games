@@ -33,14 +33,14 @@ export interface PairsStrings extends ShellStrings {
   face: Record<FaceId, string>;
   /** The table's name for a screen reader, and one card's: where it lies and, once it is up, what is on it. */
   table: string;
-  card: (p: { row: number; col: number; face: string | null; matched: boolean }) => string;
+  card: (p: { row: number; col: number; face: string | null; matched: boolean; lantern?: boolean }) => string;
   boardLabel: (p: { cards: number; rows: number; cols: number; found: number; pairs: number; mistakes: number; paused: boolean }) => string;
   /** The two ways a level is lost (the mistakes allowed end only a calm endless run, which has its own panel). */
   lost: Record<Exclude<LoseCause, 'mistakes'>, { title: string; hint: string }>;
   stats: ShellStrings['stats'] & { mistakes: string };
   streak: (n: number) => string;
   /** The short messages in the bar's band. */
-  shout: { pair: (a: string, b: string | null) => string; swap: string; cost: (sec: number) => string; bonus: (points: number) => string };
+  shout: { pair: (a: string, b: string | null) => string; swap: string; cost: (sec: number) => string; bonus: (points: number) => string; light: string; party: string };
   announce: ShellStrings['announce'] & {
     up: (face: string) => string;
     pair: (a: string, b: string | null, found: number, pairs: number) => string;
@@ -50,6 +50,9 @@ export interface PairsStrings extends ShellStrings {
     swapSoon: (a: { row: number; col: number }, b: { row: number; col: number }) => string;
     swapped: (a: { row: number; col: number }, b: { row: number; col: number }) => string;
     deal: (board: number, cards: number, belong: boolean) => string;
+    /** What a lantern shows, and the party table. */
+    light: (faces: readonly string[]) => string;
+    party: (cards: number) => string;
   };
 }
 
@@ -98,7 +101,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       carrot: 'morcovul', honey: 'mierea', leaf: 'frunza', lily: 'nufărul', bow: 'fundița', drop: 'picătura', sunflower: 'floarea-soarelui',
     },
     table: 'Cărțile',
-    card: ({ row, col, face, matched }) => `Rândul ${row}, coloana ${col}: ${face === null ? 'cu fața în jos' : matched ? `${face}, pereche găsită` : face}`,
+    card: ({ row, col, face, matched, lantern }) => `Rândul ${row}, coloana ${col}: ${face === null ? 'cu fața în jos' : matched ? `${face}, pereche găsită` : lantern ? `${face}, cu felinar` : face}`,
     boardLabel: ({ cards, rows, cols, found, pairs, mistakes, paused }) =>
       `Poiana cu cărți${paused ? ', în pauză' : ''}: ${roCount(cards, 'carte', 'cărți')} pe ${roCount(rows, 'rând', 'rânduri')} și ${roCount(cols, 'coloană', 'coloane')}. Perechi găsite: ${found} din ${pairs}. Greșeli: ${mistakes}.`,
     lost: {
@@ -112,6 +115,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swap: 'Schimb de locuri!',
       cost: (sec) => `−${sec} s`,
       bonus: (points) => `Tablă gata! +${points}`,
+      light: 'Felinarul luminează!',
+      party: 'Masa de sărbătoare!',
     },
     announce: {
       ...shell.ro.announce,
@@ -123,6 +128,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swapSoon: (a, b) => `Două cărți își vor schimba locul: rândul ${a.row}, coloana ${a.col} și rândul ${b.row}, coloana ${b.col}.`,
       swapped: (a, b) => `Cartea din rândul ${a.row}, coloana ${a.col} și cea din rândul ${b.row}, coloana ${b.col} și-au schimbat locul.`,
       deal: (board, cards, belong) => `Tabla ${board}: ${roCount(cards, 'carte', 'cărți')}.${belong ? ' Potrivește fiecare prieten cu lucrul lui.' : ''}`,
+      light: (faces) => `Felinarul arată cărțile din jur: ${faces.join(', ')}.`,
+      party: (cards) => `Masa de sărbătoare: ${roCount(cards, 'carte', 'cărți')}. Aici ceasul stă și greșelile nu se numără.`,
     },
   },
   en: {
@@ -166,7 +173,7 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       carrot: 'the carrot', honey: 'the honey', leaf: 'the leaf', lily: 'the lily pad', bow: 'the bow', drop: 'the raindrop', sunflower: 'the sunflower',
     },
     table: 'The cards',
-    card: ({ row, col, face, matched }) => `Row ${row}, column ${col}: ${face === null ? 'face down' : matched ? `${face}, pair found` : face}`,
+    card: ({ row, col, face, matched, lantern }) => `Row ${row}, column ${col}: ${face === null ? 'face down' : matched ? `${face}, pair found` : lantern ? `${face}, with a lantern` : face}`,
     boardLabel: ({ cards, rows, cols, found, pairs, mistakes, paused }) =>
       `The meadow of cards${paused ? ', paused' : ''}: ${enCount(cards, 'card', 'cards')} in ${enCount(rows, 'row', 'rows')} and ${enCount(cols, 'column', 'columns')}. Pairs found: ${found} of ${pairs}. Mistakes: ${mistakes}.`,
     lost: {
@@ -180,6 +187,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swap: 'Trading places!',
       cost: (sec) => `−${sec} s`,
       bonus: (points) => `Board done! +${points}`,
+      light: 'The lantern shines!',
+      party: 'The party table!',
     },
     announce: {
       ...shell.en.announce,
@@ -191,6 +200,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swapSoon: (a, b) => `Two cards are about to trade places: row ${a.row}, column ${a.col} and row ${b.row}, column ${b.col}.`,
       swapped: (a, b) => `The card in row ${a.row}, column ${a.col} and the one in row ${b.row}, column ${b.col} have traded places.`,
       deal: (board, cards, belong) => `Board ${board}: ${enCount(cards, 'card', 'cards')}.${belong ? ' Match each friend with what is theirs.' : ''}`,
+      light: (faces) => `The lantern shows the cards around: ${faces.join(', ')}.`,
+      party: (cards) => `The party table: ${enCount(cards, 'card', 'cards')}. Here the clock stands still and mistakes do not count.`,
     },
   },
 };
