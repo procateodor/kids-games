@@ -61,6 +61,32 @@ function clearOf(at: readonly Point[]): number {
 }
 export const seatAt = (l: Layout, i: number, n: number): Point => seat(l.field!, i, n);
 
+/** Where a letter or a picture of the crossing stands. */
+export const cellIn = (t: NonNullable<Layout['tray']>, x: number, y: number): Point => t.flip ? { x: t.x + y * t.cell, y: t.y + x * t.cell } : { x: t.x + x * t.cell, y: t.y + y * t.cell };
+/** How tall the points of a word are written, and the room they take on their way up: half as wide to each side, up and down of where they start. */
+export const pointsSize = (l: Layout): number => clamp(l.word.size * 0.72, 20, 34);
+export const pointsRoom = (size: number) => ({ side: size * 1.1, up: size * 2, down: size * 0.5 });
+/**
+ * Where the points of word `n` rise: beside its last letter, or over or under one of its letters, wherever they hide the
+ * least of the board on their way up; the picture of a word still to be found, least of all (that is what is read next).
+ */
+export function pointsAt(l: Layout, cells: readonly Cell[], slots: readonly Slot[], n: number): Point {
+  const t = l.tray!; const u = t.cell; const own = slots[n]!;
+  const room = pointsRoom(pointsSize(l)); const reach = u * 0.44;
+  const at = own.cells.map((c) => cellIn(t, cells[c]!.x, cells[c]!.y)).reverse();
+  const tries = [{ x: at[0]!.x + u * 0.5 + room.side, y: at[0]!.y }, ...at.map((p) => ({ x: p.x, y: p.y - u * 0.5 - room.down })), ...at.map((p) => ({ x: p.x, y: p.y + u * 0.5 + room.up }))];
+  const things = [...cells.map((c) => ({ ...cellIn(t, c.x, c.y), weight: 1 })), ...slots.filter((q) => q.card !== 'none').map((q) => ({ ...cellIn(t, q.px, q.py), weight: q.got ? 1 : 12 }))];
+  let best = tries[0]!; let least = Infinity;
+  for (const p of tries) {
+    // (the drawing keeps them on the screen the same way)
+    p.x = clamp(p.x, room.side, l.w - room.side);
+    let hides = p.y - room.up < 0 ? u * u : 0;
+    for (const q of things) hides += q.weight * Math.max(0, Math.min(p.x + room.side, q.x + reach) - Math.max(p.x - room.side, q.x - reach)) * Math.max(0, Math.min(p.y + room.down, q.y + reach) - Math.max(p.y - room.up, q.y - reach));
+    if (hides < least - 1) { least = hides; best = p; }
+  }
+  return best;
+}
+
 /** A level's round on a board: the crossing (or the tags) over the clearing, or beside it on a screen held sideways. */
 export function layoutLevel(w: number, h: number, cells: readonly Cell[], slots: readonly Slot[], letters: number, o: { note?: Note | null; tags?: number } = {}): Layout {
   const upright = isUpright(w, h);
