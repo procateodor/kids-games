@@ -1,15 +1,16 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { BookHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@poiana/shared';
 import { Button, cn } from '@poiana/ui';
 import { GameIcon } from '@/games/icons';
 import { GAMES, gamePath } from '@/games/registry';
-import type { GamificationData } from '@/platform/gamification';
+import { PROFILE_PATH } from '@/games/paths';
+import { fullPages, type GamificationData } from '@/platform/gamification';
 import { Link } from 'react-router';
 import { StickerPage, useOwed } from './StickerPage';
 import { STICKERS, pageOf } from './stickers';
-import { ALBUM_WORDS } from './words';
+import { ALBUM_WORDS, PAGES_BRING } from './words';
 
 const BOOK = GAMES.filter((g) => pageOf(g.id).length > 0);
 
@@ -45,6 +46,8 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
   const n = count(game.id);
   const of = pageOf(game.id).length;
   const all = STICKERS.filter((s) => data.stickers.includes(s.id)).length;
+  const pages = fullPages(data.stickers);
+  const brings = PAGES_BRING.find((b) => b.pages > pages);
   return (
     <section id="album" aria-labelledby="album-title" data-album="" className="grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -68,6 +71,11 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
           </motion.div>
         </AnimatePresence>
       </div>
+      {brings && (
+        <Link to={PROFILE_PATH} data-brings={brings.pages} className="flex min-h-11 items-center gap-2 rounded-xl text-small leading-snug font-extrabold text-foreground underline-offset-4 hover:underline">
+          <BookHeart aria-hidden className="size-6 shrink-0 text-purple-500" /><span className="min-w-0">{w.brings(brings.pages - pages, brings.piece[locale])}</span>
+        </Link>
+      )}
       <div role="radiogroup" aria-label={w.pages} className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2">
         {BOOK.map((g, i) => {
           const got = count(g.id);

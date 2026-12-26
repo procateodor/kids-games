@@ -108,6 +108,12 @@ describe('the wardrobe', () => {
     expect(new Set(inAll).size).toBe(8);
   });
 
+  it('gives the album’s full pages four pieces, further and further on, and no more pages than it has', () => {
+    const pages = all.flatMap((x) => (x.need && 'pages' in x.need ? [x.need.pages] : [])).sort((a, b) => a - b);
+    expect(pages).toEqual([1, 3, 6, 10]);
+    expect(pages.at(-1)).toBeLessThanOrEqual(GAMES.length);
+  });
+
   it('dresses twelve sets from free pieces and the colours there are', () => {
     expect(outfits).toHaveLength(12);
     for (const set of outfits) {

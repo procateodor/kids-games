@@ -6,6 +6,7 @@ import { emptyData, useGamification, type GamificationData } from '@/platform/ga
 import { useGamificationStore } from '@/platform/gamification/store';
 import Album from './Album';
 import StickerCard from './StickerCard';
+import { pageOf } from './stickers';
 
 const set = (over: Partial<GamificationData>) => act(() => useGamificationStore.setState({ data: { ...emptyData(), ...over } }));
 function Book({ locale = 'ro' as const }: { locale?: 'ro' | 'en' }) { const data = useGamification((d) => d); return <Album data={data} played={{ racheta: 5, zidul: 9 }} locale={locale} still />; }
@@ -34,6 +35,17 @@ describe('the album', () => {
     expect(screen.getByRole('link', { name: 'Hai să-l iei' })).toHaveAttribute('href', expect.stringContaining('/joaca/sarpele/nivel/u1-1'));
     fireEvent.click(screen.getByRole('button', { name: 'Pofticiosul. E în album!' }));
     expect(screen.queryByRole('link', { name: 'Hai să-l iei' })).toBeNull();
+  });
+
+  it('says what its full pages bring the character, and nothing more once all of it came', () => {
+    const page = (game: string) => pageOf(game).map((s) => s.id);
+    set({ stickers: GAMES.slice(0, 4).flatMap((g) => page(g.id)) });
+    const { unmount } = show();
+    expect(screen.getByRole('link', { name: 'Încă 2 pagini pline și personajul tău primește: Geacă plină de abțibilduri' })).toHaveAttribute('href', expect.stringContaining('/jocuri/profil'));
+    unmount();
+    set({ stickers: GAMES.slice(0, 10).flatMap((g) => page(g.id)) });
+    show();
+    expect(document.querySelector('[data-brings]')).toBeNull();
   });
 
   it('turns its pages by the keys and by the arrows, round and round', () => {

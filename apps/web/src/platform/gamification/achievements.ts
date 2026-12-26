@@ -1,8 +1,8 @@
 import { ACHIEVEMENT_TIER_GEMS } from './constants';
-import { countCompleted, countPerfect } from './records';
+import { countCompleted, countEndless, countPerfect, countPlayed } from './records';
 import type { GamificationData } from './types';
 
-export type AchievementId = 'length' | 'levels' | 'perfect' | 'streak' | 'xp' | 'food' | 'powerUps';
+export type AchievementId = 'length' | 'levels' | 'perfect' | 'streak' | 'xp' | 'food' | 'powerUps' | 'games' | 'endless' | 'combo' | 'stickers';
 
 export interface AchievementDef {
   id: AchievementId;
@@ -13,12 +13,17 @@ export interface AchievementDef {
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'length', tiers: [20, 50, 100], value: (d) => d.stats.bestLength },
-  { id: 'levels', tiers: [1, 10, 25, 50], value: countCompleted },
-  { id: 'perfect', tiers: [1, 5, 15, 30], value: countPerfect },
+  { id: 'levels', tiers: [1, 10, 25, 50, 100, 200, 400], value: countCompleted },
+  { id: 'perfect', tiers: [1, 5, 15, 30, 60, 120, 240], value: countPerfect },
+  // (no tier further on: days in a row are not something to ask for)
   { id: 'streak', tiers: [3, 7, 30, 100], value: (d) => d.streak.longest },
-  { id: 'xp', tiers: [100, 1000, 5000, 20000], value: (d) => d.xp.total },
-  { id: 'food', tiers: [100, 1000, 5000], value: (d) => d.stats.foodTotal },
-  { id: 'powerUps', tiers: [10, 50, 200], value: (d) => d.stats.powerUpsTotal },
+  { id: 'xp', tiers: [100, 1000, 5000, 20000, 50000], value: (d) => d.xp.total },
+  { id: 'food', tiers: [100, 1000, 5000, 20000], value: (d) => d.stats.foodTotal },
+  { id: 'powerUps', tiers: [10, 50, 200, 1000], value: (d) => d.stats.powerUpsTotal },
+  { id: 'games', tiers: [3, 8, 15, 27], value: countPlayed },
+  { id: 'endless', tiers: [3, 8, 14, 20], value: countEndless },
+  { id: 'combo', tiers: [5, 20, 50, 100], value: (d) => d.stats.bestCombo },
+  { id: 'stickers', tiers: [5, 15, 30, 60, 108], value: (d) => d.stickers.length },
 ];
 
 export const tierOf = (def: AchievementDef, value: number): number => def.tiers.filter((t) => value >= t).length;

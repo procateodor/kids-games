@@ -1,3 +1,5 @@
+import { enCount, roCount } from '@/games/kit/strings';
+import type { Text } from '@/games/kit/types';
 import type { Locale } from '@poiana/shared';
 import { roDe } from '@/platform/gamification';
 
@@ -15,7 +17,17 @@ export interface AlbumWords {
   go: string; look: string; say: string;
   won(name: string): string; wonMore(name: string, more: number): string; pill: string;
   all: string;
+  /** What the next full pages bring the child's character. */
+  brings(left: number, piece: string): string;
 }
+
+/** What full pages bring the character (avatar/catalog, which is not loaded here: album.test.ts holds the two together). */
+export const PAGES_BRING: ReadonlyArray<{ pages: number; piece: Text }> = [
+  { pages: 1, piece: { ro: 'Album cu abțibilduri', en: 'Sticker album' } },
+  { pages: 3, piece: { ro: 'Abțibilduri pe obraz', en: 'Stickers on the cheek' } },
+  { pages: 6, piece: { ro: 'Geacă plină de abțibilduri', en: 'Jacket full of stickers' } },
+  { pages: 10, piece: { ro: 'Aripi din abțibilduri', en: 'Wings of stickers' } },
+];
 
 const enStickers = (n: number) => (n === 1 ? '1 sticker' : `${n} stickers`);
 export const ALBUM_WORDS: Record<Locale, AlbumWords> = {
@@ -27,6 +39,7 @@ export const ALBUM_WORDS: Record<Locale, AlbumWords> = {
     go: 'Hai să-l iei', look: 'Vezi albumul', say: 'Spune-mi ce cere',
     won: (name) => `Abțibild nou: ${name}`, wonMore: (name, more) => `Abțibilduri noi: ${name} și încă ${more === 1 ? 'unul' : more}`, pill: 'Abțibild nou',
     all: 'Albumul e plin. Ce frumos arată!',
+    brings: (left, piece) => `Încă ${left === 1 ? 'o pagină plină' : roCount(left, 'pagină plină', 'pagini pline')} și personajul tău primește: ${piece}`,
   },
   en: {
     title: 'The Meadow Album', count: (n, of) => `${enStickers(n)} of ${of}`,
@@ -36,5 +49,6 @@ export const ALBUM_WORDS: Record<Locale, AlbumWords> = {
     go: 'Go and win it', look: 'See the album', say: 'Tell me what it asks',
     won: (name) => `New sticker: ${name}`, wonMore: (name, more) => `New stickers: ${name} and ${more} more`, pill: 'New sticker',
     all: 'The album is full. How lovely it looks!',
+    brings: (left, piece) => `${enCount(left, 'more full page', 'more full pages')} and your character gets: ${piece}`,
   },
 };

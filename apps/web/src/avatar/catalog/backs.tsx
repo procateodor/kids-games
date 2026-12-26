@@ -1,4 +1,4 @@
-import { PAPER_D, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Item } from './draw';
+import { PAPER_D, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Item, HEART, WHITE } from './draw';
 import { flickering, fluttering, swaying } from './live';
 
 /*
@@ -86,5 +86,8 @@ export const BACKS: readonly Item<BackArt>[] = [
   piece('rainbow', 'Aripi-curcubeu', 'Rainbow wings', { box: WIDE, need: { stars: 350 },
     art: ({ live }) => fluttering(live, SHOULDERS, both(<>{fan(RAINBOW, 66, -30, 66, 34, 7)}{fan(RAINBOW_L, 60, -24, 46, 26, 5.6)}{fan(['#ffffff', '#fff3c2', '#ffffff', '#fff3c2'], 50, -14, 28, 20, 4.6)}{many([[23, 17, 0, 0.9], [6, 33, 10, 0.8], [-1, 54, 0, 0.7], [2, 75, 0, 0.6], [9, 93, 0, 0.5]], p(STAR, GOLD))}</>)),
     front: () => <>{l('M47 77q13 8 26 0', GOLD, 3.4)}{at(60, 82.5, p(STAR, GOLD), 0, 1.05)}</>,
+  }),
+  piece('stickers', 'Aripi din abțibilduri', 'Wings of stickers', { box: WIDE, need: { pages: 10 },
+    art: ({ live }) => fluttering(live, SHOULDERS, both(<>{[[46, 92, 9, '#a97be3'], [31, 97, 9, '#ff8a2a'], [42, 77, 11, '#6ccb3c'], [25, 81, 11, '#ff5c7c'], [29, 60, 12, '#2fabef'], [10, 66, 11, '#ffc928'], [13, 45, 12, '#ff80ba']].map(([x, y, r, c]) => <g key={c}>{o(x as number, y as number, (r as number) + 2, WHITE)}{o(x as number, y as number, r as number, c as string)}</g>)}{at(13, 45, p(STAR, WHITE), -14, 1.4)}{at(29, 60, p(HEART, WHITE), -10, 1.25)}{at(10, 66, p(HEART, '#ff7a59'), -10, 1.1)}{at(25, 81, p(STAR, '#ffe28a'), 0, 1.2)}{at(31, 97, p(HEART, WHITE), 0, 0.85)}</>)),
   }),
 ];

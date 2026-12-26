@@ -23,7 +23,7 @@ export interface ProfileStrings {
   toWin: string;
   /** What a thing asks („9 stele la Racheta”), and how much of it is there. */
   asks: (way: Way, game: string) => string; have: (way: Way) => string; left: (way: Way, game: string) => string;
-  goThere: (game: string) => string; play: string;
+  goThere: (game: string) => string; play: string; /** To the album, for what its full pages bring. */ album: string;
   /** What is bought with gems: over those keys, while one is tried on, and what the key says and answers. */
   forGems: string; trying: (name: string, price: string) => string; takeOff: string; buy: (price: string) => string; sure: string; short: (n: number) => string; bought: (name: string, left: string) => string; notKept: string;
   won: (names: readonly string[]) => string; fresh: string; toSee: (n: number) => string;
@@ -44,10 +44,10 @@ const ro: ProfileStrings = {
   none: { marks: 'Fără semne', hair: 'Fără păr', hat: 'Fără pălărie', glasses: 'Fără ochelari', clothes: 'Fără haine', back: 'Nimic pe spate', hand: 'Nimic în mână', pal: 'Doar eu' },
   colour: 'Culoare',
   toWin: 'De câștigat jucând',
-  asks: ({ of, game }, title) => `${roCount(of, 'stea', 'stele')} ${game ? `la ${title}` : 'în toate jocurile'}`,
+  asks: ({ of, game, pages }, title) => (pages ? `${roCount(of, 'pagină plină', 'pagini pline')} în album` : `${roCount(of, 'stea', 'stele')} ${game ? `la ${title}` : 'în toate jocurile'}`),
   have: ({ have, of }) => `Ai ${have} din ${of}`,
-  left: ({ have, of, game }, title) => `Încă ${of - have === 1 ? 'o stea' : roCount(of - have, 'stea', 'stele')} ${game ? `la ${title}` : 'în orice joc'}`,
-  goThere: (title) => `Hai la ${title}`, play: 'Hai la joacă',
+  left: ({ have, of, game, pages }, title) => (pages ? `Încă ${of - have === 1 ? 'o pagină plină' : roCount(of - have, 'pagină plină', 'pagini pline')} în album` : `Încă ${of - have === 1 ? 'o stea' : roCount(of - have, 'stea', 'stele')} ${game ? `la ${title}` : 'în orice joc'}`),
+  goThere: (title) => `Hai la ${title}`, play: 'Hai la joacă', album: 'Vezi albumul',
   forGems: 'Cu pietre prețioase', trying: (name, price) => `Probezi: ${name}. Costă ${price}.`, takeOff: 'Dă jos', buy: (price) => `Cumpără cu ${price}`, sure: 'Atinge iar ca să cumperi',
   short: (n) => `Îți mai trebuie ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`, bought: (name, left) => `Ai cumpărat: ${name}. Rămâne pentru totdeauna. Mai ai ${left}.`, notKept: 'Nu s-a putut păstra. Nu ai plătit nimic.',
   won: (names) => (names.length === 1 ? `Bravo! Ai câștigat: ${names[0]}` : `Bravo! Ai câștigat ${roCount(names.length, 'lucru nou', 'lucruri noi')}`), fresh: 'Nou',
@@ -69,10 +69,10 @@ const en: ProfileStrings = {
   none: { marks: 'No marks', hair: 'No hair', hat: 'No hat', glasses: 'No glasses', clothes: 'No clothes', back: 'Nothing on my back', hand: 'Nothing in my hand', pal: 'Just me' },
   colour: 'Colour',
   toWin: 'To win by playing',
-  asks: ({ of, game }, title) => `${enCount(of, 'star', 'stars')} in ${game ? title : 'all the games'}`,
+  asks: ({ of, game, pages }, title) => (pages ? `${enCount(of, 'full page', 'full pages')} in the album` : `${enCount(of, 'star', 'stars')} in ${game ? title : 'all the games'}`),
   have: ({ have, of }) => `You have ${have} of ${of}`,
-  left: ({ have, of, game }, title) => `${enCount(of - have, 'more star', 'more stars')} in ${game ? title : 'any game'}`,
-  goThere: (title) => `Play ${title}`, play: 'Go and play',
+  left: ({ have, of, game, pages }, title) => (pages ? `${enCount(of - have, 'more full page', 'more full pages')} in the album` : `${enCount(of - have, 'more star', 'more stars')} in ${game ? title : 'any game'}`),
+  goThere: (title) => `Play ${title}`, play: 'Go and play', album: 'See the album',
   forGems: 'For gems', trying: (name, price) => `Trying on: ${name}. It costs ${price}.`, takeOff: 'Take it off', buy: (price) => `Buy for ${price}`, sure: 'Tap again to buy',
   short: (n) => `You need ${enCount(n, 'more gem', 'more gems')}`, bought: (name, left) => `Yours for good: ${name}. You have ${left} left.`, notKept: 'It could not be kept. You paid nothing.',
   won: (names) => (names.length === 1 ? `Well done! You won: ${names[0]}` : `Well done! You won ${names.length} new things`), fresh: 'New',

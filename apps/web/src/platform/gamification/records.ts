@@ -37,5 +37,20 @@ export const countCompleted = (d: GamificationData): number =>
 export const countPerfect = (d: GamificationData): number =>
   Object.values(d.games).reduce((n, g) => n + Object.values(g.levels).filter((l) => l.stars === 3).length, 0);
 
+/** How many different games were played (a run is enough), and how many of them without end. */
+export const countPlayed = (d: GamificationData): number =>
+  Object.values(d.games).filter((g) => Object.keys(g.levels).length + Object.keys(g.endlessBest).length > 0).length;
+export const countEndless = (d: GamificationData): number =>
+  Object.values(d.games).filter((g) => Object.keys(g.endlessBest).length > 0).length;
+
+/** How many stickers a page of the album holds (album/stickers.ts). */
+export const PAGE_STICKERS = 4;
+/** The full pages of the child's album: the games with all their stickers won. */
+export function fullPages(stickers: readonly string[]): number {
+  const got = new Map<string, number>();
+  for (const id of stickers) { const game = id.split('/')[0]!; got.set(game, (got.get(game) ?? 0) + 1); }
+  return [...got.values()].filter((n) => n >= PAGE_STICKERS).length;
+}
+
 /** Total stars of a game (for a header). */
 export const starsOf = (r: GameRecord): number => Object.values(r.levels).reduce((n, l) => n + l.stars, 0);

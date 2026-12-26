@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Apple, Crown, Flame, Footprints, Play, Ruler, Trophy, Zap } from 'lucide-react';
+import { Apple, ChevronsUp, Crown, Flame, Footprints, Gamepad2, Infinity as InfinityIcon, Play, Ruler, Sticker, Trophy, Zap } from 'lucide-react';
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
 import {
@@ -657,8 +657,14 @@ export const ACHIEVEMENT_ICON: Record<AchievementId, ReactNode> = {
   xp: <Zap aria-hidden />,
   food: <Apple aria-hidden />,
   powerUps: <Trophy aria-hidden />,
+  games: <Gamepad2 aria-hidden />,
+  endless: <InfinityIcon aria-hidden />,
+  combo: <ChevronsUp aria-hidden />,
+  stickers: <Sticker aria-hidden />,
 };
-export const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
+const BADGE: BadgeTier[] = ['bronze', 'silver', 'gold', 'legendary'];
+/** The badge of a tier; the steps past the fourth keep the legendary one. */
+export const badgeOf = (tier: number): BadgeTier => BADGE[Math.min(BADGE.length, Math.max(1, tier)) - 1]!;
 
 /**
  * The tier of each achievement as the child last saw it (or had it as the app opened), in memory for this visit alone:
@@ -680,11 +686,11 @@ export function AchievementGrid({ data, locale, s, className }: Omit<Part, 'now'
           icon={ACHIEVEMENT_ICON[a.id]}
           title={g.achievement[a.id].name}
           description={a.next === null ? s.achievements.top[a.id](a.value) : g.achievement[a.id].goal(a.next)}
-          tier={BADGE[Math.min(BADGE.length - 1, Math.max(0, a.tier - 1))]}
+          tier={badgeOf(a.tier)}
           locked={a.tier === 0}
           labels={s.achievements.labels}
           justUnlocked={won.has(a.id)}
-          next={a.next === null ? undefined : BADGE[Math.min(BADGE.length - 1, a.tier)]}
+          next={a.next === null ? undefined : badgeOf(a.tier + 1)}
           progress={a.next === null ? undefined : { value: a.value, max: a.next }}
         />
       ))}

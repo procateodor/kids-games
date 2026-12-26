@@ -56,6 +56,15 @@ export function normalize(data: GamificationData, now: Clock): { data: Gamificat
   return { data: d, events: { freezesUsed: s.freezesUsed, streakLost: s.lost, leagueResult: result, chestsLeft } };
 }
 
+/**
+ * The achievements the record has already earned and was never given, with their gems: those that came with an update, or
+ * that a sticker put in the album brings. They are there the next time the page is seen; a run tells only its own (D-255).
+ */
+export function creditDue(data: GamificationData): GamificationData {
+  const { achievements, unlocked } = evaluateAchievements(data);
+  return unlocked.length ? { ...data, achievements, gems: data.gems + unlocked.reduce((n, u) => n + tierGems(u.tier), 0) } : data;
+}
+
 const rankNow = (d: GamificationData, now: Clock) => playerRank(standings(d, d.league.weekStart ?? weekStartKey(now), now));
 
 /** What a run brings to the album: the stickers it won, and those the record had earned before the album was there to give them. */
@@ -75,7 +84,8 @@ export interface RecordOptions {
 /** One finished level or run: updates everything at once and says what changed. */
 export function applyOutcome(data: GamificationData, outcome: Outcome, now: Clock, opts: RecordOptions = {}): { data: GamificationData; summary: OutcomeSummary } {
   const o = sanitizeOutcome(outcome);
-  const { data: start, events } = normalize(data, now);
+  const { data: caughtUp, events } = normalize(data, now);
+  const start = creditDue(caughtUp);
   const today = dayKey(now);
   const rankBefore = rankNow(start, now);
   const gems: GemGain[] = [];
@@ -152,7 +162,9 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
 
   // the album
   const album = opts.stickers?.(o, start, d) ?? { won: [], quiet: [] };
-  d = addStickers(d, [...album.quiet, ...album.won]);
+  // (what the quiet ones bring is given as quietly)
+  const due = creditDue(addStickers(start, album.quiet));
+  d = { ...addStickers(d, [...album.quiet, ...album.won]), achievements: due.achievements, gems: d.gems + due.gems - start.gems };
 
   // achievements
   const a = evaluateAchievements(d);
