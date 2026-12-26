@@ -42,6 +42,12 @@ describe('GameStage and the on-screen keys (D-169)', () => {
     expect(Array.from(pad.children).map((h) => within(h as HTMLElement).getAllByRole('button').map((b) => b.getAttribute('aria-label')))).toEqual([['Stânga'], ['Dreapta']]);
   });
 
+  test('under a panel the keys keep their place and take nothing', () => {
+    render(<GameStage gameId="test" hud={null} wrapRef={createRef()} canvasRef={createRef()} boardLabel="Tabla" said=""
+      controlsAt="split" controlsIdle controls={<TouchPad labels={labels} onPress={() => {}} />}>{null}</GameStage>);
+    expect(screen.getByLabelText('Săgeți').closest('[data-controls]')).toHaveAttribute('inert');
+  });
+
   test('no keys, no room kept for them', () => {
     const { container } = render(
       <GameStage gameId="test" hud={null} wrapRef={createRef()} canvasRef={createRef()} boardLabel="Tabla" said="" controlsAt="split" controls={false}>{null}</GameStage>,

@@ -409,7 +409,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <Keys t={t} onAct={press} onMiss={land} over={over} />}>
+      controlsAt={over ? 'over' : 'split'} controlsIdle={phase !== 'playing' && phase !== 'countdown'} controls={coarse && <Keys t={t} onAct={press} onMiss={land} over={over} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} fruit={fruit} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

@@ -455,7 +455,7 @@ export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: 
   useEffect(() => {
     const felt = (e: Event) => {
       if ((e as KeyboardEvent).repeat || (e.target as Element).closest?.('[data-hud]')) return;
-      box.current?.animate?.(still ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], 200);
+      box.current?.animate?.(still ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ scale: 1 }, { scale: 1.2, offset: 0.4 }, { scale: 1 }], { duration: 200, easing: 'ease-out' });
     };
     for (const kind of ['pointerdown', 'keydown', 'padpress']) window.addEventListener(kind, felt);
     return () => { for (const kind of ['pointerdown', 'keydown', 'padpress']) window.removeEventListener(kind, felt); };

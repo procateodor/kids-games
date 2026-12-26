@@ -22,7 +22,10 @@ describe('the Dash\'s keys over the path (D-195)', () => {
   const play = () => {
     vi.useFakeTimers();
     const view = render(<RunnerGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    // (the keys have their place under the start panel too, asleep: the board does not move as the run begins)
+    expect(view.container.querySelector('[data-controls]')).toHaveAttribute('inert');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(view.container.querySelector('[data-controls]')).not.toHaveAttribute('inert');
     return view.container;
   };
 
