@@ -18,6 +18,8 @@ const MAX_HOLES = 12;
 const TAKE_MS = 230;
 const POT_MS = 760;
 const MORE_MS = 1500;
+/** The big feather's way round the burrow tapped. */
+const BRUSH_MS = 420;
 /** A timed gift flickers for its last steps, so its end is no surprise. */
 const ENDING = 110;
 const lit = (left: number): boolean => left > 0 && (left > ENDING || (left >> 3) % 2 === 0);
@@ -73,14 +75,17 @@ export class MolesRenderer implements StageRenderer<Palette> {
   /** When each burrow was last tapped, and whether something was there. */
   private readonly tapped = new Float64Array(MAX_HOLES).fill(-1e9);
   private readonly rings: Ring[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, r: 1, color: '', stars: 0, born: 0 }));
-  /** A carrot on its way to a mole: from which place, to which burrow. */
-  private readonly take = { at: -1e9, from: 0, hole: 0 };
+  /** A carrot on its way to a mole: from which place, to which burrow (or `back` from it). */
+  private readonly take = { at: -1e9, from: 0, hole: 0, back: false };
+  private readonly brush = { at: -1e9, hole: 0 };
+  /** The colours of the timed gifts that run now. */
+  private readonly glows: string[] = [];
   private readonly potOff = { at: -1e9, x: 0, y: 0, dir: 1 };
   /** The cursor as drawn: it slides to its burrow. */
   private curX = -1;
   private curY = -1;
   /** The one who comes out of a burrow at the end of a round (the picture's own: the rules have stopped by then). */
-  private readonly guest: Hole = { kind: 'mole', phase: 'down', t: 0, len: 1, hp: 1, who: 0, stage: 0, safe: false, how: 'tickled', hitAt: -1000 };
+  private readonly guest: Hole = { kind: 'mole', phase: 'down', t: 0, len: 1, hp: 1, who: 0, stage: 0, safe: false, march: 0, how: 'tickled', hitAt: -1000 };
   /** How far out of the soil each carrot is, 0 to 1. */
   private readonly carrotUp = new Float32Array(MAX_CARROTS);
   private readonly face = newFace();
@@ -190,7 +195,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
         continue;
       }
       if (e.type === 'lost') { this.gaspAt = this.lostAt = now; continue; }
-      if (e.type === 'wave') { this.cheerAt = this.danceAt = now; continue; }
+      if (e.type === 'wave' || e.type === 'parade') { this.cheerAt = this.danceAt = now; continue; }
       if (e.type === 'more') {
         this.moreAt = this.cheerAt = now;
         this.pops.say(this.surface.w / 2, this.clockY() - rx * 1.45, `+${MORE_SEC} s`, pal.gold.face, now);
@@ -231,6 +236,18 @@ export class MolesRenderer implements StageRenderer<Palette> {
         this.sparks.burst(x, y - R, pal.white, 4, rx * 3, rx * 0.06, { life: 300 });
       } else if (e.type === 'miss' || e.type === 'puff') {
         this.sparks.burst(x, y, pal.crumb, e.type === 'miss' ? 4 : 2, rx * 2.4, rx * 0.06, { angle: -Math.PI / 2, fan: 1.3, life: 260 });
+      } else if (e.type === 'brush') {
+        this.brush.at = now; this.brush.hole = e.hole;
+      } else if (e.type === 'back') {
+        this.cheerAt = now;
+        if (e.full) this.danceAt = now;
+        else {
+          const to = e.carrots - 1;
+          this.grownAt = now + TAKE_MS;
+          this.take.at = now; this.take.from = to; this.take.hole = e.hole; this.take.back = true;
+          this.carrotUp[to] = -1.5;
+        }
+        this.sparks.burst(x, y - R, pal.carrot.face, 10, rx * 5, rx * 0.08, { gravity: rx * 10, life: 560 });
       } else if (e.type === 'gift') {
         this.cheerAt = now;
         this.ring(x, y - R, R * 1.7, pal.power[e.kind], 0, now);
@@ -242,7 +259,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
           this.sparks.burst(this.surface.w / 2, this.stripY, pal.fence.face, 8, rx * 4, rx * 0.08, { angle: -Math.PI / 2, fan: 1.3 });
         } else {
           this.gaspAt = now;
-          this.take.at = now; this.take.from = s.carrots; this.take.hole = e.hole;
+          this.take.at = now; this.take.from = s.carrots; this.take.hole = e.hole; this.take.back = false;
           this.carrotUp[s.carrots] = 0;
           this.shake.kick(rx * 0.12);
           this.sparks.burst(x, y, pal.carrot.face, 5, rx * 3, rx * 0.07, { gravity: rx * 16, life: 420, square: true });
@@ -277,15 +294,18 @@ export class MolesRenderer implements StageRenderer<Palette> {
     const slow = s.power.slow > 0;
     // at the end those still out go in; then the whole garden comes up to dance, or one mole brings a carrot back
     const over = s.status === 'playing' ? 0 : now - (s.status === 'won' ? this.wonAt : this.lostAt);
-    const glow = lit(s.power.slow) ? pal.power.slow : lit(s.power.double) ? pal.power.sun : '';
-    const glow2 = glow && lit(s.power.double) ? pal.power.sun : glow;
+    const glows = this.glows;
+    glows.length = 0;
+    if (lit(s.power.slow)) glows.push(pal.power.slow);
+    if (lit(s.power.double)) glows.push(pal.power.sun);
+    if (lit(s.power.feather)) glows.push(pal.power.feather);
     for (let i = 0; i < s.holes.length; i++) {
       const h = s.holes[i]!;
       const x = this.holeX(i);
       const y = this.holeY(i);
       const telling = h.kind !== null && h.phase === 'tell';
       this.mound(ctx, x, y, telling ? i + 1 : 0, now);
-      if (glow) this.aura(ctx, x, y, i % 2 ? glow2 : glow, now + i * 90);
+      if (glows.length) this.aura(ctx, x, y, glows[i % glows.length]!, now + i * 90);
       if (h.kind !== null && !telling) this.dweller(ctx, h, i, x, y, this.out(h, alpha, slow) - (over > 0 ? clamp01(over / 220) * 1.1 : 0), now);
       if (over > 0) this.ending(ctx, s, i, x, y, over, now);
       this.rim(ctx, x, y);
@@ -295,6 +315,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     if (this.cursorOn && s.status === 'playing') this.cursor(ctx, s.cursor, now, dt);
     this.carrots(ctx, s, now, dt);
     this.taken(ctx, s, now);
+    this.sweep(ctx, now);
     this.popRings(ctx, now);
     ctx.restore();
     if (now - this.moreAt < MORE_MS) this.clock(ctx, now - this.moreAt);
@@ -305,7 +326,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
   /* ---------------- moments ---------------- */
 
-  /** A soft light round the mounds while a timed gift holds: the clock's colour, the sunflower's, or by turns. */
+  /** A soft light round the mounds while a timed gift holds: the clock's colour, the sunflower's, the feather's, or by turns. */
   private aura(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, now: number): void {
     const { rx } = this;
     const k = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 300);
@@ -349,7 +370,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
       const y0 = this.stripY + this.stripH * 0.6;
       const x1 = this.holeX(this.take.hole) + R * 0.62;
       const y1 = this.holeY(this.take.hole) - R * 0.5;
-      const k = easeInOut(t);
+      const k = easeInOut(this.take.back ? 1 - t : t);
       const size = Math.min(this.stripH * 0.42, (this.surface.w * 0.86) / n / 2.1);
       this.carrot(ctx, lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(t * Math.PI) * rx * 0.9, lerp(size, R * 0.62, k), 1, (x1 < x0 ? -1 : 1) * t * 5.5);
     }
@@ -363,6 +384,44 @@ export class MolesRenderer implements StageRenderer<Palette> {
       this.potHat(ctx, R, 0);
       ctx.restore();
     }
+  }
+
+  /** The big feather going round the burrow tapped, over the ones next door. */
+  private sweep(ctx: CanvasRenderingContext2D, now: number): void {
+    const t = (now - this.brush.at) / BRUSH_MS;
+    if (this.reducedMotion || t < 0 || t >= 1) return;
+    const { rx } = this;
+    const a = -Math.PI * 0.9 + easeInOut(t) * TAU;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - t) * 4, t * 8);
+    ctx.translate(this.holeX(this.brush.hole) + Math.cos(a) * this.cellW * 0.8, this.holeY(this.brush.hole) - rx * 0.7 + Math.sin(a) * this.cellH * 0.7);
+    ctx.rotate(a + Math.PI * 0.75);
+    this.quill(ctx, rx * 1.7);
+    ctx.restore();
+  }
+
+  /** A big feather standing on its quill about (0, 0), `L` long: two vanes, a pale spine, a few parted barbs. */
+  private quill(ctx: CanvasRenderingContext2D, L: number): void {
+    const { feather, white } = this.pal;
+    const w = L * 0.3;
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.fillStyle = side < 0 ? feather.edge : feather.face;
+      ctx.beginPath();
+      ctx.moveTo(0, -L * 0.52);
+      ctx.bezierCurveTo(side * w * 1.1, -L * 0.42, side * w * 1.25, L * 0.02, side * w * 0.8, L * 0.2);
+      // (the barbs part twice down the side)
+      ctx.lineTo(side * w * 0.36, L * 0.14);
+      ctx.lineTo(side * w * 0.56, L * 0.3);
+      ctx.lineTo(0, L * 0.3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = feather.light;
+    ctx.beginPath(); oval(ctx, w * 0.5, -L * 0.14, L * 0.05, L * 0.17, 0.12); ctx.fill();
+    ctx.strokeStyle = white;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, L * 0.045);
+    ctx.beginPath(); ctx.moveTo(0, -L * 0.4); ctx.lineTo(0, L * 0.5); ctx.stroke();
   }
 
   /** The rings round the last taps; their stars, one for each mole in a row, fly out with them. */
@@ -854,7 +913,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     const r = R * 0.82;
     const cy = -k * R * 1.45 + (1 - k) * R * 0.8;
     // its stick, down into the hole
-    ctx.fillStyle = kind === 'sun' ? pal.leaf.edge : pal.stick;
+    ctx.fillStyle = kind === 'sun' ? pal.leaf.edge : kind === 'feather' ? pal.feather.edge : pal.stick;
     ctx.fillRect(-R * 0.09, cy, R * 0.18, R * 3);
     ctx.save();
     ctx.translate(0, cy);
@@ -875,6 +934,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.beginPath();
       for (let n = 0; n < 6; n++) { const a = (n / 6) * TAU; oval(ctx, Math.cos(a) * r * 0.28, Math.sin(a) * r * 0.28, r * 0.07, r * 0.07); }
       ctx.fill();
+    } else if (kind === 'feather') {
+      this.quill(ctx, r * 2.5);
     } else {
       // the scarecrow: a sack for a head, a straw hat, a carrot for a nose
       disc(ctx, 0, 0, r * 0.86, pal.sack.face, pal.sack.edge, Math.max(1, r * 0.12));
@@ -938,7 +999,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     ctx.globalAlpha = glad ? 0.55 : 0.28;
     ctx.beginPath(); oval(ctx, -R * 0.68, top + R * 0.92, R * 0.15, R * 0.1); oval(ctx, R * 0.68, top + R * 0.92, R * 0.15, R * 0.1); ctx.fill();
     ctx.globalAlpha = 1;
-    if (this.look !== 'hat' && this.look !== 'crown' && h.kind !== 'sleepy' && !(h.kind === 'helmet' && h.hp > 1)) {
+    if (this.look !== 'hat' && this.look !== 'crown' && !h.march && h.kind !== 'sleepy' && !(h.kind === 'helmet' && h.hp > 1)) {
       ctx.strokeStyle = body.edge;
       ctx.lineCap = 'round';
       ctx.lineWidth = Math.max(1.5, R * 0.07);
@@ -1011,6 +1072,12 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.roundRect(-R * 0.78, top + R * 0.2, R * 1.56, R * 0.2, R * 0.1); ctx.fill();
       ctx.fillStyle = pal.tooth;
       ctx.beginPath(); oval(ctx, R * 0.9, top - R * 0.14, R * 0.17, R * 0.17); ctx.fill();
+    } else if (h.march) {
+      // the parade's paper hat, each in its own colour
+      ctx.fillStyle = pal.petals[(i * 2) % pal.petals.length]!;
+      ctx.beginPath(); ctx.moveTo(-R * 0.5, top + R * 0.2); ctx.quadraticCurveTo(0, top + R * 0.36, R * 0.5, top + R * 0.2); ctx.lineTo(0, top - R * 0.86); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = i % 5 === 3 ? pal.scarf : pal.white;
+      ctx.beginPath(); oval(ctx, 0, top - R * 0.86, R * 0.15, R * 0.15); oval(ctx, -R * 0.16, top + R * 0.08, R * 0.08, R * 0.08); oval(ctx, R * 0.18, top - R * 0.04, R * 0.08, R * 0.08); oval(ctx, -R * 0.03, top - R * 0.34, R * 0.08, R * 0.08); ctx.fill();
     } else if (this.look === 'hat') {
       this.hat(ctx, R * 0.9, top - R * 0.08);
     } else if (this.look === 'crown') {
@@ -1041,6 +1108,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.paw;
       ctx.beginPath(); oval(ctx, -R * 0.82, -R * 0.04, R * 0.26, R * 0.17, -0.3); oval(ctx, R * 0.82, -R * 0.04, R * 0.26, R * 0.17, 0.3); ctx.fill();
     }
+    if (h.march === 2 && !glad) this.carrot(ctx, R * 0.62, top + R * 1.62, R * 0.85, 1, 0.4);
     if (h.phase === 'down' && h.how === 'took' && (this.reducedMotion || now - this.take.at >= TAKE_MS)) this.carrot(ctx, R * 0.62, top + R * 1.5, R * 0.62, 1, 0.5);
   }
 

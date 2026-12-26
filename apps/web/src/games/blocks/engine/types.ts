@@ -26,7 +26,7 @@ export type Tier = 'tiny' | 'small' | 'mid' | 'big';
 export const TIERS: readonly Tier[] = ['tiny', 'small', 'mid', 'big'];
 
 /** The families of patches: each has its own colour, and its own name for a screen reader. */
-export type Family = 'dot' | 'line' | 'corner' | 'square' | 'tee' | 'step' | 'block';
+export type Family = 'dot' | 'line' | 'corner' | 'square' | 'tee' | 'step' | 'block' | 'can';
 
 /** A patch's outline: which cells of its own little grid it covers. */
 export interface Shape {
@@ -82,6 +82,8 @@ export interface LevelDef {
   budget?: number;
   /** The plot at the start: eight lines of eight, `#` a weed, `o` a seedling already planted, `.` free ground. */
   plot?: readonly string[];
+  /** Where a dewdrop lies at the start (column, row): the bed picked through it brings the watering can. */
+  dew?: readonly [number, number];
   mix: Mix;
   par: Par;
   /** The seed of the level's deal, where the one its id gives deals far luckier or unluckier than most (its pars are set from the bot's median over many deals). */
@@ -102,6 +104,8 @@ export interface GameConfig {
   plot: readonly Cell[];
   /** Weeds scattered on the plot at the start, by the seed (endless). */
   weeds: number;
+  /** The dewdrop at the start, or null; in endless they come as beds are picked. */
+  dew: readonly [number, number] | null;
   mix: Mix;
   /** Endless: the mix the dealer has moved to after `rampDeals` deals. */
   mixLate?: Mix;
@@ -148,6 +152,11 @@ export interface GameState {
   sweeps: number;
   /** Boosts (D-174): the rescues still held for the first time nothing fits (a seedling offered, a row cleared). */
   rescues: { seedling: number; clearing: number };
+  /** The dewdrop's cell (-1: none), the beds until the next one (endless), cans earned that come with the next deal, and cans used. */
+  dew: number;
+  dewIn: number;
+  cans: number;
+  watered: number;
 }
 
 /** A cell that a pick emptied, and what stood on it. */
@@ -158,6 +167,10 @@ export type BlocksEvent =
   /** `rows` and `cols` are bit masks of the beds picked; `cells` what stood on them. */
   | { type: 'pick'; rows: number; cols: number; beds: number; cells: Picked[]; points: number; chain: number; weeds: number }
   | { type: 'sweep'; points: number }
+  /** A dewdrop has settled on a cell; the bed through it was picked, so the watering can comes; and it was poured on the nine cells from (`x`, `y`). */
+  | { type: 'dew'; x: number; y: number }
+  | { type: 'dewPicked'; x: number; y: number }
+  | { type: 'water'; x: number; y: number; cells: Picked[]; points: number; weeds: number }
   | { type: 'chainEnd' }
   | { type: 'deal' }
   /**

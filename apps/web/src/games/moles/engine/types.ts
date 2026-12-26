@@ -11,10 +11,10 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 /** A plain mole (one tap), one with a pot on its head (two), a quick one, a golden one, a sleepy one that pops up in two burrows. */
 export type MoleKind = 'mole' | 'helmet' | 'quick' | 'gold' | 'sleepy';
-/** A gift that pops up like a mole: slower time, double points for a while, a scarecrow that sends every mole up at once. */
-export type GiftKind = 'slow' | 'sun' | 'scare';
+/** A gift that pops up like a mole: slower time, double points for a while, a scarecrow that sends every mole up at once, a big feather whose every tap tickles next door too (D-254). */
+export type GiftKind = 'slow' | 'sun' | 'scare' | 'feather';
 export type Kind = MoleKind | GiftKind | 'friend';
-export const GIFTS: readonly GiftKind[] = ['slow', 'sun', 'scare'];
+export const GIFTS: readonly GiftKind[] = ['slow', 'sun', 'scare', 'feather'];
 /** The friends who come to wave (Ilinca is the gardener: she watches from the side). */
 export const FRIENDS = ['tup', 'oac', 'mimi', 'martinel', 'nori', 'sori'] as const;
 
@@ -37,6 +37,8 @@ export interface Hole {
   stage: number;
   /** Leaves without a carrot whatever its kind (the scarecrow's moles). */
   safe: boolean;
+  /** Endless: one of the moles' parade (1), or the last of it, who brings a carrot back (2). 0: neither. */
+  march: 0 | 1 | 2;
   how: Leaving;
   /** The step it was last tapped on (the picture squashes it), -1000 never. */
   hitAt: number;
@@ -158,7 +160,7 @@ export interface GameState {
   combo: number;
   maxCombo: number;
   /** Steps each timed gift still runs. */
-  power: { slow: number; double: number };
+  power: { slow: number; double: number; feather: number };
   /** For the goal and the report. */
   tickled: number;
   golds: number;
@@ -180,6 +182,9 @@ export interface GameState {
   spawnIn: number;
   giftIn: number;
   nextGrow: number;
+  /** Endless: the parade's moles still to come, and the steps to the next of them. */
+  parade: number;
+  paradeIn: number;
 }
 
 export type GameEvent =
@@ -192,6 +197,11 @@ export type GameEvent =
   | { type: 'miss'; hole: number }
   | { type: 'puff'; hole: number }
   | { type: 'gift'; hole: number; kind: GiftKind }
+  /** The big feather went round the burrow tapped: so many moles were reached. */
+  | { type: 'brush'; hole: number; reached: number }
+  | { type: 'parade' }
+  /** The parade's last mole gave its carrot (`carrots`: how many the garden has now; `full`: it had them all, so points). */
+  | { type: 'back'; hole: number; carrots: number; full: boolean }
   | { type: 'stolen'; hole: number; left: number; saved: 'fence' | 'spare' | null }
   | { type: 'grown'; carrots: number }
   | { type: 'wave'; wave: number }

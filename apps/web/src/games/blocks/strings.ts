@@ -25,6 +25,11 @@ export interface BlocksStrings extends ShellStrings {
   /** A pick of two beds or more at once, and a plot left bare. */
   many: (beds: number) => string;
   sweep: string;
+  /** The dewdrop: it has come, and the bed through it was picked (a word for the callout, the whole for the reader); the can poured. */
+  dew: string;
+  canCall: string;
+  canSaid: string;
+  watered: (cells: number) => string;
   /** Said as a boost comes to help when nothing fits (D-174). */
   rescued: { seedling: string; clearing: string };
   /** A level lost before begins with so many rescues (kit/help.ts, D-206). */
@@ -56,6 +61,7 @@ const FAMILY_RO: Record<Family, (s: Shape) => string> = {
   tee: () => 'T de 4',
   step: () => 'treaptă de 4',
   block: (s) => (s.size === 9 ? 'pătrat mare, de 9' : `dreptunghi de 6, ${s.w > s.h ? 'culcat' : 'în picioare'}`),
+  can: () => 'stropitoarea, care golește nouă locuri',
 };
 const FAMILY_EN: Record<Family, (s: Shape) => string> = {
   dot: () => 'a single seedling',
@@ -65,6 +71,7 @@ const FAMILY_EN: Record<Family, (s: Shape) => string> = {
   tee: () => 'T of 4',
   step: () => 'step of 4',
   block: (s) => (s.size === 9 ? 'large square of 9' : `block of 6, ${s.w > s.h ? 'lying' : 'standing'}`),
+  can: () => 'the watering can, which frees nine places',
 };
 
 export const STRINGS: Record<Locale, BlocksStrings> = {
@@ -107,6 +114,10 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
     chain: (n) => `Lanț x${n}`,
     many: (beds) => ({ 2: 'Două deodată!', 3: 'Trei deodată!' } as Record<number, string>)[beds] ?? `${beds} deodată!`,
     sweep: 'Grădină curată!',
+    dew: 'O picătură de rouă! Culege rândul sau coloana ei și vine stropitoarea.',
+    canCall: 'Stropitoarea vine!',
+    canSaid: 'Ai cules picătura de rouă: stropitoarea vine cu peticele noi.',
+    watered: (n) => (n ? `Udat: ${roCount(n, 'loc e liber', 'locuri sunt libere')} din nou.` : 'Udat: nu era nimic aici.'),
     patch: (s) => FAMILY_RO[s.family](s),
     boardLabel: ({ planted, weeds, tray, score, goal, paused }) =>
       `Grădina${paused ? ', în pauză' : ''}: ${planted} din 64 de locuri sunt ocupate${weeds ? `, dintre care ${roCount(weeds, 'buruiană', 'buruieni')}` : ''}. ${tray.length ? `Petice: ${tray.join('; ')}.` : 'Niciun petic.'} Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -161,6 +172,10 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
     chain: (n) => `Chain x${n}`,
     many: (beds) => ({ 2: 'Two at once!', 3: 'Three at once!' } as Record<number, string>)[beds] ?? `${beds} at once!`,
     sweep: 'A clean plot!',
+    dew: 'A dewdrop! Pick its row or its column and the watering can comes.',
+    canCall: 'The can is coming!',
+    canSaid: 'You picked the dewdrop: the watering can comes with the new patches.',
+    watered: (n) => (n ? `Watered: ${enCount(n, 'place is free', 'places are free')} again.` : 'Watered: there was nothing here.'),
     patch: (s) => FAMILY_EN[s.family](s),
     boardLabel: ({ planted, weeds, tray, score, goal, paused }) =>
       `The plot${paused ? ', paused' : ''}: ${planted} of 64 places are taken${weeds ? `, ${enCount(weeds, 'weed', 'weeds')} among them` : ''}. ${tray.length ? `Patches: ${tray.join('; ')}.` : 'No patches.'} Score ${score}.${goal ? ` ${goal}` : ''}`,

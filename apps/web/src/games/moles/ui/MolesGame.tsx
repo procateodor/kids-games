@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
-import { Carrot, Fence, Hand, Snail, TimerOff } from 'lucide-react';
+import { Carrot, Feather, Fence, Hand, Snail, TimerOff } from 'lucide-react';
 import { ClockIcon, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -27,6 +27,7 @@ export type MolesGameProps = GameProps;
 const POWER_UI = {
   slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
   sun: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
+  feather: { icon: <Feather aria-hidden />, look: { text: 'text-pink-600 dark:text-pink-500', ring: 'text-pink-500', soft: 'bg-pink-50 dark:bg-pink-500/15' } },
   fence: { icon: <Fence aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
   // the friends tapped by mistake: a ring that empties towards the last one the round forgives
   oops: { icon: <Hand aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
@@ -41,6 +42,7 @@ function readHud(s: GameState, t: MolesStrings): MolesHud {
   const powers: Array<{ id: string; left: number }> = [];
   if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
   if (s.power.double > 0) powers.push({ id: 'sun', left: Math.min(1, s.power.double / POWER_STEPS.double) });
+  if (s.power.feather > 0) powers.push({ id: 'feather', left: Math.min(1, s.power.feather / POWER_STEPS.feather) });
   if (s.fence > 0) powers.push({ id: 'fence', left: s.fence / FENCE });
   if (s.oops > 0) powers.push({ id: 'oops', left: Math.max(0, 1 - s.oops / s.cfg.oops) });
   return {
@@ -124,6 +126,9 @@ export function MolesGame(props: MolesGameProps) {
             break;
           }
           case 'gift': sound.gift(); io.shout(t.power[e.kind].name, e.kind === 'sun' ? 'gold' : 'info'); io.say(t.power[e.kind].name, true); io.cheer(); break;
+          case 'brush': if (e.reached) sound.brush(); break;
+          case 'parade': sound.parade(); io.shout(t.parade, 'gold'); io.say(t.paradeSaid, true); io.cheer(); break;
+          case 'back': sound.grown(); io.shout(t.back(e.full), 'super'); io.say(t.back(e.full), true); io.cheer(); break;
           case 'stolen': {
             if (e.saved) sound.saved(); else sound.stolen();
             const words = e.saved === 'fence' ? t.fenceSaved : e.saved === 'spare' ? t.shop.chanceUsed : e.left > 0 ? t.stolen(e.left) : '';
@@ -195,6 +200,7 @@ export function MolesGame(props: MolesGameProps) {
   const powers = {
     slow: { ...POWER_UI.slow, name: t.power.slow.name },
     sun: { ...POWER_UI.sun, name: t.power.sun.name },
+    feather: { ...POWER_UI.feather, name: t.power.feather.name },
     fence: { ...POWER_UI.fence, name: t.power.fence.name },
     oops: { ...POWER_UI.oops, name: t.oops(game.state()?.oops ?? 0, cfg?.oops ?? OOPS) },
   };

@@ -12,8 +12,8 @@ export const SWEEP_STEPS = 16;
 /** The first pop-up comes a second into the round. */
 const FIRST_AT = 60;
 
-/** What a tickled mole is worth, before the combo (the sleepy one in two parts: a nudge, then the tickle). */
-export const POINTS = { mole: 10, helmet: 20, quick: 20, gold: 50, sleepy: 30, nudge: 10, carrot: 20 } as const;
+/** What a tickled mole is worth, before the combo (the sleepy one in two parts: a nudge, then the tickle; `back`: the parade's last one, in a garden that has all its carrots). */
+export const POINTS = { mole: 10, helmet: 20, quick: 20, gold: 50, sleepy: 30, nudge: 10, carrot: 20, back: 50 } as const;
 
 const ORDER: ReadonlyArray<MoleKind | 'friend'> = ['mole', 'helmet', 'quick', 'gold', 'sleepy', 'friend'];
 

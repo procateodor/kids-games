@@ -1,4 +1,4 @@
-import { isGift, tapAt } from './game';
+import { isGift, isMole, nextDoor, tapAt } from './game';
 import type { GameState } from './types';
 
 /**
@@ -28,7 +28,22 @@ export function botMove(s: GameState, skill: Skill = SHARP): void {
     const left = h.len - h.t + (h.safe || isGift(h.kind) ? 600 : 0);
     if (left < least) { least = left; best = i; }
   }
-  if (best >= 0) tapAt(s, best);
+  if (best >= 0) tapAt(s, s.power.feather > 0 ? widest(s, best, skill) : best);
+}
+
+/** With the big feather in hand: of the burrows whose tap reaches `target`, the one that reaches most moles (never a friend's). */
+function widest(s: GameState, target: number, skill: Skill): number {
+  const { cols, rows } = s.cfg.grid;
+  const out = (i: number) => s.holes[i]!.phase === 'up' && isMole(s.holes[i]!.kind) && s.holes[i]!.t >= skill.react;
+  if (!out(target)) return target;
+  let best = target;
+  let most = 0;
+  for (const i of [target, ...nextDoor(target, cols, rows)]) {
+    if (s.holes[i]!.kind === 'friend' || isGift(s.holes[i]!.kind)) continue;
+    const n = nextDoor(i, cols, rows).filter(out).length + (out(i) ? 1 : 0);
+    if (n > most) { most = n; best = i; }
+  }
+  return best;
 }
 
 /** The slow player's move: `botMove` with small hands. */
