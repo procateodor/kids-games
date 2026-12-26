@@ -557,7 +557,7 @@ test('on a small phone the day’s quests and the album stay inside the page, wh
   }
 });
 
-test('on a small phone the games’ names and the badges’ counts are whole', async ({ page }) => {
+test('on a small phone the games’ names and the medals’ counts are whole', async ({ page }) => {
   await seed(page, 'ro');
   await playedBefore(page);
   const lines = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((el) => {
@@ -572,8 +572,8 @@ test('on a small phone the games’ names and the badges’ counts are whole', a
     expect((await lines('[data-new-game] h2')).filter((x) => !x.words.includes(' ') && x.lines > 1), `${width}`).toEqual([]);
   }
   await page.goto('/jocuri/profil/');
-  await expect(page.locator('[data-slot="achievement"]').first()).toBeVisible();
-  const counts = (await lines('[data-slot="achievement"] .tabular-nums')).filter((x) => x.words.includes('/'));
+  await expect(page.locator('[data-next-medal]')).toBeVisible();
+  const counts = (await lines('[data-next-medal] .tabular-nums')).filter((x) => x.words.includes('/'));
   expect(counts.length).toBeGreaterThan(0);
   expect(counts.filter((x) => x.lines > 1)).toEqual([]);
 });
