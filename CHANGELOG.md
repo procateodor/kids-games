@@ -220,6 +220,7 @@
 - **More room on a phone (D-256).** The heads of the drawers (settings, filters) take half the height they took. On the profile page the character grows small as the wardrobe is scrolled, so more clothes are seen at once.
 - **The lower half of the profile and the prizes' bars (D-256).** The numbers of the collection are no longer stretched, the medals stand in one row, and every prize or medal to be won stands against the end of its bar.
 - **Fixed (D-257).** The gems won from a chest fly straight to the gem counter. They went out at the top of the page first.
+- **An album of stickers, and more to look forward to (D-255).** Every game has four stickers to win, each for something said in advance; there are thirteen kinds of daily quests instead of eight, further achievements with four new ones, and four things for the character that come with full pages of the album.
 
 ## v0.1.0-prototype (2026-12-11)
 

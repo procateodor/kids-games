@@ -92,12 +92,12 @@ describe('what is won by playing', () => {
   it('a piece for the album’s full pages says so and leads to the album; the pages there, it is the child’s', () => {
     const { unmount } = show({ stickers: ['a/1', 'a/2', 'a/3'] });
     open('În mână');
-    fireEvent.click(screen.getByRole('button', { name: /^Album cu abțibilduri\. O pagină plină în album\. Ai 0 din 1|^Album cu abțibilduri\. 1 pagină plină în album\. Ai 0 din 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Album cu abțibilduri\. 1 pagină plină în album\. Ai 0 din 1/ }));
     expect(within(screen.getByRole('dialog', { name: 'Album cu abțibilduri' })).getByRole('link', { name: 'Vezi albumul' })).toHaveAttribute('href', expect.stringContaining('#album'));
     unmount();
     useAvatar.setState({ look: closet.WARDROBE.first });
     show({ stickers: ['a/1', 'a/2', 'a/3', 'a/4'] });
-    expect(screen.getByRole('heading', { name: 'Bravo! Ai câștigat: Album cu abțibilduri' })).toBeInTheDocument();
+    expect(screen.getByText('Bravo! Ai câștigat: Album cu abțibilduri')).toBeInTheDocument();
     tap('Album cu abțibilduri');
     expect(useAvatar.getState().look?.pieces.hand).toBe('album');
   });

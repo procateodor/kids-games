@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { passGate } from './support/gate';
 import { controlsPastPadding, textOverflows } from './support/overflow';
-import { playedBefore } from './support/visit';
+import { playedBefore, returningVisit } from './support/visit';
 
 /**
  * doc 14 §8.3: no text overflows in English or in the pseudo-locale (accented, bracketed, about 40 % longer, over
@@ -531,6 +531,21 @@ test('the face of who plays fills its key, on a phone of 360 too, and the bar ho
     const keys = await page.locator('[data-landing-header] :is(a, button)').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => [r.left, r.right, r.top] as const));
     expect(Math.max(...keys.map(([, right]) => right)), `${w}`).toBeLessThanOrEqual(w);
     expect(Math.max(...keys.map(([, , top]) => top)), `the bar is one row at ${w}`).toBeLessThan(40);
+  }
+});
+
+test('on a small phone the day’s quests and the album stay inside the page, whatever the day asks', async ({ page }) => {
+  await returningVisit(page);
+  await playedBefore(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  // (five days bring every kind of quest)
+  for (let day = 28; day <= 32; day++) {
+    await page.clock.setFixedTime(new Date(2026, 11, day, 12));
+    await page.goto('/jocuri/misiuni/');
+    await expect(page.locator('[data-album]')).toBeVisible();
+    // (a card too wide is cut by the page, which then does not run sideways: each is measured by itself)
+    const wide = await page.locator('main section').evaluateAll((all) => all.flatMap((s) => [...s.children]).filter((e) => e.getBoundingClientRect().right > window.innerWidth - 15).map((e) => e.className));
+    expect([day, wide]).toEqual([day, []]);
   }
 });
 

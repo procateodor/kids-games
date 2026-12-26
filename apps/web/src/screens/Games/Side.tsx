@@ -577,7 +577,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
   const allDone = quests.every((q) => q.claimed);
   const late = useGamificationStore((st) => st.chestsLeft);
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {late > 0 && (
         <p data-chests-left={late} className="flex items-center gap-2 rounded-2xl bg-info-soft p-3 text-body leading-snug font-extrabold text-heading [&_svg]:size-7 [&_svg]:shrink-0">
           <GemIcon aria-hidden /><span className="min-w-0">{s.quests.late(late)}</span>
@@ -591,7 +591,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
         </div>
       ) : <p className="text-small font-bold text-muted-foreground">{s.quests.resets}</p>}
       {/* the quests as rows, a line between them (Duolingo's) */}
-      <div ref={list} className="grid divide-y-2 divide-border">
+      <div ref={list} className="grid grid-cols-[minmax(0,1fr)] divide-y-2 divide-border">
       {quests.map((q) => {
         // time is counted in minutes on the bar, as the title says
         const scale = q.kind === 'playMs' ? MIN : 1;
