@@ -64,6 +64,7 @@ export const dataSchema = z.object({
     day: z.catch(z.string(), ''),
     progress: nums,
     claimed: z.catch(z.array(z.string()), () => []),
+    games: z.catch(z.optional(z.array(z.string())), undefined),
   }), () => emptyData().quests),
   achievements: nums,
   stats: z.catch(z.object({

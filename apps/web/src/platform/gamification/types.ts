@@ -86,7 +86,7 @@ export interface GamificationData {
     regenFrom: number | null;
   };
   gems: number;
-  quests: { day: string; progress: Record<string, number>; claimed: string[] };
+  quests: { day: string; progress: Record<string, number>; claimed: string[]; /** The day's different games (D-255); none on a record from before. */ games?: string[] };
   /** Tier reached per achievement id. */
   achievements: Record<string, number>;
   stats: {

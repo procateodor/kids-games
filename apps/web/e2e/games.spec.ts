@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { returningVisit } from './support/visit';
+import { playedBefore, returningVisit } from './support/visit';
 
 // The games hub and Snake's page (D-128). Kept seen, so the classroom-mode offer never covers the page; a returning
 // visit, so the first visit's offline notice never slides in during a scan.

@@ -9,7 +9,7 @@ import {
 } from './constants';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
 import { playerRank, rolloverLeague, standings } from './league';
-import { chestGems, dailyQuests, progressQuests, questsFor, unopenedGems } from './quests';
+import { chestGems, dailyQuests, noteDressed, progressQuests, questsFor, unopenedGems } from './quests';
 import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
 import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
 import { dayKey, daysBetween, weekStartKey, type Clock } from './time';
@@ -147,7 +147,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   } };
 
   // quests
-  const q = progressQuests(d.quests, o, xpTotal);
+  const q = progressQuests(d.quests, o, xpTotal, !!level && !!start.games[o.gameId]?.levels[level.levelId]?.completed);
   d = { ...d, quests: q.quests };
 
   // the album
@@ -234,6 +234,13 @@ export function spendGems(data: GamificationData, price: number, now: Clock): Sp
   const d = normalize(data, now).data;
   if (!Number.isInteger(price) || price <= 0 || d.gems < price) return { ok: false, reason: 'not-enough-gems' };
   return { ok: true, data: { ...d, gems: d.gems - price } };
+}
+
+/** The child changed something on their character (the quest `dress`). */
+export function dressed(data: GamificationData, now: Clock): GamificationData {
+  const d = normalize(data, now).data;
+  const quests = noteDressed(d.quests);
+  return quests === d.quests ? d : { ...d, quests };
 }
 
 /** Opens a finished quest's chest (once). */

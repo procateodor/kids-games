@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AppleIcon, BoltIcon, ClockIcon, ComboIcon, RulerIcon, SparkleIcon, StarIcon, TargetIcon } from '@poiana/ui';
+import { AgainIcon, AppleIcon, BoltIcon, ClockIcon, ComboIcon, FinishIcon, GamesIcon, RulerIcon, ShirtIcon, SparkleIcon, StarIcon, TargetIcon } from '@poiana/ui';
 import type { QuestKind } from '@/platform/gamification/quests';
 
 export { TrophyIcon } from '@poiana/ui';
@@ -14,4 +14,9 @@ export const QUEST_ICON: Record<QuestKind, ReactNode> = {
   playMs: <ClockIcon />,
   combo: <ComboIcon />,
   length: <RulerIcon />,
+  games: <GamesIcon />,
+  stars: <StarIcon />,
+  newLevels: <FinishIcon />,
+  replay: <AgainIcon />,
+  dress: <ShirtIcon />,
 };

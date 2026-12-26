@@ -70,6 +70,8 @@ export const isBoostKind = (k: unknown): k is BoostKind => (BOOST_KINDS as reado
 
 /** Quests. */
 export const QUESTS_PER_DAY = 3;
+/** From this day the quests come from the longer ring, of thirteen kinds (D-255); a day before it keeps those it had, so its unopened chests still count. */
+export const LONG_RING_FROM = '2026-12-28';
 
 /** League. */
 export const LEAGUE_SIZE = 15;

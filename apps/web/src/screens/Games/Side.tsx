@@ -22,7 +22,7 @@ import { AnimalFace } from './AnimalFace';
 import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
-import { LEAGUE_PATH, QUESTS_PATH, playEndlessPath } from '@/games/paths';
+import { LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath, playEndlessPath } from '@/games/paths';
 import { GameIcon } from '@/games/icons';
 import { sentPace } from './progress';
 import { boostGame, questGame } from './questGame';
@@ -595,7 +595,9 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
       {quests.map((q) => {
         // time is counted in minutes on the bar, as the title says
         const scale = q.kind === 'playMs' ? MIN : 1;
-        const game = played && questGame(q.kind, played);
+        const game = played && !q.done && questGame(q.kind, played, data.quests.games);
+        // (another game is met on its page, a feat is done in its endless run)
+        const way = game && (q.kind === 'games' ? gamePath(game.slug) : playEndlessPath(game.slug, sentPace(data, game.id)));
         return (
           <DailyQuestCard
             key={q.id}
@@ -608,9 +610,13 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
             max={Math.round(q.target / scale)}
             status={q.claimed ? 'claimed' : q.done ? 'ready' : 'in-progress'}
             onClaim={() => claim(q.id)}
-            action={game && (
+            action={played && !q.done && q.kind === 'dress' ? (
               <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
-                <Link to={playEndlessPath(game.slug, sentPace(data, game.id))} data-quest-game={game.id}>
+                <Link to={PROFILE_PATH} data-quest-dress="">{QUEST_ICON.dress}{s.quests.dress}</Link>
+              </Button>
+            ) : game && way && (
+              <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
+                <Link to={way} data-quest-game={game.id}>
                   <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
                   {s.quests.play(game.title[locale])}
                 </Link>

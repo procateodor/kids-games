@@ -16,9 +16,20 @@ describe('the game a quest leads to', () => {
     for (const kind of new Set(QUEST_POOL.map((q) => q.kind))) {
       const o = { mode: 'endless' as const, won: true, stars: 3 as const, score: 0, foodEaten: 0, maxLength: 0, powerUpsUsed: 0, durationMs: 1, xp: 1, gameId: 'x' };
       // (what a run without that thing adds nothing to, in either mode)
-      const anywhere = (['endless', 'adventure'] as const).some((mode) => contribution(kind, { ...o, mode } as never, 1) > 0);
+      const anywhere = (['endless', 'adventure'] as const).some((mode) => [false, true].some((won) => contribution(kind, { ...o, mode } as never, 1, won, ['x']) > 0))
+        // (done on the child's character, not in a game)
+        || kind === 'dress';
       expect([kind, !!QUEST_GAMES[kind as QuestKind]]).toEqual([kind, !anywhere]);
     }
+  });
+
+  it('for different games it leads to one not played today, never met before if there is one, and good for every age', () => {
+    const all = Object.fromEntries(GAMES.map((g, i) => [g.id, 100 + i]));
+    expect(questGame('games', {}, ['sarpele'])?.id).toBe('autostrada');
+    expect(questGame('games', { ...all, norisor: 0 }, ['sarpele'])?.id).toBe('norisor');
+    expect(questGame('games', { ...all, zidul: 5, goana: 6 }, ['zidul'])?.id).toBe('goana');
+    for (const g of GAMES) expect(questGame('games', { ...all, [g.id]: 1 }, [])!.facets.ages).toContain('3-6');
+    expect(questGame('games', {}, GAMES.map((g) => g.id))).toBeNull();
   });
 
   it('for powers it never leads to the snake, whose short run meets hardly one', () => {

@@ -33,6 +33,8 @@ export interface GamificationStore {
   saveGame(gameId: string, save: unknown): boolean;
   /** Puts in the album the stickers the record had earned before it was opened (D-255). */
   addStickers(ids: readonly string[]): void;
+  /** The child changed something on their character: the quest that asks for it is done. */
+  noteDressed(): void;
   acknowledgeLeagueResult(): void;
   setDailyGoal(goal: number): void;
   reset(): void;
@@ -97,6 +99,7 @@ export const useGamificationStore = create<GamificationStore>()(
         return r.ok;
       },
       addStickers: (ids) => set((s) => { const data = engine.addStickers(s.data, ids); return data === s.data ? s : { data }; }),
+      noteDressed: () => set((s) => { const data = engine.dressed(s.data, clock()); return data === s.data ? s : { data }; }),
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),
       setDailyGoal: (goal) => set((s) => ({ data: engine.setDailyGoal(s.data, goal) })),
       reset: () => set({ data: emptyData(), chestsLeft: 0 }),

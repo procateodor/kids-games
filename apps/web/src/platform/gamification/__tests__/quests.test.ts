@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyOutcome, claimQuest, normalize } from '../engine';
+import { LONG_RING_FROM } from '../constants';
+import { applyOutcome, claimQuest, dressed, normalize } from '../engine';
 import { QUEST_POOL, chestGems, contribution, dailyQuests, type QuestDef, type QuestKind } from '../quests';
 import { selectQuests } from '../selectors';
 import { emptyData } from '../state';
@@ -44,11 +45,26 @@ describe('daily quests', () => {
     }
   });
 
-  it('every day has a quest for a child of the gentlest games (no endless run, no power, no snake)', () => {
+  it('every day has two for a child of any game and any age (no endless run, no power, no snake)', () => {
     for (let i = 0; i < 365; i++) {
-      const kinds = dailyQuests(addDays('2026-12-24', i)).map((q) => q.kind);
+      const kinds = dailyQuests(addDays(LONG_RING_FROM, i)).map((q) => q.kind);
+      expect([i, kinds.filter((k) => ['length', 'food', 'powerUps', 'combo'].includes(k)).length <= 1]).toEqual([i, true]);
       // (minutes alone would be a long one for them)
-      expect(kinds.some((k) => ['xp', 'wins', 'perfectLevels', 'combo'].includes(k))).toBe(true);
+      expect(kinds.some((k) => !['length', 'food', 'powerUps', 'combo', 'playMs'].includes(k))).toBe(true);
+    }
+  });
+
+  it('the days before the longer ring keep the quests they had, so chests left closed still count', () => {
+    expect(dailyQuests('2026-12-26').map((q) => q.kind)).toEqual(['combo', 'perfectLevels', 'powerUps']);
+    expect(dailyQuests('2026-12-27').map((q) => q.kind)).toEqual(['xp', 'length', 'wins']);
+    expect(dailyQuests(LONG_RING_FROM).map((q) => q.kind)).toEqual(['combo', 'newLevels', 'perfectLevels']);
+  });
+
+  it('a kind comes back on the fourth or the fifth day', () => {
+    const days = Array.from({ length: 60 }, (_, i) => dailyQuests(addDays(LONG_RING_FROM, i)).map((q) => q.kind));
+    for (const kind of new Set(days.flat())) {
+      const on = days.flatMap((d, i) => (d.includes(kind) ? [i] : []));
+      for (let i = 1; i < on.length; i++) expect([kind, on[i]! - on[i - 1]! >= 4 && on[i]! - on[i - 1]! <= 5]).toEqual([kind, true]);
     }
   });
 
@@ -60,7 +76,7 @@ describe('daily quests', () => {
 
   it('every kind is reachable over a month', () => {
     const kinds = new Set<QuestKind>();
-    for (let i = 0; i < 60; i++) for (const q of dailyQuests(addDays('2026-11-01', i))) kinds.add(q.kind);
+    for (let i = 0; i < 60; i++) for (const q of dailyQuests(addDays(LONG_RING_FROM, i))) kinds.add(q.kind);
     expect(kinds.size).toBe(new Set(QUEST_POOL.map((q) => q.kind)).size);
   });
 
@@ -71,6 +87,33 @@ describe('daily quests', () => {
       expect(g).toBeGreaterThanOrEqual(q.chest[0]);
       expect(g).toBeLessThanOrEqual(q.chest[1]);
     }
+  });
+
+  it('the kinds of D-255: different games, stars, a level new or won again, and the character changed', () => {
+    // the first day from `LONG_RING_FROM` that asks for a kind, as a clear record
+    const dayOf = (kind: QuestKind) => at(`${Array.from({ length: 5 }, (_, i) => addDays(LONG_RING_FROM, i)).find((d) => dailyQuests(d).some((q) => q.kind === kind))}T10:00`);
+    const done = (d: GamificationData, kind: QuestKind, now: number) => selectQuests(d, now).find((q) => q.kind === kind)!.progress;
+    const play = (d: GamificationData, now: number, ...os: Outcome[]) => os.reduce((x, o) => applyOutcome(x, o, now).data, d);
+    let now = dayOf('games');
+    expect(done(play(emptyData(), now, run(), run(), win()), 'games', now)).toBe(1);
+    expect(done(play(emptyData(), now, run(), run({ gameId: 'racheta' })), 'games', now)).toBe(2);
+    now = dayOf('stars');
+    expect(done(play(emptyData(), now, win({ stars: 2 }), win({ stars: 3 }), run({ won: true, stars: 3 })), 'stars', now)).toBe(5);
+    const won = play(emptyData(), at('2026-12-28T09:00'), win());
+    now = dayOf('newLevels');
+    expect(done(play(won, now, win()), 'newLevels', now) - done(won, 'newLevels', now)).toBe(0);
+    expect(done(play(emptyData(), now, win()), 'newLevels', now)).toBe(1);
+    now = dayOf('replay');
+    expect(done(play(emptyData(), now, win()), 'replay', now)).toBe(0);
+    expect(done(play(emptyData(), now, win(), win()), 'replay', now)).toBe(1);
+    now = dayOf('dress');
+    expect(done(play(emptyData(), now, big()), 'dress', now)).toBe(0);
+    const d = dressed(emptyData(), now);
+    expect(done(d, 'dress', now)).toBe(1);
+    expect(claimQuest(d, 'dress-1', now).ok).toBe(true);
+    // a day that does not ask for it, or the same day again: nothing changes
+    expect(dressed(d, now).quests).toBe(d.quests);
+    expect(dressed(emptyData(), dayOf('games')).quests.progress).toEqual({});
   });
 
   it('contributions: sums vs. best single run; food only in endless', () => {

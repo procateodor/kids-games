@@ -39,6 +39,11 @@ const ro: GamificationStrings = {
     playMs: (ms) => `Joacă ${Math.round(ms / 60_000)} minute`,
     combo: (n) => `Fă un combo x${n}`,
     length: (n) => `Crește șarpele până la lungimea ${n}`,
+    games: (n) => `Joacă ${n} jocuri diferite`,
+    stars: (n) => `Ia ${roDe(n)} stele la niveluri`,
+    newLevels: (n) => (n === 1 ? 'Termină un nivel nou' : `Termină ${n} niveluri noi`),
+    replay: () => 'Câștigă din nou un nivel deja terminat',
+    dress: () => 'Schimbă ceva la personajul tău',
   },
   achievement: {
     length: { name: 'Șarpe uriaș', goal: (n) => `Ajunge la lungimea ${n}` },
@@ -104,6 +109,11 @@ const en: GamificationStrings = {
     playMs: (ms) => `Play for ${Math.round(ms / 60_000)} minutes`,
     combo: (n) => `Reach a x${n} combo`,
     length: (n) => `Grow the snake to length ${n}`,
+    games: (n) => `Play ${n} different games`,
+    stars: (n) => `Get ${n} stars in levels`,
+    newLevels: (n) => (n === 1 ? 'Finish a new level' : `Finish ${n} new levels`),
+    replay: () => 'Win a finished level once more',
+    dress: () => 'Change something on your character',
   },
   achievement: {
     length: { name: 'Giant snake', goal: (n) => `Reach length ${n}` },
