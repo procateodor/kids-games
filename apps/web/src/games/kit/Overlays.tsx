@@ -96,6 +96,9 @@ export function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
     return () => {
       for (const a of el.getAnimations?.({ subtree: true }) ?? []) try { a.commitStyles(); } catch { /* (a part drawn by a stylesheet) */ }
       const ghost = el.cloneNode(true) as HTMLElement;
+      // (a copied canvas is an empty one)
+      const drawn = el.querySelectorAll('canvas');
+      ghost.querySelectorAll('canvas').forEach((c, i) => { if (drawn[i]!.width && drawn[i]!.height) c.getContext('2d')?.drawImage(drawn[i]!, 0, 0); });
       queueMicrotask(() => {
         // (the panel is still there: React's trial unmount in development)
         if (el.isConnected) return;
