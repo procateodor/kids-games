@@ -10,6 +10,8 @@ import type { GameEvent, GameState } from './engine/types';
 const FINGERS = new Set(['add', 'sub', 'addpic', 'subpic', 'times', 'share', 'next']);
 const ALOUD = new Set(['letter', 'first', 'rhyme', 'syll', 'opp', 'alpha']);
 let missed = 0;
+/** After three rounds that were lost the friend stands by at every question. */
+let least = 0;
 let crossed = -1;
 let times = 0;
 
@@ -17,12 +19,12 @@ const left = (s: GameState): boolean => toCross(s) >= 0 && (crossed !== s.index 
 
 export const FRIEND: Friend<GameState, GameEvent> = {
   waits: (s) => s.status === 'playing' && s.phase === 'ask' && !s.golden && !thinking(s),
-  begin() { missed = 0; crossed = -1; times = 0; },
+  begin(s) { least = s.spare + s.spared > 2 ? 2 : 0; missed = least; crossed = -1; times = 0; },
   rules: { sign: 15, tip: 24, show: 38 },
   hear(events, _s, feed) {
     for (const e of events) {
       if (e.type === 'question' || e.type === 'golden') { feed.near(); for (let i = 0; i < (missed > 1 ? 5 : missed ? 2 : 0); i++) feed.wrong(`${i}`); }
-      else if (e.type === 'answered') { missed = e.right ? 0 : missed + 1; feed.near(); }
+      else if (e.type === 'answered') { missed = e.right ? least : missed + 1; feed.near(); }
       else if (e.type === 'spared') feed.wrong('spared');
       else if (e.type === 'half' || e.type === 'hint' || e.type === 'asked') feed.did();
     }

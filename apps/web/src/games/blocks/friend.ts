@@ -1,5 +1,6 @@
 import type { Friend } from '../kit/friend/types';
 import type { GameState, BlocksEvent } from './engine/types';
+import { fitsSomewhere } from './engine/game';
 import { WEED } from './engine/types';
 import { canHint, searchHint, type Hint } from './engine/hint';
 import { FULL, N, bits, taken } from './engine/plot';
@@ -50,13 +51,24 @@ export const FRIEND: Friend<GameState, BlocksEvent> = {
     for (const e of events) {
       if (e.type === 'pick' || e.type === 'water') feed.near();
       else if (e.type === 'rescue') feed.did();
-      else if (e.type === 'plant') { feed.busy(); if (s.idle > 3 && taken(s.rows) >= CROWDED) feed.wrong('crowded'); }
+      else if (e.type === 'plant') { 
+        feed.busy();
+        if (s.idle > 3 && taken(s.rows) >= CROWDED) feed.wrong('crowded');
+        // (a good row takes three or four patches; so many without one is wandering, on a level that counts them above all)
+        else if (s.idle > 4) feed.wrong(`${s.idle}`);
+      }
     }
   },
   sign(s, box) {
     const { free, row, col } = nearlyFull(s);
-    if (free > 3) return null;
     const l = layoutOf(box);
+    // no row is near: the patch to begin with, the largest that still fits
+    if (free > 3) {
+      let slot = -1;
+      s.tray.forEach((p, i) => { if (p && fitsSomewhere(s, i) && (slot < 0 || shapeAt(p.shape).size > shapeAt(s.tray[slot]!.shape).size)) slot = i; });
+      const t = l.slots[slot];
+      return t ? [{ x: t.x + t.w / 2, y: t.y + t.h / 2, r: Math.min(t.w, t.h) / 2 - 8 }] : null;
+    }
     const out = [];
     for (let i = 0; i < N; i++) { const x = col < 0 ? i : col; const y = row < 0 ? i : row; if (!(s.rows[y]! & (1 << x))) out.push(cell(l, x, y)); }
     return out;
