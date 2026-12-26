@@ -104,6 +104,53 @@ test('nothing of the drawer is seen beside the stage or the signs as it scrolls 
   }
 });
 
+test('the numbers of the collection keep their height beside a tall card, and a prize stands against the end of its bar', async ({ page }) => {
+  await start(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/jocuri/');
+  await page.evaluate(() => {
+    const kept = JSON.parse(localStorage.getItem('poiana.gamification.v1') ?? '{"state":{"data":{}},"version":2}');
+    const levels = Object.fromEntries([1, 2, 3].map((n) => [`u1-${n}`, { stars: 3, bestScore: 100, completed: true, plays: 1 }]));
+    kept.state.data = { ...kept.state.data, games: { turnirul: { levels, endlessBest: { calm: 0, classic: 0, turbo: 0 } } }, xp: { total: 260, byDay: {} }, stats: { ...kept.state.data.stats, runs: 12, wins: 9 } };
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify(kept));
+  });
+  await page.goto('/jocuri/profil/');
+  await expect(page.locator('[data-next-piece]')).toBeVisible();
+  const heights = await page.locator('[data-collection] dl > div').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(1);
+  for (const h of heights) expect(h).toBeLessThan(90);
+  const apart = await page.locator('[data-next-piece] [data-slot="goal-bar"], [data-slot="achievement"]:has([data-next-badge]) [data-slot="goal-bar"]')
+    .evaluateAll((all) => all.map((el) => el.lastElementChild!.firstElementChild!.getBoundingClientRect().left - el.firstElementChild!.getBoundingClientRect().right));
+  expect(apart.length).toBeGreaterThan(3);
+  for (const gap of apart) expect(gap).toBeLessThanOrEqual(0);
+});
+
+test('on a phone the stage grows small as the drawer is looked through, and nothing on the page moves for it', async ({ page }) => {
+  await start(page);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto('/jocuri/profil/');
+  const key = page.locator('[data-key="kind/fox"]');
+  await expect(key).toBeVisible();
+  // (the prizes of the collection further down come after the page: they are what makes it longer)
+  await page.waitForLoadState('networkidle');
+  const at = () => page.evaluate(() => {
+    const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+    return { stage: Math.round(box('[data-stage]').height), signs: Math.round(box('[role=tablist]').bottom), key: Math.round(box('[data-key="kind/fox"]').top + scrollY), page: document.documentElement.scrollHeight };
+  });
+  const whole = await at();
+  await page.evaluate(() => scrollTo({ top: 100, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  expect((await at()).stage).toBe(whole.stage);
+  await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
+  await expect.poll(async () => (await at()).signs).toBeLessThan(874 * 0.32);
+  // the name and the keys on the stage are still whole, and the page is as long as it was
+  expect(await at()).toMatchObject({ key: whole.key, page: whole.page });
+  for (const q of ['[data-back]', '[data-poke]']) expect(await page.locator(q).evaluate((el) => { const [k, s] = [el.getBoundingClientRect(), el.closest('[data-stage]')!.getBoundingClientRect()]; return k.top >= s.top && k.bottom <= s.bottom; }), q).toBe(true);
+  // another sign opens its drawer from the top, with the whole stage
+  await sign(page, 'hat');
+  await expect.poll(() => page.locator('[data-stage]').evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(whole.stage);
+});
+
 test('the sign that is open stays in sight, beside the stage too, and a scarf leaves nobody undressed', async ({ page }) => {
   await start(page);
   for (const [w, h] of [[320, 568], [568, 320], [844, 390], [768, 1024]] as const) {

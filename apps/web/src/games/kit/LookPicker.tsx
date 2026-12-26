@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
-import { ProgressBar, StarIcon, cn } from '@poiana/ui';
+import { GoalBar, StarIcon, cn } from '@poiana/ui';
 import { drawnAs, newAmong, noLongerNew, type Look } from './looks';
 import { SHELL_STRINGS } from './strings';
 import type { Locale } from './types';
@@ -85,10 +85,7 @@ export function LookPicker({ title, locale, looks, look, stars, swatch, locked, 
         <p aria-live="polite" className="text-small leading-snug font-bold text-foreground">{line}</p>
         {aim && (
           // (for the eye: the line has said it)
-          <div aria-hidden className="flex items-center gap-1.5">
-            <ProgressBar size="sm" tone="gold" value={stars} max={aim.stars} celebrate={false} className="flex-1" />
-            <span className="grid size-7 shrink-0 place-items-center [&>svg]:size-7">{swatch(aim.id)}</span>
-          </div>
+          <div aria-hidden><GoalBar size="sm" value={stars} max={aim.stars} label="" end={<span className="relative -ml-1.5 grid size-8 place-items-center [&>svg]:size-8">{swatch(aim.id)}</span>} /></div>
         )}
       </div>
     </div>
