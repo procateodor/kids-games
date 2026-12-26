@@ -48,13 +48,17 @@ export const SKY: Record<Phase, Record<Season, [string, string]>> = {
 /** The hour the picture shows: in the dark theme it is never brighter than the page, so it is evening there by day. */
 export const phaseIn = (sky: Sky, dark: boolean): Phase => (!dark ? sky.phase : sky.phase === 'day' || sky.phase === 'dawn' ? 'evening' : 'night');
 
-export type ThingId = 'flowers' | 'mushroom' | 'birdhouse' | 'pond' | 'kite' | 'bench' | 'hive' | 'well' | 'windmill' | 'house' | 'swing' | 'lights' | 'balloon' | 'apples' | 'tent' | 'bridge' | 'train' | 'treehouse' | 'carousel' | 'castle';
+export type ThingId = 'flowers' | 'mushroom' | 'birdhouse' | 'pond' | 'kite' | 'bench' | 'hive' | 'well' | 'windmill' | 'house' | 'swing' | 'lights' | 'balloon' | 'apples' | 'tent' | 'bridge' | 'train' | 'treehouse' | 'carousel' | 'castle'
+  // (who comes to live there, once everything stands)
+  | 'squirrel' | 'hedgehog' | 'cat' | 'ducklings' | 'puppy' | 'birds' | 'owl' | 'turtle' | 'fox' | 'lamb' | 'snail' | 'rooster' | 'stork' | 'fish' | 'pony' | 'dragon';
 export interface Thing { id: ThingId; stars: number; name: Text }
 
 /**
  * What comes, in order, and at how many stars of all the games together: a new one after each of the first few runs,
  * then about one a day for a child who plays every day (measured with simulated children over two weeks: 9 to 11 after
- * the first week, 11 to 15 after the second).
+ * the first week, 11 to 15 after the second). The castle stands after six to eight weeks of twenty minutes on five days
+ * a week, and after two weeks of forty-five minutes a day; from then on somebody comes to live in the meadow every eighty
+ * stars, about one a week (D-263).
  */
 export const THINGS: readonly Thing[] = [
   { id: 'flowers', stars: 2, name: { ro: 'primele flori', en: 'the first flowers' } },
@@ -77,6 +81,22 @@ export const THINGS: readonly Thing[] = [
   { id: 'treehouse', stars: 450, name: { ro: 'o casă în copac', en: 'a tree house' } },
   { id: 'carousel', stars: 520, name: { ro: 'un carusel', en: 'a carousel' } },
   { id: 'castle', stars: 600, name: { ro: 'un castel', en: 'a castle' } },
+  { id: 'squirrel', stars: 680, name: { ro: 'o veveriță', en: 'a squirrel' } },
+  { id: 'hedgehog', stars: 760, name: { ro: 'un arici', en: 'a hedgehog' } },
+  { id: 'cat', stars: 840, name: { ro: 'o pisică pe acoperiș', en: 'a cat on the roof' } },
+  { id: 'ducklings', stars: 920, name: { ro: 'trei boboci de rață', en: 'three little ducklings' } },
+  { id: 'puppy', stars: 1000, name: { ro: 'un cățel', en: 'a puppy' } },
+  { id: 'birds', stars: 1080, name: { ro: 'două păsărele', en: 'two little birds' } },
+  { id: 'owl', stars: 1160, name: { ro: 'o bufniță', en: 'an owl' } },
+  { id: 'turtle', stars: 1240, name: { ro: 'o broască țestoasă', en: 'a tortoise' } },
+  { id: 'fox', stars: 1320, name: { ro: 'un pui de vulpe', en: 'a fox cub' } },
+  { id: 'lamb', stars: 1400, name: { ro: 'un miel creț', en: 'a curly lamb' } },
+  { id: 'snail', stars: 1480, name: { ro: 'un melc', en: 'a snail' } },
+  { id: 'rooster', stars: 1560, name: { ro: 'un cocoș', en: 'a rooster' } },
+  { id: 'stork', stars: 1640, name: { ro: 'o barză', en: 'a stork' } },
+  { id: 'fish', stars: 1720, name: { ro: 'un pește săltăreț', en: 'a jumping fish' } },
+  { id: 'pony', stars: 1800, name: { ro: 'un ponei', en: 'a pony' } },
+  { id: 'dragon', stars: 1880, name: { ro: 'un pui de dragon', en: 'a baby dragon' } },
 ];
 
 export interface Growth {

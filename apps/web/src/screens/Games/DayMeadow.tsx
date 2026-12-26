@@ -27,7 +27,7 @@ export function DayMeadow({ locale, still, className }: { locale: Locale; still:
       </div>
       {last && (
         <p data-grew={last.id} className="absolute inset-x-2 top-2 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-2 rounded-2xl bg-card px-3 py-1.5 text-left text-small leading-snug font-extrabold text-heading">
-          <Thing id={last.id} className="size-7 shrink-0" /><span className="min-w-0">{GAMES_STRINGS[locale].meadow.grew(last.name[locale])}</span>
+          <Thing id={last.id} className="size-7 shrink-0" /><span className="min-w-0">{GAMES_STRINGS[locale].meadow.grew(came.map((t) => t.name[locale]))}</span>
         </p>
       )}
     </Scene>
