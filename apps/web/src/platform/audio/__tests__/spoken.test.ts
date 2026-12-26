@@ -15,7 +15,7 @@ const RO: [shown: string, said: string][] = [
   // signs
   ['2 + 12 = 14.', 'doi plus doisprezece fac paisprezece.'], ['4 + 4 + 4', 'patru plus patru plus patru'], ['7 − 5 = 2', 'șapte minus cinci fac doi'], ['3 × 4 = 12', 'trei ori patru fac doisprezece'], ['30 : 5 = 6', 'treizeci împărțit la cinci fac șase'],
   ['Ce număr lipsește? 5 + ? = 18', 'Ce număr lipsește? cinci plus cât fac optsprezece?'], ['50%', 'cincizeci la sută'], ['3/24', 'trei din douăzeci și patru'], ['5 km', 'cinci kilometri'], ['vârsta 3–6', 'vârsta de la trei la șase'], ['2,5', 'doi virgulă cinci'],
-  ['Fă un combo x5: adună căpșuni.', 'Fă un combo de cinci: adună căpșuni.'],
+  ['Fă un combo ×5: adună căpșuni.', 'Fă un combo de cinci: adună căpșuni.'],
   // letters by themselves, and those that are not
   ['Ce literă este înainte de F?', 'Ce literă este înainte de ef?'], ['A: Ș. B: Â. C: Ț. D: O.', 'A: șe. be: â din a. ce: țe. de: O.'], ['S-a spart. O stea.', 'S-a spart. O stea.'],
   ['mare ȘI roșu', 'mare și roșu'], ['START', 'start'],

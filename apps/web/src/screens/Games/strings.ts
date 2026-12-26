@@ -242,7 +242,7 @@ const ro: GamesStrings = {
     powerUps: (n) => `Ai folosit ${roCount(n, 'putere specială', 'puteri speciale')}`,
     games: (n) => `Ai jucat ${roCount(n, 'joc', 'jocuri')}`,
     endless: (n) => `Ai jucat fără sfârșit în ${roCount(n, 'joc', 'jocuri')}`,
-    combo: (n) => `Cel mai mare combo al tău: x${n.toLocaleString('ro-RO')}`,
+    combo: (n) => `Cel mai mare combo al tău: ×${n.toLocaleString('ro-RO')}`,
     stickers: (n) => `Ai ${roCount(n, 'abțibild', 'abțibilduri')} în album`,
   }, labels: { locked: 'Spre bronz', fresh: 'Nou!', tiers: { bronze: 'Bronz', silver: 'Argint', gold: 'Aur', legendary: 'Legendar' } } },
   pop: {
@@ -443,7 +443,7 @@ const en: GamesStrings = {
     powerUps: (n) => `You used ${enCount(n, 'power-up', 'power-ups')}`,
     games: (n) => `You played ${enCount(n, 'game', 'games')}`,
     endless: (n) => `You played the endless mode of ${enCount(n, 'game', 'games')}`,
-    combo: (n) => `Your best combo: x${n.toLocaleString('en-GB')}`,
+    combo: (n) => `Your best combo: ×${n.toLocaleString('en-GB')}`,
     stickers: (n) => `You have ${enCount(n, 'sticker', 'stickers')} in the album`,
   }, labels: { locked: 'On to bronze', fresh: 'New!', tiers: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', legendary: 'Legendary' } } },
   pop: {

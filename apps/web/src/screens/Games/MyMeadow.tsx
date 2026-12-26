@@ -34,7 +34,8 @@ export function MyMeadow({ data, now, locale, still }: { data: GamificationData;
     <section id="poiana" aria-labelledby="meadow-title" data-my-meadow="" className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="meadow-title" tabIndex={-1} className="text-h2 font-black text-heading outline-none">{s.title}</h2>
       <div className="slab-border overflow-hidden rounded-2xl bg-card">
-        <Scene sky={skyAt(now)} growth={growth} still={still} className="h-56 sm:h-72 short:h-40">
+        {/* (how many stars it still takes stands under the picture: its sign in it was half behind a friend) */}
+        <Scene sky={skyAt(now)} growth={growth} still={still} className="h-56 sm:h-72 short:h-40 [&_[data-left]]:hidden">
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-1">
             {(company.length ? company : (['tup'] as const)).map((who, i) => <Buddy key={who} who={who} pose={i ? 'idle' : 'wave'} size={i ? 72 : 100} still={still} />)}
           </div>
