@@ -14,7 +14,7 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
+import { BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -115,6 +115,8 @@ export function BubblesGame(props: BubblesGameProps) {
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       let spoke = false;
+      // (what hangs lets go one by one and falls to the water: render/renderer.ts, `drop`)
+      const plop = events.reduce((first, e) => e.type === 'drop' ? Math.min(first, still ? 0.2 : 0.12 + Math.min(e.i, 18) * 0.024 + (2.5 + Math.sqrt(6.25 + 92 * Math.max(0, FIELD.h - 0.3 - e.y))) / 46) : first, 1);
       // a word or two beside the bar, the whole sentence for the screen reader
       const tell = (short: string, words: string, tone: 'gold' | 'danger' | 'info' | 'super') => { io.shout(short, tone); io.say(words, true); spoke = true; };
       for (const e of events) {
@@ -125,13 +127,13 @@ export function BubblesGame(props: BubblesGameProps) {
           case 'swap': sound.swap(); break;
           case 'burst':
             sound.pop(e.combo, e.popped);
-            if (e.dropped) sound.fall(e.dropped);
+            if (e.dropped) sound.fall(e.dropped, plop);
             if (e.flies) { sound.firefly(); tell(t.call.fly(e.flies), t.flyFree(e.flies), 'gold'); io.cheer(); }
             else if (e.dropped >= 4) { tell(t.call.drop(e.dropped), t.bigDrop(e.dropped), 'super'); io.cheer(); }
             else if (e.combo === 3 || e.combo === 5) io.cheer();
             break;
           case 'paint': if (e.first) sound.paint(); break;
-          case 'earned': sound.earned(); tell(t.call.earned, t.earned, 'gold'); io.cheer(); break;
+          case 'earned': sound.power(); tell(t.call.earned, t.earned, 'gold'); io.cheer(); break;
           case 'thanks': if (e.n) { sound.thanks(); tell(t.call.thanks, t.thanks, 'super'); io.cheer(); } break;
           case 'miss': if (e.left === 1) tell(t.call.rowSoon, t.rowSoon, 'danger'); break;
           case 'warn': sound.warn(); tell(t.call.sinkSoon, t.sinkSoon, 'danger'); break;

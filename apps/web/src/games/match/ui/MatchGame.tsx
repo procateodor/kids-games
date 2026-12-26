@@ -123,7 +123,7 @@ export function MatchGame(props: MatchGameProps) {
           case 'swap': sound.swap(); break;
           case 'nope': sound.nope(); break;
           case 'clear':
-            sound.pick(e.cascade);
+            sound.pick(e.cascade, e.count);
             if (e.cascade >= 2) { io.say(t.cascade(Math.min(MAX_MULT, e.cascade))); io.cheer(); }
             break;
           case 'made': { sound.made(); const words = t.made(e.special); io.shout(words, 'info'); io.say(words); break; }
@@ -146,13 +146,13 @@ export function MatchGame(props: MatchGameProps) {
           case 'moves': { sound.moveBack(); io.shout(t.movesBack(e.n), 'info'); break; }
           case 'low':
             io.say(t.movesLeft(e.left), true);
-            if (e.left <= 3) { sound.low(); io.shout(t.movesLeft(e.left), 'danger'); }
+            if (e.left <= 3) { sound.low(e.left); io.shout(t.movesLeft(e.left), 'danger'); }
             break;
           case 'hint': sound.hint(); break;
           case 'shuffle': sound.shuffle(); io.shout(t.shuffle, 'info'); io.say(t.shuffleSaid, true); break;
           case 'stage': {
             const kind = e.what === 'kind' && t.newKind(s.kinds - 1);
-            sound.made(); io.shout(kind || t.newLeaves, 'info'); io.say(kind || t.newLeavesSaid, true);
+            sound.stage(); io.shout(kind || t.newLeaves, 'info'); io.say(kind || t.newLeavesSaid, true);
             break;
           }
           case 'chance': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;

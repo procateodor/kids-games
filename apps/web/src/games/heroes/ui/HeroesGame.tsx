@@ -271,7 +271,7 @@ export function HeroesGame(props: HeroesGameProps) {
             // (a word about a moment stays beside the bar for a second and a half: a spark that fills meanwhile only chimes)
             if (!s.auto) { sound.ready(); if (s.step >= hold.current) io.shout(t.call.ready, 'info'); io.say(t.say.ready(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale], e.slot + 1), s.step >= hold.current); }
             break;
-          case 'special': if (e.weak) sound.weak(); else sound.special(); io.say(t.say.special(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale]), true); break;
+          case 'special': if (e.weak) sound.weak(); else sound.special(HEROES[e.hero].role); io.say(t.say.special(HERO_NAMES[e.hero][locale], SPECIAL_NAMES[e.hero][locale]), true); break;
           case 'mirror': io.shout(t.call.mirror, 'danger'); io.say(t.say.mirror(e.kind), true); break;
           // a Grump tells its move: the moment to catch (a boss, or an ordinary Grump once a stage)
           case 'tell': hold.current = s.step + HOLD; sound.tell(); io.shout(e.boss < 0 && e.great ? t.call.tellGreat : t.call.tell, 'danger'); io.say(t.say.tell(teller(e), e.great), true); break;
