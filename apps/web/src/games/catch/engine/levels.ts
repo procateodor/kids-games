@@ -97,7 +97,7 @@ export const LEVELS: readonly LevelDef[] = [
       goal: fruit(22), rules: { patterns: ['zigzag', 'zigzag', 'single'] } },
     { title: { ro: 'Alege!', en: 'Choose!' }, tip: { ro: 'Două cad deodată, departe una de alta. Cel auriu aduce mai multe puncte, dar celălalt îți ține șirul.', en: 'Two fall at once, far apart. The golden one brings more points, but the other keeps your streak.' },
       goal: { type: 'score', n: 600 }, clock: 45, par: 900, slips: 10, rules: { rotten: 0.1, golden: 0, patterns: ['pair', 'pair', 'single'] } },
-    { title: { ro: 'Timp încetinit', en: 'Slow Time' }, tip: { ro: 'Cadoul cu ceas încetinește totul o vreme.', en: 'The clock gift slows everything down for a while.' },
+    { title: { ro: 'Timp încetinit', en: 'Slow Time' }, tip: { ro: 'Cadoul cu melc încetinește totul o vreme.', en: 'The snail gift slows everything down for a while.' },
       goal: fruit(24), rules: { fall: 4.5, gap: 0.9, firstGift: 'slow', gifts: ['slow'], giftEvery: 9, patterns: ['single', 'row', 'zigzag'] } },
     { title: { ro: 'Iute ca vântul', en: 'Fast as the Wind' }, tip: { ro: 'Un fruct bun între două stricate: stai chiar sub el.', en: 'A good fruit between two rotten ones: stand right under it.' },
       goal: fruit(32), clock: 45, par: 1700, slips: 2, rules: { fall: 4.5, gap: 0.85, gifts: ['wide', 'shield', 'slow'], patterns: ['single', 'row', 'zigzag', 'trap'] } },

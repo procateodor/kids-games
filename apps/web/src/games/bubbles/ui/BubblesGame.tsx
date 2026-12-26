@@ -243,7 +243,7 @@ export function BubblesGame(props: BubblesGameProps) {
   const cfg = game.state()?.cfg;
   const shots: HudChip[] = hud.shots === null ? [] : [{
     id: 'shots',
-    icon: level ? <Circle aria-hidden className="fill-current" /> : <ArrowDownToLine aria-hidden />,
+    icon: level ? <Sign icon={Circle} of="moves" /> : <Sign icon={ArrowDownToLine} of="news" />,
     value: hud.shots,
     digits: 2,
     ariaLabel: `${hud.shots} ${level ? t.shots : t.misses}`,

@@ -45,11 +45,11 @@ const shell = SHELL_STRINGS;
 
 const RO_KIND: Record<Kind, string> = {
   mole: 'Cârtiță', helmet: 'Cârtiță cu oală', quick: 'Cârtiță grăbită', gold: 'Cârtiță de aur', sleepy: 'Cârtiță somnoroasă',
-  friend: 'Prieten', slow: 'Cadou: ceasul', sun: 'Cadou: floarea-soarelui', scare: 'Cadou: sperietoarea', feather: 'Cadou: pana cea mare',
+  friend: 'Prieten', slow: 'Cadou: melcul', sun: 'Cadou: floarea-soarelui', scare: 'Cadou: sperietoarea', feather: 'Cadou: pana cea mare',
 };
 const EN_KIND: Record<Kind, string> = {
   mole: 'Mole', helmet: 'Mole with a pot', quick: 'Quick mole', gold: 'Golden mole', sleepy: 'Sleepy mole',
-  friend: 'Friend', slow: 'Gift: the clock', sun: 'Gift: the sunflower', scare: 'Gift: the scarecrow', feather: 'Gift: the big feather',
+  friend: 'Friend', slow: 'Gift: the snail', sun: 'Gift: the sunflower', scare: 'Gift: the scarecrow', feather: 'Gift: the big feather',
 };
 const RO_NTH = ['', 'primul', 'al doilea', 'al treilea', 'al patrulea', 'al cincilea'];
 const EN_NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
