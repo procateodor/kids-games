@@ -68,10 +68,10 @@ async function main() {
   log.info({ payments: billing ? 'provider' : env.STRIPE_WEBHOOK_SECRET ? 'webhook-only' : 'off' }, 'billing.mode');
   const limits = createLimiters(pool, env.RATE_LIMIT_ENABLED);
   const auth = createAuth({ env, db, mailer, onPasswordReset: async (email) => { await limits.signInFailures?.delete(recipientHash(env.AUTH_SECRET, email)); } });
-  // The hash of the inline theme script of index.html, written to dist/csp.json by the web build (doc 21 §2.1).
+  // The hashes of the inline theme script and loading picture of index.html, written to dist/csp.json by the web build (doc 21 §2.1).
   const cspFile = join(env.WEB_ROOT, 'csp.json');
   if (!existsSync(cspFile) && env.APP_ENV !== 'local') throw new ConfigError(`WEB_ROOT: no csp.json (build the web app first)`);
-  const themeScriptHash = existsSync(cspFile) ? (JSON.parse(readFileSync(cspFile, 'utf8')) as { themeScriptHash: string }).themeScriptHash : 'sha256-local';
+  const { themeScriptHash, bootStyleHash } = existsSync(cspFile) ? JSON.parse(readFileSync(cspFile, 'utf8')) as { themeScriptHash: string; bootStyleHash?: string } : { themeScriptHash: 'sha256-local' } as { themeScriptHash: string; bootStyleHash?: string };
 
   const signer = await createSigner({ privateJwk: env.ENTITLEMENT_SIGNING_KEY, previous: env.ENTITLEMENT_PREVIOUS_KEYS });
   if (!env.ENTITLEMENT_SIGNING_KEY) log.warn({ kid: signer.kid }, 'entitlements.key_for_this_process');
@@ -81,7 +81,7 @@ async function main() {
   let started = false;
   let draining = false;
   const app = createApp({
-    config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, telemetry: telemetry.middleware,
+    config, db, log, limits, now: () => new Date(), jobs: queue, switches, themeScriptHash, bootStyleHash, telemetry: telemetry.middleware,
     authHandler: (req) => auth.handler(req), mailer, signer, content, billing, reporter,
     identity: withDevices(authIdentity(auth), db, env.APP_ENV === 'staging' || env.APP_ENV === 'production', () => new Date()),
     ready: createReadiness(pool, newestMigration(env.MIGRATIONS_DIR), { started: () => started, draining: () => draining, queue: () => queue.started() }),

@@ -50,6 +50,8 @@ export interface Deps {
   switches: Switches;
   ready: Readiness;
   themeScriptHash: string;
+  /** The style-src hash of the page's loading picture (apps/web/build/bootScreen.ts). */
+  bootStyleHash?: string;
   /** lib/otel.ts: a server span and the duration histogram per /api request; absent when telemetry is off. */
   telemetry?: MiddlewareHandler | null;
   /** The authentication library's handler (doc 17 §2), mounted at /api/auth/*; absent, no one can sign in. */
@@ -104,7 +106,7 @@ export function createApp(deps: Deps) {
   app.use(requestLog(deps.log, hops));                                    // 2  one line per /api request
   if (deps.telemetry) app.use('/api/*', deps.telemetry);                  // 2b spans and metrics (doc 21 §5.5)
   app.use(securityHeaders({                                               // 3  on every response, errors included
-    themeScriptHash: deps.themeScriptHash,
+    themeScriptHash: deps.themeScriptHash, bootStyleHash: deps.bootStyleHash,
     cspReportOnly: env.CSP_REPORT_ONLY,
     hstsMaxAge: env.APP_ENV === 'production' || env.APP_ENV === 'staging' ? 63_072_000 : 0,
   }));

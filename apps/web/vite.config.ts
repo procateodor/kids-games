@@ -6,6 +6,7 @@ import browserslist from 'browserslist';
 import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 import { themeInit } from './build/themeInit.ts';
+import { bootScreen } from './build/bootScreen.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
 import { ourBrowsers } from './build/ourBrowsers.ts';
 import { uiSourcesOf } from './build/uiSources.ts';
@@ -80,6 +81,7 @@ export default defineConfig({
       },
     },
     themeInit(fileURLToPath(new URL('./src/design/theme-init.js', import.meta.url))),
+    bootScreen(fileURLToPath(new URL('./src/design/boot.css', import.meta.url))),
     // Doc 11 §A.2: everything is precached (audio included) except the English voice; a new version waits for the
     // app to apply it on a shell screen (A.3), so a class never sees a reload in the middle of a level.
     VitePWA({
