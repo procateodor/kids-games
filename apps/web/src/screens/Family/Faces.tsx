@@ -53,7 +53,7 @@ export function FacePicker({ label, faces, onPick }: { label: string; faces: rea
     <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(min(4.5rem,100%),1fr))] gap-2">
       {faces.map((f) => (
         <button key={f} type="button" data-face={f} onClick={() => onPick(f)}
-          className="grid justify-items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border-strong bg-card px-1 pt-2 pb-1 text-caption font-extrabold text-foreground transition-[background-color,translate] duration-150 hover:bg-muted active:mb-0.5 active:translate-y-0.5 active:border-b-2">
+          className="grid justify-items-center gap-0.5 rounded-2xl border-2 slab-key bg-card px-1 pt-2 pb-1 text-caption font-extrabold text-foreground hover:bg-muted">
           <Character who={f} pose="idle" size={56} motion={false} shadow={false} className="pointer-events-none" />
           {NAMES[f]}
         </button>

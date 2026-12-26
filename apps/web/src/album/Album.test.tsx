@@ -56,6 +56,21 @@ describe('the album', () => {
     expect(screen.queryByRole('link', { name: 'Hai să-l iei' })).toBeNull();
   });
 
+  it('keeps the place under the stickers as high as the highest of the four needs, so a press moves nothing below (D-276)', () => {
+    const all = pageOf('sarpele');
+    set({ stickers: [all[0]!.id] });
+    show();
+    const room = () => document.querySelector('[data-asks]')!.previousElementSibling!;
+    const at = room().innerHTML;
+    expect(room()).toHaveAttribute('aria-hidden', 'true');
+    expect(room()).toHaveClass('invisible');
+    for (const s of all) {
+      expect(room().querySelector(`[data-ask="${s.ask.ro}"]`)).not.toBeNull();
+      fireEvent.click(document.querySelector(`[data-sticker="${s.id}"]`)!);
+      expect(room().innerHTML).toBe(at);
+    }
+  });
+
   it('says what its full pages bring the character, and nothing more once all of it came', () => {
     const page = (game: string) => pageOf(game).map((s) => s.id);
     set({ stickers: GAMES.slice(0, 4).flatMap((g) => page(g.id)) });

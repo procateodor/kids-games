@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/platform/settings/settingsStore';
-import type { ThemeSetting } from '@/platform/settings/theme';
+import { themeChosen, type ThemeSetting } from '@/platform/settings/theme';
 import { ChoiceGrid } from './ChoiceGrid';
 import type { IconName } from './icons/Icon';
 import { PillButton, PillGroup, type PillSize } from './Pill';
@@ -13,8 +13,9 @@ export function ThemeSwitch({ helper, variant = 'segmented', size, labelHidden }
   const { t } = useTranslation(['common', 'shell']);
   const theme = useSettings((s) => s.theme);
   const set = useSettings((s) => s.set);
-  if (variant === 'pill') return <ThemePill size={size} value={theme} onChange={(v) => set('theme', v)} label={t('shell:settings.theme')} name={(o) => t(`theme.${o}`)} />;
-  return <ChoiceGrid indicator={false} columns={1} showLabel={!labelHidden} helper={helper} label={t('shell:settings.theme')} value={theme} onChange={(v) => set('theme', v)}
+  const choose = (v: ThemeSetting) => { themeChosen(); set('theme', v); };
+  if (variant === 'pill') return <ThemePill size={size} value={theme} onChange={choose} label={t('shell:settings.theme')} name={(o) => t(`theme.${o}`)} />;
+  return <ChoiceGrid indicator={false} columns={1} showLabel={!labelHidden} helper={helper} label={t('shell:settings.theme')} value={theme} onChange={choose}
     options={OPTIONS.map((o) => ({ value: o, label: t(`theme.${o}`), icon: GLYPH[o] }))} />;
 }
 

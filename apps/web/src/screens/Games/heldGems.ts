@@ -6,4 +6,5 @@ import { create } from 'zustand';
  * Only what the counter shows waits; the gems are the child's from the first moment.
  */
 export const useHeldGems = create<{ held: number }>(() => ({ held: 0 }));
-export const holdGems = (held: number): void => useHeldGems.setState({ held });
+/** Holds back `gems` more, or lets go of so many (below nought): each chest lets go of its own, so one still in the air does not free the next one's. */
+export const holdGems = (gems: number): void => useHeldGems.setState((s) => ({ held: Math.max(0, s.held + gems) }));

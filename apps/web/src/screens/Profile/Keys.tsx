@@ -12,9 +12,9 @@ import { GAMES } from '@/games/registry';
 import type { ProfileStrings } from './strings';
 
 /** A key of the wardrobe: a square slab with the thing itself on it. */
-const KEY = 'relative grid aspect-square w-full cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2 [&_svg]:pointer-events-none';
-const REST = 'border-border-strong bg-card hover:bg-muted';
-const CHOSEN = 'border-blue-300 bg-info-soft';
+const KEY = 'relative grid aspect-square w-full cursor-pointer place-items-center rounded-2xl border-2 slab-key [&_svg]:pointer-events-none';
+const REST = 'bg-card hover:bg-muted';
+const CHOSEN = '[--rim:var(--color-blue-300)] bg-info-soft';
 /** The things of a drawer, as many to a row as there is room for. */
 export const SHELF = 'grid grid-cols-[repeat(auto-fill,minmax(min(4.5rem,100%),1fr))] gap-2 lg:grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] lg:gap-2.5';
 
@@ -90,7 +90,7 @@ export const LockedKey = memo(function LockedKey({ closet, drawer, piece, shown,
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" data-locked={piece.id} aria-label={`${name}. ${asks}. ${s.have(way)}`} title={name} className={cn(KEY, 'border-dashed border-border-strong bg-muted hover:bg-track')}>
+        <button type="button" data-locked={piece.id} aria-label={`${name}. ${asks}. ${s.have(way)}`} title={name} className={cn(KEY, 'border-dashed bg-muted hover:bg-track')}>
           <closet.PieceArt drawer={drawer} id={piece.id} look={shown} className="mb-2 size-[72%]" />
           <span aria-hidden className="absolute inset-x-0 -bottom-2 mx-auto flex w-max items-center gap-0.5 rounded-full bg-card px-1.5 py-0.5 text-[0.75rem] leading-none font-black text-heading shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3.5">
             {from ? <GameIcon id={from.id} /> : pages ? null : <Lock className="stroke-[3] text-muted-foreground" />}{of}{sign}
@@ -119,7 +119,7 @@ export const GemKey = memo(function GemKey({ closet, drawer, piece, shown, local
   const name = piece.name[locale];
   return (
     <button type="button" aria-pressed={on} data-gems={piece.id} aria-label={`${name}. ${price}`} title={name} onClick={(e) => onTry(pieceKey(drawer, piece.id), e.detail === 0)}
-      className={cn(KEY, 'border-dashed', on ? 'border-purple-500 bg-super-soft' : 'border-border-strong bg-muted hover:bg-track')}>
+      className={cn(KEY, 'border-dashed', on ? '[--rim:var(--color-purple-500)] bg-super-soft' : 'bg-muted hover:bg-track')}>
       <closet.PieceArt drawer={drawer} id={piece.id} look={shown} className={cn('mb-2', drawer === 'scene' ? 'size-[74%] rounded-xl' : 'size-[72%]')} />
       <span aria-hidden className="absolute inset-x-0 -bottom-2 mx-auto flex w-max items-center gap-0.5 rounded-full bg-card px-1.5 py-0.5 text-[0.75rem] leading-none font-black text-heading tabular-nums shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3.5">
         <GemIcon />{piece.need && 'gems' in piece.need && piece.need.gems}
