@@ -41,4 +41,14 @@ describe('the far half, turned round', () => {
     near.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 20, clientY: 410 }));
     expect(heard).toEqual([[50, 30], [20, 410]]);
   });
+  it('who listens before it does (app/press.ts) hears the finger and the key in one measure: on the key', () => {
+    const { half, key } = far();
+    const on: boolean[] = [];
+    const early = (e: Event) => { const [b, { clientX, clientY }] = [key.getBoundingClientRect(), e as MouseEvent]; on.push(clientX >= b.left && clientX <= b.right && clientY >= b.top && clientY <= b.bottom); };
+    for (const type of ['pointerdown', 'pointermove']) window.addEventListener(type, early, true);
+    stop = turnBack(half);
+    for (const type of ['pointerdown', 'pointermove']) { key.addEventListener(type, early); key.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 345, clientY: 262 })); }
+    for (const type of ['pointerdown', 'pointermove']) window.removeEventListener(type, early, true);
+    expect(on).toEqual([true, true, true, true]);
+  });
 });

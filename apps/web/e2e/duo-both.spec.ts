@@ -179,6 +179,23 @@ test('palms, ten fingers, a tablet turned twice, the app away and back: nobody p
   await context.close();
 });
 
+test('a small finger that slides as it presses still presses, on both sides of a tablet that lies between two', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL, 768, 1024);
+  await sitDown(page, 'face', 'turn=60', 'sarpele');
+  await bothReady(page, hands);
+  for (const side of ['left', 'right'] as const) {
+    const key = page.locator(`[data-half="${side}"] [data-sound-key]`);
+    const was = await key.getAttribute('aria-label');
+    const [x, y] = await spot(page, side, '[data-sound-key]');
+    await hands.land({ 1: [x - 10, y] });
+    await hands.slide({ 1: [x + 10, y] });
+    await expect(key, side).toHaveAttribute('data-pressed', 'true');
+    await hands.lift();
+    await expect(key, side).not.toHaveAttribute('aria-label', was!);
+  }
+  await context.close();
+});
+
 for (const game of ['sarpele', 'goana']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
     const { context, page, hands } = await tablet(browser, baseURL, width, height);

@@ -21,9 +21,10 @@ export function turnBack(half: HTMLElement): () => void {
   const box = () => measure.call(half);
   const mine = (at: EventTarget | null): at is Node => at instanceof Node && half.contains(at);
   const seen = new WeakSet<Event>();
+  // (a key's or a controller's click is at no place)
+  const turns = (e: Event | undefined): e is MouseEvent => e instanceof MouseEvent && mine(e.target) && (EVENTS as readonly string[]).includes(e.type) && !(e.type === 'click' && !e.detail);
   const turn = (e: Event) => {
-    // (a key's or a controller's click is at no place)
-    if (!(e instanceof MouseEvent) || !mine(e.target) || (e.type === 'click' && !e.detail)) return;
+    if (!turns(e)) return;
     put(e);
     // the places a finger went through between two frames are events of their own, which nobody is sent
     for (const name of ['getCoalescedEvents', 'getPredictedEvents'] as const) {
@@ -47,6 +48,10 @@ export function turnBack(half: HTMLElement): () => void {
   function turned(this: Element): DOMRect {
     const r = measure.call(this);
     if (this === half || !half.contains(this)) return r;
+    // whoever listens to the window since before the half was turned (app/press.ts) hears a finger where it truly is:
+    // the key it is on is told of in the same measure, until the event has been turned
+    const now = window.event;
+    if (turns(now) && !seen.has(now)) return r;
     const [x, y] = across(box(), r.right, r.bottom);
     return new DOMRect(x, y, r.width, r.height);
   }
