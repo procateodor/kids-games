@@ -12,7 +12,7 @@ import type { GameProps } from '../../kit/types';
 import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
-import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
+import { ARRIVE_STEPS, COMBO_STEP, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, passBy, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
 import { LEVELS, levelById, planSpots } from '../engine/levels';
 import { goalProgress, outcomeOf, shownProgress } from '../engine/scoring';
 import { STAGE, type Dirt, type Fluff, type GameEvent, type GameState, type Tool } from '../engine/types';
@@ -216,6 +216,16 @@ export function CareGame(props: CareGameProps) {
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const mine = fingers.current.move(e) !== null;
+    // a quick wipe has been in more places since the last picture than the one it is in now
+    const s = game.state();
+    const r = renderer.current;
+    if (mine && s && r) {
+      const box = e.currentTarget.getBoundingClientRect();
+      for (const q of e.nativeEvent.getCoalescedEvents?.() ?? []) {
+        const h = r.hit(q.clientX - box.left, q.clientY - box.top, s);
+        if (h.kind === 'board') passBy(s, h.x, h.y);
+      }
+    }
     if (mine || (e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current))) aim(e, false, mine);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {

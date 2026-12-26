@@ -114,7 +114,7 @@
   .tile:hover .shine { opacity: var(--_lit); }
 }
 /* Pressed, the tile sinks onto its edge: it moves down by its depth and the clip hides what would pass its old bottom. */
-.tile:active { translate: 0 var(--edge-lg); box-shadow: none; clip-path: inset(0 round var(--r-xl)); transition-duration: var(--dur-press); }
+.tile:is(:active, [data-pressed='true']) { translate: 0 var(--edge-lg); box-shadow: none; clip-path: inset(0 round var(--r-xl)); transition-duration: var(--dur-press); }
 
 /* 200 % zoom and the narrowest screens (under 300 px): one column on the plate, the play button under the rows, so
    the words keep the whole width instead of being clipped beside the button. */
