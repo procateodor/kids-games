@@ -2,11 +2,13 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { loadVoiceScript } from '@/platform/audio/voice';
+import { forgetTold } from '@/games/kit/again';
 import { forgetPresses } from '@/games/kit/strayPress';
 
+// (a loss is told in other words the next time: whether a later test met them hung on how soon their file had come)
 // (a press made on one test's own clock can lie ahead of the real one the next test runs by, which then came upon it: a
 // panel took the first click for the end of a burst and dropped it, now and then)
-afterEach(() => { cleanup(); localStorage.clear(); forgetPresses(); });
+afterEach(() => { cleanup(); localStorage.clear(); forgetPresses(); forgetTold(); });
 
 // The voice scripts are dynamic imports in the app (platform/audio/voice.ts); tests read captions synchronously.
 await loadVoiceScript('ro');

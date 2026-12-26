@@ -9,6 +9,8 @@ const load: Record<Locale, () => Promise<{ AGAIN: Tellings }>> = { ro: () => imp
 const known: Partial<Record<Locale, Tellings>> = {};
 /** How many times each has been told, in this visit. */
 const told = new Map<string, number>();
+/** Begins again at the games' own words (tests). */
+export const forgetTold = (): void => told.clear();
 
 /** Asks for the other tellings, once a language. */
 export const askAgain = (locale: Locale): Promise<void> =>
