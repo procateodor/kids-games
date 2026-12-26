@@ -23,6 +23,7 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
   const played = useHub((h) => h.played);
   const { days, worn } = useMedalStore();
   const voice = useSpeech(locale);
+  const [now] = useState(() => Date.now());
   // it comes round once as it opens, then at each press
   const [turns, setTurns] = useState(0);
   useEffect(() => { if (open) setTurns((n) => n + 1); }, [open]);
@@ -48,7 +49,7 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
               <DialogHeader>
                 <DialogTitle>{name}</DialogTitle>
                 <DialogDescription className="text-foreground">
-                  {m.made ? <><b className="inline-block font-extrabold text-heading first-letter:uppercase">{w.made[m.made]}</b>{` · ${did}`}{day && ` · ${dayText(day, Date.now(), locale)}`}</> : ask}
+                  {m.made ? <><b className="inline-block font-extrabold text-heading first-letter:uppercase">{w.made[m.made]}</b>{` · ${did}`}{day && ` · ${dayText(day, now, locale)}`}</> : ask}
                 </DialogDescription>
               </DialogHeader>
               <ul aria-label={w.steps} className="grid auto-cols-[minmax(0,2.75rem)] grid-flow-col items-center justify-center gap-2 sm:gap-3">
