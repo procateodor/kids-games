@@ -43,7 +43,7 @@ export function MyMeadow({ data, now, locale, still }: { data: GamificationData;
           <p className="text-small font-bold text-muted-foreground">{s.lead}</p>
           <div className="grid gap-2">
             <p className="text-body leading-snug font-extrabold text-heading">{line}</p>
-            {next && <span aria-hidden><GoalBar size="sm" tone="green" value={stars - next.from} max={next.thing.stars - next.from} label={line} end={<Thing id={next.thing.id} className="size-9 shrink-0" />} /></span>}
+            {next && <span aria-hidden><GoalBar size="sm" tone="green" value={stars - next.from} max={next.thing.stars - next.from} label={line} end={<Thing id={next.thing.id} className="relative -ml-1.5 size-9 shrink-0" />} /></span>}
           </div>
           {growth.have.length > 0 && (
             <ul aria-label={s.here} className="flex flex-wrap gap-2">
