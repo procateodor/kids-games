@@ -1,5 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
+import { ALL_POWERS } from './types';
 import type { Body, Burr, GameConfig, GameState, Point, PowerKind, Rock, RocketEvent } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -59,10 +60,14 @@ export const SOFT_LANDING = 3;
 /** On the grass the rocket loses this share of its sideways speed every step. */
 const GRASS_GRIP = 0.9;
 
-export const POINTS = { firefly: 10, ring: 25, metre: 1, land: 50, soft: 50 } as const;
+export const POINTS = { firefly: 10, ring: 25, bloom: 20, star: 30, metre: 1, land: 50, soft: 50 } as const;
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
-export const POWER_MS: Record<PowerKind, number> = { shield: 15000, magnet: 9000, double: 9000 };
+export const POWER_MS: Record<PowerKind, number> = { shield: 15000, magnet: 9000, double: 9000, lantern: 11000 };
+/** The lantern's light reaches so far; the buds come up every so many cells beside the clear way, this far from it (so it takes leaning over to them), as far along as it will last. */
+export const LANTERN = { reach: 2.1, every: 2.4, off: [1.75, 2.6], ahead: 24 } as const;
+/** The falling stars of a long flight: how many, how far apart in time, after how many cells the first and each next fall begins, and how they fall. */
+export const STARFALL = { stars: 12, everyMs: 750, first: 55, every: 160, vx: -0.45, vy: 1.7 } as const;
 export const MAGNET_RADIUS = 3;
 /** A firefly is caught within this of the rocket's middle: more than the drawings touch, on purpose. */
 export const CATCH = 0.85;
@@ -80,7 +85,8 @@ export function createGame(cfg: GameConfig): GameState {
     rng: cfg.seed | 0, tick: 0, timeMs: 0,
     x: START_X, y, vx: 0, vy: 0, tilt: 0, w: 0, left: false, right: false,
     far: START_X, grounded: true,
-    rocks: [], burrs: [], winds: [], items: [], rings: [], pad: null,
+    rocks: [], burrs: [], winds: [], items: [], rings: [], blooms: [], pad: null,
+    nextStarsAt: cfg.mode === 'endless' ? STARFALL.first : Infinity, starsLeft: 0, nextStarMs: 0, starDice: { rng: (cfg.seed ^ 0x57a2) | 0 },
     guide: [{ x: 0, y }, { x: START_X, y }],
     nextId: 1,
     nextGateX: FIRST_GATE, prevGate: { x: START_X, y: WORLD_H - 3.5 }, spawnDone: false,
@@ -88,8 +94,8 @@ export function createGame(cfg: GameConfig): GameState {
     score: 0, fireflies: 0, ringsDone: 0, metres: 0,
     bumps: 0, bumpAtMs: -1e9, hurt: 0, softLanding: false, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
-    power: { shield: 0, magnet: 0, double: 0 },
-    powerFrom: { shield: 0, magnet: 0, double: 0 },
+    power: { shield: 0, magnet: 0, double: 0, lantern: 0 },
+    powerFrom: { shield: 0, magnet: 0, double: 0, lantern: 0 },
     safeUntilMs: 0, clearByMs: 0, spare: 0,
   };
   // the first gates stand before the first step, so the course shows behind the start panel
@@ -376,6 +382,56 @@ function knock(s: GameState, ev: RocketEvent[], speed: number) {
   ev.push({ type: 'bump', x: s.x, y: s.y, speed });
 }
 
+/** Buds come up beside the clear way ahead, now over it and now under it, wherever there is open air. */
+function plant(s: GameState) {
+  const end = Math.min(s.x + LANTERN.ahead, s.guide[s.guide.length - 1]!.x, s.pad ? s.pad.x - 5 : Infinity);
+  let side = s.y > WORLD_H / 2 ? -1 : 1;
+  let k = 0;
+  const open = (x: number, y: number) => y > 0.8 && y < WORLD_H - 0.8 && !s.rocks.some((r) => x > r.x0 - 0.6 && x < r.x1 + 0.6 && y > r.y0 - 0.6 && y < r.y1 + 0.6);
+  for (let x = s.x + 3; x < end; x += LANTERN.every, k++) {
+    const off = LANTERN.off[k % 2]!;
+    const way = guideY(s, x);
+    const at = [side, -side].map((d) => way + d * off).find((y) => open(x, y));
+    side = -side;
+    if (at !== undefined) s.blooms.push({ id: s.nextId++, x, y: at, bornMs: s.timeMs, openMs: 0 });
+  }
+}
+
+/** The lantern: every bud and every burr in its light opens. */
+function shine(s: GameState, ev: RocketEvent[]) {
+  while (s.blooms.length && s.blooms[0]!.x < s.far - KEEP_BEHIND) s.blooms.shift();
+  if (!powerOn(s, 'lantern')) return;
+  const opens = (x: number, y: number) => {
+    const multiplier = chain(s);
+    const points = POINTS.bloom * multiplier * (powerOn(s, 'double') ? 2 : 1);
+    s.score += points;
+    ev.push({ type: 'bloom', x, y, points, multiplier });
+  };
+  for (const b of s.blooms) if (!b.openMs && Math.hypot(b.x - s.x, b.y - s.y) < LANTERN.reach) { b.openMs = s.timeMs; opens(b.x, b.y); }
+  for (let i = s.burrs.length - 1; i >= 0; i--) {
+    const b = s.burrs[i]!;
+    const y = burrY(b, s.timeMs);
+    if (Math.hypot(b.x - s.x, y - s.y) >= LANTERN.reach) continue;
+    s.burrs.splice(i, 1);
+    s.blooms.push({ id: b.id, x: b.x, y, bornMs: 0, openMs: s.timeMs });
+    opens(b.x, y);
+  }
+}
+
+/** Stars that fall across the sky ahead of him, one after another; one not caught is just a star that fell. */
+function starfall(s: GameState, ev: RocketEvent[]) {
+  if (s.far - START_X >= s.nextStarsAt) {
+    s.nextStarsAt = s.far - START_X + STARFALL.every;
+    s.starsLeft = STARFALL.stars;
+    s.nextStarMs = s.timeMs;
+    ev.push({ type: 'starfall' });
+  }
+  if (!s.starsLeft || s.timeMs < s.nextStarMs) return;
+  s.starsLeft--;
+  s.nextStarMs = s.timeMs + STARFALL.everyMs;
+  s.items.push({ id: s.nextId++, kind: 'star', x: s.x + 2 + rand(s.starDice) * 6, y: -0.4, bornMs: s.timeMs });
+}
+
 /** One step of the simulation. Returns what happened, for the picture and the sound. */
 export function tick(s: GameState): RocketEvent[] {
   const ev: RocketEvent[] = [];
@@ -385,8 +441,8 @@ export function tick(s: GameState): RocketEvent[] {
   s.timeMs += STEP_MS;
 
   // power-ups that ran out, and a combo that did
-  for (const p of ['shield', 'magnet', 'double'] as const) {
-    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
+  for (const p of ALL_POWERS) {
+    if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; if (p === 'lantern') s.blooms = s.blooms.filter((b) => b.openMs); ev.push({ type: 'powerEnd', power: p }); }
   }
   if (s.combo && s.timeMs > s.comboUntilMs) { s.combo = 0; ev.push({ type: 'comboEnd' }); }
 
@@ -451,16 +507,20 @@ export function tick(s: GameState): RocketEvent[] {
   if (s.rings.length && s.rings[0]!.x < behind) s.rings = s.rings.filter((r) => r.x >= behind);
   while (s.guide.length > 2 && s.guide[1]!.x < behind) s.guide.shift();
 
+  starfall(s, ev);
+  shine(s, ev);
+
   // gather
   const double = powerOn(s, 'double') ? 2 : 1;
   const magnet = powerOn(s, 'magnet');
   for (let i = s.items.length - 1; i >= 0; i--) {
     const it = s.items[i]!;
-    if (it.x < behind) { s.items.splice(i, 1); continue; }
+    if (it.kind === 'star') { it.x += STARFALL.vx * DT; it.y += STARFALL.vy * DT; }
+    if (it.x < behind || it.y > WORLD_H) { s.items.splice(i, 1); continue; }
     const mx = s.x - it.x;
     const my = s.y - it.y;
     let d = Math.hypot(mx, my);
-    if (magnet && it.kind === 'firefly' && d < MAGNET_RADIUS && d > 0.01) {
+    if (magnet && it.kind !== 'power' && d < MAGNET_RADIUS && d > 0.01) {
       const pull = Math.min(d, 9 * DT);
       it.x += (mx / d) * pull;
       it.y += (my / d) * pull;
@@ -473,10 +533,17 @@ export function tick(s: GameState): RocketEvent[] {
       s.power[p] = s.timeMs + POWER_MS[p];
       s.powerFrom[p] = s.timeMs;
       s.powerUpsUsed++;
+      if (p === 'lantern') plant(s);
       ev.push({ type: 'power', power: p, x: it.x, y: it.y });
       continue;
     }
     const multiplier = chain(s);
+    if (it.kind === 'star') {
+      const points = POINTS.star * multiplier * double;
+      s.score += points;
+      ev.push({ type: 'star', x: it.x, y: it.y, points, multiplier });
+      continue;
+    }
     const points = POINTS.firefly * multiplier * double;
     s.score += points;
     s.fireflies++;

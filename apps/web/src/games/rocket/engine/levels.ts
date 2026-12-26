@@ -84,8 +84,8 @@ export const LEVELS: readonly LevelDef[] = [
       goal: { kind: 'pad', cells: 80 }, course: { gap: 9, open: 4.2, shapes: ['floor', 'float', 'both'], fireflies: 2.5, wind: 0.6 }, par: 15 },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare licurici valorează dublu.', en: 'With ×2 every firefly counts twice.' },
       goal: { kind: 'score', score: 1800 }, course: { gap: 8.5, open: 4, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.3, burrs: 0.5, wind: 0.25 }, powers: ['double'], every: 35, par: 62 },
-    { title: { ro: 'Furtuna de scaieți', en: 'Burr Storm' },
-      goal: { kind: 'pad', cells: 100 }, course: { gap: 8.5, open: 3.8, shapes: ['both', 'float'], fireflies: 2.5, burrs: 1.5, movers: 0.5 }, powers: ['shield'], every: 45, par: 17 },
+    { title: { ro: 'Furtuna de scaieți', en: 'Burr Storm' }, tip: { ro: 'La lumina felinarului scaieții nu mai înțeapă: ei și bobocii se deschid în flori. Du-te spre ei!', en: 'In the lantern’s light burrs do not sting: they and the buds open into flowers. Fly over to them!' },
+      goal: { kind: 'pad', cells: 100 }, course: { gap: 8.5, open: 3.8, shapes: ['both', 'float'], fireflies: 2.5, burrs: 1.5, movers: 0.5 }, powers: ['lantern'], every: 45, par: 17 },
     { title: { ro: 'Cercuri în vânt', en: 'Rings in the Wind' },
       goal: { kind: 'rings', count: 12 }, course: { gap: 8.5, open: 3.8, shapes: ['both', 'float'], fireflies: 2, rings: 0.9, wind: 0.5 }, par: 20 },
     { title: { ro: 'Printre stânci', en: 'Between the Rocks' },
@@ -95,7 +95,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
       goal: { kind: 'score', score: 1000 }, time: 85, course: { gap: 8, open: 3.6, shapes: ['both', 'float'], fireflies: 3.4, rings: 0.4, burrs: 0.6, movers: 0.4, wind: 0.2 }, powers: ['double', 'magnet'], every: 30, par: 60 },
     { title: { ro: 'Până la lună', en: 'To the Moon' },
-      goal: { kind: 'pad', cells: 160 }, course: { gap: 8, open: 3.4, shapes: ['both', 'both', 'float'], fireflies: 2.8, rings: 0.35, burrs: 1, movers: 0.5, wind: 0.3 }, powers: ['shield', 'magnet', 'double'], every: 50, par: 36 },
+      goal: { kind: 'pad', cells: 160 }, course: { gap: 8, open: 3.4, shapes: ['both', 'both', 'float'], fireflies: 2.8, rings: 0.35, burrs: 1, movers: 0.5, wind: 0.3 }, powers: ['shield', 'magnet', 'double', 'lantern'], every: 50, par: 36 },
   ]),
 ];
 

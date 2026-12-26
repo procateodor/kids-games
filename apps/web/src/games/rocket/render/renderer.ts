@@ -3,10 +3,11 @@ import { clamp, clamp01, easeOutBack, easeOutCubic, noise, TAU } from '../../kit
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
-import { BURR_R, RING_R, ROCKET_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
+import { BURR_R, LANTERN, RING_R, ROCKET_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
 import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
+import { drawBloom, drawFalling, drawLantern, drawLight, lanternSign } from './lantern';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
 import { Swarm } from './swarm';
 import { drawPhew } from '../../kit/phew';
@@ -311,6 +312,14 @@ export class RocketRenderer {
           this.swarm.join(e.x, e.y, now);
           this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
+        case 'bloom':
+          this.burst(e.x, e.y, pal.firefly, 8, 2.6, 0.08);
+          this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
+          break;
+        case 'star':
+          this.burst(e.x, e.y, pal.firefly, 12, 3.4, 0.1);
+          this.popup(s.y, e.points, pal.goldShade, now, true);
+          break;
         case 'ring':
           this.ringAt = now;
           this.burst(e.x, e.y, pal.ring, 14, 4, 0.1);
@@ -447,6 +456,24 @@ export class RocketRenderer {
     // rings (their far halves), what floats, the burrs, the rocket, then the rings' near halves over it
     for (const ring of s.rings) this.drawRing(ring, false);
     this.trail.note(s.tick, s.items);
+    if (live && powerOn(s, 'lantern')) {
+      const left = powerLeft(s, 'lantern');
+      ctx.save();
+      ctx.translate(this.sx(rx), this.sy(ry));
+      drawLight(ctx, pal, LANTERN.reach * cell, this.reducedMotion ? 1 : clamp01((s.timeMs - s.powerFrom.lantern) / 300) * (1 + Math.sin(now / 330) * 0.02), left < 0.15 ? 0.4 + left * 4 : 1);
+      ctx.restore();
+    }
+    for (const b of s.blooms) {
+      const x = this.sx(b.x);
+      if (x < this.x0 - cell || x > this.x1 + cell) continue;
+      const still = this.reducedMotion;
+      const up = still ? 1 : clamp01((s.timeMs - b.bornMs) / 350);
+      ctx.save();
+      ctx.translate(x, this.sy(b.y) + bob(now, b.id, still) * cell * 0.04);
+      ctx.rotate(sway(now, b.id, still));
+      drawBloom(ctx, pal, BURR_R * cell * (b.openMs ? 1 : 0.95 * easeOutBack(up)), b.openMs ? (still ? 1 : Math.max(0.06, easeOutBack(clamp01((s.timeMs - b.openMs) / 380)))) : 0, b.id);
+      ctx.restore();
+    }
     for (const it of s.items) this.drawItem(it, now);
     for (const b of s.burrs) this.drawBurr(b, burrY(b, s.timeMs - back * 1000), rx, ry, now, s.crashId === b.id && s.status === 'lost');
     this.drawRocket(s, rx, ry, tilt, now, dt);
@@ -894,7 +921,9 @@ export class RocketRenderer {
     ctx.translate(x, this.sy(this.trail.y(it, this.share)) + bob(now, it.id, still) * cell * 0.04);
     if (it.kind === 'power') {
       ctx.rotate(sway(now, it.id, still) * 1.3);
-      this.sprites.drawToken(ctx, 0, 0, cell * 0.36, it.power!, pal.power[it.power!], pal.white);
+      this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'lantern' ? 0.4 : 0.36), it.power === 'lantern' ? lanternSign : it.power!, pal.power[it.power!], pal.white);
+    } else if (it.kind === 'star') {
+      drawFalling(ctx, pal, cell * 0.34, still ? 0 : now / 700 + it.id);
     } else {
       ctx.rotate(sway(now, it.id, still));
       drawGatherable(ctx, this.sprites, 'firefly', 'plain', 0, 0, cell * 0.26, now, it.id, still);
@@ -939,6 +968,7 @@ export class RocketRenderer {
     const safe = live && s.timeMs < s.safeUntilMs;
     const px = this.sx(rx);
     const py = this.sy(ry);
+    if (live && powerOn(s, 'lantern')) { ctx.save(); ctx.translate(px, py); drawLantern(ctx, pal, cell, still ? 0 : clamp(s.vx * 0.12, -0.5, 0.5) + Math.sin(now / 260) * 0.08); ctx.restore(); }
     ctx.save();
     ctx.translate(px, py);
     // (while it cannot be lost after a rescue it is see-through, coming and going softly)
