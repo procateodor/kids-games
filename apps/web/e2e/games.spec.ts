@@ -182,11 +182,11 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
   await expect(page).toHaveURL(/\/jocuri\/misiuni\/?$/);
   await expect(page.getByRole('heading', { name: 'Misiuni', level: 1 })).toBeVisible();
   // what is already won has its own home, one key away
-  await expect(page.getByRole('heading', { name: 'Realizări', level: 2 })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Colecția și realizările tale' }).click();
-  await expect(page).toHaveURL(/\/jocuri\/profil\/#colectia$/);
-  await expect(page.getByRole('heading', { name: 'Colecția ta', level: 2 })).toBeFocused();
-  await expect(page.getByRole('heading', { name: 'Realizări', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Medaliile tale', level: 2 })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Medaliile și colecția ta' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/profil\/#medalii$/);
+  await expect(page.getByRole('heading', { name: 'Medaliile tale', level: 2 })).toBeFocused();
+  await expect(page.locator('[data-shelf] [data-medal-place]')).toHaveCount(36);
 });
 
 test('the album: a place says what it asks and leads to the run; the game’s page has its four, and the way back to the album', async ({ page }) => {

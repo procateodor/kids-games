@@ -10,6 +10,7 @@ import { Bar } from '@/screens/Landing/Landing';
 import { SidePanel, StatsRow, type GamesPage } from './Side';
 import { GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
 import { MyFace, useThingsToSee } from '@/avatar/MyFace';
+import { MedalNews } from '@/medals/News';
 import { PROFILE_STRINGS } from '@/screens/Profile/strings';
 import { useToasts } from '@/ui/toastStore';
 import { GAMES_STRINGS } from './strings';
@@ -26,6 +27,8 @@ interface FrameProps {
   still: boolean;
   /** A page's own card at the top of the right-hand panel (a game's endless mode). */
   asideTop?: ReactNode;
+  /** The page tells the medals just won in a way of its own (the goodbye card). */
+  tellsMedals?: boolean;
   children: ReactNode;
 }
 
@@ -56,7 +59,7 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
  * the quests; on a phone and a tablet the same tabs sit at the bottom), the page, and the right-hand panel: the four
  * counters (on a phone a flat band under the bar that scrolls away with the page, D-153: only a page's own header pins there), the page's own card if it has one, and short cards for the other tabs.
  */
-export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, children }: FrameProps) {
+export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, tellsMedals, children }: FrameProps) {
   const { t } = useTranslation('shell');
   // the page rises as one comes to it; back on it with the browser's own key it is where it was left, and played its
   // whole entrance again over a page the child had just seen (D-276). (The first page of a visit counts as „back” too: it has no key.)
@@ -88,6 +91,7 @@ export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, 
         <FootSlot fresh={fresh} />
       </div>
       <TabBar page={page} data={data} now={now} locale={locale} still={still} />
+      <MedalNews data={data} locale={locale} still={still} quiet={tellsMedals} />
     </div>
   );
 }

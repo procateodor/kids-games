@@ -11,6 +11,7 @@ import { useSettings } from '@/platform/settings/settingsStore';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
 import { ACHIEVEMENTS, dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
+import { noMedals, useMedalStore } from '@/medals/store';
 import { FROM_PAGE, leftFor } from './left';
 import { Play } from './Play';
 
@@ -57,24 +58,24 @@ describe('a sticker won', () => {
   });
 });
 
-describe('an achievement', () => {
+describe('a medal that grew', () => {
   const run = (n: number) => act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, xp: { total: 500, byDay: { '2026-01-01': 500 } }, stats: { ...s.data.stats, runs: n, wins: n } } })));
 
-  it('is named on the card of the level won, before the game’s own news; what no card names waits for the page of games', async () => {
-    const { lastWonThere, forgetPassed } = await import('@/screens/Games/passed');
-    forgetPassed();
+  it('is named on the card of the level won, before the game’s own news, and waits, untold, for the page after the run', () => {
+    act(() => useMedalStore.setState(noMedals()));
     run(1);
-    const Card = (p: GameProps) => <><Stub {...p} /><p data-feat-key="">{(use(RivalPassed) as { key?: string } | null)?.key}</p></>;
+    const Card = (p: GameProps) => <><Stub {...p} /><p data-news-key="">{(use(RivalPassed) as { key?: string } | null)?.key}</p></>;
     open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Card });
     press('win');
-    const { achievements } = useGamificationStore.getState().data;
-    const ids = Object.keys(achievements).filter((id) => achievements[id as keyof typeof achievements]);
-    expect(ids.length).toBeGreaterThan(0);
-    expect(document.querySelector('[data-feat]')).toHaveTextContent(/^Realizare nouă: \p{L}/u);
-    expect(document.querySelector('[data-feat-key]')).toHaveTextContent('won');
-    const named = document.querySelector('[data-feat]')!.getAttribute('data-feat');
-    expect(lastWonThere()).not.toContain(named);
-    forgetPassed();
+    expect(document.querySelector('[data-medal-won]')).toHaveTextContent('Medalie nouă: Șarpele, din frunze');
+    expect(document.querySelector('[data-news-key]')).toHaveTextContent('won');
+    expect(document.querySelector('[data-band]')).toHaveTextContent('3 medalii noi');
+    const { days, told } = useMedalStore.getState();
+    expect(days).toMatchObject({ sarpele: [dayKey(Date.now())], levels: [dayKey(Date.now())] });
+    expect(told).toEqual({});
+    // (a run that changes no medal says nothing of one)
+    press('win');
+    expect(document.querySelector('[data-medal-won]')).toBeNull();
   });
 });
 
@@ -282,7 +283,7 @@ describe('a rival passed, on the result', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it.each([[90, /^Ai trecut de .+!$/], [0, /^$/]])('with %i XP from before today: a child who has met the league is told, one on the first day of all is not', (total, line) => {
-    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} }, achievements: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.tiers.length])) } }));
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} }, /* (its medal begun: one that grows takes the line) */ games: { sarpele: { levels: {}, endlessBest: { calm: 5 } } }, achievements: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.tiers.length])) } }));
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
     expect(document.querySelector('[data-rival]')!.textContent).toMatch(line);

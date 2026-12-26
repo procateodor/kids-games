@@ -24,6 +24,13 @@ describe('GoalBar', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '20');
   });
 
+  it('writes both of its numbers with their thousands apart (D-268)', () => {
+    render(<GoalBar value={7161} max={20000} label="Gustări" />);
+    const bar = screen.getByRole('progressbar', { name: 'Gustări' });
+    expect(bar).toHaveAttribute('aria-valuetext', '7.161 / 20.000');
+    expect(bar).toHaveTextContent('7.161/20.000');
+  });
+
   it('crosses a filled bar with light once, only when motion is on', () => {
     const { container, rerender } = render(<GoalBar value={19} max={20} label="Misiune" />);
     expect(container.querySelector('.animate-sweep')).toBeNull();

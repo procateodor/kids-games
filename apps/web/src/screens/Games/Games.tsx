@@ -7,7 +7,10 @@ import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon,
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { dayKey, selectDailyGoal, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { MedalMark } from '@/medals/MedalArt';
+import { MedalsBefore } from '@/medals/News';
+import { gameMedal } from '@/medals/steps';
+import { dayKey, selectDailyGoal, useGamification, useGamificationSync, useNow, type Material } from '@/platform/gamification';
 import { useHomeWay } from '@/platform/offline/homeScreen';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -130,7 +133,7 @@ export function Games() {
   };
 
   return (
-    <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still}>
+    <GamesFrame titleId="games-title" page="games" data={data} now={now} locale={locale} still={still} tellsMedals={bye}>
       {/* (read aloud but not drawn where a screen is short for its letters, `em` here being the reader's own size: the tab says it too, and the
           first card's key has to be on the first screen) */}
       <header className="grid gap-2 [@media(max-height:38.75em)]:sr-only">
@@ -143,6 +146,7 @@ export function Games() {
         <>
           <LeagueNews data={data} locale={locale} still={still} onlyUp />
           <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
+          <MedalsBefore data={data} locale={locale} />
         </>
       )}
       {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
@@ -158,7 +162,7 @@ export function Games() {
           return (
             <Fragment key={game.id}>
             <li className={tile ? undefined : 'col-span-full'}>
-              <Card game={game} locale={locale} progress={progress} still={still}
+              <Card game={game} locale={locale} progress={progress} made={gameMedal(data, game).made} still={still}
                 favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
                 onOpen={() => noteOpen(game.id)} />
             </li>
@@ -190,7 +194,7 @@ function NoGames({ locale, filters, onClear }: { locale: Locale; filters: GameFi
 /** A card's one link, laid over all of it. */
 const WHOLE_CARD = 'absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
+interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; /** What its medal is made of. */ made: Material | null; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
 
 /**
  * A game not played yet, as a picture among others like it (two to a row on a phone, three from a tablet up): its own
@@ -223,7 +227,7 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
 }
 
 /** A game of the registry as the hub's card: its icon, what is inside, how far the child is, its bookmark and the way in. */
-function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onOpen }: CardProps) {
+function HubCard({ game, locale, progress: p, made, still, favourite, onFavourite, onOpen }: CardProps) {
   const s = GAMES_STRINGS[locale];
   const started = p.done > 0 || p.best > 0;
   const title = game.title[locale];
@@ -231,7 +235,7 @@ function HubCard({ game, locale, progress: p, still, favourite, onFavourite, onO
     <GameCard
       href={gamePath(game.slug)}
       title={title}
-      art={<GameIcon id={game.id} />}
+      art={<><GameIcon id={game.id} />{made && <MedalMark made={made} className="absolute -right-2.5 -bottom-2.5 size-7" />}</>}
       favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[
@@ -348,7 +352,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
       <Link to={href} aria-label={next ? title : `${cta} ${title}`} data-pad-start={next ? undefined : ''} onClick={onOpen} className={WHOLE_CARD} />
       {favourite}
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
-        <span aria-hidden className="grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
+        <span aria-hidden className="relative grid size-16 shrink-0 place-items-center sm:size-20 [&>svg]:size-full">{art}</span>
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 max-[19rem]:basis-full">
           {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
               with large text, rather than being cut: „Poteca Stropi…”) */}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Medals worth having (D-271).** Every game has a medal that grows with it, from leaves to wood, silver, gold and crystal, and nine more are for feats across the games. They stand on a shelf on the child's page, each in a place of its own; a press shows a medal large, says what it was won for and leads to what comes next. A new one is told after the run, never during it, and up to three can be worn. Everything won before is already there.
 - **A voice that speaks like a person (D-260).** Where the sound is on, the games and the friends use the most natural voice the device has. They breathe between sentences, let a word end before the next line, say numbers as they should be said („douăzeci și una de pete”, „două mere”) and no longer read signs aloud. After a pause the friend says again what there is to do.
 - **The large games, drawn anew (D-211).** Paznicii, Turnirul, Eroii and Poteca Stropilor have places that look different from one another, bosses with hands and poses of their own, and gear that is seen on whoever wears it.
 - **A place for every chapter in the calm games (D-211).** Isteții, Perechile, Coșurile, Câte sunt?, Bucățele, Baia and Cămara change their scenery as the child moves on: a farm, a pond, a fair, a mountain at dusk. In Câte sunt? the number cards no longer cut off dots above ten.
