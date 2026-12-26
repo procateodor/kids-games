@@ -5,8 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { RunOf, endlessRun } from './help';
-import { useGamificationStore } from '@/platform/gamification';
+import { FirstStart, RunOf, endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -251,15 +250,18 @@ const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:g
 export function IntroFrame({ labelledBy, describedBy, children, foot, shop = false }: { labelledBy: string; describedBy?: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
   const parts = useRef<HTMLDivElement>(null);
   useMoreBelow(parts);
+  // (a game not won in yet: the friend, the name, the goal, and this key to all the rest; what is hidden, screens/Play/first.css)
+  const first = useContext(FirstStart);
   // („În doi”: the hand-over stands in its place, and takes the start key and how to steer from the parts, kit/duel.ts)
   if (useContext(DuelTurn)) return <div hidden>{children}{foot}</div>;
   return (
-    <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : true} sudden="start">
+    <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : !first} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
         {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
         <div ref={parts} className={cn('-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] [scrollbar-width:thin]', MORE)}>
-          <div className={shop ? SHOP_PARTS : PARTS}>{children}</div>
+          <div data-first={first && ''} className={shop ? SHOP_PARTS : first ? '' : PARTS}>{children}</div>
         </div>
+        {first}
         {foot}
       </Card>
     </Panel>
@@ -313,12 +315,9 @@ export function IntroTip({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * The stars, one line each: a star, then what it asks. Not before the first win of all: three rules about time and points
- * stood on the first card a child ever met, before they had seen a star (D-262). The card of that win shows them.
- */
+/** The stars, one line each: a star, then what it asks. */
 export function StarRows({ title, lines }: { title: string; lines: string[] }) {
-  return useGamificationStore.getState().data.stats.wins > 0 && (
+  return (
     <div className="grid gap-2">
       <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
       <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small short:gap-1.5 short:px-3 short:py-2 short:text-small">

@@ -4,7 +4,9 @@ import { ChevronRight, Play } from 'lucide-react';
 import { Button, Character, ChestArt, Confetti, TrophyIcon, cn, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
-import { QUESTS_PATH } from '@/games/paths';
+import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
+import { MyFace } from '@/avatar/MyFace';
+import { useAvatar } from '@/avatar/store';
 import { playEndlessPath, playLevelPath, type GameMeta } from '@/games/registry';
 import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
@@ -22,6 +24,8 @@ import { GAMES_STRINGS } from './strings';
 import { WARM_DAYS, lastWon, todayOf, type TodayMood } from './today';
 
 void askForMeadow();
+
+const MAKE_ME: Record<Locale, string> = { ro: 'Fă-ți personajul tău', en: 'Make your own character' };
 
 const POSE: Record<TodayMood, Pose> = { first: 'wave', back: 'wave', rest: 'sleep', done: 'celebrate', again: 'cheer', new: 'point', go: 'cheer' };
 
@@ -97,6 +101,8 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const grew = came.length > 0 && m.grew(came.map((t) => t.name[locale]));
   const { next } = growth;
   const warm = mood === 'back' && mode === 'level' && (selectDaysAway(data, now) ?? 0) >= WARM_DAYS ? lastWon(data, game.id) : null;
+  const look = useAvatar((a) => a.look);
+  const days = Object.values(data.xp.byDay).filter((n) => n > 0).length;
   return (
     <section aria-label={s.label} data-today={mood} className="slab-border rounded-2xl bg-success-soft">
       <Glade who={who} pose={POSE[mood]} guest={mood === 'first' ? null : guestOf(who, now, growth.next?.thing.id)} line={`${heading} ${grew || lead}`} growth={growth} fresh={new Set(came.map((t) => t.id))} now={now} locale={locale} still={still} />
@@ -143,7 +149,10 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
           {/* (back after weeks: the next level is as hard as the day it was left, so an easy one stands beside it, in the place of the day's quest) */}
           {warm && <Row to={playLevelPath(game.slug, warm)} data-warm-up={warm} icon={<GameIcon id={game.id} />} onClick={() => onOpen(game.id)}>{s.warm(p.done)}</Row>}
           {next && <Row to={`${QUESTS_PATH}#poiana`} data-meadow-next={next.thing.id} icon={<Thing id={next.thing.id} className="size-8" />}>{m.next(next.left, next.thing.name[locale])}</Row>}
-          {!warm && <TodayQuest data={data} now={now} locale={locale} />}
+            {/* (nothing led to the character: one quiet line, on the first two days, while there is none and no chest waits) */}
+            {!look && data.stats.wins > 0 && days <= 2 && !selectQuests(data, now).some((q) => q.done && !q.claimed)
+              ? <Row to={PROFILE_PATH} data-make-me="" icon={<MyFace size={32} />}>{MAKE_ME[locale]}</Row>
+              : !warm && <TodayQuest data={data} now={now} locale={locale} />}
         </div>
       )}
       </div>

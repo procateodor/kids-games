@@ -248,3 +248,24 @@ it('three losses and no win yet: the card offers a game that cannot be lost, and
   expect(screen.getByText('Baia')).toBeInTheDocument();
   expect(screen.getByText('La jocul acesta nu poți pierde.')).toBeInTheDocument();
 });
+
+it('the first win brings one quiet line to the character; none before it, nor after the second day', () => {
+  const line = () => document.querySelector('[data-make-me]');
+  const won = (days: number) => {
+    const d = emptyData();
+    d.games.sarpele = { levels: { 'u1-1': { stars: 2, bestScore: 10, completed: true, plays: 1 } }, endlessBest: {} };
+    d.stats = { ...d.stats, runs: 1, wins: 1 };
+    d.xp = { total: 20 * days, byDay: Object.fromEntries(Array.from({ length: days }, (_, i) => [`2026-01-0${i + 1}`, 20])) };
+    return d;
+  };
+  const first = show(won(1), 'ro', { sarpele: 5 });
+  expect(line()).toHaveTextContent('Fă-ți personajul tău');
+  expect(line()).toHaveAttribute('href', '/jocuri/profil/');
+  first.unmount();
+  show(won(3), 'ro', { sarpele: 5 }).unmount();
+  expect(line()).toBeNull();
+  const lost = won(1);
+  lost.stats.wins = 0;
+  show(lost, 'ro', { sarpele: 5 });
+  expect(line()).toBeNull();
+});

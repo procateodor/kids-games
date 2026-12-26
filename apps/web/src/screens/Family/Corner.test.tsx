@@ -5,7 +5,7 @@ import { deviceAccounts } from '@/platform/account/device';
 import { loadAccounts } from '@/platform/account/load';
 import { useGate } from '@/platform/session/gate';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { dayKey, emptyData } from '@/platform/gamification';
+import { dayKey, emptyData, useGamificationStore } from '@/platform/gamification';
 import { keyOf } from '@/platform/storage/who';
 import { storageStatus } from '@/platform/storage/safeStorage';
 import * as family from '@/platform/storage/family';
@@ -377,7 +377,6 @@ describe('what was played, for the adult', () => {
     const store = (key: string, state: object, version: number) => localStorage.setItem(keyOf(key, 'abc234'), JSON.stringify({ state, version }));
     store('poiana.gamification.v1', { data: { ...emptyData(), games: { catesunt: won(3), sarpele: won(2) }, xp: { total: 90, byDay: { [day]: 90 } } } }, 2);
     store('poiana.hub.v1', { played: { catesunt: 9, sarpele: 5 } }, 1);
-    await make();
     await at('/cont');
     await heading('Ce s-a jucat');
     const card = document.querySelector<HTMLElement>('[data-played]')!;
@@ -387,5 +386,14 @@ describe('what was played, for the adult', () => {
     ]);
     expect(card).toHaveTextContent('Nu se trimite nimic.');
     expect(playedBy('abc234', Date.now() + 9 * 86_400_000, 'en')!.map(([what]) => what)).not.toContain('Days of play, of the last 7');
+  });
+
+  it('stands in the corner of an adult with an account too', async () => {
+    useGamificationStore.setState({ data: { ...emptyData(), games: { catesunt: won(3) } } });
+    await make();
+    await at('/cont');
+    await heading('Cine se joacă aici');
+    expect(document.querySelector('[data-played]')).toHaveTextContent('Jocuri încercate1 din 27');
+    useGamificationStore.getState().reset();
   });
 });

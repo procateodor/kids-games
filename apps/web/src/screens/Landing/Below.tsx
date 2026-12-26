@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Hand, Mail, MapPin, Play, ShieldCheck, Smile, Sparkles, Star, WifiOff } from 'lucide-react';
+import { ArrowRight, Hand, MapPin, Play, ShieldCheck, Smile, Sparkles, Star, WifiOff } from 'lucide-react';
 import {
-  ActionInput, Alert, Badge, Button, Card, Character, Field, PathNode, cn,
+  Badge, Button, Card, Character, PathNode, cn,
   type CharacterId, type PathNodeState,
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -18,7 +18,7 @@ import { GameScene } from './scenes';
 
 /*
  * The landing below the hero (D-127), loaded in its own chunk: the games as a grid of cards, one per game that exists
- * and places kept for those to come (D-130, D-132), how a game plays, the facts for grown-ups with the news sign-up, the last call and
+ * and places kept for those to come (D-130, D-132), how a game plays, the facts for grown-ups, the last call and
  * the footer (no links in it).
  */
 
@@ -336,7 +336,7 @@ function Grownups() {
           ))}
         </ul>
         {/* not in the account build, which has its own adult pages (D-100), nor in classroom mode */}
-        {import.meta.env.VITE_PLATFORM !== 'on' && !classroom && <><MoreChildren /><Questions /><News /></>}
+        {import.meta.env.VITE_PLATFORM !== 'on' && !classroom && <><MoreChildren /><Questions /></>}
       </div>
     </section>
   );
@@ -362,52 +362,6 @@ function MoreChildren() {
   );
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-/** The news sign-up: nothing is sent and nothing is kept (product owner, D-098); the thanks says so. */
-function News() {
-  const { t } = useTranslation('shell');
-  const [address, setAddress] = useState('');
-  const [invalid, setInvalid] = useState(false);
-  const [done, setDone] = useState(false);
-  const thanks = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (done) thanks.current?.focus(); }, [done]);
-  const valid = EMAIL.test(address.trim());
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!valid) { setInvalid(true); return; }
-    setAddress('');
-    setInvalid(false);
-    setDone(true);
-  };
-  return (
-    // on the page itself, not in a card (product owner, D-155): on a phone a card was a second layer of padding round
-    // a field that already has its own edge
-    <div className="mt-12 grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:gap-10" aria-labelledby="news-title" role="region">
-      <div>
-        <p className="text-caption font-extrabold tracking-[0.12em] text-blue-800 uppercase dark:text-blue-300">{t('welcome.newsEyebrow')}</p>
-        <h3 id="news-title" className="mt-1 text-2xl">{t('welcome.newsTitle')}</h3>
-        <p className="mt-2 text-muted-foreground">{t('welcome.newsLead')}</p>
-      </div>
-      {done ? (
-        <div ref={thanks} tabIndex={-1} className="outline-none"><Alert tone="success">{t('welcome.newsThanks')}</Alert></div>
-      ) : (
-        <form noValidate onSubmit={submit}>
-          {/* the key stays off until the address is whole (as before D-127); the error shows once the field is left */}
-          <Field label={t('welcome.newsEmail')} error={invalid ? t('welcome.newsInvalid') : undefined} reserveMessage>
-            <ActionInput size="lg" stackBelow="lg" type="email" name="email" autoComplete="email" maxLength={254} required placeholder={t('welcome.newsPlaceholder')}
-              leading={<Mail />} value={address}
-              onChange={(e) => { setAddress(e.target.value); if (invalid && EMAIL.test(e.target.value.trim())) setInvalid(false); }}
-              onBlur={() => setInvalid(address.trim() !== '' && !valid)}
-              // (the key is off until the address is whole, so Enter sent nothing and said nothing)
-              onKeyDown={(e) => { if (e.key === 'Enter' && !valid) setInvalid(address.trim() !== ''); }}
-              actionLabel={t('welcome.newsSubmit')} actionIcon={<ArrowRight />} actionDisabled={!valid} />
-          </Field>
-        </form>
-      )}
-    </div>
-  );
-}
 
 /* ---------- the last call: the cast cheering, one button ---------- */
 

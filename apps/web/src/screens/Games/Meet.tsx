@@ -5,6 +5,7 @@ import { Button, FinishIcon, StarIcon, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { GameMeta } from '@/games/registry';
 import { GameScene } from '@/screens/Landing/scenes';
+import { FROM_PAGE } from '@/screens/Play/left';
 import { playNextPath } from '@/screens/Play/next';
 import { Buddy } from './Buddy';
 import { OutOf } from './Fact';
@@ -55,7 +56,7 @@ export default function Meet({ game, progress, locale, still }: { game: GameMeta
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-4 sm:px-5">
         <Button asChild size="lg" className="w-full max-[19rem]:px-2 sm:w-auto sm:justify-self-center sm:px-14">
-          <Link ref={play} to={playNextPath(game.slug)} data-pad-start="" aria-label={`${s.meet.play} ${game.title[locale]}`}><Play aria-hidden className="fill-current" />{s.meet.play}</Link>
+          <Link ref={play} to={playNextPath(game.slug)} state={FROM_PAGE} data-pad-start="" aria-label={`${s.meet.play} ${game.title[locale]}`}><Play aria-hidden className="fill-current" />{s.meet.play}</Link>
         </Button>
         <div className="flex items-center gap-3 max-[19rem]:flex-col max-[19rem]:items-start">
           <span className="w-18 shrink-0"><Speaker line={line} label={s.meadow.say} locale={locale}><Buddy who={host.who} pose={host.pose} size={72} still={still} hops={taps} className="-my-1" /></Speaker></span>
