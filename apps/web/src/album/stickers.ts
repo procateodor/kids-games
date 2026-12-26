@@ -74,7 +74,7 @@ const PAGES: Record<string, ReadonlyArray<readonly [string, string, string, [Rul
     ['varf', 'Vârful muntelui', 'The Mountain Top', boss(3)],
   ],
   bolidul: [
-    ['capsuna', 'Căpșuna iute', 'The Speedy Strawberry', row(5, 'Fă un combo x5: adună căpșuni una după alta.', 'Make a x5 combo: gather strawberries one after another.')],
+    ['capsuna', 'Căpșuna iute', 'The Speedy Strawberry', row(5, 'Fă un combo ×5: adună căpșuni una după alta.', 'Make a ×5 combo: gather strawberries one after another.')],
     ['steag', 'Steagul în carouri', 'The Chequered Flag', paces],
     ['casca', 'Casca lui Martinel', 'Martinel’s Helmet', points('calm', 500)],
     ['cupa', 'Cupa vitezei', 'The Speed Cup', boss(3)],
@@ -98,7 +98,7 @@ const PAGES: Record<string, ReadonlyArray<readonly [string, string, string, [Rul
     ['iepure', 'Iepurele alergător', 'The Running Rabbit', boss(2)],
   ],
   peticele: [
-    ['ghiveci', 'Ghiveciul vesel', 'The Happy Flowerpot', row(6, 'Fă un combo x6: culege rând după rând, cu puține petice între ele.', 'Make a x6 combo: pick row after row with few patches between them.')],
+    ['ghiveci', 'Ghiveciul vesel', 'The Happy Flowerpot', row(6, 'Fă un combo ×6: culege rând după rând, cu puține petice între ele.', 'Make a ×6 combo: pick row after row with few patches between them.')],
     ['stropitoare', 'Stropitoarea', 'The Watering Can', paces],
     ['floarea', 'Floarea-soarelui', 'The Sunflower', full(1)],
     ['sperietoare', 'Sperietoarea veselă', 'The Merry Scarecrow', boss(3)],
@@ -166,7 +166,7 @@ const PAGES: Record<string, ReadonlyArray<readonly [string, string, string, [Rul
   paznicii: [
     ['fulger', 'Fulgerul prietenos', 'The Friendly Bolt', gifts(12, 'Prinde 12 cadouri', 'Catch 12 gifts')],
     ['telescop', 'Telescopul', 'The Telescope', paces],
-    ['nor', 'Norul care râde', 'The Laughing Cloud', row(25, 'Fă un combo x25: înveselește norii unul după altul.', 'Make a x25 combo: cheer up the clouds one after another.')],
+    ['nor', 'Norul care râde', 'The Laughing Cloud', row(25, 'Fă un combo ×25: înveselește norii unul după altul.', 'Make a ×25 combo: cheer up the clouds one after another.')],
     ['baron', 'Baronul Pufăilă', 'Baron Puff', boss(3)],
   ],
   turnirul: [

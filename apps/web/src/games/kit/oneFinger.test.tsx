@@ -68,12 +68,17 @@ describe('a press that cannot do what it asks is heard (D-243)', () => {
   const heard = (name: 'knock' | 'chuckle') => vi.spyOn(GameSound.prototype, name).mockImplementation(() => {});
   afterEach(() => { vi.restoreAllMocks(); });
 
-  test('Dash: a tap beside the runner is a lane that way, on its own lane a jump; a swipe that did not come off is nothing', async () => {
+  test('Dash: a tap beside the runner is a lane that way, on its own lane a jump; a finger that slips as it rests is nothing', async () => {
     const el = await open('goana', 3300);
     const tap = (x: number, dx = 0) => { down(el, 1, x, 200); if (dx) move(el, 1, x + dx, 200); up(el, 1, x + dx, 200); };
     tap(40); tap(195); tap(350);
     expect(asked.splice(0)).toEqual(['left', 'jump', 'right']);
+    // (a quick flick is a swipe though it is hardly longer than a tap's slip, D-272; as slow as a rest it is nothing)
     tap(350, 11);
+    expect(asked.splice(0)).toEqual(['right']);
+    down(el, 1, 350, 200);
+    act(() => { vi.advanceTimersByTime(500); });
+    move(el, 1, 361, 200); up(el, 1, 361, 200);
     expect(asked).toEqual([]);
   });
 

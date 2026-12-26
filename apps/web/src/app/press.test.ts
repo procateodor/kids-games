@@ -78,6 +78,85 @@ describe('a finger on a key (D-273)', () => {
     expect(pressed).toHaveBeenCalledTimes(2);
   });
 
+  test('that late click presses nothing else either, though the key has made room for another', () => {
+    const other = document.createElement('button');
+    other.addEventListener('click', pressed);
+    key.addEventListener('click', () => key.replaceWith(other), { once: true });
+    send(key, 'pointerdown', 120, 120); send(key, 'pointerup', 121, 120);
+    vi.advanceTimersByTime(60);
+    expect(pressed).toHaveBeenCalledTimes(1);
+    other.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    expect(pressed).toHaveBeenCalledTimes(1);
+    // (a keyboard's press, at no place, is its own)
+    other.click();
+    expect(pressed).toHaveBeenCalledTimes(2);
+  });
+
+  test('two fingers on two keys, one lifting just after the other: each key is pressed once, whoever sends the click', () => {
+    const other = document.createElement('button');
+    const second = vi.fn();
+    other.addEventListener('click', second);
+    other.getBoundingClientRect = () => new DOMRect(300, 100, 80, 60);
+    document.body.append(other);
+    const click = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    const two = { pointerId: 2, isPrimary: false };
+    send(key, 'pointerdown', 120, 120); send(other, 'pointerdown', 320, 120, two);
+    send(key, 'pointerup', 120, 120); click(key);
+    vi.advanceTimersByTime(10);
+    send(other, 'pointerup', 320, 120, two);
+    vi.advanceTimersByTime(100);
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    // the second key's click comes from elsewhere (games/kit/guards.ts), after the one sent for the first
+    send(key, 'pointerdown', 120, 120); send(other, 'pointerdown', 320, 120, two);
+    send(key, 'pointerup', 120, 120); vi.advanceTimersByTime(15);
+    send(other, 'pointerup', 320, 120, two); vi.advanceTimersByTime(30);
+    click(other); vi.advanceTimersByTime(100);
+    expect(pressed).toHaveBeenCalledTimes(2);
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  describe('a slide the browser takes for a pan', () => {
+    const end = (x: number, y: number, more: { type?: string; left?: number } = {}) => key.dispatchEvent(Object.assign(new Event(more.type ?? 'touchend', { bubbles: true }), { changedTouches: [{ clientX: x, clientY: y }], touches: Array(more.left ?? 0) }));
+    const slide = (x: number, y: number) => { send(key, 'pointerdown', 120, 120); send(key, 'pointermove', x, y); send(key, 'pointercancel', 0, 0); };
+    const after = () => { vi.advanceTimersByTime(100); return pressed.mock.calls.length; };
+
+    test('sideways, on a page that did not move, is a press all the same, once', () => {
+      slide(140, 126); end(141, 126);
+      expect(after()).toBe(1);
+      end(141, 126);
+      expect(after()).toBe(1);
+    });
+
+    test('the key is measured as the finger lands, once: a half that is told of as if it stood upright (screens/Duo/both/turned.ts) turns it afterwards', () => {
+      send(key, 'pointerdown', 120, 120);
+      key.getBoundingClientRect = () => new DOMRect(600, 500, 80, 60);
+      send(key, 'pointermove', 140, 126); send(key, 'pointercancel', 0, 0); end(141, 126);
+      expect(after()).toBe(1);
+    });
+
+    test('is none when anything scrolled, when it went down more than sideways, went far, or another finger is there', () => {
+      slide(140, 126); window.dispatchEvent(new Event('scroll')); end(141, 126);
+      slide(140, 126); end(141, 126); document.body.dispatchEvent(new Event('scroll'));
+      slide(126, 140); end(126, 141);
+      slide(140, 126); end(170, 126);
+      slide(140, 126); end(141, 126, { left: 1 });
+      slide(140, 126); end(141, 126, { type: 'touchcancel' });
+      expect(after()).toBe(0);
+      slide(140, 126); vi.advanceTimersByTime(600); end(141, 126);
+      expect(after()).toBe(0);
+    });
+
+    test('is none in a row that scrolls sideways', () => {
+      const row = document.createElement('div');
+      row.style.overflowX = 'auto';
+      Object.defineProperties(row, { scrollWidth: { value: 900 }, clientWidth: { value: 300 } });
+      key.replaceWith(row); row.append(key);
+      slide(140, 126); end(141, 126);
+      expect(after()).toBe(0);
+    });
+  });
+
   test('held long it opens no menu of the browser, and a paragraph or a mouse still does', () => {
     const menu = (el: Element, pointerType: string) => el.dispatchEvent(new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType }));
     expect(menu(key, 'touch')).toBe(false);

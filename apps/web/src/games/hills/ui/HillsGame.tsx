@@ -12,6 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
+import { ShortPress } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botDrive } from '../engine/bot';
@@ -144,6 +145,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   /* ---------- the pedals: what is held, and which pedal that is ---------- */
 
+  // a tap too short for any step of the loop to see
+  const brief = useRef(new ShortPress());
   /** The pedal everything that is held adds up to: the brake wins over the gas. */
   const wanted = (): -1 | 0 | 1 => {
     const h = held.current;
@@ -157,6 +160,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   /** After anything is pressed or let go: the on-screen pedals show it (the loop hands it to the car each step). */
   const pressed = () => {
     const w = wanted();
+    brief.current.change(w);
+    if (phaseRef.current !== 'playing') brief.current.clear();
     if (w > 0) first.keys.did('right');
     setDown((d) => (d === w ? d : w));
     setEase((p) => (p && w === (p === 'gas' ? 1 : -1) ? p : null));
@@ -165,6 +170,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const h = held.current;
     h.keys.clear(); h.fingers.clear(); h.gas = false; h.brake = false; h.pad = null;
     pressed();
+    brief.current.clear();
   };
 
   /* ---------- events: sound, callouts, announcements ---------- */
@@ -305,7 +311,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.x, r.s.y, r.s.a);
-      setPedal(r.s, auto.current ? botDrive(r.s) : wanted());
+      setPedal(r.s, auto.current ? botDrive(r.s) : Math.sign(brief.current.step()) as -1 | 0 | 1);
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();

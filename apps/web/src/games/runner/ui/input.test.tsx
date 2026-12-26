@@ -53,21 +53,22 @@ test('a finger that lifts does not end the swipe of the one that came after it',
   expect(asked()).toEqual(['jump']);
 });
 
-test('a quick flick is one lane, a long stroke two; the way back and a turn count from the farthest the finger went', () => {
+test('a flick is one lane however long, a finger that drags on slowly has two; the way back and a turn count from the farthest it went', () => {
   start();
   const board = screen.getByRole('img', { name: /^The path/ }).parentElement!.querySelector('.touch-none')!;
-  const stroke = (...at: Array<[number, number]>) => {
+  const stroke = (ms: number, ...at: Array<[number, number]>) => {
     vi.mocked(ask).mockClear();
     fireEvent.pointerDown(board, { pointerId: 1, clientX: at[0]![0], clientY: at[0]![1] });
-    for (const [clientX, clientY] of at) fireEvent.pointerMove(board, { pointerId: 1, clientX, clientY });
+    for (const [clientX, clientY] of at.slice(1)) { act(() => { vi.advanceTimersByTime(ms); }); fireEvent.pointerMove(board, { pointerId: 1, clientX, clientY }); }
     fireEvent.pointerUp(board, { pointerId: 1, clientX: at.at(-1)![0], clientY: at.at(-1)![1] });
     return asked();
   };
-  // (jsdom gives the board no size: a swipe is 14 px here, the same way again 36)
-  expect(stroke([100, 200], [116, 200], [130, 200], [145, 200])).toEqual(['right']);
-  expect(stroke([100, 200], [116, 200], [134, 200], [153, 200])).toEqual(['right', 'right']);
-  expect(stroke([100, 200], [116, 200], [145, 200], [130, 200])).toEqual(['right', 'left']);
-  expect(stroke([100, 200], [116, 200], [145, 200], [145, 185])).toEqual(['right', 'jump']);
+  // (jsdom gives the board no size: the same way again is 56 px here)
+  expect(stroke(16, [100, 200], [116, 200], [130, 200], [145, 200])).toEqual(['right']);
+  expect(stroke(16, [60, 200], [100, 200], [160, 200], [220, 200], [280, 200])).toEqual(['right']);
+  expect(stroke(100, [100, 200], [116, 200], [146, 200], [176, 200])).toEqual(['right', 'right']);
+  expect(stroke(16, [100, 200], [116, 200], [145, 200], [130, 200])).toEqual(['right', 'left']);
+  expect(stroke(16, [100, 200], [116, 200], [145, 200], [145, 185])).toEqual(['right', 'jump']);
 });
 
 test('after a pause or a retry, Space jumps: it does not press the pause key', () => {

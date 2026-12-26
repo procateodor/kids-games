@@ -127,7 +127,7 @@ function en(line: string): string {
   if (/emergenc/i.test(s)) s = s.replace(/\d{3}/g, (d) => [...d].join(' '));
   s = parted(s, /(in beats: |syllable: )(\p{L}+(?:-\p{L}+)+)/gu)
     .replace(/sets in (\d+) seconds/, (all, sec: string) => { const m = minutes(Number(sec)); return m ? `sets in ${m.about ? 'about ' : ''}${m.whole === 1 ? 'one' : m.whole}${m.half ? ' and a half' : ''} minute${m.whole > 1 || m.half ? 's' : ''}` : all; })
-    .replace(/x(\d+) (combo|cascade)/g, '$2 of $1').replace(/up to ×(\d+)/g, 'up to $1 times')
+    .replace(/[x×](\d+) (combo|cascade)/g, '$2 of $1').replace(/up to ×(\d+)/g, 'up to $1 times')
     .replace(/(\d+) XP/g, (_a, d: string) => `${d} ${d === '1' ? 'point' : 'points'}`)
     .replace(/(\d+) (km|cm|kg|m)(?!\p{L})/gu, (_a, d: string, u: string) => `${d} ${{ km: 'kilometres', cm: 'centimetres', kg: 'kilograms', m: 'metres' }[u]!}`)
     .replace(/( is )?(\d+|\?) ([+−×÷]) (\d+|\?)(?: = (\d+|\?))?/g, (_a, is = '', a: string, op: string, b: string, r?: string) => {

@@ -12,12 +12,13 @@ import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
+import { Swipes } from '../../kit/swipe';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
 import { configForEndless, configFromLevel, transposeConfig } from '../engine/config';
 import { botDirection } from '../engine/bot';
-import { BOOSTS, applyBoosts, createGame, powerLeft, queueTurn, tick } from '../engine/game';
+import { BOOSTS, applyBoosts, createGame, heading, powerLeft, queueTurn, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { TIMED_POWERS, type Dir, type GameConfig, type GameState, type SnakeEvent, type SnakeOutcome } from '../engine/types';
@@ -376,33 +377,24 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   // leaving the window or the tab pauses
   usePauseOnLeave(() => pause());
 
-  // swipes on the board: a turn each time the finger has travelled far enough, without lifting it
-  // (each finger is followed on its own, so a palm that lands does not take the swipe from the one that steers)
-  const swipes = useRef(new Map<number, { x: number; y: number }>());
+  // swipes on the board (kit/swipe.ts): a turn as soon as the finger's way is known, without lifting it
+  const swipes = useRef(new Swipes());
+  /** A finger down on the board, or in the gap between the on-screen keys: it steers from there, off the board's edge too. */
+  const land = (e: PointerEvent) => {
+    swipes.current.press(e);
+    try { wrap.current?.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+  };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    swipes.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    // The finger keeps steering when it slides off the board's edge. Only for a press on the board itself: capturing
-    // a press on a key of a panel over the board would send its click to the board instead, and the key would do nothing.
-    // (full screen, D-177: the canvas lies under the box and takes no touches, so a press on the board is on the box)
-    if (e.target === e.currentTarget || e.target === canvas.current) {
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
-    }
+    // (a press on a panel's key is that key's; full screen, D-177, the canvas lies under the box and takes no touches)
+    if (e.target === e.currentTarget || e.target === canvas.current) land(e);
   };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const sw = swipes.current.get(e.pointerId);
-    if (!sw) return;
-    const dx = e.clientX - sw.x;
-    const dy = e.clientY - sw.y;
-    // a short flick is enough (about a third of a cell, between 10 and 22 px): a turn should not wait for a long drag
-    const min = Math.min(22, Math.max(10, (renderer.current?.cell ?? 30) * 0.34));
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < min) return;
-    sound.unlock();
-    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
-    sw.x = e.clientX;
-    sw.y = e.clientY;
-  };
-  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => { swipes.current.delete(e.pointerId); };
+  const swiped = (d: Dir) => { sound.unlock(); turn(d); };
+  /** Whether a way turns the snake: neither on as it goes nor straight back. */
+  const turning = (d: Dir) => { const s = run.current?.s; return !!s && (d + (s.queue.at(-1) ?? heading(s))) % 2 === 1; };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => { swipes.current.move(e, swiped, turning); };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => { swipes.current.lift(e, swiped, turning); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { swipes.current.drop(e); };
 
   const exit = () => { setPhase((p) => (p === 'playing' || p === 'countdown' ? 'paused' : p)); onExit(); };
   const next = () => (onNext ? onNext() : onExit());
@@ -410,13 +402,13 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   return (
     <GameStage gameId="sarpele" bleed className={className} wrapRef={wrap} canvasRef={canvas} boardLabel={boardLabel} said={said}
-      boardProps={{ onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }}
+      boardProps={{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel }}
       hud={(
         <Hud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={still} canPause={canPause}
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt="split" controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} />}>
+      controlsAt="split" controls={coarse && phase !== 'intro' && phase !== 'over' && <DPad t={t} onTurn={turn} onMiss={land} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} chances={CHANCES + help} gems={gems} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
