@@ -32,6 +32,7 @@ const POWER_UI = {
   slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
   net: { icon: <LifeBuoy aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
   comet: { icon: <CometIcon />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
+  kite: { icon: <KiteIcon />, look: { text: 'text-blue-800 dark:text-blue-200', ring: 'text-blue-400', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
   double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
 } as const;
 
@@ -45,6 +46,15 @@ function CometIcon() {
   );
 }
 
+/** The kite's: a diamond with its cross and a tail. */
+function KiteIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2.5 21 9l-7 8-6-8zM14 2.5V17M8 9h13M14 17c-2 0-2 2.5-4.5 2.5S7 21.5 4 21.5" />
+    </svg>
+  );
+}
+
 const LOST_ICON: Record<LostCause, React.ReactNode> = { balls: <CircleSlash aria-hidden />, wall: <ArrowDownToLine aria-hidden /> };
 
 function readHud(s: GameState, t: BricksStrings): StandardHudState {
@@ -53,6 +63,7 @@ function readHud(s: GameState, t: BricksStrings): StandardHudState {
   if (s.power.wide > 0) powers.push({ id: 'wide', left: s.power.wide / POWER_STEPS.wide });
   if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
   if (s.power.comet > 0) powers.push({ id: 'comet', left: s.power.comet / POWER_STEPS.comet });
+  if (s.power.kite > 0) powers.push({ id: 'kite', left: s.power.kite / POWER_STEPS.kite });
   if (s.power.double > 0) powers.push({ id: 'double', left: s.power.double / POWER_STEPS.double });
   if (s.net > 0) powers.push({ id: 'net', left: 1 });
   return {
@@ -129,7 +140,7 @@ export function BricksGame(props: BricksGameProps) {
             break;
           case 'caught':
             if (e.kind === 'coin') sound.coin();
-            else { if (e.kind === 'comet') sound.comet(); else sound.gift(); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
+            else { if (e.kind === 'comet') sound.comet(); else if (e.kind === 'kite') sound.kite(); else sound.gift(); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
             io.cheer();
             break;
           case 'net': sound.net(); io.shout(t.netSaved, 'info'); io.say(t.netSaved, true); break;
@@ -141,9 +152,13 @@ export function BricksGame(props: BricksGameProps) {
           }
           case 'sink': sound.sink(); if (e.danger) { io.shout(t.wallNear, 'danger'); io.say(t.wallNear); } break;
           case 'lifted': sound.lift(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
+          case 'guest':
+            if (e.given) { sound.basket(); io.shout(t.guest, 'super'); io.say(t.guest, true); io.cheer(); } else sound.magpie();
+            break;
           case 'wave': {
-            sound.wave();
-            const words = e.life ? `${t.waveDone(e.wave)} ${t.extraBall}` : t.waveDone(e.wave);
+            if (e.feast) sound.feast(); else sound.wave();
+            const done = e.feast ? t.feast : t.waveDone(e.wave);
+            const words = e.life ? `${done} ${t.extraBall}` : done;
             io.shout(words, 'super'); io.say(words, true); io.cheer();
             break;
           }
@@ -210,6 +225,7 @@ export function BricksGame(props: BricksGameProps) {
     slow: { ...POWER_UI.slow, name: t.power.slow.name },
     net: { ...POWER_UI.net, name: t.power.net.name },
     comet: { ...POWER_UI.comet, name: t.power.comet.name },
+    kite: { ...POWER_UI.kite, name: t.power.kite.name },
     double: { ...POWER_UI.double, name: t.power.double.name },
   }), [t]);
 

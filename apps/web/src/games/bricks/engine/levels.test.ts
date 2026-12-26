@@ -6,7 +6,7 @@ import { DANGER_ROW, GRID, createGame, lowestRow, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars } from './scoring';
 import type { GameConfig, GameState } from './types';
-import { waveLayout } from './waves';
+import { isFeast, waveLayout } from './waves';
 
 /** The bot at the paddle, for at most ten minutes. */
 function play(cfg: GameConfig, maxMs = 600_000): GameState {
@@ -41,7 +41,7 @@ describe('the adventure', () => {
 
   it('draws every wall ten signs wide, in known signs, well above the paddle', () => {
     for (const l of LEVELS) {
-      for (const row of l.layout) expect(row, l.id).toMatch(/^[.a-fTS*WMLNC]{10}$/);
+      for (const row of l.layout) expect(row, l.id).toMatch(/^[.a-fTS*WMLNCK]{10}$/);
       expect(l.top + l.layout.length, l.id).toBeLessThanOrEqual(DANGER_ROW - 5);
       expect(wallWorth(l.layout)).toBeGreaterThan(0);
       expect(parScore(l.layout) % 10).toBe(0);
@@ -54,6 +54,13 @@ describe('the adventure', () => {
       if (l.unit === 1) expect(l.layout.join(''), l.id).not.toContain('S');
       expect(!!l.sinkSec, l.id).toBe(l.unit === 3);
     }
+  });
+
+  it('tells of the kite where it first hangs, before the walls that come down ask for it', () => {
+    const kite = LEVELS.filter((l) => l.layout.join('').includes('K'));
+    expect(kite[0]!.unit).toBe(2);
+    expect(kite[0]!.tip!.ro).toContain('zmeu');
+    expect(kite.some((l) => l.unit === 3)).toBe(true);
   });
 
   it('ends each unit with a feast: its last wall hides the comet, which is first told of in unit 2', () => {
@@ -95,7 +102,7 @@ describe('endless', () => {
         expect(rows.length).toBeGreaterThanOrEqual(3);
         expect(rows.length).toBeLessThanOrEqual(8);
         for (const row of rows) {
-          expect(row).toMatch(/^[.a-fTS*?]{10}$/);
+          expect(row).toMatch(isFeast(wave) ? /^[.a-f*?C]{10}$/ : /^[.a-fTS*?]{10}$/);
           expect(row).toBe([...row].reverse().join(''));
         }
         const all = rows.join('');
