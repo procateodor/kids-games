@@ -231,11 +231,11 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
     <button type="button" onClick={onTap} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }} aria-disabled={ready || off || undefined} aria-pressed={ready}
       aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking && !off ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
       className={cn(
-        'flex h-full min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border,margin,translate] duration-150 ease-out select-none',
-        ready ? 'cursor-default border-green-500 bg-success-soft'
-          : off ? 'cursor-default border-border bg-card'
-            : asking ? 'cursor-pointer border-blue-500 bg-info-soft active:mb-0.5 active:translate-y-0.5 active:border-b-2'
-              : 'cursor-pointer border-border-strong bg-card hover:bg-muted active:mb-0.5 active:translate-y-0.5 active:border-b-2',
+        'flex min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 slab-key px-3 py-2 text-left select-none',
+        ready ? 'cursor-default [--rim:var(--color-green-500)] bg-success-soft'
+          : off ? 'cursor-default [--rim:var(--border)] bg-card'
+            : asking ? 'cursor-pointer [--rim:var(--color-blue-500)] bg-info-soft'
+              : 'cursor-pointer bg-card hover:bg-muted',
       )}>
       <BoostIcon kind={offer.kind} className={cn('size-[44px] shrink-0', off && 'opacity-45 grayscale')} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
