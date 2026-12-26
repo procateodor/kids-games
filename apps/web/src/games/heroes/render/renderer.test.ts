@@ -106,6 +106,29 @@ describe('the field’s shape', () => {
     }
   });
 
+  it('glides into its new room when the placing card comes and goes, everyone together; with the motion off it is there at once', () => {
+    for (const calm of [false, true]) {
+      const { r } = make();
+      r.reducedMotion = calm;
+      r.resize(390, 660, 2, BLEED);
+      const s = createGame(configFromLevel(levelById('u1-1')!));
+      let now = 1000;
+      r.draw(s, 1, now);
+      const was = [r.size, r.rows[0], r.rows[2]];
+      r.setRooms(0, 340);
+      r.draw(s, 1, now += 16);
+      const first = [r.size, r.rows[0], r.rows[2]];
+      for (let i = 0; i < 20; i++) r.draw(s, 1, now += 16);
+      const then = [r.size, r.rows[0], r.rows[2]];
+      expect(Math.abs(then[2]! - was[2]!)).toBeGreaterThan(40);
+      if (calm) expect(first).toEqual(then);
+      else {
+        expect(Math.abs(first[2]! - was[2]!)).toBeLessThan(Math.abs(then[2]! - was[2]!) * 0.3);
+        expect(first[2]).not.toBe(was[2]);
+      }
+    }
+  });
+
   it('slides across after a team that a big Grump has driven to the edge: everyone whole with their bar, the crowd in the middle; it glides there (D-233)', () => {
     const { r } = make();
     r.resize(390, 724, 2, BLEED);

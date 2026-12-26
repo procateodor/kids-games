@@ -195,7 +195,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   );
   return (
     <div ref={boxRef} data-place={side ? 'side' : 'bottom'} data-tight={(!side && tight) || undefined}
-      className={cn('pointer-events-auto absolute flex flex-col gap-2 bg-card/90 backdrop-blur-sm', side
+      className={cn('pointer-events-auto absolute flex flex-col gap-2 bg-card/90 backdrop-blur-sm transition-opacity duration-200 starting:opacity-0', side
         ? 'top-0 bottom-0 left-0 w-[min(58%,--spacing(124))] rounded-r-3xl pt-2 pr-3 pb-[max(--spacing(2),env(safe-area-inset-bottom))] pl-[max(--spacing(3),env(safe-area-inset-left))] [@media(min-height:521px)]:top-6 [@media(min-height:521px)]:bottom-auto [@media(min-height:521px)]:left-3 [@media(min-height:521px)]:max-h-[calc(100%-3rem)] [@media(min-height:521px)]:rounded-3xl [@media(min-height:521px)]:p-4'
         : 'right-0 bottom-0 left-0 rounded-t-3xl px-[max(--spacing(3),env(safe-area-inset-left))] pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))] [@media(orientation:portrait)_and_(max-height:700px)]:gap-1.5 [@media(orientation:portrait)_and_(max-height:700px)]:pt-2')}>
       {side ? (

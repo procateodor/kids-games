@@ -52,6 +52,10 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private lean = 0;
   /** The whole field's view and its room (`layout`): the camera moves in from there (render/life.ts). */
   private readonly land: Land = { size: 48, unitX: 32, x0: 0, gap: 40, top: 0, push: 0, left: 0, w: 1, h: 1, horizon: 0 };
+  /** Where the view was when the room last changed, and how much of the way from there is still to go (1 … 0): the field glides into its new room. */
+  private readonly from: Land = { ...this.land };
+  private readonly way: Land = { ...this.land };
+  private togo = 0;
   private roomL = 0;
   private roomB = 0;
   private readonly surface: Surface;
@@ -96,9 +100,12 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   /** The room the play screen keeps over the picture: a card at the left (the grid), the portraits at the bottom. The field keeps out of both. */
   setRooms(left: number, bottom: number): void {
     if (left === this.roomL && bottom === this.roomB) return;
+    const was = { ...(this.togo ? this.way : this.land) };
     this.roomL = left;
     this.roomB = bottom;
     this.layout();
+    // (before the first picture there is nothing to glide from)
+    if (this.lastDraw && !this.reducedMotion) { Object.assign(this.from, was); this.togo = 1; }
   }
 
   resize(width: number, height: number, dpr: number, bleed?: Bleed): void {
@@ -107,6 +114,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   }
 
   private layout(): void {
+    this.togo = 0;
     const sf = this.surface;
     const fw = Math.max(120, sf.w - this.roomL);
     const fh = Math.max(120, sf.h - this.roomB);
@@ -136,6 +144,16 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     for (let i = 0; i < 3; i++) this.rows[i] = v.top + i * v.gap;
   }
 
+  /** The view on its way into the room it has now: eased out in a fifth of a second. */
+  private glideIn(dt: number): Land {
+    const { from, land, way } = this;
+    this.togo = this.reducedMotion ? 0 : Math.max(0, this.togo - dt / 0.22);
+    if (!this.togo) return land;
+    const k = this.togo ** 3;
+    for (const f of Object.keys(land) as (keyof Land)[]) way[f] = lerp(land[f], from[f], k);
+    return way;
+  }
+
   /** A place of the field in the box's pixels. */
   px(x: number, y = 1): number { return this.x0 + x * this.unitX - (y - 1) * this.lean; }
   py(y: number): number { return this.rows[0] + y * this.gap; }
@@ -143,7 +161,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   private ux(x: number, y: number, side: number, big = false): number {
     // (whoever the wind pushes to the field's edge is still drawn whole; a big Grump stands a little back, so whoever comes up to it is seen)
     const edge = this.size * (big ? 1.6 : side ? 0.7 : 0.55);
-    return clamp(this.px(x, y) + (side ? this.push : -this.push) + (big ? this.size * 0.5 : 0), this.roomL + edge, Math.max(this.roomL + edge, this.surface.w - edge));
+    const { left } = this.togo ? this.way : this.land;
+    return clamp(this.px(x, y) + (side ? this.push : -this.push) + (big ? this.size * 0.5 : 0), left + edge, Math.max(left + edge, this.surface.w - edge));
   }
 
   /** A new run: nothing of the last one stays on the picture. */
@@ -173,6 +192,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
       const k = u.id % 64;
       const by = at[i]! - stood[k]!;
       if (this.reducedMotion || Number.isNaN(by)) late[k] = 0;
+      // (the whole field on its way into its room is no shift of theirs)
+      else if (this.togo) { /* they go with it */ }
       else if (Math.abs(by) > this.size * 0.12) late[k] = late[k]! - by;
       stood[k] = at[i]!;
       // (pushed by a special that is still on its way: when it lands, not before)
@@ -267,7 +288,8 @@ export class HeroesRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the picture ---------------- */
 
-  private backdrop(ctx: Ctx, land: number): void {
+  /** The land, `dy` from its place while the field glides (the picture itself lies under it, so no edge of the screen is bare). */
+  private backdrop(ctx: Ctx, land: number, dy: number): void {
     const sf = this.surface;
     const { box } = this;
     box.l = sf.left; box.t = sf.top; box.r = sf.right; box.b = sf.bottom; box.low = sf.h - this.roomB;
@@ -285,7 +307,10 @@ export class HeroesRenderer implements StageRenderer<Palette> {
         this.backKey = key;
       } catch { this.canCache = false; this.back = null; }
     }
-    if (this.back) ctx.drawImage(this.back, sf.left, sf.top, sf.fullW, sf.fullH);
+    if (this.back) {
+      ctx.drawImage(this.back, sf.left, sf.top, sf.fullW, sf.fullH);
+      if (dy) ctx.drawImage(this.back, sf.left, sf.top + dy, sf.fullW, sf.fullH);
+    }
     else drawBackdrop(ctx, land, box, this.horizon, this.land.size, this.pal);
   }
 
@@ -440,8 +465,9 @@ export class HeroesRenderer implements StageRenderer<Palette> {
   draw(s: GameState, alpha: number, now: number): void {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
+    const at = this.glideIn(dt);
     if (!this.show && life) this.show = new life.Show(this);
-    if (this.show) { this.show.frame(s, dt, now, this.reducedMotion); this.look(this.show.near(s, this.land)); }
+    if (this.show) { this.show.frame(s, dt, now, this.reducedMotion); this.look(this.show.near(s, at)); } else this.look(at);
     const { pal, sparks, size: S } = this;
     sparks.reduced = this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
@@ -450,7 +476,7 @@ export class HeroesRenderer implements StageRenderer<Palette> {
     if (land > 0 || s.cfg.boss >= 0) void wantFarArt();
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
-    this.backdrop(ctx, land);
+    this.backdrop(ctx, land, at.horizon - this.horizon);
     this.show?.under(ctx, pal, this.surface);
 
     if (s.stage === 'place') {
