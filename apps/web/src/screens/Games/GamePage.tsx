@@ -76,13 +76,15 @@ function arrive(place: () => void): () => void {
     frame = requestAnimationFrame(() => {
       place();
       if (typeof ResizeObserver !== 'function') return;
-      let tall = document.body.offsetHeight;
+      // (the page itself: the body is as tall as the screen)
+      const page = document.querySelector<HTMLElement>('main') ?? document.body;
+      let tall = page.offsetHeight;
       grown = new ResizeObserver(() => {
-        if (document.body.offsetHeight === tall) return;
-        tall = document.body.offsetHeight;
+        if (page.offsetHeight === tall) return;
+        tall = page.offsetHeight;
         place();
       });
-      grown.observe(document.body);
+      grown.observe(page);
       late = window.setTimeout(stop, SETTLES_MS);
       hands.forEach((h) => window.addEventListener(h, stop, { capture: true, passive: true }));
     });
@@ -111,6 +113,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   const from = useLocation().state as { endless?: Difficulty; level?: string } | null;
   const pace = module.endless?.difficulties.find((d) => d.id === from?.endless)?.id;
   // the browser's back and forward, to a page of this visit: it stands where it was left, and the browser sees to that
+  // (but a level just won is brought into sight that way too: its sign pops, and the cards over the path may have grown)
   const how = useNavigationType();
   const [returned] = useState(() => how === 'POP' && lastShown.has(game.id));
   const units = useRef<Array<HTMLDivElement | null>>([]);
@@ -130,8 +133,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
   // path comes back, or else the level to play next. Back from an endless run it stands at the endless card instead, so
   // „one more” is there: on a phone the page went down the path, a long scroll from it. A level already in view (the first one, on a new game) moves nothing.
   useEffect(() => {
-    if (returned) return;
-    if (pace) {
+    if (returned && !justDone.size) return;
+    if (pace && !returned) {
       return arrive(() => {
         // (a laptop has one in the column too, already in view)
         const cards = [...document.querySelectorAll<HTMLElement>('[data-endless-card]')].filter((el) => el.offsetHeight > 0);

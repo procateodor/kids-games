@@ -110,6 +110,34 @@ describe('a first meeting with a game', () => {
     expect(scrolled).toHaveBeenCalled();
   });
 
+  it('the browser’s back after a level won goes to that level, and keeps it in sight as later cards push it down', async () => {
+    let grow = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { this.cb = cb; } cb: () => void; observe(el: Element) { if (el.matches('main')) grow = this.cb; } unobserve() {} disconnect() { if (grow === this.cb) grow = () => {}; } });
+    const won = (n: number) => act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { livada: { levels: Object.fromEntries(Array.from({ length: n }, (_, i) => [`u1-${i + 1}`, { stars: 2, bestScore: 1, completed: true, plays: 1 }])), endlessBest: {} } } } }));
+    try {
+      won(1);
+      const router = createMemoryRouter([{ path: '/jocuri/livada/', element: <main><GamePage game={game} module={module} /></main> }, { path: '/joaca', element: null }], { initialEntries: ['/jocuri/livada/'] });
+      render(<RouterProvider router={router} />);
+      await act(() => router.navigate('/joaca'));
+      won(2);
+      scrolled.mockClear();
+      await act(() => router.navigate(-1));
+      await twoFrames();
+      expect(scrolled).toHaveBeenCalledTimes(1);
+      expect(scrolled.mock.contexts[0]).toHaveAttribute('data-path-id', 'u1-2');
+      // a card comes in over the path: the level is brought back
+      const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
+      act(() => grow());
+      expect(scrolled).toHaveBeenCalledTimes(2);
+      // once the child has touched the page, it stays where they take it
+      fireEvent.pointerDown(document.body);
+      tall.mockReturnValue(1000);
+      act(() => grow());
+      expect(scrolled).toHaveBeenCalledTimes(2);
+      tall.mockRestore();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('the pictures are light, and each is of a game there is', () => {
     const dir = join(import.meta.dirname, 'clips');
     const files = readdirSync(dir);
