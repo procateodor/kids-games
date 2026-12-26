@@ -1,6 +1,7 @@
 import { Footprints } from 'lucide-react';
 import { StarIcon, cn, type CharacterId } from '@poiana/ui';
 import { Hud as GameHud, timeChip, type HudChip } from '../../kit/Hud';
+import { Sign } from '../../kit/signs';
 import type { SortStrings } from '../strings';
 
 export interface HudState {
@@ -51,7 +52,7 @@ interface HudProps {
 function Target({ stars, left, label }: { stars: number; left: number | null; label: string }) {
   const missed = left === null;
   return (
-    <span role="img" aria-label={label} data-target={stars} data-left={left ?? 'none'} className={cn('inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums short:gap-0.5 short:px-1.5 max-[19rem]:h-[36px] max-[19rem]:gap-[4px] max-[19rem]:px-[10px] max-[19rem]:text-[18px]', missed && 'opacity-70')}>
+    <span role="img" aria-label={label} data-target={stars} data-left={left ?? 'none'} className={cn('inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums short:gap-0.5 short:px-1.5 max-[19rem]:h-[36px] max-[19rem]:gap-[4px] max-[19rem]:px-[10px] max-[19rem]:text-[18px]', missed && 'opacity-70')}>
       <span className="flex" aria-hidden>{Array.from({ length: stars }, (_, i) => <StarIcon key={i} empty={missed} className="size-3.5 short:size-3 max-[19rem]:size-[14px]" />)}</span>
       {!missed && stars > 1 && <><Footprints aria-hidden className="ml-0.5 size-4 short:ml-0 short:size-3.5 max-[19rem]:size-[16px]" /><span aria-hidden>{left}</span></>}
     </span>
@@ -61,7 +62,7 @@ function Target({ stars, left, label }: { stars: number; left: number | null; la
 /** A reading in the band under the bar (endless: the score, the round): its word, then the number. */
 function Reading({ label, value }: { label: string; value: number }) {
   return (
-    <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-small font-black text-heading tabular-nums">
+    <span className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-small font-black text-heading tabular-nums">
       <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase group-data-signs/band:sr-only">{label}</span>{value}
     </span>
   );
@@ -75,8 +76,8 @@ function Reading({ label, value }: { label: string; value: number }) {
 export function Hud({ t, hud, endless, still, ...bar }: HudProps) {
   const low = hud.movesLeft !== null && hud.movesLeft <= 3;
   const moves: HudChip = hud.movesLeft === null
-    ? { id: 'moves', icon: <Footprints aria-hidden className="size-5!" />, value: hud.moves, digits: 2, ariaLabel: `${t.hud.moves}: ${hud.moves}` }
-    : { id: 'moves', icon: <Footprints aria-hidden className="size-5!" />, value: hud.movesLeft, digits: 2, tone: low ? 'alert' : 'plain', ariaLabel: `${t.hud.movesLeft}: ${hud.movesLeft}` };
+    ? { id: 'moves', icon: <Sign icon={Footprints} of="moves" />, value: hud.moves, digits: 2, ariaLabel: `${t.hud.moves}: ${hud.moves}` }
+    : { id: 'moves', icon: <Sign icon={Footprints} of="moves" />, value: hud.movesLeft, digits: 2, tone: low ? 'alert' : 'plain', ariaLabel: `${t.hud.movesLeft}: ${hud.movesLeft}` };
   return (
     <GameHud t={t} still={still} {...bar}
       // (the score is no reading of the bar here, so the record is taken along from this side)

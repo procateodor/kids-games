@@ -8,7 +8,7 @@ import type { Locale } from '@poiana/shared';
 import { useAppSound } from '@/platform/audio/appSound';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, RunOf, endlessRun, offersCalm } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, KnowsSteering, LastHeart, RivalPassed, NextHelp, RunOf, STEERING_LEVELS, endlessRun, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -141,7 +141,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [backToPath] = useState(() => () => exit.current());
   // a game without one level won: its start panel says little, until this key is pressed (kit/help.ts)
   const [how, setHow] = useState(false);
-  const [first] = useState(() => !!level && selectGameTotals(data, game.id).done === 0);
+  const [won] = useState(() => selectGameTotals(data, game.id).done);
+  const first = !!level && won === 0;
   const [entered, setEntered] = useState(false);
   // a very short endless run: its card offers the calm pace, which opens with its own start panel (D-233)
   const [calmer, setCalmer] = useState(false);
@@ -237,6 +238,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <PadWords.Provider value={padWords}>
         <NextHelp.Provider value={help}>
         <FirstStart.Provider value={first && !how ? <HowKey locale={locale} onOpen={() => setHow(true)} /> : null}>
+        <KnowsSteering.Provider value={won >= STEERING_LEVELS}>
         <RunOf.Provider value={several() ? <Suspense fallback={null}><WhosRun locale={locale} /></Suspense> : null}>
         <EarnedXp.Provider value={earnedXp}>
         <HeartWon.Provider value={heartWon}>
@@ -279,6 +281,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </HeartWon.Provider>
         </EarnedXp.Provider>
         </RunOf.Provider>
+        </KnowsSteering.Provider>
         </FirstStart.Provider>
         </NextHelp.Provider>
         </PadWords.Provider>

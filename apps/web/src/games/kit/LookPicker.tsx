@@ -56,7 +56,7 @@ export function LookPicker({ title, locale, looks, look, stars, swatch, locked, 
   };
   return (
     <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2', className)}>
-      <p id={id} className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
+      <p id={id} className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase low:sr-only">{title}</p>
       <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-2">
         {looks.map((l, i) => {
           const on = l.id === look;
@@ -66,9 +66,9 @@ export function LookPicker({ title, locale, looks, look, stars, swatch, locked, 
               <button ref={(el) => { keys.current[i] = el; }} type="button" role="radio" aria-checked={on} aria-disabled={shut || undefined}
                 aria-label={shut ? `${l.name[locale]}. ${opens(l.stars)}` : l.id === isNew ? `${l.name[locale]}. ${w.fresh}` : l.name[locale]} title={l.name[locale]}
                 tabIndex={on ? 0 : -1} data-look={l.id} onClick={() => { if (shut) setAsked(l.id); else pick(l.id); }} onKeyDown={(e) => onKey(e, i)}
-                className={cn('grid size-14 shrink-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2',
+                className={cn('grid size-14 low:size-12 shrink-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2',
                   on ? 'border-blue-300 bg-info-soft' : !shut ? 'border-border-strong bg-card hover:bg-muted' : cn('border-dashed bg-muted', l === aim ? 'border-gold-500' : 'border-border-strong'))}>
-                <span aria-hidden className={cn('pointer-events-none grid size-9 place-items-center [&>svg]:size-9', shut && (l === aim ? 'opacity-80' : 'opacity-50'))}>{swatch(l.id)}</span>
+                <span aria-hidden className={cn('pointer-events-none grid size-9 place-items-center low:size-8 [&>svg]:size-9 low:[&>svg]:size-8', shut && (l === aim ? 'opacity-80' : 'opacity-50'))}>{swatch(l.id)}</span>
               </button>
               {shut ? (
                 <span aria-hidden className="pointer-events-none absolute -right-1.5 -bottom-2 inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-full bg-card px-1 text-[calc(var(--text-xs)*11/12)] leading-none font-black text-heading shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3">
@@ -82,10 +82,10 @@ export function LookPicker({ title, locale, looks, look, stars, swatch, locked, 
         })}
       </div>
       <div data-next-look={aim?.id ?? ''} className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-0.5">
-        <p aria-live="polite" className="text-small leading-snug font-bold text-foreground">{line}</p>
+        <p aria-live="polite" className="text-small leading-snug font-bold text-foreground low:text-caption">{line}</p>
         {aim && (
-          // (for the eye: the line has said it)
-          <div aria-hidden><GoalBar size="sm" value={stars} max={aim.stars} label="" end={<span className="relative -ml-1.5 grid size-8 place-items-center [&>svg]:size-8">{swatch(aim.id)}</span>} /></div>
+          // (for the eye: the line has said it, and on a small phone it says it alone)
+          <div aria-hidden className="low:hidden"><GoalBar size="sm" value={stars} max={aim.stars} label="" end={<span className="relative -ml-1.5 grid size-8 place-items-center [&>svg]:size-8">{swatch(aim.id)}</span>} /></div>
         )}
       </div>
     </div>

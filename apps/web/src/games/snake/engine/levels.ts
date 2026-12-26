@@ -281,7 +281,7 @@ export const LEVELS: readonly LevelDef[] = [
   {
     id: 'u2-4', unit: 2, index: 4,
     title: { ro: 'Magnetul', en: 'The Magnet' },
-    tip: { ro: 'Magnetul trage mâncarea spre tine; x2 dublează punctele. Fă 400 de puncte!', en: 'The magnet pulls food towards you; x2 doubles your points. Score 400!' },
+    tip: { ro: 'Magnetul trage mâncarea spre tine; ×2 dublează punctele. Fă 400 de puncte!', en: 'The magnet pulls food towards you; ×2 doubles your points. Score 400!' },
     map: [
       '....................',
       '....................',

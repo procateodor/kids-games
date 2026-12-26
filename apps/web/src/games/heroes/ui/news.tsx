@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { enCount, roCount } from '../../kit/strings';
 import type { Locale } from '../../kit/types';
 import { advise } from '../engine/advice';
+export { teamWaits } from '../engine/advice';
 import { LEVELS } from '../engine/levels';
 import { HERO_NAMES } from '../engine/names';
 import { clearedCount, owns, starsOf, totalStars, type Rewards, type Save } from '../engine/save';
 import { nextChoiceAt } from '../engine/shop';
+import type { Role } from '../engine/types';
 import type { HeroesStrings } from '../strings';
 import { HeroArt } from './Art';
 
@@ -29,17 +31,49 @@ const WORDS = {
   },
 } as const;
 
+/** What the camp would do next, named from the save (engine/advice.ts): kind words, one thing at a time. (They load with this file: a start does not wait for them.) */
+interface Advice {
+  hero: string; star: (hero: string, to: number, badges: number, have: number) => string; talent: (points: number, have: number) => string;
+  level: (to: number, coins: number, have: number) => string; gear: (role: string, coins: number, have: number) => string;
+  replay: (stage: string, coins: number) => string; saving: (coins: number, have: number) => string;
+  /** The roles as the gear's line names them: „pentru paznici”. */
+  roles: Record<Role, string>;
+}
+export const ADVICE: Record<Locale, Advice> = {
+  ro: {
+    hero: 'Tabăra îți oferă un erou la alegere: ia-l în echipă.',
+    star: (hero, to, badges, have) => `Ridică prietenia cu ${hero} la ${to} stele: ${roCount(badges, 'insignă', 'insigne')}, ai ${have}.`,
+    talent: (points, have) => `Ia un talent din prăvălia taberei: ${roCount(points, 'punct de talent', 'puncte de talent')}, ai ${have}.`,
+    level: (to, coins, have) => `Urcă echipa la nivelul ${to}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
+    gear: (role, coins, have) => `Ia echipament mai bun pentru ${role}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
+    replay: (stage, coins) => `Etapa „${stage}” îți dă cei mai mulți bănuți când o joci din nou: ${coins}.`,
+    saving: (coins, have) => `Tabăra te ajută de la ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
+    roles: { guard: 'paznici', cheer: 'veselitori', toss: 'aruncători', help: 'ajutoare', trick: 'șotioși' },
+  },
+  en: {
+    hero: 'The camp offers you a hero to choose: take one into the team.',
+    star: (hero, to, badges, have) => `Raise ${hero}’s friendship to ${to} stars: ${enCount(badges, 'badge', 'badges')}, you have ${have}.`,
+    talent: (points, have) => `Take a talent in the camp’s shop: ${enCount(points, 'talent point', 'talent points')}, you have ${have}.`,
+    level: (to, coins, have) => `Raise the team to level ${to}: ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
+    gear: (role, coins, have) => `Get better gear for the ${role}: ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
+    replay: (stage, coins) => `The stage “${stage}” gives the most coins when you play it again: ${coins}.`,
+    saving: (coins, have) => `The camp can help from ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
+    roles: { guard: 'guards', cheer: 'cheerers', toss: 'tossers', help: 'helpers', trick: 'tricksters' },
+  },
+};
+
 /** What the camp would do next, in words (engine/advice.ts): one thing, with its price and what the child has. Empty when there is nothing to name. */
 export function adviceText(save: Save, t: HeroesStrings, locale: Locale): string {
   const a = advise(save);
+  const w = ADVICE[locale];
   switch (a.kind) {
-    case 'hero': return t.advice.hero;
+    case 'hero': return w.hero;
     case 'seat': return t.place.room(a.n);
-    case 'star': return t.advice.star(HERO_NAMES[a.hero][locale], a.to, a.price, a.have);
-    case 'talent': return t.advice.talent(a.price, a.have);
-    case 'level': return t.advice.level(a.to, a.price, a.have);
-    case 'gear': return t.advice.gear(t.advice.roles[a.role], a.price, a.have);
-    case 'replay': return `${t.advice.replay(LEVELS[a.stage - 1]!.title[locale], a.coins)}${a.wants ? ` ${t.advice.saving(a.wants, a.have)}` : ''}`;
+    case 'star': return w.star(HERO_NAMES[a.hero][locale], a.to, a.price, a.have);
+    case 'talent': return w.talent(a.price, a.have);
+    case 'level': return w.level(a.to, a.price, a.have);
+    case 'gear': return w.gear(w.roles[a.role], a.price, a.have);
+    case 'replay': return `${w.replay(LEVELS[a.stage - 1]!.title[locale], a.coins)}${a.wants ? ` ${w.saving(a.wants, a.have)}` : ''}`;
     default: return '';
   }
 }

@@ -1,6 +1,6 @@
 import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strings';
 import type { Locale } from '../kit/types';
-import type { Caught, Difficulty, LostCause, Role, SpecialKind } from './engine/types';
+import type { Caught, Difficulty, LostCause, SpecialKind } from './engine/types';
 
 /**
  * The play screen's own words for Heroes of the Meadow (D-197), Romanian first, English second, on top of the words
@@ -53,14 +53,6 @@ export interface HeroesStrings extends ShellStrings {
   };
   /** A stage not won: what happened where the heading does not say it (the heading is „the team is resting”), a way on when the camp has nothing to say, and that the next try is gentler. */
   lost: { title: string; cause: Record<LostCause, string>; again: string; gentler: string };
-  /** What the camp would do next, named from the save (engine/advice.ts): kind words, one thing at a time. */
-  advice: {
-    hero: string; star: (hero: string, to: number, badges: number, have: number) => string; talent: (points: number, have: number) => string;
-    level: (to: number, coins: number, have: number) => string; gear: (role: string, coins: number, have: number) => string;
-    replay: (stage: string, coins: number) => string; saving: (coins: number, have: number) => string;
-    /** The roles as the gear's line names them: „pentru paznici”. */
-    roles: Record<Role, string>;
-  };
   intro: {
     rivals: string; team: string; power: string; recommended: string; weak: string; camp: string; campAbout: string; coins: (n: number) => string; tower: string;
   };
@@ -90,8 +82,8 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     goalBadge: (hero) => `Prima victorie: o insignă pentru ${hero}. Trei stele: încă una.`,
     goalJoins: (hero) => `După victorie, ${hero} vine în echipă.`,
     goalShort: 'Voie bună',
-    starAllUp: 'Nimeni nu se așază să se odihnească',
-    controlsKeys: 'Săgețile și Enter așază echipa (B: cea mai bună echipă). În meci, 1–5 sau Space aprind scânteile, A e auto, S e viteza.',
+    starAllUp: 'Nimeni nu obosește de tot',
+    controlsKeys: 'Săgețile și Enter așază echipa (B: cea mai bună echipă). În meci, 1–5 sau Spațiu aprind scânteile, A e auto, S e viteza.',
     controlsTouch: 'Trage eroii pe grilă sau atinge eroul, apoi locul. În meci, atinge portretul care strălucește.',
     floor: (n) => `Etajul ${n}`,
     starLeft: (n) => `Timp pentru a treia stea: ${n}`,
@@ -149,19 +141,9 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       again: 'Schimbă locurile eroilor și mai încearcă.',
       gentler: 'Data viitoare Mofturoșii vor fi mai blânzi.',
     },
-    advice: {
-      hero: 'Tabăra îți oferă un erou la alegere: ia-l în echipă.',
-      star: (hero, to, badges, have) => `Ridică prietenia cu ${hero} la ${to} stele: ${roCount(badges, 'insignă', 'insigne')}, ai ${have}.`,
-      talent: (points, have) => `Ia un talent din magazinul taberei: ${roCount(points, 'punct de talent', 'puncte de talent')}, ai ${have}.`,
-      level: (to, coins, have) => `Urcă echipa la nivelul ${to}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
-      gear: (role, coins, have) => `Ia echipament mai bun pentru ${role}: ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
-      replay: (stage, coins) => `Etapa „${stage}” îți dă cei mai mulți bănuți când o joci din nou: ${coins}.`,
-      saving: (coins, have) => `Tabăra te ajută de la ${roCount(coins, 'bănuț', 'bănuți')}, ai ${have}.`,
-      roles: { guard: 'paznici', cheer: 'veselitori', toss: 'aruncători', help: 'ajutoare', trick: 'șotioși' },
-    },
     intro: {
       rivals: 'Mofturoșii de aici', team: 'Echipa ta', power: 'Puterea echipei', recommended: 'recomandat', weak: 'Echipa e sub puterea recomandată.',
-      camp: 'Tabăra', campAbout: 'Echipa, echipamentul și magazinul', coins: (n) => roCount(n, 'bănuț', 'bănuți'), tower: 'Urci cu echipa ta, etaj după etaj. Voia bună rămâne de la un etaj la altul.',
+      camp: 'Tabăra', campAbout: 'Echipa, echipamentul și prăvălia', coins: (n) => roCount(n, 'bănuț', 'bănuți'), tower: 'Urci cu echipa ta, etaj după etaj. Voia bună rămâne de la un etaj la altul.',
     },
     gave: { coins: (n) => `+${roCount(n, 'bănuț', 'bănuți')}` },
     stats: { ...shell.ro.stats, coins: 'Bănuți' },
@@ -187,7 +169,7 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
     goalShort: 'Good mood',
     starAllUp: 'Nobody has to sit down for a rest',
     controlsKeys: 'Arrows and Enter place the team (B: best team). In the match, 1–5 or Space release the specials, A is auto, S is the speed.',
-    controlsTouch: 'Drag heroes onto the grid, or tap a hero and then a spot. In the match, tap the portrait that glows.',
+    controlsTouch: 'Drag heroes onto the grid, or tap one, then a spot. In the match, tap a glowing portrait.',
     floor: (n) => `Floor ${n}`,
     starLeft: (n) => `Time for the third star: ${n}`,
     columns: ['at the back', 'in the middle', 'in front'],
@@ -243,16 +225,6 @@ export const STRINGS: Record<Locale, HeroesStrings> = {
       cause: { rest: '', clock: 'The time is up.' },
       again: 'Change the heroes’ places and try again.',
       gentler: 'Next time the Grumps will be gentler.',
-    },
-    advice: {
-      hero: 'The camp offers you a hero to choose: take one into the team.',
-      star: (hero, to, badges, have) => `Raise ${hero}’s friendship to ${to} stars: ${enCount(badges, 'badge', 'badges')}, you have ${have}.`,
-      talent: (points, have) => `Take a talent in the camp’s shop: ${enCount(points, 'talent point', 'talent points')}, you have ${have}.`,
-      level: (to, coins, have) => `Raise the team to level ${to}: ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
-      gear: (role, coins, have) => `Get better gear for the ${role}: ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
-      replay: (stage, coins) => `The stage “${stage}” gives the most coins when you play it again: ${coins}.`,
-      saving: (coins, have) => `The camp can help from ${enCount(coins, 'coin', 'coins')}, you have ${have}.`,
-      roles: { guard: 'guards', cheer: 'cheerers', toss: 'tossers', help: 'helpers', trick: 'tricksters' },
     },
     intro: {
       rivals: 'The Grumps here', team: 'Your team', power: 'Team power', recommended: 'recommended', weak: 'The team is under the recommended power.',

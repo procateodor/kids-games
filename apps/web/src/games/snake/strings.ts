@@ -52,7 +52,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     },
     goalShort: (g) => ({ eat: 'Mere', length: 'Lungime', gems: 'Cristale', score: 'Puncte' })[g.kind],
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără să pățești nimic`,
-    controlsKeys: 'Săgeți sau WASD ca să întorci, Spațiu pentru pauză.',
+    controlsKeys: 'Săgețile sau W, A, S, D ca să întorci. P pune pauză.',
     controlsTouch: 'Glisează pe tablă sau folosește săgețile de pe ecran.',
     hud: { ...shell.ro.hud, length: 'Lungime', combo: 'Combo', powers: 'Puteri active' },
     lost: {
@@ -76,7 +76,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     ringed: 'Ce cerc!',
     dance: 'Hora merelor!',
     dancing: 'Hora merelor! Cât dansează, poți trece peste tine.',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Tabla de joc${paused ? ', în pauză' : ''}. Șarpele are lungimea ${length}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
     announce: { ...shell.ro.announce, power: (name) => `Putere: ${name}.` },
@@ -99,7 +99,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     },
     goalShort: (g) => ({ eat: 'Apples', length: 'Length', gems: 'Gems', score: 'Points' })[g.kind],
     starScore: (score) => `${enCount(score, 'point', 'points')} without getting hurt`,
-    controlsKeys: 'Arrow keys or WASD to turn, Space to pause.',
+    controlsKeys: 'The arrow keys or W, A, S, D to turn. P pauses.',
     controlsTouch: 'Swipe on the board or use the arrows on the screen.',
     hud: { ...shell.en.hud, length: 'Length', combo: 'Combo', powers: 'Active power-ups' },
     lost: {
@@ -123,7 +123,7 @@ export const STRINGS: Record<Locale, SnakeStrings> = {
     ringed: 'What a ring!',
     dance: 'The apples dance!',
     dancing: 'The apples dance! While they do, you can go across yourself.',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     boardLabel: ({ length, score, goal, paused }) =>
       `Game board${paused ? ', paused' : ''}. The snake is ${length} long. Score ${score}.${goal ? ` ${goal}` : ''}`,
     announce: { ...shell.en.announce, power: (name) => `Power-up: ${name}.` },

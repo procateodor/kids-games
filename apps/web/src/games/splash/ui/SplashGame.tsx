@@ -1,15 +1,17 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bath, ChevronsUp, CircleDashed, Droplet, Droplets, Sparkles, Tent, Zap } from 'lucide-react';
-import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Bath, CircleDashed, Droplet, Droplets, Sparkles, Tent, Zap } from 'lucide-react';
+import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { PowerChip } from '../../kit/Hud';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK } from '../../kit/powerLook';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { configForEndless, configFromLevel, endlessLoadout, type Shape } from '../engine/config';
 import { PLACE_KINDS, SKILLS } from '../engine/data';
@@ -26,6 +28,7 @@ import { readPalette } from '../render/palette';
 import { CORNER, SplashRenderer } from '../render/renderer';
 import type { drawSkill as DrawSkill } from '../render/skillArt';
 import { STRINGS, type SplashStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
 import type { News, newsOf as NewsOf } from './news';
@@ -49,7 +52,7 @@ void import('../engine/skillLines').then((m) => { skillLines = m.SKILL_LINES; },
 const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
 
 /** The keys that walk the hero, as the start panel shows them (its line says the rest). */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D']] as const;
+const KEY_CAPS = [ARROWS, WASD] as const;
 
 /** A board this much wider than tall gets its rooms on their side. */
 const WIDE_BOARD = 1.15;
@@ -63,9 +66,9 @@ const STICK = 46;
 
 /** The pills under the bar: the skills gathered with the bar that fills towards the next (always there), then what holds for a while. */
 const PILL = {
-  xp: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-info-soft' },
-  tank: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
-  bubble: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
+  xp: LOOK.blue,
+  tank: LOOK.gold,
+  bubble: LOOK.purple,
 } as const;
 /** A pill's ring pulses under a quarter (its time is ending): the bar towards the next skill keeps above it. */
 const ring = (share: number): number => 0.27 + 0.73 * Math.max(0, Math.min(1, share));
@@ -115,15 +118,13 @@ function readHud(s: GameState, t: SplashStrings, short: boolean, roomy: boolean)
 function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Locale; save: Save; kinds: readonly KindId[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Art size={56} className="max-sm:size-[48px]! short:size-[44px]!" draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />
-        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
-          <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
-          <span className="block max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
-        </p>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
+      <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
+        art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />}
+        lines={[
+          <><span className="max-sm:sr-only">{t.intro.hero}: </span><b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b></>,
+          <span className="max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>,
+          t.intro.drops(save.coins),
+        ]} />
       {kinds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
         <div className="short:hidden">
@@ -561,7 +562,7 @@ export function SplashGame(props: SplashGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'oac' }}
-          lives={{ icon: <Sparkles aria-hidden />, label: t.shine }} powers={powers}
+          lives={{ icon: <Sign icon={Sparkles} of="lives" />, label: t.shine }} powers={powers}
           callout={game.callout && phase === 'playing' && !cards ? <Callout {...game.callout} /> : null} />
       )}>
       {short && phase !== 'intro' && phase !== 'over' && !cards && state?.cfg.skills && (
@@ -596,7 +597,7 @@ export function SplashGame(props: SplashGameProps) {
           lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), tell: 'splash.bath', advice: t.lost.hint, icon: <Bath aria-hidden />,
             // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined }}
-          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+          extra={news?.tile ?? { label: t.stats.drops, value: `+${gave}`, icon: <Droplet aria-hidden className="fill-current" />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

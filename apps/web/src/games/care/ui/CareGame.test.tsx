@@ -48,8 +48,8 @@ describe('CareGame', () => {
     render(<CareGame mode="adventure" levelId="u3-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Big Evening' })).toBeInTheDocument();
     expect(screen.getByText('Look after 4 friends: 27 spots in all.')).toBeInTheDocument();
-    expect(screen.getByText('After the bath, give what they wish for: the little cloud shows it.')).toBeInTheDocument();
-    expect(screen.getByText(/^The sun sets in \d+ seconds\. After sunset the bath simply goes on\.$/)).toBeInTheDocument();
+    expect(screen.getByText('After the bath, give what the little cloud shows.')).toBeInTheDocument();
+    expect(screen.getByText(/^The sun sets in \d+ seconds\. The bath goes on\.$/)).toBeInTheDocument();
     expect(screen.getByText('Finish before the sun sets')).toBeInTheDocument();
     expect(screen.getByText('2 wrong picks at most')).toBeInTheDocument();
     expect(screen.queryByText(/^Score \d+ points$/)).not.toBeInTheDocument();
@@ -224,7 +224,7 @@ describe('Bath Time’s words', () => {
       .toBe('Baia. Prietenul 2 din 3: Oac e curat și vrea un morcov. Scor 150.');
     expect(en.boardLabel({ who: 'oac', left: 0, tool: 'towel', wants: null, friend: 1, friends: 1, score: 150, glad: true, paused: true }))
       .toBe('Bath Time, paused. Oac is clean and full. Score 150.');
-    expect(ro.combo(3)).toBe('Combo x3');
+    expect(ro.combo(3)).toBe('Combo ×3');
   });
 });
 

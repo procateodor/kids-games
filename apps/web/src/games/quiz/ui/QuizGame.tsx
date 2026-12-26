@@ -4,15 +4,16 @@ import { Heart, Hourglass, LifeBuoy } from 'lucide-react';
 import { Confetti, TargetIcon, cn } from '@poiana/ui';
 import { gamificationActions } from '@/platform/gamification';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave } from '../../kit/save';
 import { SceneryRenderer, readSceneryPalette } from '../../kit/scenery';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
+import { Sign } from '../../kit/signs';
 import type { GameProps, Locale } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { castOf } from '../cast';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
@@ -37,7 +38,7 @@ let newsOf: typeof NewsOf | null = null;
 void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
 /** The keys that pick an answer, move among the keys on the table and press, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Enter']] as const;
+const KEY_CAPS = [['1', '2', '3', '4'], ARROWS, ['Enter']] as const;
 
 /** The question and the answers still open, as the voice says them. */
 const askedAloud = (s: GameState): string => {
@@ -359,13 +360,13 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       <Confetti fire={confetti} count={48} spread={220} />
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={cast.host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={cast.host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(level.need, level.questions) },
-            { icon: <Hourglass aria-hidden />, text: t.noClock },
-            ...(helps ? [{ icon: <LifeBuoy aria-hidden />, text: helps }] : []),
+            { icon: <Sign icon={Hourglass} of="time" />, text: t.noClock },
+            ...(helps ? [{ icon: <Sign icon={LifeBuoy} of="help" />, text: helps }] : []),
             // (the round that brings it in says it in its tip)
-            ...(level.extras && !level.tip ? [{ icon: <Spark />, text: t.spark.rule(SPARK_ROW) }] : []),
+            ...(level.extras && !level.tip ? [{ icon: <Sign icon={Spark} of="help" />, text: t.spark.rule(SPARK_ROW) }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}

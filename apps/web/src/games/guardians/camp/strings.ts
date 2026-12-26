@@ -23,7 +23,6 @@ export interface CampStrings {
     flashes: (n: number) => string; need: (n: number) => string;
   };
   buy: (name: string, price: number) => string;
-  price: (price: number) => string;
   missing: (n: number) => string;
   full: string;
   bought: (name: string, tier: number) => string;
@@ -68,7 +67,6 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
       flashes: (n) => roCount(n, 'sclipire', 'sclipiri'), need: (n) => `încă una la ${roCount(n, 'strop', 'stropi')}`,
     },
     buy: (name, price) => `Cumpără ${name}: ${roCount(price, 'strop', 'stropi')}`,
-    price: (price) => roCount(price, 'strop', 'stropi'),
     missing: (n) => `Îți mai trebuie ${roCount(n, 'strop', 'stropi')}`,
     full: 'Treapta cea mai înaltă',
     bought: (name, tier) => `${name}: treapta ${tier}.`,
@@ -114,8 +112,7 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
       flashes: (n) => enCount(n, 'sun flash', 'sun flashes'), need: (n) => `one more per ${enCount(n, 'raindrop', 'raindrops')}`,
     },
     buy: (name, price) => `Buy ${name}: ${enCount(price, 'raindrop', 'raindrops')}`,
-    price: (price) => enCount(price, 'raindrop', 'raindrops'),
-    missing: (n) => `${enCount(n, 'raindrop', 'raindrops')} more to go`,
+    missing: (n) => `${enCount(n, 'more raindrop', 'more raindrops')} needed`,
     full: 'The highest tier',
     bought: (name, tier) => `${name}: tier ${tier}.`,
     map: {

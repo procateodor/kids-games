@@ -70,7 +70,7 @@ export const LEVELS: readonly LevelDef[] = [
       rows: ['aa..bb..cc', ' a...b...c', '.b...c...a'], shots: 28, spare: 20, par: 500 },
     { title: { ro: 'Licuricii', en: 'The Fireflies' }, tip: { ro: 'Pocnește bulele de lângă un licurici sau lasă-i bula să cadă: licuriciul zboară liber.', en: 'Pop the bubbles next to a firefly, or let its bubble fall: the firefly flies free.' },
       rows: ['..aa..bb..', ' ..F...F..', '..cc..cc..'], goal: { kind: 'flies', n: 2 }, shots: 12, spare: 7, par: 350 },
-    { title: { ro: 'Una după alta', en: 'One After Another' }, tip: { ro: 'Dacă pocnești ceva cu fiecare bulă, punctele cresc: x2, x3, până la x5.', en: 'Pop something with every bubble and the points grow: x2, x3, up to x5.' },
+    { title: { ro: 'Una după alta', en: 'One After Another' }, tip: { ro: 'Dacă pocnești ceva cu fiecare bulă, punctele cresc: ×2, ×3, până la ×5.', en: 'Pop something with every bubble and the points grow: ×2, ×3, up to ×5.' },
       rows: ['aabbccaabb', ' bccaabbcc', 'ccaabbccaa', ' abbccaabb'], goal: { kind: 'score', n: 800 }, shots: 22, spare: 9, par: 950 },
     { title: { ro: 'Ciorchinele mare', en: 'The Big Bunch' }, tip: { ro: 'Un ciorchine întreg, cu licurici. Folosește tot ce ai învățat.', en: 'A whole bunch, with fireflies. Use all you have learnt.' },
       rows: ['aabbccbbaa', ' abFcccFba', 'ccaabbaacc', ' c.ab.ba.c', '....aa....'], shots: 30, spare: 14, par: 1350 },

@@ -1,14 +1,17 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Magnet, Lightbulb, Rainbow, Rocket, Snowflake, Sparkles, Sun } from 'lucide-react';
-import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Bug, Circle, CircleDot, Droplet, House, Lightbulb, Rainbow, Rocket, Sparkles, Sun } from 'lucide-react';
+import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { useShortScreen } from '../../kit/screen';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { PowerChip } from '../../kit/Hud';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
@@ -16,7 +19,7 @@ import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOOSTS, MAX_FLASHES, MAX_POWER, POWER_STEPS, STEP_MS, applyBoosts, createGame, flash, hold, multiplier, nudge, steerTo, tick } from '../engine/game';
 import { LEVELS, levelById, stageNumber } from '../engine/levels';
 import { BEAM_NAMES, BOSS_NAMES, CLOUD_NAMES, PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
-import { applyRewards, lent, loadoutOf, partWaits, readSave, type Save } from '../engine/save';
+import { applyRewards, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, goalProgress, outcomeOf } from '../engine/scoring';
 import type { BeamKind, GameEvent, GameState } from '../engine/types';
 import { LOOKS, type PaintId } from '../looks';
@@ -25,18 +28,20 @@ import { wantFarSkies } from '../render/backdrop';
 import { readPalette } from '../render/palette';
 import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
-import type { News, newsOf as NewsOf } from './news';
+import type { News, newsOf as NewsOf, waitsLine as WaitsLine } from './news';
 import { GuardiansSound } from './sound';
 
 export type GuardiansGameProps = GameProps;
 
 export const GAME_ID = 'paznicii';
 
-/** What a win has to tell (ui/news.tsx), asked for as the game's file comes: it is first needed at the end of a run. */
+/** What a win has to tell and whether the hangar has a part to give (ui/news.tsx), asked for as the game's file comes: neither is in the way of a start. */
 let newsOf: typeof NewsOf | null = null;
-void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
+let waitsLine: typeof WaitsLine | null = null;
+const newsComes = import('./news').then((m) => { newsOf = m.newsOf; waitsLine = m.waitsLine; }, () => {});
 
 /** The camp's screens in their dialog, fetched when the hangar is first opened (they are not part of playing). */
 /** The sun flash's key over the picture, fetched only on a touch screen. */
@@ -50,7 +55,7 @@ const HangarDialog = lazy(() => import('./HangarDialog').then((m) => ({ default:
 const KEY_ROOM = { w: 88, h: 88, side: 124 } as const;
 
 /** The keys that move the rocket and flash, as the start panel shows them. */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['W', 'A', 'S', 'D'], ['Space']] as const;
+const KEY_CAPS = [ARROWS, WASD, [SPACE]] as const;
 
 const BEAM_ICON: Record<BeamKind, React.ReactNode> = {
   sun: <Sun aria-hidden />, spark: <Sparkles aria-hidden />, bubble: <CircleDot aria-hidden />, firefly: <Bug aria-hidden />, ribbon: <Rainbow aria-hidden />,
@@ -58,11 +63,8 @@ const BEAM_ICON: Record<BeamKind, React.ReactNode> = {
 
 /** The pills under the bar: the beam with its power and the sun flashes (always there), then each timed help while it lasts. */
 const PILL = {
-  beam: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
-  flash: { text: 'text-orange-700 dark:text-orange-300', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' },
-  magnet: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' },
-  slow: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' },
-  double: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' },
+  beam: LOOK.gold,
+  flash: LOOK.orange,
 } as const;
 const flashShare = (s: GameState): number => (s.rocket.flashes >= MAX_FLASHES ? 1 : s.rocket.charge / s.cfg.loadout.need);
 /** A pill's ring pulses under a quarter (its time is ending): the two that are always there keep above it. */
@@ -103,16 +105,13 @@ function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
 function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-3">
-        {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
-        <Art size={56} className="slim:hidden max-[359px]:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
-        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
-          <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
-          <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
-        </p>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" leading={partWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
+      <CampLine camp={t.intro.camp} waits={!!waitsLine?.(save, locale)} onCamp={onCamp}
+        art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />}
+        lines={[
+          <><span className="max-sm:sr-only">{t.intro.rocket}: </span><b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></>,
+          <><span className="max-sm:sr-only">{t.intro.pilot}: </span><b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b></>,
+          <span className="slim:hidden">{t.intro.drops(save.drops)}</span>,
+        ]} />
       {clouds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
         <div className="short:hidden">
@@ -155,6 +154,9 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
   const [news, setNews] = useState<News | null>(null);
+  // (the start panel may be there before the news file: the hangar's sign is set as soon as it has come)
+  const [, setTold] = useState(false);
+  useEffect(() => { if (!waitsLine) void newsComes.then(() => setTold(true)); }, []);
   const session = useRef<Session<GameState, HudState> | null>(null);
   const bot = useRef<((s: GameState) => void) | null>(null);
   useEffect(() => {
@@ -378,11 +380,12 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const powers = useMemo(() => ({
     beam: { icon: BEAM_ICON[hud.beam], name: t.pill.power(hud.power), look: PILL.beam },
     flash: { icon: <Lightbulb aria-hidden />, name: `×${hud.flashes}`, look: PILL.flash },
-    magnet: { icon: <Magnet aria-hidden />, name: t.pill.magnet, look: PILL.magnet },
-    slow: { icon: <Snowflake aria-hidden />, name: t.pill.slow, look: PILL.slow },
-    double: { icon: 'x2', name: t.pill.double, look: PILL.double },
+    magnet: { ...POWER.magnet, name: t.pill.magnet },
+    slow: { ...POWER.slow, name: t.pill.slow },
+    double: { ...POWER.double, name: t.pill.double },
   }), [t, hud.beam, hud.power, hud.flashes]);
 
+  const waits = waitsLine?.(save, locale);
   const waves = level?.waves.length ?? 0;
   // behind the start panel the rocket may still change (a part bought in the hangar, another rocket): the board is
   // described as it stands now, not as it was when the run was made
@@ -398,7 +401,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'sori' }}
-          combo={t.combo} lives={{ icon: <Circle aria-hidden />, label: t.bubbles }} powers={powers}
+          combo={t.combo} lives={{ icon: <Sign icon={Circle} of="lives" />, label: t.bubbles }} powers={powers}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {game.coarse && game.canPause && (
@@ -429,10 +432,10 @@ export function GuardiansGame(props: GuardiansGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="sori"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: partWaits(save) ? `${t.partWaits(save.drops)} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
+          lost={{ heading: t.lost.title, hint: waits ? `${waits} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
-            more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
-          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+            more: waits || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
+          extra={news?.tile ?? { label: t.stats.drops, value: `+${gave}`, icon: <Droplet aria-hidden className="fill-current" />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

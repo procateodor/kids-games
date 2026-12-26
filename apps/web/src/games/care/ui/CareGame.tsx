@@ -3,13 +3,14 @@ import { Carrot, Droplets, Sunset } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { PadButton } from '../../kit/gamepad';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { ARRIVE_STEPS, COMBO_STEP, GLAD_STEPS, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, passBy, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
@@ -28,7 +29,7 @@ export type CareGameProps = GameProps;
 /** When the picture has a treat at the friend's mouth, and a washed friend over the tub's rim (render/renderer.ts). */
 const FLY_S = 0.34, LEAVE_S = (GLAD_STEPS * 0.62 * STEP_MS) / 1000;
 /** The keys that pick a tool, move the ring and work, as the start panel shows them. */
-const KEY_CAPS = [['1', '2', '3', '4'], ['←', '↑', '↓', '→'], ['Space']] as const;
+const KEY_CAPS = [['1', '2', '3', '4'], ARROWS, [SPACE]] as const;
 
 function readHud(s: GameState, t: CareStrings): StandardHudState {
   const g = goalProgress(s);
@@ -256,11 +257,11 @@ export function CareGame(props: CareGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
           goals={[
             { icon: <TargetIcon />, text: level.friends.length > 1 ? t.goalFriends(level.friends.length, spots) : t.goalSpots(spots) },
-            ...(treats ? [{ icon: <Carrot aria-hidden />, text: t.treats }] : []),
-            ...(plan.sunSec ? [{ icon: <Sunset aria-hidden />, text: t.sun(plan.sunSec) }] : []),
+            ...(treats ? [{ icon: <Sign icon={Carrot} of="news" />, text: t.treats }] : []),
+            ...(plan.sunSec ? [{ icon: <Sign icon={Sunset} of="time" />, text: t.sun(plan.sunSec) }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}
@@ -275,7 +276,7 @@ export function CareGame(props: CareGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Droplets aria-hidden /> }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

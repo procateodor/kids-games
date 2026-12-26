@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, Hand, Timer } from 'lucide-react';
 import { ClockIcon, TargetIcon, TrophyIcon } from '@poiana/ui';
-import { GameIntro, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { GameIntro } from '../../kit/GameIntro';
+import { ARROWS, SPACE, ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
+import { Sign } from '../../kit/signs';
 import type { GameOutcome } from '../../kit/types';
 import type { BoostOffer } from '../../kit/BoostShop';
 import type { Difficulty, LevelDef, Locale, LoseCause } from '../engine/types';
@@ -15,7 +17,7 @@ import type { PairsStrings } from '../strings';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys, as the start panel shows them: the arrows as the cross they make, then the two that turn a card. */
-const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, ['↵'], ['␣']] as const;
+const KEY_CAPS = [ARROWS, ['Enter'], [SPACE]] as const;
 
 interface IntroProps {
   t: PairsStrings;
@@ -44,9 +46,9 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       title={title}
       goals={level ? [
         { icon: <TargetIcon />, text: t.goal(level.board) },
-        ...(level.turnLimit ? [{ icon: <Hand aria-hidden />, text: t.turnLimit(level.turnLimit) }] : []),
+        ...(level.turnLimit ? [{ icon: <Sign icon={Hand} of="moves" />, text: t.turnLimit(level.turnLimit) }] : []),
         ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
-        ...(level.swapEverySec ? [{ icon: <ArrowLeftRight aria-hidden />, text: t.swaps }] : []),
+        ...(level.swapEverySec ? [{ icon: <Sign icon={ArrowLeftRight} of="news" />, text: t.swaps }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },

@@ -4,10 +4,13 @@ import { StarIcon, TargetIcon, cn } from '@poiana/ui';
 import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, cardRules, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -26,23 +29,21 @@ import { swipeWay } from './swipe';
 export type MatchGameProps = GameProps;
 
 /** The keys that move the cursor and pick a piece up, as the start panel shows them. */
-const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, ['Space']] as const;
+const KEY_CAPS = [ARROWS, [SPACE]] as const;
 const DIRS: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
 };
 const PAD_DIRS: Record<string, readonly [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
-const DOUBLE_UI = { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } } as const;
-
 /** A ladder, leaning. */
 const LadderIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M5 21 11 3M13 21 19 3M7 15.5h8M8.8 10h8M10.4 5.5h8" /></svg>
 );
-const LADDER_UI = { icon: <LadderIcon />, look: { text: 'text-orange-700 dark:text-orange-200', ring: 'text-orange-500', soft: 'bg-orange-50 dark:bg-orange-500/15' } };
-const FEAST_UI = { icon: <Wheat aria-hidden />, look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } };
+const LADDER_UI = { icon: <LadderIcon />, look: LOOK.orange };
+const FEAST_UI = { icon: <Wheat aria-hidden />, look: LOOK.gold };
 
 /** A goal's small sign on the start panel. */
-const goalIcon = (g: Goal) => (g.type === 'score' ? <StarIcon /> : g.type === 'leaves' ? <Leaf aria-hidden /> : g.type === 'crates' ? <Package aria-hidden /> : <TargetIcon />);
+const goalIcon = (g: Goal) => (g.type === 'score' ? <StarIcon /> : g.type === 'leaves' ? <Sign icon={Leaf} of="news" /> : g.type === 'crates' ? <Sign icon={Package} of="news" /> : <TargetIcon />);
 
 /** The bar's readings: the usual ones and the moves left. */
 interface MatchHud extends StandardHudState { moves: number }
@@ -266,10 +267,10 @@ export function MatchGame(props: MatchGameProps) {
   };
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); if (beside.current?.id === e.pointerId) beside.current = null; if (drag.current?.id === e.pointerId) drag.current = null; };
 
-  const powers = useMemo(() => ({ double: { ...DOUBLE_UI, name: t.double }, ladder: { ...LADDER_UI, name: t.ladderName }, feast: { ...FEAST_UI, name: t.feastName } }), [t]);
+  const powers = useMemo(() => ({ double: { ...POWER.double, name: t.double }, ladder: { ...LADDER_UI, name: t.ladderName }, feast: { ...FEAST_UI, name: t.feastName } }), [t]);
   const { phase, hud, outcome } = game;
   const movesChip: HudChip = {
-    id: 'moves', icon: <ArrowLeftRight aria-hidden />, value: hud.moves, digits: 2, ariaLabel: t.moves(hud.moves),
+    id: 'moves', icon: <Sign icon={ArrowLeftRight} of="moves" />, value: hud.moves, digits: 2, ariaLabel: t.moves(hud.moves),
     tone: phase === 'playing' && hud.moves <= 3 ? 'alert' : 'plain',
   };
   // what each star asks: on the start panel, and on the result's card for the first one missed
@@ -288,7 +289,7 @@ export function MatchGame(props: MatchGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="mimi"
           goals={level ? [
             ...level.goals.map((g) => ({ icon: goalIcon(g), text: t.goal(g) })),
-            { icon: <ArrowLeftRight aria-hidden />, text: t.movesLine(level.moves) },
+            { icon: <Sign icon={ArrowLeftRight} of="moves" />, text: t.movesLine(level.moves) },
           ] : undefined}
           stars={starRules}
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
@@ -304,7 +305,7 @@ export function MatchGame(props: MatchGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="mimi"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost.title, hint: t.lost.hint, tell: 'match.moves', icon: <CircleSlash aria-hidden /> }}
-          extra={{ label: t.stats.combo, value: `×${Math.max(1, Math.min(MAX_MULT, outcome.maxCombo ?? 1))}`, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: `×${Math.max(1, Math.min(MAX_MULT, outcome.maxCombo ?? 1))}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

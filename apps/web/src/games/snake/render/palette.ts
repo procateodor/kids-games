@@ -118,10 +118,11 @@ export function readPalette(el: Element): Palette {
     shield: rgb(blue[300]),
     portals: [rgb(blue[500]), rgb(purple[500]), rgb(orange[500]), rgb(pink[500])],
     power: {
-      slow: rgb(blue[500]),
-      ghost: rgb(purple[500]),
+      // (slow and shield as in every game, D-269: the ghost has the deep blue)
+      slow: rgb(purple[500]),
+      ghost: rgb(blue[700]),
       magnet: rgb(red[500]),
-      shield: rgb(blue[700]),
+      shield: rgb(blue[500]),
       shrink: rgb(orange[500]),
       double: rgb(gold[600]),
       ring: rgb(mixRGB(pink[500], [0, 0, 0], 0.12)),

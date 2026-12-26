@@ -1,7 +1,9 @@
 import { AnimatePresence } from 'motion/react';
-import { CircleX, Hand, Timer } from 'lucide-react';
+import { CircleX, Hand, Timer, X } from 'lucide-react';
 import type { CharacterId } from '@poiana/ui';
-import { ComboChip, Hud as GameHud, PowerChip, scoreChip, timeChip, type HudChip, type PowerLook } from '../../kit/Hud';
+import { ComboChip, Hud as GameHud, PowerChip, scoreChip, timeChip, type HudChip } from '../../kit/Hud';
+import { LOOK } from '../../kit/powerLook';
+import { Sign } from '../../kit/signs';
 import { MAX_MULTIPLIER } from '../engine/game';
 import type { PairsStrings } from '../strings';
 
@@ -47,8 +49,6 @@ interface HudProps {
 }
 
 /** The pills of what ends an endless run: the clock in blue, the mistakes allowed in red (full class names, for Tailwind). */
-const CLOCK_LOOK: PowerLook = { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' };
-const MISTAKES_LOOK: PowerLook = { text: 'text-red-600 dark:text-red-500', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' };
 
 /**
  * Pairs' bar over the table: the shared bar (kit/Hud.tsx, D-143) with the table's readings. A level shows in the bar
@@ -59,11 +59,11 @@ const MISTAKES_LOOK: PowerLook = { text: 'text-red-600 dark:text-red-500', ring:
  */
 export function Hud({ t, hud, still, ...bar }: HudProps) {
   const level = hud.goal !== null;
-  // a mistake's sign is red, so it is never taken for the bar's own X (leave) at the other end of the line
-  const cross = <CircleX aria-hidden className="size-6! text-danger-text" />;
+  // a mistake's sign is white on red, so it is never taken for the bar's own X (leave) at the other end of the line
+  const cross = <Sign icon={X} of="wrong" />;
   const chips: HudChip[] = level ? [
     ...(hud.timeLeft !== null ? [timeChip(t, hud.timeLeft)] : []),
-    ...(hud.turnsLeft !== null ? [{ id: 'turns', icon: <Hand aria-hidden className="size-5!" />, value: hud.turnsLeft, digits: 2, tone: hud.turnsLeft <= 3 ? 'alert' : 'plain', ariaLabel: t.hud.turnsLeft(hud.turnsLeft) } satisfies HudChip] : []),
+    ...(hud.turnsLeft !== null ? [{ id: 'turns', icon: <Sign icon={Hand} of="moves" />, value: hud.turnsLeft, digits: 2, tone: hud.turnsLeft <= 3 ? 'alert' : 'plain', ariaLabel: t.hud.turnsLeft(hud.turnsLeft) } satisfies HudChip] : []),
     { id: 'mistakes', icon: cross, value: hud.mistakes, digits: 2, ariaLabel: t.hud.mistakes(hud.mistakes) },
   ] : [scoreChip(t, hud.score)];
   const step = Math.min(MAX_MULTIPLIER, hud.streak);
@@ -75,10 +75,10 @@ export function Hud({ t, hud, still, ...bar }: HudProps) {
       extras={(
         <AnimatePresence initial={false} mode="popLayout">
           {!level && hud.timeLeft !== null && (
-            <PowerChip key="clock" icon={<Timer aria-hidden />} name={t.hud.clock(hud.timeLeft)} left={hud.timeMax ? Math.min(1, hud.timeLeft / hud.timeMax) : 1} still={still} look={CLOCK_LOOK} />
+            <PowerChip key="clock" icon={<Timer aria-hidden />} name={t.hud.clock(hud.timeLeft)} left={hud.timeMax ? Math.min(1, hud.timeLeft / hud.timeMax) : 1} still={still} look={LOOK.blue} />
           )}
           {!level && hud.budget > 0 && (
-            <PowerChip key="mistakes" icon={<CircleX aria-hidden />} word={t.hud.mistakesWord} name={t.hud.mistakesOf(hud.mistakes, hud.budget)} left={Math.max(0, (hud.budget - hud.mistakes) / hud.budget)} still={still} look={MISTAKES_LOOK} />
+            <PowerChip key="mistakes" icon={<CircleX aria-hidden />} word={t.hud.mistakesWord} name={t.hud.mistakesOf(hud.mistakes, hud.budget)} left={Math.max(0, (hud.budget - hud.mistakes) / hud.budget)} still={still} look={LOOK.red} />
           )}
           {step > 1 && <ComboChip key={`row-${step}`} combo={step} label={t.streak(step)} still={still} />}
         </AnimatePresence>
