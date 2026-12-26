@@ -102,7 +102,7 @@ export function readSave(raw: unknown): Save {
   return {
     v: 1, coins: whole(r.coins, 0, 9_999_999), sparks: whole(r.sparks, 0, 999), level: Math.max(whole(r.level, 1, MAX_LEVEL), roadLevel(clearedCount({ stars }))), heroes, badges,
     gear: ROLES.map((_, i) => whole(gearIn[i], 0, MAX_TIER)), talents, lineup, stars, auto: r.auto === true, fast: r.fast === true,
-    lostAt: whole(r.lostN, 0, 9) > 0 ? whole(r.lostAt, 0, STAGES) : 0, lostN: whole(r.lostAt, 0, STAGES) > 0 ? whole(r.lostN, 0, 9) : 0,
+    lostAt: whole(r.lostN, 0, 9) > 0 ? whole(r.lostAt, 0, STAGES) : 0, lostN: whole(r.lostAt, 0, STAGES) > 0 ? whole(r.lostN, 0, LOST_MOST) : 0,
   };
 }
 
@@ -116,13 +116,15 @@ export function teamOf(save: Save): TeamConfig {
 
 /**
  * Nobody is stuck (D-197): every try not won makes the Grumps of that stage gentler by a seventh or so the next time (the
- * sulk they have to be cheered out of and the sulks they give), until the stage is won. After five tries each takes a third of what is
- * left (D-275): five were not always enough for a team that had been left weak, and a stage must be won in the end.
+ * sulk they have to be cheered out of and the sulks they give), until the stage is won. After three tries each takes two fifths of
+ * what is left (D-275): it was not always enough for a team that had been left weak, and a stage must be won in the end.
  */
 export const GENTLER = 0.15;
-export const GENTLE_MOST = 5;
+export const GENTLE_MOST = 3;
+/** The count goes on this far: a stage lost so often is as gentle as it gets. */
+const LOST_MOST = 20;
 export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number =>
-  (stage > 0 && save.lostAt === stage ? (1 - GENTLER * Math.min(GENTLE_MOST, save.lostN)) * (2 / 3) ** Math.max(0, save.lostN - GENTLE_MOST) : 1);
+  (stage > 0 && save.lostAt === stage ? (1 - GENTLER * Math.min(GENTLE_MOST, save.lostN)) * 0.6 ** Math.max(0, save.lostN - GENTLE_MOST) : 1);
 
 /**
  * The save with a new friend in the team: a grid the child left with fewer than five on it keeps a place for whoever
@@ -165,7 +167,7 @@ export function applyRewards(save: Save, result: StageResult): { save: Save; won
   } else if (!result.won) {
     const share = typeof result.share === 'number' && Number.isFinite(result.share) ? Math.max(0, Math.min(1, result.share)) : 1;
     won.coins = Math.max(1, Math.round(def.coins * TRY_SHARE * share));
-    next = { ...save, lostAt: stage, lostN: save.lostAt === stage ? Math.min(9, save.lostN + 1) : 1 };
+    next = { ...save, lostAt: stage, lostN: save.lostAt === stage ? Math.min(LOST_MOST, save.lostN + 1) : 1 };
   } else {
     const had = starsOf(save, stage);
     const got = Math.max(1, whole(result.stars, 0, 3));
