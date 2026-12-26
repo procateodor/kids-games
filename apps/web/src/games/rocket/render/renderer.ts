@@ -616,11 +616,12 @@ export class RocketRenderer {
   private drawDusk() {
     const { ctx, pal } = this;
     const n = pal.dusk.length;
+    const past = this.slack;
     const each = Math.ceil(Math.min(this.cssH, TALL * this.cell) / (n || 1));
     for (let i = 1; i < n; i++) {
       ctx.fillStyle = pal.dusk[i]!;
       // (the last goes on to the screen's foot)
-      ctx.fillRect(this.x0, i * each, this.x1 - this.x0, i < n - 1 ? each + 1 : this.y1 - i * each);
+      ctx.fillRect(this.x0 - past, i * each, this.x1 - this.x0 + past * 2, i < n - 1 ? each + 1 : this.y1 + past - i * each);
     }
   }
 

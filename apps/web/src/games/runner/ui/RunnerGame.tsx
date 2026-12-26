@@ -78,7 +78,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
   const [outcome, setOutcome] = useState<GameOutcome | null>(null);
-  const { callout, shout, clear: clearCallout } = useCallout();
+  const { callout, shout, calm, clear: clearCallout } = useCallout();
   const { said, say } = useAnnouncer();
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -187,7 +187,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'lane': sound.lane(); break;
         case 'edge': sound.knock(); break;
         case 'splash': sound.splash(); break;
-        case 'win': sound.win(); setWon(true); break;
+        case 'win': sound.win(); setWon(true); calm(); break;
         case 'lose': if (e.cause === 'time') sound.lose(); break;
         default: break;
       }
@@ -409,7 +409,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won, who }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
-      controlsAt={over ? 'over' : 'split'} controls={coarse && phase !== 'intro' && phase !== 'over' && <Keys t={t} onAct={press} onMiss={land} over={over} />}>
+      controlsAt={over ? 'over' : 'split'} controlsIdle={phase !== 'playing' && phase !== 'countdown'} controls={coarse && <Keys t={t} onAct={press} onMiss={land} over={over} />}>
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} fruit={fruit} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

@@ -48,6 +48,8 @@ describe('the card of an endless run', () => {
 
     it('runs up to its value within a second, and is read out whole from the start', () => {
       render(endless({ still: false }));
+      // (from the very first picture: the whole number was there for a frame before it fell to nothing)
+      expect(eye()).toBe(0);
       act(() => { vi.advanceTimersByTime(100); });
       expect(eye()).toBe(0);
       expect(shown().querySelector('.sr-only')).toHaveTextContent('640');

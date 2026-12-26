@@ -51,4 +51,21 @@ describe("the band's pills beside what the run earned", () => {
     rerender(bar(0));
     await vi.waitFor(() => expect(band.hasAttribute('data-over')).toBe(false));
   });
+
+  it('lie over one another only as they stand: one that starts to leave gives its room back at once, and none lies over it', async () => {
+    const { container } = render(
+      <Hud t={SHELL_STRINGS.ro} title="Prima gustare" progress={null} chips={[]} muted still canPause onPause={noop} onExit={noop} onToggleSound={noop}
+        extras={<><ComboChip combo={5} label="Combo x5" still />{[1, 2, 3, 4, 5].map((i) => <b key={i}>+</b>)}</>} />,
+    );
+    const pills = container.querySelector<HTMLElement>('[data-pills]')!;
+    // 46 + 5 of 40 in 182: 64 too many, 13 over each of the five; then 18, 5 over each of the four
+    expect(pills.style.getPropertyValue('--lap')).toBe('13px');
+    const first = pills.children[0] as HTMLElement;
+    first.style.position = 'absolute';
+    first.dataset.motionPopId = 'a';
+    await vi.waitFor(() => expect(pills.style.getPropertyValue('--lap')).toBe('5px'));
+    // the class' own rule: only what has a standing pill before it is pulled over
+    const rule = /\[&(>:not[^\]]*\][^\]]*)\]:\[margin-left/.exec(pills.className)?.[1];
+    expect([...pills.querySelectorAll(`:scope${rule}`)]).toEqual([...pills.children].slice(2));
+  });
 });

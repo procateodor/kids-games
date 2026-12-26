@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { randInt } from '../../kit/rng';
 import { stage } from '../../kit/stage';
 import { botPress } from '../engine/bot';
@@ -156,6 +157,24 @@ describe('SortGame', () => {
     press(0); press(3);
     expect(screen.getByRole('img', { name: /Moves made: 1\./ })).toBeInTheDocument();
     expect(things().every((el, i) => el === before[i])).toBe(true);
+  });
+
+  test.each([['with motion', false], ['with reduced motion', true]] as const)('a basket shows that it is done when its last thing is in it, not when that thing sets out (%s)', (_, still) => {
+    vi.useFakeTimers();
+    act(() => { useSettings.setState({ reducedMotion: still ? 'on' : 'off' }); });
+    render(<SortGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    const g = createGame(configFromLevel(levelById('u1-1')!));
+    const done = () => document.querySelectorAll<HTMLElement>('[data-done]');
+    while (!done().length) {
+      const b = botPress(g)!;
+      press(g, b);
+      fireEvent.pointerDown(baskets()[b]!, { pointerId: 1, button: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(baskets()[b]!, { pointerId: 1, button: 0, pointerType: 'touch' });
+    }
+    const after = parseFloat(done()[0]!.querySelector<HTMLElement>('span')!.style.getPropertyValue('--after'));
+    if (still) expect(after).toBe(0); else expect(after).toBeGreaterThan(0.18);
+    act(() => { useSettings.setState({ reducedMotion: 'system' }); });
   });
 
   test('a run dragged over another basket shows which one would take it, and dropping it there is the move', () => {

@@ -72,11 +72,14 @@ export class Row {
   /** The next round's containers are there: whatever is still on its way has come. */
   settle(now: number): void { for (const k of this.kept) if (!k.stood) { k.t0 = -1e9; k.stood = now - LAND_MS; } }
 
-  /** The one that container `at` of the round just done has become, once it has left the table; else null. */
+  /**
+   * The one that container `at` of the round just done has become, once it has left the table; else null. It stays gone
+   * from the table while the others are on their way, though it stands on the shelf already.
+   */
   leaving(at: number, now: number): Kept | null {
+    if (!this.busy()) return null;
     for (let n = this.kept.length - 1; n >= 0; n--) {
       const k = this.kept[n]!;
-      if (k.stood) return null;
       if (k.at === at) return now >= k.t0 ? k : null;
     }
     return null;

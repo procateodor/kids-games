@@ -43,8 +43,8 @@ export interface BoardProps {
   denied: { basket: number; n: number } | null;
   /** A basket's friend was greeted (`n` rises). */
   cheer: { basket: number; n: number } | null;
-  /** The basket done a moment ago: its friend celebrates. */
-  fresh: number | null;
+  /** The basket done a moment ago: its friend celebrates. `after`: in so many seconds its last thing is in (0 with reduced motion), and only then does the basket show it. */
+  fresh: { basket: number; after: number } | null;
   /** The basket a dragged run is over (it would be dropped there), or -1. */
   under: number;
   /** Every basket is done: all the friends celebrate. */
@@ -71,7 +71,9 @@ const STRAW = '[--straw:#f7e6c8] [--straw-edge:#dcb682] [--straw-lip:#b98d55] [-
  * the cloth) grows into its place, and a basket that refused a press has a red edge that fades. They are the game's
  * own, so they are declared here and not in the app's stylesheet.
  */
-const KEYFRAMES = '@keyframes cos-treat-in{from{scale:.5;opacity:.2}}@keyframes cos-basket-no{from{stroke:var(--color-red-500)}}';
+const KEYFRAMES = '@keyframes cos-treat-in{from{scale:.5;opacity:0}}@keyframes cos-basket-no{from{stroke:var(--color-red-500)}}'
+  // a basket takes its friend's colour as its last thing comes down in it, not as that thing sets out
+  + '[data-basket] svg *{transition:fill 120ms ease-out var(--after,0s),stroke 120ms ease-out var(--after,0s)}';
 
 /** The weave: straws laid as bricks are, each row half a straw along from the last. On the basket's box of 124 × 378. */
 const WEAVE = Array.from({ length: 13 }, (_, row) => {
@@ -143,7 +145,8 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
       if (!el || typeof el.animate !== 'function') return;
       el.animate([{ transform: 'scale(1)' }, { transform: 'translateY(2%) scale(1.06, 0.95)' }, { transform: 'translateY(-3%) scale(0.97, 1.04)' }, { transform: 'scale(1)' }], { duration: 420, delay, easing: 'ease-out' });
     };
-    if (party) arts.current.forEach((el, i) => hop(el, Math.abs(i - fresh) * 60)); else hop(arts.current[fresh] ?? null, 0);
+    const first = fresh.after * 1000;
+    if (party) arts.current.forEach((el, i) => hop(el, first + Math.abs(i - fresh.basket) * 60)); else hop(arts.current[fresh.basket] ?? null, first);
   }, [fresh, party, still]);
 
   if (!layout) return null;
@@ -175,12 +178,13 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
         if (!snap.done[i]) return null;
         const b = layout.baskets[i]!;
         const kind = snap.kindOf[things[0]!]!;
-        const glad = party || fresh === i;
+        const glad = party || fresh?.basket === i;
+        const after = fresh?.basket === i ? fresh.after : 0;
         return (
           <motion.div key={`${snap.puzzle}-${i}`} data-friend={FRIEND_OF[kind]} className="pointer-events-none absolute"
             style={{ left: b.x + (basketW - friendSize) / 2, top: b.y - friendSize * 0.86, width: friendSize, height: friendSize, transformOrigin: '50% 100%' }}
             initial={still ? { opacity: 0 } : { scale: 0, y: friendSize * 0.4 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 420, damping: 19 }}>
+            transition={still ? { duration: 0.15 } : { type: 'spring', stiffness: 420, damping: 19, delay: after }}>
             <Character who={FRIEND_OF[kind]!} pose={glad ? 'celebrate' : 'cheer'} size={friendSize} motion={glad && !still} shadow={false}
               react={cheer?.basket === i ? cheer.n : 0} />
           </motion.div>
@@ -193,7 +197,7 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
         const kind = done ? snap.kindOf[things[0]!]! : -1;
         const bad = denied?.basket === i;
         const hinted = snap.hint ? (snap.hint.from === i ? 1 : snap.hint.to === i ? 2 : 0) : 0;
-        const paint = (done ? { '--straw-edge': KIND_COLOR[kind], '--straw-lip': KIND_COLOR[kind] } : {}) as CSSProperties;
+        const paint = (done ? { '--straw-edge': KIND_COLOR[kind], '--straw-lip': KIND_COLOR[kind], '--after': `${fresh?.basket === i ? fresh.after : 0}s` } : {}) as CSSProperties;
         return (
           <button key={i} type="button" ref={(el) => keyRef(i, el)} data-basket={i} data-done={done || undefined} data-held={snap.held === i || undefined}
             aria-label={label(i)} aria-pressed={snap.held === i} tabIndex={i === cursor ? 0 : -1} aria-disabled={!live || undefined}
@@ -209,7 +213,8 @@ export function Board({ t, snap, layout, view, still, cursor, keys, denied, chee
               {/* the basket: two small handles, its woven body, a braided foot, and the rim over them */}
               <Basket key={bad ? `bad-${denied.n}` : 'ok'} bad={bad} />
               {done && (
-                <span className="absolute -top-[2%] -right-[9%] grid aspect-square w-[34%] max-w-8 place-items-center rounded-full border-[3px] border-(--straw-edge) bg-card text-heading [&_svg]:size-[64%] [&_svg]:stroke-[4]">
+                <span className="absolute -top-[2%] -right-[9%] grid aspect-square w-[34%] max-w-8 place-items-center rounded-full border-[3px] border-(--straw-edge) bg-card text-heading [&_svg]:size-[64%] [&_svg]:stroke-[4]"
+                  style={still ? undefined : { animation: 'cos-treat-in 160ms ease-out var(--after) backwards' }}>
                   <Check aria-hidden />
                 </span>
               )}

@@ -30,6 +30,10 @@ describe('the three places (D-205)', () => {
       for (let i = 0; i < 120; i++) { if (i % 24 === 0) puff(s); tick(s); if (i % 8 === 0) r.draw(s, 1, i * 16); }
       // every place has a sky of its own; no colour is missing and nothing is drawn at a place that is not a number
       skies.add(String(calls.find(([k]) => k === 'fillStyle')![1][0]));
+      // full screen, whatever crosses it reaches past both its edges, or a shake shows the end of it (the sky itself is laid before the shake)
+      const across = calls.filter(([k, v]) => /^(fillR|r)ect$/.test(k) && (v[2] as number) >= 410 && v[3] !== 856).map(([, v]) => v as number[]);
+      expect(across.length).toBeGreaterThan(0);
+      expect(across.every(([x, , w]) => x! < -10 && x! + w! > 400)).toBe(true);
       for (const [k, v] of calls) if (v.some((a) => a === '' || a === undefined || Number.isNaN(a))) throw new Error(`${k}(${v.join(', ')}) in ${id}`);
     }
     expect(skies.size).toBe(3);
