@@ -96,7 +96,7 @@ export class CareSound extends GameSound {
     else this.play('pop', { as: 'touch', pitch: 1.35 + 0.3 * Math.random(), strong: 0.6 });
   }
   /** The sun has set: a breath of the evening, and three strings, wide apart and unhurried. */
-  sunset() { this.cue('event', (b) => { b.play('whoosh', { hz: 420, to: 1.2, long: 0.45, gain: 0.25 }); b.play('step', { strong: 0.2, gain: 0.8 }); b.tune('harp', [3, 0, -2], { delay: 0.014, every: 0.2, strong: 0.15 }); }, { strong: 0.1 }); }
+  sunset() { this.cue('event', (b) => { b.play('whoosh', { hz: 420, to: 1.2, long: 0.45, gain: 0.25 }); b.play('step', { strong: 0.2, gain: 0.8 }); b.tune('harp', [0, -2, -5], { delay: 0.014, every: 0.2, strong: 0.25 }); }, { strong: 0.1 }); }
   /** A bath is won: the shared tune, softer than anywhere else. */
   override win() { this.play('win', { gain: 0.65 }); }
 }
