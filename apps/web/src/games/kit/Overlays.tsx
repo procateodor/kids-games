@@ -480,7 +480,7 @@ export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: 
   useMeltAway(box);
   useEffect(() => {
     const felt = (e: Event) => {
-      if ((e as KeyboardEvent).repeat || (e.target as Element).closest?.('button')) return;
+      if ((e as KeyboardEvent).repeat || (e.target as Element).closest?.('[data-hud]')) return;
       box.current?.animate?.(still ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], 200);
     };
     for (const kind of ['pointerdown', 'keydown', 'padpress']) window.addEventListener(kind, felt);

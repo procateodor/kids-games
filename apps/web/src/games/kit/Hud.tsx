@@ -301,7 +301,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   return (
     // a phone on its side has no height to spare: the band stands at the end of the bar's own line there (D-153)
     // (one column that may be narrower than what is in it: the band's callout does not widen the bar past the screen)
-    <div className={cn('group/hud relative grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
+    <div data-hud="" className={cn('group/hud relative grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
       <div ref={row} className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'flex-wrap gap-y-2.5 short:flex-nowrap')}>
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
           className={cn(BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
