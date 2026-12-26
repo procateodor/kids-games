@@ -24,7 +24,7 @@ export default function HomeCard({ way, today, locale }: { way: HomeWay; today: 
   const set = useSettings((s) => s.set);
   useEffect(() => set('homeAsked', today), [set, today]);
   return (
-    <section aria-label={w.title} data-home-offer={way} className="slab-border grid gap-3 rounded-2xl bg-card p-4 sm:px-5">
+    <section aria-label={w.title} data-home-offer={way} className="slab-border grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl bg-card p-4 [overflow-wrap:anywhere] sm:px-5">
       <div className="flex items-start gap-3">
         <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted text-heading [&_svg]:size-7"><SquarePlus /></span>
         <div className="grid min-w-0 flex-1 gap-1">

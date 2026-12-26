@@ -151,7 +151,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
               <div className="grid gap-2">
                 {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => leadTo(() => setDiag(true))}>{t('diag.title')}</Button>}
                 {/* (no version line: product owner) */}
-                {adults && homeWay && <Button variant="quiet" block leading={<SquarePlus />} onClick={() => leadTo(() => navigate(HOME_PATH))}>{HOME_TITLE[s.locale]}</Button>}
+                {adults && homeWay && <Button variant="quiet" block className="h-auto min-h-11 py-2 whitespace-normal" leading={<SquarePlus />} onClick={() => leadTo(() => navigate(HOME_PATH))}>{HOME_TITLE[s.locale]}</Button>}
                 {adults && <Button variant="quiet" block leading={<Lock />} onClick={() => navigate(CONT_PATH)}>{t('settings.adultsLabel')}</Button>}
                 {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => navigate(FRESH_PATH)}>{t('settings.reset')}</Button>}
               </div>

@@ -7,7 +7,7 @@ import { install, type HomeWay } from '@/platform/offline/homeScreen';
 /** Where a grown-up finds how to put Poiana on the Home Screen: a question on the first page (Questions.tsx). */
 export const HOME_PATH = '/#ecran';
 
-export const HOME_TITLE: Record<Locale, string> = { ro: 'Poiana pe ecranul principal', en: 'Poiana on the Home Screen' };
+export const HOME_TITLE: Record<Locale, string> = { ro: 'Pe ecranul principal', en: 'On the Home Screen' };
 
 const WORDS: Record<Locale, {
   key: string; ask: string; ios: string[]; android: string[]; desktop: string; apart: string;
