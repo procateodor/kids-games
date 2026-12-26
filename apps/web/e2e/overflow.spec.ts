@@ -486,7 +486,7 @@ test('where several children play, no page runs sideways with text twice as larg
     await page.goto(path);
     if (path !== '/cine/') await expect(page.locator('[data-slot="foot"] a')).toHaveCount(2);
     // (the tab's sign hops as its page arrives: what counts is where it comes to rest)
-    await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity));
+    await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity || x.timeline !== document.timeline));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
     expect(await textOverflows(page), path).toEqual([]);
   }
