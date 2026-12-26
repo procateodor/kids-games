@@ -60,7 +60,7 @@ export const BODY: Readonly<Record<Made, Body>> = {
       {soft(BARK, '#5b381a', 1.6, 2.8)}{soft(BARK, '#8f5d35', 1.6)}
       {fine && <path d={each(9, (a, i) => `M${at(27.6, a + 6)}L${at(26.2, a + 13 + (i % 3) * 3)}`)} stroke="#65401f" strokeWidth="1.7" strokeLinecap="round" />}
       {ring(24.6, '#d29a5e')}{ring(22.4, '#f0cd97')}{ring(20.4, '#fbe7c3')}
-      {fine && <>{line(16.2, '#f1d5a4', 1.3)}{line(10.6, '#f1d5a4', 1.3)}<path d={`M${at(25.6, 52)}L${at(18.5, 54.5)}L${at(25.6, 58)}Z`} fill="#8f5d35" /></>}
+      {fine && <>{line(16.2, '#f1d5a4', 1.3)}{line(10.6, '#f1d5a4', 1.3)}<path d={`M${at(25.4, 226)}L${at(20.6, 229)}L${at(25.4, 232)}Z`} fill="#8f5d35" /></>}
       {/* a leaf still on it */}
       <g transform="translate(48.500 11.500) rotate(-8)"><path d="M0 0C1-8 8-11.500 16-10 14.600-2 8.600 2.600 0 0Z" fill={GREEN_D} transform="translate(0 1.600)" /><path d="M0 0C1-8 8-11.500 16-10 14.600-2 8.600 2.600 0 0Z" fill={GREEN} />{fine && <path d="M2.500-1.200 11-7.200" stroke={GREEN_D} strokeWidth="1.400" strokeLinecap="round" />}</g>
     </>,
@@ -71,7 +71,7 @@ export const BODY: Readonly<Record<Made, Body>> = {
       {soft(EIGHT, '#76889a', 4, 2.8)}{soft(EIGHT, '#bccad7', 4)}
       {soft(poly(4, 28.4, 0), '#dfe8f0', 4)}
       {ring(22.8, '#93a5b7')}{fine && dots(8, 26.4, 1.25, '#7f92a5', 0)}
-      {ring(21, '#f7fafc')}
+      {ring(21, '#e6eff7')}
     </>,
   },
   gold: {
