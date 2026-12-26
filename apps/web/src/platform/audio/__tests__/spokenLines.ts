@@ -156,9 +156,10 @@ export async function spokenLines(L: Locale): Promise<SpokenLine[]> {
   for (const g of GAMES) add(`meet ${g.id}`, g.tagline[L]);
   for (const k of STICKERS) add(`album ${k.id}`, k.name[L], k.ask[L]);
   for (const who of FRIENDS) for (const day of upTo(3)) add(`hub ${who}`, `${greeting(who, day * 86_400_000, L)} ${s.today.goal(day * 10 + 12)}`);
-  for (const thing of THINGS) add('hub grown', `${s.today.titles.go} ${s.meadow.grew(thing.name[L])}`);
+  for (const thing of THINGS) add('hub grown', `${s.today.titles.go} ${s.meadow.grew([thing.name[L]])}`);
+  for (const n of [2, 3, 4, 9]) add('hub grown', `${s.today.titles.go} ${s.meadow.grew(THINGS.slice(0, n).map((x) => x.name[L]))}`);
   for (const g of GAMES) add('hub first', `${s.today.titles.first} ${s.today.first(g.title[L])}`);
-  add('hub', ...[1, 2, 11, 21, 50].map((n) => `${s.today.titles.go} ${s.today.goal(n)}`), `${s.today.titles.back} ${s.today.back}`, `${s.today.titles.rest} ${s.today.rest(100)}`, `${s.today.titles.done} ${s.today.done}`, `${s.today.titles.again} ${s.today.again}`, `${s.today.titles.new} ${s.today.new}`);
+  add('hub', ...[1, 2, 11, 21, 50].map((n) => `${s.today.titles.go} ${s.today.goal(n)}`), `${s.today.titles.back} ${s.today.back}`, `${s.today.titles.rest} ${s.today.rest(100)}`, `${s.today.titles.done} ${s.today.done}`, `${s.today.titles.again} ${s.today.again}`, `${s.today.titles.new} ${s.today.new}`, `${s.today.titles.new} ${s.today.soft}`, `${s.today.titles.new} ${s.today.again}`);
   for (const noun of NOUNS) for (const word of WORDS) add('name', nameText({ noun, word }, L));
   return [...out.values()];
 }

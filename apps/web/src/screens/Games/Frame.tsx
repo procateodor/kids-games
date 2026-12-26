@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Gamepad2 } from 'lucide-react';
-import { ChestArt, LeagueEmblem, cn } from '@poiana/ui';
+import { ChestArt, GamepadArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { selectLeague, selectQuests, type GamificationData } from '@/platform/gamification';
 import { SkipLink } from '@/ui/SkipLink';
@@ -119,10 +118,12 @@ function TabBar({ page, data, now, locale, still }: { page: GamesPage; data: Gam
   // chests waiting to be opened are said on their tab: a quest finished in a game was found only by going to look
   const ready = selectQuests(data, now).filter((q) => q.done && !q.claimed).length;
   const news = useThingsToSee(data);
+  // four drawings of one weight: each box is cut to its ink, and the sizes give them the same body (28 px, the wide ones
+  // a little wider than tall): the chest was two thirds of the face, beside a gamepad in thin lines
   const items: Array<{ id: GamesPage; to: string; label: string; icon: ReactNode; count?: number; /** What the count is of (the quests' chests). */ said?: string }> = [
-    { id: 'games', to: GAMES_PATH, label: s.nav.games, icon: <Gamepad2 aria-hidden className="size-7 text-green-600" /> },
+    { id: 'games', to: GAMES_PATH, label: s.nav.games, icon: <GamepadArt size={32} /> },
     { id: 'league', to: LEAGUE_PATH, label: s.nav.league, icon: <LeagueEmblem tier={selectLeague(data, now).tierId} size={26} /> },
-    { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt size={30} aria-hidden />, count: ready },
+    { id: 'quests', to: QUESTS_PATH, label: s.nav.quests, icon: <ChestArt fit size={29} />, count: ready },
     { id: 'me', to: PROFILE_PATH, label: s.nav.me, icon: <MyFace size={30} />, count: news, said: PROFILE_STRINGS[locale].toSee(news) },
   ];
   return (
