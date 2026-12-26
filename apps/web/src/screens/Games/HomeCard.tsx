@@ -25,9 +25,10 @@ export default function HomeCard({ way, today, locale }: { way: HomeWay; today: 
   useEffect(() => set('homeAsked', today), [set, today]);
   return (
     <section aria-label={w.title} data-home-offer={way} className="slab-border grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl bg-card p-4 [overflow-wrap:anywhere] sm:px-5">
-      <div className="flex items-start gap-3">
+      {/* (with the browser's text set twice as large the words go under the sign, not into a strip beside it) */}
+      <div className="flex flex-wrap items-start gap-3">
         <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted text-heading [&_svg]:size-7"><SquarePlus /></span>
-        <div className="grid min-w-0 flex-1 gap-1">
+        <div className="grid min-w-[min(100%,9rem)] flex-1 gap-1">
           <h2 className="text-body font-black text-heading">{w.title}</h2>
           <p className="text-small text-muted-foreground">{w.text}{way === 'ios' && ` ${w.ios}`}</p>
         </div>
