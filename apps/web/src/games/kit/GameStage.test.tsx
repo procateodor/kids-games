@@ -188,3 +188,34 @@ describe('keys laid over the board (D-195)', () => {
     expect(screen.getByRole('button', { name: 'Sus' }).className).not.toContain('var(--neutral-face)_62%');
   });
 });
+
+describe('thumbs on the on-screen keys (D-272)', () => {
+  const at = (x: number) => ({ left: x, right: x + 64, top: 0, bottom: 64, width: 64, height: 64, x, y: 0, toJSON() { /* unused */ } });
+  const touch = (pointerId: number, clientX = 0, isPrimary = pointerId === 1) => ({ pointerId, pointerType: 'touch', isPrimary, clientX, clientY: 30 });
+
+  test('a thumb that slides from one key onto another presses that one too, and back again', () => {
+    const onPress = vi.fn();
+    render(<TouchPad labels={labels} onPress={onPress} />);
+    const [left, right] = [screen.getByRole('button', { name: 'Stânga' }), screen.getByRole('button', { name: 'Dreapta' })];
+    left.getBoundingClientRect = () => at(0); right.getBoundingClientRect = () => at(72);
+    fireEvent.pointerDown(left, touch(1, 30));
+    for (const x of [40, 60, 68, 80, 100, 50]) fireEvent.pointerMove(left, touch(1, x));
+    expect(onPress.mock.calls.flat()).toEqual(['left', 'right', 'left']);
+    fireEvent.pointerMove(left, touch(1, 100));
+    expect(right).toHaveAttribute('data-pressed', 'true');
+    expect(left).not.toHaveAttribute('data-pressed');
+    fireEvent.pointerUp(left, touch(1, 100));
+    expect(right).not.toHaveAttribute('data-pressed');
+    fireEvent.pointerMove(left, touch(1, 50));
+    expect(onPress).toHaveBeenCalledTimes(4);
+  });
+
+  test('a finger that lands beside the keys is handed on; one on a key is not', () => {
+    const onMiss = vi.fn();
+    render(<TouchPad labels={labels} onPress={() => {}} onMiss={onMiss} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Sus' }), touch(1));
+    expect(onMiss).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole('group', { name: 'Săgeți' }), touch(2));
+    expect(onMiss).toHaveBeenCalledTimes(1);
+  });
+});
