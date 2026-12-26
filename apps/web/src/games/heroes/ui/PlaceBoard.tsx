@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Button, cn } from '@poiana/ui';
 import { wobbled } from '../../kit/fingers';
+import { useMeltAway } from '../../kit/Overlays';
 import type { Locale } from '../../kit/types';
 import { HEROES, TEAM_SIZE } from '../engine/data';
 import { FAMILY_NAMES, HERO_NAMES, ROLE_NAMES } from '../engine/names';
@@ -58,6 +59,8 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   }, [waits, side, tight]);
   // the places left free that somebody on the bench could take
   const room = count ? Math.min(TEAM_SIZE - count, waits) : 0;
+  // (the match begins: the card melts away over the portraits that take its place)
+  useMeltAway(boxRef);
   const cellAt = (n: number) => boxRef.current?.querySelector(`[data-cell="${n}"]`);
   const down = (id: HeroId, from: number, act: () => void) => (e: PointerEvent<HTMLButtonElement>) => {
     // (one finger drags: another that lands beside it, or a palm, takes nothing from it)
