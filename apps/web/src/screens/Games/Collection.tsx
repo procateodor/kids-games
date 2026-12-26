@@ -69,7 +69,7 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
             </ul>
           )}
           {next && (
-            <Link to={gamePath(next.game.slug)} data-next-prize={next.look.id} className="grid min-h-11 grid-cols-[minmax(0,1fr)] gap-1 rounded-2xl bg-muted p-3 transition-colors hover:bg-track">
+            <Link to={gamePath(next.game.slug)} data-next-prize={next.look.id} className="grid min-h-11 grid-cols-[minmax(0,1fr)] gap-1 rounded-2xl bg-muted p-3 tap hover:bg-track">
               <span className="text-small leading-snug font-extrabold text-heading">{line}</span>
               <span aria-hidden><GoalBar size="sm" value={next.stars} max={next.look.stars} label={line!} end={<span className="relative -ml-1.5 grid size-8 place-items-center [&>svg]:size-8">{next.art}</span>} /></span>
             </Link>

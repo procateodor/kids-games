@@ -56,7 +56,7 @@ export function QuestsPage() {
       <Suspense fallback={<div className="h-128" />}><Album data={data} played={played} locale={locale} still={still} /></Suspense>
       {/* (what is already won has one home, the child's own page: it stood here too, whole, and the page was five screens long) */}
       {(data.stats.runs > 0 || data.xp.total > 0) && (
-        <Link to={`${PROFILE_PATH}#colectia`} data-to-collection="" className="slab-border flex min-h-14 items-center gap-3 rounded-2xl bg-card p-4 text-body font-extrabold text-heading no-underline transition-colors hover:bg-muted max-[19rem]:p-3">
+        <Link to={`${PROFILE_PATH}#colectia`} data-to-collection="" className="slab-border flex min-h-14 items-center gap-3 rounded-2xl bg-card p-4 text-body font-extrabold text-heading no-underline tap hover:bg-muted max-[19rem]:p-3">
           <TrophyIcon aria-hidden className="size-8 shrink-0" />
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{s.questsPage.mine}</span>
           <ChevronRight aria-hidden className="size-5 shrink-0" />

@@ -21,7 +21,7 @@ export function Frame({ middle = false, back = true, children }: { middle?: bool
   return (
     <div data-ui className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 short:py-1 sm:px-5">
-        <Link to="/" className="inline-flex min-h-11 min-w-11 items-center rounded-xl"><Logo compact /></Link>
+        <Link to="/" className="tap inline-flex min-h-11 min-w-11 items-center rounded-xl"><Logo compact /></Link>
         {back && <Button asChild variant="ghost" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
         </Button>}
@@ -48,7 +48,7 @@ export function Sheet({ title, lead, back, backLabel, wide = false, children }: 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div className="flex min-w-0 items-start gap-1 max-[19rem]:flex-col">
           {back && (
-            <Link to={back} aria-label={backLabel} title={backLabel} data-pad-back="" className="-ml-3 -mt-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted [&_svg]:size-6 [&_svg]:stroke-[3]">
+            <Link to={back} aria-label={backLabel} title={backLabel} data-pad-back="" className="-ml-3 -mt-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground tap hover:bg-muted [&_svg]:size-6 [&_svg]:stroke-[3]">
               <ArrowLeft aria-hidden />
             </Link>
           )}

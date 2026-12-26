@@ -166,7 +166,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
 function Row({ to, icon, className, children, ...rest }: { to: string; icon: ReactNode; className?: string; children: ReactNode; onClick?: () => void; [data: `data-${string}`]: string }) {
   return (
     <Link to={to} {...rest}
-      className={cn('flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline hover:opacity-75 max-[19rem]:gap-2', className)}>
+      className={cn('flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline tap hover:opacity-75 max-[19rem]:gap-2', className)}>
       <span aria-hidden className="grid w-12 shrink-0 place-items-center max-[19rem]:w-7 [&>svg]:size-7">{icon}</span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</span>
       <ChevronRight aria-hidden className="size-5 shrink-0 max-[19rem]:hidden" />
