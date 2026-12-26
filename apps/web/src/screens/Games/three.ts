@@ -10,7 +10,8 @@ const DAY = 86_400_000;
  * Three games for today, beside the one the first card opens: the list of 26 is long, and a child met the same few at
  * its top every day. One or two not tried yet, for the ages of the games this child plays, and of another kind than the
  * last one; and one they liked and have not played for the longest. The calendar picks among them (the same all day, others
- * tomorrow, nothing by chance), so each game has its turn.
+ * tomorrow, nothing by chance), so each game has its turn. With nothing left untried they are three of all the games by
+ * the calendar: the three longest unplayed stood there day after day, under „tomorrow there are others” (D-263).
  */
 export function threeFor(entries: readonly Entry[], now: number, today: string): Array<{ entry: Entry; why: Why }> {
   const day = dayCount(now);
@@ -35,6 +36,16 @@ export function threeFor(entries: readonly Entry[], now: number, today: string):
   const rest = fresh.filter((e) => e !== first);
   const second = turn(rest.filter((e) => e.game.facets.domains[0] !== first?.game.facets.domains[0])) ?? turn(rest);
   if (second) out.splice(1, 0, { entry: second, why: 'new' });
+  // (every other one from the day's place in the ring, for one that is passed over today not to be tomorrow's)
+  if (!untried.length) {
+    const ring = [...tried].sort((a, b) => a.index - b.index);
+    out.length = 0;
+    for (const third of [0, 1, 2]) {
+      const from = day + Math.floor((ring.length * third) / 3);
+      const pick = ring.map((_, k) => ring[(from + 2 * k) % ring.length]!).find((e) => free.includes(e) && !out.some((o) => o.entry === e));
+      if (pick) out.push({ entry: pick, why: 'friend' });
+    }
+  }
   for (const e of [...free].sort((a, b) => a.lastPlayed - b.lastPlayed || a.index - b.index)) {
     if (out.length >= 3) break;
     if (!out.some((o) => o.entry === e)) out.push({ entry: e, why: tried.includes(e) ? 'friend' : 'new' });

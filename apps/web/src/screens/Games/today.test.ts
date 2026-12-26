@@ -45,6 +45,17 @@ describe('the hub’s first card', () => {
     expect(today(d, { sarpele: 3, perechile: 2 })).toMatchObject({ game: 'sarpele', level: 4 });
   });
 
+  it('a level lost three times over waits while another game goes on; alone, it is still there', () => {
+    const d = played({ sarpele: 3, perechile: 5 });
+    d.games.perechile!.levels['u1-6'] = { stars: 0, bestScore: 1, completed: false, plays: 2, lost: true, help: 2 };
+    expect(today(d, { sarpele: 1, perechile: 2 })).toMatchObject({ game: 'perechile', level: 6 });
+    d.games.perechile!.levels['u1-6'].help = 3;
+    expect(today(d, { sarpele: 1, perechile: 2 })).toEqual({ mood: 'go', game: 'sarpele', mode: 'level', level: 4 });
+    const alone = played({ perechile: 5 });
+    alone.games.perechile!.levels['u1-6'] = d.games.perechile!.levels['u1-6'];
+    expect(today(alone, { perechile: 2 })).toMatchObject({ game: 'perechile', level: 6 });
+  });
+
   it('welcomes a child back after some days, not after a weekend’s gap of a day', () => {
     expect(today(played({ sarpele: 3 }, { daysAgo: 10 })).mood).toBe('back');
     expect(today(played({ sarpele: 3 }, { daysAgo: 2 })).mood).toBe('go');

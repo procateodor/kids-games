@@ -1,5 +1,5 @@
 import type { GameMeta } from '@/games/registry';
-import { selectDailyGoal, selectDaysAway, selectHearts, type GamificationData } from '@/platform/gamification';
+import { MAX_LEVEL_HELP, selectDailyGoal, selectDaysAway, selectHearts, type GamificationData } from '@/platform/gamification';
 import { activityOf, orderGames, statusOf, type HubEntry } from './progress';
 
 /**
@@ -37,7 +37,12 @@ export function todayOf<G extends HubEntry & { game: GameMeta }>(data: Gamificat
   // (a game tried and not won yet is under way too: a child who lost at Autostrada was sent to Șarpele)
   const tried = (e: G) => status(e) === 'new' && activityOf(data, e.game.id) > 0;
   const under = open.filter((e) => status(e) === 'progress' || tried(e));
-  const entry = under.find((e) => under.every((o) => o.lastPlayed <= e.lastPlayed)) ?? open.find((e) => status(e) === 'new') ?? open.find(endless) ?? order[0]!;
+  // (a level lost again and again, with all its help given, waits in the list while another game goes on: the card led
+  // back to the same wall day after day, D-263)
+  const stuck = (e: G) => Object.values(data.games[e.game.id]?.levels ?? {}).some((l) => !l.completed && (l.help ?? 0) >= MAX_LEVEL_HELP);
+  const free = under.filter((e) => !stuck(e));
+  const going = free.length ? free : under;
+  const entry = going.find((e) => going.every((o) => o.lastPlayed <= e.lastPlayed)) ?? open.find((e) => status(e) === 'new') ?? open.find(endless) ?? order[0]!;
   const mode = endless(entry) && (rest || status(entry) === 'done') ? 'endless' : 'level';
   const goal = selectDailyGoal(data, now);
   const mood: TodayMood = started.length === 0 && data.stats.runs === 0 ? 'first'

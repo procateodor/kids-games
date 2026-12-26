@@ -42,6 +42,13 @@ describe('three games for today', () => {
     }
   });
 
+  it('with every game known, others come each day all the same, played or not, and all of them have their turn', () => {
+    const all = Object.fromEntries(GAMES.map((g, i) => [g.id, i + 1]));
+    const days = Array.from({ length: 14 }, (_, n) => ids(threeFor(entries(all), NOW + n * DAY, 'sarpele')));
+    for (let n = 1; n < days.length; n++) expect(days[n]!.filter((id) => days[n - 1]!.includes(id)), `day ${n}`).toEqual([]);
+    expect(new Set(days.flat()).size).toBeGreaterThanOrEqual(GAMES.length - 3);
+  });
+
   it('with every game known, three old friends; always three', () => {
     const all = Object.fromEntries(GAMES.map((g, i) => [g.id, i + 1]));
     expect(threeFor(entries(all), NOW, 'sarpele').map((t) => t.why)).toEqual(['friend', 'friend', 'friend']);
