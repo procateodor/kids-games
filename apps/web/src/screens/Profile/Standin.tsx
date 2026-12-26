@@ -22,7 +22,8 @@ export function Standin({ friend, closet, titleId, s, still, onMake }: { friend:
       <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 text-center">
         <h1 id={titleId} tabIndex={-1} className="text-h2 leading-tight font-black wrap-anywhere text-heading outline-none"><span className="sr-only">{s.title}: </span>{NAMES[friend]}</h1>
         <p className="text-body text-balance text-foreground">{s.holding(NAMES[friend])}</p>
-        <Button variant="gold" size="lg" data-pad-main="" data-pad-start="" className="h-auto min-h-14 max-w-full whitespace-normal" leading={<WandSparkles aria-hidden />} onClick={onMake}>{s.make}</Button>
+        {/* (text twice as large on a small phone: the words need all the room the wand would take) */}
+        <Button variant="gold" size="lg" data-pad-main="" data-pad-start="" className="h-auto min-h-14 max-w-full py-2 whitespace-normal max-[15rem]:px-3 max-[15rem]:[&_svg]:hidden" leading={<WandSparkles aria-hidden />} onClick={onMake}>{s.make}</Button>
       </div>
     </section>
   );
