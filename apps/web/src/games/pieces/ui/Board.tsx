@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Character, cn, type CharacterId, type Pose } from '@poiana/ui';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import type { RoomSpec } from '../../kit/rooms';
 import { SayAgain } from '@/platform/audio/SayAgain';
 import type { Voice } from '../../kit/voice';
@@ -45,6 +45,9 @@ export interface BoardActions {
   /** A piece already in the picture is touched, with none in hand. */
   pat(): void;
 }
+
+/** So many pixels of a finger on a piece take it along. */
+const TAKE = 4;
 
 export interface BoardProps {
   s: GameState;
@@ -356,6 +359,8 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
     // (one loop for as long as a piece is in the hand)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghost]);
+  /** What was in hand before this drag took its piece. */
+  const heldBefore = useRef<number | null>(null);
   const drag = (p: Piece, tap: (id: number) => void = on.piece) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       // (a new press starts afresh: the click a drag left unanswered is forgotten)
@@ -365,10 +370,12 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
-      if (!fingers.current.move(e)?.moved) return;
+      const from = fingers.current.move(e);
+      if (!from || (dragging.current !== p.id && Math.hypot(e.clientX - from.x, e.clientY - from.y) < TAKE)) return;
       const f = finger(e);
       if (dragging.current !== p.id) {
         dragging.current = p.id;
+        heldBefore.current = s.held;
         const cell = mid(l.cells[p.cell]!);
         carry.still = still;
         carry.take(f.x, f.y, cell.x, cell.y, over(e, p), l.kt / l.k, 1.06);
@@ -377,7 +384,8 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
       } else { carry.move(f.x, f.y); hang(); }
     },
     onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
-      if (!fingers.current.lift(e) || dragging.current !== p.id) return;
+      const from = fingers.current.lift(e);
+      if (!from || dragging.current !== p.id) return;
       dragging.current = null;
       setGhost(null);
       // let go after a drag: the piece lands where it hangs over the finger, and goes there from where it is drawn (it
@@ -390,7 +398,14 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
       // piece's fits nothing (the piece hangs up to 84 px above, past the reach of a small outline)
       const hung = toPicture(l, f.x, f.y - over(e, p));
       const tip = toPicture(l, f.x, f.y);
-      const where = aim(s, p, hung.x, hung.y).fit < 0 && aim(s, p, tip.x, tip.y).fit >= 0 ? tip : hung;
+      const none = aim(s, p, hung.x, hung.y).fit < 0;
+      const where = none && aim(s, p, tip.x, tip.y).fit >= 0 ? tip : hung;
+      // (a tap may wander a little: let go over no place for it, it was one, and the piece it took stays taken)
+      if (none && where === hung && (!from.moved || wobbled(from, e))) {
+        letGoAt.current = null;
+        if (tap !== on.piece || heldBefore.current === p.id) tap(p.id);
+        return;
+      }
       on.drop(p.id, where.x, where.y);
     },
     onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => {
