@@ -31,15 +31,20 @@ export function initialOfflineState(): OfflineState {
 /**
  * The escape hatch of doc 11 §A.7: `?sw=off` unregisters every service worker of the origin, deletes all Cache
  * Storage entries and reloads without the parameter. Settings and progress are not touched. Returns true when it
- * is running, in which case the app must not start or register a worker. Without internet it does nothing.
+ * is running, in which case the app must not start or register a worker. Without internet it only takes the parameter away.
  */
 export function swEscapeHatch(loc: Location = window.location): boolean {
   const url = new URL(loc.href);
   if (url.searchParams.get('sw') !== 'off') return false;
   url.searchParams.delete('sw');
-  // (with no internet the copy is all there is: taking it away would leave the device with nothing to open)
-  if (navigator.onLine === false) { history.replaceState(history.state, '', url.pathname + url.search + url.hash); return false; }
   void (async () => {
+    // With no internet, or a Wi-Fi with nothing behind it, the copy is all there is: taking it away would leave the device
+    // with nothing to open. The worker's own file is asked for, which no worker, however broken, answers itself.
+    const plain = url.pathname + url.search + url.hash;
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}sw.js`, { cache: 'reload', signal: AbortSignal.timeout(10_000) });
+      if (!res.ok || !/javascript/.test(res.headers.get('content-type') ?? '')) throw new Error('not our host');
+    } catch { loc.replace(plain); return; }
     try {
       const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
       await Promise.all(regs.map((r) => r.unregister()));
@@ -51,7 +56,7 @@ export function swEscapeHatch(loc: Location = window.location): boolean {
     try { localStorage.removeItem(OFFLINE_KEY); } catch { /* storage unavailable */ }
     // (the browser's own copy of the page may be ten minutes old, and of the very build one is leaving)
     try { await fetch(url.pathname + url.search, { cache: 'reload', signal: AbortSignal.timeout(5000) }); } catch { /* no internet: it opens from what there is */ }
-    loc.replace(url.pathname + url.search + url.hash);
+    loc.replace(plain);
   })();
   return true;
 }

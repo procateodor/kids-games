@@ -95,6 +95,7 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
     expect(useOfflineStore.getState()).toMatchObject({ state: 'unknown', updateAvailable: true });
     useOfflineStore.getState().set({ updateAvailable: false });
   });
+  const host = async () => new Response('', { headers: { 'content-type': 'text/javascript' } });
   it('?sw=off unregisters, clears caches and the marker, then reloads without the parameter', async () => {
     const replace = vi.fn();
     expect(swEscapeHatch({ href: 'https://x.test/a' } as Location)).toBe(false);
@@ -102,6 +103,7 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
     Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistrations: () => Promise.resolve([{ unregister }]) }, configurable: true });
     const del = vi.fn(() => Promise.resolve(true));
     vi.stubGlobal('caches', { keys: () => Promise.resolve(['a', 'b']), delete: del });
+    vi.stubGlobal('fetch', vi.fn(host));
     localStorage.setItem(OFFLINE_KEY, 'x');
     localStorage.setItem('poiana.progress.v1', 'kept');
     expect(swEscapeHatch({ href: 'https://x.test/joaca?sw=off&x=1#h', replace } as unknown as Location)).toBe(true);
@@ -117,8 +119,22 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
   it('?sw=off still reloads when nothing can be cleared', async () => {
     const replace = vi.fn();
     vi.stubGlobal('caches', { keys: () => Promise.reject(new Error('no')) });
+    vi.stubGlobal('fetch', vi.fn(host));
     swEscapeHatch({ href: 'https://x.test/?sw=off', replace } as unknown as Location);
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    vi.unstubAllGlobals();
+  });
+  it.each([
+    ['no internet', () => Promise.reject(new TypeError('net'))],
+    ['a sign-in page', async () => new Response('<html>Wi-Fi</html>', { headers: { 'content-type': 'text/html' } })],
+    ['a host that is down', async () => new Response('', { status: 503, headers: { 'content-type': 'text/javascript' } })],
+  ])('?sw=off with %s keeps the copy: it is all there is to open', async (_, answer) => {
+    const replace = vi.fn(), del = vi.fn();
+    vi.stubGlobal('caches', { keys: () => Promise.resolve(['a']), delete: del });
+    vi.stubGlobal('fetch', vi.fn(answer));
+    swEscapeHatch({ href: 'https://x.test/jocuri?sw=off', replace } as unknown as Location);
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/jocuri'));
+    expect(del).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });
