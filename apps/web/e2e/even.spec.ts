@@ -18,17 +18,26 @@ test('the four signs of the tab bar are of one size, on one line', async ({ page
   }).toPass({ timeout: 5000 });
 });
 
-/** All that a level's start card says, on a small phone, without a scroll: the three games that say the most (D-269). */
-for (const game of ['turnirul', 'eroii', 'istetii']) {
-  test(`${game}: the start card of a level fits a small phone whole`, async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'one screen size is enough');
-    await page.setViewportSize({ width: 360, height: 640 });
-    await page.goto(`/joaca/${game}/nivel/u1-3?open=1`);
-    await page.getByRole('button', { name: 'Cum se joacă' }).click();
-    const parts = page.locator('[data-rest="start"] .overflow-y-auto .overflow-y-auto');
-    await expect(parts).toBeVisible();
-    await expect(async () => {
-      expect(await parts.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-    }).toPass({ timeout: 5000 });
-  });
-}
+/**
+ * All that a level's start card says, on a small phone, without a scroll: the three games that say the most (D-269).
+ * (Once the question about the sound is answered: a new device asks it on the card, over START. Under a finger: with a mouse the
+ * card draws the keyboard's keys, which no phone shows.)
+ */
+test.describe('on a small phone', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const game of ['turnirul', 'eroii', 'istetii']) {
+    test(`${game}: the start card of a level fits a small phone whole`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'one screen size is enough');
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.goto(`/joaca/${game}/nivel/u1-3?open=1`);
+      await page.getByRole('button', { name: 'Nu acum' }).click();
+      await page.reload();
+      await page.getByRole('button', { name: 'Cum se joacă' }).click();
+      const parts = page.locator('[data-rest="start"] .overflow-y-auto .overflow-y-auto');
+      await expect(parts).toBeVisible();
+      await expect(async () => {
+        expect(await parts.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      }).toPass({ timeout: 5000 });
+    });
+  }
+});

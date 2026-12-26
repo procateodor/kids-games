@@ -19,7 +19,7 @@ export const PAD_HINTS: Readonly<Record<string, Line>> = {
   peticele: { ro: 'Crucea mută peticul, {a} îl plantează, {b} ia alt petic.', en: 'The D-pad moves the patch, {a} plants it, {b}: another.' },
   cosurile: { ro: 'Crucea alege coșul, {a} ridică și pune, {b} dă înapoi. {s}: pauză.', en: 'The D-pad picks a basket, {a} lifts and puts down, {b} takes a move back. {s}: pause.' },
   zidul: { ro: 'Stick-ul sau crucea mișcă paleta. {a} lansează mingea. {s}: pauză.', en: 'The stick or the D-pad moves the paddle. {a} serves the ball. {s}: pause.' },
-  cartitele: { ro: 'Crucea alege vizuina, {a} gâdilă cârtița. {s}: pauză.', en: 'The D-pad picks the burrow, {a} tickles the mole. {s}: pause.' },
+  cartitele: { ro: 'Crucea alege, {a} gâdilă. {s}: pauză.', en: 'The D-pad picks the burrow, {a} tickles the mole. {s}: pause.' },
   culesul: { ro: 'Stick-ul sau crucea mișcă coșul. {s}: pauză.', en: 'The stick or the D-pad moves the basket. {s}: pause.' },
   livada: { ro: '{a} ridică fructul, crucea îl schimbă cu vecinul, {b} îl lasă jos. {s}: pauză.', en: '{a} picks a fruit up, the D-pad swaps it, {b} puts it down. {s}: pause.' },
   turnul: { ro: 'Apasă {a} ca să lași scândura să cadă.', en: 'Press {a} to drop the plank.' },
