@@ -99,9 +99,6 @@ export interface GamesStrings {
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
 }
 
-/** A Romanian count with its thousands apart („28.800 de gustări”). */
-const count = (n: number, one: string, many: string) => roCount(n, one, many).replace(String(n), n.toLocaleString('ro-RO'));
-
 /** All that came, in one breath: „un zmeu, o băncuță și un stup”; of more than four, the first three and how many others. */
 const listed = (all: readonly string[], and: string, more: (n: number) => string) => {
   const said = all.length > 4 ? [...all.slice(0, 3), more(all.length - 3)] : all;
@@ -237,16 +234,16 @@ const ro: GamesStrings = {
   quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', play: (game) => `Joacă ${game}`, dress: 'Mergi la personaj', allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`), late: (n) => `Din cuferele rămase ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.` },
   achievements: { top: {
     length: (n) => `Cel mai lung șarpe al tău: ${n.toLocaleString('ro-RO')}`,
-    levels: (n) => `Ai terminat ${count(n, 'nivel', 'niveluri')}`,
-    perfect: (n) => `Ai 3 stele la ${count(n, 'nivel', 'niveluri')}`,
-    streak: (n) => `Recordul tău: ${count(n, 'zi', 'zile')} la rând`,
-    xp: (n) => `Ai adunat ${count(n, 'XP', 'XP')}`,
-    food: (n) => `Ai mâncat ${count(n, 'gustare', 'gustări')}`,
-    powerUps: (n) => `Ai folosit ${count(n, 'putere specială', 'puteri speciale')}`,
-    games: (n) => `Ai jucat ${count(n, 'joc', 'jocuri')}`,
-    endless: (n) => `Ai jucat fără sfârșit în ${count(n, 'joc', 'jocuri')}`,
+    levels: (n) => `Ai terminat ${roCount(n, 'nivel', 'niveluri')}`,
+    perfect: (n) => `Ai 3 stele la ${roCount(n, 'nivel', 'niveluri')}`,
+    streak: (n) => `Recordul tău: ${roCount(n, 'zi', 'zile')} la rând`,
+    xp: (n) => `Ai adunat ${roCount(n, 'XP', 'XP')}`,
+    food: (n) => `Ai mâncat ${roCount(n, 'gustare', 'gustări')}`,
+    powerUps: (n) => `Ai folosit ${roCount(n, 'putere specială', 'puteri speciale')}`,
+    games: (n) => `Ai jucat ${roCount(n, 'joc', 'jocuri')}`,
+    endless: (n) => `Ai jucat fără sfârșit în ${roCount(n, 'joc', 'jocuri')}`,
     combo: (n) => `Cel mai mare combo al tău: x${n.toLocaleString('ro-RO')}`,
-    stickers: (n) => `Ai ${count(n, 'abțibild', 'abțibilduri')} în album`,
+    stickers: (n) => `Ai ${roCount(n, 'abțibild', 'abțibilduri')} în album`,
   } },
   pop: {
     gemsTitle: 'Pietre prețioase',
@@ -306,7 +303,6 @@ const ro: GamesStrings = {
   dayStates: { played: 'ai jucat', today: 'azi, încă nu ai jucat', 'today-played': 'azi, ai jucat', 'not-played': 'pauză', future: 'urmează' },
 };
 
-const enTotal = (n: number, one: string, many: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
 const en: GamesStrings = {
   title: 'Games',
@@ -354,7 +350,7 @@ const en: GamesStrings = {
     title: 'What a lovely week!', back: 'Welcome back! Look how well you played!', days: (n) => `You played on ${enCount(n, 'day', 'days')}`,
     games: 'Games you played', stars: 'Stars', levels: 'Levels', xp: 'XP', ack: 'Great!',
   },
-  three: { title: 'Three games for today', lead: 'New ones come tomorrow.', new: 'New', friend: 'You know it' },
+  three: { title: 'Three games for today', lead: 'New ones come tomorrow.', new: 'New', friend: 'Known' },
   meet: { new: 'New game', play: 'Play', watch: (g) => `How ${g} is played` },
   dayDone: {
     title: 'Today’s goal reached!',
@@ -437,20 +433,20 @@ const en: GamesStrings = {
   quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', play: (game) => `Play ${game}`, dress: 'Go to your character', allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`), late: (n) => `The chests you left gave you ${n} ${n === 1 ? 'gem' : 'gems'}.` },
   achievements: { top: {
     length: (n) => `Your longest snake: ${n.toLocaleString('en-GB')}`,
-    levels: (n) => `You finished ${enTotal(n, 'level', 'levels')}`,
-    perfect: (n) => `You have 3 stars on ${enTotal(n, 'level', 'levels')}`,
-    streak: (n) => `Your best: ${enTotal(n, 'day', 'days')} in a row`,
+    levels: (n) => `You finished ${enCount(n, 'level', 'levels')}`,
+    perfect: (n) => `You have 3 stars on ${enCount(n, 'level', 'levels')}`,
+    streak: (n) => `Your best: ${enCount(n, 'day', 'days')} in a row`,
     xp: (n) => `You earned ${n.toLocaleString('en-GB')} XP`,
-    food: (n) => `You ate ${enTotal(n, 'snack', 'snacks')}`,
-    powerUps: (n) => `You used ${enTotal(n, 'power-up', 'power-ups')}`,
-    games: (n) => `You played ${enTotal(n, 'game', 'games')}`,
-    endless: (n) => `You played the endless mode of ${enTotal(n, 'game', 'games')}`,
+    food: (n) => `You ate ${enCount(n, 'snack', 'snacks')}`,
+    powerUps: (n) => `You used ${enCount(n, 'power-up', 'power-ups')}`,
+    games: (n) => `You played ${enCount(n, 'game', 'games')}`,
+    endless: (n) => `You played the endless mode of ${enCount(n, 'game', 'games')}`,
     combo: (n) => `Your best combo: x${n.toLocaleString('en-GB')}`,
-    stickers: (n) => `You have ${enTotal(n, 'sticker', 'stickers')} in the album`,
+    stickers: (n) => `You have ${enCount(n, 'sticker', 'stickers')} in the album`,
   } },
   pop: {
     gemsTitle: 'Gems',
-    gemsHave: (n) => `You have ${n} ${n === 1 ? 'gem' : 'gems'}.`,
+    gemsHave: (n) => `You have ${enCount(n, 'gem', 'gems')}.`,
     gemsEarn: 'You earn them with the stars you win in levels, from quest chests and the leaderboard.',
     boosts: 'Boosts for Endless', boostsAbout: 'You pick them before the start', boostsPlay: (game) => `Pick boosts in ${game}`,
     heartsTitle: 'Hearts',

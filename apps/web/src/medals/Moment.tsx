@@ -79,8 +79,10 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
   return createPortal(
     // (what it says is said by the page, News.tsx; the press that ends it goes no further)
     <div ref={scope} data-ui aria-hidden data-moment={best.m.id} onClick={onGone} className="fixed inset-0 z-50 cursor-pointer touch-manipulation overflow-hidden bg-transparent! select-none">
-      <motion.div data-fades="" initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="absolute inset-0 bg-overlay" />
-      <div className="relative grid size-full grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 p-4 text-center short:gap-2">
+      <motion.div data-fades="" initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="pointer-events-none absolute inset-0 bg-overlay" />
+      {/* (what is drawn never takes a press, the layer does: a part in the middle of its own animation may keep the old rule
+          when the layer lets go, and the flying medal then caught the press meant for the key under it) */}
+      <div className="pointer-events-none relative grid size-full grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-4 p-4 text-center short:gap-2">
         <div className="relative flex items-center justify-center gap-4">
           {still && best.from && <><Medal id={best.m.id} made={best.from} size={84} /><ArrowRight className="size-8 text-white" strokeWidth={3} /></>}
           {turned && <Confetti fire={1} data-fades="" />}

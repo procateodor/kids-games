@@ -192,7 +192,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       {fresh ? <Meet game={game} progress={p} locale={locale} still={still} /> : (
         <section aria-labelledby="progress-title" className="grid gap-3">
           <h2 id="progress-title" className="sr-only">{s.game.progress}</h2>
-          <dl className="flex flex-wrap gap-3 max-[359px]:gap-1.5">
+          <dl className="flex flex-wrap gap-3 max-sm:gap-2 max-[22.4rem]:gap-1.5">
             <Fact icon={<FinishIcon />} label={s.game.levels} value={<OutOf n={p.done} of={p.total} />} slim={!!module.endless} />
             <Fact icon={<StarIcon />} label={s.game.stars} value={<OutOf n={p.stars} of={p.maxStars} />} slim={!!module.endless} />
             {module.endless && <Fact slim icon={<TrophyIcon />} label={s.game.best} value={formatCount(p.best, locale)} spoken={p.best.toLocaleString(locale === 'ro' ? 'ro-RO' : 'en-GB')} />}

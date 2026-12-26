@@ -33,7 +33,7 @@ const enStickers = (n: number) => (n === 1 ? '1 sticker' : `${n} stickers`);
 export const ALBUM_WORDS: Record<Locale, AlbumWords> = {
   ro: {
     title: 'Albumul Poienii', count: (n, of) => `${n === 1 ? 'Un abțibild' : `${roDe(n)} abțibilduri`} din ${of}`,
-    inGame: 'Abțibildurile jocului', page: (game, n, of) => `${game}: ${n} din ${of}`,
+    inGame: 'Abțibilduri', page: (game, n, of) => `${game}: ${n} din ${of}`,
     pages: 'Paginile albumului', before: 'Pagina dinainte', after: 'Pagina următoare', full: 'Pagină plină!',
     here: (name) => `${name}. E în album!`, empty: (name, ask) => `Loc gol: ${name}. ${ask}`,
     go: 'Hai să-l iei', look: 'Vezi albumul', say: 'Spune-mi ce cere',
@@ -43,7 +43,7 @@ export const ALBUM_WORDS: Record<Locale, AlbumWords> = {
   },
   en: {
     title: 'The Meadow Album', count: (n, of) => `${enStickers(n)} of ${of}`,
-    inGame: 'The game’s stickers', page: (game, n, of) => `${game}: ${n} of ${of}`,
+    inGame: 'Stickers', page: (game, n, of) => `${game}: ${n} of ${of}`,
     pages: 'The album’s pages', before: 'The page before', after: 'The next page', full: 'Full page!',
     here: (name) => `${name}. It is in the album!`, empty: (name, ask) => `Empty place: ${name}. ${ask}`,
     go: 'Go and win it', look: 'See the album', say: 'Tell me what it asks',

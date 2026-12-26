@@ -14,7 +14,7 @@
   },
   "count": {
     "level_one": "{{count}} level",
-    "level_other": "{{count}} levels",
+    "level_other": "{{count, number}} levels",
     "game_one": "{{count}} game",
     "game_other": "{{count}} games",
     "minute_one": "{{count}} minute",

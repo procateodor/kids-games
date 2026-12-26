@@ -89,8 +89,10 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   // (a child who had played before there was a meadow finds it grown, with nothing to announce)
   const growth = growthOf(entries.reduce((n, e) => n + e.progress.stars, 0));
   const [seen] = useState(() => useHub.getState().grown);
-  useEffect(() => { useHub.getState().remember({ grown: growth.have.length }); }, [growth.have.length]);
-  const came = growth.have.slice(seen ?? growth.have.length);
+  // (with the hearts resting, that and the way they come back are what there is to say; the meadow's news waits for the next visit with hearts)
+  const waits = mood === 'rest' && seen !== null && growth.have.length > seen;
+  useEffect(() => { if (!waits) useHub.getState().remember({ grown: growth.have.length }); }, [waits, growth.have.length]);
+  const came = growth.have.slice(waits ? growth.have.length : seen ?? growth.have.length);
   const last = entries.reduce<(HubEntry & { game: GameMeta }) | null>((a, e) => (e.lastPlayed > (a?.lastPlayed ?? 0) ? e : a), null);
   const who = mood === 'first' ? 'tup' : (last ?? entry).game.landing.host.who;
   const heading = mood === 'go' ? greeting(who, now, locale) : s.titles[mood];

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, SearchX } from 'lucide-react';
@@ -35,6 +35,9 @@ import { turnWeek } from './week';
 
 const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
+/** Where the pictures of the new games stand three to a row, not two (Tailwind's `sm`). */
+const WIDE = '(min-width: 40rem)';
+const onWide = (cb: () => void) => { const q = window.matchMedia?.(WIDE); q?.addEventListener('change', cb); return () => q?.removeEventListener('change', cb); };
 const WeekCard = lazy(() => import('./WeekCard'));
 /** Its place, from the page's first picture on: the day's card stood there for a moment, and took what had come to the meadow for told (D-263). */
 const WEEK_COMES = <div className="slab-border h-[30rem] rounded-2xl bg-card" />;
@@ -109,6 +112,9 @@ export function Games() {
     locale,
   );
 
+  // (on the first days „În doi” comes after the first row of pictures: under them all it lay five screens down, and two who came together did not find it)
+  const row = useSyncExternalStore(onWide, () => (window.matchMedia?.(WIDE).matches ? 3 : 2));
+  const duoAt = settled ? -1 : Math.min(games.length, games.filter((g) => statusOf(g.progress) !== 'new').length + row) - 1;
   const three = !bye && settled && data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
 
   useUnseen(listRef, `${locale} ${games.map((g) => (tiles && statusOf(g.progress) === 'new' ? '' : '+') + g.game.id).join(' ')}`);
@@ -154,17 +160,19 @@ export function Games() {
           const tile = tiles && statusOf(progress) === 'new';
           const Card = tile ? NewGame : HubCard;
           return (
-            <li key={game.id} className={tile ? undefined : 'col-span-full'}>
+            <Fragment key={game.id}>
+            <li className={tile ? undefined : 'col-span-full'}>
               <Card game={game} locale={locale} progress={progress} made={gameMedal(data, game).made} still={still}
                 favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
                 onOpen={() => noteOpen(game.id)} />
             </li>
+            {at === duoAt && <li className="col-span-full"><DuoCard locale={locale} still={still} /></li>}
+            </Fragment>
           );
         })}
         {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
         <li className="col-span-full"><SoonCard locale={locale} /></li>
       </ul>
-      {!settled && <DuoCard locale={locale} still={still} />}
     </GamesFrame>
   );
 }
@@ -369,7 +377,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
           ))}
         </ul>
         {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
-        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<Play aria-hidden className="fill-current" /></Link></Button>
+        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}><Play aria-hidden />{cta}</Link></Button>
           : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>}
       </div>
     </article>
@@ -380,7 +388,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
 function SoonCard({ locale }: { locale: Locale }) {
   const s = GAMES_STRINGS[locale];
   return (
-    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-3xl border-2 border-dashed border-border-strong p-4 sm:p-5">
+    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-2xl border-2 border-dashed border-border-strong p-4 sm:px-5">
       <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted [&_svg]:size-7"><SparkleIcon /></span>
       <div className="grid gap-0.5">
         <h2 className="text-h3 font-black text-heading">{s.hub.soonTitle}</h2>
