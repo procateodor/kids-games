@@ -11,10 +11,12 @@ vi.mock('../engine/game', async (real) => ({ ...(await real<object>()), tick: ()
 
 type Any = Record<string, (...a: unknown[]) => void>;
 const own = SnapSound.prototype as unknown as Any, shared = GameSound.prototype as unknown as Any;
-const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue|setStill|strike)$/.test(n));
+const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue|setStill|say)$/.test(n));
 
 vi.mock('../render/packs', async (real) => ({ ...(await real<object>()), artHere: () => true }));
 const KIND = expect.any(String);
+// (what is heard now and then is fetched after the game)
+beforeAll(async () => { await import('./rare'); });
 /** Every event, and the cue it asks for. */
 const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'enter', index: 0 }], ['come']],

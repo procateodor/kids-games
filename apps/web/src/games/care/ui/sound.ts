@@ -86,7 +86,7 @@ export class CareSound extends GameSound {
       b.play('splash', { delay: after, strong: 0.7, pitch: 0.8 });
       b.play('pof', { delay: after, pitch: 0.9, strong: 0.5, gain: 0.7 });
       b.play('rain', { delay: after + 0.16, long: 0.4, gain: 0.5 });
-    }, { strong: 0.5 });
+    }, { strong: 0.8 });
   }
   /** The tub's toy, squeezed: in, and out again. */
   squeak() { this.cue('touch', (b) => { b.play('squeak', { hz: 820, to: 1.45, long: 0.08 }); b.play('squeak', { hz: 1150, to: 0.72, delay: 0.1, long: 0.1, gain: 0.7 }); }, { strong: 0.8 }); }

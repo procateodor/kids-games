@@ -11,7 +11,7 @@ const stepOf = (n: number): number => ((Math.max(1, n) - 1) % 10) - 5;
 export class HowManySound extends GameSound {
   /** The counter touches the table, and its note; the low ones with their octave, for a small loudspeaker has none of them. */
   private note(b: Score, step: number, long: number) {
-    b.play('step', { pitch: 1.2, strong: 0.6, gain: 6.5 }); b.play('clack', { pitch: 0.75, delay: 0.004, strong: 0.35, gain: 0.8 });
+    b.play('step', { pitch: 1.2, strong: 0.6, gain: 6.5 }); b.play('clack', { pitch: 0.75, delay: 0.002, strong: 0.4, gain: 1.1 });
     b.play('kalimba', { step, delay: 0.014, strong: 0.55, gain: step < 0 ? 0.45 : 1, long });
     if (step < 0) b.play('kalimba', { step: step + 5, delay: 0.014, strong: 0.45, gain: 0.8, long });
   }
