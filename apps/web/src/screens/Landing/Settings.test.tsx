@@ -90,7 +90,7 @@ describe('the settings panel', () => {
     first.unmount();
     can.mockResolvedValue(false);
     await open();
-    expect(await screen.findByText(/Vocea nu este disponibilă încă/)).toBeInTheDocument();
+    expect(await screen.findByText(/Dispozitivul nu are o voce în română\. Caută una/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /^Voce/ })).toBeDisabled();
   });
 });
