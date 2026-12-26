@@ -364,3 +364,25 @@ describe('where things stand', () => {
 it.each(['ro', 'en'] as const)('the record has one name wherever the kit speaks of it (%s)', (l) => {
   expect(SHELL_STRINGS[l].best(5)).toBe(`${SHELL_STRINGS[l].stats.best}: 5`);
 });
+
+describe('a touch on the board (D-272)', () => {
+  const stage = (canPause: boolean) => (
+    <div data-game="">
+      <Hud t={t} title="Primul zbor" progress={null} chips={[]} muted still canPause={canPause} onPause={noop} onExit={noop} onToggleSound={noop} />
+      <div data-board-box="" data-testid="box"><canvas data-testid="canvas" /><button type="button">Cheie</button><section><canvas data-testid="panel" /></section></div>
+    </div>
+  );
+  /** Whether a touch that begins there is taken from the browser. */
+  const taken = (el: Element) => { const e = new Event('touchstart', { bubbles: true, cancelable: true }); act(() => { el.dispatchEvent(e); }); return e.defaultPrevented; };
+
+  it('is the game’s from its first pixel while a run goes on, on the board alone: keys and panels keep theirs', () => {
+    const { rerender } = render(stage(false));
+    const [box, canvas] = [screen.getByTestId('box'), screen.getByTestId('canvas')];
+    expect([box, canvas].map(taken)).toEqual([false, false]);
+    rerender(stage(true));
+    expect([box, canvas].map(taken)).toEqual([true, true]);
+    expect([screen.getByRole('button', { name: 'Cheie' }), screen.getByTestId('panel'), document.body].map(taken)).toEqual([false, false, false]);
+    rerender(stage(false));
+    expect([box, canvas].map(taken)).toEqual([false, false]);
+  });
+});

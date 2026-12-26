@@ -1,4 +1,4 @@
-import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Pause, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
@@ -272,6 +272,22 @@ function useBackPauses(live: boolean, pause: () => void) {
   }, [live]);
 }
 
+/**
+ * While a run goes on, a touch on the board itself is the game's from the moment it lands (D-272). The browser would keep
+ * its beginning to itself, though nothing there scrolls: Chrome on Android tells of no move in the first 15 pixels or so,
+ * and Safari may bring up its magnifier. Only on the board's own box: a key, a panel and the page keep their touches,
+ * and with them the click, the focus and the scrolling. (Not passive: a passive listener can take nothing.)
+ */
+function useBoardTouch(inside: RefObject<HTMLElement | null>, live: boolean) {
+  useEffect(() => {
+    const box = live && inside.current?.closest('[data-game]')?.querySelector('[data-board-box]');
+    if (!box) return;
+    const take = (e: Event) => { if (e.cancelable && (e.target === box || (e.target as Element).matches('[data-board-box] > canvas'))) e.preventDefault(); };
+    box.addEventListener('touchstart', take, { passive: false });
+    return () => box.removeEventListener('touchstart', take);
+  }, [inside, live]);
+}
+
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
 function Band({ children, aside }: { children: ReactNode; aside: boolean }) {
   return (
@@ -288,6 +304,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
   // leave key, the readings and the keys they would be left narrower than READABLE (D-178, owner's notes: squeezed
   // between them it was a stub; first with a timer and a score, then on any phone). A phone on its side keeps one line.
   const row = useRef<HTMLDivElement>(null);
+  useBoardTouch(row, canPause);
   const duel = useContext(DuelTurn);
   const room = useRoom(row, !!progress || !!duel);
   const crowded = room === 'crowded';
