@@ -16,7 +16,7 @@ export function CampDialog({ open, onOpenChange, locale, title, about }: { open:
       }}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{about}</DialogDescription>
+          <DialogDescription className="dense:sr-only">{about}</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <Camp locale={locale} />

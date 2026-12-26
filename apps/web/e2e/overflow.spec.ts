@@ -694,6 +694,22 @@ test.describe('a game on a phone whose own text is twice as large', () => {
     })).toBe(true);
   });
 
+  test('the numbers in a start panel, a look’s stars and a boost’s price, are not broken into digits', async ({ page }) => {
+    const broken = () => page.locator('[data-rest="start"] [role="dialog"]').evaluate((panel) => {
+      const words = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT), out: string[] = [];
+      while (words.nextNode()) {
+        const n = words.currentNode, r = document.createRange(); r.selectNodeContents(n);
+        if (/^\d+$/.test(n.textContent!.trim()) && !n.parentElement!.closest('.sr-only') && new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(n.textContent!);
+      }
+      return out;
+    });
+    await start(page, 390, 844, 'istetii');
+    expect(await broken()).toEqual([]);
+    await page.goto('/joaca/sarpele/fara-sfarsit/turbo');
+    await expect(page.locator('[data-start]')).toBeVisible();
+    expect(await broken()).toEqual([]);
+  });
+
   for (const [w, h, room] of [[320, 568, 250], [568, 320, 110]] as const) {
     test(`Turnirul at ${w}×${h}: the maker of a champion shows its choices between its name and its key`, async ({ page }) => {
       await start(page, w, h, 'turnirul');

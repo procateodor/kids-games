@@ -12,7 +12,7 @@ export function CampDialog({ open, onOpenChange, locale, title, about }: { open:
       <DialogContent size="lg" data-camp-dialog="" className="max-sm:px-[min(1.25rem,5vw)] dense:max-h-[calc(100dvh-16px)] dense:gap-[8px] dense:py-[12px]">
         <DialogHeader className="grid-cols-[minmax(0,1fr)] px-[min(1.5rem,10%)]">
           <DialogTitle className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),8vw)]">{title}</DialogTitle>
-          <DialogDescription className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-body),5.4vw)] max-sm:leading-snug">{about}</DialogDescription>
+          <DialogDescription className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-body),5.4vw)] max-sm:leading-snug dense:sr-only">{about}</DialogDescription>
         </DialogHeader>
         <DialogBody className="max-sm:-mr-[min(1rem,4vw)] max-sm:pr-[min(1rem,4vw)]">
           <Camp locale={locale} />
