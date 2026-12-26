@@ -33,6 +33,11 @@ describe.each(PONDS)('the pond of %s (%i x %i)', (_, w, h, top) => {
         expect(s.x).toBeGreaterThanOrEqual(0);
         expect(s.x).toBeLessThanOrEqual(w);
       }
+      // (a child's own character on the two banks is whole from side to side: an elephant's ears are as wide as its picture)
+      for (const s of [stops[0]!, stops.at(-1)!]) {
+        expect(s.x - (plan.friend * s.scale) / 2).toBeGreaterThanOrEqual(-0.5);
+        expect(s.x + (plan.friend * s.scale) / 2).toBeLessThanOrEqual(w + 0.5);
+      }
       if (way === 'race') for (let i = 1; i < stops.length; i++) expect(along(stops[i]!)).toBeGreaterThan(along(stops[i - 1]!));
     }
   });

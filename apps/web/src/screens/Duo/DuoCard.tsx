@@ -23,10 +23,11 @@ export function DuoCard({ game, locale, still, className }: { game?: { id: strin
   return (
     <section aria-label={s.title} data-duo-card="" className={cn('min-w-0', className)}>
       <Link to={game ? duoPath(game.slug) : DUO_PATH}
-        className="group slab-border flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-info-soft py-2 pr-3 pl-2 no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-info-soft/70 active:translate-y-0.5 sm:gap-4 sm:pr-4 sm:pl-4">
-        <TwoFriends still={still || !started} className="w-[clamp(96px,33%,168px)] shrink-0" />
-        <span className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
-          <span className="text-h3 leading-tight font-black text-heading">{s.title}</span>
+        className="group slab-border flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-info-soft py-2 pr-3 pl-2 no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-info-soft/70 active:translate-y-0.5 max-[19rem]:gap-[10px] max-[19rem]:px-[10px] sm:gap-4 sm:pr-4 sm:pl-4">
+        <TwoFriends still={still || !started} className="w-[clamp(96px,33%,168px)] shrink-0 max-[19rem]:w-[clamp(72px,28%,168px)]" />
+        <span className="@container grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
+          {/* (as large as its longest word has room for: „play-ers” was read on a small phone with large letters) */}
+          <span className="text-[length:min(var(--text-h3),22cqi)] leading-tight font-black text-heading">{s.title}</span>
           <span className="text-small leading-snug font-bold text-foreground max-[19rem]:sr-only">{s.about}</span>
         </span>
         {started && <span aria-hidden className="pressable face-secondary grid size-12 shrink-0 place-items-center rounded-full [--t-depth:3px] group-active:translate-y-0.5 max-[19rem]:hidden"><Play className="size-6 translate-x-px fill-current" /></span>}

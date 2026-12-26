@@ -108,6 +108,81 @@ test('the child’s own character is the first player, and the wardrobe comes on
   await expect(page.locator('[data-praise]').first()).toBeVisible();
 });
 
+/** Three children of the device: a fox who plays now, an elephant, and one who has made no character and is the friend chosen for them. */
+const threeChildren = (page: Page) => page.addInitScript(() => {
+  if (localStorage.getItem('poiana.who.v1')) return;
+  const made = (kind: string, word: string) => JSON.stringify({ version: 1, state: { look: { pieces: { kind, marks: 'none', eyes: 'dots', mouth: 'smile', hair: 'none', hat: 'cap', glasses: 'none', clothes: 'shirt', back: 'none', hand: 'none', pal: 'none', scene: 'meadow' }, tints: { body: 'orange', hair: 'brown', hat: 'red', clothes: 'blue', back: 'red' }, stance: 'idle' }, name: { noun: kind, word }, past: [], future: [], won: [] } });
+  localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', gone: [], kids: [{ id: '', face: 'tup' }, { id: 'luca', face: 'oac' }, { id: 'ana', face: 'mimi' }] }));
+  localStorage.setItem('poiana.avatar.v1', made('fox', 'brave'));
+  localStorage.setItem('poiana.avatar.v1@luca', made('elephant', 'merry'));
+});
+
+test('several children: each may be themselves, one taken off in another tab is gone, and nobody’s record changes', async ({ page, context }) => {
+  await threeChildren(page);
+  await page.goto('/joaca/sarpele/in-doi?bot=1&turn=1&played=5');
+  // (nobody has been here for a while, so the games ask first who plays, and then go on to the page asked for)
+  await page.locator('[data-kid="tup"]').click();
+  await expect(page).toHaveURL(/\/joaca\/sarpele\/in-doi/);
+  const faces = (side: string) => page.locator(`[data-player="${side}"]`).getByRole('radiogroup').first().getByRole('radio');
+  await expect(faces('left').first()).toHaveAccessibleName('Vulpița Curajoasă');
+  await expect(faces('left').first()).toBeChecked();
+  await expect(faces('right').first()).toHaveAccessibleName('Elefantul Vesel');
+  await expect(faces('right').first()).toBeChecked();
+  await expect(faces('right').nth(1)).toHaveAccessibleName('Mimi');
+  // (each child's own records, platform/storage/keys.ts; the list of the children notes when somebody was last here)
+  const kept = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).map((k) => [k, localStorage.getItem(k)])));
+  const before = await kept();
+  await page.getByRole('button', { name: /^Întrecere/ }).click();
+  await take(page);
+  await stage(page, 'end');
+  expect(await kept()).toEqual(before);
+  await page.getByRole('button', { name: 'Schimbați' }).click();
+  const other = await context.newPage();
+  await other.goto('/robots.txt');
+  await other.evaluate(() => {
+    localStorage.removeItem('poiana.avatar.v1@luca');
+    localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', gone: ['luca'], kids: [{ id: '', face: 'tup' }, { id: 'ana', face: 'mimi' }] }));
+  });
+  await expect(faces('right').first()).toHaveAccessibleName('Mimi');
+  await expect(faces('right').first()).toBeChecked();
+  await other.close();
+});
+
+test('the one who waits cheers while the other’s finger is on the screen', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, locale: 'ro-RO', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await returningVisit(page);
+  await page.goto('/joaca/racheta/in-doi?bot=1');
+  await page.getByRole('button', { name: /^Întrecere/ }).tap();
+  await take(page, 'Enter');
+  const key = page.locator('[data-cheer]');
+  const box = (await key.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const plays = { x: 195, y: 600, id: 1 };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [plays] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [plays, { x: box.x + 22, y: box.y + 22, id: 2 }] });
+  await expect(key.locator('xpath=following-sibling::*')).toHaveText('Hai!');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await context.close();
+});
+
+test('the hub’s card keeps its words whole on the smallest phone with letters twice as large', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+  await page.addInitScript(() => localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { classroomPromptSeen: true, locale: 'en' }, version: 1 })));
+  await page.goto('/jocuri/');
+  const title = page.locator('[data-duo-card] .font-black').first();
+  await expect(title).toHaveText('Two players');
+  // („play-ers”: a word stands on one line)
+  expect(await title.evaluate((el) => {
+    const text = el.firstChild!;
+    const word = document.createRange();
+    word.setStart(text, 4); word.setEnd(text, 11);
+    return new Set([...word.getClientRects()].map((r) => Math.round(r.top))).size;
+  })).toBe(1);
+});
+
 test('axe: the hand-over, the turn and the end of a match', async ({ page }) => {
   await page.goto('/joaca/perechile/in-doi?bot=1&turn=1&played=5');
   await page.getByRole('button', { name: /^Împreună/ }).click();

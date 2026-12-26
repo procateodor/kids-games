@@ -71,13 +71,19 @@ export function told(s: DuoStrings, game: string, praise: Praise): string {
  * A friend's name, or that of the child's own character, which is a creature with its article („Vulpița”, „Ursulețul”:
  * avatar/names.ts), in the forms a Romanian sentence asks for. A test goes through them all.
  */
+/** Two foxes go by their whole names, and the second word goes along: „Vulpița Veselă”, „Vulpiței Vesele”. */
+const whole = (first: (noun: string) => string, then: (word: string) => string = (word) => word) => (name: string) => {
+  const [noun, word] = name.split(' ');
+  return word ? `${first(noun!)} ${isShe(noun!) ? then(word) : word}` : first(noun!);
+};
 /** Whose, and to whom: „lui Țup”, „Ilincăi”, „Vulpiței”, „Pisicii”, „Ursulețului”. */
 const OF: Readonly<Record<string, string>> = { Ilinca: 'Ilincăi', Lebăda: 'Lebedei' };
-export const of = (name: string) => OF[name] ?? (name.endsWith('ul') ? `${name}ui` : name.endsWith('ica') ? `${name.slice(0, -1)}ii` : name.endsWith('a') ? `${name.slice(0, -1)}ei` : `lui ${name}`);
+const HERS: Readonly<Record<string, string>> = { Iute: 'Iuți', Isteață: 'Istețe', Vitează: 'Viteze' };
+export const of = whole((name) => OF[name] ?? (name.endsWith('ul') ? `${name}ui` : name.endsWith('ica') ? `${name.slice(0, -1)}ii` : name.endsWith('a') ? `${name.slice(0, -1)}ei` : `lui ${name}`), (word) => HERS[word] ?? (word.endsWith('ie') ? `${word.slice(0, -1)}i` : word.replace(/ă$/, 'e')));
 /** Called out: „Bravo, Vulpiță!”, „Bravo, Ursuleț!”. */
 const CALLED: Readonly<Record<string, string>> = { Ilinca: 'Ilinca', Leul: 'Leule' };
-export const called = (name: string) => CALLED[name] ?? (name.endsWith('ul') ? name.slice(0, -2) : name.endsWith('a') ? `${name.slice(0, -1)}ă` : name);
-export const isShe = (name: string) => name.endsWith('a') || name === 'Mimi';
+export const called = whole((name) => CALLED[name] ?? (name.endsWith('ul') ? name.slice(0, -2) : name.endsWith('a') ? `${name.slice(0, -1)}ă` : name));
+export const isShe = (name: string) => /^\S*a( |$)/.test(name) || name === 'Mimi';
 
 /** `m`: the thing is masculine in Romanian („cei mai mulți morcovi”). */
 const ro = (one: string, many: string, row?: (n: number) => string, m = false): Thing => ({

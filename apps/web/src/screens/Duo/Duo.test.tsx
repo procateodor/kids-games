@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NOUNS, nameParts } from '@/avatar/names';
+import { NOUNS, WORDS, nameParts, nameText } from '@/avatar/names';
 import { emptyAvatar, useAvatar } from '@/avatar/store';
 import { openCloset } from '@/avatar/useCloset';
 import { turnWatch } from '@/games/kit/duel';
@@ -77,7 +77,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.4); // the left one begins
   runs = [];
-  act(() => { useDuo.setState({ ...FIRST_FACES, mine: true }); useAvatar.setState(emptyAvatar); useSettings.getState().set('muted', true); });
+  act(() => { useDuo.setState({ ...FIRST_FACES, mine: true, first: undefined, second: undefined }); useAvatar.setState(emptyAvatar); useSettings.getState().set('muted', true); });
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -355,6 +355,120 @@ describe('the child’s own character', () => {
         "Monstrulețul Monstrulețului Monstruleț primul",
       ]
     `);
+  });
+});
+
+describe('two characters of one kind', () => {
+  it('have whole names whose second word goes along with the first', () => {
+    expect(of('Ursulețul Vesel')).toBe('Ursulețului Vesel');
+    expect(called('Ursulețul Vesel')).toBe('Ursuleț Vesel');
+    expect(called('Vulpița Veselă')).toBe('Vulpiță Veselă');
+    expect([isShe('Vulpița Veselă'), isShe('Ursulețul Vesel')]).toEqual([true, false]);
+    expect(WORDS.map((word) => of(nameText({ noun: 'fox', word }, 'ro')).replace('Vulpiței ', '')).join(' ')).toMatchInlineSnapshot(`"Vesele Curajoase Istețe Jucăușe Iuți Blânde Fermecate Prietenoase Puternice Sclipitoare Hazlii Zglobii Visătoare Viteze Aurii Curioase Harnice Înstelate Darnice Norocoase Luminoase Grijulii Răbdătoare Minunate"`);
+  });
+});
+
+describe('the one who waits', () => {
+  const said = () => document.querySelector('[data-cheer]')!.nextElementSibling?.textContent;
+  it('is heard while the other child’s finger is on the screen, when a tap makes no click; and once, when it does', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(ready());
+    const key = screen.getByRole('button', { name: 'Martinel aplaudă' });
+    const second = { pointerType: 'touch', pointerId: 2, isPrimary: false };
+    fireEvent.pointerDown(key, second); fireEvent.pointerUp(key, second);
+    expect(said()).toBe('Hai!');
+    wait(500);
+    fireEvent.pointerDown(key, second); wait(600); fireEvent.pointerUp(key, second); fireEvent.click(key, { detail: 1 });
+    expect(said()).toBe('Bravo!');
+    wait(500);
+    fireEvent.click(key); // (a keyboard, a controller, a screen reader)
+    expect(said()).toBe('Ura!');
+  });
+});
+
+describe('several children of the device', () => {
+  const look = (kind: string) => ({ pieces: { kind, marks: 'none', eyes: 'dots', mouth: 'smile', hair: 'none', hat: 'none', glasses: 'none', clothes: 'shirt', back: 'none', hand: 'none', pal: 'none', scene: 'meadow' }, tints: { body: 'orange', hair: 'brown', hat: 'red', clothes: 'blue', back: 'red' }, stance: 'idle' as const });
+  const wears = (id: string, kind: string, noun?: string, word = 'merry') => localStorage.setItem(`poiana.avatar.v1@${id}`, JSON.stringify({ version: 1, state: { look: look(kind), name: noun ? { noun, word } : null } }));
+  const kids = (...list: [id: string, face: string][]) => localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', gone: [], kids: list.map(([id, face]) => ({ id, face })) }));
+  const row = (side: 'stânga' | 'dreapta') => within(screen.getByRole('region', { name: `Jucătorul din ${side}` }));
+  const names = (side: 'stânga' | 'dreapta') => within(row(side).getByRole('radiogroup', { name: DUO_STRINGS.ro.friend })).getAllByRole('radio').map((r) => r.getAttribute('aria-label'));
+  /** Mara, a cat, plays on this page; Luca is an elephant; Ana has made no character and is the friend chosen for her. */
+  const three = async () => {
+    await act(async () => { await openCloset(); });
+    act(() => useAvatar.setState({ look: look('cat'), name: { noun: 'cat', word: 'brave' } }));
+    wears('luca', 'elephant');
+    kids(['', 'tup'], ['luca', 'oac'], ['ana', 'mimi']);
+  };
+  const all = () => JSON.stringify(Object.keys(localStorage).filter((k) => !/duo|settings/.test(k)).sort().map((k) => [k, localStorage.getItem(k)]));
+
+  it('the second child is there as themselves, first in their row, and nothing of a match is written for any of them', async () => {
+    await three();
+    open();
+    expect(names('stânga').slice(0, 3)).toEqual(['Pisica Curajoasă', 'Elefantul Vesel', 'Mimi']);
+    expect(names('dreapta').slice(0, 3)).toEqual(['Elefantul Vesel', 'Mimi', 'Pisica Curajoasă']);
+    expect(row('stânga').getByRole('radio', { name: 'Pisica Curajoasă' })).toBeChecked();
+    expect(row('dreapta').getByRole('radio', { name: 'Elefantul Vesel' })).toBeChecked();
+    const before = [all(), ownStore()];
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(ready()).toHaveAccessibleName('Începe tura Pisicii');
+    for (const score of [100, 2500, 100, 2500, 100, 2500]) { fireEvent.click(ready()); play(score); wait(1300); }
+    wait(6000);
+    expect(screen.getByRole('heading', { name: 'Elefantul a ajuns primul!' })).toBeInTheDocument();
+    expect([all(), ownStore()]).toEqual(before);
+  });
+
+  it('the others are found under a child who has made no character, who is the friend chosen for them', async () => {
+    await act(async () => { await openCloset(); });
+    wears('luca', 'elephant');
+    kids(['', 'nori'], ['luca', 'oac']);
+    open();
+    expect(row('stânga').getByRole('radio', { name: 'Nori' })).toBeChecked();
+    expect(row('dreapta').getByRole('radio', { name: 'Elefantul Vesel' })).toBeChecked();
+  });
+
+  it('two foxes are told apart: by their whole names, and by the friends chosen for them when those are alike too', async () => {
+    await three();
+    wears('luca', 'cat');
+    act(() => useAvatar.setState({ name: { noun: 'cat', word: 'brave' } }));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(ready()).toHaveAccessibleName('Începe tura Pisicii Curajoase');
+    fireEvent.click(ready()); play(2500); wait(1300);
+    expect(ready()).toHaveAccessibleName('Începe tura Pisicii Vesele');
+    fireEvent.click(screen.getByRole('button', { name: 'Înapoi la joc' }));
+    fireEvent.click(screen.getByRole('button', { name: DUO_STRINGS.ro.leave.go }));
+    cleanup();
+    act(() => useAvatar.setState({ name: null }));
+    open();
+    expect(names('dreapta').slice(0, 3)).toEqual(['Pisica Veselă (Oac)', 'Mimi', 'Pisica Veselă (Țup)']);
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    expect(ready()).toHaveAccessibleName('Începe tura lui Țup');
+  });
+
+  it('one taken off in another tab leaves the row at once, but not a match that is being played', async () => {
+    await three();
+    open();
+    const gone = () => {
+      localStorage.removeItem('poiana.avatar.v1@luca');
+      localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', gone: ['luca'], kids: [{ id: '', face: 'tup' }, { id: 'ana', face: 'mimi' }] }));
+      act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'poiana.who.v1' })); });
+    };
+    fireEvent.click(screen.getByRole('button', { name: /^Întrecere/ }));
+    fireEvent.click(ready()); play(2500);
+    gone();
+    wait(1300);
+    expect(ready()).toHaveAccessibleName('Începe tura Elefantului');
+    expect(document.querySelector('[data-hold] [data-piece="clothes"]')).not.toBeNull();
+    for (const score of [100, 2500, 100, 2500, 100]) { fireEvent.click(ready()); play(score); wait(1300); }
+    wait(6000);
+    fireEvent.click(screen.getByRole('button', { name: 'Schimbați' }));
+    expect(names('dreapta').slice(0, 2)).toEqual(['Mimi', 'Pisica Curajoasă']);
+    expect(row('dreapta').getByRole('radio', { name: 'Mimi' })).toBeChecked();
+    wears('dan', 'fox', 'fox');
+    kids(['', 'tup'], ['ana', 'mimi'], ['dan', 'sori']);
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'poiana.who.v1' })); });
+    expect(names('dreapta').slice(0, 3)).toEqual(['Mimi', 'Vulpița Veselă', 'Pisica Curajoasă']);
   });
 });
 
