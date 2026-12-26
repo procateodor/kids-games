@@ -6,6 +6,9 @@ const FITS = 27;
 
 describe.each(['ro', 'en'] as const)('the callouts of the harvest are whole on the smallest phone (%s)', (locale) => {
   const { short } = STRINGS[locale];
+  it('the stork leaves the row and the power beside it their place', () => {
+    expect(short.stork.length).toBeLessThanOrEqual(12);
+  });
   it('a mistake, with those left, up to the shop\'s twelve; the goal', () => {
     for (const left of [-1, 0, 1, 2, 5, 12]) for (const words of [short.rotten(left), short.missed(left)]) expect(words.length, words).toBeLessThanOrEqual(FITS);
     expect(short.goal.length).toBeLessThanOrEqual(FITS);

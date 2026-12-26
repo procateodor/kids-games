@@ -49,7 +49,7 @@ export interface CatchStrings extends ShellStrings {
   gustShort: (dir: number) => string;
   goalMet: string;
   /** The long ones in a few words, for the callout over the board (one line on a phone, which cut them). */
-  short: { rotten: (left: number) => string; missed: (left: number) => string; goal: string };
+  short: { rotten: (left: number) => string; missed: (left: number) => string; goal: string; stork: string };
   wave: (n: number) => string;
   waveStart: (n: number) => string;
   lost: Record<LostCause, { title: string; hint: string }>;
@@ -113,6 +113,7 @@ export const STRINGS: Record<Locale, CatchStrings> = {
       rotten: (left) => (left <= 0 ? 'Fruct stricat!' : `Fruct stricat! Mai ai ${left === 1 ? 'una' : left}.`),
       missed: (left) => (left <= 0 ? 'Fruct scăpat!' : `Fruct scăpat! Mai ai ${left === 1 ? 'una' : left}.`),
       goal: 'Țintă atinsă!',
+      stork: 'Vine barza!',
     },
     wave: (n) => `Valul ${n}`,
     waveStart: (n) => `Valul ${n}!`,
@@ -190,6 +191,7 @@ export const STRINGS: Record<Locale, CatchStrings> = {
       rotten: (left) => (left <= 0 ? 'Rotten fruit!' : `Rotten fruit! ${left} left.`),
       missed: (left) => (left <= 0 ? 'Missed one!' : `Missed one! ${left} left.`),
       goal: 'Goal reached!',
+      stork: 'The stork!',
     },
     wave: (n) => `Wave ${n}`,
     waveStart: (n) => `Wave ${n}!`,
