@@ -52,6 +52,8 @@ export function planPond(way: Way, lilies: number, w: number, h: number, top = 0
   // (a friend on the last lily stands with the ears over the far bank, clear of the page's keys)
   const far = Math.round(long - (tall ? top + friend * 1.05 : friend * 1.3));
   const water = far - near;
+  // (on the bank of a wide pond a child's own character has room for the widest ears there are)
+  const ashore = tall ? near * 0.42 : friend * 0.5;
   const scaleAt = (along: number) => (tall ? 1 - 0.2 * clamp((along - near) / water, 0, 1) : 1);
   /** A place `along` the way and `off` to its side, both in px, as x and y. */
   const spot = (along: number, off: number): Spot => ({ x: Math.round(tall ? off : along), y: Math.round(tall ? h - along : top + off), scale: scaleAt(along) });
@@ -67,7 +69,7 @@ export function planPond(way: Way, lilies: number, w: number, h: number, top = 0
     const aside = tall ? Math.min(broad * 0.075, step * 1.1) : Math.min(friend * 0.16, step * 0.4);
     const leaf = Math.round(clamp(Math.min(Math.hypot(step, aside * 2) * (tall ? 1.05 : 0.92), friend * 0.72), 16, 76));
     const lane = (c: number): Spot[] => [
-      spot(near * 0.42, c),
+      spot(ashore, c),
       ...Array.from({ length: lilies }, (_, i) => spot(near + step * (i + 0.5), c + (i % 2 ? aside : -aside))),
       spot(far + (long - far) * (tall ? 0.16 : 0.42), c),
     ];
@@ -81,7 +83,7 @@ export function planPond(way: Way, lilies: number, w: number, h: number, top = 0
   const gap = way1.slice(1).reduce((least, p, i) => Math.min(least, Math.hypot(p[0] - way1[i]![0], p[1] - way1[i]![1])), Infinity);
   const leaf = Math.round(clamp(Math.min(gap * 1.02, friend * 0.72), 16, 76));
   const bridge = way1.map(([along, off]) => spot(along, off));
-  const bank = (side: Side): Spot => (tall ? spot(near * 0.42, broad * (side === 'left' ? 0.34 : 0.66)) : spot(near * 0.42, side === 'left' ? middle - friend * 0.22 : middle + friend * 0.62));
+  const bank = (side: Side): Spot => (tall ? spot(ashore, broad * (side === 'left' ? 0.34 : 0.66)) : spot(ashore, side === 'left' ? middle - friend * 0.22 : middle + friend * 0.62));
   const picnic = (side: Side): Spot => {
     const along = far + (long - far) * (tall ? 0.16 : 0.42);
     return spot(along, tall ? broad * (side === 'left' ? 0.36 : 0.64) : side === 'left' ? middle - friend * 0.22 : middle + friend * 0.62);
