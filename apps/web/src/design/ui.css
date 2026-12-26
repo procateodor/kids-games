@@ -197,7 +197,7 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
   --card-edge: var(--foot);
   --tab-on: #fff;
   border-bottom-color: color-mix(in srgb, var(--foot) 72%, #000);
-  background: var(--foot);
+  background-color: var(--foot);
   color: #fff;
   :is(h2, h3) { color: inherit; }
   [data-favourite][aria-pressed='false'] [data-mark] { opacity: 0.8; filter: grayscale(1) brightness(3); }

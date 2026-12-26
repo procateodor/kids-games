@@ -1,7 +1,7 @@
 /**
  * The games (D-143): one entry per game, and everything that lists games reads it (the hub, the search, the landing's
  * grid, the routes). An entry is light on purpose: the landing imports this file for its first paint, so it holds a
- * game's name and a few facts (its icon is in `icons.tsx`, which only the lists that draw it import, D-201), and reaches the game itself (engine, levels, renderer) only through `load()`,
+ * game's name and a few facts (its picture is a file of its own, Face.tsx, D-278), and reaches the game itself (engine, levels, renderer) only through `load()`,
  * which is a chunk of its own. Adding a game is one entry here plus its folder (docs/adding-a-game.md).
  */
 import type { ComponentType } from 'react';

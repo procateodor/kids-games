@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import enShell from '@poiana/i18n/locales/en/shell.json';
 import roShell from '@poiana/i18n/locales/ro/shell.json';
-import { GAME_ICONS } from './icons';
 import { GAMES, gameById, gameBySlug, gamePath, playEndlessPath, playLevelPath } from './registry';
 
 describe('the games registry', () => {
@@ -14,10 +13,6 @@ describe('the games registry', () => {
       expect(g.slug).toMatch(/^[a-z]+$/);
     }
     expect(gameBySlug('nu-exista')).toBeUndefined();
-  });
-
-  it('has an icon for every game and none left over (icons.tsx, D-201)', () => {
-    expect(Object.keys(GAME_ICONS).sort()).toEqual(GAMES.map((g) => g.id).sort());
   });
 
   it('gives every game its addresses', () => {

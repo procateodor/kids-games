@@ -30,7 +30,7 @@ const PATH: Array<{ state: PathNodeState; kind?: 'lesson' | 'chest'; crown?: boo
 export default function Below({ onOpen, onEnter, still }: { onOpen(): void; onEnter(): void; still: boolean }) {
   return (
     <>
-      <Games onOpen={onOpen} still={still} />
+      <Games onOpen={onOpen} />
       <HowItPlays still={still} />
       <Grownups />
       <Ready onEnter={onEnter} still={still} />
@@ -130,7 +130,7 @@ const SOON_SPAN = {
  */
 const ON_A_PHONE = new Set(['sarpele', 'dealuri', 'perechile', 'livada', 'baia', 'istetii', 'catesunt', 'cuvintel']);
 
-function Games({ onOpen, still }: { onOpen(): void; still: boolean }) {
+function Games({ onOpen }: { onOpen(): void }) {
   const { t } = useTranslation(['shell', 'common']);
   const { locale } = useLocale();
   const games: LandingGame[] = GAMES.map((g) => ({

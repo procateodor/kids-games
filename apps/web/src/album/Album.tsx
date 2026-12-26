@@ -4,8 +4,7 @@ import { BookHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@poiana/shared';
 import { Button, cn } from '@poiana/ui';
 import { useAppSound } from '@/platform/audio/appSound';
-import { Face, faceColours } from '@/games/Face';
-import { GameIcon } from '@/games/icons';
+import { Face, FaceMark, faceColours } from '@/games/Face';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { PROFILE_PATH } from '@/games/paths';
 import { useHub } from '@/platform/hub/hubStore';
@@ -77,7 +76,7 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
           <Button variant="quiet" size="icon" aria-label={w.before} title={w.before} data-turn="-1" onClick={() => turn(at - 1)}><ChevronLeft aria-hidden /></Button>
           <div className="grid min-w-0 justify-items-center text-center max-[19rem]:order-first max-[19rem]:col-span-full" aria-live="polite">
             <h3 className="min-w-0 max-w-full text-h3 leading-tight font-black text-heading">
-              <Link to={gamePath(game.slug)} className="tap inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline max-[19rem]:flex-wrap max-[19rem]:justify-center max-[19rem]:py-1"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
+              <Link to={gamePath(game.slug)} className="tap inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline max-[19rem]:flex-wrap max-[19rem]:justify-center max-[19rem]:py-1">{n < of && <FaceMark game={game} className="size-9" />}<span className="min-w-0">{title}</span></Link>
             </h3>
             <p className={cn('text-small font-extrabold tabular-nums', n === of ? 'text-warning-text' : 'text-muted-foreground')}>{n === of ? w.full : `${n}/${of}`}</p>
           </div>
@@ -104,7 +103,7 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
               aria-label={w.page(g.title[locale], got, places)} title={g.title[locale]} data-page={g.id} onClick={() => turn(i)} onKeyDown={onKey}
               className={cn('grid min-h-14 cursor-pointer place-items-center content-center gap-1 rounded-xl border-2 py-1 transition-[background-color,scale] duration-150 active:scale-95',
                 i === at ? 'border-blue-300 bg-info-soft' : got === places ? 'border-gold-500 bg-card' : 'border-transparent bg-muted hover:bg-track')}>
-              <span aria-hidden className="grid size-7 [&>svg]:size-full"><GameIcon id={g.id} /></span>
+              <FaceMark game={g} className="size-7" />
               <span aria-hidden className="flex gap-0.5">{Array.from({ length: places }, (_, k) => <i key={k} className={cn('size-1.75 rounded-full border', k < got ? 'border-gold-600 bg-gold-500' : 'border-border-strong')} />)}</span>
             </button>
           );

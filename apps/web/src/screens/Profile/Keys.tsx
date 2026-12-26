@@ -6,7 +6,7 @@ import type { Locale } from '@poiana/shared';
 import type { Colour, DrawerId, Look, Piece } from '@/avatar/types';
 import { pieceKey, type Way } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, QUESTS_PATH, gamePath } from '@/games/paths';
 import { GAMES } from '@/games/registry';
 import type { ProfileStrings } from './strings';
@@ -93,7 +93,7 @@ export const LockedKey = memo(function LockedKey({ closet, drawer, piece, shown,
         <button type="button" data-locked={piece.id} aria-label={`${name}. ${asks}. ${s.have(way)}`} title={name} className={cn(KEY, 'border-dashed border-border-strong bg-muted hover:bg-track')}>
           <closet.PieceArt drawer={drawer} id={piece.id} look={shown} className="mb-2 size-[72%]" />
           <span aria-hidden className="absolute inset-x-0 -bottom-2 mx-auto flex w-max items-center gap-0.5 rounded-full bg-card px-1.5 py-0.5 text-[0.75rem] leading-none font-black text-heading shadow-[0_0_0_2px_var(--border)] [&_svg]:size-3.5">
-            {from ? <GameIcon id={from.id} /> : pages ? null : <Lock className="stroke-[3] text-muted-foreground" />}{of}{sign}
+            {from ? <FaceMark game={from} className="size-4" /> : pages ? null : <Lock className="stroke-[3] text-muted-foreground" />}{of}{sign}
           </span>
         </button>
       </PopoverTrigger>
@@ -106,7 +106,7 @@ export const LockedKey = memo(function LockedKey({ closet, drawer, piece, shown,
           </div>
         </div>
         <GoalBar value={have} max={of} label={s.have(way)} end={pages ? <BookHeart className="relative -ml-1 size-7 text-purple-500" /> : <StarIcon className="relative -ml-1 size-7" />} />
-        <Button asChild block leading={pages ? <BookHeart aria-hidden /> : from ? <GameIcon id={from.id} /> : <Play aria-hidden />}>
+        <Button asChild block leading={pages ? <BookHeart aria-hidden /> : from ? <FaceMark game={from} className="size-7" /> : <Play aria-hidden />}>
           <Link to={pages ? `${QUESTS_PATH}#album` : from ? gamePath(from.slug) : GAMES_PATH}>{pages ? s.album : from ? s.goThere(title) : s.play}</Link>
         </Button>
       </PopoverContent>

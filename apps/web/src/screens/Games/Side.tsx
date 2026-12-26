@@ -26,7 +26,7 @@ import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
 import { LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath, playEndlessPath } from '@/games/paths';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { sentPace } from './progress';
 import { boostGame, questGame } from './questGame';
 import { holdGems, useHeldGems } from './heldGems';
@@ -204,7 +204,7 @@ function GemsPanel({ data, now, locale, s }: Part) {
         {/* the hearts and the shields are full most of the time, and thousands of gems lay unspent: the boosts are what
             else they buy, on the start panel of an endless run; the key leads to the one of the game played last */}
         <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3 max-[19rem]:flex-wrap">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&>svg]:size-7"><GameIcon id={game.id} /></span>
+          <FaceMark game={game} className="size-9" />
           <p className="grid min-w-0 flex-1 leading-snug">
             <span className="text-small font-extrabold text-heading">{s.pop.boosts}</span>
             <span className="text-small font-bold text-muted-foreground">{s.pop.boostsAbout}</span>
@@ -623,7 +623,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
             ) : game && way && (
               <Button asChild variant="quiet" className="h-auto min-h-11 max-w-full justify-self-start py-1.5 whitespace-normal">
                 <Link to={way} data-quest-game={game.id}>
-                  <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
+                  <FaceMark game={game} className="size-7" />
                   {s.quests.play(game.title[locale])}
                 </Link>
               </Button>

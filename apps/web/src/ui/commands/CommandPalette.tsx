@@ -6,7 +6,7 @@ import {
   CommandDialog, CommandEmpty, CommandFooter, CommandGroup, CommandInput, CommandItem, CommandList, cn,
 } from '@poiana/ui';
 import { GAMES, GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath } from '@/games/registry';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { Locale } from '@poiana/shared';
 import '@/design/ui.css';
@@ -38,7 +38,7 @@ export default function CommandPalette({ open, onClose, onLeave }: { open: boole
     const go = (to: string) => () => { navigate(to); onLeave(); };
     // every game of the registry (D-143), found by its name in either language and by its own keywords
     const games: Entry[] = GAMES.map((g) => ({
-      id: `g-${g.id}`, label: g.title[locale], icon: <GameIcon id={g.id} className="size-8!" />, tone: '', keywords: [...g.keywords, g.title.ro, g.title.en], run: go(gamePath(g.slug)),
+      id: `g-${g.id}`, label: g.title[locale], icon: <FaceMark game={g} className="size-full" />, tone: '', keywords: [...g.keywords, g.title.ro, g.title.en], run: go(gamePath(g.slug)),
     }));
     const pages: Entry[] = [
       { id: 'p-games', label: t('commands.pages.games'), icon: <LayoutGrid />, tone: 'bg-green-500', run: go(GAMES_PATH) },

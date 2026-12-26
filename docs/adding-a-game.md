@@ -17,7 +17,7 @@ A folder `src/games/<name>/` with:
 | `render/` | A Canvas 2D renderer and its palette | Colours come from `readThemePalette` (kit/palette.ts), so the board follows the brand theme and the night theme. Flat shapes; draw joined shapes as one path (D-142). |
 | `ui/` | The play component and its bar, panels and on-screen keys | Built from the kit: `GameStage`, `Hud`, `GameIntro`, `PauseMenu`, `Countdown`, `ResultWon`/`ResultLost`/`ResultEndless`, and the hooks of `kit/run.ts`. |
 | `strings.ts` | The game's own words in Romanian and English | Spread `SHELL_STRINGS` (kit/strings.ts) and add the game's own. |
-| `Icon.tsx`, `count.ts`, `index.ts` | The 64 × 64 icon on the white tile (D-140), the level count as a plain number, and the `GameModule` | `count.ts` exists so the landing can say the count without loading the levels. |
+| `count.ts`, `index.ts` | The level count as a plain number, and the `GameModule` | `count.ts` exists so the landing can say the count without loading the levels. |
 
 The play component takes `GameProps` (kit/types.ts) and reports a `GameOutcome` once per run through `onFinish`. The
 play screen (`screens/Play`) adds the game's id and hands it to the gamification layer, which keeps the record, the
@@ -55,12 +55,10 @@ A game with a play component of its own reads the gamepad with `usePad` (kit/gam
    filters' facets, its host, the two colours of its face, the SEO key) with `load: () => import('./<name>').then((m) => m.<name>Module)`.
    The hub, the search, the landing grid and the routes (`/jocuri/<slug>/`, `/joaca/<slug>/nivel/:id`,
    `/joaca/<slug>/fara-sfarsit/:difficulty`) all read this list. The registry must not import an engine, a level list
-   or a renderer: only the icon and the count.
-   Its icon goes in **`src/games/icons.tsx`** instead, one import and one line by the game's id (D-201): the
-   registry is in the first paint, the icons are not.
+   or a renderer: only the count.
 2. **`src/design/ui.css`**: `@source '../games/<name>';`. Without it the game's Tailwind classes are not generated and
    its screens render half-styled (D-136).
-3. **`src/games/faces/<id>.svg`** (D-278): the face on its cards. 600 × 216, `viewBox="-200 0 600 216"`: the ground in one flat
+3. **`src/games/faces/<id>.svg`** (D-278): the face on its cards and beside its name everywhere (`games/Face.tsx`), the game's one picture. 600 × 216, `viewBox="-200 0 600 216"`: the ground in one flat
    colour over the whole frame, the face within x 14–186 and y 8–190 with nothing that matters in the top right corner (the
    bookmark is there), the foot's edge between y 190 and 206 and only the foot's colour under it. Flat pieces of paper, no
    gradients, words, ids or classes, under 2.5 kB gzipped; the entry's `face` holds the same two colours, and
@@ -69,7 +67,7 @@ A game with a play component of its own reads the gamepad with `usePad` (kit/gam
 5. **`scripts/write-static-pages.mjs`**: one line in `GAME_PAGES` (the script is plain Node and cannot read the registry).
 6. **`scripts/record-clips.mjs`**: one line in `RUNS`, then `node scripts/record-clips.mjs <id>` (its head says how). It
    records four seconds of the game under its bot, about 40 kB, for the first meeting on the game's page; again when the
-   game's look changes. Until there is one the page shows the landing's scene.
+   game's look changes. Until there is one the page shows the game's face.
 
 ## The endless shop (D-174)
 
