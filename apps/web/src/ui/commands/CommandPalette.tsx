@@ -7,6 +7,7 @@ import {
 } from '@poiana/ui';
 import { GAMES, GAMES_PATH, LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
+import { themeChosen } from '@/platform/settings/theme';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { Locale } from '@poiana/shared';
 import '@/design/ui.css';
@@ -56,9 +57,9 @@ export default function CommandPalette({ open, onClose, onLeave }: { open: boole
       ] as Entry[]) : []),
     ];
     const settings: Entry[] = [
-      { id: 's-light', label: t('commands.settings.light'), icon: <Sun />, tone: 'bg-orange-500', run: () => { set('theme', 'light'); onClose(); } },
-      { id: 's-dark', label: t('commands.settings.dark'), icon: <Moon />, tone: 'bg-purple-500', run: () => { set('theme', 'dark'); onClose(); } },
-      { id: 's-system', label: t('commands.settings.system'), icon: <Monitor />, tone: 'bg-blue-500', run: () => { set('theme', 'system'); onClose(); } },
+      { id: 's-light', label: t('commands.settings.light'), icon: <Sun />, tone: 'bg-orange-500', run: () => { themeChosen(); set('theme', 'light'); onClose(); } },
+      { id: 's-dark', label: t('commands.settings.dark'), icon: <Moon />, tone: 'bg-purple-500', run: () => { themeChosen(); set('theme', 'dark'); onClose(); } },
+      { id: 's-system', label: t('commands.settings.system'), icon: <Monitor />, tone: 'bg-blue-500', run: () => { themeChosen(); set('theme', 'system'); onClose(); } },
       { id: 's-ro', label: 'Română', icon: <Globe />, tone: 'bg-green-500', keywords: ['limba', 'language'], run: () => { set('locale', 'ro'); onClose(); } },
       { id: 's-en', label: 'English', icon: <Globe />, tone: 'bg-green-500', keywords: ['limba', 'language'], run: () => { set('locale', 'en'); onClose(); } },
       { id: 's-class', label: t(classroom ? 'commands.settings.classroomOff' : 'commands.settings.classroomOn'), icon: <Shield />, tone: 'bg-blue-500', run: () => { set('classroomMode', !classroom); onClose(); } },

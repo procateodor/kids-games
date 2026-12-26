@@ -41,6 +41,25 @@ export function applyTheme(setting: ThemeSetting): Theme {
   return theme;
 }
 
+/** How long a choice of theme has to show itself before the page is painted anew (the choice's own change takes 150 ms). */
+const CHOICE_MS = 160;
+let chosenAt = 0;
+/** The child chose a theme on a key: the key answers first, the page follows (`applyThemeAfterChoice`). */
+export const themeChosen = (): void => { chosenAt = performance.now(); };
+
+/**
+ * `applyTheme`, but after a choice just made on a key: painting the whole page anew takes a phone a good part of a second,
+ * and the key pressed stood still until it was done (D-276). Any other change (another child, a saved setting) is at once.
+ * Returns what gives it up.
+ */
+export function applyThemeAfterChoice(setting: ThemeSetting): () => void {
+  const now = performance.now() - chosenAt > CHOICE_MS || chosenAt === 0;
+  chosenAt = 0;
+  if (now) { applyTheme(setting); return () => {}; }
+  const t = window.setTimeout(() => applyTheme(setting), CHOICE_MS);
+  return () => window.clearTimeout(t);
+}
+
 /** Re-applies a 'system' theme when the OS preference changes. Returns an unsubscribe. */
 export function watchSystemTheme(setting: ThemeSetting): () => void {
   if (setting !== 'system' || !window.matchMedia) return () => {};
