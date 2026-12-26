@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { fetchBand } from '@/platform/audio/player';
+import { fetchBand, prepare } from '@/platform/audio/player';
 import { GameSound } from './sound';
 import type { ShellStrings } from './strings';
 
@@ -29,8 +29,8 @@ export function SoundAsk({ t }: { t: ShellStrings }) {
   const muted = useSettings((s) => s.muted);
   const box = useRef<HTMLDivElement>(null);
   const [sound] = useState(() => new GameSound(() => { const s = useSettings.getState(); return s.muted ? 0 : s.sfxVolume; }));
-  // the band (D-259) is sent for while the question stands, so „Da” is heard at once: 11 kB on three starts at most
-  useEffect(() => { void fetchBand(); return () => sound.dispose(); }, [sound]);
+  // the band (D-259) is sent for and its first notes are made while the question stands, so „Da” is heard at once: 8 kB on three starts at most
+  useEffect(() => { void prepare(['welcome']); return () => sound.dispose(); }, [sound]);
   const choose = (yes: boolean) => {
     useSettings.getState().set('muted', !yes);
     setAnswer(yes ? 'yes' : 'no');

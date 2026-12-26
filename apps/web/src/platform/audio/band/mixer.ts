@@ -77,16 +77,28 @@ const enough = (at: Shelf) => ((SOUNDS[at.name] as Sound).tuned ? 2 : 3);
 /** When the next one is due (−∞: none is). */
 let due = -Infinity;
 const idle = () => {
-  due = performance.now() + 12;
-  window.setTimeout(() => {
+  const calm = 'requestIdleCallback' in window; // (Safari has none)
+  due = performance.now() + (calm ? 250 : 12);
+  const wait = (f: () => void) => { if (calm) window.requestIdleCallback(f, { timeout: 250 }); else setTimeout(f, 12); };
+  wait(() => {
     due = -Infinity;
     const at = chores.shift();
     if (at && shelves.get(at.key) === at && at.takes.length < enough(at)) record(at);
     if (chores.length) idle();
-  }, 12);
+  });
 };
 /** One more take of it, when there is a moment; first of all if it is being heard. */
 const soon = (at: Shelf, first = false) => { if (first) chores.unshift(at); else chores.push(at); if (performance.now() > due + 500) idle(); };
+
+/** Makes ready what these cues are played with, a take at a time in idle moments, so the first of them is heard as quickly as the tenth. */
+export function prepare(cues: readonly CueName[]) {
+  const learn = (name: SoundName, o: PlayOptions) => { const at = shelf(name, pitchOf(name, o), o); if (!at.takes.length && !chores.includes(at)) soon(at); };
+  const score: Score = {
+    play: (name, o = {}) => { if (name in CUES) CUES[name as CueName][2](score); else learn(name as SoundName, o); },
+    tune: (name, steps, o = {}) => { for (const s of steps.flat()) if (s !== null) learn(name, { ...o, step: s, strong: Math.min(1, (o.strong ?? 0.5) * 0.86) }); },
+  };
+  for (const c of cues) CUES[c][2](score);
+}
 
 /** Never the same take twice in a row: another one, or the same until a second is there. */
 function pick(at: Shelf): Take {
@@ -149,12 +161,7 @@ export class Mixer implements Score {
 
   constructor(private readonly ctx: AudioContext, private readonly level: () => number) {
     this.master = this.newMaster();
-    // the cues every game has, while the player counts down
-    const learn: Score = { play: (name, o = {}) => { if (name in CUES) CUES[name as CueName][2](learn); else this.learn(name as SoundName, o); }, tune: (name, steps, o = {}) => { for (const s of steps.flat()) if (s !== null) this.learn(name, { ...o, step: s }); } };
-    for (const c of ['count', 'go', 'click', 'power', 'fade', 'shield', 'crash', 'golden', 'cleared', 'win', 'lose'] as const) CUES[c][2](learn);
   }
-
-  private learn(name: SoundName, o: PlayOptions) { const at = shelf(name, pitchOf(name, o), o); if (!at.takes.length && !chores.includes(at)) soon(at); }
 
   /** Until when something sounds, on the context's clock. */
   get end(): number { return Math.max(0, ...this.notes.map((n) => n.to), ...this.coming.map((w) => w.from + 1.5)); }
