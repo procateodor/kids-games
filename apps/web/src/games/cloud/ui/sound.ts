@@ -14,6 +14,12 @@ export class CloudSound extends GameSound {
   golden() {
     [660, 880, 1320].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.06, gain: 0.16 }));
   }
+  /** It begins to rain: a patter, and a soft low note under it. */
+  rain() { [1100, 820, 980, 740, 900].forEach((f, i) => this.tone(f, 0.05, { type: 'sine', to: f * 0.7, delay: i * 0.07, gain: 0.07 })); this.tone(262, 0.5, { type: 'sine', to: 330, gain: 0.07 }); }
+  /** A flower comes up: a small note, higher for a bigger one. */
+  flower(size: number) { const f = [587, 784, 988][size]!; this.tone(f, 0.11, { type: 'sine', to: f * 1.06, gain: 0.04 + size * 0.02 }); }
+  /** Swallows: a chatter of quick high chirps. */
+  swallows() { [2100, 2500, 2250, 2700, 2400].forEach((f, i) => this.tone(f, 0.05, { type: 'sine', to: f * 1.2, delay: i * 0.09 + (i > 2 ? 0.08 : 0), gain: 0.045 })); }
   /** A puff: a soft breath, upwards. */
   puff() { this.tone(360, 0.07, { type: 'sine', to: 560, gain: 0.06 }); }
   /** Past a tree. */

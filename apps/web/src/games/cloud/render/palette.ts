@@ -37,6 +37,10 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   danger: RGB;
   flowers: readonly string[];
   power: Record<PowerKind, string>;
+  /** The swallows that come by: the back, the wing nearer us, the pale front. */
+  swallow: string;
+  swallowWing: string;
+  swallowFront: string;
   /** The finish line's two squares. */
   check: readonly [string, string];
   /** The storm's bank of cloud along the top, and its rain. */
@@ -120,7 +124,10 @@ export function readPalette(el: Element): Palette {
     mark: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE),
     danger: hue.red[500],
     flowers: [rgb(hue.pink[500]), rgb(hue.gold[500]), rgb(dark ? mixRGB(card, WHITE, 0.8) : WHITE)],
-    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]) },
+    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]), rain: rgb(mixRGB(hue.pink[500], BLACK, 0.12)) },
+    swallow: rgb(dark ? mixRGB(hue.blue[700], WHITE, 0.3) : mixRGB(hue.night[900], hue.blue[700], 0.4)),
+    swallowWing: rgb(dark ? mixRGB(hue.blue[700], WHITE, 0.14) : mixRGB(hue.night[900], hue.blue[700], 0.7)),
+    swallowFront: rgb(mixRGB(WHITE, hue.gold[500], 0.12)),
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
     leafShade: rgb(dark ? mixRGB(brand[700], BLACK, 0.3) : brand[700]),
     blossom: rgb(dark ? mixRGB(card, WHITE, 0.82) : WHITE),

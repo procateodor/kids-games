@@ -22,6 +22,8 @@ export interface CloudStrings extends ShellStrings {
   shieldBroke: string;
   /** After a bump on a level lost before (`ease` in engine/game.ts). */
   calmer: string;
+  /** The swallows come by. */
+  flock: string;
   /** Past where the last endless run ended. */
   further: string;
   /** Endless at the classic and turbo pace: the first bump, when it comes in the first seconds. */
@@ -70,9 +72,11 @@ export const STRINGS: Record<Locale, CloudStrings> = {
       magnet: { name: 'Magnet', about: 'Picăturile vin spre tine.' },
       slow: { name: 'Încetinire', about: 'Totul merge mai încet.' },
       double: { name: 'Puncte duble', about: 'Fiecare picătură valorează dublu.' },
+      rain: { name: 'Ploaie', about: 'Sub tine cresc flori.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
     calmer: 'Cerul se liniștește!',
+    flock: 'Vin rândunelele!',
     further: 'Mai departe ca data trecută!',
     firstFree: 'Prima nu se pune!',
     combo: (m) => `Combo x${m}`,
@@ -114,9 +118,11 @@ export const STRINGS: Record<Locale, CloudStrings> = {
       magnet: { name: 'Magnet', about: 'Raindrops come to you.' },
       slow: { name: 'Slow-mo', about: 'Everything moves slower.' },
       double: { name: 'Double points', about: 'Every raindrop is worth twice as much.' },
+      rain: { name: 'Rain', about: 'Flowers grow under you.' },
     },
     shieldBroke: 'The shield saved you!',
     calmer: 'The sky is calming down!',
+    flock: 'Here come the swallows!',
     further: 'Further than last time!',
     firstFree: 'The first one doesn’t count!',
     combo: (m) => `Combo x${m}`,
