@@ -31,6 +31,22 @@ test('first visit: Welcome → the games page; `/` stays the landing on a later 
   await expect(page).not.toHaveURL(/\/jocuri\/?$/);
 });
 
+test('a child who has played here is welcomed back on `/`; a parent finds the answers there, and the steps for the Home Screen by their own address', async ({ page }) => {
+  await playedBefore(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Bine ai revenit în Poiana!' })).toBeVisible();
+  await page.getByRole('group').filter({ hasText: 'Ce date adună despre copil?' }).locator('summary').click();
+  await expect(page.getByText('Niciuna.')).toBeVisible();
+  await page.goto('/jocuri/');
+  await page.goto('/#ecran');
+  await expect(page.locator('details[open]#ecran')).toBeInViewport();
+  await expect(page.locator('#ecran summary')).toBeFocused();
+  expect(await axe(page)).toEqual([]);
+  // the installed app opens on the games, held either way
+  const manifest = await (await page.request.get(new URL('manifest.webmanifest', page.url()).href)).json() as { start_url: string; orientation?: string };
+  expect([manifest.start_url, manifest.orientation]).toEqual(['/jocuri/', undefined]);
+});
+
 test('the landing: Snake’s whole card opens its page, „Vezi toate jocurile” sits under it, the footer has no links', async ({ page }) => {
   await page.goto('/');
   const games = page.getByRole('region', { name: 'La ce te joci azi?' });
