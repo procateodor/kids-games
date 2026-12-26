@@ -25,4 +25,11 @@ describe('before the first run of all', () => {
     expect(screen.getByRole('complementary')).toHaveTextContent('Ținta zilei');
     expect(screen.queryAllByRole('button', { name: COUNTERS })).not.toEqual([]);
   });
+
+  it('they come with the first gems too: the quest of the character can be done before any game', () => {
+    const data = emptyData();
+    data.gems = 11;
+    show(data);
+    expect(screen.queryAllByRole('button', { name: COUNTERS })).not.toEqual([]);
+  });
 });
