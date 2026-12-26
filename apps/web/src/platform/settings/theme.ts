@@ -43,7 +43,7 @@ export function applyTheme(setting: ThemeSetting): Theme {
 
 /** How long a choice of theme has to show itself before the page is painted anew (the choice's own change takes 150 ms). */
 const CHOICE_MS = 160;
-let chosenAt = 0;
+let chosenAt: number | null = null;
 /** The child chose a theme on a key: the key answers first, the page follows (`applyThemeAfterChoice`). */
 export const themeChosen = (): void => { chosenAt = performance.now(); };
 
@@ -53,8 +53,8 @@ export const themeChosen = (): void => { chosenAt = performance.now(); };
  * Returns what gives it up.
  */
 export function applyThemeAfterChoice(setting: ThemeSetting): () => void {
-  const now = performance.now() - chosenAt > CHOICE_MS || chosenAt === 0;
-  chosenAt = 0;
+  const now = chosenAt === null || performance.now() - chosenAt > CHOICE_MS;
+  chosenAt = null;
   if (now) { applyTheme(setting); return () => {}; }
   const t = window.setTimeout(() => applyTheme(setting), CHOICE_MS);
   return () => window.clearTimeout(t);
