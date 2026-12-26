@@ -1,5 +1,5 @@
 import { AIR, HOG_ACROSS, LANES, ROLL_FROM, ROLL_SPEED, hogX, powerOn } from './game';
-import type { Action, GameState, Obstacle } from './types';
+import type { Action, GameState, Item, Obstacle } from './types';
 
 /** What a lane of the next row asks of the runner. */
 type Need = 'free' | 'jump' | 'slide' | 'puddle' | 'filled';
@@ -22,6 +22,16 @@ function eta(s: GameState, o: Obstacle): number {
  */
 export function botActs(s: GameState, out: Action[]): Action[] {
   if (s.status !== 'playing') return out;
+  // under the kite, or at a feast: from one fruit to the next
+  const flying = powerOn(s, 'kite') && s.power.kite - s.timeMs > 500;
+  if (flying || (s.feast?.on && s.dist < s.feast.to - 3)) {
+    let next: Item | null = null;
+    for (const it of s.items) if (it.z > s.dist + 0.7 && (!flying || it.y > 2) && Math.abs(it.x - s.lane) <= (it.z - s.dist) && (!next || it.z < next.z)) next = it;
+    const lane = next ? Math.round(next.x) : s.lane;
+    if (lane !== s.lane) out.push(lane < s.lane ? 'left' : 'right');
+    if (!flying && next && next.y > 1 && s.y <= 0 && next.z - s.dist < s.speed * 0.12 + 0.7) out.push('jump');
+    return out;
+  }
   // the next row: the lowest row not yet passed
   let row = 0;
   for (const o of s.obstacles) if (!o.passed && (row === 0 || o.row < row)) row = o.row;

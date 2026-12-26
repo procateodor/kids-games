@@ -11,8 +11,9 @@ import type { Difficulty, Mode, Text } from '../../kit/types';
 
 export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
-export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double';
-export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double'];
+/** `kite` (D-253): the runner flies over everything under a kite, along a line of fruit in the air. */
+export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double' | 'kite';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double', 'kite'];
 
 /** What a child can ask of the runner. */
 export type Action = 'left' | 'right' | 'jump' | 'slide';
@@ -104,6 +105,8 @@ export interface GameConfig {
   powerUps: readonly PowerKind[];
   powerEvery: number;
   fruit: Fruit;
+  /** Endless: metres between two feasts (D-253): a stretch with nothing in the way and a winding line of fruit. */
+  feastEvery?: number;
   /** How many stumbles end the run. */
   lives: number;
   par: Par;
@@ -196,6 +199,9 @@ export interface GameState {
   way: number;
   /** For each lane, how many rows in a row have left it unfilled (so no lane stays open for long). */
   open: [number, number, number];
+  /** The feast ahead or being run through: from where to where along the path, and whether it has been told of; and where the next is due. */
+  feast: { from: number; to: number; on: boolean } | null;
+  nextFeastAt: number;
   /** No more rows: the finish is near. */
   spawnDone: boolean;
   /** The place along the path at which the next power-up is due. */
@@ -235,6 +241,8 @@ export type RunnerEvent =
   | { type: 'power'; power: PowerKind; x: number; y: number; z: number }
   | { type: 'powerEnd'; power: PowerKind }
   | { type: 'row' }
+  /** The runner comes to a feast. */
+  | { type: 'feast' }
   | { type: 'jump' }
   | { type: 'land' }
   | { type: 'slide' }

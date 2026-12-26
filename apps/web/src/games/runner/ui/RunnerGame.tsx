@@ -175,12 +175,13 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
           if (e.golden) sound.golden(); else sound.item(e.multiplier);
           gathered = true;
           break;
-        case 'power': sound.power(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
+        case 'power': sound.power(); if (e.power === 'kite') sound.kite(); shout(t.power[e.power].name, 'info'); say(t.announce.power(t.power[e.power].name), true); setCheers((n) => n + 1); break;
         case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
         case 'stumble':
           if (s.status === 'playing') { sound.stumble(); shout(t.stumbled(s.lives), 'danger'); say(t.stumbled(s.lives), true); } else sound.crash();
           break;
+        case 'feast': sound.feast(); shout(t.feast, 'super'); say(t.feast, true); setCheers((n) => n + 1); break;
         case 'jump': sound.jump(); break;
         case 'land': sound.land(); break;
         case 'slide': sound.slide(); break;

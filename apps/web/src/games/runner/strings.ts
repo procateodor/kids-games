@@ -21,6 +21,8 @@ export interface RunnerStrings extends ShellStrings {
   lost: Record<CrashCause, { title: string; hint: string }>;
   power: Record<PowerKind, { name: string; about: string }>;
   shieldBroke: string;
+  /** A feast on the path. */
+  feast: string;
   /** After a stumble: how many more the run forgives. */
   stumbled: (left: number) => string;
   combo: (m: number) => string;
@@ -82,8 +84,10 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
       magnet: { name: 'Magnet', about: 'Tot ce e de adunat vine spre tine.' },
       slow: { name: 'Încetinire', about: 'Totul merge mai încet.' },
       double: { name: 'Puncte duble', about: 'Tot ce aduni valorează dublu.' },
+      kite: { name: 'Zmeu', about: 'Zbori peste toate.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
+    feast: 'E sărbătoare!',
     stumbled: (left) => (left === 1 ? 'Au! Mai ai o șansă' : `Au! Mai ai ${left} șanse`),
     combo: (m) => `Combo x${m}`,
     pad: { label: 'Comenzi', up: 'Sari', down: 'Alunecă', left: 'Banda din stânga', right: 'Banda din dreapta' },
@@ -129,8 +133,10 @@ export const STRINGS: Record<Locale, RunnerStrings> = {
       magnet: { name: 'Magnet', about: 'Everything to gather comes to you.' },
       slow: { name: 'Slow-mo', about: 'Everything moves slower.' },
       double: { name: 'Double points', about: 'Everything you gather is worth twice as much.' },
+      kite: { name: 'Kite', about: 'You fly over everything.' },
     },
     shieldBroke: 'The shield saved you!',
+    feast: 'It’s a party!',
     stumbled: (left) => (left === 1 ? 'Ouch! One chance left' : `Ouch! ${left} chances left`),
     combo: (m) => `Combo x${m}`,
     pad: { label: 'Controls', up: 'Jump', down: 'Slide', left: 'Lane to the left', right: 'Lane to the right' },

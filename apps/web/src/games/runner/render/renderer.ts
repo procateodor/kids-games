@@ -1,7 +1,7 @@
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { APEX, BOUGH_Y, HIT_ACROSS, HOG_ACROSS, HOG_H, ITEM_Y, LOG_H, flowAt, hogX, powerLeft, powerOn, safe } from '../engine/game';
-import type { Fruit, GameConfig, GameState, Item, Obstacle, RunnerEvent } from '../engine/types';
+import { ALL_POWERS, type Fruit, type GameConfig, type GameState, type Item, type Obstacle, type RunnerEvent } from '../engine/types';
 import type { RunnerId } from '../who';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
@@ -10,7 +10,7 @@ import type { Watched } from '../../kit/watchers';
 import { DANDELIONS, clockAt, clockLane, drawBunting, drawClocks, newFans } from './glade';
 import { placeOf, type Place } from '../../kit/place';
 import { TAU, clamp, clamp01, easeOutBack, noise } from '../../kit/canvas';
-import { drawBough, drawBush, drawButterflies, drawFinish, drawHog, drawLog, drawPathBits, drawPuddle, drawRock, star } from './props';
+import { drawBough, drawBush, drawButterflies, drawFeast, drawFinish, drawHog, drawKite, drawLog, drawPathBits, drawPuddle, drawRock, kiteSign, star } from './props';
 import { drawDapples, drawForest, drawGrove, drawMeadow, Plants, type View } from './scenery';
 import { gains, type KeyRoom, type KeyZones } from '../../kit/overKeys';
 import type { FirstKeys, Way } from '../../kit/firstKeys';
@@ -425,6 +425,7 @@ export class RunnerRenderer {
     this.fans.lay(v, v.run + v.cam * v.m, v.m);
     this.drawPlace();
     this.drawPath(s, now);
+    if (s.feast) drawFeast(ctx, pal, this.see(), s.feast.from, s.feast.to, this.reducedMotion ? 0 : now);
     this.fans.draw(ctx, mood, pal.shadow, this.who);
     if (this.cam < 40) drawClocks(ctx, pal, this.see(), this.clocks, now, this.reducedMotion);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
@@ -446,9 +447,9 @@ export class RunnerRenderer {
     if (hidden) ctx.restore();
     // a bough still ahead is further from the child than the runner, so the runner's head is drawn over it; from
     // the moment the runner is under it, it is drawn over the runner (D-170: it is seen to pass over a slide)
-    for (const o of s.obstacles) if (o.kind === 'bough' && o.z > this.cam) this.drawLowBough(o, now);
+    for (const o of s.obstacles) if (o.kind === 'bough' && (o.z > this.cam || height > 1.6)) this.drawLowBough(o, now);
     this.drawRunner(s, across, height, duck, now);
-    for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam) this.drawLowBough(o, now);
+    for (const o of s.obstacles) if (o.kind === 'bough' && o.z <= this.cam && height <= 1.6) this.drawLowBough(o, now);
     this.drawSparks(dt, passed);
     if (this.cam < 20) drawBunting(ctx, pal, this.see(), now, this.reducedMotion);
     const near = (now - this.nearAt) / 700;
@@ -662,7 +663,7 @@ export class RunnerRenderer {
       ctx.fillStyle = pal.frame;
       ctx.beginPath(); ctx.arc(0, cell * 0.04, cell * 0.3, 0, TAU); ctx.fill();
       // the sign white in both themes (D-179)
-      this.sprites.drawToken(ctx, 0, 0, cell * 0.3, it.power!, pal.power[it.power!], '#ffffff');
+      this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'kite' ? 0.33 : 0.3), it.power === 'kite' ? kiteSign : it.power!, pal.power[it.power!], '#ffffff');
     } else {
       ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
@@ -755,6 +756,16 @@ export class RunnerRenderer {
     drawFriend(ctx, this.who, u, pose, pal);
     ctx.globalAlpha = 1;
     ctx.restore();
+    // the kite opens over its head as it lifts, and folds as it lets go
+    const kite = live ? clamp01((height - 0.4) / 1.4) * (powerOn(s, 'kite') ? 1 : 0) : 0;
+    if (kite > 0) {
+      ctx.save();
+      ctx.translate(gx, cy - u * 1.95);
+      if (!still) ctx.rotate(clamp(s.lane - across, -1, 1) * 0.3 + Math.sin(now / 420) * 0.05);
+      ctx.scale(0.35 + 0.65 * kite, 0.35 + 0.65 * kite);
+      drawKite(ctx, pal, u, u * 1.8, still ? 0 : now / 1000);
+      ctx.restore();
+    }
 
     // stars go round over the head after a stumble, and while it is dazed
     const trip = live && now - this.tripAt < 1100 ? 1 - (now - this.tripAt) / 1100 : pose.dizzy ? 1 : 0;
@@ -849,7 +860,7 @@ export class RunnerRenderer {
   }
 }
 
-const POWERS = ['shield', 'magnet', 'slow', 'double'] as const;
+const POWERS = ALL_POWERS;
 
 /** A quick rise and fall over `t` from 0 to 1 (0 outside it): a squash or a stretch that comes and goes. */
 const pulse = (t: number) => (t > 0 && t < 1 ? Math.sin(t * Math.PI) * (1 - t) : 0);
