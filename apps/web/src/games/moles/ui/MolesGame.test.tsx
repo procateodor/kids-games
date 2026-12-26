@@ -172,7 +172,7 @@ describe('the Moles’ words', () => {
 
   test('count in good Romanian and English', () => {
     expect(STRINGS.ro.goal({ kind: 'count', n: 20 })).toBe('Gâdilă 20 de cârtițe.');
-    expect(STRINGS.ro.goal({ kind: 'score', n: 1200 })).toBe('Fă 1200 de puncte.');
+    expect(STRINGS.ro.goal({ kind: 'score', n: 1200 })).toBe('Fă 1.200 de puncte.');
     expect(STRINGS.en.goal({ kind: 'gold', n: 1 })).toBe('Tickle 1 golden mole.');
     expect(STRINGS.ro.stolen(1)).toContain('unul singur');
     expect(STRINGS.en.stolen(3)).toBe('A carrot taken! 3 left.');
