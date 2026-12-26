@@ -61,6 +61,14 @@ export const CUES = {
   golden: ['event', 0.4, (b) => { b.tune('bell', [7, 8], { every: 0.07, strong: 0.4 }); b.play('bell', { step: 5, pitch: 2, delay: 0.15, strong: 0.2, gain: 0.35 }); }],
   /** A power gathered: a roll of three up the strings over a breath of seeds; then, 150 ms on, the power's own thing. */
   power: ['event', 0.5, (b) => { b.tune('harp', [-2, 0, 3], { every: 0.055, strong: 0.5 }); b.play('shaker', { strong: 0.3, gain: 0.7 }); b.play('shaker', { delay: 0.11, strong: 0.6 }); }],
+  /** The powers many games have, each with its own thing after the roll (GameSound.power): two bits of iron that click together … */
+  'power-magnet': ['event', 0.5, (b) => { b.play('power'); b.play('clack', { delay: 0.17, pitch: 1.5, strong: 0.5, gain: 1.1 }); b.play('clack', { delay: 0.215, pitch: 1.7, strong: 0.5, gain: 1.1 }); }],
+  /** … a coat put round the shoulders … */
+  'power-shield': ['event', 0.5, (b) => { b.play('power'); b.play('cloth', { delay: 0.16, long: 0.12, gain: 1.8 }); b.play('pof', { delay: 0.21, pitch: 1.3, strong: 0.5, gain: 1.1 }); }],
+  /** … a clock that takes its time … */
+  'power-slow': ['event', 0.5, (b) => { b.play('power'); b.play('block', { hz: 523, delay: 0.19, strong: 0.35, gain: 0.9 }); b.play('block', { hz: 440, delay: 0.32, strong: 0.3, gain: 0.8 }); }],
+  /** … the same note, twice. */
+  'power-double': ['event', 0.5, (b) => { b.play('power'); b.play('kalimba', { step: 5, delay: 0.18, strong: 0.45, gain: 0.8, long: 0.2 }); b.play('kalimba', { step: 5, delay: 0.26, strong: 0.55, gain: 0.8 }); }],
   /** A power has run out: two tines down, a thumb left on them. */
   fade: ['soft', 0.5, (b) => { b.play('kalimba', { step: 2, strong: 0.25, long: 0.1 }); b.play('kalimba', { step: 0, delay: 0.11, strong: 0.2, gain: 0.9, long: 0.14 }); }],
   /** A shield takes the bump: a big cushion, and two tines: caught, all is well. */
