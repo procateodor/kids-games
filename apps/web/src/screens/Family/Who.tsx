@@ -67,7 +67,7 @@ function Faces({ to }: { to: string | null }) {
   return (
     <Frame middle back={!to}>
       <Title className="text-center text-[length:min(2.25rem,13vw)]">{t.title}</Title>
-      <ul onClickCapture={dropStray} className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
+      <ul onClickCapture={asked ? dropStray : undefined} className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
         {kids.map((k) => {
           const now = k.id === marked;
           const name = nameOf(k, kids, locale);
