@@ -59,7 +59,7 @@ export function useAid({ advice, told, locale, still, full = false, onRetry }: {
             <span className="grid leading-tight"><span>{w.skip[0]}</span><span className="text-caption font-bold normal-case opacity-90">{w.skip[1]}</span></span>
           </Button>
         )}
-        {other && <Button size="lg" variant="quiet" data-other-game="" className={cn(KEY, '[&_svg]:size-8!')} leading={other.icon} onClick={other.go}>{w.other(other.title)}</Button>}
+        {other && <Button size="lg" variant="quiet" data-other-game="" className={KEY} leading={other.icon} onClick={other.go}>{w.other(other.title)}</Button>}
       </>
     ),
     showing: large && shot && <Large shot={shot} advice={advice} locale={locale} still={still} onBack={() => setLarge(false)} onRetry={onRetry} />,

@@ -17,7 +17,7 @@ import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { GameOutcome } from '@/games/kit/types';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   DEFAULT_PRACTICE_MIN_SCORE, SKIP_AFTER, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectCanSkip, selectLeague, selectLevelHelp, selectLevelRecord, selectLevelStatus, selectNextLevel, selectQuests, selectTries,
@@ -249,7 +249,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const change = tries >= SKIP_AFTER ? heartless(data, game, useHub.getState().played) : null;
   const aid: LostAid | null = level && tries > 0 ? {
     tries, friend: module.friend, skip,
-    ...(change && { other: { icon: <GameIcon id={change.id} />, title: change.title[locale], go: () => leave(() => navigate(playNextPath(change.slug), { replace: true })) } }),
+    ...(change && { other: { icon: <FaceMark game={change} className="size-8" />, title: change.title[locale], go: () => leave(() => navigate(playNextPath(change.slug), { replace: true })) } }),
   } : null;
   const autopilot = DEV_TOOLS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('bot') === '1';
 
@@ -411,7 +411,7 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
   const sound = useAppSound();
   const gentleFirst = !!gentle && beaten;
   const gentleKey = gentle && (
-    <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} className="[&_svg]:size-8!" leading={<GameIcon id={gentle.id} />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
+    <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} leading={<FaceMark game={gentle} className="size-8" />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
   );
   return (
     // one column of at most 28rem that may be narrower than its keys' words, less padding on a phone, and the keys'

@@ -112,15 +112,15 @@ export const ChoiceGroup = React.forwardRef<HTMLDivElement, ChoiceGroupProps>(fu
 });
 
 const cardVariants = cva(
-  'group/card relative flex w-full cursor-pointer select-none rounded-2xl border-2 border-b-4 text-left font-bold transition-[background-color,border-color,color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2 active:mb-0.5 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0',
+  'group/card relative flex w-full cursor-pointer select-none rounded-2xl border-2 slab-key text-left font-bold disabled:cursor-not-allowed',
   {
     variants: {
       state: {
-        idle: 'border-border-strong bg-card text-foreground hover:bg-muted',
-        selected: 'border-blue-300 bg-info-soft text-info-text',
-        correct: 'border-green-500 bg-success-soft text-success-text',
-        'not-yet': 'border-red-500 bg-danger-soft text-danger-text',
-        disabled: 'border-disabled bg-disabled text-disabled-foreground',
+        idle: 'bg-card text-foreground hover:bg-muted',
+        selected: '[--rim:var(--color-blue-300)] bg-info-soft text-info-text',
+        correct: '[--rim:var(--color-green-500)] bg-success-soft text-success-text',
+        'not-yet': '[--rim:var(--color-red-500)] bg-danger-soft text-danger-text',
+        disabled: '[--rim:var(--disabled)] bg-disabled text-disabled-foreground',
       },
       layout: {
         list: 'min-h-16 items-center gap-4 px-4 py-3 text-body',

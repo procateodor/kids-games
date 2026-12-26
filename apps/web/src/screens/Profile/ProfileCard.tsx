@@ -8,7 +8,7 @@ import { nameFor, nameText } from '@/avatar/names';
 import { useAvatar } from '@/avatar/store';
 import { nextPiece, starsInAll } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/paths';
 import { GAMES } from '@/games/registry';
 import { gamificationStrings, selectLeague, type GamificationData } from '@/platform/gamification';
@@ -90,7 +90,7 @@ export function NextPiece({ closet, data, locale }: { closet: Closet | null; dat
         <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-xl bg-muted"><closet.PieceArt drawer={next.drawer} id={next.piece.id} look={look} size={54} /></span>
         <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere] max-[19rem]:basis-full">
           <span className="text-body leading-tight font-black text-heading">{next.piece.name[locale]}</span>
-          <span className="flex items-center gap-1.5 text-small leading-snug font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">{game && <GameIcon id={game.id} />}{s.left(next.way, title)}</span>
+          <span className="flex items-center gap-1.5 text-small leading-snug font-bold text-foreground [&_svg]:size-5 [&_svg]:shrink-0">{game && <FaceMark game={game} className="size-6" />}{s.left(next.way, title)}</span>
           <span aria-hidden><GoalBar size="sm" value={next.way.have} max={next.way.of} label="" end={next.way.pages ? <BookHeart className="relative -ml-1 size-6 text-purple-500" /> : <StarIcon className="relative -ml-1 size-6" />} /></span>
         </span>
       </Link>

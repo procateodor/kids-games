@@ -32,11 +32,13 @@ export interface HubMemory {
   /** The child's totals as the week began (screens/Games/week.ts), and the picture of a week just gone until it is seen. */
   week: WeekMark | null;
   news: WeekNews | null;
+  /** Games whose face has come in on their full page of the album: it comes once (album/Album.tsx). */
+  faces: string[];
 }
 export interface WeekMark { start: string; stars: number; levels: number; seen: Record<string, number> }
 export interface WeekNews { start: string; stars: number; levels: number; xp: number; days: number; games: string[] }
 
-export const defaultHubMemory: HubMemory = { favourites: [], sort: 'progress', played: {}, seen: {}, grown: null, week: null, news: null };
+export const defaultHubMemory: HubMemory = { favourites: [], sort: 'progress', played: {}, seen: {}, grown: null, week: null, news: null, faces: [] };
 
 interface HubStore extends HubMemory {
   toggleFavourite(id: string): void;
@@ -45,7 +47,7 @@ interface HubStore extends HubMemory {
   notePlayed(id: string, at: number): void;
   /** The hub's look at every game's activity: a game whose number moved since the last look was played (at `at`). */
   noteActivity(activity: Record<string, number>, at: number): void;
-  remember(what: Partial<Pick<HubMemory, 'grown' | 'week' | 'news'>>): void;
+  remember(what: Partial<Pick<HubMemory, 'grown' | 'week' | 'news' | 'faces'>>): void;
 }
 
 export const HUB_KEY = 'poiana.hub.v1';
@@ -59,6 +61,7 @@ export function cleanHubMemory(stored: unknown): Partial<HubMemory> {
   const p = (stored ?? {}) as Partial<Record<keyof HubMemory, unknown>>;
   const out: Partial<HubMemory> = {};
   if (Array.isArray(p.favourites)) out.favourites = [...new Set(p.favourites.filter((id): id is string => typeof id === 'string'))];
+  if (Array.isArray(p.faces)) out.faces = [...new Set(p.faces.filter((id): id is string => typeof id === 'string'))];
   if (HUB_SORTS.includes(p.sort as HubSort)) out.sort = p.sort as HubSort;
   if (isNumberMap(p.played)) out.played = p.played;
   if (isNumberMap(p.seen)) out.seen = p.seen;
@@ -101,7 +104,7 @@ export const useHub = create<HubStore>()(
       name: keyOf(HUB_KEY),
       version: HUB_VERSION,
       storage: createJSONStorage(safeStorage),
-      partialize: ({ favourites, sort, played, seen, grown, week, news }) => ({ favourites, sort, played, seen, grown, week, news }),
+      partialize: ({ favourites, sort, played, seen, grown, week, news, faces }) => ({ favourites, sort, played, seen, grown, week, news, faces }),
       migrate: (persisted) => ({ ...defaultHubMemory, ...cleanHubMemory(persisted) }) as HubStore,
       merge: (persisted, current) => ({ ...current, ...cleanHubMemory(persisted) }),
     },

@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Locale } from '@poiana/shared';
-import { GameIcon } from '@/games/icons';
+import { FaceSign } from '@/games/Face';
 import { GAMES, GAMES_PATH } from '@/games/registry';
 import { useLibraryPage } from '@/design/useLibraryPage';
 import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
@@ -39,7 +39,7 @@ export function DuoGames() {
           <li key={g.id} className="grid min-w-0">
             <Link to={duoPath(g.slug)} aria-label={s.list.open(g.title[locale])} data-pad-start={i ? undefined : ''}
               className="slab-border grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-2 rounded-2xl bg-card px-2 py-4 text-center no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-muted active:translate-y-0.5">
-              <GameIcon id={g.id} className="size-20 short:size-16" />
+              <FaceSign game={g} className="size-22 rounded-xl short:size-16" />
               <span aria-hidden className="text-h3 leading-tight font-black text-heading [overflow-wrap:anywhere]">{g.title[locale]}</span>
             </Link>
           </li>

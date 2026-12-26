@@ -53,6 +53,9 @@ describe('sign in, with every way there is', () => {
     const field = await waitFor(() => { const f = screen.getByLabelText('Adresa de e-mail'); expect(f.getAttribute('aria-invalid')).toBe('true'); return f; });
     expect(document.activeElement).toBe(field);
     expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Completează acest câmp.');
+    // put right, it is no longer red (D-276)
+    fireEvent.input(field, { target: { value: 'ana' } });
+    expect(field).not.toHaveAttribute('aria-invalid', 'true');
     expect(calls).toEqual([]);
   });
 

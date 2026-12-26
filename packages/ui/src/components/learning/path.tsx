@@ -234,8 +234,8 @@ export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>,
 
 /** The look of a key on the unit's header (the guidebook's, and one put beside it). */
 export const unitBannerKey = (tone: Tone) => cn(
-  'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
-  tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
+  'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 slab-key px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+  tone === 'gold' ? '[--rim:--alpha(var(--color-gold-800)/30%)] hover:bg-white/25' : '[--rim:rgb(0_0_0/0.2)] hover:bg-black/10',
 );
 
 /**
@@ -304,9 +304,9 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
   return (
     // never wider than the screen leaves beside the path's 12 px collision padding (it overflowed a 320 px phone), and
     // tighter on a phone held sideways, so it fits the band between a pinned header and the tab bar (D-176)
-    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-[min(20rem,calc(100vw-1.5rem))] gap-4 rounded-2xl p-5 [@media(max-height:520px)_and_(orientation:landscape)]:gap-3 [@media(max-height:520px)_and_(orientation:landscape)]:p-4', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
-      <div className="grid gap-1">
-        <div className="flex items-start justify-between gap-3">
+    <div data-bright-surface={locked ? undefined : ''} className={cn('grid w-[min(20rem,calc(100vw-1.5rem))] grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl p-5 max-[19rem]:p-3 [@media(max-height:520px)_and_(orientation:landscape)]:gap-3 [@media(max-height:520px)_and_(orientation:landscape)]:p-4', locked ? 'slab-border bg-card text-foreground' : POP_SURFACE[surface])}>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+        <div className="flex items-start justify-between gap-3 max-[19rem]:flex-wrap">
           <p className={cn('min-w-0 text-h3 font-black', locked ? 'text-heading' : 'text-current')}>{title}</p>
           {done && stars !== undefined && (
             // (a star not won yet is a hollow in the card's own colour: the grey one was lost on the bright cards)
@@ -321,8 +321,8 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
       {locked ? (
         <Button disabled block leading={<Lock aria-hidden />}>{labels.locked}</Button>
       ) : (
-        <div className="grid gap-3">
-          <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          <button type="button" onClick={onStart} className={cn('pressable inline-flex h-12 max-[19rem]:h-auto max-[19rem]:min-h-12 w-full items-center justify-center rounded-xl text-button font-extrabold uppercase tracking-[0.06em]', TONE_ON_WHITE_KEY[surface])}>
             {action}
           </button>
           {state === 'completed' && kind !== 'chest' && <Button variant="gold" block onClick={onStart}>{labels.aim}</Button>}

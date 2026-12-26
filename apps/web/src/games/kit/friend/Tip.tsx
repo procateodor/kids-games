@@ -12,5 +12,5 @@ export default function Tip({ tell, still }: { tell: string; still: boolean }) {
     void import('./pictures.board').then((m) => { const p = m.PICTURES_BOARD[tell]; if (on && p) setDrawn(() => p); }, () => { /* the words are there */ });
     return () => { on = false; };
   }, [tell]);
-  return Drawn && <div data-tip-picture="" aria-hidden className="w-[8.5rem] overflow-hidden rounded-2xl border-2 border-border bg-card [@media(max-height:639px)]:hidden max-[359px]:hidden short:hidden [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"><Drawn still={still} /></div>;
+  return Drawn && <div data-tip-picture="" aria-hidden className="w-34 overflow-hidden rounded-2xl border-2 border-border bg-card [@media(max-height:600px)]:hidden max-[359px]:hidden short:hidden [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"><Drawn still={still} /></div>;
 }

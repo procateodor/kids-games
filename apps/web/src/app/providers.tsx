@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { applyTheme, watchSystemTheme } from '@/platform/settings/theme';
+import { applyThemeAfterChoice, watchSystemTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale, getI18n } from '@/platform/i18n/init';
 import { useProgress } from '@/platform/progress/progressStore';
@@ -20,7 +20,7 @@ export function SettingsEffects({ children }: { children: ReactNode }) {
     if (classroom) document.documentElement.setAttribute('data-classroom', 'true');
     else document.documentElement.removeAttribute('data-classroom');
   }, [classroom]);
-  useEffect(() => { applyTheme(theme); return watchSystemTheme(theme); }, [theme]);
+  useEffect(() => { const drop = applyThemeAfterChoice(theme), unwatch = watchSystemTheme(theme); return () => { drop(); unwatch(); }; }, [theme]);
   useEffect(() => { if (getI18n().language !== locale) void changeLocale(locale); }, [locale]);
   useEffect(() => { document.documentElement.setAttribute('data-reduced-motion', String(reduced)); }, [reduced]);
   // The local class takes its name from the settings; a synced class keeps the name it has on the server (doc 10 §7.1).
