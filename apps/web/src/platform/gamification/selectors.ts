@@ -128,6 +128,9 @@ export const selectNextLevel = (data: GamificationData, gameId: string, units: r
 
 export const selectLevelRecord = (data: GamificationData, gameId: string, levelId: string) => gameRecord(data, gameId).levels[levelId] ?? null;
 
+/** The help a level's next run begins with, after losses since it was last won: 0 for none, up to `MAX_LEVEL_HELP`. */
+export const selectLevelHelp = (data: GamificationData, gameId: string, levelId: string): number => selectLevelRecord(data, gameId, levelId)?.help ?? 0;
+
 export const selectEndlessBest = (data: GamificationData, gameId: string, difficulty = 'normal'): number =>
   gameRecord(data, gameId).endlessBest[difficulty] ?? 0;
 

@@ -7,7 +7,7 @@ import { RISE_STEPS,
   createGame, eased, gapNow, goalReached, holeForKey, isGift, isMole, keyOf, moveCursor, multiplier, stayNow, tapAt, tapCursor, tick, timeLeft, totalSteps,
 } from './game';
 import { LEVELS } from './levels';
-import { adventureStars, endlessStars, enoughScore, fewMistakes, goalProgress, outcomeOf, xpFor } from './scoring';
+import { adventureStars, barProgress, endlessStars, enoughScore, fewMistakes, goalProgress, outcomeOf, xpFor } from './scoring';
 import { SWEEP_STEPS, buildScript, pickKind, scriptWorth } from './script';
 import type { GameConfig, GameEvent, GameState, Goal, Kind, Plan } from './types';
 
@@ -419,6 +419,27 @@ describe('the goal and the clock', () => {
     expect(s.step).toBe(30 * 60);
     expect(s.score).toBe(before + 100);
     expect(timeLeft(s)).toBe(0);
+  });
+
+  it('fills its bar a second time after the goal, with the time left: full again only as the round ends (D-246)', () => {
+    const s = garden({ kind: 'count', n: 1 });
+    run(s, 10 * 60);
+    put(s, 0, 'mole'); tapNow(s, 0);
+    expect(barProgress(s)).toEqual({ value: 1, max: 1 });
+    run(s, 2 * 60);
+    const at = barProgress(s)!;
+    expect(at).toMatchObject({ value: 2, time: true });
+    expect(at.max).toBeGreaterThanOrEqual(19);
+    let last = at.value;
+    while (s.status === 'playing') {
+      const b = barProgress(s)!;
+      expect(b.value).toBeGreaterThanOrEqual(last);
+      if (s.step < 29 * 60) expect(b.value).toBeLessThan(b.max);
+      last = b.value;
+      tick(s);
+    }
+    expect(s.status).toBe('won');
+    expect(barProgress(s)!.value).toBe(at.max);
   });
 
   it('is lost when the clock runs out before the goal', () => {

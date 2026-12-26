@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResultEndless } from '@/games/kit/Overlays';
 import { SHORT_RUN_MS, offersCalm } from '@/games/kit/help';
 import { SHELL_STRINGS } from '@/games/kit/strings';
@@ -46,8 +46,12 @@ describe('the calm pace after a very short run (D-233)', () => {
     expect(key()).toHaveTextContent(t.calmer);
     expect(key()!.querySelector('svg')).not.toBeNull();
     expect(document.activeElement).toHaveTextContent(t.playAgain);
+    // (a result takes no press in its first half second: kit/strayPress.ts)
+    const now = performance.now() + 1000;
+    vi.spyOn(performance, 'now').mockReturnValue(now);
     fireEvent.pointerDown(key()!);
     fireEvent.click(key()!);
+    vi.restoreAllMocks();
     await waitFor(() => expect(document.querySelector('output')).toHaveTextContent('/joaca/sarpele/fara-sfarsit/calm'));
     expect(document.querySelector('[data-pace]')).toHaveTextContent('calm');
     over();

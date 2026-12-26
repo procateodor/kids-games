@@ -9,38 +9,46 @@ import { useCallback, useLayoutEffect, useRef, type MouseEvent } from 'react';
 
 /** Presses closer than this are one burst of tapping. */
 const BURST_MS = 450;
-/** For this long a result does not take a press from someone who was pressing just before it came. */
-const SETTLE_MS = 350;
-/** „Just before”: the last press no longer than this before the panel. */
-const BEFORE_MS = 900;
+/** A finger or a key that steers holds, lets go and lands again sooner than this: still the same steering. */
+const LIFT_MS = 350;
+/**
+ * A result takes no press that began in its first half second, whoever was playing (D-246). It waited so only for one
+ * who had pressed in the second before it, and a child who steers by one tap in a while, or by holding, had not: the
+ * finger on its way to the next lane landed on „Mai încearcă”. Nobody reads the card and reaches its key that soon.
+ */
+const SETTLE_MS = 500;
 /** However long the tapping goes on, the panel answers after this. */
 const MOST_MS = 1500;
 
 /** A click this long after the last press came from no press the page has seen. */
 const UNSEEN_MS = 1000;
+/** A click this soon after a finger or a key came up is that press's own, however long it was held. */
+const OWN_MS = 150;
 
-export interface Presses { last: number; burst: number; repeat: boolean }
-export const newPresses = (): Presses => ({ last: -Infinity, burst: -Infinity, repeat: false });
+export interface Presses { last: number; burst: number; repeat: boolean; /** When a finger or a key last came up. */ up: number }
+export const newPresses = (): Presses => ({ last: -Infinity, burst: -Infinity, repeat: false, up: -Infinity });
 
 /** A press at `now`: `burst` is when the tapping it belongs to began. A held key's repeats carry on the press they came from. */
 export function press(p: Presses, now: number, repeat = false): void {
   p.repeat = repeat;
-  if (!repeat && now - p.last > BURST_MS) p.burst = now;
+  if (!repeat && now - p.last > BURST_MS && now - p.up > LIFT_MS) p.burst = now;
   p.last = now;
 }
 
-/** Whether a click at `now` on a panel that came up at `shown` was meant for what was there before it; `before` is the last press ahead of the panel; `result`: not a start panel, which only waits out a double tap. */
-export function isStray(p: Presses, shown: number, before: number, now: number, result = true): boolean {
+/** Whether a click at `now` on a panel that came up at `shown` was meant for what was there before it; `result`: not a start panel, which only waits out a double tap. */
+export function isStray(p: Presses, shown: number, now: number, result = true): boolean {
   // a key held down since before the panel
   if (p.repeat && p.burst < shown) return true;
-  const since = now - shown;
-  if (result && since < SETTLE_MS && shown - before < BEFORE_MS) return true;
-  return since < MOST_MS && p.burst < shown && p.last > shown && now - p.last < BURST_MS;
+  // (a click with no press before it is a controller's or a screen reader's: it began as it came)
+  const began = now - p.last > UNSEEN_MS && now - p.up > OWN_MS ? now : p.last;
+  if (result && began - shown < SETTLE_MS) return true;
+  return now - shown < MOST_MS && p.burst < shown && p.last > shown && now - p.last < BURST_MS;
 }
 
 const presses = newPresses();
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', () => press(presses, performance.now()), { capture: true, passive: true });
+  for (const t of ['pointerup', 'pointercancel', 'keyup'] as const) window.addEventListener(t, () => { presses.up = performance.now(); }, { capture: true, passive: true });
   window.addEventListener('keydown', (e) => press(presses, performance.now(), e.repeat), { capture: true, passive: true });
 }
 
@@ -55,15 +63,12 @@ export const notePress = (): void => press(presses, performance.now());
 
 /** For a panel that comes up by itself: its `onClickCapture`, which drops the clicks that were not meant for it. */
 export function useStrayPress(result: boolean): (e: MouseEvent) => void {
-  const shown = useRef({ at: 0, before: -Infinity });
-  useLayoutEffect(() => { shown.current = { at: performance.now(), before: presses.last }; }, []);
+  const shown = useRef(0);
+  useLayoutEffect(() => { shown.current = performance.now(); }, []);
   return useCallback((e: MouseEvent) => {
     const now = performance.now();
     // a clock that went back says nothing about the press: the panel answers
-    if (now < shown.current.at) return;
-    // (a click with no press before it is a controller's: a result does not take one at once)
-    const unseen = result && now - presses.last > UNSEEN_MS && now - shown.current.at < SETTLE_MS;
-    if (!unseen && !isStray(presses, shown.current.at, shown.current.before, now, result)) return;
+    if (now < shown.current || !isStray(presses, shown.current, now, result)) return;
     e.preventDefault();
     e.stopPropagation();
   }, [result]);

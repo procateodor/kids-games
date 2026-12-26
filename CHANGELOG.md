@@ -202,6 +202,7 @@
 - **„În doi”, round two (D-238).** Your own character can play first; a wind before the last round keeps races close; everything fits small phones and large text; leaving always asks first; the way in shows from the first visit.
 - **Straight lines and whole words (D-242).** Names, counts, search and settings stay whole on small phones and with text twice as large; the face of who plays is large enough to recognise, on 360 px phones too; the adults' pages begin at one height, so nothing jumps when an answer comes; in high contrast the bookmark is clear.
 - **Everything answers a press, and nothing takes back what was won (D-243).** A bump while blinking no longer turns into a real one the moment the blinking ends, the last thing gathered wins even when a bump comes with it, and coins or raindrops still falling at the end are kept. The snow globe in Paznicii slows the big clouds too, the frog in Stropii walks to the open gate from any corner, a press that cannot do anything is heard as a soft knock, a found friend or a clean one giggles, Goana takes taps, and a double tap or a key held down no longer buys a boost.
+- **A loss card keeps its promise (D-246).** After a loss, the promised help is there even if the page is loaded again; with no hearts left, the endless card says how one comes back; a finger still steering no longer presses „Mai încearcă”; and in Cârtițele the bar shows the time left once the goal is reached.
 
 ## v0.1.0-prototype (2026-12-11)
 

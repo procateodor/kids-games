@@ -7,7 +7,7 @@ import { BoltIcon, Button, Character, ChestArt, FlameIcon, GemIcon, HeartIcon, S
 import type { Locale } from '@poiana/shared';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, CalmPace, EarnedXp, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, endlessRun, helpFor, noteResult, offersCalm } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, RivalPassed, NextHelp, endlessRun, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -18,7 +18,7 @@ import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { GameOutcome } from '@/games/kit/types';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  DEFAULT_PRACTICE_MIN_SCORE, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelStatus, selectNextLevel, selectQuests,
+  DEFAULT_PRACTICE_MIN_SCORE, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
   useGamification, useGamificationStore, useGamificationSync, useNow, type AchievementId, type LeagueRow, type OutcomeSummary, type RivalId, type Stars,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -131,11 +131,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const mode = level ? 'adventure' : 'endless';
 
   // a level lost begins with a little help the next time, in the games that take it (kit/help.ts, D-206)
-  const help = level && module.eases ? helpFor(game.id, level.id) : 0;
+  const help = level && module.eases ? selectLevelHelp(data, game.id, level.id) : 0;
 
   const finish = (o: GameOutcome) => {
-    if (level) noteResult(game.id, level.id, o.won);
-    else setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
+    if (!level) setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
     const { recordOutcome } = gamificationActions();
     const earned = recordOutcome({
       // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
@@ -192,6 +191,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <NextHelp.Provider value={help}>
         <EarnedXp.Provider value={earnedXp}>
         <HeartWon.Provider value={heartWon}>
+        {/* (no heart left and none won back this time: what brings one, in the words of the page of games) */}
+        <HeartHint.Provider value={mode === 'endless' && hearts.hearts === 0 ? GAMES_STRINGS[locale].endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : null}>
         <RivalPassed.Provider value={passed?.animal && !dayOne ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <CalmPace.Provider value={calmer ? toCalm : null}>
@@ -222,6 +223,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </CalmPace.Provider>
         </BackToPath.Provider>
         </RivalPassed.Provider>
+        </HeartHint.Provider>
         </HeartWon.Provider>
         </EarnedXp.Provider>
         </NextHelp.Provider>

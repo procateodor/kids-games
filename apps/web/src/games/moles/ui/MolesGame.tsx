@@ -12,7 +12,7 @@ import { botMove } from '../engine/bot';
 import { ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends } from '../engine/config';
 import { BOOSTS, FENCE, KEY_ROWS, POWER_STEPS, STEP_MS, applyBoosts, createGame, holeForKey, moveCursor, multiplier, tapAt, tapCursor, tick, timeLeft } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
-import { goalProgress, outcomeOf } from '../engine/scoring';
+import { barProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Kind, LostCause } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
@@ -37,7 +37,7 @@ const LOST_ICON: Record<LostCause, React.ReactNode> = { carrots: <Carrot aria-hi
 type MolesHud = StandardHudState;
 
 function readHud(s: GameState, t: MolesStrings): MolesHud {
-  const g = goalProgress(s);
+  const g = barProgress(s);
   const powers: Array<{ id: string; left: number }> = [];
   if (s.power.slow > 0) powers.push({ id: 'slow', left: Math.min(1, s.power.slow / POWER_STEPS.slow) });
   if (s.power.double > 0) powers.push({ id: 'sun', left: Math.min(1, s.power.double / POWER_STEPS.double) });
@@ -45,7 +45,7 @@ function readHud(s: GameState, t: MolesStrings): MolesHud {
   if (s.oops > 0) powers.push({ id: 'oops', left: Math.max(0, 1 - s.oops / s.cfg.oops) });
   return {
     score: s.score,
-    goal: g && s.cfg.goal ? { ...g, label: t.goalShort[s.cfg.goal.kind] } : null,
+    goal: g && s.cfg.goal ? { value: g.value, max: g.max, label: t.goalShort[g.time ? 'carrots' : s.cfg.goal.kind] } : null,
     timeLeft: timeLeft(s),
     combo: s.combo > 1 ? multiplier(s) : 0,
     lives: s.carrots,
