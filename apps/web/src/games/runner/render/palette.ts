@@ -171,7 +171,7 @@ export function readPalette(el: Element): Palette {
     gold: rgb(hue.gold[500]),
     goldShade: rgb(hue.gold[600]),
     mark: rgb(dark ? mixRGB(card, WHITE, 0.9) : WHITE),
-    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]) },
+    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), slow: rgb(hue.purple[500]), double: rgb(hue.gold[600]), kite: rgb(hue.orange[500]) },
     ring: rgb(hue.gold[500]),
     danger: hue.red[500],
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],

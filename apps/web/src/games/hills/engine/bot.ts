@@ -1,5 +1,5 @@
-import { drive, lieAt, upsideDown } from './game';
-import type { Body, GameState } from './types';
+import { BALLOON, RIDE, drive, lieAt, softGround, upsideDown } from './game';
+import type { Body, GameState, Item } from './types';
 
 /** How fast it likes to drive when nothing is in the way (cells a second). */
 export const CRUISE = 6;
@@ -45,6 +45,14 @@ const trial: Body = { x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, c0: 0, c1: 0, g0: fa
 export function botDrive(s: GameState): -1 | 0 | 1 {
   if (s.status !== 'playing') return 0;
   if (s.tick % 2) return s.pedal;
+  if (s.lift) {
+    // under the balloons: up or down to the next acorn that hangs in the air
+    let next: Item | null = null;
+    for (const it of s.items) if (it.x > s.x + 0.4 && it.x < s.x + 6 && (!next || it.x < next.x)) next = it;
+    if (!next) return 0;
+    const high = (softGround(s.land, next.x) - RIDE - next.y - BALLOON.up) / BALLOON.reach;
+    return high > 0.33 ? 1 : high < -0.33 ? -1 : 0;
+  }
   const usual = plain(s, s);
   let best: -1 | 0 | 1 = usual;
   let most = -Infinity;

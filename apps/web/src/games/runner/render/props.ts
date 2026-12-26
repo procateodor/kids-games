@@ -286,6 +286,72 @@ export function drawFinish(g: G, pal: Palette, left: number, right: number, y: n
   }
 }
 
+/** The kite's sign: a small kite and its tail. */
+export const kiteSign = (g: G, r: number, ink: string, face: string) => {
+  g.fillStyle = ink;
+  g.beginPath(); g.moveTo(r * 0.16, -r * 0.66); g.lineTo(r * 0.56, -r * 0.18); g.lineTo(r * 0.04, r * 0.3); g.lineTo(-r * 0.36, -r * 0.3); g.closePath(); g.fill();
+  g.lineWidth = r * 0.12;
+  g.beginPath(); g.moveTo(r * 0.04, r * 0.3); g.quadraticCurveTo(-r * 0.06, r * 0.62, -r * 0.28, r * 0.46); g.quadraticCurveTo(-r * 0.46, r * 0.36, -r * 0.56, r * 0.58); g.stroke();
+  g.strokeStyle = face; g.lineWidth = r * 0.08;
+  g.beginPath(); g.moveTo(r * 0.16, -r * 0.66); g.lineTo(r * 0.04, r * 0.3); g.moveTo(r * 0.56, -r * 0.18); g.lineTo(-r * 0.36, -r * 0.3); g.stroke();
+};
+
+/** The kite over the runner's head at (0, 0), `u` the runner's unit: a wide cloth in four colours, its two strings down to the hands at `hands`, and a tail with bows. `t` moves the tail (0: still). */
+export function drawKite(g: G, pal: Palette, u: number, hands: number, t: number) {
+  const w = u * 1.4; const nose = -u * 1.3; const tail = u * 0.85;
+  g.lineJoin = g.lineCap = 'round';
+  g.strokeStyle = pal.logLip; g.lineWidth = Math.max(1.5, u * 0.07);
+  g.beginPath(); for (const s of [-1, 1]) { g.moveTo(s * u * 0.95, -u * 0.1); g.lineTo(s * u * 0.62, hands); } g.stroke();
+  // the tail streams back past the runner's side, a bow at every bend
+  const bend = (k: number) => [u * (1.0 + k * 0.16) + Math.sin(t * 5 - k * 1.5) * u * 0.16, tail + u * (0.1 + k * 0.52)] as const;
+  g.beginPath(); g.moveTo(w * 0.42, u * 0.05); for (let k = 0; k <= 4; k++) g.lineTo(...bend(k)); g.stroke();
+  const colors = [pal.gold, pal.power.shield, pal.leaf, pal.power.magnet];
+  for (let k = 1; k <= 4; k++) { const [x, y] = bend(k); const b = u * 0.17; g.fillStyle = colors[k - 1]!; g.beginPath(); g.moveTo(x - b, y - b * 0.7); g.lineTo(x + b, y + b * 0.7); g.lineTo(x + b, y - b * 0.7); g.lineTo(x - b, y + b * 0.7); g.closePath(); g.fill(); }
+  const cloth = (dy: number, four: readonly string[]) => {
+    const at = [[0, nose], [w, 0], [0, tail], [-w, 0]] as const;
+    for (let i = 0; i < 4; i++) { const a = at[i]!; const b = at[(i + 1) % 4]!; g.fillStyle = four[i]!; g.beginPath(); g.moveTo(0, -u * 0.12 + dy); g.lineTo(a[0], a[1] + dy); g.quadraticCurveTo((a[0] + b[0]) * 0.48, (a[1] + b[1]) * 0.48 + dy, b[0], b[1] + dy); g.closePath(); g.fill(); }
+  };
+  cloth(u * 0.12, [pal.logLip, pal.logLip, pal.logLip, pal.logLip]);
+  cloth(0, [pal.power.kite, pal.gold, pal.power.kite, pal.gold]);
+  g.strokeStyle = pal.log; g.lineWidth = Math.max(1.5, u * 0.08);
+  g.beginPath(); g.moveTo(0, nose); g.lineTo(0, tail); g.moveTo(-w, 0); g.lineTo(0, -u * 0.12); g.lineTo(w, 0); g.stroke();
+}
+
+/** A feast on the path (engine `spawnFeast`), from `from` to `to` metres: petals strewn over the sand and balloons along both sides. */
+export function drawFeast(g: G, pal: Palette, v: View, from: number, to: number, now: number) {
+  const { cell } = v;
+  const colors = [pal.power.magnet, pal.gold, pal.power.shield, pal.leaf, pal.power.slow];
+  const y = (z: number) => v.run - (z - v.cam) * v.m;
+  for (let i = 0; i < 90; i++) {
+    const z = from + noise(i * 7 + 3) * (to - from); const py = y(z);
+    if (py < v.y0 - cell || py > v.y1 + cell) continue;
+    const x = v.left + (0.06 + noise(i * 11 + 5) * 2.88) * cell;
+    g.fillStyle = colors[i % 5]!; g.globalAlpha = 0.6;
+    g.beginPath(); oval(g, x, py, cell * 0.055, cell * 0.032, noise(i + 60) * TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+  for (let k = 0; ; k++) {
+    const z = from + 1 + k * 5.2;
+    if (z > to) break;
+    const py = y(z);
+    if (py < v.y0 - cell * 2 || py > v.y1 + cell * 2) continue;
+    for (const s of [-1, 1]) {
+      const room = s < 0 ? v.left - v.x0 : v.x1 - v.right;
+      const x = (s < 0 ? v.left : v.right) + s * Math.min(cell * 0.42, room * 0.5);
+      g.fillStyle = pal.shadow; g.beginPath(); oval(g, x, py + cell * 0.04, cell * 0.16, cell * 0.06); g.fill();
+      for (let b = 0; b < 3; b++) {
+        const sway = now ? Math.sin(now / 700 + k * 1.3 + b * 2) * cell * 0.03 : 0;
+        const bx = x + (b - 1) * cell * 0.17 + sway; const by = py - cell * (b === 1 ? 0.74 : 0.55); const r = cell * 0.13;
+        g.strokeStyle = pal.logLip; g.lineWidth = Math.max(1, cell * 0.018);
+        g.beginPath(); g.moveTo(x, py); g.quadraticCurveTo(x, by + r * 2, bx, by + r); g.stroke();
+        g.fillStyle = colors[(k * 3 + b + (s > 0 ? 1 : 0)) % 5]!;
+        g.beginPath(); oval(g, bx, by, r, r * 1.2); g.fill();
+        g.fillStyle = '#ffffff'; g.globalAlpha = 0.55; g.beginPath(); oval(g, bx - r * 0.35, by - r * 0.45, r * 0.2, r * 0.32, 0.5); g.fill(); g.globalAlpha = 1;
+      }
+    }
+  }
+}
+
 /** Butterflies over the grass beside the path, each about a place of its own along it (none under reduced motion). */
 export function drawButterflies(g: G, pal: Palette, v: View, now: number) {
   const { cell } = v;

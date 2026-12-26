@@ -45,6 +45,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   white: string;
   danger: RGB;
   power: Record<PowerKind, string>;
+  /** The rainbow hill's bands, from the top. */
+  rainbow: readonly string[];
   /** The finish: its two squares, its pole and its flag. */
   check: readonly [string, string];
   pole: string;
@@ -132,7 +134,8 @@ export function readPalette(el: Element): Palette {
     goldShade: rgb(dark ? hue.gold[500] : hue.gold[600]),
     white: '#ffffff',
     danger: hue.red[500],
-    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), double: rgb(hue.gold[600]) },
+    power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), double: rgb(hue.gold[600]), balloon: rgb(mixRGB(hue.pink[500], BLACK, 0.12)) },
+    rainbow: [hue.red[500], hue.orange[500], hue.gold[500], hue.green[500], hue.blue[500], hue.purple[500]].map((c) => rgb(mixRGB(c, dark ? card : WHITE, 0.16))),
     check: [rgb(dark ? mixRGB(card, WHITE, 0.85) : WHITE), rgb(hue.night[900])],
     pole: rgb(mixRGB(card, ink, dark ? 0.45 : 0.4)),
     flag: rgb(hue.red[500]),

@@ -101,8 +101,8 @@ export const LEVELS: readonly LevelDef[] = [
       goal: m(360), speed: [8.6, 9.4], every: [1.6, 2], rows: { hog: 3, side: 2, pair: 1, logs: 1, bough: 1 }, par: [3300, 71] },
     { title: { ro: 'Încetinire', en: 'Slow Motion' }, tip: { ro: 'Ceasul încetinește goana pentru câteva clipe.', en: 'The clock slows the dash down for a few moments.' },
       goal: m(440), speed: [10, 11], every: [1.3, 1.7], rows: { side: 2, pair: 3, logs: 2, bough: 2, pick: 2, roller: 1 }, powers: ['slow'], powerEvery: 110, par: [3600, 77] },
-    { title: { ro: 'Zigzag', en: 'Zigzag' },
-      goal: gather(130), speed: [9, 10], every: [1.3, 1.7], rows: { pair: 4, hop: 2, duck: 2, roller: 1, hog: 1 }, items: 0.95, golden: 0.08, par: [4550, 59] },
+    { title: { ro: 'Zigzag', en: 'Zigzag' }, tip: { ro: 'Zmeul te ridică peste toate. Cât zbori, virează după ghindele din aer.', en: 'The kite lifts you over everything. While you fly, steer after the acorns in the air.' },
+      goal: gather(130), speed: [9, 10], every: [1.3, 1.7], rows: { pair: 4, hop: 2, duck: 2, roller: 1, hog: 1 }, items: 0.95, golden: 0.08, powers: ['kite'], powerEvery: 120, par: [4550, 59] },
     { title: { ro: 'Fără greș', en: 'Flawless' },
       goal: clean(380), speed: [8.8, 9.8], every: [1.4, 1.8], rows: { side: 2, pair: 2, logs: 2, bough: 2, pick: 2, puddles: 1, roller: 2, hog: 2 }, powers: ['shield'], powerEvery: 110, par: [3000, 76] },
     { title: { ro: 'Ghinde de aur', en: 'Golden Acorns' },
@@ -110,7 +110,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Contra timp', en: 'Against the Clock' }, tip: { ro: 'Adună ghindele înainte să se termine timpul. Bălțile și căzăturile te costă secunde.', en: 'Gather the acorns before the time runs out. Puddles and stumbles cost you seconds.' },
       goal: gather(118), time: 60, speed: [10, 11.5], every: [1.25, 1.6], rows: { side: 2, pair: 2, logs: 2, bough: 2, puddles: 3, roller: 2 }, powers: ['shield'], powerEvery: 170, par: [3800, 53] },
     { title: { ro: 'Marea goană', en: 'The Great Dash' },
-      goal: m(700), speed: [9.6, 12], every: [1.15, 1.6], rows: { side: 2, pair: 3, logs: 2, hop: 2, bough: 2, duck: 2, pick: 3, puddles: 2, roller: 3, hog: 3 }, golden: 0.1, powers: ['shield', 'magnet', 'slow', 'double'], powerEvery: 130, par: [10400, 147] },
+      goal: m(700), speed: [9.6, 12], every: [1.15, 1.6], rows: { side: 2, pair: 3, logs: 2, hop: 2, bough: 2, duck: 2, pick: 3, puddles: 2, roller: 3, hog: 3 }, golden: 0.1, powers: ['shield', 'magnet', 'slow', 'double', 'kite'], powerEvery: 130, par: [10000, 147] },
   ]),
 ];
 

@@ -91,14 +91,14 @@ export const LEVELS: readonly LevelDef[] = [
       goal: { kind: 'flag', cells: 204 }, course: { shapes: ['fall', 'dip', 'ramp', 'fall', 'hill', 'ramp'], size: 1.64, acorns: 2.5 }, powers: ['shield'], every: 70, par: [1750, 60] },
     { title: { ro: 'Zboruri lungi', en: 'Long Flights' },
       goal: { kind: 'jumps', count: 8 }, course: { shapes: ['fall', 'ramp', 'dip', 'fall', 'ramp'], size: 1.55, acorns: 2.5, boost: 0.5 }, par: [0, 68] },
-    { title: { ro: 'Văi adânci', en: 'Deep Valleys' },
-      goal: { kind: 'flag', cells: 194 }, course: { shapes: ['dip', 'hill', 'dip', 'logs', 'rise'], size: 1.5, acorns: 2.5, mud: 0.2 }, powers: ['shield'], every: 60, par: [1920, 65] },
+    { title: { ro: 'Văi adânci', en: 'Deep Valleys' }, tip: { ro: 'Baloanele duc mașina peste văi. Gazul o urcă, frâna o coboară: culege ghindele din aer.', en: 'The balloons carry the car over the valleys. The gas takes it up, the brake takes it down: gather the acorns in the air.' },
+      goal: { kind: 'flag', cells: 194 }, course: { shapes: ['dip', 'hill', 'dip', 'logs', 'rise'], size: 1.5, acorns: 2.5, mud: 0.2 }, powers: ['balloon'], every: 80, par: [2620, 65] },
     { title: { ro: 'Recolta cea mare', en: 'The Big Harvest' },
       goal: { kind: 'acorns', count: 55 }, course: { shapes: ['bumps', 'dip', 'fall', 'ramp', 'hill', 'rise'], size: 1.36, acorns: 3.4, mud: 0.15, boost: 0.2 }, powers: ['magnet', 'double'], every: 50, par: [3900, 55] },
     { title: { ro: 'Ultimul minut', en: 'The Last Minute' },
       goal: { kind: 'score', score: 4000 }, time: 100, course: { shapes: ['dip', 'fall', 'rise', 'ramp', 'hill', 'logs'], size: 1.47, acorns: 3.4, mud: 0.15, boost: 0.3 }, powers: ['double', 'magnet'], every: 40, par: [0, 60] },
     { title: { ro: 'Vârful', en: 'The Summit' },
-      goal: { kind: 'flag', cells: 284 }, course: { shapes: ['rise', 'rise', 'hill', 'dip', 'ramp', 'ramp', 'logs', 'fall'], size: 1.38, acorns: 2.8, mud: 0.2, boost: 0.25 }, powers: ['shield', 'magnet', 'double'], every: 45, par: [2950, 82] },
+      goal: { kind: 'flag', cells: 284 }, course: { shapes: ['rise', 'rise', 'hill', 'dip', 'ramp', 'ramp', 'logs', 'fall'], size: 1.38, acorns: 2.8, mud: 0.2, boost: 0.25 }, powers: ['balloon', 'shield', 'magnet', 'double'], every: 45, par: [3890, 82] },
   ]),
 ];
 
