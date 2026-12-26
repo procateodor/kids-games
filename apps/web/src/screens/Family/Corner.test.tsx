@@ -5,7 +5,7 @@ import { deviceAccounts } from '@/platform/account/device';
 import { loadAccounts } from '@/platform/account/load';
 import { useGate } from '@/platform/session/gate';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { emptyData } from '@/platform/gamification';
+import { dayKey, emptyData } from '@/platform/gamification';
 import { keyOf } from '@/platform/storage/who';
 import { storageStatus } from '@/platform/storage/safeStorage';
 import * as family from '@/platform/storage/family';
@@ -13,6 +13,7 @@ import { useToasts } from '@/ui/toastStore';
 import { renderWithI18n } from '@/test/i18n';
 import { madeUp, quickLocks } from '@/test/secrets';
 import { Corner } from './Corner';
+import { playedBy } from './Played';
 import { Who } from './Who';
 
 /** The whole way through the static site's pages, with the real back end of the device behind them. */
@@ -363,5 +364,28 @@ describe('the words', () => {
     document.body.innerHTML = '';
     await at('/cine');
     expect(document.body.textContent).not.toMatch(WORDS);
+  });
+});
+
+describe('what was played, for the adult', () => {
+  const won = (n: number) => ({ levels: Object.fromEntries(Array.from({ length: n }, (_, i) => [`u1-${i + 1}`, { stars: 2 as const, bestScore: 1, completed: true, plays: 1 }])), endlessBest: {} });
+  afterEach(() => localStorage.clear());
+
+  it('says of each child the days, the games, the levels and the areas, and that nothing is sent; not a word of one who has not played, nor of a week without play', async () => {
+    const day = dayKey(Date.now());
+    localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', gone: [], kids: [{ id: '', face: 'tup' }, { id: 'abc234', face: 'oac' }, { id: 'abc235', face: 'mimi' }] }));
+    const store = (key: string, state: object, version: number) => localStorage.setItem(keyOf(key, 'abc234'), JSON.stringify({ state, version }));
+    store('poiana.gamification.v1', { data: { ...emptyData(), games: { catesunt: won(3), sarpele: won(2) }, xp: { total: 90, byDay: { [day]: 90 } } } }, 2);
+    store('poiana.hub.v1', { played: { catesunt: 9, sarpele: 5 } }, 1);
+    await make();
+    await at('/cont');
+    await heading('Ce s-a jucat');
+    const card = document.querySelector<HTMLElement>('[data-played]')!;
+    expect(within(card).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Oac']);
+    expect([...card.querySelectorAll('dl > div')].map((d) => [...d.children].map((c) => c.textContent))).toEqual([
+      ['Zile de joacă, din ultimele 7', '1'], ['Jocuri încercate', '2 din 27'], ['Niveluri terminate', '5'], ['Cele mai recente', 'Câte sunt?, Șarpele'], ['Domenii', expect.stringContaining('Matematică')],
+    ]);
+    expect(card).toHaveTextContent('Nu se trimite nimic.');
+    expect(playedBy('abc234', Date.now() + 9 * 86_400_000, 'en')!.map(([what]) => what)).not.toContain('Days of play, of the last 7');
   });
 });
