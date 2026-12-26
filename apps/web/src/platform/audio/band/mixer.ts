@@ -92,7 +92,12 @@ const idle = () => {
   if (calm) window.requestIdleCallback(some, { timeout: 250 }); else setTimeout(some, 12);
 };
 /** One more take of it, when there is a moment; first of all if it is being heard. */
-const soon = (at: Shelf, first = false) => { if (first) chores.unshift(at); else chores.push(at); if (performance.now() > due + 500) idle(); };
+const soon = (at: Shelf, first = false) => {
+  const was = chores.indexOf(at);
+  if (was >= 0) chores.splice(was, 1);
+  if (first) chores.unshift(at); else chores.push(at);
+  if (Math.abs(performance.now() - due) > 500) idle();
+};
 
 /** What nearly every run has. */
 const GAME: readonly CueName[] = ['count', 'go', 'click', 'power', 'fade', 'shield', 'crash', 'golden', 'cleared', 'win', 'lose', 'star1', 'star2', 'star3'];
