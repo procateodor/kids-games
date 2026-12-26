@@ -84,3 +84,16 @@ test('the first level waits, the hint up, for a child who only looks; the first 
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   begin.mockRestore();
 });
+
+test('a puff asked for as it says „Go!” is kept for the start; one on a number is not', () => {
+  render(<CloudGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
+  vi.mocked(puff).mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  const until = (word: string) => { for (let i = 0; i < 100 && !document.querySelector('.fixed[aria-hidden]')?.textContent?.includes(word); i++) pass(50); expect(document.querySelector('.fixed[aria-hidden]')).toHaveTextContent(word); };
+  until('2');
+  fireEvent.keyDown(window, { key: 'ArrowUp' });
+  expect(asked()).toHaveLength(0);
+  until('Go!');
+  fireEvent.keyDown(window, { key: 'ArrowUp' });
+  expect(asked()).toHaveLength(1);
+});

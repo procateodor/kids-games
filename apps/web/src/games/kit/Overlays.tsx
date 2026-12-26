@@ -470,10 +470,22 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
 
 /* ---------------- 3, 2, 1 ---------------- */
 
-/** 3, 2, 1, go: big in the middle of the screen, as the panels are (D-169), and lets every touch through. The last word melts away over the first moment of play. */
+/**
+ * 3, 2, 1, go: big in the middle of the screen, as the panels are (D-169), and lets every touch through. The last word
+ * melts away over the first moment of play. A press while it counts is felt: the number hops (with motion off it blinks),
+ * whatever the game keeps of that press.
+ */
 export function Countdown({ n, t, still }: { n: number; t: ShellStrings; still: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useMeltAway(box);
+  useEffect(() => {
+    const felt = (e: Event) => {
+      if ((e as KeyboardEvent).repeat || (e.target as Element).closest?.('button')) return;
+      box.current?.animate?.(still ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], 200);
+    };
+    for (const kind of ['pointerdown', 'keydown', 'padpress']) window.addEventListener(kind, felt);
+    return () => { for (const kind of ['pointerdown', 'keydown', 'padpress']) window.removeEventListener(kind, felt); };
+  }, [still]);
   return (
     <div ref={box} className={cn('pointer-events-none fixed inset-0 z-30 grid place-items-center', BIG_SCREEN)} aria-hidden>
       <AnimatePresence mode="popLayout">

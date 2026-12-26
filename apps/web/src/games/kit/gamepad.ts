@@ -158,6 +158,8 @@ export function usePad(use: PadUse): void {
         notePress();
         if (b === 'start' && armed) { padRing(false); latest.current.pause(); continue; }
         if (ph === 'paused' && (b === 'start' || b === 'b')) { padRing(false); latest.current.resume(); continue; }
+        // (nor would the number of the 3-2-1, which answers every press)
+        if (ph === 'countdown') window.dispatchEvent(new Event('padpress'));
         if (armed) { held.current = read; latest.current.press?.(b, ph); continue; }
         if (!aslant(pad, b)) onPanel(b, ph === 'intro');
       }

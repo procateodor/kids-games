@@ -211,9 +211,9 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     begin(COUNT_FROM.again);
     toBoard();
   };
-  /** A puff, from any of the ways to ask for one: only while the sky is live (not during the countdown). */
+  /** A puff, from any of the ways to ask for one: while the sky is live, or as the 3-2-1 says „Hai!” (it is then the first thing the start does). */
   const lift = () => {
-    if (phaseRef.current !== 'playing' || !run.current) return;
+    if ((phaseRef.current !== 'playing' && !(phaseRef.current === 'countdown' && count === 0)) || !run.current) return;
     sound.unlock();
     puff(run.current.s);
     first.keys.did('up');

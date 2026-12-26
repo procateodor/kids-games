@@ -249,9 +249,10 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     begin(COUNT_FROM.again);
     toBoard();
   };
-  /** What a key, a swipe or an on-screen key asks of the runner: only while the path is live (not during the countdown). The very next step does it. */
+  /** What a key, a swipe or an on-screen key asks of the runner: while the path is live, and the very next step does it. In the 3-2-1 a lane is kept for the first step; a jump or a slide only once it says „Hai!”, or it would be long over by then. */
   const press = (a: Action) => {
-    if (phaseRef.current !== 'playing' || !run.current) return;
+    const kept = phaseRef.current === 'countdown' && (count === 0 || a === 'left' || a === 'right');
+    if ((phaseRef.current !== 'playing' && !kept) || !run.current) return;
     sound.unlock();
     act(run.current.s, a);
     if (a === 'left' || a === 'right') first.keys.did(a);
