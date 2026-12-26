@@ -109,11 +109,36 @@
 /* `slim:` (D-204): the smaller of those phones, under 740 px wide: a game's bar has no room there for a band of its own. */
 @custom-variant slim (@media (max-height: 520px) and (orientation: landscape) and (max-width: 739.98px));
 
+/* `dense:`: a phone with the reader's text much larger than usual (see the rule for `[data-game]` below). */
+@custom-variant dense (@media ((max-width: 19rem) or ((orientation: landscape) and (max-height: 14rem))));
+
 /* `split` and `stack` (D-176): two columns side by side from a laptop up (lg) and on any screen held sideways from 560 px
    wide (a phone or a tablet on its side, a short window); one column otherwise. The landing's hero uses them, so its
    way in is on the first screen of a phone held sideways. */
 @custom-variant split (@media (min-width: 64rem) or ((orientation: landscape) and (min-width: 35rem)));
 @custom-variant stack (@media not ((min-width: 64rem) or ((orientation: landscape) and (min-width: 35rem))));
+
+/* A game with text twice as large on a phone. Every size here is in rem, and with it the bar, the keys and the board's own
+   parts grew until the board had no room (Coșurile: baskets 12 px wide, two of its three keys past the edges). Where the
+   screen is under 19 of the reader's own rem wide, or a phone on its side under 14 tall (no screen is with the text at its
+   ordinary size), gaps, keys and signs in a game keep the size they have for everyone, and the letters round the board grow by
+   two fifths of what was asked for. The panels, which scroll, take the letters whole; the card of a run that has ended does
+   not, as the way on stood under its edge. */
+@media (max-width: 19rem), (orientation: landscape) and (max-height: 14rem) {
+  [data-game] {
+    --spacing: 4px; --play: calc(9.6px + 0.4rem);
+    --text-xs: calc(0.75 * var(--play)); --text-sm: calc(0.875 * var(--play)); --text-base: calc(1 * var(--play)); --text-lg: calc(1.125 * var(--play)); --text-xl: calc(1.25 * var(--play)); --text-2xl: calc(1.5 * var(--play)); --text-3xl: calc(1.875 * var(--play)); --text-4xl: calc(2.25 * var(--play)); --text-caption: calc(0.8125 * var(--play)); --text-small: calc(0.9375 * var(--play)); --text-body: calc(1.0625 * var(--play)); --text-h3: calc(1.1875 * var(--play)); --text-h2: calc(1.375 * var(--play)); --text-h1: calc(1.75 * var(--play)); --text-display: calc(2.25 * var(--play)); --text-button: calc(0.9375 * var(--play));
+  }
+  [data-game] [role='dialog']:not([data-rest='result'] *) {
+    --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.25rem; --text-2xl: 1.5rem; --text-3xl: 1.875rem; --text-4xl: 2.25rem; --text-caption: 0.8125rem; --text-small: 0.9375rem; --text-body: 1.0625rem; --text-h3: 1.1875rem; --text-h2: 1.375rem; --text-h1: 1.75rem; --text-display: 2.25rem; --text-button: 0.9375rem;
+  }
+  [data-rest='result'] [role='dialog'] { --text-button: calc(0.8 * var(--play)); --text-caption: calc(0.6 * var(--play)); }
+  /* (a start panel says what the level asks before anything else: no friend, a small line over the name, and the name and
+     the goal half as large again as usual, so both are seen over the keys) */
+  [data-rest='start'] [role='dialog'] { --text-body: calc(1.05 * var(--play)); --text-h2: calc(1.1 * var(--play)); }
+  [data-rest='start'] [data-character]:has(+ * > h2) { display: none; }
+  [data-rest='start'] [data-character] + * > p { font-size: calc(0.6 * var(--play)); letter-spacing: 0.04em; }
+}
 
 /* A page built with the library paints the whole canvas: Landing.tsx sets the attribute while it is on screen, so the
    overscroll and the strip under a short page are its background, not the older screens' cream (unlayered on purpose:

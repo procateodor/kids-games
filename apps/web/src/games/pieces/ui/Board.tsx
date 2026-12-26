@@ -458,7 +458,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
           <SayAgain voice={voice} line={line} label={t.sayAgain}>
             <Character who={host} pose={pose} size={l.line.h >= 60 ? 56 : 44} motion={!still && !idle} shadow={false} react={cheers} className="shrink-0" />
           </SayAgain>
-          <h2 data-line className={cn('grid h-full min-w-0 flex-1 content-center rounded-2xl px-3 py-1 text-[0.9375rem] leading-tight font-extrabold slab-border sm:text-lg',
+          <h2 data-line className={cn('grid h-full min-w-0 flex-1 content-center rounded-2xl px-3 py-1 text-small leading-tight dense:text-[16px]! font-extrabold slab-border sm:text-lg',
             l.wide && 'text-sm sm:text-base', alive ? 'border-green-600 bg-success-soft text-success-text' : 'bg-card text-heading')}>
             {line}
           </h2>

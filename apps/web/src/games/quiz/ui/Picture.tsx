@@ -236,8 +236,8 @@ export function Picture({ picture, alt, small = false, className }: { picture: P
   const d = draw(picture);
   return (
     <svg role="img" aria-label={alt} data-picture={picture.kind} viewBox={`0 0 ${d.w} ${d.h}`} style={{ maxWidth: d.cell } as CSSProperties}
-      className={cn('block h-auto w-full', small ? '[--quiz-cell:min(1.25rem,6vw)] short:[--quiz-cell:1rem]' : ['[--quiz-cell:2.125rem] short:[--quiz-cell:1.5rem] [@media(min-width:768px)_and_(min-height:700px)]:[--quiz-cell:2.75rem]',
-        '[@media(min-width:700px)_and_(min-height:900px)]:[--quiz-cell:3.75rem]'], className)}>
+      className={cn('block h-auto w-full', small ? '[--quiz-cell:min(--spacing(5),6vw)] short:[--quiz-cell:--spacing(4)]' : ['[--quiz-cell:--spacing(8.5)] short:[--quiz-cell:--spacing(6)] [@media(min-width:768px)_and_(min-height:700px)]:[--quiz-cell:--spacing(11)]',
+        '[@media(min-width:700px)_and_(min-height:900px)]:[--quiz-cell:--spacing(15)]'], className)}>
       {d.body}
     </svg>
   );

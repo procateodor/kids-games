@@ -209,7 +209,7 @@ export interface IntroLine { icon: ReactNode; text: ReactNode }
  * lines now fade out there, until the reader is at the end. (A result too: with the reader's text enlarged its keys lay
  * under the edge and nothing told of them.)
  */
-export const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
+export const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_--spacing(7))]';
 export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
@@ -230,7 +230,7 @@ export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
  * column's edge stands at the top of the second, where there is room.
  */
 const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
-  'short:block short:columns-2 short:gap-3 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
+  'short:block short:columns-2 dense:columns-1 short:gap-3 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
 /**
  * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
  * as the panel, its cards two by two. (As the second of two columns its cards lay one under another: a phone on its side
@@ -528,7 +528,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 /* ---------------- the end of a run ---------------- */
 
 /** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
-export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-3';
+export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
 
 /** One number of a result: its name over the value. */
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
