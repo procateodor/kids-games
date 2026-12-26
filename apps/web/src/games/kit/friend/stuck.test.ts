@@ -28,6 +28,12 @@ describe('whether a child is stuck', () => {
     expect(wait(quick, 2)).toBe(1);
   });
 
+  it('learns it after losses too, when the light comes before the child has done thinking', () => {
+    const s = new Stuck({ losses: 2 });
+    for (let i = 0; i < 12; i++) { wait(s, 12); s.near(); }
+    expect(wait(s, 12)).toBe(0);
+  });
+
   it('has a ceiling: a slow child who stops altogether sees the light, and the line and the key soon after it', () => {
     const s = new Stuck();
     for (let i = 0; i < 30; i++) { wait(s, 14); s.near(); }

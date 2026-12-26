@@ -54,10 +54,10 @@ export class Stuck {
     this.own = own ?? (this.rules.sign * this.pace) / TIMES_OWN;
   }
 
-  /** A move was made after a thought (a moment between two presses is none). */
+  /** A move was made after a thought (a moment between two presses is none, and what came after the friend's line was no thought of their own). */
   private thought(): void {
     const longer = Math.min(this.waited, this.own * AWAY) - this.own;
-    if (this.waited > 600 && !this.step) this.own += longer * (longer > 0 ? LEARNS : FORGETS);
+    if (this.waited > 600 && this.step < 2) this.own += longer * (longer > 0 ? LEARNS : FORGETS);
     this.waited = 0;
   }
   /** The child came nearer to the goal: all of it begins again. */
