@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { puff } from '../engine/game';
 import type * as Engine from '../engine/game';
 import { FirstKeys } from '../../kit/firstKeys';
+import { DuelTurn, type Duel, type Half } from '../../kit/duel';
 import { CloudGame } from './CloudGame';
 
 // what the board asks of the engine is read from the engine's own function
@@ -96,4 +97,25 @@ test('a puff asked for as it says „Go!” is kept for the start; one on a numb
   until('Go!');
   fireEvent.keyDown(window, { key: 'ArrowUp' });
   expect(asked()).toHaveLength(1);
+});
+
+test('where two play at once: only this child’s keys, its place told after every step, and whoever meets a tree flies on', () => {
+  const told: number[][] = [];
+  const half = { side: 'left', friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (n: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null, mine: (e: KeyboardEvent) => e.code === 'KeyW', step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: (s: unknown) => s } as unknown as Half;
+  let begin = () => {};
+  const duel: Duel = { ready: (go) => { begin = go; }, how: null, bar: null, half };
+  const onFinish = vi.fn();
+  render(<DuelTurn.Provider value={duel}><CloudGame mode="endless" difficulty="turbo" seed={5} boosts={['slow', 'shield']} locale="en" onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+  act(() => begin());
+  pass(3200);
+  vi.mocked(puff).mockClear();
+  fireEvent.keyDown(window, { key: 'ArrowUp', code: 'ArrowUp' });
+  expect(asked()).toHaveLength(0);
+  fireEvent.keyDown(window, { key: 'w', code: 'KeyW' });
+  expect(asked()).toHaveLength(1);
+  pass(30_000);
+  expect(onFinish).not.toHaveBeenCalled();
+  expect(told.length).toBeGreaterThan(1500);
+  // (how far along: as far as the run without slow-motion goes, though it was asked for)
+  expect(told.at(-1)![0]! / told.length).toBeGreaterThan(0.0600);
 });

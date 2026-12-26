@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { configForEndless, configFromLevel } from './config';
+import { configForEndless, configFromLevel, forTwo } from './config';
+import { botPuff } from './bot';
 import { CALM_PACE, COMBO_MS, GRASS_BOUNCE, NORI_R, POWER_MS, PUFF, SINK_MAX, SKY, SLOW_FACTOR, STEP_MS, applyBoosts, createGame, ease, openingAt, puff, tick } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, goalProgress, outcomeOf } from './scoring';
@@ -315,5 +316,31 @@ describe('the help of a level lost before (D-239)', () => {
     expect(tick(s).some((e) => e.type === 'lose')).toBe(false);
     s.timeMs += 200;
     expect(tick(s).some((e) => e.type === 'lose' && e.cause === 'time')).toBe(true);
+  });
+});
+
+describe('a sky two share (screens/Duo/both)', () => {
+  /** A round of forty seconds: how far he was after each step, and all that the sky held, in the order it came. */
+  const fly = (s: GameState, puffs: (s: GameState, i: number) => boolean) => {
+    const [far, sky, seen]: [number[], unknown[], Set<number>] = [[], [], new Set()];
+    for (let i = 0; i < 2400; i++) {
+      s.spare = 1;
+      if (puffs(s, i)) puff(s);
+      tick(s);
+      far.push(s.dist);
+      for (const x of [...s.gates, ...s.storms, ...s.items].sort((a, b) => a.id - b.id)) if (!seen.has(x.id)) { seen.add(x.id); sky.push('mid' in x ? ['gate', x.x, x.mid, x.amp, x.phase] : 'kind' in x ? [x.kind, x.power] : ['storm', x.x, x.y]); }
+    }
+    return { far, sky };
+  };
+  it.each(['calm', 'classic', 'turbo'] as const)('%s: one who flies well and one who never puffs are side by side the whole round, under the same sky', (pace) => {
+    for (const seed of [3, 4711]) {
+      const [well, badly] = [fly(createGame(forTwo(configForEndless(pace, seed))), botPuff), fly(createGame(forTwo(configForEndless(pace, seed))), () => false)];
+      expect(well.sky.length).toBeGreaterThan(12);
+      expect(badly).toEqual(well);
+    }
+  });
+  it('one child alone keeps every power of the run', () => {
+    expect(configForEndless('turbo', 1).powerUps).toContain('slow');
+    expect(forTwo(configForEndless('turbo', 1)).powerUps).toEqual(['shield', 'magnet', 'double', 'rain']);
   });
 });

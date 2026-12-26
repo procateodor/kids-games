@@ -256,7 +256,7 @@ export function drawCarrotTruck(ctx: G, L: number, W: number, pal: Palette, now:
 export interface CarLook { /** The front wheels' turn (radians). */ steer: number; /** The ears' own swing. */ flap: number; dizzy: boolean; glad: boolean }
 
 /** The player's car, `L` long and `W` wide: an open round-nosed car in the player's lime with Țup at the wheel, his ears streaming back. */
-export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, paint: string, look: Readonly<CarLook>) {
+export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, paint: string, look: Readonly<CarLook>, stripe?: string) {
   ctx.fillStyle = pal.wheel;
   ctx.beginPath(); for (let side = -1; side <= 1; side += 2) rr(ctx, -L * 0.38, side * W * 0.5 - W * 0.1, L * 0.21, W * 0.2, W * 0.07); ctx.fill();
   for (let side = -1; side <= 1; side += 2) {
@@ -268,9 +268,10 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, paint:
   ctx.beginPath(); ctx.roundRect(-L / 2, -W / 2, L, W, [W * 0.28, W * 0.42, W * 0.42, W * 0.28]); ctx.fill();
   ctx.fillStyle = paint;
   ctx.beginPath(); ctx.roundRect(-L / 2 + W * 0.06, -W / 2, L - W * 0.06, W * 0.92, [W * 0.26, W * 0.42, W * 0.4, W * 0.26]); ctx.fill();
-  // two white stripes over the bonnet and the boot, light on the near wing
-  ctx.fillStyle = pal.white;
-  ctx.beginPath(); for (let side = -1; side <= 1; side += 2) { rr(ctx, L * 0.24, side * W * 0.085 - W * 0.04, L * 0.22, W * 0.08, W * 0.03); rr(ctx, -L * 0.47, side * W * 0.085 - W * 0.04, L * 0.14, W * 0.08, W * 0.03); } ctx.fill();
+  // two white stripes over the bonnet and the boot, or one broad band of the child's own colour; light on the near wing
+  const band = (w: number, y = 0) => { rr(ctx, L * 0.24 - (stripe ? W * 0.05 : 0), y - (W * w) / 2, L * 0.22, W * w, W * 0.03); rr(ctx, -L * 0.47, y - (W * w) / 2, L * 0.14, W * w, W * 0.03); };
+  for (const [ink, w] of stripe ? [[pal.white, 0.42], [stripe, 0.28]] as const : []) { ctx.fillStyle = ink; ctx.beginPath(); band(w); ctx.fill(); }
+  if (!stripe) { ctx.fillStyle = pal.white; ctx.beginPath(); for (let side = -1; side <= 1; side += 2) band(0.08, side * W * 0.085); ctx.fill(); }
   ctx.strokeStyle = pal.playerLight; ctx.lineCap = 'round'; ctx.lineWidth = W * 0.06;
   ctx.beginPath(); ctx.moveTo(-L * 0.32, -W * 0.43); ctx.lineTo(L * 0.24, -W * 0.43); ctx.stroke();
   lamps(ctx, L, W, pal);
@@ -309,6 +310,17 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, paint:
   }
   if (look.dizzy) ctx.stroke(); else ctx.fill();
   ctx.restore();
+}
+
+/** Another child's car as it is seen faintly: only its round body, with Țup in the open cabin, ears back; no wheels, lamps or glass, so it is a drawing on the road and none of the traffic. */
+export function drawOtherCar(ctx: G, L: number, W: number) {
+  const h = W * 0.215;
+  ctx.beginPath(); ctx.roundRect(-L / 2, -W / 2, L, W, [W * 0.28, W * 0.42, W * 0.42, W * 0.28]);
+  ctx.roundRect(-L * 0.36, -W * 0.36, L * 0.56, W * 0.72, [W * 0.18, W * 0.3, W * 0.3, W * 0.18]);
+  ctx.fill('evenodd');
+  ctx.beginPath(); dot(ctx, 0, 0, h);
+  for (let side = -1; side <= 1; side += 2) { ctx.moveTo(0, side * h * 0.6); ctx.ellipse(-L * 0.17, side * h * 0.85, L * 0.15, h * 0.4, side * 0.1, 0, TAU); }
+  ctx.fill();
 }
 
 /** A five-pointed star about (x, y), `r` to its points, on the current path. */

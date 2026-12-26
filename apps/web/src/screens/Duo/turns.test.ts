@@ -44,12 +44,15 @@ it('the games both can play at the same time are marked so on the pages that lea
   expect(GAMES.filter((g) => playsAtOnce(g.id)).map((g) => g.id).sort()).toEqual(ids.filter((id) => ruleOf(id)!.both).sort());
 });
 
-it('two on one tablet are told apart, and neither goes without a lily', () => {
-  const { marks } = atOnce(ruleOf('sarpele')!);
-  for (const pace of ['calm', 'classic', 'turbo'] as const) {
+// (points of simulated children in such a round: one who presses at a rhythm of their own, and a good one)
+it.each([['sarpele', [150, 150, 150], [1400, 1400, 1400]], ['norisor', [305, 400, 385], [1460, 1945, 2160]], ['autostrada', [285, 475, 810], [920, 1510, 3415]]] as const)('two on one tablet are told apart, and neither goes without a lily: %s', (game, weak, good) => {
+  const { marks } = atOnce(ruleOf(game)!);
+  for (const [i, pace] of (['calm', 'classic', 'turbo'] as const).entries()) {
     expect(liliesFor(marks[pace], 0)).toBe(1);
-    expect(liliesFor(marks[pace], 1400) - liliesFor(marks[pace], 150)).toBeGreaterThanOrEqual(2);
+    expect(liliesFor(marks[pace], good[i]!) - liliesFor(marks[pace], weak[i]!)).toBeGreaterThanOrEqual(2);
   }
+});
+it('a game without marks of its own for two at once is played to those of a turn', () => {
   expect(atOnce(ruleOf('goana')!)).toBe(ruleOf('goana'));
 });
 

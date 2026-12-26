@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { steer } from '../engine/game';
 import type * as Engine from '../engine/game';
+import { DuelTurn, type Duel, type Half } from '../../kit/duel';
 import { HighwayGame } from './HighwayGame';
 
 // what the board asks of the engine is read from the engine's own function
@@ -112,4 +113,25 @@ test('a gamepad: the cross changes lane, one lane a push; start pauses', () => {
   pad.down(START);
   pass(50);
   expect(screen.getByRole('dialog', { name: 'Paused' })).toBeInTheDocument();
+});
+
+test('where two play at once: only this child’s keys, its place told after every step, and whoever runs into a car drives on', () => {
+  const told: number[][] = [];
+  const half = { side: 'left', friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (n: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null, mine: (e: KeyboardEvent) => e.code === 'KeyD', step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: (s: unknown) => s } as unknown as Half;
+  let begin = () => {};
+  const duel: Duel = { ready: (go) => { begin = go; }, how: null, bar: null, half };
+  const onFinish = vi.fn();
+  render(<DuelTurn.Provider value={duel}><HighwayGame mode="endless" difficulty="turbo" seed={5} boosts={['slow', 'shield']} locale="en" onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+  act(() => begin());
+  pass(3200);
+  vi.mocked(steer).mockClear();
+  fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+  expect(asked()).toEqual([]);
+  fireEvent.keyDown(window, { key: 'd', code: 'KeyD' });
+  expect(asked()).toEqual([1]);
+  pass(30_000);
+  expect(onFinish).not.toHaveBeenCalled();
+  expect(told.length).toBeGreaterThan(1500);
+  // (how far along: as far as the run without slow-motion goes, though it was asked for)
+  expect(told.at(-1)![0]! / told.length).toBeGreaterThan(0.1417);
 });

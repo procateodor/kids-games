@@ -214,8 +214,8 @@ export function drawBeanie(ctx: G, R: number, pal: Palette, lag: number) {
   ctx.beginPath(); ctx.roundRect(-R * 0.58, -R * 0.14, R * 1.16, R * 0.26, R * 0.13); ctx.fill();
 }
 
-/** Nori, `R` about his size, at the origin: the cast's little cloud with a light top and a shaded foot, his beanie and his face. */
-export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Readonly<NoriLook>) {
+/** Nori, `R` about his size, at the origin: the cast's little cloud with a light top and a shaded foot, his beanie (in the colours of `hat`) and his face. */
+export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Readonly<NoriLook>, hat = pal) {
   const shape = () => {
     ctx.roundRect(-R * 1.02, -R * 0.05, R * 2.04, R * 0.95, R * 0.47);
     dot(ctx, -R * 0.5, -R * 0.05, R * 0.46); dot(ctx, R * 0.08, -R * 0.32, R * 0.6); dot(ctx, R * 0.62, R * 0.02, R * 0.4);
@@ -233,7 +233,7 @@ export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Re
     ctx.save();
     ctx.translate(R * HAT.x, R * HAT.y);
     ctx.rotate(HAT.lean + look.lag * 0.5 + look.askew);
-    drawBeanie(ctx, R, pal, look.lag);
+    drawBeanie(ctx, R, hat, look.lag);
     ctx.restore();
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { useHalf } from '../../kit/duel';
 import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
@@ -17,7 +18,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botSteer } from '../engine/bot';
-import { ENDLESS, configForEndless, configFromLevel } from '../engine/config';
+import { ENDLESS, configForEndless, configFromLevel, forTwo } from '../engine/config';
 import { BOOSTS, STEP_MS, applyBoosts, createGame, powerLeft, steer, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
@@ -59,6 +60,8 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const coarse = useCoarsePointer();
   const first = useFirstKeys('autostrada', levelId, coarse, autopilot);
 
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other run. */
+  const half = useHalf();
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
@@ -104,7 +107,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -118,7 +121,8 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const newRun = (n: number) => {
     // a level is the same road on every try (its waves come from its id); an endless run differs each time
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const endless = () => { const cfg = configForEndless(difficulty, runSeed); return half ? forTwo(cfg) : cfg; };
+    const cfg = level ? configFromLevel(level, runSeed) : endless();
     const s = createGame(cfg);
     if (level && help) applyBoosts(s, chances(help));
     run.current = { s, ...newClock(), done: false, prev: { x: s.dist, y: s.y, a: 0 } };
@@ -186,7 +190,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   const offers = mode === 'endless' ? boostOffers(t, BOOSTS) : undefined;
   const boostCall = useRef('');
   const startFromIntro = () => {
-    const kinds = mode === 'endless' ? pickBoosts(boosts, BOOSTS) : [];
+    const kinds = mode === 'endless' ? pickBoosts(boosts, half ? BOOSTS.filter((b) => b !== 'slow') : BOOSTS) : [];
     if (kinds.length && run.current) {
       applyBoosts(run.current.s, kinds);
       setHud(readHud(run.current.s));
@@ -235,6 +239,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
     renderer.current = r;
+    r.stripe = half?.ink ?? null;
     r.onNear = () => sound.near();
     r.onDaisy = (i) => sound.daisy(i);
     if (run.current) r.setConfig(run.current.s.cfg);
@@ -256,6 +261,8 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       keepPose(r.prev, r.s.dist, r.s.y);
       if (auto.current) { const d = botSteer(r.s); if (d) steer(r.s, d); }
       const ev = tick(r.s);
+      // (whoever runs into a car drives on in the same place)
+      if (half) { r.s.spare = 1; half.tell((n) => n.push(r.s.dist, r.s.y, r.s.vy), r.s.timeMs < r.s.safeUntilMs); }
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();
       if (renderer.current?.meets(r.s.dist, now)) { sound.mark(); shout(t.further, 'info'); say(t.further, true); setCheers((n) => n + 1); }
@@ -271,7 +278,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -289,7 +296,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const d = KEY_DIR[e.key];
       if (d !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -305,7 +312,7 @@ export function HighwayGame({ mode, levelId, difficulty = 'classic', bestScore =
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sound]);
+  }, [sound, half]);
 
   // a gamepad: the stick or the cross changes lane, one lane a push
   usePad({
