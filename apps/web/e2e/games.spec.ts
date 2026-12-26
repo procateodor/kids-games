@@ -525,10 +525,14 @@ test('the header is one solid colour up to the top of the screen, and follows th
     const strip = document.querySelectorAll<HTMLElement>('[data-header-tint]');
     const ground = strip[0]?.firstElementChild;
     const bar = document.querySelector('[data-slot="unit-banner"]')!;
+    // once pinned, the bar is the slab drawn under its words (D-276): as wide as the screen, reaching up to the status bar, in the
+    // bar's own colour. The bar begins where that slab does
+    const slab = getComputedStyle(bar, '::before');
+    const drawn = slab.opacity === '1' && slab.backgroundColor === getComputedStyle(bar).backgroundColor && Math.round(parseFloat(slab.width)) === innerWidth;
     return {
       strips: strip.length, strip: strip[0] && getComputedStyle(strip[0]).backgroundColor, ground: ground && getComputedStyle(ground).backgroundColor,
       height: ground?.getBoundingClientRect().height, theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content,
-      bar: getComputedStyle(bar).backgroundColor, top: Math.round(bar.getBoundingClientRect().top), page: getComputedStyle(document.body).backgroundColor,
+      bar: getComputedStyle(bar).backgroundColor, top: Math.round(bar.getBoundingClientRect().top + (drawn ? parseFloat(slab.top) : 0)), page: getComputedStyle(document.body).backgroundColor,
     };
   });
   await expect(page.locator('[data-slot="unit-divider"]')).toHaveCount(3);
