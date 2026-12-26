@@ -60,9 +60,14 @@ export function useSend(check: (v: Record<string, string>) => Wrong, send: (v: R
 }
 
 export function Form({ sender, submit, children }: { sender: ReturnType<typeof useSend>; submit: string; children: ReactNode }) {
-  const { form, onSubmit, no, busy } = sender;
+  const { form, onSubmit, no, busy, setWrong } = sender;
+  // a field put right is not wrong any more: „Completează acest câmp” stood red under a full field until the next sending
+  const mended = (e: FormEvent) => {
+    const { name } = e.target as HTMLInputElement;
+    setWrong((w) => (w[name] ? { ...w, [name]: undefined } : w));
+  };
   return (
-    <form ref={form} noValidate onSubmit={(e) => void onSubmit(e)} className="grid grid-cols-[minmax(0,1fr)] gap-4">
+    <form ref={form} noValidate onSubmit={(e) => void onSubmit(e)} onInput={mended} className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <Refusal no={no} />
       {children}
       <Button type="submit" size="lg" block className={WRAPS} loading={busy} data-pad-main="">{submit}</Button>

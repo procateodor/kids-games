@@ -1,14 +1,14 @@
 import { Link } from 'react-router';
 import { TrophyIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { Face, faceColours } from '@/games/Face';
 import { gamePath } from '@/games/registry';
-import GamePicture from './GamePicture';
 import { Pill } from './Pill';
 import { GAMES_STRINGS } from './strings';
 import type { threeFor } from './three';
 
 /**
- * Three games for today (`three.ts`), as pictures: each game's own little scene with its friend, its name, and whether
+ * Three games for today (`three.ts`), as pictures: each game's face (D-278), its name, and whether
  * it is new or an old acquaintance. A child who cannot read picks by the picture, and tomorrow there are three others.
  */
 export default function TodayThree({ three, locale, still, onOpen }: { three: ReturnType<typeof threeFor>; locale: Locale; still: boolean; onOpen(id: string): void }) {
@@ -22,10 +22,10 @@ export default function TodayThree({ three, locale, still, onOpen }: { three: Re
       <ul className="grid grid-cols-3 gap-2 max-[19rem]:grid-cols-1 sm:gap-4">
         {three.map(({ entry: { game, title, progress }, why }) => (
           <li key={game.id} className="flex">
-            <Link to={gamePath(game.slug)} data-three-game={game.id} onClick={() => onOpen(game.id)}
-              className={cn('slab-border flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-card text-heading no-underline', !still && 'transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 active:translate-y-0.5')}>
-              <GamePicture game={game} className="h-20 short:h-16 sm:h-32" />
-              <span className="flex flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-center">
+            <Link to={gamePath(game.slug)} data-three-game={game.id} onClick={() => onOpen(game.id)} style={faceColours(game)}
+              className={cn('slab-border face-card flex w-full min-w-0 flex-col overflow-hidden rounded-2xl no-underline', !still && 'transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 active:translate-y-0.5')}>
+              <Face game={game} className="h-24 short:h-16 sm:h-36" />
+              <span className="flex flex-1 flex-col items-center justify-center gap-1.5 px-1 pt-0.5 pb-2 text-center">
                 <span className="grid flex-1 content-center text-small max-[22.4rem]:text-caption leading-tight font-black text-balance [overflow-wrap:anywhere] sm:text-body">{title}</span>
                 {/* (one they know: their record, where there is one to pass) */}
                 {why === 'friend' && progress.best > 0

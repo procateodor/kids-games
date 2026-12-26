@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAMES } from '@/games/registry';
 import { emptyData, useGamification, type GamificationData } from '@/platform/gamification';
 import { useGamificationStore } from '@/platform/gamification/store';
+import { useHub } from '@/platform/hub/hubStore';
 import Album from './Album';
 import StickerCard from './StickerCard';
 import { pageOf } from './stickers';
@@ -56,6 +57,21 @@ describe('the album', () => {
     expect(screen.queryByRole('link', { name: 'Hai să-l iei' })).toBeNull();
   });
 
+  it('keeps the place under the stickers as high as the highest of the four needs, so a press moves nothing below (D-276)', () => {
+    const all = pageOf('sarpele');
+    set({ stickers: [all[0]!.id] });
+    show();
+    const room = () => document.querySelector('[data-asks]')!.previousElementSibling!;
+    const at = room().innerHTML;
+    expect(room()).toHaveAttribute('aria-hidden', 'true');
+    expect(room()).toHaveClass('invisible');
+    for (const s of all) {
+      expect(room().querySelector(`[data-ask="${s.ask.ro}"]`)).not.toBeNull();
+      fireEvent.click(document.querySelector(`[data-sticker="${s.id}"]`)!);
+      expect(room().innerHTML).toBe(at);
+    }
+  });
+
   it('says what its full pages bring the character, and nothing more once all of it came', () => {
     const page = (game: string) => pageOf(game).map((s) => s.id);
     set({ stickers: GAMES.slice(0, 4).flatMap((g) => page(g.id)) });
@@ -65,6 +81,26 @@ describe('the album', () => {
     set({ stickers: GAMES.slice(0, 10).flatMap((g) => page(g.id)) });
     show();
     expect(document.querySelector('[data-brings]')).toBeNull();
+  });
+
+  it('a full page has its game’s face; it comes in the first time it is seen, and is simply there after that', () => {
+    const page = (game: string) => pageOf(game).map((s) => s.id);
+    let look: IntersectionObserverCallback = () => {};
+    vi.stubGlobal('IntersectionObserver', class { constructor(cb: IntersectionObserverCallback) { look = cb; } observe() {} disconnect() {} });
+    set({ stickers: [...page('livada').slice(0, 3), ...page('racheta')] });
+    const face = () => document.querySelector('[data-reward] img');
+    const { unmount } = show();
+    expect(face()!.parentElement!.className).toContain('opacity-0');
+    act(() => look([{ isIntersecting: true }] as IntersectionObserverEntry[], {} as IntersectionObserver));
+    expect(face()!.parentElement!.className).not.toContain('opacity-0');
+    expect(useHub.getState().faces).toEqual(['racheta']);
+    unmount();
+    show();
+    expect(face()!.parentElement!.className).not.toContain('opacity-0');
+    fireEvent.click(document.querySelector('[data-page="livada"]')!);
+    expect(document.querySelector('[data-page="livada"]')).toHaveAttribute('aria-checked', 'true');
+    vi.unstubAllGlobals();
+    act(() => useHub.setState({ faces: [] }));
   });
 
   it('turns its pages by the keys and by the arrows, round and round', () => {

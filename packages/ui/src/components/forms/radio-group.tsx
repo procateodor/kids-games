@@ -58,10 +58,10 @@ export const RadioGroupItem = React.forwardRef<HTMLButtonElement, RadioGroupItem
       aria-labelledby={label ? `${base}-label` : props['aria-labelledby']}
       aria-describedby={description ? `${base}-description` : props['aria-describedby']}
       className={cn(
-        'group/radio relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-b-4 border-border-strong bg-card transition-[border-color,background-color,translate] duration-150 ease-out after:absolute after:-inset-2 after:rounded-full hover:border-subtle active:translate-y-0.5 active:border-b-2 active:mb-0.5',
-        'data-[state=checked]:border-blue-500 data-[state=checked]:hover:border-blue-500',
-        'group-data-[invalid]/radios:border-red-500',
-        'disabled:cursor-not-allowed disabled:border-disabled disabled:bg-disabled disabled:hover:border-disabled disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0 disabled:data-[state=checked]:border-disabled',
+        'group/radio relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 slab-key bg-card after:absolute after:-inset-2 after:rounded-full hover:[--rim:var(--subtle)]',
+        'data-[state=checked]:[--rim:var(--color-blue-500)] data-[state=checked]:hover:[--rim:var(--color-blue-500)]',
+        'group-data-[invalid]/radios:[--rim:var(--color-red-500)]',
+        'disabled:cursor-not-allowed disabled:[--rim:var(--disabled)] disabled:bg-disabled disabled:hover:[--rim:var(--disabled)] disabled:data-[state=checked]:[--rim:var(--disabled)]',
         size === 'lg' ? 'size-9' : 'size-7',
         className,
       )}

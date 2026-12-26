@@ -35,6 +35,12 @@ export function StickerPage({ game, data, locale }: { game: GameMeta; data: Gami
   const mine = has(at.id);
   const way = mine ? null : wayTo(at.rule, record);
   const line = mine ? at.name[locale] : at.ask[locale];
+  // the place under the four is as high as the highest of them needs: one press to the next moved all that stands below by
+  // up to 45 px (a sticker won has no key, a longer line takes two)
+  const ways = page.map((s) => (has(s.id) ? null : wayTo(s.rule, record)));
+  const bar = ways.some((x) => x && x.of > 1 && x.have > 0);
+  const key = page.some((s) => !has(s.id));
+  const area = 'col-start-1 row-start-1 grid grid-cols-[auto_minmax(0,1fr)] content-start items-center gap-x-3 gap-y-3 max-[19rem]:grid-cols-[minmax(0,1fr)]';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <ul className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-2 max-[19rem]:grid-cols-2 sm:gap-3">
@@ -54,7 +60,16 @@ export function StickerPage({ game, data, locale }: { game: GameMeta; data: Gami
           );
         })}
       </ul>
-      <div data-asks={at.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 max-[19rem]:grid-cols-[minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)]">
+      <div aria-hidden className={cn(area, 'invisible')}>
+        <span className="size-14" />
+        <span className="grid grid-cols-[minmax(0,1fr)]">
+          {page.map((s) => <span key={s.id} data-name={s.name[locale]} data-ask={s.ask[locale]} className="col-start-1 row-start-1 grid min-w-0 content-start gap-0.5 text-small leading-snug before:text-body before:leading-snug before:font-extrabold before:content-[attr(data-name)] after:content-[attr(data-ask)]" />)}
+        </span>
+        {bar && <span className="col-span-full h-8" />}
+        {key && <span className="col-span-full h-(--control-md)" />}
+      </div>
+      <div data-asks={at.id} className={area}>
         <Speaker line={line} label={`${w.say}: ${line}`} locale={locale}><span className="grid size-14 place-items-center rounded-full bg-muted"><Sticker id={at.id} empty={!mine} className="size-10" /></span></Speaker>
         <div className="grid min-w-0 gap-0.5" aria-live="polite">
           <p className="text-body leading-snug font-extrabold text-heading">{at.name[locale]}</p>
@@ -66,6 +81,7 @@ export function StickerPage({ game, data, locale }: { game: GameMeta; data: Gami
             <Play aria-hidden className="fill-current" />{w.go}
           </Link>
         )}
+      </div>
       </div>
     </div>
   );
