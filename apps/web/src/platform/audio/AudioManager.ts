@@ -150,7 +150,7 @@ class AudioManagerImpl {
   async sample(kind: 'sfx' | 'voice'): Promise<void> {
     await this.unlock();
     // (a real cue of the games, by the band that plays them: the child sets what will be heard)
-    if (kind === 'sfx') { const [{ appSound }, { fetchBand }] = await Promise.all([import('./appSound'), import('./player')]); await fetchBand(); return appSound().sample(); }
+    if (kind === 'sfx') return (await import('./appSound')).playSample();
     const id = 'shared.success.1';
     const e = manifest.voice[this.settings.locale]?.[id];
     if (e && !e.stale) await this.load(this.voice, id, e.file);

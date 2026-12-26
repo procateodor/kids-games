@@ -16,7 +16,7 @@ export class CareSound extends GameSound {
   /** A tool taken from the tray: a wet sponge, the shower's tin rose, a towel, a wooden brush. */
   pick(tool: Tool = 'sponge') {
     this.cue('touch', (b) => {
-      if (tool === 'sponge') { b.play('gravel', { hz: 800, long: 0.05, gain: 2 }); b.play('pop', { pitch: 0.8, delay: 0.014, strong: 0.1, gain: 0.8, long: 0.05 }); b.play('drop', { pitch: 0.75, delay: 0.045, strong: 0.2, gain: 0.8, long: 0.06 }); }
+      if (tool === 'sponge') { b.play('gravel', { hz: 800, long: 0.05, gain: 3 }); b.play('pop', { pitch: 0.8, delay: 0.014, strong: 0.1, gain: 0.8, long: 0.05 }); b.play('drop', { pitch: 0.75, delay: 0.045, strong: 0.2, gain: 0.8, long: 0.06 }); }
       else if (tool === 'shower') { b.play('step', { pitch: 1.1, strong: 0.4 }); b.play('pot', { pitch: 1.6, delay: 0.012, strong: 0.3, long: 0.07 }); }
       else if (tool === 'towel') { b.play('cloth', { hz: 1000, to: 1.6, long: 0.12 }); b.play('pof', { pitch: 1.5, delay: 0.07, strong: 0.1, gain: 0.3, long: 0.04 }); }
       else b.play('knock', { pitch: 1.5, strong: 0.35, long: 0.06 });
@@ -27,7 +27,7 @@ export class CareSound extends GameSound {
     this.back = !this.back;
     const to = this.back ? 1.3 : 0.77;
     this.cue('hum', (b) => {
-      if (tool === 'sponge') { b.play('pof', { pitch: this.back ? 1.35 : 1.15, strong: 0, long: 0.08 }); b.play('pop', { pitch: this.back ? 1.25 : 1.05, delay: 0.035, strong: 0, gain: 0.4, long: 0.04 }); }
+      if (tool === 'sponge') { b.play('pof', { pitch: this.back ? 1.35 : 1.15, strong: 0, long: 0.065 }); b.play('pop', { pitch: this.back ? 1.25 : 1.05, delay: 0.035, strong: 0, gain: 0.4, long: 0.04 }); }
       else if (tool === 'shower') { b.play('spray', { hz: 1150, long: 0.075 }); b.play('drop', { pitch: this.back ? 1.5 : 1.2, delay: 0.03, strong: 0.2, gain: 0.5, long: 0.045 }); }
       else if (tool === 'towel') { b.play('whoosh', { hz: this.back ? 480 : 640, to, long: 0.085 }); b.play('cloth', { hz: 700, to, long: 0.075, gain: 0.25 }); }
       else b.play('gravel', { hz: this.back ? 950 : 800, long: 0.09, strong: 0.7 });
@@ -60,7 +60,7 @@ export class CareSound extends GameSound {
   ask(who: Who = 'tup') { this.cue('event', (b) => { b.play('whoosh', { hz: 700, to: 1.3, long: 0.08, gain: 0.8 }); b.tune('pipe', [VOICE[who], VOICE[who] + 2], { delay: 0.014, strong: 0.2, every: 0.17, long: 0.14 }); }, { strong: 0.2 }); }
   /** A treat eaten, once it has reached the mouth: three bites, juicy for a berry, hard for an acorn. */
   munch(food: Food = 'carrot', delay = 0) {
-    const pitch = { carrot: 1, apple: 0.8, berry: 0.6, acorn: 0.9 }[food];
+    const pitch = { carrot: 0.92, apple: 0.8, berry: 0.6, acorn: 0.9 }[food];
     this.cue('gain', (b) => [0, 0.09, 0.17].forEach((at, i) => {
       b.play('crunch', { pitch: pitch * (1 - i * 0.05), delay: at, strong: 0.4 - i * 0.15, gain: 1 - i * 0.25, long: 0.05 });
       if (food === 'acorn') b.play('knock', { pitch: 1.5 - i * 0.1, delay: at, strong: 0.4, gain: 0.8, long: 0.04 });
