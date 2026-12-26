@@ -11,6 +11,8 @@ import type { Picture, Pictures } from './types';
 type P = readonly [x: number, y: number];
 const LOOP = '2.6s';
 const INK = 'var(--color-heading)';
+/** Ink on white paper (a label, a card, a balloon): paper stays white in the dark. */
+const PEN = '#1f4a2c';
 const FOOT = 'var(--color-border-strong)';
 const GOLD = '#f5b301';
 const GREEN = '#4fa83d';
@@ -224,7 +226,7 @@ const Sorted = ({ still, k, big, left, right }: Way & { k: Kind; big?: boolean; 
     <Go still={still} to={[[60, 10], [60, 10], [34, 8], [30, 11]]} at={[0, 0.25, 0.55, 0.75]}><Thing k={k} r={big ? 9 : 6} /><Finger /></Go>
   </>
 );
-const Dots = ({ n, all }: { n: number; all?: boolean }) => <>{Array.from({ length: n }, (_, i) => <circle key={i} cx={(i - (n - 1) / 2) * 6} r={2.2} fill={all ? GREEN : INK} />)}</>;
+const Dots = ({ n, all }: { n: number; all?: boolean }) => <>{Array.from({ length: n }, (_, i) => <circle key={i} cx={(i - (n - 1) / 2) * 6} r={2.2} fill={all ? GREEN : PEN} />)}</>;
 
 /* ---------------- Baia ---------------- */
 
@@ -251,7 +253,7 @@ const Rub = ({ still, tool }: Way & { tool: string }) => (
 
 /* ---------------- Cate sunt?, Istetii ---------------- */
 
-const Num = ({ x, y, n, size = 15 }: { x: number; y: number; n: string; size?: number }) => <text x={x} y={y} textAnchor="middle" fontSize={size} fontWeight={900} fontFamily="var(--font-heading)" fill={INK}>{n}</text>;
+const Num = ({ x, y, n, size = 15, pen = INK }: { x: number; y: number; n: string; size?: number; pen?: string }) => <text x={x} y={y} textAnchor="middle" fontSize={size} fontWeight={900} fontFamily="var(--font-heading)" fill={pen}>{n}</text>;
 /** The finger goes along the things; a number comes over each. */
 const Along = ({ still, k = 0, n = 3 }: Way & { k?: Kind; n?: number }) => {
   const x = (i: number) => 48 + (i - (n - 1) / 2) * 25;
@@ -263,7 +265,7 @@ const Along = ({ still, k = 0, n = 3 }: Way & { k?: Kind; n?: number }) => {
   );
 };
 const Bowl = ({ children }: { children?: ReactNode }) => <g>{children}<path d="M34 38H90L84 58q-1 3 -4 3H44q-3 0 -4 -3Z" fill={WOOD} /></g>;
-const DotCard = ({ n }: { n: number }) => <g><rect x={4} y={12} width={23} height={38} rx={5} fill="#fff" stroke="#4a7fd6" strokeWidth={2.5} />{Array.from({ length: n }, (_, i) => <circle key={i} cx={15.5} cy={21 + i * 10} r={3.6} fill={INK} />)}</g>;
+const DotCard = ({ n }: { n: number }) => <g><rect x={4} y={12} width={23} height={38} rx={5} fill="#fff" stroke="#4a7fd6" strokeWidth={2.5} />{Array.from({ length: n }, (_, i) => <circle key={i} cx={15.5} cy={21 + i * 10} r={3.6} fill={PEN} />)}</g>;
 const Give = ({ still, how }: Way & { how: 'in' | 'out' }) => (
   <>
     <DotCard n={3} />
@@ -405,10 +407,10 @@ const DRAWN: Pictures = {
   'pieces.drag': ({ still }) => <Fit still={still} f="sq" big={1.5} holes={[['sq', 74, 32]]} to={[74, 32]} />,
 
   'tidy.hue': ({ still }) => <Sorted still={still} k={0} left={<Swatch c="#e0524a" />} right={<Swatch c="#4a7fd6" />} />,
-  'tidy.size': ({ still }) => <Sorted still={still} k={0} big left={<circle r={7.5} fill={INK} />} right={<circle r={3} fill={INK} />} />,
-  'tidy.shape': ({ still }) => <Sorted still={still} k={3} left={<path d={star(7)} fill="none" stroke={INK} strokeWidth={2} />} right={<rect x={-5.5} y={-5.5} width={11} height={11} fill="none" stroke={INK} strokeWidth={2} />} />,
+  'tidy.size': ({ still }) => <Sorted still={still} k={0} big left={<circle r={7.5} fill={PEN} />} right={<circle r={3} fill={PEN} />} />,
+  'tidy.shape': ({ still }) => <Sorted still={still} k={3} left={<path d={star(7)} fill="none" stroke={PEN} strokeWidth={2} />} right={<rect x={-5.5} y={-5.5} width={11} height={11} fill="none" stroke={PEN} strokeWidth={2} />} />,
   'tidy.food': ({ still }) => <Sorted still={still} k={0} left={<Thing k={0} r={5.5} />} right={<g transform="scale(.8)"><Carrot /></g>} />,
-  'tidy.two': ({ still }) => <Sorted still={still} k={0} big left={<><At x={-4.5} y={0}><g transform="scale(.7)"><Swatch c="#e0524a" /></g></At><circle cx={5} r={4.6} fill={INK} /></>} right={<><At x={-4.5} y={0}><g transform="scale(.7)"><Swatch c="#e0524a" /></g></At><circle cx={5} r={2} fill={INK} /></>} />,
+  'tidy.two': ({ still }) => <Sorted still={still} k={0} big left={<><At x={-4.5} y={0}><g transform="scale(.7)"><Swatch c="#e0524a" /></g></At><circle cx={5} r={4.6} fill={PEN} /></>} right={<><At x={-4.5} y={0}><g transform="scale(.7)"><Swatch c="#e0524a" /></g></At><circle cx={5} r={2} fill={PEN} /></>} />,
   'tidy.count': ({ still }) => <><Jar x={70} off><Dots n={2} all /></Jar><At x={64} y={28}><Thing k={0} r={4.5} /></At><At x={76} y={28}><Thing k={0} r={4.5} /></At><Jar x={30}><Dots n={3} /></Jar><Go still={still} to={[[58, 9], [58, 9], [34, 8], [30, 11]]} at={[0, 0.25, 0.55, 0.75]}><Thing k={0} /><Finger /></Go></>,
   'tidy.each': ({ still }) => <><Jar x={34}><At x={-5} y={0}><Thing k={0} r={3.4} /></At><At x={5} y={0}><Thing k={3} r={3.4} /></At></Jar><At x={28} y={28}><Thing k={0} r={5} /></At><Go still={still} to={[[78, 12], [78, 12], [44, 9], [41, 12]]} at={[0, 0.25, 0.55, 0.75]}><Thing k={3} r={5} /><Finger /></Go></>,
   'tidy.other': ({ still }) => <><Jar x={18} off><Thing k={0} r={5} /></Jar><Jar x={52} off><Thing k={3} r={5} /></Jar><path d="M70 34H94L91 57q0 3 -3 3H76q-3 0 -3 -3Z" fill={WOOD} /><Go still={still} to={[[36, 9], [36, 9], [78, 9], [82, 14]]} at={[0, 0.25, 0.55, 0.75]}><Thing k={1} /><Finger /></Go></>,
@@ -436,7 +438,7 @@ const DRAWN: Pictures = {
   'quiz.look': Look,
   'quiz.not': Not,
 
-  'words.say': ({ still }) => <><Pal x={26} y={33} size={60} talks /><path d="M52 12q0 -7 7 -7h26q7 0 7 7v20q0 7 -7 7H64l-9 8v-9q-3 -1 -3 -6Z" fill="#fff" stroke={FOOT} strokeWidth={2} /><Show still={still} from={0.25}><Num x={64} y={29} n="M" size={19} /></Show><Show still={still} from={0.5}><circle cx={77} cy={25} r={2} fill={INK} /><circle cx={84} cy={25} r={2} fill={INK} /></Show></>,
+  'words.say': ({ still }) => <><Pal x={26} y={33} size={60} talks /><path d="M52 12q0 -7 7 -7h26q7 0 7 7v20q0 7 -7 7H64l-9 8v-9q-3 -1 -3 -6Z" fill="#fff" stroke={FOOT} strokeWidth={2} /><Show still={still} from={0.25}><Num x={64} y={29} n="M" size={19} pen={PEN} /></Show><Show still={still} from={0.5}><circle cx={77} cy={25} r={2} fill={PEN} /><circle cx={84} cy={25} r={2} fill={PEN} /></Show></>,
   'words.picture': ({ still }) => <>{Framed}<Waves still={still} x={58} y={32} /><Go still={still} to={[[46, 44], [30, 36], [30, 36]]} at={[0, 0.2, 0.8]}><Finger /></Go></>,
   'words.near': ({ still }) => <Spell still={still} on={[[16, 18, 'M'], [38, 14, 'A'], [58, 22, 'C']]} off={[[82, 48, 'R'], [84, 16, 'I']]} />,
   'words.free': Free,
