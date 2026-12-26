@@ -27,6 +27,7 @@ import { LEAGUE_PATH, PROFILE_PATH, QUESTS_PATH, gamePath, playEndlessPath } fro
 import { GameIcon } from '@/games/icons';
 import { sentPace } from './progress';
 import { boostGame, questGame } from './questGame';
+import { holdGems, useHeldGems } from './heldGems';
 import { useHub } from '@/platform/hub/hubStore';
 
 /*
@@ -57,6 +58,7 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const hearts = selectHearts(data, now);
   const goal = selectDailyGoal(data, now);
   const gems = selectGems(data, now).gems;
+  const held = useHeldGems((h) => h.held);
   // how much of the row's width a number's size may take: less once the four numbers are long together. After some weeks
   // of play („23”, „1,2 K”, „120”) the XP stood alone on a second line on every phone up to 390 px and on a tablet
   const signs = [streak.current, gems, hearts.hearts, goal.xpToday].map((n) => formatCount(n, locale)).join('').length;
@@ -72,7 +74,7 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
       </StatMenu>
-      <StatMenu label={s.stats.gems(gems)} tone="blue" pill={<StatPill kind="gems" value={gems} announce={false} />}>
+      <StatMenu label={s.stats.gems(gems)} tone="blue" pill={<StatPill kind="gems" value={gems - held} announce={false} />}>
         <GemsPanel {...p} />
       </StatMenu>
       <StatMenu label={s.stats.hearts(hearts.hearts)} tone="red" pill={<StatPill kind="hearts" value={hearts.hearts} announce={false} />}>
@@ -347,7 +349,7 @@ function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode;
 /** A card's way to its page („Vezi toate”): small blue words, never underlined (it darkens under a pointer). */
 export function SeeLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="-mx-2 -my-3 shrink-0 rounded-md px-2 py-3 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline transition-opacity hover:opacity-75">
+    <Link to={to} className="-mx-2 -my-3 shrink-0 rounded-md px-2 py-3 text-small font-extrabold uppercase tracking-[0.06em] text-link no-underline tap hover:opacity-75">
       {children}
     </Link>
   );
@@ -558,20 +560,21 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
     const r = claimQuest(id);
     if (!r.ok) return;
     setChest({ open: true, gems: r.gems ?? 0, id });
+    holdGems(r.gems ?? 0);
     sound.chest(1, reduce ? 0 : undefined);
   };
-  // as the dialog closes, the gems come out of the quest's chest and fly to the gem counter (D-180), which the dialog
-  // hid while it counted up: the child sees where they went. The counter in view (the laptop's column, or the phone's
+  // as the dialog closes, the gems come out of the quest's chest and fly to the gem counter (D-180), which counts
+  // up as the first one lands (heldGems.ts): the child sees where they went. The counter in view (the laptop's column, or the phone's
   // band when it is on screen); nothing flies when it has scrolled away or motion is off.
   const list = useRef<HTMLDivElement>(null);
   const stopFlight = useRef<() => void>(() => {});
-  useEffect(() => () => stopFlight.current(), []);
+  useEffect(() => () => { stopFlight.current(); holdGems(0); }, []);
   const flyGems = (id: string) => {
     const from = list.current?.querySelector(`[data-quest="${CSS.escape(id)}"] [data-slot=goal-bar] > :last-child`);
     const to = [...document.querySelectorAll('[data-slot=stat-pill][data-kind=gems]')].find((el) => el.getBoundingClientRect().width > 0);
     stopFlight.current();
-    if (!from || !to) return;
-    stopFlight.current = flyTo(from, to, { reduce });
+    if (!from || !to) { holdGems(0); return; }
+    stopFlight.current = flyTo(from, to, { reduce, onLand: () => holdGems(0) });
     if (!reduce) sound.gems();
   };
   const allDone = quests.every((q) => q.claimed);

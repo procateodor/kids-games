@@ -12,6 +12,8 @@ export interface FlyOptions {
   size?: number;
   /** Motion is off: nothing flies (the counter already shows its number). */
   reduce?: boolean;
+  /** The first copy has landed, or none flew: a counter that waited for them takes its number now, and answers in its own way instead of the small bump. */
+  onLand?: () => void;
 }
 
 /** Where on its way from the chest to the counter each keyframe stands: slow out, quick in the middle, soft in. */
@@ -20,12 +22,12 @@ const STEPS = [0, 0.1, 0.32, 0.62, 0.88, 1];
 const inView = (r: DOMRect) => r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
 
 /** Fly copies of `to`'s first picture from `from` to `to`. Returns a function that stops it and takes the copies away. */
-export function flyTo(from: Element, to: Element, { count = 5, size = 28, reduce = false }: FlyOptions = {}): () => void {
+export function flyTo(from: Element, to: Element, { count = 5, size = 28, reduce = false, onLand }: FlyOptions = {}): () => void {
   const a = from.getBoundingClientRect();
   const art = to.querySelector('svg');
   // (the sign itself, not the middle of the counter: that is where they are seen to go)
   const b = (art ?? to).getBoundingClientRect();
-  if (reduce || !art || !inView(a) || !inView(b) || typeof Element.prototype.animate !== 'function') return () => {};
+  if (reduce || !art || !inView(a) || !inView(b) || typeof Element.prototype.animate !== 'function') { onLand?.(); return () => {}; }
   const start = { x: a.left + a.width / 2, y: a.top + a.height / 2 };
   const end = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
   const layer = document.createElement('div');
@@ -61,7 +63,7 @@ export function flyTo(from: Element, to: Element, { count = 5, size = 28, reduce
         landed = true;
         // the counter takes it: a small bump of its sign
         const icon = art.parentElement ?? art;
-        icon.animate([{ scale: 1 }, { scale: 1.25 }, { scale: 0.95 }, { scale: 1 }], { duration: 360, easing: 'ease-out' });
+        if (onLand) onLand(); else icon.animate([{ scale: 1 }, { scale: 1.25 }, { scale: 0.95 }, { scale: 1 }], { duration: 360, easing: 'ease-out' });
       }
       if (!layer.childElementCount) layer.remove();
     };
