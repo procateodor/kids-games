@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, Play } from 'lucide-react';
-import { Button, Character, ChestArt, Confetti, TrophyIcon, cn, type CharacterId, type Pose } from '@poiana/ui';
+import { Button, Character, ChestArt, Confetti, cn, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
 import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
@@ -15,7 +15,7 @@ import { AnimalFace } from './AnimalFace';
 import { Buddy } from './Buddy';
 import { greeting, guestOf, type Guest } from './greetings';
 import { growthOf, skyAt, type Growth, type ThingId } from './growth';
-import { forgetPassed, lastPassed, lastWonThere } from './passed';
+import { forgetPassed, lastPassed } from './passed';
 import { ownPace, type HubEntry } from './progress';
 import { QUEST_ICON } from './QuestIcons';
 import { Scene, Thing, askForMeadow } from './Scene';
@@ -84,7 +84,6 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const goal = selectDailyGoal(data, now);
   // told once, on the first page after the run that did it
   const [passed] = useState(lastPassed);
-  const [won] = useState(lastWonThere);
   useEffect(() => forgetPassed, []);
   // the meadow grows by the stars alone; what has come since the hub last showed it is told on this visit to the page
   // (a child who had played before there was a meadow finds it grown, with nothing to announce)
@@ -120,12 +119,6 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
             <p data-passed="" className="mt-1 flex items-center gap-2 text-small font-extrabold text-success-text">
               <AnimalFace animal={passed.animal} className="size-7 shrink-0" />
               {GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}
-            </p>
-          )}
-          {won.length > 0 && (
-            <p data-won-there="" className="mt-1 flex items-center gap-2 text-small font-extrabold text-success-text">
-              <TrophyIcon aria-hidden className="size-7 shrink-0" />
-              {`${GAMES_STRINGS[locale].rewards.achievement}: ${won.map((id) => gamificationStrings[locale].achievement[id].name).join(', ')}`}
             </p>
           )}
         </div>

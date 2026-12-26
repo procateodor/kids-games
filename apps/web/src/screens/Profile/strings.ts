@@ -54,7 +54,7 @@ const ro: ProfileStrings = {
   toSee: (n) => (n === 1 ? 'un lucru nou' : roCount(n, 'lucru nou', 'lucruri noi')),
   stances: { idle: 'Stă liniștit', wave: 'Face cu mâna', cheer: 'Sare de bucurie', celebrate: 'Face o piruetă', think: 'Se gândește', point: 'Arată ceva', sleep: 'Doarme' },
   name: { noun: 'Cine', word: 'Cum', before: 'Numele dinainte', after: 'Alt nume', listen: 'Ascultă numele' },
-  card: { title: 'Cartonașul meu', stars: (n) => roCount(n, 'stea', 'stele'), best: 'Cele mai frumoase trofee', empty: 'Joacă un nivel și aici vin stelele tale!', next: 'Urmează' },
+  card: { title: 'Cartonașul meu', stars: (n) => roCount(n, 'stea', 'stele'), best: 'Medaliile de pe cartonaș', empty: 'Joacă un nivel și aici vin stelele tale!', next: 'Urmează' },
 };
 
 const en: ProfileStrings = {
@@ -79,7 +79,7 @@ const en: ProfileStrings = {
   toSee: (n) => enCount(n, 'new thing', 'new things'),
   stances: { idle: 'Stands still', wave: 'Waves', cheer: 'Jumps for joy', celebrate: 'Does a twirl', think: 'Thinks', point: 'Points', sleep: 'Sleeps' },
   name: { noun: 'Who', word: 'What', before: 'The name before', after: 'Another name', listen: 'Hear the name' },
-  card: { title: 'My card', stars: (n) => enCount(n, 'star', 'stars'), best: 'Best trophies', empty: 'Play a level and your stars land here!', next: 'Up next' },
+  card: { title: 'My card', stars: (n) => enCount(n, 'star', 'stars'), best: 'The medals on the card', empty: 'Play a level and your stars land here!', next: 'Up next' },
 };
 
 export const PROFILE_STRINGS: Record<Locale, ProfileStrings> = { ro, en };

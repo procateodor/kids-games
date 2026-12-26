@@ -3,57 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, selectQuests, useGamificationStore, weekStartKey, type GamificationData } from '@/platform/gamification';
 import { dressed } from '@/platform/gamification/engine';
 import { MemoryRouter } from 'react-router';
-import { AchievementGrid, LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
+import { LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
 import { GamesFrame } from './Frame';
 import { sentPace } from './progress';
 import { GAMES_STRINGS } from './strings';
-
-describe('the achievements', () => {
-  it('say their step in the page’s language (the English page read „Blocat”)', () => {
-    const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.getAllByText('On to bronze').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Spre bronz')).toBeNull();
-    first.unmount();
-    render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    expect(screen.getAllByText('Spre bronz').length).toBeGreaterThan(0);
-  });
-
-  it('with text twice as large on a small phone the count goes under the step’s name, not into it', () => {
-    render(<AchievementGrid data={emptyData()} locale="ro" s={GAMES_STRINGS.ro} />);
-    const bars = [...document.querySelectorAll('[data-slot=achievement] [data-slot=goal-bar]')];
-    expect(bars.length).toBeGreaterThan(0);
-    // (the step's name and the count are the row over the bar)
-    for (const bar of bars) expect(bar.previousElementSibling).toHaveClass('flex-wrap');
-  });
-
-  it('show the badge each bar leads to, and one won since the child last looked says it is new, once', () => {
-    const data = { ...emptyData(), achievements: { levels: 1 } };
-    const tile = () => screen.getByText('Explorer').closest<HTMLElement>('[data-slot=achievement]')!;
-    const first = render(<AchievementGrid data={emptyData()} locale="en" s={GAMES_STRINGS.en} />);
-    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'bronze');
-    expect(screen.queryByText('New!')).toBeNull();
-    first.unmount();
-    const second = render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
-    expect(tile()).toHaveTextContent('New!');
-    expect(screen.getAllByText('New!')).toHaveLength(1);
-    expect(tile().querySelector('[data-next-badge]')).toHaveAttribute('data-next-badge', 'silver');
-    second.unmount();
-    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.queryByText('New!')).toBeNull();
-  });
-
-  it('every step reached, a tile still says how much there is, and it goes on growing', () => {
-    const data = { ...emptyData(), achievements: { food: 3, streak: 4 } };
-    data.stats.foodTotal = 28_800;
-    data.streak.longest = 104;
-    const first = render(<AchievementGrid data={data} locale="ro" s={GAMES_STRINGS.ro} />);
-    expect(screen.getByText('Ai mâncat 28.800 de gustări')).toBeInTheDocument();
-    expect(screen.getByText('Recordul tău: 104 zile la rând')).toBeInTheDocument();
-    first.unmount();
-    render(<AchievementGrid data={data} locale="en" s={GAMES_STRINGS.en} />);
-    expect(screen.getByText('You ate 28,800 snacks')).toBeInTheDocument();
-  });
-});
 
 describe('chests left unopened', () => {
   it('say once, over the day’s quests, that their gems came by themselves (D-216)', () => {

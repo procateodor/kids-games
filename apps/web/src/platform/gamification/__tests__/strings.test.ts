@@ -36,3 +36,9 @@ describe('gamification strings', () => {
     expect(new Set(Object.values(en.rival)).size).toBe(RIVALS.length);
   });
 });
+
+it('what a feat asks for has its thousands apart, as its count has (D-268)', () => {
+  expect(gamificationStrings.ro.achievement.food.goal(20_000)).toBe('Mănâncă 20.000 de gustări');
+  expect(gamificationStrings.en.achievement.food.goal(20_000)).toBe('Eat 20,000 snacks');
+  expect(gamificationStrings.ro.achievement.food.goal(300)).toBe('Mănâncă 300 de gustări');
+});

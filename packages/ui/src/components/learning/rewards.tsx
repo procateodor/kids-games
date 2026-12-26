@@ -2,6 +2,7 @@ import * as React from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotionConfig, useTransform } from 'motion/react';
 import { Check, Lock } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { wholeCount } from '../../lib/numbers';
 import { Button } from '../button';
 import { BadgeArt, ChestArt, type BadgeTier, type ChestState } from './art';
 import { INSTANT, SPRING_POP } from './tones';
@@ -174,7 +175,7 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
   // not while it still has ground to cover: rounded to the nearest, „20/20” showed with the fill at two thirds)
   const target = React.useRef(v);
   target.current = v;
-  const rounded = useTransform(count, (n) => (n <= target.current ? Math.floor(n + 1e-6) : Math.ceil(n - 1e-6)));
+  const rounded = useTransform(count, (n) => wholeCount(n <= target.current ? Math.floor(n + 1e-6) : Math.ceil(n - 1e-6)));
   React.useEffect(() => {
     if (reduce) { count.set(v); return; }
     const c = animate(count, v, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
@@ -190,12 +191,12 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
     if (full) setSweeps((n) => n + 1);
   }
   // (one box: the count sits in a grid cell, where loose text would make cells of its own)
-  const shown = <span><motion.span>{rounded}</motion.span>/{max}</span>;
+  const shown = <span><motion.span>{rounded}</motion.span>/{wholeCount(max)}</span>;
   return (
     <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-0.5', className)}>
       {/* the track is a container, so the count inside the fill can be as wide as the track whatever the fill's own width;
           `isolate` keeps the rounded clip on the sliding fill in WebKit */}
-      <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${v} / ${max}`} aria-label={label}
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={v} aria-valuetext={`${wholeCount(v)} / ${wholeCount(max)}`} aria-label={label}
         className={cn('relative isolate min-w-0 flex-1 overflow-hidden rounded-l-full bg-track [container-type:inline-size]', md ? 'h-5' : 'h-3')}>
         {md && <span aria-hidden className="absolute inset-0 grid place-items-center text-caption font-black tabular-nums text-heading">{shown}</span>}
         {/* The fill glides (D-180): it is as wide as the track and slid to the left by what is still to do, so a change
