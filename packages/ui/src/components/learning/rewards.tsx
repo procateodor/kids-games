@@ -116,16 +116,16 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
             </span>
           } />
           {status === 'in-progress' && action}
+          {status === 'claimed' && (
+            <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
+              <Check aria-hidden /> {claimedLabel}
+            </p>
+          )}
         </div>
       </div>
       {status === 'ready' && onClaim && (
         // the key comes up as the quest is done (D-180): the bar's light crosses it and the key rises under it
         <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
-      )}
-      {status === 'claimed' && (
-        <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
-          <Check aria-hidden /> {claimedLabel}
-        </p>
       )}
     </div>
   );
@@ -171,7 +171,7 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
   // paint and with motion off
   const count = useMotionValue(v);
   // (the fill's own 500 ms and curve, `GLIDE`; rounded down going up, so the last number comes as the fill arrives,
-  // not while it still has ground to cover: rounded to the nearest, „20 / 20” showed with the fill at two thirds)
+  // not while it still has ground to cover: rounded to the nearest, „20/20” showed with the fill at two thirds)
   const target = React.useRef(v);
   target.current = v;
   const rounded = useTransform(count, (n) => (n <= target.current ? Math.floor(n + 1e-6) : Math.ceil(n - 1e-6)));
@@ -190,7 +190,7 @@ export function GoalBar({ value, max, label, tone = 'gold', end, size = 'md', cl
     if (full) setSweeps((n) => n + 1);
   }
   // (one box: the count sits in a grid cell, where loose text would make cells of its own)
-  const shown = <span><motion.span>{rounded}</motion.span> / {max}</span>;
+  const shown = <span><motion.span>{rounded}</motion.span>/{max}</span>;
   return (
     <div data-slot="goal-bar" className={cn('flex min-w-0 items-center gap-0.5', className)}>
       {/* the track is a container, so the count inside the fill can be as wide as the track whatever the fill's own width;
@@ -286,7 +286,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
           <div className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1.5">
             <div aria-hidden className={cn('flex flex-wrap items-baseline justify-between gap-x-3', next && 'pr-8')}>
               <span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{status}</span>
-              <span className="text-small font-extrabold tabular-nums text-muted-foreground">{progress.value} / {progress.max}</span>
+              <span className="text-small font-extrabold tabular-nums text-muted-foreground">{progress.value}/{progress.max}</span>
             </div>
             <GoalBar size="sm" value={progress.value} max={progress.max} label={status} className={next ? undefined : '[&>div]:rounded-full'}
               end={next && <BadgeArt data-next-badge={next} tier={next} size={32} icon={icon} className="relative -my-2.5 -ml-1" />} />

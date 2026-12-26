@@ -67,7 +67,8 @@ function Faces({ to }: { to: string | null }) {
   return (
     <Frame middle back={!to}>
       <Title className="text-center text-[length:min(2.25rem,13vw)]">{t.title}</Title>
-      <ul onClickCapture={asked ? dropStray : undefined} className="flex max-w-2xl flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2">
+      <ul onClickCapture={asked ? dropStray : undefined} className={cn('flex flex-wrap justify-center gap-3 sm:gap-5 short:max-w-none short:gap-2', kids.length === 4 ? 'max-w-md lg:max-w-3xl' : 'max-w-2xl')}>
+        {/* (four: in a row, or two and two; three and one alone under them looked like a mistake) */}
         {kids.map((k) => {
           const now = k.id === marked;
           const name = nameOf(k, kids, locale);
@@ -78,10 +79,10 @@ function Faces({ to }: { to: string | null }) {
                 className={cn('relative grid h-full content-start grid-cols-[minmax(0,1fr)] justify-items-center gap-1 rounded-3xl border-4 border-b-8 px-2 pt-3 pb-2 transition-[background-color,border-color,opacity,translate] duration-150 active:translate-y-1 active:border-b-4 active:mb-1 max-[19rem]:w-28 short:w-20 short:min-[50rem]:w-28 short:px-0.5 short:border-2 short:border-b-4 short:pt-1.5 sm:w-44',
                   // (two are all there is on the page: as large as a phone lets them be)
                   kids.length === 2 ? 'w-[min(10.5rem,40vw)] sm:w-52' : 'w-34',
-                  now ? 'border-green-500 bg-success-soft' : 'border-border-strong bg-card hover:bg-muted', picked !== null && picked !== k.id && 'opacity-50')}>
+                  now ? 'border-blue-500 bg-info-soft' : 'border-border-strong bg-card hover:bg-muted', picked !== null && picked !== k.id && 'opacity-50')}>
                 <KidFace kid={k} size={136} chosen={picked === k.id} still={still} className="h-auto w-full" />
                 <span className={cn('max-w-full font-black text-heading wrap-anywhere short:text-small', name === NAMES[k.face] ? 'text-h3' : 'text-body leading-tight')}>{name}</span>
-                {now && <span aria-hidden className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full border-4 border-background bg-green-600 text-white short:size-7 [&_svg]:size-5"><Check strokeWidth={4} /></span>}
+                {now && <span aria-hidden className="absolute -top-3 -right-3 grid size-9 place-items-center rounded-full border-4 border-background bg-blue-500 text-white short:size-7 [&_svg]:size-5"><Check strokeWidth={4} /></span>}
               </button>
             </li>
           );

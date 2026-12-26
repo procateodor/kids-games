@@ -365,7 +365,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
           ))}
         </ul>
         {/* (what the key looks like; the card itself is pressed, and the key sinks with it) */}
-        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}>{cta}<Play aria-hidden className="fill-current" /></Link></Button>
+        {next ? <Button asChild className={cn(KEY_WIDTH, 'z-2')}><Link to={next} aria-label={`${cta} ${title}`} data-pad-start="" onClick={onOpen}><Play aria-hidden />{cta}</Link></Button>
           : <span aria-hidden className={cn(buttonVariants(), KEY_WIDTH, 'group-has-[[data-pad-start]:active]/card:translate-y-(--depth) group-has-[[data-pad-start]:active]/card:shadow-none')}>{cta}<ArrowRight /></span>}
       </div>
     </article>
@@ -376,7 +376,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
 function SoonCard({ locale }: { locale: Locale }) {
   const s = GAMES_STRINGS[locale];
   return (
-    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-3xl border-2 border-dashed border-border-strong p-4 sm:p-5">
+    <article className="flex items-center gap-4 max-[19rem]:flex-col rounded-2xl border-2 border-dashed border-border-strong p-4 sm:px-5">
       <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-muted [&_svg]:size-7"><SparkleIcon /></span>
       <div className="grid gap-0.5">
         <h2 className="text-h3 font-black text-heading">{s.hub.soonTitle}</h2>
