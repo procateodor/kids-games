@@ -265,10 +265,10 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
           if (e.beds > 1) shout(t.many(e.beds), 'gold');
           words.push(t.announce.picked(e.beds, e.points));
           break;
-        case 'dew': sound.dew(); words.push(t.dew); break;
-        case 'dewPicked': sound.can(); shout(t.canCall, 'info'); words.push(t.canSaid); break;
+        case 'dew': sound.dew(still ? 0 : 0.4); words.push(t.dew); break;
+        case 'dewPicked': sound.can(still ? 0 : 0.32); shout(t.canCall, 'info'); words.push(t.canSaid); break;
         case 'water': sound.water(); setCheers((n) => n + 1); words.push(t.watered(e.cells.length)); break;
-        case 'sweep': sound.sweep(); shout(t.sweep, 'super'); words.push(t.sweep); break;
+        case 'sweep': sound.sweep(still ? 0 : 0.26); shout(t.sweep, 'super'); words.push(t.sweep); break;
         case 'deal': sound.deal(events.some((q) => q.type === 'pick') ? 0.45 : 0.12); words.push(t.announce.dealt(trayNames(s))); break;
         case 'rescue': {
           // a boost came to help as nothing fitted (D-174)

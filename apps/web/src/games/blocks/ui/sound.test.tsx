@@ -11,16 +11,16 @@ vi.mock('../engine/game', async (real) => ({ ...(await real<object>()), place: (
 
 type Any = Record<string, (...a: unknown[]) => void>;
 const own = BlocksSound.prototype as unknown as Any, shared = GameSound.prototype as unknown as Any;
-const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue)$/.test(n));
+const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue|setStill)$/.test(n));
 
 /** Every event, and the cue it asks for. */
 const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'plant', slot: 0, shape: 0, x: 0, y: 0, points: 1 }], ['plant', expect.any(Number)]],
   [[{ type: 'pick', rows: 1, cols: 1, beds: 2, cells: [], points: 9, chain: 1, weeds: 0 }], ['pick', 2, 1]],
-  [[{ type: 'dew', x: 0, y: 0 }], ['dew']],
-  [[{ type: 'dewPicked', x: 0, y: 0 }], ['can']],
+  [[{ type: 'dew', x: 0, y: 0 }], ['dew', 0.4]],
+  [[{ type: 'dewPicked', x: 0, y: 0 }], ['can', 0.32]],
   [[{ type: 'water', x: 0, y: 0, cells: [], points: 0, weeds: 0 }], ['water']],
-  [[{ type: 'sweep', points: 50 }], ['sweep']],
+  [[{ type: 'sweep', points: 50 }], ['sweep', 0.26]],
   [[{ type: 'deal' }], ['deal', 0.12]],
   [[{ type: 'rescue', kind: 'clearing', row: 0, cells: [], weeds: 0 }], ['rescue']],
   [[{ type: 'chainEnd' }]],

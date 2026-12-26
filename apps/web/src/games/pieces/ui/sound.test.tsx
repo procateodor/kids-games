@@ -11,14 +11,14 @@ vi.mock('../engine/game', async (real) => ({ ...(await real<object>()), tick: ()
 
 type Any = Record<string, (...a: unknown[]) => void>;
 const own = PiecesSound.prototype as unknown as Any, shared = GameSound.prototype as unknown as Any;
-const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue)$/.test(n));
+const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue|setStill)$/.test(n));
 
 /** Every event, and the cue it asks for. */
 const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'deal', round: 0, guide: false }], ['dealt']],
   [[{ type: 'take', piece: 0 }], ['take']],
   [[{ type: 'turn', piece: 0 }], ['turned']],
-  [[{ type: 'right', piece: 0, slot: 0, first: true, points: 1, left: 1 }], ['snap', expect.any(Number), 0.26]],
+  [[{ type: 'right', piece: 0, slot: 0, first: true, points: 1, left: 1 }], ['snap', expect.any(Number), 0.1]],
   [[{ type: 'wrong', piece: 0, slot: 0, slip: 'shape', glow: false, hand: false }], ['back', 0.5]],
   [[{ type: 'back', piece: 0 }], ['back', 0]],
   [[{ type: 'nope' }], ['nope']],

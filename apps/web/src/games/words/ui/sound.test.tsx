@@ -12,7 +12,7 @@ vi.mock('../engine/game', async (real) => ({ ...(await real<object>()), tick: ()
 
 type Any = Record<string, (...a: unknown[]) => void>;
 const own = WordsSound.prototype as unknown as Any, shared = GameSound.prototype as unknown as Any;
-const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue)$/.test(n));
+const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue|setStill)$/.test(n));
 
 /** Every event, and the cue it asks for. */
 const ROWS: [events: object[], ...heard: unknown[][]][] = [
@@ -22,7 +22,8 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'found', word: 'arc', ids: [], slot: 0, points: 3, gold: false }], ['found', 3]],
   [[{ type: 'land', cell: 0, n: 1, last: false }], ['land', 1]],
   [[{ type: 'whole', slot: 0, word: 'arc', free: false }], ['whole']],
-  [[{ type: 'jar', word: 'arc', ids: [], points: 3 }], ['jar', 3]],
+  [[{ type: 'jar', word: 'arc', ids: [], points: 3 }], ['jar', 3, 0.5]],
+  [[{ type: 'tell', slot: 0, first: '' }], ['point']],
   [[{ type: 'nearer', by: 1 }], ['nearer']],
   [[{ type: 'feast' }], ['feast']],
   [[{ type: 'again', word: 'arc', ids: [], slot: 0 }], ['again']],
@@ -71,6 +72,6 @@ test('every cue is written with the band’s own things, none of them a bare ton
   };
   const tune = (name: string, _: unknown, o?: Record<string, unknown>) => play(name, o);
   Object.assign(sound, { tone, play, tune, cue: (_: string, write: (b: object) => void, o?: Record<string, unknown>) => { play('knock', o); write({ play, tune }); } });
-  for (const n of cues(own)) sound[n]!(...(({ letter: [3], back: [2], found: [4], land: [2], pop: [3], hit: [8, 1e6], jar: [7], whole: [0.4] } as Record<string, unknown[]>)[n] ?? []));
+  for (const n of cues(own)) sound[n]!(...(({ letter: [3], back: [2], found: [4], land: [2], pop: [3], hit: [8, 1e6], jar: [7, 0.5, true], whole: [0.4] } as Record<string, unknown[]>)[n] ?? []));
   expect(tone).not.toHaveBeenCalled();
 });

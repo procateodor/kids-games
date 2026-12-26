@@ -31,7 +31,7 @@ export class SnapSound extends GameSound {
       if (big) b.play('thud', { pitch: 1.4, strong: 0.7, delay: 0.01 });
       if (big || !clean) this.strike(b, kind, 'snap', big ? 0.85 : 1.25, 0.4, 0.13);
       if (clean) b.play('kalimba', { combo: streak, delay: 0.07, strong: 0.5, gain: 0.55 });
-    }, { strong: -0.05 });
+    }, { strong: big ? 0.1 : -0.05 });
   }
   /** What follows it, when the picture shows it (so a pause stops it too): a piece comes to rest, a friend takes a bite. */
   rest(kind: ThingKind) { this.cue('touch', (b) => { b.play('knock', { pitch: FOOD.has(kind) ? 1.5 : 1.1, strong: 0.25, long: 0.07 }); if (ICY.has(kind)) b.play('clink', { pitch: 0.8, strong: 0.2, long: 0.08 }); else b.play(FOOD.has(kind) ? 'knock' : 'clack', { delay: 0.06, pitch: FOOD.has(kind) ? 1.75 : 1.2, strong: 0.2, gain: 0.5, long: 0.04 }); }, { strong: 0.4 }); }

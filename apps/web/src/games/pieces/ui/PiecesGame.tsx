@@ -92,8 +92,8 @@ function pieceAt(s: GameState): number {
   return at !== undefined ? Number(at) : s.held;
 }
 
-/** How long after its release a piece is home (seconds; ui/Board.tsx draws it): in its outline, or back in the tray; from the finger, or after a tap. */
-const SEATS_S = { drag: 0.19, tap: 0.26 }, BACK_S = { drag: 0.3, tap: 0.5 };
+/** How long after its release a piece is home (seconds; ui/Board.tsx draws it): in its outline, between its touch and its deepest press (51 and 93 ms from the finger, 72 and 132 after a tap: the easing is over the whole way), or back in the tray. */
+const SEATS_S = { drag: 0.07, tap: 0.1 }, BACK_S = { drag: 0.3, tap: 0.5 };
 
 /**
  * Bits and Pieces („Bucățele”, D-203): the kit's session (kit/session.ts) run on this game's engine, words and

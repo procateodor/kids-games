@@ -9,7 +9,7 @@ export class QuizSound extends GameSound {
   /** A right answer: its note, and the one two steps over it. */
   right(streak: number) { this.cue('gain', (b) => { b.play('step', { pitch: 1.2, strong: 0.6, gain: 6 }); b.play('kalimba', { combo: streak, delay: 0.014, strong: 0.55, long: 0.2 }); b.play('kalimba', { combo: streak + 2, delay: 0.095, strong: 0.5, gain: 0.8, long: 0.2 }); }, { strong: Math.min(1, 0.7 + 0.05 * streak) }); }
   /** Almost: „mm-hm”, kind. */
-  almost() { this.cue('soft', (b) => { b.play('pof', { pitch: 0.9, strong: 0.2, gain: 0.7 }); b.tune('harp', [-1, -2], { every: 0.11, strong: 0.15, long: 0.1 }); }, { strong: 0.4 }); }
+  almost() { this.cue('soft', (b) => { b.play('pof', { pitch: 0.9, strong: 0.2, gain: 0.7 }); b.tune('harp', [-1, -2], { every: 0.1, strong: 0.15, long: 0.08 }); }, { strong: 0.4 }); }
   /** The row of right answers lifts the multiplier: two small bells, after its note. */
   streak() { this.cue('event', (b) => { b.play('shaker', { pitch: 0.7, strong: 0.3, gain: 0.7 }); b.tune('bell', [7, 8], { delay: 0.014, every: 0.09, strong: 0.25 }); }, { strong: 0.2, delay: 0.24 }); }
   /** A help is taken: two cards slid over the table. */

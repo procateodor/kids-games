@@ -107,6 +107,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const auto = useRef(autopilot);
   auto.current = autopilot;
   const { sound, muted, toggleSound } = useGameSound((volume) => new PairsSound(volume));
+  useEffect(() => { sound.setStill(still); }, [sound, still]);
   const keysRef = useRef(keys);
   keysRef.current = keys;
   const cursorRef = useRef(cursor);

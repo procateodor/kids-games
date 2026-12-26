@@ -18,7 +18,7 @@ export class CareSound extends GameSound {
     this.cue('touch', (b) => {
       if (tool === 'sponge') { b.play('gravel', { hz: 800, long: 0.05, gain: 2 }); b.play('pop', { pitch: 0.8, delay: 0.014, strong: 0.1, gain: 0.8, long: 0.05 }); b.play('drop', { pitch: 0.75, delay: 0.045, strong: 0.2, gain: 0.8, long: 0.06 }); }
       else if (tool === 'shower') { b.play('step', { pitch: 1.1, strong: 0.4 }); b.play('pot', { pitch: 1.6, delay: 0.012, strong: 0.3, long: 0.07 }); }
-      else if (tool === 'towel') { b.play('whoosh', { hz: 480, to: 1.5, long: 0.1 }); b.play('pof', { pitch: 0.8, delay: 0.05, strong: 0.1, gain: 0.6, long: 0.06 }); }
+      else if (tool === 'towel') { b.play('cloth', { hz: 1000, to: 1.6, long: 0.12 }); b.play('pof', { pitch: 1.5, delay: 0.07, strong: 0.1, gain: 0.3, long: 0.04 }); }
       else b.play('knock', { pitch: 1.5, strong: 0.35, long: 0.06 });
     });
   }
@@ -36,7 +36,7 @@ export class CareSound extends GameSound {
   /** A spot a stage further: it foams, or the water has it; and a note up with the row. */
   stage(combo: number, wet = false) {
     this.cue('gain', (b) => {
-      b.play('step', { pitch: wet ? 1.2 : 0.9, strong: 0.5, gain: 2 });
+      b.play('step', { pitch: 1.3, strong: 0.5, gain: 4 });
       if (wet) b.play('drop', { delay: 0.014, strong: 0.4, gain: 0.8, long: 0.09 }); else b.play('pop', { pitch: 0.95, delay: 0.014, strong: 0.2, gain: 0.7, long: 0.05 });
       b.play('kalimba', { combo, delay: 0.025, strong: 0.35, gain: 0.8, long: 0.16 });
     }, { strong: 0.3 });
@@ -51,13 +51,13 @@ export class CareSound extends GameSound {
     }, { strong: 0.7 });
   }
   /** The wrong tool or the wrong treat: the friend's own „mm-mm”, soft. */
-  nope(who: Who = 'tup') { const step = Math.min(0, VOICE[who]); this.cue('soft', (b) => b.tune('pipe', [step, Math.max(-2, step - 1)], { every: 0.14, strong: 0.3, long: 0.1 })); }
+  nope(who: Who = 'tup') { const step = Math.max(-1, Math.min(0, VOICE[who])), slow = who === 'martinel' ? 1.12 : 1; this.cue('soft', (b) => { b.play('pof', { pitch: 1.2, strong: 0.2, gain: 0.6, long: 0.05 }); b.tune('pipe', [step, step - 1], { delay: 0.014, every: 0.13 * slow, strong: 0.3, long: 0.08 * slow }); }); }
   /** The tool landed on a spot that is not its own: a small „over here”. */
   here() { this.play('hint', { as: 'soft', strong: 0.5 }); }
   /** Hidden spots show: the foam slides away, and one bubble. */
   reveal() { this.cue('soft', (b) => { b.play('whoosh', { hz: 700, to: 0.6, long: 0.16 }); b.play('cloth', { hz: 600, to: 0.6, long: 0.14, gain: 0.3 }); b.play('pop', { pitch: 1.2, delay: 0.13, strong: 0.3, gain: 0.5 }); }, { strong: 0.7 }); }
   /** The friend asks for a treat: „hm-hm?” */
-  ask(who: Who = 'tup') { this.tune('pipe', [VOICE[who], VOICE[who] + 2], { as: 'event', strong: 0.2, every: 0.17, long: 0.14 }); }
+  ask(who: Who = 'tup') { this.cue('event', (b) => { b.play('whoosh', { hz: 700, to: 1.3, long: 0.08, gain: 0.8 }); b.tune('pipe', [VOICE[who], VOICE[who] + 2], { delay: 0.014, strong: 0.2, every: 0.17, long: 0.14 }); }, { strong: 0.2 }); }
   /** A treat eaten, once it has reached the mouth: three bites, juicy for a berry, hard for an acorn. */
   munch(food: Food = 'carrot', delay = 0) {
     const pitch = { carrot: 1, apple: 0.8, berry: 0.6, acorn: 0.9 }[food];
@@ -93,10 +93,10 @@ export class CareSound extends GameSound {
   /** A soap bubble popped; a golden one rings. */
   pop(gem: boolean) {
     if (gem) this.cue('event', (b) => { b.play('pop', { pitch: 1.5, strong: 0.5 }); b.play('golden', { delay: 0.03 }); }, { strong: 0.3 });
-    else this.play('pop', { as: 'touch', pitch: 1.5, strong: 0.6 });
+    else this.play('pop', { as: 'touch', pitch: 1.35 + 0.3 * Math.random(), strong: 0.6 });
   }
   /** The sun has set: a breath of the evening, and three strings, wide apart and unhurried. */
-  sunset() { this.cue('event', (b) => { b.play('whoosh', { hz: 420, to: 1.2, long: 0.45, gain: 0.25 }); b.play('step', { strong: 0.2, gain: 0.8 }); b.tune('harp', [3, 0, -2], { delay: 0.014, every: 0.2, strong: 0.35 }); }, { strong: 0.1 }); }
+  sunset() { this.cue('event', (b) => { b.play('whoosh', { hz: 420, to: 1.2, long: 0.45, gain: 0.25 }); b.play('step', { strong: 0.2, gain: 0.8 }); b.tune('harp', [3, 0, -2], { delay: 0.014, every: 0.2, strong: 0.15 }); }, { strong: 0.1 }); }
   /** A bath is won: the shared tune, softer than anywhere else. */
   override win() { this.play('win', { gain: 0.65 }); }
 }

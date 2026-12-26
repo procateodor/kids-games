@@ -16,7 +16,7 @@ const SPECIAL: Record<Role, (b: Score) => void> = {
   guard: (b) => { b.play('drum', { delay: 0.17, strong: 0.6 }); b.play('knock', { delay: 0.18, pitch: 0.7, strong: 0.6 }); },
   cheer: (b) => { b.play('bounce', { delay: 0.17, pitch: 1.2, strong: 0.6 }); b.play('clap', { delay: 0.3, strong: 0.5, gain: 0.8 }); },
   toss: (b) => { b.play('whoosh', { hz: 380, to: 1.6, delay: 0.16, long: 0.2, gain: 1.6 }); b.play('pof', { delay: 0.2, pitch: 1, strong: 0.5 }); b.play('whoosh', { hz: 420, to: 0.7, delay: 0.3, long: 0.16 }); b.play('pof', { delay: 0.4, pitch: 1.2, strong: 0.5 }); },
-  help: (b) => b.tune('marimba', [[-5, 0], [-3, 2, 5]], { delay: 0.18, every: 0.14, strong: 0.6 }),
+  help: (b) => b.tune('marimba', [[-2, 2], [0, 3, 5]], { delay: 0.18, every: 0.14, strong: 0.6 }),
   trick: (b) => { b.play('pop', { delay: 0.17, pitch: 0.9, strong: 0.6 }); b.play('knock', { delay: 0.25, pitch: 1.5, strong: 0.4, gain: 0.8 }); },
 };
 
@@ -60,7 +60,7 @@ export class HeroesSound extends GameSound {
   tell() { this.cue('call', (b) => { b.play('whoosh', { hz: 480, to: 1.4, long: 0.3, gain: 1.5 }); b.play('step', { pitch: 0.8, strong: 0.5, gain: 3 }); for (const delay of [0, 0.17]) { b.play('drum', { pitch: 1.4, delay, strong: 0.4, gain: 0.5 }); b.play('pipe', { step: -1, delay, long: 0.1, strong: 0.5 }); } }, { strong: 0.5 }); }
   /** A moment well caught: a clap, and up the bars. A special into nothing: one pat. */
   caught() { this.cue('event', (b) => { b.play('clap', { strong: 0.7 }); b.tune('marimba', [3, 5, 7], { delay: 0.03, every: 0.08, strong: 0.6 }); }, { strong: 0.8 }); }
-  weak() { this.cue('soft', (b) => { b.play('step', { pitch: 0.8, strong: 0.5, gain: 4 }); b.play('drum', { pitch: 1.7, delay: 0.008, strong: 0.3, gain: 0.7, long: 0.08 }); b.play('knock', { pitch: 1.3, delay: 0.004, strong: 0.2, gain: 0.9, long: 0.05 }); }, { strong: 0.6 }); }
+  weak() { this.cue('soft', (b) => { b.play('step', { pitch: 0.8, strong: 0.5, gain: 4 }); b.play('drum', { pitch: 2, delay: 0.008, strong: 0.3, gain: 0.5, long: 0.07 }); b.play('knock', { pitch: 1.3, delay: 0.004, strong: 0.2, gain: 0.9, long: 0.05 }); }, { strong: 0.6 }); }
   /** The big move is stopped: its breath let out, and all is calm. */
   hush() { this.cue('event', (b) => { b.play('whoosh', { hz: 760, to: 0.6, long: 0.28, gain: 1.5 }); b.tune('kalimba', [3, 2, 0], { delay: 0.12, every: 0.13, strong: 0.45 }); }, { strong: 0.3 }); }
   floor() { this.cleared(); }

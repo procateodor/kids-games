@@ -11,7 +11,7 @@ vi.mock('../engine/game', async (real) => ({ ...(await real<object>()), tick: ()
 
 type Any = Record<string, (...a: unknown[]) => void>;
 const own = StackSound.prototype as unknown as Any, shared = GameSound.prototype as unknown as Any;
-const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue)$/.test(n));
+const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(constructor|unlock|dispose|tone|tap|big|powers|sound|play|tune|cue|setStill)$/.test(n));
 
 const LAND = { type: 'land', floor: 4, x: 5, w: 3, cut: 0, perfect: false, streak: 0, points: 10, kind: 'plain', left: 2 };
 /** Every event, and the cue it asks for. */
