@@ -66,8 +66,13 @@ describe('a result does not take the presses meant for the game', () => {
     now += 300;
     render(lost(onRetry));
     const key = screen.getByRole('button', { name: t.retry });
-    now += 600;
+    // (a phone makes a click of the lifting, on what is under the finger by then: held for over a second it passed for one
+    // that no press had come before)
+    now += 900;
     fireEvent.pointerUp(document.body);
+    now += 30;
+    fireEvent.click(key);
+    expect(onRetry).not.toHaveBeenCalled();
     now += 150;
     tap(key);
     expect(onRetry).not.toHaveBeenCalled();

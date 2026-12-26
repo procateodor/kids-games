@@ -134,7 +134,7 @@ describe('a round played with the keyboard', () => {
     expect(outcome.foodEaten).toBeGreaterThanOrEqual(6);
     expect(outcome.stars).toBeGreaterThanOrEqual(2);
     expect([...said].some((w) => /^Mole at burrow [1-4]$/.test(w))).toBe(true);
-    expect(said.has('Goal reached! Keep tickling.')).toBe(true);
+    expect(said.has('Goal reached! Keep going!')).toBe(true);
     // the same burrow twice in a row is said in other words, so that it is read again
     expect([...said].some((w) => /^Again: Mole at burrow [1-4]$/.test(w))).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();

@@ -142,7 +142,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           {/* (beside a heart won, a phone on its side has no room for the mode: the bar over the board has it) */}
           {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (heart || hint || rival) && 'short:hidden')}>{subtitle}</p>}
           {heart && <p id={`${id}good`} className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
-          {!heart && hint && <p id={`${id}good`} data-heart-hint="" className="flex items-center justify-center gap-2 text-body text-muted-foreground short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{hint}</p>}
+          {!heart && hint && <p id={`${id}good`} data-heart-hint="" className="text-body text-balance text-muted-foreground short:text-small [&_svg]:mr-1.5 [&_svg]:inline [&_svg]:size-6"><HeartIcon aria-hidden />{hint}</p>}
           {rival && <p id={`${id}good`} data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
         </div>
         <dl id={`${id}stats`} className={STATS}>

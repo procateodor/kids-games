@@ -9,8 +9,8 @@ import { useCallback, useLayoutEffect, useRef, type MouseEvent } from 'react';
 
 /** Presses closer than this are one burst of tapping. */
 const BURST_MS = 450;
-/** A finger that steers holds, lets go and lands again sooner than this: still the same steering. */
-const LIFT_MS = 250;
+/** A finger or a key that steers holds, lets go and lands again sooner than this: still the same steering. */
+const LIFT_MS = 350;
 /**
  * A result takes no press that began in its first half second, whoever was playing (D-246). It waited so only for one
  * who had pressed in the second before it, and a child who steers by one tap in a while, or by holding, had not: the
@@ -22,8 +22,10 @@ const MOST_MS = 1500;
 
 /** A click this long after the last press came from no press the page has seen. */
 const UNSEEN_MS = 1000;
+/** A click this soon after a finger or a key came up is that press's own, however long it was held. */
+const OWN_MS = 150;
 
-export interface Presses { last: number; burst: number; repeat: boolean; /** When a finger was last lifted. */ up: number }
+export interface Presses { last: number; burst: number; repeat: boolean; /** When a finger or a key last came up. */ up: number }
 export const newPresses = (): Presses => ({ last: -Infinity, burst: -Infinity, repeat: false, up: -Infinity });
 
 /** A press at `now`: `burst` is when the tapping it belongs to began. A held key's repeats carry on the press they came from. */
@@ -38,7 +40,7 @@ export function isStray(p: Presses, shown: number, now: number, result = true): 
   // a key held down since before the panel
   if (p.repeat && p.burst < shown) return true;
   // (a click with no press before it is a controller's or a screen reader's: it began as it came)
-  const began = now - p.last > UNSEEN_MS ? now : p.last;
+  const began = now - p.last > UNSEEN_MS && now - p.up > OWN_MS ? now : p.last;
   if (result && began - shown < SETTLE_MS) return true;
   return now - shown < MOST_MS && p.burst < shown && p.last > shown && now - p.last < BURST_MS;
 }
@@ -46,7 +48,7 @@ export function isStray(p: Presses, shown: number, now: number, result = true): 
 const presses = newPresses();
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', () => press(presses, performance.now()), { capture: true, passive: true });
-  for (const t of ['pointerup', 'pointercancel'] as const) window.addEventListener(t, () => { presses.up = performance.now(); }, { capture: true, passive: true });
+  for (const t of ['pointerup', 'pointercancel', 'keyup'] as const) window.addEventListener(t, () => { presses.up = performance.now(); }, { capture: true, passive: true });
   window.addEventListener('keydown', (e) => press(presses, performance.now(), e.repeat), { capture: true, passive: true });
 }
 
