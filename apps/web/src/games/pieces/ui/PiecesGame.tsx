@@ -92,6 +92,9 @@ function pieceAt(s: GameState): number {
   return at !== undefined ? Number(at) : s.held;
 }
 
+/** How long after its release a piece is home (seconds; ui/Board.tsx draws it): in its outline, or back in the tray; from the finger, or after a tap. */
+const SEATS_S = { drag: 0.19, tap: 0.26 }, BACK_S = { drag: 0.3, tap: 0.5 };
+
 /**
  * Bits and Pieces („Bucățele”, D-203): the kit's session (kit/session.ts) run on this game's engine, words and
  * sounds. The board is the page's own elements (ui/Board.tsx) over a table painted once on the canvas
@@ -113,6 +116,8 @@ export function PiecesGame(props: PiecesGameProps) {
   const { sound, muted, toggleSound } = useGameSound((lvl) => new PiecesSound(lvl));
   const looks = useLook('bucatele', LOOKS);
   const session = useRef<Session<GameState, PiecesHud> | null>(null);
+  /** The piece was let go by a finger that carried it (and not sent there by a tap or a key). */
+  const letGoBy = useRef(false);
   /**
    * Whether the focus is being moved with the arrows or a gamepad. The app draws its focus ring only after Tab; here
    * the arrows are a way to play, so the board shows its own ring round the key in focus until a finger or a mouse
@@ -153,18 +158,18 @@ export function PiecesGame(props: PiecesGameProps) {
           case 'take': sound.take(); break;
           case 'turn': sound.turned(); break;
           case 'right':
-            sound.snap(s.pieces.length - e.left);
+            sound.snap(s.pieces.length - e.left, still ? 0 : letGoBy.current ? SEATS_S.drag : SEATS_S.tap);
             io.cheer();
             io.say(t.label.put(pieceName(s, e.piece), e.left), true);
             break;
           case 'wrong':
-            sound.back();
+            sound.back(still ? 0 : letGoBy.current ? BACK_S.drag : BACK_S.tap);
             io.say(e.hand ? t.handShows : t.help(e.slip), true);
             break;
-          case 'back': sound.back(); break;
+          case 'back': sound.back(still || !letGoBy.current ? 0 : BACK_S.drag); break;
           case 'nope': sound.nope(); io.say(t.pick, true); break;
           case 'alive':
-            sound.alive();
+            sound.alive(s.picture.alive, still ? 0.1 : 0.3);
             io.shout(t.short.done, 'gold');
             io.say(e.round === 0 ? said : t.practiceDone, true);
             break;
@@ -248,16 +253,16 @@ export function PiecesGame(props: PiecesGameProps) {
   };
   const on: BoardActions = {
     // a piece tapped: taken; tapped again it turns where pieces turn, and is put down where they do not
-    piece: (id) => act((st) => { if (st.held !== id) take(st, id); else if (st.turning) turn(st, id); else letGo(st); }),
+    piece: (id) => act((st) => { letGoBy.current = false; if (st.held !== id) take(st, id); else if (st.turning) turn(st, id); else letGo(st); }),
     lift: (id) => act((st) => { take(st, id); }),
     // (a piece dragged and let go is no longer in hand, wherever it went)
-    drop: (id, x, y) => act((st) => { dropAt(st, id, x, y); letGo(st); }),
+    drop: (id, x, y) => act((st) => { letGoBy.current = true; dropAt(st, id, x, y); letGo(st); }),
     cancel: () => act((st) => { letGo(st); }),
     // an outline tapped with a piece taken: the piece goes there (and stays taken if it did not fit, to try another)
-    slot: (i) => act((st) => { if (st.held >= 0) dropOn(st, st.held, i); else nope(st); }),
+    slot: (i) => act((st) => { letGoBy.current = false; if (st.held >= 0) dropOn(st, st.held, i); else nope(st); }),
     turn: (id) => act((st) => { turn(st, id); }),
     // the finished picture touched: it jumps, a note higher every time (nothing in the game changes)
-    poke: (n) => { sound.unlock(); sound.poke(n); },
+    poke: (n) => { sound.unlock(); sound.poke(n, game.state()?.picture.alive); },
     pat: () => { sound.unlock(); sound.chuckle(); },
   };
 

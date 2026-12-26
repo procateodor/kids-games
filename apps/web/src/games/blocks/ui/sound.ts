@@ -1,25 +1,38 @@
 import { GameSound } from '../../kit/sound';
 
 /**
- * Patches' own blips, on the shared ones (kit/sound.ts: the countdown, the click, win and lose): a patch taken in
- * hand, planted, put back or refused, a pick (higher with every bed and every step of the chain) and a new deal.
+ * Patches' own sounds, on the band every game shares (kit/sound.ts): a garden. Earth, roots and leaves, small clay pots,
+ * water; and bars and tines only for what blooms.
  */
 export class BlocksSound extends GameSound {
-  take() { this.tone(520, 0.05, { type: 'sine', to: 700, gain: 0.07 }); }
-  plant() { this.tone(210, 0.09, { type: 'triangle', to: 150, gain: 0.16 }); this.tap(0.07); }
-  back() { this.tone(420, 0.07, { type: 'sine', to: 300, gain: 0.06 }); }
-  nope() { this.tone(170, 0.11, { type: 'square', to: 130, gain: 0.05 }); }
-  deal() { this.tone(760, 0.05, { type: 'sine', gain: 0.04 }); }
-  /** A pick: one note a bed, the whole of it a step higher for every step of the chain. */
-  pick(beds: number, chain: number) {
-    const base = 523 * Math.pow(1.122, Math.min(6, chain - 1));
-    [1, 1.26, 1.5, 2].slice(0, Math.min(4, beds + 1)).forEach((k, i) => this.tone(base * k, 0.16, { type: 'triangle', delay: i * 0.07, gain: 0.15 }));
+  /** A patch lifted: roots that let go of the earth. */
+  take() { this.cue('touch', (b) => { b.play('crunch', { pitch: 0.55, strong: 0.1, long: 0.06 }); b.play('creak', { hz: 640, to: 1.5, delay: 0.02, long: 0.07, gain: 0.6 }); }, { strong: 0.4 }); }
+  /** Set in the bed: the earth patted down, twice; more of it for a larger patch. */
+  plant(size = 3) {
+    const pitch = 1.75 - 0.07 * Math.min(9, size);
+    this.cue('touch', (b) => { b.play('thud', { pitch, strong: 0.45, long: 0.06 }); b.play('step', { pitch: 0.85, strong: 0.5, gain: 1.2 }); b.play('pof', { delay: 0.075, pitch: pitch * 0.75, strong: 0.3, gain: 0.8, long: 0.05 }); }, { strong: Math.min(1, 0.7 + 0.04 * size) });
   }
-  /** A boost comes to help: something sprouts, and a small bell. */
-  rescue() { this.tone(330, 0.22, { type: 'sine', to: 740, gain: 0.12 }); [988, 1319].forEach((f, i) => this.tone(f, 0.16, { type: 'triangle', delay: 0.2 + i * 0.09, gain: 0.12 })); }
-  /** The dewdrop: it falls and rings; picked, it runs into the can; the can poured: a patter of drops and leaves that open. */
-  dew() { this.tone(1760, 0.1, { type: 'sine', to: 1175, gain: 0.08 }); this.tone(1568, 0.2, { type: 'sine', to: 2093, delay: 0.1, gain: 0.07 }); }
-  can() { [587, 784, 988, 1175].forEach((f, i) => this.tone(f, 0.12, { type: 'sine', to: f * 1.3, delay: 0.1 + i * 0.08, gain: 0.12 })); }
-  water() { [1320, 1100, 1480, 990, 1230, 880, 1390, 1050].forEach((f, i) => this.tone(f, 0.05, { type: 'sine', to: f * 0.7, delay: i * 0.045, gain: 0.07 })); [523, 784].forEach((f, i) => this.tone(f, 0.18, { type: 'triangle', delay: 0.32 + i * 0.1, gain: 0.12 })); }
-  sweep() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: 0.2 + i * 0.06, gain: 0.14 })); }
+  /** Back in the tray: leaves, and a clay saucer. */
+  back() { this.cue('soft', (b) => { b.play('rustle', { hz: 1500, long: 0.06 }); b.play('pot', { delay: 0.05, pitch: 1.1, strong: 0.2, long: 0.07 }); }, { strong: 0.3 }); }
+  /** It does not fit there: one block, and the earth under it. */
+  nope() { this.cue('soft', (b) => { b.play('nudge'); b.play('pof', { delay: 0.01, pitch: 0.8, strong: 0.2, gain: 0.5, long: 0.06 }); }, { strong: 0.3 }); }
+  /** Three new patches: three little pots set down, as they are drawn. */
+  deal(after = 0) { this.cue('soft', (b) => [1.25, 1.05, 1.4].forEach((pitch, i) => b.play('pot', { delay: i * 0.07, pitch, strong: 0.25, gain: 1 - 0.12 * i, long: 0.07 })), { strong: 0.4, delay: after }); }
+  /** A pick: the stalks in a quick row, and a bar for every bed and one more; the whole a step higher for every step of the chain, and from the second on a bell over it. */
+  pick(beds: number, chain: number) {
+    const up = Math.min(3, Math.max(0, chain - 1)), notes = [0, 2, 3, 5].slice(0, Math.min(4, beds + 1));
+    this.cue('event', (b) => {
+      for (let i = 0, n = Math.min(7, 3 + beds); i < n; i++) b.play('crack', { delay: i * 0.024, pitch: 1.05 + 0.13 * ((i * 3) % 4), strong: 0.3, gain: 0.55, long: 0.03 });
+      b.tune('marimba', notes.map((s) => s + up), { delay: 0.06, every: 0.095, strong: 0.55 });
+      if (chain > 1) b.play('bell', { step: 5, delay: 0.06 + notes.length * 0.095, strong: 0.25, gain: 0.4 + 0.05 * Math.min(6, chain) });
+    }, { strong: Math.min(1, 0.15 + 0.2 * beds + 0.06 * chain), delay: 0.06 });
+  }
+  /** A boost comes to help: something sprouts, and opens. */
+  rescue() { this.cue('event', (b) => { b.play('creak', { hz: 520, to: 1.8, long: 0.2, gain: 1.2 }); b.play('rustle', { hz: 1700, delay: 0.08, long: 0.16, gain: 1.4 }); b.tune('kalimba', [3, 5], { delay: 0.23, every: 0.1, strong: 0.5 }); }, { strong: 0.4 }); }
+  /** The dewdrop: it falls, and is heard on its leaf; picked, it runs into the can; the can is poured, and what stood there opens. */
+  dew() { this.cue('gain', (b) => { b.play('step', { pitch: 1.4, strong: 0.5, gain: 4 }); b.play('drop', { pitch: 1.05, delay: 0.012, strong: 0.6, long: 0.16 }); b.play('bell', { step: 7, delay: 0.02, strong: 0.15, gain: 0.35, long: 0.14 }); }, { strong: 0.4, delay: 0.4 }); }
+  can() { this.cue('event', (b) => { b.play('step', { pitch: 1.2, strong: 0.5, gain: 2.5 }); b.play('pot', { pitch: 1.3, delay: 0.01, strong: 0.3, gain: 0.8 }); [0.03, 0.13, 0.24].forEach((delay, i) => { b.play('drop', { delay, pitch: 0.62 + 0.13 * i, strong: 0.7 }); b.play('pop', { delay: delay + 0.03, pitch: 0.75 + 0.15 * i, strong: 0.2, gain: 0.5 }); }); }, { strong: 0.2, delay: 0.32 }); }
+  water() { this.cue('event', (b) => { b.play('spray', { hz: 1700, long: 0.44, gain: 1.2 }); b.play('rain', { long: 0.44, strong: 0.9, gain: 1.6 }); b.tune('kalimba', [3, 5], { delay: 0.42, every: 0.11, strong: 0.5 }); }, { strong: 0.2 }); }
+  /** The whole bed is empty: one stroke of a broom, done, and bells. */
+  sweep() { this.cue('event', (b) => { b.play('rustle', { hz: 1300, long: 0.24, strong: 0.8, gain: 2 }); b.play('cleared', { delay: 0.16 }); b.play('golden', { delay: 0.42, gain: 0.6 }); }, { strong: 0.8, delay: 0.26 }); }
 }
