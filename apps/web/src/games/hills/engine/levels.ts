@@ -83,7 +83,7 @@ export const LEVELS: readonly LevelDef[] = [
       goal: { kind: 'flag', cells: 284 }, course: { shapes: ['hill', 'ramp', 'dip', 'logs', 'ramp', 'fall', 'bumps', 'rise'], size: 1.4, acorns: 2.8, mud: 0.2, boost: 0.25 }, powers: ['shield', 'magnet'], every: 50, par: [2880, 92] },
   ]),
   ...unit(3, [
-    { title: { ro: 'Urcușul', en: 'The Climb' }, tip: { ro: 'Pe pantele abrupte botul se ridică. Ia piciorul de pe gaz o clipă și mașina se așază la loc.', en: 'On steep slopes the nose comes up. Let go of the gas for a moment and the car settles.' },
+    { title: { ro: 'Urcușul', en: 'The Climb' }, tip: { ro: 'Pe pantele abrupte botul se ridică. Ia degetul de pe gaz o clipă și mașina se așază la loc.', en: 'On steep slopes the nose comes up. Let go of the gas for a moment and the car settles.' },
       goal: { kind: 'flag', cells: 184 }, course: { shapes: ['dip', 'rise', 'fall', 'rise', 'ramp'], size: 1.5, acorns: 2.5 }, powers: ['shield'], every: 60, par: [1400, 55] },
     { title: { ro: 'Puncte duble', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare ghindă valorează dublu.', en: 'With ×2 every acorn counts twice.' },
       goal: { kind: 'score', score: 3600 }, course: { shapes: ['fall', 'ramp', 'dip', 'hill', 'rise'], size: 1.38, acorns: 3.4, boost: 0.2 }, powers: ['double'], every: 45, par: [0, 50] },
