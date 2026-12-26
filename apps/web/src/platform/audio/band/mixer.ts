@@ -99,7 +99,7 @@ function pick(at: Shelf): Take {
 /* ---------------- one player's desk ---------------- */
 
 /** One cue under way: what of it can still be softened or stopped, all together. `to`: when it is as good as over. */
-interface Cue { seat: number; kind?: Kind; rank: number; same: string; asked: number; from: number; to: number; out: GainNode }
+interface Cue { seat: number; kind?: Kind; rank: number; same: string; from: number; to: number; out: GainNode }
 interface Note { at: Shelf; hz: number; gain: number; from: number; to: number; cue: Cue }
 interface Want { name: SoundName; hz: number; level: number; from: number; o: PlayOptions; cue?: Cue }
 
@@ -171,39 +171,41 @@ export class Mixer implements Score {
     if (!notes.length) return;
     const now = this.ctx.currentTime, rank = kind ? KINDS[kind].rank : 3, live = this.cues = this.cues.filter((c) => c.to > now), mine = live.filter((c) => c.seat === this.seat);
     const same = notes.map((n) => `${n.name}${Math.round(n.hz)}`).join();
+    // (a landing asked for now and heard later belongs to the moment it is heard in)
+    const at = now + delay;
     let level = gain;
     if (kind) {
-      const twin = live.find((c) => c.kind === kind && c.same === same && now - c.asked < TWIN_CUE_S);
+      const twin = live.find((c) => c.kind === kind && c.same === same && Math.abs(c.from - at) < TWIN_CUE_S);
       if (twin) {
         // (both players' at once: one, from the middle)
-        if (twin.seat !== this.seat) { twin.out.connect(this.way()); twin.out.gain.setTargetAtTime(Math.SQRT1_2, now, 0.014); }
+        if (twin.seat !== this.seat) { twin.out.connect(this.way()); twin.out.gain.setTargetAtTime(Math.SQRT1_2, at, 0.014); }
         return;
       }
-      const beside = mine.filter((c) => c.kind && now - c.asked < STEP_S), top = Math.max(-1, ...beside.map((c) => c.rank));
+      const beside = mine.filter((c) => c.kind && Math.abs(c.from - at) < STEP_S), top = Math.max(-1, ...beside.map((c) => c.rank));
       // in one moment the bigger is heard whole: the child's own touch is left out, of a gain only the thing stays, not its note
       if (rank < 2 && top > 2) return;
       if (rank < 4 && top > 3) { const things = notes.filter((n) => !sings(n)); if (things.length) notes = things; else level *= BESIDE; }
-      for (const c of beside) if (c.rank < 2 && rank > 2) this.fade(c, 0, now); else if (c.rank < 4 && rank > 3) this.fade(c, BESIDE, now);
-      const sounding = mine.filter((c) => c.kind && this.cues.includes(c));
+      for (const c of beside) if (c.rank < 2 && rank > 2) this.fade(c, 0, at); else if (c.rank < 4 && rank > 3) this.fade(c, BESIDE, at);
+      const sounding = mine.filter((c) => c.kind && c.from <= at && c.to > at && this.cues.includes(c));
       if (sounding.length >= (this.ways.size > 1 ? OF_TWO : CUES_AT_ONCE)) {
         const least = sounding.reduce((a, b) => (b.rank < a.rank ? b : a));
         if (least.rank > rank) return;
-        this.fade(least, 0, now);
+        this.fade(least, 0, at);
       }
       level *= lift(KINDS[kind].from + (KINDS[kind].to - KINDS[kind].from) * strong - together(notes)) * between(0.93, 1.07);
     }
     // two phrases are never sung at once: the next waits a little, and takes the word from the one before
-    const last = phrase(kind) ? this.cues.filter((c) => c.seat === this.seat && phrase(c.kind)).at(-1) : undefined;
-    if (last) {
-      if (last.rank <= rank) { delay += Math.max(0, Math.min(rank > 4 ? 0 : WAIT_S, last.from + APART_S - now - delay)); this.fade(last, 0, now + delay); }
-    }
+    const phrases = phrase(kind) ? this.cues.filter((c) => c.seat === this.seat && phrase(c.kind)) : [];
+    const last = phrases.filter((c) => c.from <= at).at(-1), next = phrases.find((c) => c.from > at);
+    if (last && last.rank <= rank) { delay += Math.max(0, Math.min(rank > 4 ? 0 : WAIT_S, last.from + APART_S - at)); this.fade(last, 0, now + delay); }
     const from = now + delay, to = Math.max(...notes.map((n) => n.from + (n.o.long ?? 0.1))) + delay + 0.25;
-    if (this.cues.some((c) => c.seat === this.seat && c.rank > 6 && c.rank > rank && c.to > from)) level *= BESIDE;
-    if (rank > 6) for (const c of this.cues) if (c.seat === this.seat && c.rank < rank) this.fade(c, BESIDE, now);
-    const cue: Cue = { seat: this.seat, kind, rank, same, asked: now, from, to, out: this.ctx.createGain() };
+    if (this.cues.some((c) => c.seat === this.seat && c.rank > 6 && c.rank > rank && c.from <= from && c.to > from)) level *= BESIDE;
+    if (rank > 6) for (const c of this.cues) if (c.seat === this.seat && c.rank < rank) this.fade(c, BESIDE, from);
+    const cue: Cue = { seat: this.seat, kind, rank, same, from, to, out: this.ctx.createGain() };
     cue.out.connect(this.way());
     this.cues.push(cue);
     for (const n of notes) this.want({ ...n, level: n.level * level, from: n.from + delay, cue });
+    if (next) this.fade(cue, 0, next.from);
   }
 
   /**

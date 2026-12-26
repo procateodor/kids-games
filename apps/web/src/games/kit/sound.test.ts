@@ -160,6 +160,21 @@ describe('what gives way when things meet', () => {
     expect(Ctx.last.played).toHaveLength(2);
     expect(left()).toEqual([1, 1]);
   });
+  it('it is the moment a cue is heard that counts, not when it was asked for: a landing later on is no part of this step', () => {
+    let s = make(Cues);
+    s.tell('touch', 440, 0.3); s.tell('event', 784);
+    expect(left()).toEqual([1, 1]);
+    s = make(Cues);
+    s.tell('event', 784, 0.3); s.tell('gain', 440); s.tell('touch', 523, 0.3);
+    expect(left()).toEqual([1, 1]); // (the touch, heard with the event, is left out)
+    s = make(Cues);
+    s.tell('gain', 440, 0.3); s.tell('gain', 440);
+    expect(Ctx.last.played).toHaveLength(2);
+    s = make(Cues);
+    s.tell('gain', 440); s.tell('big', 784, 0.4);
+    const fades = Ctx.last.way(Ctx.last.played[0]!)[1]!.gain.steps;
+    expect(fades.every(([, , t]) => t >= 0.4)).toBe(true);
+  });
   it('a win makes the rest softer, what sounds and what comes while it does', async () => {
     const s = make(Cues);
     s.bite(); await pass(100);

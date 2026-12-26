@@ -45,8 +45,8 @@ export class GameSound extends Player {
   welcome() { this.play('welcome'); }
   /** The n-th star sits down in the result card (1 to 3). */
   star(n: number) { this.play(`star${n > 2 ? 3 : n > 1 ? 2 : 1}`); }
-  /** A power gathered: a roll up the strings, the same in every game that has them. */
-  power() { this.big(); this.play('power'); }
+  /** A power gathered: a roll up the strings, and the thing of the four that many games have. One of a game's own is the roll, then what the game puts after it: `cue('event', (b) => { b.play('power'); b.play(…, { delay: 0.16 }); })`. */
+  power(kind?: string) { this.big(); this.play(kind === 'magnet' || kind === 'shield' || kind === 'slow' || kind === 'double' ? `power-${kind}` : 'power'); }
   /** A shield taking the bump: a cushion, and all is well. */
   shield() { this.big(); this.play('shield'); }
   /**
@@ -76,5 +76,6 @@ export class GameSound extends Player {
   private lit = 0;
   /** A wish that cannot be: a soft knock on wood. It was heard, and that is as far as it goes; never a telling-off. */
   knock() { this.play('nudge'); }
-  private big() { this.moment = 'big'; queueMicrotask(() => { this.moment = 'free'; }); }
+  /** Something big happened on this step, so a power that ends with it says nothing: for a game that puts its own cue in place of a shared one. */
+  protected big() { this.moment = 'big'; queueMicrotask(() => { this.moment = 'free'; }); }
 }
