@@ -69,7 +69,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
       siren: { name: 'Girofar', about: 'Mașinile din față îți fac loc.' },
     },
     shieldBroke: 'Scutul te-a salvat!',
-    further: 'Mai departe ca data trecută!',
+    further: 'Mai departe ca înainte!',
     visit: 'Camionul cu morcovi!',
     combo: (m) => `Combo x${m}`,
     lanes: { label: 'Schimbă banda', left: 'O bandă la stânga', right: 'O bandă la dreapta' },

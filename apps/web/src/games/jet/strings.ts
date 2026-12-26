@@ -72,7 +72,7 @@ export const STRINGS: Record<Locale, JetStrings> = {
     },
     shieldBroke: 'Scutul te-a salvat!',
     calmer: 'Drumul se liniștește!',
-    further: 'Mai departe ca data trecută!',
+    further: 'Mai departe ca înainte!',
     firstFree: 'Prima nu se pune!',
     combo: (m) => `Combo x${m}`,
     thrusters: { label: 'Motoare', left: 'Motorul din stânga (întoarce spre dreapta)', right: 'Motorul din dreapta (întoarce spre stânga)' },
