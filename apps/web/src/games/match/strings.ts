@@ -28,9 +28,12 @@ export interface MatchStrings extends ShellStrings {
   cascade: (m: number) => string;
   made: (special: number) => string;
   goalDone: (g: Goal) => string;
+  /** Told in a word over the board (one line on a phone), and whole to the screen reader: so for the leaves too. */
   shuffle: string;
+  shuffleSaid: string;
   newKind: (kind: number) => string;
   newLeaves: string;
+  newLeavesSaid: string;
   /** The golden fruit's ladder and harvest day: a word for the callout, the whole of it for the screen reader. */
   ladder: string;
   ladderSaid: string;
@@ -94,10 +97,12 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     cascade: (m) => `Cascadă ×${m}`,
     made: (special) => (special === RAINBOW ? 'Curcubeu!' : special === ROW || special === COL ? 'Fruct cu săgeată!' : 'Fruct exploziv!'),
     goalDone: (g) => (g.type === 'score' ? 'Puncte adunate!' : g.type === 'pick' ? `Gata cu ${RO_KINDS[g.kind]![1]}!` : g.type === 'leaves' ? 'Frunze curățate!' : 'Lădițe sparte!'),
-    shuffle: 'Nicio mutare: amestec fructele!',
+    shuffle: 'Amestec fructele!',
+    shuffleSaid: 'Nicio mutare: amestec fructele!',
     newKind: (k) => `Un fel nou: ${RO_KINDS[k]![1]}!`,
-    newLeaves: 'Frunze! Curăță-le ca să primești mutări.',
-    ladder: 'Scara: schimbă oricare două!',
+    newLeaves: 'Frunze! Curăță-le!',
+    newLeavesSaid: 'Frunze! Curăță-le ca să primești mutări.',
+    ladder: 'Schimbă oricare două!',
     ladderSaid: 'Ai o scară! Alege un fruct, apoi oricare altul cu care se potrivește, oricât de departe.',
     feast: 'Ziua recoltei!',
     feastSaid: 'Ziua recoltei! Cinci mutări în care și trei la rând fac un fruct special.',
@@ -146,10 +151,12 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     cascade: (m) => `Chain ×${m}`,
     made: (special) => (special === RAINBOW ? 'A rainbow!' : special === ROW || special === COL ? 'An arrow fruit!' : 'A burst fruit!'),
     goalDone: (g) => (g.type === 'score' ? 'Points made!' : g.type === 'pick' ? `${cap(EN_KINDS[g.kind]![1])} done!` : g.type === 'leaves' ? 'Leaves cleared!' : 'Crates broken!'),
-    shuffle: 'No moves left: shuffling the fruit!',
+    shuffle: 'Shuffling the fruit!',
+    shuffleSaid: 'No moves left: shuffling the fruit!',
     newKind: (k) => `A new kind: ${EN_KINDS[k]![1]}!`,
-    newLeaves: 'Leaves! Clear them to earn moves.',
-    ladder: 'The ladder: swap any two!',
+    newLeaves: 'Leaves! Clear them!',
+    newLeavesSaid: 'Leaves! Clear them to earn moves.',
+    ladder: 'Swap any two!',
     ladderSaid: 'You have a ladder! Pick a fruit, then any other that makes a match, however far away.',
     feast: 'Harvest day!',
     feastSaid: 'Harvest day! For five moves even three in a row make a special fruit.',
