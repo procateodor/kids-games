@@ -99,7 +99,7 @@ export interface DailyQuestCardProps extends Omit<React.HTMLAttributes<HTMLDivEl
 export function DailyQuestCard({ icon, title, value, max, status: statusProp, onClaim, claimLabel = 'Ia recompensa', claimedLabel = 'Primită', action, className, ...props }: DailyQuestCardProps) {
   const status: QuestStatus = statusProp ?? (value >= max ? 'ready' : 'in-progress');
   return (
-    <div data-slot="daily-quest" data-status={status} className={cn('grid gap-3 py-3', className)} {...props}>
+    <div data-slot="daily-quest" data-status={status} className={cn('py-3', className)} {...props}>
       <div className="flex items-start gap-4 max-[19rem]:flex-col max-[19rem]:items-stretch max-[19rem]:gap-1">
         <span className={cn('grid size-12 shrink-0 place-items-center [&_svg]:size-10', status === 'claimed' && 'opacity-70')}>{icon}</span>
         <div className="grid min-w-0 flex-1 gap-2">
@@ -107,7 +107,7 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
           {/* the bar ends square, a gap, then its goal: the chest */}
           <GoalBar value={value} max={max} label={typeof title === 'string' ? title : 'Progresul misiunii'} end={
             <span className="relative">
-              <ChestArt fit size={34} state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
+              <ChestArt fit size={34} className="h-auto w-[2.125rem]" state={status === 'claimed' ? 'open' : status === 'ready' ? 'ready' : 'closed'} />
               {status === 'claimed' && (
                 <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-green-500 text-white ring-2 ring-card [&_svg]:size-3.5 [&_svg]:stroke-[3.5]">
                   <Check aria-hidden />
@@ -116,6 +116,10 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
             </span>
           } />
           {status === 'in-progress' && action}
+          {status === 'ready' && onClaim && (
+            // the key comes up as the quest is done (D-180): the bar's light crosses it and the key rises under it
+            <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
+          )}
           {status === 'claimed' && (
             <p className="inline-flex items-center gap-1.5 text-small font-extrabold text-success-text [&_svg]:size-4 [&_svg]:stroke-[3]">
               <Check aria-hidden /> {claimedLabel}
@@ -123,10 +127,6 @@ export function DailyQuestCard({ icon, title, value, max, status: statusProp, on
           )}
         </div>
       </div>
-      {status === 'ready' && onClaim && (
-        // the key comes up as the quest is done (D-180): the bar's light crosses it and the key rises under it
-        <Button variant="gold" block onClick={onClaim} className="motion-safe:animate-rise">{claimLabel}</Button>
-      )}
     </div>
   );
 }

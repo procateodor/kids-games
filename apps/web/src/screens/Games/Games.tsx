@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, SearchX } from 'lucide-react';
@@ -32,6 +32,9 @@ import { turnWeek } from './week';
 
 const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
+/** Where the pictures of the new games stand three to a row, not two (Tailwind's `sm`). */
+const WIDE = '(min-width: 40rem)';
+const onWide = (cb: () => void) => { const q = window.matchMedia?.(WIDE); q?.addEventListener('change', cb); return () => q?.removeEventListener('change', cb); };
 const WeekCard = lazy(() => import('./WeekCard'));
 /** Its place, from the page's first picture on: the day's card stood there for a moment, and took what had come to the meadow for told (D-263). */
 const WEEK_COMES = <div className="slab-border h-[30rem] rounded-2xl bg-card" />;
@@ -106,6 +109,9 @@ export function Games() {
     locale,
   );
 
+  // (on the first days „În doi” comes after the first row of pictures: under them all it lay five screens down, and two who came together did not find it)
+  const row = useSyncExternalStore(onWide, () => (window.matchMedia?.(WIDE).matches ? 3 : 2));
+  const duoAt = settled ? -1 : Math.min(games.length, games.filter((g) => statusOf(g.progress) !== 'new').length + row) - 1;
   const three = !bye && settled && data.stats.runs > 0 ? threeFor(entries, now, todayOf(data, entries, now).entry.game.id) : [];
 
   useUnseen(listRef, `${locale} ${games.map((g) => (tiles && statusOf(g.progress) === 'new' ? '' : '+') + g.game.id).join(' ')}`);
@@ -150,17 +156,19 @@ export function Games() {
           const tile = tiles && statusOf(progress) === 'new';
           const Card = tile ? NewGame : HubCard;
           return (
-            <li key={game.id} className={tile ? undefined : 'col-span-full'}>
+            <Fragment key={game.id}>
+            <li className={tile ? undefined : 'col-span-full'}>
               <Card game={game} locale={locale} progress={progress} still={still}
                 favourite={favourites.includes(game.id)} onFavourite={() => toggleFavourite(game.id, at)}
                 onOpen={() => noteOpen(game.id)} />
             </li>
+            {at === duoAt && <li className="col-span-full"><DuoCard locale={locale} still={still} /></li>}
+            </Fragment>
           );
         })}
         {games.length === 0 && <NoGames locale={locale} filters={filters} onClear={() => setFilters(NO_FILTERS)} />}
         <li className="col-span-full"><SoonCard locale={locale} /></li>
       </ul>
-      {!settled && <DuoCard locale={locale} still={still} />}
     </GamesFrame>
   );
 }

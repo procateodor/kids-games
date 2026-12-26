@@ -254,7 +254,7 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
         <span className="grid size-12 shrink-0 place-items-center"><BoltIcon className="size-10" /></span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
-          <GoalBar value={goal.xpToday} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} state={goal.met ? 'open' : 'closed'} />} />
+          <GoalBar value={goal.xpToday} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} className="h-auto w-[2.125rem]" state={goal.met ? 'open' : 'closed'} />} />
           {note && <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>}
         </div>
       </div>
