@@ -190,6 +190,17 @@ describe('what one half sees of the other', () => {
   });
 });
 
+it('two controllers: the first is the left child’s, the second the right one’s, whatever plug they are in', () => {
+  const { half } = sit().table;
+  let pads: unknown[] = [null, { connected: true, index: 1 }, { connected: false, index: 2 }, { connected: true, index: 3 }];
+  vi.stubGlobal('navigator', { getGamepads: () => pads });
+  const own = (side: Side) => half[side].getGamepads()[0]?.index;
+  expect([own('left'), own('right')]).toEqual([1, 3]);
+  pads = pads.slice(0, 2);
+  expect([own('left'), own('right')]).toEqual([1, undefined]);
+  vi.unstubAllGlobals();
+});
+
 it('one keyboard for two: WASD and Space on the left, the arrows and Enter on the right, the pause for both', () => {
   const { half } = sit().table;
   const mine = (code: string) => (['left', 'right'] as const).filter((side) => half[side].mine(new KeyboardEvent('keydown', { code })));

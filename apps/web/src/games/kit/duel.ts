@@ -40,13 +40,14 @@ export interface Half {
   ghost(): Ghost | null;
   /** Whether a steering key is this half's: WASD and Space on the left, the arrows and Enter on the right. (Escape and P are for both, and heard in one place.) */
   mine(e: KeyboardEvent): boolean;
-  /** (the kit's own: the loop after every step and frame, the pause, the panel in its place, the end of a go, a controller's key outside the play, its place at the sound they share) */
+  /** (the kit's own: the loop after every step and frame, the pause, the panel in its place, the end of a go, a controller's key outside the play, which of the controllers is its own, its place at the sound they share) */
   step(run: { status: string }): void;
   frame(alpha: number): void;
   hold(pause: () => void): void;
   paused(resume: () => void): () => void;
   out(again: () => void): void;
   pad(button: string): void;
+  getGamepads(): (Gamepad | null)[];
   seat<S extends Player>(sound: S): S;
 }
 
@@ -71,34 +72,32 @@ export interface Ghost {
   mark(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number): void;
 }
 export const DuelTurn = createContext<Duel | null>(null);
+export const useDuel = (): Duel | null => useContext(DuelTurn);
 
 /** What a start panel says of steering: where it stands, or in the hand-over's place for it. */
 export function useHandOver(steering: ReactNode): ReactNode {
-  const duel = useContext(DuelTurn);
+  const duel = useDuel();
   return duel ? duel.how && createPortal(steering, duel.how) : steering;
 }
 /** Hands the start key over, as it is now. */
 export function useStartKey(start: () => void): void {
-  const duel = useContext(DuelTurn);
+  const duel = useDuel();
   useEffect(() => { duel?.ready(start); });
 }
 
 /** This game's half of the screen, where two play at once. */
-export const useHalf = (): Half | null => useContext(DuelTurn)?.half ?? null;
-/** In place of the pause menu: both games wait, and what is asked is asked of the two (true: the menu leaves its place). */
-export function useHeld(resume: () => void): boolean {
-  const half = useHalf();
-  const latest = useRef(resume);
-  latest.current = resume;
-  useEffect(() => half?.paused(() => latest.current()), [half]);
-  return !!half;
-}
-/** In place of a run's result: nothing between two turns, and a new go at once where the other child plays on. */
-export function useNoResult(again: () => void): boolean {
-  const duel = useContext(DuelTurn);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the result comes
-  useEffect(() => duel?.half?.out(again), []);
-  return !!duel;
+export const useHalf = (): Half | null => useDuel()?.half ?? null;
+/**
+ * For a panel of a run that waits or is over, in a match: whose it is. Where two play at once the match has a panel for
+ * both in its place, or sends this child on while the other plays: `go` is the panel's own way on (resume, or a new go).
+ */
+export function useAside(go: () => void, over = false): Duel | null {
+  const duel = useDuel();
+  const half = duel?.half;
+  const latest = useRef(go);
+  latest.current = go;
+  useEffect(() => { const on = () => latest.current(); if (over) half?.out(on); else return half?.paused(on); }, [half, over]);
+  return duel;
 }
 
 /**
@@ -111,11 +110,11 @@ export function useNoResult(again: () => void): boolean {
 export const turnWatch: { step: ((run: { status: string }) => void) | null; on: boolean } = { step: null, on: false };
 
 /**
- * Whether the browser still knows a finger that came down on `on`. A lift can be lost (a system gesture, a board made anew
+ * Whether the browser still knows a finger that came down on `board`. A lift can be lost (a system gesture, a board made anew
  * under it), and while another child's finger rests on the screen no new one is the first of its kind, which tells it
  * otherwise (kit/fingers.ts). Only a pointer that is down can be captured: any other is refused.
  */
-export function isThere(pointerId: number, on: Element | undefined): boolean {
-  if (!on?.hasPointerCapture || !on.isConnected || on.hasPointerCapture(pointerId)) return true;
-  try { on.setPointerCapture(pointerId); return true; } catch { return false; }
+export function isThere(pointerId: number, board: Element | undefined): boolean {
+  if (!board?.hasPointerCapture || board.hasPointerCapture(pointerId)) return true;
+  try { board.setPointerCapture(pointerId); return true; } catch { return false; }
 }

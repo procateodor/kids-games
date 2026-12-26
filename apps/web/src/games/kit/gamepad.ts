@@ -37,15 +37,14 @@ const down = (b: GamepadButton | undefined): boolean => !!b && (b.pressed || b.v
 /** Which of the pads the last reading was of. */
 let read = -1;
 
-/** The connected pad as it is now (of several, the first one in use), or null when there is none. The object returned is reused: read it, do not keep it. `half`: where two play at once the first pad is the left one's, the second the right one's. */
+/** The connected pad as it is now (of several, the first one in use), or null when there is none. The object returned is reused: read it, do not keep it. `half`: where two play at once each half knows its own. */
 export function readPad(half?: Half | null): Pad | null {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return null;
   let pads: ReturnType<Navigator['getGamepads']>;
-  try { pads = navigator.getGamepads(); } catch { return null; }
+  try { pads = (half ?? navigator).getGamepads(); } catch { return null; }
   let found = false;
-  let nth = 0;
   for (const g of pads) {
-    if (!g || !g.connected || (half && (half.side === 'left' ? 0 : 1) !== nth++)) continue;
+    if (!g || !g.connected) continue;
     const b = g.buttons;
     // the cross (keys 12 to 15 of the standard layout) wins over the stick
     const dx = (down(b[15]) ? 1 : 0) - (down(b[14]) ? 1 : 0);
@@ -164,9 +163,8 @@ export function usePad(use: PadUse): void {
         // (nor would the number of the 3-2-1, which answers every press)
         if (ph === 'countdown') window.dispatchEvent(new Event('padpress'));
         if (armed) { held.current = read; latest.current.press?.(b, ph); continue; }
-        // (between two rounds, side by side: each one's own panel, and not the one place the focus is at)
-        if (half && ph !== 'paused') { half.pad(b); continue; }
-        if (!aslant(pad, b)) onPanel(b, ph === 'intro');
+        // (two between their rounds have a panel each, and the focus is at one place)
+        if (!aslant(pad, b)) (half && ph !== 'paused' ? half.pad : onPanel)(b, ph === 'intro');
       }
     };
     const on = () => { void loadPanels().catch(() => undefined); if (!raf) raf = requestAnimationFrame(poll); };

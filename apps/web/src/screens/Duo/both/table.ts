@@ -157,6 +157,8 @@ export function createTable(io: TableIo): Table {
       if (held) again[side] = retry; else retry();
     },
     pad: (button) => io.onPad(side, button),
+    // (the first is the left one's, the second the right one's)
+    getGamepads: () => [navigator.getGamepads().filter((pad) => pad?.connected)[side === 'left' ? 0 : 1] ?? null],
     seat: (sound) => sound.seatAt(io.desk, io.pan * (side === 'left' ? -1 : 1)),
   });
 

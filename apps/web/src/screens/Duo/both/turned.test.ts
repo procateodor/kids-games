@@ -21,6 +21,16 @@ describe('the far half, turned round', () => {
     stop();
     expect(key.getBoundingClientRect()).toMatchObject({ x: 340, y: 260 });
   });
+  it('the points between two frames are turned too, and only once: what runs left on the glass runs right for the child across', () => {
+    const { half, key } = far();
+    stop = turnBack(half);
+    const between = [390, 370, 350].map((clientX) => new MouseEvent('pointermove', { clientX, clientY: 270 }));
+    const move = Object.assign(new MouseEvent('pointermove', { bubbles: true, clientX: 350, clientY: 270 }), { getCoalescedEvents: () => between });
+    let heard: number[] = [];
+    key.addEventListener('pointermove', (e) => { const read = () => (e as PointerEvent).getCoalescedEvents().map((p) => p.clientX); read(); heard = [...read(), (e as PointerEvent).clientX]; });
+    key.dispatchEvent(move);
+    expect(heard).toEqual([10, 30, 50, 50]);
+  });
   it('a finger that came down in it is told of the same way, once; one of the near half is not', () => {
     const { half, key, near } = far();
     stop = turnBack(half);

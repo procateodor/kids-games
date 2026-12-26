@@ -23,7 +23,17 @@ export function turnBack(half: HTMLElement): () => void {
   const seen = new WeakSet<Event>();
   const turn = (e: Event) => {
     // (a key's or a controller's click is at no place)
-    if (seen.has(e) || !(e instanceof MouseEvent) || !mine(e.target) || (e.type === 'click' && !e.detail)) return;
+    if (!(e instanceof MouseEvent) || !mine(e.target) || (e.type === 'click' && !e.detail)) return;
+    put(e);
+    // the places a finger went through between two frames are events of their own, which nobody is sent
+    for (const name of ['getCoalescedEvents', 'getPredictedEvents'] as const) {
+      const own = (e as Partial<PointerEvent>)[name];
+      if (own) Object.defineProperty(e, name, { configurable: true, value: () => own.call(e as PointerEvent).map(put) });
+    }
+  };
+  /** One event, turned once, whoever asks for it and however often. */
+  const put = <E extends MouseEvent>(e: E): E => {
+    if (seen.has(e)) return e;
     seen.add(e);
     const { clientX, clientY, pageX, pageY, movementX, movementY } = e;
     const [x, y] = across(box(), clientX, clientY);
@@ -31,6 +41,7 @@ export function turnBack(half: HTMLElement): () => void {
       clientX: round(x), clientY: round(y), x: round(x), y: round(y), pageX: round(pageX - clientX + x), pageY: round(pageY - clientY + y),
       movementX: round(-movementX), movementY: round(-movementY),
     });
+    return e;
   };
   for (const type of EVENTS) window.addEventListener(type, turn, true);
   function turned(this: Element): DOMRect {
