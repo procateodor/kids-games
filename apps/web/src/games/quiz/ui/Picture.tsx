@@ -231,12 +231,13 @@ function draw(p: PictureData): Drawn {
   }
 }
 
-export function Picture({ picture, alt, className }: { picture: PictureData; alt: string; className?: string }) {
+/** `small`: beside its line in the list of what is to be remembered. */
+export function Picture({ picture, alt, small = false, className }: { picture: PictureData; alt: string; small?: boolean; className?: string }) {
   const d = draw(picture);
   return (
     <svg role="img" aria-label={alt} data-picture={picture.kind} viewBox={`0 0 ${d.w} ${d.h}`} style={{ maxWidth: d.cell } as CSSProperties}
-      className={cn('block h-auto w-full [--quiz-cell:2.125rem] short:[--quiz-cell:1.5rem] [@media(min-width:768px)_and_(min-height:700px)]:[--quiz-cell:2.75rem]',
-        '[@media(min-width:700px)_and_(min-height:900px)]:[--quiz-cell:3.75rem]', className)}>
+      className={cn('block h-auto w-full', small ? '[--quiz-cell:min(1.25rem,6vw)] short:[--quiz-cell:1rem]' : ['[--quiz-cell:2.125rem] short:[--quiz-cell:1.5rem] [@media(min-width:768px)_and_(min-height:700px)]:[--quiz-cell:2.75rem]',
+        '[@media(min-width:700px)_and_(min-height:900px)]:[--quiz-cell:3.75rem]'], className)}>
       {d.body}
     </svg>
   );

@@ -352,6 +352,10 @@ describe('a round played through', () => {
     expect(screen.getByText('3 things were new. Here they are once more:')).toBeInTheDocument();
     expect(document.querySelectorAll('[data-fact]')).toHaveLength(3);
     expect(document.querySelectorAll('[data-dot="right"]')).toHaveLength(0);
+    // a question about a picture has it there too, and only such a one; the key stands outside what scrolls
+    const facts = [...document.querySelectorAll('[data-fact]')];
+    expect(facts.map((f) => !!f.querySelector('svg[data-picture]'))).toEqual(qs.slice(4).map((q) => !!q.picture));
+    expect(document.querySelector('[data-facts]')).not.toContainElement(screen.getByRole('button', { name: 'Done' }));
     wait(AFTER);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     wait(300);

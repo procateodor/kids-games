@@ -502,3 +502,42 @@ test('the header is one solid colour up to the top of the screen, and follows th
   await page.evaluate(() => scrollTo(0, 0));
   await expect.poll(async () => { const l = await look(); return [l.strip === l.page, l.ground === l.page, l.theme === l.page]; }).toEqual([true, true, true]);
 });
+
+test('a round of the quiz with everything wrong: its list scrolls and the way on stays in sight; „Înapoi la hartă” shows the map', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/joaca/istetii/nivel/u1-1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const key = page.locator('[data-onward]');
+  for (let i = 0; i < 7; i++) {
+    await expect(page.locator('[data-board="ask"]:not([inert]) [data-question]')).toContainText(`${i + 1} din 7`, { timeout: 15_000 });
+    // (the level counts: the right answer is as many as there are in the picture)
+    const many = await page.locator('[data-board="ask"] [data-picture] > g').count();
+    const answers = await page.locator('[data-board="ask"] [data-nav]:not([data-help])').allTextContents();
+    await page.keyboard.press(String(answers.findIndex((a) => Number(a.replace(/\D/g, '')) !== many) + 1));
+    await expect(page.locator('[data-feedback="almost"]')).toBeVisible();
+    await expect(async () => { await page.keyboard.press('Enter'); await expect(page.locator('[data-feedback]')).toHaveCount(0, { timeout: 200 }); }).toPass();
+  }
+  await expect(page.locator('[data-fact]')).toHaveCount(7);
+  // what is asked about a picture has it in the list too
+  await expect(page.locator('[data-fact] svg[data-picture="things"]')).toHaveCount(7);
+  const text = await page.context().newCDPSession(page);
+  for (const [w, h, size] of [[1024, 768, 16], [390, 844, 16], [320, 568, 16], [568, 320, 16], [390, 844, 32], [320, 568, 32], [568, 320, 32], [1024, 768, 32]] as const) {
+    await text.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: size } });
+    await page.setViewportSize({ width: w, height: h });
+    const at = `${w}×${h}, ${size}px`;
+    await expect.poll(() => page.evaluate(() => {
+      const list = document.querySelector('[data-facts]')!;
+      const [k, l] = [document.querySelector('[data-onward]')!.getBoundingClientRect(), list.getBoundingClientRect()];
+      // the key whole and not over the lines; the list says that there is more
+      return [k.top >= 0 && k.bottom <= innerHeight, k.top >= l.bottom || k.right <= l.left, l.height > 60, list.hasAttribute('data-more')];
+    }), { message: at }).toEqual([true, true, true, true]);
+  }
+  await text.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 16 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  // the arrows go down the list, and at its end nothing says that there is more
+  await expect(async () => { await page.keyboard.press('ArrowDown'); await expect(page.locator('[data-facts]')).not.toHaveAttribute('data-more', { timeout: 400 }); }).toPass();
+  await key.click();
+  await page.getByRole('button', { name: 'Înapoi la hartă' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/istetii\/?$/);
+  await expect(page.locator('[data-path-id="u1-1"] [data-slot="path-node"]')).toBeInViewport();
+});

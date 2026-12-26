@@ -209,8 +209,8 @@ export interface IntroLine { icon: ReactNode; text: ReactNode }
  * lines now fade out there, until the reader is at the end. (A result too: with the reader's text enlarged its keys lay
  * under the edge and nothing told of them.)
  */
-const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
-function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
+export const MORE = 'data-more:[mask-image:linear-gradient(to_top,transparent,black_1.75rem)]';
+export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
