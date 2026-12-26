@@ -24,15 +24,18 @@ export interface Duel {
  * two or three lines for it, and only one that is made for it (`TurnRule.both`) is ever given one:
  *
  *   const half = useHalf();                                        // null in every other round
- *   half?.tell((n) => n.push(s.x, s.y));                           // after each step: where its figure is, in a few numbers
+ *   half?.tell((n) => n.push(s.x, s.y), safe(s));                  // after each step: where its figure is, in a few numbers
+ *   if (half) s.spare = 1;                                         // and one more chance, always: whoever is out goes on where they were
  *   if (half && !half.mine(e)) return;                             // in a key listener of its own: not this child's key
  *   renderer.draw(…, half?.ghost());                               // and in the picture, under all that matters in it:
- *   ghost?.figure(ctx, x(ghost.at(0)), y(ghost.at(1)), r, (c) => drawFriend(c, …));
+ *   ghost?.figure(ctx, x(ghost.at(0)), y(ghost.at(1)), r, look, (c) => drawFriend(c, …));
  */
 export interface Half {
   readonly side: 'left' | 'right';
-  /** The few numbers that say where this half's figure is, written after a step of its run. */
-  tell(write: (into: number[]) => void): void;
+  /** Whom this child has chosen to be: one of the cast (`tup`, `martinel`, …), or a character of their own. */
+  readonly friend: string;
+  /** The few numbers that say where this half's figure is, written after a step of its run. `safe`: nothing can hit it for a moment, so the other sees it paler. */
+  tell(write: (into: number[]) => void, safe?: boolean): void;
   /** The other child's play for this frame, or null when there is nothing to show of it. */
   ghost(): Ghost | null;
   /** Whether a steering key is this half's: WASD and Space on the left, the arrows and Enter on the right. (Escape and P are for both, and heard in one place.) */
@@ -57,10 +60,13 @@ export interface Ghost {
   at(i: number): number;
   /** The path just made on `ctx`, filled and outlined in the other child's colour. */
   shape(ctx: CanvasRenderingContext2D): void;
-  /** The open path just made on `ctx`, as a soft band `wide` px wide with a dotted line down its middle. */
-  band(ctx: CanvasRenderingContext2D, wide: number): void;
-  /** A figure drawn about 0, 0 in its own colours, `r` the most it reaches from there: laid down at x, y as one soft shape. */
-  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, paint: (ctx: CanvasRenderingContext2D) => void): void;
+  /** The open path just made on `ctx`, as a soft band `wide` px wide with a dotted line down its middle; `share` (to 1) of its strength where it covers much of the picture. */
+  band(ctx: CanvasRenderingContext2D, wide: number, share?: number): void;
+  /**
+   * A figure drawn about 0, 0 in its own colours, `r` the most it reaches from there: laid down at x, y as one soft shape.
+   * `look` names what it looks like now, in a few steps of each movement: it is painted once for each name, and kept.
+   */
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void): void;
   /** They are out of this picture: a small quiet mark at its edge, pointing to them (`angle` 0 right, a quarter turn down). */
   mark(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number): void;
 }
@@ -103,3 +109,13 @@ export function useNoResult(again: () => void): boolean {
  * the other one's then: it is neither shown nor kept, so nobody is told they came further than somebody else.
  */
 export const turnWatch: { step: ((run: { status: string }) => void) | null; on: boolean } = { step: null, on: false };
+
+/**
+ * Whether the browser still knows a finger that came down on `on`. A lift can be lost (a system gesture, a board made anew
+ * under it), and while another child's finger rests on the screen no new one is the first of its kind, which tells it
+ * otherwise (kit/fingers.ts). Only a pointer that is down can be captured: any other is refused.
+ */
+export function isThere(pointerId: number, on: Element | undefined): boolean {
+  if (!on?.hasPointerCapture || !on.isConnected || on.hasPointerCapture(pointerId)) return true;
+  try { on.setPointerCapture(pointerId); return true; } catch { return false; }
+}

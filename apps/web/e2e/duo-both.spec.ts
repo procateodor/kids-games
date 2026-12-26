@@ -63,7 +63,9 @@ async function bothReady(page: Page, hands: Hands) {
   await expect(page.locator('[data-duo-pond]')).toHaveCount(0);
 }
 const board = (page: Page, side: Side) => page.locator(`[data-half="${side}"] canvas[role="img"]`);
-const playing = async (page: Page) => { for (const side of ['left', 'right'] as const) await expect(page.locator(`[data-half="${side}"]`).getByRole('button', { name: 'Pauză' }).first()).toBeVisible(); };
+/** Both runs are under way: each board tells of points already. */
+const running = async (page: Page) => { for (const side of ['left', 'right'] as const) await expect(board(page, side)).toHaveAttribute('aria-label', /Scor [1-9]/, { timeout: 12_000 }); };
+const playing = (page: Page) => expect(page.getByRole('button', { name: 'Pauză' })).toHaveCount(1);
 
 for (const seat of ['side', 'face'] as const) {
   test(`two hands at the same moment, each in its own half, one of them sliding over the middle (${seat})`, async ({ browser, baseURL }) => {
@@ -71,7 +73,7 @@ for (const seat of ['side', 'face'] as const) {
     await sitDown(page, seat, 'turn=30');
     await bothReady(page, hands);
     await playing(page);
-    await page.waitForTimeout(2600);
+    await running(page);
     const [left, right] = [await spot(page, 'left', '[data-board-box]'), await spot(page, 'right', '[data-board-box]')];
     // the left child's finger goes right, far into the other half; the right child's goes to their own left meanwhile
     const theirLeft = seat === 'face' ? 1 : -1;
@@ -81,8 +83,12 @@ for (const seat of ['side', 'face'] as const) {
     await hands.slide({ 1: over });
     await hands.lift();
     // one pause for both, however it is asked for
-    const keys = { 1: await spot(page, 'left', 'button[aria-label="Pauză"]'), 2: await spot(page, 'right', 'button[aria-label="Pauză"]') };
-    await hands.land(keys);
+    // (two fingers a moment apart on its one key, on the line between them)
+    const key = await page.locator('[data-duo-pause]').boundingBox();
+    const [x, y] = [key!.x + key!.width / 2, key!.y + key!.height / 2];
+    await hands.land({ 1: [x - 12, y] });
+    await page.waitForTimeout(60);
+    await hands.land({ 2: [x + 12, y] });
     await hands.lift();
     await expect(page.locator('[data-duo-ask="pause"]')).toHaveCount(seat === 'face' ? 2 : 1);
     if (seat === 'side') await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză\. \S+ aleargă pe dreapta/);
@@ -94,7 +100,7 @@ for (const seat of ['side', 'face'] as const) {
 
 test('a round from the first press to the picnic, with nothing written in anybody’s record', async ({ browser, baseURL }) => {
   const { context, page, hands } = await tablet(browser, baseURL);
-  const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/duo|settings/.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
+  const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
   await sitDown(page, 'side', 'bot=1&turn=1&played=4', 'sarpele');
   const before = await kept();
   await bothReady(page, hands);
@@ -131,6 +137,69 @@ test('turning the tablet makes both wait, loses nothing, and sits them the way t
   await context.close();
 });
 
+test('palms, ten fingers, a tablet turned twice, the app away and back: nobody presses for the other, and nothing hangs', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL);
+  // every finger that comes down is counted until it lifts, and where it was heard
+  await page.addInitScript(() => {
+    const seen = { down: new Map<number, Element | null>(), lost: 0, astray: 0 };
+    Object.assign(window, { seen });
+    const half = (e: Event) => (e.target as Element).closest?.('[data-half]') ?? null;
+    addEventListener('pointerdown', (e) => { seen.down.set(e.pointerId, half(e)); }, true);
+    addEventListener('pointermove', (e) => { const at = seen.down.get(e.pointerId); if (at && half(e) && half(e) !== at) seen.astray++; }, true);
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { const { pointerId } = e as PointerEvent; if (!seen.down.has(pointerId)) seen.lost++; seen.down.delete(pointerId); }, true);
+  });
+  await sitDown(page, 'side', 'turn=60');
+  await bothReady(page, hands);
+  await running(page);
+  const [left, right] = [await spot(page, 'left', '[data-board-box]'), await spot(page, 'right', '[data-board-box]')];
+  // a palm rests in each half, and ten fingers slide about over it and across the middle
+  const ten = (dx: number, dy: number) => Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, [(i % 2 ? right : left)[0] + (i - 5) * 18 + dx * (i % 3), left[1] - 60 + i * 14 + dy] as const]));
+  for (let round = 0; round < 3; round++) {
+    await hands.land(ten(0, 0));
+    await hands.slide(ten(90 - round * 90, 20), 4);
+    await hands.lift();
+  }
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  // (what an app sent away hears)
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); Reflect.deleteProperty(document, 'visibilityState'); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(page.locator('[data-duo-ask="pause"]')).toHaveCount(1);
+  await expect(page.locator('[data-duo-both]')).toHaveAttribute('data-duo-both', 'side');
+  await page.locator('[data-go]').tap();
+  await expect(page.locator('[data-duo-ask]')).toHaveCount(0);
+  await page.waitForTimeout(2600);
+  // and one finger still steers its own half
+  await hands.land({ 1: right });
+  await hands.slide({ 1: [right[0] + 70, right[1]] });
+  await hands.lift();
+  await page.waitForTimeout(100);
+  await page.locator('[data-duo-pause]').tap();
+  await expect(board(page, 'right')).toHaveAttribute('aria-label', /în pauză/);
+  expect(await page.evaluate(() => { const { seen } = window as unknown as { seen: { down: Map<number, unknown>; lost: number; astray: number } }; return { down: seen.down.size, lost: seen.lost, astray: seen.astray }; })).toEqual({ down: 0, lost: 0, astray: 0 });
+  await context.close();
+});
+
+test('the keys of the two lie at least 48 px apart over the middle, and there is one pause for both', async ({ browser, baseURL }) => {
+  for (const [seat, width, height] of [['side', 1024, 768], ['face', 768, 1024]] as const) {
+    const { context, page, hands } = await tablet(browser, baseURL, width, height);
+    await sitDown(page, seat, 'turn=60', 'sarpele');
+    await bothReady(page, hands);
+    await page.waitForTimeout(600);
+    const gap = await page.evaluate((seat) => {
+      // where each truly is: the far half's own answers are turned back
+      const rects = (side: string) => {
+        const half = document.querySelector(`[data-half="${side}"]`)!;
+        const h = half.getBoundingClientRect();
+        return [...half.querySelectorAll('button')].filter((b) => b.checkVisibility({ visibilityProperty: true })).map((b) => { const r = b.getBoundingClientRect(); return seat === 'face' && side === 'right' ? new DOMRect(2 * h.x + h.width - r.right, 2 * h.y + h.height - r.bottom, r.width, r.height) : r; });
+      };
+      return Math.min(...rects('left').flatMap((a) => rects('right').map((b) => Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom)))));
+    }, seat);
+    expect(gap, seat).toBeGreaterThanOrEqual(48);
+    await expect(page.getByRole('button', { name: 'Pauză' })).toHaveCount(1);
+    await context.close();
+  }
+});
+
 test('one keyboard: WASD steer the left half, the arrows the right one, Escape is for both', async ({ page }) => {
   await returningVisit(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -144,7 +213,7 @@ test('one keyboard: WASD steer the left half, the arrows the right one, Escape i
   await expect(page.locator('[data-ready="right"]')).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('[data-duo-pond]')).toHaveCount(0);
-  await page.waitForTimeout(2600);
+  await running(page);
   await page.keyboard.press('a');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(100);

@@ -696,12 +696,15 @@ export class RunnerRenderer {
     const d = g.at(3);
     const who = RUNNERS[g.now[4]!] ?? 'tup';
     const pose = this.otherPose;
-    pose.phase = g.at(2) * 2.3;
-    pose.air = clamp01(height / 0.35);
-    pose.duck = d * d * (3 - 2 * d);
-    const k = (1 + 0.24 * clamp(height / APEX, 0, 1.2));
+    // (a stride in sixteen steps, a jump and a slide in six each: every one is painted once)
+    const high = Math.round(clamp(height / APEX, 0, 1.2) * 5) / 5;
+    const step = high ? 0 : Math.round(((g.at(2) * 2.3) % TAU) / TAU * 16) % 16;
+    pose.phase = (step / 16) * TAU;
+    pose.air = clamp01((high * APEX) / 0.35);
+    pose.duck = Math.round(d * d * (3 - 2 * d) * 5) / 5;
+    const k = 1 + 0.24 * high;
     const [sx, sy] = [k * (1 + 0.2 * pose.duck), k * (1 - 0.4 * pose.duck)];
-    g.figure(ctx, x, y - lift - FEET[who] * u * sy, u * 2.6 * k, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); });
+    g.figure(ctx, x, y - lift - FEET[who] * u * sy, u * 2.6 * k, `${who} ${step} ${high} ${pose.duck}`, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); });
   }
 
   private drawRunner(s: GameState, across: number, height: number, duck: number, now: number) {

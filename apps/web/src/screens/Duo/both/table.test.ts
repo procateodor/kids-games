@@ -6,7 +6,7 @@ import type { Side } from '../match';
 import { GRACE_MS, TURN_MS, type Run, type TurnRule } from '../turns';
 import { createTable } from './table';
 
-const rule = { both: true, marks: { calm: [100, 200, 300, 400], classic: [100, 200, 300, 400], turbo: [100, 200, 300, 400] } } as const satisfies TurnRule;
+const rule = { both: 'one', marks: { calm: [100, 200, 300, 400], classic: [100, 200, 300, 400], turbo: [100, 200, 300, 400] } } as const satisfies TurnRule;
 const STEP = 50;
 
 /** A round with a clock of its own; `play` takes steps in the halves whose runs are on. */
@@ -15,7 +15,7 @@ function sit(more: Partial<Parameters<typeof createTable>[0]> = {}) {
   const live = { left: createLive(), right: createLive() };
   const told = { onLily: vi.fn(), onHeld: vi.fn(), onOut: vi.fn(), onOver: vi.fn(), onPad: vi.fn() };
   const table = createTable({
-    rule, live, pace: { left: 'calm', right: 'classic' }, marks: { left: rule.marks.calm, right: rule.marks.classic }, ink: { left: { face: '#00f', edge: '#008' }, right: { face: '#f80', edge: '#a50' } },
+    rule, live, friend: { left: 'tup', right: 'oac' }, pace: { left: 'calm', right: 'classic' }, marks: { left: rule.marks.calm, right: rule.marks.classic }, ink: { left: { face: '#00f', edge: '#008', dark: false }, right: { face: '#f80', edge: '#a50', dark: false } },
     still: () => true, ghosts: () => true, desk: new Desk(), pan: 0, now: () => t, ...told, ...more,
   });
   const runs: Record<Side, Run | null> = { left: null, right: null };
@@ -134,7 +134,8 @@ describe('the two wait together', () => {
     expect(again).toHaveBeenCalledTimes(1);
   });
   it('a menu that comes up only after they went on takes nobody back into the pause', () => {
-    const { table, told, resume } = held();
+    const { table, told } = begin();
+    const resume = { left: vi.fn(), right: vi.fn() };
     table.hold();
     table.go();
     // (all of it within one drawing of the page: neither menu was there yet)

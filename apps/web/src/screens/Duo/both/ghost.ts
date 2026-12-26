@@ -6,29 +6,25 @@ import type { Ghost } from '@/games/kit/duel';
  */
 
 /** How strong the shape is, and the line round it, which tells it apart where colours do not (a colour-blind eye, a busy ground). */
-export const FACE = 0.24;
+export const FACE = { light: 0.26, dark: 0.34 } as const;
 export const EDGE = 0.5;
+/** Of a figure that nothing can hit for a moment. */
+const PALE = 0.45;
 const LINE = 1.75;
 /** It comes and goes this softly. */
 const FADE_MS = 350;
 
-export interface Ink { face: string; edge: string }
+export interface Ink { face: string; edge: string; dark: boolean }
 
-/** Two small pictures the figures are made in, shared by both halves: each is finished before the next begins. */
-let pads: [CanvasRenderingContext2D, CanvasRenderingContext2D] | null | undefined;
-function padsOf(size: number): [CanvasRenderingContext2D, CanvasRenderingContext2D] | null {
-  if (pads === undefined) {
-    const make = () => document.createElement('canvas').getContext('2d');
-    const [a, b] = [make(), make()];
-    pads = a && b ? [a, b] : null;
-  }
-  for (const pad of pads ?? []) if (pad.canvas.width < size) pad.canvas.width = pad.canvas.height = size;
-  return pads;
-}
+/** So many pictures of figures are kept: a stride and a jump of each of the two. */
+const KEPT = 48;
+/** The figures as they are drawn faintly, each made once for a pose, a size and a colour: tinting and outlining one anew in every frame cost more than the whole other game. */
+const pictures = new Map<string, HTMLCanvasElement>();
 /** The pictures are let go with the match. */
-export const dropPads = (): void => { pads = undefined; };
+export const dropPictures = (): void => pictures.clear();
+const paper = (size: number): CanvasRenderingContext2D | null => { const c = document.createElement('canvas'); c.width = c.height = size; return c.getContext('2d'); };
 
-/** The four ways the line round a figure is drawn from it. */
+/** The ways the line round a figure is drawn from it. */
 const ROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
 
 /** What a game draws the other child's play with, from what the other half tells of it. */
@@ -39,11 +35,14 @@ export class Shade implements Ghost {
   /** Shown or not (the switch, a go that is over), and how far it has come or gone. */
   private strength = 0;
   private last = 0;
+  private pale = false;
+  private readonly face: number;
 
-  constructor(private readonly ink: Ink, private readonly still: () => boolean) {}
+  constructor(private readonly ink: Ink, private readonly still: () => boolean) { this.face = ink.dark ? FACE.dark : FACE.light; }
 
   /** The next numbers, after a step; `fresh`: of a new go, whose first place is not on the way from the last one's. */
-  tell(write: (into: number[]) => void, fresh: boolean): void {
+  tell(write: (into: number[]) => void, fresh: boolean, safe = false): void {
+    this.pale = safe;
     const next = this.was;
     this.was = this.now;
     next.length = 0;
@@ -57,7 +56,8 @@ export class Shade implements Ghost {
     const gone = Math.min(100, t - this.last);
     this.last = t;
     const by = this.still() ? 1 : gone / FADE_MS;
-    this.strength = Math.max(0, Math.min(1, this.strength + (shown && this.now.length ? by : -by)));
+    const goal = !shown || !this.now.length ? 0 : this.pale ? PALE : 1;
+    this.strength = goal > this.strength ? Math.min(goal, this.strength + by) : Math.max(goal, this.strength - by);
     return this.strength > 0 ? this : null;
   }
 
@@ -68,7 +68,7 @@ export class Shade implements Ghost {
 
   shape(ctx: CanvasRenderingContext2D): void {
     ctx.save();
-    ctx.globalAlpha = this.strength * FACE;
+    ctx.globalAlpha = this.strength * this.face;
     ctx.fillStyle = this.ink.face;
     ctx.fill();
     ctx.globalAlpha = this.strength * EDGE;
@@ -78,14 +78,14 @@ export class Shade implements Ghost {
     ctx.restore();
   }
 
-  band(ctx: CanvasRenderingContext2D, wide: number): void {
+  band(ctx: CanvasRenderingContext2D, wide: number, share = 1): void {
     ctx.save();
     ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.globalAlpha = this.strength * FACE;
+    ctx.globalAlpha = this.strength * this.face * share;
     ctx.strokeStyle = this.ink.face;
     ctx.lineWidth = wide;
     ctx.stroke();
-    ctx.globalAlpha = this.strength * EDGE;
+    ctx.globalAlpha = this.strength * EDGE * share;
     ctx.strokeStyle = this.ink.edge;
     ctx.lineWidth = Math.max(2, wide * 0.14);
     ctx.setLineDash([0.01, wide * 0.55]);
@@ -93,32 +93,44 @@ export class Shade implements Ghost {
     ctx.restore();
   }
 
-  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, paint: (ctx: CanvasRenderingContext2D) => void): void {
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void): void {
     const dpr = Math.min(2, ctx.getTransform().a || 1);
     const half = Math.ceil((r + LINE * 2) * dpr);
+    const key = `${this.ink.face} ${half} ${look}`;
+    let picture = pictures.get(key);
+    if (picture) pictures.delete(key);
+    else picture = this.picture(half, dpr, paint);
+    if (!picture) return;
+    // (the one used longest ago goes first)
+    pictures.set(key, picture);
+    if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value!);
+    ctx.save();
+    ctx.globalAlpha = this.strength;
+    ctx.drawImage(picture, x - half / dpr, y - half / dpr, (half * 2) / dpr, (half * 2) / dpr);
+    ctx.restore();
+  }
+
+  private picture(half: number, dpr: number, paint: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement | undefined {
     const size = half * 2;
-    const two = padsOf(size);
-    if (!two) return;
-    const [a, b] = two;
-    for (const pad of two) { pad.setTransform(1, 0, 0, 1, 0, 0); pad.globalCompositeOperation = 'source-over'; pad.globalAlpha = 1; pad.clearRect(0, 0, size, size); }
+    const [a, b, both] = [paper(size), paper(size), paper(size)];
+    if (!a || !b || !both) return undefined;
     // the figure as it is, then all of one colour
     a.save();
     a.setTransform(dpr, 0, 0, dpr, half, half);
     paint(a);
     a.restore();
-    const tint = (pad: CanvasRenderingContext2D, ink: string) => { pad.globalCompositeOperation = 'source-in'; pad.fillStyle = ink; pad.fillRect(0, 0, size, size); };
+    const tint = (on: CanvasRenderingContext2D, ink: string) => { on.globalCompositeOperation = 'source-in'; on.fillStyle = ink; on.fillRect(0, 0, size, size); };
     // the line round it: itself, moved a little every way, less itself
-    for (const [dx, dy] of ROUND) b.drawImage(a.canvas, 0, 0, size, size, dx * LINE * dpr, dy * LINE * dpr, size, size);
+    for (const [dx, dy] of ROUND) b.drawImage(a.canvas, dx * LINE * dpr, dy * LINE * dpr);
     tint(b, this.ink.edge);
     b.globalCompositeOperation = 'destination-out';
-    b.drawImage(a.canvas, 0, 0, size, size, 0, 0, size, size);
+    b.drawImage(a.canvas, 0, 0);
     tint(a, this.ink.face);
-    ctx.save();
-    ctx.globalAlpha = this.strength * FACE;
-    ctx.drawImage(a.canvas, 0, 0, size, size, x - half / dpr, y - half / dpr, size / dpr, size / dpr);
-    ctx.globalAlpha = this.strength * EDGE;
-    ctx.drawImage(b.canvas, 0, 0, size, size, x - half / dpr, y - half / dpr, size / dpr, size / dpr);
-    ctx.restore();
+    both.globalAlpha = this.face;
+    both.drawImage(a.canvas, 0, 0);
+    both.globalAlpha = EDGE;
+    both.drawImage(b.canvas, 0, 0);
+    return both.canvas;
   }
 
   mark(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number): void {

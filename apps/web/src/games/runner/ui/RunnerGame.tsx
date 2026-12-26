@@ -19,7 +19,7 @@ import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
 import { botActs } from '../engine/bot';
 import { UNIT_FRUIT, configForEndless, configFromLevel } from '../engine/config';
 import { ENDLESS } from '../engine/config';
-import { BOOSTS, STEP_MS, act, applyBoosts, createGame, powerLeft, tick } from '../engine/game';
+import { BOOSTS, STEP_MS, act, applyBoosts, createGame, powerLeft, safe, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type Action, type GameState, type ObstacleKind, type RunnerEvent } from '../engine/types';
@@ -85,7 +85,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const { said, say } = useAnnouncer();
   const [boardLabel, setBoardLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [who, setWho] = useState<RunnerId>(readRunner);
+  const [who, setWho] = useState<RunnerId>(() => RUNNERS.find((r) => r === half?.friend) ?? readRunner());
   // the runner in the bar: a hop for each good moment, a celebration for a win
   const [cheers, setCheers] = useState(0);
   const [won, setWon] = useState(false);
@@ -125,7 +125,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       score: s.score,
       fruits: s.fruits,
       lives: s.lives,
-      maxLives: s.cfg.lives + s.bonusLives,
+      // (where two play at once the chances have no end, and none are shown)
+      maxLives: half ? 0 : s.cfg.lives + s.bonusLives,
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? s.combo : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
@@ -181,7 +182,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'powerEnd': sound.fade(); break;
         case 'shieldBreak': sound.shield(); shout(t.shieldBroke, 'info'); say(t.shieldBroke, true); break;
         case 'stumble':
-          if (s.status === 'playing') { sound.stumble(); shout(t.stumbled(s.lives), 'danger'); say(t.stumbled(s.lives), true); } else sound.crash();
+          if (s.status === 'playing') { const words = half ? t.shop.chanceUsed : t.stumbled(s.lives); sound.stumble(); shout(words, half ? 'info' : 'danger'); say(words, true); } else sound.crash();
           break;
         case 'feast': sound.feast(); shout(t.feast, 'super'); say(t.feast, true); setCheers((n) => n + 1); break;
         case 'jump': sound.jump(); break;
@@ -315,7 +316,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();
-      half?.tell((n) => n.push(r.s.x, r.s.y, r.s.dist, r.s.duck, RUNNERS.indexOf(whoRef.current)));
+      if (half) { r.s.lives = 2; half.tell((n) => n.push(r.s.x, r.s.y, r.s.dist, r.s.duck, RUNNERS.indexOf(whoRef.current)), safe(r.s)); }
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),

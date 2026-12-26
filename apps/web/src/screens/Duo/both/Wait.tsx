@@ -7,7 +7,7 @@ import { PlayerFace, nameIn } from '../Face';
 import { KEY_PAINT } from '../lily';
 import { LILIES, ROUNDS, across, isOver, laid, roundOf, total, type Match, type Side } from '../match';
 import { Pond } from '../Pond';
-import { isWindy, lengthOf } from '../pondPlan';
+import { lengthOf } from '../pondPlan';
 import type { DuoSound } from '../sound';
 import type { Faces } from '../store';
 import type { DuoStrings } from '../strings';

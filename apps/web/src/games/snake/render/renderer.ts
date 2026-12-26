@@ -643,7 +643,7 @@ export class SnakeRenderer {
       else if (i < n - 1) ctx.lineTo(x, y);
       if (i === n - 1) ctx.lineTo(tx, ty);
     }
-    g.band(ctx, cell * 0.62);
+    g.band(ctx, cell * 0.62, n > 20 ? 0.8 : 1);
     const neck = now[1] ?? now[0]!;
     const a = this.adjacent(now[0]!, neck) ? Math.atan2(this.cy(now[0]!) - this.cy(neck), this.cx(now[0]!) - this.cx(neck)) : 0;
     ctx.beginPath();

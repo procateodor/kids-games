@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { cn } from '@poiana/ui';
+import { Pause } from 'lucide-react';
+import { Button, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { DuelTurn, type Duel } from '@/games/kit/duel';
 import { PadWords } from '@/games/kit/padWords';
@@ -17,7 +18,7 @@ import type { DuoStrings } from '../strings';
 import { TurnBar } from '../TurnBar';
 import { HELP, type TurnRule } from '../turns';
 import { Ask } from './Ask';
-import { dropPads } from './ghost';
+import { dropPictures } from './ghost';
 import { fitMedia } from './media';
 import { LINE, boxOf, type Seat } from './seats';
 import { createTable, type Table } from './table';
@@ -33,6 +34,10 @@ const SET_OFF_MS = 350;
 
 /** Beside each other, each is heard a little from their own side. */
 const PAN = 0.35;
+/** Beside each other the keys of the two keep this far from the line between them, so a thumb on one's innermost key is not on the other's (px). */
+const SEAM = 22;
+/** With help on a shared pace, the lilies open at this much of the points: it is not the course that is made easier for one of the two. */
+const HELPED = 0.75;
 
 const NOTHING: Played = { lilies: 1, plain: 1, points: 0, count: 0, row: 0 };
 const NOBODY = { left: false, right: false } as const;
@@ -77,7 +82,7 @@ export function Both(props: BothProps) {
     watch.observe(el);
     return () => watch.disconnect();
   }, [seat, ended]);
-  useLayoutEffect(() => () => { fitMedia(null); dropPads(); }, []);
+  useLayoutEffect(() => () => { fitMedia(null); dropPictures(); }, []);
   return <div ref={root} data-duo-both={seat} className="absolute inset-0 overflow-hidden bg-background">{part && <Halves {...props} part={part} />}</div>;
 }
 
@@ -114,12 +119,14 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
   useLayoutEffect(() => {
     if (board >= ROUNDS) return;
     // (the marks of the one who comes second in the match's own count are those of a match a turn further on)
-    const marks = (side: Side) => marksFor(side === match.first ? match : withTurn(match, NOTHING), rule.marks[players[side].pace]);
+    const own = (side: Side) => rule.marks[players[side].pace].map((mark) => mark * (rule.both === 'one' && players[side].help ? HELPED : 1));
+    const marks = (side: Side) => marksFor(side === match.first ? match : withTurn(match, NOTHING), own(side));
     const css = getComputedStyle(document.documentElement);
-    const ink = (name: string) => ({ face: css.getPropertyValue(`--color-${name}-500`).trim(), edge: css.getPropertyValue(`--color-${name}-700`).trim() });
+    const dark = document.documentElement.classList.contains('dark');
+    const ink = (name: string) => ({ face: css.getPropertyValue(`--color-${name}-500`).trim(), edge: css.getPropertyValue(`--color-${name}-${dark ? 300 : 700}`).trim(), dark });
     for (const side of SIDES) live[side].reset();
     const table = createTable({
-      rule, live, pace: { left: players.left.pace, right: players.right.pace }, marks: { left: marks('left'), right: marks('right') },
+      rule, live, friend: faces, pace: { left: players.left.pace, right: players.right.pace }, marks: { left: marks('left'), right: marks('right') },
       ink: { left: ink('blue'), right: ink('orange') },
       still: () => seen.current.still, ghosts: () => seen.current.ghosts,
       // (across from each other one's left is the other's right, and both halves lie in the middle)
@@ -245,7 +252,7 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
         const box = boxOf(side, seat, part.w, part.h);
         return (
           <section key={side} ref={side === 'right' ? far : undefined} aria-label={s.both.half(nameIn(faces, side))} data-half={side}
-            className="absolute isolate overflow-hidden [contain:layout_paint]"
+            className={cn('absolute isolate overflow-hidden [contain:layout_paint]', !turned && (side === 'left' ? '[&_[data-controls]]:pr-(--inset-right)' : '[&_[data-controls]]:pl-(--inset-left)'))}
             // (a half turned round has the screen's edges the other way about; the edge between the two has no notch)
             style={{ left: box.x, top: box.y, width: box.w, height: box.h, rotate: box.turned ? '180deg' : undefined, ...insets(side, seat) }}>
             {ended ? end(side === 'right') : (
@@ -276,6 +283,12 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
         );
       })}
       <div aria-hidden className="pointer-events-none absolute z-20 bg-card" style={turned ? { left: 0, right: 0, top: `calc(50% - ${LINE / 2}px)`, height: LINE } : { top: 0, bottom: 0, left: `calc(50% - ${LINE / 2}px)`, width: LINE }} />
+      {/* one pause for the two, on the line between them, where neither's hand rests: at its top beside each other, at its end across from each other */}
+      {stage === 'play' && (
+        <Button variant="quiet" size="icon" aria-label={s.both.paused} data-duo-pause="" onClick={hold} inert={!!asks}
+          style={turned ? { top: 'calc(50% - 26px)', left: 'max(10px, env(safe-area-inset-left, 0px))' } : { left: 'calc(50% - 26px)', top: 'max(10px, env(safe-area-inset-top, 0px))' }}
+          className="absolute z-30 size-[52px] [&_svg]:size-[24px] [&_svg]:stroke-[3]"><Pause aria-hidden /></Button>
+      )}
       {!turned && ask(false)}
       {/* one voice for the two halves */}
       <p role="status" className="sr-only">{isOver(match) || stage === 'play' ? '' : ready.left !== ready.right ? s.both.waits(nameIn(faces, ready.left ? 'right' : 'left')) : ''}</p>
@@ -287,8 +300,9 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
 function insets(side: Side, seat: Seat): CSSProperties {
   const env = (edge: string) => `env(safe-area-inset-${edge}, 0px)`;
   const none = '0px';
+  const seam = `${SEAM}px`;
   const edges = seat === 'side'
-    ? (side === 'left' ? { top: env('top'), bottom: env('bottom'), left: env('left'), right: none } : { top: env('top'), bottom: env('bottom'), left: none, right: env('right') })
+    ? (side === 'left' ? { top: env('top'), bottom: env('bottom'), left: env('left'), right: seam } : { top: env('top'), bottom: env('bottom'), left: seam, right: env('right') })
     : (side === 'left' ? { top: none, bottom: env('bottom'), left: env('left'), right: env('right') } : { top: none, bottom: env('top'), left: env('right'), right: env('left') });
   return Object.fromEntries(Object.entries(edges).map(([edge, value]) => [`--inset-${edge}`, value]));
 }

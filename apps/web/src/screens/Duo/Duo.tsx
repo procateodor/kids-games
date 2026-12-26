@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentTy
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCloset } from '@/avatar/useCloset';
+import type { Difficulty } from '@/games/kit/types';
 import type { Locale } from '@poiana/shared';
 import { DuelTurn, turnWatch, type Duel } from '@/games/kit/duel';
 import { PadWords } from '@/games/kit/padWords';
@@ -50,6 +51,7 @@ let half: ComponentType<BothProps> | null = null;
 const bothAtOnce = async () => (half ??= (await import('./both/Both')).Both);
 
 const PLAYERS: Readonly<Record<Side, PlayerChoice>> = { left: { pace: 'calm', help: false }, right: { pace: 'calm', help: false } };
+const PACES: readonly Difficulty[] = ['calm', 'classic', 'turbo'];
 const chance = () => Math.floor(Math.random() * 0x7fffffff);
 const query = (name: string) => (DEV_TOOLS && typeof location !== 'undefined' ? new URLSearchParams(location.search).get(name) : null);
 
@@ -96,6 +98,13 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const last = useRef<Seat>('side');
   useEffect(() => { if (seat) last.current = seat; }, [seat]);
   const [players, setPlayers] = useState(PLAYERS);
+  // (on one course they go at one pace, the calmer of the two that were chosen, and a press on either's choice is for both)
+  const linked = wants && whole.both === 'one';
+  const pair = useMemo<typeof players>(() => {
+    if (!linked || players.left.pace === players.right.pace) return players;
+    const pace = PACES.find((p) => p === players.left.pace || p === players.right.pace)!;
+    return { left: { ...players.left, pace }, right: { ...players.right, pace } };
+  }, [linked, players]);
   const [between, setBetween] = useState(FRESH);
   const [stage, setStage] = useState<Stage>('setup');
   // (nobody changes in the middle of a match: while they sit down, and only then, the children are read again when another tab
@@ -224,8 +233,8 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
 
   const player = (who: Side, choice: PlayerChoice) => {
     // (a head start and a bridge were measured on the two as they played: with another pace they begin anew)
-    if (choice.pace !== players[who].pace || choice.help !== players[who].help) setBetween(FRESH);
-    setPlayers({ ...players, [who]: choice });
+    if (choice.pace !== pair[who].pace || choice.help !== pair[who].help) setBetween(FRESH);
+    setPlayers(linked ? { left: { ...pair.left, pace: choice.pace }, right: { ...pair.right, pace: choice.pace }, [who]: choice } : { ...players, [who]: choice });
     sound.unlock();
     sound.chosen();
   };
@@ -234,10 +243,10 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   return (
     <div data-ui data-duo={stage} className="fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none">
       {stage === 'setup' || !match ? (
-        <Setup game={title} kids={kids} paces={paces} faces={faces} players={players} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still} places={places} when={when} ghosts={ghosts} onWhen={sit} onGhosts={(on) => { seats.sit({ ghosts: on }); sound.unlock(); sound.chosen(); }}
+        <Setup game={title} kids={kids} paces={paces} faces={faces} players={pair} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still} places={places} when={when} ghosts={ghosts} onWhen={sit} onGhosts={(on) => { seats.sit({ ghosts: on }); sound.unlock(); sound.chosen(); }}
           onFace={(who, face) => { seats.choose(who, face, kids); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
       ) : parted && Both ? (
-        <Both key={nth} module={module} game={game.id} rule={rule} match={match} next={between} players={players} faces={faces} course={course} seats={places} seat={seat ?? last.current} ghosts={ghosts}
+        <Both key={nth} module={module} game={game.id} rule={rule} match={match} next={between} players={pair} faces={faces} course={course} seats={places} seat={seat ?? last.current} ghosts={ghosts}
           onSeat={sit} onGhosts={(on) => seats.sit({ ghosts: on })} s={s} locale={locale} still={still} coarse={coarse} sound={sound} padWords={padWords} autopilot={query('bot') === '1'} ended={stage === 'end'}
           onRound={(turns) => setMatch((m) => m && turns.reduce(withTurn, m))} onPicnic={picnic} onAgain={() => begin(match.way)} onChange={() => setStage('setup')} onOther={() => navigate(DUO_PATH)} onLeave={leave} />
       ) : stage === 'end' ? (

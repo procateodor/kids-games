@@ -304,7 +304,8 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
     <div data-hud="" className={cn('group/hud relative grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
       <div ref={row} className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'flex-wrap gap-y-2.5 short:flex-nowrap')}>
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
-          className={cn(BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
+          // (two at once have one pause between them, on the line of their halves, and leave from there: screens/Duo/both)
+          className={cn(duel?.half && 'invisible', BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
           <X aria-hidden />
         </Button>
         <div data-hud-progress="" className={cn('min-w-0 flex-1', !duel && ASIDE, crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0', crowded && full && 'max-[359px]:order-none max-[359px]:basis-0')}>
@@ -368,7 +369,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           <Button variant="quiet" size="icon" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
-          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
+          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(duel?.half && 'invisible', BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             <Pause aria-hidden />
           </Button>
         </div>

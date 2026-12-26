@@ -115,7 +115,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: TIMED_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      // (where two play at once it has no end, and is not shown)
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -305,7 +306,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.snake.length, now)) sound.mark();
-      half?.tell((n) => { for (const c of r.s.snake) n.push(c); });
+      if (half) { r.s.spare = 1; half.tell((n) => { for (const c of r.s.snake) n.push(c); }, r.s.timeMs < r.s.restUntilMs); }
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),

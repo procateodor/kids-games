@@ -25,6 +25,8 @@ export interface TableIo {
   pace: Readonly<Record<Side, Difficulty>>;
   marks: Readonly<Record<Side, readonly number[]>>;
   live: Readonly<Record<Side, Live>>;
+  /** Whom each child has chosen to be. */
+  friend: Readonly<Record<Side, string>>;
   ink: Readonly<Record<Side, Ink>>;
   still(): boolean;
   /** Whether the other child is to be seen. */
@@ -127,9 +129,10 @@ export function createTable(io: TableIo): Table {
 
   const half = (side: Side): Half => ({
     side,
-    tell(write) {
+    friend: io.friend[side],
+    tell(write, safe) {
       if (stage === 'before') return;
-      shade[across(side)].tell(write, at[side].fresh);
+      shade[across(side)].tell(write, at[side].fresh, safe);
       at[side].fresh = false;
     },
     ghost: () => shade[side].frame(io.ghosts() && at[across(side)].state !== 'out' && stage !== 'before', now()),
@@ -146,7 +149,7 @@ export function createTable(io: TableIo): Table {
       return () => {
         delete resumes[side];
         // (a game that goes on by a key of its own takes the other along; one whose go has just ended has only left its menu)
-        queueMicrotask(() => { if (held && at[side].state !== 'out') go(); });
+        queueMicrotask(() => { if (held && !resumes[side] && at[side].state !== 'out') go(); });
       };
     },
     out(retry) {
