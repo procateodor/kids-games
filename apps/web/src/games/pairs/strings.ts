@@ -115,8 +115,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swap: 'Schimb de locuri!',
       cost: (sec) => `−${sec} s`,
       bonus: (points) => `Tablă gata! +${points}`,
-      light: 'Felinarul luminează!',
-      party: 'Masa de sărbătoare!',
+      light: 'Felinarul!',
+      party: 'E petrecere!',
     },
     announce: {
       ...shell.ro.announce,
@@ -187,8 +187,8 @@ export const STRINGS: Record<Locale, PairsStrings> = {
       swap: 'Trading places!',
       cost: (sec) => `−${sec} s`,
       bonus: (points) => `Board done! +${points}`,
-      light: 'The lantern shines!',
-      party: 'The party table!',
+      light: 'The lantern!',
+      party: 'Party time!',
     },
     announce: {
       ...shell.en.announce,
