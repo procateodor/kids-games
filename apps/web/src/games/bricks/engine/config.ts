@@ -37,9 +37,9 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
 
 /** Endless: wall after wall, each a little faster; turbo's walls come down. */
 export const ENDLESS: Record<Difficulty, Pick<GameConfig, 'speed' | 'paddle' | 'lives' | 'powers' | 'sinkSec' | 'starsAt'>> = {
-  calm: { speed: { start: 5.4, max: 7.4, gain: 0.08 }, paddle: 2.8, lives: 5, powers: ['wide', 'multi', 'slow', 'net'], sinkSec: 0, starsAt: [600, 2000, 4500] },
-  classic: { speed: { start: 6.4, max: 9, gain: 0.12 }, paddle: 2.3, lives: 3, powers: ['wide', 'multi', 'slow', 'net'], sinkSec: 0, starsAt: [800, 3000, 7000] },
-  turbo: { speed: { start: 7.4, max: 10.5, gain: 0.16 }, paddle: 2, lives: 3, powers: ['wide', 'multi', 'net'], sinkSec: 18, starsAt: [1000, 4000, 9000] },
+  calm: { speed: { start: 5.4, max: 7.4, gain: 0.08 }, paddle: 2.8, lives: 5, powers: ['wide', 'multi', 'slow', 'net', 'kite'], sinkSec: 0, starsAt: [600, 2000, 4500] },
+  classic: { speed: { start: 6.4, max: 9, gain: 0.12 }, paddle: 2.3, lives: 3, powers: ['wide', 'multi', 'slow', 'net', 'kite'], sinkSec: 0, starsAt: [800, 3000, 7000] },
+  turbo: { speed: { start: 7.4, max: 10.5, gain: 0.16 }, paddle: 2, lives: 3, powers: ['wide', 'multi', 'net', 'kite'], sinkSec: 18, starsAt: [1000, 4000, 9000] },
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {

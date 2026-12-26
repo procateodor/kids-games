@@ -18,6 +18,8 @@ export interface BricksStrings extends ShellStrings {
   balls: string;
   wave: (n: number) => string;
   waveDone: (n: number) => string;
+  feast: string;
+  guest: string;
   extraBall: string;
   ballsLeft: (n: number) => string;
   netSaved: string;
@@ -51,6 +53,8 @@ export const STRINGS: Record<Locale, BricksStrings> = {
     balls: 'mingi',
     wave: (n) => `Zidul ${n}`,
     waveDone: (n) => `Zidul ${n}!`,
+    feast: 'Sărbătoare de aur!',
+    guest: 'Coțofana aduce un cadou!',
     extraBall: 'O minge în plus!',
     ballsLeft: (n) => (n === 1 ? 'Ultima minge!' : `Mai ai ${n} mingi`),
     netSaved: 'Plasa a prins mingea!',
@@ -65,6 +69,7 @@ export const STRINGS: Record<Locale, BricksStrings> = {
       slow: { name: 'Minge domoală' },
       net: { name: 'Plasă' },
       comet: { name: 'Minge cometă' },
+      kite: { name: 'Zmeul' },
       double: { name: 'Puncte duble' },
     },
     boost: {
@@ -96,6 +101,8 @@ export const STRINGS: Record<Locale, BricksStrings> = {
     balls: 'balls',
     wave: (n) => `Wall ${n}`,
     waveDone: (n) => `Wall ${n}!`,
+    feast: 'A golden feast!',
+    guest: 'The magpie brings a gift!',
     extraBall: 'One more ball!',
     ballsLeft: (n) => (n === 1 ? 'Last ball!' : `${n} balls left`),
     netSaved: 'The net saved the ball!',
@@ -110,6 +117,7 @@ export const STRINGS: Record<Locale, BricksStrings> = {
       slow: { name: 'Gentle ball' },
       net: { name: 'Net' },
       comet: { name: 'Comet ball' },
+      kite: { name: 'Kite' },
       double: { name: 'Double points' },
     },
     boost: {

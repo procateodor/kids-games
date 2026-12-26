@@ -94,4 +94,27 @@ describe('the Wall’s picture', () => {
       }
     }
   });
+
+  it('draws the kite on its string, and the magpie with her basket only until a ball has touched it', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(390, 700, 1);
+      const s = createGame(configForEndless('classic', 4));
+      const count = () => { calls.length = 0; r.draw(s, 1, 5000); return calls.length; };
+      s.balls = [{ x: 3, y: 5, px: 3, py: 5, dx: 0, dy: -1, speed: 0, stuck: false }];
+      count();
+      const plain = count();
+      s.power.kite = 300;
+      const flown = count();
+      expect(flown).toBeGreaterThan(plain + 20);
+      s.power.kite = 0;
+      s.guest = { x: 6, px: 6, y: 7, dir: -1, given: false };
+      const full = count();
+      s.guest.given = true;
+      const empty = count();
+      expect(empty).toBeGreaterThan(plain);
+      expect(full).toBeGreaterThan(empty);
+    }
+  });
 });

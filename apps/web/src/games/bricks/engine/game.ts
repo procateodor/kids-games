@@ -1,7 +1,7 @@
-import { rand } from '../../kit/rng';
+import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import type { Ball, Brick, GameConfig, GameEvent, GameState, PowerKind } from './types';
-import { waveLayout } from './waves';
+import { isFeast, waveLayout } from './waves';
 
 /** The simulation's fixed step: 60 a second. */
 export const STEP_MS = 1000 / 60;
@@ -20,13 +20,19 @@ const MIN_ANGLE = 0.1;
 /** The ball never flies flatter than this share of its speed up or down, so it always comes back. */
 const MIN_RISE = 0.26;
 const DROP_SPEED = 3.1;
+/** A feast's wide paddle, in steps. */
+const FEAST_WIDE = 25 * 60;
 export const MAX_BALLS = 6;
 export const MAX_LIVES = 5;
 /** How long each timed power runs, in steps. */
-export const POWER_STEPS = { wide: 14 * 60, slow: 10 * 60, double: 30 * 60, comet: 6 * 60 } as const;
+export const POWER_STEPS = { wide: 14 * 60, slow: 10 * 60, double: 30 * 60, comet: 6 * 60, kite: 9 * 60 } as const;
 /** As the other games name it for the shop's tests: the same in ms. */
-export const POWER_MS = { wide: 14_000, slow: 10_000, double: 30_000, comet: 6_000 } as const;
+export const POWER_MS = { wide: 14_000, slow: 10_000, double: 30_000, comet: 6_000, kite: 9_000 } as const;
 const SLOW = 0.62;
+/** On the kite's string: how far to the side the ball leans at most, from how far off it does, and how quickly it turns (a second). */
+const KITE = { lean: 0.86, reach: 2, turn: 5 } as const;
+/** The magpie of endless: seconds from one to the next (and as many more, by chance), its pace, and how near a ball must come. */
+export const GUEST = { every: 24, more: 14, speed: 1.5, r: 0.62 } as const;
 /** The ball on the paddle serves itself after this long, so nobody waits for a key they have not found. */
 const SERVE_STEPS = 66;
 /** After this long without a block hit, the paddle aims the next ball at a block by itself (the last block is no chore). */
@@ -49,9 +55,9 @@ export const POINTS = { plain: 10, tough: 20, gift: 10, gold: 30, coin: 50, life
 export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'double', 'chance'];
 
 const HUES = 'abcdef';
-const GIFT: Record<string, PowerKind> = { W: 'wide', M: 'multi', L: 'slow', N: 'net', C: 'comet' };
+const GIFT: Record<string, PowerKind> = { W: 'wide', M: 'multi', L: 'slow', N: 'net', C: 'comet', K: 'kite' };
 
-/** Hangs a wall from its signs: `.` nothing, a–f a plain block in that colour, T tough, S stone, * golden, W M L N C a gift, ? a gift of any power. */
+/** Hangs a wall from its signs: `.` nothing, a–f a plain block in that colour, T tough, S stone, * golden, W M L N C K a gift, ? a gift of any power. */
 export function buildWall(s: GameState, layout: readonly string[], top: number): void {
   s.bricks.fill(null);
   let left = 0;
@@ -94,7 +100,7 @@ export function createGame(cfg: GameConfig): GameState {
     paddle: { x: FIELD.w / 2, px: FIELD.w / 2, w: cfg.paddle },
     input: { target: null, dir: 0, serve: false },
     lives: cfg.lives, spare: 0, score: 0, combo: 0, maxCombo: 0,
-    power: { wide: 0, slow: 0, double: 0, comet: 0 }, net: 0,
+    power: { wide: 0, slow: 0, double: 0, comet: 0, kite: 0 }, net: 0, guest: null, guestIn: cfg.mode === 'endless' ? 18 * 60 : -1,
     serveIn: SERVE_STEPS, quiet: 0, sinkIn: Math.round(cfg.sinkSec * 60), sunkAt: -1000, wave: 1,
     broken: 0, dropped: 0, coins: 0, powerUpsUsed: 0,
   };
@@ -253,8 +259,17 @@ function wayToBlock(s: GameState, x: number): number | null {
   return angle;
 }
 
+/** On the kite's string a ball turns, up or down, towards the place over the paddle: the hand flies it. */
+function steer(s: GameState, b: Ball, dt: number): void {
+  const want = Math.max(-1, Math.min(1, (s.paddle.x - b.x) / KITE.reach)) * KITE.lean;
+  const up = b.dy < 0;
+  const dx = b.dx + (want - b.dx) * Math.min(1, KITE.turn * dt);
+  setHeading(b, dx, (up ? -1 : 1) * Math.sqrt(Math.max(0, 1 - dx * dx)));
+}
+
 /** Moves one ball a part of a step. False when it has fallen out of the field. */
 function moveBall(s: GameState, b: Ball, dt: number): boolean {
+  if (s.power.kite > 0) steer(s, b, dt);
   const hit = travel(s, b, b.speed * (s.power.slow > 0 ? SLOW : 1) * dt);
   if (metSide) events.push({ type: 'wall', x: b.x < FIELD.w / 2 ? 0 : FIELD.w, y: b.y });
   if (metTop) events.push({ type: 'wall', x: b.x, y: 0 });
@@ -321,6 +336,10 @@ function takePower(s: GameState, kind: PowerKind): void {
   else if (kind === 'slow') s.power.slow = Math.max(s.power.slow, POWER_STEPS.slow);
   else if (kind === 'net') s.net = 1;
   else if (kind === 'comet') s.power.comet = POWER_STEPS.comet;
+  else if (kind === 'kite') {
+    s.power.kite = POWER_STEPS.kite;
+    for (const b of s.balls) if (b.stuck) letGo(s, b);
+  }
   else {
     // two more balls from each one flying, as far as the field holds (one still waiting on the paddle is served first)
     if (s.balls.every((b) => b.stuck)) for (const b of s.balls) letGo(s, b);
@@ -335,6 +354,38 @@ function takePower(s: GameState, kind: PowerKind): void {
         s.balls.push(n);
       }
     }
+  }
+}
+
+/**
+ * Endless: the magpie. She flies across the open air between the wall and the paddle, and only where there is room.
+ * A ball goes through her as through the air; the basket it touches lets a gift fall and a coin beside it. She is gone
+ * without a word if nothing does.
+ */
+function visit(s: GameState): void {
+  const g = s.guest;
+  if (!g) {
+    if (s.guestIn < 0 || --s.guestIn > 0) return;
+    const foot = GRID.top + (lowestRow(s) + 1) * GRID.bh;
+    if (foot > PADDLE.y - 4) { s.guestIn = 5 * 60; return; }
+    const dir = rand(s) < 0.5 ? 1 : -1;
+    const x = dir > 0 ? -1 : FIELD.w + 1;
+    s.guest = { x, px: x, y: (Math.max(foot, 4) + PADDLE.y) / 2, dir, given: false };
+    s.guestIn = Math.round((GUEST.every + rand(s) * GUEST.more) * 60);
+    events.push({ type: 'guest', x: s.guest.x, y: s.guest.y, given: false });
+    return;
+  }
+  g.px = g.x;
+  g.x += g.dir * GUEST.speed * (g.given ? 2.2 : 1) * DT;
+  if (g.x < -1.2 || g.x > FIELD.w + 1.2) { s.guest = null; return; }
+  if (g.given || g.x < 0.6 || g.x > FIELD.w - 0.6) return;
+  for (const b of s.balls) {
+    if (b.stuck || Math.hypot(b.x - g.x, b.y - (g.y + 0.35)) > GUEST.r) continue;
+    g.given = true;
+    const kind = s.cfg.powers[randInt(s, s.cfg.powers.length)] ?? 'wide';
+    for (const [k, off] of [[kind, -0.35], ['coin', 0.35]] as const) s.drops.push({ id: s.nextId++, kind: k, x: g.x + off, y: g.y + 0.5, py: g.y + 0.5 });
+    events.push({ type: 'guest', x: g.x, y: g.y + 0.35, given: true });
+    return;
   }
 }
 
@@ -372,6 +423,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (s.power.slow > 0) s.power.slow--;
   if (s.power.double > 0) s.power.double--;
   if (s.power.comet > 0) s.power.comet--;
+  if (s.power.kite > 0) s.power.kite--;
 
   // the paddle: to the finger's place at once (a child's hand is the paddle), or along at a steady pace under a key
   const p = s.paddle;
@@ -399,6 +451,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   }
   s.input.serve = false;
   s.quiet++;
+  visit(s);
 
   // what falls: caught by the paddle, or gone
   for (let i = s.drops.length - 1; i >= 0; i--) {
@@ -431,9 +484,12 @@ export function tick(s: GameState): readonly GameEvent[] {
     if (life) s.lives++;
     buildWall(s, waveLayout(s, s.wave), 1);
     putBall(s);
+    // a feast: a golden wall, a wide paddle and the net under it, so there is nothing to lose there
+    const feast = isFeast(s.wave);
+    if (feast) { s.power.wide = Math.max(s.power.wide, FEAST_WIDE); s.net = 1; }
     s.sinkIn = Math.round(s.cfg.sinkSec * 60);
     s.quiet = 0;
-    events.push({ type: 'wave', wave: s.wave, bonus, life });
+    events.push({ type: 'wave', wave: s.wave, bonus, life, feast });
     return events;
   }
 

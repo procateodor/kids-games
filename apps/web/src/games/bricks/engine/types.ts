@@ -10,8 +10,8 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
 /** A plain block breaks at one hit, a tough one at two, a stone never; a gift lets a power fall, a golden one a coin. */
 export type BrickKind = 'plain' | 'tough' | 'stone' | 'gift' | 'gold';
-/** What a gift holds: a wider paddle, two more balls, a slower ball, a net under the paddle that saves one ball, a ball that flies through the blocks (`comet`: on some levels only). */
-export type PowerKind = 'wide' | 'multi' | 'slow' | 'net' | 'comet';
+/** What a gift holds: a wider paddle, two more balls, a slower ball, a net under the paddle that saves one ball, a ball that flies through the blocks (`comet`: on some levels only), a ball on a kite's string, which flies to where the paddle is (`kite`). */
+export type PowerKind = 'wide' | 'multi' | 'slow' | 'net' | 'comet' | 'kite';
 
 export interface Brick {
   kind: BrickKind;
@@ -38,6 +38,9 @@ export interface Ball {
 
 /** A thing falling from a broken block: a power or a coin. */
 export interface Drop { id: number; kind: PowerKind | 'coin'; x: number; y: number; py: number }
+
+/** Endless: a magpie that crosses the air under the wall now and then with a basket (D-254). A ball that touches it makes it let go of a gift and a coin. */
+export interface Guest { x: number; px: number; y: number; dir: -1 | 1; given: boolean }
 
 export type LostCause = 'balls' | 'wall';
 
@@ -110,7 +113,10 @@ export interface GameState {
   combo: number;
   maxCombo: number;
   /** Steps each timed power still runs, and what it began with (the bar's ring). */
-  power: { wide: number; slow: number; double: number; comet: number };
+  power: { wide: number; slow: number; double: number; comet: number; kite: number };
+  /** The magpie on its way across (null: none), and the steps until the next comes (endless only). */
+  guest: Guest | null;
+  guestIn: number;
   /** The net under the paddle: balls it will still save. */
   net: number;
   /** Steps until the ball on the paddle serves itself. */
@@ -140,6 +146,8 @@ export type GameEvent =
   | { type: 'sink'; danger: boolean }
   /** One more chance spent on a wall that had come all the way down: it went back up. */
   | { type: 'lifted' }
-  | { type: 'wave'; wave: number; bonus: number; life: boolean }
+  /** The magpie comes in, or a ball has touched its basket. */
+  | { type: 'guest'; x: number; y: number; given: boolean }
+  | { type: 'wave'; wave: number; bonus: number; life: boolean; feast: boolean }
   | { type: 'won'; bonus: number }
   | { type: 'lost'; cause: LostCause };
