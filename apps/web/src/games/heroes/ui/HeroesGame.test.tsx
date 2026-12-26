@@ -13,6 +13,7 @@ import { bestTeam, createGame, ready, release, tick } from '../engine/game';
 import { configFromLevel } from '../engine/config';
 import { LEVELS } from '../engine/levels';
 import { STRINGS } from '../strings';
+import { HeroesRenderer } from '../render/renderer';
 import { HeroesGame, cheerOf, readHud } from './HeroesGame';
 import { PlaceBoard } from './PlaceBoard';
 
@@ -289,6 +290,26 @@ describe('HeroesGame', () => {
     // once the stage is over no key of the game's own is left over the picture
     expect(container.querySelector('[data-portraits]')).toBeNull();
     expect(container.querySelector('[data-place]')).toBeNull();
+  }, 60_000);
+
+  test('the field keeps its place as a match ends and its keys go: it does not jump into their room before the card comes', async () => {
+    await import('../engine/bot');
+    vi.useFakeTimers();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true }) as never);
+    vi.spyOn(HeroesRenderer.prototype, 'draw').mockImplementation(() => {});
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { const top = this.hasAttribute('data-portraits') ? 480 : 0; return new DOMRect(0, top, 390, 600 - top); });
+    const rooms = vi.spyOn(HeroesRenderer.prototype, 'setRooms');
+    const onFinish = vi.fn();
+    render(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" autopilot onExit={() => {}} onFinish={onFinish} onNext={() => {}} />);
+    for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown();
+    for (let i = 0; i < 600 && !onFinish.mock.calls.length; i++) act(() => { vi.advanceTimersByTime(250); });
+    act(() => { vi.advanceTimersByTime(2500); });
+    expect(screen.getByText('Nivel terminat!')).toBeInTheDocument();
+    expect(document.querySelector('[data-portraits]')).toBeNull();
+    expect(rooms.mock.calls.at(-1)).toEqual([0, 120]);
+    vi.restoreAllMocks();
   }, 60_000);
 
   test('once the third star\'s time is over there is no clock until the match\'s own last fifteen seconds: it never jumps up', () => {
