@@ -21,7 +21,7 @@ export interface GamesStrings {
   today: {
     label: string;
     titles: Record<'first' | 'back' | 'rest' | 'done' | 'again' | 'new' | 'go', string>;
-    first: (game: string) => string; back: string; rest: (points: number) => string; done: string; /** Tried, not won yet. */ again: string; new: string; goal: (xp: number) => string;
+    first: (game: string) => string; back: string; rest: (points: number) => string; done: string; /** Tried, not won yet. */ again: string; new: string; /** After losses alone: a game that cannot be lost. */ soft: string; goal: (xp: number) => string;
     level: (n: number, total: number) => string; endless: string; best: (n: number) => string; play: string;
     /** One of the day's quests, still to do. */
     quest: (title: string) => string;
@@ -125,6 +125,7 @@ const ro: GamesStrings = {
     done: 'Te poți opri aici sau mai joci, cum vrei tu.',
     again: 'Sau alege alt joc de mai jos, cum vrei tu.',
     new: 'Ai terminat jocurile începute. Bravo!',
+    soft: 'La jocul acesta nu poți pierde.',
     goal: (xp) => `Încă ${roDe(xp)} XP până la ținta de azi.`,
     level: (n, total) => `Nivelul ${n} din ${total}`,
     endless: 'Fără sfârșit',
@@ -324,6 +325,7 @@ const en: GamesStrings = {
     done: 'You can stop here or play some more, as you like.',
     again: 'Or pick another game below, as you like.',
     new: 'You finished the games you started. Well done!',
+    soft: 'In this game you cannot lose.',
     goal: (xp) => `${xp} XP to today’s goal.`,
     level: (n, total) => `Level ${n} of ${total}`,
     endless: 'Endless',

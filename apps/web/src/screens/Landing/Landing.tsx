@@ -12,6 +12,7 @@ import { resolveTheme } from '@/platform/settings/theme';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { changeLocale } from '@/platform/i18n/init';
 import { GAMES } from '@/games/registry';
+import { hasPlayed } from './hasPlayed';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { SkipLink } from '@/ui/SkipLink';
 import { WhoSlot } from '@/screens/Family/slots';
@@ -34,7 +35,7 @@ const Footer = lazy(() => import('./Below').then((m) => ({ default: m.Footer }))
 /*
  * The landing, rebuilt on @poiana/ui (D-127). For children: the cast in a glade, one big „Intră în poiană”, then the
  * game that exists (Snake: its card, its units and its endless mode, D-130). For grown-ups: how a game plays (a path of
- * levels, stars and chests; hearts, streaks and a league since D-128), the short facts and the news sign-up. `/` stays
+ * levels, stars and chests; hearts, streaks and a league since D-128), the short facts and what parents ask (the news sign-up stood here until D-262: it took an address and then said it had not been sent). `/` stays
  * the landing (D-118): „Intră în poiană” marks the welcome as seen and opens the games page; the card opens Snake's page.
  *
  * Contracts kept from the previous landing: the headline is #welcome-title inside the hero <section>, which
@@ -193,9 +194,9 @@ function SearchField() {
 
 /* ---------- the hero: the glade with the cast, the headline and the way in ---------- */
 
-function Title() {
+function Title({ back }: { back: boolean }) {
   const { t } = useTranslation('shell');
-  const full = t('welcome.title');
+  const full = t(back ? 'welcome.titleBack' : 'welcome.title');
   const m = /^(.*?)(Poiana\W*)$/u.exec(full);
   return (
     <h1 id="welcome-title" tabIndex={-1} className="text-[length:min(2.5rem,19vw)] leading-[1.05] font-black tracking-tight text-balance sm:text-5xl max-lg:short:text-4xl lg:text-6xl">
@@ -210,6 +211,8 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
   // the first game alone, which was the whole list when there was one (D-161)
   const games = t('common:count.game', { count: GAMES.length });
   const levels = t('common:count.level', { count: GAMES.reduce((n, g) => n + g.levelCount, 0) });
+  // `/` stays the front page for everybody (D-118), but it greeted a child who plays here every day as a stranger
+  const [back] = useState(hasPlayed);
   const facts: Array<[ReactNode, string]> = [
     [<ShieldCheck key="a" />, t('welcome.factAds')],
     [<WifiOff key="o" />, t('welcome.benefit3Title')],
@@ -227,12 +230,12 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
           <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-balance text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
-          <Title />
+          <Title back={back} />
           <p className="max-w-[36ch] text-lg text-muted-foreground sm:text-xl">{t('welcome.lead')}</p>
           {/* the main key and the grown-ups' quiet key on one line (a short label, so both fit beside the picture); stacked,
               full width, on a phone, and wrapping rather than overlapping wherever the column is narrower */}
           <div className="flex w-full flex-col gap-3 pt-1 stack:justify-center sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">
-            <Button size="lg" leading={<Play />} className="w-full sm:w-auto" data-pad-main="" data-pad-start="" onClick={onEnter}>{t('welcome.enter')}</Button>
+            <Button size="lg" leading={<Play />} className="w-full sm:w-auto" data-pad-main="" data-pad-start="" onClick={onEnter}>{t(back ? 'welcome.enterBack' : 'welcome.enter')}</Button>
             <Button asChild size="lg" variant="quiet" trailing={<ArrowDown />} className="w-full sm:w-auto"><a href="#adulti" onClick={glideTo}>{t('welcome.adultsShort')}</a></Button>
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-small font-bold text-muted-foreground stack:justify-center">

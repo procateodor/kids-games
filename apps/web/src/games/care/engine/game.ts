@@ -235,7 +235,7 @@ export function createGame(cfg: GameConfig): GameState {
     phase: 'arrive', timer: ARRIVE_STEPS, index: 0, done: 0,
     friend: undefined as unknown as Friend, fresh: true,
     tool: cfg.tray === 'all' ? TOOLS[0]! : cfg.tools[0] ?? TOOLS[0]!,
-    input: { x: 0, y: -2.4, down: false, tap: false, seen: false, food: -1, picked: false },
+    input: { x: 0, y: -2.4, way: [], idle: 0, down: false, tap: false, seen: false, food: -1, picked: false },
     hand: { x: 0, y: -2.4, px: 0, py: -2.4 },
     ring: -1, ringOn: false,
     score: 0, combo: 0, maxCombo: 0, misses: 0, quiet: 0, nopeAt: -1000, warned: false,
@@ -268,6 +268,10 @@ export function pointAt(s: GameState, x: number, y: number): void {
   s.input.seen = true;
   s.ringOn = false;
 }
+/** The finger passed here on its way to where it is now: a quick wipe is told of between two pictures too, and leaves no spot out. */
+export function passBy(s: GameState, x: number, y: number): void {
+  if (s.input.down && s.input.way.length < 64) s.input.way.push(x, y);
+}
 /** The tool pressed on the friend, or lifted. A press that begins is a pass over what lies under it. */
 export function press(s: GameState, down: boolean): void {
   if (down && !s.input.down) s.input.tap = true;
@@ -280,6 +284,7 @@ export const tickles = (s: GameState, x: number, y: number): boolean =>
 export function leave(s: GameState): void {
   s.input.down = false;
   s.input.seen = false;
+  s.input.way.length = 0;
 }
 /** Gives the friend the treat at place `i` of the tray. */
 export function feed(s: GameState, i: number): void {
@@ -442,7 +447,26 @@ function askFood(s: GameState): void {
   events.push({ type: 'ask', who: fr.who, food: fr.wants[0]!, ...(fr.early ? { early: true as const } : {}) });
 }
 
-function wash(s: GameState, moved: number, popped: boolean): void {
+/** How much of the finger's way since the last step (from where the tool was, by `way`, to where it is) lay within `reach` of a place. */
+function rubbed(s: GameState, x: number, y: number, reach: number): number {
+  const { way } = s.input;
+  const h = s.hand;
+  let sum = 0;
+  let ax = h.px;
+  let ay = h.py;
+  for (let i = 0; i <= way.length; i += 2) {
+    const bx = way[i] ?? h.x;
+    const by = way[i + 1] ?? h.y;
+    const far = Math.hypot(bx - ax, by - ay);
+    const n = Math.ceil(far / 0.05);
+    for (let k = 1; k <= n; k++) if (Math.hypot(ax + ((bx - ax) * (k - 0.5)) / n - x, ay + ((by - ay) * (k - 0.5)) / n - y) <= reach) sum += far / n;
+    ax = bx;
+    ay = by;
+  }
+  return sum;
+}
+
+function wash(s: GameState, popped: boolean): void {
   const fr = s.friend;
   const inp = s.input;
   const h = s.hand;
@@ -450,13 +474,18 @@ function wash(s: GameState, moved: number, popped: boolean): void {
     const t = lowest(s);
     if (t && t !== s.tool) { s.tool = t; s.warned = false; events.push({ type: 'tool', tool: t, auto: true }); }
   }
-  if (inp.down || inp.tap) {
-    const base = (inp.down ? HOLD + moved * RUB : 0) + (inp.tap ? TAP : 0);
+  if (inp.down || inp.tap || inp.way.length) {
+    // (a step takes so much rubbing and no more; where a picture lasts several steps, the first has the way of them all)
+    const most = 0.4 * (1 + inp.idle);
     let worked = popped;
     let wrong: Tool | null = null;
     for (let i = 0; i < fr.spots.length; i++) {
       const sp = fr.spots[i]!;
-      if (!spotOpen(s, sp) || Math.hypot(sp.x - h.x, sp.y - h.y) > sp.r + REACH) continue;
+      if (!spotOpen(s, sp)) continue;
+      const on = Math.hypot(sp.x - h.x, sp.y - h.y) <= sp.r + REACH;
+      const rub = inp.down || inp.way.length ? Math.min(most, rubbed(s, sp.x, sp.y, sp.r + REACH)) : 0;
+      if (!on && !rub) continue;
+      const base = (on && inp.down ? HOLD : 0) + rub * RUB + (on && inp.tap ? TAP : 0);
       const need = needOf(sp);
       if (need !== s.tool) { wrong = need; continue; }
       worked = true;
@@ -541,8 +570,8 @@ export function tick(s: GameState): readonly GameEvent[] {
   // the tool follows the pointer; a press somewhere new is no rubbing
   h.px = h.x; h.py = h.y;
   h.x = inp.x; h.y = inp.y;
-  if (inp.tap || !inp.seen) { h.px = h.x; h.py = h.y; }
-  const moved = Math.min(0.4, Math.hypot(h.x - h.px, h.y - h.py));
+  if (inp.tap || !inp.seen) { h.px = h.x; h.py = h.y; inp.way.length = 0; }
+  const moves = inp.way.length > 0 || h.x !== h.px || h.y !== h.py;
 
   // the bubbles float up and sway; a tool pressed on one pops it
   let popped = false;
@@ -552,7 +581,7 @@ export function tick(s: GameState): readonly GameEvent[] {
     b.y -= 0.011;
     b.x += Math.sin((s.step + b.id * 40) / 22) * 0.004;
     if (b.y < -2.6) { b.on = false; continue; }
-    if ((inp.down || inp.tap) && Math.hypot(b.x - h.x, b.y - h.y) <= BUBBLE_R + REACH) {
+    if (((inp.down || inp.tap) && Math.hypot(b.x - h.x, b.y - h.y) <= BUBBLE_R + REACH) || ((inp.down || inp.way.length > 0) && rubbed(s, b.x, b.y, BUBBLE_R + REACH) > 0)) {
       b.on = false;
       popped = true;
       const points = b.gem ? POINTS.gem : POINTS.bubble;
@@ -566,7 +595,7 @@ export function tick(s: GameState): readonly GameEvent[] {
   s.quiet++;
   if (s.phase === 'arrive') {
     if (--s.timer <= 0) { if (fr.early) askFood(s); else { s.phase = 'wash'; s.quiet = 0; } }
-  } else if (s.phase === 'wash') wash(s, moved, popped);
+  } else if (s.phase === 'wash') wash(s, popped);
   else if (s.phase === 'feed') { if (inp.food >= 0) serve(s); }
   else if (--s.timer <= 0) {
     if (s.index + 1 >= s.cfg.friends.length) {
@@ -579,6 +608,8 @@ export function tick(s: GameState): readonly GameEvent[] {
   }
   inp.tap = false;
   inp.food = -1;
+  inp.way.length = 0;
+  inp.idle = moves ? 0 : Math.min(3, inp.idle + 1);
   if (s.ringOn && s.phase === 'wash') keepRing(s);
   return events;
 }

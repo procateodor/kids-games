@@ -4,7 +4,9 @@ import { ChevronRight, Play } from 'lucide-react';
 import { Button, Character, ChestArt, Confetti, cn, type CharacterId, type Pose } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
-import { QUESTS_PATH } from '@/games/paths';
+import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
+import { MyFace } from '@/avatar/MyFace';
+import { useAvatar } from '@/avatar/store';
 import { playEndlessPath, type GameMeta } from '@/games/registry';
 import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
@@ -22,6 +24,8 @@ import { GAMES_STRINGS } from './strings';
 import { todayOf, type TodayMood } from './today';
 
 void askForMeadow();
+
+const MAKE_ME: Record<Locale, string> = { ro: 'Fă-ți personajul tău', en: 'Make your own character' };
 
 const POSE: Record<TodayMood, Pose> = { first: 'wave', back: 'wave', rest: 'sleep', done: 'celebrate', again: 'cheer', new: 'point', go: 'cheer' };
 
@@ -91,10 +95,12 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const who = mood === 'first' ? 'tup' : (last ?? entry).game.landing.host.who;
   const heading = mood === 'go' ? greeting(who, now, locale) : s.titles[mood];
   const lead = mood === 'first' ? s.first(title) : mood === 'back' ? s.back : mood === 'rest' ? s.rest(DEFAULT_PRACTICE_MIN_SCORE)
-    : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? s.new : s.goal(goal.goal - goal.xpToday);
+    : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? (entries.some((e) => e.progress.done > 0) ? s.new : s.soft) : s.goal(goal.goal - goal.xpToday);
   const what = mode === 'level' ? s.level(level, p.total) : p.best > 0 ? s.best(p.best) : s.endless;
   const grew = came.length > 0 && m.grew(came.at(-1)!.name[locale]);
   const { next } = growth;
+  const look = useAvatar((a) => a.look);
+  const days = Object.values(data.xp.byDay).filter((n) => n > 0).length;
   return (
     <section aria-label={s.label} data-today={mood} className="slab-border rounded-2xl bg-success-soft">
       <Glade who={who} pose={POSE[mood]} guest={mood === 'first' ? null : guestOf(who, now, growth.next?.thing.id)} line={`${heading} ${grew || lead}`} growth={growth} fresh={new Set(came.map((t) => t.id))} now={now} locale={locale} still={still} />
@@ -133,7 +139,10 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
       {mood !== 'first' && mood !== 'rest' && (mood !== 'again' || data.xp.total > 0) && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           {next && <Row to={`${QUESTS_PATH}#poiana`} data-meadow-next={next.thing.id} icon={<Thing id={next.thing.id} className="size-8" />}>{m.next(next.left, next.thing.name[locale])}</Row>}
-          <TodayQuest data={data} now={now} locale={locale} />
+          {/* (nothing led to the character: one quiet line, on the first two days, while there is none and no chest waits) */}
+          {!look && data.stats.wins > 0 && days <= 2 && !selectQuests(data, now).some((q) => q.done && !q.claimed)
+            ? <Row to={PROFILE_PATH} data-make-me="" icon={<MyFace size={32} />}>{MAKE_ME[locale]}</Row>
+            : <TodayQuest data={data} now={now} locale={locale} />}
         </div>
       )}
       </div>

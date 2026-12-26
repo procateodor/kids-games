@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@poiana/shared';
@@ -12,6 +12,8 @@ import { StickerPage, useOwed } from './StickerPage';
 import { STICKERS, pageOf } from './stickers';
 import { ALBUM_WORDS, PAGES_BRING } from './words';
 
+/** So far a finger goes sideways before the page turns: further than a tap wanders (app/press.ts). */
+const SWIPE = 28;
 const BOOK = GAMES.filter((g) => pageOf(g.id).length > 0);
 
 /**
@@ -34,6 +36,16 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
     setAt(next);
     if (focus) tabs.current[next]?.focus({ preventScroll: true });
   };
+  // a page turns under a finger drawn sideways, as in a book: once for each stroke
+  const stroke = useRef<{ id: number; x: number; y: number } | null>(null);
+  const onDraw = (e: PointerEvent) => {
+    const s = stroke.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) < SWIPE || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.2) return;
+    stroke.current = null;
+    turn(at + (dx < 0 ? 1 : -1));
+  };
   const onKey = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -54,12 +66,13 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
         <h2 id="album-title" tabIndex={-1} className="text-h2 font-black text-heading outline-none">{w.title}</h2>
         <p className="text-small font-extrabold text-muted-foreground tabular-nums">{all === STICKERS.length ? w.all : w.count(all, STICKERS.length)}</p>
       </div>
-      <div className={cn('slab-border grid grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden rounded-2xl bg-card p-4 max-[19rem]:p-3 sm:p-5', n === of && 'border-gold-500!')}>
+      <div data-book onPointerDown={(e) => { stroke.current = e.pointerType !== 'mouse' && e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; }} onPointerMove={onDraw}
+        className={cn('slab-border grid touch-pan-y grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden rounded-2xl bg-card p-4 max-[19rem]:p-3 sm:p-5', n === of && 'border-gold-500!')}>
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 max-[19rem]:grid-cols-2">
           <Button variant="quiet" size="icon" aria-label={w.before} title={w.before} data-turn="-1" onClick={() => turn(at - 1)}><ChevronLeft aria-hidden /></Button>
           <div className="grid min-w-0 justify-items-center text-center max-[19rem]:order-first max-[19rem]:col-span-full" aria-live="polite">
             <h3 className="min-w-0 max-w-full text-h3 leading-tight font-black text-heading">
-              <Link to={gamePath(game.slug)} className="inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline max-[19rem]:flex-wrap max-[19rem]:justify-center"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
+              <Link to={gamePath(game.slug)} className="inline-flex min-h-11 max-w-full items-center gap-2 underline-offset-4 hover:underline max-[19rem]:flex-wrap max-[19rem]:justify-center max-[19rem]:py-1"><span aria-hidden className="grid size-9 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span><span className="min-w-0">{title}</span></Link>
             </h3>
             <p className={cn('text-small font-extrabold tabular-nums', n === of ? 'text-warning-text' : 'text-muted-foreground')}>{n === of ? w.full : `${n}/${of}`}</p>
           </div>

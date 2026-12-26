@@ -38,24 +38,29 @@ export const voiceText = (lineId: string, locale: Locale): string | undefined =>
 /** Development only, or with VITE_SPEECH_FALLBACK=on: a local system voice reads a line whose file is missing (doc 09 §4). */
 export const SPEECH_FALLBACK = import.meta.env.DEV || import.meta.env.VITE_SPEECH_FALLBACK === 'on';
 
-/** A local system voice for the language; never an online one (it would send text off the device). */
-export async function findSystemVoice(locale: Locale): Promise<SpeechSynthesisVoice | null> {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const prefix = locale === 'ro' ? 'ro' : 'en';
-  const pick = () => {
-    const vs = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(prefix) && v.localService);
-    return vs.find((v) => v.default) ?? vs[0] ?? null;
-  };
-  const now = pick();
-  if (now) return now;
+const LANGUAGE: Record<Locale, RegExp> = { ro: /^(ro|ron|rum)([-_]|$)/i, en: /^(en|eng)([-_]|$)/i };
+
+/** The voices installed on the device for the language, waited for where the list comes late; never an online one (it would send text off the device). */
+export async function systemVoices(locale: Locale): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const own = () => speechSynthesis.getVoices().filter((v) => v.localService && LANGUAGE[locale].test(v.lang));
+  const voices = own();
+  if (voices.length) return voices;
   return new Promise((resolve) => {
     // Whichever comes first: the listener goes in both cases (one would be left per level when the timeout won).
-    const done = () => { clearTimeout(timer); speechSynthesis.removeEventListener('voiceschanged', done); resolve(pick()); };
+    const done = () => { clearTimeout(timer); speechSynthesis.removeEventListener('voiceschanged', done); resolve(own()); };
     const timer = setTimeout(done, 1500);
     speechSynthesis.addEventListener('voiceschanged', done, { once: true });
   });
 }
 
+/** The most natural of them (voiceRank.ts, fetched where there is one to choose). */
+export async function findSystemVoice(locale: Locale): Promise<SpeechSynthesisVoice | null> {
+  const voices = await systemVoices(locale);
+  return voices.length ? (await import('./voiceRank')).ranked(voices, locale)[0] ?? null : null;
+}
+
+/** One short line of the voice script, as it is (the settings' sample); the games and the hub speak through speaker.ts. */
 export function speakWithSystemVoice(text: string, voice: SpeechSynthesisVoice, volume: number, locale: Locale, done: () => void): void {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = locale === 'ro' ? 'ro-RO' : 'en-GB';

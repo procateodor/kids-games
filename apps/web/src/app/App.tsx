@@ -32,8 +32,8 @@ export function prepareRouter(timeoutMs = 3000): Promise<void> {
 let asking = false;
 /**
  * From an open page of the games to „Cine se joacă?” (platform/storage/follow.ts), in its own place in the history. What was
- * on the screen is not shown while the question is on its way; on a slow net the page's own ground, with the leaf and the
- * bar it always starts with (`.boot`, design/global.css).
+ * on the screen is not shown while the question is on its way; on a slow net the page's own ground, with the leaf in
+ * its ring, as it always starts (`.boot`, design/boot.css).
  */
 export async function askWho(to: string): Promise<void> {
   if (asking) return;

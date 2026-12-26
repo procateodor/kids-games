@@ -6,6 +6,7 @@ import browserslist from 'browserslist';
 import { browserslistToTargets } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 import { themeInit } from './build/themeInit.ts';
+import { bootScreen } from './build/bootScreen.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
 import { ourBrowsers } from './build/ourBrowsers.ts';
 import { uiSourcesOf } from './build/uiSources.ts';
@@ -80,6 +81,7 @@ export default defineConfig({
       },
     },
     themeInit(fileURLToPath(new URL('./src/design/theme-init.js', import.meta.url))),
+    bootScreen(fileURLToPath(new URL('./src/design/boot.css', import.meta.url))),
     // Doc 11 §A.2: everything is precached (audio included) except the English voice; a new version waits for the
     // app to apply it on a shell screen (A.3), so a class never sees a reload in the middle of a level.
     VitePWA({
@@ -93,11 +95,10 @@ export default defineConfig({
         description: 'Jocuri educative pentru copii de 3–10 ani, de la grădiniță la clasa a III-a. Acasă sau pe tabla interactivă, fără reclame.',
         lang: 'ro',
         dir: 'ltr',
-        start_url: BASE,
+        start_url: `${BASE}jocuri/`,             // the icon opens the games: a child pressed „Intră în poiană” again every day (D-262)
         scope: BASE,
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
-        orientation: 'landscape',
         theme_color: '#58CC02',                     // the brand green of the leaf logo (D-127)
         background_color: '#FFF9EE',
         categories: ['education', 'kids'],

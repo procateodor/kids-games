@@ -1,14 +1,17 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeartHint, LastHeart, RivalPassed, endlessRun } from '@/games/kit/help';
+import { HudRewards } from '@/games/kit/Hud';
 import { PauseMenu } from '@/games/kit/Overlays';
+import { StandardIntro } from '@/games/kit/panels';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import { useSettings } from '@/platform/settings/settingsStore';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
 import { dailyQuests, dayKey, emptyData, parseData, useGamificationStore } from '@/platform/gamification';
+import { FROM_PAGE, leftFor } from './left';
 import { Play } from './Play';
 
 const game = GAMES[0]!;
@@ -17,7 +20,7 @@ const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: f
 /** A game that ends at a press. */
 function Stub({ levelId, help, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
   const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 3 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? 25 : 0 });
-  return <><p>level {levelId}</p><p data-help="">{help}</p><p data-hint="">{use(HeartHint)}</p><p data-rival="">{use(RivalPassed)}</p><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+  return <><p>level {levelId}</p><p data-help="">{help}</p><p data-hint="">{use(HeartHint)}</p><p data-rival="">{use(RivalPassed)}</p><div data-band="">{use(HudRewards)}</div><p>{use(LastHeart) ? 'last heart' : ''}</p><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
 }
 const module = (endless = true): GameModule => ({
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
@@ -163,6 +166,74 @@ describe('the day’s goal reached', () => {
     press('win');
     press('exit');
     expect(at()).toBe('/jocuri/sarpele/');
+  });
+});
+
+describe('the way out of a run', () => {
+  const trail = (state?: object) => {
+    const router = createMemoryRouter([
+      { path: '/joaca/sarpele/nivel/:levelId', element: <Play game={game} module={module()} /> },
+      { path: '*', element: <Where /> },
+    ], { initialEntries: ['/jocuri/', '/jocuri/sarpele/'], initialIndex: 1 });
+    render(<RouterProvider router={router} />);
+    return { router, play: () => act(() => router.navigate('/joaca/sarpele/nivel/urmatorul', { state })) };
+  };
+
+  it.each([[true, 'exit', '/jocuri/'], [true, 'next, exit', '/jocuri/'], [false, 'exit', '/jocuri/sarpele/']])('begun from the game’s page: %s; %s: the page stands where the level stood, and Back never opens the level left', async (fromPage, keys, before) => {
+    const { router, play } = trail(fromPage ? FROM_PAGE : undefined);
+    await play();
+    expect(router.state.location.pathname).toBe('/joaca/sarpele/nivel/u1-1');
+    if (keys !== 'exit') { press('win'); press('next'); expect(router.state.location.pathname).toBe('/joaca/sarpele/nivel/u1-2'); }
+    press('exit');
+    await waitFor(() => { if (document.querySelector('[data-news], [data-day-done]')) press('Mai departe'); expect(router.state.location.pathname).toBe('/jocuri/sarpele/'); });
+    expect(leftFor('/jocuri/sarpele/')).toEqual({ level: keys === 'exit' ? 'u1-1' : 'u1-2' });
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe(before);
+  });
+});
+
+describe('a game’s first start panel', () => {
+  const panel = () => document.querySelector('[data-first]');
+  const show = (levelId: string) => <StandardIntro t={SHELL_STRINGS.ro} locale="ro" title="N1" level={{ unit: 1, index: 1, title: { ro: '', en: '' }, tip: { ro: 'Un sfat.', en: '' } }} goals={[{ icon: null, text: 'Mănâncă 5 mere.' }, { icon: null, text: 'Ai o șansă în plus.' }]} stars={['Termină nivelul']}
+    extra={<button>Alt prieten</button>} coarse controls={{ touch: 'Glisează.', keys: '', caps: [] }} onStart={() => {}} onExit={() => {}} key={levelId} />;
+  const withPanel = { ...module(), Game: ({ levelId }: GameProps) => show(levelId!) };
+
+  it('says little until a level of that game is won: a key opens the rest, and a screen reader has it all along', () => {
+    open('/joaca/sarpele/nivel/u1-1', withPanel);
+    expect(panel()).not.toBeNull();
+    for (const line of ['Mănâncă 5 mere.', 'Un sfat.', 'Termină nivelul', 'Glisează.']) expect(screen.getByText(line)).toBeInTheDocument();
+    press('Cum se joacă');
+    expect(panel()).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cum se joacă' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus();
+  });
+
+  it('is whole from the first level won on, whatever was won in other games', () => {
+    const d = emptyData();
+    d.games.livada = { levels: { 'u1-1': { stars: 3, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
+    act(() => useGamificationStore.setState({ data: d }));
+    const { unmount } = open('/joaca/sarpele/nivel/u1-1', withPanel);
+    expect(panel()).not.toBeNull();
+    unmount();
+    d.games.sarpele = { levels: { 'u1-1': { stars: 1, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
+    act(() => useGamificationStore.setState({ data: { ...d } }));
+    open('/joaca/sarpele/nivel/u1-2', withPanel);
+    expect(panel()).toBeNull();
+  });
+});
+
+describe('what the first day tells', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 12) }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([[90, true], [0, false]])('with %i XP from before today, the goal, the day in a row and the rival have pills: %s', (total, told) => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} } } }));
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win');
+    const band = document.querySelector('[data-band]')!;
+    expect(band).toHaveTextContent('+40 XP');
+    for (const line of [/Ținta zilei/, /la rând/, /Ai trecut de/]) expect(line.test(band.textContent!), String(line)).toBe(told);
+    if (!told) { press('exit'); expect(document.querySelector('[data-news=passed]')).toBeNull(); }
   });
 });
 

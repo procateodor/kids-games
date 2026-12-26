@@ -96,8 +96,9 @@ if (!sheet) { console.error('prerender-hero: the stylesheet link was not found')
 const css = readFileSync(join(DIST, sheet[1].slice(base.length)), 'utf8');
 if (css.includes('</style')) { console.error('prerender-hero: the stylesheet cannot be inlined'); process.exit(1); }
 // Function replacements: in a replacement string, `$&`, `$'` or `$\`` inside the stylesheet or the snapshot would be expanded.
-html = html.replace(sheet[0], () => `<style>${css}</style>`);
+html = html.replace(sheet[0], '');
 const empty = '<div id="root"></div>';
 if (!html.includes(empty)) { console.error('prerender-hero: <div id="root"></div> not found (already pre-rendered?)'); process.exit(1); }
-writeFileSync(file, html.replace(empty, () => `<script>${gate}</script>\n    <div id="root">${snapshot}</div>\n    <script>${loader}</script>`));
+// The loading picture first (src/design/boot.css), painted while the rules after it are still on their way.
+writeFileSync(file, html.replace(empty, () => `<script>${gate}</script>\n    <div class="boot" data-first></div>\n    <style>${css}</style>\n    <div id="root">${snapshot}</div>\n    <script>${loader}</script>`));
 console.log(`prerender-hero: ${(snapshot.length / 1024).toFixed(0)} kB of hero in index.html (base ${base})`);

@@ -1,0 +1,26 @@
+/* What is on the screen while the app loads: the leaf, swaying, in a ring that goes round. Written into index.html
+   (build/bootScreen.ts), so it is there with the page's first bytes: it stood in the stylesheet, and on a slow phone line
+   the page was a blank white sheet for as long as that took. For the empty root and for `.boot` (app/router.tsx, App.askWho;
+   `data-first`: the landing's page, whose own rules are long and come before its picture, scripts/prerender-hero.mjs). The colours are the tokens' own: they are not here yet. */
+@layer boot { html { background: #fff; } html[data-theme='dark'] { background: #131f24; } }
+:is(#root:empty, .boot)::before, :is(#root:empty, .boot)::after {
+  content: ''; position: fixed; inset: 0; margin: auto; background: center / contain no-repeat;
+}
+:is(#root:empty, .boot)::before {
+  width: 3rem; height: 3rem; transform-origin: 12% 88%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 9.5 50 50'%3E%3Cpath d='M8.5 55.5 17 47' fill='none' stroke='%23478700' stroke-width='5' stroke-linecap='round'/%3E%3Cg stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z' transform='translate(0 3.4)' fill='%23478700' stroke='%23478700'/%3E%3Cpath d='M14 48C12 27 27 12 50 12 50 35 35 50 14 48Z' fill='%2358CC02' stroke='%2358CC02'/%3E%3Cpath d='M14 48C12 27 27 12 50 12Z' fill='%2379D634' stroke='%2379D634'/%3E%3C/g%3E%3Cpath d='M19 43.5 41.5 21' fill='none' stroke='%23D7FFB8' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation: boot 250ms ease-out var(--boot-at, 150ms) both, boot-sway 1.8s ease-in-out var(--boot-at, 150ms) infinite alternate;
+}
+:is(#root:empty, .boot)::after {
+  width: 6rem; height: 6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' fill='none' stroke='%2358CC02' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='48' cy='48' r='43' opacity='.22'/%3E%3Cpath d='M48 5a43 43 0 0 1 43 43'/%3E%3C/svg%3E");
+  animation: boot 250ms ease-out var(--boot-at, 150ms) both, boot-round 1.1s linear var(--boot-at, 150ms) infinite;
+}
+body:has(#root > :not(#prerender)) > [data-first], html:not([data-prerender='off']) > body:has(#prerender) > [data-first] { display: none; }
+@keyframes boot { from { opacity: 0; } }
+@keyframes boot-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes boot-round { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  :is(#root:empty, .boot)::before { animation: boot 250ms ease-out var(--boot-at, 150ms) both; }
+  :is(#root:empty, .boot)::after { animation: boot 1.2s ease-in-out var(--boot-at, 150ms) infinite alternate; }
+}

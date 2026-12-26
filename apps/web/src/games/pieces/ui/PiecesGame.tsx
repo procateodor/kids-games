@@ -141,6 +141,7 @@ export function PiecesGame(props: PiecesGameProps) {
     readHud: (s) => readHud(s, t),
     sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
     settleHud: (h) => ({ ...settledStandardHud(h), rev: h.rev }),
+    ask: (s) => (s.phase === 'play' ? lineOf(s) : ''),
     describe: (s, paused) => t.boardLabel({ name: title, left: s.round === 0 ? left(s) : 0, total: s.cfg.pieces, line: s.phase === 'alive' || s.status === 'won' ? said : lineOf(s), score: s.score, paused }),
     onEvents: (events, s, _now, io) => {
       for (const e of events) {

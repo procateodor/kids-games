@@ -199,6 +199,23 @@ const CHEST_LID = 'M8 32V23a11 11 0 0 1 11-11h26a11 11 0 0 1 11 11v9Z';
 const CHEST_BORDER: React.CSSProperties = { strokeWidth: 'calc(var(--sticker-border, 0) * 1.3px)', opacity: 'min(var(--sticker-border, 0), 1)' };
 
 /**
+ * The games' own sign: a small game controller in the chest's and the shields' flat recipe (a darker lip, a lighter band
+ * above, a cross and two buttons), so the signs of the tabs are one set. Its box is cut to its ink: `size` is its width.
+ */
+export function GamepadArt({ size = 64, className, ...props }: React.SVGAttributes<SVGSVGElement> & { size?: number }) {
+  const body = 'M13.500 3h21C41 3 44.500 9 46 19c1.200 8-1 12.500-5.200 12.500-3.800 0-5.800-3.200-8.300-7h-17c-2.500 3.800-4.500 7-8.300 7C3 31.500.8 27 2 19 3.500 9 7 3 13.500 3Z';
+  return (
+    <svg viewBox="1.500 2.800 45 32.200" width={size} height={Math.round((size * 32.2) / 45)} aria-hidden data-slot="gamepad-art" className={cn('shrink-0 overflow-visible', className)} {...props}>
+      <path d={body} transform="translate(0 3.500)" fill="var(--color-green-700)" />
+      <path d={body} fill="var(--color-green-500)" />
+      <path d="M13.500 6.200h21" fill="none" stroke="var(--color-green-300)" strokeWidth={2.600} strokeLinecap="round" />
+      <path d="M14.500 11.500v9M10 16h9" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" />
+      <circle cx="30.500" cy="18.800" r="3" fill="var(--color-gold-500)" /><circle cx="36.300" cy="13.400" r="3" fill="var(--color-gold-500)" />
+    </svg>
+  );
+}
+
+/**
  * The treasure chest, in the icons' sticker recipe (D-128 icons v2): a white border round it, the body with a darker
  * lip, a lighter lid, gold bands, a blue lock with its lip and keyhole, one highlight. It stands still (product owner: no
  * halo, no wiggle). Open, the lid tips straight back (its darker underside showing) over a heap of gold; `opening` lifts

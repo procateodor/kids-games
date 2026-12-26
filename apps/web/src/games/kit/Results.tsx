@@ -74,6 +74,7 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
               )}
             </>
           ) : title}
+          art={<Character who="tup" pose={boss || stars > 2 ? 'celebrate' : 'cheer'} size={104} motion={!still} className={FRIEND} />}
           stars={stars}
           starsLabel={t.starsOf}
           celebrate={celebrate}
@@ -101,6 +102,9 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
     </Panel>
   );
 }
+
+/** The friend over a result: beside enough room for the rest of the card. */
+const FRIEND = '-mt-2 -mb-4 max-sm:size-20 short:hidden dense:hidden [@media(max-height:600px)]:hidden';
 
 /** A star of an endless run's card: the middle one is larger. */
 const STAR = (i: number) => cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9');

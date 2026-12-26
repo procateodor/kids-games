@@ -16,6 +16,8 @@ export class Hand {
   private drew = false;
   /** The finger came down on the last letter again. */
   private again = false;
+  /** A line is being drawn now. */
+  get drawing(): boolean { return this.down && this.drew; }
   private x = 0;
   private y = 0;
 
@@ -41,6 +43,11 @@ export class Hand {
     }
     this.x = x; this.y = y;
     if (this.drew || far > 3 || r.finger) r.finger = { x, y };
+  }
+  /** The other thumb touched a letter while this one was down: it joins, and the finger that is down goes on. */
+  beside(s: GameState, r: WordsRenderer, x: number, y: number): void {
+    const id = r.stoneAt(s, x, y, TAP);
+    if (id !== null && id !== s.path[s.path.length - 1]) { this.again = false; r.hideCursor(); tap(s, id); }
   }
   lift(s: GameState, r: WordsRenderer): void {
     if (!this.down) return;

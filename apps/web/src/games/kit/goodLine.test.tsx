@@ -54,3 +54,10 @@ describe('one good line on a result, at most', () => {
     expect(screen.getByText(t.heartWon)).toBeInTheDocument();
   });
 });
+
+it('a friend cheers over a level won, as one is sad over a level lost (the card had only stars)', () => {
+  const { container } = render(won());
+  const friend = container.querySelector('[data-slot="level-complete"] > svg, [data-slot="level-complete"] > [data-character]') ?? container.querySelector('[data-slot="level-complete"]')!.firstElementChild!;
+  expect(friend.getAttribute('role')).not.toBe('img');
+  expect(friend.querySelector('svg') ?? friend).toBeInstanceOf(SVGElement);
+});

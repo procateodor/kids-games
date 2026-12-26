@@ -7,8 +7,8 @@ import { problem } from './errors';
  * Step 3 (doc 16 §1.3, doc 21 §2.1): the headers of `packages/shared/src/csp.ts` on every response, errors included.
  * The policy is report-only until `CSP_REPORT_ONLY=false`; HSTS outside local development.
  */
-export function securityHeaders(o: { themeScriptHash: string; cspReportOnly: boolean; hstsMaxAge: number }): MiddlewareHandler {
-  const policy = csp(o.themeScriptHash);
+export function securityHeaders(o: { themeScriptHash: string; bootStyleHash?: string; cspReportOnly: boolean; hstsMaxAge: number }): MiddlewareHandler {
+  const policy = csp(o.themeScriptHash, o.bootStyleHash);
   return async (c, next) => {
     await next();
     const h = c.res.headers;

@@ -121,7 +121,7 @@ function sweep(id: string): void {
 }
 
 /** Of the settings, those that are the tablet's: they stay as they are whoever plays (the rest are each child's). The language is the family's: a parent's English was gone with the next face. */
-export const TABLET_SETTINGS = ['muted', 'soundAsked', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed', 'locale'] as const satisfies readonly (keyof Settings)[];
+export const TABLET_SETTINGS = ['muted', 'soundAsked', 'homeAsked', 'sfxVolume', 'voiceVolume', 'classroomMode', 'classroomPromptSeen', 'className', 'welcomed', 'locale'] as const satisfies readonly (keyof Settings)[];
 
 /** Hands the tablet's settings on to the child whose turn comes. A new child also starts in the look of now. */
 function handOver(id: string, isNew = false): boolean {

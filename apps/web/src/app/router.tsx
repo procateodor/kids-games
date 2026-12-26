@@ -65,7 +65,7 @@ if (typeof window !== 'undefined') window.addEventListener('vite:preloadError', 
 /**
  * The first navigation's lazy routes are still loading when React mounts: main.tsx waits for them, but at most 3 s
  * (App.prepareRouter). Past that the static page in #root is replaced, so the wait goes on with the picture the
- * stylesheet draws before there is any script (global.css), from where it was, instead of a blank page.
+ * page itself draws before there is any script (design/boot.css), from where it was, instead of a blank page.
  */
 function BootFallback() {
   const { t } = useTranslation('shell');

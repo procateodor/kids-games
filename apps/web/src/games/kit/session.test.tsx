@@ -160,6 +160,19 @@ describe('what a run begins with', () => {
 });
 
 describe('the pause', () => {
+  it('is followed by what there is to do, in a game that speaks; a start and another try by the word alone', () => {
+    const g = playing({}, { ask: () => 'Numără merele.' });
+    expect(g.now().said.trim()).toBe(t.go);
+    g.tell((s) => s.pause());
+    g.tell((s) => s.resume());
+    wait(START);
+    expect(g.now().said.trim()).toBe(`${t.go} Numără merele.`);
+    g.tell((s) => s.pause());
+    g.tell((s) => s.restart());
+    wait(START);
+    expect(g.now().said.trim()).toBe(t.go);
+  });
+
   it('nothing goes on behind it, and the focus is on the pause key once play goes on', () => {
     const g = playing();
     fireEvent.keyDown(document.body, { key: 'Escape' });

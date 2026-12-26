@@ -18,26 +18,6 @@ export const enCount = (n: number, one: string, many: string) => `${n} ${n === 1
 /** A look as a thing to win, within a sentence: „găleata albastră”. */
 export const prizeName = (l: Look, locale: Locale): string => l.prize?.[locale] ?? l.name[locale].toLocaleLowerCase(locale);
 
-/**
- * What the read-aloud games count that is not masculine: one of it, many of it. A Romanian voice says a bare number in
- * the masculine („doi pete”, „unu rundă”), so these are told the number's own form; friends and steps, which are
- * masculine, are right as they are. The fruit and animals of the quiz have their own list (quiz/questions/words.ts).
- */
-const HERS = [['pată', 'pete'], ['secundă', 'secunde'], ['rundă', 'runde'], ['bucățică', 'bucățele'], ['stea', 'stele'], ['întrebare', 'întrebări'], ['greșeală', 'greșeli'], ['încercare', 'încercări']] as const;
-const ITS = [['lucru', 'lucruri'], ['loc', 'locuri'], ['punct', 'puncte'], ['răspuns', 'răspunsuri']] as const;
-const HER = new Set<string>(HERS.flat());
-const COUNTED = new RegExp(`(?<![\\d.,:+-])(\\d+)( de)? (${[...HERS, ...ITS].flat().sort((a, b) => b.length - a.length).join('|')})(?!\\p{L})`, 'gu');
-
-/** A Romanian line with its counts as they are said: „2 pete” is „două pete”, „12 lucruri” „douăsprezece lucruri”, „22 de pete” „20 și două de pete”. */
-export const roSpoken = (line: string): string => line.replace(COUNTED, (all, digits: string, de: string | undefined, what: string) => {
-  const n = Number(digits);
-  const last = n % 100;
-  const her = HER.has(what);
-  const said = n === 1 ? (her ? 'o' : 'un') : last === 2 ? 'două' : last === 12 ? 'douăsprezece'
-    : last > 20 && last % 10 === 2 ? `${last - 2} și două` : last > 20 && last % 10 === 1 && her ? `${last - 1} și una` : null;
-  return said === null ? all : `${n > 100 ? `${n - last} ` : ''}${said}${de ?? ''} ${what}`;
-});
-
 export interface ShellStrings {
   modes: Record<'adventure' | 'endless', string>;
   unit: (n: number) => string;

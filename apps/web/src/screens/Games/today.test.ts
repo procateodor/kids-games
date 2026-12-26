@@ -39,6 +39,19 @@ describe('the hub’s first card', () => {
     expect(today(both, { sarpele: 6, autostrada: 5 })).toMatchObject({ mood: 'go', game: 'sarpele', level: 4 });
   });
 
+  it('a child who only loses meets a game that cannot be lost, until the first win of all', () => {
+    const d = emptyData();
+    const lost = (help: number) => { d.games.sarpele = { levels: { 'u1-1': { stars: 0, bestScore: 10, completed: false, plays: help, lost: true, help } }, endlessBest: {} }; d.stats.runs = help; };
+    lost(2);
+    expect(today(d, { sarpele: 5 })).toMatchObject({ mood: 'again', game: 'sarpele' });
+    lost(3);
+    expect(today(d, { sarpele: 5 })).toEqual({ mood: 'new', game: 'baia', mode: 'level', level: 1 });
+    // (another gentle one, once the child has gone to it)
+    expect(today(d, { sarpele: 5, catesunt: 6 })).toMatchObject({ game: 'catesunt' });
+    d.stats.wins = 1;
+    expect(today(d, { sarpele: 5 })).toMatchObject({ mood: 'again', game: 'sarpele' });
+  });
+
   it('goes on where the child left off, in the game played last', () => {
     const d = played({ sarpele: 3, perechile: 5 });
     expect(today(d, { sarpele: 1, perechile: 2 })).toEqual({ mood: 'go', game: 'perechile', mode: 'level', level: 6 });

@@ -9,7 +9,7 @@ import {
 } from './Overlays';
 import { useNewLook } from './looks';
 import type { ShellStrings } from './strings';
-import { useVoice } from './voice';
+import { introLine, useVoice } from './voice';
 import type { BoostKind, GameOutcome, Locale, Text } from './types';
 
 /*
@@ -53,7 +53,7 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   const tip = level?.tip?.[locale];
-  useVoice([/[.!?]$/.test(title) ? title : `${title}.`, ...(goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')), tip ?? ''].filter(Boolean).join(' '), aloud, locale);
+  useVoice(introLine(title, (goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')).filter(Boolean), tip), aloud, locale);
   return (
     <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">

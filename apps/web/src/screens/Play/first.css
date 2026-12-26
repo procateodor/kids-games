@@ -1,0 +1,11 @@
+/*
+ * A game's first start (D-262, `FirstStart` of the games' kit): the friend, the level's name and the goal's first line are
+ * seen; the rest stands there for a screen reader, but for what is pressed (a chooser, a camp), which would be a key nobody sees.
+ */
+[data-first] > * > :not(:first-child, ul),
+[data-first] > * + *,
+[data-first] ul > li + li,
+[data-first] p:has(+ h2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-first] > * > :has(button) { display: none; }
+[data-first] > * > :first-child { padding-right: 2.5rem; }
+[role='dialog']:has([data-first]) { position: relative; }

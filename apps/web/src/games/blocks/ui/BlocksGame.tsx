@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { headingFont } from '../../kit/palette';
 import {
@@ -330,6 +330,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const r = run.current;
     // a patch in hand goes back to its place: the pause menu covers the plot
     if (r && !r.pending) { drag.current = null; putBack(r); }
+    beside.current = null;
     fingers.current.clear();
     setPhase('paused');
     if (r) setBoardLabel(describe(r.s, true));
@@ -438,6 +439,17 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const local = (e: PointerEvent<HTMLDivElement>) => ({ x: e.clientX - corner.current.left, y: e.clientY - corner.current.top });
 
   const fingers = useRef(new Fingers());
+  /** The other hand's finger, come down on the plot while the first still rests on its patch. */
+  const beside = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
+  /** A patch taken by a tap: a tap on the plot plants it there, its middle on the cell tapped. */
+  const plantAt = (r: Run, l: BlocksRenderer['layout'], shape: Shape, x: number, y: number) => {
+    const v = r.view;
+    const o = heldOrigin(l, shape, x, y, false, { x: 0, y: 0 });
+    const g = snap(r.s.rows, shape, o.x, o.y);
+    if (!g) { sound.nope(); say(t.announce.noFit, true); return; }
+    v.gx = g.x; v.gy = g.y; v.fits = true; v.lit = 0;
+    plant(r);
+  };
   /** The patch lifts at once and follows the pointer from here on. */
   const carry = (r: Run, e: PointerEvent, slot: number, x: number, y: number) => {
     const v = r.view;
@@ -468,6 +480,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (!fingers.current.press(e)) {
       // another finger has a patch: this one may only take the game from it with a patch of its own (onPointerMove)
       if (!patch) fingers.current.lift(e);
+      if (!patch && !early && onPlot(l, x, y)) beside.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
       return;
     }
     if (early) { if (!patch) fingers.current.lift(e); return; }
@@ -477,12 +490,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     fingers.current.lift(e);
     const shape = v.slot >= 0 && !v.carried ? shapeIn(r, v.slot) : null;
     if (shape && onPlot(l, x, y)) {
-      // a patch taken by a tap: a tap on the plot plants it there, its middle on the cell tapped
-      const o = heldOrigin(l, shape, x, y, false, { x: 0, y: 0 });
-      const g = snap(r.s.rows, shape, o.x, o.y);
-      if (!g) { sound.nope(); say(t.announce.noFit, true); return; }
-      v.gx = g.x; v.gy = g.y; v.fits = true; v.lit = 0;
-      plant(r);
+      plantAt(r, l, shape, x, y);
       return;
     }
     // a tap anywhere else puts a patch in hand back
@@ -527,29 +535,46 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    fingers.current.lift(e);
+    const f = fingers.current.lift(e);
     const d = drag.current;
     const r = run.current;
+    const other = beside.current;
+    if (other?.id === e.pointerId) {
+      // one hand takes the patch, the other taps the plot, whichever of the two lifts first
+      beside.current = null;
+      const l = renderer.current?.layout;
+      const shape = r && r.view.slot >= 0 ? shapeIn(r, r.view.slot) : null;
+      if (!r || !l || !shape || d?.moved || r.pending || phaseRef.current !== 'playing' || !wobbled(other, e)) return;
+      const { x, y } = local(e);
+      drag.current = null;
+      fingers.current.clear();
+      r.view.carried = false;
+      plantAt(r, l, shape, x, y);
+      return;
+    }
     if (!d || e.pointerId !== d.id || !r) return;
     drag.current = null;
     const v = r.view;
     if (phaseRef.current !== 'playing' || v.slot !== d.slot) return;
-    if (!d.moved) {
+    const { x, y } = local(e);
+    v.px = x; v.py = y;
+    aim(r);
+    // (a tap may wander a little: let go over no place for it, it was one)
+    const drops = d.moved && v.gx >= 0 && v.fits;
+    if (!d.moved || (!drops && f && wobbled(f, e))) {
       // a tap on a patch takes it in hand (marked in its place) for a tap on the plot; a second tap puts it back
       if (d.wasHeld) { putBack(r); sound.back(); say(t.announce.back, true); return; }
       v.carried = false; v.gx = -1; v.fits = false; v.lit = 0; v.rev++;
       say(t.announce.inHand(t.patch(shapeIn(r, d.slot)!)), true);
       return;
     }
-    const { x, y } = local(e);
-    v.px = x; v.py = y;
-    aim(r);
-    if (v.gx >= 0 && v.fits) plant(r);
+    if (drops) plant(r);
     else { glideBack(r); say(t.announce.back, true); }
   };
 
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
     fingers.current.lift(e);
+    if (beside.current?.id === e.pointerId) beside.current = null;
     const d = drag.current;
     const r = run.current;
     if (!d || e.pointerId !== d.id || !r) return;

@@ -13,6 +13,8 @@ export interface Settings {
   muted: boolean;
   /** How many times a game's start panel has asked „Vrei sunet?” with no answer; `SOUND_ASKS` once someone chose (D-217). */
   soundAsked: number;
+  /** The day a grown-up was offered the Home Screen (screens/Games/homeOffer.ts), 'no' once they closed it; '' until then. */
+  homeAsked: string;
   /** 0..1 */
   sfxVolume: number;
   /** 0..1 */
@@ -39,6 +41,7 @@ export const defaultSettings: Settings = {
   classroomPromptSeen: false,
   muted: true,                                    // sound off until someone turns it on (product owner, D-119)
   soundAsked: 0,
+  homeAsked: '',
   sfxVolume: 0.8,
   voiceVolume: 1,
   voiceEnabled: true,

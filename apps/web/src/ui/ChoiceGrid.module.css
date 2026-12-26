@@ -21,10 +21,10 @@
 .withIcon { padding-left: var(--space-3); }
 @media (hover: hover) { .option:not([aria-checked='true']):hover { background: var(--quiet-face-hover); } }
 /* pressed all the way (D-113, D-114): the tile drops onto its edge; its box, and every neighbour, stays put */
-.option:active { background: var(--quiet-face-pressed); translate: 0 var(--edge-sm); box-shadow: none; }
+.option:is(:active, [data-pressed='true']) { background: var(--quiet-face-pressed); translate: 0 var(--edge-sm); box-shadow: none; }
 .option[aria-checked='true'] { background: var(--selected-bg); color: var(--selected-text); border-color: var(--selected-border); box-shadow: 0 var(--edge-sm) 0 var(--selected-border);
   transition: translate var(--dur-press) var(--ease-press); }   /* chosen: face, line and edge change together, at once */
-.option[aria-checked='true']:active { box-shadow: none; }
+.option[aria-checked='true']:is(:active, [data-pressed='true']) { box-shadow: none; }
 .option:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: 2px; }
 .slot { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-sunken); color: var(--text-primary); }
 .slot > svg { display: block; }
