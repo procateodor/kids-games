@@ -20,7 +20,8 @@ export interface BubblesStrings extends ShellStrings {
   /** The bar's count, read out: shots left (adventure), misses until a new row (endless). */
   shots: string;
   misses: string;
-  cleared: (n: number) => string;
+  /** Endless, beside the score: the fireflies set free, of those that come back to help. */
+  freed: (flies: number, of: number) => string;
   /** What a bubble is, for the board's description: the six colours with their signs, then the special ones. */
   bubble: readonly string[];
   /** What happened, as a whole sentence for the screen reader's line. */
@@ -31,8 +32,10 @@ export interface BubblesStrings extends ShellStrings {
   rowSoon: string;
   near: string;
   pondClear: string;
+  earned: string;
+  thanks: string;
   /** The same in a word or two, for the callout beside the bar (which has little room on a phone held sideways). */
-  call: { fly: (n: number) => string; drop: (n: number) => string; low: (n: number) => string; sinkSoon: string; rowSoon: string; near: string; pondClear: string; chance: string };
+  call: { fly: (n: number) => string; drop: (n: number) => string; low: (n: number) => string; sinkSoon: string; rowSoon: string; near: string; pondClear: (n: number) => string; chance: string; earned: string; thanks: string };
   lost: Record<LostCause, { title: string; hint: string }>;
   power: Record<'double' | 'slow' | 'hints', { name: string }>;
   combo: (m: number) => string;
@@ -62,8 +65,8 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     controlsTouch: 'Ține degetul pe ecran și plimbă-l ca să țintești, apoi ridică-l: Oac suflă bula. Atinge bula care așteaptă ca să le schimbi.',
     shots: 'bule de suflat',
     misses: 'greșeli până la un rând nou',
-    cleared: (n) => `Iazuri: ${n}`,
-    bubble: ['', 'inimă roșie', 'picătură albastră', 'stea galbenă', 'frunză verde', 'inel mov', 'lună portocalie', 'bulă-curcubeu', 'piatră', 'bulă cu stropi', 'licurici'],
+    freed: (flies, of) => `Licurici: ${flies}/${of}`,
+    bubble: ['', 'inimă roșie', 'picătură albastră', 'stea galbenă', 'frunză verde', 'inel mov', 'lună portocalie', 'bulă-curcubeu', 'piatră', 'bulă cu stropi', 'licurici', 'bulă-pensulă'],
     flyFree: (n) => (n === 1 ? 'Un licurici e liber!' : `${n} licurici sunt liberi!`),
     bigDrop: (n) => `Au căzut ${roCount(n, 'bulă', 'bule')}!`,
     shotsLow: (n) => (n === 1 ? 'Ultima bulă!' : `Mai ai ${roCount(n, 'bulă', 'bule')}`),
@@ -71,11 +74,13 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     rowSoon: 'Încă o greșeală și vine un rând nou!',
     near: 'Bulele sunt aproape de linie!',
     pondClear: 'Iaz golit!',
+    earned: 'Cinci la rând: ai primit o bulă-pensulă!',
+    thanks: 'Licuricii îți mulțumesc: au luat cu ei bulele de jos!',
     call: {
       fly: (n) => (n === 1 ? 'Licurici liber!' : `${n} licurici!`),
       drop: (n) => `Cad ${n}!`,
       low: (n) => (n === 1 ? 'Ultima bulă!' : `Încă ${n}`),
-      sinkSoon: 'Coboară!', rowSoon: 'Vine un rând!', near: 'Atenție!', pondClear: 'Iaz golit!', chance: 'Încă o șansă!',
+      sinkSoon: 'Coboară!', rowSoon: 'Vine un rând!', near: 'Atenție!', pondClear: (n) => `Iazul ${n} golit!`, chance: 'Încă o șansă!', earned: 'Bulă-pensulă!', thanks: 'Mulțumim!',
     },
     lost: {
       shots: { title: 'Ai rămas fără bule', hint: 'Caută bulele care țin altele: când pocnesc, tot ce atârnă de ele cade dintr-o suflare.' },
@@ -114,8 +119,8 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     controlsTouch: 'Keep a finger on the screen and slide it to aim, then lift it: Oac blows the bubble. Tap the waiting bubble to swap the two.',
     shots: 'bubbles to blow',
     misses: 'misses until a new row',
-    cleared: (n) => `Ponds: ${n}`,
-    bubble: ['', 'red heart', 'blue drop', 'yellow star', 'green leaf', 'purple ring', 'orange moon', 'rainbow bubble', 'stone', 'splash bubble', 'firefly'],
+    freed: (flies, of) => `Fireflies: ${flies}/${of}`,
+    bubble: ['', 'red heart', 'blue drop', 'yellow star', 'green leaf', 'purple ring', 'orange moon', 'rainbow bubble', 'stone', 'splash bubble', 'firefly', 'paint bubble'],
     flyFree: (n) => (n === 1 ? 'A firefly is free!' : `${n} fireflies are free!`),
     bigDrop: (n) => `${enCount(n, 'bubble', 'bubbles')} fell!`,
     shotsLow: (n) => (n === 1 ? 'Last bubble!' : `${enCount(n, 'bubble', 'bubbles')} left`),
@@ -123,11 +128,13 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     rowSoon: 'One more miss and a new row comes in!',
     near: 'The bubbles are close to the line!',
     pondClear: 'Pond cleared!',
+    earned: 'Five in a row: you have a paint bubble!',
+    thanks: 'The fireflies thank you: they took the lowest bubbles away!',
     call: {
       fly: (n) => (n === 1 ? 'Firefly free!' : `${n} fireflies!`),
       drop: (n) => `${n} fell!`,
       low: (n) => (n === 1 ? 'Last bubble!' : `${n} left`),
-      sinkSoon: 'Coming down!', rowSoon: 'New row soon!', near: 'Careful!', pondClear: 'Pond cleared!', chance: 'One more chance!',
+      sinkSoon: 'Coming down!', rowSoon: 'New row soon!', near: 'Careful!', pondClear: (n) => `Pond ${n} cleared!`, chance: 'One more chance!', earned: 'Paint bubble!', thanks: 'Thank you!',
     },
     lost: {
       shots: { title: 'No bubbles left', hint: 'Look for the bubbles that hold others up: when they pop, all that hangs from them falls in one go.' },

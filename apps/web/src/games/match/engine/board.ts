@@ -1,5 +1,5 @@
 import { randInt, type HasRng } from '../../kit/rng';
-import { BIG, BURST, COL, CRATE, EMPTY, HOLE, RAINBOW, ROW, SWEEP, type Board, type Group, type Plan, type Seed } from './types';
+import { BIG, BURST, COL, CRATE, EMPTY, GOLD, HOLE, RAINBOW, ROW, SWEEP, type Board, type Group, type Plan, type Seed } from './types';
 
 /**
  * The Orchard's rules as pure functions on a crate (D-188): what matches, what a match clears and leaves behind, how
@@ -88,17 +88,23 @@ export function findGroups(b: Board): Group[] {
   return groups;
 }
 
+export const FEAST_LEVEL = 4;
 /**
  * What a match leaves behind: four in a line a line piece (ROW or COL, as the line lay), an L, a T or five in a line a
- * BURST, and where the rainbow is in play five in a line the RAINBOW. `level`: 0 none, 1 lines, 2 bursts too, 3 all.
+ * BURST, and where the rainbow is in play five in a line the RAINBOW. `level`: 0 none, 1 lines, 2 bursts too, 3 all; 4 is
+ * harvest day: three in a line leave what four do, four what an L does.
  */
 export function specialOf(g: Group, level: number): number {
   if (level <= 0) return 0;
   const line = g.horiz ? ROW : COL;
+  if (level >= FEAST_LEVEL) return g.len >= 5 ? RAINBOW : g.len >= 4 || g.cross >= 0 ? BURST : line;
   if (g.len >= 5) return level >= 3 ? RAINBOW : level >= 2 ? BURST : line;
   if (g.cross >= 0) return level >= 2 ? BURST : g.len >= 4 ? line : 0;
   return g.len >= 4 ? line : 0;
 }
+
+/** A special that does something by itself when set off (the golden fruit does not). */
+const fires = (special: number): boolean => special > 0 && special !== GOLD;
 
 /** The kind most of the pieces not yet picked are of (the rainbow's choice when it is set off by a blast). */
 function commonest(b: Board, clear: readonly number[]): number {
@@ -123,7 +129,7 @@ export function seedsFor(b: Board, i: number, j: number): Seed[] {
   if (kj === RAINBOW) return [{ i, fx: SWEEP, arg: ki }];
   const si = b.special[i]!;
   const sj = b.special[j]!;
-  if (!si || !sj) return [];
+  if (!fires(si) || !fires(sj)) return [];
   if (si === BURST && sj === BURST) return [{ i: j, fx: BIG, arg: 0 }, { i, fx: 0, arg: 0 }];
   if (si !== BURST && sj !== BURST) return [{ i: j, fx: ROW, arg: 0 }, { i: j, fx: COL, arg: 0 }, { i, fx: 0, arg: 0 }];
   return [{ i: j, fx: si, arg: 0 }, { i, fx: sj, arg: 0 }];
@@ -136,14 +142,14 @@ export function seedsFor(b: Board, i: number, j: number): Seed[] {
  */
 export function resolve(b: Board, groups: Group[], level: number, a = -1, c = -1, seeds: readonly Seed[] = []): Plan {
   const n = b.kind.length;
-  const plan: Plan = { groups, clear: new Array<number>(n).fill(0), spawns: [], blasts: [], crates: [], count: 0, picked: [0, 0, 0, 0, 0, 0], leaves: 0 };
+  const plan: Plan = { groups, clear: new Array<number>(n).fill(0), spawns: [], blasts: [], crates: [], count: 0, picked: [0, 0, 0, 0, 0, 0], leaves: 0, gold: 0 };
   const queue: number[] = [];
   const hit = (j: number) => {
     const k = b.kind[j]!;
     if (k === CRATE) { if (!plan.crates.includes(j)) plan.crates.push(j); return; }
     if (k < 0 || plan.clear[j]) return;
     plan.clear[j] = 1;
-    if (k === RAINBOW || b.special[j]) queue.push(j);
+    if (k === RAINBOW || fires(b.special[j]!)) queue.push(j);
   };
   const fire = (i: number, fx: number, arg: number) => {
     if (!fx) return;
@@ -186,6 +192,7 @@ export function resolve(b: Board, groups: Group[], level: number, a = -1, c = -1
     plan.count++;
     if (isFruit(b.kind[i]!)) plan.picked[b.kind[i]!]!++;
     if (b.leaf[i]) plan.leaves++;
+    if (b.special[i] === GOLD) plan.gold++;
   }
   return plan;
 }
@@ -248,13 +255,13 @@ export function refill(b: Board, rng: HasRng, kinds: number, drop: number[]): vo
   }
 }
 
-/** Whether swapping two neighbours is a move: it makes a match, or it sets a special off (see `seedsFor`). */
-export function canSwap(b: Board, i: number, j: number): boolean {
-  if (!adjacent(b, i, j)) return false;
+/** Whether swapping two neighbours is a move: it makes a match, or it sets a special off (see `seedsFor`). `far`: any two pieces (the ladder). */
+export function canSwap(b: Board, i: number, j: number, far = false): boolean {
+  if (i === j || (!far && !adjacent(b, i, j))) return false;
   const ki = b.kind[i]!;
   const kj = b.kind[j]!;
   if (!movable(ki) || !movable(kj)) return false;
-  if (ki === RAINBOW || kj === RAINBOW || (b.special[i] && b.special[j])) return true;
+  if (ki === RAINBOW || kj === RAINBOW || (fires(b.special[i]!) && fires(b.special[j]!))) return true;
   if (ki === kj) return false;
   swapCells(b, i, j);
   const ok = matchAt(b, i) || matchAt(b, j);
@@ -328,7 +335,7 @@ export function moveValue(b: Board, i: number, j: number, level: number, want: W
   let groups = findGroups(c);
   for (let step = 1; step <= 12 && (groups.length || (step === 1 && seeds.length)); step++) {
     const plan = resolve(c, groups, level, step === 1 ? i : -1, step === 1 ? j : -1, step === 1 ? seeds : []);
-    value += plan.count * 10 * Math.min(5, step) + plan.spawns.length * 90;
+    value += plan.count * 10 * Math.min(5, step) + plan.spawns.length * 90 + plan.gold * 250;
     for (let k = 0; k < 6; k++) {
       const got = Math.min(need[k]!, plan.picked[k]!);
       need[k]! -= got;
@@ -346,6 +353,19 @@ export function moveValue(b: Board, i: number, j: number, level: number, want: W
     groups = findGroups(c);
   }
   return value;
+}
+
+/** The best swap a ladder can make: any two pieces that are no neighbours (null when none is a move). */
+export function bestFar(b: Board, level: number, want: Want = NO_WANT): { a: number; b: number; value: number } | null {
+  let best: { a: number; b: number; value: number } | null = null;
+  for (let i = 0; i < b.kind.length; i++) {
+    for (let j = i + 1; j < b.kind.length; j++) {
+      if (adjacent(b, i, j) || !canSwap(b, i, j, true)) continue;
+      const value = moveValue(b, i, j, level, want);
+      if (!best || value > best.value) best = { a: i, b: j, value };
+    }
+  }
+  return best;
 }
 
 /** The best legal move by `moveValue` (the first of the best), or null when there is none. */

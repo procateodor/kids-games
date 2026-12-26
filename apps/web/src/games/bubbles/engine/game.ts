@@ -25,6 +25,7 @@ export const RAINBOW = 7;
 export const STONE = 8;
 export const SPLASH = 9;
 export const FLY = 10;
+export const PAINT = 11;
 export const isColor = (k: Kind): boolean => k >= 1 && k <= 6;
 
 /** The aim never leans further than this from straight up (78°), so a shot always climbs. */
@@ -42,6 +43,9 @@ const TOUCH = 0.84;
 
 export const POINTS = { pop: 10, drop: 20, fly: 50, shotLeft: 10, clear: 250 } as const;
 export const MAX_COMBO = 5;
+/** Endless: so many in a row that pop something earn a paint bubble, and so many fireflies set free come back to help. */
+export const PAINT_STREAK = 5;
+export const THANKS = 5;
 /** What the shop's boosts last, in shots (D-174). */
 export const BOOST_SHOTS = { double: 20, slow: 30 } as const;
 /** One more chance, where a level's bubbles run out: this many more. */
@@ -103,22 +107,48 @@ function flood(grid: readonly Kind[], parity: number, i: number, k: Kind, into: 
   return n;
 }
 
-export const newResult = (): Result => ({ pops: [], popKinds: [], np: 0, drops: [], dropKinds: [], nd: 0, flies: 0 });
+export const newResult = (): Result => ({ pops: [], popKinds: [], np: 0, drops: [], dropKinds: [], nd: 0, flies: 0, paint: EMPTY, painted: [], nt: 0 });
 const group: number[] = [];
 const gone = new Uint8Array(N);
+
+/** The colour a paint bubble in place `at` spreads: of those it touches, the one that takes the most bubbles with it (0: it touches none). */
+function paintColor(grid: readonly Kind[], parity: number, at: number): Kind {
+  const m = around(parity, at);
+  let beside = 0;
+  for (let q = 0; q < m; q++) if (isColor(grid[NB[q]!]!)) beside |= 1 << grid[NB[q]!]!;
+  let best = EMPTY;
+  let most = 0;
+  for (let k = 1; k <= 6; k++) {
+    if (!(beside & (1 << k))) continue;
+    const n = flood(grid, parity, at, k, group, 0);
+    if (n > most) { most = n; best = k; }
+  }
+  return best;
+}
 
 /**
  * What the bubble just put in place `at` does, on `grid` (which is changed): three or more of its colour joined pop
  * (a rainbow bubble counts as any colour); a splash bubble pops all round it, and so does one that a shot lands
- * beside or that a pop touches; a firefly's bubble opens when a pop touches it; a stone never pops. Then whatever
+ * beside or that a pop touches; a paint bubble takes a colour from beside it, paints every bubble it touches and pops
+ * with all of that colour (beside no colour at all it stays as a rainbow bubble); a firefly's bubble opens when a pop touches it; a stone never pops. Then whatever
  * no longer hangs from the top row falls. Shared by the game and the bot, which tries it on a copy.
  */
 export function resolve(grid: Kind[], parity: number, at: number, out: Result): void {
-  out.np = 0; out.nd = 0; out.flies = 0;
+  out.np = 0; out.nd = 0; out.flies = 0; out.paint = EMPTY; out.nt = 0;
   gone.fill(0);
   const pops = out.pops;
   let np = 0;
   const add = (i: number) => { if (!gone[i]) { gone[i] = 1; pops[np++] = i; } };
+  if (grid[at] === PAINT) {
+    const k = paintColor(grid, parity, at);
+    grid[at] = k || RAINBOW;
+    if (k) {
+      out.paint = k;
+      out.painted[out.nt++] = at;
+      for (let q = 0, m = around(parity, at); q < m; q++) if (isColor(grid[NB[q]!]!)) { grid[NB[q]!] = k; out.painted[out.nt++] = NB[q]!; }
+      for (let j = 0, n = flood(grid, parity, at, k, group, 0); j < n; j++) add(group[j]!);
+    }
+  }
   const kind = grid[at]!;
   if (isColor(kind)) {
     const n = flood(grid, parity, at, kind, group, 0);
@@ -214,6 +244,8 @@ function deal(s: GameState): Kind {
   s.dealt++;
   if (s.cfg.rainbowEvery && s.dealt % s.cfg.rainbowEvery === 0) return RAINBOW;
   if (s.cfg.splashEvery && s.dealt % s.cfg.splashEvery === 0) return SPLASH;
+  if (s.paints > 0) { s.paints--; return PAINT; }
+  if (s.cfg.paintEvery && s.dealt % s.cfg.paintEvery === 0) return PAINT;
   return pickColor(s);
 }
 /** The frog only ever holds colours that still hang: a colour popped away is handed back for another. */
@@ -276,7 +308,7 @@ export function createGame(cfg: GameConfig): GameState {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     grid: new Array<Kind>(N).fill(EMPTY), parity: 0, ceiling: 0, rev: 0,
     aim: 0, paim: 0, input: { turn: 0, fire: false, swap: false }, turnSteps: 0,
-    cur: EMPTY, next: EMPTY, dealt: 0, shot: newShot(), firedAt: -1000, swappedAt: -1000, sunkAt: -1000,
+    cur: EMPTY, next: EMPTY, dealt: 0, paints: 0, shot: newShot(), firedAt: -1000, swappedAt: -1000, sunkAt: -1000,
     shotsLeft: cfg.shots, refilled: false, fired: 0, sinceSink: 0, misses: 0, rowsIn: 0, clears: 0,
     score: 0, combo: 0, maxCombo: 0, left: 0, total: 0, flies: 0, fliesTotal: 0, popped: 0, dropped: 0,
     boost: { hints: false, chance: 0, double: 0, slow: 0 }, powerUpsUsed: 0,
@@ -488,6 +520,22 @@ function spendChance(s: GameState): void {
   events.push({ type: 'chance' });
 }
 
+/** Endless: the fireflies set free come back and carry off the lowest two rows (never the top one). Returns how many bubbles went. */
+function thank(s: GameState): number {
+  const low = lowestRow(s.grid);
+  let n = 0;
+  for (let i = Math.max(1, low - 1) * COLS; i < N; i++) if (s.grid[i]) n++;
+  for (let i = Math.max(1, low - 1) * COLS, k = 0; i < N; i++) {
+    if (!s.grid[i]) continue;
+    const r = Math.floor(i / COLS);
+    events.push({ type: 'thanks', x: cellX(s, r, i - r * COLS), y: cellY(s, r), kind: s.grid[i]!, n: ++k === n ? n : 0 });
+    if (s.grid[i] !== STONE) s.popped++;
+    if (s.grid[i] === FLY) s.flies++;
+    s.grid[i] = EMPTY;
+  }
+  return n;
+}
+
 function land(s: GameState): void {
   const sh = s.shot;
   sh.on = false;
@@ -500,6 +548,11 @@ function land(s: GameState): void {
   resolve(s.grid, s.parity, at, RES);
   const endless = s.cfg.mode === 'endless';
   const hit = RES.np > 0;
+  for (let j = 0; j < RES.nt; j++) {
+    const r = Math.floor(RES.painted[j]! / COLS);
+    events.push({ type: 'paint', x: cellX(s, r, RES.painted[j]! - r * COLS), y: cellY(s, r), kind: RES.paint, first: j === 0 });
+  }
+  if (sh.kind === PAINT) s.powerUpsUsed++;
   if (hit) {
     s.combo++;
     if (s.combo > s.maxCombo) s.maxCombo = s.combo;
@@ -520,6 +573,14 @@ function land(s: GameState): void {
     s.score += points;
     s.flies += RES.flies;
     events.push({ type: 'burst', x, y, popped: RES.np, dropped: RES.nd, flies: RES.flies, points, combo: s.combo });
+    if (endless && s.combo % PAINT_STREAK === 0) {
+      // (at once into the place that waits, if a plain bubble lies there)
+      if (isColor(s.next)) s.next = PAINT; else s.paints++;
+      events.push({ type: 'earned' });
+    }
+    if (endless && Math.floor(s.flies / THANKS) > Math.floor((s.flies - RES.flies) / THANKS) && lowestRow(s.grid) > 0) {
+      s.score += thank(s) * POINTS.pop * (s.boost.double > 0 ? 2 : 1);
+    }
   } else {
     s.combo = 0;
     if (endless) s.misses++;

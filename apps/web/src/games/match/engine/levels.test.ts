@@ -7,7 +7,7 @@ import { ENDLESS, configForEndless, configFromLevel } from './config';
 import { ENDLESS_SHAPES, atRest, createGame, swap, tick } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars, endlessStars } from './scoring';
-import { CRATE, HOLE, RAINBOW, type GameConfig, type GameState } from './types';
+import { CRATE, GOLD, HOLE, RAINBOW, type GameConfig, type GameState } from './types';
 
 /** The bot at the crate, for at most `maxMs` of the run's own time. */
 function play(cfg: GameConfig, maxMs = 900_000): GameState {
@@ -59,7 +59,7 @@ describe('the adventure', () => {
 
   it('gives a tip wherever something new comes in', () => {
     // the first of each unit, and the first crate with each new thing: a special, a kind, a hole, a leaf, a little crate
-    for (const id of ['u1-1', 'u1-2', 'u1-5', 'u1-6', 'u2-1', 'u2-2', 'u2-3', 'u2-4', 'u2-5', 'u2-6', 'u3-1', 'u3-3', 'u3-4']) {
+    for (const id of ['u1-1', 'u1-2', 'u1-5', 'u1-6', 'u2-1', 'u2-2', 'u2-3', 'u2-4', 'u2-5', 'u2-6', 'u2-7', 'u3-1', 'u3-3', 'u3-4']) {
       expect(levelById(id)!.tip, id).toBeDefined();
     }
   });
@@ -77,6 +77,8 @@ describe('the adventure', () => {
     expect(unit(3).some((l) => has(l, /~/))).toBe(true);
     expect(unit(3).some((l) => has(l, /X/))).toBe(true);
     expect(LEVELS.filter((l) => l.stamps?.some((st) => st[2] === RAINBOW)).map((l) => l.id)).toEqual(['u3-4']);
+    // the golden fruit is met in u2-7, where the hint shows it first
+    expect(LEVELS.filter((l) => l.stamps?.some((st) => st[2] === GOLD)).map((l) => l.id)).toEqual(['u2-7', 'u3-2', 'u3-6', 'u3-8']);
     for (const l of LEVELS) {
       expect(l.kinds).toBeGreaterThanOrEqual(4);
       expect(l.kinds).toBeLessThanOrEqual(6);

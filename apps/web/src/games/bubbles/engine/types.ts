@@ -8,8 +8,8 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
  * honeycomb (every other row holds 9 bubbles, half a bubble in). Pure data: nothing here knows a canvas or a clock.
  *
  * A place in the cluster holds a number: 0 nothing, 1 to 6 a colour (each with its own shape, so nobody needs to tell
- * the colours apart), 7 a rainbow bubble (any colour), 8 a stone (never pops), 9 a splash bubble (pops all round it)
- * and 10 a clear bubble with a firefly in it.
+ * the colours apart), 7 a rainbow bubble (any colour), 8 a stone (never pops), 9 a splash bubble (pops all round it),
+ * 10 a clear bubble with a firefly in it and 11 a paint bubble (never hangs: it paints what it touches and pops with it).
  */
 export type Kind = number;
 
@@ -37,6 +37,8 @@ export interface GameConfig {
   /** Every so many bubbles the frog is handed a rainbow or a splash bubble (0: never). */
   rainbowEvery: number;
   splashEvery: number;
+  /** The same for a paint bubble. In endless it is earned: five bubbles in a row that pop something bring one. */
+  paintEvery: number;
   /** Endless: the colours at the start and at most, the rows at the start, and the misses a new row waits for (at first, at least). */
   colors: number;
   maxColors: number;
@@ -68,6 +70,7 @@ export interface LevelDef {
   sinkEvery?: number;
   rainbowEvery?: number;
   splashEvery?: number;
+  paintEvery?: number;
 }
 
 /** A shot's way, worked out as it leaves: the corners of its path (x, y pairs), where it bounces and the place it lands in. */
@@ -105,6 +108,10 @@ export interface Result {
   dropKinds: Kind[];
   nd: number;
   flies: number;
+  /** A paint bubble's colour (0: none landed) and the places it painted. */
+  paint: Kind;
+  painted: number[];
+  nt: number;
 }
 
 export interface GameState {
@@ -134,6 +141,8 @@ export interface GameState {
   next: Kind;
   /** Bubbles handed out so far (every so many is a special one). */
   dealt: number;
+  /** Paint bubbles earned that still wait for a place in the frog's hand. */
+  paints: number;
   shot: Shot;
   /** The step of the last shot, of the last swap and of the last time the ceiling moved (the picture eases them). */
   firedAt: number;
@@ -179,6 +188,12 @@ export type GameEvent =
   | { type: 'fly'; x: number; y: number }
   /** A shot that popped something, as a whole. */
   | { type: 'burst'; x: number; y: number; popped: number; dropped: number; flies: number; points: number; combo: number }
+  /** A paint bubble landed: one of these for each place that took its colour (`first`: the paint bubble's own). */
+  | { type: 'paint'; x: number; y: number; kind: Kind; first: boolean }
+  /** Endless: five in a row brought a paint bubble. */
+  | { type: 'earned' }
+  /** Endless: the fireflies set free come back and take the lowest bubbles with them (one of these a bubble; `n` on the last). */
+  | { type: 'thanks'; x: number; y: number; kind: Kind; n: number }
   /** A shot that popped nothing; `left` the misses until a new row (endless), -1 otherwise. */
   | { type: 'miss'; left: number }
   | { type: 'swap' }
