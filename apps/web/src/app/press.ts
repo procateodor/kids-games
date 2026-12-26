@@ -33,13 +33,15 @@ const OPEN = /^(auto|manipulation|)$/;
 interface Press { key: HTMLElement; /** Its touch-action. */ takes: string; box: DOMRect; x: number; y: number; at: number; /** `scrolls`, as it came down. */ scrolls: number }
 
 const down = new Map<number, Press>();
-let clicked: Element | null = null;
+/** Presses that have lifted, until it is known whether the browser clicks: each on its own, as two thumbs may lift one just after the other. */
+const lifted = new Set<Press>();
 /** How often anything has scrolled, the zoomed page under the glass too. */
 let scrolls = 0;
 const onScroll = () => { scrolls++; };
 /** A press the browser has taken for a pan: whether it was one is known as the touch ends. */
 let waiting: Press | null = null;
 let sent = -Infinity;
+let sending = false;
 
 const keyOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(KEYS) : null);
 const dead = (key: HTMLElement) => key.matches(':disabled, [aria-disabled="true"], [data-disabled]');
@@ -92,12 +94,15 @@ function press(p: Press, { clientX, clientY, timeStamp }: { clientX: number; cli
   if (timeStamp - p.at > TAP_MS || Math.hypot(clientX - p.x, clientY - p.y) > SLIDE || !within(p.box, clientX, clientY)) return;
   // (a key that is dragged, or scrolls its row, makes its own rules and says so in its touch-action)
   if (!OPEN.test(p.takes)) return;
-  clicked = null;
+  lifted.add(p);
   window.setTimeout(() => {
-    if ((clicked && p.key.contains(clicked)) || (still && scrolls !== p.scrolls) || !p.key.isConnected || dead(p.key)) return;
+    if (!lifted.delete(p) || (still && scrolls !== p.scrolls) || !p.key.isConnected || dead(p.key)) return;
     sent = -Infinity;
+    sending = true;
     p.key.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX, clientY }));
-    sent = performance.now();
+    sending = false;
+    // (another finger's own click may be on its way)
+    sent = down.size || lifted.size ? -Infinity : performance.now();
   }, CLICK_MS);
 }
 
@@ -109,7 +114,8 @@ function onMenu(e: Event): void {
 /** Once, as the app starts. Returns what stops it. */
 export function watchPresses(): () => void {
   const onClick = (e: MouseEvent) => {
-    clicked = e.target instanceof Element ? e.target : null;
+    // (one click is one press: the first that lifted on that key)
+    if (!sending) for (const p of lifted) if (e.target instanceof Node && p.key.contains(e.target)) { lifted.delete(p); break; }
     const twice = e.detail > 0 && performance.now() - sent < LATE_MS;
     if (e.isTrusted || twice) sent = -Infinity;
     if (twice) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -125,6 +131,7 @@ export function watchPresses(): () => void {
   window.addEventListener('contextmenu', onMenu, { capture: true });
   return () => {
     down.clear();
+    lifted.clear();
     waiting = null;
     for (const [type, on] of moves) window.removeEventListener(type, on, opts);
     for (const [type, on] of touches) window.removeEventListener(type, on, opts);

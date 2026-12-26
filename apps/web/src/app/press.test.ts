@@ -92,6 +92,30 @@ describe('a finger on a key (D-273)', () => {
     expect(pressed).toHaveBeenCalledTimes(2);
   });
 
+  test('two fingers on two keys, one lifting just after the other: each key is pressed once, whoever sends the click', () => {
+    const other = document.createElement('button');
+    const second = vi.fn();
+    other.addEventListener('click', second);
+    other.getBoundingClientRect = () => new DOMRect(300, 100, 80, 60);
+    document.body.append(other);
+    const click = (el: Element) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    const two = { pointerId: 2, isPrimary: false };
+    send(key, 'pointerdown', 120, 120); send(other, 'pointerdown', 320, 120, two);
+    send(key, 'pointerup', 120, 120); click(key);
+    vi.advanceTimersByTime(10);
+    send(other, 'pointerup', 320, 120, two);
+    vi.advanceTimersByTime(100);
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    // the second key's click comes from elsewhere (games/kit/guards.ts), after the one sent for the first
+    send(key, 'pointerdown', 120, 120); send(other, 'pointerdown', 320, 120, two);
+    send(key, 'pointerup', 120, 120); vi.advanceTimersByTime(15);
+    send(other, 'pointerup', 320, 120, two); vi.advanceTimersByTime(30);
+    click(other); vi.advanceTimersByTime(100);
+    expect(pressed).toHaveBeenCalledTimes(2);
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
   describe('a slide the browser takes for a pan', () => {
     const end = (x: number, y: number, more: { type?: string; left?: number } = {}) => key.dispatchEvent(Object.assign(new Event(more.type ?? 'touchend', { bubbles: true }), { changedTouches: [{ clientX: x, clientY: y }], touches: Array(more.left ?? 0) }));
     const slide = (x: number, y: number) => { send(key, 'pointerdown', 120, 120); send(key, 'pointermove', x, y); send(key, 'pointercancel', 0, 0); };
@@ -101,6 +125,13 @@ describe('a finger on a key (D-273)', () => {
       slide(140, 126); end(141, 126);
       expect(after()).toBe(1);
       end(141, 126);
+      expect(after()).toBe(1);
+    });
+
+    test('the key is measured as the finger lands, once: a half that is told of as if it stood upright (screens/Duo/both/turned.ts) turns it afterwards', () => {
+      send(key, 'pointerdown', 120, 120);
+      key.getBoundingClientRect = () => new DOMRect(600, 500, 80, 60);
+      send(key, 'pointermove', 140, 126); send(key, 'pointercancel', 0, 0); end(141, 126);
       expect(after()).toBe(1);
     });
 
