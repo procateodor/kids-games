@@ -5,8 +5,8 @@ import { Button, Character, ChestArt, Confetti, cn, type CharacterId, type Pose 
 import type { Locale } from '@poiana/shared';
 import { GameIcon } from '@/games/icons';
 import { QUESTS_PATH } from '@/games/paths';
-import { playEndlessPath, type GameMeta } from '@/games/registry';
-import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
+import { playEndlessPath, playLevelPath, type GameMeta } from '@/games/registry';
+import { DEFAULT_PRACTICE_MIN_SCORE, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { playNextPath } from '@/screens/Play/next';
 import { AnimalFace } from './AnimalFace';
@@ -19,7 +19,7 @@ import { QUEST_ICON } from './QuestIcons';
 import { Scene, Thing, askForMeadow } from './Scene';
 import { Speaker } from './Speaker';
 import { GAMES_STRINGS } from './strings';
-import { todayOf, type TodayMood } from './today';
+import { WARM_DAYS, lastWon, todayOf, type TodayMood } from './today';
 
 void askForMeadow();
 
@@ -95,6 +95,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const what = mode === 'level' ? s.level(level, p.total) : p.best > 0 ? s.best(p.best) : s.endless;
   const grew = came.length > 0 && m.grew(came.at(-1)!.name[locale]);
   const { next } = growth;
+  const warm = mood === 'back' && mode === 'level' && (selectDaysAway(data, now) ?? 0) >= WARM_DAYS ? lastWon(data, game.id) : null;
   return (
     <section aria-label={s.label} data-today={mood} className="slab-border rounded-2xl bg-success-soft">
       <Glade who={who} pose={POSE[mood]} guest={mood === 'first' ? null : guestOf(who, now, growth.next?.thing.id)} line={`${heading} ${grew || lead}`} growth={growth} fresh={new Set(came.map((t) => t.id))} now={now} locale={locale} still={still} />
@@ -132,8 +133,10 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
       {/* (nor before the first win: the quests and the meadow's next thing come once there is something to count) */}
       {mood !== 'first' && mood !== 'rest' && (mood !== 'again' || data.xp.total > 0) && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+          {/* (back after weeks: the next level is as hard as the day it was left, so an easy one stands beside it, in the place of the day's quest) */}
+          {warm && <Row to={playLevelPath(game.slug, warm)} data-warm-up={warm} icon={<GameIcon id={game.id} />} onClick={() => onOpen(game.id)}>{s.warm(p.done)}</Row>}
           {next && <Row to={`${QUESTS_PATH}#poiana`} data-meadow-next={next.thing.id} icon={<Thing id={next.thing.id} className="size-8" />}>{m.next(next.left, next.thing.name[locale])}</Row>}
-          <TodayQuest data={data} now={now} locale={locale} />
+          {!warm && <TodayQuest data={data} now={now} locale={locale} />}
         </div>
       )}
       </div>
@@ -142,7 +145,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
 }
 
 /** A line of the card that leads to a page: its sign, its words. */
-function Row({ to, icon, className, children, ...rest }: { to: string; icon: ReactNode; className?: string; children: ReactNode; [data: `data-${string}`]: string }) {
+function Row({ to, icon, className, children, ...rest }: { to: string; icon: ReactNode; className?: string; children: ReactNode; onClick?: () => void; [data: `data-${string}`]: string }) {
   return (
     <Link to={to} {...rest}
       className={cn('flex min-h-11 items-center gap-3 rounded-xl text-small font-extrabold text-heading no-underline hover:opacity-75 max-[19rem]:gap-2', className)}>

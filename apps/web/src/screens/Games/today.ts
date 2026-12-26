@@ -24,6 +24,16 @@ export interface Today<G> {
 /** Away this many days: a warm word on the way in (a weekend off is no absence). */
 export const AWAY_DAYS = 3;
 
+/** Away this many days: the hand has forgotten, so an easy start is offered too. */
+export const WARM_DAYS = 14;
+
+/** The furthest level won in a game (`u3-4`): the warm-up of a child back after weeks; nothing before the first is won. */
+export function lastWon(data: GamificationData, gameId: string): string | null {
+  const place = (id: string) => { const [, unit = 0, at = 0] = (/^u(\d+)-(\d+)$/.exec(id) ?? []).map(Number); return unit * 1000 + at; };
+  const won = Object.entries(data.games[gameId]?.levels ?? {}).filter(([id, l]) => l.completed && place(id) > 0).map(([id]) => id);
+  return won.sort((a, b) => place(b) - place(a))[0] ?? null;
+}
+
 export function todayOf<G extends HubEntry & { game: GameMeta }>(data: GamificationData, entries: readonly G[], now: number): Today<G> {
   const endless = (e: G) => e.game.facets.modes.includes('endless');
   const order = orderGames(entries, 'progress', 'ro');

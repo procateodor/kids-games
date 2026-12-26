@@ -25,6 +25,8 @@ export interface GamesStrings {
     level: (n: number, total: number) => string; endless: string; best: (n: number) => string; play: string;
     /** One of the day's quests, still to do. */
     quest: (title: string) => string;
+    /** Back after weeks: an easy start, a level already won. */
+    warm: (level: number) => string;
   };
   /** The child's own meadow: what has come to it, and what comes next. */
   meadow: { title: string; lead: string; grew: (thing: string) => string; next: (stars: number, thing: string) => string; full: string; here: string; /** The friend's key, that says the line aloud. */ say: string };
@@ -87,7 +89,7 @@ export interface GamesStrings {
     moveUp: (n: number) => string;
   };
   /** The quests' own page: today's quests and the achievements. */
-  questsPage: { title: string; lead: string; seeAll: string };
+  questsPage: { title: string; lead: string; seeAll: string; /** The way to what is already won, on the child's own page. */ mine: string };
   /** What the child has gathered in every game. */
   collection: { title: string; stars: string; levels: string; prizes: string; empty: string; records: string; record: (game: string, n: number) => string };
   achievements: { title: string; /** Every tier reached: the count, which goes on growing. */ top: Record<AchievementId, (n: number) => string>; labels: AchievementLabels };
@@ -131,6 +133,7 @@ const ro: GamesStrings = {
     best: (n) => `Poți trece de ${formatCount(n, 'ro')}?`,
     play: 'Joacă',
     quest: (title) => `Misiune: ${title}`,
+    warm: (n) => `Întâi o încălzire? Nivelul ${n}, îl știi deja`,
   },
   meadow: {
     title: 'Poiana ta',
@@ -222,7 +225,7 @@ const ro: GamesStrings = {
     promote: 'Urcă în liga următoare',
     you: 'Tu',
     unranked: 'Termină un nivel și intri în clasament.',
-    ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Săptămâna trecută ai terminat pe locul ${n}.`, podium: (n, t) => (n === 1 ? `Bravo! Ai câștigat săptămâna în Liga de ${t}!` : `Bravo! Ai urcat pe podium în Liga de ${t}!`), gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
+    ack: 'Bine!', ackUp: 'Super!', finished: (n) => `Ai terminat săptămâna pe locul ${n}.`, podium: (n, t) => (n === 1 ? `Bravo! Ai câștigat săptămâna în Liga de ${t}!` : `Bravo! Ai urcat pe podium în Liga de ${t}!`), gems: (n) => roCount(n, 'piatră prețioasă', 'pietre prețioase'),
   },
   quests: { title: 'Misiunile zilei', claim: 'Ia cufărul', claimed: 'Primit', resets: 'Mâine vin misiuni noi.', play: (game) => `Joacă ${game}`, dress: 'Mergi la personaj', allDone: 'Gata cu misiunile de azi! Mâine vin altele noi.', ready: (n) => (n === 1 ? 'un cufăr de deschis' : `${n} cufere de deschis`), late: (n) => `Din cuferele rămase ai primit ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}.` },
   achievements: { title: 'Realizări', top: {
@@ -269,7 +272,7 @@ const ro: GamesStrings = {
     empty: 'Joacă un nivel și aici vine prima ta stea!',
     records: 'Recordurile tale', record: (game, n) => `${game}, record: ${n.toLocaleString('ro-RO')}`,
   },
-  questsPage: { title: 'Misiuni', lead: 'Termină misiunile și deschide cuferele.', seeAll: 'Vezi toate' },
+  questsPage: { title: 'Misiuni', lead: 'Termină misiunile și deschide cuferele.', seeAll: 'Vezi toate', mine: 'Colecția și realizările tale' },
   noHearts: {
     title: 'Inimile se odihnesc',
     lead: (n) => `Hai la o joacă fără sfârșit! La ${roDe(n)} puncte primești o inimă înapoi.`,
@@ -330,6 +333,7 @@ const en: GamesStrings = {
     best: (n) => `Can you pass ${formatCount(n, 'en')}?`,
     play: 'Play',
     quest: (title) => `Quest: ${title}`,
+    warm: (n) => `A warm-up first? Level ${n}, you know it already`,
   },
   meadow: {
     title: 'Your meadow',
@@ -421,7 +425,7 @@ const en: GamesStrings = {
     promote: 'Moves up to the next league',
     you: 'You',
     unranked: 'Finish a level to join the table.',
-    ack: 'OK!', ackUp: 'Great!', finished: (n) => `Last week you finished in place ${n}.`, podium: (n, t) => (n === 1 ? `Well done! You won the week in the ${t} League!` : `Well done! You’re on the podium in the ${t} League!`), gems: (n) => enCount(n, 'gem', 'gems'),
+    ack: 'OK!', ackUp: 'Great!', finished: (n) => `You finished the week in place ${n}.`, podium: (n, t) => (n === 1 ? `Well done! You won the week in the ${t} League!` : `Well done! You’re on the podium in the ${t} League!`), gems: (n) => enCount(n, 'gem', 'gems'),
   },
   quests: { title: 'Daily quests', claim: 'Open the chest', claimed: 'Claimed', resets: 'New quests come tomorrow.', play: (game) => `Play ${game}`, dress: 'Go to your character', allDone: 'Today’s quests are done! New ones come tomorrow.', ready: (n) => (n === 1 ? 'a chest to open' : `${n} chests to open`), late: (n) => `The chests you left gave you ${n} ${n === 1 ? 'gem' : 'gems'}.` },
   achievements: { title: 'Achievements', top: {
@@ -468,7 +472,7 @@ const en: GamesStrings = {
     empty: 'Play a level and your first star lands here!',
     records: 'Your best scores', record: (game, n) => `${game}, best: ${n.toLocaleString('en-GB')}`,
   },
-  questsPage: { title: 'Quests', lead: 'Finish quests and open the chests.', seeAll: 'See all' },
+  questsPage: { title: 'Quests', lead: 'Finish quests and open the chests.', seeAll: 'See all', mine: 'Your collection and achievements' },
   noHearts: {
     title: 'Your hearts are resting',
     lead: (n) => `Let’s play Endless! ${n} points bring a heart back.`,

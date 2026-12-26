@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
-import { returningVisit } from './support/visit';
+import { playedBefore, returningVisit } from './support/visit';
 
 // The games hub and Snake's page (D-128). Kept seen, so the classroom-mode offer never covers the page; a returning
 // visit, so the first visit's offline notice never slides in during a scan.
@@ -166,6 +166,7 @@ test('the bar’s search opens the palette on every page, finds a game without i
 });
 
 test('the tabs in the bar lead to the league and to the quests, each a page of its own', async ({ page }) => {
+  await playedBefore(page);
   await page.goto('/jocuri/');
   const sections = page.getByRole('navigation', { name: 'Principal' });
   await expect(sections.getByRole('link', { name: 'Jocuri' })).toHaveAttribute('aria-current', 'page');
@@ -177,6 +178,11 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
   await sections.getByRole('link', { name: 'Misiuni' }).click();
   await expect(page).toHaveURL(/\/jocuri\/misiuni\/?$/);
   await expect(page.getByRole('heading', { name: 'Misiuni', level: 1 })).toBeVisible();
+  // what is already won has its own home, one key away
+  await expect(page.getByRole('heading', { name: 'Realizări', level: 2 })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Colecția și realizările tale' }).click();
+  await expect(page).toHaveURL(/\/jocuri\/profil\/#colectia$/);
+  await expect(page.getByRole('heading', { name: 'Colecția ta', level: 2 })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Realizări', level: 2 })).toBeVisible();
 });
 
