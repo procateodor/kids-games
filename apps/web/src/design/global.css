@@ -50,7 +50,9 @@
      can override the system in both directions (doc 08 §9.1). providers.tsx sets the attribute. */
   html[data-reduced-motion='true'] *, html[data-reduced-motion='true'] *::before, html[data-reduced-motion='true'] *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+    /* No transition at all: with a hundredth of a millisecond every property of every element had one (none is said to have
+       `all`), and each change was drawn first as it was before: for a frame the new parts stood among the old. */
+    transition-duration: 0s !important; scroll-behavior: auto !important;
     /* No delays either: a delayed entrance with a backwards fill would wait in its start state, then snap (layout shift). */
     animation-delay: 0s !important; transition-delay: 0s !important;
   }

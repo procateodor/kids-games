@@ -192,7 +192,7 @@ describe('every press answers a finger as it answers a mouse (D-276)', () => {
   // the foot of a key is a shadow (`pressable`, `slab-key`): one made of border is laid out anew at each press, and moved
   // what stands below
   it('no key takes its foot out of its border as it goes down', () => {
-    const files = { ...import.meta.glob<string>('../{app,album,avatar,medals,screens,ui}/**/*.tsx', { query: '?raw', import: 'default', eager: true }), ...import.meta.glob<string>('../../../../packages/ui/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) };
+    const files = { ...import.meta.glob<string>('../{app,album,avatar,games,medals,screens,ui}/**/*.tsx', { query: '?raw', import: 'default', eager: true }), ...import.meta.glob<string>('../../../../packages/ui/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) };
     expect(Object.keys(files).length).toBeGreaterThan(100);
     expect(Object.entries(files).filter(([, text]) => /active:(?:border-b-|mb-|h-|p[btxy]?-)/.test(text)).map(([name]) => name)).toEqual([]);
   });

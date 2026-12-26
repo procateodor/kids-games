@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { Button, cn } from '@poiana/ui';
 import { HAND } from '../../kit/firstKeys';
+import { useMeltAway } from '../../kit/Overlays';
 import { OVER_KEY } from '../../kit/TouchPad';
 import type { Locale } from '../../kit/types';
 import { HEROES } from '../engine/data';
@@ -46,6 +47,8 @@ export function Portraits({ t, locale, slots, auto, speed, row, big, fine, byKey
   boxRef: RefObject<HTMLDivElement | null>;
   onRelease(slot: number): void; onAuto(): void; onSpeed(): void;
 }) {
+  // (over with the match, they melt away as they stand: they went between two frames)
+  useMeltAway(boxRef);
   const key = big ? 64 : 56;
   const glows = slots.findIndex((p) => p.state === 'ready');
   const idle = point && glows >= 0;

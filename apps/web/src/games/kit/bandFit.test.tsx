@@ -58,14 +58,39 @@ describe("the band's pills beside what the run earned", () => {
         extras={<><ComboChip combo={5} label="Combo x5" still />{[1, 2, 3, 4, 5].map((i) => <b key={i}>+</b>)}</>} />,
     );
     const pills = container.querySelector<HTMLElement>('[data-pills]')!;
-    // 46 + 5 of 40 in 182: 64 too many, 13 over each of the five; then 18, 5 over each of the four
-    expect(pills.style.getPropertyValue('--lap')).toBe('13px');
+    // 46 + 5 of 40 in 182: 64 too many, 16 over each of the four that have a power before them (the combo's number stands
+    // at its end, and stays clear); then 18, 5 over each of the four
+    expect(pills.style.getPropertyValue('--lap')).toBe('16px');
     const first = pills.children[0] as HTMLElement;
     first.style.position = 'absolute';
     first.dataset.motionPopId = 'a';
     await vi.waitFor(() => expect(pills.style.getPropertyValue('--lap')).toBe('5px'));
     // the class' own rule: only what has a standing pill before it is pulled over
-    const rule = /\[&(>:not[^\]]*\][^\]]*)\]:\[margin-left/.exec(pills.className)?.[1];
+    const rule = /\[&(>:not\(.*\)~\*)\]:\[margin-left/.exec(pills.className)?.[1];
     expect([...pills.querySelectorAll(`:scope${rule}`)]).toEqual([...pills.children].slice(2));
+  });
+
+  it('keep the room they take from the callout, which is cut short instead', async () => {
+    const { container } = render(bar(0));
+    const band = container.querySelector('[data-band]')!;
+    const box = container.querySelector<HTMLElement>('[data-pills]')!.parentElement!;
+    expect(box.style.minWidth).toBe('');
+    // (room for the combo's number and half a sign)
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(66);
+    container.querySelector('[data-pills]')!.append(document.createElement('i'));
+    await vi.waitFor(() => expect(band.hasAttribute('data-stack')).toBe(true));
+    expect(parseInt(box.style.minWidth)).toBeGreaterThan(66);
+  });
+
+  it('go as they stood: one that leaves while the band is short does not have its words back as it fades', async () => {
+    const { container, rerender } = render(bar(1));
+    const band = container.querySelector('[data-band]')!;
+    await vi.waitFor(() => expect(band.hasAttribute('data-short')).toBe(true));
+    const combo = container.querySelector<HTMLElement>('[data-combo]')!;
+    combo.dataset.motionPopId = 'a';
+    rerender(bar(0));
+    await vi.waitFor(() => expect(band.hasAttribute('data-short')).toBe(false));
+    expect(combo.hasAttribute('data-short')).toBe(true);
+    expect(combo.className).toContain('group/band');
   });
 });

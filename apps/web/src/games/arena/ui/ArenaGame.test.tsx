@@ -256,6 +256,7 @@ describe('ArenaGame', () => {
     expect(screen.getByText(/^(Pleoșc! Ai ajuns în iaz|Ai fluturat steagul alb)$/)).toBeInTheDocument();
     expect(screen.getByText((words) => words.endsWith(`Data viitoare publicul te susține (+15% la fiecare șansă) și îți împrumută putere.${camp}`))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+    expect(document.querySelector('[data-tray]:not([data-leaving])')).toBeNull();
     const save = kept();
     expect(save.coins).toBe(coins);
     // (what waits in the camp can be taken right there)

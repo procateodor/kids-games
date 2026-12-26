@@ -360,7 +360,8 @@ export function ArenaGame(props: ArenaGameProps) {
     const el = tray.current;
     if (!r) return;
     r.setRoof(small ? ROOF : 0);
-    if (!trayOn || !el || !box) { r.setTray(0, 0); return; }
+    // (once the match is over the tray goes and the log stays where it is: it fell half the screen just before the card)
+    if (!trayOn || !el || !box) { if (phase !== 'over') r.setTray(0, 0); return; }
     const measure = () => {
       const b = box.getBoundingClientRect();
       const k = el.getBoundingClientRect();
@@ -373,7 +374,7 @@ export function ArenaGame(props: ArenaGameProps) {
     ro.observe(el);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [renderer, side, small, trayOn, hud.rev]);
+  }, [renderer, side, small, trayOn, phase, hud.rev]);
 
   const s = game.state();
   const waiting = !s || phase !== 'playing' || s.turn !== 0 || s.phase !== 'choose' || !!s.pick || s.status !== 'playing';
