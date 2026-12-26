@@ -231,7 +231,7 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
     <button type="button" onClick={onTap} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }} aria-disabled={ready || off || undefined} aria-pressed={ready}
       aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking && !off ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
       className={cn(
-        'flex h-full min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border-color,translate] duration-150 ease-out select-none',
+        'flex h-full min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 border-b-4 px-3 py-2 text-left transition-[background-color,border,margin,translate] duration-150 ease-out select-none',
         ready ? 'cursor-default border-green-500 bg-success-soft'
           : off ? 'cursor-default border-border bg-card'
             : asking ? 'cursor-pointer border-blue-500 bg-info-soft active:mb-0.5 active:translate-y-0.5 active:border-b-2'
@@ -286,7 +286,7 @@ export function SpareChip({ name, still, kind = 'chance', count = 1 }: { name: s
   return (
     <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5, transition: PILL_OUT }}
       transition={still ? { duration: 0.15 } : PILL_IN(500, 18)}
-      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', count > 1 ? 'group-data-signs/band:pr-2.5' : 'group-data-signs/band:pr-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
+      className={cn('group/band inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5 whitespace-nowrap', count > 1 ? 'group-data-signs/band:pr-2.5' : 'group-data-signs/band:pr-0.5', pink ? 'bg-pink-50 dark:bg-pink-500/15' : 'bg-muted')}>
       <BoostIcon kind={kind} className="size-9" />
       <span className={cn('text-small font-extrabold', pink ? 'text-pink-600 dark:text-pink-500' : 'text-heading')}><span className="group-data-signs/band:sr-only">{name}</span>{count > 1 && ` ×${count}`}</span>
     </motion.span>
