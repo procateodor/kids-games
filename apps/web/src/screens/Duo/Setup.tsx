@@ -79,7 +79,7 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
                 ))}
               </div>
               {when !== 'turns' && <Pick on={ghosts} role="switch" name={s.both.ghosts} data-ghosts="" onClick={() => onGhosts(!ghosts)} className="px-3"><GhostSign className="h-[26px]" /></Pick>}
-              {easier && <p className="basis-full text-center text-small leading-tight font-bold text-muted-foreground">{s.both.easier}</p>}
+              {easier && <p className="self-center text-center text-small leading-tight font-bold text-muted-foreground">{s.both.easier}</p>}
             </div>
           )}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} low={places.length > 0 && low} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
