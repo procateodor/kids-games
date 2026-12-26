@@ -582,7 +582,7 @@ test('on a small phone the games’ names and the medals’ counts are whole', a
   expect(counts.length).toBeGreaterThan(0);
   expect(counts.filter((x) => x.lines > 1)).toEqual([]);
   // (and the measure does see a count that breaks)
-  await page.addStyleTag({ content: '[data-next-medal] .tabular-nums > span { width: 1ch }' });
+  await page.addStyleTag({ content: '[data-next-medal] .tabular-nums > span { width: 1ch; word-break: break-all }' });
   expect((await lines('[data-next-medal] .tabular-nums')).some((x) => x.lines > 1)).toBe(true);
 });
 
