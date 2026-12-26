@@ -55,10 +55,11 @@ function phone(first: Build, dev = device()) {
   const told: string[] = [];
   const boot = () => copies({
     scope: SCOPE, caches: dev.storage, clock: () => clock, windows: async () => windows, tell: (now) => told.push(now),
-    fetch: async (u) => {
+    fetch: async (u, init) => {
       const path = u.slice(SCOPE.length).split('?')[0]!;
       host.asked.push(path);
-      const odd = await host.answer(path);
+      const cut = new Promise<never>((_, no) => { init?.signal?.addEventListener('abort', () => no(new DOMException('cut', 'AbortError'))); });
+      const odd = await Promise.race([host.answer(path), cut]);
       if (odd) return odd;
       const body = host.now.files[path];
       return body === undefined ? new Response('<html>404</html>', { status: 404 }) : new Response(body, { headers: { 'content-type': 'text/x', 'content-encoding': 'gzip' } });
@@ -135,6 +136,33 @@ describe('the copy of a version', () => {
     p.later(6000);
     await p.kept.look(undefined, 5000);
     expect(p.host.asked.filter((a) => a === 'offline.json')).toHaveLength(2);
+  });
+});
+
+describe('a look on a line that has gone', () => {
+  it('gives way to the next opening, for the list and in the middle of the files', async () => {
+    const p = phone(ONE);
+    await p.kept.look();
+    p.host.now = TWO;
+    p.host.answer = () => new Promise(() => {});
+    const first = p.kept.look();
+    await vi.waitFor(() => expect(p.host.asked.filter((a) => a === 'offline.json')).toHaveLength(2));
+    p.host.answer = (path) => (/index-2/.test(path) ? new Promise(() => {}) : null);
+    p.later(3000);
+    const coming = vi.fn();
+    const second = p.kept.look(coming, 5000);
+    await vi.waitFor(() => expect(p.host.asked).toContain('assets/index-22222222.js'));
+    expect(coming).toHaveBeenCalledOnce();
+    p.host.answer = () => null;
+    p.later(3000);
+    p.host.asked = [];
+    void p.kept.look();                                // (files may take their time)
+    await Promise.resolve();
+    expect(p.host.asked).toEqual([]);
+    p.later(16_000);
+    expect((await p.kept.look()).now).toBe(TWO.name);
+    expect((await first).now).toBe(ONE.name);
+    expect((await second).now).toBe(ONE.name);
   });
 });
 

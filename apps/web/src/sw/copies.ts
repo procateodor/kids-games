@@ -41,6 +41,9 @@ export interface World {
 const ASIDE = 6;                                       // files at a time
 const LIST_MS = 10_000;
 const FILE_MS = 60_000;
+/** A look that has heard nothing for so long, for the list and then for a file, gives way to a new one: the line it began on may be gone. */
+const DEAF_MS = 2000;
+const STUCK_MS = 15_000;
 /** An older build is a host's cache that has not heard yet (ten minutes); past this it is a step back on purpose. */
 const BACK_MS = 20 * 60_000;
 const FULL_MS = 24 * 3_600_000;
@@ -58,6 +61,14 @@ export const digest = async (bytes: ArrayBuffer): Promise<string> =>
 export const isPage = (html: string, build = ''): boolean => html.includes(`name="poiana-build" content="${build}`) && /<\/html>\s*$/.test(html);
 
 class NoRoom extends Error {}
+/** (AbortSignal.any is younger than the oldest Safari we serve) */
+function within(stop: AbortSignal, ms: number): AbortSignal {
+  const c = new AbortController();
+  const end = () => c.abort();
+  if (stop.aborted) end(); else stop.addEventListener('abort', end, { once: true });
+  setTimeout(end, ms);
+  return c.signal;
+}
 
 export function copies(world: World) {
   const { scope, clock } = world;
@@ -121,7 +132,7 @@ export function copies(world: World) {
     const key = fileAt(path, d, build);
     const here = d && inOld.has(path) ? await old(path) : undefined;
     let file = here && await good(here);
-    const signal = AbortSignal.any ? AbortSignal.any([stop, AbortSignal.timeout(FILE_MS)]) : AbortSignal.timeout(FILE_MS);
+    const signal = within(stop, FILE_MS);
     // a name that changes with its content may come from the browser's own store; any other goes past every cache there is
     if (!file && HASHED.test(path)) file = await good(await world.fetch(scope + path, { credentials: 'same-origin', signal }));
     if (!file) file = await good(await world.fetch(key, { credentials: 'same-origin', cache: 'reload', signal }));
@@ -130,17 +141,17 @@ export function copies(world: World) {
   }
 
   /** Every file of the list on the device; what is here already is not asked for again. */
-  async function fill(list: List): Promise<void> {
+  async function fill(list: List, stop: AbortController, stir: () => void): Promise<void> {
     const have = new Set((await (await open()).keys()).map((r) => r.url));
     const todo = Object.entries(list.files).filter(([path, d]) => !have.has(new URL(fileAt(path, d, list.build)).href));
     // (by name first: asking the old cache for each file took longer than fetching it)
     const inOld = new Set<string>();
     if (todo.length) for (const c of await oldCaches()) for (const r of await c.keys()) inOld.add(r.url.split('?')[0]!.slice(scope.length));
-    const stop = new AbortController();
     const hand = async () => {
-      for (let next = todo.shift(); next && !stop.signal.aborted; next = todo.shift()) await bring(next[0], next[1], list.build, inOld, stop.signal);
+      for (let next = todo.shift(); next && !stop.signal.aborted; next = todo.shift()) { await bring(next[0], next[1], list.build, inOld, stop.signal); stir(); }
     };
     try { await Promise.all(Array.from({ length: ASIDE }, hand)); } catch (e) { stop.abort(); throw e; }
+    if (stop.signal.aborted) throw new Error('stopped');
   }
 
   /** Lets go of every file, list and window that no kept version needs. */
@@ -156,16 +167,17 @@ export function copies(world: World) {
     for (const r of await cache.keys()) if (!keep.has(r.url)) await cache.delete(r);
   }
 
-  async function hosted(): Promise<List | null> {
+  async function hosted(stop: AbortSignal): Promise<List | null> {
     try {
-      const res = await world.fetch(scope + LIST, { credentials: 'same-origin', cache: 'no-cache', signal: AbortSignal.timeout(LIST_MS) });
+      const res = await world.fetch(scope + LIST, { credentials: 'same-origin', cache: 'no-cache', signal: within(stop, LIST_MS) });
       const v: unknown = res.ok ? await res.json() : null;
       return isList(v) ? v : null;
     } catch { return null; }
   }
 
-  async function look(onComing: () => void): Promise<Found> {
-    const list = await hosted();
+  async function look(stop: AbortController, stir: () => void, onComing: () => void): Promise<Found> {
+    const list = await hosted(stop.signal);
+    stir();
     const { now, older, full } = await told();
     if (!list) return { now };
     const host = list.build;
@@ -181,7 +193,7 @@ export function copies(world: World) {
         await put(listAt(host), new Response(JSON.stringify(list)));
         await say((t) => ({ ...t, coming: host }));
       }
-      await fill(list);                                // (the version in use too: a file the browser has lost comes back)
+      await fill(list, stop, stir);                                // (the version in use too: a file the browser has lost comes back)
       await say((t) => ({
         now: host, open: t.open,
         before: host === now ? t.before : [now, ...t.before].filter((b, i, all) => b && b !== host && all.indexOf(b) === i),
@@ -198,7 +210,7 @@ export function copies(world: World) {
     return { now: host, host };
   }
 
-  interface Going { found: Promise<Found>; coming: boolean; heard: Set<() => void> }
+  interface Going { found: Promise<Found>; stop: AbortController; coming: boolean; stirred: number; heard: Set<() => void> }
   let going: Going | null = null;
   let last: { found: Found; at: number } | null = null;
   return {
@@ -208,12 +220,16 @@ export function copies(world: World) {
      * `coming` is called once something newer is on its way.
      */
     look(coming?: () => void, within = 0): Promise<Found> {
+      const deaf = going && clock() - going.stirred > (going.coming ? STUCK_MS : DEAF_MS);
+      if (deaf) { going!.stop.abort(); going = null; }
       if (!going) {
-        if (last && clock() - last.at < within) return Promise.resolve(last.found);
+        if (!deaf && last && clock() - last.at < within) return Promise.resolve(last.found);
         const heard = new Set<() => void>();
+        const stop = new AbortController();
         const mine: Going = going = {
-          coming: false, heard,
-          found: look(() => { mine.coming = true; heard.forEach((f) => f()); }).then((found) => { last = { found, at: clock() }; return found; }).finally(() => { going = null; }),
+          coming: false, heard, stop, stirred: clock(),
+          found: look(stop, () => { mine.stirred = clock(); }, () => { mine.coming = true; heard.forEach((f) => f()); })
+            .then((found) => { if (going === mine) last = { found, at: clock() }; return found; }).finally(() => { if (going === mine) going = null; }),
         };
       }
       if (coming) { if (going.coming) coming(); else going.heard.add(coming); }
