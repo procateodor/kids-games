@@ -99,7 +99,10 @@ describe('Snake\'s field and the room its keys really take (D-195)', () => {
     vi.useFakeTimers();
     at = screenOf(820, 820, 1060);
     const { container } = level('u2-1');
+    // (they have their row under the start panel too, asleep: the board does not move as the run begins)
+    expect(container.querySelector('[data-controls]')).toHaveAttribute('inert');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(container.querySelector('[data-controls]')).not.toHaveAttribute('inert');
     expect(container.querySelector('[data-controls]')).toHaveAttribute('data-controls', 'split');
     expect(container.querySelector('[data-touch-pad]')).not.toHaveAttribute('data-over');
   });

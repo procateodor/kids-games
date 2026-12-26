@@ -90,6 +90,22 @@ describe('a game under way', () => {
     });
   });
 
+  it('a warning still up as the run is won goes away at once; a cheer keeps its time, and a loss keeps its warning', () => {
+    const shown = (status: RunStatus, tone: 'danger' | 'gold') => {
+      const { next, result, wait, unmount } = play();
+      act(() => result.current.shout('Coboară!', tone));
+      next.status = status;
+      wait(100);
+      expect(result.current.phase).toBe('playing');
+      const text = result.current.callout?.text;
+      unmount();
+      return text;
+    };
+    expect(shown('won', 'danger')).toBeUndefined();
+    expect(shown('won', 'gold')).toBe('Coboară!');
+    expect(shown('lost', 'danger')).toBe('Coboară!');
+  });
+
   it('a cheer that repeats the count of the combo’s pill is not shown beside it; a warning and another number are', () => {
     const { s, result } = play();
     const shown = () => result.current.callout?.text;

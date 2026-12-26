@@ -944,10 +944,10 @@ export class HighwayRenderer {
       for (let k = 0; k < 3; k++) { const a = (still ? 0 : now / 420) + (k * TAU) / 3; ctx.beginPath(); star(ctx, Math.cos(a) * cell * 0.4, Math.sin(a) * cell * 0.4, cell * 0.12); ctx.stroke(); ctx.fill(); }
     }
 
-    // the power-ups it carries: a ring each, emptying as the time goes
+    // the power-ups it carries while the run lasts: a ring each, emptying as the time goes
     let ring = Math.max(L, wid) * 0.62;
     for (const p of ALL_POWERS) {
-      if (!powerOn(s, p)) continue;
+      if (!live || !powerOn(s, p)) continue;
       const left = powerLeft(s, p);
       ctx.lineWidth = Math.max(2.5, cell * 0.07);
       ctx.lineCap = 'round';

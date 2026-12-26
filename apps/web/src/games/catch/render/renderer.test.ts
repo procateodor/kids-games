@@ -159,4 +159,20 @@ describe('the Harvest’s picture', () => {
     expect(skies.size).toBe(3);
     for (const [k, v] of calls) if (v.some((n) => typeof n === 'number' && Number.isNaN(n))) throw new Error(`NaN in ${k}(${v.join(', ')})`);
   });
+
+  it('shows the points of a catch beside the basket, never over the bear in it, and on the board wherever he stands', () => {
+    for (const [w, h] of [[390, 600], [844, 300], [1280, 700]] as const) for (const at of [0, 0.25, 0.5, 0.75, 1]) for (const off of [-0.4, 0, 0.4]) {
+      const { r } = make();
+      r.resize(w, h, 1);
+      const s = createGame(configFromLevel(LEVELS[0]!));
+      s.basket.x = s.basket.px = s.basket.w / 2 + at * (FIELD.w - s.basket.w);
+      r.draw(s, 1, 1000);
+      r.onEvents([{ type: 'catch', x: s.basket.x + off * s.basket.w, kind: 'apple', golden: false, points: 10, combo: 1, counted: true } as GameEvent], 1000);
+      const bear = Reflect.get(r, 'bx') as number;
+      const pop = (Reflect.get(r, 'points') as unknown as { pool: Array<{ on: boolean; x: number }> }).pool.find((p) => p.on)!;
+      expect(Math.abs(pop.x - bear)).toBeGreaterThan((Reflect.get(r, 'shownW') as number) / 2);
+      expect(pop.x).toBeGreaterThan(r.x0);
+      expect(pop.x).toBeLessThan(r.x0 + r.fw);
+    }
+  });
 });
