@@ -4,6 +4,7 @@ import type { Locale } from '@poiana/shared';
 import { DuelTurn, type Duel } from '@/games/kit/duel';
 import { PadWords } from '@/games/kit/padWords';
 import type { GameModule } from '@/games/registry';
+import { Desk } from '@/platform/audio/player';
 import { Done, Frame } from '../Done';
 import { End } from '../End';
 import { nameIn } from '../Face';
@@ -29,6 +30,9 @@ const DONE_MS = 1300;
 const COVER_MS = 240;
 /** Both are ready: a breath, and the 3-2-1. */
 const SET_OFF_MS = 350;
+
+/** Beside each other, each is heard a little from their own side. */
+const PAN = 0.35;
 
 const NOTHING: Played = { lilies: 1, plain: 1, points: 0, count: 0, row: 0 };
 const NOBODY = { left: false, right: false } as const;
@@ -99,6 +103,7 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
   /* ---------- a round: two games at one table ---------- */
 
   const [live] = useState(() => ({ left: createLive(), right: createLive() }));
+  const [desk] = useState(() => new Desk());
   const start = useRef<Partial<Record<Side, () => void>>>({});
   const seen = useRef({ ghosts, still });
   seen.current = { ghosts, still };
@@ -117,6 +122,8 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
       rule, live, pace: { left: players.left.pace, right: players.right.pace }, marks: { left: marks('left'), right: marks('right') },
       ink: { left: ink('blue'), right: ink('orange') },
       still: () => seen.current.still, ghosts: () => seen.current.ghosts,
+      // (across from each other one's left is the other's right, and both halves lie in the middle)
+      desk, pan: seat === 'side' ? PAN : 0,
       onLily: (side, n) => sound.bloom(n, side),
       onHeld: (held) => setAsks((was) => (held ? was ?? 'pause' : null)),
       onOut: (side) => setOut((was) => ({ ...was, [side]: true })),
@@ -173,6 +180,8 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
   /* ---------- the two wait ---------- */
 
   const hold = () => { if (stage === 'play') table?.hold(); };
+  /** A game's own way out: the two are asked, and both games wait meanwhile. */
+  const leave = () => { hold(); setAsks('leave'); };
   const go = () => { if (stage === 'play') table?.go(); setAsks(null); };
   // turning the tablet moves both boards under the hands: the games wait until the two sit down again
   const shape = part.w >= part.h;
@@ -183,12 +192,15 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
     if (button === 'a' || button === 'start') nod(side); else if (button === 'b' && stage === 'wait') setAsks('leave');
   };
   // between two rounds each half's own keys say that its child is ready, and Escape asks about leaving
+  // (in the play too the pause is asked for here, once for both: a game hears only its own child's keys)
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
-    if (stage !== 'wait' || asks || ended || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !table) return;
+    if (asks || ended || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !table) return;
+    if (stage === 'play' && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) { e.preventDefault(); hold(); return; }
+    if (stage !== 'wait') return;
     if (e.key === 'Escape') { setAsks('leave'); return; }
     if ((e.key === ' ' || e.key === 'Enter') && (e.target as Element).closest?.('button')) return;
-    for (const side of SIDES) if (table.half[side].mine(e) && !table.half[across(side)].mine(e)) { e.preventDefault(); nod(side); }
+    for (const side of SIDES) if (table.half[side].mine(e)) { e.preventDefault(); nod(side); }
   };
   useEffect(() => {
     const down = (e: KeyboardEvent) => keys.current(e);
@@ -245,7 +257,7 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
                         <module.Game key={board} mode="endless" difficulty={players[side].pace} boosts={players[side].help ? HELP : undefined}
                           // the same course for both: each sees the other on it
                           seed={(course + board * 7919) >>> 0}
-                          autopilot={autopilot} locale={locale} className="size-full" onExit={() => setAsks('leave')} onFinish={(o) => table.finished(side, o)} />
+                          autopilot={autopilot} locale={locale} className="size-full" onExit={leave} onFinish={(o) => table.finished(side, o)} />
                       </PadWords.Provider>
                     </DuelTurn.Provider>
                   </div>

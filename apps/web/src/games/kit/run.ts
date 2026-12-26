@@ -602,7 +602,7 @@ export function useGameSound<S extends GameSound>(create: (level: () => number) 
   const volume = useRef(0);
   volume.current = muted ? 0 : sfxVolume;
   const half = useHalf();
-  const [sound] = useState(() => { const make = () => create(() => volume.current); return half ? half.share(make) : make(); });
+  const [sound] = useState(() => { const made = create(() => volume.current); return half ? half.seat(made) : made; });
   useEffect(() => () => sound.dispose(), [sound]);
   const toggleSound = () => {
     setSetting('muted', !muted);

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import type { Player } from '@/platform/audio/player';
 
 /**
  * A turn of „În doi” (screens/Duo): two children on one device, a run each. The screen that leads the match gives this
@@ -24,7 +25,7 @@ export interface Duel {
  *
  *   const half = useHalf();                                        // null in every other round
  *   half?.tell((n) => n.push(s.x, s.y));                           // after each step: where its figure is, in a few numbers
- *   if (half && !half.mine(e)) return;                             // in a key listener of its own: the other child's key
+ *   if (half && !half.mine(e)) return;                             // in a key listener of its own: not this child's key
  *   renderer.draw(…, half?.ghost());                               // and in the picture, under all that matters in it:
  *   ghost?.figure(ctx, x(ghost.at(0)), y(ghost.at(1)), r, (c) => drawFriend(c, …));
  */
@@ -34,16 +35,16 @@ export interface Half {
   tell(write: (into: number[]) => void): void;
   /** The other child's play for this frame, or null when there is nothing to show of it. */
   ghost(): Ghost | null;
-  /** Whether a steering key is this half's: WASD and Space on the left, the arrows and Enter on the right; any other key is both's. */
+  /** Whether a steering key is this half's: WASD and Space on the left, the arrows and Enter on the right. (Escape and P are for both, and heard in one place.) */
   mine(e: KeyboardEvent): boolean;
-  /** (the kit's own: the loop after every step and frame, the pause, the panel in its place, the end of a go, a controller's key outside the play, the sound they share) */
+  /** (the kit's own: the loop after every step and frame, the pause, the panel in its place, the end of a go, a controller's key outside the play, its place at the sound they share) */
   step(run: { status: string }): void;
   frame(alpha: number): void;
   hold(pause: () => void): void;
   paused(resume: () => void): () => void;
   out(again: () => void): void;
   pad(button: string): void;
-  share<S extends object>(create: () => S): S;
+  seat<S extends Player>(sound: S): S;
 }
 
 /** The other child's figure, somewhere between their last step and the one before, and the faint way everything of it is drawn. */

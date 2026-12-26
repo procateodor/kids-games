@@ -1,5 +1,6 @@
 import type { Half } from '@/games/kit/duel';
 import type { GameOutcome } from '@/games/kit/types';
+import type { Desk } from '@/platform/audio/player';
 import { SIDES, across, liliesFor, type Played, type Side } from '../match';
 import type { Live } from '../live';
 import { GOOD_THING, GRACE_MS, MOST_MS, TURN_MS, isTurnOver, playedIn, pointsOf, type Run, type TurnRule } from '../turns';
@@ -16,6 +17,8 @@ import { Shade, type Ink } from './ghost';
 const MOST_GAP_MS = 100;
 /** So near the end nobody is sent off once more: the 3-2-1 would still be counting. */
 export const TOO_LATE_MS = 3_500;
+/** A pause menu comes up with the page's next drawing: the two may have gone on by then. */
+const LATE_MENU_MS = 250;
 
 export interface TableIo {
   rule: TurnRule;
@@ -34,6 +37,9 @@ export interface TableIo {
   /** The round is over for both. */
   onOver(): void;
   onPad(side: Side, button: string): void;
+  /** One place for the sounds of both, and how far to its own side each is heard (0 to 1). */
+  desk: Desk;
+  pan: number;
   now?(): number;
 }
 
@@ -66,6 +72,8 @@ export function createTable(io: TableIo): Table {
   let held = false;
   let spent = 0;
   let last = 0;
+  /** Whose menu had not come up yet when the two went on: until when it only lets its game go on too. */
+  const late: Partial<Record<Side, number>> = {};
 
   const settle = () => {
     if (stage === 'closing' && SIDES.every((side) => at[side].state !== 'on')) { stage = 'over'; io.onOver(); }
@@ -110,29 +118,11 @@ export function createTable(io: TableIo): Table {
     last = now();
     io.onHeld(false);
     for (const side of SIDES) {
-      resumes[side]?.();
+      if (resumes[side]) resumes[side](); else late[side] = now() + LATE_MENU_MS;
       const once = again[side];
       delete again[side];
       once?.();
     }
-  };
-
-  // one sound for both, so one engine hears of two equal cues and lets one through; what it remembers of a run's powers is each half's own
-  let sound: { it: object; users: number } | null = null;
-  const OWN = ['left', 'lit'];
-  const share = <S extends object>(create: () => S): S => {
-    sound ??= { it: create(), users: 0 };
-    const all = sound;
-    all.users++;
-    const own: Record<PropertyKey, unknown> = {};
-    return new Proxy(all.it as S, {
-      get: (it, name) => {
-        if (OWN.includes(name as string)) return own[name];
-        if (name === 'dispose') return () => { if (!--all.users) { if (sound === all) sound = null; (it as { dispose?(): void }).dispose?.(); } };
-        return Reflect.get(it, name);
-      },
-      set: (it, name, value) => (OWN.includes(name as string) ? ((own[name] = value), true) : Reflect.set(it, name, value)),
-    });
   };
 
   const half = (side: Side): Half => ({
@@ -143,11 +133,14 @@ export function createTable(io: TableIo): Table {
       at[side].fresh = false;
     },
     ghost: () => shade[side].frame(io.ghosts() && at[across(side)].state !== 'out' && stage !== 'before', now()),
-    mine: (e) => (LEFT.test(e.code) ? side === 'left' : RIGHT.test(e.code) ? side === 'right' : true),
+    mine: (e) => (side === 'left' ? LEFT : RIGHT).test(e.code),
     step: (run) => step(side, run as Run),
     frame: (alpha) => { shade[across(side)].share = alpha; },
     hold: (pause) => { pauses[side] = pause; },
     paused: (resume) => {
+      const missed = !held && now() < (late[side] ?? 0);
+      delete late[side];
+      if (missed) { resume(); return () => {}; }
       resumes[side] = resume;
       hold();
       return () => {
@@ -161,7 +154,7 @@ export function createTable(io: TableIo): Table {
       if (held) again[side] = retry; else retry();
     },
     pad: (button) => io.onPad(side, button),
-    share,
+    seat: (sound) => sound.seatAt(io.desk, io.pan * (side === 'left' ? -1 : 1)),
   });
 
   return {
