@@ -1,10 +1,11 @@
 import { emptyProgress, useProgress, PROGRESS_KEY } from '@/platform/progress/progressStore';
 import { STORAGE_KEY, STORAGE_VERSION, emptyData, gamificationActions } from '@/platform/gamification';
 import { HUB_KEY, useHub } from '@/platform/hub/hubStore';
+import { MEDALS_KEY, noMedals, useMedalStore } from '@/medals/store';
 import { keyOf, who } from '@/platform/storage/who';
 
 /**
- * Everything the games keep of a child's play goes: levels, stars, gems, quests, saves, and when each was last played.
+ * Everything the games keep of a child's play goes: levels, stars, gems, quests, saves, medals, and when each was last played.
  * Their character and its clothes stay, and so do their favourites and settings. Another child's records are written
  * empty, not removed: a page of theirs open in another tab takes them so, and does not write its old copy back.
  */
@@ -14,6 +15,7 @@ export function deleteProgress(child = who): void {
     useProgress.getState().resetAll();
     gamificationActions().reset();
     useHub.setState(played);
+    useMedalStore.setState(noMedals());
     return;
   }
   const put = (key: string, change: object, version?: number) => {
@@ -27,5 +29,6 @@ export function deleteProgress(child = who): void {
   put(PROGRESS_KEY, { levels: emptyProgress().levels, history: emptyProgress().history });
   put(STORAGE_KEY, { data: emptyData() }, STORAGE_VERSION);
   put(HUB_KEY, played);
+  put(MEDALS_KEY, noMedals());
   for (const k of [`${keyOf(PROGRESS_KEY, child)}.corrupt`, `${keyOf(STORAGE_KEY, child)}.corrupt`, keyOf('poiana.album.v1', child)]) localStorage.removeItem(k);
 }
