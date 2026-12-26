@@ -263,3 +263,15 @@ export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Re
   else if (look.mood === 'glad') { ctx.moveTo(-R * 0.06, R * 0.4); ctx.quadraticCurveTo(R * 0.11, R * 0.78, R * 0.28, R * 0.4); ctx.closePath(); ctx.fill(); }
   else { ctx.arc(R * 0.11, R * 0.4, R * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
 }
+
+const BARE: NoriLook = { mood: 'calm', blink: 0, lag: 0, bare: true, askew: 0 };
+/** Another child's Nori as he is seen faintly, all of one colour (kit/duel.ts): his eyes and his smile left open, so it is a face and none of the clouds. Without his beanie, which is the sign of one's own: in brown and orange a cloud that rises to a point is no longer a cloud. */
+export function drawOtherNori(ctx: G, R: number, pal: Palette) {
+  drawNori(ctx, R, pal, pal.white, BARE);
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath(); for (const x of [-0.17, 0.395]) { ctx.moveTo((x + 0.12) * R, R * 0.2); ctx.ellipse(x * R, R * 0.2, R * 0.12, R * 0.15, 0, 0, TAU); } ctx.fill();
+  ctx.lineCap = 'round'; ctx.lineWidth = R * 0.09;
+  ctx.beginPath(); ctx.arc(R * 0.11, R * 0.4, R * 0.17, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  ctx.restore();
+}

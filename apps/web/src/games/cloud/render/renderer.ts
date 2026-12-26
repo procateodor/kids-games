@@ -9,7 +9,7 @@ import { GATE_LEN, NORI_R, SKY, flockLine, flowAt, powerLeft, powerOn, openingAt
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
 import { drawPhew } from '../../kit/phew';
-import { Foliage, HAT, drawBeanie, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
+import { Foliage, HAT, drawBeanie, drawGate, drawNori, drawOtherNori, drawStorm, type NoriLook } from './actors';
 import { tumble, type Tumble } from './tumble';
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
@@ -43,9 +43,8 @@ const POP = { gap: 0.62, lift: 0.35, drift: 0.6, up: 0.3 } as const;
  */
 const AHEAD = { wide: 8.5, tall: 6.4 } as const;
 const AT = 0.24;
-/** Where two play at once: how far behind its place the other's Nori is drawn, in cells, and how he looks. */
+/** Where two play at once: how far behind its place the other's Nori is drawn, in cells. */
 const BEHIND = 0.6;
-const OTHER: NoriLook = { mood: 'calm', blink: 0, lag: 0, bare: false, askew: 0 };
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; paper: boolean; fall: number }
 /** A number behind the cloud: its height is where it was made; along the course it keeps its place from the cloud. */
@@ -787,7 +786,7 @@ export class CloudRenderer {
     const R = NORI_R * this.cell * 1.25;
     // (its lean in nine steps, each painted once)
     const lean = this.reducedMotion ? 0 : Math.round(clamp(g.at(2) * 0.05, -0.26, 0.33) / 0.065);
-    g.figure(this.ctx, this.sx(g.at(0) - BEHIND), this.sy(g.at(1)), R * 1.7, `nori ${lean}`, (c) => { c.rotate(lean * 0.065); drawNori(c, R, this.pal, this.pal.white, OTHER); });
+    g.figure(this.ctx, this.sx(g.at(0) - BEHIND), this.sy(g.at(1)), R * 1.7, `nori ${lean}`, (c) => { c.rotate(lean * 0.065); drawOtherNori(c, R, this.pal); });
   }
 
   private drawNori(s: GameState, y: number, now: number, dt: number) {
