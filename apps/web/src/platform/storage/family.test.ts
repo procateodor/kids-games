@@ -96,6 +96,17 @@ describe('several children', () => {
     expect(memory(await openPage())).toEqual(none);
   });
 
+  it('gives each child an album of their own', async () => {
+    const { p, id } = await two();
+    p.game.getState().addStickers(['sarpele/mere']);
+    await p.family.play(id);
+    const q = await openPage();
+    expect(q.game.getState().data.stickers).toEqual([]);
+    q.game.getState().addStickers(['racheta/luna']);
+    await q.family.play('');
+    expect((await openPage()).game.getState().data.stickers).toEqual(['sarpele/mere']);
+  });
+
   it('keeps each child’s own settings, and the tablet’s language, sound and class mode whoever plays', async () => {
     const p = await openPage();
     p.settings.getState().set('locale', 'en');

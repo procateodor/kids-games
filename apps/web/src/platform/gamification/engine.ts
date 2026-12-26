@@ -58,9 +58,18 @@ export function normalize(data: GamificationData, now: Clock): { data: Gamificat
 
 const rankNow = (d: GamificationData, now: Clock) => playerRank(standings(d, d.league.weekStart ?? weekStartKey(now), now));
 
+/** What a run brings to the album: the stickers it won, and those the record had earned before the album was there to give them. */
+export type StickerJudge = (o: Outcome, before: GamificationData, after: GamificationData) => { won: string[]; quiet: string[] };
+
+/** Puts stickers in the album, each once. */
+export const addStickers = (data: GamificationData, ids: readonly string[]): GamificationData =>
+  ids.every((id) => data.stickers.includes(id)) ? data : { ...data, stickers: [...new Set([...data.stickers, ...ids])] };
+
 export interface RecordOptions {
   /** A practice (endless) run scoring at least this gives a heart back. */
   practiceMinScore?: number;
+  /** Who says which stickers the run won (`album/stickers.ts`; the feats are not part of the first load). */
+  stickers?: StickerJudge;
 }
 
 /** One finished level or run: updates everything at once and says what changed. */
@@ -141,6 +150,10 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   const q = progressQuests(d.quests, o, xpTotal);
   d = { ...d, quests: q.quests };
 
+  // the album
+  const album = opts.stickers?.(o, start, d) ?? { won: [], quiet: [] };
+  d = addStickers(d, [...album.quiet, ...album.won]);
+
   // achievements
   const a = evaluateAchievements(d);
   d = { ...d, achievements: a.achievements };
@@ -160,6 +173,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
       endless,
       quests: q.changes,
       achievements: a.unlocked,
+      stickers: album.won,
       league: { tier: d.league.tier, rankBefore, rankAfter: rankNow(d, now) },
     },
   };

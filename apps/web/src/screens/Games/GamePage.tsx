@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, Infinity as InfinityIcon, Trophy } from 'lucide-react';
@@ -52,6 +52,8 @@ function useJustDone(gameId: string, states: Map<string, PathNodeState>): Set<st
   useEffect(() => { lastShown.set(gameId, states); }, [gameId, states]);
   return just;
 }
+
+const StickerCard = lazy(() => import('@/album/StickerCard').catch(() => ({ default: () => null })));
 
 /** Where the two friends of a unit stand: on the left of the path's first turn, on the right of its second. */
 const FRIEND_SPOTS = [{ side: 'left', top: '16%' }, { side: 'right', top: '64%' }] as const;
@@ -162,6 +164,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
       {Camp && <Camp locale={locale} />}
       {/* a game with looks shows what its stars have won and what comes next, to try on here as in its start panel (D-183) */}
       {prizes && <PrizeCard gameId={game.id} prizes={prizes} locale={locale} />}
+      {/* the game's page of the album (D-255); a first meeting has enough to show */}
+      {!fresh && <Suspense fallback={<div className="h-72" />}><StickerCard game={game} data={data} locale={locale} /></Suspense>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
         {/* pinned over the levels while they scroll, across the whole column; it shows the unit under it */}
         {/* on a phone and a tablet it pins at the very top (the counters scroll away, D-153) and, once pinned, grows

@@ -91,6 +91,8 @@ export const dataSchema = z.object({
     for (const [game, save] of Object.entries(r)) if (isGameSave(save)) out[game] = save;
     return out;
   })), () => ({})),
+  // D-255: a record saved before the album has none; one of a game this version does not know is kept, for a later one
+  stickers: z.catch(z.pipe(z.array(z.unknown()), z.transform((a) => [...new Set(a.filter((id): id is string => typeof id === 'string' && /^[\w-]{1,24}\/[\w-]{1,24}$/.test(id)))])), () => []),
 });
 
 /** A save as the record keeps it: a plain object, within the weight a save may have. */

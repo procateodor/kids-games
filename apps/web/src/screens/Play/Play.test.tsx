@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -39,6 +39,20 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 
 beforeEach(() => act(() => useGamificationStore.setState({ data: emptyData() })));
 afterEach(() => act(() => useGamificationStore.getState().reset()));
+
+describe('a sticker won', () => {
+  it('is told on the run’s card, drawn, and not again by the run after', async () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: {}, endlessBest: { calm: 5, turbo: 5 } } } } }));
+    const Runs = (p: GameProps) => <Stub {...p} onFinish={(o) => p.onFinish({ ...o, difficulty: 'classic' })} />;
+    open('/joaca/sarpele/fara-sfarsit/classic', { ...module(), Game: Runs });
+    await act(async () => { await import('@/album/Won'); });
+    press('win');
+    expect(document.querySelector('[data-rival]')).toHaveTextContent('Abțibild nou: Trei șerpișori');
+    await waitFor(() => expect(document.querySelector('[data-rival] svg')).not.toBeNull());
+    press('win');
+    expect(document.querySelector('[data-sticker-won]')).toBeNull();
+  });
+});
 
 describe('a pause on a device several children share', () => {
   const kids = (n: number, minutesAgo: number) => localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', at: Date.now() - minutesAgo * 60_000, gone: [], kids: [{ id: '', face: 'mimi' }, { id: 'abc234', face: 'oac' }].slice(0, n) }));

@@ -108,6 +108,8 @@ export interface GamificationData {
    * and goes when the progress is deleted. The game checks its shape on every read (`kit/save.ts`).
    */
   saves: Record<string, GameSave>;
+  /** The stickers of the child's album (D-255), `game/name`, in the order they came. The feats are the album's (`album/stickers.ts`). */
+  stickers: string[];
 }
 
 /** A game's own save (D-194): a plain object of numbers, words, lists and objects of the same. */
@@ -144,6 +146,8 @@ export interface OutcomeSummary {
   endless: { difficulty: string; previousBest: number; best: number; newBest: boolean } | null;
   quests: { id: string; from: number; to: number; target: number; completed: boolean }[];
   achievements: { id: string; tier: number }[];
+  /** The stickers this run won, in the album's order (D-255). */
+  stickers: string[];
   league: { tier: number; rankBefore: number; rankAfter: number };
 }
 

@@ -180,6 +180,23 @@ test('the tabs in the bar lead to the league and to the quests, each a page of i
   await expect(page.getByRole('heading', { name: 'Realizări', level: 2 })).toBeVisible();
 });
 
+test('the album: a place says what it asks and leads to the run; the game’s page has its four, and the way back to the album', async ({ page }) => {
+  await returningVisit(page);
+  await playedBefore(page);
+  await page.goto('/jocuri/misiuni/#album');
+  const album = page.locator('[data-album]');
+  await expect(album.getByRole('heading', { name: 'Albumul Poienii' })).toBeFocused();
+  await album.getByRole('radio', { name: /^Racheta/ }).click();
+  await album.getByRole('button', { name: /^Loc gol: Cometa/ }).click();
+  await expect(album.getByText('Joacă fără sfârșit în ritmul turbo și fă 2.000 de puncte.')).toBeVisible();
+  await expect(album.getByRole('link', { name: 'Hai să-l iei' })).toHaveAttribute('href', /\/joaca\/racheta\/fara-sfarsit\/turbo/);
+  await page.goto('/jocuri/sarpele/');
+  const card = page.locator('[data-stickers]');
+  await expect(card.getByRole('button', { name: /^Loc gol/ })).toHaveCount(4);
+  await card.getByRole('link', { name: 'Vezi albumul' }).click();
+  await expect(page.locator('[data-album]').getByRole('heading', { name: 'Albumul Poienii' })).toBeInViewport();
+});
+
 test('no league has a way down: from Silver up too only the zone that moves up is marked', async ({ page }) => {
   await page.goto('/jocuri/clasament/');
   await expect(page.getByRole('heading', { name: 'Liga de Bronz', level: 1 })).toBeVisible();
