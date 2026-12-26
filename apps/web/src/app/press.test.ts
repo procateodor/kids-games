@@ -1,9 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { watchPresses } from './press';
-
-// (a stylesheet imported in a test is an empty one)
-const STYLES = resolve(__dirname, '../../../../packages/ui/src/styles');
 
 const p = (x: number, y: number, more: object = {}) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: y, ...more });
 const send = (el: Element, type: string, x: number, y: number, more: object = {}) => el.dispatchEvent(new PointerEvent(type, p(x, y, more)));
@@ -203,7 +200,9 @@ describe('every press answers a finger as it answers a mouse (D-276)', () => {
   // two names a letter apart: `--border-strong` is the old styles' line, a dark violet; the keys' rim is `--line-strong`.
   // Every white key turned violet when the new foot took the wrong one
   it('the shared styles draw no line in the old styles’ colour', () => {
-    const css = readdirSync(STYLES).filter((f) => f.endsWith('.css')).map((f) => readFileSync(resolve(STYLES, f), 'utf8')).join('\n');
+    // (from the disk: vitest hands over a stylesheet as an empty text)
+    const dir = join(import.meta.dirname, '../../../../packages/ui/src/styles');
+    const css = readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
     expect(css).toContain('@utility slab-key');
     expect(css).not.toMatch(/var\(--border-strong/);
   });

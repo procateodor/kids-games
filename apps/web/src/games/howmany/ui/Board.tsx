@@ -252,7 +252,7 @@ function Scene({ s, t, unit, task, w, h, still, idle, on, drag }: SceneProps) {
             {s.hint && s.placed > task.n && <Pointer move={move} />}
           </button>
           <button type="button" data-nav data-heap aria-label={t.label.heap(task.what)} onClick={on.add}
-            className={cn('relative grid shrink-0 place-items-center rounded-2xl border-2 slab-key bg-card hover:bg-muted', KEY,
+            className={cn('relative grid shrink-0 place-items-center rounded-2xl border-2 slab-key mb-0 bg-card hover:bg-muted', KEY,
               !still && shook(s, 'heap') && 'animate-shake')} style={wide ? { width: 96 * big, height: 112 * big } : { width: 160 * big, height: 80 * big }}>
             <span className="relative block h-14 w-20" style={{ transform: `scale(${big})` }}>
               <ThingArt what={task.what} tint={1} className="absolute top-0 left-5 !size-10" />
@@ -294,7 +294,7 @@ function Scene({ s, t, unit, task, w, h, still, idle, on, drag }: SceneProps) {
           return (
             <button key={i} type="button" data-nav={off ? undefined : ''} data-side={i} data-state={done && i === task.answer ? 'right' : off ? 'off' : 'plain'} disabled={off}
               aria-label={sg ? t.label.side(i, t.things(sg.what, sg.n)) : t.label.card(n)} onClick={() => on.side(i)} style={rect(zone)}
-              className={cn('absolute rounded-3xl border-2 slab-key text-heading', KEY, pop && 'animate-pop',
+              className={cn('absolute rounded-3xl border-2 slab-key mb-0 text-heading', KEY, pop && 'animate-pop',
                 done && i === task.answer ? '[--rim:var(--color-green-600)] bg-success-soft' : off ? '[--rim:var(--border)] bg-muted' : 'bg-card hover:bg-muted',
                 !still && shook(s, 'side', i) && 'animate-shake')}>
               {/* the one that was not it steps back: its card stays whole (the meadow never shows through), what is on it fades */}
@@ -501,7 +501,7 @@ function CardKey({ n, i, s, t, boxed, shown, hinted, still, move, onPick }: { n:
   return (
     <button type="button" data-nav={off || !shown ? undefined : ''} data-card={n} data-state={right ? 'right' : off ? 'off' : 'plain'} disabled={off || !shown} aria-label={t.label.card(n)} aria-keyshortcuts={String(n)}
       onClick={() => onPick(i)}
-      className={cn('relative grid min-h-28 min-w-16 flex-1 place-items-center rounded-2xl border-2 slab-key px-1 py-1.5 short:min-h-18 lg:min-h-32 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20', KEY,
+      className={cn('relative grid min-h-28 min-w-16 flex-1 place-items-center rounded-2xl border-2 slab-key mb-0 px-1 py-1.5 short:min-h-18 lg:min-h-32 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20', KEY,
         right ? '[--rim:var(--color-green-600)] bg-success-soft text-success-text' : off ? '[--rim:var(--border)] bg-muted text-muted-foreground' : 'bg-card text-heading hover:bg-muted',
         !shown && 'opacity-0', shown && !still && s.phase === 'ask' && !off && s.wrongs === 0 && 'animate-rise', !still && shook(s, 'card', i) && 'animate-shake',
         hinted && !done && '[--rim:var(--color-blue-500)] bg-info-soft')}>
@@ -525,7 +525,7 @@ function DoneKey({ s, t, still, move, onDone }: { s: GameState; t: HowManyString
   const n = have(s);
   return (
     <button type="button" data-nav data-done aria-label={t.label.done} onClick={onDone}
-      className={cn('relative grid size-18 shrink-0 place-items-center rounded-full border-2 slab-key', KEY,
+      className={cn('relative grid size-18 shrink-0 place-items-center rounded-full border-2 slab-key mb-0', KEY,
         n === 0 ? 'bg-muted text-muted-foreground' : '[--rim:var(--color-green-700)] bg-green-500 text-white', !still && shook(s, 'done') && 'animate-shake')}>
       <Check aria-hidden strokeWidth={4} className="size-9" />
       {s.hint && n === task.n && s.phase === 'ask' && <Pointer move={move} />}

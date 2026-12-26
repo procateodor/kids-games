@@ -231,7 +231,7 @@ function BoostCard({ t, offer, price, ready, canBuy, short, asking, onTap }: Boo
     <button type="button" onClick={onTap} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }} aria-disabled={ready || off || undefined} aria-pressed={ready}
       aria-label={`${offer.name}. ${offer.about} ${ready ? t.shop.readyLong : `${t.shop.price(price)}.${asking && !off ? ` ${t.shop.confirm}.` : ''}${off ? ` ${t.shop.short(short)}.` : ''}`}`}
       className={cn(
-        'flex min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 slab-key px-3 py-2 text-left select-none',
+        'flex min-h-16 w-full min-w-0 items-start gap-3 rounded-2xl border-2 slab-key mb-0 px-3 py-2 text-left select-none',
         ready ? 'cursor-default [--rim:var(--color-green-500)] bg-success-soft'
           : off ? 'cursor-default [--rim:var(--border)] bg-card'
             : asking ? 'cursor-pointer [--rim:var(--color-blue-500)] bg-info-soft'
