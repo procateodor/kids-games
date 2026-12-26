@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Link, useLocation, useNavigationType } from 'react-router';
+import { Link, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChestArt, GamepadArt, LeagueEmblem, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
@@ -54,6 +54,9 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
   return top;
 }
 
+/** Whether a page has been shown in this visit. */
+let visited = false;
+
 /**
  * The frame of every games page (D-128), as Duolingo frames its own: the landing's bar (its tabs: the games, the league,
  * the quests; on a phone and a tablet the same tabs sit at the bottom), the page, and the right-hand panel: the four
@@ -62,10 +65,10 @@ function useStickyTop(ref: RefObject<HTMLElement | null>): number {
 export function GamesFrame({ titleId, page, data, now, locale, still, asideTop, tellsMedals, children }: FrameProps) {
   const { t } = useTranslation('shell');
   // the page rises as one comes to it; back on it with the browser's own key it is where it was left, and played its
-  // whole entrance again over a page the child had just seen (D-276). (The first page of a visit counts as „back” too: it has no key.)
-  const { key } = useLocation();
-  const back = useNavigationType() === 'POP' && key !== 'default';
+  // whole entrance again over a page the child had just seen (D-276). (The first page of a visit counts as „back” to the router too.)
+  const back = useNavigationType() === 'POP' && visited;
   const [rises] = useState(!still && !back);
+  useEffect(() => { visited = true; }, []);
   // „merge și fără internet” is told on one page, not on the next ones too
   useEffect(() => () => useToasts.getState().dismissId('offline-ready'), []);
   // before the first run of all: a new child met „0 0 5 0” (four signs that mean nothing yet), a league, a goal and
