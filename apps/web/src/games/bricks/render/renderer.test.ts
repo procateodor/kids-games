@@ -3,6 +3,7 @@ import type { Bleed } from '../../kit/run';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { FIELD, createGame, tick } from '../engine/game';
 import { LEVELS } from '../engine/levels';
+import type { GameEvent } from '../engine/types';
 import { botMove } from '../engine/bot';
 import { readPalette } from './palette';
 import { BricksRenderer } from './renderer';
@@ -127,5 +128,27 @@ describe('the Wall’s picture', () => {
     s.bricks = [];
     const dashes = (status: 'playing' | 'won') => { s.status = status; calls.length = 0; r.draw(s, 1, 5000); return calls.filter(([k, [v]]) => k === 'setLineDash' && (v as unknown as number[]).length > 0).length; };
     expect(dashes('playing')).toBeGreaterThan(dashes('won'));
+  });
+
+  it('does not leave the ball hanging in the air once the wall is down', () => {
+    for (const still of [false, true]) {
+      const { r } = make();
+      r.reducedMotion = still;
+      r.resize(390, 700, 1);
+      const s = createGame(configFromLevel(LEVELS[0]!));
+      s.bricks = [];
+      s.balls = [{ x: 3, y: 5, px: 3, py: 5, dx: 0, dy: -1, speed: 6, stuck: false }];
+      let drawn = 0;
+      Reflect.set(r, 'ball', () => { drawn += 1; });
+      r.draw(s, 1, 1000);
+      expect(drawn).toBe(1);
+      s.status = 'won';
+      r.onEvents([{ type: 'won' } as GameEvent], 1016);
+      r.draw(s, 1, 1030);
+      // (smaller and smaller; with motion off it is simply gone)
+      expect(drawn).toBe(still ? 1 : 2);
+      r.draw(s, 1, 1300);
+      expect(drawn).toBe(still ? 1 : 2);
+    }
   });
 });
