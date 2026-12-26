@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
-import { motion, useReducedMotionConfig } from 'motion/react';
 import { cn } from '../../lib/cn';
+import { Tick, useHere } from './tick';
 import { ControlRow } from './control-row';
 import { useFieldControl } from './field';
 
@@ -48,7 +48,7 @@ export const RadioGroupItem = React.forwardRef<HTMLButtonElement, RadioGroupItem
 ) {
   const base = React.useId();
   const itemId = id ?? `${base}-item`;
-  const reduce = useReducedMotionConfig();
+  const here = useHere();
   const dot = (
     <RadioGroupPrimitive.Item
       ref={ref}
@@ -68,8 +68,9 @@ export const RadioGroupItem = React.forwardRef<HTMLButtonElement, RadioGroupItem
       {...props}
     >
       <RadioGroupPrimitive.Indicator asChild>
-        <motion.span
-          initial={reduce ? false : { scale: 0 }}
+        <Tick
+          here={here}
+          from={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 700, damping: 20 }}
           className={cn('rounded-full bg-blue-500 group-disabled/radio:bg-disabled-foreground', size === 'lg' ? 'size-4' : 'size-3')}
