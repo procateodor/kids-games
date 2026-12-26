@@ -252,7 +252,7 @@ function Scene({ s, t, unit, task, w, h, still, idle, on, drag }: SceneProps) {
             {s.hint && s.placed > task.n && <Pointer move={move} />}
           </button>
           <button type="button" data-nav data-heap aria-label={t.label.heap(task.what)} onClick={on.add}
-            className={cn('relative grid shrink-0 place-items-center rounded-2xl border-2 border-b-4 border-border-strong bg-card hover:bg-muted active:translate-y-0.5 active:border-b-2', KEY,
+            className={cn('relative grid shrink-0 place-items-center rounded-2xl border-2 border-b-4 border-border-strong bg-card transition-[background-color,border,translate] hover:bg-muted active:translate-y-0.5 active:border-b-2', KEY,
               !still && shook(s, 'heap') && 'animate-shake')} style={wide ? { width: 96 * big, height: 112 * big } : { width: 160 * big, height: 80 * big }}>
             <span className="relative block h-14 w-20" style={{ transform: `scale(${big})` }}>
               <ThingArt what={task.what} tint={1} className="absolute top-0 left-5 !size-10" />
@@ -501,9 +501,9 @@ function CardKey({ n, i, s, t, boxed, shown, hinted, still, move, onPick }: { n:
   return (
     <button type="button" data-nav={off || !shown ? undefined : ''} data-card={n} data-state={right ? 'right' : off ? 'off' : 'plain'} disabled={off || !shown} aria-label={t.label.card(n)} aria-keyshortcuts={String(n)}
       onClick={() => onPick(i)}
-      className={cn('relative grid min-h-28 min-w-16 flex-1 place-items-center rounded-2xl border-2 border-b-4 px-1 py-1.5 transition-[background-color,border-color,opacity] short:min-h-18 lg:min-h-32 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20', KEY,
+      className={cn('relative grid min-h-28 min-w-16 flex-1 place-items-center rounded-2xl border-2 border-b-4 px-1 py-1.5 transition-[background-color,border,translate,opacity] short:min-h-18 lg:min-h-32 [@media(min-width:700px)_and_(min-height:900px)]:min-h-40 [@media(max-height:640px)_and_(orientation:portrait)]:min-h-20', KEY,
         right ? 'border-green-600 bg-success-soft text-success-text' : off ? 'border-border bg-muted text-muted-foreground' : 'border-border-strong bg-card text-heading hover:bg-muted active:translate-y-0.5 active:border-b-2',
-        !shown && 'opacity-0', shown && !still && s.phase === 'ask' && !off && s.wrongs === 0 && 'animate-pop', !still && shook(s, 'card', i) && 'animate-shake',
+        !shown && 'opacity-0', shown && !still && s.phase === 'ask' && !off && s.wrongs === 0 && 'animate-rise', !still && shook(s, 'card', i) && 'animate-shake',
         hinted && !done && 'border-blue-500 bg-info-soft')}>
       <NumberFace n={n} boxed={boxed} className={cn('w-full transition-opacity', off && 'opacity-45')} />
       {hinted && !done && <Pointer move={move} />}
@@ -525,7 +525,7 @@ function DoneKey({ s, t, still, move, onDone }: { s: GameState; t: HowManyString
   const n = have(s);
   return (
     <button type="button" data-nav data-done aria-label={t.label.done} onClick={onDone}
-      className={cn('relative grid size-18 shrink-0 place-items-center rounded-full border-b-4 transition-colors active:translate-y-0.5 active:border-b-2', KEY,
+      className={cn('relative grid size-18 shrink-0 place-items-center rounded-full border-b-4 transition-[background-color,border,translate] active:translate-y-0.5 active:border-b-2', KEY,
         n === 0 ? 'border-border-strong bg-muted text-muted-foreground' : 'border-green-700 bg-green-500 text-white', !still && shook(s, 'done') && 'animate-shake')}>
       <Check aria-hidden strokeWidth={4} className="size-9" />
       {s.hint && n === task.n && s.phase === 'ask' && <Pointer move={move} />}

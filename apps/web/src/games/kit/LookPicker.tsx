@@ -66,7 +66,7 @@ export function LookPicker({ title, locale, looks, look, stars, swatch, locked, 
               <button ref={(el) => { keys.current[i] = el; }} type="button" role="radio" aria-checked={on} aria-disabled={shut || undefined}
                 aria-label={shut ? `${l.name[locale]}. ${opens(l.stars)}` : l.id === isNew ? `${l.name[locale]}. ${w.fresh}` : l.name[locale]} title={l.name[locale]}
                 tabIndex={on ? 0 : -1} data-look={l.id} onClick={() => { if (shut) setAsked(l.id); else pick(l.id); }} onKeyDown={(e) => onKey(e, i)}
-                className={cn('grid size-14 low:size-12 shrink-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2',
+                className={cn('grid size-14 low:size-12 shrink-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2',
                   on ? 'border-blue-300 bg-info-soft' : !shut ? 'border-border-strong bg-card hover:bg-muted' : cn('border-dashed bg-muted', l === aim ? 'border-gold-500' : 'border-border-strong'))}>
                 <span aria-hidden className={cn('pointer-events-none grid size-9 place-items-center low:size-8 [&>svg]:size-9 low:[&>svg]:size-8', shut && (l === aim ? 'opacity-80' : 'opacity-50'))}>{swatch(l.id)}</span>
               </button>
