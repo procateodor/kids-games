@@ -1,11 +1,33 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import type { Locale } from '@poiana/shared';
 import type { CharacterId } from '@poiana/ui';
-import type { GamificationData } from '@/platform/gamification';
+import { dayKey, type GamificationData } from '@/platform/gamification';
+import { AWAY_MS } from '@/platform/storage/turn';
 import { Buddy } from './Buddy';
 import { Scene } from './Scene';
 import { growthOf, skyAt } from './growth';
 import { allStars } from './MyMeadow';
 import { GAMES_STRINGS } from './strings';
+
+/**
+ * Whether to say goodbye: the page was opened by „Gata pe azi” (its mark comes with the way here, Play.tsx). Said once: the
+ * mark is taken off the history at once, so neither a reload, the way back from another page nor another child's turn meets
+ * it again. It ends when „Jocuri” is pressed, and by itself after a while: a tablet put to sleep on it wakes to a new day.
+ */
+export function useBye(now: number): boolean {
+  const { state, key, pathname, search } = useLocation() as { state: { bye?: string } | null; key: string; pathname: string; search: string };
+  const navigate = useNavigate();
+  const [since, setSince] = useState(() => (state?.bye === dayKey(now) ? now : null));
+  const at = useRef<{ key: string; search: string } | null>(null);
+  useEffect(() => {
+    if (state?.bye) { void navigate({ pathname, search }, { replace: true, state: null }); return; }
+    // (the same page asked for once more; the filters write themselves into its address, and that is not it)
+    if (at.current && at.current.key !== key && at.current.search === search) setSince(null);
+    at.current = { key, search };
+  }, [state, key, pathname, search, navigate]);
+  return since !== null && now - since < AWAY_MS;
+}
 
 /**
  * The first card of the games after „Gata pe azi” (Play/DayDone.tsx): the child's meadow, a friend who waves and a

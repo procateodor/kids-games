@@ -49,6 +49,16 @@ describe('a loss told again (kit/again.ts)', () => {
     expect(snap()).toEqual([RO['snap.crumbs']![0][0], 'Biscuitele s-a rupt.']);
   });
 
+  it('names nothing that only some of the levels with this cause have', () => {
+    const says = (set: typeof RO, game: string) => Object.entries(set).filter(([k]) => k.startsWith(game)).flatMap(([, v]) => v.flat()).join(' ');
+    // (a level of Șarpele may ask for crystals; the garden is lost below the carrots the level asks for, not at none; a cloth hides what lies under)
+    expect(says(RO, 'snake.')).not.toMatch(/\bm[ăe]r(e|ul|ele)?\b/i);
+    expect(says(EN, 'snake.')).not.toMatch(/apple/i);
+    expect(says(RO, 'moles.carrots')).not.toMatch(/nu mai sunt/i);
+    expect(says(EN, 'moles.carrots')).not.toMatch(/no carrots/i);
+    expect(says(RO, 'sort.moves')).not.toMatch(/ce stă sub/);
+  });
+
   it('has two more tellings for every cause a game names, in both languages, none like another', () => {
     expect(own('ro').length).toBeGreaterThan(25);
     expect(Object.keys(EN).sort()).toEqual(Object.keys(RO).sort());

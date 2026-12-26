@@ -254,6 +254,8 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const kept = phaseRef.current === 'countdown' && (count === 0 || a === 'left' || a === 'right');
     if ((phaseRef.current !== 'playing' && !kept) || !run.current) return;
     sound.unlock();
+    // (nothing moves yet, so a child asks for the same lane again: the last one asked for is the one meant)
+    if (phaseRef.current === 'countdown' && (a === 'left' || a === 'right')) run.current.s.queue = run.current.s.queue.filter((q) => q !== 'left' && q !== 'right');
     act(run.current.s, a);
     if (a === 'left' || a === 'right') first.keys.did(a);
   };

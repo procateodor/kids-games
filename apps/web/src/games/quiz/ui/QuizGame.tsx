@@ -271,6 +271,8 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       if (k === 'Enter' || k === ' ') {
         // on a key of the table, Enter and Space press it as they do any button
         if (onButton(e)) return false;
+        // (Space goes down a list that has more below, as on any page)
+        if (k === ' ' && scrollFacts(wrap.current, 1)) return true;
         if (s.phase !== 'ask' && !e.repeat) next(s);
         return true;
       }

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, useLocation } from 'react-router';
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, useGamificationStore, type GamificationData } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
@@ -77,6 +77,31 @@ describe('the first look of a new week', () => {
     after('2027-01-04');
     await waitFor(() => expect(card()).not.toBeNull());
     expect(document.querySelector('[data-bye]')).toBeNull();
+  });
+
+  it('the goodbye is said once: not after a reload, not after „Jocuri” is pressed, not on a tablet that slept on it', async () => {
+    vi.useFakeTimers({ now: MON, toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const bye = () => document.querySelector('[data-bye]');
+    let state: unknown;
+    const Kept = () => { state = useLocation().state as unknown; return <Link to="/jocuri/?favorite=1">iar</Link>; };
+    const open = (mark: unknown) => render(<MemoryRouter initialEntries={[{ pathname: '/jocuri/', search: '?favorite=1', state: mark }]}><Kept /><Games /></MemoryRouter>);
+    open({ bye: '2027-01-04' });
+    expect(bye()).not.toBeNull();
+    // what a reload, the way back or the next child's page finds in the history
+    await waitFor(() => expect(state).toBeNull());
+    expect(bye()).not.toBeNull();
+    act(() => { fireEvent.click(screen.getByRole('link', { name: 'iar' })); });
+    await waitFor(() => expect(bye()).toBeNull());
+    cleanup();
+    open(state);
+    expect(bye()).toBeNull();
+    cleanup();
+    open({ bye: '2027-01-04' });
+    act(() => { vi.advanceTimersByTime(20 * 60_000); });
+    expect(bye()).not.toBeNull();
+    act(() => { vi.setSystemTime(MON + 15 * 3_600_000); vi.advanceTimersByTime(30_000); });
+    expect(bye()).toBeNull();
+    await waitFor(() => expect(card()).not.toBeNull());
   });
 
   it('a child back after three weeks is welcomed, sees the days they last played, and not a word of the others', async () => {

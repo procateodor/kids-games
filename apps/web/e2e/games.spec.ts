@@ -540,6 +540,8 @@ test('a round of the quiz with everything wrong: its list scrolls and the way on
   // (a result's card takes no press in its first moments: kit/strayPress.ts)
   const back = page.getByRole('button', { name: 'Înapoi la hartă' });
   await expect(back).toBeVisible();
-  await expect(async () => { if (await back.isVisible()) await back.click({ timeout: 500 }); await expect(page).toHaveURL(/\/jocuri\/istetii\/?$/, { timeout: 500 }); }).toPass();
+  await page.waitForTimeout(700);
+  await back.click();
+  await expect(page).toHaveURL(/\/jocuri\/istetii\/?$/);
   await expect(page.locator('[data-path-id="u1-1"] [data-slot="path-node"]')).toBeInViewport();
 });

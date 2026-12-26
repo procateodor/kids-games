@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
@@ -7,7 +7,7 @@ import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon,
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { dayKey, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
@@ -18,7 +18,7 @@ import { OutOf } from './Fact';
 import { GamesFrame } from './Frame';
 import { GameToolbar, NO_FILTERS, filtersOn, matches, useGameFilters, useGameSort, type GameFilters } from './Filters';
 import { LeagueNews } from './Side';
-import { ByeCard } from './ByeCard';
+import { ByeCard, useBye } from './ByeCard';
 import { TodayCard } from './TodayCard';
 import { todayOf } from './today';
 import { GAMES_STRINGS } from './strings';
@@ -69,9 +69,8 @@ export function Games() {
   });
   // the first look of a new week turns the one before into a picture (week.ts), shown until the child has seen it
   const news = useHub((h) => h.news);
-  // the child has just said „Gata pe azi” (the entry may be opened again another day: then the day begins as ever)
-  const { state } = useLocation() as { state: { bye?: string } | null };
-  const [bye] = useState(() => state?.bye === dayKey(now));
+  // the child has just said „Gata pe azi”
+  const bye = useBye(now);
   const levels = entries.reduce((n, e) => n + e.progress.done, 0);
   const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
   useEffect(() => {

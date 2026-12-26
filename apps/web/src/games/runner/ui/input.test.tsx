@@ -97,6 +97,20 @@ test('a gamepad: the cross steers, A jumps, B slides; start pauses', () => {
   expect(screen.getByRole('dialog', { name: 'Paused' })).toBeInTheDocument();
 });
 
+test('the same lane asked for twice in the 3-2-1, as nothing moves yet, is one lane', () => {
+  start();
+  const run = vi.mocked(ask);
+  fireEvent.keyDown(window, { key: 'ArrowLeft' });
+  pass(600);
+  const s = run.mock.calls.at(-1)![0];
+  expect(s.lane).toBe(0);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+  for (let i = 0; i < 2; i++) { fireEvent.keyDown(window, { key: 'ArrowRight' }); pass(100); }
+  pass(4000);
+  expect(s.lane).toBe(1);
+});
+
 test('a lane asked for in the 3-2-1 is kept for the start; a jump only once it says „Go!”', () => {
   render(<RunnerGame mode="adventure" levelId="u1-1" locale="en" onExit={() => {}} onFinish={() => {}} />);
   vi.mocked(ask).mockClear();
