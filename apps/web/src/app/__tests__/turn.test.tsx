@@ -41,7 +41,8 @@ const face = (name: string | RegExp) => screen.findByRole('button', { name });
 describe('the games open with „Cine se joacă?” after a while away', () => {
   it.each(['/jocuri/', '/jocuri/clasament/', '/jocuri/profil/?a=1', '/joaca/sarpele/nivel/u1-1'])('%s: the question first, nothing of the page before it, then on to it with one press', async (path) => {
     await start(path);
-    expect(await screen.findByRole('heading', { name: 'Cine se joacă?' })).toHaveFocus();
+    const title = await screen.findByRole('heading', { name: 'Cine se joacă?' });
+    await waitFor(() => expect(title).toHaveFocus());     // (it takes the focus a moment after it is there)
     expect(drawn).toEqual([]);
     // the one who played last is marked, in the picture and in words; there is no way round the faces to the games
     const last = await face('Țup, a jucat ultima dată');
