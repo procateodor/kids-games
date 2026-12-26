@@ -74,7 +74,7 @@ export function MedalsBefore({ data, locale }: { data: GamificationData; locale:
       </ul>
       <div className="grid gap-1 max-sm:text-center">
         <h2 id="medals-before" className="text-h3 leading-tight font-black text-balance text-heading">{w.before(won.length)}</h2>
-        <p className="text-small font-bold text-foreground">{w.beforeLead}</p>
+        <p className="text-small font-bold text-foreground">{w.beforeLead(won.length)}</p>
       </div>
       <div className="flex flex-wrap gap-3 max-sm:[&>*]:flex-auto">
         <Button asChild className="h-auto min-h-12 min-w-0 py-2 whitespace-normal"><Link to={`${PROFILE_PATH}#medalii`} onClick={tellBefore}>{w.see}</Link></Button>

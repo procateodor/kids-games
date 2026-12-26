@@ -21,7 +21,7 @@ interface MedalWords {
   wear: string; takeOff: string; worn: string; turn: string; say: string; close: string;
   won(name: string, made: string): string; wonMore(name: string, made: string, more: number): string; fresh: string; freshMany: string; pill: string;
   news(n: number): string; today: string;
-  before(n: number): string; beforeLead: string; see: string; ok: string;
+  before(n: number): string; beforeLead(n: number): string; see: string; ok: string;
 }
 
 export const MEDAL_WORDS: Record<Locale, MedalWords> = {
@@ -39,7 +39,7 @@ export const MEDAL_WORDS: Record<Locale, MedalWords> = {
     won: (name, made) => `Medalie nouă: ${name}, ${made}`, wonMore: (name, made, more) => `Medalii noi: ${name}, ${made}, și încă ${more === 1 ? 'una' : more}`,
     fresh: 'Medalie nouă!', freshMany: 'Medalii noi!', pill: 'Medalie nouă',
     news: (n) => (n === 1 ? 'O medalie nouă' : `${roCount(n, 'medalie nouă', 'medalii noi')}`), today: 'Medaliile de azi',
-    before: (n) => (n === 1 ? 'Ai deja o medalie!' : `Ai deja ${roCount(n, 'medalie', 'medalii')}!`), beforeLead: 'Le-ai câștigat jucând până acum. Te așteaptă pe raftul tău.', see: 'Vezi medaliile', ok: 'Bine!',
+    before: (n) => (n === 1 ? 'Ai deja o medalie!' : `Ai deja ${roCount(n, 'medalie', 'medalii')}!`), beforeLead: (n) => `${n === 1 ? 'Ai câștigat-o' : 'Le-ai câștigat'} jucând până acum. Te așteaptă pe raftul tău.`, see: 'Vezi medaliile', ok: 'Bine!',
   },
   en: {
     title: 'Your medals',
@@ -55,7 +55,7 @@ export const MEDAL_WORDS: Record<Locale, MedalWords> = {
     won: (name, made) => `New medal: ${name}, ${made}`, wonMore: (name, made, more) => `New medals: ${name}, ${made}, and ${more} more`,
     fresh: 'New medal!', freshMany: 'New medals!', pill: 'New medal',
     news: (n) => enCount(n, 'new medal', 'new medals'), today: 'Today’s medals',
-    before: (n) => (n === 1 ? 'You already have a medal!' : `You already have ${n} medals!`), beforeLead: 'You won them by playing until now. They are on your shelf.', see: 'See the medals', ok: 'OK!',
+    before: (n) => (n === 1 ? 'You already have a medal!' : `You already have ${n} medals!`), beforeLead: (n) => (n === 1 ? 'You won it by playing until now. It is on your shelf.' : 'You won them by playing until now. They are on your shelf.'), see: 'See the medals', ok: 'OK!',
   },
 };
 
