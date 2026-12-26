@@ -120,14 +120,17 @@ const threeChildren = (page: Page) => page.addInitScript(() => {
 test('several children: each may be themselves, one taken off in another tab is gone, and nobody’s record changes', async ({ page, context }) => {
   await threeChildren(page);
   await page.goto('/joaca/sarpele/in-doi?bot=1&turn=1&played=5');
+  // (nobody has been here for a while, so the games ask first who plays, and then go on to the page asked for)
+  await page.locator('[data-kid="tup"]').click();
+  await expect(page).toHaveURL(/\/joaca\/sarpele\/in-doi/);
   const faces = (side: string) => page.locator(`[data-player="${side}"]`).getByRole('radiogroup').first().getByRole('radio');
   await expect(faces('left').first()).toHaveAccessibleName('Vulpița Curajoasă');
   await expect(faces('left').first()).toBeChecked();
   await expect(faces('right').first()).toHaveAccessibleName('Elefantul Vesel');
   await expect(faces('right').first()).toBeChecked();
   await expect(faces('right').nth(1)).toHaveAccessibleName('Mimi');
-  // (all but the tablet's own: which version is saved for offline is noted a moment after the first visit)
-  const kept = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => !/duo|settings|offline/.test(k)).map((k) => [k, localStorage.getItem(k)])));
+  // (each child's own records, platform/storage/keys.ts; the list of the children notes when somebody was last here)
+  const kept = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).map((k) => [k, localStorage.getItem(k)])));
   const before = await kept();
   await page.getByRole('button', { name: /^Întrecere/ }).click();
   await take(page);
