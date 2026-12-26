@@ -12,6 +12,7 @@ import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
+import { useHalf } from '../../kit/duel';
 import { Swipes } from '../../kit/swipe';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
@@ -23,7 +24,7 @@ import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { TIMED_POWERS, type Dir, type GameConfig, type GameState, type SnakeEvent, type SnakeOutcome } from '../engine/types';
 import { readPalette } from '../render/palette';
-import { SnakeRenderer, fieldTurns } from '../render/renderer';
+import { SnakeRenderer, fieldCell, fieldTurns } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { DPad } from './DPad';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
@@ -70,6 +71,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const coarse = useCoarsePointer();
   const first = useFirstKeys('sarpele', levelId, coarse, autopilot);
   const slid = useRef(0);
+  const half = useHalf();
   const coarseRef = useRef(coarse);
   coarseRef.current = coarse;
 
@@ -114,7 +116,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: TIMED_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      // (where two play at once it has no end, and is not shown)
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -140,6 +143,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   // on a screen held upright the field is turned on its side, so its cells are as large as the screen allows (D-153)
   const turns = (drawn: GameConfig) => {
     const { box, was } = boardRoom();
+    // (half a screen is small: there every pixel of a cell counts)
+    if (half) return fieldCell(drawn.h, drawn.w, ...box) > fieldCell(drawn.w, drawn.h, ...box);
     return fieldTurns(drawn.w, drawn.h, box, was);
   };
 
@@ -162,7 +167,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   const newRun = (n: number) => {
     const runSeed = seed ?? (level ? hashString(level.id) + n * 7919 : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    build(level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed));
+    build(level ? configFromLevel(level, runSeed) : { ...configForEndless(difficulty, runSeed), ...(half ? { shared: true } : {}) });
   };
 
   /**
@@ -281,6 +286,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     try { r = new SnakeRenderer(cv, readPalette(el)); } catch { return null; }
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
+    r.scarf = half?.ink ?? null;
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
     return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
@@ -304,6 +310,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.snake.length, now)) sound.mark();
+      if (half) { r.s.spare = 1; half.tell((n) => { for (const c of r.s.snake) n.push(c); }, r.s.timeMs < r.s.restUntilMs); }
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),
@@ -325,7 +332,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         alpha = r.alpha = r.acc / r.s.stepMs;
         slid.current = now;
       } else slid.current = 0;
-      renderer.current?.draw(r.s, r.prev, alpha, now);
+      renderer.current?.draw(r.s, r.prev, alpha, now, half?.ghost());
       if (playing) renderer.current?.first(first.keys, r.s, now);
     },
   });
@@ -345,7 +352,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const d = KEY_DIR[e.key];
       if (d !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -360,7 +367,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sound]);
+  }, [sound, half]);
 
   // a gamepad: the stick or the cross steers
   usePad({

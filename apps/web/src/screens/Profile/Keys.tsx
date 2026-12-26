@@ -12,7 +12,7 @@ import { GAMES } from '@/games/registry';
 import type { ProfileStrings } from './strings';
 
 /** A key of the wardrobe: a square slab with the thing itself on it. */
-const KEY = 'relative grid aspect-square w-full cursor-pointer place-items-center rounded-2xl border-2 slab-key [&_svg]:pointer-events-none';
+const KEY = 'relative grid aspect-square w-full cursor-pointer place-items-center rounded-2xl border-2 slab-key mb-0 [&_svg]:pointer-events-none';
 const REST = 'bg-card hover:bg-muted';
 const CHOSEN = '[--rim:var(--color-blue-300)] bg-info-soft';
 /** The things of a drawer, as many to a row as there is room for. */

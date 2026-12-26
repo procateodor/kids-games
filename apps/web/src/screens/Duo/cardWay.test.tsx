@@ -1,11 +1,41 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGamificationStore } from '@/platform/gamification';
 import { DuoCard } from './DuoCard';
+import { DuoGames } from './DuoGames';
 
 const GAME = { id: 'sarpele', slug: 'sarpele' };
 const show = (game?: typeof GAME) => render(<MemoryRouter><DuoCard game={game} locale="ro" still={false} /></MemoryRouter>);
+
+const tablet = () => {
+  vi.stubGlobal('innerWidth', 1180);
+  vi.stubGlobal('innerHeight', 820);
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: /coarse/.test(query), addEventListener() {}, removeEventListener() {} }));
+};
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe('two who can play at the same time', () => {
+  it('the hub’s card says so on a tablet, and not on a phone', () => {
+    vi.stubGlobal('innerWidth', 390);
+    show();
+    expect(screen.getByRole('link')).not.toHaveTextContent('deodată');
+    cleanup();
+    tablet();
+    show();
+    expect(screen.getByRole('link')).toHaveTextContent('amândoi deodată');
+  });
+  it('the list marks the games that can, by a sign and in words', () => {
+    tablet();
+    render(<MemoryRouter><DuoGames /></MemoryRouter>);
+    expect(document.querySelectorAll('[data-at-once]')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: /Amândoi deodată/ })).toHaveLength(2);
+    cleanup();
+    vi.stubGlobal('innerWidth', 390);
+    render(<MemoryRouter><DuoGames /></MemoryRouter>);
+    expect(document.querySelectorAll('[data-at-once]')).toHaveLength(0);
+  });
+});
 
 describe('the way to „În doi” on a new device', () => {
   const before = useGamificationStore.getState().data;

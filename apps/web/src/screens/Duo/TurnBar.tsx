@@ -17,7 +17,7 @@ const OWN_CLICK_MS = 300;
  * The bar's middle while a turn is played, in place of the pace and the record: who plays, in a ring that empties with
  * the turn; the turn's five lilies, which open one by one; and at its end the friend who waits, a key to cheer with.
  */
-export function TurnBar({ live, side, faces, s, still, onCheer }: { live: Live; side: Side; faces: Faces; s: DuoStrings; still: boolean; onCheer(): void }) {
+export function TurnBar({ live, side, faces, s, still, onCheer }: { live: Live; side: Side; faces: Faces; s: DuoStrings; still: boolean; /** Where the other one waits; none where both play. */ onCheer?(): void }) {
   const lilies = useSyncExternalStore(live.onLilies, () => live.lilies);
   const [first] = useState(lilies);
   return (
@@ -30,7 +30,7 @@ export function TurnBar({ live, side, faces, s, still, onCheer }: { live: Live; 
             className={cn('h-[28px] w-[min(38px,8.6vw)] min-w-0 shrink short:h-[24px] short:w-[30px]', i >= first && i < lilies && !still && 'animate-pop')} />
         ))}
       </span>
-      <CheerKey who={faces[across(side)]} name={nameIn(faces, across(side))} side={across(side)} glad={lilies - first} s={s} still={still} onCheer={onCheer} />
+      {onCheer && <CheerKey who={faces[across(side)]} name={nameIn(faces, across(side))} side={across(side)} glad={lilies - first} s={s} still={still} onCheer={onCheer} />}
     </div>
   );
 }

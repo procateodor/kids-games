@@ -8,7 +8,8 @@
 const SLOP = 10;
 const TAP_MS = 350;
 
-const inGame = (e: Event) => (e.target instanceof Element && e.target.closest('[data-game]') ? e.target : null);
+/** (`data-duo-both`: two children at one screen, who press their keys at the same moment between two rounds as well) */
+const inGame = (e: Event) => (e.target instanceof Element && e.target.closest('[data-game], [data-duo-both]') ? e.target : null);
 
 /**
  * A pinch on a laptop's trackpad comes as a wheel with Ctrl: over a board in play it zoomed the whole page, as two

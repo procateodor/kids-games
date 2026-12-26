@@ -4,6 +4,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { boostOffers, type BoostOffer } from './BoostShop';
 import { readPad, usePad, type Pad, type PadButton } from './gamepad';
 import type { CalloutTone } from './Overlays';
+import { useHalf } from './duel';
 import { chances } from './help';
 import { headingFont } from './palette';
 import { hashString } from './rng';
@@ -159,6 +160,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
 
   const still = useStill();
   const coarse = useCoarsePointer();
+  const half = useHalf();
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
@@ -318,7 +320,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     step: (now) => {
       const r = run.current!;
       const l = latest.current;
-      l.before?.(r.s, readPad());
+      l.before?.(r.s, readPad(half));
       if (l.props.autopilot) l.bot?.(r.s);
       const ev = l.tick(r.s);
       // (a game that counts its powers down in steps: the end of one is heard)
@@ -356,7 +358,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const l = latest.current;
       const armed = ph === 'playing' || ph === 'countdown';
@@ -384,7 +386,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
-  }, []);
+  }, [half]);
 
   // a gamepad, where one is plugged in (kit/gamepad.ts): start pauses and resumes, A presses a panel's key, the rest is the game's
   usePad({

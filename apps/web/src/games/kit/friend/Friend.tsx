@@ -251,17 +251,18 @@ function Bubble({ line, offer, still, words: w, onShow, onHide }: { line: string
   return (
     <motion.div data-friend="" initial={still ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
       transition={still ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 28 }}
-      style={place} className="pointer-events-none fixed z-20 flex items-center justify-center px-1">
-      <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border-2 border-blue-300 bg-card py-0.5 pl-1.5 text-heading shadow-[0_3px_0_var(--card-edge)] dark:border-blue-700">
-        <span aria-hidden className="-my-1 shrink-0 max-[339px]:hidden slim:hidden"><Character who="tup" pose={offer ? 'point' : 'talk'} size={44} motion={!still} /></span>
-        <p aria-hidden className="min-w-0 flex-1 text-left text-small leading-tight font-extrabold text-balance [overflow-wrap:anywhere] max-[399px]:text-caption max-[399px]:leading-tight short:text-caption short:leading-tight">{line}</p>
+      style={place} className="@container pointer-events-none fixed z-20 flex items-center justify-center px-1">
+      {/* (what the line has room for is measured in letters: with letters twice as large the keys stay as they are, and Țup and the key's word give it their place) */}
+      <div className="pointer-events-auto flex max-w-full items-center gap-[8px] rounded-2xl border-2 border-blue-300 bg-card py-0.5 pl-1.5 text-heading shadow-[0_3px_0_var(--card-edge)] dark:border-blue-700">
+        <span aria-hidden className="-my-1 shrink-0 @max-[20rem]:hidden slim:hidden"><Character who="tup" pose={offer ? 'point' : 'talk'} size={44} motion={!still} /></span>
+        <p aria-hidden className="min-w-0 flex-1 text-left text-small leading-tight font-extrabold text-balance [overflow-wrap:anywhere] @max-[25rem]:text-caption @max-[25rem]:leading-tight short:text-caption short:leading-tight">{line}</p>
         {offer && (
           <Button size="sm" data-show-me="" onClick={onShow} aria-label={w.show}
-            className="h-auto min-h-11 min-w-12 shrink-0 gap-1.5 px-2.5 text-small leading-tight whitespace-normal">
-            <Hand className="size-7" /><span className="max-[399px]:sr-only slim:sr-only">{w.show}</span>
+            className="h-auto min-h-[44px] min-w-[48px] shrink-0 gap-1.5 px-[10px] text-small leading-tight whitespace-normal">
+            <Hand className="size-[28px]" /><span className="@max-[25rem]:sr-only slim:sr-only">{w.show}</span>
           </Button>
         )}
-        <Button size="icon" variant="ghost" data-hide-tip="" aria-label={w.hide} onClick={onHide} className="size-11 min-h-11! shrink-0 text-muted-foreground"><X aria-hidden /></Button>
+        <Button size="icon" variant="ghost" data-hide-tip="" aria-label={w.hide} onClick={onHide} className="size-[44px] min-h-[44px]! shrink-0 text-muted-foreground"><X aria-hidden /></Button>
       </div>
     </motion.div>
   );
@@ -284,9 +285,7 @@ function Lights({ at, still }: { at: readonly Point[]; still: boolean }) {
   const place = usePlace(boxPlace);
   return place && (
     <div aria-hidden data-lights="" style={place} className="pointer-events-none fixed z-10 overflow-hidden">
-      {at.map((p, i) => {
-        return <span key={i} style={round(p)} className={cn('absolute border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85),0_0_18px_6px_color-mix(in_oklab,var(--color-gold-500),transparent_45%)]', !still && 'animate-breathe')} />;
-      })}
+      {at.map((p, i) => <span key={i} style={round(p)} className={cn('absolute border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85),0_0_18px_6px_color-mix(in_oklab,var(--color-gold-500),transparent_45%)]', !still && 'animate-breathe')} />)}
     </div>
   );
 }

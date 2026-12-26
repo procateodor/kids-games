@@ -7,8 +7,9 @@ import { useGamification } from '@/platform/gamification';
 import { FROM_PAGE } from '@/screens/Play/left';
 import { DUO_CARD } from './card';
 import { INK, LeafPart, LilyPart } from './lily';
-import { DUO_PATH, duoPath, fitsTwo } from './paths';
+import { DUO_PATH, duoPath, fitsTwo, playsAtOnce } from './paths';
 import { useDuo } from './store';
+import { useAtOnce } from './useAtOnce';
 
 /**
  * The card that leads to „În doi”: the two friends last chosen, each on a lily's leaf with a flower of their colour, and
@@ -19,6 +20,7 @@ import { useDuo } from './store';
  */
 export function DuoCard({ game, locale, still, className }: { game?: { id: string; slug: string }; locale: Locale; still: boolean; className?: string }) {
   const started = useGamification((d) => d.stats.runs > 0 || d.xp.total > 0);
+  const room = useAtOnce();
   if (game && (!started || !fitsTwo(game.id))) return null;
   const s = DUO_CARD[locale];
   return (
@@ -29,7 +31,7 @@ export function DuoCard({ game, locale, still, className }: { game?: { id: strin
         <span className="@container grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
           {/* (as large as its longest word has room for: „play-ers” was read on a small phone with large letters) */}
           <span className="text-[length:min(var(--text-h3),22cqi)] leading-tight font-black text-heading">{s.title}</span>
-          <span className="text-small leading-snug font-bold text-foreground max-[19rem]:sr-only">{s.about}</span>
+          <span className="text-small leading-snug font-bold text-foreground max-[19rem]:sr-only">{room && (!game || playsAtOnce(game.id)) ? s.both : s.about}</span>
         </span>
         {started && <span aria-hidden className="pressable face-secondary grid size-12 shrink-0 place-items-center rounded-full [--t-depth:3px] group-active:translate-y-0.5 max-[19rem]:hidden"><Play className="size-6 translate-x-px fill-current" /></span>}
       </Link>

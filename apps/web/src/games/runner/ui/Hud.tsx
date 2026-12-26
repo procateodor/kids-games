@@ -79,7 +79,7 @@ export function Hud({ t, hud, fruit, still, ...bar }: HudProps) {
       extrasLabel={t.hud.powers}
       extras={(
         <>
-        <Chances t={t} lives={hud.lives} max={hud.maxLives} />
+        {hud.maxLives > 0 && <Chances t={t} lives={hud.lives} max={hud.maxLives} />}
         <AnimatePresence initial={false} mode="popLayout">
           {hud.combo > 1 && <ComboChip key={`combo-${hud.combo}`} combo={hud.combo} label={t.combo(hud.combo)} still={still} />}
           {hud.powers.map((p) => <PowerChip key={p.kind} {...POWER_UI[p.kind]} name={t.power[p.kind].name} left={p.left} still={still} />)}

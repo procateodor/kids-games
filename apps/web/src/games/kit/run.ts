@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { turnWatch } from './duel';
+import { turnWatch, useDuel, useHalf } from './duel';
 import { endlessRun } from './help';
 import { stage } from './stage';
 import type { CalloutTone } from './Overlays';
@@ -353,8 +353,13 @@ export const pixelShare = (game: string): number => governedOf(game).share;
 /** Test hook: a page just loaded. */
 export function resetGivingWay(): void { restful = false; governed.clear(); }
 
-/** The mounted board's way to hear of each running frame's time (one game is on the screen at a time). */
-let onFrameGap: ((gapMs: number) => void) | null = null;
+/** The mounted boards: each is told the share of the pixels it is to be drawn at. (One game is on the screen at a time, and where two children play at once, the same one twice.) */
+const boards = new Map<(share: number) => void, string>();
+function frameGap(gapMs: number): void {
+  const [game] = boards.values();
+  const next = game === undefined ? null : giveWay(game, gapMs);
+  if (next !== null) for (const board of boards.keys()) board(next);
+}
 
 /**
  * Where a game's vehicle was at the step before: its place and its turn. A game's loop keeps it (`keepPose`, just
@@ -376,6 +381,7 @@ export const mix = (from: number, to: number, share: number): number => from + (
 export function useGameLoop(loop: GameLoop) {
   const latest = useRef(loop);
   latest.current = loop;
+  const half = useHalf();
   useEffect(() => {
     let raf = 0;
     let count = 0;
@@ -390,7 +396,8 @@ export function useGameLoop(loop: GameLoop) {
       const c = l.clock();
       if (!c) return;
       if (!stage.hold && l.running()) {
-        if (c.last) onFrameGap?.(now - c.last);
+        // (of two halves one says how the frames come: they are the same frames)
+        if (c.last && half?.side !== 'right') frameGap(now - c.last);
         const dt = c.last ? Math.min(MAX_FRAME_MS, now - c.last) : 0;
         // a run that starts or resumes shows its newest step from the first frame on (D-162)
         if (!c.last) c.acc = Math.max(c.acc, leadIn(l.stepMs(), steady.period()));
@@ -401,7 +408,7 @@ export function useGameLoop(loop: GameLoop) {
         while (c.acc >= l.stepMs() && l.running() && steps < MAX_STEPS_PER_FRAME) {
           c.acc -= l.stepMs();
           l.step(now);
-          if (c.s) turnWatch.step?.(c.s);
+          if (c.s) (half ?? turnWatch).step?.(c.s);
           if (c.s) stage.stepped?.(c.s, l.stepMs());
           steps++;
         }
@@ -414,6 +421,7 @@ export function useGameLoop(loop: GameLoop) {
         if (over) { c.acc = 0; l.ended(); }
         else c.acc += inStep(c.acc, l.stepMs(), steady.period());
         c.alpha = over ? 1 : c.acc / l.stepMs();
+        half?.frame(c.alpha);
         l.after?.(now, steps);
       } else {
         c.last = 0;
@@ -445,6 +453,8 @@ export function useGameLoop(loop: GameLoop) {
       keep();
       if (endlessRun.keep === keep) endlessRun.keep = () => {};
     };
+    // (a round's half is the same from its first frame to its last)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
 
@@ -482,6 +492,8 @@ export function useCountdown({ active, count, setCount, sound, go, onGo, onDone 
 export function usePauseOnLeave(pause: () => void, turn = true) {
   const latest = useRef({ pause, turn });
   latest.current = { pause, turn };
+  const duel = useDuel();
+  useEffect(() => { (duel?.half ?? duel)?.hold?.(() => latest.current.pause()); }, [duel]);
   useEffect(() => {
     const away = () => latest.current.pause();
     const vis = () => { if (document.visibilityState === 'hidden') away(); };
@@ -561,8 +573,8 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
       return { top: edge(b.top - c.top), right: edge(c.right - b.right), bottom: edge(c.bottom - b.bottom), left: edge(b.left - c.left) };
     };
     const size = () => board.resize(el.clientWidth, el.clientHeight, (window.devicePixelRatio || 1) * share, bleed());
-    const heard = (gap: number) => { const next = giveWay(game, gap); if (next !== null) { share = next; size(); } };
-    onFrameGap = heard;
+    const heard = (next: number) => { share = next; size(); };
+    boards.set(heard, game);
     size();
     const ro = new ResizeObserver(size);
     ro.observe(el);
@@ -578,7 +590,7 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     let back = 0;
     const seen = () => { window.clearTimeout(back); if (!document.hidden) back = window.setTimeout(() => board.retheme(), BACK_MS); };
     document.addEventListener('visibilitychange', seen);
-    return () => { window.clearTimeout(back); document.removeEventListener('visibilitychange', seen); ro.disconnect(); mo.disconnect(); if (onFrameGap === heard) onFrameGap = null; board.dispose?.(); };
+    return () => { window.clearTimeout(back); document.removeEventListener('visibilitychange', seen); ro.disconnect(); mo.disconnect(); boards.delete(heard); board.dispose?.(); };
     // once: the refs are stable and `mount` is read through a ref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -594,7 +606,8 @@ export function useGameSound<S extends GameSound>(create: (level: () => number) 
   const setSetting = useSettings((s) => s.set);
   const volume = useRef(0);
   volume.current = muted ? 0 : sfxVolume;
-  const [sound] = useState(() => create(() => volume.current));
+  const half = useHalf();
+  const [sound] = useState(() => { const made = create(() => volume.current); return half ? half.seat(made) : made; });
   useEffect(() => () => sound.dispose(), [sound]);
   const toggleSound = () => {
     setSetting('muted', !muted);
