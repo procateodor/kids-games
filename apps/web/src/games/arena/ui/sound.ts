@@ -21,7 +21,7 @@ export class ArenaSound extends GameSound {
   /** The crowd likes a trick: a few small hands, no two together, and three bars. */
   cheer() { this.cue('event', (b) => { claps(b); b.tune('marimba', [0, 2, 3], { delay: 0.02, every: 0.09, strong: 0.5 }); }, { strong: 0.3 }); }
   /** The trick did nothing: one small puff. */
-  shrug() { this.cue('soft', (b) => { b.play('pipe', { step: -1, long: 0.12, strong: 0.2 }); b.play('whoosh', { hz: 520, to: 0.8, long: 0.12, gain: 0.7 }); }); }
+  shrug() { this.cue('soft', (b) => { b.play('pipe', { step: -1, long: 0.12, strong: 0.2 }); b.play('whoosh', { hz: 520, to: 0.8, long: 0.12, gain: 1.4 }); }); }
   /** Into the pond! All the water that goes up, and comes down again. */
   splash(delay = 0) { this.cue('event', (b) => { b.play('thud', { strong: 0.6, gain: 0.6 }); b.play('splash', { pitch: 0.8, strong: 1, gain: 1.4 }); b.play('rain', { delay: 0.3, long: 0.4, strong: 0.7 }); b.play('drop', { pitch: 0.7, delay: 0.34, strong: 0.7, gain: 0.8 }); }, { strong: 1, delay }); }
   /** Onto the grass: the flag flaps twice, and two strings down. */

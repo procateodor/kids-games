@@ -11,7 +11,7 @@ export class GuardiansSound extends GameSound {
     this.cue('gain', (b) => { b.play('pof', { pitch: 1.5, strong: 0.4, long: 0.08 }); b.play('pipe', { combo, delay: 0.02, long: 0.055, strong: 0.55 }); b.play('pipe', { combo: combo + 1, delay: 0.085, long: 0.055, strong: 0.55 }); }, { strong: 0.3 });
   }
   /** Nothing doing here: a pillow patted. */
-  block() { this.play('pof', { pitch: 1.6, strong: 0.4, long: 0.08, as: 'soft' }); }
+  block() { this.cue('soft', (b) => { b.play('pof', { pitch: 1.35, strong: 0.2, long: 0.04 }); b.play('cloth', { hz: 700, delay: 0.02, long: 0.09, gain: 1.2 }); }); }
   drop() { this.cue('gain', (b) => { b.play('splash', { pitch: 1.3, strong: 0, long: 0.03, gain: 0.8 }); b.play('drop', { pitch: 1.3, delay: 0.006, strong: 0.4 }); }); }
   /** A new beam: the light opens. */
   beam() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('whoosh', { hz: 320, to: 2, delay: 0.16, long: 0.3, gain: 1.2 }); b.play('kalimba', { step: 2, delay: 0.3, strong: 0.5, gain: 1.5 }); b.play('kalimba', { step: 5, delay: 0.38, strong: 0.5, gain: 1.5 }); }, { strong: 0.6 }); }

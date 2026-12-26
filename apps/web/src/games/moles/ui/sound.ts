@@ -19,7 +19,7 @@ export class MolesSound extends GameSound {
   /** One comes out: soil parted by something round. */
   pop() { this.cue('touch', (b) => { b.play('pop', { pitch: 0.95, strong: 0.3, long: 0.06 }); b.play('gravel', { pitch: 0.9, long: 0.05, gain: 0.8 }); }, { strong: 0.3 }); }
   /** A friend comes out and says hello, not me: two strings, for the clay pipe is only ever a mole. */
-  wave() { this.tune('harp', [2, 3], { every: 0.08, long: 0.06, strong: 0.35, as: 'touch' }); }
+  wave() { this.tune('harp', [2, 3], { every: 0.08, long: 0.08, strong: 0.15, as: 'touch' }); }
   /** A pot knocked off: hollow, and it rolls on the soil. */
   pot() { this.cue('gain', (b) => { b.play('pot', { pitch: 1.2, strong: 0.8 }); b.play('pot', { pitch: 1.4, delay: 0.09, strong: 0.4, gain: 0.6 }); b.play('gravel', { delay: 0.05, long: 0.08, gain: 0.8 }); }, { strong: 0.5 }); }
   /** A sleepy one goes back: a long breath. */
