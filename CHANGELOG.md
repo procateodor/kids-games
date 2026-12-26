@@ -205,6 +205,7 @@
 - **A loss card keeps its promise (D-246).** After a loss, the promised help is there even if the page is loaded again; with no hearts left, the endless card says how one comes back; a finger still steering no longer presses „Mai încearcă”; and in Cârtițele the bar shows the time left once the goal is reached.
 - **Whose turn is it? (D-244).** Where several children play, the games ask „Cine se joacă?” first thing each day and after half an hour away, then go on to the page asked for; „Eu” shows the friend chosen for a child until they make a character; the landing tells grown-ups that several children can play; the language stays when the face changes; deleting a child and deleting only their progress have clearly different names.
 - **„În doi”, both as themselves (D-245).** Brothers and sisters who share a device each play as their own character, and the one who waits can cheer while the other is steering.
+- **Whose turn, on a tablet left on a result too (D-244).** A tablet left on a game's result asks „Cine se joacă?” when it wakes or at the first press, so the next child's games no longer go to the one before; a child chosen in another tab is followed here too; in class mode „În doi” offers only the friends.
 
 ## v0.1.0-prototype (2026-12-11)
 
