@@ -25,6 +25,8 @@ const GAP_MS = 5000;
  * app/preloadReload.ts does; sessionStorage stays empty). If the page is not that version all the same, it stays as it is.
  */
 const MARK = 'poianaVersion';
+/** How far down the page was: the browser puts it back before the app has drawn anything to scroll. */
+const TOP = 'poianaTop';
 const read = (): Record<string, unknown> => { const s: unknown = typeof history === 'undefined' ? null : history.state; return s && typeof s === 'object' ? (s as Record<string, unknown>) : {}; };
 let tried = read()[MARK];
 
@@ -34,10 +36,20 @@ const isNewer = (f: Found | null): boolean => !!f?.now && f.now > BUILD && f.now
 /** (apart, so tests can stand in for the browser) */
 export const page = { reload: () => { location.reload(); } };
 function move(to: string): boolean {
-  try { history.replaceState({ ...read(), [MARK]: to }, ''); } catch { return false; }
+  try { history.replaceState({ ...read(), [MARK]: to, [TOP]: window.scrollY }, ''); } catch { return false; }
   tried = to;
   page.reload();
   return true;
+}
+
+/** Once, with the page drawn: to where it was before it was loaded again. */
+function toPlace(): void {
+  const { [TOP]: top, ...rest } = read();
+  if (typeof top !== 'number') return;
+  try { history.replaceState(rest, ''); } catch { return; }
+  let left = 30;                                       // (frames: a list may come a moment after the page)
+  const go = () => { window.scrollTo({ top, behavior: 'instant' }); if (window.scrollY < top - 1 && left--) requestAnimationFrame(go); };
+  if (top) go();
 }
 
 function ask(worker: ServiceWorker, what: object, onComing?: () => void): Promise<Found> {
@@ -114,6 +126,7 @@ export async function look(onComing?: () => void): Promise<'latest' | 'newer' | 
 export function followCopy(on: Hears): () => void {
   hears = on;
   const { serviceWorker } = navigator;
+  toPlace();
   watchHands();
   const heard = (e: MessageEvent) => hear(e.data as Found);
   // a page that slept through a publish; one whose internet is back

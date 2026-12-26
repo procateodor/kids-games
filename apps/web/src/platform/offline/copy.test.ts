@@ -47,7 +47,7 @@ describe('an opening', () => {
     const p = await load();
     expect(await p.openNewest()).toBe(true);
     expect(p.reload).toHaveBeenCalledOnce();
-    expect(history.state).toEqual({ idx: 3, poianaVersion: NEXT });   // (the router's own keys stay)
+    expect(history.state).toEqual({ idx: 3, poianaVersion: NEXT, poianaTop: 0 });   // (the router's own keys stay)
     const again = await load();
     expect(await again.openNewest()).toBe(false);
     expect(again.reload).not.toHaveBeenCalled();
@@ -110,6 +110,16 @@ describe('a page that stays open', () => {
     await vi.advanceTimersByTimeAsync(6000);
     expect(w.asked).toEqual(['here', 'newest']);
     expect(p.reload).toHaveBeenCalledOnce();
+  });
+
+  it('comes back to where it was down the page, once', async () => {
+    worker((_, tell) => tell({ now: HERE }));
+    const to = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(480);
+    history.replaceState({ idx: 3, poianaVersion: HERE, poianaTop: 480 }, '');
+    await follow(await load());
+    expect(to).toHaveBeenCalledWith({ top: 480, behavior: 'instant' });
+    expect(history.state).toEqual({ idx: 3, poianaVersion: HERE });
   });
 
   it('hears of a version another window brought', async () => {
