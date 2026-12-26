@@ -10,7 +10,7 @@ import type { Goal, LevelDef, Mix, Par, Text } from './types';
  * bot, with a gardener who does not think, with one who presses at random and with nobody at all.
  */
 export const UNITS: ReadonlyArray<{ unit: 1 | 2 | 3; title: Text; about: Text }> = [
-  { unit: 1, title: { ro: 'Primele straturi', en: 'First Beds' }, about: { ro: 'Petice mici, rânduri și coloane de umplut.', en: 'Small patches, rows and columns to fill.' } },
+  { unit: 1, title: { ro: 'Primele rânduri', en: 'First Rows' }, about: { ro: 'Petice mici, rânduri și coloane de umplut.', en: 'Small patches, rows and columns to fill.' } },
   { unit: 2, title: { ro: 'Buruienile', en: 'The Weeds' }, about: { ro: 'Buruieni de scos și petice numărate.', en: 'Weeds to pull out, and only so many patches.' } },
   { unit: 3, title: { ro: 'Grădina mare', en: 'The Big Garden' }, about: { ro: 'Petice mari, lanțuri și scoruri de atins.', en: 'Large patches, chains and scores to reach.' } },
 ];
@@ -49,19 +49,19 @@ const WEEDS: Goal = { kind: 'weeds' };
 
 export const LEVELS: readonly LevelDef[] = [
   ...unit(1, [
-    { title: { ro: 'Prima brazdă', en: 'The First Furrow' },
+    { title: { ro: 'Primul rând', en: 'The First Row' },
       tip: { ro: 'Trage un petic pe grădină. Un rând plin de la un capăt la altul înflorește și este cules.', en: 'Drag a patch onto the plot. A row planted from end to end blooms and is picked.' },
       goal: beds(2), mix: { tiny: 3, small: 2 }, par: { patches: 6, score: 150 }, seed: 3,
       plot: ['........', '........', '........', '........', '........', '........', '22.11444', '3311.222'] },
     { title: { ro: 'Rânduri și coloane', en: 'Rows and Columns' },
-      tip: { ro: 'Și o coloană plină, de sus până jos, este un strat.', en: 'A column planted from top to bottom is a bed too.' },
+      tip: { ro: 'Și o coloană plină, de sus până jos, se culege: se numără ca un rând.', en: 'A column planted from top to bottom is picked too: it counts as a row.' },
       goal: beds(3), mix: { tiny: 2, small: 3 }, par: { patches: 15, score: 300 }, seed: 2,
       plot: ['...2....', '...2....', '...2....', '........', '........', '...3....', '...3....', '...4....'] },
     { title: { ro: 'Trei petice', en: 'Three Patches' },
       tip: { ro: 'Când le-ai plantat pe toate trei, vin altele. Găsește întâi locul peticului cel mai mare.', en: 'When all three are planted, three more come. Find the place of the largest patch first.' },
       goal: beds(4), mix: { tiny: 2, small: 3 }, par: { patches: 22, score: 400 } },
     { title: { ro: 'Două deodată', en: 'Two at Once' },
-      tip: { ro: 'Două straturi culese cu un singur petic aduc de trei ori mai multe puncte.', en: 'Two beds picked with one patch score three times as much.' },
+      tip: { ro: 'Două rânduri culese cu un singur petic aduc de trei ori mai multe puncte.', en: 'Two rows picked with one patch score three times as much.' },
       goal: beds(5), mix: { tiny: 1, small: 3 }, par: { patches: 18, score: 650 },
       plot: ['........', '........', '........', '........', '........', '........', '222..333', '114..224'] },
     { title: { ro: 'Lanțul', en: 'The Chain' },
@@ -79,7 +79,7 @@ export const LEVELS: readonly LevelDef[] = [
   ]),
   ...unit(2, [
     { title: { ro: 'Prima buruiană', en: 'The First Weed' },
-      tip: { ro: 'Buruienile nu se culeg singure: umple rândul sau coloana lor și dispar odată cu stratul.', en: 'Weeds do not go by themselves: fill their row or their column and they go with the bed.' },
+      tip: { ro: 'Buruienile nu se culeg singure: umple rândul sau coloana lor și dispar și ele.', en: 'Weeds do not go by themselves: fill their row or their column and they go with it.' },
       goal: WEEDS, mix: { tiny: 2, small: 3 }, par: { patches: 8, score: 100 },
       plot: ['........', '........', '........', '........', '........', '........', '........', '..#..#..'] },
     { title: { ro: 'Petice numărate', en: 'Counted Patches' },
@@ -111,7 +111,7 @@ export const LEVELS: readonly LevelDef[] = [
       tip: { ro: 'Peticele mari au nevoie de loc. Păstrează un colț liber pentru ele.', en: 'Large patches need room. Keep a corner free for them.' },
       goal: beds(6), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 20, score: 950 } },
     { title: { ro: 'Puncte, puncte', en: 'Points, Points' },
-      tip: { ro: 'Aici contează punctele: mai multe straturi deodată și lanțuri lungi.', en: 'Here the points count: several beds at once, and long chains.' },
+      tip: { ro: 'Aici contează punctele: mai multe rânduri deodată și lanțuri lungi.', en: 'Here the points count: several rows at once, and long chains.' },
       goal: score(1500), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 23, chain: 3 } },
     { title: { ro: 'Loc pentru cel mare', en: 'Room for the Big One' },
       goal: beds(9), budget: 32, mix: { small: 1, mid: 3, big: 3 }, par: { patches: 28, score: 1700 } },
@@ -119,9 +119,9 @@ export const LEVELS: readonly LevelDef[] = [
       goal: WEEDS, budget: 30, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 24, score: 700 }, seed: 7,
       plot: ['........', '........', '.#....#.', '...##...', '...##...', '.#....#.', '........', '........'] },
     { title: { ro: 'Lanțul lung', en: 'The Long Chain' },
-      tip: { ro: 'Pregătește două straturi aproape pline, apoi culege-le unul după altul.', en: 'Get two beds nearly full, then pick them one after the other.' },
+      tip: { ro: 'Pregătește două rânduri aproape pline, apoi culege-le unul după altul.', en: 'Get two rows nearly full, then pick them one after the other.' },
       goal: score(2500), budget: 36, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 32, chain: 4 }, seed: 3 },
-    { title: { ro: 'Douăsprezece straturi', en: 'Twelve Beds' },
+    { title: { ro: 'Douăsprezece rânduri', en: 'Twelve Rows' },
       goal: beds(12), budget: 40, mix: { small: 2, mid: 3, big: 3 }, par: { patches: 35, score: 2450 }, seed: 1 },
     { title: { ro: 'Grădina de vară', en: 'The Summer Garden' },
       goal: score(3000), budget: 40, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 35, chain: 5 }, seed: 3,
