@@ -54,4 +54,22 @@ describe('one finger has the game', () => {
     f.move(at(1, 30));
     expect(f.tapped(at(2, 50, 0, { timeStamp: 120 }))).toBe(false);
   });
+
+  test('two hands in turn: the one that came down just before the first lifted has the game, without a slide', () => {
+    const f = new Fingers();
+    f.press(at(1)); f.move(at(1, 30)); f.press(at(2, 200, 0, { timeStamp: 1000 }));
+    expect(f.next(at(1, 30, 0, { timeStamp: 1100 }))).toBeNull(); // the first still has it
+    f.lift(at(1, 30, 0, { timeStamp: 1200 }));
+    expect(f.next(at(1, 30, 0, { timeStamp: 1200 }))).toMatchObject({ x: 200 });
+    expect(f.move(at(2, 201))).not.toBeNull();
+    // a palm that was there first does not, however short a time ago
+    const p = new Fingers();
+    p.press(at(1)); p.press(at(2, 200)); p.move(at(2, 230)); p.lift(at(2, 230));
+    expect(p.next(at(2, 230))).toBeNull();
+    // nor one that has long been there
+    const g = new Fingers();
+    g.press(at(1)); g.move(at(1, 30)); g.press(at(2, 200, 0, { timeStamp: 1000 })); g.lift(at(1, 30, 0, { timeStamp: 2000 }));
+    expect(g.next(at(1, 30, 0, { timeStamp: 2000 }))).toBeNull();
+    expect(g.busy).toBe(false);
+  });
 });

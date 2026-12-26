@@ -353,7 +353,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
       return;
     }
     const f = fingers.current.move(e);
-    if (!f?.moved) return;
+    if (!f) return;
     // (a finger that takes over brings the slide it has made so far)
     const from = slid.current.id === e.pointerId ? slid.current : f;
     const dx = e.clientX - from.x;
@@ -364,13 +364,14 @@ export function GuardiansGame(props: GuardiansGameProps) {
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const f = fingers.current.lift(e);
+    if (f) fingers.current.next(e);
     const s = game.state();
     const r = renderer.current;
     if (!f || f.moved || e.timeStamp - f.at >= 350 || !s || !r || !game.armed()) return;
     const p = boardPoint(e);
     steerTo(s, r.fieldX(p.x, p.y), r.fieldY(p.x, p.y) - 1.3);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { if (fingers.current.lift(e)) fingers.current.next(e); };
 
   const flashNow = () => { const s = game.state(); if (s && game.live()) flash(s); };
 

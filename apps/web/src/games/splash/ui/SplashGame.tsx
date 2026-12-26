@@ -533,7 +533,8 @@ export function SplashGame(props: SplashGameProps) {
       mouse.current = false;
       return;
     }
-    if (fingers.current.lift(e)) letGo(s, renderer.current);
+    // (the other thumb, already down, has the stick from here: where it came down)
+    if (fingers.current.lift(e)) { letGo(s, renderer.current); fingers.current.next(e); }
   };
 
   const { phase, hud, outcome } = game;

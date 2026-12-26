@@ -217,7 +217,9 @@ export function BricksGame(props: BricksGameProps) {
       const s = game.state();
       if (s && game.live()) serve(s);
     }
-    fingers.current.lift(e);
+    // (the other hand, already down, takes over where it is)
+    const other = fingers.current.lift(e) && fingers.current.next(e);
+    if (other) { since.current = other.at; steer(Object.create(e, { clientX: { value: other.x } }) as typeof e); }
   };
 
   const powers = useMemo(() => ({
