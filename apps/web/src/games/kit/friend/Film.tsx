@@ -107,7 +107,7 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
 /** The hand that shows the way in every game (kit/firstKeys.ts), its fingertip at (18, 3) of 48. */
 export function Hand({ ref, className, style }: { ref?: RefObject<SVGSVGElement | null>; className?: string; style?: React.CSSProperties }) {
   return (
-    <svg ref={ref} viewBox="0 0 48 52" aria-hidden className={cn('pointer-events-none overflow-visible', className)} style={style}>
+    <svg ref={ref} viewBox="0 0 48 52" aria-hidden className={cn('pointer-events-none max-w-none shrink-0 overflow-visible', className)} style={style}>
       <path d={HAND} fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
       <path d={HAND} transform="translate(0 2.5)" fill="#c98f00" />
       <path d={HAND} fill="#ffb900" />

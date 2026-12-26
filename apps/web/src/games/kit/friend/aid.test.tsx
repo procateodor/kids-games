@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResultLost, resultsAsked } from '../Overlays';
 import { LostAid } from '../help';
 import { SHELL_STRINGS } from '../strings';
 import type { FilmOf } from './film';
-import { filming } from './now';
+import { filming, noteTip } from './now';
 import { FRIEND_WORDS } from './words';
 
 const t = SHELL_STRINGS.ro;
@@ -29,7 +29,7 @@ const names = () => screen.getAllByRole('button').map((b) => b.textContent);
 beforeAll(() => resultsAsked);
 let clock: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { clock = vi.spyOn(performance, 'now').mockReturnValue(10_000); });
-afterEach(() => { filming.end(); clock.mockRestore(); });
+afterEach(() => { filming.end(); noteTip(null); clock.mockRestore(); });
 
 describe('the card of a level lost again (D-274)', () => {
   it('says and shows nothing more at the first loss', () => {
@@ -56,6 +56,21 @@ describe('the card of a level lost again (D-274)', () => {
     clock.mockReturnValue(30_000);
     fireEvent.click(screen.getByRole('button', { name: w.yourTurn }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a film shows the drawing of the run’s own tip, from the second loss on; with one, only the film', async () => {
+    const drawn = () => document.querySelector('[data-picture]')?.getAttribute('data-picture');
+    noteTip('pairs.near');
+    const first = card({ tries: 1, friend: undefined });
+    expect(drawn()).toBeUndefined();
+    first.unmount();
+    const second = card({ tries: 2, friend: undefined });
+    await waitFor(() => expect(drawn()).toBe('pairs.near'), { timeout: 5000 });
+    second.unmount();
+    lose();
+    card({ tries: 2, friend: undefined });
+    expect(names()).toContain(w.show);
+    expect(drawn()).toBeUndefined();
   });
 
   it('has the ways on under „Mai încearcă”, with the way back where it always is', () => {

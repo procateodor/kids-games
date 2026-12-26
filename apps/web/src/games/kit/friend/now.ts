@@ -19,6 +19,11 @@ const tell = (next: Shot | null) => { if (next === shot) return; shot = next; fo
 export const shotNow = (): Shot | null => shot;
 export const hearShot = (cb: () => void): (() => void) => { heard.add(cb); return () => { heard.delete(cb); }; };
 
+let said: string | null = null;
+/** The tip of the run on the screen, for its picture on the card after a loss: the one given last, or the one that fitted at its start. */
+export const tipNow = (): string | null => said;
+export const noteTip = (tip: string | null): void => { said = tip; };
+
 export const filming = {
   /** A step of the child's run; a new run lets the last one's film go. */
   step(s: unknown, ms: number, fresh: boolean): void { if (fresh) this.drop(); reel.step(s, ms); },
