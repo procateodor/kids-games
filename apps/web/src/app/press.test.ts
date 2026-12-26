@@ -78,6 +78,54 @@ describe('a finger on a key (D-273)', () => {
     expect(pressed).toHaveBeenCalledTimes(2);
   });
 
+  test('that late click presses nothing else either, though the key has made room for another', () => {
+    const other = document.createElement('button');
+    other.addEventListener('click', pressed);
+    key.addEventListener('click', () => key.replaceWith(other), { once: true });
+    send(key, 'pointerdown', 120, 120); send(key, 'pointerup', 121, 120);
+    vi.advanceTimersByTime(60);
+    expect(pressed).toHaveBeenCalledTimes(1);
+    other.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    expect(pressed).toHaveBeenCalledTimes(1);
+    // (a keyboard's press, at no place, is its own)
+    other.click();
+    expect(pressed).toHaveBeenCalledTimes(2);
+  });
+
+  describe('a slide the browser takes for a pan', () => {
+    const end = (x: number, y: number, more: { type?: string; left?: number } = {}) => key.dispatchEvent(Object.assign(new Event(more.type ?? 'touchend', { bubbles: true }), { changedTouches: [{ clientX: x, clientY: y }], touches: Array(more.left ?? 0) }));
+    const slide = (x: number, y: number) => { send(key, 'pointerdown', 120, 120); send(key, 'pointermove', x, y); send(key, 'pointercancel', 0, 0); };
+    const after = () => { vi.advanceTimersByTime(100); return pressed.mock.calls.length; };
+
+    test('sideways, on a page that did not move, is a press all the same, once', () => {
+      slide(140, 126); end(141, 126);
+      expect(after()).toBe(1);
+      end(141, 126);
+      expect(after()).toBe(1);
+    });
+
+    test('is none when anything scrolled, when it went down more than sideways, went far, or another finger is there', () => {
+      slide(140, 126); window.dispatchEvent(new Event('scroll')); end(141, 126);
+      slide(140, 126); end(141, 126); document.body.dispatchEvent(new Event('scroll'));
+      slide(126, 140); end(126, 141);
+      slide(140, 126); end(170, 126);
+      slide(140, 126); end(141, 126, { left: 1 });
+      slide(140, 126); end(141, 126, { type: 'touchcancel' });
+      expect(after()).toBe(0);
+      slide(140, 126); vi.advanceTimersByTime(600); end(141, 126);
+      expect(after()).toBe(0);
+    });
+
+    test('is none in a row that scrolls sideways', () => {
+      const row = document.createElement('div');
+      row.style.overflowX = 'auto';
+      Object.defineProperties(row, { scrollWidth: { value: 900 }, clientWidth: { value: 300 } });
+      key.replaceWith(row); row.append(key);
+      slide(140, 126); end(141, 126);
+      expect(after()).toBe(0);
+    });
+  });
+
   test('held long it opens no menu of the browser, and a paragraph or a mouse still does', () => {
     const menu = (el: Element, pointerType: string) => el.dispatchEvent(new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerType }));
     expect(menu(key, 'touch')).toBe(false);
