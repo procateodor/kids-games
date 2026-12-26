@@ -72,6 +72,9 @@ describe('the adventure', () => {
     }
     expect(kindsOf('u2-2').has('helmet')).toBe(true);
     expect(kindsOf('u2-4').has('sun')).toBe(true);
+    // the big feather is met among the pots and the friends, with a tip, and nowhere before
+    expect(LEVELS.filter((l) => kindsOf(l.id).has('feather')).map((l) => l.id)).toEqual(['u2-6', 'u3-5', 'u3-7']);
+    expect(levelById('u2-6')!.tip!.ro).toContain('pana');
     expect(kindsOf('u3-2').has('sleepy')).toBe(true);
     expect(kindsOf('u3-3').has('scare')).toBe(true);
     expect(levelById('u3-5')!.plan.rows).toBeGreaterThan(0);

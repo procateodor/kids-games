@@ -24,6 +24,10 @@ export class MolesSound extends GameSound {
   stolen() { this.tone(420, 0.3, { type: 'sine', to: 150, gain: 0.17 }); }
   saved() { this.tone(600, 0.16, { type: 'triangle', to: 900, gain: 0.14 }); }
   gift() { [440, 660, 990].forEach((f, i) => this.tone(f, 0.11, { type: 'square', delay: i * 0.05, gain: 0.07 })); }
+  /** The big feather's swish. */
+  brush() { this.tone(700, 0.16, { type: 'sine', to: 1250, gain: 0.05 }); this.tone(1250, 0.2, { type: 'sine', to: 620, delay: 0.14, gain: 0.045 }); }
+  /** The parade: a few steps of a little march. */
+  parade() { [523, 523, 659, 523, 784].forEach((f, i) => this.tone(f, i === 4 ? 0.26 : 0.09, { type: 'triangle', delay: [0, 0.14, 0.28, 0.42, 0.56][i]!, gain: 0.13 })); }
   grown() { [659, 880].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.08, gain: 0.15 })); }
   next() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: i * 0.07, gain: 0.13 })); }
   /** More time: a clock wound back, tick by tick, and its bell. */
