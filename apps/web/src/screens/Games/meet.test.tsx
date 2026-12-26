@@ -37,6 +37,26 @@ describe('a first meeting with a game', () => {
     expect(scrolled).not.toHaveBeenCalled();
   });
 
+  it('a tap on the picture makes the friend hop and the key that starts it bounce; it starts nothing by itself', async () => {
+    const led: Keyframe[][] = [];
+    const animate = function (this: Element, frames: Keyframe[]) { if (this.matches('a')) led.push(frames); return { cancel: () => {}, finished: Promise.resolve() }; };
+    Object.defineProperties(Element.prototype, { animate: { configurable: true, value: animate }, getAnimations: { configurable: true, value: () => [] } });
+    try {
+      page();
+      await waitFor(() => expect(meet()).not.toBeNull());
+      const face = document.querySelector('[data-meet] [data-buddy] [data-part=head]')!;
+      const before = face.innerHTML;
+      fireEvent.click(document.querySelector('[data-clip]')!);
+      expect(led).toHaveLength(1);
+      expect(face.innerHTML, 'the friend beams').not.toBe(before);
+      expect(screen.getByRole('link', { name: 'Joacă Livada' })).toBeInTheDocument();
+      // with motion off nothing moves: the key is only ringed for a moment
+      act(() => useSettings.setState({ reducedMotion: 'on' }));
+      fireEvent.click(meet()!.firstElementChild!);
+      expect([led.length, led[1]![0]!.transform, led[1]![0]]).toEqual([2, undefined, led[1]![1]]);
+    } finally { for (const k of ['animate', 'getAnimations']) Reflect.deleteProperty(Element.prototype, k); }
+  });
+
   it('with motion off the picture stands still', async () => {
     const draw = vi.fn();
     HTMLCanvasElement.prototype.getContext = (() => ({ drawImage: draw })) as unknown as typeof HTMLCanvasElement.prototype.getContext;

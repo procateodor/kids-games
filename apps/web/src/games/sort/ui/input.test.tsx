@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { SortGame } from './SortGame';
 
 // jsdom has no 2D canvas: the board stays blank and the rest of the game still works
@@ -49,4 +49,23 @@ test('a gamepad: the cross picks a basket, A lifts and puts down, B puts a lifte
   expect(baskets().map((b) => b.getAttribute('aria-label'))).toEqual(was);
   push(UP, DOWN, START);
   expect(paused()).toBe(true);
+});
+
+test('„start again” waits for the click, where „Cine se joacă?” can come before it; the other keys act as the finger comes down', () => {
+  start();
+  push(A);
+  const key = (name: RegExp) => screen.getByRole('button', { name });
+  const lifted = () => document.querySelector('[data-basket][aria-pressed="true"]') !== null;
+  // (as platform/storage/follow.ts, after a while away)
+  const asks = vi.fn((e: Event) => { if ((e.target as Element).closest('[data-again]')) { e.preventDefault(); e.stopImmediatePropagation(); } });
+  const press = (el: HTMLElement) => { fireEvent.pointerDown(el, { button: 0 }); fireEvent.pointerUp(el); fireEvent.click(el, { detail: 1 }); pass(100); };
+  expect(lifted()).toBe(true);
+  window.addEventListener('click', asks, true);
+  press(key(/^Start the level again/));
+  window.removeEventListener('click', asks, true);
+  expect(asks).toHaveBeenCalledTimes(1);
+  expect(lifted(), 'asked, nothing was begun again').toBe(true);
+  press(key(/^Start the level again/));
+  expect(lifted(), 'begun again').toBe(false);
+  expect([...document.querySelectorAll('[data-tools] button')].map((el) => el.hasAttribute('data-again'))).toEqual([false, false, true]);
 });

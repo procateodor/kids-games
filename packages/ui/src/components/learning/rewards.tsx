@@ -283,7 +283,7 @@ export function AchievementTile({ title, description, tier = 'gold', icon, locke
         {description && <p className="text-small text-muted-foreground">{description}</p>}
         {progress && (
           <div className="mt-1 flex items-end gap-2">
-            <ProgressBar className="min-w-0 flex-1" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
+            <ProgressBar className="min-w-0 flex-1 max-[19rem]:[&>:first-child]:flex-wrap" size="sm" tone="gold" value={progress.value} max={progress.max} celebrate={false}
               label={<span className="text-caption font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{locked ? labels.locked : labels.tiers[tier]}</span>}
               valueLabel={`${progress.value} / ${progress.max}`} />
             {next && <BadgeArt aria-hidden data-next-badge={next} tier={next} size={30} icon={icon} className="-mb-1.5" />}

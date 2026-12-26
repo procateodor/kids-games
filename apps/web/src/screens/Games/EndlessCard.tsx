@@ -8,6 +8,7 @@ import { GameIcon } from '@/games/icons';
 import { DEFAULT_PRACTICE_MIN_SCORE, MAX_HEARTS, selectEndlessBest, useGamification } from '@/platform/gamification';
 import { ownPace } from './progress';
 import { GAMES_STRINGS } from './strings';
+import { whole } from './whole';
 
 /**
  * A game's endless mode, as a card of the right-hand panel (on a phone, over the path): a light green band with its name,
@@ -41,7 +42,7 @@ export function EndlessCard({ game, endless, locale, onPlay, pace, className }: 
         <GameIcon id={game.id} className="size-16 shrink-0 max-[19rem]:size-10" />
       </div>
       <div className="grid gap-3 p-5">
-        <p className="text-small font-bold text-muted-foreground">{endless.about[locale]}</p>
+        <p className="text-small font-bold text-muted-foreground">{whole(endless.about[locale])}</p>
         {/* a child picks the difficulty: the control is a child's target, 56 px tall (D-176; the small one was 40) */}
         <SegmentedControl size="lg" block className="max-[19rem]:flex-col" value={difficulty} onValueChange={(v) => setDifficulty(v as Difficulty)} aria-label={s.endless.title}>
           {endless.difficulties.map((d) => (
@@ -49,7 +50,7 @@ export function EndlessCard({ game, endless, locale, onPlay, pace, className }: 
             <SegmentedControlItem key={d.id} value={d.id} className="px-2 max-[19rem]:flex-none">{d.name[locale]}</SegmentedControlItem>
           ))}
         </SegmentedControl>
-        <p className="text-small text-muted-foreground">{about}</p>
+        <p className="text-small text-muted-foreground">{about && whole(about)}</p>
         <Button block size="lg" data-endless-play="" leading={<Play aria-hidden className="fill-current" />} onClick={() => onPlay(difficulty)}>
           {s.endless.play}
         </Button>

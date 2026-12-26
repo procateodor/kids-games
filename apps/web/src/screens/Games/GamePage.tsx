@@ -22,6 +22,7 @@ import { NextUp } from './NextUp';
 import { Pill } from './Pill';
 import { PrizeCard } from './PrizeCard';
 import { GAMES_STRINGS } from './strings';
+import { whole } from './whole';
 import { activityOf, gameProgress, statusOf, unitItems } from './progress';
 
 /*
@@ -135,7 +136,7 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
           <h1 id="game-title" tabIndex={-1} className="text-display font-black text-heading outline-none">{title}</h1>
           {fresh && activityOf(data, game.id) === 0 && <Pill tone="new" large>{s.meet.new}</Pill>}
         </div>
-        {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels}</p>}
+        {!fresh && <p className="max-w-prose text-body-lg text-muted-foreground">{whole(finished ? s.game.finished(p.maxStars - p.stars, !!module.endless) : module.endless ? s.game.lead : s.game.leadLevels)}</p>}
       </header>
       {fresh ? <Meet game={game} progress={p} locale={locale} still={still} /> : (
         <section aria-labelledby="progress-title" className="grid gap-3">
@@ -286,7 +287,7 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
         <DialogHeader>
           <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{title} · {s.unit(unit.unit)}</p>
           <DialogTitle>{unit.title[locale]}</DialogTitle>
-          <DialogDescription>{unit.about[locale]}</DialogDescription>
+          <DialogDescription>{whole(unit.about[locale])}</DialogDescription>
         </DialogHeader>
         <DialogBody className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <h3 className="text-body font-extrabold text-heading">{s.game.guideLevels}</h3>

@@ -102,6 +102,8 @@ export interface HudProps {
  * The bar's keys: 48 px for a finger whatever the size of the reader's text (in rem they grew with it, and at twice the
  * size the pause key stood past a phone's edge). On a phone under 360 px wide the two at the end are 40, with a reach of 44.
  */
+/** On the smallest phones on their side: what makes way for the callout while there is one. */
+const ASIDE = 'slim:group-has-[[data-callout]]/hud:invisible';
 const BAR_KEY = 'size-[48px] shrink-0 [&_svg]:size-[24px]';
 const SLIM_KEY = 'max-[359px]:size-[40px] max-[359px]:after:absolute max-[359px]:after:-inset-[4px] max-[359px]:[&_svg]:size-[20px]';
 /** The two keys beside three readings, on a phone under 390 px wide: as they are under 360 for everyone (D-205). */
@@ -271,9 +273,9 @@ function useBackPauses(live: boolean, pause: () => void) {
 }
 
 /** The band under the bar: the game's pills, what the run earned, and the message of the moment. */
-function Band({ children }: { children: ReactNode }) {
+function Band({ children, aside }: { children: ReactNode; aside: boolean }) {
   return (
-    <div ref={useBandFit()} data-band="" className="group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:m-0 slim:h-11 slim:w-[min(10rem,30vw)] slim:justify-start">
+    <div ref={useBandFit()} data-band="" className={cn('group/band -mx-2 -my-1.5 flex h-14 items-center short:w-[clamp(168px,calc(27vw-30px),260px)] short:shrink-0 short:justify-end slim:pointer-events-none slim:absolute slim:top-1 slim:left-16 slim:z-10 slim:m-0 slim:h-11 slim:w-[min(10rem,30vw)] slim:justify-start', aside && 'slim:right-[124px] slim:left-auto slim:w-[min(10rem,22vw)] slim:justify-end')}>
       {children}
     </div>
   );
@@ -305,7 +307,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           className={cn(BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
           <X aria-hidden />
         </Button>
-        <div data-hud-progress="" className={cn('min-w-0 flex-1 slim:group-has-[[data-callout]]/hud:invisible', crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0', crowded && full && 'max-[359px]:order-none max-[359px]:basis-0')}>
+        <div data-hud-progress="" className={cn('min-w-0 flex-1', !duel && ASIDE, crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0', crowded && full && 'max-[359px]:order-none max-[359px]:basis-0')}>
           {duel ? duel.bar : progress ? (
             // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
             <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
@@ -346,7 +348,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205;
             // under 360 px wide they do not fit there whatever their size: they and the two keys take the second line, and the
             // level's name comes up beside the leave key, which stood alone on a line of its own)
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!duel && ASIDE, !!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
               {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]">{c.label}</span>}
@@ -379,8 +381,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // first (D-176: at the end of the scroll it lay past a phone's edge, „Coșul lui So…”), cut short only when
         // longer than the whole band. On a phone on its side the band is a short place at the bar's end with room for one
         // thing: while there is a callout the pills make way for it (D-204: it covered half the combo). On the smaller of
-        // those phones there is no such place either: the callout stands where the level's name does, for its moment.
-        <Band>
+        // those phones there is no such place either: the callout stands where the level's name does, for its moment; in a turn
+        // of „În doi”, whose bar is not to be covered, where the readings do.
+        <Band aside={!!duel}>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>*+*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with

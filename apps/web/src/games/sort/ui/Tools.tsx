@@ -30,12 +30,13 @@ interface ToolsProps {
 }
 
 /** A helper's key: 56 px (64 on a tablet), with the count of what is left on its corner. */
-function Tool({ label, count, disabled, nudge, lit, onPress, onNope, children }: { label: string; count?: number; disabled: boolean; nudge?: boolean; lit?: boolean; onPress(): void; onNope(): void; children: ReactNode }) {
-  // (a press acts at once, on pointer down; Enter or Space on the focused key work through the click)
-  const down = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); (disabled ? onNope : onPress)(); };
-  const click = (e: MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) (disabled ? onNope : onPress)(); };
+function Tool({ label, count, disabled, nudge, lit, again, onPress, onNope, children }: { label: string; count?: number; disabled: boolean; nudge?: boolean; lit?: boolean; again?: boolean; onPress(): void; onNope(): void; children: ReactNode }) {
+  // (a press acts at once, on pointer down; Enter or Space on the focused key work through the click. A key that begins the
+  // level `again` waits for the click: „Cine se joacă?” may come before it, as before „De la capăt” (platform/storage/follow.ts))
+  const down = (e: PointerEvent<HTMLButtonElement>) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); if (!again) (disabled ? onNope : onPress)(); };
+  const click = (e: MouseEvent<HTMLButtonElement>) => { if (again || e.detail === 0) (disabled ? onNope : onPress)(); };
   return (
-    <Button type="button" variant={lit ? 'primary' : 'neutral'} size="icon-lg" aria-label={label} aria-disabled={disabled || undefined}
+    <Button type="button" variant={lit ? 'primary' : 'neutral'} size="icon-lg" aria-label={label} aria-disabled={disabled || undefined} data-again={again ? '' : undefined}
       className={cn('relative touch-none after:absolute after:-inset-1 md:size-16 md:rounded-2xl [&_svg]:size-7 [&_svg]:stroke-[2.6]', disabled && 'opacity-45',
         // a ring that ripples out round the key, which stays solid (the key itself pulsing faded to look disabled, D-171)
         nudge && 'before:pointer-events-none before:absolute before:-inset-1 before:animate-ping before:rounded-[inherit] before:border-4 before:border-green-400 before:content-[""]')}
@@ -61,7 +62,7 @@ export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, 
         ? <Tool label={t.tools.rescue} disabled={false} lit nudge={!still} onPress={onRescue} onNope={onNope}><Undo2 aria-hidden /></Tool>
         : <Tool label={t.tools.undo(undos)} count={undos} disabled={!canUndo} onPress={onUndo} onNope={onNope}><Undo2 aria-hidden /></Tool>}
       <Tool label={t.tools.hint(hints)} count={hints} disabled={!canHint} onPress={onHint} onNope={onNope}><Lightbulb aria-hidden /></Tool>
-      <Tool label={endless ? t.tools.reset : t.tools.restart} disabled={!canRestart} onPress={onRestart} onNope={onNope}><RotateCcw aria-hidden /></Tool>
+      <Tool label={endless ? t.tools.reset : t.tools.restart} again={!endless} disabled={!canRestart} onPress={onRestart} onNope={onNope}><RotateCcw aria-hidden /></Tool>
     </div>
   );
 }

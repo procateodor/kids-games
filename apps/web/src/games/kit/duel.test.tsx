@@ -41,6 +41,17 @@ describe('a turn of „În doi” in a game that knows nothing of it (kit/duel.t
     expect(screen.getAllByText(/420/).length).toBeGreaterThan(0);
   });
 
+  it('on the smallest phones on their side a message stands over the readings, never over whose turn it is', () => {
+    const bar = <Hud t={t} title="Fără sfârșit" progress={null} chips={[{ id: 'score', value: 7 }]} muted still canPause onPause={noop} onExit={noop} onToggleSound={noop} extras={null} callout={<i data-callout="">Scut</i>} />;
+    // (what makes way for it, by its words)
+    const goes = () => [...document.querySelectorAll('[class*="[[data-callout]]/hud:invisible"]')].map((el) => el.textContent);
+    const { unmount } = render(<Turn>{bar}</Turn>);
+    expect(goes()).toEqual(['7']);
+    unmount();
+    render(bar);
+    expect(goes()).toEqual([expect.stringContaining('Fără sfârșit')]);
+  });
+
   it('a paused turn goes on or ends, with no second try, and no result comes up after it', () => {
     const { rerender } = render(<Turn><PauseMenu t={t} onResume={noop} onRestart={noop} onExit={noop} /></Turn>);
     expect(screen.getAllByRole('button').map((key) => key.textContent)).toEqual([t.resume, t.exit]);
