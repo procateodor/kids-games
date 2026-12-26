@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { appSound } from '@/platform/audio/appSound';
 import { emptyData, type GamificationData } from '@/platform/gamification';
 import { MedalKey } from './MedalKey';
 import { DayMedals, MedalNews, MedalsBefore } from './News';
@@ -16,7 +17,7 @@ const place = (id: string) => document.querySelector<HTMLElement>(`[data-medal-p
 /** The drawings and the big view are files of their own. */
 const loaded = async () => { await act(async () => { await Promise.all([import('./art'), import('./Big'), import('./Moment')]); }); };
 beforeEach(() => put({}));
-afterEach(() => { cleanup(); vi.useRealTimers(); act(() => useMedalStore.setState(cleanMedals(null))); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); act(() => useMedalStore.setState(cleanMedals(null))); });
 
 describe('the shelf', () => {
   it('has a place for every game, in the games’ order, and one for each feat; a place says what it asks', async () => {
@@ -164,5 +165,36 @@ describe('who played before there were medals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bine!' }));
     expect(screen.queryByRole('heading')).toBeNull();
     expect(useMedalStore.getState().before).toBe(false);
+  });
+});
+
+describe('what is heard (D-259)', () => {
+  const ears = () => { const a = appSound(); return { medal: vi.spyOn(a, 'medal'), land: vi.spyOn(a, 'land'), spin: vi.spyOn(a, 'spin'), wear: vi.spyOn(a, 'wear') }; };
+
+  it('the turn into the new material, once, with those won with it; with motion off as it appears, and no landing', async () => {
+    const heard = ears();
+    put({ met: false });
+    act(() => { meetMedals(at(15)); noteWon(at(15), at(16), '2027-01-12'); });
+    const d = at(16);
+    d.stats.foodTotal = 100;
+    page(<MedalNews data={d} locale="ro" still />);
+    await loaded();
+    await waitFor(() => expect(heard.medal).toHaveBeenCalled());
+    expect(heard.medal.mock.calls).toEqual([['silver', 1]]);
+    expect(heard.land).not.toHaveBeenCalled();
+  });
+
+  it('a medal turned by a press and put on; not as it opens, nor taken off', async () => {
+    const heard = ears();
+    page(<Shelf data={at(9)} locale="ro" still={false} />);
+    await loaded();
+    fireEvent.click(place('sarpele'));
+    const big = await screen.findByRole('dialog');
+    expect(heard.spin).not.toHaveBeenCalled();
+    fireEvent.click(within(big).getByRole('button', { name: 'Învârte medalia' }));
+    expect(heard.spin).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(big).getByRole('button', { name: 'Poartă medalia' }));
+    fireEvent.click(within(big).getByRole('button', { name: 'Dă jos medalia' }));
+    expect(heard.wear).toHaveBeenCalledTimes(1);
   });
 });

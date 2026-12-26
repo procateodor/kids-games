@@ -3,12 +3,13 @@ import { Leaf, Lightbulb, ShoppingBag, Shuffle, Volume2 } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
-import { useVoice } from '../../kit/voice';
+import { ReadIntro, useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { STEP_MS, ask, peek, back, clear, createGame, reshape, roundOf, shuffle, spelt, submit, tap, tick, turnOf, type } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
@@ -29,8 +30,8 @@ export type WordsGameProps = GameProps;
 
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
 export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
-const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ['←', '→', '↑', '↓'], ['Space']] as const;
-const ARROWS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+const KEY_CAPS = [['A', '…', 'Z'], ['Enter'], ARROWS, [SPACE]] as const;
+const STEPS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 /** How long a word's pebbles are on their way to the jar (seconds), as they are drawn. */
 const THROWN_S = 0.5;
@@ -239,7 +240,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     onKeyDown: (e, s, phase) => {
       const r = renderer.current;
       const free = !onButton(e);
-      if (e.key in ARROWS) { const [dx, dy] = ARROWS[e.key]!; r?.step(s, dx, dy); return true; }
+      if (e.key in STEPS) { const [dx, dy] = STEPS[e.key]!; r?.step(s, dx, dy); return true; }
       if (e.key === 'Backspace') { back(s); return true; }
       if (e.key === 'Enter' && free) { if (!e.repeat && phase === 'playing') { if (s.path.length > 1) submit(s); else if (r && r.chosen !== null) tap(s, r.chosen); } return true; }
       if (e.key === ' ' && free) { if (!e.repeat && r) { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } return true; }
@@ -254,7 +255,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     onPad: (button, s) => {
       const r = renderer.current;
       if (!r) return;
-      if (button in ARROWS) { const [dx, dy] = ARROWS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
+      if (button in STEPS) { const [dx, dy] = STEPS[button]!; r.step(s, dx, dy); } else if (button === 'a') { if (r.chosen === null) r.step(s, 1, 0); else tap(s, r.chosen); } else if (button === 'b') back(s);
     },
     spaceActs: true,
     unhurried: true,
@@ -321,7 +322,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: host }}
-          lives={level ? { icon: <Leaf aria-hidden />, label: t.leaves } : { icon: <ShoppingBag aria-hidden />, label: t.sack }}
+          lives={level ? { icon: <Sign icon={Leaf} of="lives" />, label: t.leaves } : { icon: <Sign icon={ShoppingBag} of="moves" />, label: t.sack }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {open && (
@@ -329,10 +330,10 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           {note && <Note {...note} can={voice.can} again={t.note.again} onSay={() => voice.say(note.say)} />}
           {told && <p data-told="" aria-hidden className="pointer-events-none absolute w-max -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-border-strong bg-card px-3 py-1.5 text-center leading-[1.2] font-extrabold text-balance text-heading" style={{ left: told.x, top: told.y, maxWidth: told.w, fontSize: told.size }}>{told.text}{told.more && <span className="block text-success-text">{told.more}</span>}</p>}
           {/* the two keys in the lower corners: the letters mixed, a friend asked */}
-          <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
+          <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
           </Button>
-          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
+          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
             <Lightbulb aria-hidden />
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}
@@ -345,8 +346,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
-          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Leaf aria-hidden />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
+          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(

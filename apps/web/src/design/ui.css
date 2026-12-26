@@ -114,6 +114,12 @@
 /* `slim:` (D-204): the smaller of those phones, under 740 px wide: a game's bar has no room there for a band of its own. */
 @custom-variant slim (@media (max-height: 520px) and (orientation: landscape) and (max-width: 739.98px));
 
+/* `low:` (D-269): a phone held upright with a small screen (360 by 640): a start card's rows close up there, so a child sees
+   all of it at once. */
+@custom-variant low (@media (max-width: 639.98px) and (max-height: 700px));
+/* wider than tall and under 820 px tall (a laptop, a tablet or a phone held sideways): a start panel takes its two columns */
+@custom-variant wide (@media (orientation: landscape) and (max-height: 820px));
+
 /* `dense:`: a phone with the reader's text much larger than usual (see the rule for `[data-game]` below). */
 @custom-variant dense (@media ((max-width: 19rem) or ((orientation: landscape) and (max-height: 14rem))));
 

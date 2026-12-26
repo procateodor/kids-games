@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
-import { CircleSlash, Hammer, LifeBuoy, Magnet, Snail } from 'lucide-react';
+import { CircleSlash, Hammer } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -23,15 +25,10 @@ import { StackSound } from './sound';
 export type StackGameProps = GameProps;
 
 /** The keys that drop the plank, as the start panel shows them. */
-const KEY_CAPS = [['Space'], ['Enter'], ['↓']] as const;
+const KEY_CAPS = [[SPACE], ['Enter'], ['↓']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
-const POWER_UI = {
-  slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
-  double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
-  magnet: { icon: <Magnet aria-hidden />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
-  shield: { icon: <LifeBuoy aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
-} as const;
+const POWER_UI = POWER;
 
 /** Seconds until what fell off the tower is heard in the grass, as it is drawn (render/renderer.ts, `thud`); from a tall tower, from out of sight, no later than a child still waits for it. */
 const fallFor = (s: GameState, fall: number): number => Math.min(0.55, Math.sqrt((s.floors.length * FLOOR_H) / fall));
@@ -205,7 +202,7 @@ export function StackGame(props: StackGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
-          combo={t.combo} lives={{ icon: <Hammer aria-hidden />, label: t.tries }} powers={powers} spare={{ name: t.boost.chance.name }}
+          combo={t.combo} lives={{ icon: <Sign icon={Hammer} of="lives" />, label: t.tries }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
@@ -213,7 +210,7 @@ export function StackGame(props: StackGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="martinel"
           goals={level && rules ? [
             { icon: <TargetIcon />, text: t.goal[level.goal[0]](level.goal[1]) },
-            { icon: <Hammer aria-hidden />, text: t.slipsAllowed(rules.lives, rules.balance) },
+            { icon: <Sign icon={Hammer} of="lives" />, text: t.slipsAllowed(rules.lives, rules.balance) },
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
@@ -229,7 +226,7 @@ export function StackGame(props: StackGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, tell: `stack.${cause}`, icon: <CircleSlash aria-hidden /> }}
-          extra={{ label: t.stats.streak, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.streak, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

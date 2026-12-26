@@ -41,20 +41,20 @@ export function CampCard({ locale }: { locale: Locale }) {
       <div className="flex items-center justify-between gap-3 bg-info-soft py-3 pr-3 pl-5">
         <div className="grid gap-1.5">
           <h2 id={titleId} className="text-h3 font-black text-info-text">{t.intro.camp}</h2>
-          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4 [&_svg]:text-gold-500">
+          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4 [&_svg]:text-gold-600 dark:[&_svg]:text-gold-500">
             <Coins aria-hidden /> {t.intro.coins(save.coins)}
           </span>
         </div>
         <div className="relative shrink-0">
-          <Art size={72} draw={(ctx, size, pal) => drawPortrait(ctx, cornerOf(save).look, size, pal)} />
+          <Art size={64} draw={(ctx, size, pal) => drawPortrait(ctx, cornerOf(save).look, size, pal)} />
           {waits && <span aria-hidden data-waits className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-green-700 text-white [&_svg]:size-5 [&_svg]:stroke-[3]"><ChevronsUp /></span>}
         </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
         <p className="text-small font-bold text-muted-foreground">
-          {t.intro.champion}: <b className="text-foreground">{nickname(save.nick[0], save.nick[1])[locale]}</b> · {t.intro.level(levelOfSave(save))}. {!next && t.intro.campAbout}
+          {t.intro.champion}: <b className="text-foreground">{nickname(save.nick[0], save.nick[1])[locale]}</b> · {t.intro.level(levelOfSave(save))}. {!next && `${t.intro.campAbout}.`}
           {next && <b data-camp-next="" className="block text-foreground">{next}</b>}
-          {(points > 0 || waits) && <b className="block text-success-text">{points > 0 ? t.intro.points(points) : WAITS[locale]}</b>}
+          {(points > 0 || waits) && <b className="block text-success-text">{points > 0 ? `${t.intro.points(points)}!` : WAITS[locale]}</b>}
         </p>
         <Button type="button" block size="lg" variant="secondary" className="max-[359px]:px-3 max-[359px]:tracking-normal" aria-expanded={open} aria-controls={bodyId} data-pad-back={open ? '' : undefined}
           trailing={<ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />} onClick={() => { looked = save.cleared; setOpen((o) => !o); }}>

@@ -15,6 +15,7 @@ import {
   selectQuests, selectStreak, nextRival, type GamificationData, type LeagueView, type RivalId, type StreakDay,
   useGamificationStore,
 } from '@/platform/gamification';
+import { useAppSound } from '@/platform/audio/appSound';
 import { ToMe, YourRow } from '@/avatar/ToMe';
 import { MyFace } from '@/avatar/MyFace';
 import { MedalArt } from '@/medals/MedalArt';
@@ -414,6 +415,7 @@ function ShopLine({ icon, text, detail, buy, cost, gems, full, locale, onBuy }: 
   /** The gems there are. */ gems: number; /** There is nothing left to buy. */ full: boolean; locale: Locale; onBuy(): void;
 }) {
   const short = !full && gems < cost;
+  const sound = useAppSound();
   return (
     <div className="flex items-center gap-3 rounded-xl border-2 border-border p-3 max-[19rem]:flex-wrap">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted [&_svg]:size-6">{icon}</span>
@@ -422,7 +424,7 @@ function ShopLine({ icon, text, detail, buy, cost, gems, full, locale, onBuy }: 
         <span className="text-small font-bold text-muted-foreground">{detail}</span>
         {short && <span className="text-small font-bold text-muted-foreground">{GAMES_STRINGS[locale].short(cost - gems)}</span>}
       </p>
-      <Button size="sm" variant="secondary" className="max-[19rem]:w-full" disabled={full || short} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={onBuy}>
+      <Button size="sm" variant="secondary" className="max-[19rem]:w-full" disabled={full || short} aria-label={buy} title={buy} leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => { onBuy(); sound.paid(); }}>
         {cost}
       </Button>
     </div>
@@ -517,6 +519,9 @@ export function LeagueNews({ data, locale, still, onlyUp = false, focusOnClose }
   const pending = data.league.pending;
   const up = leagueUp(data);
   const podium = !!up?.podium;
+  const sound = useAppSound();
+  const heard = !!up;
+  useEffect(() => { if (heard) sound.league(); }, [heard, sound]);
   if (!pending || (onlyUp && !up)) return null;
   const tier = LEAGUE_TIERS[pending.toTier] ?? 'bronze';
   const close = () => {
@@ -551,9 +556,12 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
   const reduce = !!useReducedMotionConfig();
   // the chest a claim opens: its gems stay while the dialog closes
   const [chest, setChest] = useState({ open: false, gems: 0, id: '' });
+  const sound = useAppSound();
   const claim = (id: string) => {
     const r = claimQuest(id);
-    if (r.ok) setChest({ open: true, gems: r.gems ?? 0, id });
+    if (!r.ok) return;
+    setChest({ open: true, gems: r.gems ?? 0, id });
+    sound.chest(1, reduce ? 0 : undefined);
   };
   // as the dialog closes, the gems come out of the quest's chest and fly to the gem counter (D-180), which the dialog
   // hid while it counted up: the child sees where they went. The counter in view (the laptop's column, or the phone's
@@ -565,7 +573,9 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
     const from = list.current?.querySelector(`[data-quest="${CSS.escape(id)}"] [data-slot=goal-bar] > :last-child`);
     const to = [...document.querySelectorAll('[data-slot=stat-pill][data-kind=gems]')].find((el) => el.getBoundingClientRect().width > 0);
     stopFlight.current();
-    if (from && to) stopFlight.current = flyTo(from, to, { reduce });
+    if (!from || !to) return;
+    stopFlight.current = flyTo(from, to, { reduce });
+    if (!reduce) sound.gems();
   };
   const allDone = quests.every((q) => q.claimed);
   const late = useGamificationStore((st) => st.chestsLeft);

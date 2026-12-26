@@ -4,6 +4,7 @@ import { HEROES_LEVELS, heroesModule } from './index';
 import { SHELL_STRINGS } from '../kit/strings';
 import { LEVELS } from './engine/levels';
 import { STRINGS } from './strings';
+import { ADVICE } from './ui/news';
 
 /** Every text under a value: strings as they are, and what a function of counts and names says for a few of them. */
 function texts(v: unknown, out: string[] = [], depth = 0): string[] {
@@ -53,11 +54,11 @@ describe('the words of Heroes of the Meadow', () => {
   });
 
   it('give the camp’s advice kindly: one thing with its price and what is held, no hurry and no must', () => {
-    expect(STRINGS.ro.advice.level(14, 400, 760)).toBe('Urcă echipa la nivelul 14: 400 de bănuți, ai 760.');
-    expect(STRINGS.en.advice.level(14, 400, 760)).toBe('Raise the team to level 14: 400 coins, you have 760.');
+    expect(ADVICE.ro.level(14, 400, 760)).toBe('Urcă echipa la nivelul 14: 400 de bănuți, ai 760.');
+    expect(ADVICE.en.level(14, 400, 760)).toBe('Raise the team to level 14: 400 coins, you have 760.');
     const pushy = /\b(repede|grăbește|acum|trebuie|ultima|doar azi|hurry|quick|now|must|last chance|only today|before)\b/i;
     for (const l of ['ro', 'en'] as const) {
-      const a = STRINGS[l].advice;
+      const a = ADVICE[l];
       const said = [a.hero, a.star('Țup', 2, 1, 3), a.talent(4, 6), a.level(2, 45, 60), a.gear(a.roles.guard, 120, 300), a.replay('Poiana', 12), a.saving(45, 10), STRINGS[l].lost.again, STRINGS[l].lost.gentler, STRINGS[l].intro.weak];
       for (const t of said) { expect(t).not.toMatch(pushy); expect(t).not.toMatch(/\d+\s?(s|sec|min)\b/); }
     }

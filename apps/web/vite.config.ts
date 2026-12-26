@@ -10,7 +10,7 @@ import { bootScreen } from './build/bootScreen.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
 import { ourBrowsers } from './build/ourBrowsers.ts';
 import { uiSourcesOf } from './build/uiSources.ts';
-import { GAME_KIT, LOOK_PICKER, PLAY_KIT, kitFiles } from './build/kitChunk.ts';
+import { GAME_KIT, LOOK_PICKER, PANEL_ICONS, PLAYER, PLAY_KIT, kitFiles } from './build/kitChunk.ts';
 import { pageStrings } from './build/pageStrings.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
@@ -161,6 +161,8 @@ export default defineConfig({
             { name: 'app-styles', test: lazyStyle, includeDependenciesRecursively: false },
             { name: 'play-kit', test: kitFiles(PLAY_KIT), includeDependenciesRecursively: false },
             { name: 'kit', test: kitFiles(GAME_KIT), includeDependenciesRecursively: false },
+            { name: 'player', test: PLAYER, includeDependenciesRecursively: false },
+            { name: 'panel-icons', test: PANEL_ICONS, includeDependenciesRecursively: false },
             // With groups, the automatic chunking would cut the first bundle into a score of shared chunks; it stays one.
             { name: 'index', tags: ['$initial'] },
           ],

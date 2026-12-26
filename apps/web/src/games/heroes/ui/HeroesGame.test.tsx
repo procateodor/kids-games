@@ -49,7 +49,7 @@ describe('HeroesGame', () => {
     expect(screen.getByRole('dialog', { name: 'Primii Mofturoși' })).toBeInTheDocument();
     expect(screen.getByText('Înveselește-i pe cei 2 Mofturoși.')).toBeInTheDocument();
     expect(screen.getByText('Prima victorie: o insignă pentru Țup. Trei stele: încă una.')).toBeInTheDocument();
-    expect(screen.getByText('Nimeni nu se așază să se odihnească')).toBeInTheDocument();
+    expect(screen.getByText('Nimeni nu obosește de tot')).toBeInTheDocument();
     expect(screen.getByText(/^Termină în cel mult \d+ de secunde$/)).toBeInTheDocument();
     expect(screen.getByText(/Mofturel ×2/)).toBeInTheDocument();
     expect(document.querySelector('[data-power]')).toHaveTextContent(/^Puterea echipei: \d+ · recomandat \d+/);
@@ -409,7 +409,7 @@ describe('HeroesGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tabăra' }));
     await fetched();
     const camp = await screen.findByRole('dialog', { name: 'Tabăra' });
-    fireEvent.click(await within(camp).findByRole('radio', { name: 'Magazin' }));
+    fireEvent.click(await within(camp).findByRole('radio', { name: 'Prăvălie' }));
     fireEvent.click(within(camp).getByRole('button', { name: 'Urcă la nivelul 2, 45 de bănuți' }));
     expect(kept()).toMatchObject({ coins: 55, level: 2 });
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
@@ -648,18 +648,18 @@ describe('the camp', () => {
     rung.mockRestore();
     expect(screen.getByText('You got: Cushion with dots.')).toBeInTheDocument();
     // 380 coins do not buy the bells' third tier: its price is shown, and what is missing
-    expect(screen.queryByRole('button', { name: /^Buy: Jingle Bells/ })).not.toBeInTheDocument();
-    expect(screen.getByText('You need 320 more coins.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Buy: Jingle Bells/ })).toBeDisabled();
+    expect(screen.getByText('320 more coins needed')).toBeInTheDocument();
   });
 
   test('the shop sells the team’s one level and the talents, each at its shown price; talents are paid with the points stars give', () => {
     keep({ coins: 100, sparks: 16, level: 2 });
     render(<Camp locale="ro" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Magazin' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Prăvălie' }));
     expect(screen.getByText('Deschide darul pentru: Țup, Martinel, Ilinca.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Urcă la nivelul 3, \d+ de bănuți$/ }));
     expect(kept().level).toBe(3);
-    expect(document.querySelector('[data-points]')).toHaveTextContent('16 puncte de talent');
+    expect(document.querySelector('[data-purse=points]')).toHaveTextContent('16 puncte de talent');
     expect(document.querySelectorAll('[data-talent]')).toHaveLength(12);
     // the first of each path is open; the next opens once it is taken
     expect(screen.getAllByText(/Ia întâi talentul de dinainte\.$/)).toHaveLength(9);

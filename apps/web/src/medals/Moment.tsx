@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { Confetti } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { PROFILE_PATH } from '@/games/paths';
+import { useAppSound } from '@/platform/audio/appSound';
 import type { Material } from '@/platform/gamification';
 import { Medal } from './art';
 import type { MedalView } from './steps';
@@ -36,6 +37,7 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
   const [best, ...others] = won as [Won, ...Won[]];
   const [now, setNow] = useState(still ? best.m.made : best.from);
   const [scope, animate] = useAnimate<HTMLDivElement>();
+  const sound = useAppSound();
   const gone = useRef(onGone);
   useEffect(() => { gone.current = onGone; });
   // (told as it begins: a page left in the middle of it does not tell it again)
@@ -53,6 +55,7 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
       await animate('[data-star]', { scaleX: 0 }, { duration: EDGE, ease: 'easeIn' });
       if (over) return;
       setNow(best.m.made);
+      sound.medal(best.m.made!, others.length);
       await animate('[data-star]', { scaleX: [0, 1], scale: [1, 1.12, 1] }, { duration: FACE, ease: 'easeOut' });
       await wait(LOOK + (others.length ? MORE : 0));
       const star = scope.current?.querySelector('[data-star]');
@@ -65,11 +68,13 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
       if (home) {
         const a = star.getBoundingClientRect();
         const b = home.getBoundingClientRect();
+        // (nothing ends the flight now, so its landing can be asked for here)
+        sound.land(FLY);
         await animate(star, { x: b.left + b.width / 2 - a.left - a.width / 2, y: b.top + b.height / 2 - a.top - a.height / 2, scale: Math.max(0.16, Math.min(b.width, b.height, 88) / a.width), opacity: [1, 1, 0.4] }, { duration: FLY, ease: [0.5, 0, 0.75, 0.4] });
       } else await animate(star, { scale: 0.6, opacity: 0 }, { duration: 0.25 });
       end();
     };
-    if (!still) void play();
+    if (still) sound.medal(best.m.made!, others.length); else void play();
     return () => { over = true; window.clearTimeout(late); window.removeEventListener('keydown', onKey, true); };
     // once, as it appears
     // eslint-disable-next-line react-hooks/exhaustive-deps

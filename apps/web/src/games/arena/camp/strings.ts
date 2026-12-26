@@ -37,7 +37,6 @@ export interface CampStrings {
   takeOff: (name: string) => string;
   nothingYet: string;
   shopAbout: string;
-  price: (n: number) => string;
   buy: (name: string, price: number) => string;
   bought: (name: string) => string;
   /** The shop's hats: the shelf's name, each hat by its place (id - 1), what they are for. */
@@ -94,7 +93,6 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     takeOff: (name) => `Scoate: ${name}`,
     nothingYet: 'Încă nu ai nimic aici. Vezi prăvălia.',
     shopAbout: 'Plătești cu bănuții câștigați în meciuri, la prețul afișat. Raftul crește cu fiecare ligă; nimic nu e la întâmplare.',
-    price: (n) => `${n}`,
     buy: (name, price) => `Cumpără ${name} cu ${roCount(price, 'bănuț', 'bănuți')}`,
     bought: (name) => `Ai cumpărat ${name} și îl porți.`,
     hats: {
@@ -152,7 +150,6 @@ export const CAMP_STRINGS: Record<Locale, CampStrings> = {
     takeOff: (name) => `Take off: ${name}`,
     nothingYet: 'Nothing here yet. See the shop.',
     shopAbout: 'You pay with the coins won in matches, at the price shown. The shelf grows league by league; nothing is left to chance.',
-    price: (n) => `${n}`,
     buy: (name, price) => `Buy ${name} for ${enCount(price, 'coin', 'coins')}`,
     bought: (name) => `You bought ${name} and put it on.`,
     hats: {

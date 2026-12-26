@@ -23,7 +23,7 @@ describe('MolesGame', () => {
     expect(screen.getByText('Fă 140 de puncte')).toBeInTheDocument();
     expect(screen.getByText('Pierde cel mult un morcov')).toBeInTheDocument();
     // no friends come to the first rounds, so their rule is not said yet
-    expect(screen.queryByText(/Pe prieteni nu-i atinge:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nu atinge prietenii:/)).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Grădina: 4 vizuini, 2 pe 2. Nimic afară. 5 morcovi. Scor 0.' })).toBeInTheDocument();
     const start = screen.getByRole('button', { name: 'Start' });
     expect(start).toHaveFocus();
@@ -52,7 +52,7 @@ describe('MolesGame', () => {
     render(<MolesGame mode="adventure" levelId="u2-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'The Garden Party' })).toBeInTheDocument();
     expect(screen.getByText('Tickle 24 moles.')).toBeInTheDocument();
-    expect(screen.getByText('Do not tap the friends: at the third one tapped, the round stops.')).toBeInTheDocument();
+    expect(screen.getByText('Do not tap the friends: at the third, the round stops.')).toBeInTheDocument();
     expect(screen.getByText('One mistake at most (a carrot taken or a friend tapped)')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'The garden: 9 burrows, 3 by 3. Nothing out. 5 carrots. Score 0.' })).toBeInTheDocument();
   });
@@ -188,7 +188,7 @@ describe('the Moles’ words', () => {
       const t = STRINGS[loc];
       for (const cause of ['carrots', 'friends', 'time'] as const) expect(t.lost[cause].title.length * t.lost[cause].hint.length).toBeGreaterThan(0);
       for (const b of ['slow', 'double', 'chance', 'shield'] as const) expect(t.boost[b].about.length).toBeGreaterThan(0);
-      expect(t.combo(3)).toBe('Combo x3');
+      expect(t.combo(3)).toBe('Combo ×3');
       expect(t.wave(2)).toMatch(/2$/);
     }
   });

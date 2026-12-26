@@ -53,7 +53,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     starCarrots: (n) => `Adună ${roCount(n, 'morcov', 'morcovi')}`,
     starTime: (seconds) => `Termină în cel mult ${roCount(seconds, 'secundă', 'secunde')}`,
     starScore: (score) => `${roCount(score, 'punct', 'puncte')} fără nicio lovitură`,
-    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ca să schimbi banda, Spațiu pentru pauză.',
+    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ca să schimbi banda. P pune pauză.',
     controlsTouch: 'Atinge la stânga sau la dreapta mașinii, glisează ori folosește butoanele.',
     hud: { ...shell.ro.hud, carrots: 'Morcovi', powers: 'Puteri active' },
     lost: {
@@ -71,7 +71,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     shieldBroke: 'Scutul te-a salvat!',
     further: 'Mai departe ca înainte!',
     visit: 'Camionul cu morcovi!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     lanes: { label: 'Schimbă banda', left: 'O bandă la stânga', right: 'O bandă la dreapta' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
       `Drumul${paused ? ', în pauză' : ''}. Mașina este pe banda ${lane} din ${lanes}. Scor ${score}.${goal ? ` ${goal}` : ''}`,
@@ -97,7 +97,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     starCarrots: (n) => `Gather ${enCount(n, 'carrot', 'carrots')}`,
     starTime: (seconds) => `Finish within ${enCount(seconds, 'second', 'seconds')}`,
     starScore: (score) => `${enCount(score, 'point', 'points')} without a bump`,
-    controlsKeys: 'Left and right arrows (or A and D) to change lane, Space to pause.',
+    controlsKeys: 'Left and right arrows (or A and D) to change lane. P pauses.',
     controlsTouch: 'Tap left or right of the car, swipe, or use the buttons.',
     hud: { ...shell.en.hud, carrots: 'Carrots', powers: 'Active power-ups' },
     lost: {
@@ -115,7 +115,7 @@ export const STRINGS: Record<Locale, HighwayStrings> = {
     shieldBroke: 'The shield saved you!',
     further: 'Further than last time!',
     visit: 'The carrot truck!',
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     lanes: { label: 'Change lane', left: 'One lane left', right: 'One lane right' },
     boardLabel: ({ lane, lanes, score, goal, paused }) =>
       `The road${paused ? ', paused' : ''}. The car is in lane ${lane} of ${lanes}. Score ${score}.${goal ? ` ${goal}` : ''}`,

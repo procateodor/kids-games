@@ -2,6 +2,7 @@ import { useContext, useId, useRef, type KeyboardEvent, type ReactNode } from 'r
 import { Timer, TriangleAlert } from 'lucide-react';
 import { Character, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import {
+  ARROWS, WASD,
   GoalTile, IntroButtons, IntroFrame, IntroHeader, IntroTip, KeysHint, ResultEndless, ResultLost, ResultWon, StarRows, bestLine, endedBy,
 } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
@@ -18,7 +19,7 @@ import { RUNNERS, type RunnerId } from '../who';
 export { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 
 /** The keys that steer, as the start panel shows them. */
-const KEY_CAPS = [{ up: '↑', left: '←', down: '↓', right: '→' }, { up: 'W', left: 'A', down: 'S', right: 'D' }] as const;
+const KEY_CAPS = [ARROWS, WASD] as const;
 
 /**
  * Who runs: the friends as big keys in a row, one of them chosen (a group of radio buttons: Tab comes to the chosen
@@ -78,7 +79,7 @@ const starRules = (t: RunnerStrings, level: LevelDef, fruit: Fruit) => [t.starFi
 
 /**
  * Before the start: the path with its goal, its time limit, its tip and its star rules (in endless the difficulty and
- * the best score), and who runs. The kit's start panel, part by part, with the choice of the runner under its head.
+ * the best score), and who runs. The kit's start panel, part by part, with the choice of the runner after what to do.
  */
 export function Intro({ t, locale, level, fruit, difficulty, best, coarse, who, onPick, boosts, onStart, onExit, title }: IntroProps) {
   const id = useId();
@@ -88,9 +89,8 @@ export function Intro({ t, locale, level, fruit, difficulty, best, coarse, who, 
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   return (
     <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
-      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
-        <RunnerPicker t={t} who={who} onPick={onPick} />
         <GoalTile id={`${id}goal`} lines={level ? [
           { icon: <TargetIcon />, text: t.goal(level.goal, fruit) },
           ...(level.timeLimitSec ? [{ icon: <ClockIcon />, text: t.timeLimit(level.timeLimitSec) }] : []),
@@ -99,8 +99,10 @@ export function Intro({ t, locale, level, fruit, difficulty, best, coarse, who, 
           { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
         ]} />
         {tip && <IntroTip>{tip}</IntroTip>}
+        {/* (who runs comes after what to do, as every game's looks do) */}
+        <RunnerPicker t={t} who={who} onPick={onPick} />
       </div>
-      <div className="grid gap-5 max-sm:gap-3 short:gap-2">
+      <div className="grid gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         {level && <StarRows title={t.starsTitle} lines={starRules(t, level, fruit)} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
         <KeysHint coarse={coarse} touch={t.controlsTouch} keys={t.controlsKeys} caps={KEY_CAPS} />

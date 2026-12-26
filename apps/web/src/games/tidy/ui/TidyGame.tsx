@@ -4,12 +4,13 @@ import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import type { PadButton } from '../../kit/gamepad';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, act, createGame, dropInto, heldThing, hover, lift, moveCursor, multiplier, pickBin, pointed, putDown, rightBin, setCols, thingById, tick } from '../engine/game';
@@ -26,7 +27,7 @@ import { TidySound } from './sound';
 export type TidyGameProps = GameProps;
 
 /** The keys that move the ring, lift and let go, and put straight into a container, as the start panel shows them. */
-const KEY_CAPS = [['←', '↑', '↓', '→'], ['Space'], ['1', '2', '3', '4']] as const;
+const KEY_CAPS = [ARROWS, [SPACE], ['1', '2', '3', '4']] as const;
 /** When the picture has a thing in its container, set down again, and the lid shut under a wrong one (seconds: render/renderer.ts). */
 const LANDS_S = 0.29, DOWN_S = 0.18, SHUT_S = 0.1;
 /** How far a press may wander and still be a tap (pixels). */
@@ -283,12 +284,12 @@ export function TidyGame(props: TidyGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={who}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={who}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.total) },
-            ...(level.rounds.length > 1 ? [{ icon: <Tags aria-hidden />, text: t.rounds(level.rounds.length) }] : []),
-            ...(shelf ? [{ icon: <MoveRight aria-hidden />, text: t.onShelf }] : []),
-            ...(gold ? [{ icon: <Sparkles aria-hidden />, text: t.hasGold }] : []),
+            ...(level.rounds.length > 1 ? [{ icon: <Sign icon={Tags} of="news" />, text: t.rounds(level.rounds.length) }] : []),
+            ...(shelf ? [{ icon: <Sign icon={MoveRight} of="news" />, text: t.onShelf }] : []),
+            ...(gold ? [{ icon: <Sign icon={Sparkles} of="news" />, text: t.hasGold }] : []),
           ]}
           stars={starRules}
           coarse={game.coarse}
@@ -303,7 +304,7 @@ export function TidyGame(props: TidyGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level.boss} best={bestScore} still={game.still} goal={hud.goal} who={who}
           lost={{ heading: t.never.title, hint: t.never.hint, icon: <Tags aria-hidden /> }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

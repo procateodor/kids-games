@@ -1,13 +1,15 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Award, Coins, Moon, Tent, Timer, UserPlus } from 'lucide-react';
+import { Award, Coins, Moon, Tent, UserPlus } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
-import { Button, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { ClockIcon, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { CampKey } from '../../kit/CampLine';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps, type Locale } from '../../kit/types';
 import { configForEndless, configFromLevel, equip } from '../engine/config';
 import { BOSSES, GRUMPS, HEROES, teamPower } from '../engine/data';
@@ -26,7 +28,7 @@ import { FamSign, FamilyWheel } from './Family';
 import { focused, moveFocus } from './nav';
 import { PlaceBoard } from './PlaceBoard';
 import type { Portraits as PortraitsPart, Slot } from './Portraits';
-import type { News, adviceText as AdviceText, newsOf as NewsOf } from './news';
+import type { News, adviceText as AdviceText, newsOf as NewsOf, teamWaits as TeamWaits } from './news';
 import { HeroesSound } from './sound';
 import { UPRIGHT, useMedia } from './useMedia';
 
@@ -37,7 +39,8 @@ export const GAME_ID = 'eroii';
 /** What a win has to tell and what the camp would do next (ui/news.tsx), asked for as the game's file comes: neither is in the way of a start. */
 let newsOf: typeof NewsOf | null = null;
 let adviceText: typeof AdviceText | null = null;
-const newsComes = import('./news').then((m) => { newsOf = m.newsOf; adviceText = m.adviceText; }, () => {});
+let teamWaits: typeof TeamWaits | null = null;
+const newsComes = import('./news').then((m) => { newsOf = m.newsOf; adviceText = m.adviceText; teamWaits = m.teamWaits; }, () => {});
 
 /** The portraits of a match, asked for as the game's file comes: they are first shown well after the start (the 3-2-1, then the grid). */
 let Portraits: typeof PortraitsPart | null = null;
@@ -50,7 +53,7 @@ const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.C
 const HOLD = 90;
 
 /** The keys that place the team and release the specials, as the start panel shows them. */
-const KEY_CAPS = [['←', '→', '↑', '↓'], ['Enter'], ['1', '…', '5'], ['Space']] as const;
+const KEY_CAPS = [ARROWS, ['Enter'], ['1', '…', '5'], [SPACE]] as const;
 const AXIS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 
 /** The bar's readings, and beside the usual ones what the keys over the picture show: the grid while the team is placed, the portraits in a match. */
@@ -146,7 +149,7 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="min-w-0 flex-1 slim:hidden">
           <p className={HEADING}>{t.intro.team}</p>
-          <ul className="flex items-center gap-0.5 max-[359px]:gap-0 max-[359px]:-space-x-1" aria-label={team.map((id) => HERO_NAMES[id][locale]).join(', ')}>
+          <ul className="flex items-center gap-0.5 max-[389px]:gap-0 max-[389px]:-space-x-1.5" aria-label={team.map((id) => HERO_NAMES[id][locale]).join(', ')}>
             {team.map((id) => (
               <li key={id} className="relative">
                 <HeroArt id={id} size={36} />
@@ -156,13 +159,13 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
           </ul>
         </div>
         <FamilyWheel locale={locale} title={t.wheel.title} cheers={t.wheel.cheers} className="size-12 max-sm:hidden short:hidden" />
-        <Button type="button" variant="secondary" size="sm" className="max-[359px]:px-3" onClick={onCamp}>{t.intro.camp}</Button>
+        <CampKey waits={!!teamWaits?.(save)} onCamp={onCamp}>{t.intro.camp}</CampKey>
         {/* (the smallest phones held sideways have room beside the camp's key for the power alone) */}
         <p className="basis-full text-small leading-snug font-bold text-muted-foreground slim:-order-1 slim:min-w-0 slim:flex-1 slim:basis-0" data-power>
           <span className="block">{t.intro.power}: <b className={weak ? 'text-warning-text' : 'text-foreground'}>{power}</b>{level && <> · {t.intro.recommended} <b className="text-foreground">{level.power}</b></>}</span>
           {/* under the recommended power: the one thing that would help most */}
           {weak ? <span className="block text-caption slim:hidden" data-advice><span className="max-sm:sr-only short:hidden">{t.intro.weak} </span>{adviceText?.(save, t, locale)}</span> : !level && <span className="block text-caption short:hidden">{t.intro.tower}</span>}
-          <span className={cn('block text-caption slim:hidden', weak && 'max-sm:hidden short:hidden')}>{t.intro.coins(save.coins)}</span>
+          <span className={cn('block text-caption low:sr-only slim:hidden', weak && 'max-sm:hidden short:hidden')}>{t.intro.coins(save.coins)}</span>
         </p>
       </div>
     </div>
@@ -507,7 +510,7 @@ export function HeroesGame(props: HeroesGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'martinel' }}
-          moreChips={hud.star ? [{ id: 'star', icon: <span className="relative mr-1"><Timer aria-hidden className="size-5!" /><StarIcon className="absolute -top-1.5 -right-2 size-3.5!" /></span>, value: hud.star, digits: hud.star > 99 ? 3 : 2, role: 'timer', ariaLabel: t.starLeft(hud.star) }] : undefined}
+          moreChips={hud.star ? [{ id: 'star', icon: <span className="relative mr-1"><ClockIcon /><StarIcon className="absolute -top-1.5 -right-2 size-3.5!" /></span>, value: hud.star, digits: hud.star > 99 ? 3 : 2, role: 'timer', ariaLabel: t.starLeft(hud.star) }] : undefined}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {placeOn && (
@@ -523,8 +526,8 @@ export function HeroesGame(props: HeroesGameProps) {
         <StandardIntro t={t} locale={locale} title={title} level={level} who="martinel"
           goals={level ? [
             { icon: level.boss ? <TrophyIcon /> : <TargetIcon />, text: level.boss ? t.goalBoss(BOSS_NAMES[level.bossId]![locale]) : t.goal(level.rivals.length) },
-            { icon: <Award aria-hidden />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
-            ...(level.joins ? [{ icon: <UserPlus aria-hidden />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
+            { icon: <Sign icon={Award} of="news" />, text: t.goalBadge(HERO_NAMES[level.badge][locale]) },
+            ...(level.joins ? [{ icon: <Sign icon={UserPlus} of="news" />, text: t.goalJoins(HERO_NAMES[level.joins][locale]) }] : []),
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}

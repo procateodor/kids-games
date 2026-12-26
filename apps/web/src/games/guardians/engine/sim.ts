@@ -2,7 +2,8 @@ import { PART_IDS, type PartId } from './data';
 import { makeBot } from './bot';
 import { configFromLevel } from './config';
 import { createGame, tick } from './game';
-import { applyRewards, buyPart, partPrice, type Save } from './save';
+import { applyRewards, type Save } from './save';
+import { buyPart, partPrice } from './shop';
 import { adventureStars } from './scoring';
 import type { GameState, LevelDef, Loadout } from './types';
 

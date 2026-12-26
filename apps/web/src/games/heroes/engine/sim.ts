@@ -3,8 +3,8 @@ import { botMove } from './bot';
 import { configFromLevel } from './config';
 import { bestTeam, createGame, tick } from './game';
 import { stageNumber } from './levels';
-import { applyRewards, gentle, buyGear, buyLevel, choicesDue, gearPrice, nextLevelPrice, ownedIds, raiseStar, starPrice, talentOpen, teamOf, type Save } from './save';
-import { buyTalent, chooseHero, offer } from './shop';
+import { applyRewards, gentle, choicesDue, ownedIds, teamOf, type Save } from './save';
+import { buyGear, buyLevel, buyTalent, chooseHero, gearPrice, nextLevelPrice, offer, raiseStar, starPrice, talentOpen } from './shop';
 import { adventureStars } from './scoring';
 import type { GameState, LevelDef } from './types';
 

@@ -1,9 +1,11 @@
-import { useContext, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
+import { appSound } from '@/platform/audio/appSound';
+import { useContext, useDeferredValue, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
-import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, cn, formatCount } from '@poiana/ui';
-import { CARD, Count, KEY, KEY_ROW, Panel, STATS, Stat, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
+import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, TrophyIcon, cn, formatCount } from '@poiana/ui';
+import { CARD, Count, KEY, KEY_ROW, Panel, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
 import { askAgain, tellAgain } from './again';
+import { LOOK, type PowerLook } from './powerLook';
 import { SHELL_STRINGS } from './strings';
 import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 
@@ -33,14 +35,39 @@ function Rising({ n, after, still }: { n: number; after: number; still: boolean 
   return <><span ref={ref} aria-hidden>{formatCount(n)}</span><span className="sr-only">{n}</span></>;
 }
 
+/** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
+const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
+
+/**
+ * One number of a result: its name on a band over the value, as the tiles of a level won, in the quiet form of the same
+ * colours (a plain grey tile beside those read as a reproach, D-269).
+ */
+function Stat({ label, value, icon, look }: { label: string; value: ReactNode; icon?: ReactNode; look: PowerLook }) {
+  return (
+    <div className={cn('overflow-hidden rounded-2xl border-2 border-current/35 bg-card [@media(max-height:340px)]:flex [@media(max-height:340px)]:items-stretch', look.text)}>
+      <dt className={cn('px-1 py-1 text-caption font-black tracking-[0.06em] uppercase max-sm:py-0.5 short:py-0.5 max-[379px]:tracking-normal [@media(max-height:340px)]:grid [@media(max-height:340px)]:place-items-center [@media(max-height:340px)]:px-2', look.soft)}>{label}</dt>
+      <dd className="flex grow items-center justify-center gap-1.5 px-2 py-2 text-h2 font-black text-heading tabular-nums max-sm:py-1 max-sm:text-h3 short:py-1 short:text-h3 [&_svg]:size-6 [&_svg]:shrink-0 max-sm:[&_svg]:size-5">{icon}{value}</dd>
+    </div>
+  );
+}
+
 /** The line of a rival passed: their face, then the words. */
 const RIVAL = 'flex items-center justify-center gap-2 text-foreground short:text-small [&_svg]:size-7 [&_svg]:shrink-0 short:[&_svg]:size-6';
+
+/** The card's stars are heard as each sits down (`every`: seconds from one to the next); with motion off they are there at once, and one is heard. */
+function useStars(n: number, every: number, still: boolean) {
+  useEffect(() => {
+    if (still) { if (n) appSound().star(n); return; }
+    for (let i = 0; i < n; i++) appSound().star(i + 1, 0.15 + i * every);
+  }, [n, every, still]);
+}
 
 /** A level won: the library's level-complete card (stars, the score, the XP and one number of the game's own). */
 export function Won({ t, title, news, boss = false, stars, rules, kept, score, xp, ms, extra, still, hasNext, onNext, onRetry }: ResultWonProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const celebrate = useThrown(!still);
+  useStars(stars, 0.18, still);
   const earned = useContext(EarnedXp) ?? xp;
   // the first star missed, by its rule: in the start panel's words, so a child need not remember them
   const at = kept ? kept.indexOf(false) + 1 : 0;
@@ -103,8 +130,11 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   );
 }
 
-/** The friend over a result: beside enough room for the rest of the card. */
-const FRIEND = '-mt-2 -mb-4 max-sm:size-20 short:hidden dense:hidden [@media(max-height:600px)]:hidden';
+/**
+ * The friend over a result: beside enough room for the rest of the card, and with room over their ears for the hop of joy
+ * (the card's box scrolls, so it cuts what goes past its top).
+ */
+const FRIEND = '-mb-4 max-sm:mt-1 max-sm:size-20 short:hidden dense:hidden [@media(max-height:600px)]:hidden';
 
 /** A star of an endless run's card: the middle one is larger. */
 const STAR = (i: number) => cn('max-w-full', i === 1 ? 'size-16 max-sm:size-14 short:size-12' : 'size-12 max-sm:size-10 short:size-9');
@@ -120,12 +150,13 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const hint = useContext(HeartHint);
   const rival = !heart && !hint && passed;
   const celebrate = useThrown(newBest && !still);
+  useStars(stars, 0.15, still);
   const calm = useContext(CalmPace);
   return (
     <Panel labelledBy={id} describedBy={`${id}why ${id}good ${id}stats`} sudden="result">
       <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {celebrate && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
-        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mt-2 -mb-3 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
+        <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mb-3 max-sm:mt-1 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
           {[0, 1, 2].map((i) => (
             // (the three places stand there from the start and the stars won land in them: a grey one sprang up with the same feast as a gold one)
@@ -152,10 +183,10 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           {rival && <p id={`${id}good`} data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
         </div>
         <dl id={`${id}stats`} className={STATS}>
-          <Stat label={t.stats.score} value={<Rising n={score} after={200} still={still} />} />
+          <Stat label={t.stats.score} value={<Rising n={score} after={200} still={still} />} look={LOOK.gold} />
           {/* (a new record is the score itself: the same number stood there twice) */}
-          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} />}
-          <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} />
+          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} icon={<TrophyIcon />} look={LOOK.gold} />}
+          <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} icon={<BoltIcon />} look={LOOK.purple} />
         </dl>
         <div className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
@@ -203,8 +234,8 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
           {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         <dl className={STATS}>
-          <Stat label={t.stats.score} value={<Count n={score} />} />
-          {goal && <Stat label={goal.label} value={`${goal.value} / ${goal.max}`} />}
+          <Stat label={t.stats.score} value={<Count n={score} />} look={LOOK.gold} />
+          {goal && <Stat label={goal.label} value={`${goal.value}/${goal.max}`} look={LOOK.green} />}
         </dl>
         <div className={KEY_ROW}>
           <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>

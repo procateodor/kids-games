@@ -45,11 +45,11 @@ const shell = SHELL_STRINGS;
 
 const RO_KIND: Record<Kind, string> = {
   mole: 'Cârtiță', helmet: 'Cârtiță cu oală', quick: 'Cârtiță grăbită', gold: 'Cârtiță de aur', sleepy: 'Cârtiță somnoroasă',
-  friend: 'Prieten', slow: 'Cadou: ceasul', sun: 'Cadou: floarea-soarelui', scare: 'Cadou: sperietoarea', feather: 'Cadou: pana cea mare',
+  friend: 'Prieten', slow: 'Cadou: melcul', sun: 'Cadou: floarea-soarelui', scare: 'Cadou: sperietoarea', feather: 'Cadou: pana cea mare',
 };
 const EN_KIND: Record<Kind, string> = {
   mole: 'Mole', helmet: 'Mole with a pot', quick: 'Quick mole', gold: 'Golden mole', sleepy: 'Sleepy mole',
-  friend: 'Friend', slow: 'Gift: the clock', sun: 'Gift: the sunflower', scare: 'Gift: the scarecrow', feather: 'Gift: the big feather',
+  friend: 'Friend', slow: 'Gift: the snail', sun: 'Gift: the sunflower', scare: 'Gift: the scarecrow', feather: 'Gift: the big feather',
 };
 const RO_NTH = ['', 'primul', 'al doilea', 'al treilea', 'al patrulea', 'al cincilea'];
 const EN_NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
@@ -70,7 +70,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
             : `Păstrează cel puțin ${roCount(n, 'morcov', 'morcovi')} până la sfârșit.`
     ),
     goalShort: { count: 'Cârtițe', score: 'Puncte', gold: 'De aur', carrots: 'Timp' },
-    friendsRule: (n) => `Pe prieteni nu-i atinge: la ${RO_NTH[n] ?? `al ${n}-lea`} atins, runda se oprește.`,
+    friendsRule: (n) => `Nu atinge prietenii: la ${RO_NTH[n] ?? `al ${n}-lea`}, runda se oprește.`,
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starMistakes: (n, friends) => (
       friends
@@ -78,7 +78,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
         : (n === 0 ? 'Nu pierde niciun morcov' : n === 1 ? 'Pierde cel mult un morcov' : `Pierde cel mult ${roCount(n, 'morcov', 'morcovi')}`)
     ),
     controlsKeys: 'Fiecare vizuină are tasta ei, așezată ca pe tastatură (merg și cifrele). Săgețile mută cursorul, Spațiu gâdilă. P pune pauză.',
-    controlsTouch: 'Atinge cârtița când iese din vizuină. Pe prieteni nu-i atinge.',
+    controlsTouch: 'Atinge cârtițele, nu și prietenii.',
     carrots: 'morcovi',
     oops: (n, max) => `Prieteni atinși din greșeală: ${n} din ${max}`,
     wave: (n) => `Valul ${n}`,
@@ -104,7 +104,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       friends: { title: 'Prea mulți prieteni atinși', hint: 'Privește o clipă înainte să atingi: prietenii doar te salută, cârtițele vin după morcovi.' },
       time: { title: 'Timpul s-a terminat', hint: 'Gâdilă cârtițele cum ies și ține-le la rând: fiecare valorează tot mai mult.' },
     },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'Ce poartă cârtițele', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boost: {
@@ -132,7 +132,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
             : `Keep at least ${enCount(n, 'carrot', 'carrots')} to the end.`
     ),
     goalShort: { count: 'Moles', score: 'Points', gold: 'Golden', carrots: 'Time' },
-    friendsRule: (n) => `Do not tap the friends: at the ${EN_NTH[n] ?? `${n}th`} one tapped, the round stops.`,
+    friendsRule: (n) => `Do not tap the friends: at the ${EN_NTH[n] ?? `${n}th`}, the round stops.`,
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starMistakes: (n, friends) => (
       friends
@@ -166,7 +166,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       friends: { title: 'Too many friends tapped', hint: 'Look for a moment before you tap: friends only wave, moles come for the carrots.' },
       time: { title: 'Time is up', hint: 'Tickle the moles as they pop up and keep them in a row: each one is worth more.' },
     },
-    combo: (m) => `Combo x${m}`,
+    combo: (m) => `Combo ×${m}`,
     looks: { title: 'What the moles wear', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
     boost: {

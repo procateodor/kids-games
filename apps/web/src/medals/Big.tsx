@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Play, Volume2 } from 'lucide-react';
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, GoalBar } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
+import { useAppSound } from '@/platform/audio/appSound';
 import { useSpeech } from '@/platform/audio/useSpeech';
 import type { GamificationData } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
@@ -23,6 +24,7 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
   const played = useHub((h) => h.played);
   const { days, worn } = useMedalStore();
   const voice = useSpeech(locale);
+  const sound = useAppSound();
   const [now] = useState(() => Date.now());
   // it comes round once as it opens, then at each press
   const [turns, setTurns] = useState(0);
@@ -39,7 +41,7 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
       <DialogContent closeLabel={w.close} data-big-medal={m.id} className="short:max-w-2xl">
         <DialogBody>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 short:grid-cols-[auto_minmax(0,1fr)] short:items-center short:gap-x-6 short:gap-y-2">
-            <button type="button" aria-label={w.turn} disabled={still} onClick={() => setTurns((n) => n + 1)}
+            <button type="button" aria-label={w.turn} disabled={still} onClick={() => { setTurns((n) => n + 1); sound.spin(); }}
               className="mx-auto cursor-pointer touch-manipulation rounded-full p-1 disabled:cursor-default" style={{ perspective: 700 }}>
               <motion.span className="grid" initial={false} animate={{ rotateY: still ? 0 : turns * 360 }} transition={{ type: 'spring', stiffness: 60, damping: 13 }}>
                 <Medal id={m.id} made={m.made} size={160} className="h-auto w-[clamp(88px,19dvh,160px)]" />
@@ -72,7 +74,7 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
         </DialogBody>
         <DialogFooter className="short:grid-cols-2 short:[&>*:only-child]:col-span-2">
           {way && <Button asChild size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" data-go={m.id}><Link to={way.to}><Play aria-hidden className="fill-current" />{way.game ? w.play(way.game.title[locale]) : w.album}</Link></Button>}
-          {m.made && <Button size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" variant={way ? 'quiet' : 'secondary'} data-wear="" aria-pressed={on} onClick={() => wear(m.id)}>{on ? w.takeOff : w.wear}</Button>}
+          {m.made && <Button size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" variant={way ? 'quiet' : 'secondary'} data-wear="" aria-pressed={on} onClick={() => { wear(m.id); if (!on) sound.wear(); }}>{on ? w.takeOff : w.wear}</Button>}
         </DialogFooter>
         {on && <p role="status" className="-mt-2 text-center text-small font-bold text-muted-foreground">{w.worn}</p>}
         {voice.can && (

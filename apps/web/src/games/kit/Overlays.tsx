@@ -4,8 +4,7 @@ import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
 import { Badge, Button, Card, Character, Kbd, StarIcon, cn, formatCount, holdCast, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
-import { BoostShop, ShopGame, useShopStart, type BoostOffer } from './BoostShop';
-import { FirstStart, RunOf, endlessRun } from './help';
+import { FirstStart, KnowsSteering, RunOf, endlessRun } from './help';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { PadWords } from './padWords';
 import { PILL } from './pills';
@@ -163,8 +162,8 @@ export function Panel({ labelledBy, describedBy, children, wide = false, sudden 
         // on a screen wider than tall and under 820 px tall a start panel is as wide as on a phone on its side, for its
         // two columns)
         className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 text-pretty [scrollbar-width:thin]', MORE, BIG_SCREEN,
-          wide === 'shop' ? 'max-w-2xl short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
-            : wide ? 'max-w-lg short:max-w-3xl [@media(orientation:landscape)_and_(max-height:820px)]:max-w-3xl'
+          wide === 'shop' ? 'max-w-2xl short:max-w-3xl wide:max-w-3xl'
+            : wide ? 'max-w-lg short:max-w-3xl wide:max-w-3xl'
               : 'max-w-md short:max-w-lg')}>
         {children}
       </motion.div>
@@ -230,16 +229,16 @@ export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
  * column's edge stands at the top of the second, where there is room. With the text much enlarged (`dense:`) there is one
  * column, and the name and the goal come first in it, before a chooser of the runner's or the like.
  */
-const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 [@media(orientation:landscape)_and_(max-height:820px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:820px)]:items-start',
+const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 wide:grid-cols-2 wide:items-start',
   'short:block short:columns-2 short:dense:flex short:dense:flex-col short:dense:items-stretch! short:gap-3 short:dense:gap-0 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
 /**
  * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
  * as the panel, its cards two by two. (As the second of two columns its cards lay one under another: a phone on its side
  * showed two and a half of them beside a column that was empty, and scrolled for the rest.)
  */
-const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2',
-  '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:block [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:columns-2 [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child]:gap-3',
-  '[@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*]:break-inside-avoid [@media(orientation:landscape)_and_(max-height:820px)]:[&>:first-child>*+*]:mt-3');
+const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2',
+  'wide:[&>:first-child]:block wide:[&>:first-child]:columns-2 wide:[&>:first-child]:gap-3',
+  'wide:[&>:first-child>*]:break-inside-avoid wide:[&>:first-child>*+*]:mt-3');
 
 /**
  * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
@@ -256,7 +255,7 @@ export function IntroFrame({ labelledBy, describedBy, children, foot, shop = fal
   if (useContext(DuelTurn)) return <div hidden>{children}{foot}</div>;
   return (
     <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : !first} sudden="start">
-      <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 short:gap-2', CARD)}>
+      <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 low:gap-2 short:gap-2', CARD)}>
         {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
         <div ref={parts} className={cn('-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] [scrollbar-width:thin]', MORE)}>
           <div data-first={first && ''} className={shop ? SHOP_PARTS : first ? '' : PARTS}>{children}</div>
@@ -292,7 +291,7 @@ export function IntroHeader({ id, eyebrow, badge, title, who = 'tup', pose = 'wa
 /** What to do: the goal (and the time, when there is a limit), each with its own sign. */
 export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
   return (
-    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading dense:-order-1 max-sm:p-3 short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6">
+    <ul id={id} className="grid gap-2 rounded-2xl bg-muted p-4 text-body font-extrabold text-heading dense:-order-1 max-sm:p-3 low:gap-1 low:py-2 low:text-small short:px-3 short:py-2 [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6 low:[&_svg]:size-5">
       {/* each sign is as tall as a line of the words, so it sits level with the first line when the goal wraps */}
       {lines.map((l, i) => (
         <li key={i} className="flex items-start gap-3">
@@ -307,7 +306,7 @@ export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
 /** A line about what is new in the level. */
 export function IntroTip({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text short:py-2">
+    <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text low:py-2 short:py-2">
       {/* the sign is as tall as a line of the words, so it sits level with the first line whether there is one or three */}
       <span aria-hidden className="flex h-[1lh] shrink-0 items-center [&>svg]:size-5"><Lightbulb /></span>
       <span>{children}</span>
@@ -315,15 +314,15 @@ export function IntroTip({ children }: { children: ReactNode }) {
   );
 }
 
-/** The stars, one line each: a star, then what it asks. */
+/** The stars, one line each: a star, then what it asks (on a phone the stars say what they are; their name is for a screen reader). */
 export function StarRows({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div className="grid gap-2">
-      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{title}</p>
-      <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small short:gap-1.5 short:px-3 short:py-2 short:text-small">
+      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{title}</p>
+      <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small low:gap-1 low:py-2 short:gap-1.5 short:px-3 short:py-2 short:text-small">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-3">
-            <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon className="size-7 shrink-0 max-sm:size-6 short:size-6" /></span>
+            <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon className="size-7 shrink-0 max-sm:size-6 low:size-5 short:size-6" /></span>
             <span className="min-w-0">{line}</span>
           </li>
         ))}
@@ -336,16 +335,34 @@ export function StarRows({ title, lines }: { title: string; lines: string[] }) {
 export interface CrossKeys { up: string; left: string; down: string; right: string }
 /** A group of key caps: a plain row, or the four directions as a cross. */
 export type KeyCaps = readonly string[] | CrossKeys;
+/* The keys of the games' hints, so each is drawn the same on every start card (D-269). */
+export const ARROWS = { up: '↑', left: '←', down: '↓', right: '→' } as const;
+export const WASD = { up: 'W', left: 'A', down: 'S', right: 'D' } as const;
+/** (the bar of a keyboard has no word on it, in either language) */
+export const SPACE = '␣';
 const isCross = (g: KeyCaps): g is CrossKeys => !Array.isArray(g);
 
 /**
  * How to steer, quietly under the keys: on a finger's screen the touch hint; otherwise the keys' caps (groups parted
  * by a slash; four directions drawn as the cross they make on a keyboard) with their hint under them. With a controller
- * connected, its own line instead (kit/padHints.ts).
+ * connected, its own line instead (kit/padHints.ts). Once the game is known (`KnowsSteering`) the start card leaves it to
+ * the pause card, and to who listens to the card instead of looking at it.
  */
-export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }) {
+export function KeysHint(steering: Steering) {
+  const known = useContext(KnowsSteering);
+  const duel = useContext(DuelTurn);
+  useEffect(() => { steered = steering; });
+  const lines = <SteerLines {...steering} />;
+  return useHandOver(known && !duel ? <div className="sr-only" data-steering-known="">{lines}</div> : lines);
+}
+
+interface Steering { coarse: boolean; touch: string; keys: string; caps: readonly KeyCaps[] }
+/** How the game on the screen is steered, as its start card had it, for its pause card. */
+let steered: Steering | null = null;
+
+function SteerLines({ coarse, touch, keys, caps }: Steering) {
   const pad = useContext(PadWords);
-  return useHandOver(pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p> : (
+  return pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p> : (
     <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
       <div aria-hidden className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
         {caps.flatMap((group, g) => [
@@ -358,13 +375,13 @@ export function KeysHint({ coarse, touch, keys, caps }: { coarse: boolean; touch
               <Kbd className="col-start-3 row-start-2">{group.right}</Kbd>
             </span>
           ) : (
-            <span key={g} className="inline-flex gap-1">{group.map((c) => <Kbd key={c}>{c}</Kbd>)}</span>
+            <span key={g} className="inline-flex gap-1">{group.map((c) => <Kbd key={c} className={c === SPACE ? 'min-w-14' : undefined}>{c}</Kbd>)}</span>
           ),
         ])}
       </div>
       <p>{keys}</p>
     </div>
-  ));
+  );
 }
 
 /**
@@ -399,56 +416,6 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
   );
 }
 
-export interface GameIntroProps {
-  t: ShellStrings;
-  /** The small line over the name: the unit and the level, or the mode. */
-  eyebrow: ReactNode;
-  /** A challenge's badge beside it. */
-  badge?: string;
-  title: string;
-  /** What to do, a line each with its sign. */
-  goals: IntroLine[];
-  /** What is new in this level. */
-  tip?: string;
-  /** What each star asks (adventure). */
-  stars?: string[];
-  coarse: boolean;
-  /** How to steer: by touch, by keys, and the keys' caps in groups. */
-  controls: { touch: string; keys: string; caps: readonly KeyCaps[] };
-  /** The friend who greets: Țup, unless the game is another friend's. */
-  who?: CharacterId;
-  /** Endless: the boosts the run offers, shown as the shop over the keys (D-174) when the play screen opens one. */
-  boosts?: readonly BoostOffer[];
-  onStart(): void;
-  onExit(): void;
-}
-
-/**
- * Before the start (redrawn in D-132): Țup beside the level's name, then the goal as one clear line with its own sign,
- * the three stars one line each (a star, then what it asks), a hint if the level has one, in endless the shop of
- * boosts (D-174), how to steer in one quiet line, and START.
- */
-export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, boosts, onStart, onExit }: GameIntroProps) {
-  const id = useId();
-  const start = useShopStart(boosts, onStart);
-  const shop = useContext(ShopGame) !== null && !!boosts?.length;
-  return (
-    <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
-      {/* what the level is, then what it asks and how it is steered: one under the other, side by side on a short, wide screen */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
-        <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
-        <GoalTile id={`${id}goal`} lines={goals} />
-        {tip && <IntroTip>{tip}</IntroTip>}
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 short:gap-2">
-        {stars && <StarRows title={t.starsTitle} lines={stars} />}
-        {shop && <BoostShop t={t} offers={boosts!} />}
-        <KeysHint coarse={coarse} {...controls} />
-      </div>
-    </IntroFrame>
-  );
-}
-
 /* ---------------- paused ---------------- */
 
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
@@ -469,6 +436,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
           {!duel && <Button size="lg" variant="quiet" data-again="" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
           <Button size="lg" variant="quiet" className={KEY} leading={<House aria-hidden />} onClick={onExit}>{t.exit}</Button>
         </div>
+        {steered && <SteerLines {...steered} />}
       </Card>
     </Panel>
   );
@@ -530,19 +498,6 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
 }
 
 /* ---------------- the end of a run ---------------- */
-
-/** The tiles of a result's numbers: side by side, and one under another where enlarged text needs the width. */
-export const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))] gap-3';
-
-/** One number of a result: its name over the value. */
-export function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="grid gap-0.5 rounded-2xl bg-muted px-2 py-3 max-sm:py-2 short:py-2 [@media(max-height:340px)]:flex [@media(max-height:340px)]:flex-wrap [@media(max-height:340px)]:items-baseline [@media(max-height:340px)]:justify-center [@media(max-height:340px)]:gap-x-2 [@media(max-height:340px)]:py-1">
-      <dt className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{label}</dt>
-      <dd className="text-h2 font-black text-heading tabular-nums max-sm:text-h3 short:text-h3">{value}</dd>
-    </div>
-  );
-}
 
 export interface ResultWonProps {
   t: ShellStrings;

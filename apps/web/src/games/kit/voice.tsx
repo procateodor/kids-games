@@ -26,6 +26,13 @@ export function introLine(title: string, goals: readonly string[], tip = ''): st
   return told(9).length > 110 ? told(1) : told(9);
 }
 
+/** The start panel's words said aloud: what `StandardIntro` takes as `aloud`, so only the games that read to a child load a voice. */
+export function ReadIntro({ title, goals, tip, locale }: IntroRead): null {
+  useVoice(introLine(title, goals, tip), true, locale);
+  return null;
+}
+export interface IntroRead { title: string; goals: readonly string[]; tip?: string; locale: Locale }
+
 /** The line said over the result: the first star still to win, by its rule, as the card shows it (`said` where none is missing). */
 export function starLine(said: string, outcome: { kept?: readonly boolean[] } | null, rules: readonly string[], toWin: string): string {
   const missed = rules[(outcome?.kept?.indexOf(false) ?? -1) + 1];

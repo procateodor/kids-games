@@ -3,6 +3,7 @@ import { Sprout } from 'lucide-react';
 import type { CharacterId } from '@poiana/ui';
 import { ComboChip, Hud as GameHud, scoreChip, type HudChip } from '../../kit/Hud';
 import { SpareChip } from '../../kit/BoostShop';
+import { Sign } from '../../kit/signs';
 import type { BlocksStrings } from '../strings';
 
 export interface HudState {
@@ -26,7 +27,7 @@ export function sameHud(a: HudState, b: HudState): boolean {
 
 /** The patches left on a level that counts them: a sprout, then the number. */
 const leftChip = (t: BlocksStrings, left: number): HudChip => ({
-  id: 'left', icon: <Sprout aria-hidden className="size-5!" />, value: left, digits: 2, tone: left <= 3 ? 'alert' : 'plain',
+  id: 'left', icon: <Sign icon={Sprout} of="moves" />, value: left, digits: 2, tone: left <= 3 ? 'alert' : 'plain',
   ariaLabel: `${t.hud.patchesLeft}: ${left}`,
 });
 

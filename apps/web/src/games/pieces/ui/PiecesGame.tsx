@@ -3,12 +3,13 @@ import { Hourglass, Sparkles } from 'lucide-react';
 import { TargetIcon, cn, type CharacterId } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import type { PadButton } from '../../kit/gamepad';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { starLine, useVoice } from '../../kit/voice';
+import { ReadIntro, starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { STEP_MS, createGame, dropAt, dropOn, left, letGo, nope, take, tick, turn } from '../engine/game';
@@ -28,7 +29,7 @@ import { PiecesSound } from './sound';
 export type PiecesGameProps = GameProps;
 
 /** The keys that move the ring, take and put, and turn, as the start panel shows them. */
-const KEY_CAPS = [['←', '↑', '↓', '→'], ['Enter'], ['R']] as const;
+const KEY_CAPS = [ARROWS, ['Enter'], ['R']] as const;
 
 /** The friend who asks in each unit (all seven take a turn; Nori, whose game it is, opens and closes the path). */
 export const HOSTS: readonly CharacterId[] = ['nori', 'tup', 'ilinca', 'martinel', 'oac', 'mimi', 'sori', 'nori'];
@@ -284,10 +285,10 @@ export function PiecesGame(props: PiecesGameProps) {
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud who={host}
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro} who={host}
           goals={[
             { icon: <TargetIcon />, text: t.goal(plan.pieces, level.outline, level.turned) },
-            { icon: <Hourglass aria-hidden />, text: t.noClock },
+            { icon: <Sign icon={Hourglass} of="time" />, text: t.noClock },
           ]}
           stars={starRules}
           coarse={game.coarse}

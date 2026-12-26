@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Check, Lock } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { useAppSound } from '@/platform/audio/appSound';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useStrayPress } from '@/games/kit/strayPress';
@@ -53,9 +54,11 @@ function Faces({ to }: { to: string | null }) {
     });
   }, [to, navigate, t]);
   useEffect(() => { settle(); window.addEventListener('storage', settle); return () => window.removeEventListener('storage', settle); }, [settle]);
+  const sound = useAppSound();
   const choose = async ({ id }: Kid) => {
     if (picked !== null) return;
     setPicked(id); setSaid('');
+    sound.hello();
     // (the face has time for one hop)
     if (!still) await new Promise((r) => setTimeout(r, 380));
     const how = await play(id, to ?? undefined);

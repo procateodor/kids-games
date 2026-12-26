@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
-import { ArrowLeftRight, Circle, CircleSlash, LifeBuoy, Snail, ArrowDownToLine } from 'lucide-react';
+import { ArrowLeftRight, Circle, CircleSlash, ArrowDownToLine } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
+import { LOOK } from '../../kit/powerLook';
+import { POWER } from '../../kit/powers';
+import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -24,16 +27,16 @@ import { BricksSound } from './sound';
 export type BricksGameProps = GameProps;
 
 /** The keys that move the paddle and serve, as the start panel shows them. */
-const KEY_CAPS = [['←', '→'], ['A', 'D'], ['Space']] as const;
+const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE]] as const;
 
 /** Each power's sign and colours in the bar (the field draws the same colours: render/palette.ts). */
 const POWER_UI = {
-  wide: { icon: <ArrowLeftRight aria-hidden />, look: { text: 'text-green-700 dark:text-green-300', ring: 'text-green-500', soft: 'bg-green-50 dark:bg-green-500/15' } },
-  slow: { icon: <Snail aria-hidden />, look: { text: 'text-purple-700 dark:text-purple-200', ring: 'text-purple-500', soft: 'bg-purple-50 dark:bg-purple-500/15' } },
-  net: { icon: <LifeBuoy aria-hidden />, look: { text: 'text-blue-700 dark:text-blue-300', ring: 'text-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
-  comet: { icon: <CometIcon />, look: { text: 'text-red-700 dark:text-red-300', ring: 'text-red-500', soft: 'bg-red-50 dark:bg-red-500/15' } },
+  wide: { icon: <ArrowLeftRight aria-hidden />, look: LOOK.green },
+  slow: POWER.slow,
+  net: POWER.shield,
+  comet: { icon: <CometIcon />, look: LOOK.red },
   kite: { icon: <KiteIcon />, look: { text: 'text-blue-800 dark:text-blue-200', ring: 'text-blue-400', soft: 'bg-blue-50 dark:bg-blue-500/15' } },
-  double: { icon: 'x2', look: { text: 'text-gold-700 dark:text-gold-500', ring: 'text-gold-500', soft: 'bg-warning-soft' } },
+  double: POWER.double,
 } as const;
 
 /** The comet's sign in the bar: a star and its tail, as on the gift that falls. */
@@ -239,7 +242,7 @@ export function BricksGame(props: BricksGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won }}
-          combo={t.combo} lives={{ icon: <Circle aria-hidden className="fill-current" />, label: t.balls }} powers={powers} spare={{ name: t.boost.chance.name }}
+          combo={t.combo} lives={{ icon: <Sign icon={Circle} of="lives" />, label: t.balls }} powers={powers} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
@@ -263,7 +266,7 @@ export function BricksGame(props: BricksGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
           lost={{ heading: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].title, hint: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].hint, tell: `bricks.${outcome.cause === 'wall' ? 'wall' : 'balls'}`, icon: LOST_ICON[outcome.cause === 'wall' ? 'wall' : 'balls'] }}
-          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

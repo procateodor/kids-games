@@ -2,10 +2,12 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { ChevronsDown, Cookie, HandHeart } from 'lucide-react';
 import { Button, TargetIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { Sign } from '../../kit/signs';
+import type { IntroRead } from '../../kit/voice';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { BOOSTS, applyBoosts, configForEndless } from '../engine/endless';
 import { FREE, STEP_MS, configFromLevel, createGame, helped, layDown, offered, tableOf, tick } from '../engine/game';
@@ -24,12 +26,15 @@ export type SnapGameProps = GameProps;
 
 /** The pictures on the keys that choose a cloth: they come after the card. */
 const Swatch = lazy(async (): Promise<{ default: ComponentType<{ id: LookId }> }> => import('../Swatch').then((m) => ({ default: m.Swatch }), () => ({ default: () => null })));
+/** What reads the start card to a child who cannot read yet: only the card has words to say here, so the voice comes after it too. */
+const Reader = lazy(async (): Promise<{ default: ComponentType<IntroRead> }> => import('../../kit/voice').then((m) => ({ default: m.ReadIntro }), () => ({ default: () => null })));
+const ReadIntro = (said: IntroRead) => <Suspense fallback={null}><Reader {...said} /></Suspense>;
 /** The kit's key over the board (`PAD_KEY`, a test holds them equal), written here so that its four arrows are not fetched with it. */
 export const KEY = 'size-[64px] rounded-2xl after:absolute after:-inset-[4px] md:size-[72px] [&_svg]:size-[32px] [&_svg]:stroke-[3]';
 /** How long a level waits for its pictures, from when its card opens. */
 const ART_WAIT_MS = 6000;
 const NOTHING: readonly GameEvent[] = [];
-const KEY_CAPS = [['Space'], ['←', '→'], ['↑', '↓']] as const;
+const KEY_CAPS = [[SPACE], ['←', '→'], ['↑', '↓']] as const;
 
 const isEndless = (s: GameState): boolean => s.cfg.mode === 'endless';
 /** What may still go wrong: slips the table bears; in endless, the spoiled orders that end it (none left when it is over). */
@@ -188,12 +193,12 @@ export function SnapGame(props: SnapGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: host }}
-          combo={t.combo} lives={{ icon: <Cookie aria-hidden />, label: level ? t.slipsLeft : t.ordersLeft }} spare={{ name: t.boost.chance.name }}
+          combo={t.combo} lives={{ icon: <Sign icon={Cookie} of="lives" />, label: level ? t.slipsLeft : t.ordersLeft }} spare={{ name: t.boost.chance.name }}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {open && (
         // the one key: tapped it bends a little, held it bends hard, for a hand that cannot drag, a switch or a screen reader
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(10px,env(safe-area-inset-bottom))] landscape:justify-end landscape:pr-[max(14px,env(safe-area-inset-right))]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(8px,env(safe-area-inset-bottom))] landscape:justify-end landscape:pr-[max(14px,env(safe-area-inset-right))]">
           <Button type="button" variant="neutral" size="icon-lg" data-push="" data-down={pushed || undefined} aria-label={t.push} className={cn(KEY, 'pointer-events-auto relative touch-none')}
             onPointerDown={(e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone already */ } push(true); }}
             onPointerUp={() => push(false)} onPointerCancel={() => push(false)} onLostPointerCapture={() => push(false)}
@@ -204,10 +209,10 @@ export function SnapGame(props: SnapGameProps) {
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud
+        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
           goals={level ? [
-            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Cookie aria-hidden />, text: level.crumbs < FREE ? t.slipsAllowed(level.crumbs) : t.slipsFree },
-            ...(level.pick > 1 ? [{ icon: <HandHeart aria-hidden />, text: t.pickRule }] : []),
+            { icon: <TargetIcon />, text: t.goal(level.things.length, level.unit) }, { icon: <Sign icon={Cookie} of="lives" />, text: level.crumbs < FREE ? t.slipsAllowed(level.crumbs) : t.slipsFree },
+            ...(level.pick > 1 ? [{ icon: <Sign icon={HandHeart} of="help" />, text: t.pickRule }] : []),
           ] : undefined} who={host}
           about={t.difficulty[difficulty].about} best={bestScore} boosts={game.offers}
           extra={level?.unit !== 2 && (
@@ -221,7 +226,7 @@ export function SnapGame(props: SnapGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} best={bestScore} still={game.still} goal={hud.goal}
           lost={{ heading: level ? t.lost : t.lostOrders, hint: slipped, tell: 'snap.crumbs', icon: <Cookie aria-hidden /> }}
-          who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'gold' }}
+          who={host} boss={level?.boss} subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined} extra={{ label: t.stats.row, value: outcome.maxCombo ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
     </GameStage>

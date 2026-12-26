@@ -7,5 +7,11 @@ export const GAME_KIT = ['GameStage', 'Overlays', 'focus', 'palette', 'rng', 'so
 
 export const kitFiles = (names: readonly string[]): RegExp => new RegExp(`[\\\\/]games[\\\\/]kit[\\\\/](${names.join('|')})\\.tsx?$`);
 
+/** The icons of those panels that nothing on the first page shows: a file each, they were three wrappers round three small drawings, and three requests. */
+export const PANEL_ICONS = /[\\/]lucide-react[\\/].*[\\/]icons[\\/](house|rotate-ccw|zap)\.m?js$/;
+
+/** What plays a sound and what puts the sound to sleep: whoever loads the one needs the other. */
+export const PLAYER = /[\\/]platform[\\/]audio[\\/](player|session)\.ts$/;
+
 /** The row of keys that picks a look is handed on by kit/panels.tsx: a game that shows none does not take it along. */
 export const LOOK_PICKER = /[\\/]games[\\/]kit[\\/](LookPicker|looks)\.tsx$/;

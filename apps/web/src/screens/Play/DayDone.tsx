@@ -5,6 +5,7 @@ import type { Locale } from '@poiana/shared';
 import { MedalArt } from '@/medals/MedalArt';
 import type { MedalView } from '@/medals/steps';
 import { MEDAL_WORDS } from '@/medals/words';
+import { useAppSound } from '@/platform/audio/appSound';
 import { gamificationStrings, type LeagueRow, type RivalId } from '@/platform/gamification';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { DayMeadow } from '@/screens/Games/DayMeadow';
@@ -22,7 +23,8 @@ export interface DayNews { xp: number; streak: number; chests: number; medals: r
 export function DayDone({ news, locale, still, onMore, onStop }: { news: DayNews; locale: Locale; still: boolean; onMore(): void; onStop(): void }) {
   const s = GAMES_STRINGS[locale];
   const more = useRef<HTMLButtonElement>(null);
-  useEffect(() => { more.current?.focus({ preventScroll: true }); }, []);
+  const sound = useAppSound();
+  useEffect(() => { more.current?.focus({ preventScroll: true }); sound.dayDone(); }, [sound]);
   const lines = [
     { key: 'xp', icon: <BoltIcon />, text: s.dayDone.xp(news.xp) },
     ...(news.medals.length ? [{ key: 'medals', icon: <MedalArt id={news.medals[0]!.id} made={news.medals[0]!.made} size={36} />, text: MEDAL_WORDS[locale].news(news.medals.length) }] : []),
