@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES, type Difficulty } from '@/games/kit/types';
 import { GAMES } from '@/games/registry';
-import { LILIES } from './match';
-import { fitsTwo } from './paths';
+import { LILIES, liliesFor } from './match';
+import { fitsTwo, playsAtOnce } from './paths';
 import { DUO_STRINGS } from './strings';
-import { GOOD_THING, GRACE_MS, MOST_MS, TURNS, TURN_MS, isTurnOver, playedIn, pointsOf, ruleOf, shortened, spent, type Run, type TurnRule } from './turns';
+import { GOOD_THING, GRACE_MS, MOST_MS, TURNS, TURN_MS, atOnce, isTurnOver, playedIn, pointsOf, ruleOf, shortened, spent, type Run, type TurnRule } from './turns';
 
 /** Each game's folder, by its id. */
 const FOLDER: Readonly<Record<string, string>> = {
@@ -38,6 +38,19 @@ describe('the games two can play', () => {
       expect(thing.row !== undefined).toBe(TURNS[id]!.row !== undefined);
     }
   });
+});
+
+it('the games both can play at the same time are marked so on the pages that lead to them', () => {
+  expect(GAMES.filter((g) => playsAtOnce(g.id)).map((g) => g.id).sort()).toEqual(ids.filter((id) => ruleOf(id)!.both).sort());
+});
+
+it('two on one tablet are told apart, and neither goes without a lily', () => {
+  const { marks } = atOnce(ruleOf('sarpele')!);
+  for (const pace of ['calm', 'classic', 'turbo'] as const) {
+    expect(liliesFor(marks[pace], 0)).toBe(1);
+    expect(liliesFor(marks[pace], 1400) - liliesFor(marks[pace], 150)).toBeGreaterThanOrEqual(2);
+  }
+  expect(atOnce(ruleOf('goana')!)).toBe(ruleOf('goana'));
 });
 
 describe('a turn of movement', () => {

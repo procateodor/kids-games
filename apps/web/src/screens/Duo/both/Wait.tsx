@@ -1,10 +1,8 @@
 import { useId } from 'react';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
-import { useStrayPress } from '@/games/kit/strayPress';
 import { LilyRow, WindSign } from '../art';
-import { PlayerFace, nameIn } from '../Face';
-import { KEY_PAINT } from '../lily';
+import { nameIn } from '../Face';
 import { LILIES, ROUNDS, across, isOver, laid, roundOf, total, type Match, type Side } from '../match';
 import { Pond } from '../Pond';
 import { lengthOf } from '../pondPlan';
@@ -12,6 +10,7 @@ import type { DuoSound } from '../sound';
 import type { Faces } from '../store';
 import type { DuoStrings } from '../strings';
 import { useHops } from '../useHops';
+import { ReadyKey } from './ReadyKey';
 
 /**
  * One half between two rounds: the pond, where both friends hop over the lilies they have just opened, and under it this
@@ -22,14 +21,13 @@ export function Wait({ side, match, faces, s, still, coarse, sound, how, ready, 
   side: Side; match: Match; faces: Faces; s: DuoStrings; still: boolean; coarse: boolean; sound: DuoSound; how(place: Element | null): void; ready: Readonly<Record<Side, boolean>>;
   /** Something is asked over both halves. */
   asleep: boolean;
-  onReady(): void; onCalm(): void; onPicnic?(): void; onClose(): void;
+  onReady(on: boolean): void; onCalm(): void; onPicnic?(): void; onClose(): void;
 }) {
   const id = useId();
   const over = isOver(match);
   const last = match.turns.length ? match.turns.slice(-2).find((turn) => turn.side === side) : undefined;
   // (both halves show one pond: one of them is heard)
   const { stand, helper, windy, ready: calm } = useHops({ match, fresh: 2, chance: false, faces, still, sound: side === 'left' ? sound : HUSH, onReady: side === 'left' ? onCalm : () => {}, onPicnic: onPicnic ?? (() => {}) });
-  const dropStray = useStrayPress(true);
   const mine = ready[side];
   const name = nameIn(faces, side);
   const missing = match.way === 'together' && over && laid(match) < match.bridge;
@@ -49,11 +47,7 @@ export function Wait({ side, match, faces, s, still, coarse, sound, how, ready, 
           <h2 id={id} key={seen} className={cn('w-full text-h1 leading-[1.15] font-black text-balance text-heading [overflow-wrap:anywhere] max-[359px]:text-h2 short:text-h2', !still && 'animate-pop')}>{seen}</h2>
           <span className="my-1.5 grid min-h-[calc(clamp(104px,19svh,148px)+4px)] w-full place-items-center short:my-0.5">
             {!over && calm ? (
-              <button type="button" aria-pressed={mine} aria-label={s.both.begin(name)} data-ready={side} data-pad-main={side === 'left' ? '' : undefined} onClickCapture={dropStray} onClick={onReady} style={KEY_PAINT[side]}
-                className={cn('pressable relative grid size-[clamp(104px,19svh,148px)] place-items-center rounded-full', !still && 'animate-pop')}>
-                <span className="grid size-[76%] place-items-center rounded-full bg-white [&_svg]:size-[88%]"><PlayerFace who={faces[side]} size={96} head still={still} expression={mine ? 'excited' : 'happy'} react={mine ? 1 : 0} /></span>
-                {mine && <span aria-hidden className={cn('absolute -right-1 -bottom-1 grid size-[44px] place-items-center rounded-full bg-green-600 text-white shadow-[0_2px_0_var(--card-edge)]', !still && 'animate-pop')}><Check className="size-[26px] stroke-[4]" /></span>}
-              </button>
+              <ReadyKey side={side} who={faces[side]} name={s.both.begin(name)} on={mine} both={mine && ready[across(side)]} still={still} onReady={onReady} />
             ) : windy ? <WindSign className="w-[120px]" /> : last && !over ? <LilyRow n={last.lilies} of={LILIES} side={side} still={still} /> : null}
           </span>
           <p className={cn('text-h3 leading-tight font-black text-heading', (!calm || over || mine) && 'invisible')}>{s.both.press}</p>

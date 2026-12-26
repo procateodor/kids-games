@@ -24,7 +24,7 @@ import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { TIMED_POWERS, type Dir, type GameConfig, type GameState, type SnakeEvent, type SnakeOutcome } from '../engine/types';
 import { readPalette } from '../render/palette';
-import { SnakeRenderer, fieldTurns } from '../render/renderer';
+import { SnakeRenderer, fieldCell, fieldTurns } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { DPad } from './DPad';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
@@ -143,6 +143,8 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   // on a screen held upright the field is turned on its side, so its cells are as large as the screen allows (D-153)
   const turns = (drawn: GameConfig) => {
     const { box, was } = boardRoom();
+    // (half a screen is small: there every pixel of a cell counts)
+    if (half) return fieldCell(drawn.h, drawn.w, ...box) > fieldCell(drawn.w, drawn.h, ...box);
     return fieldTurns(drawn.w, drawn.h, box, was);
   };
 

@@ -8,13 +8,15 @@ import type { Ghost } from '@/games/kit/duel';
 /** How strong the shape is, and the line round it, which tells it apart where colours do not (a colour-blind eye, a busy ground). */
 export const FACE = { light: 0.26, dark: 0.34 } as const;
 export const EDGE = 0.5;
+/** An orange figure on a sunlit path is nearly the path's own colour: it needs more of both to be found at a glance. */
+export const WARM = { face: 0.38, edge: 0.65 } as const;
 /** Of a figure that nothing can hit for a moment. */
 const PALE = 0.45;
 const LINE = 1.75;
 /** It comes and goes this softly. */
 const FADE_MS = 350;
 
-export interface Ink { face: string; edge: string; dark: boolean }
+export interface Ink { face: string; edge: string; dark: boolean; /** The orange one's. */ warm?: boolean }
 
 /** So many pictures of figures are kept: a stride and a jump of each of the two. */
 const KEPT = 48;
@@ -93,7 +95,7 @@ export class Shade implements Ghost {
     ctx.restore();
   }
 
-  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void): void {
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void, size = 1): void {
     const dpr = Math.min(2, ctx.getTransform().a || 1);
     const half = Math.ceil((r + LINE * 2) * dpr);
     const key = `${this.ink.face} ${half} ${look}`;
@@ -106,7 +108,8 @@ export class Shade implements Ghost {
     if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value!);
     ctx.save();
     ctx.globalAlpha = this.strength;
-    ctx.drawImage(picture, x - half / dpr, y - half / dpr, (half * 2) / dpr, (half * 2) / dpr);
+    const reach = (half / dpr) * size;
+    ctx.drawImage(picture, x - reach, y - reach, reach * 2, reach * 2);
     ctx.restore();
   }
 
@@ -126,9 +129,10 @@ export class Shade implements Ghost {
     b.globalCompositeOperation = 'destination-out';
     b.drawImage(a.canvas, 0, 0);
     tint(a, this.ink.face);
-    both.globalAlpha = this.face;
+    const strong = this.ink.warm && !this.ink.dark ? WARM : { face: this.face, edge: EDGE };
+    both.globalAlpha = strong.face;
     both.drawImage(a.canvas, 0, 0);
-    both.globalAlpha = EDGE;
+    both.globalAlpha = strong.edge;
     both.drawImage(b.canvas, 0, 0);
     return both.canvas;
   }

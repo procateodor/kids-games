@@ -200,3 +200,36 @@ describe('what the picture notes and the rules do not', () => {
     expect(s.score).toBe(0);
   });
 });
+
+describe('the other child’s runner', () => {
+  const cfg = configFromLevel(LEVELS[0]!, 7);
+  /** Where and how large it is laid down, `gap` metres ahead, both in `lane`; or its mark. */
+  const seen = (gap: number, lane = 1, theirs = lane) => {
+    const { canvas } = fakeCanvas();
+    const r = new RunnerRenderer(canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(500, 640, 1);
+    const out: { x?: number; y?: number; size?: number; mark?: boolean } = {};
+    const s = createGame(cfg);
+    s.x = lane;
+    const now = [theirs, 0, s.dist + gap, 0, 0];
+    const g = { now, was: now, share: 1, at: (i: number) => now[i]!, shape() {}, band() {}, mark() { out.mark = true; }, figure: (_: unknown, x: number, y: number, _r: number, _l: string, _p: unknown, size = 1) => { Object.assign(out, { x, y, size }); } };
+    r.draw(s, 1, 16, { x: lane, y: 0, a: s.dist }, 0, g as never);
+    const [cell, , , pathL] = layout(r) as [number, number, number, number];
+    return { ...out, lanes: (out.x! - pathL) / cell - 0.5 };
+  };
+  it('runs a little beside in the same lane, on its own line in another or farther off', () => {
+    expect(seen(0).lanes).toBeCloseTo(1.2);
+    expect(seen(0, 2).lanes).toBeCloseTo(1.8);
+    expect(seen(0, 1, 2).lanes).toBeCloseTo(2);
+    expect(seen(3).lanes).toBeCloseTo(1);
+  });
+  it('stays in the picture, smaller, however far it has fallen behind; ahead of the picture it is a mark', () => {
+    const [near, far] = [seen(-1), seen(-14)];
+    expect(near.size).toBe(1);
+    expect(far.size).toBeCloseTo(0.58);
+    expect(far.y).toBeLessThan(640);
+    expect(far.mark).toBeUndefined();
+    expect(seen(60).mark).toBe(true);
+  });
+});

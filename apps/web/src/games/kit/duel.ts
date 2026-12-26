@@ -15,6 +15,8 @@ export interface Duel {
   how: Element | null;
   /** In the bar: whose turn it is, and what it has opened. */
   bar: ReactNode;
+  /** Takes the game's pause, for the browser's own Back (screens/Duo/useBack.ts). */
+  hold?(pause: () => void): void;
   /** Two play at the same time, and this game is one half of the screen (screens/Duo/both). */
   half?: Half;
 }
@@ -68,8 +70,9 @@ export interface Ghost {
   /**
    * A figure drawn about 0, 0 in its own colours, `r` the most it reaches from there: laid down at x, y as one soft shape.
    * `look` names what it looks like now, in a few steps of each movement: it is painted once for each name, and kept.
+   * `size` (to 1): drawn that much smaller, from the same picture.
    */
-  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void): void;
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void, size?: number): void;
   /** They are out of this picture: a small quiet mark at its edge, pointing to them (`angle` 0 right, a quarter turn down). */
   mark(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number): void;
 }

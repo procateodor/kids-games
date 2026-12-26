@@ -433,7 +433,7 @@ export class RunnerRenderer {
     if (this.cam < 40) drawClocks(ctx, pal, this.see(), this.clocks, now, this.reducedMotion);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
     this.drawMark(now);
-    if (other) this.drawOther(other);
+    if (other) this.drawOther(other, across);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
     // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
     // blinks he can be seen through, so then nothing of it is drawn where his body is
@@ -680,17 +680,22 @@ export class RunnerRenderer {
    * The other child's friend where it truly is on the path, a soft shape on the ground's side of everything that is gathered
    * or in the way; out of the picture, a small mark at its edge that keeps to their lane and hops as they jump.
    */
-  private drawOther(g: Ghost) {
+  private drawOther(g: Ghost, mine: number) {
     const { ctx, cell } = this;
     const u = cell * 0.34;
-    const x = this.laneX(g.at(0));
+    const gap = g.at(2) - this.cam;
+    // side by side in one lane the one covers the other: there it runs a little beside, towards the middle of the path
+    const lane = g.at(0);
+    const beside = 0.2 * clamp01(2 - Math.abs(gap)) * clamp01(1.4 - Math.abs(lane - mine) * 2) * clamp((1.5 - mine) * 6, -1, 1);
+    const x = this.laneX(lane + beside);
     const height = g.at(1);
-    const y = this.sy(g.at(2));
-    const lift = height * this.lift;
-    const [top, foot] = [16, this.y1 - 18];
-    if (y - u * 2 < top || y - u > foot) {
-      const ahead = y < this.runY;
-      g.mark(ctx, x, (ahead ? top : foot) - lift * 0.3, ahead ? -Math.PI / 2 : Math.PI / 2);
+    // the one who has fallen behind stays in the picture: past some three metres smaller and smaller, and at its lower edge
+    const size = 1 - 0.42 * clamp01((-gap - 3) / 2);
+    const y = Math.min(this.sy(g.at(2)), this.y1 - 8);
+    const lift = height * this.lift * size;
+    const top = 16;
+    if (y - u * 2 < top) {
+      g.mark(ctx, x, top - lift * 0.3, -Math.PI / 2);
       return;
     }
     const d = g.at(3);
@@ -704,7 +709,7 @@ export class RunnerRenderer {
     pose.duck = Math.round(d * d * (3 - 2 * d) * 5) / 5;
     const k = 1 + 0.24 * high;
     const [sx, sy] = [k * (1 + 0.2 * pose.duck), k * (1 - 0.4 * pose.duck)];
-    g.figure(ctx, x, y - lift - FEET[who] * u * sy, u * 2.6 * k, `${who} ${step} ${high} ${pose.duck}`, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); });
+    g.figure(ctx, x, y - lift - FEET[who] * u * sy * size, u * 2.6 * k, `${who} ${step} ${high} ${pose.duck}`, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); }, size);
   }
 
   private drawRunner(s: GameState, across: number, height: number, duck: number, now: number) {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FACE, Shade } from './ghost';
+import { EDGE, FACE, Shade, WARM } from './ghost';
 
 const ink = { face: '#00f', edge: '#008', dark: false };
 /** How strong it is drawn, `ms` after it was asked for (frames 50 ms apart). */
@@ -26,6 +26,18 @@ describe('the other child’s figure', () => {
   it('is stronger on a dark ground, and never as strong as what matters', () => {
     expect(FACE.dark).toBeGreaterThan(FACE.light);
     expect(FACE.dark).toBeLessThanOrEqual(0.36);
+  });
+  it('the orange one is stronger on a sunlit ground, where it is nearly the ground’s own colour, and only there', () => {
+    const real = document.createElement.bind(document);
+    let seen: number[] = [];
+    const pad = new Proxy({} as Record<string | symbol, unknown>, { get: (_, k) => (k === 'canvas' ? {} : () => {}), set: (_, k, v) => { if (k === 'globalAlpha') seen.push(v as number); return true; } });
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) => (tag === 'canvas' ? ({ getContext: () => pad } as unknown as HTMLCanvasElement) : real(tag)));
+    const strengths = (more: object, look: string) => { seen = []; new Shade({ ...ink, ...more }, () => true).figure({ getTransform: () => ({ a: 1 }), save() {}, restore() {}, drawImage() {} } as unknown as CanvasRenderingContext2D, 0, 0, 30, look, () => {}); return seen; };
+    expect(strengths({ warm: true }, 'a')).toEqual([WARM.face, WARM.edge]);
+    expect(strengths({}, 'b')).toEqual([FACE.light, EDGE]);
+    expect(strengths({ warm: true, dark: true }, 'c')).toEqual([FACE.dark, EDGE]);
+    vi.restoreAllMocks();
+    expect(WARM.face).toBeLessThan(0.45);
   });
   it('with motion off is there at once', () => {
     const shade = new Shade(ink, () => true);

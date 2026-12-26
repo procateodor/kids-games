@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Pause } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
@@ -16,7 +16,7 @@ import type { DuoSound } from '../sound';
 import type { Faces } from '../store';
 import type { DuoStrings } from '../strings';
 import { TurnBar } from '../TurnBar';
-import { HELP, type TurnRule } from '../turns';
+import { HELP, atOnce, type TurnRule } from '../turns';
 import { Ask } from './Ask';
 import { dropPictures } from './ghost';
 import { fitMedia } from './media';
@@ -24,6 +24,7 @@ import { LINE, boxOf, type Seat } from './seats';
 import { createTable, type Table } from './table';
 import { turnBack } from './turned';
 import { Wait } from './Wait';
+import { NO_PINCH, isPlain, unzoom } from './zoom';
 
 /** „Gata!” over both games, with the lilies of each. */
 const DONE_MS = 1300;
@@ -31,6 +32,9 @@ const DONE_MS = 1300;
 const COVER_MS = 240;
 /** Both are ready: a breath, and the 3-2-1. */
 const SET_OFF_MS = 350;
+/** A game not ready to begin, or a page still enlarged, is looked at again so often, and no more than so many times. */
+const LOOK_AGAIN_MS = 100;
+const LOOKS = 20;
 
 /** Beside each other, each is heard a little from their own side. */
 const PAN = 0.35;
@@ -53,6 +57,8 @@ export interface BothProps {
   ended: boolean;
   /** A round has been played by both. */
   onRound(turns: readonly Played[]): void;
+  /** Something is asked over the two halves; and how the browser's Back asks it (true: it was already being asked). */
+  onAsk(asks: boolean): void; backRef: RefObject<() => boolean>;
   onPicnic(): void; onAgain(): void; onChange(): void; onOther(): void; onLeave(): void;
 }
 
@@ -83,12 +89,20 @@ export function Both(props: BothProps) {
     return () => watch.disconnect();
   }, [seat, ended]);
   useLayoutEffect(() => () => { fitMedia(null); dropPictures(); }, []);
-  return <div ref={root} data-duo-both={seat} className="absolute inset-0 overflow-hidden bg-background">{part && <Halves {...props} part={part} />}</div>;
+  // (both of them: the page may have been enlarged on the way here, and a browser may enlarge it for reasons of its own)
+  useEffect(() => {
+    let stop = unzoom();
+    const read = () => { if (!isPlain()) { stop(); stop = unzoom(); } };
+    window.visualViewport?.addEventListener('resize', read);
+    return () => { window.visualViewport?.removeEventListener('resize', read); stop(); };
+  }, []);
+  return <div ref={root} data-duo-both={seat} className={cn('absolute inset-0 overflow-hidden bg-background', NO_PINCH)}>{part && <Halves {...props} part={part} />}</div>;
 }
 
 type Stage = 'wait' | 'play' | 'done';
 
-function Halves({ module, game, rule, match, next, players, faces, course, seats, seat, ghosts, onSeat, onGhosts, s, locale, still, coarse, sound, padWords, autopilot, ended, part, onRound, onPicnic, onAgain, onChange, onOther, onLeave }: BothProps & { part: { w: number; h: number; seat: Seat } }) {
+function Halves({ module, game, rule: whole, match, next, players, faces, course, seats, seat, ghosts, onSeat, onGhosts, s, locale, still, coarse, sound, padWords, autopilot, ended, part, onRound, onAsk, backRef, onPicnic, onAgain, onChange, onOther, onLeave }: BothProps & { part: { w: number; h: number; seat: Seat } }) {
+  const rule = useMemo(() => atOnce(whole), [whole]);
   const [stage, setStage] = useState<Stage>('wait');
   const [asks, setAsks] = useState<'pause' | 'leave' | null>(null);
   const [ready, setReady] = useState<Readonly<Record<Side, boolean>>>(NOBODY);
@@ -118,6 +132,8 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
   const table = made?.board === board ? made.table : null;
   useLayoutEffect(() => {
     if (board >= ROUNDS) return;
+    // (the last round's games have nothing more to begin)
+    start.current = {};
     // (the marks of the one who comes second in the match's own count are those of a match a turn further on)
     const own = (side: Side) => rule.marks[players[side].pace].map((mark) => mark * (rule.both === 'one' && players[side].help ? HELPED : 1));
     const marks = (side: Side) => marksFor(side === match.first ? match : withTurn(match, NOTHING), own(side));
@@ -127,7 +143,7 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
     for (const side of SIDES) live[side].reset();
     const table = createTable({
       rule, live, friend: faces, pace: { left: players.left.pace, right: players.right.pace }, marks: { left: marks('left'), right: marks('right') },
-      ink: { left: ink('blue'), right: ink('orange') },
+      ink: { left: ink('blue'), right: { ...ink('orange'), warm: true } },
       still: () => seen.current.still, ghosts: () => seen.current.ghosts,
       // (across from each other one's left is the other's right, and both halves lie in the middle)
       desk, pan: seat === 'side' ? PAN : 0,
@@ -164,23 +180,31 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
   /* ---------- both are ready ---------- */
 
   /** The pond has settled: the two may say that they are ready. */
-  const [calm, setCalm] = useState(false);
-  useEffect(() => { setCalm(false); }, [round]);
-  const nod = (side: Side) => {
-    if (!calm || stage !== 'wait' || asks) return;
+  const [calm, setCalm] = useState(-1);
+  /** `on`: what the key was pressed for; a key of the keyboard or a controller turns it about. */
+  const nod = (side: Side, on = !ready[side]) => {
+    if (calm !== round || stage !== 'wait' || asks) return;
     sound.unlock();
-    if (!ready[side]) sound.call(side); else sound.chosen();
-    setReady({ ...ready, [side]: !ready[side] });
+    if (on) sound.call(side); else sound.chosen();
+    // (both may press between two drawings of the page: neither's answer is written over the other's)
+    setReady((now) => ({ ...now, [side]: on }));
   };
   const both = ready.left && ready.right;
   useEffect(() => {
     if (!both || stage !== 'wait' || asks || !table) return;
-    const id = window.setTimeout(() => {
+    let looks = 0;
+    let id = 0;
+    const off = () => {
+      // (one half would stand still for the whole round, or both be played on an enlarged page)
+      const { left, right } = start.current;
+      if (!left || !right || (!isPlain() && looks < LOOKS)) { looks++; unzoom(); id = window.setTimeout(off, LOOK_AGAIN_MS); return; }
       setStage('play');
       table.begin();
-      for (const side of SIDES) start.current[side]?.();
+      left();
+      right();
       frame.current?.focus({ preventScroll: true });
-    }, SET_OFF_MS);
+    };
+    id = window.setTimeout(off, SET_OFF_MS);
     return () => window.clearTimeout(id);
   }, [both, stage, asks, table]);
 
@@ -190,6 +214,8 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
   /** A game's own way out: the two are asked, and both games wait meanwhile. */
   const leave = () => { hold(); setAsks('leave'); };
   const go = () => { if (stage === 'play') table?.go(); setAsks(null); };
+  useEffect(() => { onAsk(!!asks); }, [asks, onAsk]);
+  useEffect(() => { backRef.current = () => { if (asks) return true; if (stage === 'play') { hold(); setAsks('pause'); } else setAsks('leave'); return false; }; });
   // turning the tablet moves both boards under the hands: the games wait until the two sit down again
   const shape = part.w >= part.h;
   const was = useRef(shape);
@@ -273,8 +299,8 @@ function Halves({ module, game, rule, match, next, players, faces, course, seats
                 {stage === 'play' && out[side] && <Done lilies={live[side].lilies} side={side} s={s} still={still} />}
                 {stage === 'done' && played && <Done lilies={Math.min(LILIES, played[side].lilies)} side={side} s={s} still={still} />}
                 {stage === 'wait' && (
-                  <Wait key={round} side={side} match={match} faces={faces} s={s} still={still} coarse={coarse} sound={sound} how={howOf[side]} ready={ready} onReady={() => nod(side)}
-                    onCalm={() => setCalm(true)} onPicnic={side === 'left' ? onPicnic : undefined} onClose={() => setAsks('leave')} asleep={!!asks} />
+                  <Wait key={round} side={side} match={match} faces={faces} s={s} still={still} coarse={coarse} sound={sound} how={howOf[side]} ready={ready} onReady={(on) => nod(side, on)}
+                    onCalm={() => setCalm(round)} onPicnic={side === 'left' ? onPicnic : undefined} onClose={() => setAsks('leave')} asleep={!!asks} />
                 )}
                 {turned && ask(side === 'right')}
               </>

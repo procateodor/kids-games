@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { turnWatch, useHalf } from './duel';
+import { turnWatch, useDuel, useHalf } from './duel';
 import { endlessRun } from './help';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
@@ -487,8 +487,8 @@ export function useCountdown({ active, count, setCount, sound, go, onGo, onDone 
 export function usePauseOnLeave(pause: () => void, turn = true) {
   const latest = useRef({ pause, turn });
   latest.current = { pause, turn };
-  const half = useHalf();
-  useEffect(() => { half?.hold(() => latest.current.pause()); }, [half]);
+  const duel = useDuel();
+  useEffect(() => { (duel?.half ?? duel)?.hold?.(() => latest.current.pause()); }, [duel]);
   useEffect(() => {
     const away = () => latest.current.pause();
     const vis = () => { if (document.visibilityState === 'hidden') away(); };

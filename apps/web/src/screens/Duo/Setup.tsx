@@ -8,6 +8,7 @@ import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { BoltSign, BridgeSign, HareSign, LanesSign, SnailSign, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE } from './lily';
 import { Pick } from './both/Pick';
+import { NO_PINCH } from './both/zoom';
 import type { Seat, When } from './both/seats';
 import { GhostSign, SeatSign, TurnsSign } from './both/signs';
 import { Choice } from './Choice';
@@ -32,12 +33,12 @@ const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
  * Who plays and how, all on one card for each of the two, each on their own side; then the two ways to play as two
  * pictures. Either starts the match at once, and neither is chosen for them.
  */
-export function Setup({ game, kids, paces, faces, players, s, shell, still, places, when, ghosts, onWhen, onGhosts, onFace, onPlayer, onStart, onClose }: {
+export function Setup({ game, kids, paces, faces, players, s, shell, still, places, when, ghosts, easier, onWhen, onGhosts, onFace, onPlayer, onStart, onClose }: {
   game: string; /** The children of the device, who come first in the rows. */ kids: Kids; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
   /** The ways both can play at once on this screen, the one that suits it first; none where they can only take turns. */
-  places: readonly Seat[]; when: When; ghosts: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
+  places: readonly Seat[]; when: When; ghosts: boolean; /** Both on one course, and one of them with help. */ easier: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
   onFace(side: Side, who: Who): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
   const tight = useMedia(TIGHT);
@@ -51,7 +52,7 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
   const page = useRef<HTMLElement>(null);
   return (
     // (the kit's key that nods for an answer keeps still here: it is the two ways to play that are to be looked at)
-    <main ref={page} className="duo-pond [&_[data-sound-ask]_svg]:animate-none! grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <main ref={page} className={cn(when !== 'turns' && NO_PINCH, 'duo-pond [&_[data-sound-ask]_svg]:animate-none! grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-(--water) pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]')}>
       <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-3 pt-3 pb-1 short:pt-2 short:pb-0">
         <Button variant="quiet" size="icon" aria-label={s.close} data-pad-back="" onClick={onClose} className="size-[48px] shrink-0 [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
         <div className={alone ? 'sr-only' : cn('min-w-0 flex-1 text-center', !beside && 'pr-[60px]')}>
@@ -79,6 +80,7 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
                 ))}
               </div>
               {when !== 'turns' && <Pick on={ghosts} role="switch" name={s.both.ghosts} data-ghosts="" onClick={() => onGhosts(!ghosts)} className="px-3"><GhostSign className="h-[26px]" /></Pick>}
+              {easier && <p className="basis-full text-center text-small leading-tight font-bold text-muted-foreground">{s.both.easier}</p>}
             </div>
           )}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} low={places.length > 0 && low} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />

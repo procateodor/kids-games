@@ -37,6 +37,12 @@ export interface TurnRule {
    * the snake's field); `own`: each at their own, on boards that are the same at every pace.
    */
   both?: 'one' | 'own';
+  /**
+   * The marks where both play at once, when they are others: half a screen's board and a run that never ends give other
+   * points. Set by what two simulated children made at one tablet (150 to 1400): a small one's round opens one lily,
+   * a good one four, and nobody none.
+   */
+  atOnce?: Readonly<Record<Difficulty, Marks>>;
   /** Each child gets a course of their own: the second would have seen the cards, or the answer. */
   own?: true;
   /** Where the second, the third, the fourth and the fifth lily open, at each pace. */
@@ -49,7 +55,10 @@ export interface TurnRule {
  * even steps up to a good turn. A small child on Calm and an older one on Classic then open 3.6 lilies a turn each.
  */
 export const TURNS: Readonly<Record<string, TurnRule>> = {
-  sarpele: { both: 'one', row: 'maxLength', marks: { calm: [1150, 1600, 2000, 2400], classic: [580, 1000, 1350, 1700], turbo: [780, 1300, 1900, 2400] } },
+  sarpele: {
+    both: 'one', row: 'maxLength', marks: { calm: [1150, 1600, 2000, 2400], classic: [580, 1000, 1350, 1700], turbo: [780, 1300, 1900, 2400] },
+    atOnce: { calm: [250, 600, 1100, 1700], classic: [250, 550, 950, 1450], turbo: [250, 550, 950, 1500] },
+  },
   autostrada: { marks: { calm: [520, 710, 910, 1180], classic: [890, 1200, 1560, 1930], turbo: [1760, 2310, 2850, 3480] } },
   racheta: { marks: { calm: [300, 440, 580, 710], classic: [570, 760, 950, 1160], turbo: [630, 850, 1060, 1280] } },
   dealuri: { marks: { calm: [1850, 2240, 2630, 3000], classic: [1580, 2060, 2490, 2900], turbo: [1250, 1590, 1910, 2320] } },
@@ -72,6 +81,8 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
 };
 
 export const ruleOf = (game: string): TurnRule | undefined => TURNS[game];
+/** The rule as both at once play by it. */
+export const atOnce = (rule: TurnRule): TurnRule => (rule.atOnce ? { ...rule, marks: rule.atOnce } : rule);
 /** The same turn cut short, for seeing a whole match quickly in a build with the developer's tools: `n` seconds, or `n` acts. */
 export const shortened = (rule: TurnRule, n: number): TurnRule => ({ ...rule, ms: n * 1000, ...(rule.acts ? { acts: { ...rule.acts, of: Math.min(rule.acts.of, n) } } : {}) });
 
