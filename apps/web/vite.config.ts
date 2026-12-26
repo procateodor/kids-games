@@ -95,11 +95,10 @@ export default defineConfig({
         description: 'Jocuri educative pentru copii de 3–10 ani, de la grădiniță la clasa a III-a. Acasă sau pe tabla interactivă, fără reclame.',
         lang: 'ro',
         dir: 'ltr',
-        start_url: BASE,
+        start_url: `${BASE}jocuri/`,             // the icon opens the games: a child pressed „Intră în poiană” again every day (D-262)
         scope: BASE,
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
-        orientation: 'landscape',
         theme_color: '#58CC02',                     // the brand green of the leaf logo (D-127)
         background_color: '#FFF9EE',
         categories: ['education', 'kids'],
