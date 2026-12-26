@@ -145,7 +145,7 @@ function sheet() {
   const tg = document.createElement('div');
   tg.style.cssText = `display:grid;grid-template-columns:200px repeat(${TOKENS.length}, ${BOX}px);gap:10px;align-items:center`;
   const tl = (a: string, b: string) => { const d = document.createElement('div'); d.append(text('div', a, 'font-size:15px;font-weight:800'), text('div', b, `font-size:12px;color:${muted};font-family:system-ui, sans-serif`)); tg.append(d); };
-  tl('', ''); for (const t of TOKENS) tg.append(text('div', t.sign, 'font-size:13px;font-weight:800;text-align:center;font-family:system-ui, sans-serif'));
+  tl('', ''); for (const t of TOKENS) tg.append(text('div', String(t.sign), 'font-size:13px;font-weight:800;text-align:center;font-family:system-ui, sans-serif'));
   for (const r of [14, 22]) {
     tl(`Old · r ${r}`, 'shared token');
     for (const t of TOKENS) tg.append(t.sign === 'ghost' || t.sign === 'shrink' ? text('div', '', '') : cellCanvas(h.road, (c) => old.powerToken(c, r, t.sign as 'shield', t.color, h.mark, font)));

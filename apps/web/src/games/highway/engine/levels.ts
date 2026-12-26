@@ -2,7 +2,7 @@ import type { Goal, LevelDef, PowerKind, Text, Traffic } from './types';
 
 /**
  * The adventure: 3 units of 8 roads. Unit 1 is a country road with three lanes (changing lane, carrots, trucks, the
- * shield), unit 2 a town with four (indicators, the magnet, double points), unit 3 the motorway with five (speed,
+ * shield), unit 2 a town with four (indicators, the magnet, the siren, double points), unit 3 the motorway with five (speed,
  * slow-motion, walls of trucks). The last road of each unit is its boss: longer, with everything the unit taught.
  * A road's waves come from its seed (its id), so it is the same road every time; `levels.test.ts` drives every one.
  */
@@ -75,8 +75,8 @@ export const LEVELS: readonly LevelDef[] = [
       goal: { kind: 'pass', count: 16 }, speed: [6, 7], traffic: { gap: 9.5, block: [1, 2], movers: 0.45 }, carrots: 0.7, par: [530, 17] },
     { title: { ro: 'Magnetul', en: 'The Magnet' }, tip: { ro: 'Magnetul trage morcovii spre tine.', en: 'The magnet pulls the carrots to you.' },
       goal: { kind: 'carrots', count: 25 }, speed: [6.5, 7.5], traffic: { gap: 9, block: [1, 2], trucks: 0.2 }, carrots: 0.85, powers: ['magnet'], every: 45, par: [810, 42] },
-    { title: { ro: 'Coloana', en: 'The Convoy' },
-      goal: { kind: 'distance', cells: 260 }, speed: [6.5, 7.5], traffic: { gap: 9.5, block: [2, 3], trucks: 0.4 }, carrots: 0.7, par: [520, 14] },
+    { title: { ro: 'Coloana', en: 'The Convoy' }, tip: { ro: 'Cu girofarul pornit, mașinile din fața ta îți fac loc.', en: 'With the siren on, the cars ahead make way for you.' },
+      goal: { kind: 'distance', cells: 260 }, speed: [6.5, 7.5], traffic: { gap: 9.5, block: [2, 3], trucks: 0.4 }, carrots: 0.7, powers: ['siren'], every: 90, par: [450, 12] },
     { title: { ro: 'Ora de vârf', en: 'Rush Hour' },
       goal: { kind: 'score', score: 2400 }, speed: [7, 8, 0.05], traffic: { gap: 9, block: [2, 3], trucks: 0.25, movers: 0.2 }, carrots: 0.8, golden: 0.08, par: [2400, 38] },
     { title: { ro: 'Punctaj dublu', en: 'Double Points' }, tip: { ro: 'Cu ×2 fiecare morcov valorează dublu.', en: 'With ×2 every carrot counts twice.' },
@@ -92,7 +92,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Încetinitorul', en: 'Slow Motion' }, tip: { ro: 'Ceasul încetinește totul pentru câteva secunde.', en: 'The clock slows everything down for a few seconds.' },
       goal: { kind: 'carrots', count: 30 }, speed: [9, 10], traffic: { gap: 8.5, block: [2, 3], trucks: 0.25, movers: 0.15 }, carrots: 0.85, powers: ['slow'], every: 50, par: [1060, 46] },
     { title: { ro: 'Zid de camioane', en: 'Wall of Trucks' },
-      goal: { kind: 'distance', cells: 320 }, speed: [8.5, 9.5], traffic: { gap: 9.5, block: [3, 4], trucks: 0.7 }, carrots: 0.75, par: [1020, 22] },
+      goal: { kind: 'distance', cells: 320 }, speed: [8.5, 9.5], traffic: { gap: 9.5, block: [3, 4], trucks: 0.7 }, carrots: 0.75, powers: ['siren'], every: 140, par: [760, 19] },
     { title: { ro: 'Slalom', en: 'Slalom' },
       goal: { kind: 'pass', count: 40 }, speed: [9, 10.5, 0.05], traffic: { gap: 8.5, block: [2, 3], movers: 0.35 }, carrots: 0.7, par: [1010, 24] },
     { title: { ro: 'Vânătoarea de aur', en: 'Gold Hunt' }, tip: { ro: 'Un morcov auriu valorează cât cinci.', en: 'A golden carrot is worth five.' },
