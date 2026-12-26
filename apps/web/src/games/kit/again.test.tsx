@@ -57,6 +57,11 @@ describe('a loss told again (kit/again.ts)', () => {
     expect(says(RO, 'moles.carrots')).not.toMatch(/nu mai sunt/i);
     expect(says(EN, 'moles.carrots')).not.toMatch(/no carrots/i);
     expect(says(RO, 'sort.moves')).not.toMatch(/ce stă sub/);
+    // (Nori may have sunk without a tap, and may have met a thundercloud where there is no opening; hail falls without a dotted path)
+    expect(says(RO, 'cloud.obstacle')).not.toMatch(/\brar\b|deschidere/i);
+    expect(says(EN, 'cloud.obstacle')).not.toMatch(/slowly|opening/i);
+    expect(says(RO, 'guardians.home')).not.toMatch(/puncte/i);
+    expect(says(EN, 'guardians.home')).not.toMatch(/dotted/i);
   });
 
   it('has two more tellings for every cause a game names, in both languages, none like another', () => {
