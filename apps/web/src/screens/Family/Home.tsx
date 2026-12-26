@@ -11,6 +11,7 @@ import { Sheet } from './Frame';
 import { Ask } from './Ask';
 import { Face, FacePicker, hasCharacter, nameOf } from './Faces';
 import { LINK, WRAPS, Note, useWords } from './form';
+import { Played } from './Played';
 import { CINE_PATH, FRESH_PATH, NAMES } from './words';
 
 const ROW = cn(WRAPS, 'justify-start text-left');
@@ -102,6 +103,7 @@ function Kids() {
   const free = FACES.filter((f) => !kids.some((k) => k.face === f));
   const icon = 'grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-card hover:text-foreground [&_svg]:size-5';
   return (
+    <>
     <section aria-labelledby="kids-title" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="kids-title" className="text-h3 font-extrabold text-heading">{t.home.kids}</h2>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
@@ -142,6 +144,8 @@ function Kids() {
         <p className="text-center text-small text-balance text-muted-foreground">{t.home.removeOr}</p>
       </Ask>
     </section>
+    <Played kids={kids} />
+    </>
   );
 }
 const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-[1_1_min(12rem,100%)]">{children}</div>;

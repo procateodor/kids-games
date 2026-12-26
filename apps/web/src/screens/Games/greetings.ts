@@ -21,8 +21,8 @@ export const greeting = (who: CharacterId, now: number, locale: Locale): string 
 
 export interface Guest { who: CharacterId; pose: Pose; side: 'left' | 'right'; /** The sun and the cloud stay up in the sky. */ up: boolean }
 /** The things that stand low at the meadow's two edges (Meadow.tsx, PLACE), where a guest would stand. */
-const AT_LEFT: readonly ThingId[] = ['hive', 'mushroom', 'birdhouse', 'apples'];
-const AT_RIGHT: readonly ThingId[] = ['pond', 'bridge', 'swing', 'treehouse'];
+const AT_LEFT: readonly ThingId[] = ['hive', 'mushroom', 'birdhouse', 'apples', 'squirrel', 'hedgehog', 'puppy', 'fox', 'lamb', 'snail', 'rooster'];
+const AT_RIGHT: readonly ThingId[] = ['pond', 'bridge', 'swing', 'treehouse', 'ducklings', 'owl', 'turtle', 'fish', 'pony'];
 const DOING: readonly Pose[] = ['wave', 'cheer', 'think', 'point', 'idle'];
 
 /** Who else is in the meadow today, beside the friend who speaks: another one each day, somewhere else, asleep once it is night; never over `next`, what comes to the meadow next, with its number. */

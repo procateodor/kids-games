@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
@@ -16,6 +16,7 @@ import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { GameOutcome } from '@/games/kit/types';
+import { GameIcon } from '@/games/icons';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   DEFAULT_PRACTICE_MIN_SCORE, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
@@ -26,8 +27,10 @@ import { useLibraryPage } from '@/design/useLibraryPage';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { AnimalFace } from '@/screens/Games/AnimalFace';
-import { notePassed } from '@/screens/Games/passed';
+import { notePassed, noteWon } from '@/screens/Games/passed';
 import { ownPace } from '@/screens/Games/progress';
+import { heartless, isStuck } from '@/screens/Games/today';
+import { useHub } from '@/platform/hub/hubStore';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { judge, stickerById } from '@/album/stickers';
 import { ALBUM_WORDS } from '@/album/words';
@@ -38,7 +41,7 @@ import { timeLeft } from '@/platform/i18n/duration';
 import { DayDone, type DayNews } from './DayDone';
 import { HowKey } from './HowKey';
 import { cameFromPage, noteLeft } from './left';
-import { NEXT_LEVEL } from './next';
+import { NEXT_LEVEL, playNextPath } from './next';
 import { usePadWords } from './usePadWords';
 
 /*
@@ -96,6 +99,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const [passed, setPassed] = useState<LeagueRow | null>(null);
   // the stickers the last run won for the album: the first of them on its card (D-255)
   const [stuck, setStuck] = useState<readonly string[]>([]);
+  // an achievement, where no sticker takes the line: its sign over the board went under the card after a second (D-263)
+  const [feat, setFeat] = useState<AchievementId | null>(null);
   // the first day of all: what nobody has met yet is not told (a first win earned six pills at once): no rival, no day in
   // a row, and the day's goal has its own screen as the child leaves
   const [dayOne, setDayOne] = useState(false);
@@ -178,6 +183,11 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     setHeartSpent(earned.hearts.lost > 0);
     const newcomer = data.xp.total + earned.xp.total === earned.xp.today;
     setDayOne(newcomer);
+    const feats = newcomer ? [] : [...new Set(earned.achievements.map((a) => a.id as AchievementId))];
+    // (a level lost has no such line on its card; what is not named there is told on the page of games)
+    const named = !earned.stickers.length && (o.won || !level) ? feats[0] : undefined;
+    setFeat(named ?? null);
+    noteWon(feats.filter((id) => id !== named));
     // (nor on that day's last screen: „Ai trecut de Lupul Zâmbăreț!” came before anybody had said there is a league)
     const climbed = newcomer ? [] : passedRivals(selectLeague(useGamificationStore.getState().data, Date.now()).rows, earned.league.rankBefore, earned.league.rankAfter);
     setPassed(climbed[0] ?? null);
@@ -213,6 +223,9 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <NoHearts locale={locale} still={still} nextHeartAt={hearts.nextHeartAt} now={now} canRefill={hearts.canBuyRefill} refillCost={hearts.refillCost}
           // a game made of levels only has no endless run to win a heart in (D-193)
           onPractice={module.endless ? () => leave(() => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true, state })) : undefined}
+          // (and a way that asks for no hearts at all; first of all for a child whom this level has beaten again and again)
+          gentle={heartless(data, game, useHub.getState().played)} beaten={isStuck(data, game.id)}
+          onGentle={(g) => leave(() => navigate(playNextPath(g.slug), { replace: true }))}
           onOther={() => leave(() => navigate(GAMES_PATH, { replace: true }))}
           onBack={() => leave(toPage)} />
       ) : (
@@ -227,7 +240,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <HeartWon.Provider value={heartWon}>
         {/* (no heart left and none won back this time: what brings one, in the words of the page of games) */}
         <HeartHint.Provider value={mode === 'endless' && hearts.hearts === 0 ? GAMES_STRINGS[locale].endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : null}>
-        <RivalPassed.Provider value={stuck[0] ? <Suspense fallback={<StickerSaid ids={stuck} locale={locale} />}><Won id={stuck[0]} still={still}><StickerSaid ids={stuck} locale={locale} /></Won></Suspense> : passed?.animal ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
+        {/* (with a `key`, it comes before the game's own good news: Results.tsx) */}
+        <RivalPassed.Provider value={stuck[0] ? <Suspense key="won" fallback={<StickerSaid ids={stuck} locale={locale} />}><Won id={stuck[0]} still={still}><StickerSaid ids={stuck} locale={locale} /></Won></Suspense>
+          : feat ? <Fragment key="won"><TrophyIcon aria-hidden /><span data-feat={feat} className="min-w-0">{GAMES_STRINGS[locale].rewards.achievement}: {gamificationStrings[locale].achievement[feat].name}</span></Fragment>
+          : passed?.animal ? <><AnimalFace animal={passed.animal} /><span className="min-w-0">{GAMES_STRINGS[locale].leaguePage.passed(gamificationStrings[locale].rival[passed.id as RivalId])}</span></> : null}>
         <BackToPath.Provider value={backToPath}>
         <CalmPace.Provider value={calmer ? toCalm : null}>
         <HeartsLeft.Provider value={level && !module.gentle ? <HeartsRow spent={heartSpent} count={hearts.hearts} max={hearts.max} label={SHELL_STRINGS[locale].heartsLeft(hearts.hearts)} /> : null}>
@@ -329,6 +345,7 @@ interface NoHeartsProps {
   locale: Locale; still: boolean; nextHeartAt: number | null; now: number; canRefill: boolean; refillCost: number;
   /** An endless run of this game, where a heart can be won; a game without one leads to the others instead. */
   onPractice?: () => void; onOther(): void; onBack(): void;
+  gentle?: GameMeta; beaten: boolean; onGentle(game: GameMeta): void;
 }
 
 /**
@@ -336,9 +353,13 @@ interface NoHeartsProps {
  * the gems are there (a grey key with a price nobody could pay stood in the middle), and what is missing is told in the
  * hearts' own card.
  */
-function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPractice, onOther, onBack }: NoHeartsProps) {
+function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPractice, onOther, onBack, gentle, beaten, onGentle }: NoHeartsProps) {
   const s = GAMES_STRINGS[locale].noHearts;
   const { buyHeartRefill } = gamificationActions();
+  const gentleFirst = !!gentle && beaten;
+  const gentleKey = gentle && (
+    <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} className="[&_svg]:size-8!" leading={<GameIcon id={gentle.id} />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
+  );
   return (
     // one column of at most 28rem that may be narrower than its keys' words, less padding on a phone, and the keys'
     // words may wrap: at 320 and 344 px „JOACĂ FĂRĂ SFÂRȘIT” on one line made the panel wider than the screen (D-176).
@@ -346,14 +367,17 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
     // side the friend goes and the keys stand side by side, so they are in view without a scroll
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
       <section aria-labelledby="no-hearts-title" className="slab-border grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-5 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-3 max-[359px]:p-[14px] sm:p-[32px] short:gap-3 short:p-[20px]">
-        <Character who="tup" pose="sleep" size={128} motion={!still} className="-my-2 max-[359px]:size-24 short:hidden" />
+        <Character who="tup" pose="sleep" size={128} motion={!still} className={cn('-my-2 short:hidden', gentle ? 'max-[359px]:hidden' : 'max-[359px]:size-24')} />
         <h1 id="no-hearts-title" className="text-h1 font-black text-heading short:text-h2">{s.title}</h1>
         <p className="text-body text-foreground">{onPractice ? s.lead(DEFAULT_PRACTICE_MIN_SCORE) : s.leadLevels}</p>
         {nextHeartAt !== null && <p className="flex items-center justify-center gap-2 text-small font-bold text-muted-foreground [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon />{s.wait(timeLeft(nextHeartAt - now, locale))}</p>}
         <div className={cn('grid w-full grid-cols-[minmax(0,1fr)] gap-3 [&_button]:h-auto [&_button]:min-h-14 [&_button]:py-3 [&_button]:whitespace-normal max-sm:[&_button]:px-[16px] short:[&_button]:px-[12px]',
           // (side by side while the words have room: with enlarged text they go one under another)
-          canRefill ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
-          <Button size="lg" block data-pad-main="" leading={<PlaySign aria-hidden className="fill-current" />} onClick={onPractice ?? onOther}>{onPractice ? s.practice : s.other}</Button>
+          // (four of them in two rows, so that the way back is in view)
+          gentle ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]' : canRefill ? 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]' : 'short:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]')}>
+          {gentleFirst && gentleKey}
+          <Button size="lg" block variant={gentleFirst ? 'secondary' : undefined} data-pad-main={gentleFirst ? undefined : ''} leading={<PlaySign aria-hidden className="fill-current" />} onClick={onPractice ?? onOther}>{onPractice ? s.practice : s.other}</Button>
+          {!gentleFirst && gentleKey}
           {canRefill && (
             <Button size="lg" block variant="secondary" leading={<GemIcon aria-hidden className={STICKER_BORDER} />} onClick={() => buyHeartRefill()}>
               {s.refill(refillCost)}

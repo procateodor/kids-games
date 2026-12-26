@@ -33,6 +33,8 @@ import { turnWeek } from './week';
 const GamePicture = lazy(() => import('./GamePicture'));
 const TodayThree = lazy(() => import('./TodayThree'));
 const WeekCard = lazy(() => import('./WeekCard'));
+/** Its place, from the page's first picture on: the day's card stood there for a moment, and took what had come to the meadow for told (D-263). */
+const WEEK_COMES = <div className="slab-border h-[30rem] rounded-2xl bg-card" />;
 const HomeCard = lazy(() => import('./HomeCard'));
 
 /*
@@ -77,10 +79,9 @@ export function Games() {
   const bye = useBye(now);
   const levels = entries.reduce((n, e) => n + e.progress.done, 0);
   const stars = entries.reduce((n, e) => n + e.progress.stars, 0);
-  useEffect(() => {
-    const turned = turnWeek(useHub.getState().week, now, { stars, levels, seen: activity, byDay: data.xp.byDay });
-    if (turned) useHub.getState().remember(turned);
-  }, [now, stars, levels, activity, data.xp.byDay]);
+  const mark = useHub((h) => h.week);
+  const turned = turnWeek(mark, now, { stars, levels, seen: activity, byDay: data.xp.byDay });
+  useEffect(() => { if (turned) useHub.getState().remember(turned); }, [turned]);
   const noteOpen = (id: string) => useHub.getState().notePlayed(id, Date.now());
   const last = entries.reduce((a, e) => (e.lastPlayed > a.lastPlayed ? e : a));
   
@@ -132,7 +133,7 @@ export function Games() {
         <p className="max-w-prose text-body-lg text-muted-foreground max-sm:hidden">{s.hub.lead}</p>
       </header>
       {/* (a week just gone, one good picture and one key; then what to play today) */}
-      {bye ? <ByeCard data={data} who={last.game.landing.host.who} now={now} locale={locale} still={still} /> : news && data.xp.total > 0 ? <Suspense fallback={<div className="slab-border h-[30rem] rounded-2xl bg-card" />}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : (
+      {bye ? <ByeCard data={data} who={last.game.landing.host.who} now={now} locale={locale} still={still} /> : news && data.xp.total > 0 ? <Suspense fallback={WEEK_COMES}><WeekCard news={news} data={data} now={now} locale={locale} still={still} /></Suspense> : turned?.news && data.xp.total > 0 ? WEEK_COMES : (
         <>
           <LeagueNews data={data} locale={locale} still={still} onlyUp />
           <TodayCard data={data} entries={entries} now={now} locale={locale} still={still} onOpen={noteOpen} />
