@@ -528,6 +528,9 @@ export interface Board {
   dispose?(): void;
 }
 
+/** After the app is seen again, when a board paints its pictures anew. */
+export const BACK_MS = 300;
+
 /**
  * The board's canvas kept to its box and to the theme. `mount` builds the game's renderer on the canvas once (null when
  * it cannot, as where there is no 2D canvas: the board stays blank and the rest of the game still works); from then on
@@ -564,7 +567,13 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     const mo = new MutationObserver(() => board.retheme());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-brand', 'data-theme'] });
     mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-brand'] });
-    return () => { ro.disconnect(); mo.disconnect(); if (onFrameGap === heard) onFrameGap = null; board.dispose?.(); };
+    // An iPhone may take the memory of the pictures while the app is away: Safari then gives every canvas back empty and
+    // says nothing, and what a game keeps painted (its scenery, its small pictures) stayed blank for the rest of the run.
+    // Back again, all is painted anew, once the browser has had a moment to find that they are gone.
+    let back = 0;
+    const seen = () => { window.clearTimeout(back); if (!document.hidden) back = window.setTimeout(() => board.retheme(), BACK_MS); };
+    document.addEventListener('visibilitychange', seen);
+    return () => { window.clearTimeout(back); document.removeEventListener('visibilitychange', seen); ro.disconnect(); mo.disconnect(); if (onFrameGap === heard) onFrameGap = null; board.dispose?.(); };
     // once: the refs are stable and `mount` is read through a ref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

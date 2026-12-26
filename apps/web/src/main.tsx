@@ -13,6 +13,7 @@ import { swEscapeHatch } from '@/platform/offline/sw-register';
 import { diagnosticsRequested, initPerf } from '@/platform/perf/perf';
 import { DEV_TOOLS } from '@/platform/devTools';
 import { showBootError } from '@/app/bootError';
+import { openSpeech } from '@/platform/audio/speechGate';
 import { watchKeyboardFocus } from '@poiana/ui';
 
 // The production HTML already preloads them (vite.config.ts, poiana-font-preload); the dev server's HTML does not.
@@ -30,6 +31,7 @@ async function start() {
   // a game controller moves about the pages too; its code comes with the first one (screens/pagePad.ts)
   window.addEventListener('gamepadconnected', () => { void import('@/screens/pagePad').then((m) => m.startPagePad()); }, { once: true });
   watchKeyboardFocus(); // the focus ring shows only to Tab navigation (D-133)
+  openSpeech(); // the games' voice on an iPhone: Safari wants a press first
   initPerf(location.search, DEV_TOOLS); // ?perf= in a development build (doc 11 §D.3)
   diagnosticsRequested(location.search); // ?diag=1 on any URL shows the diagnostics panel in Settings (doc 11 §D.4)
   await initI18n(useSettings.getState().locale);

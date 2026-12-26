@@ -65,7 +65,7 @@ export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLab
     <div data-ui data-game={gameId}
       // Enter kept down is one press: on a panel's key it went on to press what had the focus next
       onKeyDownCapture={(e) => { if (e.repeat && e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault(); }}
-      data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[352px] w-full flex-col short:min-h-0 overflow-hidden supports-[overflow:clip]:overflow-clip bg-background text-foreground select-none [contain:layout]', className)}>
+      data-bleed={bleed ? '' : undefined} className={cn('relative flex h-full min-h-[352px] w-full flex-col short:min-h-0 overflow-hidden supports-[overflow:clip]:overflow-clip bg-background text-foreground touch-none select-none [contain:layout]', className)}>
       {/* full screen: the picture lies under everything, the bar and the keys over it (they take their own places as
           before, so the box between them is where it was) */}
       {bleed && canvas}
