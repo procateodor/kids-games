@@ -133,11 +133,11 @@ export function CatchGame(props: CatchGameProps) {
         switch (e.type) {
           case 'spawn': sound.rustle(); break;
           case 'catch':
-            if (!e.counted) sound.other();
+            if (!e.counted) sound.other(e.kind);
             else if (e.golden) { sound.golden(); io.shout(t.goldenCaught, 'gold'); io.cheer(); }
-            else { sound.catch(e.combo); if (e.combo === 4 || e.combo === 8) io.cheer(); }
+            else { sound.catch(e.combo, e.kind); if (e.combo === 4 || e.combo === 8) io.cheer(); }
             break;
-          case 'gift': sound.gift(); io.shout(t.power[e.power].name, 'info'); io.say(t.power[e.power].name, true); io.cheer(); break;
+          case 'gift': sound.power(e.power); io.shout(t.power[e.power].name, 'info'); io.say(t.power[e.power].name, true); io.cheer(); break;
           case 'rotten': {
             if (e.shielded) { sound.shield(); io.shout(t.shielded, 'info'); io.say(t.shielded, true); break; }
             sound.rotten();
@@ -145,7 +145,7 @@ export function CatchGame(props: CatchGameProps) {
             break;
           }
           case 'miss': {
-            sound.miss();
+            sound.miss(e.kind);
             if (!e.counted) break;
             io.shout(e.spare ? t.shop.chanceUsed : t.short.missed(e.left), e.spare ? 'super' : 'danger'); io.say(e.spare ? t.shop.chanceUsed : t.missed(e.left), true);
             break;
@@ -156,7 +156,7 @@ export function CatchGame(props: CatchGameProps) {
           case 'gust': sound.gust(); io.shout(t.gustShort(e.dir), 'info'); io.say(t.gust(e.dir)); break;
           case 'goal': sound.goal(); io.shout(t.short.goal, 'super'); io.say(t.goalMet, true); io.cheer(); break;
           case 'more': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
-          case 'wave': sound.wave(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
+          case 'wave': sound.cleared(); io.shout(t.waveStart(e.wave), 'super'); io.say(t.waveStart(e.wave), true); io.cheer(); break;
           case 'won': sound.win(); break;
           case 'lost': sound.lose(); break;
         }

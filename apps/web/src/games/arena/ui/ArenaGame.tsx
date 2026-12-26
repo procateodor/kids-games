@@ -214,8 +214,8 @@ export function ArenaGame(props: ArenaGameProps) {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
         switch (e.type) {
-          case 'sig': sigFirst.current = true; sound.sig(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
-          case 'wobbly': after(() => io.shout(t.call.wobbly, 'danger')); break;
+          case 'sig': sigFirst.current = true; sound.power(); if (sig) io.shout(sig.sig[locale], 'danger'); break;
+          case 'wobbly': after(() => { sound.wobbly(); io.shout(t.call.wobbly, 'danger'); }); break;
           case 'turn': if (e.who === 0) { sound.turn(); } break;
           case 'soon': {
             // the referee's call is near: said in time, so nobody is surprised by it
@@ -248,6 +248,8 @@ export function ArenaGame(props: ArenaGameProps) {
             // (the first time a champion shows its own move, the line says what it does)
             const first = sigFirst.current && a.move === 'sig';
             const long = a.move === 'sig' ? SIG_PACE : 1;
+            // (when the picture has them meet: render/renderer.ts, HIT and CONTACT)
+            const hit = a.move === 'sig' ? 0.76 : 0.4;
             let text: string;
             const says: Array<() => void> = [];
             if (spec.kind === 'walk') { text = t.line.walk(mine, rival, a.move as 'fwd'); if (a.move === 'hop') sound.hop(); else sound.step(); }
@@ -259,7 +261,7 @@ export function ArenaGame(props: ArenaGameProps) {
             } else {
               text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
               if (a.ok) {
-                if (a.blocked) sound.block(0.38 * long); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, 0.38 * long);
+                if (a.blocked) sound.block(hit); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, hit);
                 if (mine) says.push(() => { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); });
               } else { sound.miss(0.3 * long); if (mine) says.push(() => io.shout(t.call.miss, 'info')); }
             }
@@ -269,7 +271,7 @@ export function ArenaGame(props: ArenaGameProps) {
             if (a.out) {
               seen = `${t.line.out(mine, rival, a.out)}${mine && sig ? ` ${rival}: ${quoted(locale, (a.out === 'flag' && sig.tired ? sig.tired : sig.bye)[locale])}` : ''}`;
               text = `${text} ${seen}`;
-              if (a.out === 'pond') { sound.splash(0.72 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
+              if (a.out === 'pond') { sound.splash(0.75 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
             } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) { text = `${text} ${t.line.wobbly}`; if (!first) seen = text; }
             // (told as it lands: before that the line gave the ending away)
             says.push(() => { setLine(seen); io.say(text, true); });
