@@ -776,10 +776,10 @@ export class RunnerRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // the power-ups it carries: a ring each, emptying as the time goes (the shield's ring is a bubble too)
+    // the power-ups it carries while the run lasts: a ring each, emptying as the time goes (the shield's ring is a bubble too)
     let ring = u * 1.75 * scale;
     for (const p of POWERS) {
-      if (!powerOn(s, p)) continue;
+      if (!live || !powerOn(s, p)) continue;
       ctx.lineWidth = Math.max(2.5, cell * 0.05);
       ctx.lineCap = 'round';
       ctx.strokeStyle = pal.power[p];

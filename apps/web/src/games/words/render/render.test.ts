@@ -6,7 +6,7 @@ import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
 import { beside } from './beside';
 import { fetchPictures, pictureOf } from './pictures';
-import { layoutCrate, layoutLevel, seatAt } from './layout';
+import { cellIn, layoutCrate, layoutLevel, pointsAt, pointsRoom, pointsSize, seatAt } from './layout';
 import { readPalette } from './palette';
 import { WordsRenderer } from './renderer';
 
@@ -73,6 +73,27 @@ describe('where everything stands', () => {
       expect(c!.x).toBeGreaterThan(0); expect(c!.x + c!.w * c!.unit).toBeLessThan(w); expect(c!.floor).toBeLessThan(h);
       expect(c!.floor - c!.rim * c!.unit).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the points of a word found', () => {
+  it.each(BOXES)('at %i by %i rise where the picture of no word still to be found is, in every crossing', (w, h) => {
+    const bad: string[] = [];
+    for (const [id, rounds] of BOOK.ro.rounds) for (const [k, q] of rounds.entries()) {
+      if (q.kind !== 'cross' && q.kind !== 'gap') continue;
+      const { cells, slots } = layBoard(q); const lay = layoutLevel(w, h, cells, slots, q.letters.length);
+      if (!lay.tray) continue;
+      const room = pointsRoom(pointsSize(lay)); const u = lay.tray.cell;
+      slots.forEach((own, n) => {
+        const p = pointsAt(lay, cells, slots.map((o) => ({ ...o, got: o === own })), n);
+        for (const o of slots) {
+          if (o === own || o.card === 'none') continue;
+          const c = cellIn(lay.tray!, o.px, o.py); const dx = Math.min(p.x + room.side, c.x + u * 0.44) - Math.max(p.x - room.side, c.x - u * 0.44); const dy = Math.min(p.y + room.down, c.y + u * 0.44) - Math.max(p.y - room.up, c.y - u * 0.44);
+          if (dx > 0 && dy > 0) bad.push(`${id}.${k} ${own.word} over ${o.word}: ${Math.round((dx * dy) / (u * u) * 100)}%`);
+        }
+      });
+    }
+    expect(bad).toEqual([]);
   });
 });
 
