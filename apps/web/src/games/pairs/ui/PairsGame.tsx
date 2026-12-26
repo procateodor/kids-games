@@ -240,6 +240,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           r.cheer = [];
           r.wrong = [];
           setCursor(0);
+          sound.deal(s.cards.length);
           if (e.party) { sound.party(); shout(t.shout.party, 'gold'); setCheers((n) => n + 1); }
           say(e.party ? t.announce.party(s.cards.length) : t.announce.deal(e.board + 1, s.cards.length, s.spec.kind === 'belong'), true);
           break;
