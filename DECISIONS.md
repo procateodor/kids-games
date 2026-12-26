@@ -1,264 +1,9 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  - `admin.spec.ts`: every admin endpoint is 404 for a non-staff adult; `sw.js` precaches no admin chunk; no address on children's pages; staff with a second factor search users, reveal an address, find the audit entries and see the switches; axe on every admin page.
-  - `privacy.spec.ts`: export; deletion with a wrong address, then the right one in capitals; the e-mail; cancellation;
-  - a deploy with a rollback;
-  - a migration under traffic;
-  - checkout only for the signed-in, verified adult (another user's or an organisation's id is refused);
-  - every transition of the state machine;
-  - forged, unsigned, stale and altered events are refused, and every event is refused when no secret is configured;
-  - recorded events replayed in order, reversed, shuffled, twice and interleaved give the same subscription, grant and e-mails;
-  - reconciliation repairs a missed event;
-  - reminders are sent once.
-  - school requests, licences (create, shorten, revoke) and manual grants, each in the audit log;
-  - staff without a second factor are refused;
-  - subscribe → cancel → access to the period's end → free; a late event cannot bring an ended subscription back;
-  - the reserved check-mark space of the filter chips (doc 12 §A.3);
-  - the two „Șterge filtrele” buttons in an empty library (doc 04 §2);
-  - the theme options wrapping onto two lines in the 480 px sheet.
-  - the school request, the back office (refused for a non-staff adult in the page and by the server, then staff with a second factor), the licence and the owner's plan;
-  - the subscription through signed events (forged refused, active, canceling, past_due, ended, a late event ignored) as `/cont/abonament` shows it.
-  - the provider's test-mode E2E (D-089);
-  - the image smoke (D-091).
-  - the restore drill on production-sized data;
-  - the load check on staging;
-  - the authorization matrix against staging;
-  - the penetration test;
-  - the image scan (Docker down).
-  Axe also covers `/cont/date` and the deletion dialog.
-  Axe now also covers `/cont/abonament`, the school request with its errors and the back office's refusal, in two languages and three themes.
 # Decisions
-## Phase 7 reviews (2026-12-11)
-## Phase 10 reviews (2026-12-11)
-## Phase 11 reviews (2026-12-11)
-## Phase 12 reviews (2026-12-11)
-## Phase 13 reviews (2026-12-11)
-## Phase 14 reviews (2026-12-11)
-## Phase 15 reviews (2026-12-11)
-## Phase 16 reviews (2026-12-11)
-## Phase 17 reviews (2026-12-11)
-## Phase 18 reviews (2026-12-11)
-## Phase 19 reviews (2026-12-11)
-## Phase 20 reviews (2026-12-11)
-**Acceptance criteria (doc 13 Phase 13 §13).**
-**Acceptance criteria (doc 13 Phase 14 §13).**
-**Acceptance criteria (doc 13 Phase 15 §13).**
-**Acceptance criteria (doc 13 Phase 16 §13).**
-**Acceptance criteria (doc 13 Phase 17 §13).**
-**Acceptance criteria (doc 13 Phase 18 §13).**
-**Acceptance criteria (doc 13 Phase 19 §13).**
-**Acceptance criteria (doc 13 Phase 20 §13).**
-**Definition of done (§14).** Gate passes (lint, types, build, 302 web and 20 API tests, budgets); end-to-end 250 passed, 0 failed; stories 113 passed; the image smoke passes. The CI `api` and `image-smoke` jobs are written but have not run on GitHub yet. Staging, the pipeline deploy and the alert are not done, waiting for the providers (D-067).
-**Definition of done (§14).** Gate passes; the abuse cases listed in the phase have named, passing tests; a secret scan of the history (known key formats, assignments of long values to secret-like names, `.env` files, and the local `AUTH_SECRET`) found nothing; the image smoke passes with the platform specs. Not deployed to staging (D-067, D-073).
-**Definition of done (§14).** Gate passes; the games-only build still passes the Phase 10 suite and contains no sync code (`npm run size` now fails on the outbox or cursor keys and on a service worker that would touch `/api`). Not deployed to staging (D-077).
-**Definition of done (§14).** Gate passes. The doc 21 §8 questions are listed as open (D-082). Not deployed to staging (D-083).
-**Definition of done (§14).** Gate passes. The product owner has not confirmed the proposals of doc 18 §1, which are recorded as such (D-084): **not met**. Not deployed to staging (D-088).
-**Definition of done (§14).** Gate passes.
-**Definition of done (§14).** Gate passes (initial JS 193.7 kB). Every legal slot is marked **blocking** in `docs/launch-checklist.md`, since no approved text exists: met as the plan allows. Deployed to staging: **not met** (D-067, D-094).
-**Definition of done (§14).** No tag; not deployed to production (D-095): **not met**. The restore time and the security test results are published, as local results only. The accepted risks wait for the product owner.
-**Eight-perspective review on the built product (doc 14 §6, repeated).**
-**Final regression on the Phase 12 commit.**
-**First-run pass (task 4).** Storage was cleared and the path to a playing `nav-01` was timed three times on the emulated board, uncached: 3.1 s, 3.0 s and 3.2 s.
-**Language pass (task 3).** The automated checks ran over the 650 Romanian strings of the catalogues, levels, game files and voice script:
-**Listening review against doc 09.** Not possible in full: the voice files do not exist (D-030) and the effects are placeholders (D-029). What was checked: the 27 placeholder effects exist and are under the 1 MB budget (0.35 MB); every effect an engine declares has a manifest entry (`validate:content`); the audio log shows the right ids in the right order for success, retry, drag and weigh, and nothing for a locked block; muted play completes with captions. The speech fallback was not listened to in this environment (headless browser). To do when a key is available: generate, master to −16 LUFS (`voice-master.ts` was tested on a synthetic clip at −16.4 LUFS), listen to all 103 lines in `Content/Voice`, list the lines to regenerate, then `npm run audio:manifest -- --approve`.
-**Motion review against doc 08.** Checked: character idle (breathing, blink, double blink, ear twitch and flick, nose wiggle; ear and nose off under reduced motion; all paused when the tab is hidden) and every pose of §4–§5.6 (D-025); environment layers for the five themes (clouds, sun, grass, butterflies, trees, falling leaf, fireflies, far and near hills with entrance parallax), at most 12 animated elements per theme, paused when the tab is hidden, under reduced motion (static backdrop) and while the queue is busy in low-performance mode; every `nav/*` and `bal/*` handler at normal speed, „lent” (×1.6, springs slowed with the same damping ratio) and reduced motion (§9.2 table); the success sequence and overlay (§6, D-028, D-032); confetti presets and caps. The e2e test „reduced motion” plays four levels (moves, a failed run, a reveal, two successes) and finds no animation longer than 200 ms (the beam's spring is not a DOM animation and settles in ≈ 340 ms, D-024). Deviations: D-024, D-028, D-032, D-036.
-**Motion pass (task 2).** All 30 levels were played with real touch at „Lent” speed, and the longest stretch with input locked was recorded for each.
-**Open questions of doc 01 §9 (task 7).** All 16 stay open, and each is deferred to an owner:
-**Review by perspective.**
-**Review by perspective.**
-**Review by perspective.**
-**Review by perspective.**
-**Review by perspective.**
-**Review by perspective.**
-**Review by perspective.**
-**Review by perspective.**
-**Screen review against docs 03 and 04 (task 1).** Every screen was captured at 1920 × 1080 and 1280 × 800 and compared with the region tables of doc 04 and the do-and-don't list of doc 03 §11. The screens were the welcome, the library (with and without results), both game pages, the album, the report, the not-found page, the Settings sheet and four levels.
-**Teacher-facing review.** No teacher was available to this work, so the report was reviewed against its own two questions, „what did we practise” and „what is left”, on a fixture history and in the e2e flow. *What did we practise*: the tiles (games played, levels finished „n din 30” with the same number as stickers, play time, last activity), one strip and one table per game, and „Competențe exersate” with the official wording from the registry, the source and grades, the alignment badge and „n din m niveluri terminate”. *What is left*: the strip shows every level, including those never played („Nivelul 9 nu a fost jucat încă.”); competences with no finished level are folded under „Încă neexersate (n)”; „A dat bătăi de cap” lists levels by the printed rule, with the level's new concept as a cue. Nothing ranks, scores or names a child: every number is a count, a sum or the printed rule, and the only free text is the class name, whose field already asks not to type children's names. Open for the first teacher pilot: whether the report reads from three metres in classroom mode (not measured here), the print layout on a real printer, and opening the CSV in Excel and LibreOffice with a Romanian locale (the file was checked by parsing: BOM, semicolons, quoting, diacritics). Not done: the „node completes” and „path segment fills” animations of doc 08 §3.3 on the details page (cosmetic; the album drop-in, the counter and the coverage bars are done).
-**Test review.** The checks run, and what was not checked, are in `docs/test-report.md`:
-**Testing (§12).** API unit tests 20 (in-process PGlite): error handler, validation, rate limiting with `Retry-After`, origin guard, maintenance, client version, body limit, static caching, log redaction, the typed-client contract (checked by the type-checker; a deliberate mismatch fails it), and the telemetry allow-list (spans and metrics carry allow-listed attributes only, with no e-mail, cookie, address or user agent). Integration tests 4 (PostgreSQL 18.7): readiness `503` one migration behind, `200` at and after the image's migration, `503` after `SIGTERM`; migrations repeatable; switches and the rate-limit table; a queued job runs. A live export to a local OTLP collector sent traces and metrics with allow-listed keys only. `tools/image-smoke.sh` on the built image: migrate twice, health, readiness, bootstrap, enforced CSP and HSTS, `headers.spec.ts`, drain with exit code 0, runs as an unprivileged user.
-**Testing (§12).** API unit tests 38: sign-up cannot reveal a registered address; an unverified account is refused by the guards (sync and checkout routes do not exist yet; the guard they will use is tested); five wrong passwords lock one account, not another, with `Retry-After`, and a reset lifts it; a foreign `Origin` is refused on the library and on `/api/v1`; session cookie attributes in staging; sign-in during maintenance; magic link only for existing accounts; reset revokes sessions and notifies; e-mail cap, job outcome and no address in rows or logs. Web: 323 unit and component tests, among them the gate (keypad, announcements, lock), the session store, the sign-out order, the error mapping and the form schemas, and a check that every stylesheet custom property exists. E2E: 32 platform specs (account, adult gate, language, e-mails, axe on every adult screen in both languages and three themes, security headers); the games-only build 250 passed, 0 failed; stories 137 passed. Doc 17 §10 is not available, so "the abuse cases of doc 17 §10 each have a named test" was checked against the cases the phase itself lists.
-**Testing (§12).** API: 48 unit tests, among them a seeded property test (25 seeds, two devices, random batches, repeats and a reset) that any interleaving gives the same server state and that a completed level never becomes incomplete, idempotent replay, and authorization on every class route and on sync in both directions; integration (PostgreSQL 18): 20 concurrent writers while a cursor reader sees each of 200 events exactly once (it fails without the class row lock). Web: 341 unit and component tests, 18 of them for sync (conversion, merge, outbox, class switching, scheduler against a stand-in server: snapshot, merge, halving, network failure, `resend`, reset, a class that is not the adult's). E2E: 35 platform specs, among them `sync.spec.ts` (offline on A, online, seen on B; the add question and sign-out; the cut network) and axe on the classes screen, its reset dialog and the library with the badge in both languages and three themes. The same 35 pass on the production image in the image smoke (525 MB, unchanged). Games-only build: 246 passed, 0 failed except one frame-time check under 4× CPU throttle while other work loaded the machine (a different check each time); the performance spec then passed 5 of 5 alone, and nothing in the play path changed. Stories: 149 passed (the badge's three states and the class list added).
-**Testing (§12).** API: 61 unit tests; new: the school matrix (members see their school; addresses and invitations only for owners and admins; a teacher uses but does not manage a school class; a teacher of one school sees nothing of another on every route; a removed member loses access at once, including an administrator to a class they created), child profiles (exactly three fields, the nickname policy, at most 6, another adult cannot reach them) and pairing (a code expires, cannot be approved or claimed twice, a wrong secret is refused, guessing is stopped by the limit at the 11th approval, revocation, self-unpairing, the 180-day expiry and its job); integration 5 of 5. Web: 344 tests, 3 new for device mode (pair, unpaired by the server, unpair itself). E2E: 45 platform specs, among them `pairing.spec.ts` (two contexts: board and phone; a wrong code; an expired code and a new one; revocation; self-unpairing), `school.spec.ts` (owner and invited teacher in two contexts; roles; the e-mail link through sign-in; a child profile) and axe on every new screen and the invite dialog in two languages and three themes. The same 45 pass on the production image in the image smoke (525 MB). Games-only build: 250 passed, 0 failed. Stories: 185 passed (the pairing code, choice list, device list, members as owner and as teacher, invite dialog and child-profile editor added; an English label-in-name mismatch on the member buttons was fixed). E-mails: 14 tests, one new for dates that crossed the queue.
-**Testing (§12).** Unit tests:
-**Testing (§12).**
-**Testing (§12).**
-**Testing (§12).** Run locally; nothing ran on staging, which does not exist.
-- **API (81 tests):** the doc 18 §2 truth table, and the token accepted before expiry and refused after expiry, with a wrong key, when altered, when forged, and across rotation. Content endpoints refuse an actor without `content.plus`, serve with ETag and 304, and stop when the switch is off or the grant lapses. Also the trial (once, verified addresses only), the second class needing `classes.multiple`, and boards on personal and school classes.
-- **API (133 unit tests, 52 new in `billing.test.ts`):**
-- **API:** 144 unit tests. New: `privacy.test.ts` (6) and `admin.test.ts` (5). The admin test checks every admin route answers 404 to an adult, a board and a visitor and 403 to staff without a second factor; that addresses are masked; that a reveal, a view, ending sessions and a switch change are each audited; schools, data requests and the webhook log.
-- **API:** 153 unit tests. New: `telemetry.test.ts` (9): the scrubber; the SDK options, with every collection off and nothing sent while the switch is off; the relay (only the web project's events, scrubbed; nothing from an anonymous caller or with the switch off); 500s reported with route pattern and status only.
-- **Checked and found to match the documents:**
-- **E-mails:** 24 tests (the five new templates in both languages).
-- **E-mails:** 34 tests: all 16 templates in both languages (D-093).
-- **E-mails:** 34. **Integration:** 5 of 5, twice. **Games-only build:** 250 passed. **Stories:** 245 passed. **Site:** 35 passed.
-- **Games-only build:** 250 passed, 0 failed.
-- **Games-only build:** 250 passed, 0 failed.
-- **Games-only build:** 250 passed. **Stories:** 245 passed (the danger zone and the payment-event log added).
-- **Image smoke:** not run (D-088).
-- **Integration:** 5 of 5 (PostgreSQL 16, D-088).
-- **Integration:** 5 of 5 (PostgreSQL 16, migration 0005).
-- **Integration:** 5 of 5, twice (PostgreSQL 16, migration 0006).
-- **Not run:**
-- **Not run:**
-- **One deviation was found and fixed** (D-062).
-- **Platform E2E:** 47 specs, all passing. New: `paywall.spec.ts`, which checks a free account (16 open, 14 locked, the one sentence, the server's 403), then classroom mode, the trial from the locked sheet through the gate, all 30 open, the pack played offline, and sign-out removing the statement, the pack and the cache. It also scans the text and accessible names of `/jocuri`, both games, `/album`, `/progres`, the locked sheet and the locked plate in both languages for currency, plan names and buying words. Axe now also covers the locked levels, the locked sheet and `/planuri` (two languages, three themes).
-- **Platform E2E:** 49 specs, all passing. New: `billing.spec.ts`, which covers:
-- **Platform E2E:** 54 specs, all passing. New:
-- **Platform E2E:** 57 specs, all passing. New: `csp.spec.ts` (zero policy violations on every route, in Romanian and English, anonymous and signed in) and `reporting.spec.ts` (nothing from anonymous play; a signed-in adult's report reaches a stand-in for the provider through the app's origin only, scrubbed).
-- **Restore drill and load smoke:** `docs/test-report.md` §12.
-- **Site:** 35 passed, at desktop and phone size: the sitemap with alternates, each page's language and alternates, axe, other origins, scripts, links and images, the legal slots, the 404, and no price or outcome claim.
-- **Stories:** 203 passed (plan cards, the offline pack, locked nodes, the padlock and the sheet added).
-- **Stories:** 233 passed (priced plan cards, the subscription in three states and the back office's requests added).
-- **Web (361 tests):** 17 new — token checks, the store, `isPlayable` in both builds, renewal (keeps offline, drops a bad signature, clears on 401, removes the pack on lapse, the trial), plus levels from network, cache or neither, and the pack.
-- **Web:** 361 tests; coverage thresholds met.
-- **Web:** 379 tests, including `failure.test.ts`, which checks that every error code has a message in Romanian and English.
-- **Web:** 382 tests. New: the release check, a 426 marking the build outdated, and the update offered on the library but not in play.
-- Live keys and staging: **not met** (D-089).
-- The blocking questions are **not answered** (D-089): **not met**.
-- The test-mode run is **not run** (D-089): **not met**.
-- every line of the doc 14 §7 checklist is marked verified, partly or not done, with its evidence;
-- no cedilla letters (ş, ţ);
-- no common words without diacritics. The only hits were maths expressions with „?”.
-- no doubled or edge spaces;
-- no straight quotes;
-- the device matrix records all eight rows as not tested, or as emulation only;
-- the doc 11 §C.9 manual script records the screen-reader steps as not done.
+
 Choices made where the blueprint was silent, contradictory or could not be followed as written (doc 13 §0 rules 2–3).
-Final run on the committed build:
-No input lock happens without something on screen showing why, so nothing was removed. Whether children try to place apples during the swing is a pilot observation (K12).
-Other suites:
-The `nav-16` add-and-delete check was done once, by hand, and the level file was then removed.
-The native-speaker review has not been done (D-063, K11).
-The slowest machine step is the level intro (about 1.6 s), which is designed content and can be skipped with a tap; it was not changed. The slowest human steps cannot be measured without a teacher (pilot P1).
-The status of each is in `docs/test-report.md` §9.
+
 | # | Date | Topic | Decision | Reason |
-| A batch larger than the limit is split by the client | the scheduler sends at most 200 events and halves the batch on `413` or `validation.failed` (unit test: 150 events against a server refusing more than 30 arrive in full); the API refuses 201 events and a body over 256 kB | met |
-| A board paired to a class can play, sync that class and nothing else | `e2e/platform/pairing.spec.ts`: the board shows a code and a QR code, the phone approves it, the board goes to the games on its own and a level played there reaches the class in the account; it is refused by `/me`. API (`test/devices.test.ts`): the board syncs its class, is refused on another class, and answers `401` on every other route tried (`/me`, consents, classes, children, schools, devices, a reset event) | met |
-| A deleted account cannot be recovered from the application database after the grace period | `privacy.test.ts`: the account is scheduled, cancelled, rescheduled, kept on day 13 and erased after 14 days. A scan of every text and JSON column of every table then finds neither the adult's id nor their address. The school class passed to the heir; the sole-member school is gone. Backups are outside the application (D-092) | met in the application database; backups not in scope |
-| A failed weighing (`bal-15`) | 5.9 s | the scale's answer and the retry feedback |
-| A failed renewal leads to the grace behaviour and then to free, never to an error screen for a child | API tests: `past_due` keeps the plan for the period plus 7 days, then the grant lapses to free; the payment-failed e-mail is sent once however the events arrive. `billing.spec.ts` takes a subscription through `past_due` and `ended` and sees `free`. The client's lapse (Phase 17) removes the pack and locks plus levels, with no error screen | met (grace length a placeholder, D-090) |
-| A hop | 0.84 s (0.52 s × 1.6) | Țup moves |
-| A lapsed token never interrupts a level in progress | The check is made only when a level opens (Play); the level body is already in memory, and lapse only removes the cache for later. No test lets a statement expire mid-level | met by design, not tested end to end |
-| A program run | up to 12.8 s (`nav-15`, every step played) | Țup follows the plan |
-| A school licence created in the back office gives its members the capabilities within one entitlement refresh | `billing.spec.ts`: the school's owner sends the request on `/planuri/scoala`; a staff member with a second factor creates the licence from it; the owner's next `GET /me/entitlements` answers `school` with `content.plus`. API test: the members of the school get the capabilities, a shortened licence ends them at its new last day, and a revoked one ends them at once | met |
-| A signed-in adult who reloads offline still sees their name and can play | `account.spec.ts`: offline reload through the service worker shows „Bună, Ion Test!”; the games are offline already (Phase 9) | met |
-| A specialist | 3 (voice redistribution), 6, 13 and 14 (legal and tax), 11 (voice for young children) |
-| An apple, while the live scale settles | 1.1 s | the scale swings |
-| An export is delivered only to the signed-in owner | API test: another adult gets 404 and an anonymous visitor 401. `privacy.spec.ts` covers the request in the UI, the e-mail, the download unzipped and read, another adult's 404 and an anonymous 401 | met |
-| An unknown field is rejected with `validation.failed` | unit test (unknown query key on `bootstrap`) | met |
-| Architect | The presented-state mechanism ran across 30 levels at two speeds (60 touch runs), with no desynchronised end state. The framework claim still needs a third engine. | K14 |
-| Architect | One process serves the app and the API from one image; the web app reaches the API only through `src/platform/api`, loaded lazily and only in the `on` build. Contracts live in `packages/shared` and are checked against the typed client by the type-checker. | as designed |
-| Architect | The authentication library runs inside the API with sessions in PostgreSQL; the API adds the consent check, the per-account lockout, the origin guard and the client-address prefix around it. Modules follow the plan's layout (accounts, privacy, email, jobs). | as designed |
-| Architect | Local-first as planned: the games read the one progress store; sync is a separate module that subscribes to it, and `platform/progress` imports nothing from `platform/sync`. The server keeps append-only events and a state rebuilt from them, so its merge does not depend on order. | D-074, D-075 |
-| Architect | Schools use the library's plugin for membership and invitations; the API's own `/orgs` routes only read and manage school classes. A board is a second kind of actor (`ClassActor`), resolved from its cookie before the routes, and each route says whether it accepts it; the class policy decides use and management for both kinds in one function. | D-078, D-080 |
-| Architect | Resolution is in one place on the server; code checks capabilities, never plan names. The client's lock is presentation only, from a statement it verifies itself. Plus levels come through the `RemoteLevelSource` the kit already had, so the engine kit knows nothing about plans. | D-085, D-087 |
-| Architect | The provider sits behind a `BillingProvider` interface, so a fallback provider means one new adapter. Webhook handling only updates our tables, and entitlement resolution reads only those tables. A subscription's or licence's grant is kept in step by one function (`syncGrant`), inside the transaction that changes the record. | D-090 |
-| Architect | Erasure is one function (`eraseUser`), used by both deletion and retention, in one transaction per account. Exports are built by a job, not in the request. The site is a separate static build that shares only strings, tokens, fonts and the games' own descriptions with the app. | D-092, D-094 |
-| Architect | Error reporting has one switch, one scrubber, one relay. The app never talks to the provider, and the games-only build carries none of it. Client retirement reuses the 426 the API already had. | D-096 |
-| Before Phase 13 | 4 (curriculum in force, with K4), 15 (package versions) |
-| Changing a level's `access` moves it between the bundle and the API with no code change | `content:build` decides by each level's `access` alone. The platform build put 16 levels in the bundle and 14 in `apps/api/content-plus/`; the games-only build bundled 30. The web catalogue and the API's manifest read the same field. Not tested by flipping one level | met by construction |
-| Check | Result |
-| Check | Result |
-| Children's UX | The largest gap for non-readers is the missing voice. The live-scale lock is visible but may slow the youngest. | K1, K12 |
-| Classroom prompt dismissed | about 1.3 s |
-| Content validator | pass |
-| Content validator | pass |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
-| Criterion | How it was checked | Result |
+|---|---|---|---|---|
 | D-001 | 2026-12-10 | Missing Appendix A | The plan handed to this session was truncated inside doc 16: Appendix A (30 level files, voice lines, curriculum registry, `tools/*`) and docs 17–22 were absent. The levels and voice lines were rebuilt in `tools/levels-source.mjs` from the complete level tables of docs 06 §10.2 and 07 §10.2 and the script of doc 09 §3.4; `tools/build-levels.mjs` (generator, validator, solver) was written from doc 05 §9 and docs 06–07. Check: the solver reproduces every fact printed in docs 06–07 (minimum commands, optimal-solution counts including nav-06 = 6, nav-10 = 10, nav-15 = 27; balance solution counts and their order). Item ids not printed in the docs follow the one example (`bal-10`): `L/R/T` + value for blocks, `LA/RA/TA` + index for apples, `M1` for the sack | The levels are fully specified in the tables; only the file formatting is a reconstruction. Replace with the original files if they become available and re-run `--check` |
 | D-002 | 2026-12-10 | Curriculum wording | `content/curriculum/competencies.ro.json` holds the 18 competence ids the levels reference, their source document and grade, with `text: null` and `textStatus: "pending-verbatim"`. The interface shows the code and the note „Formularea oficială urmează să fie introdusă” until a person copies the wording | Rule 8: competence texts are quoted verbatim with source and page; they were in the missing appendix and must not be written from memory |
 | D-003 | 2026-12-10 | English shared lines | The English of the 28 shared and engine voice lines (doc 09 §3.4 gives only Romanian) was written following doc 09 §3.8 (British English, fixed vocabulary, comfort-first retry lines). Pending the native-speaker review of doc 19 §8 | The English script file was in the missing appendix |
@@ -447,10 +192,10 @@ The status of each is in `docs/test-report.md` §9.
 | D-186 | 2026-12-22 | Cârtițele (The Moles), a thirteenth game: tap what comes out of the burrows | From the backlog (row 3). Moles come out of the burrows of Ilinca's garden for the carrots; a tap tickles one back down (no hammer, nothing is hit). Friends come out to wave and are not to be tapped. Pot moles want two taps, quick ones stay briefly, golden ones are worth more, sleepy ones come out twice; gifts slow the moles, double the points or send harmless moles out of every burrow. Crumbs wiggle in a burrow before anything rises. 24 rounds by the clock in three units (2×2 to 4×3 burrows) and an endless garden where carrots grow back with the score. Every burrow has a key (letters by place, digits), a cursor for the arrows and a controller. In `games/moles`. | The form children know best after the catcher, made gentle: tickling for hitting, and a thing not to tap, which is the part that teaches (wait and look). A garden that eases (units 2 and 3): once a carrot is taken nothing new rises for a moment, and from the second carrot on the moles stay half as long again and fewer are out at once. A child who loses at most one carrot (the third star's condition) never plays the eased garden, so the stars stay a goal of skill; a slow player (a second to react, a tap per 0.9 s, a bot kept in the tests) wins every one of the 24 rounds with at least one star. |
 | D-187 | 2026-12-22 | Bulele (Bubbles), a game of aiming: Oac blows bubbles at the cluster over the pond | From the backlog (row 5). A cluster of bubbles hangs from a log; Oac the frog blows one up at it, off the side walls if need be, and three of a colour touching pop; whatever no longer hangs from the top falls and counts double. Each of the six colours has a sign of its own (a heart, a drop, a star, a leaf, a ring, a dot), so the game does not rest on telling colours apart. Rainbow, stone and splash bubbles, and fireflies shut in bubbles to free. The shot's path is traced once and the dotted preview, the shot and the autopilot read the same trace: the whole path with the landing place in unit 1, to the first wall in unit 2, a short line in unit 3, where the ceiling also comes down. 24 ponds counted in shots and an endless one where a row pushes in after a few shots that pop nothing. Slide and lift to blow, or tap; the mouse; arrows and Space; a controller. In `games/bubbles`. | The aiming puzzle children meet everywhere, with no clock: one may look as long as one likes. Shot budgets are generous on purpose (a clumsy player, a bot that aims a few degrees off and picks a so-so shot one time in five, wins all of unit 1 and three quarters of the rest, tested), and the third star, for shots left, carries the skill. The field is the same ten bubbles wide on every device so that a shot is the same shot everywhere; on a phone held sideways that makes a bubble 22 px across, small but aimed at, not tapped. |
 | D-188 | 2026-12-22 | Livada (The Orchard), a game of matching three | From the backlog (row 6). The harvest lies in a crate; swapping two neighbours lines up three or more of a kind, which are picked, the rest slides down and new ones drop in; chains multiply to ×5. Four in a line makes a piece that clears a row or column, an L or T a burst, five a rainbow; two specials swapped combine. Leaves lie under cells and little crates stand in the way in unit 3. No clock anywhere: a level is a number of moves, and a hint shows after a quiet while. 24 crates in three units (the first crate; special fruit; leaves and crates) and an endless basket of moves that matches of four and chains refill. Drag a piece a third of a cell or tap two; a cursor for the keyboard and a controller. The six kinds differ in shape and in hue (the kit's apple and strawberry are both red, so the game recolours them). For ages 7–10. In `games/match`. | The best-known puzzle form there is, and one with no reflexes in it. Counted in moves, it asks a child to look for the better swap; the board never starts with a match, always has a move, and shuffles itself when it has none. A player who makes any legal move at random wins all of unit 1 (tested), so the start is safe. |
-| D-189 | 2026-12-22 | The game cards' scenes load with the cards, not with the first screen | Measured while adding games: the first download was 263.1 kB of a 265 kB budget, and every new game adds its icon, its registry entry and its card's scene to it. The scenes (`SCENES`, `GameScene`) were in `screens/Landing/art.tsx` beside the toys the landing's first screen draws, so the bundler kept all of them in the entry chunk although only `Below.tsx` (loaded after the first paint) shows them. They are now in `screens/Landing/scenes.tsx`. | The first download is 259.4 kB again with eleven games, and a new game now adds only its icon and its entry to it. No change to what a child sees: the cards are under the first screen and arrive with their scenes as before. |
 | D-190 | 2026-12-22 | Turnul (The Tower), a one-button stacking game | Asked for by the product owner on 2026-12-22, with a published stacking game as the reference for the form; only the form is taken. A plank slides in over Martinel's tower and one action drops it (a tap or click anywhere, Space, Enter, the down arrow, a controller's A): what overhangs is sawn off, the next plank is as wide as what stayed, a drop on the middle cuts nothing and three such in a row grow the plank back. From unit 2 sturdy logs land whole and shift the tower's balance, shown by a spirit level and a gentle sway; too far and the top floors slide off softly. Unit 3 adds gusts, announced by an arrow. 24 towers in three units and an endless one with a wide landing every ten floors. In `games/stack`. | One action makes it the most reachable game in the app: it can be played with a single switch. The reference's hopping character, its mode that rewards streaks of perfect landings with a frenzy, and its daily climb with a streak were left out: the first two are that game's own, the last is the pressure the first brief rules out. The balance rule is sums of widths and offsets, not a physics simulation, so a run is the same on every device. |
 | D-191 | 2026-12-22 | Baia (Bath Time), a game of looking after a friend, made of levels only | Asked for by the product owner on 2026-12-22, pointing at a bundle of games for the youngest; the care form is taken, nothing else. A friend arrives muddy: the sponge turns mud to foam, the watering can rinses, the towel dries, the brush takes out leaves, then the friend thinks of a treat to pick from the plates. Rubbing adds up, a tap is a pass, holding still works too. 64 baths in eight units (the first four taught by hand: one tool at a time, choosing the tool, the evening sun and bubbles, treats in order and hidden spots; the last four grown by a function), no endless mode (D-193), and gentle: a bath cannot be lost, mistakes only cost stars, and after the sun sets the bath goes on. A wrong pick counts only when the tool in hand fits nothing on the friend, once per tool; the right tool then pulses on the tray. For ages 3–6. In `games/care`. | The first game here for a three-year-old with nothing to dodge and nothing to time, and the first under the nature heading that is about care. The kinder rule for wrong picks came from the test player with small hands (slow, off-centre, the wrong tool a third of the time): under the literal rule it rarely passed one star. No pet that waits, grows hungry or is sad when the child stays away: the friend is glad now and asks for nothing later. |
 | D-192 | 2026-12-22 | Cămara (The Pantry), a sorting game made of levels only | From the same request as D-191 (sorting by size and colour in games for the youngest). Things stand on Ilinca's table, or ride past on a moving shelf from unit 3, and go into two to four containers, each with its rule as a picture on a label, never as words: a paint card for colour, a grey shape, the thing at three sizes, the food itself, one thing that is both for two attributes at once, dots for counting, a crossed ring for the basket of what belongs nowhere. Each colour also has a pattern. Drag a thing to a container or tap one and then the other; a wrong drop hops back and nothing worse; after two wrong tries the right container glows. 64 rounds in eight units (four taught by hand, four grown by a function), no endless mode, gentle (D-193). For ages 3–6. In `games/tidy`. | Sorting is the first logic a small child does on purpose, and a label that is a picture asks for no reading. The rule changing over the same things (by colour, then by shape) is the part that teaches: the things did not change, the question did. A thing missed on the shelf comes round again, so the shelf sets a pace without taking anything away. |
+| D-189 | 2026-12-22 | The game cards' scenes load with the cards, not with the first screen | Measured while adding games: the first download was 263.1 kB of a 265 kB budget, and every new game adds its icon, its registry entry and its card's scene to it. The scenes (`SCENES`, `GameScene`) were in `screens/Landing/art.tsx` beside the toys the landing's first screen draws, so the bundler kept all of them in the entry chunk although only `Below.tsx` (loaded after the first paint) shows them. They are now in `screens/Landing/scenes.tsx`. | The first download is 259.4 kB again with eleven games, and a new game now adds only its icon and its entry to it. No change to what a child sees: the cards are under the first screen and arrive with their scenes as before. |
 | D-193 | 2026-12-22 | A game may be made of levels only, and may be gentle | The product owner asked for games built on levels, more of them, where an endless run adds nothing; the first two are for ages 3–6 (D-191, D-192). `GameModule.endless` is now optional: a game without it has no endless card and no best score on its page, its facets say `levels` alone (the registry's test holds the two together), its `/fara-sfarsit/` address goes back to its page, and the out-of-hearts panel offers no endless run for it. Such a game has a lot of levels, shown on its path like any others, so a child keeps scrolling (the owner's words; 64 in eight units for the first two): the first units teach an idea a level, the later ones are built by a function from a few numbers per unit. `GameModule.gentle` marks a game none of whose levels can be lost: its levels open with no hearts left. The ten games already out keep their endless modes. | An endless mode was made for every game because the contract asked for one; for a sorting game or a care game for three-year-olds it meant inventing a way to lose. The hearts are shared by all games, so without `gentle` an older child's lost levels would close a small child's game that cannot cost a heart. Children's records of endless bests are a reason not to take the mode from a game that has it. |
 | D-194 | 2026-12-22 | A game may keep a save of its own, and has a corner of its page for it | The product owner asked for games with heroes, gear, levels and a shop. Such a game must remember more than stars per level, and the rule stands that no game writes to the browser's storage itself. The record of the child's play (`poiana.gamification.v1`, the same key) gains `saves`: one plain object per game id, kept whole by `saveGame`, bounded at 48,000 characters of JSON, read through the schema like the rest (a save that is not a plain object or is too heavy is dropped; the levels' records are untouched). A game reads it through `useGameSave(gameId, read)` in the kit, where `read` is the game's own check of the shape, the only way in. `GameModule.Camp` is an optional component the game's page shows between the progress and the path: the heroes, the gear, the shop. What a camp sells is paid in what the game itself gives for playing; nothing is bought with money, nothing is drawn at random for a price, and the platform's gems are not spent there. | No new storage key, so the privacy test's list and the deletion of progress cover it as they are; the save is on the device only, as the rest of the record. One slot of plain data per game keeps the platform ignorant of any game's rules, and the bound keeps one game from filling the browser's allowance. A shop with its own earned coins cannot unbalance the hearts and the boosts, which are priced in gems. |
 | D-195 | 2026-12-22 | On-screen keys over the board, where the play gains by it | The product owner asked on 2026-12-22 to explore keys laid over the game on phone and tablet, see-through, for a bigger play area, never over what is played. `GameStage` takes `controlsAt="over"`: the board's box is the whole stage and the kit's `TouchPad` (`over`) stands in its two lower corners, each thumb's keys in a column, see-through, paler at rest and full for 1.6 s after a press. The kit says what room the keys take (`kit/overKeys.ts`); a game lays its play out both ways and takes the keys only where the play fits between them, at most 3% smaller and with at least 5% more on screen; its renderer then keeps the play out of the corners. The Highway: three lanes on an upright phone (390×844: board +14%, 10.4 cells of road for 9, lanes 0.8% narrower; 360×640: lanes +9%), every road on an upright tablet (768×1024: lanes +8%). The Dash: upright tablets only (768×1024: lanes +11.5%); a phone's path fills its width. Nothing gains sideways (lanes and fields are limited by height), so there the keys stay as D-169 left them. The Baskets are unchanged: the baskets already fill their box. Snake keeps its keys outside the board everywhere: between the keys a field's lower corner cells came within a thumb of them and the hedge lay under them, which is the one thing the placement must not do. Instead its field is now turned for the room the keys really take (the kit's measure, one row of 84/92 px, where the game still counted two rows): on a tablet of 820×1180 held upright every field stands upright with cells 18% larger (20×14: 40.4 → 47.8 px), and on a 360×640 phone the endless field's cells go from 14.5 to 17.7 px. No size measured got smaller. Checked by measurement at six sizes; not on a device, and not with a notch's insets. | A bigger board is worth having only where it shows more of the play; where a board already fills its box, see-through keys cost findability and give nothing. Letting each game decide by measurement keeps the rule (never over what is played) checkable in tests. | Keys over the play itself (they would hide lanes or cells); see-through keys in the old row (no gain); the overlay for every game by default (most boards fill their box). |
@@ -522,120 +267,376 @@ The status of each is in `docs/test-report.md` §9.
 | D-267 | 2026-12-26 | The page's first picture is in the page itself | On a slow phone line the first visit was a blank white sheet for 3 to 6 seconds (measured on the public site at 400 kbit/s): the picture drawn for that wait stood in the stylesheet, and a stylesheet in the head holds back everything. The build (`build/bootScreen.ts`) now writes `design/boot.css` (1.9 kB) into the head and moves the stylesheet below the empty root, so a leaf in a turning ring, on the theme's own ground, comes with the page's first bytes; the script still waits for the stylesheet. The landing's page draws it before its own long rules. It begins after 150 ms, so a page that is there at once does not flash it; with reduced motion it only breathes. Its hash joins the theme snippet's in `csp.json`, for the hosts that send a policy. |
 | D-270 | 2026-12-26 | The medals' drawings: five materials told by shape, a picture for each game and feat, and an empty place that waits for its colours | An achievement was one flat hexagon in four tones with a line icon and a number. **Materials.** Leaf, wood, silver, gold, crystal, always in this order: a wreath of leaves, a round slice of a trunk, a star of eight, a sun, a cut stone. Each has an outline of its own, so the order is read without its colours too; clay and copper were drawn and left out (beside wood and gold they are the same brown to a colour-blind eye). Flat, two or three tones and a darker lip, as the cast, the chest and the album. All stand 59 of 64 high, on one line. **Pictures.** 38: the 27 games' own hero or thing, and 11 feats (length and XP for those who have them already). In colour on a pale face, not engraved: engraved, half of them could not be told apart at 32 px. Under 44 px a medal has fewer details and a larger picture. **Not won yet** is no lock and no grey: the same picture as a pale print in its own colour, in a leaf outline, as a page to colour in; the outline is mixed with the page's ink, so it keeps 3 to 1 on light and dark cards. **On its way** (`risen`), the coming medal's colours rise in it from below as far as the child has got. | `medals/art/*` (`Medal({ id, made, risen, size, className })`), a file of its own, about 9 kB, its shapes shared with the album's (`album/art/draw.tsx`). Checks: `medals/art/art.test.tsx` (every game and feat has a picture; plain colours, whole numbers); looked at in every material at 32, 56, 96 and 240 px, light, dark, contrast and grey. |
 | D-271 | 2026-12-26 | Medals: one for each game and nine for feats, on a shelf of their own, in place of eleven badges | **Found.** Fourteen things counted something. XP in all told what the day's goal and the league tell, the snake's length one game's; stars and levels stood as sums beside the card that has them; a step won showed for a second over a board. Badges reached their fourth and last rank by the second day (50 levels were „legendary” and so were 400). **Medals.** Five materials, told apart by shape as well as colour: leaf, wood, silver, gold, crystal. Each of the 27 games has one, read from the record and never stored: the first win (or an endless run) a leaf, the first unit wood, half of the path in whole units silver, every level gold, every star crystal. Nine feats have one (levels, three stars, stickers, combo, snacks, power-ups, games tried, endless modes, days in a row); their stored tiers and gems are as they were, and a tier that changes no material brings its gems quietly. Combo has a fifth tier at x250, for x100 came on the fourth day. XP in all and the snake's length are asked for no more; who has them keeps them. **Nothing looks smaller.** At the first visit a badge that was silver, gold or legendary becomes a floor under its medal: silver, gold, crystal. Its next step is the first one above. **Where.** The shelf „Medaliile tale” on the child's page, a fixed place for each, pale until won, with the nearest one and one key to its run on top; the big view (turns at a press, what for, since when, how it grows, what is next, wear it); the game's page beside its name; on the hub's card only its material, a star in it, on the corner of the game's icon; up to three worn on the profile card, the first beside „Tu” in the league. No new tab, count or dot. The sums and the next look left „Colecția ta”, and the hub's line of D-263 is joined into the moment. **The moment** comes on the first page after a run, never between levels: the medal as it was turns once into what it is and flies to its place; those won with it stand under it; any press or key ends it, it takes three seconds at the most, and the page takes presses again as the medal flies. It waits for the page's own joys (a chest and its gems, a new thing in the meadow, a league gone up). With motion off it stands still, old beside new. After „Gata pe azi” the goodbye card shows them instead. **Data.** One key for each child, `poiana.medals.v1`: the day of each step, what has been told, what is worn, the floor. It is not in the play record, because a version from before drops what it does not know when it writes. What was won before is told once, in one card on the hub. **Measured** by simulation (91 days, 10, 20 and 45 minutes; ages 4, 6, 9; three runs each): 5 to 18 steps on the first day, a new one on about two of three days played, 13 days the longest wait; at the end the usual child has 1 to 5 crystal medals of games of 27, the keenest 3 to 12. **Left.** A medal for days played, whether in a row or not, would be kinder than the days in a row; it needs a count that is not kept today. |
+| D-273 | 2026-12-26 | A finger's press, tap, drag and swipe, in the games of dragging and on the pages (the owner's wish: snappy, clean, no lag) | Measured with real touch points on the finished build (a phone's screen; a tablet's with the processor slowed four times), before and after. **A tap may wander** (`wobbled` in games/kit/fingers.ts): a press under half a second that ends within 24 pixels and found no place to drop into is a tap. A thing taken by a careless tap went home after 14 pixels in Cămara, Peticele, Bucățele and Câte sunt. A release that is a sensible drop is always the drop; a touch the system takes away is never a tap. **Two hands**: one may take, the other tap the place, whichever lifts first (Cămara, Peticele, Cuvintel, Livada); a palm that rests or slides does nothing. **A drag** begins after 4 or 5 pixels instead of 10 or 11 (Bucățele, Câte sunt, Eroii), and in Cămara the thing goes with the finger instead of after it, and is taken by a container from 0.6 of a cell over its rim instead of 0.2 (the container is lit; a wrong one is a mistake there too). **Eroii**: the hero goes into the nearest cell, lit on the way; let go in the gap between two cells, one already placed was taken off the grid. **Livada**: a swipe is known after 12 pixels on every screen (it was a third of a cell: 20 on a phone, 42 on a tablet), one between two ways after 20, and towards the side that has a neighbour. **Baia**: the whole way of a wipe is counted, up to the same most for each step as before. Simulated wiping of seven levels takes the same time as before to within 2 seconds on a screen that keeps up; where a picture lasts three steps, a quick wide wipe took up to twice as long as on a quick screen and now takes the same. **Every key of the app** (app/press.ts): `data-pressed` from the moment a finger lands, and the `active:` styles answer to it, since the browser's own `:active` had not shown in the 0.4 seconds the probe held a key (Chromium); it now shows in the first frame; a short press that slid up to 24 pixels is given the click the browser keeps back; no menu on a long press. **Isteții**: a board with all of itself in view no longer gives a press to the browser for a scroll. **The album** turns its page under a finger drawn sideways. | No level is easier by its rules; careless and two-handed play loses fewer moves. What a machine cannot show (Safari, Android's own gestures, a real finger) is not proved and waits for a person with the devices. A level on the path pressed with a finger that slides 20 pixels sideways is still taken by the browser for a pan. |
+
+## Phase 7 reviews (2026-12-11)
+
+**Motion review against doc 08.** Checked: character idle (breathing, blink, double blink, ear twitch and flick, nose wiggle; ear and nose off under reduced motion; all paused when the tab is hidden) and every pose of §4–§5.6 (D-025); environment layers for the five themes (clouds, sun, grass, butterflies, trees, falling leaf, fireflies, far and near hills with entrance parallax), at most 12 animated elements per theme, paused when the tab is hidden, under reduced motion (static backdrop) and while the queue is busy in low-performance mode; every `nav/*` and `bal/*` handler at normal speed, „lent” (×1.6, springs slowed with the same damping ratio) and reduced motion (§9.2 table); the success sequence and overlay (§6, D-028, D-032); confetti presets and caps. The e2e test „reduced motion” plays four levels (moves, a failed run, a reveal, two successes) and finds no animation longer than 200 ms (the beam's spring is not a DOM animation and settles in ≈ 340 ms, D-024). Deviations: D-024, D-028, D-032, D-036.
+
+**Listening review against doc 09.** Not possible in full: the voice files do not exist (D-030) and the effects are placeholders (D-029). What was checked: the 27 placeholder effects exist and are under the 1 MB budget (0.35 MB); every effect an engine declares has a manifest entry (`validate:content`); the audio log shows the right ids in the right order for success, retry, drag and weigh, and nothing for a locked block; muted play completes with captions. The speech fallback was not listened to in this environment (headless browser). To do when a key is available: generate, master to −16 LUFS (`voice-master.ts` was tested on a synthetic clip at −16.4 LUFS), listen to all 103 lines in `Content/Voice`, list the lines to regenerate, then `npm run audio:manifest -- --approve`.
+
+## Phase 10 reviews (2026-12-11)
+
+**Teacher-facing review.** No teacher was available to this work, so the report was reviewed against its own two questions, „what did we practise” and „what is left”, on a fixture history and in the e2e flow. *What did we practise*: the tiles (games played, levels finished „n din 30” with the same number as stickers, play time, last activity), one strip and one table per game, and „Competențe exersate” with the official wording from the registry, the source and grades, the alignment badge and „n din m niveluri terminate”. *What is left*: the strip shows every level, including those never played („Nivelul 9 nu a fost jucat încă.”); competences with no finished level are folded under „Încă neexersate (n)”; „A dat bătăi de cap” lists levels by the printed rule, with the level's new concept as a cue. Nothing ranks, scores or names a child: every number is a count, a sum or the printed rule, and the only free text is the class name, whose field already asks not to type children's names. Open for the first teacher pilot: whether the report reads from three metres in classroom mode (not measured here), the print layout on a real printer, and opening the CSV in Excel and LibreOffice with a Romanian locale (the file was checked by parsing: BOM, semicolons, quoting, diacritics). Not done: the „node completes” and „path segment fills” animations of doc 08 §3.3 on the details page (cosmetic; the album drop-in, the counter and the coverage bars are done).
+
+## Phase 11 reviews (2026-12-11)
+
+**Test review.** The checks run, and what was not checked, are in `docs/test-report.md`:
+
+- every line of the doc 14 §7 checklist is marked verified, partly or not done, with its evidence;
+- the device matrix records all eight rows as not tested, or as emulation only;
+- the doc 11 §C.9 manual script records the screen-reader steps as not done.
+
+Final run on the committed build:
+
+| Check | Result |
+|---|---|
+| Lint, type-check, build | pass |
+| Unit and component tests | 301 pass |
+| Content validator | pass |
 | End-to-end | 246 passed, 0 failed |
-| End-to-end | 249 passed, 0 failed |
-| Every response carries a request id | unit test; `headers.spec.ts` against the image | met |
-| Every item of the launch checklists ticked or accepted as a risk by the product owner in writing | `docs/launch-checklist.md` lists every item; most are blocking and wait for providers, staging, specialists or the product owner | **not met** (D-095) |
-| Frontend | The settings controls had no visible labels. With no Romanian voice files, the „Voce” switch claimed the instructions are read aloud. Budgets: 189 kB initial JS, 12–16 kB per engine, 1.7 MB precache. | D-062, D-064, fixed |
-| Frontend | Adult screens are document layouts with visible labels and tied errors; a direct load of `/cont` failed because the router was created before i18n, fixed; the account menu failed WCAG 2.5.3, fixed. Off-build initial JS 189.6 kB. | D-071 |
-| Frontend | Play is never interrupted: the outbox write is synchronous and sending waits a second after a completion; the badge is in the shell only, hidden in classroom mode, with an icon and words in each state. A label-in-name mismatch in the English reset button was fixed. Off-build initial JS 190.8 kB (189.6 kB before: the merge lives in the store). | D-075 |
-| Frontend | Native radios for every choice; the code is in the display type and readable from the back of a room; the waiting state is the shell loader and success the standard toast. The games-only build contains none of it (`npm run size` checks the device key, the pairing route and the QR library); initial JS 191.4 kB. | D-081 |
-| Frontend | No shimmer, glow or countdown: the padlock nudges like anything unavailable and stays still under reduced motion. Locked nodes have a label naming the lock. The games-only build is unchanged in behaviour; initial JS 191.8 kB (191.4 kB before). | D-087 |
-| Frontend | Monthly is the default, and no option is pre-selected toward the more expensive one. There is no countdown or "only today". The total, the renewal period and how to cancel stand above the button, which appears only when checkout is on, the adult is verified and the pre-contract text exists. Prices are formatted for the interface language. Initial JS 192.2 kB (191.8 kB before); the games-only build contains no billing code. | D-089 |
-| Frontend | `DangerZone` explains first and asks for the address typed in. Back-office tables use real table markup with column headers. The admin chunk stays out of the precache. The site uses the app's tokens and fonts, CSS transitions only, none under reduced motion, and tap-sized navigation on phones. | D-093, D-094 |
-| Frontend | The update for an outdated build is offered only on the library screens, never in play. The reporting chunk is loaded only for a signed-in adult and never precached. Initial JS 193.8 kB. | D-096 |
-| Game designer | The held scale is verified on `bal-08` to `bal-15`. Whether children compute before weighing can only be observed. | pilot P4 |
+| Stories | 113 passed |
+| Size budgets | all met |
+
+The `nav-16` add-and-delete check was done once, by hand, and the level file was then removed.
+
+## Phase 12 reviews (2026-12-11)
+
+**Screen review against docs 03 and 04 (task 1).** Every screen was captured at 1920 × 1080 and 1280 × 800 and compared with the region tables of doc 04 and the do-and-don't list of doc 03 §11. The screens were the welcome, the library (with and without results), both game pages, the album, the report, the not-found page, the Settings sheet and four levels.
+
+- **One deviation was found and fixed** (D-062).
+- **Checked and found to match the documents:**
+  - the reserved check-mark space of the filter chips (doc 12 §A.3);
+  - the two „Șterge filtrele” buttons in an empty library (doc 04 §2);
+  - the theme options wrapping onto two lines in the 480 px sheet.
+
+**Motion pass (task 2).** All 30 levels were played with real touch at „Lent” speed, and the longest stretch with input locked was recorded for each.
+
+| What locks input | Measured | Shown to the child |
+|---|---|---|
+| A hop | 0.84 s (0.52 s × 1.6) | Țup moves |
+| An apple, while the live scale settles | 1.1 s | the scale swings |
+| A failed weighing (`bal-15`) | 5.9 s | the scale's answer and the retry feedback |
+| A program run | up to 12.8 s (`nav-15`, every step played) | Țup follows the plan |
+| The final move, then the success sequence | about 2.3 s | the move and the celebration |
+
+No input lock happens without something on screen showing why, so nothing was removed. Whether children try to place apples during the swing is a pilot observation (K12).
+
+**Language pass (task 3).** The automated checks ran over the 650 Romanian strings of the catalogues, levels, game files and voice script:
+
+- no cedilla letters (ş, ţ);
+- no straight quotes;
+- no doubled or edge spaces;
+- no common words without diacritics. The only hits were maths expressions with „?”.
+
+The native-speaker review has not been done (D-063, K11).
+
+**First-run pass (task 4).** Storage was cleared and the path to a playing `nav-01` was timed three times on the emulated board, uncached: 3.1 s, 3.0 s and 3.2 s.
+
+| Step | Time |
+|---|---|
+| Welcome | 0.2 s |
+| Library | 0.6 s |
+| Classroom prompt dismissed | about 1.3 s |
 | Launch tap | 1.4 s |
 | Level loaded | 1.5 s |
-| Library | 0.6 s |
-| Lint, type-check, build | pass |
-| Lint, type-check, build | pass |
-| Migrations run from empty to current and are repeatable | integration test on PostgreSQL 18; the image smoke migrates twice | met |
-| Motion designer | No animation locks input without showing why. The hop and spring measurements are in the test report. | motion pass above |
-| No card data, and no provider secret, ever reaches the web app or the logs | The product has no card field; checkout and the portal are the provider's hosted pages. API test: no response and no log line holds the webhook secret or the secret key, whether an event is accepted or refused; config refuses a live key outside production. The platform run's API log was searched for the run's webhook secret: not found. The web app receives only checkout and portal addresses | met (test mode not run, D-089) |
-| No log line contains request bodies | unit tests: redaction of e-mails, cookies, authorization headers; one request line with the route pattern, no query or body; the image smoke checks the database password never reaches the log | met |
-| No open question of doc 21 §8 marked blocking | The legal, tax and data questions are open and recorded, not answered by developers (D-082, D-089, D-092) | **not met** |
-| Not used in this build | 9 (market figures) |
-| Nothing reachable without passing the gate mentions an account | `adult-gate.spec.ts`: welcome, library, settings sheet and the gate contain none of the account words; the platform build's welcome and settings lines were changed for it (D-071) | met |
-| Nothing a child can reach on a paired board shows the teacher's name, e-mail address or account screens | `pairing.spec.ts` reads the text of `/jocuri`, `/progres`, `/album` and the board's adult area, and all of local storage: neither the teacher's name nor address appears; the adult area on the board is its connection page (class name and „Deconectează”), behind the gate | met |
-| Operations | Drain and keep-alive settings follow doc 16 §1.6; readiness gates on the database, the migration and the queue. No staging, log shipping or alert yet. | D-067 |
-| Operations | Image 525 MB after removing the e-mail preview toolchain; compose's image profile takes `AUTH_SECRET` from the environment. | D-072 |
-| Owner | Questions |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
-| Perspective | Finding | Result |
 | Playing, after the instruction | about 3.1 s |
-| Privacy | The `off` build is unchanged and makes no API request. Logs keep a /24 or /48 address prefix, the route pattern and no body; telemetry exports allow-listed attributes only. | met |
-| Privacy | Children have no accounts and never see the adult area without the gate; the games-only build carries no account code or text. Consent rows record the version accepted. Retention values are placeholders for a specialist. | D-070 |
-| Privacy | A class carries a name and counts, nothing about a child; the name field asks for no children's names. Nothing is uploaded from the local class without the adult's „Adaugă”. Sign-out removes the synced classes, the outbox and the cursors from the device. | met |
-| Privacy | A child profile has three fields and no free text beyond a nickname that cannot hold an address; avatars are stickers. The board stores a class id and name only. Teachers do not see colleagues' addresses. The legal questions are open, not answered by the developer. | D-079, D-082 |
-| Privacy and children | Children see a padlock and one sentence, never a price, a plan's name or a way to buy; this is checked by text scan in both languages. The way to `/planuri` is a small adult icon behind the gate, hidden in classroom mode. The token holds an id and capabilities only. | D-087 |
-| Privacy and children | Prices, plans and the subscription live only behind the adult gate. The children's-screen text scan of Phase 17 still passes in both languages. School requests keep the contact's own account address and nothing about children. | D-087 |
-| Privacy and children | The export has nothing about other people. Deletion takes the adult's rows away, and no copy stays in the application. Retention periods and the provider's customer record are open questions for the specialists, not answered here. Children's screens show no address (checked in `admin.spec.ts`). The site loads no tracker and sends no telemetry. | D-092, D-094 |
-| Privacy and children | No report in anonymous mode or from a board. Reports carry no address, user, request, breadcrumb or variable; this is checked in unit tests and end to end. `security.txt` carries no invented contact. Legal duties after an incident are left to the specialists. | D-096 |
-| Product owner | Curriculum wording is not entered. Legal questions are open. The pilot consent text is a draft for the school and a data-protection specialist. | K4, `docs/pilot.md` §5 |
-| Product owner | Google client, legal versions, sender address and providers are needed before staging. Phases 15–20 wait for the pilot's answer. | D-073 |
-| Product owner | The class rules (one active class, archive keeps accepting events, the reset's wording) are placeholders until doc 16 and doc 22 are available. | D-074 |
-| Product owner | Limits (3 schools, 200 members, 6 profiles, 7-day invitations, 10-minute codes, 180 days) are placeholders until docs 16, 17 and 22 are available; child profiles are a v1.1 item built now. | D-078 to D-080 |
-| Product owner | Plans, trial length, token lifetime and the capability split are proposals waiting for confirmation; prices wait for Phase 18. | D-084 |
-| Product owner | Plans, prices, lookup keys, grace, reminder timing and the school request's fields are proposals. Family subscriptions are v1.1 per §0.1 and stay switched off; school licences and the back office are v1.0 and work without the provider. | D-084, D-089 |
-| Product owner | The site's copy is proposed and makes no outcome claim. The domains, legal texts, retention periods and e-mail list wait for decisions and documents not received. | D-092 to D-094 |
-| Product owner | Launch is not ready: the checklist's blocking items, including the mandatory penetration test, are listed with who decides each. | D-095 |
-| QA | Full regression passes. Gaps: screen readers, real devices, visual baselines. | K5, K8, K9 |
-| QA | The platform suite runs against the real API and mail catcher, also on the production image; each test has its own network so limits do not interfere. | D-072 |
-| QA | The scheduler is tested against a stand-in server; the e2e suite runs against the real API; the sync spec passed 12 of 12 when repeated four times. | met |
-| QA | Three faults found by the new tests and fixed: the `device-paired` e-mail never rendered (queue dates), the device store leaked into the games-only build, and the device cookie's name differs where cookies are secure (the spec now accepts both). | D-083 |
-| QA | Faults found and fixed: a plain „plan” in a game's description matched the first scan (the pattern now looks for the plans page's words and the distinctive names); the integration test's open pool. Not run: image smoke, PostgreSQL 18 integration. | D-088 |
-| QA | Faults found and fixed during the phase: replays out of order gave a different grant start; the payment-failed e-mail was lost when the invoice arrived before the subscription; the integration test's table list and its teardown race. | D-090, D-091 |
-| QA | Faults found and fixed during the phase: the site's language link had a name that did not match its text (axe); the site's type check failed without Astro's generated types; screenshots caught the offline notice and named the wrong objects; the integration table list. | D-094 |
-| QA | Faults found and fixed: react-aria's inline style; the image build's missing site manifest; the per-network sign-in limit against a single school; the load scripts' cookies, password and manifest field (found by the smoke). | D-096, D-097 |
-| Revoking it on the phone stops it within one request | `pairing.spec.ts`: after „Deconectează” on the phone, the board's next sync is refused and it forgets the class, the outbox, the cursors and the device record, and plays locally again; API: the next request after revocation is `401`. Unit test: a `401` in device mode unpairs | met |
-| Security | CSP (report-only locally, enforced in staging and production), HSTS outside local, origin and content-type guard on writes, body limits, flood and per-route rate limits, request ids generated by the server only; the configuration error names variables, never values; no secret in the repository or the image; the image runs as `node`. Roles and grants wait for doc 21 §3.5. | D-066 |
-| Security | Cookies host-only, HttpOnly, SameSite=Lax, Secure outside local; enumeration-safe sign-up and reset; per-network and per-account limits; the e-mail address is never logged (an HMAC keys the cap and the lockout); the image smoke checks that neither the database password, the auth secret nor an address reaches the log. | D-070 |
-| Security | Every class route and sync check ownership and answer `not_found` for another adult's class; sync needs a verified address; bodies are limited before parsing (the Phase 13 gap, D-076); sync has its own rate limit. | D-074, D-076 |
-| Security | Review found that a removed administrator kept a school class they had created (ownership was checked before membership); fixed, with a test that fails without the fix. Codes cannot be guessed within the limits; the secret that turns an approval into a session stays on the board; device tokens and secrets are stored only as hashes; a board cannot erase progress. Sign-in's return address accepts only adult-area paths. The diff was searched for secrets: none. | D-080 |
-| Security | Content routes refuse without the capability whatever the interface shows (the E2E checks the 403). The signing key is required outside local runs and only its id is logged. The browser drops a statement with a bad signature, issuer, audience or expiry. The diff was searched for secrets: none. | D-086 |
-| Security | The webhook reads the raw body, checks the signature and the timestamp tolerance before parsing, is exempt only from the Origin check, and answers 404 when not configured. Checkout takes a strict body of one lookup key, so the customer is always the signed-in adult. The back office needs staff and a second factor on the server. Secrets come only from the environment; the diff was searched for secrets: none. | D-089, D-090 |
-| Security | Admin routes reveal nothing to non-staff (404), and the API test walks every registered route, so a new one cannot be missed. Addresses are shown only after an audited reveal. An export is served only to its owner, with `no-store`. The diff was searched for secrets: none. The API log of the platform run has no error-level line and does not contain the run's webhook secret. | D-093 |
-| Security | The policy test found a real inline-style violation, fixed without loosening the policy. Actions are pinned to commits that were looked up. Scans for dependencies, secrets, code and the image were added. The image build's missing manifest was found and fixed. The diff was searched for secrets: none; the run's webhook secret and load password are in no log. | D-096, D-097 |
-| Signing out clears what doc 17 §8 says and leaves the anonymous class | unit tests of the sign-out order, online and offline (a marker finishes it later); `account.spec.ts`: session key and cookie gone, local progress kept | met (doc 17 §8 itself unavailable: the order of doc 11 A.11 was used) |
-| Size budgets | all met |
-| Size budgets | met |
-| Step | Time |
-| Stories | 113 passed |
-| Stories | 113 passed |
-| Teacher | Teacher guide written. The band-complete quotation marks are for the language reviewer. | K11 |
-| The `off` build makes no request to `/api` | `e2e/platform-off.spec.ts`; `npm run size` finds no API code in the `off` build; in the `on` build the only request is `bootstrap`, when the diagnostics panel opens | met |
-| The `off` build contains all levels and no lock | `e2e/platform-off.spec.ts` now opens every band of both games and finds no padlock, then plays the plus level nav-13 from the bundle with no `/api` request. `npm run size` finds no entitlement code in the build | met |
-| The anonymous, offline product of Phases 1–12 still works unchanged in the production build with the network unplugged | The games-only build: 250 passed, including the offline specs. The platform build: the sync specs cut the network mid-level, and anonymous play makes no request to the API. The production image itself was not run (Docker down, D-091) | met for both builds as tested; the image not run |
-| The final move, then the success sequence | about 2.3 s | the move and the celebration |
-| The flows of doc 17 §3 work against the mail catcher in both languages | `e2e/platform/account.spec.ts`, `emails.spec.ts`, `language.spec.ts` against the API and Mailpit, locally and on the production image (staging settings): create, confirm from the e-mail, sign in, wrong password, lockout, reset (which lifts the lockout), password-changed notice, second factor on and asked at sign-in, sign out; messages in Romanian and English. Magic link: API test only | met, except Google (D-073) |
+
+The slowest machine step is the level intro (about 1.6 s), which is designed content and can be skipped with a tap; it was not changed. The slowest human steps cannot be measured without a teacher (pilot P1).
+
+**Open questions of doc 01 §9 (task 7).** All 16 stay open, and each is deferred to an owner:
+
+| Owner | Questions |
+|---|---|
 | The pilot | 1 (board browsers), 2 (installing on boards), 5 (teachers and the proposed links), 10 (reach at a board), 16 (worth of English) |
+| A specialist | 3 (voice redistribution), 6, 13 and 14 (legal and tax), 11 (voice for young children) |
 | The product owner | 7 (name), 8 (art), 12 (plans) |
-| The report of doc 10 shows the same numbers on both devices | `sync.spec.ts`: device B, choosing the class, shows device A's level on `/progres`; unit tests: the merge gives the same states in any order and with repeats, and the snapshot's states are taken as the server's | met |
-| The site scores no serious accessibility violation and loads no tracker | `apps/site/e2e/site.spec.ts`: axe on all 12 pages at desktop and phone size finds no serious or critical violation; no page makes a request to another origin; no page has a script | met |
-| Unit and component tests | 301 pass |
+| Before Phase 13 | 4 (curriculum in force, with K4), 15 (package versions) |
+| Not used in this build | 9 (market figures) |
+
+The status of each is in `docs/test-report.md` §9.
+
+**Eight-perspective review on the built product (doc 14 §6, repeated).**
+
+| Perspective | Finding | Result |
+|---|---|---|
+| Architect | The presented-state mechanism ran across 30 levels at two speeds (60 touch runs), with no desynchronised end state. The framework claim still needs a third engine. | K14 |
+| Frontend | The settings controls had no visible labels. With no Romanian voice files, the „Voce” switch claimed the instructions are read aloud. Budgets: 189 kB initial JS, 12–16 kB per engine, 1.7 MB precache. | D-062, D-064, fixed |
+| QA | Full regression passes. Gaps: screen readers, real devices, visual baselines. | K5, K8, K9 |
+| Game designer | The held scale is verified on `bal-08` to `bal-15`. Whether children compute before weighing can only be observed. | pilot P4 |
+| Children's UX | The largest gap for non-readers is the missing voice. The live-scale lock is visible but may slow the youngest. | K1, K12 |
+| Teacher | Teacher guide written. The band-complete quotation marks are for the language reviewer. | K11 |
+| Motion designer | No animation locks input without showing why. The hop and spring measurements are in the test report. | motion pass above |
+| Product owner | Curriculum wording is not entered. Legal questions are open. The pilot consent text is a draft for the school and a data-protection specialist. | K4, `docs/pilot.md` §5 |
+
+**Final regression on the Phase 12 commit.**
+
+| Check | Result |
+|---|---|
+| Lint, type-check, build | pass |
 | Unit and component tests | 302 pass |
-| Welcome | 0.2 s |
-| What locks input | Measured | Shown to the child |
-| With the network unplugged mid-level, play and celebration are unchanged and the event is delivered later exactly once | `e2e/platform/sync.spec.ts` (acceptance): the network goes after the first move, the level is finished and celebrated offline, the first send reaches the server but its answer is lost, the device sends again; the server holds one attempt and one completion. API: replaying a batch is acknowledged and changes nothing | met |
+| Content validator | pass |
+| End-to-end | 249 passed, 0 failed |
+| Stories | 113 passed |
+| Size budgets | met |
+
+## Phase 13 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 13 §13).**
+
+| Criterion | How it was checked | Result |
+|---|---|---|
 | `npm run dev` starts both processes; the app reaches the API through `/api` on one origin | `tools/dev.mjs` started Vite and the API; `bootstrap`, `readyz` and a refused foreign-origin write answered through the Vite proxy; Ctrl+C left no process behind | met |
-|---|---|---|---|---|
-|---|---|
+| An unknown field is rejected with `validation.failed` | unit test (unknown query key on `bootstrap`) | met |
+| Every response carries a request id | unit test; `headers.spec.ts` against the image | met |
+| No log line contains request bodies | unit tests: redaction of e-mails, cookies, authorization headers; one request line with the route pattern, no query or body; the image smoke checks the database password never reaches the log | met |
+| Migrations run from empty to current and are repeatable | integration test on PostgreSQL 18; the image smoke migrates twice | met |
+| The `off` build makes no request to `/api` | `e2e/platform-off.spec.ts`; `npm run size` finds no API code in the `off` build; in the `on` build the only request is `bootstrap`, when the diagnostics panel opens | met |
+
+**Testing (§12).** API unit tests 20 (in-process PGlite): error handler, validation, rate limiting with `Retry-After`, origin guard, maintenance, client version, body limit, static caching, log redaction, the typed-client contract (checked by the type-checker; a deliberate mismatch fails it), and the telemetry allow-list (spans and metrics carry allow-listed attributes only, with no e-mail, cookie, address or user agent). Integration tests 4 (PostgreSQL 18.7): readiness `503` one migration behind, `200` at and after the image's migration, `503` after `SIGTERM`; migrations repeatable; switches and the rate-limit table; a queued job runs. A live export to a local OTLP collector sent traces and metrics with allow-listed keys only. `tools/image-smoke.sh` on the built image: migrate twice, health, readiness, bootstrap, enforced CSP and HSTS, `headers.spec.ts`, drain with exit code 0, runs as an unprivileged user.
+
+**Definition of done (§14).** Gate passes (lint, types, build, 302 web and 20 API tests, budgets); end-to-end 250 passed, 0 failed; stories 113 passed; the image smoke passes. The CI `api` and `image-smoke` jobs are written but have not run on GitHub yet. Staging, the pipeline deploy and the alert are not done, waiting for the providers (D-067).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
-|---|---|
-|---|---|
+| Architect | One process serves the app and the API from one image; the web app reaches the API only through `src/platform/api`, loaded lazily and only in the `on` build. Contracts live in `packages/shared` and are checked against the typed client by the type-checker. | as designed |
+| Security | CSP (report-only locally, enforced in staging and production), HSTS outside local, origin and content-type guard on writes, body limits, flood and per-route rate limits, request ids generated by the server only; the configuration error names variables, never values; no secret in the repository or the image; the image runs as `node`. Roles and grants wait for doc 21 §3.5. | D-066 |
+| Privacy | The `off` build is unchanged and makes no API request. Logs keep a /24 or /48 address prefix, the route pattern and no body; telemetry exports allow-listed attributes only. | met |
+| Operations | Drain and keep-alive settings follow doc 16 §1.6; readiness gates on the database, the migration and the queue. No staging, log shipping or alert yet. | D-067 |
+
+## Phase 14 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 14 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
-|---|---|
+| The flows of doc 17 §3 work against the mail catcher in both languages | `e2e/platform/account.spec.ts`, `emails.spec.ts`, `language.spec.ts` against the API and Mailpit, locally and on the production image (staging settings): create, confirm from the e-mail, sign in, wrong password, lockout, reset (which lifts the lockout), password-changed notice, second factor on and asked at sign-in, sign out; messages in Romanian and English. Magic link: API test only | met, except Google (D-073) |
+| A signed-in adult who reloads offline still sees their name and can play | `account.spec.ts`: offline reload through the service worker shows „Bună, Ion Test!”; the games are offline already (Phase 9) | met |
+| Signing out clears what doc 17 §8 says and leaves the anonymous class | unit tests of the sign-out order, online and offline (a marker finishes it later); `account.spec.ts`: session key and cookie gone, local progress kept | met (doc 17 §8 itself unavailable: the order of doc 11 A.11 was used) |
+| Nothing reachable without passing the gate mentions an account | `adult-gate.spec.ts`: welcome, library, settings sheet and the gate contain none of the account words; the platform build's welcome and settings lines were changed for it (D-071) | met |
+
+**Testing (§12).** API unit tests 38: sign-up cannot reveal a registered address; an unverified account is refused by the guards (sync and checkout routes do not exist yet; the guard they will use is tested); five wrong passwords lock one account, not another, with `Retry-After`, and a reset lifts it; a foreign `Origin` is refused on the library and on `/api/v1`; session cookie attributes in staging; sign-in during maintenance; magic link only for existing accounts; reset revokes sessions and notifies; e-mail cap, job outcome and no address in rows or logs. Web: 323 unit and component tests, among them the gate (keypad, announcements, lock), the session store, the sign-out order, the error mapping and the form schemas, and a check that every stylesheet custom property exists. E2E: 32 platform specs (account, adult gate, language, e-mails, axe on every adult screen in both languages and three themes, security headers); the games-only build 250 passed, 0 failed; stories 137 passed. Doc 17 §10 is not available, so "the abuse cases of doc 17 §10 each have a named test" was checked against the cases the phase itself lists.
+
+**Definition of done (§14).** Gate passes; the abuse cases listed in the phase have named, passing tests; a secret scan of the history (known key formats, assignments of long values to secret-like names, `.env` files, and the local `AUTH_SECRET`) found nothing; the image smoke passes with the platform specs. Not deployed to staging (D-067, D-073).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
+| Architect | The authentication library runs inside the API with sessions in PostgreSQL; the API adds the consent check, the per-account lockout, the origin guard and the client-address prefix around it. Modules follow the plan's layout (accounts, privacy, email, jobs). | as designed |
+| Security | Cookies host-only, HttpOnly, SameSite=Lax, Secure outside local; enumeration-safe sign-up and reset; per-network and per-account limits; the e-mail address is never logged (an HMAC keys the cap and the lockout); the image smoke checks that neither the database password, the auth secret nor an address reaches the log. | D-070 |
+| Privacy | Children have no accounts and never see the adult area without the gate; the games-only build carries no account code or text. Consent rows record the version accepted. Retention values are placeholders for a specialist. | D-070 |
+| Frontend | Adult screens are document layouts with visible labels and tied errors; a direct load of `/cont` failed because the router was created before i18n, fixed; the account menu failed WCAG 2.5.3, fixed. Off-build initial JS 189.6 kB. | D-071 |
+| QA | The platform suite runs against the real API and mail catcher, also on the production image; each test has its own network so limits do not interfere. | D-072 |
+| Operations | Image 525 MB after removing the e-mail preview toolchain; compose's image profile takes `AUTH_SECRET` from the environment. | D-072 |
+| Product owner | Google client, legal versions, sender address and providers are needed before staging. Phases 15–20 wait for the pilot's answer. | D-073 |
+
+## Phase 15 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 15 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
+| With the network unplugged mid-level, play and celebration are unchanged and the event is delivered later exactly once | `e2e/platform/sync.spec.ts` (acceptance): the network goes after the first move, the level is finished and celebrated offline, the first send reaches the server but its answer is lost, the device sends again; the server holds one attempt and one completion. API: replaying a batch is acknowledged and changes nothing | met |
+| A batch larger than the limit is split by the client | the scheduler sends at most 200 events and halves the batch on `413` or `validation.failed` (unit test: 150 events against a server refusing more than 30 arrive in full); the API refuses 201 events and a body over 256 kB | met |
+| The report of doc 10 shows the same numbers on both devices | `sync.spec.ts`: device B, choosing the class, shows device A's level on `/progres`; unit tests: the merge gives the same states in any order and with repeats, and the snapshot's states are taken as the server's | met |
+
+**Testing (§12).** API: 48 unit tests, among them a seeded property test (25 seeds, two devices, random batches, repeats and a reset) that any interleaving gives the same server state and that a completed level never becomes incomplete, idempotent replay, and authorization on every class route and on sync in both directions; integration (PostgreSQL 18): 20 concurrent writers while a cursor reader sees each of 200 events exactly once (it fails without the class row lock). Web: 341 unit and component tests, 18 of them for sync (conversion, merge, outbox, class switching, scheduler against a stand-in server: snapshot, merge, halving, network failure, `resend`, reset, a class that is not the adult's). E2E: 35 platform specs, among them `sync.spec.ts` (offline on A, online, seen on B; the add question and sign-out; the cut network) and axe on the classes screen, its reset dialog and the library with the badge in both languages and three themes. The same 35 pass on the production image in the image smoke (525 MB, unchanged). Games-only build: 246 passed, 0 failed except one frame-time check under 4× CPU throttle while other work loaded the machine (a different check each time); the performance spec then passed 5 of 5 alone, and nothing in the play path changed. Stories: 149 passed (the badge's three states and the class list added).
+
+**Definition of done (§14).** Gate passes; the games-only build still passes the Phase 10 suite and contains no sync code (`npm run size` now fails on the outbox or cursor keys and on a service worker that would touch `/api`). Not deployed to staging (D-077).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
+| Architect | Local-first as planned: the games read the one progress store; sync is a separate module that subscribes to it, and `platform/progress` imports nothing from `platform/sync`. The server keeps append-only events and a state rebuilt from them, so its merge does not depend on order. | D-074, D-075 |
+| Security | Every class route and sync check ownership and answer `not_found` for another adult's class; sync needs a verified address; bodies are limited before parsing (the Phase 13 gap, D-076); sync has its own rate limit. | D-074, D-076 |
+| Privacy | A class carries a name and counts, nothing about a child; the name field asks for no children's names. Nothing is uploaded from the local class without the adult's „Adaugă”. Sign-out removes the synced classes, the outbox and the cursors from the device. | met |
+| Frontend | Play is never interrupted: the outbox write is synchronous and sending waits a second after a completion; the badge is in the shell only, hidden in classroom mode, with an icon and words in each state. A label-in-name mismatch in the English reset button was fixed. Off-build initial JS 190.8 kB (189.6 kB before: the merge lives in the store). | D-075 |
+| QA | The scheduler is tested against a stand-in server; the e2e suite runs against the real API; the sync spec passed 12 of 12 when repeated four times. | met |
+| Product owner | The class rules (one active class, archive keeps accepting events, the reset's wording) are placeholders until doc 16 and doc 22 are available. | D-074 |
+
+## Phase 16 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 16 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
+| A board paired to a class can play, sync that class and nothing else | `e2e/platform/pairing.spec.ts`: the board shows a code and a QR code, the phone approves it, the board goes to the games on its own and a level played there reaches the class in the account; it is refused by `/me`. API (`test/devices.test.ts`): the board syncs its class, is refused on another class, and answers `401` on every other route tried (`/me`, consents, classes, children, schools, devices, a reset event) | met |
+| Revoking it on the phone stops it within one request | `pairing.spec.ts`: after „Deconectează” on the phone, the board's next sync is refused and it forgets the class, the outbox, the cursors and the device record, and plays locally again; API: the next request after revocation is `401`. Unit test: a `401` in device mode unpairs | met |
+| Nothing a child can reach on a paired board shows the teacher's name, e-mail address or account screens | `pairing.spec.ts` reads the text of `/jocuri`, `/progres`, `/album` and the board's adult area, and all of local storage: neither the teacher's name nor address appears; the adult area on the board is its connection page (class name and „Deconectează”), behind the gate | met |
+
+**Testing (§12).** API: 61 unit tests; new: the school matrix (members see their school; addresses and invitations only for owners and admins; a teacher uses but does not manage a school class; a teacher of one school sees nothing of another on every route; a removed member loses access at once, including an administrator to a class they created), child profiles (exactly three fields, the nickname policy, at most 6, another adult cannot reach them) and pairing (a code expires, cannot be approved or claimed twice, a wrong secret is refused, guessing is stopped by the limit at the 11th approval, revocation, self-unpairing, the 180-day expiry and its job); integration 5 of 5. Web: 344 tests, 3 new for device mode (pair, unpaired by the server, unpair itself). E2E: 45 platform specs, among them `pairing.spec.ts` (two contexts: board and phone; a wrong code; an expired code and a new one; revocation; self-unpairing), `school.spec.ts` (owner and invited teacher in two contexts; roles; the e-mail link through sign-in; a child profile) and axe on every new screen and the invite dialog in two languages and three themes. The same 45 pass on the production image in the image smoke (525 MB). Games-only build: 250 passed, 0 failed. Stories: 185 passed (the pairing code, choice list, device list, members as owner and as teacher, invite dialog and child-profile editor added; an English label-in-name mismatch on the member buttons was fixed). E-mails: 14 tests, one new for dates that crossed the queue.
+
+**Definition of done (§14).** Gate passes. The doc 21 §8 questions are listed as open (D-082). Not deployed to staging (D-083).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
+| Architect | Schools use the library's plugin for membership and invitations; the API's own `/orgs` routes only read and manage school classes. A board is a second kind of actor (`ClassActor`), resolved from its cookie before the routes, and each route says whether it accepts it; the class policy decides use and management for both kinds in one function. | D-078, D-080 |
+| Security | Review found that a removed administrator kept a school class they had created (ownership was checked before membership); fixed, with a test that fails without the fix. Codes cannot be guessed within the limits; the secret that turns an approval into a session stays on the board; device tokens and secrets are stored only as hashes; a board cannot erase progress. Sign-in's return address accepts only adult-area paths. The diff was searched for secrets: none. | D-080 |
+| Privacy | A child profile has three fields and no free text beyond a nickname that cannot hold an address; avatars are stickers. The board stores a class id and name only. Teachers do not see colleagues' addresses. The legal questions are open, not answered by the developer. | D-079, D-082 |
+| Frontend | Native radios for every choice; the code is in the display type and readable from the back of a room; the waiting state is the shell loader and success the standard toast. The games-only build contains none of it (`npm run size` checks the device key, the pairing route and the QR library); initial JS 191.4 kB. | D-081 |
+| QA | Three faults found by the new tests and fixed: the `device-paired` e-mail never rendered (queue dates), the device store leaked into the games-only build, and the device cookie's name differs where cookies are secure (the spec now accepts both). | D-083 |
+| Product owner | Limits (3 schools, 200 members, 6 profiles, 7-day invitations, 10-minute codes, 180 days) are placeholders until docs 16, 17 and 22 are available; child profiles are a v1.1 item built now. | D-078 to D-080 |
+
+## Phase 17 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 17 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
+| Changing a level's `access` moves it between the bundle and the API with no code change | `content:build` decides by each level's `access` alone. The platform build put 16 levels in the bundle and 14 in `apps/api/content-plus/`; the games-only build bundled 30. The web catalogue and the API's manifest read the same field. Not tested by flipping one level | met by construction |
+| The `off` build contains all levels and no lock | `e2e/platform-off.spec.ts` now opens every band of both games and finds no padlock, then plays the plus level nav-13 from the bundle with no `/api` request. `npm run size` finds no entitlement code in the build | met |
+| A lapsed token never interrupts a level in progress | The check is made only when a level opens (Play); the level body is already in memory, and lapse only removes the cache for later. No test lets a statement expire mid-level | met by design, not tested end to end |
+
+**Testing (§12).** Unit tests:
+- **API (81 tests):** the doc 18 §2 truth table, and the token accepted before expiry and refused after expiry, with a wrong key, when altered, when forged, and across rotation. Content endpoints refuse an actor without `content.plus`, serve with ETag and 304, and stop when the switch is off or the grant lapses. Also the trial (once, verified addresses only), the second class needing `classes.multiple`, and boards on personal and school classes.
+- **Web (361 tests):** 17 new — token checks, the store, `isPlayable` in both builds, renewal (keeps offline, drops a bad signature, clears on 401, removes the pack on lapse, the trial), plus levels from network, cache or neither, and the pack.
+
+Other suites:
+- **Integration:** 5 of 5 (PostgreSQL 16, D-088).
+- **Platform E2E:** 47 specs, all passing. New: `paywall.spec.ts`, which checks a free account (16 open, 14 locked, the one sentence, the server's 403), then classroom mode, the trial from the locked sheet through the gate, all 30 open, the pack played offline, and sign-out removing the statement, the pack and the cache. It also scans the text and accessible names of `/jocuri`, both games, `/album`, `/progres`, the locked sheet and the locked plate in both languages for currency, plan names and buying words. Axe now also covers the locked levels, the locked sheet and `/planuri` (two languages, three themes).
+- **Games-only build:** 250 passed, 0 failed.
+- **Stories:** 203 passed (plan cards, the offline pack, locked nodes, the padlock and the sheet added).
+- **Image smoke:** not run (D-088).
+
+**Definition of done (§14).** Gate passes. The product owner has not confirmed the proposals of doc 18 §1, which are recorded as such (D-084): **not met**. Not deployed to staging (D-088).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
+| Architect | Resolution is in one place on the server; code checks capabilities, never plan names. The client's lock is presentation only, from a statement it verifies itself. Plus levels come through the `RemoteLevelSource` the kit already had, so the engine kit knows nothing about plans. | D-085, D-087 |
+| Security | Content routes refuse without the capability whatever the interface shows (the E2E checks the 403). The signing key is required outside local runs and only its id is logged. The browser drops a statement with a bad signature, issuer, audience or expiry. The diff was searched for secrets: none. | D-086 |
+| Privacy and children | Children see a padlock and one sentence, never a price, a plan's name or a way to buy; this is checked by text scan in both languages. The way to `/planuri` is a small adult icon behind the gate, hidden in classroom mode. The token holds an id and capabilities only. | D-087 |
+| Frontend | No shimmer, glow or countdown: the padlock nudges like anything unavailable and stays still under reduced motion. Locked nodes have a label naming the lock. The games-only build is unchanged in behaviour; initial JS 191.8 kB (191.4 kB before). | D-087 |
+| QA | Faults found and fixed: a plain „plan” in a game's description matched the first scan (the pattern now looks for the plans page's words and the distinctive names); the integration test's open pool. Not run: image smoke, PostgreSQL 18 integration. | D-088 |
+| Product owner | Plans, trial length, token lifetime and the capability split are proposals waiting for confirmation; prices wait for Phase 18. | D-084 |
+
+## Phase 18 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 18 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
+| No card data, and no provider secret, ever reaches the web app or the logs | The product has no card field; checkout and the portal are the provider's hosted pages. API test: no response and no log line holds the webhook secret or the secret key, whether an event is accepted or refused; config refuses a live key outside production. The platform run's API log was searched for the run's webhook secret: not found. The web app receives only checkout and portal addresses | met (test mode not run, D-089) |
+| A failed renewal leads to the grace behaviour and then to free, never to an error screen for a child | API tests: `past_due` keeps the plan for the period plus 7 days, then the grant lapses to free; the payment-failed e-mail is sent once however the events arrive. `billing.spec.ts` takes a subscription through `past_due` and `ended` and sees `free`. The client's lapse (Phase 17) removes the pack and locks plus levels, with no error screen | met (grace length a placeholder, D-090) |
+| A school licence created in the back office gives its members the capabilities within one entitlement refresh | `billing.spec.ts`: the school's owner sends the request on `/planuri/scoala`; a staff member with a second factor creates the licence from it; the owner's next `GET /me/entitlements` answers `school` with `content.plus`. API test: the members of the school get the capabilities, a shortened licence ends them at its new last day, and a revoked one ends them at once | met |
+
+**Testing (§12).**
+- **API (133 unit tests, 52 new in `billing.test.ts`):**
+  - every transition of the state machine;
+  - forged, unsigned, stale and altered events are refused, and every event is refused when no secret is configured;
+  - recorded events replayed in order, reversed, shuffled, twice and interleaved give the same subscription, grant and e-mails;
+  - subscribe → cancel → access to the period's end → free; a late event cannot bring an ended subscription back;
+  - checkout only for the signed-in, verified adult (another user's or an organisation's id is refused);
+  - reconciliation repairs a missed event;
+  - school requests, licences (create, shorten, revoke) and manual grants, each in the audit log;
+  - staff without a second factor are refused;
+  - reminders are sent once.
+- **E-mails:** 24 tests (the five new templates in both languages).
+- **Web:** 361 tests; coverage thresholds met.
+- **Integration:** 5 of 5 (PostgreSQL 16, migration 0005).
+- **Platform E2E:** 49 specs, all passing. New: `billing.spec.ts`, which covers:
+  - the school request, the back office (refused for a non-staff adult in the page and by the server, then staff with a second factor), the licence and the owner's plan;
+  - the subscription through signed events (forged refused, active, canceling, past_due, ended, a late event ignored) as `/cont/abonament` shows it.
+  Axe now also covers `/cont/abonament`, the school request with its errors and the back office's refusal, in two languages and three themes.
+- **Games-only build:** 250 passed, 0 failed.
+- **Stories:** 233 passed (priced plan cards, the subscription in three states and the back office's requests added).
+- **Not run:**
+  - the provider's test-mode E2E (D-089);
+  - the image smoke (D-091).
+
+**Definition of done (§14).** Gate passes.
+- The blocking questions are **not answered** (D-089): **not met**.
+- The test-mode run is **not run** (D-089): **not met**.
+- Live keys and staging: **not met** (D-089).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
+| Architect | The provider sits behind a `BillingProvider` interface, so a fallback provider means one new adapter. Webhook handling only updates our tables, and entitlement resolution reads only those tables. A subscription's or licence's grant is kept in step by one function (`syncGrant`), inside the transaction that changes the record. | D-090 |
+| Security | The webhook reads the raw body, checks the signature and the timestamp tolerance before parsing, is exempt only from the Origin check, and answers 404 when not configured. Checkout takes a strict body of one lookup key, so the customer is always the signed-in adult. The back office needs staff and a second factor on the server. Secrets come only from the environment; the diff was searched for secrets: none. | D-089, D-090 |
+| Privacy and children | Prices, plans and the subscription live only behind the adult gate. The children's-screen text scan of Phase 17 still passes in both languages. School requests keep the contact's own account address and nothing about children. | D-087 |
+| Frontend | Monthly is the default, and no option is pre-selected toward the more expensive one. There is no countdown or "only today". The total, the renewal period and how to cancel stand above the button, which appears only when checkout is on, the adult is verified and the pre-contract text exists. Prices are formatted for the interface language. Initial JS 192.2 kB (191.8 kB before); the games-only build contains no billing code. | D-089 |
+| QA | Faults found and fixed during the phase: replays out of order gave a different grant start; the payment-failed e-mail was lost when the invoice arrived before the subscription; the integration test's table list and its teardown race. | D-090, D-091 |
+| Product owner | Plans, prices, lookup keys, grace, reminder timing and the school request's fields are proposals. Family subscriptions are v1.1 per §0.1 and stay switched off; school licences and the back office are v1.0 and work without the provider. | D-084, D-089 |
+
+## Phase 19 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 19 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
+| A deleted account cannot be recovered from the application database after the grace period | `privacy.test.ts`: the account is scheduled, cancelled, rescheduled, kept on day 13 and erased after 14 days. A scan of every text and JSON column of every table then finds neither the adult's id nor their address. The school class passed to the heir; the sole-member school is gone. Backups are outside the application (D-092) | met in the application database; backups not in scope |
+| An export is delivered only to the signed-in owner | API test: another adult gets 404 and an anonymous visitor 401. `privacy.spec.ts` covers the request in the UI, the e-mail, the download unzipped and read, another adult's 404 and an anonymous 401 | met |
+| The site scores no serious accessibility violation and loads no tracker | `apps/site/e2e/site.spec.ts`: axe on all 12 pages at desktop and phone size finds no serious or critical violation; no page makes a request to another origin; no page has a script | met |
+
+**Testing (§12).**
+- **API:** 144 unit tests. New: `privacy.test.ts` (6) and `admin.test.ts` (5). The admin test checks every admin route answers 404 to an adult, a board and a visitor and 403 to staff without a second factor; that addresses are masked; that a reveal, a view, ending sessions and a switch change are each audited; schools, data requests and the webhook log.
+- **Web:** 379 tests, including `failure.test.ts`, which checks that every error code has a message in Romanian and English.
+- **E-mails:** 34 tests: all 16 templates in both languages (D-093).
+- **Integration:** 5 of 5, twice (PostgreSQL 16, migration 0006).
+- **Platform E2E:** 54 specs, all passing. New:
+  - `privacy.spec.ts`: export; deletion with a wrong address, then the right one in capitals; the e-mail; cancellation;
+  - `admin.spec.ts`: every admin endpoint is 404 for a non-staff adult; `sw.js` precaches no admin chunk; no address on children's pages; staff with a second factor search users, reveal an address, find the audit entries and see the switches; axe on every admin page.
+
+  Axe also covers `/cont/date` and the deletion dialog.
+- **Site:** 35 passed, at desktop and phone size: the sitemap with alternates, each page's language and alternates, axe, other origins, scripts, links and images, the legal slots, the 404, and no price or outcome claim.
+- **Games-only build:** 250 passed. **Stories:** 245 passed (the danger zone and the payment-event log added).
+
+**Definition of done (§14).** Gate passes (initial JS 193.7 kB). Every legal slot is marked **blocking** in `docs/launch-checklist.md`, since no approved text exists: met as the plan allows. Deployed to staging: **not met** (D-067, D-094).
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
+| Architect | Erasure is one function (`eraseUser`), used by both deletion and retention, in one transaction per account. Exports are built by a job, not in the request. The site is a separate static build that shares only strings, tokens, fonts and the games' own descriptions with the app. | D-092, D-094 |
+| Security | Admin routes reveal nothing to non-staff (404), and the API test walks every registered route, so a new one cannot be missed. Addresses are shown only after an audited reveal. An export is served only to its owner, with `no-store`. The diff was searched for secrets: none. The API log of the platform run has no error-level line and does not contain the run's webhook secret. | D-093 |
+| Privacy and children | The export has nothing about other people. Deletion takes the adult's rows away, and no copy stays in the application. Retention periods and the provider's customer record are open questions for the specialists, not answered here. Children's screens show no address (checked in `admin.spec.ts`). The site loads no tracker and sends no telemetry. | D-092, D-094 |
+| Frontend | `DangerZone` explains first and asks for the address typed in. Back-office tables use real table markup with column headers. The admin chunk stays out of the precache. The site uses the app's tokens and fonts, CSS transitions only, none under reduced motion, and tap-sized navigation on phones. | D-093, D-094 |
+| QA | Faults found and fixed during the phase: the site's language link had a name that did not match its text (axe); the site's type check failed without Astro's generated types; screenshots caught the offline notice and named the wrong objects; the integration table list. | D-094 |
+| Product owner | The site's copy is proposed and makes no outcome claim. The domains, legal texts, retention periods and e-mail list wait for decisions and documents not received. | D-092 to D-094 |
+
+## Phase 20 reviews (2026-12-11)
+
+**Acceptance criteria (doc 13 Phase 20 §13).**
+
+| Criterion | How it was checked | Result |
 |---|---|---|
+| Every item of the launch checklists ticked or accepted as a risk by the product owner in writing | `docs/launch-checklist.md` lists every item; most are blocking and wait for providers, staging, specialists or the product owner | **not met** (D-095) |
+| No open question of doc 21 §8 marked blocking | The legal, tax and data questions are open and recorded, not answered by developers (D-082, D-089, D-092) | **not met** |
+| The anonymous, offline product of Phases 1–12 still works unchanged in the production build with the network unplugged | The games-only build: 250 passed, including the offline specs. The platform build: the sync specs cut the network mid-level, and anonymous play makes no request to the API. The production image itself was not run (Docker down, D-091) | met for both builds as tested; the image not run |
+
+**Testing (§12).** Run locally; nothing ran on staging, which does not exist.
+- **API:** 153 unit tests. New: `telemetry.test.ts` (9): the scrubber; the SDK options, with every collection off and nothing sent while the switch is off; the relay (only the web project's events, scrubbed; nothing from an anonymous caller or with the switch off); 500s reported with route pattern and status only.
+- **Web:** 382 tests. New: the release check, a 426 marking the build outdated, and the update offered on the library but not in play.
+- **E-mails:** 34. **Integration:** 5 of 5, twice. **Games-only build:** 250 passed. **Stories:** 245 passed. **Site:** 35 passed.
+- **Platform E2E:** 57 specs, all passing. New: `csp.spec.ts` (zero policy violations on every route, in Romanian and English, anonymous and signed in) and `reporting.spec.ts` (nothing from anonymous play; a signed-in adult's report reaches a stand-in for the provider through the app's origin only, scrubbed).
+- **Restore drill and load smoke:** `docs/test-report.md` §12.
+- **Not run:**
+  - the restore drill on production-sized data;
+  - a deploy with a rollback;
+  - a migration under traffic;
+  - the load check on staging;
+  - the authorization matrix against staging;
+  - the penetration test;
+  - the image scan (Docker down).
+
+**Definition of done (§14).** No tag; not deployed to production (D-095): **not met**. The restore time and the security test results are published, as local results only. The accepted risks wait for the product owner.
+
+**Review by perspective.**
+
+| Perspective | Finding | Result |
 |---|---|---|
-|---|---|---|
-|---|---|---|
-|---|---|---|
+| Architect | Error reporting has one switch, one scrubber, one relay. The app never talks to the provider, and the games-only build carries none of it. Client retirement reuses the 426 the API already had. | D-096 |
+| Security | The policy test found a real inline-style violation, fixed without loosening the policy. Actions are pinned to commits that were looked up. Scans for dependencies, secrets, code and the image were added. The image build's missing manifest was found and fixed. The diff was searched for secrets: none; the run's webhook secret and load password are in no log. | D-096, D-097 |
+| Privacy and children | No report in anonymous mode or from a board. Reports carry no address, user, request, breadcrumb or variable; this is checked in unit tests and end to end. `security.txt` carries no invented contact. Legal duties after an incident are left to the specialists. | D-096 |
+| Frontend | The update for an outdated build is offered only on the library screens, never in play. The reporting chunk is loaded only for a signed-in adult and never precached. Initial JS 193.8 kB. | D-096 |
+| QA | Faults found and fixed: react-aria's inline style; the image build's missing site manifest; the per-network sign-in limit against a single school; the load scripts' cookies, password and manifest field (found by the smoke). | D-096, D-097 |
+| Product owner | Launch is not ready: the checklist's blocking items, including the mandatory penetration test, are listed with who decides each. | D-095 |
