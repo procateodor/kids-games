@@ -92,7 +92,12 @@ const idle = () => {
   if (calm) window.requestIdleCallback(some, { timeout: 250 }); else setTimeout(some, 12);
 };
 /** One more take of it, when there is a moment; first of all if it is being heard. */
-const soon = (at: Shelf, first = false) => { if (first) chores.unshift(at); else chores.push(at); if (performance.now() > due + 500) idle(); };
+const soon = (at: Shelf, first = false) => {
+  const was = chores.indexOf(at);
+  if (was >= 0) chores.splice(was, 1);
+  if (first) chores.unshift(at); else chores.push(at);
+  if (Math.abs(performance.now() - due) > 500) idle();
+};
 
 /** What nearly every run has. */
 const GAME: readonly CueName[] = ['count', 'go', 'click', 'power', 'fade', 'shield', 'crash', 'golden', 'cleared', 'win', 'lose', 'star1', 'star2', 'star3'];
@@ -298,8 +303,8 @@ export class Mixer implements Score {
   }
 
   private want(w: Want) {
-    // what is due now is played now; the rest of a tune not yet known, or as long as a win, is made a note at a time, so no frame waits for it
-    if (w.from - this.ctx.currentTime < 0.04 || (w.cue!.rank < 7 && shelf(w.name, w.hz, w.o).takes.length)) this.place(w);
+    // what is due now is played now; the rest of a tune not yet known is made a note at a time, so no frame waits for it
+    if (w.from - this.ctx.currentTime < 0.04 || shelf(w.name, w.hz, w.o).takes.length) this.place(w);
     else { this.coming.push(w); this.making ||= window.setTimeout(() => this.next(), 0); }
   }
 

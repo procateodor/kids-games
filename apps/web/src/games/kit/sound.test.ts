@@ -5,6 +5,7 @@ import { createGame, tick } from '../highway/engine/game';
 import { LEVELS } from '../highway/engine/levels';
 import { speaking } from '@/platform/audio/speaking';
 import { ROOM, UNDER_VOICE } from '@/platform/audio/band';
+import { reseed } from '@/platform/audio/band/dsp';
 import { SOUNDS } from '@/platform/audio/band/sounds';
 import type { Score } from '@/platform/audio/band/cues';
 import { Desk, fetchBand, type Kind } from '@/platform/audio/player';
@@ -118,9 +119,9 @@ describe('many sounds together', () => {
 
   it('is never the same twice in a row: another take, another hair of pitch and loudness', async () => {
     const s = make(Loud);
-    s.hit(400); await pass(400);
-    for (let i = 0; i < 12; i++) { s.hit(400); await pass(400); }
-    const [, ...rest] = Ctx.last.played;
+    // (its other takes are made in the moments after the first)
+    for (let i = 0; i < 14; i++) { s.hit(400); await pass(400); }
+    const [, , ...rest] = Ctx.last.played;
     rest.forEach((n, i) => { if (i) { expect(n.buffer).not.toBe(rest[i - 1]!.buffer); expect(n.playbackRate.value).not.toBe(rest[i - 1]!.playbackRate.value); expect(n.gain).not.toBe(rest[i - 1]!.gain); } });
     // (and a melody stays in tune: within five hundredths of a half-tone)
     const by = rest.map((n) => n.playbackRate.value);
@@ -160,18 +161,24 @@ describe('what gives way when things meet', () => {
     expect(Ctx.last.played).toHaveLength(2);
     expect(left()).toEqual([1, 1]);
   });
-  it('it is the moment a cue is heard that counts, not when it was asked for: a landing later on is no part of this step', () => {
+  it('it is the moment a cue is heard that counts, not when it was asked for: a landing later on is no part of this step', async () => {
+    // (what is not made yet is placed a moment later)
+    const placed = () => vi.advanceTimersByTimeAsync(20);
     let s = make(Cues);
     s.tell('touch', 440, 0.3); s.tell('event', 784);
+    await placed();
     expect(left()).toEqual([1, 1]);
     s = make(Cues);
     s.tell('event', 784, 0.3); s.tell('gain', 440); s.tell('touch', 523, 0.3);
+    await placed();
     expect(left()).toEqual([1, 1]); // (the touch, heard with the event, is left out)
     s = make(Cues);
     s.tell('gain', 440, 0.3); s.tell('gain', 440);
+    await placed();
     expect(Ctx.last.played).toHaveLength(2);
     s = make(Cues);
     s.tell('gain', 440); s.tell('big', 784, 0.4);
+    await placed();
     const fades = Ctx.last.way(Ctx.last.played[0]!)[1]!.gain.steps;
     expect(fades.every(([, , t]) => t >= 0.4)).toBe(true);
   });
@@ -352,7 +359,7 @@ describe('the mute and the volume', () => {
 
   it('looks for a change only while something sounds', async () => {
     const s = make(Loud);
-    await pass(3000); // (the shared cues' takes are made, one at a time)
+    await pass(5000); // (the shared cues' takes are made, one at a time, and what the tests before this one left)
     s.hit(400);
     await pass(1200);
     expect(vi.getTimerCount()).toBe(1); // the sleeper's alone
@@ -445,6 +452,7 @@ describe('the notes of a game not yet written for the band', () => {
   it.each(['sine', 'triangle', 'square', 'sawtooth'] as const)('a bare %s is played by an instrument, about as loud as it asked', (type) => {
     class Old extends GameSound { note(f: number, d: number, to: number | undefined, gain: number) { this.tone(f, d, { type, to, gain }); } }
     for (const f of [70, 150, 260, 440, 700, 1200, 2600]) for (const d of [0.03, 0.09, 0.3]) for (const slide of [undefined, 0.4, 0.8, 1.2, 2]) {
+      reseed(f + type.length); // (the same takes in every run of the test)
       const s = make(Old);
       s.note(f, d, slide && f * slide, 0.05);
       const [soft] = Ctx.last.played;

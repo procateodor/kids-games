@@ -48,6 +48,9 @@ export const fetchBand = (): Promise<void> => (coming ??= import('./band').then(
 /** The band, and these cues made ready in idle moments before anyone asks for them. */
 export const prepare = (cues: readonly CueName[] | 'game'): Promise<void> => fetchBand().then(() => band?.prepare(cues));
 
+/** Whether this browser makes sound at all. */
+const able = () => 'AudioContext' in globalThis && !!AudioContext;
+
 const TOUCH = ['pointerdown', 'keydown'] as const;
 /** What was asked for this long ago is no longer news: only the newest cue waits for a context that stands still, or for the band. */
 const STALE_MS = 250;
@@ -70,14 +73,13 @@ export class Desk {
   private readonly level = () => Math.max(0, ...[...this.players].map((l) => l()));
 
   open(player: () => number) {
-    if (typeof window === 'undefined') return;
     this.players.add(player);
     if (this.ctx) { this.wake(); this.sleeper.awake(); return; }
-    if (!window.AudioContext) return;
+    if (!able()) return;
     // before the context exists, so it is a game's sound from the start (D-182)
     setAmbientSession();
     try {
-      this.ctx = new window.AudioContext();
+      this.ctx = new AudioContext();
       const rest = this.sleeper.watch();
       for (const e of TOUCH) window.addEventListener(e, this.touched, { capture: true, passive: true });
       this.unwatch = () => { rest(); for (const e of TOUCH) window.removeEventListener(e, this.touched, { capture: true }); };
@@ -151,12 +153,12 @@ export class Player {
 
   /** `level()` returns 0 when muted, else the effects volume 0..1. */
   constructor(protected readonly level: () => number) {
-    if (typeof window !== 'undefined' && window.AudioContext && level() > 0) this.askAhead();
+    if (able()) this.ahead();
   }
 
   /** The cues that will surely be asked for, made ready before they are: these, or what nearly every run has. */
   protected needs(): readonly CueName[] | 'game' { return []; }
-  private askAhead() { this.asked = true; void prepare(this.needs()); }
+  private ahead() { if (!this.asked && this.level() > 0) { this.asked = true; void prepare(this.needs()); } }
 
   /**
    * Two players in one page, each with a whole game: both sit at one `desk` (`new Desk()`, kept by who holds the two), a little
@@ -172,7 +174,7 @@ export class Player {
 
   unlock() {
     this.desk.open(this.level);
-    if (this.desk.ctx && this.level() > 0 && !(this.asked && band)) this.askAhead();
+    if (this.desk.ctx) this.ahead();
   }
 
   dispose() {
@@ -181,10 +183,8 @@ export class Player {
   }
 
   private catchUp() {
-    const mine = this.waiting;
-    this.waiting = [];
-    if (!band) return;
-    mine.forEach(({ at, say }, i) => { const late = performance.now() - at; if (late <= (i === mine.length - 1 ? FIRST_MS : STALE_MS)) this.sound(say, late / 1000); });
+    const mine = this.waiting.splice(0);
+    if (band) mine.forEach(({ at, say }, i) => { const late = performance.now() - at; if (late <= (mine[i + 1] ? STALE_MS : FIRST_MS)) this.sound(say, late / 1000); });
   }
 
   /** Has the band sound something, once it is here. */
