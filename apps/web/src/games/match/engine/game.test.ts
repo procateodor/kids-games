@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NO_WANT, adjacent, applyGravity, applyPlan, bestMove, canSwap, copyBoard, deal, findGroups, findMoves, hasMove, lineAt, moveValue, refill, resolve, seedsFor, shuffle, specialOf, swapCells } from './board';
+import { FEAST_LEVEL, NO_WANT, adjacent, bestFar, applyGravity, applyPlan, bestMove, canSwap, copyBoard, deal, findGroups, findMoves, hasMove, lineAt, moveValue, refill, resolve, seedsFor, shuffle, specialOf, swapCells } from './board';
 import { botMove, BOT_THINK } from './bot';
 import { configForEndless, configFromLevel, ENDLESS } from './config';
-import { BOOST, BOOSTS, HINT_STEPS, POINTS, STEPS, STEP_MS, applyBoosts, atRest, cancel, createGame, goalCount, hasCell, kindsAt, moveCursor, multiplier, neighbour, press, swap, swipe, tapCell, tick, wantOf } from './game';
+import { BOOST, BOOSTS, GOLDEN, HARVEST, HINT_STEPS, POINTS, STEPS, STEP_MS, applyBoosts, atRest, cancel, createGame, goalCount, hasCell, kindsAt, moveCursor, multiplier, neighbour, press, reaches, swap, swipe, tapCell, tick, wantOf } from './game';
 import { levelById } from './levels';
 import { adventureStars, endlessStars, goalProgress, movesSpared, outcomeOf, xpFor, XP } from './scoring';
-import { BIG, BURST, COL, CRATE, EMPTY, HOLE, RAINBOW, ROW, SWEEP, type Board, type GameConfig, type GameEvent, type GameState, type Goal } from './types';
+import { BIG, BURST, COL, CRATE, EMPTY, GOLD, HOLE, RAINBOW, ROW, SWEEP, type Board, type GameConfig, type GameEvent, type GameState, type Goal } from './types';
 
 /** A crate from a drawing: a–f a kind (a capital: on a leaf), `.` empty, `~` empty on a leaf, `#` no cell, `X` a little crate, `R` the rainbow. */
 function board(rows: string[]): Board {
@@ -873,5 +873,125 @@ describe('the bot', () => {
     botMove(s);
     expect(s.phase).toBe('swap');
     expect(s.want.a).toBe(-1);
+  });
+});
+
+describe('the golden fruit and its ladder', () => {
+  /** One move (three apples up) with the apple that makes it golden, and drops far apart that a ladder can bring together. */
+  const crate = (): GameState => {
+    const s = game(['cdecde', 'decdec', 'aabaeb', 'cdebcd', 'decdbc', 'ecdecd']);
+    return s;
+  };
+
+  it('sets nothing off by itself, is no special to swap with, and gives a ladder when it is picked', () => {
+    const s = crate();
+    s.special[at(s, 0, 2)] = GOLD;
+    s.special[at(s, 3, 3)] = ROW;
+    // beside a line piece it is a fruit like any other
+    const b = copyBoard(s);
+    b.special[at(b, 3, 2)] = GOLD;
+    expect(canSwap(b, at(b, 3, 2), at(b, 3, 3))).toBe(false);
+    expect(seedsFor(b, at(b, 3, 2), at(b, 3, 3))).toEqual([]);
+    swap(s, at(s, 2, 2), at(s, 3, 2));
+    const seen = run(s);
+    expect(seen.filter((e) => e.type === 'ladder')).toEqual([{ type: 'ladder', i: at(s, 0, 2) }]);
+    expect(seen.filter((e) => e.type === 'blast')).toEqual([]);
+    expect(s.ladder).toBe(1);
+  });
+
+  it('the ladder swaps any two pieces that make a match, once, and counts as a power', () => {
+    const s = game(['cdecde', 'decdec', 'eacade', 'cdebcd', 'decdbc', 'ecdeca']);
+    const from = at(s, 5, 5);
+    const to = at(s, 2, 2);
+    expect(swap(s, from, to)).toBe(false);
+    s.ladder = 1;
+    expect(reaches(s, from, to)).toBe(true);
+    // a far swap that would match nothing is still no move
+    const none = s.kind.findIndex((_, i) => i > 6 && !canSwap(s, 0, i, true));
+    expect(swap(s, 0, none)).toBe(false);
+    const moves = s.moves;
+    tapCell(s, from);
+    tapCell(s, to);
+    const seen = run(s);
+    expect(seen[0]).toEqual({ type: 'climb', a: from, b: to });
+    expect(seen.some((e) => e.type === 'clear')).toBe(true);
+    expect([s.ladder, s.moves, outcomeOf(s).powerUpsUsed]).toEqual([0, moves - 1, 1]);
+  });
+
+  it('a neighbour is swapped without spending it, and a tap on a piece out of its reach picks that one up', () => {
+    const s = crate();
+    s.ladder = 1;
+    tapCell(s, at(s, 0, 0));
+    expect(reaches(s, at(s, 0, 0), at(s, 5, 5))).toBe(false);
+    tapCell(s, at(s, 5, 5));
+    expect(s.sel).toBe(at(s, 5, 5));
+    s.sel = -1;
+    swap(s, at(s, 2, 2), at(s, 3, 2));
+    run(s);
+    expect(s.ladder).toBe(1);
+  });
+
+  it('with it the keyboard’s cursor goes on to any piece, and a press swaps', () => {
+    const s = game(['cdecde', 'decdec', 'eacade', 'cdebcd', 'decdbc', 'ecdeca']);
+    s.ladder = 1;
+    s.cursor = at(s, 5, 5);
+    press(s);
+    for (let i = 0; i < 3; i++) { moveCursor(s, 0, -1); moveCursor(s, -1, 0); }
+    expect([s.sel, s.cursor]).toEqual([at(s, 5, 5), at(s, 2, 2)]);
+    press(s);
+    expect(s.want).toEqual({ a: at(s, 5, 5), b: at(s, 2, 2) });
+    // a press on the piece itself puts it down
+    const t = game(ONE_MOVE);
+    t.ladder = 1;
+    press(t); press(t);
+    expect(t.sel).toBe(-1);
+  });
+
+  it('the bot looks at the whole crate when it has one', () => {
+    const s = game(['cdecde', 'decdec', 'eacade', 'cdebcd', 'decdbc', 'ecdeca']);
+    const far = bestFar(s, 3)!;
+    expect(adjacent(s, far.a, far.b)).toBe(false);
+    s.ladder = 1;
+    for (let i = 0; i < BOT_THINK + 2; i++) { botMove(s); tick(s); }
+    expect(s.ladder).toBe(0);
+  });
+
+  it('drops in now and then in endless, one at a time, and never by itself in a level', () => {
+    const s = createGame(configForEndless('calm', 11));
+    let gold = 0;
+    while (s.status === 'playing' && s.movesMade < 60) {
+      botMove(s);
+      for (const e of tick(s)) if (e.type === 'gold') { gold++; expect(s.special[e.i]).toBe(GOLD); }
+      expect(s.special.filter((x) => x === GOLD).length).toBeLessThanOrEqual(1);
+      expect(s.ladder).toBeLessThanOrEqual(GOLDEN.most);
+    }
+    expect(gold).toBeGreaterThanOrEqual(3);
+    const level = createGame(configFromLevel(levelById('u3-7')!));
+    while (level.status === 'playing') { botMove(level); expect(tick(level).some((e) => e.type === 'gold')).toBe(false); }
+  });
+});
+
+describe('harvest day', () => {
+  it('makes three in a line leave a line piece, four a burst and five a rainbow', () => {
+    const left = (rows: string[]) => findGroups(board(rows)).map((g) => specialOf(g, FEAST_LEVEL));
+    expect(left(['aaab', 'bcdc'])).toEqual([ROW]);
+    expect(left(['ab', 'ac', 'ab'])).toEqual([COL]);
+    expect(left(['aaaab'])).toEqual([BURST]);
+    expect(left(['aaaaa'])).toEqual([RAINBOW]);
+  });
+
+  it('comes every third stage of endless, lasts five moves and changes only what the swap itself makes', () => {
+    const s = createGame(configForEndless('classic', 3));
+    const seen: number[] = [];
+    let made = 0;
+    while (s.status === 'playing' && s.movesMade < 120) {
+      botMove(s);
+      const stage = s.stage;
+      const ev = tick(s);
+      if (ev.some((e) => e.type === 'feast')) { seen.push(s.stage); expect(s.feast).toBe(HARVEST.moves); expect(Math.floor(s.stage / 3)).toBeGreaterThan(Math.floor(stage / 3)); }
+      if (s.feasting && s.phase === 'clear' && s.phaseStep === 0 && s.cascade === 1 && s.plan!.groups.length) { made++; expect(s.plan!.spawns.length).toBeGreaterThan(0); }
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    expect(made).toBeGreaterThan(0);
   });
 });

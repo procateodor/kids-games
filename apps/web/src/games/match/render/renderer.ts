@@ -5,8 +5,8 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import { StillPicture } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
-import { BOOST, goalCount } from '../engine/game';
-import { BIG, BURST, COL, CRATE, HOLE, KINDS, RAINBOW, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
+import { BOOST, goalCount, reaches } from '../engine/game';
+import { BIG, BURST, COL, CRATE, GOLD, HOLE, KINDS, RAINBOW, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
 import type { LookId } from '../looks';
 import type { Palette } from './palette';
 
@@ -85,6 +85,11 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private readonly tokY = [0, 0, 0, 0];
   private readonly tokAt = [-1e9, -1e9, -1e9, -1e9];
   private readonly doneAt = [0, 0, 0, 0];
+  /** The ladder just climbed, and where one in hand reaches from the piece picked up (worked out once for it). */
+  private readonly climb = { a: 0, b: 0, at: -1e9 };
+  private readonly reach: number[] = [];
+  private reachOf = -1;
+  private bunting = 0;
   private mimiX = 0;
   private mimiY = 0;
   private wonAt = -1e9;
@@ -177,7 +182,9 @@ export class MatchRenderer implements StageRenderer<Palette> {
     for (const b of this.blasts) b.on = false;
     for (const f of this.flights) f.on = false;
     for (const m of this.made) m.at = -1e9;
-    this.cheerAt = this.wonAt = this.lostAt = -1e9;
+    this.cheerAt = this.wonAt = this.lostAt = this.climb.at = -1e9;
+    this.bunting = 0;
+    this.reachOf = -1;
     this.popAt.fill(-1e9); this.hitAt.fill(-1e9); this.leafAt.fill(-1e9); this.landAt.fill(-1e9);
     this.air.fill(0); this.pull.fill(-1);
     this.tokAt.fill(-1e9); this.doneAt.fill(0);
@@ -251,6 +258,16 @@ export class MatchRenderer implements StageRenderer<Palette> {
         for (let g = 0; g < s.cfg.goals.length; g++) if (s.cfg.goals[g]!.type === 'crates' && !this.doneAt[g]) this.fly(FLY_CRATE, this.cx(e.i), this.cy(e.i), g, 1, now + 60, 480);
         this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.box.face, 7, u * 4.5, u * 0.11, { gravity: u * 20, life: 560, square: true });
         this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.boxBand, 3, u * 4, u * 0.08, { gravity: u * 20, life: 480, square: true });
+      } else if (e.type === 'gold') {
+        this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.gold, 5, u * 2.6, u * 0.08, { life: 500 });
+      } else if (e.type === 'ladder') {
+        this.cheerAt = now;
+        this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.gold, 16, u * 6, u * 0.1, { life: 700 });
+      } else if (e.type === 'climb') {
+        this.climb.a = e.a; this.climb.b = e.b; this.climb.at = now;
+      } else if (e.type === 'feast') {
+        this.cheerAt = now;
+        this.confetti();
       } else if (e.type === 'nope') {
         this.shake.kick(u * 0.07);
       } else if (e.type === 'goal') {
@@ -314,7 +331,9 @@ export class MatchRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.crate(ctx, s, now);
+    this.flags(ctx, s, now, dt);
     this.pieces(ctx, s, alpha, now);
+    this.ladder(ctx, now);
     this.flashes(ctx, now);
     this.rings(ctx, s, now, dt);
     ctx.restore();
@@ -868,10 +887,79 @@ export class MatchRenderer implements StageRenderer<Palette> {
     if (k === RAINBOW) this.rainbow(ctx, x, y, now);
     else {
       if (special === BURST) this.burstMark(ctx, x, y, now, i);
-      this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * 0.35);
+      else if (special === GOLD) this.goldMark(ctx, x, y, now, i);
+      this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * (special === GOLD ? 0.28 : 0.35));
+      if (special === GOLD) this.rungs(ctx, x + u * 0.16, y + u * 0.38, x + u * 0.34, y - u * 0.06, u * 0.075, u * 0.13);
       if (special === ROW || special === COL) this.arrow(ctx, x, y, special === COL, this.reducedMotion ? 0 : Math.max(0, Math.sin(now / 260 + i)));
     }
     if (scaled) ctx.restore();
+  }
+
+  /** The golden fruit's mark: a golden disc with a wavy rim, and in front of it a little ladder. */
+  private goldMark(ctx: CanvasRenderingContext2D, x: number, y: number, now: number, i: number): void {
+    const { pal, unit: u } = this;
+    const beat = this.reducedMotion ? 0 : Math.sin(now / 300 + i) * 0.012;
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? pal.gold : pal.burst.edge;
+      ctx.beginPath(); ctx.arc(x, y + (pass ? 0 : u * 0.05), u * (0.435 + beat), 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = pal.mark;
+    ctx.lineWidth = Math.max(1, u * 0.03);
+    ctx.setLineDash([u * 0.07, u * 0.07]);
+    ctx.beginPath(); ctx.arc(x, y, u * 0.385, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /** A ladder from one place to another, `w` wide, with a rung every so often. */
+  private rungs(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number, gap: number): void {
+    const { pal } = this;
+    const len = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
+    const ax = (x1 - x0) / len;
+    const ay = (y1 - y0) / len;
+    const n = Math.max(2, Math.round(len / gap));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const side of [-1, 1]) { ctx.moveTo(x0 - ay * w * side, y0 + ax * w * side); ctx.lineTo(x1 - ay * w * side, y1 + ax * w * side); }
+    for (let k = 0; k < n; k++) {
+      const d = ((k + 0.5) / n) * len;
+      ctx.moveTo(x0 + ax * d - ay * w, y0 + ay * d + ax * w); ctx.lineTo(x0 + ax * d + ay * w, y0 + ay * d - ax * w);
+    }
+    for (const pass of [0, 1]) { ctx.strokeStyle = pass ? pal.gold : pal.markEdge; ctx.lineWidth = w * (pass ? 0.42 : 0.9); ctx.stroke(); }
+  }
+
+  /** The ladder between the two pieces it has just joined; it is taken away as soon as they stand. */
+  private ladder(ctx: CanvasRenderingContext2D, now: number): void {
+    const { climb, unit: u } = this;
+    const age = (now - climb.at) / 620;
+    if (age < 0 || age >= 1) return;
+    ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;
+    this.rungs(ctx, this.cx(climb.a), this.cy(climb.a), this.cx(climb.b), this.cy(climb.b), u * 0.17, u * 0.32);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Harvest day: little flags strung along the crate's upper edge, for as long as it lasts. */
+  private flags(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
+    const on = s.feast > 0 || (s.feasting && s.phase !== 'idle');
+    this.bunting = this.reducedMotion ? (on ? 1 : 0) : clamp01(this.bunting + (on ? dt : -dt) * 2.5);
+    if (this.bunting <= 0) return;
+    const { unit: u, pal } = this;
+    const w = this.cols * u;
+    const n = this.cols * 2;
+    const at = (k: number): number => this.y0 - u * 0.3 + Math.sin((((k % 6) / 6)) * Math.PI) * u * 0.14;
+    ctx.globalAlpha = this.bunting;
+    ctx.strokeStyle = pal.markEdge;
+    ctx.lineWidth = Math.max(1.5, u * 0.03);
+    ctx.beginPath();
+    for (let k = 0; k <= n; k++) { const x = this.x0 + (k / n) * w; if (k) ctx.lineTo(x, at(k)); else ctx.moveTo(x, at(k)); }
+    ctx.stroke();
+    for (let k = 0; k < n; k++) {
+      const x = this.x0 + ((k + 0.5) / n) * w;
+      const y = (at(k) + at(k + 1)) / 2;
+      const sway = this.reducedMotion ? 0 : Math.sin(now / 260 + k) * u * 0.03;
+      ctx.fillStyle = pal.kinds[k % 6]!.face;
+      ctx.beginPath(); ctx.moveTo(x - u * 0.13, y); ctx.lineTo(x + u * 0.13, y); ctx.lineTo(x + sway, y + u * 0.27 * this.bunting); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** The line piece's mark: a white band with an arrow head at each end, across or down, in a dark outline (the wells are nearly white). */
@@ -1047,6 +1135,22 @@ export class MatchRenderer implements StageRenderer<Palette> {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    if (s.ladder > 0 && s.sel >= 0 && s.phase === 'idle') {
+      // the ladder in hand: every piece it reaches from the one picked up wears a golden ring
+      const of = s.sel * 1000 + s.movesMade;
+      if (of !== this.reachOf) {
+        this.reachOf = of;
+        this.reach.length = 0;
+        for (let i = 0; i < s.kind.length; i++) if (reaches(s, s.sel, i)) this.reach.push(i);
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? pal.gold : pal.markEdge;
+        ctx.lineWidth = pass ? Math.max(2.5, u * 0.07) : Math.max(4, u * 0.12);
+        ctx.beginPath();
+        for (const i of this.reach) { const r = u * (0.42 + 0.02 * breath); ctx.moveTo(this.cx(i) + r, this.cy(i)); ctx.arc(this.cx(i), this.cy(i), r, 0, TAU); }
+        ctx.stroke();
+      }
+    } else this.reachOf = -1;
     for (let pass = 0; pass < 2; pass++) {
       ctx.strokeStyle = pass ? pal.ring : pal.ringEdge;
       ctx.lineWidth = pass ? Math.max(2.5, u * 0.07) : Math.max(4.5, u * 0.13);

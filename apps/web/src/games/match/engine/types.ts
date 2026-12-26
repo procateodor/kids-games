@@ -25,6 +25,8 @@ export const BURST = 3;
 /** What a special does when set off, beyond the three above: a 5 × 5 burst (two bursts swapped), the rainbow's sweep of a kind. */
 export const BIG = 4;
 export const SWEEP = 5;
+/** A golden fruit: a fruit of its kind that sets nothing off; picked, it gives the ladder (the next swap may join any two pieces). (Not 6: a stamp of that number is the rainbow.) */
+export const GOLD = 7;
 
 /** The crate as the rules see it: `w` × `h` cells, row by row from the top. */
 export interface Board {
@@ -32,7 +34,7 @@ export interface Board {
   h: number;
   /** HOLE, EMPTY, a kind 0–5, RAINBOW or CRATE. */
   kind: number[];
-  /** 0, ROW, COL or BURST (on a kind 0–5 only). */
+  /** 0, ROW, COL, BURST or GOLD (on a kind 0–5 only). */
   special: number[];
   /** 1 where a leaf lies under the cell. */
   leaf: number[];
@@ -56,7 +58,7 @@ export interface GameConfig {
    * leaf), `#` no cell, `X` a crate. Null in endless, which picks one of its own from the seed.
    */
   shape: readonly string[] | null;
-  /** Specials standing in the crate at the start: column, row, ROW/COL/BURST or RAINBOW. */
+  /** Specials standing in the crate at the start: column, row, ROW/COL/BURST/GOLD or RAINBOW. */
   stamps: ReadonlyArray<readonly [number, number, number]>;
   /** How many kinds drop in (4 to 6). */
   kinds: number;
@@ -124,6 +126,8 @@ export interface Plan {
   count: number;
   picked: number[];
   leaves: number;
+  /** Golden fruit among them. */
+  gold: number;
 }
 
 export type Phase = 'idle' | 'swap' | 'bump' | 'clear' | 'fall' | 'shuffle' | 'bonus';
@@ -171,6 +175,12 @@ export interface GameState extends Board {
   refilled: boolean;
   /** Endless boosts (D-174): five more moves held for when the basket runs out; moves still worth double. */
   spare: number;
+  /** Ladders in hand (each a swap of any two pieces that makes a match), and endless: moves until the next golden fruit drops in. */
+  ladder: number;
+  goldIn: number;
+  /** Endless: moves of the harvest day left, and whether the move under way is one of them. */
+  feast: number;
+  feasting: boolean;
   doubleMoves: number;
   doubled: boolean;
   score: number;
@@ -197,6 +207,11 @@ export type GameEvent =
   | { type: 'made'; i: number; special: number }
   | { type: 'blast'; i: number; fx: number }
   | { type: 'leaf'; n: number }
+  /** A golden fruit has dropped in; it was picked and the ladder is there; the ladder is climbed from a to b; harvest day begins. */
+  | { type: 'gold'; i: number }
+  | { type: 'ladder'; i: number }
+  | { type: 'climb'; a: number; b: number }
+  | { type: 'feast' }
   | { type: 'crate'; i: number }
   | { type: 'land' }
   | { type: 'goal'; index: number }

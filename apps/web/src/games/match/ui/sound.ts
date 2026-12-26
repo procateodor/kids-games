@@ -27,6 +27,12 @@ export class MatchSound extends GameSound {
   goal() { [784, 1047, 1319].forEach((f, i) => this.tone(f, 0.14, { type: 'triangle', delay: i * 0.07, gain: 0.15 })); }
   /** The chance's moves: five of them thrown up one after another, then all there. */
   more() { [523, 587, 659, 784, 880].forEach((f, i) => this.tone(f, 0.08, { type: 'triangle', to: f * 1.3, delay: i * 0.11, gain: 0.12 })); this.tone(1047, 0.3, { type: 'triangle', delay: 0.7, gain: 0.13 }); }
+  /** The ladder: up its rungs, wood on wood, and a ring at the top; climbed, the same quickly. */
+  ladder() { [0, 1, 2, 3, 4].forEach((k) => this.tone(note(k), 0.07, { type: 'square', to: note(k) * 0.96, delay: k * 0.07, gain: 0.05 })); this.tone(note(7), 0.3, { type: 'sine', delay: 0.38, gain: 0.13 }); }
+  climb() { [0, 2, 4, 5].forEach((k) => this.tone(note(k), 0.05, { type: 'square', delay: k * 0.035, gain: 0.05 })); }
+  gold() { this.tone(1568, 0.16, { type: 'sine', to: 2093, gain: 0.07 }); this.tone(2349, 0.2, { type: 'sine', delay: 0.1, gain: 0.05 }); }
+  /** Harvest day: a little dance in three. */
+  feast() { [523, 659, 659, 587, 698, 698, 659, 784, 1047].forEach((f, i) => this.tone(f, i % 3 ? 0.08 : 0.14, { type: 'triangle', delay: i * 0.12, gain: i % 3 ? 0.09 : 0.15 })); }
   moveBack() { [660, 990].forEach((f, i) => this.tone(f, 0.09, { type: 'sine', delay: i * 0.06, gain: 0.12 })); }
   bonus(left: number) { const f = note(10 - Math.min(10, left)); this.tone(f, 0.07, { type: 'triangle', gain: 0.13 }); }
   shuffle() { [440, 392, 494, 440].forEach((f, i) => this.tone(f, 0.09, { type: 'sine', delay: i * 0.08, gain: 0.1 })); }

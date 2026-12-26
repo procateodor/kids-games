@@ -1,4 +1,4 @@
-import { bestMove } from './board';
+import { bestFar, bestMove, moveValue } from './board';
 import { atRest, swap, wantOf } from './game';
 import type { GameState } from './types';
 
@@ -13,5 +13,8 @@ export const BOT_THINK = 60;
 export function botMove(s: GameState): void {
   if (!atRest(s) || s.idle < BOT_THINK) return;
   const m = bestMove(s, s.cfg.specials, wantOf(s));
-  if (m) swap(s, m.a, m.b);
+  // (with a ladder in hand it looks at the whole crate, and climbs when that does more)
+  const far = s.ladder > 0 ? bestFar(s, s.cfg.specials, wantOf(s)) : null;
+  if (far && (!m || far.value > moveValue(s, m.a, m.b, s.cfg.specials, wantOf(s)))) swap(s, far.a, far.b);
+  else if (m) swap(s, m.a, m.b);
 }
