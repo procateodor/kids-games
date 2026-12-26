@@ -96,10 +96,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // the difficulty asked for in the address, when the game has it
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
   const page = gamePath(game.slug);
-  // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path)
+  // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path);
+  // back from a level, the path is, for a child who has won nothing yet as well
+  const toPage = () => { void navigate(page, { state: difficulty ? { endless: difficulty } : { level: levelId } }); };
   const onExit = () => {
     endlessRun.keep();
-    leave(() => navigate(page, { state: difficulty ? { endless: difficulty } : null }));
+    leave(toPage);
   };
   // the same way out for the card of a level won, handed to it past the game
   const exit = useRef(onExit);
@@ -182,7 +184,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           // a game made of levels only has no endless run to win a heart in (D-193)
           onPractice={module.endless ? () => leave(() => navigate(playEndlessPath(game.slug, ownPace(data, game.id)), { replace: true })) : undefined}
           onOther={() => leave(() => navigate(GAMES_PATH))}
-          onBack={() => leave(() => navigate(page))} />
+          onBack={() => leave(toPage)} />
       ) : (
         // what the run earned shows in the game's own band under its bar, after its chips (kit/Hud.tsx); an endless run's
         // start panel has the shop of boosts (D-174), which spends the gems and hands the run what was bought

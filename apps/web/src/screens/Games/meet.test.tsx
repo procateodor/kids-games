@@ -1,12 +1,12 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAMES, type GameModule } from '@/games/registry';
 import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { GamePage } from './GamePage';
+import { GamePage, forgetShown } from './GamePage';
 
 const game = GAMES.find((g) => g.id === 'livada')!;
 let module: GameModule;
@@ -15,6 +15,7 @@ beforeAll(async () => {
   Element.prototype.scrollIntoView = scrolled;
   [module] = await Promise.all([game.load(), import('./Meet')]);
 });
+beforeEach(() => { scrolled.mockClear(); forgetShown(); });
 afterEach(() => act(() => { useGamificationStore.getState().reset(); useSettings.setState({ reducedMotion: 'system' }); }));
 
 const page = () => render(<MemoryRouter initialEntries={['/jocuri/livada/']}><GamePage game={game} module={module} /></MemoryRouter>);
@@ -54,6 +55,37 @@ describe('a first meeting with a game', () => {
     expect(meet()).toBeNull();
     expect(screen.queryByText('Joc nou')).toBeNull();
     expect(screen.getByText('Niveluri').closest('div')).toHaveTextContent('1/24');
+    await twoFrames();
+    expect(scrolled).toHaveBeenCalled();
+  });
+
+  it('„Înapoi la hartă” after a first level lost shows the map, though the page is still a first meeting', async () => {
+    for (const reducedMotion of ['off', 'on'] as const) {
+      act(() => useSettings.setState({ reducedMotion }));
+      forgetShown();
+      const { unmount } = render(<MemoryRouter initialEntries={[{ pathname: '/jocuri/livada/', state: { level: 'u1-1' } }]}><GamePage game={game} module={module} /></MemoryRouter>);
+      await waitFor(() => expect(meet()).not.toBeNull());
+      await twoFrames();
+      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: reducedMotion === 'on' ? 'auto' : 'smooth' });
+      expect(scrolled.mock.contexts[0]).toHaveAttribute('data-path-id', 'u1-1');
+      scrolled.mockClear();
+      unmount();
+    }
+  });
+
+  it('the browser’s back and forward leave the page where it was', async () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { livada: { levels: { 'u1-1': { stars: 2, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} } } } }));
+    const router = createMemoryRouter([{ path: '/jocuri/livada/', element: <GamePage game={game} module={module} /> }, { path: '/joaca', element: null }], { initialEntries: ['/jocuri/livada/'] });
+    render(<RouterProvider router={router} />);
+    await act(() => router.navigate('/joaca'));
+    scrolled.mockClear();
+    await act(() => router.navigate(-1));
+    await twoFrames();
+    expect(document.querySelector('[data-path-id]')).not.toBeNull();
+    expect(scrolled).not.toHaveBeenCalled();
+    // and a link to it goes to the level to play, as before
+    await act(() => router.navigate('/joaca'));
+    await act(() => router.navigate('/jocuri/livada/'));
     await twoFrames();
     expect(scrolled).toHaveBeenCalled();
   });

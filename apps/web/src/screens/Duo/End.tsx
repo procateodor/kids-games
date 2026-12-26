@@ -86,7 +86,8 @@ function Picnic({ match, missing, first, faces, still }: { match: Match; missing
   const others = CHARACTER_IDS.filter((who) => who !== faces.left && who !== faces.right);
   const lines = Array.from({ length: 14 }, (_, i) => ({ x: speck(i, 1) * w, y: 8 + speck(i, 2) * (shore - 20), l: 12 + speck(i, 3) * 22 }));
   return (
-    <div ref={box} aria-hidden className="relative size-full overflow-hidden">
+    // (`inert`: what the friends wear is put into their drawing, whose head a browser then takes for a thing to focus; a touch left a black frame round it)
+    <div ref={box} aria-hidden inert className="relative size-full overflow-hidden">
       {w > 0 && (
         <>
           <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0">

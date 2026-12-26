@@ -215,7 +215,7 @@ describe('leaving an endless run', () => {
     expect(screen.getByText(/de deschis la Misiuni/)).toBeInTheDocument(); // the quest that very run finished
   });
 
-  it('tells the game’s page which pace it was, so its endless card is in view there; a level leaves nothing', () => {
+  it('tells the game’s page which pace it was, so its endless card is in view there; and from which level, so the map is', () => {
     const state = () => document.querySelector('output')!.getAttribute('data-state');
     const { unmount } = open('/joaca/sarpele/fara-sfarsit/classic');
     press('exit');
@@ -223,6 +223,6 @@ describe('leaving an endless run', () => {
     unmount();
     open('/joaca/sarpele/nivel/u1-1');
     press('exit');
-    expect([at(), state()]).toEqual(['/jocuri/sarpele/', 'null']);
+    expect([at(), state()]).toEqual(['/jocuri/sarpele/', '{"level":"u1-1"}']);
   });
 });
