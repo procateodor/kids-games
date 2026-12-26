@@ -12,6 +12,8 @@
 /* the brand themes the landing's bar offers (D-127), and their display fonts */
 @import '@poiana/ui/themes.css';
 @import './theme-fonts.css';
+/* (words of our own sentences and data that Tailwind took for classes: no element wears them) */
+@source not inline('{container,table,resize,transform,lowercase,overline,blur,filter,rounded}');
 @source '../screens/Landing';
 @source '../screens/Games';
 @source '../screens/Play';

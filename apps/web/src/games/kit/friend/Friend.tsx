@@ -253,7 +253,7 @@ function Bubble({ line, offer, still, words: w, onShow, onHide }: { line: string
       transition={still ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 28 }}
       style={place} className="@container pointer-events-none fixed z-20 flex items-center justify-center px-1">
       {/* (what the line has room for is measured in letters: with letters twice as large the keys stay as they are, and Țup and the key's word give it their place) */}
-      <div className="pointer-events-auto flex max-w-full items-center gap-[8px] rounded-2xl border-2 border-blue-300 bg-card py-0.5 pl-1.5 text-heading shadow-[0_3px_0_var(--card-edge)] dark:border-blue-700">
+      <div className="pointer-events-auto flex max-w-full items-center gap-[8px] rounded-[18px] border-2 border-blue-300 bg-card py-0.5 pl-[8px] text-heading shadow-[0_3px_0_var(--card-edge)] dark:border-blue-700">
         <span aria-hidden className="-my-1 shrink-0 @max-[20rem]:hidden slim:hidden"><Character who="tup" pose={offer ? 'point' : 'talk'} size={44} motion={!still} /></span>
         <p aria-hidden className="min-w-0 flex-1 text-left text-small leading-tight font-extrabold text-balance [overflow-wrap:anywhere] @max-[25rem]:text-caption @max-[25rem]:leading-tight short:text-caption short:leading-tight">{line}</p>
         {offer && (
