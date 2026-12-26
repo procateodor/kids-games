@@ -47,7 +47,8 @@ export function swEscapeHatch(loc: Location = window.location): boolean {
     } catch { loc.replace(plain); return; }
     try {
       const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
-      await Promise.all(regs.map((r) => r.unregister()));
+      // (not longer than this: it stands behind any check of the worker that hangs, and is done after it all the same)
+      await Promise.race([Promise.all(regs.map((r) => r.unregister())), new Promise((done) => { setTimeout(done, 3000); })]);
     } catch { /* nothing to unregister */ }
     try {
       const keys = (await globalThis.caches?.keys?.()) ?? [];

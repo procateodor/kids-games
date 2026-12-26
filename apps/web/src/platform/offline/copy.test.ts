@@ -5,14 +5,15 @@ type Found = { now: string; host?: string; full?: boolean; coming?: true };
 /** The worker as the page knows it: `says` answers each question. */
 function worker(says: (ask: { ask: string }, tell: (f: Found) => void) => void) {
   const asked: string[] = [];
+  const known = { now: false };
   const active = { postMessage: (m: { ask: string }, [port]: MessagePort[]) => { asked.push(m.ask); says(m, (f) => port!.postMessage(f)); } };
   const heard = new Set<(e: MessageEvent) => void>();
   const registration = { active, installing: null, update: async () => {} };
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {
-    controller: active, ready: Promise.resolve(registration), register: vi.fn(async () => registration),
+    controller: active, ready: Promise.resolve(registration), register: vi.fn(() => (known.now ? new Promise(() => {}) : Promise.resolve(registration))), getRegistration: async () => (known.now ? registration : undefined),
     addEventListener: (_: string, f: (e: MessageEvent) => void) => heard.add(f), removeEventListener: (_: string, f: (e: MessageEvent) => void) => heard.delete(f),
   } });
-  return { asked, active, tell: (f: Found) => heard.forEach((h) => h({ data: f } as MessageEvent)) };
+  return { asked, active, known, tell: (f: Found) => heard.forEach((h) => h({ data: f } as MessageEvent)) };
 }
 async function load() {
   vi.resetModules();
@@ -143,6 +144,20 @@ describe('a page that stays open', () => {
     await follow(await load());
     expect(to).toHaveBeenCalledWith({ top: 480, behavior: 'instant' });
     expect(history.state).toEqual({ idx: 3, poianaVersion: HERE });
+  });
+
+  it('a worker already there is asked even while the browser is stuck looking for a newer worker', async () => {
+    let now = HERE;
+    const w = worker((_, tell) => tell({ now, host: now }));
+    w.known.now = true;
+    const p = await load();
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const on = await follow(p);
+    now = NEXT;
+    vi.advanceTimersByTime(60_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(on.newer).toHaveBeenCalled());
+    expect(w.asked).toEqual(['here', 'newest']);
   });
 
   it('hears of a version another window brought', async () => {

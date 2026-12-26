@@ -148,7 +148,9 @@ export function followCopy(on: Hears): () => void {
   void (async () => {
     try {
       if (!serviceWorker) throw new Error('no worker in this browser');
-      await register();
+      // (the browser takes these one by one: behind a check of the worker that hangs on a dead line, this one would hang too)
+      const known = await serviceWorker.getRegistration();
+      if (known?.active) { registration = known; void register().catch(() => {}); } else await register();
       asked = Date.now();
       // who this window is: versions no window has any more are let go
       hear(await ask((await serviceWorker.ready).active!, { ask: 'here', build: BUILD }));
