@@ -20,9 +20,11 @@ async function tablet(browser: Browser, baseURL: string | undefined, width = 102
 /** Fingers on the glass, told apart by their number: each lands, moves and lifts while the others stay as they are. */
 class Hands {
   private down = new Map<number, Spot>();
+  /** The hands' own clock, in seconds, where a test says how long a press takes: on a busy machine it would last as long as the machine does. */
+  clock: number | null = null;
   constructor(private cdp: CDPSession) {}
   private send(type: 'touchStart' | 'touchMove' | 'touchEnd') {
-    return this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...this.down].map(([id, [x, y]]) => ({ id, x, y })) });
+    return this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...this.down].map(([id, [x, y]]) => ({ id, x, y })), ...(this.clock === null ? {} : { timestamp: (this.clock += 0.02) }) });
   }
   async land(spots: Record<number, Spot>) { for (const [id, at] of Object.entries(spots)) this.down.set(Number(id), at); await this.send('touchStart'); }
   async slide(spots: Record<number, Spot>, steps = 6) {
@@ -187,6 +189,8 @@ test('a small finger that slides as it presses still presses, on both sides of a
     const key = page.locator(`[data-half="${side}"] [data-sound-key]`);
     const was = await key.getAttribute('aria-label');
     const [x, y] = await spot(page, side, '[data-sound-key]');
+    // (a press of a sixth of a second: one of more than half a second is no tap, app/press.ts)
+    hands.clock = Date.now() / 1000;
     await hands.land({ 1: [x - 10, y] });
     await hands.slide({ 1: [x + 10, y] });
     await expect(key, side).toHaveAttribute('data-pressed', 'true');
