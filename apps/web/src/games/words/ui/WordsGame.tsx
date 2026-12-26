@@ -183,8 +183,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             break;
           case 'land': sound.land(e.n); break;
           case 'whole': sound.whole(); io.cheer(); io.say(e.free ? t.say.free(upper(e.word)) : t.say.found(upper(e.word), s.slots.filter((q) => !q.got).length), true); break;
-          case 'jar': sound.jar(); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
-          case 'listed': { const g = goalProgress(s)!; sound.jar(); if (e.gold) sound.whole(0.55); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
+          case 'jar': sound.jar(e.word.length); voice.say(e.word); io.shout(t.jar(upper(e.word)), 'super'); io.say(t.say.jar(upper(e.word)), true); io.cheer(); break;
+          case 'listed': { const g = goalProgress(s)!; sound.jar(e.word.length); if (e.gold) sound.whole(0.95); voice.say(e.word); io.say(t.say.listed(upper(e.word), g.value, g.max), true); io.cheer(); if (e.word.length > 4) io.shout(t.super, 'super'); break; }
           case 'nearer': sound.nearer(); break;
           case 'round': sound.round(); io.say(`${t.say.round(e.n + 1, s.cfg.rounds.length)} ${describe(s, t, book, false)}`, true); break;
           case 'feast': sound.feast(); io.cheer(); io.say(t.say.feast, true); break;
@@ -208,7 +208,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           case 'point': sound.point(); if (e.asked && e.slot >= 0 && s.slots[e.slot]!.card === 'picture') voice.say(clues[s.slots[e.slot]!.word] ?? ''); io.say(`${e.slot >= 0 ? `${clues[s.slots[e.slot]!.word] ?? ''} ` : ''}${t.say.hint(spaced(spelt(s, e.ids), t))}`, true); break;
           case 'last': sound.last(); io.shout(t.lastLetters, 'gold'); io.say(t.lastLetters); break;
           case 'won': sound.win(); break;
-          case 'lost': if (!s.cfg.crate) sound.lose(); else sound.win(); break;
+          case 'lost': if (!s.cfg.crate) sound.lose(); else sound.crate(); break;
           default: break;
         }
       }
