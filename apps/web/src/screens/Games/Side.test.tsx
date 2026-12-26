@@ -1,13 +1,19 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LEAGUE_TIERS, RIVALS, dailyQuests, dayKey, emptyData, gamificationStrings, selectLeague, selectQuests, useGamificationStore, weekStartKey, type GamificationData } from '@/platform/gamification';
 import { dressed } from '@/platform/gamification/engine';
+import { flyTo } from '@poiana/ui';
 import { MotionConfig } from 'motion/react';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router';
 import { LeagueBoard, LeagueNews, QuestList, SidePanel, StatsRow } from './Side';
 import { GamesFrame } from './Frame';
+import { useHeldGems } from './heldGems';
 import { sentPace } from './progress';
 import { GAMES_STRINGS } from './strings';
+
+// (the flight itself is motion.test.tsx's; here one is held in the air)
+vi.mock('@poiana/ui', async (load) => { const ui = await load<typeof import('@poiana/ui')>(); return { ...ui, flyTo: vi.fn(ui.flyTo) }; });
+const real = await vi.importActual<typeof import('@poiana/ui')>('@poiana/ui');
 
 describe('chests left unopened', () => {
   it('say once, over the day’s quests, that their gems came by themselves (D-216)', () => {
@@ -200,6 +206,42 @@ describe('the day', () => {
     await waitFor(() => expect(shown()).toContain(String(gems)));
     unmount();
     act(() => useGamificationStore.getState().reset());
+  });
+
+  it('a second chest’s gems wait for their own flight: the first one’s landing does not let them go (D-276)', async () => {
+    const { data, now } = withQuests(1);
+    data.gems = 40;
+    act(() => useGamificationStore.setState({ data }));
+    function Page() {
+      const d = useGamificationStore((s) => s.data);
+      return <><StatsRow data={d} now={now} locale="ro" /><QuestList data={d} now={now} locale="ro" s={GAMES_STRINGS.ro} /></>;
+    }
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 40, 40));
+    const flights: Array<() => void> = [];
+    vi.mocked(flyTo).mockImplementation((_from, _to, o) => { flights.push(() => o?.onLand?.()); return () => {}; });
+    const { unmount } = render(<MemoryRouter><Page /></MemoryRouter>);
+    const shown = () => document.querySelector('[data-slot=stat-pill][data-kind=gems]')!.textContent;
+    const gems = () => useGamificationStore.getState().data.gems;
+    try {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Ia cufărul' })[0]!);
+      const one = gems();
+      fireEvent.click(await screen.findByRole('button', { name: 'Continuă' }));
+      expect(shown()).toBe('40');
+      expect(flights).toHaveLength(1);
+      // the next chest is opened with the first one's gems still in the air
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Ia cufărul' }));
+      expect(gems()).toBeGreaterThan(one);
+      act(() => flights[0]!());
+      await waitFor(() => expect(shown()).toContain(String(one)));
+      expect(shown()).not.toContain(String(gems()));
+    } finally {
+      unmount();
+      box.mockRestore();
+      vi.mocked(flyTo).mockReset().mockImplementation(real.flyTo);
+      act(() => useGamificationStore.getState().reset());
+    }
+    expect(useHeldGems.getState().held).toBe(0);
   });
 
   it('a page rises as one comes to it, and stands where it was on the way back (D-276)', () => {

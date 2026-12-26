@@ -563,6 +563,7 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
     const r = claimQuest(id);
     if (!r.ok) return;
     setChest({ open: true, gems: r.gems ?? 0, id });
+    held.current += r.gems ?? 0;
     holdGems(r.gems ?? 0);
     sound.chest(1, reduce ? 0 : undefined);
   };
@@ -570,14 +571,20 @@ export function QuestList({ data, now, locale, s, played }: Part & { played?: Re
   // up as the first one lands (heldGems.ts): the child sees where they went. The counter in view (the laptop's column, or the phone's
   // band when it is on screen); nothing flies when it has scrolled away or motion is off.
   const list = useRef<HTMLDivElement>(null);
-  const stopFlight = useRef<() => void>(() => {});
-  useEffect(() => () => { stopFlight.current(); holdGems(0); }, []);
+  // the gems of the chest just opened, still held back, and the end of a flight under way (its own gems count at once)
+  const held = useRef(0);
+  const land = useRef<() => void>(() => {});
+  useEffect(() => () => { land.current(); holdGems(-held.current); held.current = 0; }, []);
   const flyGems = (id: string) => {
+    let mine = held.current;
+    held.current = 0;
+    const free = () => { holdGems(-mine); mine = 0; };
     const from = list.current?.querySelector(`[data-quest="${CSS.escape(id)}"] [data-slot=goal-bar] > :last-child`);
     const to = [...document.querySelectorAll('[data-slot=stat-pill][data-kind=gems]')].find((el) => el.getBoundingClientRect().width > 0);
-    stopFlight.current();
-    if (!from || !to) { holdGems(0); return; }
-    stopFlight.current = flyTo(from, to, { reduce, onLand: () => holdGems(0) });
+    land.current();
+    if (!from || !to) { free(); return; }
+    const stop = flyTo(from, to, { reduce, onLand: free });
+    land.current = () => { stop(); free(); };
     if (!reduce) sound.gems();
   };
   const allDone = quests.every((q) => q.claimed);
