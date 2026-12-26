@@ -9,6 +9,7 @@ import {
   COUNT_FROM, focusBoard, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
+import { stage } from '../../kit/stage';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
@@ -250,6 +251,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   /* ---------- events: sound, callouts, announcements ---------- */
 
   const handle = (events: BlocksEvent[], s: GameState, now: number) => {
+    stage.heard?.(events, s);
     const words: string[] = [];
     for (const e of events) {
       switch (e.type) {

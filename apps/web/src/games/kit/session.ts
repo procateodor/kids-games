@@ -436,8 +436,9 @@ export function useRenderer<P, R extends StageRenderer<P>>(
     retheme();
     r.reducedMotion = stillRef.current;
     renderer.current = r;
+    stage.layout = r;
     onMount?.(r);
-    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; if (stage.layout === r) stage.layout = undefined; } };
   });
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
   return renderer;

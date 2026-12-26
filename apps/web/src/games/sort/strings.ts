@@ -24,7 +24,7 @@ export interface SortStrings extends ShellStrings {
   controlsKeys: string;
   controlsTouch: string;
   hud: ShellStrings['hud'] & { baskets: string; moves: string; movesLeft: string; round: string; targets: string; /** Two or three stars and the moves left for them (null: out of reach by now), or the one for whoever finishes. */ target: (stars: number, left: number | null) => string };
-  tools: { label: string; undo: (left: number) => string; hint: (left: number) => string; restart: string; reset: string; rescue: string };
+  tools: { label: string; undo: (left: number) => string; hint: (left: number) => string; gift: string; restart: string; reset: string; rescue: string };
   basket: {
     board: string;
     empty: (n: number) => string;
@@ -101,6 +101,7 @@ export const STRINGS: Record<Locale, SortStrings> = {
       // the count stands as a word of its own, as on the key's corner (a screen reader's name holds what is seen)
       undo: (left) => `Dă înapoi o mutare, mai ai ${left}`,
       hint: (left) => `Arată o mutare bună, mai ai ${left}`,
+      gift: 'Arată o mutare bună, pe gratis',
       restart: 'Nivelul de la capăt',
       reset: 'Runda de la capăt',
       // the undo key's name on a board that can no longer be sorted: it takes the child back, free (D-171)
@@ -182,6 +183,7 @@ export const STRINGS: Record<Locale, SortStrings> = {
       label: 'Helpers',
       undo: (left) => `Take a move back, ${left} left`,
       hint: (left) => `Show a good move, ${left} left`,
+      gift: 'Show a good move, for free',
       restart: 'Start the level again',
       reset: 'Start the round again',
       rescue: 'Back on the right track',

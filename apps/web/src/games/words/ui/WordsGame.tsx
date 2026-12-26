@@ -7,6 +7,7 @@ import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
+import { stage } from '../../kit/stage';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -138,7 +139,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const { autopilot } = props;
   useEffect(() => { if (autopilot) void import('../engine/bot').then(({ botMove, newMind }) => { const mind = newMind(); bot.current = (s) => botMove(s, mind); }); }, [autopilot]);
   // where the first key stands: by the clearing, which on a screen held sideways is its right half
-  const [keyLeft, setKeyLeft] = useState(8); const [keyRight, setKeyRight] = useState(8);
+  const [keyLeft, setKeyLeft] = useState(8); const [keyRight, setKeyRight] = useState(8); const [gift, setGift] = useState(false);
   // what the letters are, for the buttons a screen reader finds
   const [letters, setLetters] = useState<{ id: number; ch: string; on: boolean; gold: boolean }[]>([]);
   const lettersNow = useRef('');
@@ -216,6 +217,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     },
     onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => {
+      // a friend offers it to a child who is stuck (D-275): the bulb is lit, and costs no star; the endless crate has none to cost
+      if ((!!level && stage.step >= 3) !== gift) setGift(!gift);
       const r = renderer.current;
       if (r) {
         const n = noteOf(s, t, book);
@@ -316,7 +319,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
           </Button>
-          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
+          <Button type="button" variant={gift ? 'primary' : 'neutral'} size="icon-lg" data-ask={gift ? 'gift' : ''} aria-label={gift ? t.gift : t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(10px,env(safe-area-inset-bottom))] touch-manipulation', gift && !game.still && 'animate-nod')} onClick={act((s) => { ask(s, s.eyed, gift); stage.show?.(); })}>
             <Lightbulb aria-hidden />
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}

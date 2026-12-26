@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { randInt } from '../../kit/rng';
+import { stage } from '../../kit/stage';
 import { botPress } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { board, createGame, judgeNow, press } from '../engine/game';
@@ -52,6 +53,27 @@ describe('SortGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ieși' }));
     expect(onExit).toHaveBeenCalled();
     expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  test('the bulb a friend offers has no count, glows, costs no star, and the friend then shows the move (D-275)', () => {
+    vi.useFakeTimers();
+    render(<SortGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    start();
+    const three = () => document.querySelector('[data-target="3"]')!.getAttribute('data-left');
+    const before = three();
+    const show = vi.fn();
+    Object.assign(stage, { step: 3, show });
+    try {
+      act(() => { vi.advanceTimersByTime(600); });
+      const bulb = screen.getByRole('button', { name: 'Arată o mutare bună, pe gratis' });
+      expect(bulb.textContent).not.toMatch(/\d/);
+      fireEvent.click(bulb);
+      act(() => { vi.advanceTimersByTime(600); });
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(three()).toBe(before);
+    } finally { Object.assign(stage, { step: 0, show: null }); }
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(screen.getByRole('button', { name: /^Arată o mutare bună, mai ai/ })).toBeInTheDocument();
   });
 
   test('a level lost before begins with more moves, and says so', () => {

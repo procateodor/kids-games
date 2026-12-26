@@ -116,11 +116,13 @@ export function teamOf(save: Save): TeamConfig {
 
 /**
  * Nobody is stuck (D-197): every try not won makes the Grumps of that stage gentler by a seventh or so the next time (the
- * sulk they have to be cheered out of and the sulks they give), five times at the most, until the stage is won.
+ * sulk they have to be cheered out of and the sulks they give), until the stage is won. After five tries each takes a third of what is
+ * left (D-275): five were not always enough for a team that had been left weak, and a stage must be won in the end.
  */
 export const GENTLER = 0.15;
 export const GENTLE_MOST = 5;
-export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number => (stage > 0 && save.lostAt === stage ? 1 - GENTLER * Math.min(GENTLE_MOST, save.lostN) : 1);
+export const gentle = (save: Pick<Save, 'lostAt' | 'lostN'>, stage: number): number =>
+  (stage > 0 && save.lostAt === stage ? (1 - GENTLER * Math.min(GENTLE_MOST, save.lostN)) * (2 / 3) ** Math.max(0, save.lostN - GENTLE_MOST) : 1);
 
 /**
  * The save with a new friend in the team: a grid the child left with fewer than five on it keeps a place for whoever

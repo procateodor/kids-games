@@ -34,6 +34,7 @@ export const QUIZ_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const quizModule: GameModule = {
+  friend: () => import('./friend'),
   Game: QuizGame,
   levels: QUIZ_LEVELS,
   // each unit's colour on the path and the two friends beside it: its host and the friend who gives the hint

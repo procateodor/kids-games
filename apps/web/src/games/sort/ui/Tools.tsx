@@ -9,6 +9,8 @@ interface ToolsProps {
   /** Undos and hints left on this puzzle, and whether each can be used now. */
   undos: number;
   hints: number;
+  /** The hint is free now: no count on the bulb, and it glows. */
+  gift: boolean;
   canUndo: boolean;
   canHint: boolean;
   canRestart: boolean;
@@ -53,7 +55,7 @@ function Tool({ label, count, disabled, nudge, lit, again, onPress, onNope, chil
  * The helpers (D-166), under the board (beside it on a wide screen): take a move back, show a good move, start again.
  * Each says how many are left; a key that cannot be used now is pale but still answers a screen reader with its name.
  */
-export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, rescue, still, onUndo, onRescue, onHint, onRestart, onNope, className }: ToolsProps) {
+export function Tools({ t, undos, hints, gift, canUndo, canHint, canRestart, endless, rescue, still, onUndo, onRescue, onHint, onRestart, onNope, className }: ToolsProps) {
   return (
     // (drawn larger on a screen of television size, as the bar is: BIG_SCREEN, D-176)
     <div role="group" aria-label={t.tools.label} data-tools className={cn('flex shrink-0 items-center justify-center gap-4 landscape:flex-col', BIG_SCREEN, className)}>
@@ -61,7 +63,7 @@ export function Tools({ t, undos, hints, canUndo, canHint, canRestart, endless, 
       {rescue
         ? <Tool label={t.tools.rescue} disabled={false} lit nudge={!still} onPress={onRescue} onNope={onNope}><Undo2 aria-hidden /></Tool>
         : <Tool label={t.tools.undo(undos)} count={undos} disabled={!canUndo} onPress={onUndo} onNope={onNope}><Undo2 aria-hidden /></Tool>}
-      <Tool label={t.tools.hint(hints)} count={hints} disabled={!canHint} onPress={onHint} onNope={onNope}><Lightbulb aria-hidden /></Tool>
+      <Tool label={gift ? t.tools.gift : t.tools.hint(hints)} count={gift ? undefined : hints} disabled={!canHint} lit={gift && !rescue} nudge={gift && !rescue && !still} onPress={onHint} onNope={onNope}><Lightbulb aria-hidden /></Tool>
       <Tool label={endless ? t.tools.reset : t.tools.restart} again={!endless} disabled={!canRestart} onPress={onRestart} onNope={onNope}><RotateCcw aria-hidden /></Tool>
     </div>
   );

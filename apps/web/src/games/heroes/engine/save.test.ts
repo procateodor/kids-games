@@ -236,7 +236,7 @@ describe('the camp\'s shop', () => {
     const s = keepLineup(EMPTY_SAVE, ['', 'ilinca', '', '', '', 'tup', '', 'nori', 'martinel']);
     expect(s.lineup).toEqual(['', 'ilinca', '', '', '', 'tup', '', '', 'martinel']);
   });
-  it('every try not won makes that stage gentler by GENTLER the next time, GENTLE_MOST times at the most, until it is won', () => {
+  it('every try not won makes that stage gentler by GENTLER the next time, GENTLE_MOST times at the most, until it is won, and a third of the rest after that', () => {
     let save = readSave({ stars: '333' });
     expect(gentle(save, 4)).toBe(1);
     save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
@@ -245,11 +245,13 @@ describe('the camp\'s shop', () => {
     // (only that stage)
     expect(gentle(save, 3)).toBe(1);
     expect(gentle(save, 0)).toBe(1);
-    for (let i = 0; i < 6; i++) save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
+    for (let i = 0; i < 4; i++) save = applyRewards(save, { stage: 4, won: false, stars: 0 }).save;
     expect(gentle(save, 4)).toBeCloseTo(1 - GENTLER * GENTLE_MOST);
     // a replay of another stage in between changes nothing; the count is kept through the save's reading
     save = applyRewards(save, { stage: 2, won: true, stars: 3 }).save;
     expect(gentle(readSave(JSON.parse(JSON.stringify(save))), 4)).toBeCloseTo(1 - GENTLER * GENTLE_MOST);
+    // (a team left weak wins in the end: each try after those takes a third of what is left)
+    expect(gentle({ lostAt: 4, lostN: GENTLE_MOST + 2 }, 4)).toBeCloseTo((1 - GENTLER * GENTLE_MOST) * (4 / 9));
     // a try not won elsewhere starts the count there
     expect(applyRewards(save, { stage: 3, won: false, stars: 0 }).save).toMatchObject({ lostAt: 3, lostN: 1 });
     // won: gone

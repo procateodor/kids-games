@@ -32,6 +32,7 @@ export const MATCH_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const matchModule: GameModule = {
+  friend: () => import('./friend'),
   eases: true,
   Game: MatchGame,
   levels: MATCH_LEVELS,

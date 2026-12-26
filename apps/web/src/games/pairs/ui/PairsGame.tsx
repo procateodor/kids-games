@@ -8,6 +8,7 @@ import {
 } from '../../kit/run';
 import { usePad, type PadButton } from '../../kit/gamepad';
 import { placeOf as chapterOf } from '../../kit/place';
+import { stage } from '../../kit/stage';
 import { SceneryRenderer, readSceneryPalette } from '../../kit/scenery';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
@@ -184,6 +185,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
 
   const handle = (events: readonly PairsEvent[], r: Run) => {
+    stage.heard?.(events, r.s);
     const { s } = r;
     const name = (id: number) => t.face[s.cards[id]!.face];
     for (const e of events) {

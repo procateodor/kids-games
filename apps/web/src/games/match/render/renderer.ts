@@ -170,6 +170,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const r = Math.floor((py - this.y0) / this.unit);
     return c < 0 || r < 0 || c >= this.cols || r >= this.rows ? -1 : r * this.cols + c;
   }
+  /** A cell's middle, for the hand that shows a swap (friend.ts). */
+  cellSpot(i: number): { x: number; y: number; r: number } { return { x: this.cx(i), y: this.cy(i), r: this.unit / 2 }; }
   private cx(i: number): number { return this.x0 + ((i % this.cols) + 0.5) * this.unit; }
   private cy(i: number): number { return this.y0 + (Math.floor(i / this.cols) + 0.5) * this.unit; }
 
