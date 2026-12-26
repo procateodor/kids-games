@@ -72,6 +72,16 @@ describe('the lantern (D-253)', () => {
     }
   });
 
+  it('keeps a shield whole while it burns', () => {
+    const s = lit('classic', 5);
+    s.power.shield = s.timeMs + 4000; s.powerFrom.shield = s.timeMs;
+    while (s.power.lantern) { s.items = s.items.filter((it) => it.power !== 'shield'); go(s); }
+    expect(s.power.shield - s.timeMs).toBeGreaterThan(3950);
+    const left = s.power.shield - s.timeMs;
+    for (let i = 0; i < 60; i++) go(s);
+    expect(s.power.shield - s.timeMs).toBeLessThan(left - 900);
+  });
+
   it('is taught by the first flight that has it, where burrs are many', () => {
     const first = LEVELS.find((l) => l.powerUps?.includes('lantern'))!;
     expect(first.powerUps).toEqual(['lantern']);
