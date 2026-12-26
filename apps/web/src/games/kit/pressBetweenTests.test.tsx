@@ -7,7 +7,9 @@ import { SHELL_STRINGS } from './strings';
 // two belong together, in this order, in a file with no other presses.
 const t = SHELL_STRINGS.ro;
 
-it('taps on a clock of its own, a moment ahead of the real one', () => {
+it('taps on a clock of its own, a moment ahead of the real one', async () => {
+  // (a worker that has run for less than the second taken off below had its clock set before nought)
+  while (performance.now() < 1000) await new Promise((done) => { setTimeout(done, 50); });
   const at = performance.now();
   vi.useFakeTimers();
   vi.advanceTimersByTime(at - 1000);

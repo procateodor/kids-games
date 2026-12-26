@@ -141,7 +141,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {/* (stays in sight over the list, which passes under the ground it stands on and whose keys can still be pressed
               there; on a phone on its side it would leave the list no room, and goes with it) */}
-          <div className="pointer-events-none sticky top-0 z-10 -mx-1 -my-2 grid justify-items-center bg-card px-1 py-2 short:static"><div className="rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror rocket={save.rocket} paint={paint} pilot={save.pilot} parts={save.parts} beat={beat} /></div></div>
+          <div className="sticky top-0 z-10 -mx-1 -my-2 grid justify-items-center bg-card px-1 py-2 short:static"><div className="rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror rocket={save.rocket} paint={paint} pilot={save.pilot} parts={save.parts} beat={beat} /></div></div>
           <p className="text-small font-bold text-muted-foreground">{t.dropsAbout}</p>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
             {PART_IDS.map((id) => {

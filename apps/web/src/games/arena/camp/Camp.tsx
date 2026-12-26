@@ -338,7 +338,7 @@ export function Camp({ locale, purse = true, first }: { locale: Locale; purse?: 
       {(tab === 'gear' || tab === 'shop') && (
         // (stays in sight over a long shelf, which passes under the ground it stands on and can still be pressed there; on a
         // phone on its side it would leave the shelf no room, and goes with it)
-        <div className="pointer-events-none sticky top-0 z-10 -mx-1 -my-2 grid justify-items-center bg-card px-1 py-2 short:static"><div className="rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror look={cornerOf(save).look} beat={beat} /></div></div>
+        <div className="sticky top-0 z-10 -mx-1 -my-2 grid justify-items-center bg-card px-1 py-2 short:static"><div className="rounded-3xl border-2 border-border bg-info-soft px-3"><Mirror look={cornerOf(save).look} beat={beat} /></div></div>
       )}
       {tab === 'gear' && <Gear t={t} save={save} set={set} say={setSaid} />}
       {tab === 'shop' && <Shop t={t} locale={locale} save={save} set={set} say={setSaid} />}
