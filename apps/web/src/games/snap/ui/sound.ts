@@ -19,14 +19,14 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
  * once, none in tune with another, over a small thud: that is what a crack is made of. Each material has its own.
  */
 export class SnapSound extends GameSound {
-  private play(notes: readonly Note[], pitch: number, gain: number) {
+  private strike(notes: readonly Note[], pitch: number, gain: number) {
     for (const [from, to, long, shape, g, delay] of notes) this.tone(from * pitch, long, { type: SHAPE[shape], to: to * pitch, gain: g * gain, delay });
   }
   /** The creak, a grain for each step of the bend, higher the nearer it is to giving. */
-  creak(kind: ThingKind, k: number) { const v = voiceOf(kind); this.play(v.creak, 1 + k * v.rise, 0.7 + k * 0.8); }
+  creak(kind: ThingKind, k: number) { const v = voiceOf(kind); this.strike(v.creak, 1 + k * v.rise, 0.7 + k * 0.8); }
   /** The break (a giant's is deeper), and the bright note after a clean one, a step higher with each in a row. */
   snap(kind: ThingKind, clean: boolean, streak: number, big = false) {
-    this.play(voiceOf(kind).snap, big ? 0.72 : 1, 0.8);
+    this.strike(voiceOf(kind).snap, big ? 0.72 : 1, 0.8);
     if (clean) {
       const f = 587 * 2 ** (SCALE[Math.min(SCALE.length - 1, Math.max(0, streak - 1))]! / 12);
       this.tone(f, 0.2, { type: 'triangle', gain: 0.11, delay: 0.13 }); this.tone(f * 1.5, 0.26, { type: 'sine', gain: 0.07, delay: 0.2 });
@@ -37,7 +37,7 @@ export class SnapSound extends GameSound {
   bite(n: number) { this.tone(560 - n * 40, 0.05, { type: 'triangle', to: 240, gain: 0.07 }); this.tone(1500, 0.016, { type: 'square', to: 800, gain: 0.018, delay: 0.02 }); }
   come() { this.tone(330, 0.09, { type: 'sine', to: 520, gain: 0.06 }); }
   /** One stick more of a bundle: its break, small, higher with each. */
-  stick(n: number, kind: ThingKind) { this.play(voiceOf(kind).snap, 1.15 + n * 0.07, 0.62); }
+  stick(n: number, kind: ThingKind) { this.strike(voiceOf(kind).snap, 1.15 + n * 0.07, 0.62); }
   /** A friend sets to and pulls: hei-rup! */
   heave() { this.tone(196, 0.13, { type: 'triangle', to: 233, gain: 0.12 }); this.tone(262, 0.24, { type: 'triangle', to: 349, gain: 0.12, delay: 0.15 }); }
   wear(n: number, kind: ThingKind) { this.creak(kind, 0.7); this.tone(280 + n * 45, 0.07, { type: 'triangle', to: 170 + n * 30, gain: 0.13 }); }
