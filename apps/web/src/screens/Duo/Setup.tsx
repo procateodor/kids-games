@@ -7,6 +7,9 @@ import type { Difficulty } from '@/games/kit/types';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { BoltSign, BridgeSign, HareSign, LanesSign, SnailSign, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE } from './lily';
+import { Pick } from './both/Pick';
+import type { Seat, When } from './both/seats';
+import { GhostSign, SeatSign, TurnsSign } from './both/signs';
 import { Choice } from './Choice';
 import { PlayerFace, playerName, wholeName } from './Face';
 import { GIFT, SIDES, type Side, type Way } from './match';
@@ -29,10 +32,12 @@ const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
  * Who plays and how, all on one card for each of the two, each on their own side; then the two ways to play as two
  * pictures. Either starts the match at once, and neither is chosen for them.
  */
-export function Setup({ game, kids, paces, faces, players, s, shell, still, onFace, onPlayer, onStart, onClose }: {
+export function Setup({ game, kids, paces, faces, players, s, shell, still, places, when, ghosts, onWhen, onGhosts, onFace, onPlayer, onStart, onClose }: {
   game: string; /** The children of the device, who come first in the rows. */ kids: Kids; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
+  /** The ways both can play at once on this screen, the one that suits it first; none where they can only take turns. */
+  places: readonly Seat[]; when: When; ghosts: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
   onFace(side: Side, who: Who): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
   const tight = useMedia(TIGHT);
@@ -66,6 +71,16 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, onFa
       <div role="group" aria-label={s.ways.label} className={cn('border-t-2 border-border bg-card px-3 short:pt-2 short:pb-[max(8px,env(safe-area-inset-bottom))]', tight ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(12px,env(safe-area-inset-bottom))]')}>
         <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:gap-5 [&>[data-sound-ask]]:col-span-2">
           {asks && !beside && shell && <SoundAsk t={shell} />}
+          {places.length > 0 && (
+            <div className="col-span-2 flex flex-wrap items-stretch justify-center gap-2 *:min-w-0">
+              <div role="radiogroup" aria-label={s.both.how} className="flex min-w-0 gap-2">
+                {(['turns', ...places] as const).map((at) => (
+                  <Pick key={at} on={when === at} role="radio" name={s.both[at]} data-when={at} onClick={() => onWhen(at)} className="px-3">{at === 'turns' ? <TurnsSign className="h-[38px]" /> : <SeatSign seat={at} className="h-[38px]" />}</Pick>
+                ))}
+              </div>
+              {when !== 'turns' && <Pick on={ghosts} role="switch" name={s.both.ghosts} data-ghosts="" onClick={() => onGhosts(!ghosts)} className="px-3"><GhostSign className="h-[26px]" /></Pick>}
+            </div>
+          )}
           <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
           <WayKey name={s.ways.race} about={s.ways.raceAbout} tight={tight} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
         </div>

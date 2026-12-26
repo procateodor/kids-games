@@ -2,7 +2,8 @@ import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGather
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { APEX, BOUGH_Y, HIT_ACROSS, HOG_ACROSS, HOG_H, ITEM_Y, LOG_H, flowAt, hogX, powerLeft, powerOn, safe } from '../engine/game';
 import { ALL_POWERS, type Fruit, type GameConfig, type GameState, type Item, type Obstacle, type RunnerEvent } from '../engine/types';
-import type { RunnerId } from '../who';
+import { RUNNERS, type RunnerId } from '../who';
+import type { Ghost } from '../../kit/duel';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
 import { drawPhew } from '../../kit/phew';
@@ -170,6 +171,7 @@ export class RunnerRenderer {
   private wonAt = -1e9;
   private foot = 0;
   private readonly pose: FriendPose = { phase: 0, run: 0, air: 0, duck: 0, face: true, wave: 0, dizzy: false, glad: false, blink: false };
+  private readonly otherPose: FriendPose = { phase: 0, run: 1, air: 0, duck: 0, face: false, wave: 0, dizzy: false, glad: false, blink: false };
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', ground: false, paper: false }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, side: 1, value: 0, text: '', color: '', born: 0, big: false }));
   /** Where the runner was drawn at this frame (its middle, CSS px), for the numbers beside it. */
@@ -375,7 +377,8 @@ export class RunnerRenderer {
   /* ---------------- a frame ---------------- */
 
   /** Draws the state as it was `1 − alpha` of a step ago (`prev`: across, up and along at the step before). `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev: Pose, prevDuck: number) {
+  /** `other`: the child who runs the same path in the other half (kit/duel.ts): across, up, how far along, how low, and who. */
+  draw(s: GameState, alpha: number, now: number, prev: Pose, prevDuck: number, other?: Ghost | null) {
     const { ctx, pal } = this;
     if (!this.cfg || !this.cssW) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
@@ -430,6 +433,7 @@ export class RunnerRenderer {
     if (this.cam < 40) drawClocks(ctx, pal, this.see(), this.clocks, now, this.reducedMotion);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
     this.drawMark(now);
+    if (other) this.drawOther(other);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
     // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
     // blinks he can be seen through, so then nothing of it is drawn where his body is
@@ -670,6 +674,34 @@ export class RunnerRenderer {
       drawGatherable(ctx, this.sprites, this.fruit, golden ? 'golden' : 'plain', 0, 0, cell * (golden ? 0.19 : 0.16), now, it.id, still);
     }
     ctx.restore();
+  }
+
+  /**
+   * The other child's friend where it truly is on the path, a soft shape on the ground's side of everything that is gathered
+   * or in the way; out of the picture, a small mark at its edge that keeps to their lane and hops as they jump.
+   */
+  private drawOther(g: Ghost) {
+    const { ctx, cell } = this;
+    const u = cell * 0.34;
+    const x = this.laneX(g.at(0));
+    const height = g.at(1);
+    const y = this.sy(g.at(2));
+    const lift = height * this.lift;
+    const [top, foot] = [16, this.y1 - 18];
+    if (y - u * 2 < top || y - u > foot) {
+      const ahead = y < this.runY;
+      g.mark(ctx, x, (ahead ? top : foot) - lift * 0.3, ahead ? -Math.PI / 2 : Math.PI / 2);
+      return;
+    }
+    const d = g.at(3);
+    const who = RUNNERS[g.now[4]!] ?? 'tup';
+    const pose = this.otherPose;
+    pose.phase = g.at(2) * 2.3;
+    pose.air = clamp01(height / 0.35);
+    pose.duck = d * d * (3 - 2 * d);
+    const k = (1 + 0.24 * clamp(height / APEX, 0, 1.2));
+    const [sx, sy] = [k * (1 + 0.2 * pose.duck), k * (1 - 0.4 * pose.duck)];
+    g.figure(ctx, x, y - lift - FEET[who] * u * sy, u * 2.6 * k, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); });
   }
 
   private drawRunner(s: GameState, across: number, height: number, duck: number, now: number) {

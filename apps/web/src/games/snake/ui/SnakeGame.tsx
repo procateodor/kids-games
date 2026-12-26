@@ -12,6 +12,7 @@ import { pickBoosts, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
+import { useHalf } from '../../kit/duel';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { readKeyRoom, useKeyRoom } from '../../kit/overKeys';
@@ -69,6 +70,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const coarse = useCoarsePointer();
   const first = useFirstKeys('sarpele', levelId, coarse, autopilot);
   const slid = useRef(0);
+  const half = useHalf();
   const coarseRef = useRef(coarse);
   coarseRef.current = coarse;
 
@@ -303,6 +305,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.snake.length, now)) sound.mark();
+      half?.tell((n) => { for (const c of r.s.snake) n.push(c); });
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),
@@ -324,7 +327,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         alpha = r.alpha = r.acc / r.s.stepMs;
         slid.current = now;
       } else slid.current = 0;
-      renderer.current?.draw(r.s, r.prev, alpha, now);
+      renderer.current?.draw(r.s, r.prev, alpha, now, half?.ghost());
       if (playing) renderer.current?.first(first.keys, r.s, now);
     },
   });
@@ -344,7 +347,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const d = KEY_DIR[e.key];
       if (d !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -359,7 +362,7 @@ export function SnakeGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sound]);
+  }, [sound, half]);
 
   // a gamepad: the stick or the cross steers
   usePad({

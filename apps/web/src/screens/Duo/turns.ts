@@ -31,6 +31,8 @@ export interface TurnRule {
   row?: 'maxCombo' | 'maxLength';
   /** How long a turn of movement is, when it is not `TURN_MS` (a test's is shorter). */
   ms?: number;
+  /** Two can play it at once, a half of the screen each: it tells where its figure is and draws the other's (kit/duel.ts, `Half`). */
+  both?: true;
   /** Each child gets a course of their own: the second would have seen the cards, or the answer. */
   own?: true;
   /** Where the second, the third, the fourth and the fifth lily open, at each pace. */
@@ -43,13 +45,13 @@ export interface TurnRule {
  * even steps up to a good turn. A small child on Calm and an older one on Classic then open 3.6 lilies a turn each.
  */
 export const TURNS: Readonly<Record<string, TurnRule>> = {
-  sarpele: { row: 'maxLength', marks: { calm: [1150, 1600, 2000, 2400], classic: [580, 1000, 1350, 1700], turbo: [780, 1300, 1900, 2400] } },
+  sarpele: { both: true, row: 'maxLength', marks: { calm: [1150, 1600, 2000, 2400], classic: [580, 1000, 1350, 1700], turbo: [780, 1300, 1900, 2400] } },
   autostrada: { marks: { calm: [520, 710, 910, 1180], classic: [890, 1200, 1560, 1930], turbo: [1760, 2310, 2850, 3480] } },
   racheta: { marks: { calm: [300, 440, 580, 710], classic: [570, 760, 950, 1160], turbo: [630, 850, 1060, 1280] } },
   dealuri: { marks: { calm: [1850, 2240, 2630, 3000], classic: [1580, 2060, 2490, 2900], turbo: [1250, 1590, 1910, 2320] } },
   bolidul: { marks: { calm: [420, 600, 820, 1000], classic: [1260, 1800, 2320, 2890], turbo: [920, 1700, 2220, 2790] } },
   norisor: { marks: { calm: [450, 620, 810, 1010], classic: [640, 990, 1280, 1590], turbo: [470, 950, 1350, 1640] } },
-  goana: { marks: { calm: [2500, 3400, 4070, 4780], classic: [3000, 4130, 5030, 6190], turbo: [3520, 4500, 5420, 6360] } },
+  goana: { both: true, marks: { calm: [2500, 3400, 4070, 4780], classic: [3000, 4130, 5030, 6190], turbo: [3520, 4500, 5420, 6360] } },
   zidul: { marks: { calm: [120, 180, 240, 340], classic: [180, 260, 350, 480], turbo: [240, 330, 450, 610] } },
   cartitele: { row: 'maxCombo', marks: { calm: [660, 910, 1140, 1360], classic: [990, 1300, 1580, 1880], turbo: [1340, 1690, 2120, 2510] } },
   culesul: { marks: { calm: [710, 920, 1120, 1290], classic: [1320, 1810, 2310, 2840], turbo: [1790, 2460, 3160, 3970] } },

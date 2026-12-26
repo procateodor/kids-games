@@ -43,6 +43,14 @@ export interface DuoStrings {
   /** Before the last round of a race: both go on a little. */
   wind: string;
   leave: { title: string; stay: string; go: string };
+  /** Both at once, a half of the screen each. */
+  both: {
+    how: string; turns: string; side: string; face: string; ghosts: string;
+    /** A half, read out. */
+    half(name: string): string;
+    ready: string; press: string; begin(name: string): string; waits(name: string): string; go: string;
+    paused: string; resume: string; leave: string;
+  };
   end: {
     first(name: string): string; both: string; bridge: string; bridgeHelped: string; helped(name: string, n: number): string;
     picnic: string; again: string; change: string; other: string;
@@ -132,6 +140,12 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     wind: 'Vă duce vântul!',
     headStart: (name, n) => `${name} pornește cu ${roLilies(n)} în față`,
     leave: { title: 'Vă opriți aici?', stay: 'Mai jucăm', go: 'Ieșim' },
+    both: {
+      how: 'Cum vă așezați?', turns: 'Pe rând', side: 'Alături', face: 'Față în față', ghosts: 'Se vede și celălalt',
+      half: (name) => `Jumătatea ${of(name)}`,
+      ready: 'Ești gata?', press: 'Apasă', begin: (name) => `${name} e gata`, waits: (name) => `Mai așteptăm: ${name}`, go: 'Începem!',
+      paused: 'Pauză', resume: 'Continuați', leave: 'Ieșim',
+    },
     end: {
       first: (name) => `${name} a ajuns ${isShe(name) ? 'prima' : 'primul'}!`,
       both: 'Ați ajuns deodată!',
@@ -203,6 +217,12 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     wind: 'Here comes the wind!',
     headStart: (name, n) => `${name} starts ${enLilies(n)} ahead`,
     leave: { title: 'Stop here?', stay: 'Keep playing', go: 'Leave' },
+    both: {
+      how: 'How do you sit?', turns: 'Taking turns', side: 'Side by side', face: 'Face to face', ghosts: 'See each other play',
+      half: (name) => `${name}’s half`,
+      ready: 'Ready?', press: 'Press', begin: (name) => `${name} is ready`, waits: (name) => `Waiting for ${name}`, go: 'Here we go!',
+      paused: 'Paused', resume: 'Go on', leave: 'Leave',
+    },
     end: {
       first: (name) => `${name} got there first!`,
       both: 'You got there together!',

@@ -12,6 +12,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad, type PadButton } from '../../kit/gamepad';
+import { useHalf } from '../../kit/duel';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { useKeyRoom, type KeyZones } from '../../kit/overKeys';
@@ -25,7 +26,7 @@ import { ALL_POWERS, type Action, type GameState, type ObstacleKind, type Runner
 import { readPalette } from '../render/palette';
 import { RunnerRenderer, pathTakesKeys } from '../render/renderer';
 import { STRINGS } from '../strings';
-import { readRunner, saveRunner, type RunnerId } from '../who';
+import { RUNNERS, readRunner, saveRunner, type RunnerId } from '../who';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
 import { Keys } from './Keys';
 import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
@@ -75,6 +76,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
   const first = useFirstKeys('goana', levelId, coarse, autopilot);
+  const half = useHalf();
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
@@ -313,6 +315,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       const ev = tick(r.s);
       if (ev.length) { renderer.current?.onEvents(ev, r.s); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();
+      half?.tell((n) => n.push(r.s.x, r.s.y, r.s.dist, r.s.duck, RUNNERS.indexOf(whoRef.current)));
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),
@@ -325,7 +328,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, alpha, now, r.prev, r.prevDuck); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, r.s, now); },
+    draw: (alpha, now) => { const r = run.current!; renderer.current?.draw(r.s, alpha, now, r.prev, r.prevDuck, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, r.s, now); },
   });
 
   // 3, 2, 1, go
@@ -343,7 +346,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const a = KEY_ACT[e.key];
       if (a && (ph === 'playing' || ph === 'countdown')) {
@@ -360,7 +363,7 @@ export function RunnerGame({ mode, levelId, difficulty = 'classic', bestScore = 
     };
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
-  }, []);
+  }, [half]);
 
   // a gamepad: the stick or the cross steers, jumps and slides as the arrows do; A jumps, B slides
   usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { const a = PAD_ACT[b]; if (a) { first.keys.pad(); press(a); } } });

@@ -1,4 +1,5 @@
-import { NO_BLEED, type Bleed } from '../../kit/run';
+import type { Ghost } from '../../kit/duel';
+import { NO_BLEED, mix, type Bleed } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawGlints, sway } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { fitsBetterTransposed } from '../engine/config';
@@ -443,7 +444,8 @@ export class SnakeRenderer {
   /* ---------------- the frame ---------------- */
 
   /** Draws the state between `prev` (the body before the last tick) and now. `now` is wall-clock ms. */
-  draw(s: GameState, prev: readonly number[], alpha: number, now: number) {
+  /** `other`: the child who plays the same field in the other half (kit/duel.ts), as the cells of their snake. */
+  draw(s: GameState, prev: readonly number[], alpha: number, now: number, other?: Ghost | null) {
     if (!this.cfg || this.cfg !== s.cfg) this.setConfig(s.cfg);
     if (this.layerDirty) this.paintLayer();
     const ctx = this.ctx;
@@ -467,6 +469,7 @@ export class SnakeRenderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, (this.bleed.left + sx) * this.dpr, (this.bleed.top + sy) * this.dpr);
 
     this.stir(s, now);
+    if (other) this.drawOther(other);
     this.drawPortals(now);
     const still = this.reducedMotion;
     const at = (cells: readonly number[]) => cells.flatMap((c) => [this.cx(c), this.cy(c)]);
@@ -615,6 +618,38 @@ export class SnakeRenderer {
   private adjacent(a: number, b: number): boolean {
     const w = this.cfg!.w;
     return Math.abs((a % w) - (b % w)) + Math.abs(Math.floor(a / w) - Math.floor(b / w)) <= 1;
+  }
+
+  /** The other child's snake: a soft band on the lawn and a head that looks where it goes, under all there is to eat and to avoid. */
+  private drawOther(g: Ghost) {
+    const { ctx, cell } = this;
+    const { now, was, share } = g;
+    const n = now.length;
+    if (!n) return;
+    /** Where the piece `i` is, between its two cells; one that goes through a portal or round the edge is there at once. */
+    const at = (i: number): readonly [number, number] => {
+      const to = now[i]!;
+      const from = was[i] ?? to;
+      const k = this.adjacent(from, to) ? share : 1;
+      return [mix(this.cx(from), this.cx(to), k), mix(this.cy(from), this.cy(to), k)];
+    };
+    const [hx, hy] = at(0);
+    const [tx, ty] = at(n - 1);
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    for (let i = 1; i < n; i++) {
+      const [x, y] = [this.cx(now[i]!), this.cy(now[i]!)];
+      if (!this.adjacent(now[i - 1]!, now[i]!)) ctx.moveTo(x, y);
+      else if (i < n - 1) ctx.lineTo(x, y);
+      if (i === n - 1) ctx.lineTo(tx, ty);
+    }
+    g.band(ctx, cell * 0.62);
+    const neck = now[1] ?? now[0]!;
+    const a = this.adjacent(now[0]!, neck) ? Math.atan2(this.cy(now[0]!) - this.cy(neck), this.cx(now[0]!) - this.cx(neck)) : 0;
+    ctx.beginPath();
+    ctx.arc(hx, hy, cell * 0.4, 0, TAU);
+    for (const side of [-0.6, 0.6]) { const [x, y] = [hx + Math.cos(a + side) * cell * 0.24, hy + Math.sin(a + side) * cell * 0.24]; ctx.moveTo(x + cell * 0.07, y); ctx.arc(x, y, cell * 0.07, 0, TAU); }
+    g.shape(ctx);
   }
 
   private drawSnake(s: GameState, prev: readonly number[], a: number, now: number, dt: number) {

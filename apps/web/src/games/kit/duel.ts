@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 /**
@@ -14,6 +14,54 @@ export interface Duel {
   how: Element | null;
   /** In the bar: whose turn it is, and what it has opened. */
   bar: ReactNode;
+  /** Two play at the same time, and this game is one half of the screen (screens/Duo/both). */
+  half?: Half;
+}
+
+/**
+ * One half of a screen two children play on at once, as its game and the parts all games share see it. The game itself has
+ * two or three lines for it, and only one that is made for it (`TurnRule.both`) is ever given one:
+ *
+ *   const half = useHalf();                                        // null in every other round
+ *   half?.tell((n) => n.push(s.x, s.y));                           // after each step: where its figure is, in a few numbers
+ *   if (half && !half.mine(e)) return;                             // in a key listener of its own: the other child's key
+ *   renderer.draw(…, half?.ghost());                               // and in the picture, under all that matters in it:
+ *   ghost?.figure(ctx, x(ghost.at(0)), y(ghost.at(1)), r, (c) => drawFriend(c, …));
+ */
+export interface Half {
+  readonly side: 'left' | 'right';
+  /** The few numbers that say where this half's figure is, written after a step of its run. */
+  tell(write: (into: number[]) => void): void;
+  /** The other child's play for this frame, or null when there is nothing to show of it. */
+  ghost(): Ghost | null;
+  /** Whether a steering key is this half's: WASD and Space on the left, the arrows and Enter on the right; any other key is both's. */
+  mine(e: KeyboardEvent): boolean;
+  /** (the kit's own: the loop after every step and frame, the pause, the panel in its place, the end of a go, a controller's key outside the play, the sound they share) */
+  step(run: { status: string }): void;
+  frame(alpha: number): void;
+  hold(pause: () => void): void;
+  paused(resume: () => void): () => void;
+  out(again: () => void): void;
+  pad(button: string): void;
+  share<S extends object>(create: () => S): S;
+}
+
+/** The other child's figure, somewhere between their last step and the one before, and the faint way everything of it is drawn. */
+export interface Ghost {
+  /** Their numbers after the newest step and the one before it, and how far between the two this frame is (0 to 1). */
+  readonly now: readonly number[];
+  readonly was: readonly number[];
+  readonly share: number;
+  /** One of the numbers, between the two steps. */
+  at(i: number): number;
+  /** The path just made on `ctx`, filled and outlined in the other child's colour. */
+  shape(ctx: CanvasRenderingContext2D): void;
+  /** The open path just made on `ctx`, as a soft band `wide` px wide with a dotted line down its middle. */
+  band(ctx: CanvasRenderingContext2D, wide: number): void;
+  /** A figure drawn about 0, 0 in its own colours, `r` the most it reaches from there: laid down at x, y as one soft shape. */
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, paint: (ctx: CanvasRenderingContext2D) => void): void;
+  /** They are out of this picture: a small quiet mark at its edge, pointing to them (`angle` 0 right, a quarter turn down). */
+  mark(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number): void;
 }
 export const DuelTurn = createContext<Duel | null>(null);
 
@@ -26,6 +74,24 @@ export function useHandOver(steering: ReactNode): ReactNode {
 export function useStartKey(start: () => void): void {
   const duel = useContext(DuelTurn);
   useEffect(() => { duel?.ready(start); });
+}
+
+/** This game's half of the screen, where two play at once. */
+export const useHalf = (): Half | null => useContext(DuelTurn)?.half ?? null;
+/** In place of the pause menu: both games wait, and what is asked is asked of the two (true: the menu leaves its place). */
+export function useHeld(resume: () => void): boolean {
+  const half = useHalf();
+  const latest = useRef(resume);
+  latest.current = resume;
+  useEffect(() => half?.paused(() => latest.current()), [half]);
+  return !!half;
+}
+/** In place of a run's result: nothing between two turns, and a new go at once where the other child plays on. */
+export function useNoResult(again: () => void): boolean {
+  const duel = useContext(DuelTurn);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the result comes
+  useEffect(() => duel?.half?.out(again), []);
+  return !!duel;
 }
 
 /**

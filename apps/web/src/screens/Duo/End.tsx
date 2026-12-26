@@ -16,12 +16,14 @@ import { useSize } from './useSize';
  * Whoever came first in a race wears the crown and is named; the other wears a flower and is told something true and
  * good of their own. After a bridge both wear crowns. Nothing here is a loss, and nothing is written down anywhere.
  */
-export function End({ match, next, game, faces, s, still, onAgain, onChange, onOther, onClose }: {
+export function End({ match, next, game, faces, s, still, twin, onAgain, onChange, onOther, onClose }: {
+  /** The same page a second time, turned round for the child across: read out and reached by Tab once. */ twin?: boolean;
   match: Match; next: Between; game: string; faces: Faces; s: DuoStrings; still: boolean; onAgain(): void; onChange(): void; onOther(): void; onClose(): void;
 }) {
   const id = useId();
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { if (!twin) title.current?.focus({ preventScroll: true }); }, [twin]);
+  const off = twin ? -1 : undefined;
   const race = match.way === 'race';
   const first = crowned(match);
   const good = praise(match);
@@ -35,9 +37,9 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
     ? next.headStart ? s.end.nextHeadStart(nameIn(faces, across(ahead)), nameIn(faces, ahead), Math.abs(next.headStart)) : null
     : next.bridge !== match.bridge ? s.end.nextBridge(next.bridge, next.bridge > match.bridge) : null;
   return (
-    <main className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(176px,1fr)_auto] max-[359px]:grid-rows-[minmax(120px,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] short:grid-rows-[minmax(0,1fr)]">
+    <main aria-hidden={twin || undefined} className="duo-pond grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(176px,1fr)_auto] max-[359px]:grid-rows-[minmax(120px,1fr)_auto] bg-(--grass) short:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] short:grid-rows-[minmax(0,1fr)]">
       <Picnic match={match} missing={missing} first={race ? first : SIDES} faces={faces} still={still} />
-      <Button variant="quiet" size="icon" aria-label={s.close} onClick={onClose}
+      <Button variant="quiet" size="icon" tabIndex={off} aria-label={s.close} onClick={onClose}
         className="absolute top-[max(12px,env(safe-area-inset-top))] left-[max(12px,env(safe-area-inset-left))] z-10 size-[48px] [&_svg]:size-[24px] [&_svg]:stroke-[3]"><X aria-hidden /></Button>
       <section aria-labelledby={id} className="relative z-10 -mt-5 grid max-h-[72svh] max-[359px]:max-h-[calc(100svh-100px)] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-3 rounded-t-3xl bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-[359px]:pb-[max(12px,env(safe-area-inset-bottom))] short:mt-0 short:-ml-5 short:max-h-none short:gap-2 short:rounded-t-none short:rounded-l-3xl short:py-2 short:pr-[max(.75rem,env(safe-area-inset-right))]">
         <div className="mx-auto grid min-h-0 w-full max-w-2xl grid-cols-[minmax(0,1fr)] content-center-safe gap-3 overflow-y-auto [scrollbar-width:thin] max-[359px]:gap-[10px] short:gap-1">
@@ -60,9 +62,9 @@ export function End({ match, next, game, faces, s, still, onAgain, onChange, onO
           )}
         </div>
         <div className="mx-auto flex w-full max-w-2xl flex-wrap gap-2 [&>button]:h-auto [&>button]:min-w-0 [&>button]:py-1 [&>button]:whitespace-normal">
-          <Button size="lg" data-pad-main="" leading={<RotateCcw aria-hidden />} onClick={onAgain} className="min-h-[56px] basis-full short:min-h-[48px]">{s.end.again}</Button>
-          <Button size="lg" variant="quiet" onClick={onChange} className="min-h-[48px] grow basis-[96px] short:px-3">{s.end.change}</Button>
-          <Button size="lg" variant="ghost" data-pad-back="" onClick={onOther} className="min-h-[48px] grow basis-[96px] short:px-3">{s.end.other}</Button>
+          <Button size="lg" tabIndex={off} data-pad-main="" leading={<RotateCcw aria-hidden />} onClick={onAgain} className="min-h-[56px] basis-full short:min-h-[48px]">{s.end.again}</Button>
+          <Button size="lg" tabIndex={off} variant="quiet" onClick={onChange} className="min-h-[48px] grow basis-[96px] short:px-3">{s.end.change}</Button>
+          <Button size="lg" tabIndex={off} variant="ghost" data-pad-back="" onClick={onOther} className="min-h-[48px] grow basis-[96px] short:px-3">{s.end.other}</Button>
         </div>
       </section>
     </main>

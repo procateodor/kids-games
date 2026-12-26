@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, X } from 'lucide-react';
-import { Button, cn, type CharacterId } from '@poiana/ui';
+import { Button, cn } from '@poiana/ui';
 import { LilyRow, WindSign } from './art';
 import { HoldKey } from './HoldKey';
 import { Leave } from './Leave';
@@ -8,24 +8,11 @@ import { PlayerFace, nameIn } from './Face';
 import { SIDE } from './lily';
 import { LILIES, ROUNDS, SIDES, isOver, laid, roundOf, total, whoseTurn, type Match, type Side } from './match';
 import { Pond } from './Pond';
-import { ASHORE, hopMs, isWindy, lengthOf, standing, type Standing } from './pondPlan';
+import { isWindy, lengthOf } from './pondPlan';
 import type { DuoSound } from './sound';
-import { helperFor, type Faces } from './store';
+import type { Faces } from './store';
 import type { DuoStrings } from './strings';
-
-/** The pond has come up over the game before anyone moves on it. */
-const ARRIVE_MS = 420;
-/** The butterfly over both, before it chooses. */
-const FLIGHT_MS = 1900;
-/** The wind is seen and its words are read before it lifts the two. */
-const WIND_MS = 750;
-/** From the last hop to the next thing. */
-const REST_MS = 260;
-/** The picnic is looked forward to for this long. */
-const PICNIC_MS = 900;
-
-/** How long the friends take from one standing to the next. */
-const walkMs = (from: Standing, to: Standing) => Math.max(...SIDES.map((side) => { const n = Math.abs(to.at[side] - from.at[side]); return n * hopMs(n); }));
+import { useHops } from './useHops';
 
 export interface HandOverProps {
   match: Match;
@@ -57,46 +44,11 @@ export function HandOver({ match, chance, faces, s, still, coarse, sound, how, o
   const over = isOver(match);
   const side = whoseTurn(match);
   const last = match.turns.at(-1);
-  const [stand, setStand] = useState<Standing>(() => (turn ? standing({ ...match, turns: match.turns.slice(0, -1) }) : ASHORE));
-  const [butterfly, setButterfly] = useState<'flies' | Side | null>(chance ? (still ? side : 'flies') : null);
-  const [helper, setHelper] = useState<CharacterId | null>(null);
-  const [windy, setWindy] = useState(false);
-  const [ready, setReady] = useState(false);
+  const { stand, butterfly, helper, windy, ready } = useHops({ match, chance, faces, still, sound, onReady: () => sound.call(side), onPicnic });
   const [leaving, setLeaving] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
-  const latest = useRef(onPicnic);
-  useEffect(() => { latest.current = onPicnic; });
   const missing = match.way === 'together' && over ? Math.max(0, match.bridge - laid(match)) : 0;
-
-  useEffect(() => {
-    panel.current?.focus({ preventScroll: true });
-    const timers: number[] = [];
-    let t = still ? 0 : ARRIVE_MS;
-    const then = (act: () => void, takes: number) => { timers.push(window.setTimeout(act, t)); t += takes; };
-    let now: Standing = turn ? standing({ ...match, turns: match.turns.slice(0, -1) }) : ASHORE;
-    const go = (to: Standing) => { const ms = still ? 0 : walkMs(now, to); now = to; then(() => setStand(to), ms + REST_MS); };
-    if (chance && !still) { t = FLIGHT_MS; then(() => { setButterfly(side); sound.chosen(); }, 600); }
-    go(standing(match, false));
-    if (isWindy(match)) {
-      then(() => { setWindy(true); sound.wind(); }, still ? 1400 : WIND_MS);
-      go(standing(match));
-      then(() => setWindy(false), 0);
-    }
-    if (!over) then(() => { setReady(true); sound.call(side); }, 0);
-    else {
-      if (missing) {
-        const whole = [...now.laid, ...Array<'friend'>(missing).fill('friend')];
-        const { at } = now;
-        then(() => { setHelper(helperFor(faces)); setStand({ at, laid: whole }); sound.bloom(LILIES, side); }, still ? 600 : 700 + missing * 120);
-        now = { at, laid: whole };
-      }
-      if (match.way === 'together') go({ at: { left: match.bridge + 1, right: match.bridge + 1 }, laid: now.laid });
-      then(() => latest.current(), PICNIC_MS);
-    }
-    return () => { for (const timer of timers) window.clearTimeout(timer); };
-    // (a hand-over is made anew for every turn: what it was made with is what it shows)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
 
   // (a hand that is still tapping from the turn before is told from one that comes to take the next: HoldKey)
   const lastTap = useRef(-Infinity);
