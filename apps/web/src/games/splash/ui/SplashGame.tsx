@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bath, ChevronsUp, CircleDashed, Droplet, Droplets, Sparkles, Tent, Zap } from 'lucide-react';
-import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Bath, CircleDashed, Droplet, Droplets, Sparkles, Tent, Zap } from 'lucide-react';
+import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { PowerChip } from '../../kit/Hud';
@@ -27,6 +27,7 @@ import { readPalette } from '../render/palette';
 import { CORNER, SplashRenderer } from '../render/renderer';
 import type { drawSkill as DrawSkill } from '../render/skillArt';
 import { STRINGS, type SplashStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
 import type { News, newsOf as NewsOf } from './news';
@@ -116,15 +117,13 @@ function readHud(s: GameState, t: SplashStrings, short: boolean, roomy: boolean)
 function Crew({ t, locale, save, kinds, onCamp }: { t: SplashStrings; locale: Locale; save: Save; kinds: readonly KindId[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Art size={56} className="max-sm:size-[48px]! short:size-[44px]!" draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />
-        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
-          <span className="block">{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b> · {t.intro.drops(save.coins)}</span>
-          <span className="block max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>
-        </p>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
+      <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
+        art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => { ctx.translate(0, size * 0.08); drawHero(ctx, save.hero, size * 0.26, { ...HERO_AT_EASE, ...save.gear, trim: save.tiers }, pal); }} />}
+        lines={[
+          <>{t.intro.hero}: <b className="text-foreground">{HERO_NAMES[save.hero][locale]}</b></>,
+          <span className="max-sm:hidden short:hidden">{t.intro.wears}: {SLOTS.map((slot) => ITEM_NAMES[save.gear[slot]][locale]).join(', ')}</span>,
+          t.intro.drops(save.coins),
+        ]} />
       {kinds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
         <div className="short:hidden">
@@ -596,7 +595,7 @@ export function SplashGame(props: SplashGameProps) {
           lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), tell: 'splash.bath', advice: t.lost.hint, icon: <Bath aria-hidden />,
             // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined }}
-          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+          extra={news?.tile ?? { label: t.stats.drops, value: `+${gave}`, icon: <Droplet aria-hidden className="fill-current" />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

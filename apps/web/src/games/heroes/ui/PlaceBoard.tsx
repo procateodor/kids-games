@@ -98,7 +98,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
           return (
             <Button key={i} type="button" variant="neutral" data-nav data-cell={i} data-hero={id || undefined}
               aria-label={t.place.cell(cap(t.columns[col]!), t.rows[lane]!, id ? HERO_NAMES[id][locale] : t.place.empty)} aria-pressed={id ? mine : undefined}
-              className={cn('relative size-14 touch-none rounded-2xl p-0 short:size-13 [@media(max-height:340px)]:size-12 lg:size-16 [@media(orientation:portrait)_and_(max-height:700px)]:size-11', !id && 'border-dashed bg-transparent! shadow-none!', !id && picked && 'border-success', mine && 'outline-4 outline-gold-500', byKeys && RING)}
+              className={cn('relative size-14 touch-none rounded-2xl p-0 short:size-13 [@media(max-height:340px)]:size-12 lg:size-16 [@media(orientation:portrait)_and_(max-height:700px)]:size-11', !id && 'border-dashed bg-transparent! shadow-none!', !id && picked && 'border-green-500', mine && 'outline-4 outline-gold-500', byKeys && RING)}
               onPointerDown={id ? down(id, i) : undefined} onPointerMove={id ? move : undefined} onPointerUp={id ? up : undefined} onPointerCancel={id ? up : undefined}
               onClick={tap(() => onCell(i))}>
               {id && <HeroArt id={id} size={44} className={cn('absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2', dragging === id && 'opacity-30')} />}

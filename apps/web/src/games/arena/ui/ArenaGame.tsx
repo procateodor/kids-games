@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ChevronsUp, Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
+import { Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
-import { Button, ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
@@ -20,6 +20,7 @@ import { drawPortrait } from '../render/art';
 import { readPalette } from '../render/palette';
 import { ArenaRenderer } from '../render/renderer';
 import { STRINGS, type ArenaStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import { MoveTray, PLACES, type TrayKey } from './MoveTray';
 import type { News, newsOf as NewsOf } from './news';
@@ -91,18 +92,15 @@ function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: 
   const mine = cornerOf(save).look;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Art size={56} className="rounded-xl bg-success-soft max-sm:size-[44px]! short:hidden" draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />
-        <p className="min-w-20 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:leading-tight">
-          <span className="block"><b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b></span>
-          <span className="block">{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</span>
-          {points > 0 && <span className="block text-success-text">{t.intro.points(points)}</span>}
-        </p>
-        <Button type="button" variant="secondary" size="sm" leading={campWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
-      <div className="flex items-center gap-2 short:hidden">
-        <Art size={56} className="rounded-xl bg-muted max-sm:size-[44px]!" draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
+      <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
+        art={<Art size={56} className={cn('rounded-xl bg-success-soft', CAMP_ART)} draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />}
+        lines={[
+          <b className="text-foreground">{save.made ? nickname(save.nick[0], save.nick[1])[locale] : t.intro.champion}</b>,
+          <>{t.intro.level(levelOfSave(save))} · {t.intro.coins(save.coins)}</>,
+          points > 0 && <span className="text-success-text">{t.intro.points(points)}</span>,
+        ]} />
+      <div className="flex items-center gap-3 short:hidden">
+        <Art size={56} className={cn('rounded-xl bg-muted', CAMP_ART)} draw={(ctx, size, pal) => { ctx.scale(-1, 1); drawPortrait(ctx, level.rival.look, size, pal); }} />
         <p className="min-w-0 flex-1 text-small leading-snug font-bold text-muted-foreground max-sm:text-caption max-sm:leading-tight">
           <span className="block text-foreground">{t.intro.rival(level.rival.name[locale], PERSONALITY_NAMES[level.rival.personality][locale])}</span>
           <span className="block">{PERSONALITY_ABOUT[level.rival.personality][locale]}</span>
@@ -422,7 +420,7 @@ export function ArenaGame(props: ArenaGameProps) {
       {trayOn && (
         <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
           turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
-          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)} / ${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
+          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)}/${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (

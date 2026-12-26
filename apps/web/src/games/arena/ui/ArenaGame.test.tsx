@@ -435,7 +435,7 @@ describe('the referee’s call', () => {
     expect(document.body.textContent).toMatch(/0\s*\/\s*4/);
     // (on a phone, where the bar has no room for its numbers, the turn's chip carries them)
     myTurn();
-    expect(document.querySelector('[data-line] > span:first-child')).toHaveTextContent(/1 \/ 4$/);
+    expect(document.querySelector('[data-line] > span:first-child')).toHaveTextContent(/1\/4$/);
     // the same match by hand, only resting: who the rule names
     const twin = createGame({ ...configFromLevel(level, cornerOf(kept()), 11, 0), limit: 4 });
     for (let i = 0; i < 4000 && twin.status === 'playing'; i++) { if (twin.phase === 'choose' && twin.turn === 0 && !twin.pick) choose(twin, 'rest'); tick(twin); }

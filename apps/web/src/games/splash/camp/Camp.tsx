@@ -1,46 +1,24 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, Check, Droplet, Lock } from 'lucide-react';
-import { Button, Character, SegmentedControl, SegmentedControlItem, cn } from '@poiana/ui';
+import { Button, Character, cn } from '@poiana/ui';
+import { ART_SHUT, CampTabs, Note, Pay, Purse, ROW, ROW_GOT, ROW_ON, ROW_SHUT, once, type Press } from '../../kit/camp';
 import { useKeepFocus } from '../../kit/keepFocus';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
-import { BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, campWaits, hasTalent, heroOpen, owns, readSave, tierPrice, type ItemId, type Save } from '../engine/save';
+import { BRANCHES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, MAX_TIER, SLOTS, TREE, campWaits, hasTalent, heroOpen, owns, readSave, tierPrice, type ItemId } from '../engine/save';
 import { SLOT_NAMES, buyItem, buyTalent, buyTier, pickHero, talentNext, talentPrice, wear } from '../engine/shop';
 import { Art } from '../ui/Art';
 import { Mirror } from './Mirror';
 import { drawItem } from './itemArt';
-import { CAMP_STRINGS, type CampStrings } from './strings';
+import { CAMP_STRINGS } from './strings';
 import { useTill } from '../../kit/till';
 
 const GAME_ID = 'stropii';
 type Tab = 'hero' | 'gear' | 'talents' | 'shop';
 
-/** One press buys once: a double tap, or a key held down, does not pay for the next tier as well. */
-interface Press { key: string; at: number }
-function once(last: RefObject<Press>, key: string, buy: () => void): void {
-  const at = performance.now();
-  const again = last.current.key === key && at - last.current.at < 500;
-  last.current = { key, at };
-  if (!again) buy();
-}
-
-const ROW = 'flex items-center gap-3 rounded-2xl border-2 border-border bg-card p-3';
 /** A trail's number along the path as its place and its number in it. */
 const place = (stage: number): [number, number] => [Math.floor((stage - 1) / 8) + 1, ((stage - 1) % 8) + 1];
-
-/** A price's key: the drops it costs, and under it how many are still missing when there are too few. */
-function Pay({ t, save, price, label, onPay }: { t: CampStrings; save: Save; price: number; label: string; onPay(): void }) {
-  const short = price > save.coins;
-  return (
-    <div className="grid shrink-0 justify-items-end gap-1">
-      <Button type="button" size="sm" variant={short ? 'neutral' : 'primary'} disabled={short} aria-label={label} leading={<Droplet aria-hidden className="fill-current" />} onClick={onPay}>
-        {t.price(price)}
-      </Button>
-      {short && <p className="text-caption font-bold text-muted-foreground">{t.missing(price - save.coins)}</p>}
-    </div>
-  );
-}
 
 const itemArt = (id: ItemId, size = 48) => <Art size={size} className="rounded-xl bg-info-soft" draw={(ctx, s, pal) => drawItem(ctx, id, s * 0.8, pal)} />;
 
@@ -71,14 +49,8 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 break-words" data-camp {...keep}>
-      {purse && (
-        <p className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-info-soft px-3 py-1 text-small font-extrabold tabular-nums text-info-text [&_svg]:size-4 [&_svg]:fill-current">
-          <Droplet aria-hidden /> {t.drops(save.coins)}
-        </p>
-      )}
-      <SegmentedControl size="lg" block className="flex-wrap" value={tab} onValueChange={(v) => { if (v) setTab(v as Tab); }} aria-label={t.tabs.label}>
-        {(['hero', 'gear', 'talents', 'shop'] as const).map((id) => <SegmentedControlItem key={id} value={id} className={cn(id === 'hero' ? 'min-w-11' : 'min-w-fit', 'flex-auto px-0.5 text-caption max-[359px]:tracking-tighter sm:px-1 sm:text-small')}>{t.tabs[id]}</SegmentedControlItem>)}
-      </SegmentedControl>
+      {purse && <Purse of="drops">{t.drops(save.coins)}</Purse>}
+      <CampTabs value={tab} onPick={setTab} label={t.tabs.label} tabs={(['hero', 'gear', 'talents', 'shop'] as const).map((id) => [id, t.tabs[id]] as const)} />
 
       {tab === 'hero' && (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
@@ -87,13 +59,13 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
             const open = heroOpen(save, id);
             const on = save.hero === id;
             return (
-              <li key={id} className={cn(ROW, 'max-[19rem]:flex-wrap', on && 'border-blue-300 bg-info-soft', !open && 'bg-muted')}>
-                <div className={cn('shrink-0', !open && 'opacity-45 grayscale')}><Character who={id} pose={on ? 'wave' : 'idle'} size={64} shadow={false} aria-hidden /></div>
+              <li key={id} className={cn(ROW, 'max-[19rem]:flex-wrap', on && ROW_ON, !open && ROW_SHUT)}>
+                <div className={cn('shrink-0', !open && ART_SHUT)}><Character who={id} pose={on ? 'wave' : 'idle'} size={64} shadow={false} aria-hidden /></div>
                 <div className="min-w-0 flex-1 max-[19rem]:basis-full">
                   <h3 className="text-body font-black text-heading">{name}</h3>
                   <p className="text-small font-bold text-muted-foreground">{t.hero[id]}</p>
-                  {!open && <p className="mt-1 inline-flex items-center gap-1 text-caption font-extrabold text-muted-foreground [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Lock aria-hidden />{t.opensAt(...place(HEROES[id].opens))}</p>}
-                  {on && <p className="mt-1 inline-flex items-center gap-1 text-caption font-extrabold text-info-text [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Check aria-hidden />{t.inUse}</p>}
+                  {!open && <Note is="shut">{t.opensAt(...place(HEROES[id].opens))}</Note>}
+                  {on && <Note is="on">{t.inUse}</Note>}
                 </div>
                 {open && !on && <Button type="button" variant="secondary" size="sm" aria-label={t.choose(name)} onClick={() => setSave((s) => pickHero(s, id))}><Check aria-hidden /></Button>}
               </li>
@@ -123,7 +95,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     <p className="text-small font-bold text-muted-foreground">{t.tierGives[slot]}</p>
                   </div>
                   {price === null ? <p className="text-small font-extrabold text-muted-foreground">{t.full}</p> : (
-                    <Pay t={t} save={save} price={price} label={t.raise(name, price)}
+                    <Pay of="drops" price={price} have={save.coins} missing={t.missing} label={t.raise(name, price)}
                       onPay={() => once(last, slot, () => setSave((s) => { const next = buyTier(s, slot); if (next) { setSaid(t.raised(name, next.tiers[slot])); hop(slot); } return next ?? s; }))} />
                   )}
                 </div>
@@ -133,13 +105,13 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                     const on = save.gear[slot] === id;
                     const item = ITEM_NAMES[id][locale];
                     return (
-                      <li key={id} className={cn(ROW, 'p-2 max-[19rem]:flex-wrap', on && 'border-blue-300 bg-info-soft', !has && 'bg-muted')}>
-                        <div className={cn('shrink-0', !has && 'opacity-45 grayscale')}>{itemArt(id)}</div>
+                      <li key={id} className={cn(ROW, 'p-2 max-[19rem]:flex-wrap', on && ROW_ON, !has && ROW_SHUT)}>
+                        <div className={cn('shrink-0', !has && ART_SHUT)}>{itemArt(id)}</div>
                         <div className="min-w-0 flex-1 max-[19rem]:basis-full">
                           <h4 className="text-small font-black text-heading">{item}</h4>
                           <p className="text-caption font-bold text-muted-foreground">{t.item[id]}</p>
-                          {!has && <p className="mt-0.5 inline-flex items-start gap-1 text-caption font-extrabold text-muted-foreground [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[3]"><Lock aria-hidden />{how(id)}</p>}
-                          {on && <p className="mt-0.5 inline-flex items-center gap-1 text-caption font-extrabold text-info-text [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Check aria-hidden />{t.worn}</p>}
+                          {!has && <Note is="shut">{how(id)}</Note>}
+                          {on && <Note is="on">{t.worn}</Note>}
                         </div>
                         {has && !on && <Button type="button" variant="secondary" size="sm" aria-label={t.wear(item)} onClick={() => { setSave((s) => wear(s, id)); hop(slot); }}><Check aria-hidden /></Button>}
                       </li>
@@ -166,16 +138,14 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                   const { name, about } = t.talent[id];
                   const price = talentPrice(id);
                   return (
-                    <li key={id} className={cn('relative grid content-start gap-1 rounded-2xl border-2 border-border bg-card p-3', has && 'border-success bg-success-soft', !has && !next && 'bg-muted')}>
+                    <li key={id} className={cn('relative grid content-start gap-1 rounded-2xl border-2 border-border bg-card p-3', has && ROW_GOT, !has && !next && ROW_SHUT)}>
                       {i > 0 && <ArrowRight aria-hidden className="absolute top-1/2 -left-3.5 hidden size-5 -translate-y-1/2 stroke-[3] text-muted-foreground lg:block" />}
                       <h4 className="text-small font-black text-heading">{name}</h4>
                       <p className="text-caption font-bold text-muted-foreground">{about}</p>
-                      {has ? <p className="inline-flex items-center gap-1 text-caption font-extrabold text-success-text [&_svg]:size-3.5 [&_svg]:stroke-[3]"><Check aria-hidden />{t.learnt}</p>
+                      {has ? <Note is="got">{t.learnt}</Note>
                         : next ? (
-                          <div className="justify-self-start">
-                            <Pay t={t} save={save} price={price} label={t.learn(name, price)}
+                          <Pay of="drops" price={price} have={save.coins} missing={t.missing} label={t.learn(name, price)}
                               onPay={() => setSave((s) => { const got = buyTalent(s, id); if (got) setSaid(t.learntNow(name)); return got ?? s; })} />
-                          </div>
                         ) : (
                           <div className="grid gap-0.5 text-caption font-extrabold text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-[3]">
                             <p className="flex items-start gap-1 [&_svg]:mt-0.5"><Lock aria-hidden />{t.after(t.talent[TREE[b][i - 1]!].name)}</p>
@@ -207,7 +177,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
               const has = owns(save, id);
               const on = save.gear[ITEMS[id].slot] === id;
               return (
-                <li key={id} className={cn(ROW, 'flex-wrap justify-end', on ? 'border-blue-300 bg-info-soft' : has && 'bg-muted')}>
+                <li key={id} className={cn(ROW, 'flex-wrap justify-end', on && ROW_ON)}>
                   {itemArt(id, 56)}
                   <div className="min-w-0 flex-1 basis-40">
                     <h3 className="text-body font-black text-heading">{item}</h3>
@@ -217,7 +187,7 @@ export function Camp({ locale, purse = true }: { locale: Locale; purse?: boolean
                   </div>
                   {on ? <p className="inline-flex items-center gap-1 text-small font-extrabold text-info-text [&_svg]:size-4 [&_svg]:stroke-[3]"><Check aria-hidden />{t.worn}</p>
                     : has ? <Button type="button" variant="secondary" size="sm" aria-label={t.wear(item)} leading={<Check aria-hidden />} onClick={() => { setSave((s) => wear(s, id)); hop('shop'); }}>{t.putOn}</Button> : (
-                    <Pay t={t} save={save} price={price} label={t.buy(item, price)}
+                    <Pay of="drops" price={price} have={save.coins} missing={t.missing} label={t.buy(item, price)}
                       onPay={() => setSave((s) => { const next = buyItem(s, id); if (next) { setSaid(t.bought(item)); hop('shop'); } return next ?? s; })} />
                   )}
                 </li>

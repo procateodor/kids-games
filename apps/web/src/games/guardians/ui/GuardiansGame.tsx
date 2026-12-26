@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Bug, ChevronsUp, Circle, CircleDot, Droplet, House, Lightbulb, Rainbow, Rocket, Sparkles, Sun } from 'lucide-react';
-import { Button, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { Bug, Circle, CircleDot, Droplet, House, Lightbulb, Rainbow, Rocket, Sparkles, Sun } from 'lucide-react';
+import { TargetIcon, TrophyIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -26,6 +26,7 @@ import { wantFarSkies } from '../render/backdrop';
 import { readPalette } from '../render/palette';
 import { GuardiansRenderer } from '../render/renderer';
 import { STRINGS, type GuardiansStrings } from '../strings';
+import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
 import type { firstHint as FirstHint } from './first';
 import type { News, newsOf as NewsOf } from './news';
@@ -101,16 +102,13 @@ function readHud(s: GameState, t: GuardiansStrings, short: boolean): HudState {
 function Crew({ t, locale, save, paint, clouds, onCamp }: { t: GuardiansStrings; locale: Locale; save: Save; paint: PaintId; clouds: readonly Exclude<GameState['enemies'][number]['kind'], 'boss'>[]; onCamp(): void }) {
   return (
     <div className="flex flex-col gap-2">
-      {/* (on the narrowest phones the camp's key takes a line of its own) */}
-      <div className="flex flex-wrap items-center gap-3">
-        {/* (the smallest phones held sideways have no width for the picture and the drops: they are in the hangar) */}
-        <Art size={56} className="slim:hidden max-[359px]:hidden" draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />
-        <p className="min-w-20 flex-1 text-small font-bold text-muted-foreground">
-          <span className="block">{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></span>
-          <span className="block">{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b><span className="slim:hidden"> · {t.intro.drops(save.drops)}</span></span>
-        </p>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" leading={partWaits(save) ? <ChevronsUp aria-hidden /> : undefined} onClick={onCamp}>{t.intro.camp}</Button>
-      </div>
+      <CampLine camp={t.intro.camp} waits={!!partWaits(save)} onCamp={onCamp}
+        art={<Art size={56} className={CAMP_ART} draw={(ctx, size, pal) => drawRocket(ctx, save.rocket, pal.paint[paint], save.pilot, size * 0.72, pal, 0, save.parts)} />}
+        lines={[
+          <>{t.intro.rocket}: <b className="text-foreground">{ROCKET_NAMES[save.rocket][locale]}</b></>,
+          <>{t.intro.pilot}: <b className="text-foreground">{PILOT_NAMES[save.pilot][locale]}</b></>,
+          <span className="slim:hidden">{t.intro.drops(save.drops)}</span>,
+        ]} />
       {clouds.length > 0 && (
         // (a phone on its side has no height for them: the panel keeps to the goal and the keys there)
         <div className="short:hidden">
@@ -430,7 +428,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
           lost={{ heading: t.lost.title, hint: partWaits(save) ? `${t.partWaits(save.drops)} ${t.lost.hint}` : gave > 0 ? `${t.lost.hint} ${t.gave(gave)}` : t.lost.hint, tell: 'guardians.home', advice: t.lost.hint, icon: <House aria-hidden />,
             // (with drops for a part, the hangar opens right here; its key stays once it has been used, as the focus comes back to it)
             more: partWaits(save) || campSeen ? { label: t.intro.camp, leading: <Rocket aria-hidden />, onPress: openCamp } : undefined }}
-          extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}
+          extra={news?.tile ?? { label: t.stats.drops, value: `+${gave}`, icon: <Droplet aria-hidden className="fill-current" />, tone: 'blue' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
       {campSeen && (

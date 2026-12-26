@@ -139,7 +139,7 @@ export const CAMP: Record<Locale, CampStrings> = {
     stars: (n) => roCount(n, 'stea', 'stele'),
     price: (n) => roCount(n, 'bănuț', 'bănuți'),
     pricePoints: (n) => roCount(n, 'punct', 'puncte'),
-    buy: 'Cumpără', bought: 'Luat', max: 'La maximum', short: (n) => `Îți mai trebuie ${roCount(n, 'bănuț', 'bănuți')}.`, shortPoints: (n) => `Îți mai trebuie ${roCount(n, 'punct', 'puncte')}.`,
+    buy: 'Cumpără', bought: 'Luat', max: 'La maximum', short: (n) => `Îți mai trebuie ${roCount(n, 'bănuț', 'bănuți')}`, shortPoints: (n) => `Îți mai trebuie ${roCount(n, 'punct', 'puncte')}`,
     team: {
       roster: 'Toți eroii', open: (name) => `Pagina lui ${name}`, here: 'în echipă', notYet: 'încă nu a venit',
       joinsAfter: (unit, land) => `Vine după căpetenia din ținutul ${unit}: ${land}.`, byChoice: (stars) => `Îl poți alege în tabără: o alegere la fiecare ${stars} stele.`, starter: 'E cu tine de la început.',
@@ -173,7 +173,7 @@ export const CAMP: Record<Locale, CampStrings> = {
     stars: (n) => enCount(n, 'star', 'stars'),
     price: (n) => enCount(n, 'coin', 'coins'),
     pricePoints: (n) => enCount(n, 'point', 'points'),
-    buy: 'Buy', bought: 'Yours', max: 'At the top', short: (n) => `You need ${enCount(n, 'more coin', 'more coins')}.`, shortPoints: (n) => `You need ${enCount(n, 'more point', 'more points')}.`,
+    buy: 'Buy', bought: 'Yours', max: 'At the top', short: (n) => `${enCount(n, 'more coin', 'more coins')} needed`, shortPoints: (n) => `${enCount(n, 'more point', 'more points')} needed`,
     team: {
       roster: 'All the heroes', open: (name) => `${name}’s page`, here: 'in the team', notYet: 'not here yet',
       joinsAfter: (unit, land) => `Joins after the big Grump of land ${unit}: ${land}.`, byChoice: (stars) => `You can choose this hero in the camp: one choice every ${stars} stars.`, starter: 'With you from the start.',

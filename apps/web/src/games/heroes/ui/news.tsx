@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { enCount, roCount } from '../../kit/strings';
 import type { Locale } from '../../kit/types';
 import { advise } from '../engine/advice';
+export { teamWaits } from '../engine/advice';
 import { LEVELS } from '../engine/levels';
 import { HERO_NAMES } from '../engine/names';
 import { clearedCount, owns, starsOf, totalStars, type Rewards, type Save } from '../engine/save';

@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Award, Coins, Moon, Tent, UserPlus } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
-import { Button, ClockIcon, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { ClockIcon, StarIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
+import { CampKey } from '../../kit/CampLine';
 import { GameStage } from '../../kit/GameStage';
 import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, type StandardHudState } from '../../kit/panels';
@@ -27,7 +28,7 @@ import { FamSign, FamilyWheel } from './Family';
 import { focused, moveFocus } from './nav';
 import { PlaceBoard } from './PlaceBoard';
 import type { Portraits as PortraitsPart, Slot } from './Portraits';
-import type { News, adviceText as AdviceText, newsOf as NewsOf } from './news';
+import type { News, adviceText as AdviceText, newsOf as NewsOf, teamWaits as TeamWaits } from './news';
 import { HeroesSound } from './sound';
 import { UPRIGHT, useMedia } from './useMedia';
 
@@ -38,7 +39,8 @@ export const GAME_ID = 'eroii';
 /** What a win has to tell and what the camp would do next (ui/news.tsx), asked for as the game's file comes: neither is in the way of a start. */
 let newsOf: typeof NewsOf | null = null;
 let adviceText: typeof AdviceText | null = null;
-const newsComes = import('./news').then((m) => { newsOf = m.newsOf; adviceText = m.adviceText; }, () => {});
+let teamWaits: typeof TeamWaits | null = null;
+const newsComes = import('./news').then((m) => { newsOf = m.newsOf; adviceText = m.adviceText; teamWaits = m.teamWaits; }, () => {});
 
 /** The portraits of a match, asked for as the game's file comes: they are first shown well after the start (the 3-2-1, then the grid). */
 let Portraits: typeof PortraitsPart | null = null;
@@ -157,7 +159,7 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
           </ul>
         </div>
         <FamilyWheel locale={locale} title={t.wheel.title} cheers={t.wheel.cheers} className="size-12 max-sm:hidden short:hidden" />
-        <Button type="button" variant="secondary" size="sm" className="max-[359px]:px-3" onClick={onCamp}>{t.intro.camp}</Button>
+        <CampKey waits={!!teamWaits?.(save)} onCamp={onCamp}>{t.intro.camp}</CampKey>
         {/* (the smallest phones held sideways have room beside the camp's key for the power alone) */}
         <p className="basis-full text-small leading-snug font-bold text-muted-foreground slim:-order-1 slim:min-w-0 slim:flex-1 slim:basis-0" data-power>
           <span className="block">{t.intro.power}: <b className={weak ? 'text-warning-text' : 'text-foreground'}>{power}</b>{level && <> · {t.intro.recommended} <b className="text-foreground">{level.power}</b></>}</span>

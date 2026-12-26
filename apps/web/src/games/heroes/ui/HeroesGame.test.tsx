@@ -599,8 +599,8 @@ describe('the camp', () => {
     rung.mockRestore();
     expect(screen.getByText('You got: Cushion with dots.')).toBeInTheDocument();
     // 380 coins do not buy the bells' third tier: its price is shown, and what is missing
-    expect(screen.queryByRole('button', { name: /^Buy: Jingle Bells/ })).not.toBeInTheDocument();
-    expect(screen.getByText('You need 320 more coins.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Buy: Jingle Bells/ })).toBeDisabled();
+    expect(screen.getByText('320 more coins needed')).toBeInTheDocument();
   });
 
   test('the shop sells the team’s one level and the talents, each at its shown price; talents are paid with the points stars give', () => {
@@ -610,7 +610,7 @@ describe('the camp', () => {
     expect(screen.getByText('Deschide darul pentru: Țup, Martinel, Ilinca.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Urcă la nivelul 3, \d+ de bănuți$/ }));
     expect(kept().level).toBe(3);
-    expect(document.querySelector('[data-points]')).toHaveTextContent('16 puncte de talent');
+    expect(document.querySelector('[data-purse=points]')).toHaveTextContent('16 puncte de talent');
     expect(document.querySelectorAll('[data-talent]')).toHaveLength(12);
     // the first of each path is open; the next opens once it is taken
     expect(screen.getAllByText(/Ia întâi talentul de dinainte\.$/)).toHaveLength(9);

@@ -41,7 +41,7 @@ export function CampCard({ locale }: { locale: Locale }) {
       <div className="flex items-center justify-between gap-3 bg-info-soft py-3 pr-3 pl-5">
         <div className="grid gap-1.5">
           <h2 id={titleId} className="text-h3 font-black text-info-text">{t.intro.camp}</h2>
-          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4 [&_svg]:text-gold-500">
+          <span className="inline-flex items-center gap-1.5 justify-self-start rounded-full bg-card px-2.5 py-0.5 text-small font-extrabold tabular-nums text-heading [&_svg]:size-4 [&_svg]:text-gold-600 dark:[&_svg]:text-gold-500">
             <Coins aria-hidden /> {t.intro.coins(save.coins)}
           </span>
         </div>

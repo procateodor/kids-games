@@ -39,3 +39,8 @@ test('a chain is told with the true sign of multiplying in every game', () => {
   expect(files.filter((f) => /[ `]x\$\{/.test(f))).toEqual([]);
   expect(CARE.ro.combo(4)).toBe('Combo ×4');
 });
+
+test('no screen asks for a colour the theme does not have (`border-success` drew a black border)', () => {
+  const all = readdirSync(games, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.tsx') && !f.name.includes('.test.'));
+  expect(all.filter((f) => /\b(border|bg)-(success|info|warning|danger)(?!-|\w)/.test(readFileSync(resolve(f.parentPath, f.name), 'utf8'))).map((f) => f.name)).toEqual([]);
+});
