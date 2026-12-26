@@ -24,7 +24,7 @@ import type { Search } from '../engine/solver';
 import type { GameState, Limits, SortEvent } from '../engine/types';
 import { Board, type BoardSnap } from '../render/Board';
 import { GroundRenderer, readGroundPalette } from '../render/ground';
-import { basketAt, layoutFor, neighbour, type Layout } from '../render/layout';
+import { basketAt, layoutFor, liftedAt, neighbour, slotAt, type Layout } from '../render/layout';
 import { BoardView, STAGGER_MS, type Way } from '../render/view';
 import { STRINGS } from '../strings';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
@@ -57,6 +57,8 @@ const BOT_EVERY = 20;
 const HINT_SLICE_MS = 4;
 /** Endless: the search for the next puzzle waits this long after a puzzle is dealt (ms of play). */
 const PREPARE_AFTER_MS = 1000;
+/** How long everything takes that goes back to its place at once (seconds, about: render/view.ts). */
+const HOME_S = 0.26;
 /** A pointer that travels this far (px) after lifting drags the lifted run. */
 const DRAG_FROM = 9;
 
@@ -183,6 +185,17 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     setLayout(l);
   };
 
+  /** Where a dragged run is let go (board pixels), while the move is made; null: it hangs over its basket. */
+  const letGo = useRef<{ x: number; y: number } | null>(null);
+  /** Seconds until the first of a run is down in its slot, to hear it then: the arc's own time (render/view.ts), a tenth of it already behind. */
+  const landsIn = (from: number, to: number, slot: number): number => {
+    const l = layoutRef.current;
+    if (!l || still) return 0;
+    const a = letGo.current ?? liftedAt(l, from, 0);
+    const b = slotAt(l, to, slot);
+    return (0.9 * Math.max(210, Math.min(380, 170 + Math.hypot(b.x - a.x, b.y - a.y) * 0.42))) / 1000;
+  };
+
   const newRun = (n: number) => {
     // a level is the same puzzle on every try (its deal comes from its id); an endless run differs each time
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
@@ -217,6 +230,9 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const lines: string[] = [];
     let rest: Way = 'jump';
     const kindName = (thing: number, n: number) => t.kind(s.kindOf[thing]!, n);
+    // a run is heard as it comes down, one thing after another, and what follows from it once the last is in (seconds)
+    const every = still ? 0 : STAGGER_MS / 1000;
+    let lands = 0;
     for (const e of events) {
       switch (e.type) {
         case 'lift':
@@ -233,7 +249,9 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           // the lowest of the run lands first, the others follow it down
           e.things.forEach((id, k) => ways.set(id, { way: 'arc', delay: k * STAGGER_MS }));
           for (const id of e.back) ways.set(id, { way: 'fall' });
-          sound.drop(s.baskets[e.to]!.length);
+          lands = landsIn(e.from, e.to, s.baskets[e.to]!.length - e.things.length);
+          sound.drop(s.baskets[e.to]!.length, e.things.length, lands, every);
+          lands += (e.things.length - 1) * every;
           lines.push(t.announce.moved(kindName(e.things[0]!, e.things.length), e.from + 1, e.to + 1));
           break;
         case 'wrong':
@@ -242,7 +260,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           lines.push(s.held === null ? t.announce.nothing : t.announce.wrong);
           break;
         case 'cheer': {
-          sound.click();
+          sound.chuckle();
           setCheer({ basket: e.basket, n: ++deniedN.current });
           const b = s.baskets[e.basket]!;
           const kind = s.kindOf[b[0]!]!;
@@ -254,7 +272,8 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           lines.push(t.announce.revealed(kindName(e.thing, 1), e.basket + 1));
           break;
         case 'done':
-          sound.done();
+          // (the last basket is the board's, or the level's: that says it)
+          if (!events.some((q) => q.type === 'sorted' || q.type === 'win')) sound.done(lands + 0.06);
           setFresh(e.basket);
           setCheers((n) => n + 1);
           shout(t.callout.done(t.friend(e.kind)), 'gold');
@@ -262,7 +281,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           break;
         case 'undo':
           e.things.forEach((id, k) => ways.set(id, { way: 'arc', delay: k * STAGGER_MS }));
-          sound.undo();
+          sound.undo(e.things.length, landsIn(e.from, e.to, s.baskets[e.to]!.length - e.things.length), every);
           lines.push(t.announce.undone(s.undosLeft));
           break;
         case 'hint': {
@@ -273,41 +292,43 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
         }
         // a board that cannot be sorted any more is told kindly, and the lit undo key is the way back (D-171)
         case 'noWay':
-          sound.wrong();
+          sound.stuck();
           shout(t.callout.noWay, 'info');
           lines.push(t.announce.noWay);
           break;
         case 'stuck':
+          sound.stuck(lands + 0.15);
           shout(t.callout.stuck, 'info');
           lines.push(t.announce.stuck);
           break;
         case 'dead':
-          sound.wrong();
+          sound.stuck();
           shout(t.callout.dead, 'info');
           lines.push(t.announce.dead);
           break;
         case 'rescue':
           // every thing goes back to its place on the good board at once, each on its own arc
           rest = 'arc';
-          sound.undo();
+          sound.undo(e.steps, still ? 0 : HOME_S, every);
           if (e.fromStart) setFresh(null);
           shout(t.callout.rescued, 'gold');
           lines.push(t.announce.rescued(e.steps, e.fromStart));
           break;
         case 'reset':
           rest = 'arc';
-          sound.undo();
+          sound.undo(4, still ? 0 : HOME_S, every);
           setFresh(null);
           lines.push(t.announce.reset);
           break;
         case 'sorted':
-          sound.win();
+          sound.sorted(lands + 0.06);
           setParty(true);
           setCheers((n) => n + 1);
           shout(t.callout.sorted, 'super');
           lines.push(t.announce.sorted);
           break;
         case 'next':
+          sound.next();
           serial.current++;
           view.clear();
           relayout();
@@ -318,7 +339,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           lines.push(t.announce.next(e.puzzle, s.baskets.length));
           break;
         case 'win':
-          sound.win();
+          sound.win(lands);
           setParty(true);
           setWon(true);
           break;
@@ -640,7 +661,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     const l = layoutRef.current;
     const target = l ? basketAt(l, e.clientX - d.left, e.clientY - d.top) : -1;
     // let go over another basket: the drop (or the refusal); over its own or over nothing it stays lifted
-    if (s && target >= 0 && target !== d.basket && s.held === d.basket) act(target);
+    if (s && target >= 0 && target !== d.basket && s.held === d.basket) { letGo.current = { x: e.clientX - d.left, y: e.clientY - d.top }; act(target); letGo.current = null; }
     view.drag(null);
   };
   const onCancel = (e: PointerEvent<HTMLButtonElement>) => {
