@@ -50,10 +50,14 @@ export const CUES = {
   mark: ['soft', 0.6, (b) => { b.play('kalimba', { step: 3, strong: 0.35, long: 0.3 }); b.play('bell', { step: 5, delay: 0.03, strong: 0.2, gain: 0.4, long: 0.3 }); }],
   /** A wave, a floor, a summit, a board, a picture: done, and the run goes on. Two in octaves. Never the win. */
   cleared: ['event', 0.7, (b) => { octaves(b, [3], { strong: 0.5, gain: 0.85 }); octaves(b, [5], { delay: 0.15, strong: 0.6 }); b.play('shaker', { delay: 0.075, strong: 0.35 }); }],
-  /** The n-th star sits down in the result card. */
-  star1: ['event', 0.2, (b) => star(b, 5)],
-  star2: ['event', 0.35, (b) => star(b, 7)],
-  star3: ['event', 0.5, (b) => star(b, 8)],
+  /** The goal is met, and the run goes on: done, and one pair of hands. */
+  goal: ['event', 0.7, (b) => { b.play('cleared'); b.play('clap', { delay: 0.15, strong: 0.5 }); }],
+  /** More time: a clock wound by hand, and it goes again. */
+  more: ['event', 0.3, (b) => { [0, 0.07, 0.135, 0.195, 0.25, 0.3].forEach((delay, i) => b.play('clack', { delay, pitch: 0.8 + i * 0.02, strong: 0.35 + i * 0.05 })); b.play('bell', { step: 5, delay: 0.38, strong: 0.35, gain: 0.8 }); }],
+  /** The n-th star sits down in the result card. (As loud as an event, but three may ring one into the next.) */
+  star1: ['gain', 1.05, (b) => star(b, 5)],
+  star2: ['gain', 1.15, (b) => star(b, 7)],
+  star3: ['gain', 1.3, (b) => star(b, 8)],
 
   /* ---- what is gathered and what is over ---- */
 
@@ -103,6 +107,31 @@ export const CUES = {
   drawer: ['touch', 0.6, (b) => { b.play('cloth', { hz: 700, long: 0.09 }); b.play('knock', { delay: 0.07, pitch: 1.2, strong: 0.25, gain: 0.7 }); }],
   new: ['event', 0.7, (b) => { octaves(b, [3], { strong: 0.5, gain: 0.85 }); octaves(b, [5], { delay: 0.15, strong: 0.55 }); b.tune('bell', [7, 8], { delay: 0.28, every: 0.08, strong: 0.3, gain: 0.7 }); }],
   hello: ['event', 0.3, (b) => b.tune('pipe', [-2, 0], { every: 0.14, strong: 0.4, long: 0.13 })],
+
+  /* ---- the app round the games (platform/audio/appSound.ts): the same band further off, and only when something is given ---- */
+  /** A quest's chest: a latch, a warm lid, and the light that comes out. */
+  chest: ['event', 0.2, (b) => {
+    b.play('clink', { hz: 1175, strong: 0.2, long: 0.03, gain: 0.35 }); b.play('knock', { delay: 0.004, pitch: 1.3, strong: 0.4, gain: 0.6 });
+    b.play('creak', { delay: 0.05, hz: 480, to: 1.35, long: 0.2, strong: 0.3, gain: 0.8 });
+    [0, 2, 3, 5].forEach((step, i) => b.play('kalimba', { step, delay: 0.27 + i * 0.033, strong: 0.45, gain: 0.8 }));
+  }],
+  /** What was in it, one after another. */
+  reward: ['gain', 0.4, (b) => b.play('bell', { step: 8, strong: 0.3, long: 0.35 })],
+  /** A small stone into a wooden bowl: a gem that lands on the counter. */
+  gem: ['gain', 0.3, (b) => { b.play('clack', { strong: 0.4 }); b.play('knock', { delay: 0.003, pitch: 1.25, strong: 0.2, gain: 0.35 }); }],
+  gemLast: ['gain', 0.7, (b) => { b.play('clack', { strong: 0.4, gain: 0.8 }); b.play('bell', { step: 5, delay: 0.015, strong: 0.3 }); }],
+  /** A golden sticker. */
+  stickerGold: ['event', 0.4, (b) => { b.play('sticker'); b.tune('bell', [7, 8], { delay: 0.3, every: 0.07, strong: 0.35, gain: 0.8 }); }],
+  /** The next level's sign put in the ground, and lit. */
+  sign: ['gain', 0.5, (b) => { b.play('knock', { pitch: 0.85, strong: 0.6 }); b.play('pof', { delay: 0.006, strong: 0.4, gain: 0.5 }); b.tune('marimba', [-2, 0], { delay: 0.12, every: 0.11, strong: 0.45, gain: 0.8 }); }],
+  /** The day is done: the win's cousin, slower and warmer, on tines and strings. */
+  dayDone: ['big', 0.1, (b) => { b.tune('kalimba', [0, 2, 3], { every: 0.19, strong: 0.45 }); b.play('harp', { step: -5, strong: 0.4, gain: 0.8 }); [-5, 0, 2, 5].forEach((step, i) => b.play('harp', { step, delay: 0.66 + i * 0.04, strong: 0.45, gain: 0.7 })); b.play('kalimba', { step: 5, delay: 0.8, strong: 0.5 }); }],
+  /** A step up in the league. The other outcomes are silent, always. */
+  league: ['event', 0.5, (b) => { octaves(b, [3], { strong: 0.5, gain: 0.85 }); octaves(b, [5], { delay: 0.15, strong: 0.55 }); for (const delay of [0.33, 0.48, 0.58]) b.play('clap', { delay, strong: 0.45 }); }],
+  /** A page of the album: thick paper. */
+  page: ['touch', 0.5, (b) => { b.play('rustle', { hz: 1700, long: 0.17 }); b.play('cloth', { delay: 0.12, hz: 800, long: 0.08, gain: 0.7 }); }],
+  /** The settings' slider let go: a bite of the games as loud as it will be there. */
+  sample: ['gain', 0.7, (b) => { b.play('crunch'); b.play('kalimba', { step: 3, delay: 0.03, gain: 0.5 }); }],
 
   /* ---- the settings' samples (public/audio/sfx/shared, scripts/make-shared-sfx.ts), with hint, cleared and paid ---- */
   tap: ['touch', 0.8, (b) => { b.play('block', { strong: 0.4 }); b.play('kalimba', { step: 3, delay: 0.004, strong: 0.4, gain: 0.6, long: 0.12 }); }],

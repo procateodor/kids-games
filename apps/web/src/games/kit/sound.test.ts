@@ -188,6 +188,13 @@ describe('what gives way when things meet', () => {
     s.bite();
     expect(Ctx.last.played.at(-1)!.gain).toBeGreaterThan(Ctx.last.played[1]!.gain * 0.7);
   });
+  it('a win waits for the thing that won it, and what is new for the win to end', async () => {
+    const from = async (say: (s: GameSound) => void) => { const s = new GameSound(() => 0.8); s.unlock(); say(s); await vi.advanceTimersByTimeAsync(60); s.dispose(); return Math.min(...Ctx.last.played.map((n) => n.t0)); };
+    expect(await from((s) => s.win())).toBeLessThan(0.05);
+    expect(await from((s) => s.win(0.4))).toBeCloseTo(0.4, 1);
+    expect(await from((s) => s.fresh())).toBeCloseTo(1.6, 1);
+    expect(await from((s) => s.cardStar(3, 0.51))).toBeCloseTo(0.51, 1);
+  });
   it('two events do not sing at once: the second waits a little, and the first gives it the word', () => {
     const s = make(Cues);
     s.tell('event', 523); s.tell('event', 784);
