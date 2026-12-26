@@ -611,3 +611,110 @@ test('the search and the looks’ names are whole on the smallest phone with tex
   }).map((l) => l.textContent));
   expect(over).toEqual([]);
 });
+
+/**
+ * A game on a phone whose own text size is twice as large: every size is in rem, so the bar and the keys took the board's
+ * room (design/ui.css, `[data-game]` under 19 of the reader's rem). The test above enlarges the page's root alone, which
+ * the media queries, the phone's own way, do not see.
+ */
+test.describe('a game on a phone whose own text is twice as large', () => {
+  const start = async (page: Page, w: number, h: number, game: string, q = '') => {
+    await page.setViewportSize({ width: w, height: h });
+    await twice(page);
+    await seed(page, 'ro');
+    await page.goto(`/joaca/${game}/nivel/u1-1${q}`);
+    await expect(page.locator('[data-start]')).toBeVisible();
+  };
+  /** The game's keys that are cut by the screen's edges, and the pairs that lie over each other. */
+  const badKeys = (page: Page) => page.locator('[data-game]').evaluate((game) => {
+    const keys = [...game.querySelectorAll('button')].filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && b.offsetWidth > 1)
+      .map((b) => ({ name: b.getAttribute('aria-label') ?? b.textContent!.trim(), r: b.getBoundingClientRect() }));
+    const bad = keys.filter(({ r }) => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).map((k) => `${k.name}: cut`);
+    keys.forEach((a, i) => keys.slice(i + 1).forEach((b) => {
+      if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 3 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 3) bad.push(`${a.name} / ${b.name}`);
+    }));
+    return bad;
+  });
+
+  for (const [w, h] of [[320, 568], [568, 320]] as const) {
+    for (const game of ['cosurile', 'eroii', 'bulele', 'sarpele']) {
+      test(`${game} at ${w}×${h}: its keys are whole and apart, and the board has the room`, async ({ page }) => {
+        await start(page, w, h, game);
+        await page.locator('[data-start]').click();
+        await expect(page.locator('[data-game] [role="dialog"]')).toBeHidden();
+        await expect.poll(() => badKeys(page)).toEqual([]);
+        const board = (await page.locator('[data-board-box]').boundingBox())!;
+        expect(board.height / h).toBeGreaterThan(w < h ? 0.42 : 0.75);
+        for (const basket of await page.locator('[data-basket]').all()) expect((await basket.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+      });
+    }
+
+    // (Goana's chooser of who runs stood before the goal)
+    for (const game of ['cosurile', 'goana']) test(`the start panel of ${game} at ${w}×${h}: under „Vrei sunet?” the level’s name and its goal are seen`, async ({ page }) => {
+      await start(page, w, h, game);
+      await expect(page.locator('[data-sound-ask]')).toBeVisible();
+      const seen = () => page.locator('[data-rest="start"] [role="dialog"]').evaluate((panel) => {
+        const box = [...panel.querySelectorAll('*')].find((e) => getComputedStyle(e).overflowY === 'auto')!.getBoundingClientRect();
+        const line = panel.querySelector('ul li > span:last-child')!;
+        const words = document.createRange(); words.selectNodeContents(line);
+        const first = words.getClientRects()[0]!, name = panel.querySelector('h2')!.getBoundingClientRect();
+        return name.top >= box.top && name.bottom <= box.bottom && first.top >= box.top && first.bottom <= box.bottom;
+      });
+      await expect.poll(seen).toBe(true);
+      await expect.poll(() => page.locator('[data-rest="start"] button').evaluateAll((keys) => Math.min(...keys.map((k) => k.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
+    });
+
+    test(`a level won at ${w}×${h}: the way on is seen without a scroll`, async ({ page }) => {
+      await start(page, w, h, 'sarpele', '?bot=1');
+      await page.locator('[data-start]').click();
+      const next = page.locator('[data-rest="result"]').getByRole('button', { name: 'Nivelul următor' });
+      await expect(next).toBeVisible({ timeout: 120_000 });
+      await expect(next).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('Eroii on its side: how many are on the grid is not under the wheel of families', async ({ page }) => {
+    await start(page, 568, 320, 'eroii');
+    await page.locator('[data-start]').click();
+    const count = page.locator('[data-place] h2 .tabular-nums');
+    await expect(count).toBeVisible();
+    const a = (await count.boundingBox())!, b = (await page.locator('[data-place] h2').locator('xpath=../following-sibling::*[1]').boundingBox())!;
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+  });
+
+  test('Bucățele: the line that says what to do is whole in its bubble', async ({ page }) => {
+    await start(page, 320, 568, 'bucatele');
+    await page.locator('[data-start]').click();
+    const line = page.locator('[data-line]').first();
+    await expect(line).toBeVisible();
+    expect(await line.evaluate((el) => {
+      const words = document.createRange(); words.selectNodeContents(el);
+      const r = el.getBoundingClientRect(), t = words.getBoundingClientRect();
+      return t.top >= r.top && t.bottom <= r.bottom;
+    })).toBe(true);
+  });
+
+  for (const [w, h, room] of [[320, 568, 250], [568, 320, 110]] as const) {
+    test(`Turnirul at ${w}×${h}: the maker of a champion shows its choices between its name and its key`, async ({ page }) => {
+      await start(page, w, h, 'turnirul');
+      await page.locator('[data-start]').click();
+      const maker = page.getByRole('dialog', { name: 'Fă-ți campionul' });
+      const ready = maker.getByRole('button', { name: 'Gata, la buștean!' });
+      await expect(ready).toBeInViewport({ ratio: 1 });
+      await expect.poll(async () => {
+        const [key, title] = [(await ready.boundingBox())!, (await maker.getByRole('heading').first().boundingBox())!];
+        return key.y - (title.y + title.height);
+      }).toBeGreaterThan(room);
+    });
+  }
+});
+
+test('a game keeps its own sizes with the text at its ordinary size, on the smallest phone too', async ({ page }) => {
+  await seed(page, 'ro');
+  for (const [w, h] of [[320, 568], [568, 320]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/joaca/sarpele/nivel/u1-1');
+    await expect(page.locator('[data-start]')).toBeVisible();
+    expect(await page.locator('[data-game]').evaluate((g) => ['--play', '--spacing', '--text-xs'].map((v) => getComputedStyle(g).getPropertyValue(v).trim().replace(/^0/, '')))).toEqual(['', '.25rem', '.75rem']);
+  }
+});
