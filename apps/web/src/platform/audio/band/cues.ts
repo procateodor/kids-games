@@ -22,7 +22,7 @@ export const CUES = {
   /* ---- the run ---- */
 
   /** „Here I am”: the sound has just been turned on. A string and a tine. */
-  click: ['gain', 0.5, (b) => { b.play('harp', { step: 0, strong: 0.45 }); b.play('kalimba', { step: 3, delay: 0.012, strong: 0.4, gain: 0.8, long: 0.3 }); }],
+  click: ['gain', 0.5, (b) => { b.play('harp', { step: 0, strong: 0.45, long: 0.12 }); b.play('kalimba', { step: 3, delay: 0.012, strong: 0.4, gain: 0.8, long: 0.12 }); }],
   /** Three, two, one: one dry tap on the wooden block. */
   count: ['touch', 0.5, (b) => b.play('block', { hz: 698, strong: 0.45 })],
   /** „Hai!”: the same block an octave up, two bars, a flick of seeds. */
@@ -42,9 +42,9 @@ export const CUES = {
   crash: ['bump', 0.6, (b) => { b.play('pof', { strong: 0.6 }); b.play('drum', { strong: 0.45, gain: 0.7 }); b.play('rustle', { delay: 0.02, long: 0.2, gain: 0.8 }); b.play('pop', { delay: 0.1, pitch: 0.85, strong: 0.3, gain: 0.55 }); }],
   /** The record falls in the middle of a run: two claps, four bars up, bells on the last. */
   record: ['big', -0.6, (b) => {
-    b.play('clap', { strong: 0.6, gain: 1.3 }); b.play('clap', { delay: 0.14, strong: 0.7, gain: 1.4 });
-    b.tune('marimba', [2, 3, 4, 5], { delay: 0.28, every: 0.1, strong: 0.6 });
-    b.play('bell', { step: 5, delay: 0.585, strong: 0.4 }); b.play('bell', { step: 8, delay: 0.62, strong: 0.35, gain: 0.7 });
+    b.play('clap', { strong: 0.6, gain: 1.3 }); b.play('clap', { delay: 0.13, strong: 0.7, gain: 1.4 });
+    b.tune('marimba', [2, 3, 4, 5], { delay: 0.25, every: 0.09, strong: 0.6 });
+    b.play('bell', { step: 5, delay: 0.525, strong: 0.4, long: 0.4 }); b.play('bell', { step: 8, delay: 0.56, strong: 0.35, gain: 0.7, long: 0.35 });
   }],
   /** A mark goes by in a long run: a bell on a garden gate, far off. */
   mark: ['soft', 0.6, (b) => { b.play('kalimba', { step: 3, strong: 0.35, long: 0.3 }); b.play('bell', { step: 5, delay: 0.03, strong: 0.2, gain: 0.4, long: 0.3 }); }],

@@ -55,8 +55,8 @@ export const SOUNDS = {
   pipe: { hz: 659.25, loud: -32, long: 0.22, held: true, tuned: true, make(out, { hz, to, strong, long }) { pipe(out, { hz, to, dur: long, amp: 1, air: 0.2 + 0.14 * strong }); } },
   /** A hollow wooden block, 500 to 1400: a tick, a count. It has a height, not a note. */
   block: { hz: 784, loud: -34, long: 0.14, wet: 0.8, make(out, { hz, strong }) {
-    ring(out, [[about(hz, 0.012), 0.08, 1], [about(1.51 * hz, 0.05), 0.05, between(0.45, 0.8)], [about(2.74 * hz, 0.06), 0.028, between(0.4, 0.65) + 0.2 * strong]], push(0.45 - 0.2 * strong));
-    air(out, { dur: 0.012, hz: 2300, q: 0.5, amp: 0.4 + 0.2 * strong, up: 0.12 });
+    ring(out, [[about(hz, 0.015), between(0.065, 0.095), 1], [about(1.51 * hz, 0.06), between(0.035, 0.06), between(0.3, 0.95)], [about(2.74 * hz, 0.08), between(0.02, 0.035), between(0.25, 0.75) + 0.2 * strong]], push(between(0.35, 0.6) - 0.2 * strong));
+    air(out, { dur: between(0.009, 0.017), hz: between(1700, 2900), q: 0.5, amp: between(0.25, 0.55) + 0.2 * strong, up: 0.12 });
   } },
 
   /* ---- skins and seeds ---- */
