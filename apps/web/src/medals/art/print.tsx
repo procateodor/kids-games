@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 type Painted = { fill?: string; stroke?: string; style?: object; children?: ReactNode };
 /** How light a colour is, 0 to 1. */
@@ -18,6 +18,8 @@ export function print(node: ReactNode, hue: string): ReactNode {
     const own: Record<string, string> = {};
     if (fill && fill !== 'none') own.fill = mix(fill);
     if (stroke && stroke !== 'none') own.stroke = mix(stroke);
-    return cloneElement(n as ReactElement<Painted>, { style: { ...style, ...own }, ...(children ? { children: print(children, hue) } : {}) });
+    const inside = children ? { children: print(children, hue) } : {};
+    // (a fragment takes no style)
+    return cloneElement(n as ReactElement<Painted>, n.type === Fragment ? inside : { style: { ...style, ...own }, ...inside });
   });
 }
