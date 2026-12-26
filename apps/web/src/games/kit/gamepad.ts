@@ -9,6 +9,7 @@
 
 import type * as PadPanel from './padPanel';
 import { useEffect, useRef } from 'react';
+import { useHalf, type Half } from './duel';
 import { notePress } from './strayPress';
 import type { Phase } from './types';
 
@@ -36,11 +37,11 @@ const down = (b: GamepadButton | undefined): boolean => !!b && (b.pressed || b.v
 /** Which of the pads the last reading was of. */
 let read = -1;
 
-/** The connected pad as it is now (of several, the first one in use), or null when there is none. The object returned is reused: read it, do not keep it. */
-export function readPad(): Pad | null {
+/** The connected pad as it is now (of several, the first one in use), or null when there is none. The object returned is reused: read it, do not keep it. `half`: where two play at once each half knows its own. */
+export function readPad(half?: Half | null): Pad | null {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return null;
   let pads: ReturnType<Navigator['getGamepads']>;
-  try { pads = navigator.getGamepads(); } catch { return null; }
+  try { pads = (half ?? navigator).getGamepads(); } catch { return null; }
   let found = false;
   for (const g of pads) {
     if (!g || !g.connected) continue;
@@ -143,12 +144,13 @@ export function usePad(use: PadUse): void {
   const was = useRef<Record<PadButton, boolean>>({ ...NO_KEYS });
   // the pad the run is played with (a key of it was the last thing pressed in the play), or null
   const held = useRef<number | null>(null);
+  const half = useHalf();
   useEffect(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     let raf = 0;
     const poll = () => {
       raf = requestAnimationFrame(poll);
-      const pad = readPad();
+      const pad = readPad(half);
       if (!pad) { latest.current.hold?.(null); return; }
       const ph = latest.current.phase();
       const armed = ph === 'playing' || ph === 'countdown';
@@ -161,12 +163,13 @@ export function usePad(use: PadUse): void {
         // (nor would the number of the 3-2-1, which answers every press)
         if (ph === 'countdown') window.dispatchEvent(new Event('padpress'));
         if (armed) { held.current = read; latest.current.press?.(b, ph); continue; }
-        if (!aslant(pad, b)) onPanel(b, ph === 'intro');
+        // (two between their rounds have a panel each, and the focus is at one place)
+        if (!aslant(pad, b)) (half && ph !== 'paused' ? half.pad : onPanel)(b, ph === 'intro');
       }
     };
     const on = () => { void loadPanels().catch(() => undefined); if (!raf) raf = requestAnimationFrame(poll); };
     const off = (e: Event) => {
-      const none = !readPad();
+      const none = !readPad(half);
       if (none) { cancelAnimationFrame(raf); raf = 0; latest.current.hold?.(null); }
       // its battery is flat, or its cable came out: the run waits for the child instead of going on without a hand on it
       // (another pad may still lie there: it is the one in the hand that counts)
@@ -179,9 +182,9 @@ export function usePad(use: PadUse): void {
     window.addEventListener('keydown', other, true);
     window.addEventListener('gamepadconnected', on);
     window.addEventListener('gamepaddisconnected', off);
-    const pad = readPad();
+    const pad = readPad(half);
     // what is held now was pressed on the page before, or in the level before: it opened this game and does not start it too
     if (pad) { padPressed(pad, was.current); on(); }
     return () => { cancelAnimationFrame(raf); window.removeEventListener('gamepadconnected', on); window.removeEventListener('gamepaddisconnected', off); window.removeEventListener('pointerdown', other, true); window.removeEventListener('keydown', other, true); };
-  }, []);
+  }, [half]);
 }

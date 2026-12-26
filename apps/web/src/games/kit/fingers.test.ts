@@ -35,6 +35,26 @@ describe('one finger has the game', () => {
     expect(f.lift(at(2, 220))).not.toBeNull();
   });
 
+  test('a lift that was lost while another child’s finger rests on the screen: the next finger has the game all the same', () => {
+    // (two at one screen: no finger of theirs is the first of its kind, so nothing else tells that one has gone)
+    const down = new Set([1, 9]);
+    const board = document.createElement('div');
+    document.body.append(board);
+    board.hasPointerCapture = () => false;
+    board.setPointerCapture = (id) => { if (!down.has(id)) throw new DOMException('', 'NotFoundError'); };
+    const on = { currentTarget: board } as unknown as Partial<PointerEvent>;
+    const f = new Fingers();
+    f.press(at(1, 0, 0, on)); f.move(at(1, 30));
+    // one that is still there keeps the game
+    down.add(2);
+    expect(f.press(at(2, 200, 0, on))).toBe(false);
+    down.delete(1);
+    down.add(3);
+    f.lift(at(2, 200));
+    expect(f.press(at(3, 100, 0, on))).toBe(true);
+    board.remove();
+  });
+
   test('a finger whose lifting nobody heard is forgotten when the next first finger of its kind comes down', () => {
     const f = new Fingers();
     f.press(at(1, 0, 0, { isPrimary: true })); f.move(at(1, 30));

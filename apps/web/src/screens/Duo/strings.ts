@@ -43,6 +43,16 @@ export interface DuoStrings {
   /** Before the last round of a race: both go on a little. */
   wind: string;
   leave: { title: string; stay: string; go: string };
+  /** Both at once, a half of the screen each. */
+  both: {
+    how: string; turns: string; side: string; face: string; ghosts: string;
+    /** A half, read out. */
+    half(name: string): string;
+    ready: string; press: string; begin(name: string): string; waits(name: string): string; go: string;
+    paused: string; resume: string; leave: string;
+    /** What help does for one of two on the same course. */
+    easier: string;
+  };
   end: {
     first(name: string): string; both: string; bridge: string; bridgeHelped: string; helped(name: string, n: number): string;
     picnic: string; again: string; change: string; other: string;
@@ -51,7 +61,7 @@ export interface DuoStrings {
   praise: { grew(from: number, to: number): string; cheers(n: number): string; full: string; played: string };
   things: Readonly<Record<string, Thing>>;
   /** The page that lists the games for two. */
-  list: { lead: string; games: string; open(game: string): string; back: string };
+  list: { lead: string; /** Where the screen has room for both at the same time, and the mark of the games that can. */ leadBoth: string; both: string; games: string; open(game: string): string; back: string };
 }
 
 /** One true thing about a player's match, in the words of the game they played. */
@@ -132,6 +142,12 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     wind: 'Vă duce vântul!',
     headStart: (name, n) => `${name} pornește cu ${roLilies(n)} în față`,
     leave: { title: 'Vă opriți aici?', stay: 'Mai jucăm', go: 'Ieșim' },
+    both: {
+      how: 'Cum vă așezați?', turns: 'Pe rând', side: 'Alături', face: 'Față în față', ghosts: 'Se vede și celălalt',
+      half: (name) => `Jumătatea ${of(name)}`,
+      ready: 'Ești gata?', press: 'Apasă', begin: (name) => `${name} e gata`, waits: (name) => `Mai așteptăm: ${name}`, go: 'Începem!',
+      paused: 'Pauză', resume: 'Continuați', leave: 'Ieșim', easier: 'nuferii se deschid mai ușor',
+    },
     end: {
       first: (name) => `${name} a ajuns ${isShe(name) ? 'prima' : 'primul'}!`,
       both: 'Ați ajuns deodată!',
@@ -170,7 +186,7 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
       bulele: ro('bulă', 'bule', (n) => `Cel mai lung șir: ${roCount(n, 'suflare', 'suflări')} la țintă!`),
       trosc: ro('bunătate', 'bunătăți', (n) => `Cel mai lung șir: ${n} din prima!`),
     },
-    list: { lead: 'Unul joacă, celălalt îl încurajează, apoi faceți schimb. Alegeți un joc!', games: 'Jocuri în doi', open: (game) => `${game}, în doi`, back: 'Toate jocurile' },
+    list: { lead: 'Unul joacă, celălalt îl încurajează, apoi faceți schimb. Alegeți un joc!', leadBoth: 'La cele cu semn puteți juca și amândoi deodată.', both: 'Amândoi deodată', games: 'Jocuri în doi', open: (game) => `${game}, în doi`, back: 'Toate jocurile' },
   },
   en: {
     title: DUO_CARD.en.title,
@@ -203,6 +219,12 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
     wind: 'Here comes the wind!',
     headStart: (name, n) => `${name} starts ${enLilies(n)} ahead`,
     leave: { title: 'Stop here?', stay: 'Keep playing', go: 'Leave' },
+    both: {
+      how: 'How do you sit?', turns: 'Taking turns', side: 'Side by side', face: 'Face to face', ghosts: 'See each other play',
+      half: (name) => `${name}’s half`,
+      ready: 'Ready?', press: 'Press', begin: (name) => `${name} is ready`, waits: (name) => `Waiting for ${name}`, go: 'Here we go!',
+      paused: 'Paused', resume: 'Go on', leave: 'Leave', easier: 'lilies open more easily',
+    },
     end: {
       first: (name) => `${name} got there first!`,
       both: 'You got there together!',
@@ -241,6 +263,6 @@ export const DUO_STRINGS: Readonly<Record<Locale, DuoStrings>> = {
       bulele: en('bubble', 'bubbles', (n) => `The longest row: ${enCount(n, 'shot', 'shots')} on target!`),
       trosc: en('treat', 'treats', (n) => `The longest row: ${n} at the first go!`),
     },
-    list: { lead: 'One plays, the other cheers, then you swap. Pick a game!', games: 'Games for two', open: (game) => `${game}, for two`, back: 'All games' },
+    list: { lead: 'One plays, the other cheers, then you swap. Pick a game!', leadBoth: 'In the marked ones you can both play at the same time.', both: 'Both at once', games: 'Games for two', open: (game) => `${game}, for two`, back: 'All games' },
   },
 };

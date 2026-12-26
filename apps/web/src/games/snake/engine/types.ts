@@ -82,6 +82,8 @@ export interface GameConfig {
   levelId: string;
   difficulty?: Difficulty;
   seed: number;
+  /** Two play on this course at once, each a snake of their own: the things come at the same places for both. */
+  shared?: boolean;
   w: number;
   h: number;
   wrap: boolean;
@@ -164,6 +166,8 @@ export interface GameState {
   pendingGrowth: number;
   items: Item[];
   nextId: number;
+  /** How many of each kind have been laid out so far. */
+  laid: Partial<Record<ItemKind, number>>;
   patrollers: Patroller[];
   rng: number;
   tick: number;

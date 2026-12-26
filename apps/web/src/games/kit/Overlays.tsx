@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { DuelTurn, useHandOver, useStartKey } from './duel';
+import { DuelTurn, useAside, useHandOver, useStartKey } from './duel';
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
@@ -420,9 +420,10 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
 
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
   const id = useId();
-  const duel = useContext(DuelTurn);
+  const duel = useAside(onResume);
   const whose = useContext(RunOf);
   const resume = useFocusOnMount<HTMLButtonElement>();
+  if (duel?.half) return null;
   return (
     <Panel labelledBy={id} describedBy={whose ? `${id}who` : undefined}>
       <Card padding="lg" className={cn('grid gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
@@ -635,7 +636,7 @@ export function ResultLost(props: ResultLostProps) {
 export function ResultEndless(props: ResultEndlessProps) {
   const card = useResults();
   const { t, newBest, onRetry, onExit } = props;
-  if (useContext(DuelTurn)) return null;
+  if (useAside(onRetry, true)) return null;
   if (card !== 'plain') return card && <card.Endless {...props} />;
   return (
     <PlainResult heading={newBest ? t.newBest : t.endlessOver}>

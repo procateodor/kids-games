@@ -7,6 +7,9 @@ import type { Difficulty } from '@/games/kit/types';
 import { SOUND_ASKS, useSettings } from '@/platform/settings/settingsStore';
 import { BoltSign, BridgeSign, HareSign, LanesSign, SnailSign, drift } from './art';
 import { INK, LeafPart, LilyPart, SIDE } from './lily';
+import { Pick } from './both/Pick';
+import type { Seat, When } from './both/seats';
+import { GhostSign, SeatSign, TurnsSign } from './both/signs';
 import { Choice } from './Choice';
 import { PlayerFace, playerName, wholeName } from './Face';
 import { GIFT, SIDES, type Side, type Way } from './match';
@@ -29,10 +32,12 @@ const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
  * Who plays and how, all on one card for each of the two, each on their own side; then the two ways to play as two
  * pictures. Either starts the match at once, and neither is chosen for them.
  */
-export function Setup({ game, kids, paces, faces, players, s, shell, still, onFace, onPlayer, onStart, onClose }: {
+export function Setup({ game, kids, paces, faces, players, s, shell, still, places, when, ghosts, easier, onWhen, onGhosts, onFace, onPlayer, onStart, onClose }: {
   game: string; /** The children of the device, who come first in the rows. */ kids: Kids; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
+  /** The ways both can play at once on this screen, the one that suits it first; none where they can only take turns. */
+  places: readonly Seat[]; when: When; ghosts: boolean; /** Both on one course: what help does besides its gift. */ easier: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
   onFace(side: Side, who: Who): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
   const tight = useMedia(TIGHT);
@@ -59,15 +64,25 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, onFa
       <div className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
         <div className={cn('mx-auto grid min-h-full w-full max-w-4xl grid-cols-2 content-center sm:gap-5 sm:px-5 max-[272px]:grid-cols-1 short:gap-2 short:px-2 short:pb-1.5', tight ? 'gap-1.5 px-2 pb-2' : 'gap-2 px-3 pb-3')}>
           {SIDES.map((side) => (
-            <Player key={side} side={side} tight={tight} row={rowOf(kids, side)} who={faces[side]} choice={players[side]} paces={paces} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
+            <Player key={side} side={side} tight={tight} row={rowOf(kids, side)} who={faces[side]} choice={players[side]} paces={paces} easier={easier ? s.both.easier : ''} s={s} still={still} onFace={(who) => onFace(side, who)} onChoice={(choice) => onPlayer(side, choice)} />
           ))}
         </div>
       </div>
       <div role="group" aria-label={s.ways.label} className={cn('border-t-2 border-border bg-card px-3 short:pt-2 short:pb-[max(8px,env(safe-area-inset-bottom))]', tight ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(12px,env(safe-area-inset-bottom))]')}>
         <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-2 sm:gap-5 [&>[data-sound-ask]]:col-span-2">
           {asks && !beside && shell && <SoundAsk t={shell} />}
-          <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
-          <WayKey name={s.ways.race} about={s.ways.raceAbout} tight={tight} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
+          {places.length > 0 && (
+            <div className="col-span-2 flex flex-wrap items-stretch justify-center gap-2 *:min-w-0">
+              <div role="radiogroup" aria-label={s.both.how} className="flex min-w-0 gap-2">
+                {(['turns', ...places] as const).map((at) => (
+                  <Pick key={at} on={when === at} role="radio" name={s.both[at]} data-when={at} onClick={() => onWhen(at)} className="px-3">{at === 'turns' ? <TurnsSign className="h-[38px]" /> : <SeatSign seat={at} className="h-[38px]" />}</Pick>
+                ))}
+              </div>
+              {when !== 'turns' && <Pick on={ghosts} role="switch" name={s.both.ghosts} data-ghosts="" onClick={() => onGhosts(!ghosts)} className="px-3"><GhostSign className="h-[26px]" /></Pick>}
+            </div>
+          )}
+          <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} low={places.length > 0 && low} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
+          <WayKey name={s.ways.race} about={s.ways.raceAbout} tight={tight} low={places.length > 0 && low} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
         </div>
       </div>
     </main>
@@ -78,12 +93,12 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, onFa
  * A way to play. Its words stand on a card in the key's colour, not on the colour itself, where white was hard to read;
  * a word is never broken in two: it is as large as the key is wide enough for.
  */
-function WayKey({ name, about, picture, paint, main, tight, onClick }: { name: string; about: string; tight: boolean; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
+function WayKey({ name, about, picture, paint, main, tight, low, onClick }: { name: string; about: string; tight: boolean; /** Little height is left for it. */ low: boolean; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
   return (
     <button type="button" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
       className={cn('pressable grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-2xl),24px)] p-[6px] text-center short:p-[4px] short:text-left', paint)}>
       <span className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center rounded-[min(var(--radius-xl),18px)] bg-card p-[6px] short:grid-cols-[minmax(0,min(112px,36%))_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-2 short:p-[2px]', tight ? 'gap-0.5 p-[4px]' : 'gap-1')}>
-        <span className={cn('duo-pond grid w-full place-items-center rounded-lg bg-(--water) px-2 py-1 short:max-w-none', tight ? 'max-w-[136px]' : 'max-w-[12rem]')}>{picture}</span>
+        <span className={cn('duo-pond grid w-full place-items-center rounded-lg bg-(--water) px-2 py-1 short:max-w-none', tight ? 'max-w-[136px]' : low ? 'max-w-[9rem]' : 'max-w-[12rem]')}>{picture}</span>
         <span className="@container grid w-full min-w-0 grid-cols-[minmax(0,1fr)]">
           <span className="text-[length:min(var(--text-h3),18cqi)] leading-tight font-black text-heading">{name}</span>
           <span className="text-small leading-tight font-bold text-foreground max-[359px]:sr-only">{about}</span>
@@ -93,8 +108,8 @@ function WayKey({ name, about, picture, paint, main, tight, onClick }: { name: s
   );
 }
 
-function Player({ side, tight, row, who, choice, paces, s, still, onFace, onChoice }: {
-  side: Side; tight: boolean; row: readonly Who[]; who: Who; choice: PlayerChoice; paces: ReadonlyArray<{ id: Difficulty; name: string }>; s: DuoStrings; still: boolean; onFace(who: Who): void; onChoice(choice: PlayerChoice): void;
+function Player({ side, tight, row, who, choice, paces, easier, s, still, onFace, onChoice }: {
+  side: Side; tight: boolean; row: readonly Who[]; who: Who; choice: PlayerChoice; paces: ReadonlyArray<{ id: Difficulty; name: string }>; easier: string; s: DuoStrings; still: boolean; onFace(who: Who): void; onChoice(choice: PlayerChoice): void;
 }) {
   // the friend hops as it is chosen, and as anything is chosen for it
   const [hops, setHops] = useState(0);
@@ -117,12 +132,12 @@ function Player({ side, tight, row, who, choice, paces, s, still, onFace, onChoi
             className={cn('grid grid-cols-3', tight ? 'gap-[2px] *:h-[44px]' : 'gap-[6px] sm:gap-[8px] sm:[@media(min-height:880px)]:*:h-[60px] short:gap-[2px]')}
             options={paces.map(({ id, name }) => { const Sign = PACE[id]; return { id, name, picture: <Sign className={cn('size-[32px]', !tight && 'sm:[@media(min-height:880px)]:size-[44px]')} /> }; })} />
           {!tight && <p aria-hidden className="text-center text-small font-extrabold text-heading short:hidden">{pace?.name}</p>}
-          <button type="button" role="switch" aria-checked={choice.help} aria-label={`${s.help}. ${s.helpAbout(GIFT)}`} title={s.helpAbout(GIFT)} data-help=""
+          <button type="button" role="switch" aria-checked={choice.help} aria-label={`${s.help}. ${s.helpAbout(GIFT)}${easier && `. ${easier}`}`} title={s.helpAbout(GIFT)} data-help=""
             onClick={() => { onChoice({ ...choice, help: !choice.help }); setHops((n) => n + 1); }}
             className={cn('flex min-w-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-2 py-1 short:px-0 text-small leading-tight font-extrabold text-heading transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5', tight ? 'min-h-[44px]' : 'min-h-[48px]',
               choice.help ? [SIDE[side].edge, SIDE[side].soft] : 'border-border-strong bg-card hover:bg-muted')}>
             <HeartIcon className={cn('size-[24px] shrink-0 transition-[filter,opacity]', !choice.help && 'opacity-45 grayscale')} />
-            <span className="min-w-0 short:sr-only">{s.help}</span>
+            <span className="min-w-0 short:sr-only">{s.help}{choice.help && easier && <span className="block text-caption leading-none font-bold">{easier}</span>}</span>
             <span aria-hidden className={cn('relative h-[22px] w-[36px] shrink-0 rounded-full transition-[background-color] duration-150 max-[413px]:hidden short:hidden', choice.help ? (side === 'left' ? 'bg-blue-500' : 'bg-orange-500') : 'bg-track')}>
               <span className={cn('absolute top-[3px] left-[3px] size-[16px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/.3)] transition-[translate] duration-200 ease-(--ease-spring)', choice.help && 'translate-x-[14px]')} />
             </span>

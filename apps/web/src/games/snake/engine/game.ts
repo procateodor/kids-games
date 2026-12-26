@@ -1,5 +1,5 @@
 import { spawnBody } from './config';
-import { rand, randInt } from '../../kit/rng';
+import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import {
   DX, DY, TIMED_POWERS, opposite,
@@ -47,6 +47,7 @@ export function createGame(cfg: GameConfig): GameState {
     pendingGrowth: 0,
     items: [],
     nextId: 1,
+    laid: {},
     patrollers: cfg.patrollers.map((p): Patroller => ({
       cells: p.cells, i: 0, step: 1, every: p.every, loop: p.loop, wait: 0, cell: p.cells[0]!, prevCell: p.cells[0]!,
     })),
@@ -343,7 +344,7 @@ function eat(s: GameState, index: number, ev: SnakeEvent[]) {
       ev.push({ type: 'eat', item: it.kind, cell: it.cell, points, multiplier: m });
       if (it.kind === 'apple' && !it.dance) {
         spawnItem(s, 'apple', ev);
-        if (s.cfg.goldenChance && !s.items.some((o) => o.kind === 'golden') && rand(s) < s.cfg.goldenChance) spawnItem(s, 'golden', ev);
+        if (s.cfg.goldenChance && !s.items.some((o) => o.kind === 'golden') && rand(chanceOf(s, 1, s.foodEaten)) < s.cfg.goldenChance) spawnItem(s, 'golden', ev);
       }
       break;
     }
@@ -445,9 +446,10 @@ function danceOn(s: GameState, ev: SnakeEvent[]) {
   }
   if (s.foodEaten < s.nextDance) return;
   const head = s.snake[0]!;
+  const by = chanceOf(s, 2, s.nextDance);
   for (let tries = 0; tries < 12; tries++) {
-    const x0 = 1 + randInt(s, w - 5);
-    const y0 = 1 + randInt(s, h - 5);
+    const x0 = 1 + randInt(by, w - 5);
+    const y0 = 1 + randInt(by, h - 5);
     if (Math.abs(x0 + 1.5 - (head % w)) + Math.abs(y0 + 1.5 - Math.floor(head / w)) < 6) continue;
     const at = (x: number, y: number) => (y0 + y) * w + x0 + x;
     const cells = [at(0, 0), at(1, 0), at(2, 0), at(3, 0), at(3, 1), at(3, 2), at(3, 3), at(2, 3), at(1, 3), at(0, 3), at(0, 2), at(0, 1)];
@@ -467,7 +469,7 @@ function danceOn(s: GameState, ev: SnakeEvent[]) {
 /** The next power-up: each kind the run has comes once before any comes again (left to chance, a road with a shield and a magnet showed four magnets). */
 function nextPower(s: GameState): PowerKind {
   if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
-  return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
+  return s.powersDue.splice(randInt(chanceOf(s, 3, s.laid.power ?? 0), s.powersDue.length), 1)[0]!;
 }
 
 /** Puts the trail's next gem on the board (its cell is reserved, so nothing else can be there). */
@@ -486,7 +488,7 @@ function cutTail(s: GameState, n: number): number {
   return cut;
 }
 
-const nextPowerGap = (s: GameState) => Math.round(s.cfg.powerEveryMs * (0.8 + rand(s) * 0.4));
+const nextPowerGap = (s: GameState) => Math.round(s.cfg.powerEveryMs * (0.8 + rand(chanceOf(s, 4, s.laid.power ?? 0)) * 0.4));
 
 /** The magnet: apples within reach slide one cell towards the head each tick; one next to the head is swallowed. */
 function pull(s: GameState, ev: SnakeEvent[]) {
@@ -544,9 +546,9 @@ function movePatroller(s: GameState, p: Patroller) {
 
 /**
  * A random free cell for a new item: off walls, portals, patrol paths, the snake and other items; not on or next to
- * the head; and not in a dead-end pocket when there is a choice. -1 if the board is full.
+ * the head; and not in a dead-end pocket when there is a choice. -1 if the board is full. `by`: whose chance it is.
  */
-export function freeCell(s: GameState): number {
+export function freeCell(s: GameState, by: HasRng = s): number {
   const { w, h, walls, portal, noSpawn, wrap } = s.cfg;
   const n = w * h;
   const head = s.snake[0]!;
@@ -568,10 +570,10 @@ export function freeCell(s: GameState): number {
     return blocked < 3;
   };
   for (let i = 0; i < 48; i++) {
-    const c = randInt(s, n);
+    const c = randInt(by, n);
     if (ok(c, true)) return c;
   }
-  const start = randInt(s, n);
+  const start = randInt(by, n);
   for (const strict of [true, false]) for (let i = 0; i < n; i++) {
     const c = (start + i) % n;
     if (ok(c, strict)) return c;
@@ -579,8 +581,17 @@ export function freeCell(s: GameState): number {
   return -1;
 }
 
+/**
+ * Whose chance decides: the run's own, or on a course two share that of the `nth` thing of its sort (`what`), which is
+ * the same on both sides whatever either child has done before.
+ */
+const chanceOf = (s: GameState, what: number, nth: number): HasRng =>
+  (s.cfg.shared ? { rng: (s.cfg.seed ^ Math.imul(nth, 0x9e3779b1) ^ Math.imul(what, 0x85ebca6b)) | 0 } : s);
+
 function spawnItem(s: GameState, kind: ItemKind, ev: SnakeEvent[], power?: PowerKind): boolean {
-  const cell = freeCell(s);
+  const nth = (s.laid[kind] = (s.laid[kind] ?? 0) + 1);
+  // (on a course two share the third apple lies where the other's third apple lies, whatever each has eaten when)
+  const cell = freeCell(s, chanceOf(s, kind.charCodeAt(2), nth));
   if (cell < 0) return false;
   const t = s.timeMs;
   const expiresMs = kind === 'golden' ? t + GOLDEN_MS : kind === 'power' ? t + POWER_ITEM_MS : kind === 'poison' ? t + POISON_MOVE_MS : 0;

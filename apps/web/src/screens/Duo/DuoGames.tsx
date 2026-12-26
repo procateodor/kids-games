@@ -11,8 +11,10 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { GamesFrame } from '@/screens/Games/Frame';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { TwoFriends } from './DuoCard';
-import { duoPath, fitsTwo } from './paths';
+import { SeatSign } from './both/signs';
+import { duoPath, fitsTwo, playsAtOnce } from './paths';
 import { DUO_STRINGS } from './strings';
+import { useAtOnce } from './useAtOnce';
 
 /** `/jocuri/in-doi/`: the games two can play, as big pictures; a tap on one and the two are asked who they are. */
 export function DuoGames() {
@@ -24,6 +26,7 @@ export function DuoGames() {
   const data = useGamification((d) => d);
   const now = useNow(30_000);
   const s = DUO_STRINGS[locale];
+  const room = useAtOnce();
   useDocumentTitle(`${s.title} | ${t('seo.games').split(' | ').pop()}`);
   return (
     <GamesFrame titleId="duo-title" page="games" data={data} now={now} locale={locale} still={still}>
@@ -31,16 +34,19 @@ export function DuoGames() {
         <TwoFriends still={still} className="w-[clamp(150px,34%,240px)] shrink-0 max-[19rem]:w-full short:w-[132px]" />
         <div className="grid min-w-0 flex-1 basis-52 gap-1">
           <h1 id="duo-title" tabIndex={-1} className="text-display font-black text-heading outline-none [overflow-wrap:anywhere] short:text-h1">{s.title}</h1>
-          <p className="max-w-prose text-body font-bold text-foreground">{s.list.lead}</p>
+          <p className="max-w-prose text-body font-bold text-foreground">{s.list.lead}{room && ` ${s.list.leadBoth}`}</p>
         </div>
       </header>
       <ul aria-label={s.list.games} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.75rem),1fr))] gap-3 sm:gap-4">
         {GAMES.filter((g) => fitsTwo(g.id)).map((g, i) => (
           <li key={g.id} className="grid min-w-0">
-            <Link to={duoPath(g.slug)} aria-label={s.list.open(g.title[locale])} data-pad-start={i ? undefined : ''}
+            <Link to={duoPath(g.slug)} aria-label={`${s.list.open(g.title[locale])}${room && playsAtOnce(g.id) ? `. ${s.list.both}` : ''}`} data-pad-start={i ? undefined : ''}
               className="slab-border grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-2 rounded-2xl bg-card px-2 py-4 text-center no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-muted active:translate-y-0.5">
               <FaceSign game={g} className="size-22 rounded-xl short:size-16" />
               <span aria-hidden className="text-h3 leading-tight font-black text-heading [overflow-wrap:anywhere]">{g.title[locale]}</span>
+              {room && playsAtOnce(g.id) && (
+                <span aria-hidden data-at-once="" className="flex min-w-0 items-center gap-1.5 rounded-full bg-info-soft py-1 pr-3 pl-2 text-small leading-tight font-extrabold text-heading"><SeatSign seat="side" className="h-[26px] w-auto shrink-0" />{s.list.both}</span>
+              )}
             </Link>
           </li>
         ))}
