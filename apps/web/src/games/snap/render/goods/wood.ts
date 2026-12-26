@@ -261,7 +261,7 @@ PLACES[2] = {
 
 /* ---------------- their voices ---------------- */
 
-VOICES.creanga = { rise: 0.8, creak: [['crack', { pitch: 0.8, strong: 0.2, long: 0.03 }], ['creak', { hz: 380, to: 1.1, long: 0.03, gain: 0.5 }]], snap: [['crack', { pitch: 0.75, strong: 0.85 }], ['knock', { pitch: 0.9, strong: 0.6, delay: 0.006 }], ['crack', { pitch: 1.1, strong: 0.5, gain: 0.5, delay: 0.05 }], ['crack', { pitch: 0.95, strong: 0.3, gain: 0.3, delay: 0.1 }]] };
+VOICES.creanga = { rise: 0.8, creak: [['crack', { pitch: 0.8, strong: 0.2, long: 0.03 }], ['creak', { hz: 380, to: 1.1, long: 0.03, gain: 0.5 }]], snap: [['crack', { pitch: 0.75, strong: 0.85 }], ['knock', { pitch: 0.9, strong: 0.6, delay: 0.006 }], ['crack', { pitch: 1.1, strong: 0.5, gain: 0.5, delay: 0.05 }], ['crack', { pitch: 0.95, strong: 0.4, gain: 0.45, delay: 0.1 }]] };
 VOICES.scoarta = { rise: 0.6, creak: [['creak', { hz: 520, to: 1.15, long: 0.05 }]], snap: [['creak', { hz: 560, to: 1.8, long: 0.16, strong: 0.9, gain: 1.6 }], ['rustle', { hz: 1500, long: 0.16, strong: 0.9, gain: 1.6 }], ['crack', { pitch: 0.8, strong: 0.5, gain: 0.6, delay: 0.13 }]] };
 // (three twigs in one place: the dry one cracks, the green one tears wetly, fibre by fibre, the switch whips up and then gives)
 VOICES.verde = { rise: 0.4, creak: [['creak', { hz: 430, to: 0.9, long: 0.04 }], ['drop', { pitch: 0.6, strong: 0.1, gain: 0.25, long: 0.03 }]], snap: [['creak', { hz: 640, to: 0.6, long: 0.24, strong: 0.8, gain: 1.6 }], ['crunch', { pitch: 0.65, strong: 0.5, gain: 0.8 }], ['crack', { pitch: 0.65, strong: 0.4, gain: 0.5, delay: 0.1 }], ['crack', { pitch: 0.6, strong: 0.3, gain: 0.4, delay: 0.2 }]] };

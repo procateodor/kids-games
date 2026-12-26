@@ -82,8 +82,8 @@ export class CareSound extends GameSound {
   arrive(after: number) {
     this.cue('event', (b) => {
       for (const at of [0.06, 0.28, 0.5]) b.play('step', { delay: after * at, strong: 0.3, gain: 0.8 });
-      b.play('whoosh', { hz: 500, to: 1.5, delay: after * 0.55, long: 0.2, gain: 0.35 });
-      b.play('splash', { delay: after, strong: 0.7, pitch: 0.8 });
+      b.play('whoosh', { hz: 500, to: 1.5, delay: after * 0.55, long: 0.2, gain: 0.25 });
+      b.play('splash', { delay: after, strong: 0.8, pitch: 0.8, gain: 1.3 });
       b.play('pof', { delay: after, pitch: 0.9, strong: 0.5, gain: 0.7 });
       b.play('rain', { delay: after + 0.16, long: 0.4, gain: 0.5 });
     }, { strong: 0.8 });

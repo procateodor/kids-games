@@ -47,12 +47,12 @@ export class WordsSound extends GameSound {
   no() { this.cue('soft', (b) => { b.play('pof', { pitch: 0.9, strong: 0.2, gain: 0.7 }); b.tune('harp', [-1, -2], { every: 0.1, strong: 0.15, long: 0.08 }); }, { strong: 0.4 }); }
   /** A stone comes up through the water. */
   pop(n: number) { this.cue('touch', (b) => { b.play('step', { pitch: 1.3, strong: 0.4, gain: 3 }); b.play('drop', { delay: 0.012, pitch: 0.72 + 0.07 * (n % 7), strong: 0.4, long: 0.1 }); }, { strong: 0.5 }); }
-  /** Stones knock as they fall: as loud as they do, no more than twenty a second, and no two alike. */
+  /** Stones knock as they fall: as loud as they do, no more than twelve a second, and no two alike. */
   hit(force: number, now: number) {
-    if (now - this.lastHit < 50) return;
+    if (now - this.lastHit < 80) return;
     this.lastHit = now;
     const hard = Math.min(1, Math.max(0, (force - 2.6) / 7));
-    this.cue('touch', (b) => { b.play('clack', { pitch: 0.95 - 0.3 * hard + 0.05 * (Math.floor(now / 50) % 3), strong: 0.2 + 0.5 * hard }); if (hard > 0.4) b.play('knock', { pitch: 1.1, strong: 0.2, gain: 0.5, long: 0.05 }); }, { strong: -0.2 + 0.8 * hard });
+    this.cue('touch', (b) => { b.play('clack', { pitch: 0.95 - 0.3 * hard + 0.05 * (Math.floor(now / 50) % 3), strong: 0.2 + 0.5 * hard }); if (hard > 0.4) b.play('knock', { pitch: 1.1, strong: 0.2, gain: 0.5, long: 0.05 }); }, { strong: -0.2 + 0.6 * hard });
   }
   /** The stones are shuffled: a cloth bag of them, shaken twice. */
   shuffle() { this.cue('event', (b) => { for (const at of [0, 0.21]) { b.play('gravel', { hz: 1100, delay: at, long: 0.16, strong: 0.9, gain: 4 }); b.play('cloth', { hz: 800, delay: at, long: 0.13, gain: 1.2 }); b.play('clack', { delay: at + 0.09, pitch: 0.7, strong: 0.4 }); b.play('clack', { delay: at + 0.13, pitch: 0.85, strong: 0.3, gain: 0.7 }); } }, { strong: 0.1 }); }
