@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Button, cn } from '@poiana/ui';
+import { wobbled } from '../../kit/fingers';
 import type { Locale } from '../../kit/types';
 import { HEROES, TEAM_SIZE } from '../engine/data';
 import { FAMILY_NAMES, HERO_NAMES, ROLE_NAMES } from '../engine/names';
@@ -9,6 +10,8 @@ import { HeroArt } from './Art';
 import { FamSign, FamilyWheel } from './Family';
 
 const RING = 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]';
+/** How far over the finger that drags it a hero is carried: the hand would hide it. */
+const RAISE = 40;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
@@ -34,8 +37,9 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   onBest(): void; onGo(): void;
 }) {
   const count = grid.reduce((n, id) => n + (id ? 1 : 0), 0);
-  // a drag: begun on a hero's key, shown as its portrait under the finger, ended over a cell (or anywhere else)
-  const drag = useRef<{ id: HeroId; pointer: number; x: number; y: number; far: boolean; from: number } | null>(null);
+  // a drag: begun on a hero's key, shown as its portrait a little over the finger, ended over a cell (or anywhere else)
+  const drag = useRef<{ id: HeroId; pointer: number; x: number; y: number; far: boolean; from: number; raise: number; dx: number; dy: number; cells: DOMRect[]; over: number; tap: () => void } | null>(null);
+  const began = useRef({ x: 0, y: 0, at: 0 });
   const ghost = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<HeroId | null>(null);
   const swallow = useRef(false);
@@ -54,37 +58,70 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
   }, [waits, side, tight]);
   // the places left free that somebody on the bench could take
   const room = count ? Math.min(TEAM_SIZE - count, waits) : 0;
-  const down = (id: HeroId, from: number) => (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.button > 0) return;
-    drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, from };
+  const cellAt = (n: number) => boxRef.current?.querySelector(`[data-cell="${n}"]`);
+  const down = (id: HeroId, from: number, act: () => void) => (e: PointerEvent<HTMLButtonElement>) => {
+    // (one finger drags: another that lands beside it, or a palm, takes nothing from it)
+    if (e.button > 0 || (drag.current && !e.isPrimary)) return;
+    if (drag.current) { light(drag.current, -1); setDragging(null); }
+    drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, from, raise: e.pointerType === 'mouse' ? 0 : RAISE, dx: 0, dy: 0, cells: [], over: -1, tap: act };
+    began.current = { x: e.clientX, y: e.clientY, at: e.timeStamp };
     swallow.current = false;
   };
+  /** The cell the portrait is over, or else the finger itself: the nearest one, from a little outside it too. */
+  const under = (d: NonNullable<typeof drag.current>): number => {
+    for (const y of [d.y - d.raise, d.y]) {
+      let best = -1;
+      let least = Infinity;
+      d.cells.forEach((c, i) => {
+        const off = Math.max(Math.abs(d.x - c.left - c.width / 2), Math.abs(y - c.top - c.height / 2)) / c.width;
+        if (off < 0.8 && off < least) { least = off; best = i; }
+      });
+      if (best >= 0) return best;
+    }
+    return -1;
+  };
+  /** The cell it would go into is lit while it is carried. */
+  const light = (d: NonNullable<typeof drag.current>, cell: number) => {
+    if (cell === d.over) return;
+    cellAt(d.over)?.removeAttribute('data-under');
+    cellAt(cell)?.setAttribute('data-under', '');
+    d.over = cell;
+  };
+  /** The portrait is placed within the card: the stage contains its layout, so a fixed box would not be the screen's. */
+  const hang = () => { const d = drag.current; if (d && ghost.current) ghost.current.style.transform = `translate(${d.x - d.dx - 28}px, ${d.y - d.dy - d.raise - 28}px)`; };
+  useLayoutEffect(hang, [dragging]);
   const move = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return;
     if (!d.far) {
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
       d.far = true;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
+      // (measured once, as it is taken: nothing moves while it is carried)
+      const b = boxRef.current?.getBoundingClientRect();
+      d.dx = b?.left ?? 0; d.dy = b?.top ?? 0;
+      d.cells = grid.flatMap((_, i) => cellAt(i)?.getBoundingClientRect() ?? []);
       setDragging(d.id);
     }
-    // (the ghost is placed within the card: the stage contains its layout, so a fixed box would not be the screen's)
-    const b = boxRef.current?.getBoundingClientRect();
-    if (ghost.current && b) ghost.current.style.transform = `translate(${e.clientX - b.left - 28}px, ${e.clientY - b.top - 44}px)`;
+    d.x = e.clientX; d.y = e.clientY;
+    hang();
+    light(d, under(d));
   };
   const up = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return;
+    const cell = d.far ? under(d) : -1;
+    light(d, -1);
     drag.current = null;
     if (!d.far) return;
     setDragging(null);
     // (the press that ended the drag is not also a tap on the key it began on)
     swallow.current = true;
     window.setTimeout(() => { swallow.current = false; }, 0);
-    if (e.type === 'pointercancel' || typeof document.elementFromPoint !== 'function') return;
-    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-cell]');
-    const cell = over ? Number(over.dataset.cell) : -1;
-    if (cell >= 0 || d.from >= 0) onDrop(d.id, cell);
+    if (e.type === 'pointercancel') return;
+    // (a tap may wander a little: let go where it began, or over nothing, it was one)
+    if ((cell < 0 || cell === d.from) && wobbled(began.current, e)) d.tap();
+    else if (cell >= 0 || d.from >= 0) onDrop(d.id, cell);
   };
   const tap = (act: () => void) => () => { if (swallow.current) { swallow.current = false; return; } act(); };
 
@@ -98,8 +135,8 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
           return (
             <Button key={i} type="button" variant="neutral" data-nav data-cell={i} data-hero={id || undefined}
               aria-label={t.place.cell(cap(t.columns[col]!), t.rows[lane]!, id ? HERO_NAMES[id][locale] : t.place.empty)} aria-pressed={id ? mine : undefined}
-              className={cn('relative size-14 touch-none rounded-2xl p-0 short:size-13 [@media(max-height:340px)]:size-12 lg:size-16 [@media(orientation:portrait)_and_(max-height:700px)]:size-11', !id && 'border-dashed bg-transparent! shadow-none!', !id && picked && 'border-success', mine && 'outline-4 outline-gold-500', byKeys && RING)}
-              onPointerDown={id ? down(id, i) : undefined} onPointerMove={id ? move : undefined} onPointerUp={id ? up : undefined} onPointerCancel={id ? up : undefined}
+              className={cn('relative size-14 touch-none rounded-2xl p-0 short:size-13 [@media(max-height:340px)]:size-12 lg:size-16 [@media(orientation:portrait)_and_(max-height:700px)]:size-11', !id && 'border-dashed bg-transparent! shadow-none!', !id && picked && 'border-success', mine && 'outline-4 outline-gold-500', 'data-under:outline-4 data-under:outline-success', byKeys && RING)}
+              onPointerDown={id ? down(id, i, () => onCell(i)) : undefined} onPointerMove={id ? move : undefined} onPointerUp={id ? up : undefined} onPointerCancel={id ? up : undefined}
               onClick={tap(() => onCell(i))}>
               {id && <HeroArt id={id} size={44} className={cn('absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2', dragging === id && 'opacity-30')} />}
               {id && <FamSign fam={HEROES[id].fam} className="absolute top-0.5 right-0.5 size-3.5" />}
@@ -123,7 +160,7 @@ export function PlaceBoard({ t, locale, grid, roster, picked, side, tight = fals
         return (
           <Button key={id} type="button" variant="neutral" data-nav data-chip={id} aria-pressed={picked === id}
             className={cn('relative h-auto shrink-0 flex-col gap-0 rounded-2xl px-0.5 pt-0.5 pb-1 tracking-normal normal-case', tight ? 'w-[--spacing(15.6)]' : 'w-17 [@media(max-height:340px)]:w-[--spacing(14.4)]', side || tight ? 'touch-pan-y' : 'touch-pan-x', picked === id && 'outline-4 outline-gold-500', byKeys && RING)}
-            onPointerDown={down(id, -1)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+            onPointerDown={down(id, -1, () => onPick(picked === id ? null : id))} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             onClick={tap(() => onPick(picked === id ? null : id))}>
             <HeroArt id={id} size={40} className={cn(dragging === id && 'opacity-30')} />
             <FamSign fam={d.fam} className="absolute top-0.5 right-0.5 size-3.5" />
