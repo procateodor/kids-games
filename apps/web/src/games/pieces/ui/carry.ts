@@ -15,8 +15,9 @@ const DAMP = 13;
 
 export class Carry {
   still = false;
-  /** Its middle goes no higher than this: over the board's top it was cut in two. (Where it is let go is the finger's own matter.) */
-  roof = -Infinity;
+  /** Half its size as it hangs: no corner of it goes over the board's top (0), where it was cut in two. (Where it is let go is the finger's own matter.) */
+  hw = 0;
+  hh = -Infinity;
   /** Where it is drawn now. */
   readonly at: Pose = { x: 0, y: 0, lean: 0, scale: 1 };
   private fx = 0;
@@ -79,7 +80,7 @@ export class Carry {
   private pose(): void {
     const { at, left } = this;
     at.x = this.fx + this.ox * left;
-    at.y = Math.max(this.roof, this.fy - this.up + this.oy * left);
+    at.y = Math.max(this.hh * Math.cos(at.lean) + this.hw * Math.abs(Math.sin(at.lean)), this.fy - this.up + this.oy * left);
     at.scale = this.to + (this.from - this.to) * left;
   }
 }

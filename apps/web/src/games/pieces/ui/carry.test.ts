@@ -31,10 +31,16 @@ describe('a piece in the hand', () => {
 
   it('stays under the board’s top, where it was cut in two, and comes down with the finger from there', () => {
     const c = taken();
-    c.roof = 45;
+    c.hh = 45;
+    c.hw = 60;
     steps(c, 60);
     c.move(120, 60);
-    expect(c.at.y).toBe(45);
+    expect(c.at.y).toBeCloseTo(45, 6);
+    // leaning, its corner stays under it as well
+    c.at.lean = 0.2;
+    c.move(120, 60);
+    expect(c.at.y).toBeCloseTo(45 * Math.cos(0.2) + 60 * Math.sin(0.2), 6);
+    c.at.lean = 0;
     c.move(120, 200);
     expect(c.at.y).toBeCloseTo(130, 6);
   });
