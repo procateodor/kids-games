@@ -44,7 +44,7 @@ const KEY_FIRE: Record<string, Fire> = {
 /** A finger on the sky fires the thruster of the side it is on; the middle fifth of the sky fires both. */
 const zone = (share: number): Fire => (share < 0.4 ? 'left' : share > 0.6 ? 'right' : 'both');
 /** How often the thrusters' hum beats while they fire. */
-const HUM_MS = 105;
+const HUM_MS = 85;
 
 /**
  * The Rocket („Racheta”): one game, two modes on one engine. The adventure flies a course to its pad or its count;

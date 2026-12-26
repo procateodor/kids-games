@@ -2,13 +2,19 @@ import { GameSound } from '../../kit/sound';
 
 /** Grumpy clouds and what cheers them up (D-265): wool, drops, wind, the sun. The beam itself, four times a second, is silent. The rest is the kit's. */
 export class GuardiansSound extends GameSound {
-  /** A cloud cheered up: wool, and a chuckle, a step up for each one more in a row. */
-  giggle(combo: number) { this.cue('gain', (b) => { b.play('pof', { pitch: 1.5, strong: 0.4, long: 0.08 }); b.play('pipe', { combo, delay: 0.02, long: 0.055, strong: 0.55 }); b.play('pipe', { combo: combo + 1, delay: 0.085, long: 0.055, strong: 0.55 }); }, { strong: 0.3 }); }
+  private giggled = -1e9;
+  /** A cloud cheered up: wool, and a chuckle, a step up for each one more in a row. A whole sky cheered up by the sun is one of them: the sun has its own. */
+  giggle(combo: number) {
+    const now = performance.now();
+    if (now - this.giggled < 50) return;
+    this.giggled = now;
+    this.cue('gain', (b) => { b.play('pof', { pitch: 1.5, strong: 0.4, long: 0.08 }); b.play('pipe', { combo, delay: 0.02, long: 0.055, strong: 0.55 }); b.play('pipe', { combo: combo + 1, delay: 0.085, long: 0.055, strong: 0.55 }); }, { strong: 0.3 });
+  }
   /** Nothing doing here: a pillow patted. */
   block() { this.play('pof', { pitch: 1.6, strong: 0.4, long: 0.08, as: 'soft' }); }
   drop() { this.cue('gain', (b) => { b.play('splash', { pitch: 1.3, strong: 0, long: 0.03, gain: 0.8 }); b.play('drop', { pitch: 1.3, delay: 0.006, strong: 0.4 }); }); }
   /** A new beam: the light opens. */
-  beam() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('whoosh', { hz: 320, to: 2, delay: 0.16, long: 0.3, gain: 1.2 }); b.play('harp', { step: 2, delay: 0.3, strong: 0.5, gain: 1.4 }); b.play('harp', { step: 5, delay: 0.38, strong: 0.5, gain: 1.4 }); }, { strong: 0.6 }); }
+  beam() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('whoosh', { hz: 320, to: 2, delay: 0.16, long: 0.3, gain: 1.2 }); b.play('kalimba', { step: 2, delay: 0.3, strong: 0.5, gain: 1.5 }); b.play('kalimba', { step: 5, delay: 0.38, strong: 0.5, gain: 1.5 }); }, { strong: 0.6 }); }
   /** A big wet cloud in the face: „pfomf”, and three drops. */
   bump() { this.cue('bump', (b) => { b.play('pof', { pitch: 0.95, strong: 1, gain: 1.3 }); b.play('splash', { pitch: 0.9, strong: 0.2, long: 0.08, gain: 0.7 }); [0.14, 0.21, 0.3].forEach((delay, i) => b.play('drop', { pitch: [0.9, 1.15, 1][i], delay, strong: 0.2, gain: 0.5 - i * 0.1, long: 0.06 })); }, { strong: 0.6 }); }
   /** The sun comes out: one slow, warm swell. */

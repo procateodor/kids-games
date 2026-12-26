@@ -24,11 +24,22 @@ export class RocketSound extends GameSound {
   bump(speed: number) { const hard = Math.min(1, Math.max(0, (speed - 1.6) / 4)); this.cue('bump', (b) => { b.play('pot', { pitch: 1 - 0.15 * hard, strong: 0.3 + 0.7 * hard, long: 0.07 }); b.play('gravel', { long: 0.1, strong: hard, gain: 1.2 }); }, { strong: hard }); }
   /** Down on the pad: in moss, with a long breath out; or hard, on two clay legs and a spring. What comes after it is the win. */
   land(soft: boolean) {
-    if (soft) this.cue('event', (b) => { b.play('pof', { pitch: 0.85, strong: 0.6, gain: 1.2 }); b.play('rustle', { pitch: 0.8, long: 0.08, gain: 1.2 }); b.play('whoosh', { hz: 640, to: 0.5, long: 0.2, delay: 0.03 }); b.tune('marimba', [0, 2], { delay: 0.2, every: 0.11, strong: 0.5 }); }, { strong: 0.2 });
+    if (soft) this.cue('event', (b) => { b.play('pof', { pitch: 0.85, strong: 0.6, gain: 1.2 }); b.play('rustle', { pitch: 0.8, long: 0.08, gain: 1.2 }); b.play('whoosh', { hz: 640, to: 0.5, long: 0.2, delay: 0.03 }); b.tune('marimba', [0, 2], { delay: 0.1, every: 0.09, strong: 0.5 }); }, { strong: 0.2 });
     else this.cue('bump', (b) => { b.play('pot', { pitch: 0.95, strong: 0.7, long: 0.05 }); b.play('pot', { pitch: 1.05, delay: 0.045, strong: 0.5, long: 0.05 }); b.play('creak', { hz: 520, to: 0.8, delay: 0.08, long: 0.12, gain: 0.8 }); }, { strong: 0.6 });
   }
-  /** One breath of the engines (the game asks again and again while they are held, each over the end of the last): deeper and fuller with both. */
-  thrust(both: boolean) { this.play('whoosh', { hz: both ? 460 : 620, to: 0.97, long: 0.18, as: 'hum', strong: both ? 0.4 : 0.15 }); }
+  private held = 0;
+  private breath = -1e9;
+  /**
+   * One breath of the engines (the game asks again and again while they are held, each well over the end of the last, so it is
+   * one long one): deeper and fuller with both. It is there when the thumb goes down, and then nearly goes: the ear rests.
+   */
+  thrust(both: boolean) {
+    const now = performance.now();
+    if (now - this.breath > 300) this.held = now;
+    this.breath = now;
+    const gone = Math.min(1, Math.max(0, (now - this.held - 700) / 500));
+    this.play('whoosh', { hz: both ? 460 : 620, to: 0.97, long: 0.3, as: 'hum', strong: (both ? 0.3 : 0.1) * (1 - gone) - 0.6 * gone });
+  }
   /** Down into a heap of leaves. */
   override crash() { this.big(); this.cue('bump', (b) => { b.play('crash'); b.play('rustle', { long: 0.24, strong: 0.8, gain: 1.4 }); b.play('pot', { delay: 0.05, pitch: 1.2, strong: 0.3, gain: 0.5, long: 0.05 }); }, { strong: 0.8 }); }
 }
