@@ -3,7 +3,7 @@ import type { Emblem } from './emblem';
 
 const FLAME = 'M34 3c13 8 21 20 21 33 0 14-10 23-23 23S9 50 9 37c0-9 4.500-15 9.500-19.500 1.500 5 4 8 7 9C24.500 17 27 9 34 3Z';
 const BOLT = 'M38 3 11 34.500q-1.500 2 1 2h15L21 60 53 26.500q1.500-2-1-2H37L42 5q.500-4-4-2Z';
-const CHEVRON = 'M8 22 32 0l24 22v12L32 12 8 34Z';
+const CHEVRON = 'M11 24 32 5l21 19v7L32 13 11 31Z';
 const BITTEN = 'M32 18C38 13 45 13 49.500 16.500 45 19 44.500 24 47.500 26.500 43.500 29.500 44 35.500 48.500 37 46 40.500 48 45.500 52 46 48.500 54.500 43 59 38.500 59 35.500 59 34.500 57.500 32 57.500S28.500 59 25.500 59C17.500 59 8 48.500 8 34.500 8 15 24.500 11 32 18Z';
 
 /** One for each kind of achievement: what is done in it, by things of the glade. */
@@ -17,12 +17,14 @@ export const FEATS = {
   </> },
   // up the hill to the flag
   levels: { hue: GREEN, art: <>
-    {flag(32, 27, 24, RED, RED_D)}
-    {p('M5 50Q16 22 32 23t27 27q-9 11-27 11T5 50Z', GREEN_D)}{p('M5 46Q16 18 32 19.500T59 46q-9 11-27 11T5 46Z', GREEN)}
-    {l('M25 55q15-4 10-11t-7-10 4-11', CREAM, 5.500)}{o(15, 43, 3, W)}{o(15, 43, 1.300, GOLD)}{o(49, 38, 3, W)}{o(49, 38, 1.300, GOLD)}
+    {at(3, 2, <>
+      {flag(32, 27, 24, RED, RED_D)}
+      {p('M5 50Q16 22 32 23t27 27q-9 11-27 11T5 50Z', GREEN_D)}{p('M5 46Q16 18 32 19.500T59 46q-9 11-27 11T5 46Z', GREEN)}
+      {l('M25 55q15-4 10-11t-7-10 4-11', CREAM, 5.500)}{o(15, 43, 3, W)}{o(15, 43, 1.300, GOLD)}{o(49, 38, 3, W)}{o(49, 38, 1.300, GOLD)}
+    </>, 0.910)}
   </> },
   // three stars
-  perfect: { hue: GOLD_D, art: <>{[[18, 43, -10], [46, 43, 10], [32, 19, 0]].map(([x, y, turn]) => <g key={x}>{star(x!, y! + 2.500, 1.550, '#d98200', turn)}{star(x!, y!, 1.550, GOLD, turn)}{face(x!, y!, 3.800, 1.500, 2.200)}</g>)}</> },
+  perfect: { hue: GOLD_D, art: <>{[[19.5, 41, -10], [44.5, 41, 10], [32, 19, 0]].map(([x, y, turn]) => <g key={x}>{star(x!, y! + 2.300, 1.360, '#d98200', turn)}{star(x!, y!, 1.360, GOLD, turn)}{face(x!, y!, 3.500, 1.500, 2.200)}</g>)}</> },
   streak: { hue: ORANGE, art: <>
     {p(FLAME, ORANGE)}{p('M34 3c13 8 21 20 21 33 0 14-10 23-23 23 14-7 18-32 2-56Z', ORANGE_D)}{p('M33 25c7 6 11 12 11 19 0 7.500-5 12-12 12s-12-5-12-11.500c0-7 6.500-9 13-19.500Z', GOLD)}{face(32, 43, 5, 2, 3)}
   </> },
@@ -54,7 +56,7 @@ export const FEATS = {
   </> },
   // one on another, higher and higher
   combo: { hue: RED, art: <>
-    {at(0, 25, p(CHEVRON, PURPLE_D))}{at(0, 22, p(CHEVRON, PURPLE))}{at(0, 13, p(CHEVRON, RED_D))}{at(0, 10.500, p(CHEVRON, RED))}{at(0, 1, p(CHEVRON, GOLD_D))}{at(0, -1.500, p(CHEVRON, GOLD))}
+    {([[24.500, PURPLE_D], [22, PURPLE], [13.500, RED_D], [11, RED], [2.500, GOLD_D], [0, GOLD]] as const).map(([y, c]) => <path key={c} d={CHEVRON} fill={c} stroke={c} strokeWidth="4" strokeLinejoin="round" transform={`translate(0 ${y})`} />)}
   </> },
   // a sticker, its corner coming off
   stickers: { hue: BLUE, art: <>

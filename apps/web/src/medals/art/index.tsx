@@ -41,8 +41,9 @@ export function Medal({ id, made, risen, size = 56, className }: MedalProps) {
   // (the colours never stand quite empty once begun, nor quite full before they are)
   const share = made === null ? 0 : risen === undefined || risen >= 1 ? 1 : risen <= 0 ? 0 : 0.1 + 0.8 * risen;
   const top = 63.5 - 63 * share;
-  // (the line of a medal to come is of its material, that of an empty place of its picture)
-  const edge = `color-mix(in srgb, ${made ? body.deep : emblem.hue} 62%, var(--line-strong))`;
+  // (the line of a medal to come is of its material, that of an empty place of its picture; mixed
+  // with the page's ink it holds 3 to 1 and more on a light card and on a dark one)
+  const edge = `color-mix(in srgb, ${made ? body.deep : emblem.hue} 64%, var(--heading))`;
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden data-slot="medal" data-medal={id} data-made={made ?? 'none'} className={className} style={{ flexShrink: 0, overflow: 'visible' }}>
       <g transform={body.fit}>

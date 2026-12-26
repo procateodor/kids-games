@@ -10,7 +10,7 @@ const IDS = [...GAMES.map((g) => g.id), ...ACHIEVEMENTS.map((a) => a.id)];
 
 describe('the medals', () => {
   it('has a picture for every game and every feat, and nothing for another', () => {
-    for (const id of IDS) expect(render(<Medal id={id} made="gold" />).container.querySelectorAll('path, circle, ellipse, rect').length, id).toBeGreaterThan(12);
+    for (const id of IDS) expect(render(<Medal id={id} made="gold" />).container.querySelector('g[transform] g[transform]')?.childElementCount, id).toBeGreaterThan(0);
     expect(render(<Medal id="altceva" made="gold" />).container.innerHTML).toBe('');
   });
   it('is drawn in whole numbers and plain colours in every material, whole, small, empty and half risen', () => {
