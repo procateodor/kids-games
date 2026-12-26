@@ -8,7 +8,7 @@ import type { Locale } from '@poiana/shared';
 import { useAppSound } from '@/platform/audio/appSound';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, KnowsSteering, LastHeart, LostAid, RivalPassed, NextHelp, RunOf, STEERING_LEVELS, endlessRun, offersCalm } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, KnowsSteering, LastHeart, LostAid, MOST_HELP, RivalPassed, NextHelp, RunOf, STEERING_LEVELS, endlessRun, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -182,10 +182,10 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const mode = level ? 'adventure' : 'endless';
 
   // a level lost begins with a little help the next time, in the games that take it (kit/help.ts, D-206)
-  const help = level && module.eases ? selectLevelHelp(data, game.id, level.id) : 0;
-
   // how often it was tried without a win: the friend comes sooner, and the lost card offers more (D-274)
   const tries = level ? selectTries(data, game.id, level.id) : 0;
+  const given = level && module.eases ? selectLevelHelp(data, game.id, level.id) : 0;
+  const help = given && module.eases === 'more' ? Math.max(given, Math.min(MOST_HELP, tries)) : given;
 
   const finish = (o: GameOutcome) => {
     if (o.won) since.current = 0;

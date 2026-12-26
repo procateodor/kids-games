@@ -47,13 +47,13 @@ const GAMES: ReadonlyArray<[string, Friend, { createGame(cfg: any): any; tick(s:
   ['catch', CATCH, catchGame, catchCfg, CATCH_LEVELS],
 ];
 
-/** A child who plays for a while, then lets go of everything until it is lost. */
+/** A child who plays for a while, then lets go of everything until it is lost (or, where that loses nothing, plays only now and then). */
 function losing(film: FilmOf<any>, game: (typeof GAMES)[number][2], cfg: unknown, playsFor: number): { lost: any; reel: Reel<any> } {
   const s = game.createGame(cfg);
   const reel = new Reel<any>();
   const play = film.player();
-  for (let ms = 0; film.live(s) && ms < 150_000;) {
-    if (ms < playsFor) play(s); else game.tick(s);
+  for (let ms = 0; film.live(s) && ms < 300_000;) {
+    if (ms < playsFor || ms % 9000 < 3000) play(s); else game.tick(s);
     ms += film.stepMs(s);
     reel.step(s, film.stepMs(s));
   }

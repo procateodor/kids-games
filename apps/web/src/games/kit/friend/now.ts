@@ -28,8 +28,9 @@ export const filming = {
     const search = reel.find(film);
     const some = () => {
       const until = performance.now() + 6;
-      let r = search.next();
-      while (!r.done && performance.now() < until) r = search.next();
+      let r: ReturnType<typeof search.next>;
+      // (a film is never worth a broken card)
+      try { do r = search.next(); while (!r.done && performance.now() < until); } catch { return; }
       if (r.done) { if (r.value) tell({ film, ...r.value }); } else work = window.setTimeout(some, 0);
     };
     some();

@@ -14,6 +14,9 @@ import type { GameModule } from '@/games/registry';
 /** The help as most games give it: so many more chances, through the same door as the endless shop's. */
 export const chances = (help: number): BoostKind[] => Array<BoostKind>(help).fill('chance');
 
+/** How far the help grows in a game that takes `more` of it: a child far slower than any other then wins each level too (simulated, D-274). */
+export const MOST_HELP = 9;
+
 /** The help the next run would begin with, for the panel of a level lost (kit/Overlays.tsx). */
 export const NextHelp = createContext(0);
 

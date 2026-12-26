@@ -48,8 +48,10 @@ describe('the card of a level lost again (D-274)', () => {
     fireEvent.click(screen.getByRole('button', { name: w.show }));
     expect(screen.getByRole('heading', { name: w.watch })).toBeVisible();
     expect(screen.getByRole('button', { name: w.yourTurn })).toHaveFocus();
+    clock.mockReturnValue(24_000);
     fireEvent.click(screen.getByRole('button', { name: w.back }));
     expect(screen.getByRole('button', { name: t.retry })).toBeInTheDocument();
+    clock.mockReturnValue(27_000);
     fireEvent.click(screen.getByRole('button', { name: w.show }));
     clock.mockReturnValue(30_000);
     fireEvent.click(screen.getByRole('button', { name: w.yourTurn }));

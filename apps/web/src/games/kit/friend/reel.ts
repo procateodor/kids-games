@@ -42,7 +42,7 @@ export class Reel<S> {
   /** Where the film begins and how long it lasts, or null. A generator, so that whoever asks can take breath between two pieces of the work. */
   *find(film: FilmOf<S>): Generator<void, { from: S; ms: number } | null> {
     const lost = this.run;
-    if (!lost) return null;
+    if (!lost || this.broken) return null;
     // (what the clock ended has nothing after it)
     const tail = film.late?.(lost) ? -300 : TAIL_MS;
     // from the latest moment that leaves time to see what is done, back to the oldest one there is

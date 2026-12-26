@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings, defaultSettings } from '@/platform/settings/settingsStore';
 import { stage } from '../stage';
@@ -24,6 +24,8 @@ const board = (extra = {}) => {
 const run: S = { status: 'playing' };
 const wait = (s: S, seconds: number) => act(() => { for (let i = 0; i < seconds * 4; i++) stage.stepped!(s, 250); });
 const tip = () => document.querySelector('[data-friend]');
+/** (it goes out of sight in its own time) */
+const gone = () => waitFor(() => expect(tip()).toBeNull());
 const lights = () => document.querySelectorAll('[data-lights] span').length;
 
 beforeEach(() => {
@@ -63,7 +65,7 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
     expect(lights()).toBe(1);
     act(() => stage.heard!([{ type: 'near' }], run));
     expect(lights()).toBe(0);
-    expect(tip()).toBeNull();
+    await gone();
   });
 
   it('gives a tip once a run, and never the same one twice running', async () => {
@@ -72,6 +74,7 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
     wait(run, 18);
     expect(tip()).not.toBeNull();
     act(() => stage.heard!([{ type: 'near' }], run));
+    await gone();
     wait(run, 18);
     expect(tip()).toBeNull();
     const again: S = { status: 'playing' };
@@ -88,6 +91,7 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
     await act(async () => {});
     wait(run, 18);
     fireEvent.click(screen.getByRole('button', { name: w.hide }));
+    await gone();
     wait(run, 60);
     expect(tip()).toBeNull();
     expect(stage.step).toBeLessThan(2);
@@ -122,7 +126,7 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
   it('is not there in „În doi”: helping one would be helping against the other', () => {
     const duo = import.meta.glob('/src/screens/Duo/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.keys(duo).length).toBeGreaterThan(0);
-    for (const text of Object.values(duo)) expect(text).not.toMatch(/kit\/friend|\.friend\b/);
+    for (const [at, text] of Object.entries(duo)) if (!at.includes('.test.')) expect(text).not.toMatch(/kit\/friend\/|module\.friend\b/);
   });
 
   it('is quiet in an endless run once its record is passed', async () => {

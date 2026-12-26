@@ -15,3 +15,11 @@ export const PLAYER = /[\\/]platform[\\/]audio[\\/](player|session)\.ts$/;
 
 /** The row of keys that picks a look is handed on by kit/panels.tsx: a game that shows none does not take it along. */
 export const LOOK_PICKER = /[\\/]games[\\/]kit[\\/](LookPicker|looks)\.tsx$/;
+
+/**
+ * The world of a game whose size is near its budget (its engine and its drawings), one file: it is reached by the game, by its camp,
+ * by its simulated player and by the friend who helps (D-274), and the automatic cut made five small ones of it, which weigh two kB
+ * more. Not in it: what the game asks for later.
+ */
+const WORLD = /[\\/]games[\\/](guardians|splash)[\\/](?:engine[\\/](?!bot|sim|shop|skillLines)|render[\\/](?!parts|bossArt|backdropFar|places|garden|skillArt))[\w-]+\.ts$/;
+export const worldOf = (id: string): string | null => { const m = WORLD.exec(id); return m ? `${m[1]}-world` : null; };
