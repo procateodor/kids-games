@@ -186,6 +186,7 @@ export type GameEvent =
   | { type: 'wrong'; id: number; bin: number; full: boolean; /** It shares out, and has one of these already. */ twice?: true; hint: boolean }
   | { type: 'lap'; id: number }
   | { type: 'round'; round: number; clean: boolean; bonus: number; last: boolean }
-  | { type: 'signs'; round: number }
+  /** The next round's containers stand there; `fresh`: they ask for something else than the last ones did. */
+  | { type: 'signs'; round: number; fresh: boolean }
   | { type: 'deal'; round: number; shelf: boolean }
   | { type: 'won' };

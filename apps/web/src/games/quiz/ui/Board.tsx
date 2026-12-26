@@ -246,6 +246,7 @@ function Review({ s, t, look, host, still, idle, byKeys, onPointer, questionRef,
           </div>
         </div>
         <div className="relative flex min-h-0 flex-col short:col-start-2 short:row-span-2 short:row-start-1 short:self-center short:max-h-full">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- (what scrolls and holds no key is a stop of Tab's own, to be moved by the arrows) */}
           <div ref={lines} data-facts role="group" aria-label={t.review.title} tabIndex={0} className={cn('peer min-h-0 touch-pan-y overflow-y-auto overscroll-contain rounded-2xl max-[19rem]:rounded-[16px]', MORE)}>
             <ul className="grid gap-2 sm:gap-3">
               {facts.map((q) => (

@@ -167,6 +167,7 @@ describe('The Pantry’s words', () => {
     expect(en.hinted(2)).toBe('Look where it goes: jar 2 is glowing.');
     expect(ro.newLabels(2, ['merele', 'morcovii'], true)).toBe('Runda 2. Etichete noi: 1: merele; 2: morcovii. Lucrurile vin pe raft.');
     expect(en.newLabels(3, ['red things'], false)).toBe('Round 3. New labels: 1: red things.');
+    expect([ro, en].map((t) => t.newLabels(2, ['x'], false, false))).toEqual(['Runda 2. Etichete: 1: x.', 'Round 2. Labels: 1: x.']);
     expect([ro.roundDone(true), en.roundDone(false)]).toEqual(['Rundă curată, fără nicio greșeală!', 'The round is done.']);
   });
 

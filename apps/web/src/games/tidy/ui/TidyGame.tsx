@@ -134,8 +134,8 @@ export function TidyGame(props: TidyGameProps) {
             break;
           case 'signs':
             sound.flip();
-            io.shout(t.short.labels, 'info');
-            io.say(t.newLabels(e.round + 1, signs(s), s.shelf > 0), true);
+            if (e.fresh) io.shout(t.short.labels, 'info');
+            io.say(t.newLabels(e.round + 1, signs(s), s.shelf > 0, e.fresh), true);
             break;
           case 'deal': sound.deal(); break;
           case 'won': sound.win(); break;
