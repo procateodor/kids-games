@@ -3,7 +3,8 @@ import { GAMES } from '../registry';
 import { configFromLevel } from '../highway/engine/config';
 import { createGame, tick } from '../highway/engine/game';
 import { LEVELS } from '../highway/engine/levels';
-import { GameSound, ROOM } from './sound';
+import { speaking } from '@/platform/audio/speaking';
+import { GameSound, ROOM, UNDER_VOICE } from './sound';
 
 /** The games' blips, on a context that writes down what it is given; nothing here can be heard, so it is added up. */
 
@@ -13,7 +14,8 @@ class Param {
   value = 1;
   setValueAtTime(v: number, t: number) { this.steps.push(['set', v, t]); this.value = v; }
   exponentialRampToValueAtTime(v: number, t: number) { this.steps.push(['exp', v, t]); }
-  setTargetAtTime(v: number, t: number) { this.steps.push(['target', v, t]); this.value = v; }
+  eases: number[] = [];
+  setTargetAtTime(v: number, t: number, tc: number) { this.steps.push(['target', v, t]); this.eases.push(tc); this.value = v; }
   /** The value at `t` of a line of ramps. */
   at(t: number): number {
     let [, v0, t0] = this.steps[0]!;
@@ -58,7 +60,7 @@ const pass = async (ms: number) => { Ctx.last.currentTime += ms / 1000; await vi
 let level = 1;
 const make = <S extends GameSound>(C: new (level: () => number) => S): S => { const s = new C(() => level); s.unlock(); return s; };
 
-beforeEach(() => { level = 1; Ctx.begins = 'running'; vi.useFakeTimers(); vi.stubGlobal('AudioContext', Ctx); });
+beforeEach(() => { level = 1; speaking.now = false; Ctx.begins = 'running'; vi.useFakeTimers(); vi.stubGlobal('AudioContext', Ctx); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('many sounds together', () => {
@@ -76,7 +78,7 @@ describe('many sounds together', () => {
       const C = Object.values(await load()).find((v) => typeof v === 'function' && v.prototype instanceof GameSound) as new (l: () => number) => GameSound;
       const s = make(C);
       for (const p of [C.prototype, GameSound.prototype]) for (const name of Object.getOwnPropertyNames(p)) {
-        if (/^(constructor|unlock|dispose|tone|wake|silence|follow|big|watchLevel|newMaster|tap|play)$/.test(name)) continue; // (`play` is Snap's own helper: each of its cues goes through it)
+        if (/^(constructor|unlock|dispose|tone|wake|silence|follow|big|watchLevel|newMaster|heard|tap|play)$/.test(name)) continue; // (`play` is Snap's own helper: each of its cues goes through it)
         (s as unknown as Record<string, (...a: unknown[]) => void>)[name]!(3, 5);
       }
       expect(Ctx.last.most(), file).toBeLessThanOrEqual(ROOM + 1e-6);
@@ -131,6 +133,39 @@ describe('the mute and the volume', () => {
     level = 0.25;
     await pass(60);
     expect((Ctx.last.oscs[3]!.out!.to as Gain).gain.value).toBe(0.25);
+  });
+
+  it('a line spoken over the cues makes them softer, quickly, and lets them back slowly; none is lost', async () => {
+    const s = make(Loud);
+    const master = () => (Ctx.last.oscs[0]!.out!.to as Gain).gain;
+    level = 0.8;
+    s.win();
+    await pass(60);
+    speaking.now = true;
+    await pass(60);
+    expect(master().value).toBeCloseTo(0.8 * UNDER_VOICE, 6);
+    s.hit(400);
+    expect(Ctx.last.heard()).toHaveLength(5);
+    speaking.now = false;
+    await pass(60);
+    expect(master().value).toBeCloseTo(0.8, 6);
+    const [down, up] = master().eases;
+    expect(down! * 3).toBeCloseTo(0.06, 2);
+    expect(up! * 3).toBeCloseTo(0.2, 2);
+  });
+
+  it('a cue that starts under a voice is heard, softer; a mute under a voice is silence', async () => {
+    speaking.now = true;
+    const s = make(Loud);
+    s.hit(400);
+    expect(Ctx.last.most()).toBeCloseTo(0.2 * UNDER_VOICE, 5);
+    level = 0;
+    await pass(200);
+    expect(Ctx.last.heard()).toHaveLength(0);
+    s.hit(500);
+    speaking.now = false;
+    await pass(60);
+    expect(Ctx.last.oscs).toHaveLength(1);
   });
 
   it('looks for a change only while something sounds', async () => {

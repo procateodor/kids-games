@@ -1,4 +1,5 @@
 import { AudioSleeper, setAmbientSession } from '@/platform/audio/session';
+import { speaking } from '@/platform/audio/speaking';
 
 /** The most the notes sounding at one moment add up to at full volume: over 1 a sum is cut flat and crackles. */
 export const ROOM = 0.8;
@@ -8,6 +9,8 @@ const TWIN_S = 0.02;
 const STALE_MS = 250;
 /** How often a cue under way looks whether the sound was turned off or its volume changed. */
 const LOOK_MS = 50;
+/** How much of a cue is left while a line is spoken over it: softer, never gone. */
+export const UNDER_VOICE = 0.45;
 
 interface Note { freq: number; type: OscillatorType; gain: number; from: number; to: number }
 
@@ -26,6 +29,7 @@ export class GameSound {
   private unwatch: (() => void) | null = null;
   private notes: Note[] = [];
   private volume = 0;
+  private under = false;
   private asked = 0;
   private look = 0;
   /** What this moment (one step of the game) has to say: nothing yet, a power's end, or something bigger over it. */
@@ -74,10 +78,15 @@ export class GameSound {
 
   private newMaster(ctx: AudioContext): GainNode {
     const m = ctx.createGain();
-    m.gain.value = this.volume = this.level();
+    this.volume = this.level();
+    this.under = speaking.now;
+    m.gain.value = this.heard();
     m.connect(ctx.destination);
     return m;
   }
+
+  /** The volume the cues are played at: the effects' own, less while a line is spoken (0 stays 0). */
+  private heard(): number { return this.volume * (this.under ? UNDER_VOICE : 1); }
 
   /** Silence now, also for the notes still to come. A short fade, so there is no click. */
   private silence() {
@@ -95,16 +104,19 @@ export class GameSound {
   private watchLevel() {
     this.look ||= window.setInterval(() => {
       const vol = this.level();
-      if (vol !== this.volume) this.follow(vol);
+      if (vol !== this.volume || speaking.now !== this.under) this.follow(vol);
       if (!this.ctx || !this.notes.some((n) => n.to > this.ctx!.currentTime)) { window.clearInterval(this.look); this.look = 0; }
     }, LOOK_MS);
   }
 
   private follow(vol: number) {
-    if (vol <= 0) this.silence();
-    else if (this.notes.length) this.master!.gain.setTargetAtTime(vol, this.ctx!.currentTime, 0.01);
-    else this.master!.gain.setValueAtTime(vol, this.ctx!.currentTime);
+    // (a third of the time each: about 60 ms down under a voice, 200 ms up after it)
+    const ease = speaking.now === this.under ? 0.01 : speaking.now ? 0.02 : 0.067;
     this.volume = vol;
+    this.under = speaking.now;
+    if (vol <= 0) this.silence();
+    else if (this.notes.length) this.master!.gain.setTargetAtTime(this.heard(), this.ctx!.currentTime, ease);
+    else this.master!.gain.setValueAtTime(this.heard(), this.ctx!.currentTime);
   }
 
   /** One note: `freq` Hz for `dur` seconds, sliding to `to` when given. Open to a game's own sounds. */
@@ -117,7 +129,7 @@ export class GameSound {
     this.sleeper.awake(((opts.delay ?? 0) + dur) * 1000);
     this.asked = performance.now();
     this.notes = this.notes.filter((n) => n.to > ctx.currentTime);
-    if (vol !== this.volume) this.follow(vol);
+    if (vol !== this.volume || speaking.now !== this.under) this.follow(vol);
     const type = opts.type ?? 'sine';
     const t0 = ctx.currentTime + (opts.delay ?? 0);
     const end = t0 + dur + 0.02;
