@@ -4,7 +4,8 @@ import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { turnWatch } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
-import { GATE_LEN, NORI_R, SKY, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
+import { drawBloom, drawShower, drawSwallow, rainSign } from './shower';
+import { GATE_LEN, NORI_R, SKY, flockLine, flowAt, powerLeft, powerOn, openingAt } from '../engine/game';
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
 import { drawPhew } from '../../kit/phew';
@@ -309,6 +310,9 @@ export class CloudRenderer {
           this.bumpAt = now;
           this.burst(e.x, e.y, pal.power[e.power], 14, 3.6, 0.11);
           break;
+        case 'flower':
+          if (e.size === 2) this.popup(s.y, e.points, pal.power.rain, now);
+          break;
         case 'puff':
           // two small puffs of himself under him, falling away
           if (!this.reducedMotion) for (let i = 0; i < 2; i++) for (const p of this.particles) {
@@ -410,7 +414,9 @@ export class CloudRenderer {
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
     const at = flowAt(s, share);
     for (const g of s.gates) this.drawGate(g, ground, at);
+    this.drawFlowers(s, ground, now);
     for (const st of s.storms) this.drawStorm(st, height);
+    this.drawFlock(s, now);
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, now);
     this.drawNori(s, height, now, dt);
@@ -717,7 +723,7 @@ export class CloudRenderer {
     if (it.kind === 'power') {
       ctx.rotate(sway(now, it.id, still) * 1.3);
       // the sign white in both themes (D-179)
-      this.sprites.drawToken(ctx, 0, 0, cell * 0.36, it.power!, pal.power[it.power!], '#ffffff');
+      this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'rain' ? 0.4 : 0.36), it.power === 'rain' ? rainSign : it.power!, pal.power[it.power!], '#ffffff');
     } else {
       ctx.rotate(sway(now, it.id, still));
       const golden = it.kind === 'golden';
@@ -727,6 +733,33 @@ export class CloudRenderer {
   }
 
   /** Nori where he is now: leaning with his rise and his fall, puffing up as he puffs; a knock sends him down onto the grass. */
+  /** What his rain has grown, and the rain itself. */
+  private drawFlowers(s: GameState, ground: number, now: number) {
+    const { ctx, pal, cell } = this;
+    const still = this.reducedMotion;
+    for (const f of s.flowers) {
+      const x = this.sx(f.x);
+      if (x < this.x0 - cell || x > this.x1 + cell) continue;
+      const open = still ? 1 : easeOutBack(clamp01((s.timeMs - f.bornMs - 140) / 420));
+      if (open > 0.02) drawBloom(ctx, pal, x, ground + cell * 0.1, cell, f.size, f.id, open, still ? 0 : Math.sin(now / 900 + f.id));
+    }
+    if (s.light > 0.02 && s.status === 'playing') drawShower(ctx, pal, this.sx(this.cam), this.sy(this.height + NORI_R * 0.9), ground, cell, s.light, still ? 0.3 : now / 1000);
+  }
+
+  /** The swallows: they overtake him, fly before him along their line of raindrops, and away over the trees. */
+  private drawFlock(s: GameState, now: number) {
+    const f = s.flock;
+    if (!f || this.cam < f.x0 - 9) return;
+    const come = clamp01((this.cam - f.x0 + 9) / 8);
+    for (let i = 0; i < 4; i++) {
+      const x = this.cam - 7 + come * (10 + i * 1.15);
+      const past = Math.max(0, x - f.x1);
+      const y = flockLine(f, Math.max(f.x0, Math.min(f.x1, x))) - 1 - (i % 2) * 0.75 - past * 0.55;
+      if (y < -1 || this.sx(x) < this.x0 - this.cell) continue;
+      drawSwallow(this.ctx, this.pal, this.sx(x), this.sy(y), this.cell, this.reducedMotion ? 0.7 : Math.sin(now / 85 + i * 1.7));
+    }
+  }
+
   private drawNori(s: GameState, y: number, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const R = NORI_R * cell * 1.25;

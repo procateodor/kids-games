@@ -35,17 +35,17 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   calm: {
     speed: { start: 2.5, max: 3.4, accel: 0.01 },
     course: whole({ gap: 9, open: [4, 4.4], swing: 0.18 }), tighten: 0.01, gapMin: 7.5, openMin: 3.2,
-    drops: 0.7, goldenChance: 0.05, powerUps: ['shield', 'magnet'], powerEvery: 80, starsAt: [800, 2500, 6000],
+    drops: 0.7, goldenChance: 0.05, powerUps: ['shield', 'magnet', 'rain'], powerEvery: 65, starsAt: [800, 2500, 6000],
   },
   classic: {
     speed: { start: 3, max: 4.4, accel: 0.025 },
     course: whole({ gap: 8, open: [3.1, 3.5], swing: 0.3, storms: 0.3 }), tighten: 0.02, gapMin: 7.2, openMin: 2.6,
-    drops: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double'], powerEvery: 90, freshMs: FRESH_MS, starsAt: [1000, 3500, 8000],
+    drops: 0.6, goldenChance: 0.07, powerUps: ['shield', 'magnet', 'double', 'rain'], powerEvery: 75, freshMs: FRESH_MS, starsAt: [1000, 3500, 8000],
   },
   turbo: {
     speed: { start: 3.6, max: 5.4, accel: 0.04 },
     course: whole({ gap: 8, open: [2.8, 3.2], swing: 0.35, storms: 0.4, sliders: 0.25 }), tighten: 0.025, gapMin: 7.4, openMin: 2.4,
-    drops: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double'], powerEvery: 100, freshMs: FRESH_MS, starsAt: [1200, 4000, 10000],
+    drops: 0.55, goldenChance: 0.1, powerUps: ['shield', 'magnet', 'slow', 'double', 'rain'], powerEvery: 85, freshMs: FRESH_MS, starsAt: [1200, 4000, 10000],
   },
 };
 

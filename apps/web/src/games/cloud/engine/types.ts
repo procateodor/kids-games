@@ -13,8 +13,9 @@ import type { Difficulty, Mode, Text } from '../../kit/types';
 
 export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 
-export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double';
-export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double'];
+/** `rain` (D-253): he rains, and is the lighter for it: he sinks slowly, and flowers grow under him, the bigger the lower he flies. */
+export type PowerKind = 'shield' | 'magnet' | 'slow' | 'double' | 'rain';
+export const ALL_POWERS: readonly PowerKind[] = ['shield', 'magnet', 'slow', 'double', 'rain'];
 
 export type ItemKind = 'drop' | 'golden' | 'power';
 
@@ -108,6 +109,8 @@ export interface Gate {
   hi: number;
   passed: boolean;
   /** In a run that grew calmer (`ease` in game.ts): its opening as the course had it, and the one it is parting to. */
+  /** His rain has come to it. */
+  drank?: boolean;
   built?: number;
   wide?: number;
 }
@@ -129,6 +132,14 @@ export interface Item {
   x: number;
   y: number;
   /** Sim time it appeared (for the pop-in). */
+  bornMs: number;
+}
+
+/** A flower his rain made grow on the grass at `x`: small, middling or big (0 to 2). */
+export interface Flower {
+  id: number;
+  x: number;
+  size: 0 | 1 | 2;
   bornMs: number;
 }
 
@@ -166,6 +177,14 @@ export interface GameState {
   storms: Storm[];
   items: Item[];
   nextId: number;
+  /** What his rain has grown, and where the next one comes up. */
+  flowers: Flower[];
+  nextFlowerX: number;
+  /** How light he is: 0 as ever, 1 raining. It comes and goes over a moment. */
+  light: number;
+  /** Endless: the open sky from `x0` to `x1` where a flock of swallows strews raindrops, its line at `y` as it begins; `on` once they are met. */
+  flock: { x0: number; x1: number; y: number; on?: boolean } | null;
+  nextFlockAt: number;
   /** Where the next gate will stand, and the last one with its opening's middle. */
   nextGateX: number;
   prevGateX: number;
@@ -213,6 +232,10 @@ export type CloudEvent =
   | { type: 'grass'; x: number; y: number }
   /** A shield broke, or (`spare`) one more chance forgave the crash (D-174), or (`first` as well) it came so early that it does not count. `calmer`: the run lets go a little from here (`ease` in game.ts). */
   | { type: 'shieldBreak'; x: number; y: number; spare?: boolean; first?: boolean; calmer?: boolean }
+  /** His rain made a flower grow. */
+  | { type: 'flower'; x: number; size: 0 | 1 | 2; points: number }
+  /** The swallows come by. */
+  | { type: 'flock'; x: number; y: number }
   | { type: 'comboEnd' }
   | { type: 'crash'; cause: CrashCause; x: number; y: number }
   | { type: 'win' }

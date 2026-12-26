@@ -1,5 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
+import { ALL_POWERS } from './types';
 import type { CloudEvent, GameConfig, GameState, Gate, PowerKind } from './types';
 
 /** The simulation's fixed step: 60 a second, whatever the display's rate (the picture is drawn in between). */
@@ -27,7 +28,21 @@ export const FIRST_GATE = 11;
 export const POINTS = { drop: 10, golden: 50, gate: 5 } as const;
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
-export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000 };
+export const POWER_MS: Record<PowerKind, number> = { shield: 12000, magnet: 8000, slow: 5000, double: 8000, rain: 9000 };
+/** Raining, he weighs less: this much less of the sinking and of a puff's push, so he floats, and a puff still lifts him about a cell. */
+export const LIGHT = { sink: 0.3, puff: 0.15 } as const;
+export const sinkNow = (s: GameState): number => SINK * (1 - LIGHT.sink * s.light);
+export const puffNow = (s: GameState): number => PUFF * (1 - LIGHT.puff * s.light);
+/** A flower comes up under the rain every so many cells: worth more, and bigger, from under so many cells over the grass. */
+export const FLOWER = { every: 1.5, ahead: 1.8, points: [5, 10, 20], under: [99, 5.2, 2.9] } as const;
+/** The swallows (D-253): how long their stretch of open sky is, how far apart they come by and when first, and how their line of raindrops winds. */
+export const FLOCK = { long: 24, every: 190, first: 75, wave: 1.15, turn: 2.6, drops: 1.7 } as const;
+/** Where the swallows' line runs at `x`: from where he comes out of the last opening to the middle of the sky, winding. */
+export function flockLine(f: { x0: number; x1: number; y: number }, x: number): number {
+  const u = clamp((x - f.x0) / 8, 0, 1);
+  const out = clamp((f.x1 - x) / 4, 0, 1);
+  return f.y + (SKY / 2 - f.y) * u + FLOCK.wave * Math.sin((x - f.x0) / FLOCK.turn) * u * out;
+}
 export const SLOW_FACTOR = 0.6;
 export const MAGNET_RADIUS = 2.6;
 /** After a shield breaks nothing can hit him for this long. */
@@ -43,13 +58,13 @@ export function createGame(cfg: GameConfig): GameState {
     cfg, status: 'playing', cause: null,
     rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
     dist: 0, speed: cfg.speed.start, y: mid, vy: 0, puff: false, puffedMs: -1e9, puffs: 0,
-    gates: [], storms: [], items: [], nextId: 1,
+    gates: [], storms: [], items: [], nextId: 1, flowers: [], nextFlowerX: 0, light: 0, flock: null, nextFlockAt: cfg.mode === 'endless' ? FLOCK.first : Infinity,
     nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
     score: 0, drops: 0, passed: 0, hurt: 0, bumps: 0, powerUpsUsed: 0, powersDue: [],
     combo: 0, maxCombo: 0, comboUntilMs: 0,
-    power: { shield: 0, magnet: 0, slow: 0, double: 0 },
-    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0 },
+    power: { shield: 0, magnet: 0, slow: 0, double: 0, rain: 0 },
+    powerFrom: { shield: 0, magnet: 0, slow: 0, double: 0, rain: 0 },
     safeUntilMs: 0, spare: 0, fresh: true, ease: 0, calm: 0, lentMs: 0,
   };
 }
@@ -83,13 +98,15 @@ export function ease(s: GameState, help: number): void { s.ease = clamp(help, 0,
 /** The world's pace at each step of calm, and how much wider the openings stand for a step. */
 export const CALM_PACE: readonly number[] = [1, 0.88, 0.78, 0.7];
 export const CALM_WIDER = 0.12;
+/** Under his rain (D-253) the trees he comes to draw back by this share. */
+export const RAIN_WIDER = 0.25;
 /** How fast an opening parts, in cells a second: seen, and never a jump. */
 const PARTING = 1.6;
 
 /** The opening a gate comes to in a calm sky: never past the edges, nor out of the room its swing needs. */
-function parted(s: GameState, g: Gate): number {
+function parted(s: GameState, g: Gate, wider = CALM_WIDER * s.calm): number {
   const most = 2 * (Math.min(g.mid, SKY - g.mid) - 0.3 - g.amp);
-  return Math.max(g.open, Math.min(most, (g.built ??= g.open) * (1 + CALM_WIDER * s.calm)));
+  return Math.max(g.open, Math.min(most, (g.built ??= g.open) * (1 + wider)));
 }
 
 /** A bump of a helped run: the rest is a step calmer. False where there is no help, or no calmer to go. */
@@ -147,6 +164,18 @@ export function reachBetween(cfg: GameConfig, gap: number): number {
 function nextPower(s: GameState): PowerKind {
   if (!s.powersDue.length) s.powersDue = [...s.cfg.powerUps];
   return s.powersDue.splice(randInt(s, s.powersDue.length), 1)[0]!;
+}
+
+/** The swallows' stretch: no gate and no storm in it, only their winding row of raindrops, the last one golden. */
+function layFlock(s: GameState) {
+  const x0 = s.prevGateX + 2;
+  const f = { x0, x1: x0 + FLOCK.long, y: s.prevMid };
+  s.flock = f;
+  for (let x = x0 + 2; x <= f.x1; x += FLOCK.drops) s.items.push({ id: s.nextId++, kind: x + FLOCK.drops > f.x1 ? 'golden' : 'drop', x, y: flockLine(f, x), bornMs: s.timeMs });
+  s.prevGateX = f.x1;
+  s.prevMid = flockLine(f, f.x1);
+  s.nextGateX = f.x1 + gapNow(s);
+  s.nextFlockAt = x0 + FLOCK.every;
 }
 
 /** The next gate, its opening no further above or below the last one's than he can get in the room between the two. */
@@ -218,7 +247,7 @@ export function tick(s: GameState): CloudEvent[] {
   s.tick++;
   s.timeMs += STEP_MS;
 
-  for (const p of ['shield', 'magnet', 'slow', 'double'] as const) {
+  for (const p of ALL_POWERS) {
     if (s.power[p] && s.power[p] <= s.timeMs) { s.power[p] = 0; ev.push({ type: 'powerEnd', power: p }); }
   }
   const was = s.pace;
@@ -238,14 +267,15 @@ export function tick(s: GameState): CloudEvent[] {
   s.dist += s.speed * DT;
 
   // up and down: he sinks; a puff lifts him (slow-motion slows the sinking as well, so the timing stays the same to the eye)
+  s.light += clamp((powerOn(s, 'rain') ? 1 : 0) - s.light, -2.5 * DT, 2.5 * DT);
   if (s.puff) {
     s.puff = false;
-    s.vy = -PUFF;
+    s.vy = -puffNow(s);
     s.puffedMs = s.timeMs;
     s.puffs++;
     ev.push({ type: 'puff', x: s.dist, y: s.y });
   }
-  s.vy = Math.min(SINK_MAX, s.vy + SINK * slow * DT);
+  s.vy = Math.min(SINK_MAX, s.vy + sinkNow(s) * slow * DT);
   s.y += s.vy * slow * DT;
   if (s.y < NORI_R) { s.y = NORI_R; if (s.vy < 0) s.vy = 0; }
   if (s.y > SKY - NORI_R) {
@@ -257,6 +287,8 @@ export function tick(s: GameState): CloudEvent[] {
   }
 
   for (const g of s.gates) {
+    // the trees his rain comes to draw back a little
+    if (!g.passed && !g.drank && g.x - s.dist < 10 && powerOn(s, 'rain')) { g.drank = true; g.wide = parted(s, g, RAIN_WIDER + CALM_WIDER * s.calm); }
     if (g.wide && g.open < g.wide) { g.open = Math.min(g.wide, g.open + PARTING * DT); g.lo = g.mid - g.open / 2; g.hi = g.mid + g.open / 2; }
     if (!g.amp) continue;
     const o = openingAt(g, s.flowMs);
@@ -275,12 +307,27 @@ export function tick(s: GameState): CloudEvent[] {
   if (!s.spawnDone) {
     while (s.nextGateX - s.dist < SPAWN_AHEAD) {
       if (cfg.goal?.kind === 'distance' && s.nextGateX > cfg.goal.cells - 4) { s.spawnDone = true; break; }
-      spawnGate(s);
+      if (s.nextGateX >= s.nextFlockAt) layFlock(s); else spawnGate(s);
     }
+  }
+  if (s.flock && !s.flock.on && s.dist >= s.flock.x0) {
+    s.flock.on = true;
+    ev.push({ type: 'flock', x: s.dist, y: s.y });
   }
 
   // gather
   const double = powerOn(s, 'double') ? 2 : 1;
+  // his rain falls, and flowers come up where it does
+  if (powerOn(s, 'rain') && s.dist >= s.nextFlowerX) {
+    const high = SKY - s.y;
+    const size = high < FLOWER.under[2] ? 2 : high < FLOWER.under[1] ? 1 : 0;
+    const points = FLOWER.points[size] * double;
+    s.score += points;
+    s.flowers.push({ id: s.nextId++, x: s.dist + FLOWER.ahead, size, bornMs: s.timeMs });
+    s.nextFlowerX = s.dist + FLOWER.every;
+    ev.push({ type: 'flower', x: s.dist, size, points });
+  }
+  while (s.flowers.length && s.flowers[0]!.x < s.dist - 8) s.flowers.shift();
   for (let i = s.items.length - 1; i >= 0; i--) {
     const it = s.items[i]!;
     if (it.x < s.dist - 6) { s.items.splice(i, 1); continue; }
