@@ -139,7 +139,7 @@ function Kids() {
       <Link to={FRESH_PATH} className={cn(LINK, 'justify-self-start')}>{t.fresh.link}</Link>
       {kids.length >= KIDS_MAX && <p className="text-caption text-muted-foreground">{t.home.full}</p>}
       <Ask open={!!asked} onClose={() => setAsked(null)} title={t.home.removeTitle(asked ? name(asked) : '')} body={t.home.removeBody} yes={t.home.removeYes} onYes={() => void remove()}>
-        <p className="text-small text-muted-foreground">{t.home.removeOr}</p>
+        <p className="text-center text-small text-balance text-muted-foreground">{t.home.removeOr}</p>
       </Ask>
     </section>
   );
