@@ -72,6 +72,16 @@ describe('the lantern (D-253)', () => {
     }
   });
 
+  it('keeps a shield whole while it burns', () => {
+    const s = lit('classic', 5);
+    s.power.shield = s.timeMs + 4000; s.powerFrom.shield = s.timeMs;
+    while (s.power.lantern) { s.items = s.items.filter((it) => it.power !== 'shield'); go(s); }
+    expect(s.power.shield - s.timeMs).toBeGreaterThan(3950);
+    const left = s.power.shield - s.timeMs;
+    for (let i = 0; i < 60; i++) go(s);
+    expect(s.power.shield - s.timeMs).toBeLessThan(left - 900);
+  });
+
   it('is taught by the first flight that has it, where burrs are many', () => {
     const first = LEVELS.find((l) => l.powerUps?.includes('lantern'))!;
     expect(first.powerUps).toEqual(['lantern']);
@@ -91,18 +101,19 @@ describe('the falling stars (D-253)', () => {
       const run = (stars: boolean) => {
         const s = createGame(configForEndless(d, 11));
         if (!stars) s.nextStarsAt = Infinity;
-        let falls = 0; let most = 0;
+        let falls = 0; let most = 0; const fell = new Set<number>();
         while (s.metres < STARFALL.first + 45 && s.timeMs < 120_000) {
           for (const e of go(s)) if (e.type === 'starfall') falls++;
           // (nobody goes after them here)
-          for (const it of s.items) if (it.kind === 'star') { most = Math.max(most, it.id); expect(Math.hypot(it.x - s.x, 0)).toBeLessThan(12); }
+          for (const it of s.items) if (it.kind === 'star') { fell.add(it.id); most = Math.max(most, it.id); expect(Math.hypot(it.x - s.x, 0)).toBeLessThan(12); }
           s.items = s.items.filter((it) => it.kind !== 'star' || Math.hypot(it.x - s.x, it.y - s.y) > 1.2);
         }
-        return { s, falls, most };
+        return { s, falls, most, fell: fell.size };
       };
       const a = run(true); const b = run(false);
       expect(a.falls, d).toBe(1);
       expect(a.most).toBeGreaterThan(0);
+      expect(a.fell, d).toBe(STARFALL.stars);
       expect(b.falls).toBe(0);
       expect(a.s.score).toBe(b.s.score);
       expect(a.s.rocks.map((r) => [r.x0, r.y0])).toEqual(b.s.rocks.map((r) => [r.x0, r.y0]));

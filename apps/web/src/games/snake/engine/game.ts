@@ -172,7 +172,7 @@ export function bodyCovers(s: GameState, cell: number): boolean {
 const patrollerAt = (s: GameState, cell: number) => s.patrollers.some((p) => p.cell === cell);
 
 /** Whether the snake may go across itself now: under the ring's power, and while the apples dance and a moment after. */
-export const crossing = (s: GameState): boolean => s.power.ring > 0 || s.dance !== null || s.timeMs < s.freeUntilMs;
+export const crossing = (s: GameState): boolean => s.power.ring > 0 || s.timeMs < s.freeUntilMs;
 
 /** What a step onto `t` would hit, or null. Ghosts pass through everything. */
 function hazardOf(s: GameState, t: Target): CrashCause | null {

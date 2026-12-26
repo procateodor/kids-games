@@ -54,6 +54,27 @@ describe('the magic ring (D-253)', () => {
     expect(s.hurt).toBe(0);
   });
 
+  test('a very big ring is worth its thirty cells and no more', () => {
+    const s = bare(true);
+    const { w } = s.cfg;
+    s.snake = [w + 3, w + 2, w + 1];
+    const ring = round(s, 8).find((e) => e.type === 'ring')!;
+    expect(ring.type === 'ring' && ring.cells.length).toBe(36);
+    expect(s.score).toBe(RING.most * RING.points);
+  });
+
+  test('its time runs out only once the snake is clear of itself', () => {
+    const left = (across: boolean) => {
+      const s = bare(true);
+      s.snake = Array.from({ length: 12 }, (_, i) => 8 * s.cfg.w + 12 - i);
+      if (across) s.snake[6] = s.snake[0]!;
+      s.timeMs = s.power.ring = 1000;
+      tick(s);
+      return s.power.ring > 0;
+    };
+    expect([left(false), left(true)]).toEqual([false, true]);
+  });
+
   test('nothing is inside a line that is not closed, and the walls are not counted', () => {
     const { cfg } = bare(true);
     const at = (x: number, y: number) => y * cfg.w + x;
@@ -134,6 +155,16 @@ describe('the apples\' dance (D-253)', () => {
       expect(s.hurt).toBe(0);
     }
     for (const l of LEVELS) expect(createGame(configFromLevel(l)).nextDance).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  test('the snake takes its time while they dance', () => {
+    const s = bare(false);
+    tick(s);
+    const pace = s.stepMs;
+    put(s, 2, 2, 'apple').dance = true;
+    s.dance = { cells: [2 * s.cfg.w + 2], until: 1e9 };
+    tick(s);
+    expect(s.stepMs / pace).toBeCloseTo(DANCE.slow, 1);
   });
 
   test('a snake across itself when the dance is over is let out first', () => {

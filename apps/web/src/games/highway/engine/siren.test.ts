@@ -75,23 +75,24 @@ describe('the carrot truck (D-253)', () => {
   it('comes by in a long run once the road is empty, drops its carrots a lane at a time, the last one golden, and comes again', () => {
     for (const d of ['calm', 'classic', 'turbo'] as const) {
       const s = createGame(configForEndless(d, 7));
-      let fallen = 0; let lane = -1; let golden = 0; const seen = new Set<number>();
+      let fallen = 0; let lane = -1; const kinds: string[] = []; const seen = new Set<number>();
       const ev = run(s, 60 * 200, (g) => {
         g.power.shield = 1e9; // (a bump ends nothing here)
         const v = g.visit;
         for (const it of g.items) {
           if (!v || v.phase === 'soon' || v.ahead > 7 || seen.has(it.id) || g.timeMs - it.bornMs > 20 || it.kind === 'power') continue;
           if (Math.abs(it.x - g.dist - v.ahead) > 2) continue;
-          seen.add(it.id); fallen++;
+          seen.add(it.id); fallen++; kinds.push(it.kind);
           if (lane >= 0 && fallen % VISIT.carrots !== 1) expect(Math.abs(it.y - lane)).toBeLessThanOrEqual(1);
           lane = it.y;
         }
         if (v?.phase === 'here') expect(g.vehicles.some((c) => !c.passed && c.x - g.dist > 1.2 && c.x - g.dist < v.ahead)).toBe(false);
         const k = botSteer(g); if (k) steer(g, k);
-        golden = Math.max(golden, g.items.filter((it) => it.kind === 'golden').length);
       });
       expect(ev.filter((e) => e.type === 'visit').length, d).toBeGreaterThan(1);
-      expect(golden).toBeGreaterThan(0);
+      // the golden one closes the row, and there is one in each
+      expect(kinds.length).toBeGreaterThanOrEqual(VISIT.carrots);
+      kinds.forEach((k, i) => expect(k, `${d} ${i}`).toBe(i % VISIT.carrots === VISIT.carrots - 1 ? 'golden' : 'carrot'));
     }
   });
 

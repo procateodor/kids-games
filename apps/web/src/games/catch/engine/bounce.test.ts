@@ -95,6 +95,16 @@ describe('the stork (D-253)', () => {
     }
   });
 
+  it('a melon caught is its own hundred points and nothing else: no fruit counted, no combo', () => {
+    const { s } = field(2, { melonX: 2, y: 5, must: false }, 0);
+    s.basket.x = s.input.target = 2;
+    s.basket.w = 9;
+    const seen: string[] = [];
+    run(s, 200, (e) => seen.push(e.type));
+    expect(seen).toEqual(['melon']);
+    expect([s.score, s.caught, s.combo]).toEqual([POINTS.melon, 0, 0]);
+  });
+
   it('a melon that lands on the grass costs nothing, even on the trampoline, and no level has one', () => {
     const { s } = field(2, { melonX: 2, y: 9, must: false }, 0);
     s.combo = 3;

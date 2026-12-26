@@ -224,6 +224,8 @@ export interface GameState extends Body {
   powerFrom: Record<PowerKind, number>;
   /** The car cannot be lost on its roof until then (after a shield rights it). */
   safeUntilMs: number;
+  /** The car stands firmer until then: the balloons have just set it down. */
+  steadyUntilMs: number;
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
 }

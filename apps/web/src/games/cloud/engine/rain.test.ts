@@ -21,7 +21,7 @@ describe('the rain (D-253)', () => {
     const [dry, wet] = [false, true].map((rain) => { const s = open(rain); for (let i = 0; i < 30; i++) tick(s); return s.y - 2; }) as [number, number];
     expect(wet).toBeLessThan(dry * 0.8);
     const lift = (rain: boolean) => { const s = open(rain); s.y = 6; puff(s); let top = 6; for (let i = 0; i < 60; i++) { tick(s); top = Math.min(top, s.y); } return 6 - top; };
-    expect(lift(true)).toBeCloseTo(lift(false), 0);
+    expect(Math.abs(lift(true) / lift(false) - 1)).toBeLessThan(0.15);
     expect(lift(true)).toBeGreaterThan(0.8);
   });
 
@@ -44,15 +44,17 @@ describe('the rain (D-253)', () => {
   });
 
   it('is no harder to fly: the trees draw back, and the bot that never fell without it does not fall with it', () => {
+    let wider = 0; let met = 0;
     for (const d of DIFFS) for (let seed = 1; seed <= 10; seed++) {
       const s = createGame(configForEndless(d, seed * 101));
       while (s.status === 'playing' && s.timeMs < 60_000) {
         if (!s.power.rain && s.timeMs > 5000) s.power.rain = s.timeMs + POWER_MS.rain;
         go(s);
-        for (const g of s.gates) if (g.drank && g.wide && !g.passed && g.x < s.dist + 4) expect(g.open).toBeGreaterThanOrEqual(g.built!);
+        for (const g of s.gates) if (g.drank && g.wide && !g.passed && g.x < s.dist + 4) { met++; if (g.open > g.built! * 1.05) wider++; expect(g.open).toBeGreaterThanOrEqual(g.built!); }
       }
       expect(s.hurt, `${d} ${seed}`).toBe(0);
     }
+    expect(wider / met).toBeGreaterThan(0.6);
   }, 30_000);
 
   it('is taught by the first sky that has it', () => {
