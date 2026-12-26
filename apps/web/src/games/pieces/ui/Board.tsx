@@ -378,6 +378,7 @@ export function Board({ s, t, voice, host, said, cheers, still, idle, feast, par
         heldBefore.current = s.held;
         const cell = mid(l.cells[p.cell]!);
         carry.still = still;
+        carry.roof = (boxOf(p).h * l.k * 1.06) / 2;
         carry.take(f.x, f.y, cell.x, cell.y, over(e, p), l.kt / l.k, 1.06);
         setGhost(p.id);
         on.lift(p.id);
