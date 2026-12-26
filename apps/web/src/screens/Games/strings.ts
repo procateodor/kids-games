@@ -1,5 +1,5 @@
 import type { Locale } from '@poiana/shared';
-import { formatCount, type AchievementLabels, type PathLabels } from '@poiana/ui';
+import { formatCount, type PathLabels } from '@poiana/ui';
 import { enCount, roCount } from '@/games/kit/strings';
 import { roDe } from '@/platform/gamification/strings';
 import type { AchievementId } from '@/platform/gamification';

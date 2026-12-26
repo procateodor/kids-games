@@ -7,7 +7,7 @@ import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon,
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { GameIcon } from '@/games/icons';
-import { MedalArt } from '@/medals/MedalArt';
+import { MedalMark } from '@/medals/MedalArt';
 import { MedalsBefore } from '@/medals/News';
 import { gameMedal } from '@/medals/steps';
 import { dayKey, selectDailyGoal, useGamification, useGamificationSync, useNow, type Material } from '@/platform/gamification';
@@ -227,7 +227,7 @@ function HubCard({ game, locale, progress: p, made, still, favourite, onFavourit
     <GameCard
       href={gamePath(game.slug)}
       title={title}
-      art={<><GameIcon id={game.id} />{made && <MedalArt id={game.id} made={made} size={36} className="absolute -right-2 -bottom-2 sm:-right-1" />}</>}
+      art={<><GameIcon id={game.id} />{made && <MedalMark made={made} className="absolute -right-2.5 -bottom-2.5 size-7" />}</>}
       favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[

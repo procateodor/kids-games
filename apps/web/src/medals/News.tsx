@@ -18,6 +18,23 @@ const saidOf = ([best, ...others]: readonly MedalView[], locale: Locale): string
   return others.length ? w.wonMore(nameOf(best!, locale), made, others.length) : w.won(nameOf(best!, locale), made);
 };
 
+/** A joy of the page's own: a chest open, its gems on their way (fly.ts puts them in a layer over the page), what came to the meadow, a league gone up. */
+const OTHERS = '[role=dialog], body > div[style*="--sticker-border"]', ARRIVES = '[data-grew], [data-league-news=up]';
+const ARRIVAL = 1600, AGAIN = 250;
+
+/** Calls back once the page's own joys are over: one after another, never two at once. */
+function afterOthers(then: () => void): () => void {
+  let t = 0;
+  // (between a chest's dialog and its gems' flight there is a moment with neither: twice free is free)
+  let free = 1;
+  const look = () => {
+    free = document.querySelector(OTHERS) ? 0 : free + 1;
+    if (free >= 2) then(); else t = window.setTimeout(look, free ? AGAIN * 2 : AGAIN);
+  };
+  if (document.querySelector(ARRIVES)) t = window.setTimeout(look, ARRIVAL); else look();
+  return () => window.clearTimeout(t);
+}
+
 /**
  * What the last runs have won, told by the first page of the games after them, never over a game: all together, once.
  * `quiet` where the page tells it in its own way (the goodbye card).
@@ -28,8 +45,10 @@ export function MedalNews({ data, locale, still, quiet = false }: { data: Gamifi
   const [won, setWon] = useState<Won[] | null>(null);
   useEffect(() => {
     if (quiet || won || !news.length) return;
-    const { told } = useMedalStore.getState();
-    setWon(news.map((m) => ({ m, from: m.steps[(told[m.id] ?? 0) - 1] ?? null })));
+    return afterOthers(() => {
+      const { told } = useMedalStore.getState();
+      setWon(news.map((m) => ({ m, from: m.steps[(told[m.id] ?? 0) - 1] ?? null })));
+    });
   }, [quiet, won, news]);
   return (
     <>
@@ -57,9 +76,9 @@ export function MedalsBefore({ data, locale }: { data: GamificationData; locale:
         <h2 id="medals-before" className="text-h3 leading-tight font-black text-balance text-heading">{w.before(won.length)}</h2>
         <p className="text-small font-bold text-foreground">{w.beforeLead}</p>
       </div>
-      <div className="flex flex-wrap gap-3 max-sm:[&>*]:flex-1">
+      <div className="flex flex-wrap gap-3 max-sm:[&>*]:flex-auto">
         <Button asChild className="h-auto min-h-12 min-w-0 py-2 whitespace-normal"><Link to={`${PROFILE_PATH}#medalii`} onClick={tellBefore}>{w.see}</Link></Button>
-        <Button variant="secondary" className="h-auto min-h-12 min-w-0 py-2 whitespace-normal" onClick={tellBefore}>{w.ok}</Button>
+        <Button variant="quiet" className="h-auto min-h-12 min-w-0 py-2 whitespace-normal" onClick={tellBefore}>{w.ok}</Button>
       </div>
     </section>
   );

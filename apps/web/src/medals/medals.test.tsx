@@ -119,6 +119,27 @@ describe('the moment of winning', () => {
     expect(moment()).toBeNull();
   });
 
+  it('comes after the page’s own joys: a chest and its gems, and what came to the meadow', async () => {
+    put({ met: false });
+    const d = play(0, 1);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const chest = document.body.appendChild(document.createElement('div'));
+    chest.setAttribute('role', 'dialog');
+    page(<><p data-grew="duck" /><MedalNews data={d} locale="ro" still /></>);
+    const wait = async (ms: number) => { await act(async () => { vi.advanceTimersByTime(ms); await Promise.all([import('./art'), import('./Moment')]); }); };
+    await wait(3000);
+    expect(moment()).toBeNull();
+    // its gems on their way
+    chest.removeAttribute('role');
+    chest.style.cssText = '--sticker-border:4.2';
+    await wait(1000);
+    expect(moment()).toBeNull();
+    chest.remove();
+    await wait(1000);
+    vi.useRealTimers();
+    await waitFor(() => expect(moment()).not.toBeNull());
+  });
+
   it('waits where the page tells it in its own way: the goodbye card, after which nothing is left to tell', async () => {
     put({ met: false });
     const d = play(7, 8);

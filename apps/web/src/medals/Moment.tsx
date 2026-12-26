@@ -17,8 +17,8 @@ export interface Won { m: MedalView; from: Material | null }
 /** How many of the others stand under the best one. */
 const MOST = 5;
 const SIZE = 168;
-/** Seconds: when it begins to turn, how long it takes to come edge-on, how long it is looked at, its flight home. */
-const TURN = 0.55, EDGE = 0.2, LOOK = 2.1, MORE = 0.8, FLY = 0.55;
+/** Seconds: when it begins to turn, how long it takes to come edge-on and to face the child again, how long it is looked at (longer with others under it), its flight home: 3 at the most in all. */
+const TURN = 0.4, EDGE = 0.15, FACE = 0.4, LOOK = 1.2, MORE = 0.35, FLY = 0.45;
 /** With motion off it only stands there, for longer: nothing else says that it is new. */
 const STILL = 5000;
 
@@ -53,12 +53,15 @@ export default function Moment({ won, locale, still, onGone }: { won: readonly W
       await animate('[data-star]', { scaleX: 0 }, { duration: EDGE, ease: 'easeIn' });
       if (over) return;
       setNow(best.m.made);
-      await animate('[data-star]', { scaleX: [0, 1], scale: [1, 1.12, 1] }, { duration: 0.5, ease: 'easeOut' });
+      await animate('[data-star]', { scaleX: [0, 1], scale: [1, 1.12, 1] }, { duration: FACE, ease: 'easeOut' });
       await wait(LOOK + (others.length ? MORE : 0));
       const star = scope.current?.querySelector('[data-star]');
       const home = homeOf(best.m.id);
       if (over || !star) return;
-      void animate('[data-fades]', { opacity: 0 }, { duration: 0.25 });
+      // (the veil lifts, and the page is the child's again: a key pressed under the flight is that key)
+      window.removeEventListener('keydown', onKey, true);
+      scope.current!.style.pointerEvents = 'none';
+      void animate('[data-fades]', { opacity: 0 }, { duration: 0.2 });
       if (home) {
         const a = star.getBoundingClientRect();
         const b = home.getBoundingClientRect();

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Apple, ChevronsUp, Crown, Flame, Footprints, Gamepad2, Infinity as InfinityIcon, Play, Ruler, Sticker, Trophy, Zap } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
 import {

@@ -69,9 +69,9 @@ export default function Big({ m, open, onClose, data, locale, still }: { m: Meda
             ) : <p className="rounded-2xl bg-muted p-3 text-center text-body font-extrabold text-heading short:col-span-2">{m.step === m.steps.length ? w.whole : w.old}</p>}
           </div>
         </DialogBody>
-        <DialogFooter layout="row">
+        <DialogFooter className="short:grid-cols-2 short:[&>*:only-child]:col-span-2">
           {way && <Button asChild size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" data-go={m.id}><Link to={way.to}><Play aria-hidden className="fill-current" />{way.game ? w.play(way.game.title[locale]) : w.album}</Link></Button>}
-          {m.made && <Button size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" variant="secondary" data-wear="" aria-pressed={on} onClick={() => wear(m.id)}>{on ? w.takeOff : w.wear}</Button>}
+          {m.made && <Button size="lg" className="h-auto min-h-14 min-w-0 py-2 whitespace-normal" variant={way ? 'quiet' : 'secondary'} data-wear="" aria-pressed={on} onClick={() => wear(m.id)}>{on ? w.takeOff : w.wear}</Button>}
         </DialogFooter>
         {on && <p role="status" className="-mt-2 text-center text-small font-bold text-muted-foreground">{w.worn}</p>}
         {voice.can && (

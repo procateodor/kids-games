@@ -65,7 +65,7 @@ export function Shelf({ data, locale, still }: { data: GamificationData; locale:
 function Places({ label, medals, locale, onOpen }: { label: string; medals: readonly MedalView[]; locale: Locale; onOpen(id: string): void }) {
   const w = MEDAL_WORDS[locale];
   return (
-    <ul role="list" aria-label={label} className="contents">
+    <ul aria-label={label} className="contents">
       {medals.map((m) => {
         const name = nameOf(m, locale);
         return (
