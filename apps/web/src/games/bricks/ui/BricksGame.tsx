@@ -246,7 +246,7 @@ export function BricksGame(props: BricksGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].title, hint: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].hint, icon: LOST_ICON[outcome.cause === 'wall' ? 'wall' : 'balls'] }}
+          lost={{ heading: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].title, hint: t.lost[outcome.cause === 'wall' ? 'wall' : 'balls'].hint, tell: `bricks.${outcome.cause === 'wall' ? 'wall' : 'balls'}`, icon: LOST_ICON[outcome.cause === 'wall' ? 'wall' : 'balls'] }}
           extra={{ label: t.stats.combo, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

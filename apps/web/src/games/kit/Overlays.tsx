@@ -559,6 +559,10 @@ export interface ResultLostProps {
   heading: string;
   icon: ReactNode;
   hint: string;
+  /** The loss by game and cause (`snake.wall`): the card tells it in other words the next times (kit/again.ts). */
+  tell?: string;
+  /** The part of the hint that is told in other words, where the run adds something of its own to it (else all of it). */
+  advice?: string;
   /** Who takes it, the game's own host (Țup where none is given), and how. */
   who?: CharacterId;
   pose?: Pose;

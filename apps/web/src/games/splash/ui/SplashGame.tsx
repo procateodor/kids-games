@@ -588,7 +588,7 @@ export function SplashGame(props: SplashGameProps) {
         // (what a first finish brought, or what comes next, is said in the result itself, after the trail's name)
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="oac"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), icon: <Bath aria-hidden />,
+          lost={{ heading: t.lost.title, hint: [t.lost.hint, ...(level ? [t.lost.help] : []), ...(gave > 0 ? [t.gave(gave)] : [])].join(' '), tell: 'splash.bath', advice: t.lost.hint, icon: <Bath aria-hidden />,
             // (with drops for a tier or a talent, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined }}
           extra={news?.tile ?? { label: t.stats.drops, value: gave, icon: <Droplet aria-hidden />, tone: 'blue' }}

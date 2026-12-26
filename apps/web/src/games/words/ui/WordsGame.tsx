@@ -330,7 +330,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who={host}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: !level ? t.over(upper(game.state()?.longest ?? '')) : outcome.cause === 'letters' ? t.lost.letters : t.lost.title, hint: outcome.cause === 'letters' ? t.lost.lettersHint : t.lost.hint, icon: <Leaf aria-hidden /> }}
+          lost={{ heading: !level ? t.over(upper(game.state()?.longest ?? '')) : outcome.cause === 'letters' ? t.lost.letters : t.lost.title, hint: outcome.cause === 'letters' ? t.lost.lettersHint : t.lost.hint, tell: outcome.cause === 'letters' ? 'words.letters' : 'words.leaves', icon: <Leaf aria-hidden /> }}
           extra={{ label: t.goalShort, value: outcome.foodEaten ?? 0, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

@@ -98,7 +98,7 @@ export function Result({ t, outcome, level, limits, title, best, still, goal, mo
     const cause: LoseCause = outcome.cause === 'time' ? 'time' : 'moves';
     const words = t.lost[cause];
     return (
-      <ResultLost who="oac" t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} pose={cause === 'time' ? 'surprised' : 'sad'}
+      <ResultLost who="oac" t={t} title={title} heading={words.title} icon={CAUSE_ICON[cause]} hint={words.hint} tell={`sort.${cause}`} pose={cause === 'time' ? 'surprised' : 'sad'}
         score={outcome.score} goal={goal} still={still} onRetry={onRetry} onExit={onExit} />
     );
   }

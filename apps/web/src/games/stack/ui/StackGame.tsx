@@ -220,7 +220,7 @@ export function StackGame(props: StackGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="martinel"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, icon: <CircleSlash aria-hidden /> }}
+          lost={{ heading: t.lost[cause].title, hint: t.lost[cause].hint, tell: `stack.${cause}`, icon: <CircleSlash aria-hidden /> }}
           extra={{ label: t.stats.streak, value: outcome.maxCombo ?? 0, tone: 'gold' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

@@ -443,7 +443,7 @@ export function ArenaGame(props: ArenaGameProps) {
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level.boss} best={bestScore} still={game.still} goal={null} who="tup"
           lost={{
             heading: t.lost[cause].title,
-            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support, lends(save, level.stage)) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(),
+            hint: `${t.lost[cause].hint} ${support > 0 ? t.lostMore.support(support, lends(save, level.stage)) : ''} ${campWaits(save) ? t.lostMore.camp(pointsLeft(save)) : ''}`.replace(/\s+/g, ' ').trim(), tell: `arena.${cause}`, advice: t.lost[cause].hint,
             icon: cause === 'flag' ? <Flag aria-hidden /> : cause === 'call' ? <Megaphone aria-hidden /> : <Waves aria-hidden />, pose: 'cheer',
             // (with something waiting there, the camp opens right here; its key stays once it has been used, as the focus comes back to it)
             more: campWaits(save) || campSeen ? { label: t.intro.camp, leading: <Tent aria-hidden />, onPress: openCamp } : undefined,

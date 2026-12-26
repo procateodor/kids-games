@@ -371,7 +371,7 @@ function Round(props: QuizGameProps & { bank: Bank }) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} news={news?.line} boss={level.boss} best={bestScore} still={game.still} who={cast.host}
           goal={{ value: outcome.foodEaten ?? 0, max: level.questions, label: t.stats.right }}
-          lost={{ heading: t.lost.heading, hint: t.lost.hint(outcome.foodEaten ?? 0, level.need), icon: <Heart aria-hidden />, pose: 'think' }}
+          lost={{ heading: t.lost.heading, hint: `${t.lost.hint(outcome.foodEaten ?? 0, level.need)} ${t.lost.back}`, tell: 'quiz.few', advice: t.lost.back, icon: <Heart aria-hidden />, pose: 'think' }}
           extra={news?.tile ?? { label: t.stats.right, value: `${outcome.foodEaten ?? 0}/${level.questions}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}
