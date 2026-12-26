@@ -64,6 +64,31 @@ describe('splash engine: walking and spraying', () => {
     expect(s.hero.moving).toBe(false);
   });
 
+  it('tells once that the gate is shut when the hero is pushed into it, and again only after it has been away', () => {
+    for (const wide of [false, true]) {
+      const s = bare();
+      if (wide) s.room = turnRoom(s.room);
+      put(s, 'pic', 1, 5, 9999);
+      s.muds[0]!.state = 'rest'; s.muds[0]!.t = 9999;
+      const gate = gateOf(s.room);
+      const [ax, ay] = wide ? [1, 0] : [0, -1];
+      const told = (n: number, k: number) => run(s, n, (g) => { steer(g, ax * k, ay * k); }).filter((e) => e.type === 'shut').length;
+      s.hero.x = s.hero.px = gate.x - ax * 1.6; s.hero.y = s.hero.py = gate.y - ay * 1.6;
+      expect([told(6, 1), told(120, 1)], String(wide)).toEqual([0, 1]);
+      // (let go for a moment, or pushed along the fence: the same touch still)
+      expect([told(10, 0), told(20, 1)]).toEqual([0, 0]);
+      expect([told(60, -1), told(90, 1)]).toEqual([0, 1]);
+    }
+  });
+
+  it('says nothing at an open gate', () => {
+    const s = bare();
+    s.clear = true;
+    const gate = gateOf(s.room);
+    s.hero.x = s.hero.px = gate.x; s.hero.y = s.hero.py = gate.y + 1;
+    expect(run(s, 40, (g) => { steer(g, 0, -1); }).some((e) => e.type === 'shut')).toBe(false);
+  });
+
   it('walks round the corner of a block its middle is clear of, and stops at one it walks into', () => {
     const past = (beside: number, dx: number, dy: number, held = false): { far: number; off: number; moving: boolean } => {
       const s = bare();

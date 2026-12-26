@@ -20,6 +20,7 @@ import type { SKILL_LINES as SkillLines } from '../engine/skillLines';
 import { SLOTS, applyRewards, campWaits, helpFor, lent, loadoutOf, readSave, type Save } from '../engine/save';
 import { adventureStars, coinsOf, goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, KindId, SkillId } from '../engine/types';
+import { atGate } from '../engine/world';
 import { EASY_POSE, HERO_AT_EASE, drawHero, drawMudling } from '../render/art';
 import { readPalette } from '../render/palette';
 import { CORNER, SplashRenderer } from '../render/renderer';
@@ -327,6 +328,7 @@ export function SplashGame(props: SplashGameProps) {
           case 'spray': sound.spray(); break;
           case 'hit': sound.hit(e.blocked); break;
           case 'tell': sound.tell(); break;
+          case 'shut': sound.knock(); break;
           case 'land': if (!e.water) sound.plop(); break;
           case 'wash':
             sound.giggle(e.boss >= 0);
@@ -488,6 +490,8 @@ export function SplashGame(props: SplashGameProps) {
     if (!s || !r || !game.armed() || s.choice) return;
     const p = boardPoint(e);
     capture(e);
+    // the shut gate, tapped, answers as when the hero is pushed into it
+    if (!s.clear && atGate(s.room, r.worldX(p.x), r.worldY(p.y))) { sound.knock(); r.onEvents([{ type: 'shut' }], performance.now()); }
     if (e.pointerType === 'mouse') {
       mouse.current = true;
       walkTo(s, r.worldX(p.x), r.worldY(p.y));

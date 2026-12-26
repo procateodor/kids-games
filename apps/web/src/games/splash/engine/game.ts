@@ -95,7 +95,7 @@ export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     room: { w: 10, h: 12, cells: [], index: 0, final: false, wide: cfg.wide }, rooms: cfg.rooms?.length ?? 0, clear: false, fade: 0, ending: 0,
-    hero: { x: 5, y: 11, px: 5, py: 11, face: -Math.PI / 2, moving: false, still: 0, round: false, cool: 0, volleys: 0, echo: 0, shine: L.shine, maxShine: L.shine, safe: 0, bubble: L.bubble ? 1 : 0, bubbleIn: 0, tank: L.tank, walked: 0 },
+    hero: { x: 5, y: 11, px: 5, py: 11, face: -Math.PI / 2, moving: false, still: 0, round: false, shut: 0, cool: 0, volleys: 0, echo: 0, shine: L.shine, maxShine: L.shine, safe: 0, bubble: L.bubble ? 1 : 0, bubbleIn: 0, tank: L.tank, walked: 0 },
     stats: { wash: 1, rate: 22, speed: 3.7, range: 6.5, dropSpeed: 10, dropR: 0.13, settle: 8, pickup: 1.2, coinK: 1, safe: 100, windK: 1 },
     skills: zeroSkills(), muds: [], drops: [], shots: [], marks: [], puddles: [], picks: [], nextId: 1,
     input: { dx: 0, dy: 0, tx: null, ty: 0, pick: -1 },
@@ -369,6 +369,9 @@ function stepDrops(s: GameState, ev: GameEvent[]): void {
 
 const events: GameEvent[] = [];
 
+/** How long after a push the hero may be let go, or slide aside, and still be at the same shut gate. */
+const SHUT_STEPS = 40;
+
 function stepHero(s: GameState, ev: GameEvent[]): void {
   const h = s.hero;
   const st = s.stats;
@@ -421,6 +424,12 @@ function stepHero(s: GameState, ev: GameEvent[]): void {
     }
   } else h.moving = false;
   if (!h.moving) h.still++;
+  // the shut gate, pushed into, says it was felt
+  if (h.shut > 0) h.shut--;
+  if (!s.clear && push > 0.2 && inGate(s.room, h.x, h.y) && (s.room.wide ? dx : -dy) > 0.6 * push) {
+    if (!h.shut) ev.push({ type: 'shut' });
+    h.shut = SHUT_STEPS;
+  }
 
   // the sprayer works by itself while the hero stands (with the sprinkler, more weakly, as it walks too)
   if (h.cool > 0) h.cool--;

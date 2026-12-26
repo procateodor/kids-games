@@ -296,6 +296,8 @@ export interface Hero {
   moving: boolean;
   /** On its way round to the open gate, by itself (D-243). */
   round: boolean;
+  /** Steps for which it still counts as standing at the shut gate it was last pushed into. */
+  shut: number;
   /** Steps it has stood still. */
   still: number;
   /** Steps until the next spray, and sprays so far. */
@@ -388,6 +390,8 @@ export type GameEvent =
   | { type: 'skill'; skill: SkillId; level: number }
   | { type: 'phase'; boss: number; phase: number }
   | { type: 'ease'; level: number }
+  /** The hero is pushed into the gate while it is shut: once for each time it comes up to it. */
+  | { type: 'shut' }
   | { type: 'courier'; x: number; y: number }
   | { type: 'second' }
   | { type: 'heal'; left: number }

@@ -404,3 +404,19 @@ describe('what the child does is seen on the trail', () => {
     }
   });
 });
+
+describe('the shut gate', () => {
+  it('rattles for a moment when it is pushed or tapped, and never with reduced motion', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(390, 640, 1, BLEED);
+      const s = createGame(configFromLevel(levelById('u1-1')!, BASE_LOADOUT));
+      const jolts = (now: number) => { calls.length = 0; r.draw(s, 1, now); return calls.filter(([n, a]) => n === 'translate' && a[1] === 0 && (a[0]! > 0.001 || a[0]! < -0.001)).length; };
+      const rest = jolts(1000);
+      r.onEvents([{ type: 'shut' }], 2000);
+      expect(jolts(2030) - rest, String(still)).toBe(still ? 0 : 2);
+      expect(jolts(2600) - rest).toBe(0);
+    }
+  });
+});

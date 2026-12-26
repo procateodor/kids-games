@@ -115,6 +115,8 @@ export function inGate(room: Room, x: number, y: number): boolean {
   const g = gateOf(room);
   return room.wide ? Math.abs(y - g.y) < 0.95 && x > g.x - 0.35 : Math.abs(x - g.x) < 0.95 && y < g.y + 0.35;
 }
+/** Whether a point of the board is on the gate itself, its fence included. */
+export const atGate = (room: Room, x: number, y: number): boolean => inGate(room, x, y) && x < room.w + 1 && y > -1;
 /** The way from the way in to the gate, as an angle: up, or to the right in a room on its side. */
 export const aheadOf = (room: Room): number => (room.wide ? 0 : -Math.PI / 2);
 

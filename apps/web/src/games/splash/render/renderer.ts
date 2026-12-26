@@ -78,6 +78,8 @@ export class SplashRenderer implements StageRenderer<Palette> {
   readonly surface: Surface;
   private readonly sparks = new Particles(160);
   private readonly shake = new Shake();
+  /** When the shut gate was last pushed or tapped. */
+  private shutAt = -1e9;
   private readonly sprites: Sprite[] = [];
   private readonly order: Mud[] = [];
   private readonly face = newFace();
@@ -158,6 +160,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
   reset(): void {
     this.sparks.clear();
     this.shake.clear();
+    this.shutAt = -1e9;
     this.sprites.length = 0;
     this.seenRoom = null;
     this.sprayAt = this.splatAt = this.wonAt = this.lostAt = this.nameAt = this.gladAt = this.skillAt = this.riskAt = this.dodgeAt = -1e9;
@@ -174,6 +177,7 @@ export class SplashRenderer implements StageRenderer<Palette> {
     for (const e of events) {
       switch (e.type) {
         case 'spray': this.sprayAt = now; break;
+        case 'shut': this.shutAt = now; break;
         case 'hit': sparks.burst(this.X(e.x), this.Y(e.y), e.blocked ? pal.leaf.light : pal.water.light, 3, u * 2.2, u * 0.07, { life: 260 }); break;
         case 'wash':
           sparks.burst(this.X(e.x), this.Y(e.y), pal.white, e.boss >= 0 ? 26 : 9, u * 4, u * 0.09, { life: 520 });
@@ -623,7 +627,12 @@ export class SplashRenderer implements StageRenderer<Palette> {
     const x0 = this.X(0);
     const y0 = this.Y(0);
     // the gate: shut while Mudlings are about, open and beckoning after
+    // (it rattles along its own width when it is pushed or tapped while shut)
+    const since = (now - this.shutAt) / 320;
+    const jolt = since < 1 && !this.reducedMotion && !s.clear ? Math.sin(since * 22) * (1 - since) * u * 0.09 : 0;
+    ctx.translate(room.wide ? 0 : jolt, room.wide ? jolt : 0);
     if (room.wide) this.sideGate(ctx, s, g, now); else this.topGate(ctx, s, g, now);
+    ctx.translate(room.wide ? 0 : -jolt, room.wide ? -jolt : 0);
 
     // patches of mud and water left on the ground
     for (const p of s.puddles) {
