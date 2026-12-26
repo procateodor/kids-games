@@ -10,12 +10,12 @@ export type Voice = Pick<Speech, 'can' | 'say'>;
  * those a screen reader is given, told as a person would (platform/audio/spoken.ts, D-260). Only a voice installed on the
  * device speaks, and only with the sound and the voice on in the settings; where there is none, the game is as it was.
  */
-export function useVoice(line: string, on: boolean, locale: Locale): Voice {
-  // (looked for once there is something to say: most games never say a word)
-  const { can, say, hush } = useSpeech(locale, on);
+export function useVoice(line: string, on: boolean, locale: Locale, live = on): Voice {
+  // (looked for once there is something to say: most games never say a word; `live`: the game says words of its own, line or no line)
+  const { can, say, hush } = useSpeech(locale, live);
   const speaks = can && on;
   // a pause, the end, or the game left: it stops in the middle of a word
-  useEffect(() => (speaks ? hush : undefined), [speaks, hush]);
+  useEffect(() => (can && live ? hush : undefined), [can, live, hush]);
   useEffect(() => { if (speaks) say(line, true); }, [speaks, say, line]);
   return { can, say };
 }
@@ -23,7 +23,7 @@ export function useVoice(line: string, on: boolean, locale: Locale): Voice {
 /** What a start panel says of itself: the name, what to do and the friend's tip; what else is on it only where it stays short. */
 export function introLine(title: string, goals: readonly string[], tip = ''): string {
   const told = (n: number) => [/[.!?…]$/.test(title) ? title : `${title}.`, ...goals.slice(0, n), tip].filter(Boolean).join(' ');
-  return told(9).length > 150 ? told(1) : told(9);
+  return told(9).length > 110 ? told(1) : told(9);
 }
 
 /** The line said over the result: the first star still to win, by its rule, as the card shows it (`said` where none is missing). */

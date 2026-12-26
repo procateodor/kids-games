@@ -84,6 +84,21 @@ test('a line that comes by itself lets what is nearly said end, and is not said 
   expect(said[1]!.at - said[0]!.at).toBeGreaterThanOrEqual(took);
 });
 
+test('the same words by themselves are not told over and over; asked for, or after a pause, they are', async () => {
+  await ready();
+  const nag = 'Nu cu asta. Aici îți trebuie buretele.';
+  for (let i = 0; i < 3; i++) { speaker.say(nag, 'ro', 1, true); await wait(2000); }
+  expect(texts()).toHaveLength(1);
+  speaker.say(nag, 'ro', 1); await wait(2000);
+  expect(texts()).toHaveLength(2);
+  speaker.hush(); speaker.say(nag, 'ro', 1, true); await wait(9000);
+  expect(texts()).toHaveLength(3);
+  speaker.say(nag, 'ro', 1, true); await wait(2000);
+  expect(texts()).toHaveLength(4);
+  for (let i = 0; i < 2; i++) { speaker.say('Unu', 'ro', 1, true); await wait(1000); }
+  expect(texts().slice(4)).toEqual(['Unu', 'Unu']);
+});
+
 test('a long stretch is left after the word it is at, not after the whole of it', async () => {
   await ready();
   took = 6000;

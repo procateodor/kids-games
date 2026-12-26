@@ -25,13 +25,17 @@ const RO: [shown: string, said: string][] = [
   // what a child need not hear
   ['Corect! 20 de puncte. 2 + 4 = 6.', 'Corect! doi plus patru fac șase.'], ['Corect! 20 de puncte.', 'Corect! douăzeci de puncte.'], ['7. 6 + 7 = 13.', 'șase plus șapte fac treisprezece.'],
   ['Oac crede că e C: Lână. Un prieten are dreptate de 4 ori din 5.', 'Oac crede că e: Lână. Un prieten are dreptate de patru ori din cinci.'],
-  ['Soarele apune în 120 de secunde.', 'Soarele apune în două minute.'], ['Soarele apune în 90 de secunde.', 'Soarele apune într-un minut și jumătate.'], ['Soarele apune în 130 de secunde.', 'Soarele apune în o sută treizeci de secunde.'],
+  ['Nu acolo: eticheta cere merele, 3 locuri, iar tu ai o minge galbenă. Încearcă alt borcan.', 'Nu acolo: borcanul vrea merele. Încearcă alt borcan.'],
+  ['Nu acolo: eticheta cere cele verzi, iar tu ai un măr. Încearcă alt borcan. Uite unde merge: borcanul 1 luminează.', 'Nu acolo: borcanul vrea cele verzi. Încearcă alt borcan. Uite unde merge: borcanul unu luminează.'],
+  ['Soarele apune în 120 de secunde.', 'Soarele apune în două minute.'], ['Soarele apune în 90 de secunde.', 'Soarele apune într-un minut și jumătate.'], ['Soarele apune în 205 secunde.', 'Soarele apune cam în trei minute și jumătate.'], ['Soarele apune în 45 de secunde.', 'Soarele apune în patruzeci și cinci de secunde.'],
+  ['Dublul lui 32 este 32 + 32 = 64.', 'Dublul lui treizeci și doi este treizeci și doi plus treizeci și doi, adică șaizeci și patru.'],
 ];
 const EN: [shown: string, said: string][] = [
   ['2 apples', '2 apples'], ['32 XP to today’s goal.', "32 points to today's goal."], ['1 XP', '1 point'], ['5 × 4 = 20', '5 times 4 equals 20'], ['8 ÷ 2 = 4', '8 divided by 2 equals 4'], ['5 + ? = 18', '5 plus what equals 18?'], ['7 − 5', '7 minus 5'],
   ['3/24', '3 of 24'], ['ages 3–6', 'ages 3 to 6'], ['Here comes Țup!', 'Here comes Tsoop!'], ['big AND red', 'big and red'], ['5 km', '5 kilometres'], ['Make a x5 combo.', 'Make a combo of 5.'],
   ['"star" is said in one beat', 'star is said in one beat'], ['Say it in beats: um-brel-la. That makes 3 syllables.', 'Say it in beats: um, brel, la. That makes 3 syllables.'], ['a hot-air balloon', 'a hot-air balloon'],
-  ['Oac thinks it is C: 16.', 'Wahk thinks it is: 16.'], ['Correct! 20 points. 7 − 3 = 4.', 'Correct! 7 minus 3 equals 4.'], ['The sun sets in 120 seconds.', 'The sun sets in 2 minutes.'], ['The sun sets in 90 seconds.', 'The sun sets in one and a half minutes.'],
+  ['Not there: the label asks for carrots, room for 3, and you have an acorn. Try another jar.', 'Not there: this jar wants carrots. Try another jar.'],
+  ['Oac thinks it is C: 16.', 'Wahk thinks it is: 16.'], ['Correct! 20 points. 7 − 3 = 4.', 'Correct! 7 minus 3 equals 4.'], ['The sun sets in 120 seconds.', 'The sun sets in 2 minutes.'], ['The sun sets in 365 seconds.', 'The sun sets in about 6 minutes.'], ['Double 32 is 32 + 32 = 64.', 'Double 32 is 32 plus 32, that is 64.'], ['The sun sets in 90 seconds.', 'The sun sets in one and a half minutes.'],
 ];
 
 describe('a line as it is said', () => {
@@ -56,6 +60,9 @@ describe('a line in its breaths', () => {
     const long = 'Prietenii se întorc plini de noroi și flămânzi, freacă-i cu buretele, clătește-i, șterge-i, piaptănă-i și dă-le ce își doresc.';
     expect(texts(long).length).toBe(2);
     expect(texts(long).join(' ')).toBe(long);
+  });
+  test('a list is told one thing at a time', () => {
+    expect(texts('Etichete noi: unu: cele albastre; doi: cele galbene; trei: stelele.')).toEqual(['Etichete noi: unu: cele albastre;', 'doi: cele galbene;', 'trei: stelele.']);
   });
   test('a place left empty is a pause', () => {
     const p = phrases('Pisica bea … din castron.');

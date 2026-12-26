@@ -131,6 +131,8 @@ export function HowManyGame(props: HowManyGameProps) {
   }, readSceneryPalette, (r) => r.setScene(place));
   useEffect(() => { renderer.current?.setScene(place); }, [renderer, place]);
 
+  // what is asked now: with the cards, once everything is counted
+  const asked = (s: GameState): string => { const task = current(s); return t.ask(task, task.form === 'countAsk' && s.count >= task.n); };
   const game = useGameSession<GameState, GameEvent, HowManyHud>({
     props, t, sound,
     create: (seed) => createGame(configFromLevel(level, seed)),
@@ -144,9 +146,9 @@ export function HowManyGame(props: HowManyGameProps) {
     readHud: (s) => readHud(s, t),
     sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
     settleHud: (h) => ({ ...settledStandardHud(h), rev: h.rev }),
+    ask: asked,
     describe: (s, paused) => {
-      const task = current(s);
-      return t.boardLabel({ step: Math.min(s.done + (s.phase === 'out' ? 0 : 1), s.cfg.tasks), steps: s.cfg.tasks, line: t.ask(task, task.form === 'countAsk' && s.count >= task.n), score: s.score, paused });
+      return t.boardLabel({ step: Math.min(s.done + (s.phase === 'out' ? 0 : 1), s.cfg.tasks), steps: s.cfg.tasks, line: asked(s), score: s.score, paused });
     },
     onEvents: (events, s, _now, io) => {
       const task = current(s);

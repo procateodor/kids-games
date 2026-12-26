@@ -55,6 +55,17 @@ describe('the voice of the games for those who cannot read yet', () => {
     expect(spoken).toHaveLength(2);
   });
 
+  it('a game that says words of its own has its voice before there is a line, and a pause stops them', async () => {
+    let voice!: ReturnType<typeof useVoice>;
+    const Table = ({ live = true }) => { voice = useVoice('', false, 'ro', live); return null; };
+    const { rerender } = await show(<Table />);
+    voice.say('nasture');
+    expect(spoken.map((u) => u.text)).toEqual(['nasture']);
+    cancel.mockClear();
+    rerender(<Table live={false} />);
+    expect(cancel).toHaveBeenCalled();
+  });
+
   it('is silent with the sound or the voice off, and shows no key', async () => {
     for (const off of [{ muted: true }, { muted: false, voiceEnabled: false }]) {
       useSettings.setState(off);

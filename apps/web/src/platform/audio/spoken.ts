@@ -72,8 +72,20 @@ const parted = (line: string, before: RegExp): string => line.replace(before, (_
 const LEAD = /^\d+\. (?=\S)/;
 const ADVICE = /(crede că e|thinks it is) [A-D]: /;
 
+/** Sentences exact enough for an eye that comes back to them, and too long for an ear: what matters, in one breath. */
+const SHORTER: Record<Locale, readonly [RegExp, string][]> = {
+  ro: [[/Nu acolo: eticheta cere (.+?)(?:, (?:\d+|un|două) loc(?:uri)?)?, iar tu ai [^.]+\./g, 'Nu acolo: borcanul vrea $1.']],
+  en: [[/Not there: the label asks for (.+?)(?:, room for (?:\d+|one|two))?, and you have [^.]+\./g, 'Not there: this jar wants $1.']],
+};
+
 /** The points an answer brought stand on the table; said after every one they come between the child and why it is so. */
 const POINTS = /(?<=[.!?] )\d+ (?:de )?(?:puncte?|points?)\. (?=\S)/g;
+
+/** A minute and more is told in minutes and halves of one, not „o sută douăzeci de secunde”. */
+function minutes(sec: number): { whole: number; half: boolean; about: boolean } | null {
+  const halves = Math.round(sec / 30);
+  return sec < 60 ? null : { whole: Math.floor(halves / 2), half: halves % 2 === 1, about: sec % 30 !== 0 };
+}
 
 function ro(line: string): string {
   const n = (digits: string, g: Gender = 'him') => roNumber(Number(digits.replace(/\./g, '')), g);
@@ -81,17 +93,15 @@ function ro(line: string): string {
   // the number of the emergencies is told figure by figure, as it is dialled
   if (/urgenț/.test(s)) s = s.replace(/\d{3}/g, (d) => [...d].map((x) => n(x)).join(' '));
   s = parted(s, /(așa: )(\p{L}+(?:-\p{L}+)+)/gu)
-    // two minutes, and not „o sută douăzeci de secunde”
-    .replace(/(apune )în (\d+)(?: de)? secunde/, (all, lead: string, sec: string) => (Number(sec) >= 60 && Number(sec) % 30 === 0
-      ? `${lead}${Number(sec) < 120 ? 'într-un minut' : `în ${Math.floor(Number(sec) / 60)} minute`}${Number(sec) % 60 ? ' și jumătate' : ''}` : all))
+    .replace(/apune în (\d+)(?: de)? secunde/, (all, sec: string) => { const m = minutes(Number(sec)); return m ? `apune ${m.about ? 'cam ' : ''}${m.whole === 1 ? 'într-un minut' : `în ${m.whole} minute`}${m.half ? ' și jumătate' : ''}` : all; })
     .replace(/(combo|cascadă) [x×](\d+)/g, '$1 de $2').replace(/până la ×(\d+)/g, 'de până la $1 ori')
     .replace(/(\d+)( de)? XP/g, (_a, d: string, de = '') => `${d}${de} ${d === '1' ? 'punct' : 'puncte'}`)
     .replace(/runda ([1-5])(?!\d)/gi, (all, d: string) => (d === '1' ? `${all[0] === 'R' ? 'P' : 'p'}rima rundă` : `${all[0]}unda ${['a doua', 'a treia', 'a patra', 'a cincea'][Number(d) - 2]!}`)).replace(/(\d+) ?%/g, '$1 la sută')
     .replace(/(\d+) (km|cm|kg|m)(?!\p{L})/gu, (_a, d: string, u: string) => `${d} ${{ km: 'kilometri', cm: 'centimetri', kg: 'kilograme', m: 'metri' }[u]!}`);
   // sums are told with the bare numbers („doi plus doi”)
-  s = s.replace(/(\d+|\?) ([+−×:÷]) (\d+|\?)(?: = (\d+|\?))?/g, (_a, a: string, op: string, b: string, r?: string) => {
+  s = s.replace(/(este )?(\d+|\?) ([+−×:÷]) (\d+|\?)(?: = (\d+|\?))?/g, (_a, is = '', a: string, op: string, b: string, r?: string) => {
     const at = (x: string) => (x === '?' ? 'cât' : n(x));
-    return `${at(a)} ${{ '+': 'plus', '−': 'minus', '×': 'ori', ':': 'împărțit la', '÷': 'împărțit la' }[op]!} ${at(b)}${r ? ` fac ${at(r)}` : ''}${[a, b, r].includes('?') ? '?' : ''}`;
+    return `${is}${at(a)} ${{ '+': 'plus', '−': 'minus', '×': 'ori', ':': 'împărțit la', '÷': 'împărțit la' }[op]!} ${at(b)}${r ? `${is ? ', adică' : ' fac'} ${at(r)}` : ''}${[a, b, r].includes('?') ? '?' : ''}`;
   });
   return s.replace(/ \+ (\d+)/g, (_a, d: string) => ` plus ${n(d)}`)
     // hours are feminine („ora două”, „douăsprezece și jumătate”), and a clock's hand points at a number
@@ -116,14 +126,13 @@ function en(line: string): string {
   let s = line;
   if (/emergenc/i.test(s)) s = s.replace(/\d{3}/g, (d) => [...d].join(' '));
   s = parted(s, /(in beats: |syllable: )(\p{L}+(?:-\p{L}+)+)/gu)
-    .replace(/(sets in )(\d+) seconds/, (all, lead: string, sec: string) => (Number(sec) >= 60 && Number(sec) % 30 === 0
-      ? `${lead}${Number(sec) === 60 ? 'one minute' : `${Number(sec) === 90 ? 'one' : Math.floor(Number(sec) / 60)}${Number(sec) % 60 ? ' and a half' : ''} minutes`}` : all))
+    .replace(/sets in (\d+) seconds/, (all, sec: string) => { const m = minutes(Number(sec)); return m ? `sets in ${m.about ? 'about ' : ''}${m.whole === 1 ? 'one' : m.whole}${m.half ? ' and a half' : ''} minute${m.whole > 1 || m.half ? 's' : ''}` : all; })
     .replace(/x(\d+) (combo|cascade)/g, '$2 of $1').replace(/up to ×(\d+)/g, 'up to $1 times')
     .replace(/(\d+) XP/g, (_a, d: string) => `${d} ${d === '1' ? 'point' : 'points'}`)
     .replace(/(\d+) (km|cm|kg|m)(?!\p{L})/gu, (_a, d: string, u: string) => `${d} ${{ km: 'kilometres', cm: 'centimetres', kg: 'kilograms', m: 'metres' }[u]!}`)
-    .replace(/(\d+|\?) ([+−×÷]) (\d+|\?)(?: = (\d+|\?))?/g, (_a, a: string, op: string, b: string, r?: string) => {
+    .replace(/( is )?(\d+|\?) ([+−×÷]) (\d+|\?)(?: = (\d+|\?))?/g, (_a, is = '', a: string, op: string, b: string, r?: string) => {
       const at = (x: string) => (x === '?' ? 'what' : x);
-      return `${at(a)} ${{ '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' }[op]!} ${at(b)}${r ? ` equals ${at(r)}` : ''}${[a, b, r].includes('?') ? '?' : ''}`;
+      return `${is}${at(a)} ${{ '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' }[op]!} ${at(b)}${r ? `${is ? ', that is' : ' equals'} ${at(r)}` : ''}${[a, b, r].includes('?') ? '?' : ''}`;
     })
     .replace(/ \+ (?=\d)/g, ' plus ').replace(/(\d+)[–-](\d+)/g, '$1 to $2').replace(/(\d+) ?\/ ?(\d+)/g, '$1 of $2');
   for (const [name, said] of Object.entries(EN_NAMES)) s = s.replace(new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, 'gu'), said);
@@ -132,7 +141,8 @@ function en(line: string): string {
 
 /** The line as a voice should say it. */
 export function spoken(line: string, locale: Locale): string {
-  const s = plain(line).replace(LEAD, '').replace(ADVICE, '$1: ').replace(POINTS, '');
+  let s = plain(line).replace(LEAD, '').replace(ADVICE, '$1: ').replace(POINTS, '');
+  for (const [long, short] of SHORTER[locale]) s = s.replace(long, short);
   return (locale === 'ro' ? ro(s) : en(s))
     // (what followed a question mark that closed the sum: „…? = 34. A:”)
     .replace(/([!?])\s*[.?]+/g, '$1').replace(/…\s*([.!?])/g, '…').replace(/\s+([,.!?:;])/g, '$1').replace(/\s{2,}/g, ' ').trim();
@@ -144,8 +154,9 @@ const LONG = 110;
 const SHORT = 46;
 const REST = { question: 320, answer: 160, sentence: 200, clause: 110, breath: 260, gap: 520 };
 
-/** Where a sentence too long for one breath is cut: the punctuation, or else the comma, nearest its middle. */
+/** Where a sentence too long for one breath is cut: a list at each of its semicolons, else the punctuation, or else the comma, nearest its middle. */
 function halves(s: string): string[] {
+  if (/;.*;/.test(s)) return s.split(/(?<=;) /);
   if (s.length <= LONG) return [s];
   const cuts = [/[;:] /g, /, /g].map((mark) => [...s.matchAll(mark)].map((m) => m.index + 1).filter((i) => i > 24 && s.length - i > 24)).find((found) => found.length);
   if (!cuts) return [s];

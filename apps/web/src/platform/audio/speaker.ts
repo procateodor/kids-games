@@ -21,6 +21,8 @@ const NO_START = 2500;
 /** What is nearly said is let out before the next line; the rest is cut after the word it is at, or by this time. */
 const NEARLY = 900;
 const WORD = 400;
+/** The same line by itself, with nothing said in between, is not told again so soon: a child who tries on is not nagged. */
+const AGAIN = 6000;
 /** An end that never comes: the longest a stretch may take, over what it should. */
 const lasts = (text: string, rate: number): number => (350 + text.length * 68) / rate;
 
@@ -33,6 +35,8 @@ let line: Line | null = null;
 let next: Line | null = null;
 /** What is being said now, kept whole: a browser lets go of one nobody holds, and its `end` with it. */
 let now: { u: SpeechSynthesisUtterance; began: number; cut?: boolean } | null = null;
+/** The last line told to its end, and when. */
+let told = { words: '', at: 0 };
 /** When the voice was last cut off. */
 let cutAt = -SETTLE;
 const timers = new Set<Timer>();
@@ -52,6 +56,7 @@ function silence(): boolean {
 }
 
 function finish(): void {
+  if (line) told = { words: line.words, at: performance.now() };
   now = null; line = null;
   clear();
   if (next) { const n = next; next = null; begin(n, false); return; }
@@ -147,7 +152,7 @@ export function say(words: string, locale: Locale, volume: number, soft = false)
   const text = spoken(words, locale);
   const parts = phrases(text);
   if (!parts.length || volume <= 0 || document.hidden || !voices[locale]?.length) return;
-  if (soft && (next ?? line)?.words === text) return;
+  if (soft && ((next ?? line)?.words === text || (!line && /\s.*\s/.test(text) && told.words === text && performance.now() - told.at < AGAIN))) return;
   const l: Line = { words: text, parts, at: 0, locale, volume, voice: 0, tries: 0 };
   if (soft && now?.began) { const waits = next; next = l; if (!waits) handOver(); return; }
   begin(l, silence());
@@ -156,6 +161,7 @@ export function say(words: string, locale: Locale, volume: number, soft = false)
 /** Stops in the middle of a word: a pause, the way out, the sound turned off. */
 export function hush(): void {
   if (line || now || next) { next = null; line = null; silence(); }
+  told.words = '';
   speaking.now = false;
 }
 
