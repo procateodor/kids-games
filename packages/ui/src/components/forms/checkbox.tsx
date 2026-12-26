@@ -9,20 +9,20 @@ import { useFieldControl } from './field';
 /** The tick box: a small slab key (2 px hairline, 4 px foot) that turns blue when ticked and sinks a little when pressed. */
 export const checkboxBoxVariants = cva(
   // `after` widens the hit area to 44 px when the box stands alone
-  'group/box relative inline-flex shrink-0 cursor-pointer items-center justify-center border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out after:absolute after:-inset-2 active:translate-y-0.5 active:border-b-2 active:mb-0.5 disabled:cursor-not-allowed disabled:active:translate-y-0 disabled:active:border-b-4 disabled:active:mb-0',
+  'group/box relative inline-flex shrink-0 cursor-pointer items-center justify-center border-2 slab-key after:absolute after:-inset-2 disabled:cursor-not-allowed',
   {
     variants: {
       size: { md: 'size-7 rounded-sm', lg: 'size-9 rounded-[calc(var(--radius-sm)*1.25)]' },
       invalid: {
-        false: 'border-border-strong bg-card hover:border-subtle data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-500 data-[state=indeterminate]:border-blue-600 data-[state=indeterminate]:bg-blue-500',
-        true: 'border-red-500 bg-danger-soft data-[state=checked]:border-red-600 data-[state=checked]:bg-red-500 data-[state=indeterminate]:border-red-600 data-[state=indeterminate]:bg-red-500',
+        false: 'bg-card hover:[--rim:var(--subtle)] data-[state=checked]:[--rim:var(--color-blue-600)] data-[state=checked]:bg-blue-500 data-[state=indeterminate]:[--rim:var(--color-blue-600)] data-[state=indeterminate]:bg-blue-500',
+        true: '[--rim:var(--color-red-500)] bg-danger-soft data-[state=checked]:[--rim:var(--color-red-600)] data-[state=checked]:bg-red-500 data-[state=indeterminate]:[--rim:var(--color-red-600)] data-[state=indeterminate]:bg-red-500',
       },
     },
     defaultVariants: { size: 'md', invalid: false },
   },
 );
 
-const disabledBox = 'disabled:border-disabled disabled:bg-disabled disabled:hover:border-disabled disabled:data-[state=checked]:border-disabled disabled:data-[state=checked]:bg-disabled disabled:data-[state=indeterminate]:border-disabled disabled:data-[state=indeterminate]:bg-disabled';
+const disabledBox = 'disabled:[--rim:var(--disabled)] disabled:bg-disabled disabled:hover:[--rim:var(--disabled)] disabled:data-[state=checked]:[--rim:var(--disabled)] disabled:data-[state=checked]:bg-disabled disabled:data-[state=indeterminate]:[--rim:var(--disabled)] disabled:data-[state=indeterminate]:bg-disabled';
 
 export interface CheckboxProps extends Omit<React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>, 'children'> {
   /** The text beside the box; the whole row becomes the target. */

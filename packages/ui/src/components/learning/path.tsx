@@ -220,8 +220,8 @@ export interface UnitBannerProps extends Omit<React.HTMLAttributes<HTMLElement>,
 
 /** The look of a key on the unit's header (the guidebook's, and one put beside it). */
 export const unitBannerKey = (tone: Tone) => cn(
-  'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 border-b-4 px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] transition-[background-color,translate,border-bottom-width] duration-150 active:translate-y-0.5 active:border-b-2 [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
-  tone === 'gold' ? 'border-gold-800/30 hover:bg-white/25' : 'border-black/20 hover:bg-black/10',
+  'inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border-2 slab-key px-4 max-sm:px-3 max-[19rem]:px-1.5 text-button font-extrabold uppercase tracking-[0.06em] [&_svg]:size-6 [&_svg]:-translate-y-[0.055em]',
+  tone === 'gold' ? '[--rim:--alpha(var(--color-gold-800)/30%)] hover:bg-white/25' : '[--rim:rgb(0_0_0/0.2)] hover:bg-black/10',
 );
 
 /**

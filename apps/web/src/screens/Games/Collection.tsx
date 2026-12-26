@@ -10,7 +10,7 @@ import { hubProgress } from './progress';
 import { GAMES_STRINGS } from './strings';
 
 /** A tile that leads to its game. */
-const TILE = 'relative inline-flex min-h-14 items-center justify-center rounded-2xl border-2 border-b-4 border-border-strong bg-card transition-[background-color,translate] duration-150 ease-out hover:bg-muted active:translate-y-0.5 active:border-b-2';
+const TILE = 'relative inline-flex min-h-14 items-center justify-center rounded-2xl border-2 slab-key bg-card hover:bg-muted';
 
 /** Whether the collection is a tall one: looks and records, not only the numbers. */
 export const isTall = (data: GamificationData): boolean => {
