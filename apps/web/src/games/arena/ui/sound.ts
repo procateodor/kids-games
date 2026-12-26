@@ -1,29 +1,41 @@
+import type { Score } from '@/platform/audio/band/cues';
 import { GameSound } from '../../kit/sound';
 
-/**
- * The Tournament's own blips, on the shared ones (kit/sound.ts): a step on the log, a noodle's soft bop, a whoosh
- * for a miss, a splash, the crowd's little cheer, a breath caught.
- */
+/** A log over a pond, two friends with foam noodles, a small crowd on the grass (D-265); the rest is the kit's. */
 export class ArenaSound extends GameSound {
-  step() { this.tone(420, 0.05, { type: 'triangle', to: 320, gain: 0.055 }); }
-  hop() { this.tone(330, 0.14, { type: 'sine', to: 620, gain: 0.1 }); }
-  /** A nudge landing: deeper and longer the bigger it is (1 a tap, 3 a shove). */
-  bop(size: number, delay = 0) { this.tone(520 - size * 90, 0.07 + size * 0.03, { type: 'sine', to: 200 - size * 20, gain: 0.12 + size * 0.03, delay }); }
-  miss(delay = 0) { this.tone(900, 0.12, { type: 'sine', to: 400, gain: 0.05, delay }); }
-  block(delay = 0) { this.tone(240, 0.08, { type: 'square', to: 200, gain: 0.05, delay }); }
-  brace() { this.tone(260, 0.1, { type: 'triangle', to: 330, gain: 0.09 }); }
-  rest() { this.tone(520, 0.3, { type: 'sine', to: 340, gain: 0.06 }); }
-  cheer() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.09, { type: 'triangle', delay: i * 0.06, gain: 0.12 })); }
-  shrug() { this.tone(392, 0.16, { type: 'triangle', to: 330, gain: 0.07 }); }
-  splash(delay = 0) { this.tone(700, 0.3, { type: 'sine', to: 120, gain: 0.16, delay }); this.tone(1200, 0.18, { type: 'triangle', to: 500, gain: 0.07, delay: delay + 0.05 }); }
-  flag(delay = 0) { [440, 392, 349].forEach((f, i) => this.tone(f, 0.14, { type: 'sine', delay: delay + i * 0.12, gain: 0.1 })); }
-  sig() { [392, 523, 659, 880].forEach((f, i) => this.tone(f, 0.09, { type: 'square', delay: i * 0.05, gain: 0.06 })); }
-  turn() { this.tone(784, 0.05, { type: 'sine', gain: 0.06 }); }
-  /** A few turns left: two soft ticks. */
-  soon() { [988, 988].forEach((f, i) => this.tone(f, 0.06, { type: 'triangle', delay: i * 0.14, gain: 0.07 })); }
-  /** The referee's whistle: a long trill and a short one. */
-  whistle() { this.tone(1760, 0.34, { type: 'sine', to: 1820, gain: 0.09 }); this.tone(1760, 0.16, { type: 'sine', to: 1700, gain: 0.09, delay: 0.42 }); }
-  levelUp() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.12, { type: 'triangle', delay: 0.6 + i * 0.07, gain: 0.14 })); }
-  /** Something new for the child (a friend, a piece of gear, a look): a small bright run of bells, once the winning tune has had its say. */
-  fresh() { [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.2, { type: 'sine', delay: 0.62 + i * 0.09, gain: 0.12 })); }
+  private feet = 0;
+  /** A bare foot on the log, left and right. */
+  step() { this.cue('touch', (b) => foot(b, this.feet++ % 2 ? 0.95 : 0.85, 0), { strong: 0.5 }); }
+  /** Off with both, a little air, and down again. */
+  hop() { this.cue('touch', (b) => { foot(b, 0.95, 0); b.play('whoosh', { hz: 520, to: 1.4, delay: 0.02, long: 0.1 }); foot(b, 0.8, 0.14); }, { strong: 1 }); }
+  /** Foam on wool: „pomf”, fuller and longer the bigger it is (1 a tap, 3 a shove). Never a punch. */
+  bop(size: number, delay = 0) { this.cue('gain', (b) => { b.play('pof', { pitch: 1.75 - size * 0.2, strong: size / 3, long: 0.04 + size * 0.04 }); b.play('cloth', { hz: 1000 - size * 80, long: 0.05 + size * 0.05, gain: 0.9 }); if (size > 1) b.play('thud', { pitch: 1.5 - size * 0.12, delay: 0.004, strong: size / 3, gain: 0.3 * size, long: 0.05 * size }); }, { strong: [0.2, 0.2, 0.6, 1][size], delay }); }
+  /** A noodle through the air. */
+  miss(delay = 0) { this.play('whoosh', { hz: 600, to: 0.75, long: 0.18, as: 'soft', delay }); }
+  /** Foam on foam: it squeaks. */
+  block(delay = 0) { this.cue('touch', (b) => { b.play('pof', { pitch: 1.1, strong: 0.7, long: 0.04, gain: 0.7 }); b.play('squeak', { hz: 640, to: 1.25, delay: 0.01, long: 0.07, strong: 0.3 }); }, { strong: 1, delay }); }
+  /** Two feet set, and the log gives a little. */
+  brace() { this.cue('touch', (b) => { foot(b, 0.9, 0); foot(b, 0.8, 0.05); b.play('creak', { hz: 500, to: 0.85, delay: 0.02, long: 0.1 }); }, { strong: 0.7 }); }
+  /** A long breath out. */
+  rest() { this.play('whoosh', { hz: 720, to: 0.7, long: 0.34, as: 'soft', strong: 0.7 }); }
+  /** The crowd likes a trick: a few small hands, no two together, and three bars. */
+  cheer() { this.cue('event', (b) => { claps(b); b.tune('marimba', [0, 2, 3], { delay: 0.02, every: 0.09, strong: 0.5 }); }, { strong: 0.3 }); }
+  /** The trick did nothing: one small puff. */
+  shrug() { this.cue('soft', (b) => { b.play('pipe', { step: -1, long: 0.12, strong: 0.2 }); b.play('whoosh', { hz: 520, to: 0.8, long: 0.12, gain: 0.7 }); }); }
+  /** Into the pond! All the water that goes up, and comes down again. */
+  splash(delay = 0) { this.cue('event', (b) => { b.play('thud', { strong: 0.6, gain: 0.6 }); b.play('splash', { pitch: 0.8, strong: 1, gain: 1.4 }); b.play('rain', { delay: 0.3, long: 0.4, strong: 0.7 }); b.play('drop', { pitch: 0.7, delay: 0.34, strong: 0.7, gain: 0.8 }); }, { strong: 1, delay }); }
+  /** Onto the grass: the flag flaps twice, and two strings down. */
+  flag(delay = 0) { this.cue('event', (b) => { b.play('cloth', { hz: 820, long: 0.09, gain: 1.6 }); b.play('cloth', { hz: 980, delay: 0.12, long: 0.09, gain: 1.6 }); b.tune('harp', [2, 0], { delay: 0.1, every: 0.14, strong: 0.5 }); }, { strong: 0.2, delay }); }
+  /** The child's turn: one tine. */
+  turn() { this.play('kalimba', { step: 3, strong: 0.4, long: 0.16, as: 'soft' }); }
+  /** A few turns left. */
+  soon() { this.play('warn'); }
+  /** One of them sways: the log says so before he falls. */
+  wobbly() { this.cue('call', (b) => { b.play('creak', { hz: 520, to: 1.3, long: 0.14 }); b.play('creak', { hz: 640, to: 0.75, delay: 0.17, long: 0.14, gain: 0.8 }); }, { strong: 0 }); }
+  /** The referee's call: a round trill on a clay whistle, and a hand on the drum. */
+  whistle() { this.cue('event', (b) => { for (let i = 0; i < 6; i++) b.play('pipe', { step: i % 2 ? 4 : 3, delay: i * 0.055, long: i < 5 ? 0.06 : 0.14, strong: 0.5 }); b.play('drum', { delay: 0.42, strong: 0.6 }); }, { strong: 0.5 }); }
+  /** The friend is a level up: all the tines, once the winning tune has had its say. */
+  levelUp() { this.tune('kalimba', [1, 2, 3, 4, 5], { every: 0.085, strong: 0.55, as: 'event', delay: 1.6 }); }
 }
+function foot(b: Score, pitch: number, delay: number) { b.play('knock', { pitch, delay, strong: 0.3, long: 0.05 }); b.play('step', { delay, gain: 1.3 }); }
+function claps(b: Score) { [0, 0.07, 0.13, 0.21, 0.26, 0.35, 0.42, 0.52].forEach((delay, i) => b.play('clap', { delay, pitch: 0.9 + (i * 3 % 5) * 0.08, strong: 0.5 - i * 0.03, gain: 0.8 - i * 0.05 })); }

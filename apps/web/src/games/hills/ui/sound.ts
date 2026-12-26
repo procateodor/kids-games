@@ -14,7 +14,7 @@ export class HillsSound extends GameSound {
     this.cue('gain', (b) => { b.play('knock', { hz: 1050, strong: 0.5, long: 0.03 }); b.play('clack', { pitch: 1.15, strong: 0.5, gain: 0.8 }); b.play('marimba', { combo: this.row, delay: 0.015, strong: 0.45, gain: 0.45, long: 0.08 }); }, { strong: 0.2 });
   }
   /** The body meets the land, by how fast (it is told from 3.4 up): soil, and the wood over it. */
-  thud(speed: number) { const hard = clamp((speed - 3.2) / 4); this.cue('bump', (b) => { b.play('thud', { pitch: 1.35 - 0.35 * hard, strong: 0.3 + 0.4 * hard, long: 0.1 }); b.play('knock', { pitch: 0.95 - 0.15 * hard, delay: 0.006, strong: 0.2 + 0.6 * hard, gain: 0.7 + 0.4 * hard, long: 0.05 }); b.play('gravel', { pitch: 0.7, long: 0.06, gain: 0.7 + 0.5 * hard }); }, { strong: 0.1 + 0.5 * hard }); }
+  thud(speed: number) { const hard = clamp((speed - 3.2) / 4); this.cue('bump', (b) => { b.play('thud', { pitch: 1.35 - 0.35 * hard, strong: 0.3 + 0.3 * hard, long: 0.1, gain: 0.8 }); b.play('knock', { pitch: 0.95 - 0.15 * hard, delay: 0.006, strong: 0.2 + 0.6 * hard, gain: 0.7 + 0.4 * hard, long: 0.05 }); b.play('gravel', { pitch: 0.7, long: 0.06, gain: 0.7 + 0.5 * hard }); }, { strong: 0.1 + 0.5 * hard }); }
   override power(kind?: PowerKind) { if (kind === 'balloon') this.balloons(); else super.power(kind); }
   /** The balloons: three puffs into rubber, each higher, and up it goes. */
   balloons() { this.big(); this.cue('event', (b) => { b.play('power'); [-3, -2, 0].forEach((step, i) => b.play('squeak', { step, to: 1.25, delay: 0.2 + i * 0.1, long: 0.08, strong: 0.4, gain: 0.7 })); b.play('whoosh', { hz: 480, to: 1.8, delay: 0.38, long: 0.36, gain: 1.6 }); }); }
@@ -30,7 +30,7 @@ export class HillsSound extends GameSound {
   /** Up on its tail: the wood bends and asks. */
   rear() { this.play('creak', { hz: 430, to: 1.8, long: 0.22, strong: 0.6, as: 'soft' }); }
   /** Down on its wheels again: well saved. */
-  saved() { this.cue('gain', (b) => { b.play('thud', { pitch: 1.5, strong: 0.4, long: 0.06 }); b.tune('harp', [2, 3], { delay: 0.05, every: 0.09, strong: 0.5, long: 0.18 }); }); }
+  saved() { this.cue('gain', (b) => { b.play('thud', { pitch: 1.5, strong: 0.4, long: 0.06 }); b.tune('harp', [2, 3], { delay: 0.04, every: 0.08, strong: 0.5, long: 0.12 }); }); }
   /** A hilltop of the endless road: done, and on it goes; the wind up there. */
   summit() { this.cue('event', (b) => { b.play('cleared'); b.play('whoosh', { hz: 700, to: 1.4, long: 0.4, gain: 1.2 }); }, { strong: 0.7 }); }
   /** The motor while the gas is held (the game asks again and again): three small beats of a wooden wheel, higher the faster it goes; held long, it steps back. */

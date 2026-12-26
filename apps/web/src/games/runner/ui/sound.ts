@@ -23,7 +23,7 @@ export class RunnerSound extends GameSound {
   clock(i: number) { this.cue('gain', (b) => { b.play('rustle', { long: 0.08, strong: 0.2 }); b.play('kalimba', { step: i % 6, delay: 0.02, strong: 0.4, long: 0.16 }); }); }
   override power(kind?: PowerKind) { if (kind === 'kite') this.kite(); else super.power(kind); }
   /** Up under the kite: the cloth opens in the wind, and a long lift. */
-  kite() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('cloth', { delay: 0.16, long: 0.1, strong: 0.5, gain: 1.1 }); b.play('whoosh', { hz: 420, to: 2, delay: 0.2, long: 0.42, gain: 1.6 }); }, { strong: 0.6 }); }
+  kite() { this.big(); this.cue('event', (b) => { b.play('power'); b.play('cloth', { delay: 0.16, hz: 900, long: 0.1, strong: 0.5, gain: 0.7 }); b.play('whoosh', { hz: 340, to: 2, delay: 0.2, long: 0.42, gain: 1.6 }); }, { strong: 0.6 }); }
   /** A feast begins: strings and a hand drum, skipping. */
   feast() { this.cue('event', (b) => { [[0, 0], [2, 0.16], [3, 0.24], [2, 0.4], [3, 0.48], [5, 0.64]].forEach(([step, delay], i) => { b.play('harp', { step, delay, strong: i % 2 ? 0.45 : 0.6 }); if (!(i % 2)) b.play('drum', { delay, strong: 0.5, gain: 0.6 }); }); b.play('drum', { delay: 0.64, strong: 0.7, gain: 0.7 }); }, { strong: 0.6 }); }
   /** Shins on a log, leaves; and on it goes. */

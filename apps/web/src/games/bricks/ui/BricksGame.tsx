@@ -131,16 +131,16 @@ export function BricksGame(props: BricksGameProps) {
       for (const e of events) {
         switch (e.type) {
           case 'serve': sound.serve(); break;
-          case 'paddle': sound.paddle(); break;
+          case 'paddle': sound.paddle(Math.min(1, Math.abs(e.x - s.paddle.x) / (s.paddle.w / 2))); break;
           case 'wall': sound.side(); break;
           case 'brick':
             if (e.broke) { sound.brick(e.combo); if (e.combo === 3 || e.combo === 6) io.cheer(); }
             else if (e.kind === 'stone') sound.stone();
-            else sound.knock();
+            else sound.tough();
             break;
           case 'caught':
             if (e.kind === 'coin') sound.coin();
-            else { if (e.kind === 'comet') sound.comet(); else if (e.kind === 'kite') sound.kite(); else sound.gift(); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
+            else { sound.power(e.kind); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
             io.cheer();
             break;
           case 'net': sound.net(); io.shout(t.netSaved, 'info'); io.say(t.netSaved, true); break;
@@ -150,13 +150,13 @@ export function BricksGame(props: BricksGameProps) {
             if (words) { io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true); }
             break;
           }
-          case 'sink': sound.sink(); if (e.danger) { io.shout(t.wallNear, 'danger'); io.say(t.wallNear); } break;
+          case 'sink': sound.sink(e.danger); if (e.danger) { io.shout(t.wallNear, 'danger'); io.say(t.wallNear); } break;
           case 'lifted': sound.lift(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'guest':
             if (e.given) { sound.basket(); io.shout(t.guest, 'super'); io.say(t.guest, true); io.cheer(); } else sound.magpie();
             break;
           case 'wave': {
-            if (e.feast) sound.feast(); else sound.wave();
+            if (e.feast) sound.feast(); else sound.cleared();
             const done = e.feast ? t.feast : t.waveDone(e.wave);
             const words = e.life ? `${done} ${t.extraBall}` : done;
             io.shout(words, 'super'); io.say(words, true); io.cheer();

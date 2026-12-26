@@ -125,7 +125,7 @@ export function MolesGame(props: MolesGameProps) {
             io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
             break;
           }
-          case 'gift': sound.gift(); io.shout(t.power[e.kind].name, e.kind === 'sun' ? 'gold' : 'info'); io.say(t.power[e.kind].name, true); io.cheer(); break;
+          case 'gift': sound.power(e.kind); io.shout(t.power[e.kind].name, e.kind === 'sun' ? 'gold' : 'info'); io.say(t.power[e.kind].name, true); io.cheer(); break;
           case 'brush': if (e.reached) sound.brush(); break;
           case 'parade': sound.parade(); io.shout(t.parade, 'gold'); io.say(t.paradeSaid, true); io.cheer(); break;
           case 'back': sound.grown(); io.shout(t.back(e.full), 'super'); io.say(t.back(e.full), true); io.cheer(); break;
@@ -136,7 +136,7 @@ export function MolesGame(props: MolesGameProps) {
             break;
           }
           case 'grown': sound.grown(); io.shout(t.grown, 'super'); io.say(t.grown, true); io.cheer(); break;
-          case 'wave': sound.next(); io.shout(t.wave(e.wave), 'info'); io.say(t.wave(e.wave), true); break;
+          case 'wave': sound.cleared(); io.shout(t.wave(e.wave), 'info'); io.say(t.wave(e.wave), true); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'gold'); io.say(t.goalMet, true); io.cheer(); break;
           case 'more': sound.more(); io.shout(t.shop.chanceUsed, 'super'); io.say(t.shop.chanceUsed, true); break;
           case 'won': sound.win(); break;
