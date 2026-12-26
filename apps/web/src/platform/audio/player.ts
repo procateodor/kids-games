@@ -46,7 +46,7 @@ let coming: Promise<void> | null = null;
 export const fetchBand = (): Promise<void> => (coming ??= import('./band').then((m) => { band = m; }, () => { coming = null; }));
 
 /** The band, and these cues made ready in idle moments before anyone asks for them. */
-export const prepare = (cues: readonly CueName[]): Promise<void> => fetchBand().then(() => band?.prepare(cues));
+export const prepare = (cues: readonly CueName[] | 'game'): Promise<void> => fetchBand().then(() => band?.prepare(cues));
 
 const TOUCH = ['pointerdown', 'keydown'] as const;
 /** What was asked for this long ago is no longer news: only the newest cue waits for a context that stands still, or for the band. */
@@ -132,12 +132,13 @@ export class Desk {
     const m = this.band();
     if (!m) return false;
     m.seat = pan;
-    say(m, band!, late);
+    m.behind = late;
+    say(m);
     this.sleeper.awake(Math.max(0, m.end - this.ctx!.currentTime) * 1000);
     return true;
   }
 }
-type Say = (m: InstanceType<Band['Mixer']>, b: Band, late: number) => void;
+type Say = (m: InstanceType<Band['Mixer']>) => void;
 
 /**
  * Plays the band. Every sound respects the app's mute and effects volume, read fresh through `level()`, also while it plays.
@@ -153,8 +154,8 @@ export class Player {
     if (typeof window !== 'undefined' && window.AudioContext && level() > 0) this.askAhead();
   }
 
-  /** The cues that will surely be asked for: made ready before they are. */
-  protected needs(): readonly CueName[] { return []; }
+  /** The cues that will surely be asked for, made ready before they are: these, or what nearly every run has. */
+  protected needs(): readonly CueName[] | 'game' { return []; }
   private askAhead() { this.asked = true; void prepare(this.needs()); }
 
   /**
@@ -197,9 +198,9 @@ export class Player {
    * One thing that happened, of one kind (band/kinds.ts): however it is written, the band brings the whole of it to that kind's
    * loudness, and sees to what gives way when several meet. `strong` 0..1 moves it within the kind.
    */
-  protected cue(as: Kind, write: (band: Score) => void, o: CueOptions = {}) { this.sound((m, _, late) => m.cue(as, write, { ...o, delay: (o.delay ?? 0) - late })); }
+  protected cue(as: Kind, write: (band: Score) => void, o: CueOptions = {}) { this.sound((m) => m.cue(as, write, o)); }
   /** One sound of the band by its name (band/sounds.ts: every instrument, every thing), or a whole cue (band/cues.ts). */
-  protected play(name: SoundName | CueName, o: PlayOptions = {}) { this.sound((m, _, late) => m.ask(name, late ? { ...o, delay: (o.delay ?? 0) - late } : o)); }
+  protected play(name: SoundName | CueName, o: PlayOptions = {}) { this.sound((m) => m.ask(name, o)); }
   /** A line of notes on the Glade's five (`step`), phrased as a player would; null is a rest, `[0, 2]` two at once. */
-  protected tune(name: SoundName, steps: readonly (number | null | readonly number[])[], o: TuneOptions = {}) { this.sound((m, _, late) => m.line(name, steps, late ? { ...o, delay: (o.delay ?? 0) - late } : o)); }
+  protected tune(name: SoundName, steps: readonly (number | null | readonly number[])[], o: TuneOptions = {}) { this.sound((m) => m.line(name, steps, o)); }
 }

@@ -38,7 +38,8 @@ export const SOUNDS = {
     const t = 0.95 * slow(hz, 0.45);
     ring(out, [[hz, t, 1], [about(hz * 1.004, 0.001), t * 0.7, 0.25], [about(5.42 * hz, 0.01), 0.13, 0.34 + 0.2 * strong]], push((0.32 - 0.15 * strong) * slow(hz, 0.3)));
     ring(out, [[about(290, 0.04), 0.07, 0.16], [about(615, 0.04), 0.045, 0.12]], push(0.7));
-    air(out, { dur: 0.012, hz: 2300, q: 0.7, amp: 0.26 + 0.14 * strong, up: 0.2 });
+    // the thumb slides off the tine: skin first, then the nail
+    air(out, { dur: between(0.014, 0.024), hz: between(1200, 1700), q: 0.6, amp: between(1.9, 2.7) + 0.5 * strong, up: 0.35, dull: 2 });
   } },
   /** A small glockenspiel, 1 : 2.76 : 5.4, held short of shrill. C6 to C7. A light on top: gold, a star, a mark. */
   bell: { hz: 1046.5, loud: -33, long: 1.1, tuned: true, make(out, { hz, strong }) {
@@ -55,8 +56,8 @@ export const SOUNDS = {
   pipe: { hz: 659.25, loud: -32, long: 0.22, held: true, tuned: true, make(out, { hz, to, strong, long }) { pipe(out, { hz, to, dur: long, amp: 1, air: 0.2 + 0.14 * strong }); } },
   /** A hollow wooden block, 500 to 1400: a tick, a count. It has a height, not a note. */
   block: { hz: 784, loud: -34, long: 0.14, wet: 0.8, make(out, { hz, strong }) {
-    ring(out, [[about(hz, 0.012), 0.08, 1], [about(1.51 * hz, 0.05), 0.05, between(0.45, 0.8)], [about(2.74 * hz, 0.06), 0.028, between(0.4, 0.65) + 0.2 * strong]], push(0.45 - 0.2 * strong));
-    air(out, { dur: 0.012, hz: 2300, q: 0.5, amp: 0.4 + 0.2 * strong, up: 0.12 });
+    ring(out, [[about(hz, 0.015), between(0.065, 0.095), 1], [about(1.51 * hz, 0.06), between(0.035, 0.06), between(0.3, 0.95)], [about(2.74 * hz, 0.08), between(0.02, 0.035), between(0.25, 0.75) + 0.2 * strong]], push(between(0.35, 0.6) - 0.2 * strong));
+    air(out, { dur: between(0.009, 0.017), hz: between(1700, 2900), q: 0.5, amp: between(0.25, 0.55) + 0.2 * strong, up: 0.12 });
   } },
 
   /* ---- skins and seeds ---- */
@@ -102,12 +103,12 @@ export const SOUNDS = {
   } },
   /** Air moved by something quick; slides `to` where it goes. */
   whoosh: { hz: 520, loud: -37, long: 0.26, held: true, wet: 0.6, make(out, { hz, to, strong, long }) {
-    air(out, { dur: long, hz, to: to === hz ? hz * 0.85 : to, top: Math.max(hz, to) * (1.7 + 0.6 * strong), q: 1.5, amp: 1, up: 0.42, bow: 1.7 });
-    air(out, { dur: long, hz: Math.max(hz, to) * 4, q: 0.7, amp: 0.1 + 0.1 * strong, up: 0.45, bow: 2.4 });
+    air(out, { dur: long, hz, to: to === hz ? hz * 0.85 : to, top: Math.max(hz, to) * (1.7 + 0.6 * strong), q: 1.5, amp: 1, up: 0.42, bow: 1.7, dull: 1.6 });
+    air(out, { dur: long, hz: Math.max(hz, to) * 2.4, q: 0.7, amp: 0.06 + 0.12 * strong, up: 0.45, bow: 2.4, dull: 1.5 });
   } },
   /** Leaves, a page, a card on the cloth. */
   rustle: { hz: 2300, loud: -39, long: 0.17, held: true, wet: 0.4, make(out, { hz, strong, long }) {
-    air(out, { dur: long, hz, to: hz * 1.2, q: 0.6, amp: 0.7, up: 0.3, bow: 1.5, grain: 0.6 });
+    air(out, { dur: long, hz, to: hz * 1.2, q: 0.6, amp: 0.7, up: 0.3, bow: 1.5, grain: 0.6, dull: 1.4 });
     grains(out, { dur: long * 0.8, n: 8 + Math.round(12 * strong), hz: [hz * 0.5, hz * 1.6], t60: [0.003, 0.008], amp: 0.7 });
   } },
   /** A knuckle on a wooden box. */
@@ -161,7 +162,7 @@ export const SOUNDS = {
   } },
   /** Cloth, a sponge, a brush, wool: one soft stroke. */
   cloth: { hz: 1100, loud: -39, long: 0.14, held: true, wet: 0.3, make(out, { hz, to, long }) {
-    air(out, { dur: long, hz, to: to === hz ? hz * 1.25 : to, top: hz * 2.6, q: 0.6, amp: 1, up: 0.4, bow: 1.5, grain: 0.45 });
+    air(out, { dur: long, hz, to: to === hz ? hz * 1.25 : to, top: hz * 1.5, q: 0.7, amp: 1, up: 0.4, bow: 1.5, grain: 0.45, dull: 1.2 });
   } },
   /** A clay pot, a jar, a cup set down: hollow, short, a little glassy. */
   pot: { hz: 620, loud: -34, long: 0.24, make(out, { hz, strong }) {

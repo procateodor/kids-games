@@ -1,9 +1,6 @@
-import { Player, type CueName } from '@/platform/audio/player';
+import { Player } from '@/platform/audio/player';
 
 export type { CueName, CueOptions, Kind, PlayOptions, SoundName, TuneOptions } from '@/platform/audio/player';
-
-/** What nearly every run has. */
-const SHARED: readonly CueName[] = ['count', 'go', 'click', 'power', 'fade', 'shield', 'crash', 'golden', 'cleared', 'win', 'lose', 'star1', 'star2', 'star3'];
 
 /**
  * What every game sounds with (D-143, D-259): the Glade's band (platform/audio/band), and the cues all games share. A game
@@ -23,12 +20,10 @@ export class GameSound extends Player {
   /** What this moment (one step of the game) has to say: nothing yet, a power's end, or something bigger over it. */
   private moment: 'free' | 'fade' | 'big' = 'free';
 
-  protected override needs() { return SHARED; }
+  protected override needs() { return 'game' as const; }
 
   /** A note as the games wrote them before the band, `freq` Hz for `dur` seconds: played by the nearest instrument (band/oldTone.ts). Use `play` and `tune`. */
-  protected tone(freq: number, dur: number, { type = 'sine', to, gain = 0.18, delay = 0 }: { type?: OscillatorType; to?: number; gain?: number; delay?: number } = {}) {
-    this.sound((m, b, late) => { const n = b.oldTone({ hz: freq, dur, type, to, gain, delay: delay - late }); m.tone(n.name, n.hz, n.level, n.o); });
-  }
+  protected tone(freq: number, dur: number, o?: { type?: OscillatorType; to?: number; gain?: number; delay?: number }) { this.sound((m) => m.tone(freq, dur, o)); }
 
   /** The tap on top of a thud, from when a thud was one low note a phone could not play. The band's has its own. */
   protected tap(_gain: number) {}
@@ -58,9 +53,9 @@ export class GameSound extends Player {
   /** „Vrei sunet?” „Da”. */
   welcome() { this.play('welcome'); }
   /** The n-th star (1 to 3) sits down in the result card, `delay` seconds from now. (Games have a `star` of their own: one gathered on the way.) */
-  cardStar(n: number, delay = 0) { this.play(`star${n > 2 ? 3 : n > 1 ? 2 : 1}`, { delay }); }
+  cardStar(n: number, delay = 0) { this.play(`star${n}` as 'star1', { delay }); }
   /** A power gathered: a roll up the strings, and the thing of the four that many games have. One of a game's own is the roll, then what the game puts after it: `cue('event', (b) => { b.play('power'); b.play(…, { delay: 0.16 }); })`. */
-  power(kind?: string) { this.big(); this.play(kind === 'magnet' || kind === 'shield' || kind === 'slow' || kind === 'double' ? `power-${kind}` : 'power'); }
+  power(kind?: string) { this.big(); this.play(`power-${kind}` as 'power'); }
   /** A shield taking the bump: a cushion, and all is well. */
   shield() { this.big(); this.play('shield'); }
   /**

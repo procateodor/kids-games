@@ -98,7 +98,10 @@ export async function sing(who: string, asked: Asked[], { volume = 0.8, seconds,
   const { make } = await voiceOf(who);
   const s = make(() => volume);
   s.unlock();
-  const desk = Desk.last, wait = () => new Promise((r) => { setTimeout(r, 40); });
+  const desk = Desk.last, pause = () => new Promise((r) => { setTimeout(r, 40); });
+  // (the later notes of a long cue are made one at a time: none may be missing because this computer is busy)
+  const mixer = () => (s as unknown as { desk?: { mixer?: { coming: unknown[] } | null } }).desk?.mixer;
+  const wait = async () => { do await pause(); while (mixer()?.coming.length); };
   let end = 0;
   for (const [at, cue, ...args] of [...asked].sort((a, b) => a[0] - b[0])) {
     if (at !== desk.currentTime) await wait();

@@ -1,7 +1,7 @@
 import type { PlayOptions } from '../player';
 import type { SoundName } from './sounds';
 
-export interface OldNote { hz: number; dur: number; type: OscillatorType; to?: number; gain: number; delay: number }
+export interface OldNote { type?: OscillatorType; to?: number; gain?: number; delay?: number }
 
 /** A bare wave of height 1, dying away from its first moment, against an ordinary stroke of the band. */
 const LEVEL = 4;
@@ -12,7 +12,7 @@ const near = (hz: number) => { while (hz > 1800) hz /= 2; const n = (12 * Math.l
  * The games' notes from before the band: a bare wave of `hz` for `dur` seconds, sliding `to` another pitch. Until such a
  * game says what happens by name (`play`), each note is given to what in the band is nearest to what it was meant to be.
  */
-export function oldTone({ hz, dur, type, to = hz, gain, delay }: OldNote): { name: SoundName; hz: number; level: number; o: PlayOptions } {
+export function oldTone(hz: number, dur: number, { type = 'sine', to = hz, gain = 0.18, delay = 0 }: OldNote = {}): { name: SoundName; hz: number; level: number; o: PlayOptions } {
   const slide = to / hz, far = Math.abs(Math.log2(slide)) > 0.36;
   const as = (name: SoundName, o: PlayOptions = {}, at = hz, level = gain) => ({ name, hz: at, level: level * LEVEL, o: { delay, strong: Math.min(0.8, 0.25 + gain * 2.2), ...o } });
   // the harsh waves were turned down for being harsh; an instrument of the same loudness is not

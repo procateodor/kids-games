@@ -38,8 +38,8 @@
     },
     "sfx.start": {
       "file": "sfx/shared/start.mp3",
-      "bytes": 11283,
-      "durationMs": 679
+      "bytes": 10866,
+      "durationMs": 653
     },
     "sfx.sticker": {
       "file": "sfx/shared/sticker.mp3",

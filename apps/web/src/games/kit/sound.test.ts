@@ -208,6 +208,17 @@ describe('what gives way when things meet', () => {
     for (let i = 0; i < 7; i++) { Ctx.last.currentTime += 0.02; s.tell(i === 2 ? 'touch' : 'gain', 523 + 60 * i); }
     expect(left()).toEqual([0, 1, 1, 0, 1, 1, 1, 1]);
   });
+  it('what was stopped keeps no place: however many phrases were given up for the next, the next one sounds', async () => {
+    const s = make(Cues), placed: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      const before = Ctx.last.played.length;
+      s.win();
+      await vi.advanceTimersByTimeAsync(20);
+      placed.push(Ctx.last.played.length - before);
+      Ctx.last.currentTime += 0.07;
+    }
+    expect(Math.min(...placed)).toBeGreaterThan(5);
+  });
   it('the same cue twice in a moment is one', async () => {
     const s = make(Cues);
     s.bite(3); await pass(30); s.bite(3);
