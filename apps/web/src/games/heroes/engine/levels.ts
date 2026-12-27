@@ -155,6 +155,9 @@ const PAR_SEC: readonly number[] = [
  */
 export const great = (unit: number, index: number): boolean => unit >= 3 && index < 8 && (unit <= 6 ? index % 3 === 0 : index % 2 === 0);
 
+/** A boss's name as the title of its stage: „the Grumpy Moon” within a sentence, „The Grumpy Moon” over the start card. */
+const titled = (name: Text): Text => ({ ro: name.ro, en: name.en[0]!.toUpperCase() + name.en.slice(1) });
+
 function build(): LevelDef[] {
   const badge = badges();
   const out: LevelDef[] = [];
@@ -180,7 +183,7 @@ function build(): LevelDef[] {
       if (great(unit, index)) tip = tip ? { ro: `${tip.ro} ${GREAT_TOO.ro}`, en: `${tip.en} ${GREAT_TOO.en}` } : GREAT_TIP;
       out.push({
         id: `u${unit}-${index}`, unit, index, ...(boss ? { boss: true } : {}),
-        title: boss ? BOSS_NAMES[unit - 1]! : STAGE_NAMES[unit - 1]![index - 1]!,
+        title: boss ? titled(BOSS_NAMES[unit - 1]!) : STAGE_NAMES[unit - 1]![index - 1]!,
         ...(tip ? { tip } : {}),
         rivals, rivalK: k, sulkK: sulkK(n), ...(usual !== rivals.length && { heft: usual / rivals.length }), bossId: boss ? unit - 1 : -1,
         clockSec: boss ? 180 : 150, parSec: PAR_SEC[n - 1]!, ...(great(unit, index) ? { great: true } : {}), ...(n < 5 && { lead: 80 - n * 10 }),

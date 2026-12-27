@@ -148,6 +148,7 @@ describe('the road', () => {
     expect(FAMILY_NAMES).toHaveLength(4);
     for (const row of STAGE_NAMES) { expect(row).toHaveLength(7); for (const t of row) expect(both(t)).toBe(true); }
     expect(new Set(LEVELS.map((l) => l.title.ro)).size).toBe(STAGES);
+    for (const l of LEVELS) for (const title of [l.title.ro, l.title.en]) expect(title[0], title).toBe(title[0]!.toUpperCase());
   });
 
   it('uses no word of a rough game', () => {

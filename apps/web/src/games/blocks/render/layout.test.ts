@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { N } from '../engine/plot';
 import { CAN_SHAPE, shapeById } from '../engine/shapes';
-import { heldOrigin, layoutFor, onPlot, slotAt, snap } from './layout';
+import { fingerFor, heldOrigin, layoutFor, onPlot, slotAt, snap } from './layout';
 
 const inside = (outer: { w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
   b.x >= 0 && b.y >= 0 && b.x + b.w <= outer.w + 0.5 && b.y + b.h <= outer.h + 0.5;
@@ -51,6 +51,21 @@ describe('the layout', () => {
     const lift = (y: number) => { heldOrigin(l, sq, px, y, true, out); return (y - l.plotY) / l.cell - sq.h - out.y; };
     expect(lift(py)).toBeCloseTo(0.9, 5);
     expect(lift(l.h - 8)).toBeCloseTo(0, 5);
+  });
+
+  it.each([[355, 620], [300, 330], [844, 300], [1280, 690]] as const)('a finger that ends where the friend\'s hand does lets the patch go at the very place shown (%d × %d)', (w, h) => {
+    const l = layoutFor(w, h);
+    const out = { x: 0, y: 0 };
+    for (const id of ['square-2', 'corner-4-a']) {
+      const shape = shapeById(id);
+      for (let y = 0; y + shape.h <= N; y++) {
+        const at = fingerFor(l, shape, 3, y);
+        heldOrigin(l, shape, at.x, at.y, true, out);
+        expect(out.x).toBeCloseTo(3, 5);
+        expect(out.y).toBeCloseTo(y, 5);
+        expect(at.y).toBeLessThanOrEqual(h);
+      }
+    }
   });
 
   it('snaps to the nearest place that fits, close enough, and to none over taken ground', () => {
