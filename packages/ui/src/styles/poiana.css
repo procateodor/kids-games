@@ -363,6 +363,10 @@
   transition: translate 90ms var(--ease-press), box-shadow 90ms var(--ease-press), border-color 90ms, background-color 150ms, color 150ms, opacity 150ms;
   &:is(:active, [data-pressed='true']):not(:disabled, [aria-disabled='true']) { --foot: 0 0 0 var(--rim, var(--line-strong)); translate: 0 var(--dip, 2px); }
 }
+/* the chosen one of a few keys: in high contrast the keys beside it have black rims, so a pale coloured one made it the faintest */
+@utility chosen-key {
+  [data-theme='contrast'] &:is([aria-checked='true'], [aria-pressed='true']) { border: 4px solid var(--line-strong); }
+}
 /* a card or a tile drawn as a slab: the hairline border and its thicker foot */
 @utility slab-border {
   border: 2px solid var(--card-edge);

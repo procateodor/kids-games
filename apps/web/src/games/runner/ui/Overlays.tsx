@@ -46,7 +46,7 @@ function RunnerPicker({ t, who, onPick }: { t: RunnerStrings; who: RunnerId; onP
           return (
             <button key={r} ref={(el) => { keys.current[i] = el; }} type="button" role="radio" aria-checked={chosen} aria-label={t.who.names[r]} title={t.who.names[r]}
               tabIndex={chosen ? 0 : -1} data-runner={r} onClick={() => onPick(r)} onKeyDown={(e) => onKey(e, i)}
-              className={cn('grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-2xl border-2 slab-key mb-0',
+              className={cn('grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-2xl border-2 slab-key chosen-key mb-0',
                 chosen ? '[--rim:var(--color-blue-300)] bg-info-soft' : 'bg-card hover:bg-muted')}>
               <Character who={r} pose="idle" size={48} motion={false} shadow={false} className="pointer-events-none max-sm:size-10" />
             </button>

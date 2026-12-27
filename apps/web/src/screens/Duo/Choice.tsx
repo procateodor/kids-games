@@ -28,7 +28,7 @@ export function Choice<T extends string>({ side, label, options, value, onChoose
         return (
           <button key={o.id} ref={(el) => { keys.current[i] = el; }} type="button" role="radio" aria-checked={on} aria-label={o.name} title={o.name} tabIndex={on ? 0 : -1} data-choice={o.id} data-pad-start={start && on ? '' : undefined}
             onClick={() => onChoose(o.id)} onKeyDown={(e) => onKey(e, i)}
-            className={cn('grid h-[48px] min-w-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5',
+            className={cn('chosen-key grid h-[48px] min-w-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5',
               on ? [SIDE[side].edge, SIDE[side].soft] : 'border-border-strong bg-card hover:bg-muted')}>
             <span aria-hidden className={cn('pointer-events-none grid place-items-center transition-[scale] duration-200 ease-(--ease-spring)', on && 'scale-110')}>{o.picture}</span>
           </button>
