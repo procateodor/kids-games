@@ -9,7 +9,7 @@ import type { BubblesStrings } from './strings';
 
 const W = 92;
 const H = 56;
-type Paint = (g: CanvasRenderingContext2D, pal: Palette) => void;
+type Paint = (g: CanvasRenderingContext2D, pal: Palette, n: number) => void;
 
 const kept = (g: CanvasRenderingContext2D, pal: Palette, x: number) => { drawPad(g, x, 43, 14, pal.looks.pad, 2.2); drawAir(g, pal, x, 34, 9, 0.1); };
 /** A small arrow: and then. */
@@ -19,13 +19,21 @@ const then = (g: CanvasRenderingContext2D, pal: Palette, x: number) => {
 };
 const oac = (g: CanvasRenderingContext2D, x: number) => { const f = newFace(); f.mood = 2; f.lookY = -0.8; drawFriend(g, 'oac', x, 46, 7.5, f); };
 
-/** Six of a kind and a breath on the leaf; the leaf tapped; two of them in one. */
+/** The bubbles of a haul, a bunch of `n`: rows that get shorter downwards, as many as they need. */
+const ROWS: Record<number, readonly number[]> = { 6: [3, 2, 1], 10: [4, 3, 2, 1], 12: [5, 4, 3] };
+
+/** So many of a kind and a breath on the leaf; the leaf tapped; two of them in one. */
 const PICTURES: readonly Paint[] = [
-  (g, pal) => {
-    for (const [x, y] of [[9, 14], [23, 14], [37, 14], [16, 26], [30, 26], [23, 38]] as const) {
-      drawColour(g, pal, 1, x, y, 6.8);
-      g.strokeStyle = pal.gold; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 0.4, 7.6, 0, TAU); g.stroke();
-    }
+  (g, pal, n) => {
+    const rows = ROWS[n] ?? ROWS[6]!;
+    const w = 42 / rows[0]!;
+    rows.forEach((many, r) => {
+      for (let i = 0; i < many; i++) {
+        const [x, y] = [23 + (i - (many - 1) / 2) * w, 26 + (r - (rows.length - 1) / 2) * w * 0.86];
+        drawColour(g, pal, 1, x, y, w * 0.485);
+        g.strokeStyle = pal.gold; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 0.4, w * 0.54, 0, TAU); g.stroke();
+      }
+    });
     then(g, pal, 52); kept(g, pal, 75);
   },
   (g, pal) => {
@@ -42,7 +50,7 @@ const PICTURES: readonly Paint[] = [
   },
 ];
 
-function Picture({ paint, label }: { paint: Paint; label: string }) {
+function Picture({ paint, n, label }: { paint: Paint; n: number; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current;
@@ -51,8 +59,8 @@ function Picture({ paint, label }: { paint: Paint; label: string }) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     el.width = W * dpr; el.height = H * dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paint(g, readPalette(el));
-  }, [paint]);
+    paint(g, readPalette(el), n);
+  }, [paint, n]);
   return (
     <li className="flex items-center justify-center rounded-2xl bg-muted py-1">
       <canvas ref={canvas} role="img" aria-label={label} className="max-w-full object-contain" style={{ width: W, height: H }} />
@@ -61,13 +69,15 @@ function Picture({ paint, label }: { paint: Paint; label: string }) {
 }
 
 /** The long breath on the start card, in pictures: what you do, and what comes. */
-export function BreathCard({ t }: { t: BubblesStrings }) {
+export function BreathCard({ t, n, lesson }: { t: BubblesStrings; /** So many bubbles leave one. */ n: number; /** On the level that first has it: the short card shows it too (Play/first.css). */ lesson?: boolean }) {
   const w = t.breathCard;
+  const how = w.how(n);
   return (
-    <section aria-label={w.title} className="grid gap-2">
+    // (first in its column, where the short card leaves room for the bulb: not here)
+    <section aria-label={w.title} data-lesson={lesson || undefined} className="grid gap-2" style={lesson ? { paddingRight: 0 } : undefined}>
       <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{w.title}</h3>
       <ul className="grid grid-cols-3 gap-2 max-sm:gap-1.5">
-        {PICTURES.map((paint, i) => <Picture key={w.how[i]} paint={paint} label={w.how[i]!} />)}
+        {PICTURES.map((paint, i) => <Picture key={how[i]} paint={paint} n={n} label={how[i]!} />)}
       </ul>
     </section>
   );

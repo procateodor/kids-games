@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bestShot, botMove } from './bot';
 import { configForEndless, configFromLevel } from './config';
-import { BREATH, COLS, FLY, LONG, MAX_COMBO, POINTS, SHOOT, STONE, aimAt, createGame, fire, load, newSweep, sweep, tick } from './game';
+import { AGAIN_STEPS, BREATH, COLS, FLY, LONG, MAX_COMBO, POINTS, SHOOT, STONE, aimAt, createGame, fire, hold, load, newSweep, sweep, tick } from './game';
 import { BREATH_AT, LEVELS } from './levels';
 import type { GameConfig, GameEvent, GameState } from './types';
 
@@ -21,8 +21,8 @@ function blow(s: GameState, angle = 0): GameEvent[] {
   do seen.push(...step(s)); while (s.shot.on);
   return seen;
 }
-/** `n` long breaths taken from the leaf. */
-function take(s: GameState, n: number): GameEvent[] { const seen: GameEvent[] = []; for (let i = 0; i < n; i++) { load(s); seen.push(...step(s)); } return seen; }
+/** `n` taps on the leaf, each a tap of its own. */
+function take(s: GameState, n: number): GameEvent[] { const seen: GameEvent[] = []; for (let i = 0; i < n; i++) { if (i) step(s, AGAIN_STEPS); load(s); seen.push(...step(s)); } return seen; }
 const left = (s: GameState) => s.grid.filter(Boolean).length;
 /** Under the frog's straight aim: `n` of a colour that all go with one more. */
 const FIVE = ['....aa....', '...aaa....'].map((r, i) => (i ? r.slice(0, 9) : r));
@@ -53,7 +53,8 @@ describe('a long breath is kept', () => {
 
   it('not before the last level of unit 1, where the card says it; after it everywhere, and at every pace', () => {
     expect(LEVELS.filter((l) => !configFromLevel(l).breathAt).map((l) => l.id)).toEqual(['u1-1', 'u1-2', 'u1-3', 'u1-4', 'u1-5', 'u1-6', 'u1-7']);
-    for (const pace of ['calm', 'classic', 'turbo'] as const) expect(configForEndless(pace, 1).breathAt).toBe(BREATH_AT);
+    // (endless asks for more: there large hauls are many, and the breaths did a third of the work)
+    expect((['calm', 'classic', 'turbo'] as const).map((pace) => configForEndless(pace, 1).breathAt)).toEqual([10, 10, 12]);
     const s = game(FIVE, { breathAt: 0 });
     s.cur = 1;
     blow(s);
@@ -80,6 +81,40 @@ describe('he takes it from the leaf', () => {
     expect([s.breaths, s.loaded]).toEqual([2, 0]);
     // and an ordinary bubble goes after that
     expect(of(blow(s), 'shoot')).toHaveLength(1);
+  });
+
+  it('a double tap is one tap: the second half neither puts it back nor joins the other', () => {
+    for (const breaths of [1, 2]) {
+      const s = game(WALL);
+      s.breaths = breaths;
+      load(s); step(s, 8);
+      load(s); step(s, 8);
+      expect(s.loaded).toBe(1);
+      // (after 350 ms it is a tap of its own)
+      step(s, AGAIN_STEPS - 16 + 1);
+      load(s); step(s);
+      expect(s.loaded).toBe(breaths === 1 ? 0 : 2);
+    }
+    // the second breath can be taken as soon as the first is blown
+    const s = game(WALL);
+    s.breaths = 2;
+    load(s); step(s, 2); fire(s); step(s, 2);
+    load(s); step(s);
+    expect([s.breaths, s.loaded]).toEqual([1, 1]);
+  });
+
+  it('a finger that slides off the leaf has it, and brings it back; after the last bubble he keeps it', () => {
+    const s = game(WALL);
+    s.breaths = 1;
+    load(s); hold(s, 1); step(s);
+    expect(s.loaded).toBe(1);
+    hold(s, 0); step(s);
+    expect([s.breaths, s.loaded]).toEqual([1, 0]);
+    hold(s, 2); step(s);
+    expect(s.loaded).toBe(1);
+    s.shotsLeft = 0;
+    hold(s, 0); step(s);
+    expect(s.loaded).toBe(1);
   });
 
   it('one of two leaves the other there', () => {
@@ -142,6 +177,23 @@ describe('the long breath', () => {
     const s = game(Array.from({ length: 11 }, (_, r) => (r % 2 ? 'b'.repeat(9) : 'c'.repeat(10))));
     expect(sweep(s, 0, 1, one).len - one.touch).toBeCloseTo(LONG.far[1], 0);
     expect(one.nc).toBeLessThan(left(s) / 3);
+  });
+
+  it('it is worth waiting for: two joined take at least a tenth more than the same two one after the other', () => {
+    // (a child's hand: a little beside the best aim, to either side)
+    const w = newSweep();
+    const best = (s: GameState, big: number) => { let [most, at] = [-1, 0]; for (let a = -LONG.aim; a <= LONG.aim; a += 0.05) { const n = sweep(s, a, big, w).nc + w.nl; if (n > most) { most = n; at = a; } } return at; };
+    const take = (s: GameState, a: number, big: number) => { sweep(s, a, big, w); for (let i = 0; i < w.nc; i++) s.grid[w.cells[i]!] = 0; for (let i = 0; i < w.nl; i++) s.grid[w.loose[i]!] = 0; return w.nc + w.nl; };
+    let [singles, joined] = [0, 0];
+    for (const l of LEVELS.slice(7)) for (const off of [-0.05, 0.05]) {
+      const s = createGame(configFromLevel(l));
+      const whole = s.grid.slice();
+      joined += take(s, best(s, 2) + off, 2);
+      s.grid = whole;
+      singles += take(s, best(s, 1) + off, 1);
+      singles += take(s, best(s, 1) - off, 1);
+    }
+    expect(joined / singles).toBeGreaterThan(1.1);
   });
 
   it('a splash bubble it touches brings those round it, but no stone: that one only falls', () => {
@@ -233,6 +285,8 @@ describe('with the last bubble gone', () => {
     const s = game(['...bbcc...'], { shots: 1 });
     s.breaths = 2; s.cur = 4;
     blow(s, 0);
+    // (he took the first one up himself; a tap after that joins the second)
+    step(s, AGAIN_STEPS);
     take(s, 1);
     expect(s.loaded).toBe(2);
     blow(s);

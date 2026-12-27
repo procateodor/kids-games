@@ -18,7 +18,7 @@ export interface BubblesStrings extends ShellStrings {
   controlsKeys: string;
   controlsTouch: string;
   /** Where long breaths are kept (levels.ts, FIRST_BREATH): how to take one, by finger and by key. */
-  breathBy: { touch: string; keys: string };
+  breathBy: { touch: (n: number) => string; keys: (n: number) => string };
   /** The bar's count, read out: shots left (adventure), misses until a new row (endless). */
   shots: string;
   misses: string;
@@ -42,7 +42,8 @@ export interface BubblesStrings extends ShellStrings {
   putBack: string;
   swept: (carried: number, dropped: number) => string;
   /** The small picture of it on the start panel. */
-  breathCard: { title: string; how: readonly string[] };
+  /** (`n`: so many bubbles leave one) */
+  breathCard: { title: string; how: (n: number) => readonly string[] };
   /** The same in a word or two, for the callout beside the bar (which has little room on a phone held sideways). */
   call: { fly: (n: number) => string; drop: (n: number) => string; low: (n: number) => string; sinkSoon: string; rowSoon: string; near: string; pondClear: (n: number) => string; chance: string; earned: string; thanks: string; breath: string; swept: (n: number) => string };
   lost: Record<LostCause, { title: string; hint: string }>;
@@ -54,6 +55,9 @@ export interface BubblesStrings extends ShellStrings {
 }
 
 const shell = SHELL_STRINGS;
+
+/** In a sentence one bubble is „o bulă”. */
+const bule = (n: number): string => (n === 1 ? 'o bulă' : roCount(n, 'bulă', 'bule'));
 
 export const STRINGS: Record<Locale, BubblesStrings> = {
   ro: {
@@ -72,7 +76,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     starShots: (n) => `Rămâi cu cel puțin ${roCount(n, 'bulă nesuflată', 'bule nesuflate')}`,
     controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ori mouse-ul țintesc. Spațiu suflă bula, S o schimbă cu cea care așteaptă, P pune pauză.',
     controlsTouch: 'Plimbă degetul ca să țintești și ridică-l: Oac suflă bula. Atinge bula care așteaptă ca să le schimbi.',
-    breathBy: { touch: 'Atinge frunza din stânga ca să iei suflul lung.', keys: 'E ia suflul lung de pe frunză.' },
+    breathBy: { touch: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: atinge frunza din stânga ca să-l iei.`, keys: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: îl iei cu E.` },
     shots: 'bule de suflat',
     misses: 'greșeli până la un rând nou',
     freed: (flies, of) => `Licurici: ${flies}/${of}`,
@@ -87,10 +91,10 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     earned: 'Cinci la rând: ai primit o bulă-pensulă!',
     thanks: 'Licuricii îți mulțumesc: au luat cu ei bulele de jos!',
     breath: 'O groază dintr-o suflare: Oac păstrează un suflu lung pe frunză! Atinge frunza (sau apasă E) când vrei să-l sufli.',
-    loaded: (n, takes) => `${n === 1 ? 'Suflul lung e gata' : 'Două sufluri s-au unit într-unul mare'}: ar lua ${roCount(takes, 'bulă', 'bule')}. Țintește și suflă.`,
+    loaded: (n, takes) => `${n === 1 ? 'Suflul lung e gata' : 'Două sufluri s-au unit într-unul mare'}: ar lua ${bule(takes)}. Țintește și suflă.`,
     putBack: 'Suflul lung stă din nou pe frunză.',
-    swept: (n, d) => `Suflul lung a luat ${roCount(n, 'bulă', 'bule')}${d ? ` și au căzut încă ${roCount(d, 'una', 'bule')}` : ''}!`,
-    breathCard: { title: 'Suflul lung', how: ['Șase bule sau mai multe dintr-o suflare: un suflu lung pe frunză', 'Atinge frunza: Oac ia suflul și îl suflă prin ciorchine', 'Două sufluri: încă o atingere și se unesc'] },
+    swept: (n, d) => `Suflul lung a luat ${bule(n)}${d ? (d === 1 ? ' și a mai căzut una' : ` și au mai căzut ${roCount(d, 'bulă', 'bule')}`) : ''}!`,
+    breathCard: { title: 'Suflul lung', how: (n) => [`Cel puțin ${roCount(n, 'bulă', 'bule')} dintr-o suflare: un suflu lung pe frunză`, 'Atinge frunza: Oac ia suflul și îl suflă prin ciorchine', 'Două sufluri: încă o atingere și se unesc'] },
     call: {
       breath: 'Suflu lung!', swept: (n) => `${n} dintr-o suflare!`,
       fly: (n) => (n === 1 ? 'Licurici liber!' : `${n} licurici!`),
@@ -133,7 +137,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     starShots: (n) => `Finish with at least ${enCount(n, 'bubble', 'bubbles')} to spare`,
     controlsKeys: 'Left and right arrows (or A and D) or the mouse aim. Space blows the bubble, S swaps it with the one that waits, P pauses.',
     controlsTouch: 'Slide a finger to aim and lift it: Oac blows the bubble. Tap the waiting bubble to swap the two.',
-    breathBy: { touch: 'Tap the leaf on the left to take the long breath.', keys: 'E takes the long breath from the leaf.' },
+    breathBy: { touch: (n) => `${n} bubbles in one breath leave a long one: tap the leaf on the left to take it.`, keys: (n) => `${n} bubbles in one breath leave a long one: E takes it.` },
     shots: 'bubbles to blow',
     misses: 'misses until a new row',
     freed: (flies, of) => `Fireflies: ${flies}/${of}`,
@@ -151,7 +155,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     loaded: (n, takes) => `${n === 1 ? 'The long breath is ready' : 'Two breaths have joined into a big one'}: it would take ${enCount(takes, 'bubble', 'bubbles')}. Aim and blow.`,
     putBack: 'The long breath is back on the leaf.',
     swept: (n, d) => `The long breath took ${enCount(n, 'bubble', 'bubbles')}${d ? ` and ${d} more fell` : ''}!`,
-    breathCard: { title: 'The long breath', how: ['Six bubbles or more in one breath: a long breath on the leaf', 'Tap the leaf: Oac takes it and blows it through the bunch', 'Two of them: one more tap and they join'] },
+    breathCard: { title: 'The long breath', how: (n) => [`${n} bubbles or more in one breath: a long breath on the leaf`, 'Tap the leaf: Oac takes it and blows it through the bunch', 'Two of them: one more tap and they join'] },
     call: {
       breath: 'Long breath!', swept: (n) => `${n} in one breath!`,
       fly: (n) => (n === 1 ? 'Firefly free!' : `${n} fireflies!`),

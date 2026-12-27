@@ -20,6 +20,8 @@ const BURST_MS = 340;
 const BACK_MS = 520;
 export const HIC = { wait: 760, ms: 260 } as const;
 /** A kept breath nobody has touched for so long is pointed at, now and then, until the first one was. */
+/** One slow swell of a kept breath, now and then. */
+const CALL = { every: 4200, ms: 1100 } as const;
 const POINT = { after: 5200, every: 7000, ms: 2400 } as const;
 interface Puff { on: boolean; kind: Kind; x: number; y: number; at: number; k: number }
 interface Inside { kind: Kind; x: number; y: number; at: number }
@@ -126,8 +128,10 @@ export class LongBreaths extends PlainBreaths {
       const grow = born < 1 ? Math.max(0.05, easeOutBack(clamp01(born))) : 1;
       // (it breathes, slowly, and hops once as it is done)
       const hop = born >= 1 && now - this.bornAt < BORN_MS + 300 ? Math.sin(((now - this.bornAt - BORN_MS) / 300) * Math.PI) * 0.22 : 0;
-      const breath = still ? 1 : 1 + 0.045 * Math.sin(now / 620 + i * 2);
-      drawAir(g, pal, x * u, (at - hop) * u, r * grow * breath * u, still ? 0 : Math.sin(now / 900 + i) * 0.22);
+      // (and every few seconds it draws a deep one of its own: here I am)
+      const deep = still || s.loaded ? 0 : Math.sin(clamp01(((now - this.since - 1600 - i * 260) % CALL.every) / CALL.ms) * Math.PI) ** 2;
+      const breath = still ? 1 : 1 + 0.045 * Math.sin(now / 620 + i * 2) + deep * 0.2;
+      drawAir(g, pal, x * u, (at - hop - deep * 0.06) * u, r * grow * breath * u, still ? 0 : Math.sin(now / 900 + i) * 0.22 + deep * 0.5, 1, 0.94, pal.air.kept);
     }
     // the air that comes down to it
     for (const p of this.puffs) {
@@ -227,7 +231,7 @@ export class LongBreaths extends PlainBreaths {
     g.beginPath(); g.rect(0, s.ceiling * ROW_H * u - u * 0.05, FIELD.w * u, FIELD.h * u); g.clip();
     g.strokeStyle = pal.air.face;
     g.globalAlpha = 0.6;
-    g.lineWidth = LONG.r[s.loaded]! * 2 * u;
+    g.lineWidth = Math.max(LONG.r[s.loaded]!, LONG.reach[s.loaded]! - 0.5) * 2 * u;
     g.lineCap = g.lineJoin = 'round';
     g.beginPath();
     g.moveTo(w.pts[0]! * u, w.pts[1]! * u);

@@ -32,9 +32,9 @@ interface Row {
   paint?: number;
 }
 
-/** So many bubbles gone with one shot leave a long breath (D-283), from the first unit's last level on and in endless. */
+/** So many bubbles gone with one shot leave a long breath (D-283), from the first unit's last level on; endless asks for more (config.ts). */
 export const BREATH_AT = 6;
-const FIRST_BREATH = 'u1-8';
+export const FIRST_BREATH = 'u1-8';
 
 /** How much of the shot's way each unit shows. */
 const SHOWN: Record<1 | 2 | 3, Preview> = { 1: 'full', 2: 'bounce', 3: 'short' };

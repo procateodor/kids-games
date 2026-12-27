@@ -51,7 +51,7 @@ export const THANKS = 5;
  * The long breath (D-283): the bubble's size and how near a bubble's middle must be to be taken along, for one and for two
  * joined, and how far it goes on from the first bubble it touches (off the walls too). As many as `most` are kept.
  */
-export const LONG = { most: 2, r: [0, 0.62, 1.2], reach: [0, 0.95, 1.9], far: [0, 5.5, 9], aim: 0.85, speed: 15 } as const;
+export const LONG = { most: 2, r: [0, 0.62, 1.2], reach: [0, 0.95, 2.2], far: [0, 5.5, 11], aim: 0.85, speed: 15 } as const;
 /** What the shop's boosts last, in shots (D-174). */
 export const BOOST_SHOTS = { double: 20, slow: 30 } as const;
 /** One more chance, where a level's bubbles run out: this many more. */
@@ -237,8 +237,8 @@ export function colorsNow(s: GameState): number {
   return Math.min(s.cfg.maxColors, s.cfg.colors + Math.floor((s.clears * 2 + Math.floor(s.rowsIn / 4)) / 2));
 }
 export function missLimit(s: GameState): number {
-  const [start, least] = s.cfg.missLimit;
-  return Math.max(least, start - Math.floor(s.fired / 50)) + (s.boost.slow > 0 ? 2 : 0);
+  const [start, least, every] = s.cfg.missLimit;
+  return Math.max(least, start - Math.floor(s.fired / every)) + (s.boost.slow > 0 ? 2 : 0);
 }
 
 /** A colour that still hangs in the cluster (any of the level's when none does). */
@@ -319,7 +319,7 @@ export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     grid: new Array<Kind>(N).fill(EMPTY), parity: 0, ceiling: 0, rev: 0,
-    aim: 0, paim: 0, input: { turn: 0, fire: false, swap: false, load: false }, turnSteps: 0,
+    aim: 0, paim: 0, input: { turn: 0, fire: false, swap: false, load: false, hold: -1 }, turnSteps: 0,
     cur: EMPTY, next: EMPTY, dealt: 0, paints: 0, breaths: 0, loaded: 0, keptAt: -1000, loadedAt: -1000, blownAt: -1000, shot: newShot(), firedAt: -1000, swappedAt: -1000, sunkAt: -1000,
     shotsLeft: cfg.shots, refilled: false, fired: 0, sinceSink: 0, misses: 0, rowsIn: 0, clears: 0,
     score: 0, combo: 0, maxCombo: 0, left: 0, total: 0, flies: 0, fliesTotal: 0, popped: 0, dropped: 0,
@@ -378,6 +378,8 @@ export function fire(s: GameState): void { s.input.fire = true; }
 export function swap(s: GameState): void { s.input.swap = true; }
 /** The long breath: one more of those kept goes into the next shot; once all of them have, they go back to the leaf. */
 export function load(s: GameState): void { s.input.load = true; }
+/** So many long breaths taken up, whatever he has now: a finger that began on the leaf goes away from it, or comes back (0). */
+export function hold(s: GameState, n: number): void { s.input.hold = n; }
 
 /* ---------------- the shot's way ---------------- */
 
@@ -541,6 +543,8 @@ export function pathPoint(pts: readonly number[], n: number, dist: number, out: 
 const ASK_STEPS = 15;
 /** Not so soon after the last one, though: that is the second half of a double tap. */
 const DOUBLE_STEPS = 24;
+/** A second tap on the leaf (or of its key) so soon after the first is a child's double tap: 350 ms. */
+export const AGAIN_STEPS = 21;
 
 const events: GameEvent[] = [];
 const RES = newResult();
@@ -833,10 +837,17 @@ export function tick(s: GameState): readonly GameEvent[] {
     events.push({ type: 'swap' });
   }
 
+  // (the second half of a double tap is not a tap of its own: it would undo the first)
+  if (inp.load && s.loadedAt > s.blownAt && s.step - s.loadedAt <= AGAIN_STEPS) inp.load = false;
   if (inp.load) {
     inp.load = false;
     // (with no bubble left there is nothing to put them back for)
     const n = s.loaded < s.breaths ? s.loaded + 1 : isOut(s) ? 1 : 0;
+    if (n !== s.loaded) takeUp(s, n);
+  }
+  if (inp.hold >= 0) {
+    const n = Math.max(isOut(s) && s.breaths ? 1 : 0, Math.min(inp.hold, s.breaths));
+    inp.hold = -1;
     if (n !== s.loaded) takeUp(s, n);
   }
 

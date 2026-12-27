@@ -46,7 +46,8 @@ export interface GameConfig {
   colors: number;
   maxColors: number;
   rows: number;
-  missLimit: readonly [start: number, least: number];
+  /** Endless: a new row comes after `start` shots that pop nothing, one fewer after `every` shots, never fewer than `least`. */
+  missLimit: readonly [start: number, least: number, every: number];
   /** Endless: stones may hang in the cluster. */
   stones: boolean;
   /** Adventure: the score the second star asks for and the shots that must be left for the third. */
@@ -160,7 +161,8 @@ export interface GameState {
   aim: number;
   paim: number;
   /** What the player asks: a turn held (-1 to 1), a shot, a swap. */
-  input: { turn: number; fire: boolean; swap: boolean; load: boolean };
+  /** `hold`: so many long breaths are to be in his cheeks, whatever was before (a drag that began on the leaf); -1 is nothing asked. */
+  input: { turn: number; fire: boolean; swap: boolean; load: boolean; hold: number };
   /** Steps the turn has been held (it starts fine and speeds up). */
   turnSteps: number;
   /** The bubble on the frog and the one that waits. */

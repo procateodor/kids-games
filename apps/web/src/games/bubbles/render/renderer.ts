@@ -122,6 +122,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(160);
   private readonly points = new ScorePops(6);
+  /** What a long breath won, until it is shown. */
+  private readonly won = { x: 0, y: 0, points: 0, at: 0 };
   private readonly shake = new Shake();
   private readonly dice = new Dice(11);
   private readonly sprites: CollectibleSprites;
@@ -226,15 +228,16 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   playedBy(keys: boolean): void { this.byKeys = keys; }
 
   /** Whether a press at a place in the box is on the leaf where long breaths are kept. */
-  onLeaf(px: number, py: number): boolean {
+  onLeaf(px: number, py: number, wide = 1): boolean {
     const u = this.unit;
-    return Math.hypot(px - (this.x0 + LEAF.x * u), py - (this.y0 + LEAF.y * u)) <= Math.max(34, u * 0.95);
+    return Math.hypot(px - (this.x0 + LEAF.x * u), py - (this.y0 + LEAF.y * u)) <= Math.max(34, u * 0.95) * wide;
   }
 
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {
     this.sparks.clear();
     this.points.clear();
+    this.won.points = 0;
     this.shake.clear();
     for (const list of [this.popping, this.falling, this.freed, this.carried, this.rings]) for (const g of list) g.on = false;
     this.blowAt = this.cheerAt = this.missAt = this.wonAt = this.lostAt = this.moreAt = this.swellAt = this.clearedAt = this.jolt.at = this.blast.at = this.dab.at = -1e9;
@@ -296,7 +299,12 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       else if (e.type === 'swept') {
         if (!e.carried) continue;
         this.jolt.at = now; this.jolt.x = e.x; this.jolt.y = e.y; this.jolt.k = 1.7;
-        this.points.add(x0 + clamp(e.x, 1.5, FIELD.w - 1.5) * u, y0 + Math.max(1.6, e.y - 0.5) * u, e.points, pal.gold, now, true, u * 2);
+        // (the number stands clear of the bubbles that tumble out, over them or beside them, and a moment after them)
+        const over = e.y > 4.2;
+        const { won } = this;
+        won.x = x0 + (over ? clamp(e.x, 1.5, FIELD.w - 1.5) : e.x + (e.x > FIELD.w / 2 ? -3.3 : 3.3)) * u;
+        won.y = y0 + (over ? e.y - 2.6 : Math.max(1.6, e.y - 0.3)) * u;
+        won.points = e.points; won.at = now + (still ? 0 : 200);
         this.sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.white, 10, u * 7, u * 0.1, POP);
         this.cheerAt = now;
       } else if (e.type === 'miss') {
@@ -397,6 +405,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
+    if (this.won.points && now >= this.won.at) { this.points.add(this.won.x, this.won.y, this.won.points, pal.gold, now, true, u * 2); this.won.points = 0; }
     this.points.draw(ctx, now, clamp(u * 0.56, 14, 28), this.font, pal.field, still, this.x0, this.x0 + FIELD.w * u);
   }
 

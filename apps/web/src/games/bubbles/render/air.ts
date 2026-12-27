@@ -13,13 +13,13 @@ export const LOAD_MS = 230;
 export const HELD = [0, LONG.r[1], 1] as const;
 
 /** The bubble of air: see-through, a lip at its foot, a sheen, and the curl that says it is wind. */
-export function drawAir(g: G, pal: Palette, x: number, y: number, r: number, lean: number, curl = 1, veil = 0.62): void {
+export function drawAir(g: G, pal: Palette, x: number, y: number, r: number, lean: number, curl = 1, veil = 0.62, face = pal.air.face): void {
   if (r < 1.5) return;
   const lip = r * 0.13;
   const t = pal.air;
   const a = g.globalAlpha;
   g.globalAlpha = a * veil;
-  g.fillStyle = t.face;
+  g.fillStyle = face;
   g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   g.globalAlpha = a;
   g.fillStyle = t.edge;
@@ -78,7 +78,7 @@ export class PlainBreaths {
   }
   leaf(g: G, pal: Palette, s: GameState, u: number, _now: number, _alpha: number, _dt: number, _still: boolean, _keys: boolean, _low: number): void {
     this.spread = s.breaths > 1 ? 1 : 0;
-    for (let i = 0; i < s.breaths - s.loaded; i++) drawAir(g, pal, this.slot(i) * u, LEAF.y * u, LEAF.r * u, 0);
+    for (let i = 0; i < s.breaths - s.loaded; i++) drawAir(g, pal, this.slot(i) * u, LEAF.y * u, LEAF.r * u, 0, 1, 0.94, pal.air.kept);
   }
   ready(g: G, pal: Palette, s: GameState, u: number, _now: number, _alpha: number, _still: boolean, _bob: number): void {
     const r = HELD[s.loaded]!;

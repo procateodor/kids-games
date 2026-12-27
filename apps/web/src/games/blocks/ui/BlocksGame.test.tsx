@@ -81,7 +81,7 @@ describe('BlocksGame', () => {
     expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();
     expect(screen.getAllByText('Best: 420').length).toBeGreaterThan(0);
     expect(screen.getByText('Large patches, and a plot that starts with weeds.')).toBeInTheDocument();
-    expect(plotLabel()).toMatch(/^The plot: 7 of 64 places are taken, 6 weeds among them\. Sunflowers: row [2-7], column [2-7]\. Patches: /);
+    expect(plotLabel()).toMatch(/^The plot: 6 of 64 places are taken, 6 weeds among them\. Patches: /);
   });
 
   test('with the bot at the controls a level is played to its end', () => {

@@ -36,7 +36,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** A firefly's clear bubble. */
   clear: Tone;
   /** The long breath: air in a bubble. */
-  air: Tone;
+  air: Tone & { /** Where it waits on the leaf: a deeper blue, to be seen on the water by day. */ kept: string };
   rainbowEdge: string;
   looks: Record<LookId, Tone>;
   danger: string;
@@ -104,6 +104,7 @@ export function readPalette(el: Element): Palette {
       face: rgb(dark ? mixRGB(card, pond, 0.42) : mixRGB(pond, WHITE, 0.72)),
       edge: rgb(dark ? mixRGB(pond, WHITE, 0.45) : mixRGB(hue.blue[700], hue.green[700], 0.1)),
       light: rgb(WHITE),
+      kept: rgb(dark ? mixRGB(card, pond, 0.55) : mixRGB(hue.blue[500], WHITE, 0.42)),
     },
     rainbowEdge: rgb(mixRGB(hue.purple[700], BLACK, 0.25)),
     looks: {

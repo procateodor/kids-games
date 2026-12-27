@@ -15,8 +15,8 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, isOut, load, missLimit, multiplier, newSweep, nudge, swap, sweep, tick, turn } from '../engine/game';
-import { LEVELS, levelById } from '../engine/levels';
+import { AGAIN_STEPS, BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, hold, isOut, load, missLimit, multiplier, newSweep, nudge, swap, sweep, tick, turn } from '../engine/game';
+import { FIRST_BREATH, LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
@@ -214,7 +214,11 @@ export function BubblesGame(props: BubblesGameProps) {
       // (not the stick's up and down: a thumb that aims to a side leans a little that way too)
       if (button === 'a') fire(s);
       // (one key for all he may blow next: the other bubble, then the long breaths, then round again)
-      else if (button === 'b') { if (s.breaths && (s.loaded || s.swappedAt > Math.max(s.firedAt, s.loadedAt))) load(s); else swap(s); }
+      else if (button === 'b') {
+        // (a double press is one, where a second would already be the next in the round)
+        if (s.breaths && s.step - s.swappedAt <= AGAIN_STEPS) return;
+        if (s.breaths && (s.loaded || s.swappedAt > Math.max(s.firedAt, s.loadedAt))) load(s); else swap(s);
+      }
     },
     spaceActs: true,
   });
@@ -243,6 +247,8 @@ export function BubblesGame(props: BubblesGameProps) {
   };
   // since when the finger that has the game has been down
   const since = useRef(0);
+  // a press that began on the leaf: how many breaths it is for, and whether it has gone away from the leaf (it aims with them)
+  const leaf = useRef({ on: false, n: 0, away: false });
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     capture(e);
@@ -254,14 +260,31 @@ export function BubblesGame(props: BubblesGameProps) {
     const at = boardPoint(e);
     renderer.current?.playedBy(false);
     if (s && game.live() && renderer.current?.onNext(at.x, at.y)) { fingers.current.lift(e); swap(s); return; }
-    if (s?.breaths && game.live() && renderer.current?.onLeaf(at.x, at.y)) { fingers.current.lift(e); load(s); return; }
+    leaf.current.on = false;
+    if (s?.breaths && game.live() && renderer.current?.onLeaf(at.x, at.y)) {
+      // (what a tap comes to, and if it slides away it takes at least one along: up from the leaf and into the aim in one go)
+      const n = s.loaded < s.breaths ? s.loaded + 1 : s.loaded;
+      leaf.current = { on: true, n: s.step - s.loadedAt <= AGAIN_STEPS ? Math.max(1, s.loaded) : n, away: false };
+      load(s);
+      return;
+    }
     aim(e);
     remember(e);
+  };
+  /** A press that began on the leaf and is over it (true): away from it the breath is his and aims, back over it it lies down again. */
+  const fromLeaf = (e: PointerEvent<HTMLDivElement>): boolean => {
+    const s = game.state();
+    const { current: l } = leaf;
+    if (!l.on || !s || !game.live()) return false;
+    const at = boardPoint(e);
+    const on = !!renderer.current?.onLeaf(at.x, at.y, l.away ? 1 : 1.25);
+    if (on === l.away) { l.away = !on; hold(s, on ? 0 : l.n); }
+    return on;
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     // (the mouse aims without a press; a finger only when it has the game)
     const over = e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current);
-    if (fingers.current.move(e) || over) { aim(e); remember(e); }
+    if (fingers.current.move(e) || over) { if (fromLeaf(e)) return; aim(e); remember(e); }
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -276,12 +299,15 @@ export function BubblesGame(props: BubblesGameProps) {
       return;
     }
     if (!fingers.current.lift(e)) return;
+    // (let go over the leaf: a tap, or it was brought back)
+    if (fromLeaf(e)) { leaf.current.on = false; return; }
+    leaf.current.on = false;
     aim(e);
     const steady = aimBeforeLift(trail.current, e.clientX, e.clientY, e.timeStamp);
     if (s && steady !== null) aimAt(s, steady);
     if (s && game.live()) fire(s);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { if (fingers.current.lift(e)) leaf.current.on = false; };
 
   const powers = useMemo(() => ({
     double: { ...POWER_UI.double, name: t.power.double.name },
@@ -322,16 +348,17 @@ export function BubblesGame(props: BubblesGameProps) {
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={cfg?.breathAt
-            ? { touch: `${t.controlsTouch} ${t.breathBy.touch}`, keys: `${t.controlsKeys} ${t.breathBy.keys}`, caps: [...KEY_CAPS, ['E']] }
+            ? { touch: `${t.controlsTouch} ${t.breathBy.touch(cfg.breathAt)}`, keys: `${t.controlsKeys} ${t.breathBy.keys(cfg.breathAt)}`, caps: [...KEY_CAPS, ['E']] }
             : { touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            {!!cfg?.breathAt && <Suspense fallback={<div className="h-24" />}><BreathCard t={t} /></Suspense>}
+            {!!cfg?.breathAt && <Suspense fallback={<div className="h-24" />}><BreathCard t={t} n={cfg.breathAt} lesson={level?.id === FIRST_BREATH} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}
           onStart={game.start} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit}
+        how={!!cfg?.breathAt && <Suspense fallback={null}><BreathCard t={t} n={cfg.breathAt} /></Suspense>} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
