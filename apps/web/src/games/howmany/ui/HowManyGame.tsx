@@ -286,7 +286,7 @@ export function HowManyGame(props: HowManyGameProps) {
           callout={game.callout && playing ? <Callout {...game.callout} /> : null} />
       )}>
       {s && phase !== 'intro' && (
-        <Board s={s} t={t} unit={level.unit} voice={voice} host={host} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} feast={playing && s.status === 'won'}
+        <Board s={s} t={t} unit={level.unit} voice={voice} host={host} cheers={game.cheers} still={game.still} idle={!playing || s.status !== 'playing'} feast={s.status === 'won' && (playing ? 'on' : 'rest')}
           byKeys={byKeys} on={on} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}

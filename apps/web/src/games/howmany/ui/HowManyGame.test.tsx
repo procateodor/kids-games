@@ -606,6 +606,8 @@ describe('HowManyGame', () => {
     until(() => onFinish.mock.calls.length > 0);
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0]![0]).toMatchObject({ mode: 'adventure', levelId: 'u1-5', won: true, stars: 3, score: 100, foodEaten: 5 });
+    // (and stays there till it does: the table stood empty for a moment before the card)
+    expect(table().querySelector('[data-feast]')).not.toBeNull();
     wait(3200);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Nivel terminat!')).toBeInTheDocument();
