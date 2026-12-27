@@ -9,6 +9,7 @@ import {
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
 import { CONT_PATH, WHO_WORDS } from '@/screens/Family/words';
+import { whole } from '@/screens/Games/whole';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
 import { GAMES, GAMES_PATH, gamePath, type GameMeta } from '@/games/registry';
 import { Face } from '@/games/Face';
@@ -131,7 +132,7 @@ function Games({ onOpen }: { onOpen(): void }) {
   const { t } = useTranslation(['shell', 'common']);
   const { locale } = useLocale();
   const games: LandingGame[] = GAMES.map((g) => ({
-    game: g, title: g.title[locale], tagline: g.tagline[locale],
+    game: g, title: g.title[locale], tagline: whole(g.tagline[locale]),
     ages: g.facets.ages.map((a) => t(`common:age.${a}`)),
     // the ages and how many levels: one row of pills at any width (the endless mode is told on the game's own page)
     facts: [t('common:count.level', { count: g.levelCount })],

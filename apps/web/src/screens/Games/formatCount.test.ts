@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatCount } from '@poiana/ui';
 import { enCount, roCount } from '@/games/kit/strings';
+import { GAMES_STRINGS } from './strings';
 
 // D-176 (owner's note): counts in counters, cards and tiles are short from ten thousand up (from a thousand until D-216), in the reader's language.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -34,4 +35,10 @@ it('a counted number has its thousands apart, as the counters have', () => {
   expect(roCount(1002, 'stea', 'stele')).toBe('1.002 stele');
   expect(roCount(999, 'stea', 'stele')).toBe('999 de stele');
   expect(enCount(2334, 'star', 'stars')).toBe('2,334 stars');
+});
+
+it('XP of five digits is written as the gems beside it are, in both languages (it stood as „12480 XP azi”)', () => {
+  const { ro, en } = GAMES_STRINGS;
+  expect([ro.pop.xpToday(12_480), ro.stats.xp(12_480), ro.dayDone.xp(12_480), ro.leaguePage.next(12_480, 'Pisica'), ro.leaguePage.lastWeek(12_480)].filter((s) => !s.includes('12.480'))).toEqual([]);
+  expect([en.pop.xpToday(12_480), en.stats.xp(12_480), en.dayDone.xp(12_480), en.leaguePage.next(12_480, 'Cat'), en.leaguePage.lastWeek(12_480)].filter((s) => !s.includes('12,480 XP'))).toEqual([]);
 });

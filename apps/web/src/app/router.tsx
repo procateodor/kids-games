@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { createBrowserRouter, Outlet, redirect, replace, useLocation } from 'react-router';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createBrowserRouter, Outlet, redirect, replace, useLocation, useRouteError } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { loadStage, ToastHost } from '@/ui/Toast';
 import { usePageTop } from './pageTop';
@@ -14,7 +14,7 @@ import { accountRoutes } from '@/screens/account/routes';
 import { askFor, inApp, unsure } from '@/platform/storage/turn';
 import { useSession } from '@/platform/session/sessionStore';
 import { useDevice } from '@/platform/session/deviceStore';
-import { reloadAfterPreloadError } from './preloadReload';
+import { isLostChunk, reloadAfterPreloadError, reloadOnce } from './preloadReload';
 import { useDoubleTap } from './doubleTap';
 import { useRouteFocus } from './useRouteFocus';
 import { Crossing } from './Crossing';
@@ -38,11 +38,16 @@ function AccountMode() {
  * bundle. Rendered inside the error boundary, so a Suspense of its own. When its own chunk cannot load either (offline
  * after a new release), a plain fallback from the first bundle says so and offers a reload. It is fetched soon after the
  * start (Root), while there still is a net: the page it is needed for most is the one the net did not bring.
+ * Where a part of the screen was lost in a run (preloadReload.ts), the page is loaded again first, once, under the loading picture.
  */
 const family = () => import('@/screens/Family/route');
 const loadErrorPage = () => import('./ErrorBoundary').then((m) => ({ default: m.RouteError }));
 const RouteErrorPage = lazy(loadErrorPage);
-function RouteError() {
+export function RouteError() {
+  const error = useRouteError();
+  const [again, setAgain] = useState(() => isLostChunk(error));
+  useLayoutEffect(() => { if (again && !reloadOnce()) setAgain(false); }, [again]);
+  if (again) return <BootFallback />;
   return <ErrorPageGuard><Suspense fallback={null}><RouteErrorPage /></Suspense></ErrorPageGuard>;
 }
 class ErrorPageGuard extends Component<{ children: ReactNode }, { failed: boolean }> {

@@ -38,18 +38,32 @@ const EDGE = 16;
 /**
  * Where a sticky column pins: at the top's gap when it fits the screen; when it is taller, far enough above the top
  * that its bottom rests at the bottom's gap. Measured again whenever the column or the window changes size.
+ * Someone with a keyboard comes to it from the end of the page, where a tall column's first keys (the four counters) lie
+ * above the screen and no scroll brings them down: it is then pinned by its top, until the focus goes under the screen
+ * or leaves the column.
  */
 function useStickyTop(ref: RefObject<HTMLElement | null>): number {
   const [top, setTop] = useState(EDGE);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setTop(Math.min(EDGE, window.innerHeight - el.offsetHeight - EDGE));
+    const pin = (to: number) => { el.style.top = `${to}px`; setTop(to); };
+    const measure = () => pin(Math.min(EDGE, window.innerHeight - el.offsetHeight - EDGE));
+    const onFocus = (e: FocusEvent) => {
+      const at = e.target as HTMLElement;
+      const box = at.getBoundingClientRect();
+      if (!at.matches(':focus-visible') || (box.top >= 0 && box.bottom <= window.innerHeight)) return;
+      if (box.top < 0) pin(EDGE); else measure();
+      at.scrollIntoView({ block: 'nearest' });
+    };
+    const onLeave = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null)) measure(); };
     measure();
+    el.addEventListener('focusin', onFocus);
+    el.addEventListener('focusout', onLeave);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('resize', measure);
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); el.removeEventListener('focusin', onFocus); el.removeEventListener('focusout', onLeave); };
   }, [ref]);
   return top;
 }

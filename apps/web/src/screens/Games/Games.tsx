@@ -325,13 +325,15 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
         </div>
       </div>
       {/* the tiles and the key are one height and stand on one line (aligned by their tops: the key's foot is a margin).
-          The tiles are equal columns (D-178, owner's note): one row however long a number is, each as wide as the widest;
+          The tiles are equal columns (D-178, owner's note): one row however long a number is, each as wide as the widest
+          (as wide as its own number where the card is narrowest beside its key: „118/192” with a record of five digits
+          sent the key of some cards under them, on a tablet held sideways);
           on a phone the row spans the card, a little smaller, the key under it, and a tile whose number needs more takes
           it from the others („180/288” ran out of its own); with very large letters the last one goes on a second row.
           What is in them starts at the left (D-240): centred, a lone 0 floated in the middle of its tile.
           (22.4rem, not 359px: Tailwind puts a rule in px before `max-sm`, which then wins) */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <ul className="grid auto-cols-fr grid-flow-col gap-2 max-sm:flex max-sm:w-full max-sm:flex-wrap max-[359px]:gap-1">
+        <ul className="grid auto-cols-fr grid-flow-col gap-2 sm:max-md:auto-cols-auto lg:max-xl:auto-cols-auto max-sm:flex max-sm:w-full max-sm:flex-wrap max-[359px]:gap-1">
           {stats.map((st) => (
             <li key={st.label} className="inline-flex h-12 min-w-max items-center gap-2 max-sm:grow max-sm:basis-0 rounded-xl bg-muted px-3 text-h3 font-black tabular-nums whitespace-nowrap text-heading max-sm:gap-1.5 max-sm:px-2 max-sm:text-body max-[22.4rem]:gap-1 max-[22.4rem]:text-small [&_svg]:size-7 [&_svg]:shrink-0 max-sm:[&_svg]:size-6 max-[22.4rem]:[&_svg]:size-5">
               {st.icon}

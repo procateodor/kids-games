@@ -232,7 +232,7 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
           <Title back={back} />
-          <p className="max-w-[36ch] text-lg text-muted-foreground sm:text-xl">{t('welcome.lead')}</p>
+          <p className="max-w-[36ch] text-lg text-balance text-muted-foreground sm:text-xl">{t('welcome.lead')}</p>
           {/* the main key and the grown-ups' quiet key on one line (a short label, so both fit beside the picture); stacked,
               full width, on a phone, and wrapping rather than overlapping wherever the column is narrower */}
           <div className="flex w-full flex-col gap-3 pt-1 stack:justify-center sm:w-auto sm:flex-row sm:flex-wrap" data-og-hide="drop">

@@ -26,7 +26,9 @@ export function DuoCard({ game, locale, still, className }: { game?: { id: strin
   return (
     <section aria-label={s.title} data-duo-card="" className={cn('min-w-0', className)}>
       <Link to={game ? duoPath(game.slug) : DUO_PATH} state={game && FROM_PAGE}
-        className="group slab-border flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-info-soft py-2 pr-3 pl-2 no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-info-soft/70 active:translate-y-0.5 max-[19rem]:gap-[10px] max-[19rem]:px-[10px] sm:gap-4 sm:pr-4 sm:pl-4">
+        className={cn('group slab-border flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl bg-info-soft py-2 pr-3 pl-2 no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-info-soft/70 active:translate-y-0.5 max-[19rem]:gap-[10px] max-[19rem]:px-[10px] sm:gap-4 sm:pr-4 sm:pl-4',
+          // (in a tablet's narrow column its words stood on five lines of two)
+          game && 'lg:max-xl:gap-2 lg:max-xl:pr-3 lg:max-xl:pl-2')}>
         <TwoFriends still={still || !started} className="w-[clamp(96px,33%,168px)] shrink-0 max-[19rem]:w-[clamp(72px,28%,168px)]" />
         <span className="@container grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
           {/* (as large as its longest word has room for: „play-ers” was read on a small phone with large letters) */}
