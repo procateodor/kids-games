@@ -1,5 +1,5 @@
 import { botPlan, type Move } from './bot';
-import { bloomed, fitsSomewhere, place } from './game';
+import { bloomed, fitsSomewhere, place, sunNeeds } from './game';
 import { FULL, N, fits, put } from './plot';
 import { CAN, shapeAt } from './shapes';
 import type { GameState } from './types';
@@ -33,7 +33,7 @@ function wholeTray(s: GameState): Move[] | null {
         if (!fits(rows, shape, x, y)) continue;
         const next = rows.slice();
         put(next, shape, x, y);
-        const stand = bloomed(next, suns, shape, x, y, s.cfg.sun).suns;
+        const stand = bloomed(next, suns, shape, x, y, sunNeeds(s)).suns;
         const rest = down(next, stand, left.filter((i) => i !== slot));
         if (rest) return [{ slot, x, y }, ...rest];
       }

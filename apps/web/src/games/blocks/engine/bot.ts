@@ -1,4 +1,4 @@
-import { CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, WATER_POINTS, bloomed, drunk, pickPoints } from './game';
+import { CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, WATER_POINTS, bloomed, drunk, pickPoints, sunNeeds } from './game';
 import { FULL, N, bits, fits, fullBeds, pick, put, sow, taken } from './plot';
 import { CAN, shapeAt } from './shapes';
 import { WEED, type GameState, type Shape } from './types';
@@ -208,7 +208,7 @@ function after(s: GameState, from: Node, slot: number, shape: Shape, x: number, 
     pick(left, mask);
     suns = left;
   } else if (!can) {
-    const b = bloomed(rows, suns, shape, x, y, s.cfg.sun);
+    const b = bloomed(rows, suns, shape, x, y, sunNeeds(s));
     mask = b.all; suns = b.suns; grown = b.grown;
   }
   if (can && !mask) { /* no bed, and the chain as it was */ } else if (mask) {

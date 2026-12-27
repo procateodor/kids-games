@@ -44,6 +44,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   white: string;
   inkText: string;
   gold: string;
+  /** Round golden points: dark by day and by night. */
+  goldRim: string;
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.4 : 0.28)), light: rgb(mixRGB(c, WHITE, 0.5)) });
@@ -119,5 +121,6 @@ export function readPalette(el: Element): Palette {
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
     gold: rgb(hue.gold[500]),
+    goldRim: rgb(dark ? mixRGB(card, BLACK, 0.4) : mixRGB(hue.night[900], ink, 0.4)),
   };
 }

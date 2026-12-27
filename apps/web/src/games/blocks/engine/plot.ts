@@ -67,9 +67,9 @@ export function sow(rows: readonly number[], suns: readonly number[], mask: numb
   }
 }
 
-/** Where a sunflower grows as the patch `shape` on (`x`, `y`) completes the beds `mask` by itself: on the picked place nearest the patch's middle, one where two of them cross before any other. -1 where it was one bed. */
-export function sunAt(shape: Shape, x: number, y: number, mask: number): number {
-  if (bits(mask) < 2) return -1;
+/** Where a sunflower grows as the patch `shape` on (`x`, `y`) completes the beds `mask` by itself: on the picked place nearest the patch's middle, one where two of them cross before any other. -1 where they are fewer than `needs`. */
+export function sunAt(shape: Shape, x: number, y: number, mask: number, needs = 2): number {
+  if (!mask || bits(mask) < needs) return -1;
   let best = -1;
   let least = Infinity;
   for (const [cx, cy] of shape.cells) {

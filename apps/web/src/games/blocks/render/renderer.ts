@@ -70,7 +70,9 @@ const SPROUT_MS = 230;
 export const NEXT_MS = 640;
 const GROW_MS = 460;
 const NOD_MS = 150;
-const CALM_MS = 1100;
+const CALM_MS = 1150;
+/** Of these the last so many the whole of it goes, all together. */
+const CALM_GO_MS = 260;
 /** It drinks before it turns; and when nothing fits any more there is a moment to see that before one helps by itself. */
 const RAIN_MS = 380;
 const HELP_MS = 420;
@@ -162,11 +164,13 @@ export class BlocksRenderer {
   private readonly sunFace: SunFace = { x: 0, y: 0, mouth: 0, blink: 0, turn: 0 };
   private readonly petals: Petal[] = Array.from({ length: MAX_PETALS }, () => ({ on: false, color: '', x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1 }));
   private readonly popups: Popup[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, text: '', born: 0, big: false }));
+  /** The points of the last pick. */
+  private pickPop = this.popups[0]!;
   private readonly glides: Glide[] = Array.from({ length: 3 }, () => ({ on: false, shape: 0, x: 0, y: 0, scale: 1, slot: 0, from: 0 }));
   /** When the tray's patches were dealt, by their ids: a patch not seen before grows in. */
   private readonly seen: number[] = [0, 0, 0];
   private readonly dealtAt: number[] = [-1e9, -1e9, -1e9];
-  private readonly flies: Fly[] = Array.from({ length: 10 }, () => ({ on: false, kind: 1, x: 0, y: 0, from: 0 }));
+  private readonly flies: Fly[] = Array.from({ length: 14 }, () => ({ on: false, kind: 1, x: 0, y: 0, from: 0 }));
   /** Who and what stand round the garden, in the box's pixels (`r` or `u` 0: no room for it): Ilinca at her feet, the basket and the can at their foot; the last two each a picture of their own. */
   private readonly friend = { x: 0, y: 0, u: 0, peeks: false };
   private readonly crate = { x: 0, y: 0, r: 0 };
@@ -189,8 +193,12 @@ export class BlocksRenderer {
   /** With motion off: the beds the sunflowers have just sown, shown for a moment. */
   private sownAt = -1e9;
   private sownBeds = 0;
+  /** What stood, or was sown, on each place of that pick (-1: nothing of it). */
+  private readonly sownCells = new Int8Array(N * N).fill(-1);
   /** When the last place of the pick under way has opened: the feast of a win, or of a bare plot, waits for it. */
   private bloomed = 0;
+  /** When the first bed that a sunflower sows is all in flower. */
+  private gilded = 0;
   /** When the next pick told begins: later than now where the can still rains, or where one follows another in the same move. */
   private starts = 0;
   private rescueAt = -1e9;
@@ -254,7 +262,7 @@ export class BlocksRenderer {
     this.bumpAt = this.cheerAt = this.pourAt = -1e9;
     this.seen.fill(0);
     this.dealtAt.fill(-1e9);
-    this.busyUntil = this.bloomed = this.starts = 0;
+    this.busyUntil = this.bloomed = this.gilded = this.starts = 0;
     for (const q of this.runs) q.at = -1e9;
     this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = this.hop.at = this.shown.at = -1e9;
     this.tilt = 0;
@@ -680,7 +688,7 @@ export class BlocksRenderer {
       ctx.save();
       ctx.translate(x0 + (tx - x0) * k, y0 + (ty - y0) * k - Math.sin(t * Math.PI) * cell * 1.1);
       ctx.rotate((tx > x0 ? 1 : -1) * k * 2.4);
-      this.stamp(f.kind, -size / 2, -size / 2, size);
+      if (f.kind === FREE) { if (this.golden) ctx.drawImage(this.golden, -size * 0.65, -size * 0.65, size * 1.3, size * 1.3); } else this.stamp(f.kind, -size / 2, -size / 2, size);
       ctx.restore();
     }
   }
@@ -828,12 +836,14 @@ export class BlocksRenderer {
             const many = Math.min(3, Math.max(e.beds, e.chain));
             for (let k = 0; k < many && c.cell !== SUN; k++) if ((i + k) % 2 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now, b.gold ? this.pal.sunPetal[k % 2 ? 0 : 2] : k % 2 ? this.pal.heart : this.pal.petal, 1 + k * 0.2);
           }
-          if (this.reducedMotion && e.waves.length > 1) { this.sownAt = now; this.sownBeds = e.waves.at(-1)! & ~e.waves[0]!; this.busy(now + CALM_MS); }
+          if (this.reducedMotion && e.waves.length > 1) { this.sownAt = now; this.sownBeds = e.waves.at(-1)! & ~e.waves[0]!; this.sownCells.fill(-1); for (const c of e.cells) this.sownCells[c.y * N + c.x] = c.cell; this.busy(now + CALM_MS + 20); }
           // (a sunflower that began by itself has nothing to show for it until its seeds bloom)
-          const won = e.waves[0] || this.reducedMotion ? now : this.bloomed;
+          const won = e.waves[0] || this.reducedMotion ? now : this.gilded;
           this.cheer(won, big ? 2 : 1);
           this.gather(e.cells);
-          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, won, big);
+          this.pickPop = this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, won, big);
+          // (one that sows both its beds by itself stands in the middle of them)
+          if (!e.waves[0]) { const sun = e.cells.find((c) => c.cell === SUN); if (sun) this.aside(sun.x, sun.y); }
           break;
         }
         case 'sun': {
@@ -842,6 +852,7 @@ export class BlocksRenderer {
           // (out of the bloom of the patch it grew from)
           this.grew[i] = this.reducedMotion ? -1e9 : Math.max(now, this.blooms[i]!.from + BLOOM_MS * 0.55);
           this.busy(this.grew[i]! + GROW_MS);
+          this.aside(e.x, e.y);
           break;
         }
         case 'dew':
@@ -963,6 +974,7 @@ export class BlocksRenderer {
       }
     }
     this.bloomed = e.waves.length > 1 ? at + TURN_MS : now;
+    this.gilded = now + SUN_WAIT_MS + TURN_MS + SOW_MS * 5 + SPROUT_MS;
     this.starts = 0;
   }
 
@@ -972,13 +984,14 @@ export class BlocksRenderer {
     this.busy(now + HOP_FOR_MS * (times + 0.6) + 40);
   }
 
-  /** Some of a pick's cells go to the basket as their flowers close (one in two, as many as there is room for; a weed does not). */
+  /** Some of a pick's cells go to the basket as their flowers close (one in two, as many as there is room for; a weed does not), and of the golden flowers one in three. */
   private gather(cells: ReadonlyArray<{ x: number; y: number; cell: number }>) {
     if (this.reducedMotion || !this.friend.u) return;
     let free = 0;
-    for (let i = 0; i < cells.length; i += 2) {
+    let sown = 0;
+    for (let i = 0; i < cells.length; i++) {
       const c = cells[i]!;
-      if (c.cell === WEED || c.cell === FREE || c.cell === SUN) continue;
+      if (c.cell === WEED || c.cell === SUN || (c.cell === FREE ? sown++ % 3 !== 1 : i % 2)) continue;
       while (free < this.flies.length && this.flies[free]!.on) free++;
       const f = this.flies[free];
       if (!f) return;
@@ -1000,10 +1013,18 @@ export class BlocksRenderer {
     }
   }
 
-  private popup(x: number, y: number, text: string, now: number, big: boolean) {
+  /** The points of the pick make room for the face of the sunflower on (`x`, `y`): over it, or beside it where there is no room over it. */
+  private aside(x: number, y: number) {
+    const p = this.pickPop;
+    if (Math.abs(p.x - x - 0.5) > 1.9 || p.y < y - 0.9 || p.y > y + 2.2) return;
+    if (y >= 2) { p.y = y - 0.8; p.x = x + 0.5; } else { p.y = y + 1; p.x = x + (x < N / 2 ? 2.6 : -1.6); }
+  }
+
+  private popup(x: number, y: number, text: string, now: number, big: boolean): Popup {
     const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
     slot.on = true; slot.x = x; slot.y = y; slot.text = text; slot.born = now; slot.big = big;
     this.busy(now + POPUP_MS);
+    return slot;
   }
 
   /** Something of the garden is touched: a plant wobbles as it did when it was planted, Ilinca hops. Whether there was one. */
@@ -1155,6 +1176,30 @@ export class BlocksRenderer {
       if (s.cells[i] !== FREE || !((sown & (1 << y)) | ((sown >> N) & (1 << x)))) continue;
       if (shape && shape.index !== CAN && ((shape.rows[y - view.gy] ?? 0) >> (x - view.gx)) & 1 && x >= view.gx) continue;
       this.sprout(x, y, 0.8);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** With motion off a pick that was sown is seen whole for a moment: its beds in gold, what stood on them, a golden flower wherever a seed fell, and the sunflower; then all of it goes together. */
+  private sownStill(s: GameState, now: number) {
+    const { ctx, pal, sunFace: f } = this;
+    const { cell, plotX, plotY } = this.layout;
+    ctx.globalAlpha = clamp01((this.sownAt + CALM_MS - now) / CALM_GO_MS);
+    this.beds(this.sownBeds, pal.sown, pal.rim);
+    for (let i = 0; i < N * N; i++) {
+      const was = this.sownCells[i]!;
+      // (a quick child has planted there again)
+      if (was < 0 || s.cells[i] !== FREE) continue;
+      const [x, y] = [plotX + (i % N) * cell, plotY + ((i / N) | 0) * cell];
+      if (was === FREE) { if (this.golden) ctx.drawImage(this.golden, x, y, cell, cell); } else if (was !== SUN) this.stamp(was, x, y, cell);
+    }
+    for (let i = 0; i < N * N; i++) {
+      if (this.sownCells[i] !== SUN || s.cells[i] !== FREE) continue;
+      f.x = f.y = f.blink = f.turn = 0; f.mouth = 1;
+      ctx.save();
+      ctx.translate(plotX + ((i % N) + 0.5) * cell, plotY + (((i / N) | 0) + 0.45) * cell); ctx.scale(1.12, 1.12);
+      drawSun(ctx, pal, cell, f);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -1416,8 +1461,7 @@ export class BlocksRenderer {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    const calm = (now - this.sownAt) / CALM_MS;
-    if (calm >= 0 && calm < 1) { ctx.globalAlpha = Math.min(1, (1 - calm) * 2); this.beds(this.sownBeds, pal.sown, pal.rim); ctx.globalAlpha = 1; }
+    if (now - this.sownAt < CALM_MS) this.sownStill(s, now);
     this.turns(now);
 
     // a garden left bare: a ring of flowers opens from its middle to its edges and closes again
@@ -1430,7 +1474,7 @@ export class BlocksRenderer {
     // the win: every bare cell flowers, and the flowers sway
     const feast = s.status === 'won' && (!moving || won >= 0);
     if (feast) for (let i = 0; i < N * N; i++) {
-      if (s.cells[i] !== FREE || this.blooms[i]!.on) continue;
+      if (s.cells[i] !== FREE || this.blooms[i]!.on || (this.sownCells[i]! >= 0 && now - this.sownAt < CALM_MS)) continue;
       const k = won < 0 ? 1 : easeOutBack(clamp01((won - this.wave(i)) / FLOWER_MS));
       const calm = won < 0 ? 0 : clamp01((PARTY_MS - won) / 900);
       this.bloomAt((i % N) + 0.5, ((i / N) | 0) + 0.5, k * (0.82 + noise(i + 5) * 0.18), noise(i) * TAU + Math.sin(now / 420 + i) * 0.16 * calm);

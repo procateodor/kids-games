@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botPlan } from './bot';
-import { configFromLevel, readPlot } from './config';
+import { configForEndless, configFromLevel, readPlot } from './config';
 import { SWEEP_POINTS, bloomed, createGame, pickPoints, place, plantable, reachOf } from './game';
 import { hintNow } from './hint';
 import { LEVELS, levelById } from './levels';
@@ -58,6 +58,42 @@ describe('a sunflower grows', () => {
     const p = pickOf(place(s, 0, 5, 7));
     expect(p.beds).toBe(2);
     expect(suns(s)).toEqual([]);
+  });
+});
+
+describe('in calm endless a sunflower also grows by itself (D-283)', () => {
+  const after = (bare: number, extra = E) => {
+    const s = game([E, extra, E, E, E, E, E, '33333.44'], ['dot', 'dot', 'dot']);
+    s.cfg = { ...s.cfg, sunAfter: 6 };
+    s.bare = bare;
+    return s;
+  };
+
+  it('from one bed, where none has stood for so many; and the picture before the patch is let go says so', () => {
+    const early = after(5);
+    expect(reachOf(early, shapeById('dot'), 5, 7).sun).toBe(-1);
+    place(early, 0, 5, 7);
+    expect(suns(early)).toEqual([]);
+    expect(early.bare).toBe(6);
+    const s = after(6);
+    expect(reachOf(s, shapeById('dot'), 5, 7).sun).toBe(7 * N + 5);
+    place(s, 0, 5, 7);
+    expect(suns(s)).toEqual([[5, 7]]);
+    expect(s.bare).toBe(0);
+    agrees(s);
+  });
+
+  it('never beside one that stands, and the beds are counted anew from the last one', () => {
+    const s = after(0, '......s.');
+    place(s, 0, 5, 7);
+    expect(suns(s)).toEqual([[6, 1]]);
+    expect(s.bare).toBe(0);
+  });
+
+  it('so that a child who plays on and on sees one often; the levels, classic and turbo give only what is made', () => {
+    expect(configForEndless('calm', 1).sunAfter).toBe(6);
+    expect(configForEndless('classic', 1).sunAfter ?? configForEndless('turbo', 1).sunAfter).toBeUndefined();
+    for (const l of LEVELS) expect(configFromLevel(l).sunAfter, l.id).toBeUndefined();
   });
 });
 
@@ -183,7 +219,7 @@ describe('all who look ahead see the same sunflower', () => {
     // a plot with room for the large block only once the row is full and its sunflower has sown
     const s = game(['11.1.111', '11.1.111', '11.1.111', '.1.11111', '1.1.1.11', '1.1.1.11', '.1.11111', '.11s1111'], ['dot', 'dot', 'dot']);
     const hand = [shapeById('dot').index, shapeById('block-9').index];
-    expect(plantable(s.rows, hand, 0, s.suns, true)).toBe(true);
+    expect(plantable(s.rows, hand, 0, s.suns, 2)).toBe(true);
     expect(plantable(s.rows, hand)).toBe(false);
   });
 
@@ -192,7 +228,7 @@ describe('all who look ahead see the same sunflower', () => {
     const rows = s.rows.slice();
     const shape = shapeById('line-2-v');
     put(rows, shape, 5, 6);
-    const b = bloomed(rows, s.suns, shape, 5, 6, true);
+    const b = bloomed(rows, s.suns, shape, 5, 6, 2);
     expect(b.grown).toBe(6 * N + 5);
     expect(rows[6]).toBe(1 << 5);
     expect(b.suns[6]).toBe(1 << 5);

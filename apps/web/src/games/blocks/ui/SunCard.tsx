@@ -65,7 +65,7 @@ function Picture({ paint, label }: { paint: Paint; label: string }) {
     paint(g, readPalette(el));
   }, [paint]);
   return (
-    <li className="flex items-center justify-center rounded-2xl bg-muted py-1">
+    <li className="flex items-center justify-center rounded-2xl bg-muted px-1.5 py-1.5">
       <canvas ref={canvas} role="img" aria-label={label} className="max-w-full object-contain" style={{ width: W, height: H }} />
     </li>
   );

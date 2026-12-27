@@ -122,6 +122,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(160);
   private readonly points = new ScorePops(6);
+  /** The golden ones, over bubbles of every colour: they have a dark rim. */
+  private readonly golds = new ScorePops(3);
   /** What a long breath won, until it is shown. */
   private readonly won = { x: 0, y: 0, points: 0, at: 0 };
   private readonly shake = new Shake();
@@ -236,7 +238,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {
     this.sparks.clear();
-    this.points.clear();
+    this.points.clear(); this.golds.clear();
     this.won.points = 0;
     this.shake.clear();
     for (const list of [this.popping, this.falling, this.freed, this.carried, this.rings]) for (const g of list) g.on = false;
@@ -321,7 +323,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         this.cheerAt = now;
         if (e.type === 'won') this.wonAt = now; else this.clearedAt = now;
         // (a number of its own, not added to the last shot's)
-        if (e.type === 'cleared') this.points.add(x0 + (FIELD.w / 2) * u, y0 + 5 * u, e.bonus, pal.gold, now, true, 0);
+        if (e.type === 'cleared') this.golds.add(x0 + (FIELD.w / 2) * u, y0 + 5 * u, e.bonus, pal.gold, now, true, 0);
         for (let k = 1; k <= 6; k++) this.sparks.burst(x0 + (k * 1.43) * u, y0 + 3 * u, pal.hues[k]!.face, 7, u * 7, u * 0.11, this.party);
       }
     }
@@ -405,8 +407,9 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
-    if (this.won.points && now >= this.won.at) { this.points.add(this.won.x, this.won.y, this.won.points, pal.gold, now, true, u * 2); this.won.points = 0; }
+    if (this.won.points && now >= this.won.at) { this.golds.add(this.won.x, this.won.y, this.won.points, pal.gold, now, true, u * 2); this.won.points = 0; }
     this.points.draw(ctx, now, clamp(u * 0.56, 14, 28), this.font, pal.field, still, this.x0, this.x0 + FIELD.w * u);
+    this.golds.draw(ctx, now, clamp(u * 0.56, 14, 28), this.font, pal.goldRim, still, this.x0, this.x0 + FIELD.w * u);
   }
 
   /**

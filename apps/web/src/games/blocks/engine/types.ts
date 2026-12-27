@@ -110,6 +110,8 @@ export interface GameConfig {
   /** Two beds with one patch grow a sunflower; and how many stand at the start, by the seed (endless). */
   sun: boolean;
   stands?: number;
+  /** Where no sunflower stands and so many beds have been picked since, the next one picked grows one too (calm endless). */
+  sunAfter?: number;
   /** The dewdrop at the start, or null; in endless they come as beds are picked. */
   dew: readonly [number, number] | null;
   mix: Mix;
@@ -159,6 +161,8 @@ export interface GameState {
   /** Sunflowers grown, and those that have turned and sown. */
   grown: number;
   turned: number;
+  /** Beds picked since the last sunflower stood. */
+  bare: number;
   /** Times the whole plot was left bare by a pick. */
   sweeps: number;
   /** Boosts (D-174): the rescues still held for the first time nothing fits (a seedling offered, a row cleared). */
