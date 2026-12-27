@@ -61,6 +61,21 @@ describe('the games open with „Cine se joacă?” after a while away', () => {
     expect(drawn).toEqual([]);
   });
 
+  it('a child has just been added: it is asked at the very next step into the games, once', async () => {
+    const router = await start('/jocuri/');
+    fireEvent.click(await face(/^Țup/));
+    await screen.findByRole('heading', { name: '/jocuri' });
+    await act(() => router.navigate('/cont'));
+    family.addKid('mimi');
+    await act(() => router.navigate('/jocuri'));
+    await screen.findByRole('heading', { name: 'Cine se joacă?' });
+    expect(await face('Mimi')).toBeTruthy();
+    fireEvent.click(await face(/^Țup/));
+    await screen.findByRole('heading', { name: '/jocuri' });
+    await act(() => router.navigate('/jocuri/clasament'));
+    await screen.findByRole('heading', { name: '/jocuri/clasament' });
+  });
+
   it('from the first page: back leads there again, not to the question', async () => {
     const router = await start('/');
     await act(() => router.navigate('/jocuri/'));
