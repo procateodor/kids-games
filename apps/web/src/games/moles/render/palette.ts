@@ -53,6 +53,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   sunCore: string;
   sack: Tone;
   stick: string;
+  /** Laughter that catches: a laughing mouth, the empty place of a smile, the barrow's tray and its wood. */
+  laugh: { mouth: string; hollow: string; tray: Tone; wood: Tone };
   key: Tone;
   keyText: string;
   cursor: string;
@@ -122,6 +124,7 @@ export function readPalette(el: Element): Palette {
     sunCore: rgb(mixRGB(earth, hue.night[900], 0.2)),
     sack: tone(mixRGB(hue.gold[500], WHITE, 0.55), dark),
     stick: rgb(mixRGB(earth, WHITE, 0.2)),
+    laugh: { mouth: rgb(mixRGB(mixRGB(hue.red[700], hue.night[900], 0.55), BLACK, 0.2)), hollow: rgb(mixRGB(hue.blue[500], BLACK, dark ? 0.52 : 0.42)), tray: tone(hue.blue[500], dark), wood: tone(mixRGB(earth, WHITE, dark ? 0.24 : 0.2), dark) },
     key: { face: rgb(card), edge: rgb(mixRGB(card, dark ? BLACK : ink, dark ? 0.45 : 0.3)), light: rgb(WHITE) },
     keyText: rgb(ink),
     cursor: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),

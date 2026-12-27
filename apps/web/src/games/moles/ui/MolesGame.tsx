@@ -1,7 +1,9 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { Carrot, Feather, Fence, Hand, TimerOff } from 'lucide-react';
 import { ClockIcon, TargetIcon, cn } from '@poiana/ui';
+import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { useHalf } from '../../kit/duel';
+import { padName } from '../../kit/gamepad';
 import { GameStage } from '../../kit/GameStage';
 import { ARROWS, SPACE, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
@@ -14,10 +16,11 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { ENDLESS, OOPS, configForEndless, configFromLevel, hasFriends } from '../engine/config';
-import { BOOSTS, FENCE, KEY_ROWS, POWER_STEPS, STEP_MS, applyBoosts, createGame, holeForKey, moveCursor, multiplier, tapAt, tapCursor, tick, timeLeft } from '../engine/game';
-import { LEVELS, levelById } from '../engine/levels';
+import { BOOSTS, FENCE, KEY_ROWS, POWER_STEPS, STEP_MS, applyBoosts, createGame, holeForKey, letGo, moveCursor, multiplier, tapAt, tapCursor, tick, timeLeft } from '../engine/game';
+import { LEVELS, levelById, teachesLaugh } from '../engine/levels';
 import { barProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, Kind, LostCause } from '../engine/types';
+import { LaughHow } from '../LaughHow';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
@@ -45,6 +48,11 @@ const HALF_KEYS: Readonly<Record<string, readonly [number, number]>> = {
 };
 const HALF_CAPS = { left: [WASD, [SPACE]], right: [ARROWS, ['Enter']] } as const;
 
+/** The key that lets the ball of laughter go: B, beside the burrows' letters. At one keyboard for two: E, and the right Shift. */
+const BALL_KEY = 'b';
+/** The level that teaches it. */
+const FIRST_LAUGH = 'u2-3';
+
 type MolesHud = StandardHudState;
 
 function readHud(s: GameState, t: MolesStrings): MolesHud {
@@ -71,7 +79,7 @@ function readHud(s: GameState, t: MolesStrings): MolesHud {
 function describe(s: GameState, t: MolesStrings, paused: boolean): string {
   const up: Array<{ kind: Kind; n: number }> = [];
   s.holes.forEach((h, i) => { if (h.kind !== null && h.phase === 'up') up.push({ kind: h.kind, n: i + 1 }); });
-  return t.boardLabel({ cols: s.cfg.grid.cols, rows: s.cfg.grid.rows, up, carrots: s.carrots, score: s.score, paused });
+  return t.boardLabel({ cols: s.cfg.grid.cols, rows: s.cfg.grid.rows, up, carrots: s.carrots, balls: s.balls, score: s.score, paused });
 }
 
 /**
@@ -99,6 +107,15 @@ export function MolesGame(props: MolesGameProps) {
   /** Two play at once, and this is one of the two (kit/duel.ts); how many steps ago each burrow's mole was tickled here. */
   const half = useHalf();
   const prints = useRef<number[]>([]);
+  /** What the child plays with now, as the first ball of a round is told: „atinge-l”, or the key or the controller's button to press, which is then written on the barrow too. */
+  const by = useRef('tap');
+  const padB = useRef('');
+  const ballTold = useRef(false);
+  /** The child has let a ball go: the hand that shows how (until the level that teaches it is won) is not needed any more. */
+  const letOnce = useRef(false);
+  const playsBy = (what: string) => { by.current = what; renderer.current?.showBallKey(what === 'tap' ? '' : what); };
+  /** The key that lets the ball go. */
+  const ballKey = half ? (half.side === 'left' ? 'E' : '⇧') : BALL_KEY.toUpperCase();
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new MolesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
@@ -113,7 +130,7 @@ export function MolesGame(props: MolesGameProps) {
         const at = prints.current;
         for (let i = 0; i < s.holes.length; i++) at[i] = Math.min(PRINT_STEPS, (at[i] ?? PRINT_STEPS) + 1);
         for (const e of events) if (e.type === 'tickle' || e.type === 'yawn') at[e.hole] = 0;
-        half.tell((n) => { for (const steps of at) n.push(steps); });
+        half.tell((n) => { for (const steps of at) n.push(steps); n.push(s.roll?.t ?? 0, s.roll?.big ? 1 : 0); });
       }
       return events;
     },
@@ -126,7 +143,7 @@ export function MolesGame(props: MolesGameProps) {
     settleHud: (h) => ({ ...settledStandardHud(h), powers: h.powers.filter((p) => p.id === 'oops') }),
     describe: (s, paused) => describe(s, t, paused),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: (s) => { prints.current = []; renderer.current?.reset(s); },
+    onRun: (s) => { prints.current = []; ballTold.current = false; renderer.current?.reset(s); renderer.current?.showHand(!letOnce.current && !selectLevelRecord(useGamificationStore.getState().data, 'cartitele', FIRST_LAUGH)?.completed); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       for (const e of events) {
@@ -138,9 +155,21 @@ export function MolesGame(props: MolesGameProps) {
             lastUp.current = t.upAt(e.kind, e.hole + 1) === lastUp.current ? t.again(t.upAt(e.kind, e.hole + 1)) : t.upAt(e.kind, e.hole + 1);
             io.say(lastUp.current, true);
             break;
-          case 'tickle': sound.tickle(e.combo, e.kind === 'gold'); if (e.combo === 3 || e.combo === 5 || e.kind === 'gold') io.cheer(); break;
+          // (a whole garden laughing is one sound: the ball's)
+          case 'tickle': if (e.wave) break; sound.tickle(e.combo, e.kind === 'gold'); if (e.combo === 3 || e.combo === 5 || e.kind === 'gold') io.cheer(); break;
           case 'yawn': sound.yawn(); break;
-          case 'pot': sound.pot(); break;
+          case 'pot': if (!e.wave) sound.pot(); break;
+          case 'laugh': if (e.n > 1) sound.caught(e.n); break;
+          case 'ball': {
+            sound.ball(e.balls);
+            // (how to let it go is told with the first one of a round)
+            io.shout(t.ball(e.balls, ballTold.current ? '' : by.current), 'super');
+            ballTold.current = true;
+            io.say(t.ballSaid(e.balls, ballKey), true); io.cheer();
+            break;
+          }
+          case 'roll': letOnce.current = true; renderer.current?.showHand(false); sound.roll(e.big); io.shout(e.big ? t.rollBig : t.roll, 'gold'); io.cheer(); break;
+          case 'rolled': io.say(t.rolled(e.n), true); break;
           case 'miss': case 'puff': sound.miss(); break;
           case 'oops': {
             sound.oops();
@@ -173,9 +202,11 @@ export function MolesGame(props: MolesGameProps) {
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const r = renderer.current;
+      playsBy(ballKey);
       if (half) {
         const to = HALF_KEYS[e.code];
         if (to) moveCursor(s, to[0], to[1]);
+        else if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'ShiftRight') { if (!e.repeat && phase === 'playing') letGo(s); }
         else if (onButton(e)) return false;
         else if (!e.repeat && phase === 'playing') tapCursor(s);
         r?.showCursor(true);
@@ -191,9 +222,11 @@ export function MolesGame(props: MolesGameProps) {
         r?.showKeys(true);
         return true;
       }
+      const ball = k === BALL_KEY && s.balls > 0;
       const hole = dx || dy ? -1 : holeForKey(k, s.cfg.grid.cols, s.cfg.grid.rows);
-      if (!dx && !dy && hole < 0) return false;
+      if (!dx && !dy && hole < 0 && !ball) return false;
       if (dx || dy) { moveCursor(s, dx, dy); r?.showCursor(true); }
+      else if (ball) { if (!e.repeat && phase === 'playing') letGo(s); }
       else if (!e.repeat && phase === 'playing') tapAt(s, hole);
       r?.showKeys(true);
       // the child is playing with the keys now, not walking the bar's: Space is the garden's from here on
@@ -202,11 +235,14 @@ export function MolesGame(props: MolesGameProps) {
     },
     onPad: (button, s, phase) => {
       const r = renderer.current;
+      if (!padB.current) { padB.current = 'B'; void import('../../kit/padHints').then((m) => { playsBy(padB.current = m.padSigns(padName() ?? '').b); }, () => undefined); }
+      playsBy(padB.current);
       r?.showCursor(true);
       if (button === 'left') moveCursor(s, -1, 0);
       else if (button === 'right') moveCursor(s, 1, 0);
       else if (button === 'up') moveCursor(s, 0, -1);
       else if (button === 'down') moveCursor(s, 0, 1);
+      else if (button === 'b' && s.balls > 0) { if (phase === 'playing') letGo(s); }
       else if ((button === 'a' || button === 'b') && phase === 'playing') tapCursor(s);
     },
     spaceActs: true,
@@ -221,9 +257,11 @@ export function MolesGame(props: MolesGameProps) {
     const r = renderer.current;
     if (!s || !r) return;
     r.showCursor(false);
+    if (e.pointerType !== 'mouse') playsBy('tap');
     if (e.pointerType !== 'mouse') r.showKeys(false);
     if (!game.live()) return;
     const p = boardPoint(e);
+    if (r.onBarrow(p.x, p.y)) { if (s.balls > 0) letGo(s); else r.nudge(); return; }
     const hole = r.holeAt(p.x, p.y);
     if (hole >= 0) tapAt(s, hole);
   };
@@ -265,13 +303,14 @@ export function MolesGame(props: MolesGameProps) {
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: half ? t.controlsHalf[half.side] : t.controlsKeys, caps: half ? HALF_CAPS[half.side] : caps }} boosts={game.offers}
-          extra={(
+          extra={(<>
+            {!!cfg?.laugh && (level ? teachesLaugh(level) : true) && <LaughHow t={t} chain={cfg.laugh} lesson={level?.id === FIRST_LAUGH} className={cn('short:hidden', !level && 'max-sm:hidden')} />}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
-          )}
+          </>)}
           onStart={game.start} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} how={cfg?.laugh ? <LaughHow t={t} chain={cfg.laugh} /> : undefined} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="ilinca"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}

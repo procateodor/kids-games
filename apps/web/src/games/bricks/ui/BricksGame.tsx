@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { ArrowLeftRight, Circle, CircleSlash, ArrowDownToLine } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
 import { useHalf } from '../../kit/duel';
-import { Fingers } from '../../kit/fingers';
+import { Fingers, wobbled } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
+import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
+import { padName } from '../../kit/gamepad';
 import { boardPoint, capture, onBoard, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import { LOOK } from '../../kit/powerLook';
 import { POWER } from '../../kit/powers';
@@ -14,10 +16,11 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, FIELD, POWER_STEPS, STEP_MS, aimAt, applyBoosts, createGame, hold, multiplier, serve, tick } from '../engine/game';
+import { BOOSTS, FIELD, POWER_STEPS, STEP_MS, act, aimAt, blow, applyBoosts, createGame, hold, multiplier, serve, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
+import { DandelionHow } from '../DandelionHow';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
@@ -82,6 +85,13 @@ function readHud(s: GameState, t: BricksStrings): StandardHudState {
   };
 }
 
+/** The level that first has a dandelion. */
+const FIRST_BLOOM = 'u1-5';
+/** A finger that taps beside the paddle by less than this (in blocks) taps the paddle. */
+const NEAR = 0.9;
+/** The steering finger that went so far aside (CSS px), however briefly, moved the paddle: that is no tap. */
+const SLID = 14;
+
 /** A finger down this long without moving is a hand at rest, not one that plays. */
 const RESTING_MS = 1000;
 
@@ -104,6 +114,15 @@ export function BricksGame(props: BricksGameProps) {
   /** Two play at once, and this is one of the two (kit/duel.ts). */
   const half = useHalf();
 
+  /** What lets a dandelion go for this child now: a tap, or the key or the controller's button to press; whether it was told in this run, and whether they have done it (or won the level that teaches it). */
+  const by = useRef('tap');
+  const told = useRef(false);
+  const knows = useRef(false);
+  const padA = useRef('');
+  const actKey = half?.side === 'right' ? '↵' : SPACE;
+  const showHow = () => renderer.current?.showHow(knows.current ? '' : by.current);
+  const playsBy = (what: string) => { if (by.current !== what) { by.current = what; showHow(); } };
+
   const still = useStill();
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new BricksRenderer(cv, pal), readPalette, (r) => {
@@ -120,7 +139,7 @@ export function BricksGame(props: BricksGameProps) {
     tick: (s) => {
       const events = tick(s);
       // (a ball lost is a new one, always; a second for the wall that comes down in the same moment)
-      if (half) { s.spare = 2; half.tell((n) => n.push(s.paddle.x, s.paddle.w)); }
+      if (half) { s.spare = 2; half.tell((n) => n.push(s.paddle.x, s.paddle.w, s.bloom.n)); }
       return events;
     },
     before: (s, pad) => {
@@ -135,9 +154,14 @@ export function BricksGame(props: BricksGameProps) {
     readHud: (s) => ({ ...readHud(s, t), ...(half ? { lives: null, spare: 0 } : {}) }),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
-    describe: (s, paused) => t.boardLabel({ left: s.left, balls: half ? -1 : s.lives, score: s.score, paused }),
+    describe: (s, paused) => t.boardLabel({ left: s.left, balls: half ? -1 : s.lives, score: s.score, blooms: s.bloom.n, paused }),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: () => renderer.current?.reset(),
+    onRun: () => {
+      told.current = false;
+      if (selectLevelRecord(useGamificationStore.getState().data, 'zidul', FIRST_BLOOM)?.completed) knows.current = true;
+      renderer.current?.reset();
+      showHow();
+    },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);
       for (const e of events) {
@@ -146,7 +170,9 @@ export function BricksGame(props: BricksGameProps) {
           case 'paddle': sound.paddle(Math.min(1, Math.abs(e.x - s.paddle.x) / (s.paddle.w / 2))); break;
           case 'wall': sound.side(); break;
           case 'brick':
-            if (e.broke) { sound.brick(e.combo); if (e.combo === 3 || e.combo === 6) io.cheer(); }
+            // (what the seeds reach is one soft run of sounds, however many land)
+            if (e.seed) sound.land(now);
+            else if (e.broke) { sound.brick(e.combo); if (e.combo === 3 || e.combo === 6) io.cheer(); }
             else if (e.kind === 'stone') sound.stone();
             else sound.tough();
             break;
@@ -155,6 +181,20 @@ export function BricksGame(props: BricksGameProps) {
             else { sound.power(e.kind); io.shout(t.power[e.kind].name, 'info'); io.say(t.power[e.kind].name, true); }
             io.cheer();
             break;
+          case 'bloom':
+            sound.bloom(e.n);
+            // (how to let it go is told with the first one of a run)
+            io.shout(t.bloom(e.n, told.current ? '' : by.current === SPACE ? t.space : by.current === '↵' ? 'Enter' : by.current), 'super');
+            told.current = true;
+            io.say(t.bloomSaid(e.n, actKey === SPACE ? t.space : 'Enter'), true); io.cheer();
+            break;
+          case 'blow': knows.current = true; showHow(); sound.blow(e.big); break;
+          case 'lean':
+            sound.lean(e.on);
+            if (e.on && !knows.current) io.shout(t.leans, 'info');
+            io.say(t.leanSaid(e.on), true);
+            break;
+          case 'open': io.say(t.opened(e.seeds.length), true); io.cheer(); break;
           case 'net': sound.net(); io.shout(t.netSaved, 'info'); io.say(t.netSaved, true); break;
           case 'dropped': {
             sound.drop();
@@ -186,21 +226,31 @@ export function BricksGame(props: BricksGameProps) {
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') return true;
       if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'Enter') {
         if (e.target instanceof HTMLElement && e.target.closest('button')) return false;
-        serve(s);
+        // (a key held down serves, and does not go on to open the dandelion)
+        if (e.repeat) return true;
+        playsBy(actKey);
+        act(s);
         return true;
       }
       return false;
     },
-    onPad: (button, s) => { if (button === 'a' || button === 'up') serve(s); },
+    onPad: (button, s) => {
+      if (padA.current) playsBy(padA.current);
+      else { padA.current = 'A'; void import('../../kit/padHints').then((m) => { playsBy(padA.current = m.padSigns(padName() ?? '').a); }, () => undefined); }
+      if (button === 'a' || button === 'up') act(s);
+    },
     spaceActs: true,
   });
   session.current = game;
 
   // The board under a finger or the mouse: the paddle's middle goes to where the pointer is, across the field. A press
   // serves the ball. The mouse steers without a press; a finger steers while it is down.
+  // The dandelion is let go by a click, or by a finger's short tap: on the paddle for the one that steers (put back down
+  // and kept there, or tapped elsewhere to send the paddle there, it only steers), anywhere for another finger beside it.
   const fingers = useRef(new Fingers());
   // since when the finger that has the game has been down
   const since = useRef(0);
+  const taps = useRef(new Map<number, { x: number; y: number; at: number; opens: boolean; leads: boolean }>());
   const steer = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
     const r = renderer.current;
@@ -210,7 +260,16 @@ export function BricksGame(props: BricksGameProps) {
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     capture(e);
-    if (!fingers.current.press(e)) return;
+    const run = game.state();
+    const leads = fingers.current.press(e);
+    // (a press that serves does nothing else)
+    const opens = !!run && game.live() && !run.balls.some((b) => b.stuck);
+    if (e.pointerType !== 'mouse') {
+      playsBy('tap');
+      const at = (renderer.current?.fieldX(boardPoint(e).x) ?? 0) - (run?.paddle.x ?? 0);
+      taps.current.set(e.pointerId, { x: e.clientX, y: e.clientY, at: e.timeStamp, leads, opens: opens && (!leads || Math.abs(at) < (run?.paddle.w ?? 0) / 2 + NEAR) });
+    } else if (opens && leads) { playsBy('tap'); blow(run); }
+    if (!leads) return;
     since.current = e.timeStamp;
     sound.unlock();
     steer(e);
@@ -223,8 +282,13 @@ export function BricksGame(props: BricksGameProps) {
     if (fingers.current.move(e) || over) steer(e);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const tap = taps.current.get(e.pointerId);
+    taps.current.delete(e.pointerId);
+    const run = game.state();
+    const opened = !!run && !!tap?.opens && run.bloom.n > 0 && e.type === 'pointerup' && game.live() && wobbled(tap, e) && !(tap.leads && Math.abs(e.clientX - tap.x) > SLID);
+    if (opened) blow(run);
     // a hand that has rested on the glass for a while does not stop the other one's taps
-    if (e.type === 'pointerup' && fingers.current.tapped(e) && e.timeStamp - since.current > RESTING_MS) {
+    if (!opened && e.type === 'pointerup' && fingers.current.tapped(e) && e.timeStamp - since.current > RESTING_MS) {
       steer(e);
       const s = game.state();
       if (s && game.live()) serve(s);
@@ -265,14 +329,15 @@ export function BricksGame(props: BricksGameProps) {
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
-          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={(
+          controls={{ touch: t.controlsTouch, keys: level?.bloom ? `${t.controlsKeys} ${t.controlsBloom}` : t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
+          extra={(<>
+            {(level ? level.id === FIRST_BLOOM : true) && <DandelionHow t={t} lesson={!!level} className={cn('short:hidden', !level && 'max-sm:hidden')} />}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
-          )}
+          </>)}
           onStart={game.start} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} how={game.state()?.cfg.bloom ? <DandelionHow t={t} /> : undefined} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={starRules} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}

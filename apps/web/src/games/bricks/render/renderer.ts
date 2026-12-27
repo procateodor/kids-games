@@ -1,14 +1,16 @@
 import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import type { Ghost } from '../../kit/duel';
+import { FirstKeys } from '../../kit/firstKeys';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
-import { BALL_R, DANGER_ROW, FIELD, GRID, MAX_BALLS, PADDLE, STEP_MS } from '../engine/game';
+import { BALL_R, DANGER_ROW, FIELD, GRID, MAX_BALLS, PADDLE, STEP_MS, bloomBall } from '../engine/game';
 import type { Brick, GameEvent, GameState, PowerKind } from '../engine/types';
 import type { LookId } from '../looks';
 import { Air, footOf } from './air';
+import { Dandelions, puff } from './dandelion';
 import type { Palette, Tone } from './palette';
 
 /** A box lower than this (CSS pixels) is a phone's on its side. */
@@ -67,6 +69,12 @@ export class BricksRenderer implements StageRenderer<Palette> {
   band: { face: string; edge: string } | null = null;
   /** What floats between the wall and the paddle; the ball meets it on its way (air.ts). */
   private readonly air = new Air();
+  /** The dandelions on the paddle, and their seeds (D-284). */
+  private readonly dandelions = new Dandelions();
+  /** How the dandelion is let go, shown by it when it is ready: a finger that taps the paddle ('tap'), or the key or button to press; '' when the child knows. */
+  private how = '';
+  private readonly pointer = new FirstKeys(true);
+  showHow(how: string): void { this.how = how; }
   /** The foot of the wall as last drawn (when the last block is gone, the air is as it was). */
   private foot: number = GRID.top;
   /** For its sound: the ball met one, and which of them it was. */
@@ -166,6 +174,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
     for (const g of this.rings) g.on = false;
     for (const b of this.balls6) { b.n = 0; b.flatAt = -1e9; b.ox = -99; }
     this.air.reset();
+    this.dandelions.reset();
     this.dropId.fill(0);
     this.tail = null;
     this.hadNet = this.wasStuck = this.hot = false;
@@ -196,6 +205,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
   onEvents(events: readonly GameEvent[], now: number): void {
     const { unit: u, unitX: ux, x0, y0, pal } = this;
     for (const e of events) {
+      this.dandelions.onEvent(e, now);
       if (e.type === 'brick') {
         const x = x0 + e.x * ux;
         const y = y0 + e.y * u;
@@ -207,7 +217,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
           this.sparks.burst(x, y, t.face, 5, u * 5, u * 0.09, { gravity: u * 22, life: 520, square: true });
           this.sparks.burst(x, y, t.light, 3, u * 4, u * 0.07, { gravity: u * 22, life: 420, square: true });
           // (the longer the run of blocks, the wider the ring that opens round the next)
-          this.ring(e.x, e.y, 0.5 + Math.min(6, e.combo) * 0.12, e.combo >= 3 ? pal.gold.face : t.light, now);
+          if (!e.seed) this.ring(e.x, e.y, 0.5 + Math.min(6, e.combo) * 0.12, e.combo >= 3 ? pal.gold.face : t.light, now);
           this.pops.add(x, y, e.points, e.combo >= 3 ? pal.gold.face : pal.inkText, now, e.combo >= 4, u * 1.6);
           if (e.combo >= 3) this.cheerAt = now;
           // (a comet does not turn back at a block: the wall feels it go through)
@@ -330,11 +340,15 @@ export class BricksRenderer implements StageRenderer<Palette> {
     this.air.step(place, this.foot, now, dt, this.reducedMotion);
     this.air.draw(ctx, place, pal, u, this.unitX, now, this.reducedMotion);
     this.wall(ctx, s, now);
+    this.dandelions.reach(ctx, pal, s, u, this.unitX, dt, this.reducedMotion);
     this.net(ctx, s, now);
     this.magpie(ctx, s, alpha, now);
     this.drops(ctx, s, alpha, now);
     this.paddle(ctx, s, alpha, now, dt);
     this.balls(ctx, s, alpha, now);
+    const b = bloomBall(s);
+    this.dandelions.air(ctx, pal, s, b ? lerp(b.px, b.x, alpha) : 5, b ? lerp(b.py, b.y, alpha) : 5, u, this.unitX, now, this.reducedMotion);
+    if (this.how && this.dandelions.ready && s.status === 'playing') this.showsHow(ctx, s, alpha, now);
     this.away(ctx, now);
     this.broken(ctx, now, dt);
     ctx.restore();
@@ -1015,6 +1029,8 @@ export class BricksRenderer implements StageRenderer<Palette> {
     const h = PADDLE.h * u + Math.max(2, u * 0.1);
     // (just under the way of the child's own: side by side at one height the two looked like one wide paddle, and one behind the other was not seen)
     g.figure(ctx, g.at(0) * this.unitX, (PADDLE.y + 0.5) * u + h / 2, w / 2, `plank ${wide.toFixed(2)}`, (c) => { c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill(); });
+    // (and the dandelions they keep)
+    for (let i = 0; i < (g.now[2] ?? 0); i++) { ctx.save(); ctx.globalAlpha = 0.6; ctx.translate(g.at(0) * this.unitX + Dandelions.spot(i, w), (PADDLE.y + 0.5) * u + h / 2); puff(ctx, this.pal, h * 0.42); ctx.restore(); }
   }
 
   private paddle(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number, dt: number): void {
@@ -1052,6 +1068,7 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); ctx.roundRect(x - w / 2 - u * 0.1, y - u * 0.1, w + u * 0.2, h + lip - dip + u * 0.2, h / 2 + u * 0.1); ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    this.dandelions.stems(ctx, pal, s, x, y, w, u, now, dt, still);
     this.plank(ctx, x, y, w, h, lip - dip);
     if (this.band) {
       ctx.fillStyle = this.band.face;
@@ -1062,6 +1079,26 @@ export class BricksRenderer implements StageRenderer<Palette> {
       ctx.fill(); ctx.stroke();
     }
     ctx.restore();
+  }
+
+  /** What lets the dandelion go, at the paddle's right end where the first one stands. */
+  private showsHow(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+    const { unit: u, pal } = this;
+    const x = (lerp(s.paddle.px, s.paddle.x, alpha) + Dandelions.spot(0, s.paddle.w)) * this.unitX;
+    const y = (PADDLE.y + PADDLE.h) * u;
+    if (this.how === 'tap') { this.pointer.on = true; this.pointer.by = 'touch'; this.pointer.draw(ctx, 'up', x, y - u * 0.1, clamp(u * 1.3, 40, 60), now, this.reducedMotion); return; }
+    const h = clamp(u * 0.6, 18, 30);
+    const space = this.how === '␣';
+    const w = space ? h * 2.2 : h;
+    slab(ctx, x - w / 2, y + u * 0.16, w, h * 0.9, h * 0.26, pal.white, pal.ball.edge, Math.max(2, h * 0.12));
+    ctx.strokeStyle = ctx.fillStyle = pal.ball.ring;
+    if (space) {
+      ctx.lineWidth = Math.max(1.5, h * 0.1); ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(x - w * 0.28, y + u * 0.16 + h * 0.4); ctx.lineTo(x - w * 0.28, y + u * 0.16 + h * 0.62); ctx.lineTo(x + w * 0.28, y + u * 0.16 + h * 0.62); ctx.lineTo(x + w * 0.28, y + u * 0.16 + h * 0.4); ctx.stroke();
+      return;
+    }
+    ctx.font = `800 ${Math.round(h * 0.62)}px ${this.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(this.how, x, y + u * 0.16 + h * 0.48);
   }
 
   /** The paddle in the child's look, its face's top left corner at (x - w/2, y). */

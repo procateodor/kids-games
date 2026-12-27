@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { FIELD, createGame, tick } from '../engine/game';
+import { FIELD, blow, createGame, tick } from '../engine/game';
 import { LEVELS } from '../engine/levels';
 import type { GameEvent } from '../engine/types';
 import { botMove } from '../engine/bot';
@@ -186,5 +186,58 @@ describe('the other child’s paddle, where two play at once', () => {
     expect(looks[1]).toBe(looks[0]);
     expect(looks[2]).not.toBe(looks[0]);
     expect(canvas.width).toBeGreaterThan(0);
+  });
+
+  it('draws the dandelions, one that grows, the seeds’ marks, one let go and its seeds, with and without motion; each frame leaves the pen as it was', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(390, 600, 1, BLEED);
+      const s = createGame(configFromLevel(LEVELS.find((l) => l.id === 'u2-2')!));
+      s.step = 1000;
+      const at = (n: number, grown: number) => { calls.length = 0; s.bloom.n = n; s.bloom.grown = grown; for (let k = 0; k < 30; k++) { r.draw(s, 1, now); now += 16; } calls.length = 0; r.draw(s, 1, now); expect(calls.filter(([k]) => k === 'save')).toHaveLength(calls.filter(([k]) => k === 'restore').length); return calls.length; };
+      let now = 16;
+      s.balls = [{ x: 5, y: 9, px: 5, py: 9, dx: 0, dy: -1, speed: 0.001, stuck: false }];
+      const none = at(0, 0);
+      const grows = [1, 2].map((c) => at(0, c));
+      expect(grows[0]).toBeGreaterThan(none);
+      expect(new Set(grows).size).toBeGreaterThan(1);
+      const one = at(1, 0);
+      expect(one).toBeGreaterThan(none);
+      expect(at(2, 0)).toBeGreaterThan(one);
+      // by the wall, each block a seed would reach wears its mark
+      s.balls[0]!.y = s.balls[0]!.py = 4.6;
+      expect(at(1, 0)).toBeGreaterThan(one + 20);
+      blow(s);
+      for (let k = 0; k < 60; k++) { r.onEvents([...tick(s)], now); r.draw(s, 1, now); now += 16; }
+      expect(s.bloom.n).toBe(0);
+      expect(at(0, 0)).toBeLessThan(one + 40);
+      // told to go with the ball far off, it stands otherwise than one that waits
+      const turns = () => { s.balls[0]!.y = s.balls[0]!.py = 9; at(1, 0); return Math.max(...calls.filter(([k]) => k === 'rotate').map(([, a]) => Math.abs(a[0] as number)).filter((a) => a < 1)); };
+      s.bloom.armed = false;
+      const waits = turns();
+      s.bloom.armed = true;
+      expect(turns()).toBeGreaterThan(waits + 0.2);
+      s.bloom.armed = false;
+    }
+  });
+
+  it('shows how to let it go only while it would reach a block, as a finger or as the key', () => {
+    (globalThis as { Path2D?: unknown }).Path2D ??= class {};
+    const { r, calls } = make();
+    r.resize(390, 600, 1, BLEED);
+    const s = createGame(configFromLevel(LEVELS.find((l) => l.id === 'u1-5')!));
+    s.step = 1000;
+    s.balls = [{ x: 5, y: 9, px: 5, py: 9, dx: 0, dy: -1, speed: 0.001, stuck: false }];
+    let now = 16;
+    const words = (how: string, y: number) => { r.showHow(how); s.balls[0]!.y = s.balls[0]!.py = y; for (let k = 0; k < 30; k++) { calls.length = 0; r.draw(s, 1, now); now += 16; } return calls.filter(([k]) => k === 'fillText').map(([, a]) => String(a[0])); };
+    expect(words('B', 9)).not.toContain('B');
+    expect(words('B', 4)).toContain('B');
+    const key = calls.length;
+    expect(words('', 4)).toEqual([]);
+    expect(calls.length).toBeLessThan(key);
+    const quiet = calls.length;
+    words('tap', 4);
+    expect(calls.length).toBeGreaterThan(quiet);
   });
 });

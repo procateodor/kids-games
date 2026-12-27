@@ -11,7 +11,7 @@ const film: FilmOf<GameState> = {
   stepMs: () => STEP_MS,
   player: () => (s) => {
     const x = s.paddle.x;
-    botMove(s);
+    botMove(s, false);
     const events = tick(s);
     return { press: wayOf(s.paddle.x - x, 0, 0.03), events };
   },

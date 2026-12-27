@@ -42,6 +42,12 @@ export interface Drop { id: number; kind: PowerKind | 'coin'; x: number; y: numb
 /** Endless: a magpie that crosses the air under the wall now and then with a basket (D-254). A ball that touches it makes it let go of a gift and a coin. */
 export interface Guest { x: number; px: number; y: number; dir: -1 | 1; given: boolean }
 
+/** A dandelion's seed on its way to a block (D-284): which place in the wall, and the step it lands on. */
+export interface Seed { i: number; at: number }
+
+/** The dandelions on the paddle (D-284): how many wait, how many steps the next has grown, whether a tap is remembered and since when the ball has been by the wall for it, the step the ball was last served on, the seeds in the air, and the step the one just let go opens (-1: none). */
+export interface Bloom { n: number; grown: number; done: boolean; armed: boolean; nearAt: number; had: number; servedAt: number; seeds: Seed[]; openAt: number; big: boolean }
+
 export type LostCause = 'balls' | 'wall';
 
 export interface GameConfig {
@@ -66,6 +72,9 @@ export interface GameConfig {
   sinkSec: number;
   /** Adventure: the score and the balls lost that the second and third star allow. */
   par: { score: number; drops: number };
+  /** Dandelions (D-284): so many blocks in one flight of the ball close one on the paddle (undefined: none yet), and how many wait there from the start. */
+  bloom?: number;
+  blooms?: number;
   /** Endless: the score each star asks for. */
   starsAt?: readonly [number, number, number];
 }
@@ -82,6 +91,9 @@ export interface LevelDef {
   speed: [start: number, max: number];
   paddle: number;
   sinkSec?: number;
+  /** Dandelions: see `GameConfig`. */
+  bloom?: number;
+  blooms?: number;
   /** Balls that may be lost for the third star (0 unless said). */
   drops?: number;
 }
@@ -106,7 +118,7 @@ export interface GameState {
   /** The paddle's middle, where it was a step ago, and its width now. */
   paddle: { x: number; px: number; w: number };
   /** What the player asks: a place to go to (a finger, the mouse), or a side held (keys, a stick: -1 to 1), and a serve. */
-  input: { target: number | null; dir: number; serve: boolean };
+  input: { target: number | null; dir: number; serve: boolean; blow: boolean };
   lives: number;
   /** One more ball held from the shop (D-174). */
   spare: number;
@@ -114,6 +126,7 @@ export interface GameState {
   /** Blocks broken since the ball last left the paddle; the multiplier is this, at most 5. */
   combo: number;
   maxCombo: number;
+  bloom: Bloom;
   /** Steps each timed power still runs, and what it began with (the bar's ring). */
   power: { wide: number; slow: number; double: number; comet: number; kite: number };
   /** The magpie on its way across (null: none), and the steps until the next comes (endless only). */
@@ -143,7 +156,13 @@ export type GameEvent =
   | { type: 'serve' }
   | { type: 'paddle'; x: number; y: number }
   | { type: 'wall'; x: number; y: number }
-  | { type: 'brick'; x: number; y: number; kind: BrickKind; hue: number; broke: boolean; points: number; combo: number }
+  | { type: 'brick'; x: number; y: number; kind: BrickKind; hue: number; broke: boolean; points: number; combo: number; seed?: boolean }
+  /** A dandelion has closed on the paddle; one was let go for the ball at a place; and it opened there, its seeds off to their blocks (`wait` steps each, from `fx, fy`). */
+  | { type: 'bloom'; n: number }
+  | { type: 'blow'; big: boolean }
+  /** A tap while the ball is far from the wall: the dandelion leans, ready, and goes by itself when it is there; or a second one, which puts it back. */
+  | { type: 'lean'; on: boolean }
+  | { type: 'open'; x: number; y: number; big: boolean; seeds: ReadonlyArray<{ x: number; y: number; fx: number; fy: number; from: number; to: number }> }
   | { type: 'caught'; kind: PowerKind | 'coin'; x: number; y: number; points: number }
   | { type: 'net'; x: number }
   | { type: 'dropped'; left: number; spare: boolean }
