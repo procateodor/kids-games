@@ -114,6 +114,14 @@ export function heldOrigin(l: Layout, shape: Shape, px: number, py: number, lift
   return out;
 }
 
+/** Where a finger must stand for the patch it carries to lie at (`x`, `y`) of the plot: `heldOrigin` the other way round. */
+export function fingerFor(l: Layout, shape: Shape, x: number, y: number): { x: number; y: number } {
+  const foot = y + shape.h;
+  const end = (l.h - 8 - l.plotY) / l.cell;
+  const down = Math.min(foot + LIFT, Math.max(foot, (foot * LIFT_FADE + LIFT * end) / (LIFT_FADE + LIFT)));
+  return { x: l.plotX + (x + shape.w / 2) * l.cell, y: l.plotY + down * l.cell };
+}
+
 /** How far (in cells) a held patch may be from a place it fits and still be taken to it. */
 const SNAP = 0.8;
 

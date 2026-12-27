@@ -5,7 +5,7 @@ import { WEED } from './engine/types';
 import { canHint, searchHint, type Hint } from './engine/hint';
 import { FULL, N, bits, taken } from './engine/plot';
 import { CAN, shapeAt } from './engine/shapes';
-import { layoutFor, trayCellFor, type Layout } from './render/layout';
+import { fingerFor, layoutFor, trayCellFor, type Layout } from './render/layout';
 
 /** What a friend knows of Peticele (D-275). Being stuck here is a plot that fills up: many patches down, and no row picked. */
 const CROWDED = 34;
@@ -26,6 +26,7 @@ function nearlyFull(s: GameState): { free: number; row: number; col: number } {
   return best;
 }
 
+const byFinger = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const cell = (l: Layout, x: number, y: number) => ({ x: l.plotX + (x + 0.5) * l.cell, y: l.plotY + (y + 0.5) * l.cell, r: l.cell / 2 });
 const layoutOf = (box: HTMLElement) => layoutFor(box.clientWidth, box.clientHeight);
 
@@ -89,7 +90,9 @@ export const FRIEND: Friend<GameState, BlocksEvent> = {
     return {
       gestures: [{
         do: 'drag', from: { x: tray.x + tray.w / 2, y: tray.y + tray.h / 2, r: trayCellFor(l, shape) },
-        to: { x: l.plotX + (hint.x + shape.w / 2) * l.cell, y: l.plotY + (hint.y + shape.h / 2) * l.cell },
+        // (a finger ends under the lit places: the patch is carried above it, and a child who did as the hand did let it go two rows too high)
+        to: byFinger() ? fingerFor(l, shape, hint.x, hint.y)
+          : { x: l.plotX + (hint.x + shape.w / 2) * l.cell, y: l.plotY + (hint.y + shape.h / 2) * l.cell },
       }],
       lit: shape.cells.map(([x, y]) => cell(l, hint.x + x, hint.y + y)),
     };
