@@ -53,14 +53,15 @@ interface HudProps {
 /**
  * The stumbles the run still forgives, as clovers in the band under the bar (D-165): one for each chance, the ones
  * used up pale, red when one is left. In the band rather than as a chip of the bar, so the bar keeps its keys in view
- * on a phone.
+ * on a phone. Where the band has no room left (a phone on its side, with the combo and powers), one clover and its number.
  */
 function Chances({ t, lives, max }: { t: RunnerStrings; lives: number; max: number }) {
   if (max <= 1) return null;
   return (
     <span role="img" aria-label={t.hud.chances(lives)} data-chances={lives}
       className={cn('inline-flex h-10 shrink-0 items-center gap-0.5 rounded-full px-2.5 [&_svg]:size-5 [&_svg]:stroke-[2.5]', lives <= 1 ? 'bg-danger-soft text-danger-text' : 'bg-muted text-green-600 dark:text-green-400')}>
-      {Array.from({ length: max }, (_, i) => <Clover key={i} aria-hidden className={i < lives ? undefined : 'opacity-30'} />)}
+      {Array.from({ length: max }, (_, i) => <Clover key={i} aria-hidden className={cn(i >= lives && 'opacity-30', i > 0 && 'group-data-stack/band:hidden')} />)}
+      <span aria-hidden className="hidden text-body font-black tabular-nums group-data-stack/band:inline">{lives}</span>
     </span>
   );
 }
