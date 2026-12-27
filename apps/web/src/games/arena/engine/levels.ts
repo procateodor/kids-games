@@ -1,7 +1,7 @@
 import type { Text } from '../../kit/types';
 import { PACE } from './game';
 import { CALL_AFTER, animalGifts } from './data';
-import { CHAMPIONS, CHAMPION_TIP, LEAGUES, LESSONS, nickname, twistTip } from './names';
+import { CHAMPIONS, CHAMPION_TIP, LEAGUES, LESSONS, OWN_TIP, nickname, twistTip } from './names';
 import type { Corner, GameConfig, Look, MoveId, Personality, Stats, Twist } from './types';
 
 /**
@@ -37,6 +37,8 @@ export interface LevelDef {
   moves: readonly MoveId[];
   /** What is different about the match, for both alike. */
   twists?: readonly Twist[];
+  /** The own move is met from the first champion on: how many of its flowers are open from the start. */
+  own?: number;
   /** The turns the third star allows. */
   par: number;
 }
@@ -152,9 +154,11 @@ function build(): LevelDef[] {
       out.push({
         id: `u${league}-${match}`, unit: league, index: match, boss, stage,
         title: lesson ? lesson.title : rival.name,
-        ...(lesson ? { tip: lesson.tip } : league === 1 ? { tip: CHAMPION_TIP } : twists.length ? { tip: twistTip(twists), twists } : {}),
+        ...(lesson ? { tip: lesson.tip } : league === 1 ? { tip: CHAMPION_TIP } : stage === MATCHES + 1 ? { tip: OWN_TIP } : twists.length ? { tip: twistTip(twists), twists } : {}),
         rival,
         moves: league === 1 && !boss ? OPEN[match - 1]! : ALL,
+        // (two are open as it is met: the first nudge that lands shows what they are for)
+        ...(stage >= MATCHES && { own: stage === MATCHES ? 2 : 0 }),
         par: PAR[rival.personality] + (boss ? 2 : 0),
       });
     }
@@ -175,6 +179,6 @@ export function configFromLevel(level: LevelDef, player: Corner, seed = 1, suppo
   return {
     mode: 'adventure', levelId: level.id, seed, stage: level.stage, league: level.unit, match: level.index, boss: level.boss,
     player, rival: { stats: level.rival.stats, look: level.rival.look, personality: level.rival.personality, wit: level.rival.wit, sig: level.rival.sig },
-    moves: level.moves, ...(level.twists && { twists: level.twists }), par: level.par, limit: limitOf(level.par), support: Math.max(0, Math.min(3, support)), pace,
+    moves: level.moves, ...(level.own !== undefined && { own: level.own }), ...(level.twists && { twists: level.twists }), par: level.par, limit: limitOf(level.par), support: Math.max(0, Math.min(3, support)), pace,
   };
 }

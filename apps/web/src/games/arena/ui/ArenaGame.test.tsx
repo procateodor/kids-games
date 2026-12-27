@@ -420,6 +420,60 @@ describe('a gamepad', () => {
   });
 });
 
+describe('the child’s own move (D-285)', () => {
+  /** Plays by the keys until a flower more is told, or the match is over. */
+  const nudgeOnce = (): void => {
+    for (let i = 0; i < 40; i++) {
+      myTurn();
+      const own = document.querySelector('[data-move="own"]');
+      if (own || !document.querySelector('[data-tray]')) return;
+      const go = ['push', 'tap', 'fwd', 'rest'].map((m) => document.querySelector<HTMLElement>(`[data-move="${m}"]`)).find((b) => b && !b.hasAttribute('aria-disabled'));
+      fireEvent.click(go!);
+      wait(1500);
+    }
+  };
+  const open = async (levelId: string, locale: 'ro' | 'en' = 'ro') => {
+    keep({ cleared: 7, animal: 2 });
+    const view = render(<ArenaGame mode="adventure" levelId={levelId} locale={locale} seed={5} onExit={() => {}} onFinish={() => {}} />);
+    await act(async () => { await import('../own'); });
+    return view;
+  };
+
+  test('the start panel shows in pictures what is done and what comes; before the first champion there is none of it', async () => {
+    vi.useFakeTimers();
+    const { unmount } = await open('u1-8');
+    expect(document.querySelector('[data-how-own]')).toHaveTextContent('Ghionturile reușite deschid flori. Trei flori: mișcarea ta, Saltul mare!');
+    unmount();
+    await open('u1-7');
+    expect(document.querySelector('[data-how-own]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown(); myTurn();
+    expect(board()).not.toMatch(/Flori/);
+  });
+
+  test('three flowers bring its key, told on the line and to a reader; the key 0 makes it, and it is gone again', async () => {
+    vi.useFakeTimers();
+    await open('u1-8');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown(); myTurn();
+    expect(board()).toContain('Flori deschise: 2 din 3.');
+    expect(document.querySelector('[data-move="own"]')).toBeNull();
+    // (nothing to press yet: the key 0 does nothing)
+    const before = board();
+    fireEvent.keyDown(window, { key: '0' });
+    expect(board()).toBe(before);
+    nudgeOnce();
+    const own = key(/^Saltul mare: /);
+    expect(own).toHaveAttribute('aria-keyshortcuts', '0');
+    expect(own.getAttribute('aria-label')).toMatch(/reușește sigur/);
+    expect(board()).toContain('Mișcarea ta e gata: Saltul mare.');
+    fireEvent.keyDown(window, { key: '0' });
+    wait(1500);
+    expect(line()).toMatch(/^Saltul mare: reușit!/);
+    expect(document.querySelector('[data-move="own"]')).toBeNull();
+  });
+});
+
 describe('the referee’s call', () => {
   test('the match’s length is told before the start and shown in the bar; when the turns run out the referee names the winner, kindly', () => {
     vi.useFakeTimers();

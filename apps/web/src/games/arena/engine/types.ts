@@ -16,9 +16,9 @@ export const CHA = 5;
 export const STAT_IDS = ['str', 'agi', 'skl', 'grd', 'sta', 'cha'] as const;
 export type StatId = (typeof STAT_IDS)[number];
 
-/** The nine moves a contestant chooses from, and a champion's own signature move. */
+/** The nine moves a contestant chooses from, a champion's own signature move, and the child's champion's own (D-285). */
 export const MOVE_IDS = ['fwd', 'back', 'hop', 'tap', 'push', 'shove', 'brace', 'cheer', 'rest'] as const;
-export type MoveId = (typeof MOVE_IDS)[number] | 'sig';
+export type MoveId = (typeof MOVE_IDS)[number] | 'sig' | 'own';
 
 export type MoveKind = 'walk' | 'nudge' | 'brace' | 'cheer' | 'rest';
 
@@ -85,6 +85,8 @@ export interface GameConfig {
   rival: Corner & { personality: Personality; wit: number; sig: number };
   /** The moves the child has in this match. */
   moves: readonly MoveId[];
+  /** Its animal's own move can be earned here, and this many of its three flowers are open from the start; absent where it is not met yet. */
+  own?: number;
   /** What is different about this match (one thing or two), if anything. */
   twists?: readonly Twist[];
   /** The turns the third star allows. */
@@ -173,11 +175,15 @@ export interface GameState extends HasRng {
   landed: number;
   row: number;
   maxRow: number;
+  /** The flowers on the lily pad (0 to 3): each nudge of the child's that lands opens one (a big shove two), and three give its champion's own move. */
+  flowers: number;
   timeMs: number;
 }
 
 export type GameEvent =
   | { type: 'act'; a: Action }
+  /** The third flower has opened: the child's own move is ready. */
+  | { type: 'ready' }
   | { type: 'turn'; who: Who }
   | { type: 'sig' }
   | { type: 'wobbly'; who: Who }

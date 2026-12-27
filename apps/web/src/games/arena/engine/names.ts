@@ -103,8 +103,13 @@ export const LESSONS: readonly { title: Text; tip: Text }[] = [
   { title: { ro: 'Salută publicul', en: 'Cheer to the Crowd' }, tip: { ro: 'Un salut reușit îți crește următoarea șansă cu 20% și îl zăpăcește pe rival o tură.', en: 'A cheer that works lifts your next chance by 20% and flusters the rival for a turn.' } },
 ];
 export const CHAMPION_TIP: Text = {
-  ro: 'Campionul are o mișcare numai a lui. Privește-o prima dată, apoi găsește-i răspunsul.',
-  en: 'The champion has a move of its own. Watch it the first time, then find your answer to it.',
+  ro: 'Campionul are o mișcare numai a lui. Ai și tu una: păstrează-o pentru clipa potrivită!',
+  en: 'The champion has a move of its own. So have you: keep it for the right moment!',
+};
+/** The next match: what a cheer does for it. */
+export const OWN_TIP: Text = {
+  ro: 'Când ai mișcarea ta, o poți păstra cât vrei. Salută întâi publicul: dacă reușești, rivalul zboară cu un pas mai departe.',
+  en: 'Once you have your own move, keep it for as long as you like. Cheer to the crowd first: if that works, the rival flies one spot further.',
 };
 
 /** What is different about a match: a name, said as the match begins, and what it means, on the start panel. */

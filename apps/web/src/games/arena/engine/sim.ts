@@ -1,7 +1,7 @@
 import { rand, type HasRng } from '../../kit/rng';
 import { GEAR, HATS, TIERS, power } from './data';
 import { bestMove } from './bot';
-import { canUse, chanceOf, choose, createGame, endsBy, gap, tick } from './game';
+import { canUse, chanceOf, choose, createGame, endsBy, gap, nudgeOf, tick } from './game';
 import { configFromLevel, type LevelDef } from './levels';
 import { applyRewards, cornerOf, fullStats, suggestPoints, supportFor, whyNotBuy, type Save } from './save';
 import { buyGear, buyHat, whyNotHat } from './shop';
@@ -34,6 +34,8 @@ export function carelessPicker(seed: number): Picker {
   const dice: HasRng = { rng: seed >>> 0 };
   return (s) => {
     const ok = (m: MoveId): boolean => s.cfg.moves.includes(m) && canUse(s, 0, m);
+    // (its own move, as soon as it sees that it is there)
+    if (canUse(s, 0, 'own') && rand(dice) < 0.7) return 'own';
     const r = rand(dice);
     if (gap(s) === 1 || (gap(s) === 2 && r < 0.3)) {
       const nudges = (['shove', 'push', 'tap'] as const).filter(ok);
@@ -54,6 +56,8 @@ export const patientPicker: Picker = (s) => {
   const ok = (m: MoveId): boolean => s.cfg.moves.includes(m) && canUse(s, 0, m);
   const me = s.side[0];
   const you = s.side[1];
+  // (its own move too is kept for the flag: a rival sent flying gets its breath back meanwhile)
+  if (canUse(s, 0, 'own') && endsBy(s, 0, 'own') === 'flag') return 'own';
   if (gap(s) > 1) return me.breath < me.maxBreath * 0.5 ? 'rest' : me.balance < me.maxBalance * 0.5 && ok('brace') ? 'brace' : ok('fwd') ? 'fwd' : 'rest';
   const last = (['tap', 'push'] as const).filter((m) => ok(m) && endsBy(s, 0, m)).sort((a, b) => chanceOf(s, 0, b) - chanceOf(s, 0, a))[0];
   if (last) return last;
@@ -62,6 +66,9 @@ export const patientPicker: Picker = (s) => {
   if (you.balance >= you.maxBalance / 3 && ok('push') && me.breath > 4) return 'push';
   return ok('tap') ? 'tap' : ok('push') ? 'push' : 'rest';
 };
+
+/** A child who keeps its own move (D-285) for when it does the most: the end of the log, or three spots after a cheer that worked. The rest as the patient one. */
+export const keeperPicker: Picker = (s) => (canUse(s, 0, 'own') && (endsBy(s, 0, 'own') || nudgeOf(s, 0, 'own').shift >= 3) ? 'own' : patientPicker(s));
 
 /** The camp's rule: place the points as suggested, then buy the best thing that can be paid for, for the barest slot first, and a hat when the shelf is bought out. */
 export function spend(save: Save): Save {

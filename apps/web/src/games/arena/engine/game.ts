@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { rivalMove } from './ai';
-import { CALL_SOON, EDGE, FIRM, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, WOBBLY, braceGain, maxBalance, maxBreath, supportOf, restGain, specOf } from './data';
+import { CALL_SOON, EDGE, FIRM, FLOWERS, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, WOBBLY, braceGain, maxBalance, maxBreath, supportOf, restGain, specOf } from './data';
 import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Twist, type Who } from './types';
 
 /**
@@ -37,7 +37,7 @@ export function createGame(cfg: GameConfig): GameState {
     side: [contestant(cfg, 0), contestant(cfg, 1)],
     turn: first, phase: 'choose', wait: first === 1 ? cfg.pace.think : 0, pick: null,
     last: { who: 0, move: 'rest', ok: true, chance: 100, from: [p0, p1], to: [p0, p1], force: 0, shift: 0, oof: 0, gain: 0, slip: 0, blocked: false, out: null, n: 0 },
-    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, call: null, landed: 0, row: 0, maxRow: 0, timeMs: 0,
+    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, call: null, landed: 0, row: 0, maxRow: 0, flowers: cfg.own ?? 0, timeMs: 0,
   };
 }
 
@@ -78,14 +78,18 @@ export const gap = (s: GameState): number => s.side[1].pos - s.side[0].pos;
 export const wobbly = (c: Contestant): boolean => c.balance < c.maxBalance * WOBBLY;
 /** Wobbling with so little breath that a tap would take the last of it: any nudge that lands makes it wave its white flag. */
 export const weary = (c: Contestant): boolean => c.breath <= MOVES.tap.oof! && wobbly(c);
-/** The steps the last action takes on the screen: a champion's own move is shown for longer. */
-export const showing = (s: GameState): number => (s.last.move === 'sig' ? Math.round(s.cfg.pace.act * SIG_PACE) : s.cfg.pace.act);
-/** The move as this match has it (the signature is the rival champion's own). */
-export const moveSpec = (s: GameState, move: MoveId): MoveSpec => specOf(move, s.cfg.rival.sig);
+/** The steps the last action takes on the screen: a move of one's own is shown for longer. */
+export const showing = (s: GameState): number => (s.last.move === 'sig' || s.last.move === 'own' ? Math.round(s.cfg.pace.act * SIG_PACE) : s.cfg.pace.act);
+/** The move as this match has it (the signature is the rival champion's own, the other the child's champion's). */
+export const moveSpec = (s: GameState, move: MoveId): MoveSpec => specOf(move, s.cfg.rival.sig, s.cfg.player.look.animal);
+/** The flowers a nudge that lands opens: two for the big shove, one for any other. */
+export const flowersOf = (move: MoveId): number => (move === 'shove' ? 2 : 1);
+/** The child's own move is earned and waits to be made. */
+export const ownReady = (s: GameState): boolean => s.cfg.own !== undefined && s.flowers >= FLOWERS;
 
 /** Why a move cannot be made now, or null when it can: too far, too near, no breath, no room behind, or no such move. */
 export function whyNot(s: GameState, who: Who, move: MoveId): 'far' | 'near' | 'breath' | 'edge' | 'none' | null {
-  if (move === 'sig' ? who === 0 || s.cfg.rival.sig < 0 || s.sigWait > 0 : who === 0 && !s.cfg.moves.includes(move)) return 'none';
+  if (move === 'own' ? who === 1 || !ownReady(s) : move === 'sig' ? who === 0 || s.cfg.rival.sig < 0 || s.sigWait > 0 : who === 0 && !s.cfg.moves.includes(move)) return 'none';
   const m = moveSpec(s, move);
   const me = s.side[who];
   const d = gap(s);
@@ -127,8 +131,11 @@ export function nudgeOf(s: GameState, who: Who, move: MoveId): { force: number; 
   if (you.braced) force = Math.ceil(force / 2);
   const left = Math.max(0, you.balance - force);
   // how far it moves the other goes by the balance left: one that stands firm gives a spot less, one that wobbles a spot more
-  let shift = (m.shift ?? 0) + (left >= you.maxBalance * FIRM ? -1 : left < you.maxBalance * WOBBLY ? 1 : 0) + (left === 0 ? 1 : 0);
+  // (the child's own move does its two spots even then: only a brace holds against it)
+  let shift = (m.shift ?? 0) + (left >= you.maxBalance * FIRM ? (move === 'own' ? 0 : -1) : left < you.maxBalance * WOBBLY ? 1 : 0) + (left === 0 ? 1 : 0);
   if (you.braced) shift--;
+  // the child's own move with the crowd on its feet (a cheer before it): a spot more
+  if (move === 'own' && me.pumped && shift > 0) shift++;
   // on a wet log whoever is moved slides a spot more, but never off the end for it
   if (shift > 0 && has(s.cfg, 'wet') && shift < (who === 0 ? LOG_SPOTS - 1 - you.pos : you.pos)) shift++;
   return { force, shift: Math.max(0, shift), oof: m.oof ?? 0 };
@@ -161,6 +168,7 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   const me = s.side[who];
   const you = s.side[other];
   const dir = who === 0 ? 1 : -1;
+  let ready = false;
   const a: Action = s.last;
   a.who = who; a.move = move; a.ok = true; a.chance = chanceOf(s, who, move);
   a.from[0] = s.side[0].pos; a.from[1] = s.side[1].pos;
@@ -183,7 +191,6 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
     // a nudge: from further away the mover first comes up beside the other
     me.pos = you.pos - dir;
     a.ok = rand(s) * 100 < a.chance;
-    me.pumped = false;
     if (a.ok) {
       for (let hit = 0; hit < (m.hits ?? 1) && !a.out; hit++) {
         const n = nudgeOf(s, who, move);
@@ -204,6 +211,9 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
       a.slip = Math.min(me.balance, Math.round(me.maxBalance * SLIP));
       me.balance -= a.slip;
     }
+    me.pumped = false;
+    // (curled up after its own roll, the hedgehog stays so)
+    if (m.self?.brace) me.braced = true;
   }
   me.flustered = false;
   a.to[0] = s.side[0].pos; a.to[1] = s.side[1].pos;
@@ -211,6 +221,9 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   if (who === 0) {
     s.turns++;
     if (m.kind === 'nudge') { if (a.ok) { s.landed++; s.row++; s.maxRow = Math.max(s.maxRow, s.row); } else s.row = 0; }
+    // a flower opens for a nudge that landed; the own move takes all three, and they grow again
+    if (move === 'own') s.flowers = 0;
+    else if (s.cfg.own !== undefined && m.kind === 'nudge' && a.ok && s.flowers < FLOWERS) { s.flowers = Math.min(FLOWERS, s.flowers + flowersOf(move)); ready = s.flowers === FLOWERS; }
   } else {
     if (move === 'sig') { s.sigWait = SIG_EVERY; if (!s.sigSeen) { s.sigSeen = true; EVENTS.push({ type: 'sig' }); } }
     else if (s.sigWait > 0) s.sigWait--;
@@ -220,6 +233,7 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   s.phase = 'act';
   s.wait = showing(s);
   EVENTS.push({ type: 'act', a });
+  if (ready && !a.out) EVENTS.push({ type: 'ready' });
 }
 
 /** One step. The list returned is reused: read it before the next step. */

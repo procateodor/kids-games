@@ -34,7 +34,7 @@ export const MAX_SUPPORT = 3;
 /** What the crowd adds in all, in percent: nearly twice as much against a league's champion, who stopped a small child even with all of it (simulated). */
 export const supportOf = (tries: number, boss: boolean): number => Math.min(MAX_SUPPORT, tries) * (boss ? 15 : SUPPORT);
 
-export const MOVES: Record<Exclude<MoveId, 'sig'>, MoveSpec> = {
+export const MOVES: Record<Exclude<MoveId, 'sig' | 'own'>, MoveSpec> = {
   fwd: { kind: 'walk', cost: 0, range: [2, 9], steps: 1 },
   back: { kind: 'walk', cost: 0, range: [1, 9], steps: -1 },
   hop: { kind: 'walk', cost: 2, range: [3, 9], steps: 2 },
@@ -80,7 +80,30 @@ export const SIG_PACE = 1.7;
 export const CALL_AFTER = 20;
 export const CALL_SOON = 3;
 
-export const specOf = (move: MoveId, sig: number): MoveSpec => (move === 'sig' ? SIGNATURES[sig]! : MOVES[move]);
+/**
+ * The child's own move, one for each animal (D-285): earned by nudges that land (a flower each, a big shove two, three in all), kept as long as the child likes,
+ * and sure. All move the other two spots (one fewer or more by how it stands, as every nudge); each has one thing of its
+ * animal's: how far it reaches, how hard it is, the breath it takes, a fluster, or a brace after it.
+ */
+export const FLOWERS = 3;
+const own = (range: readonly [number, number], force: number, oof: number, more: Partial<MoveSpec> = {}): MoveSpec => ({ kind: 'nudge', cost: 1, range, force, shift: 2, oof, ...more });
+export const OWNS: readonly MoveSpec[] = [
+  own([1, 3], 4, 1), // rabbit: stamps on the log, and the other flies up
+  own([1, 2], 7, 1, { follow: true }), // bear: belly first
+  own([1, 4], 4, 1, { follow: true }), // frog: the great leap
+  own([1, 2], 4, 1, { fluster: true }), // fox: everybody looks up, and it comes in low
+  own([1, 2], 4, 1, { self: { brace: true } }), // hedgehog: rolls in, and stays curled up
+  own([1, 3], 3, 3), // otter: a noodle full of water
+  own([1, 2], 4, 1, { fluster: true }), // squirrel: round and round the other, as round a tree
+  own([1, 4], 3, 1, { fluster: true }), // owl: one look, and the other tiptoes back
+  own([1, 3], 4, 2), // beaver: its tail on the log
+  own([1, 3], 4, 1), // duck: both wings
+  own([1, 2], 3, 3), // mouse: tickles its feet
+  own([1, 4], 5, 1, { follow: true }), // deer: the charge
+];
+
+/** A move in numbers: a champion's signature by its league (`sig`), the child's own by its animal. */
+export const specOf = (move: MoveId, sig: number, animal = 0): MoveSpec => (move === 'sig' ? SIGNATURES[sig]! : move === 'own' ? OWNS[animal]! : MOVES[move]);
 
 /* ---------------- the animals ---------------- */
 

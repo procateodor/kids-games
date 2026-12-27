@@ -8,6 +8,7 @@ import { setLook } from '../engine/shop';
 import { STAT_IDS } from '../engine/types';
 import { drawPortrait } from '../render/art';
 import { Art } from '../ui/Art';
+import { OWN_SAY, OWN_WORDS } from '../own/words';
 import type { CampStrings } from './strings';
 
 /** (A picture to choose gives a little under the finger, as every key does.) */
@@ -38,6 +39,8 @@ export function Maker({ t, locale, save, onChange }: { t: CampStrings; locale: L
         <p className="min-w-0 flex-1 text-small font-bold text-muted-foreground">
           <b className="block text-body font-black text-heading" data-nick>{nickname(save.nick[0], save.nick[1])[locale]}</b>
           <span className="block">{ANIMAL_NAMES[save.animal]![locale]} · {t.look.gifts(t.stat[STAT_IDS[gifts[0]]!].name, t.stat[STAT_IDS[gifts[1]]!].name)}</span>
+          {/* (its own move, once the road has brought it: the first champion's match) */}
+          {save.cleared >= 7 && <span className="block" data-own>{OWN_SAY[locale].mine(OWN_WORDS[save.animal]!.name[locale], OWN_WORDS[save.animal]!.about[locale])}</span>}
         </p>
       </div>
       <fieldset className="grid gap-1.5">

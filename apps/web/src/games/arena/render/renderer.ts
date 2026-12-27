@@ -2,11 +2,12 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, e
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
-import { showing, weary } from '../engine/game';
+import { canUse, nudgeOf, showing, weary } from '../engine/game';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
 import { CONTACT, drawContestant, lily, newRig, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
 import type * as Sig from './sig';
+import type * as Own from '../own';
 import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
@@ -18,6 +19,10 @@ const COME = 620;
 /** The champions' own moves (render/sig.ts), a file apart: the first champion is met seven matches in. Until it has come theirs look like a plain move of the same kind. */
 let sigs: typeof Sig | null = null;
 export const wantSigs = (): Promise<void> => (sigs ? Promise.resolve() : import('./sig').then((m) => { sigs = m; }, () => {}));
+
+/** The child's own move and its lily pad (own/), a file apart for the matches that have it. */
+let owns: typeof Own | null = null;
+export const wantOwn = (): Promise<typeof Own | null> => (owns ? Promise.resolve(owns) : import('../own').then((m) => (owns = m), () => null));
 
 interface Ripple { on: boolean; x: number; born: number }
 
@@ -57,6 +62,12 @@ export class ArenaRenderer implements StageRenderer<Palette> {
   private wide = 6;
   /** A champion's own move is being shown: which of the twelve (-1: none), and whose. */
   private sig = -1;
+  /** The child's own move is being shown (its animal; -1: none), and the lily pad where the next one grows. */
+  private own = -1;
+  private pad: Own.OwnPad | null = null;
+  /** The crowd was cheered on as the own move began: a wave runs along it. */
+  private lifted = false;
+  private padAt: readonly [number, number, number, number] = [0, 0, 0, 0];
   private barW = 100;
   private barH = 14;
   private fw = 1;
@@ -109,6 +120,13 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.layout();
   }
 
+  /** The place kept for the child's own move, in the box's pixels (nothing: none). */
+  setPad(x: number, y: number, w: number, h: number): void {
+    if (y !== this.padAt[1] || h !== this.padAt[3]) { this.padAt = [x, y, w, h]; this.layout(); } else this.padAt = [x, y, w, h];
+  }
+  /** The own move's medal lies on its pad: its key may show. */
+  get medal(): boolean { return !this.pad || this.pad.shown; }
+
   /** The log's frame and the contestants' unit as laid out now (for the tests, and for anything that lines up with the log). */
   get frame(): Readonly<Frame> { return this.f; }
   get unit(): number { return this.u; }
@@ -120,14 +138,17 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const sf = this.surface;
     const f = this.f;
     const fw = Math.max(120, sf.w - this.trayR);
-    const fh = Math.max(120, sf.h - this.trayB);
+    let fh = Math.max(120, sf.h - this.trayB);
     this.fw = fw;
     this.barH = clamp(Math.min(fw, fh) * 0.034, 10, 18);
     // (between the two there is room for the star of a champion's own move)
     this.barW = Math.min((fw - 32) / 2 - this.barH, 250);
     const top = this.barH * 2 + 22 - this.roof;
     // the log runs from side to side: nine spots and a little of its ends (on a narrow screen, less of them)
-    const S = clamp(Math.min(fw / (fw < 480 ? 9.5 : 10.2), (fh - top) / 4.1), 6, 132);
+    const wideS = fw / (fw < 480 ? 9.5 : 10.2);
+    // (over the tray stands the lily pad of the child's own move: the log keeps clear of it too)
+    if (this.trayB > 0 && this.padAt[3] > 0) fh = Math.max(120, Math.min(fh, this.padAt[1] + Math.min(wideS, (fh - top) / 4.1) * 0.4));
+    const S = clamp(Math.min(wideS, (fh - top) / 4.1), 6, 132);
     // the contestants are what the eye is on: as large as the height has room for, up to a spot to a unit (three tall),
     // and on a narrow screen a quarter more; each a little outward of its spot, so two who stand side by side are both seen whole
     this.u = Math.min(S * (fw < 480 ? 1.25 : 1), (fh - top - S * 1.1) / 3.4);
@@ -147,6 +168,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.pops.clear();
     this.shake.clear();
     for (const r of this.ripples) r.on = false;
+    this.pad?.reset();
     this.fxN = -1; this.fxStage = 0; this.told[0] = this.told[1] = -1; this.struck = true; this.cheer = 0; this.gasp = 0; this.confetti = 0;
     this.shown[0] = this.shown[1] = this.shown[2] = this.shown[3] = 1;
     this.settled = false; this.landed = false;
@@ -223,9 +245,10 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const acting = s.phase === 'act' && a.n > 0;
     let p = acting ? clamp01((showing(s) - s.wait + alpha) / Math.max(1, showing(s))) : 1;
     // (a nudge that lands is held for a few frames: it is felt, not only seen)
-    if (a.ok && p > HIT && p < 1 && specOf(a.move, s.cfg.rival.sig).kind === 'nudge') p = p < HIT + 0.05 ? HIT : HIT + ((p - HIT - 0.05) / (0.95 - HIT)) * (1 - HIT);
+    if (a.ok && p > HIT && p < 1 && specOf(a.move, s.cfg.rival.sig, s.cfg.player.look.animal).kind === 'nudge') p = p < HIT + 0.05 ? HIT : HIT + ((p - HIT - 0.05) / (0.95 - HIT)) * (1 - HIT);
     const over = s.out !== null && !acting;
     this.sig = acting && a.move === 'sig' && sigs ? s.cfg.rival.sig : -1;
+    this.own = acting && a.move === 'own' && owns ? s.cfg.player.look.animal : -1;
     for (let i = 0; i < 2; i++) {
       const c = s.side[i as Who];
       this.at[i] = clamp(c.pos, -1.2, LOG_SPOTS + 0.2);
@@ -245,13 +268,13 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     if (!acting) return 1;
     const m = a.who;
     const o: Who = m === 0 ? 1 : 0;
-    const spec = specOf(a.move, s.cfg.rival.sig);
+    const spec = specOf(a.move, s.cfg.rival.sig, s.cfg.player.look.animal);
     const end = (i: Who): number => clamp(a.to[i], -1.2, LOG_SPOTS + 0.2);
     if (spec.kind === 'walk') {
       this.at[m] = lerp(a.from[m], a.to[m], easeInOut(p));
       this.pose[m] = Math.abs(a.to[m] - a.from[m]) > 1 ? 'hop' : 'step';
       this.prog[m] = p;
-    } else if (this.sig >= 0) this.stageSig(s, p, end(o));
+    } else if (this.sig >= 0 || this.own >= 0) this.stageSig(s, p, end(o));
     else if (spec.kind === 'rest') { this.pose[m] = 'rest'; this.prog[m] = p; }
     else if (spec.kind === 'brace') { this.pose[m] = 'brace'; this.prog[m] = p; }
     else if (spec.kind === 'cheer') { this.pose[m] = a.ok || p < 0.7 ? 'cheer' : 'idle'; this.prog[m] = p; }
@@ -289,8 +312,9 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     this.prog[m] = p;
     this.at[o] = a.from[o];
     // (a move that keeps its maker where it is: the curl, the wise look)
-    if (specOf('sig', this.sig).kind !== 'nudge') return;
-    this.at[m] = sigs!.sigAt(this.sig, p, a.from[m], a.from[o] - (m === 0 ? 1 : -1), a.to[m]);
+    if (this.own < 0 && specOf('sig', this.sig).kind !== 'nudge') return;
+    const beside = a.from[o] - (m === 0 ? 1 : -1);
+    this.at[m] = this.own >= 0 ? owns!.ownAt(this.own, p, a.from[m], beside, a.to[m]) : sigs!.sigAt(this.sig, p, a.from[m], beside, a.to[m]);
     if (p < CONTACT) return;
     if (!a.ok) { if (p < 0.82) { this.pose[o] = 'dodge'; this.prog[o] = (p - CONTACT) / 0.32; } return; }
     const q = clamp01((p - CONTACT) / 0.42);
@@ -312,20 +336,22 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const { f, pal, sparks, u } = this;
     const m = a.who;
     const o: Who = m === 0 ? 1 : 0;
-    const spec = specOf(a.move, s.cfg.rival.sig);
+    const spec = specOf(a.move, s.cfg.rival.sig, s.cfg.player.look.animal);
     const mx = this.x[m];
     const ox = this.x[o];
     const chest = f.logY - u * 1.3;
-    if (this.fxStage === 0 && p >= (this.sig >= 0 ? CONTACT : spec.kind === 'nudge' ? HIT : 0.25)) {
+    if (this.fxStage === 0 && p >= (this.sig >= 0 || this.own >= 0 ? CONTACT : spec.kind === 'nudge' ? HIT : 0.25)) {
       this.fxStage = 1;
       if (spec.kind === 'nudge') {
         if (a.ok) {
           sparks.burst(ox, chest, a.blocked ? pal.pad.face : pal.star, a.blocked ? 6 : 10, u * 5, u * 0.09, { life: 420, square: a.blocked });
           if (a.force > 0) this.pops.say(ox, Math.max(this.barH * 2 + 21 - this.roof + this.pop() * 2.2, f.logY - u * 3.3), `-${a.force}`, m === 0 ? pal.good : pal.bad, now);
-          this.shake.kick((spec.shift ?? 0) >= 2 || this.sig === 4 ? 6 : 2.5);
+          this.shake.kick(this.own < 0 && ((spec.shift ?? 0) >= 2 || this.sig === 4) ? 6 : this.own === 0 || this.own === 1 || this.own === 8 ? 5 : 2.5);
           if (m === 0) this.cheer = Math.max(this.cheer, 0.8); else this.gasp = 1;
+          // the crowd throws petals for the child's own move, and more when it was cheered on
+          if (this.own >= 0) for (let i = 0; i < (this.lifted ? 7 : 4); i++) sparks.burst(f.cx + (i - (this.lifted ? 3 : 1.5)) * f.S * (this.lifted ? 1.4 : 2), f.bankY - f.S * 0.7, i % 2 ? pal.flower : pal.petal, 4, f.S * 5, f.S * 0.1, { gravity: f.S * 7, life: 1300, angle: -Math.PI / 2, fan: 0.7 });
           // (what a champion's own move leaves on the other: flour, or water)
-          if (this.sig === 1 || this.sig === 7) sparks.burst(ox, f.logY - u * 2.2, this.sig === 7 ? pal.splash : pal.puff, 14, u * 5, u * 0.15, { life: 700, gravity: u * 9 });
+          if (this.sig === 1 || this.sig === 7 || this.own === 5) sparks.burst(ox, f.logY - u * 2.2, this.sig === 1 ? pal.puff : pal.splash, 14, u * 5, u * 0.15, { life: 700, gravity: u * 9 });
         } else {
           sparks.burst((mx + ox) / 2, chest, pal.puff, 4, u * 2.5, u * 0.1, { life: 360 });
         }
@@ -423,7 +449,8 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.place0(ctx, league, now);
-    drawCrowd(ctx, league, f, pal, now, this.cheer, this.gasp, still);
+    if (s.phase === 'choose' && s.turn === 0) this.lifted = s.side[0].pumped;
+    drawCrowd(ctx, league, f, pal, now, this.cheer, this.gasp, still, this.own >= 0 && this.lifted ? p : 0);
     if (s.out?.cause === 'call') {
       // the final whistle: the referee comes up where the two leave the bank clear, its pennant toward the winner
       const winner: Who = s.out.who === 0 ? 1 : 0;
@@ -443,16 +470,26 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     const a1 = Math.round(this.at[1]);
     drawLog(ctx, f, pal, a0, a1, s.cfg.twists?.includes('wet'));
 
+    const my = s.status === 'playing' && s.phase === 'choose' && s.turn === 0 && !s.pick;
+    // the child's own move, ready: where it would send the other
+    if (this.pad?.shown && my && canUse(s, 0, 'own')) {
+      const spot = s.side[1].pos + nudgeOf(s, 0, 'own').shift;
+      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * 0.5, spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : f.waterY + f.S * 0.1, pal, now, still);
+    }
+
     // the two contestants: the one who is not moving first, so the mover is in front
-    const first: Who = s.last.who === 0 ? 1 : 0;
+    const first: Who = (s.last.who === 0) === !(this.own >= 0 && owns!.ownBehind(this.own, p)) ? 1 : 0;
     for (let k = 0; k < 2; k++) {
       const i: Who = k === 0 ? first : first === 0 ? 1 : 0;
       const c = s.side[i];
-      const own = this.sig >= 0 && i === s.last.who;
-      const rig = own ? sigs!.setSig(this.rigs[i], this.sig, this.prog[i], still ? 0 : now) : setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
+      const own = (this.sig >= 0 || this.own >= 0) && i === s.last.who;
+      const rig = own ? (this.own >= 0 ? owns!.setOwn(this.rigs[i], this.own, p, still ? 0 : now) : sigs!.setSig(this.rigs[i], this.sig, this.prog[i], still ? 0 : now)) : setPose(this.rigs[i], this.pose[i], this.prog[i], still ? 0 : now + i * 700);
+      // (how the other takes the child's own move: each animal's in its own way)
+      const took = this.own >= 0 && i === 1 && this.pose[i] !== 'fall' && this.pose[i] !== 'sit' && owns!.react(rig, this.own, p, still ? 0 : now);
       if (still && this.pose[i] !== 'hop' && this.pose[i] !== 'fall') rig.dy = 0;
-      if (!own && this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
-      let x = this.x[i];
+      if (!own && !took && this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
+      let x = own && this.own >= 0 && !still ? owns!.ownX(this.own, p, this.x[0], this.x[1], u, 1) : this.x[i];
+      if (own) this.x[i] = x;
       if (!own) this.flow(i, rig, dt);
       const look = i === 0 ? s.cfg.player.look : s.cfg.rival.look;
       // the match begins: each hops onto its spot from its own side; a champion drops in from above, and the crowd is glad
@@ -469,6 +506,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     }
     this.settled = true;
 
+    if (this.own >= 0) owns!.drawOwn(ctx, this.own, p, this.rigs[0], this.x[0], this.x[1], f.logY, u, 1, pal, still);
     if (this.sig >= 0) {
       const m = s.last.who;
       const o: Who = m === 0 ? 1 : 0;
@@ -490,6 +528,15 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       this.confetti--;
       this.confettiAt = now + 330;
       for (let i = 0; i < 6; i++) this.sparks.burst(f.cx + (i - 2.5) * f.S * 1.7, f.t + 4, pal.confetti[i]!, 5, f.S * 4, f.S * 0.1, { gravity: f.S * 9, life: 1700, angle: Math.PI / 2, fan: 1.1, square: true });
+    }
+    // the lily pad where the child's own move grows
+    if (s.cfg.own !== undefined) {
+      if (!owns) void wantOwn();
+      else {
+        this.pad ??= new owns.OwnPad();
+        [this.pad.x, this.pad.y, this.pad.w, this.pad.h] = this.padAt;
+        if (s.status === 'playing') this.pad.draw(ctx, s, now, this.struck, this.x[1], f.logY - u * 1.3, this.x[0], f.logY - u * 1.4, my && canUse(s, 0, 'own'), pal, still);
+      }
     }
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, this.pop(), this.font, pal.white, still, 0, this.fw);

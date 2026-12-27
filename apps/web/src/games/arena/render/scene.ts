@@ -184,17 +184,20 @@ const CROWD_FACE = newFace();
 
 /**
  * The crowd on the bank: Poiana's friends in a row with small onlookers between them. `cheer` (0 to 1) is how glad
- * they are just now: they hop and smile; `gasp` rounds their mouths for a moment.
+ * they are just now: they hop and smile; `gasp` rounds their mouths for a moment; `ola` (over 0) is how far a wave has gone
+ * along them from left to right, each leaping up as it comes by.
  */
-export function drawCrowd(ctx: Ctx, league: number, f: Frame, pal: Palette, now: number, cheer: number, gasp: number, still: boolean): void {
+export function drawCrowd(ctx: Ctx, league: number, f: Frame, pal: Palette, now: number, glad: number, gasp: number, still: boolean, ola = 0): void {
   const { S, bankY } = f;
+  const leap = (at: number): number => (ola > 0 && !still ? Math.max(0, 1 - Math.abs(ola * 1.5 - 0.25 - at) * 4) : 0);
+  const cheer = ola > 0 ? Math.max(glad, 0.6) : glad;
   const w = Math.min(f.r - f.l, S * 13);
   const left = f.cx - w / 2;
   // the small onlookers behind: a head and two ears each
   for (let i = 0; i < 7; i++) {
     // (between the friends, and one at each end)
     const x = left + w * (i === 0 ? 0.02 : i === 6 ? 0.98 : i / 6) + (i % 2 ? 0 : S * 0.08);
-    const hop = still ? 0 : Math.abs(Math.sin(now / 150 + i * 1.7)) * cheer * S * 0.14;
+    const hop = still ? 0 : Math.abs(Math.sin(now / 150 + i * 1.7)) * cheer * S * 0.14 + leap(i / 6) * S * 0.42;
     const c = pal.natural[(i * 5 + league) % 12]!;
     const y = bankY - S * 0.62 - hop;
     // (its body, a paw up when it is glad, and a little flag for some)
@@ -212,11 +215,12 @@ export function drawCrowd(ctx: Ctx, league: number, f: Frame, pal: Palette, now:
     const who = FRIENDS[(i + league) % FRIENDS.length]!;
     const x = left + w * ((i + 0.5) / 6) + (i % 2 ? S * 0.2 : -S * 0.2);
     const hop = still ? 0 : Math.abs(Math.sin(now / 130 + i * 2.3)) * cheer;
+    const up = leap((i + 0.5) / 6);
     face.blink = blinkAt(now, i * 0.7);
     face.mood = gasp > 0.5 ? 2 : cheer > 0.2 ? 1 : 0;
     face.lookX = 0; face.lookY = 0.3;
-    face.stretch = 1 + hop * 0.12;
-    drawFriend(ctx, who, x, bankY - S * 0.16 - fu - hop * S * 0.22, fu, face, still ? 0 : now);
+    face.stretch = 1 + hop * 0.12 + up * 0.14;
+    drawFriend(ctx, who, x, bankY - S * 0.16 - fu - hop * S * 0.22 - up * S * 0.5, fu, face, still ? 0 : now);
   }
 }
 

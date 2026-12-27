@@ -2,7 +2,7 @@ import { SHELL_STRINGS, enCount, roCount, type ShellStrings } from '../kit/strin
 import type { Locale } from '../kit/types';
 import type { CallBy, Cause, MoveId } from './engine/types';
 
-type Plain = Exclude<MoveId, 'sig'>;
+type Plain = Exclude<MoveId, 'sig' | 'own'>;
 /** What a nudge did, for the line under the picture. */
 export interface NudgeSaid { mine: boolean; who: string; move: string; ok: boolean; force: number; shift: number; blocked: boolean; slip: number }
 
@@ -60,7 +60,7 @@ export interface ArenaStrings extends ShellStrings {
   wonSay: (coins: number, xp: number) => string;
   levelSay: (level: number, points: number) => string;
   stats: ShellStrings['stats'] & { coins: string };
-  boardLabel: (p: { me: number; rival: number; name: string; bal: number; maxBal: number; breath: number; maxBreath: number; rBal: number; rMaxBal: number; rBreath: number; rMaxBreath: number; turn: 'you' | 'rival' | 'none'; paused: boolean; out: 'you' | 'rival' | null; how: Cause | null; turns: number; limit: number }) => string;
+  boardLabel: (p: { me: number; rival: number; name: string; bal: number; maxBal: number; breath: number; maxBreath: number; rBal: number; rMaxBal: number; rBreath: number; rMaxBreath: number; turn: 'you' | 'rival' | 'none'; paused: boolean; out: 'you' | 'rival' | null; how: Cause | null; turns: number; limit: number; /** How the flowers of the child's own move stand (own/words.ts), with a space before it, or nothing. */ own?: string }) => string;
 }
 
 const shell = SHELL_STRINGS;
@@ -80,7 +80,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     goalShort: 'Ture',
     starSteady: 'Nu lăsa echilibrul să scadă sub o treime',
     starTurns: (n) => `Câștigă în cel mult ${roCount(n, 'tură', 'ture')}`,
-    controlsKeys: 'Tastele 1–9 aleg mișcarea. Săgețile mută selecția, iar Enter o alege. P pune pauză. Nu te grăbește nimeni.',
+    controlsKeys: 'Tastele 1–9 aleg mișcarea, iar 0 e mișcarea ta, când e gata. Săgețile mută selecția, iar Enter o alege. P pune pauză. Nu te grăbește nimeni.',
     controlsTouch: 'Atinge o mișcare. Nu te grăbește nimeni.',
     move: {
       fwd: { name: 'Înainte', about: 'un pas spre rival' },
@@ -151,7 +151,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
           : p.out === 'rival' ? (p.how === 'pond' ? `Tu ești pe locul ${p.me}, ${p.name} e în iaz. ` : `Tu ești pe locul ${p.me}, ${p.name} a ridicat steagul alb. `)
             : `Tura ${Math.min(p.turns + 1, p.limit)} din ${p.limit}. Tu ești pe locul ${p.me}, ${p.name} pe locul ${p.rival}. `)
       + `Tu: echilibru ${p.bal} din ${p.maxBal}, suflu ${p.breath} din ${p.maxBreath}. ${p.name}: echilibru ${p.rBal} din ${p.rMaxBal}, suflu ${p.rBreath} din ${p.rMaxBreath}.`
-      + (p.turn === 'you' ? ' E rândul tău.' : p.turn === 'rival' ? ` Mută ${p.name}.` : ''),
+      + (p.own ?? '') + (p.turn === 'you' ? ' E rândul tău.' : p.turn === 'rival' ? ` Mută ${p.name}.` : ''),
   },
   en: {
     ...shell.en,
@@ -164,7 +164,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     goalShort: 'Turns',
     starSteady: 'Never let your balance fall under a third',
     starTurns: (n) => `Win within ${enCount(n, 'turn', 'turns')}`,
-    controlsKeys: 'Keys 1–9 choose a move. The arrows move the selection and Enter takes it. P pauses. Nobody is hurrying you.',
+    controlsKeys: 'Keys 1–9 choose a move, and 0 is your own move once it is ready. The arrows move the selection and Enter takes it. P pauses. Nobody is hurrying you.',
     controlsTouch: 'Tap a move. Nobody is hurrying you.',
     move: {
       fwd: { name: 'Forward', about: 'a step towards the rival' },
@@ -236,6 +236,6 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
           : p.out === 'rival' ? (p.how === 'pond' ? `You are on spot ${p.me}, ${p.name} is in the pond. ` : `You are on spot ${p.me}, ${p.name} has waved the white flag. `)
             : `Turn ${Math.min(p.turns + 1, p.limit)} of ${p.limit}. You are on spot ${p.me}, ${p.name} on spot ${p.rival}. `)
       + `You: balance ${p.bal} of ${p.maxBal}, breath ${p.breath} of ${p.maxBreath}. ${p.name}: balance ${p.rBal} of ${p.rMaxBal}, breath ${p.rBreath} of ${p.rMaxBreath}.`
-      + (p.turn === 'you' ? ' It is your turn.' : p.turn === 'rival' ? ` ${p.name} is moving.` : ''),
+      + (p.own ?? '') + (p.turn === 'you' ? ' It is your turn.' : p.turn === 'rival' ? ` ${p.name} is moving.` : ''),
   },
 };

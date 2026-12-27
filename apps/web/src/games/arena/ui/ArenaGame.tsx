@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
@@ -9,8 +9,8 @@ import { useGameSound } from '../../kit/run';
 import { readGameSave, useGameSave } from '../../kit/save';
 import { onButton, useGameSession, useRenderer, useStill, type Session } from '../../kit/session';
 import type { GameProps, Locale } from '../../kit/types';
-import { SIG_PACE, specOf, supportOf } from '../engine/data';
-import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, tick, whyNot } from '../engine/game';
+import { FLOWERS, SIG_PACE, specOf, supportOf } from '../engine/data';
+import { STEP_MS, chanceOf, choose, createGame, endsBy, equip, ownReady, tick, whyNot } from '../engine/game';
 import { LEVELS, configFromLevel, levelById, limitOf, type LevelDef } from '../engine/levels';
 import { CHAMPIONS, PERSONALITY_ABOUT, PERSONALITY_NAMES, TWIST_NAMES, nickname, quoted } from '../engine/names';
 import { applyRewards, campWaits, cornerFor, cornerOf, lends, levelOfSave, pointsLeft, readSave, supportFor, type Rewards, type Save } from '../engine/save';
@@ -18,14 +18,15 @@ import { adventureStars, goalProgress, outcomeOf, scoreOf } from '../engine/scor
 import type { GameEvent, GameState, MoveId } from '../engine/types';
 import { drawPortrait } from '../render/art';
 import { readPalette } from '../render/palette';
-import { ArenaRenderer } from '../render/renderer';
+import { ArenaRenderer, wantOwn } from '../render/renderer';
+import type * as Own from '../own';
 import { STRINGS, type ArenaStrings } from '../strings';
 import { CAMP_ART, CampLine } from '../../kit/CampLine';
 import { Art } from './Art';
-import { MoveTray, PLACES, type TrayKey } from './MoveTray';
+import { MoveTray, PLACES, type TrayKey, type TrayMove } from './MoveTray';
 import type { News, newsOf as NewsOf } from './news';
 import { ArenaSound } from './sound';
-import { LOW_AND_WIDE, ROOF, SMALL_UPRIGHT, useMedia } from './useMedia';
+import { LOW_AND_WIDE, LOW_UPRIGHT, ROOF, SMALL_UPRIGHT, TINY_UPRIGHT, useMedia } from './useMedia';
 
 export type ArenaGameProps = GameProps;
 
@@ -55,7 +56,7 @@ function readHud(s: GameState, t: ArenaStrings): HudState {
 }
 
 /** The moves in the order of their keys: what the number keys press too. */
-const placed = (s: GameState): MoveId[] => PLACES.filter((id) => s.cfg.moves.includes(id));
+const placed = (s: GameState): TrayMove[] => PLACES.filter((id) => s.cfg.moves.includes(id));
 const can = (s: GameState, id: MoveId): boolean => { const why = whyNot(s, 0, id); return s.cfg.moves.includes(id) && (!why || why === 'none'); };
 /** The one move that helps now: a new one first (the tap), then the push, a step nearer, or a rest when the breath is short. */
 export const helps = (s: GameState, known: ReadonlySet<MoveId>): MoveId =>
@@ -86,12 +87,13 @@ function moveFocus(root: HTMLElement | null, dx: number, dy: number): void {
 }
 
 /** What the start panel shows of the two corners: the child's champion with the camp's key, and the rival it meets. */
-function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: Locale; save: Save; level: LevelDef; onCamp(): void }) {
+function Corners({ t, locale, save, level, onCamp, own }: { t: ArenaStrings; locale: Locale; save: Save; level: LevelDef; onCamp(): void; own: typeof Own | null }) {
   const points = pointsLeft(save);
   const support = supportFor(save, level.stage);
   const mine = cornerOf(save).look;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
+      {own && level.own !== undefined && <own.HowOwn locale={locale} mine={mine} rival={level.rival.look} />}
       <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
         art={<Art size={56} className={cn('rounded-xl bg-success-soft', CAMP_ART)} draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />}
         lines={[
@@ -165,10 +167,27 @@ export function ArenaGame(props: ArenaGameProps) {
     return () => { on = false; };
   }, [props.autopilot]);
 
+  // the child's own move (D-285): its words, its drawing and its key, in the matches that have it
+  const [own, setOwn] = useState<typeof Own | null>(null);
+  const ownPlace = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (level.own === undefined) return;
+    let on = true;
+    void wantOwn().then((m) => { if (on) setOwn(m); });
+    return () => { on = false; };
+  }, [level.own]);
+  /** The medal lies on its pad (the picture says so), so the key beside it is there. */
+  const [medal, setMedal] = useState(false);
+  const medalOn = useRef(false);
+  /** The flowers open before the move being told. */
+  const had = useRef(0);
+
   const still = useStill();
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new ArenaRenderer(cv, pal), readPalette);
   const side = useMedia(LOW_AND_WIDE);
   const small = useMedia(SMALL_UPRIGHT);
+  const lowish = useMedia(LOW_UPRIGHT);
+  const low = useMedia(TINY_UPRIGHT) ? 2 : lowish ? 1 : 0;
 
   const describe = (s: GameState, paused: boolean): string => {
     const [me, you] = s.side;
@@ -177,6 +196,7 @@ export function ArenaGame(props: ArenaGameProps) {
       rBal: you.balance, rMaxBal: you.maxBalance, rBreath: you.breath, rMaxBreath: you.maxBreath,
       turn: s.status !== 'playing' || s.out ? 'none' : s.turn === 0 && s.phase === 'choose' ? 'you' : 'rival', paused,
       out: s.out ? (s.out.who === 0 ? 'you' : 'rival') : null, how: s.out?.cause ?? null, turns: s.turns, limit: s.cfg.limit,
+      own: own && s.cfg.own !== undefined && !s.out ? own.OWN_SAY[locale].board(s.flowers, own.OWN_WORDS[s.cfg.player.look.animal]!.name[locale]) : '',
     });
   };
 
@@ -205,7 +225,7 @@ export function ArenaGame(props: ArenaGameProps) {
     sameHud: (a, b) => a.rev === b.rev && sameStandardHud(a, b),
     settleHud: (h) => ({ ...h, ...settledStandardHud(h) }),
     describe,
-    onRun: (s) => { renderer.current?.reset(); setGave(NO_REWARDS); setNews(null); sigFirst.current = false; later.current = []; setLine(opening(s)); },
+    onRun: (s) => { had.current = s.flowers; renderer.current?.reset(); setGave(NO_REWARDS); setNews(null); sigFirst.current = false; later.current = []; setLine(opening(s)); },
     onEvents: (events, s, now, io) => {
       tellNow();
       const after = (f: () => void) => { if (later.current.length) later.current.push(f); else f(); };
@@ -240,14 +260,17 @@ export function ArenaGame(props: ArenaGameProps) {
           case 'act': {
             const a = e.a;
             const mine = a.who === 0;
-            const spec = specOf(a.move, s.cfg.rival.sig);
-            const name = a.move === 'sig' ? sig?.sig[locale] ?? '' : t.move[a.move].name;
+            const animal = s.cfg.player.look.animal;
+            const spec = specOf(a.move, s.cfg.rival.sig, animal);
+            const words = a.move === 'own' ? own?.OWN_WORDS[animal] : undefined;
+            const big = a.move === 'sig' || a.move === 'own';
+            const name = a.move === 'sig' ? sig?.sig[locale] ?? '' : a.move === 'own' ? words?.name[locale] ?? '' : t.move[a.move].name;
             // (a champion's own move is shown for longer, and its sounds wait for it)
             // (the first time a champion shows its own move, the line says what it does)
             const first = sigFirst.current && a.move === 'sig';
-            const long = a.move === 'sig' ? SIG_PACE : 1;
+            const long = big ? SIG_PACE : 1;
             // (when the picture has them meet: render/renderer.ts, HIT and CONTACT)
-            const hit = a.move === 'sig' ? 0.76 : 0.4;
+            const hit = big ? 0.76 : 0.4;
             let text: string;
             const says: Array<() => void> = [];
             if (spec.kind === 'walk') { text = t.line.walk(mine, rival, a.move as 'fwd'); if (a.move === 'hop') sound.hop(); else sound.step(); }
@@ -258,8 +281,9 @@ export function ArenaGame(props: ArenaGameProps) {
               if (a.ok) { sound.cheer(); if (mine) says.push(() => { io.shout(t.call.cheer, 'gold'); io.cheer(); }); } else sound.shrug();
             } else {
               text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
+              if (a.move === 'own' && own) sound.own((b) => own.ownVoice(b, animal));
               if (a.ok) {
-                if (a.blocked) sound.block(hit); else sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, hit);
+                if (a.blocked) sound.block(hit); else if (a.move !== 'own') sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, hit);
                 if (mine) says.push(() => { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); });
               } else { sound.miss(0.3 * long); if (mine) says.push(() => io.shout(t.call.miss, 'info')); }
             }
@@ -271,6 +295,15 @@ export function ArenaGame(props: ArenaGameProps) {
               text = `${text} ${seen}`;
               if (a.out === 'pond') { sound.splash(0.75 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
             } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) { text = `${text} ${t.line.wobbly}`; if (!first) seen = text; }
+            // a flower opens for a nudge that landed, and three become the child's own move (the picture sends them off as it lands)
+            if (own && s.cfg.own !== undefined && mine && spec.kind === 'nudge' && a.ok && a.move !== 'own' && !a.out && s.flowers > had.current) {
+              const n = s.flowers;
+              const first = had.current + 1;
+              const ready = n >= FLOWERS;
+              text = `${text} ${ready ? own.OWN_SAY[locale].got(own.OWN_WORDS[animal]!.name[locale]) : own.OWN_SAY[locale].opened(n)}`;
+              says.push(() => { for (let i = first; i <= n; i++) sound.flower(i, 0.42 + (i - first) * 0.12); if (ready) sound.ready(0.72 + (n - first) * 0.12); });
+            }
+            had.current = s.flowers;
             // (told as it lands: before that the line gave the ending away)
             says.push(() => { setLine(seen); io.say(text, true); });
             later.current.push(...says);
@@ -299,13 +332,15 @@ export function ArenaGame(props: ArenaGameProps) {
     },
     draw: (s, alpha, now) => {
       renderer.current?.draw(s, alpha, now);
+      const has = ownReady(s) && (renderer.current?.medal ?? true);
+      if (has !== medalOn.current) { medalOn.current = has; setMedal(has); }
       if (later.current.length && (renderer.current?.struck ?? true)) tellNow();
     },
     onKeyDown: (e, s, phase) => {
       const axis = AXIS[e.key];
       if (axis) { moveFocus(wrap.current, axis[0], axis[1]); setByKeys(true); return true; }
-      if (e.key >= '1' && e.key <= '9') {
-        const move = placed(s)[Number(e.key) - 1];
+      if (e.key >= '0' && e.key <= '9') {
+        const move = e.key === '0' ? (ownReady(s) ? 'own' : undefined) : placed(s)[Number(e.key) - 1];
         if (move && !e.repeat && phase === 'playing') pick(move);
         return true;
       }
@@ -338,7 +373,7 @@ export function ArenaGame(props: ArenaGameProps) {
     sound.unlock();
     if (s.turn !== 0 || s.phase !== 'choose' || s.pick) { sound.knock(); g.say(t.why.wait, true); return; }
     const why = whyNot(s, 0, move);
-    if (why && why !== 'none') { sound.knock(); g.say(t.why[why], true); setLine(`${t.move[move as 'fwd'].name}: ${t.why[why]}.`); return; }
+    if (why && why !== 'none') { sound.knock(); g.say(t.why[why], true); setLine(`${move === 'own' ? own?.OWN_WORDS[s.cfg.player.look.animal]!.name[locale] : t.move[move as 'fwd'].name}: ${t.why[why]}.`); return; }
     if (choose(s, move)) { known.current.add(move); sound.click(); g.refresh(); }
   }
 
@@ -367,6 +402,8 @@ export function ArenaGame(props: ArenaGameProps) {
       const k = el.getBoundingClientRect();
       if (side) r.setTray(0, Math.max(0, Math.round(b.right - k.left)));
       else r.setTray(Math.max(0, Math.round(b.bottom - k.top)), 0);
+      const o = ownPlace.current?.getBoundingClientRect();
+      if (o) r.setPad(o.left - b.left, o.top - b.top, o.width, o.height);
     };
     measure();
     if (typeof ResizeObserver !== 'function') return;
@@ -374,7 +411,7 @@ export function ArenaGame(props: ArenaGameProps) {
     ro.observe(el);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [renderer, side, small, trayOn, phase, hud.rev]);
+  }, [renderer, side, small, trayOn, phase, hud.rev, own, low]);
 
   const s = game.state();
   const waiting = !s || phase !== 'playing' || s.turn !== 0 || s.phase !== 'choose' || !!s.pick || s.status !== 'playing';
@@ -387,6 +424,19 @@ export function ArenaGame(props: ArenaGameProps) {
     const ends = why || waiting ? null : endsBy(s, 0, id);
     return { id, name, chance, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : t.move[id as 'fwd'].about}` };
   });
+
+  // the child's own move, once its medal lies on the pad
+  const animal = s?.cfg.player.look.animal ?? 0;
+  const words = own?.OWN_WORDS[animal];
+  const ownKey = (): ReactNode => {
+    if (!own || !words || !s || !medal || !ownReady(s)) return null;
+    const why = whyNot(s, 0, 'own');
+    const reason = why && why !== 'none' ? t.why[why] : null;
+    const ends = why || waiting ? null : endsBy(s, 0, 'own');
+    const cost = specOf('own', -1, animal).cost;
+    const k = { id: 'sig' as const, name: words.name[locale], chance: 100, cost, why: reason, ends, label: `${t.keyLabel(words.name[locale], 100, cost, reason)}. ${ends ? t.ends[ends] : words.about[locale]}` };
+    return <own.OwnKey k={k} waiting={waiting} byKeys={byKeys} fine={!game.coarse} still={game.still} hand={level.own === 2 && !known.current.has('own')} sure={t.sure} low={low} onPick={() => pick('own')} />;
+  };
 
   const point = first && s && !waiting ? helps(s, known.current) : null;
 
@@ -421,9 +471,10 @@ export function ArenaGame(props: ArenaGameProps) {
           callout={game.callout && phase === 'playing' && !small ? <Callout {...game.callout} /> : null} />
       )}>
       {trayOn && (
-        <MoveTray keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
+        <MoveTray low={low} keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
           turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
-          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)}/${s.cfg.limit}` : ''} label={t.tray} onPick={pick} />
+          count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)}/${s.cfg.limit}` : ''} label={t.tray} onPick={pick}
+          own={level.own !== undefined && <div ref={ownPlace} data-own className={cn(low < 2 && 'absolute', side ? 'right-[calc(100%+--spacing(2))] bottom-2 h-[min(--spacing(18),20vh)] w-[min(--spacing(56),42vw)]' : low > 1 ? 'relative w-[42%] shrink-0' : cn('bottom-full left-1/2 w-[min(--spacing(60),66vw)] -translate-x-1/2', low ? 'h-13' : 'h-[min(--spacing(19),11vh)]'))}>{ownKey()}</div>} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
@@ -436,7 +487,7 @@ export function ArenaGame(props: ArenaGameProps) {
           stars={starRules}
           best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
-          extra={<Corners t={t} locale={locale} save={save} level={level} onCamp={openCamp} />}
+          extra={<Corners own={own} t={t} locale={locale} save={save} level={level} onCamp={openCamp} />}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}

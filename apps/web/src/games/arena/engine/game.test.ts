@@ -444,17 +444,20 @@ describe('the referee’s call', () => {
     for (const level of LEVELS.filter((_, i) => i % 4 === 3)) {
       for (let seed = 1; seed <= 3; seed++) {
         // a champion exactly as strong as its rival: the matches that used to run on
-        const s = createGame(configFromLevel(level, { stats: level.rival.stats, look }, seed, 0, FAST));
-        const pick = seed === 3 ? carelessPicker(seed) : bestMove;
-        let steps = 0;
-        for (; steps < 20_000 && s.status === 'playing'; steps++) {
-          if (s.phase === 'choose' && s.turn === 0 && !s.pick && !choose(s, pick(s))) choose(s, 'rest');
-          tick(s);
+        // (with the child's own move, and without it: that makes a match shorter, D-285)
+        for (const own of level.own === undefined ? [undefined] : [level.own, undefined]) {
+          const s = createGame({ ...configFromLevel(level, { stats: level.rival.stats, look }, seed, 0, FAST), own });
+          const pick = seed === 3 ? carelessPicker(seed) : bestMove;
+          let steps = 0;
+          for (; steps < 20_000 && s.status === 'playing'; steps++) {
+            if (s.phase === 'choose' && s.turn === 0 && !s.pick && !choose(s, pick(s))) choose(s, 'rest');
+            tick(s);
+          }
+          expect(s.status).not.toBe('playing');
+          expect(s.turns).toBeLessThanOrEqual(s.cfg.limit);
+          expect(s.last.n).toBeLessThanOrEqual(2 * s.cfg.limit);
+          if (s.out?.cause === 'call') called++;
         }
-        expect(s.status).not.toBe('playing');
-        expect(s.turns).toBeLessThanOrEqual(s.cfg.limit);
-        expect(s.last.n).toBeLessThanOrEqual(2 * s.cfg.limit);
-        if (s.out?.cause === 'call') called++;
       }
     }
     // (some of these do go the whole length: the rule is met, not only allowed for)

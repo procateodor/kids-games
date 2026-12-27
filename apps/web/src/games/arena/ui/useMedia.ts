@@ -20,3 +20,7 @@ export const LOW_AND_WIDE = '(orientation: landscape) and (max-height: 540px)';
 export const SMALL_UPRIGHT = '(orientation: portrait) and (max-height: 640px)';
 /** How far up they go. */
 export const ROOF = 50;
+/** An upright phone with no water to spare under the log: where the child's own move has its place there (D-285), the tray's keys are lower. */
+export const LOW_UPRIGHT = '(orientation: portrait) and (max-height: 760px)';
+/** The lowest of them: that place stands in the row of the tray's line. */
+export const TINY_UPRIGHT = '(orientation: portrait) and (max-height: 520px)';

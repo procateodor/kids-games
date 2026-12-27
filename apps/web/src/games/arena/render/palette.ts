@@ -32,6 +32,8 @@ export interface Palette extends ThemePalette {
   eye: string;
   lily: Tone;
   flower: string;
+  petal: string;
+  petalLight: string;
   flag: string;
   pole: string;
   splash: string;
@@ -117,7 +119,7 @@ export function readPalette(el: Element): Palette {
     pink: rgb(dim([255, 150, 170], 0.1)),
     eye: '#1d1a22',
     lily: tone(dim([96, 190, 96], 0.2), dark),
-    flower: rgb(dim([255, 170, 200], 0.1)),
+    flower: rgb(dim([255, 170, 200], 0.1)), petal: rgb(dim([240, 128, 172], 0.1)), petalLight: rgb(dim([255, 214, 228], 0.1)),
     flag: rgb(dark ? mixRGB(card, WHITE, 0.92) : WHITE),
     pole: rgb(dim([150, 110, 70], 0.2)),
     splash: rgb(dark ? mixRGB(hue.blue[300], WHITE, 0.4) : WHITE),

@@ -1,7 +1,7 @@
 import { spotOf, spotsOf } from '../kit/friend/spots';
 import type { Friend } from '../kit/friend/types';
 import { bestMove, moveWorth } from './engine/bot';
-import { callFor, canUse, chanceOf, gap, turnsLeft, wobbly } from './engine/game';
+import { callFor, canUse, chanceOf, gap, ownReady, turnsLeft, wobbly } from './engine/game';
 import type { GameEvent, GameState, MoveId } from './engine/types';
 
 /**
@@ -20,7 +20,7 @@ function weigh(s: GameState): MoveId {
   if (turn !== s.turns) {
     turn = s.turns;
     best = bestMove(s);
-    worth = new Map(s.cfg.moves.filter((m) => canUse(s, 0, m)).map((m) => [m, moveWorth(s, m)]));
+    worth = new Map([...s.cfg.moves, ...(ownReady(s) ? ['own' as const] : [])].filter((m) => canUse(s, 0, m)).map((m) => [m, moveWorth(s, m)]));
   }
   return best;
 }
@@ -42,6 +42,7 @@ export const FRIEND: Friend<GameState, GameEvent> = {
   tip(s) {
     const m = weigh(s);
     if (turnsLeft(s) <= 3 && callFor(s).winner === 1 && m === 'push') return 'arena.last';
+    if (m === 'own') return 'arena.own';
     if (m === 'rest') return 'arena.rest';
     if (m === 'brace') return wobbly(s.side[0]) ? 'arena.wobbly' : 'arena.brace';
     // (the key under the light carries its own chance: „a big number” is said only of a big one)
@@ -52,6 +53,7 @@ export const FRIEND: Friend<GameState, GameEvent> = {
   tips: {
     ro: {
       'arena.last': 'Se termină turele: împinge acum, să stai mai în față.',
+      'arena.own': 'Ai trei flori: folosește mișcarea ta, reușește sigur!',
       'arena.rest': 'Odihnește-te o tură: fără suflu nu poți împinge.',
       'arena.wobbly': 'Te clatini! Proptește-te, apoi împingi din nou.',
       'arena.brace': 'Proptește-te acum: ghiontul lui te mișcă mai puțin.',
@@ -62,6 +64,7 @@ export const FRIEND: Friend<GameState, GameEvent> = {
     },
     en: {
       'arena.last': 'Few turns left: push now to be further ahead.',
+      'arena.own': 'You have three flowers: make your own move, it always works!',
       'arena.rest': 'Rest for one turn: without breath you cannot push.',
       'arena.wobbly': 'You are wobbling! Brace first, then push again.',
       'arena.brace': 'Brace now: his next nudge moves you less.',

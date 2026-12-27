@@ -8,7 +8,8 @@ import { EMPTY_SAVE, cornerOf } from '../engine/save';
 import type { GameEvent, Look } from '../engine/types';
 import { POSES, drawContestant, drawGear, drawHat, drawPortrait, lily, newRig, setPose } from './art';
 import { readPalette } from './palette';
-import { ArenaRenderer, wantSigs } from './renderer';
+import { ArenaRenderer, wantOwn, wantSigs } from './renderer';
+import { drawOwn, react, setOwn } from '../own';
 import { drawSig, setSig } from './sig';
 import { drawBackdrop, drawCrowd, drawLog, newFrame, spotX } from './scene';
 
@@ -31,7 +32,7 @@ const make = () => { const f = fakeCanvas(); return { r: new ArenaRenderer(f.can
 const bad = (calls: Array<[string, number[]]>) => calls.filter(([, a]) => a.some((n) => typeof n === 'number' && !Number.isFinite(n)));
 
 // (a file apart, asked for by the first renderer)
-beforeAll(wantSigs);
+beforeAll(async () => { await Promise.all([wantSigs(), wantOwn()]); });
 
 describe('The Tournament’s picture', () => {
   // (it did, by the call for the finer drawing: each visit left the last one's two canvases behind, 30 MB on a tablet, and its whole page)
@@ -117,6 +118,48 @@ describe('The Tournament’s picture', () => {
     expect(seen.size).toBe(plain + 12);
     expect(air.size).toBe(12);
     expect(bad(calls)).toEqual([]);
+  });
+
+  it('shows each of the twelve animals’ own moves in its own way, with the rival’s answer to it, and only finite numbers (D-285)', () => {
+    const { ctx, calls } = fakeContext();
+    const pal = readPalette(document.body);
+    const seen = new Set<string>();
+    for (let a = 0; a < ANIMAL_IDS.length; a++) {
+      const mine = newRig(); const other = newRig(); const from = calls.length; const poses: number[][] = [];
+      for (let i = 0; i <= 30; i++) {
+        setOwn(mine, a, i / 30, 0); react(other, a, i / 30, 0);
+        poses.push([...Object.values(mine as object), ...Object.values(other as object)].map((n) => Math.round(Number(n) * 20)));
+        drawOwn(ctx, a, i / 30, mine, 100, 180, 200, 40, 1, pal, false);
+      }
+      expect(poses.flat().every(Number.isFinite), ANIMAL_IDS[a]).toBe(true);
+      seen.add(JSON.stringify(poses) + JSON.stringify(calls.slice(from)));
+      // it ends as it began: standing on the log
+      expect(setOwn(mine, a, 1, 0)).toMatchObject({ dx: 0, dy: expect.closeTo(0, 1) as number, ball: 0, flip: 0, size: 1 });
+    }
+    expect(seen.size).toBe(12);
+    expect(bad(calls)).toEqual([]);
+  });
+
+  it('keeps the log clear of the lily pad over the tray, and shows the medal only once the flowers have come together (D-285)', () => {
+    for (const [w, h, trayB] of [[360, 515, 234], [390, 720, 304], [320, 443, 234]] as const) {
+      const { r, calls } = make();
+      r.resize(w, h, 2, BLEED);
+      r.setTray(trayB, 0);
+      const top = h - trayB - 56;
+      r.setPad(80, top, 200, 56);
+      expect(r.frame.logY + r.frame.S * 0.4, `${w}x${h}`).toBeLessThanOrEqual(top + 1);
+      const s = createGame(configFromLevel(LEVELS[7]!, cornerOf(EMPTY_SAVE), 1));
+      s.phase = 'choose'; s.turn = 0;
+      for (let t = 0; t < 300; t += 16) r.draw(s, 1, 1000 + t);
+      expect(r.medal).toBe(false);
+      s.flowers = 3;
+      for (let t = 0; t < 3000; t += 16) r.draw(s, 1, 2000 + t);
+      expect(r.medal).toBe(true);
+      s.flowers = 0;
+      for (let t = 0; t < 400; t += 16) r.draw(s, 1, 6000 + t);
+      expect(r.medal).toBe(false);
+      expect(bad(calls)).toEqual([]);
+    }
   });
 
   it('a nudge takes its balance as it lands, not as it begins: the bar’s number and `struck` wait for it', () => {
