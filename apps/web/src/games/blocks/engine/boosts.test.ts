@@ -3,7 +3,7 @@ import { configForEndless } from './config';
 import { BOOSTS, applyBoosts, applyHelp, canPlace, createGame, fitsSomewhere, patchesLeft, place } from './game';
 import { FULL, N } from './plot';
 import { DOT, SHAPES } from './shapes';
-import { FREE, SUN, WEED, type BlocksEvent, type GameState } from './types';
+import { FREE, WEED, type BlocksEvent, type GameState } from './types';
 
 /* Peticele's boosts (D-174): a seedling, or a row cleared, the first time nothing fits. */
 
@@ -13,7 +13,8 @@ import { FREE, SUN, WEED, type BlocksEvent, type GameState } from './types';
  * top left hole completes no bed, and leaves nothing offered that fits: the run is stuck.
  */
 function nearlyStuck(shape: number): GameState {
-  const s = createGame(configForEndless('calm', 1));
+  // (without sunflowers, which would help before them: sun.test.ts)
+  const s = createGame({ ...configForEndless('calm', 1), sun: false, stands: 0 });
   for (let y = 0; y < N; y++) {
     s.rows[y] = FULL;
     for (let x = 0; x < N; x++) s.cells[y * N + x] = 1;
@@ -66,17 +67,6 @@ describe('Peticele\'s boosts', () => {
     expect(s.status).toBe('playing');
     // the dot planted is its only point
     expect(s.score).toBe(score + 1);
-  });
-
-  it('the clearing leaves a sunflower standing in its row (D-283)', () => {
-    const s = nearlyStuck(LINE);
-    // (one in every row, on ground that is taken)
-    for (let y = 0; y < N; y++) { const x = s.cells.slice(y * N, y * N + N).findIndex((c) => c !== FREE); s.cells[y * N + x] = SUN; s.suns[y] = 1 << x; }
-    applyBoosts(s, ['clearing']);
-    const r = plantDot(s).find((e) => e.type === 'rescue') as { row: number; cells: { cell: number }[] };
-    expect(r.cells.some((c) => c.cell === SUN)).toBe(false);
-    expect(s.suns[r.row]).toBeGreaterThan(0);
-    expect(s.rows[r.row]).toBe(s.suns[r.row]);
   });
 
   it('with both, the seedling comes first and the clearing waits for the next time', () => {

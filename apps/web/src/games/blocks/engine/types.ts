@@ -177,7 +177,8 @@ export type BlocksEvent =
   | { type: 'plant'; slot: number; shape: number; x: number; y: number; points: number }
   /**
    * `rows` and `cols` are bit masks of the beds picked; `cells` what stood on them. `waves` are the beds (as `fullBeds`)
-   * in bloom after each turn of the sunflowers: the first is what the patch itself completed, the last all of them.
+   * in bloom after each turn of the sunflowers: the first is what the patch itself completed (0 where a sunflower began
+   * by itself: watered, or come to help), the last all of them.
    */
   | { type: 'pick'; rows: number; cols: number; beds: number; cells: Picked[]; points: number; chain: number; weeds: number; waves: number[] }
   /** Two beds with one patch: a sunflower grew where it lay. */
@@ -194,6 +195,8 @@ export type BlocksEvent =
    * cleared of what stood on it (`cells`), for no points.
    */
   | { type: 'rescue'; kind: 'seedling'; slot: number }
+  /** The sunflower on (`x`, `y`) helped by itself (D-283): the pick that follows is what it sowed. */
+  | { type: 'rescue'; kind: 'sun'; x: number; y: number }
   | { type: 'rescue'; kind: 'clearing'; row: number; cells: Picked[]; weeds: number }
   | { type: 'win' }
   | { type: 'lose'; cause: LostCause };

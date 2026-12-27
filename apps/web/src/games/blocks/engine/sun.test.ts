@@ -116,11 +116,45 @@ describe('the can and the sunflower', () => {
     const s = game([E, E, E, '..1.....', '...s....', E, E, E], ['can', 'dot', 'dot']);
     const ev = place(s, 0, 2, 3);
     expect(ev.map((e) => e.type).slice(0, 2)).toEqual(['water', 'pick']);
-    expect(pickOf(ev)).toMatchObject({ rows: 1 << 4, cols: 1 << 3, beds: 2 });
+    expect(pickOf(ev)).toMatchObject({ rows: 1 << 4, cols: 1 << 3, beds: 2, waves: [0, (1 << 4) | (1 << (N + 3))] });
     // what stood beside it was watered away as ever, and nothing is counted twice
     expect((ev[0] as Extract<BlocksEvent, { type: 'water' }>).cells).toEqual([{ x: 2, y: 3, cell: 1 }]);
     expect(s.rows.every((r) => r === 0)).toBe(true);
     agrees(s);
+  });
+});
+
+describe('a sunflower helps by itself', () => {
+  // a dot fills the one gap where nothing more is picked, and the block fits nowhere
+  const STUCK = ['1.1.1.1.', '.1.1.1.1', '1.1.1.1.', '.1.s.1.1', '1.1.1.1.', '.1.1.1.1', '1.1.1.1.', '.1.1.1.1'];
+  const stuck = (plot = STUCK) => { const s = game(plot, ['dot', 'block-9']); s.tray[2] = null; return s; };
+
+  it('when nothing offered fits: it sows both its beds, for a pick like any other, and the run goes on where there is room', () => {
+    const s = stuck();
+    const ev = place(s, 0, 1, 0);
+    expect(ev.map((e) => e.type).slice(0, 3)).toEqual(['plant', 'rescue', 'pick']);
+    expect(ev[1]).toEqual({ type: 'rescue', kind: 'sun', x: 3, y: 3 });
+    expect(pickOf(ev)).toMatchObject({ rows: 1 << 3, cols: 1 << 3, beds: 2, points: pickPoints(2, 1) });
+    expect(pickOf(ev).waves[0]).toBe(0);
+    expect(suns(s)).toEqual([]);
+    // (a cross is no room for the block of nine: with nothing else to help, that is the end)
+    expect(s.status).toBe('lost');
+    agrees(s);
+  });
+
+  it('before the boosts that were bought, and one after another while they are needed', () => {
+    const s = stuck(['1.1.1.1.', '.1.1.1.1', '1.1.s.1.', '.1.s.1.1', '1.1.1s1.', '.1.1.1.1', '1.1.1.1.', '.1.1.1.1']);
+    s.rescues.clearing = 1;
+    const ev = place(s, 0, 1, 0);
+    expect(ev.filter((e) => e.type === 'rescue').map((e) => (e as { kind: string }).kind)[0]).toBe('sun');
+    expect(s.status).toBe('playing');
+    expect(s.rescues.clearing).toBe(1);
+  });
+
+  it('and not while anything fits', () => {
+    const s = game([E, E, E, '...s....', E, E, E, E], ['dot', 'dot', 'dot']);
+    expect(place(s, 0, 0, 0).some((e) => e.type === 'rescue')).toBe(false);
+    expect(suns(s)).toEqual([[3, 3]]);
   });
 });
 

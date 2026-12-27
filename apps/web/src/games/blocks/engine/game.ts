@@ -265,8 +265,7 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
 }
 
 /** Picks the beds `mask` (full, by the patch just laid or by the can's water), and all that the sunflowers in them sow. */
-function harvest(s: GameState, mask: number, events: BlocksEvent[]): void {
-  const waves: number[] = [];
+function harvest(s: GameState, mask: number, events: BlocksEvent[], waves: number[] = []): void {
   const all = sow(s.rows, s.suns, mask, waves);
   const rowMask = all & FULL;
   const colMask = all >> N;
@@ -313,7 +312,7 @@ function harvest(s: GameState, mask: number, events: BlocksEvent[]): void {
 /** What the patch `shape` on (`x`, `y`), where it fits, would bring, for the picture before it is let go: the beds it completes itself, all that would bloom, and where a sunflower would grow (-1: nowhere). */
 export function reachOf(s: GameState, shape: Shape, x: number, y: number): { by: number; all: number; sun: number } {
   const beds = shape.index === CAN ? drunk(s.suns, x, y) : 0;
-  const rows = s.rows.map((r, cy) => (beds & (1 << cy) ? FULL : r | (beds >> N)));
+  const rows = withSown(s.rows, beds);
   if (shape.index !== CAN) put(rows, shape, x, y);
   const by = beds || shape.index !== CAN ? fullBeds(rows) : 0;
   return { by: shape.index === CAN ? 0 : by, all: sow(rows, s.suns, by), sun: s.cfg.sun && shape.index !== CAN ? sunAt(shape, x, y, by) : -1 };
@@ -326,14 +325,22 @@ export function drunk(suns: readonly number[], x: number, y: number): number {
   return beds;
 }
 
+/** Both beds of the sunflower on cell `i`, as bits; the ground with the beds `beds` sown; and all that is then in bloom. */
+const sunBeds = (i: number): number => (1 << ((i / N) | 0)) | (1 << (N + (i % N)));
+const withSown = (rows: readonly number[], beds: number): number[] => rows.map((r, y) => (beds & (1 << y) ? FULL : r | (beds >> N)));
+const sowAll = (s: GameState, beds: number): number => { const rows = withSown(s.rows, beds); return sow(rows, s.suns, fullBeds(rows)); };
+
+/** Sunflowers sow the beds `beds` with no bed of theirs picked: watered, or come to help. */
+function sowFrom(s: GameState, beds: number, events: BlocksEvent[]): void {
+  s.rows = withSown(s.rows, beds);
+  harvest(s, fullBeds(s.rows), events, [0]);
+}
+
 /** The watering can poured with its top left corner on (`x`, `y`): what stands on the nine cells is free ground again, weeds too. No bed is picked, and the chain is as it was; but a sunflower that drinks turns all the way round and sows both its beds. */
 function water(s: GameState, slot: number, x: number, y: number): BlocksEvent[] {
   const sown: BlocksEvent[] = [];
   const beds = drunk(s.suns, x, y);
-  if (beds) {
-    for (let cy = 0; cy < N; cy++) s.rows[cy] = beds & (1 << cy) ? FULL : s.rows[cy]! | (beds >> N);
-    harvest(s, fullBeds(s.rows), sown);
-  }
+  if (beds) sowFrom(s, beds, sown);
   const cells: Picked[] = [];
   let weeds = 0;
   for (let cy = y; cy < y + 3; cy++) for (let cx = x; cx < x + 3; cx++) {
@@ -387,12 +394,27 @@ export function applyHelp(s: GameState, help: number): void {
 }
 
 /**
- * Nothing offered fits: a rescue held, if there is one (D-174). The seedling first, which is the smaller help: a single
- * cell in an empty place of the tray (in place of the largest patch where none is empty), and it fits wherever any
- * ground is free. Then the clearing: the row with the most planted on it is cleared, for no points, its weeds pulled
- * with the rest. Returns false when no rescue is left.
+ * Nothing offered fits. A sunflower that stands helps first (D-283): it turns by itself, all the way round, and sows both
+ * its beds (the one that brings the most, if there are several). Then a rescue held, if there is one (D-174). The seedling
+ * first, which is the smaller help: a single cell in an empty place of the tray (in place of the largest patch where none
+ * is empty), and it fits wherever any ground is free. Then the clearing: the row with the most planted on it is cleared,
+ * for no points, its weeds pulled with the rest. Returns false when no rescue is left.
  */
 function rescue(s: GameState, events: BlocksEvent[]): boolean {
+  if (s.suns.some((r) => r)) {
+    let best = 0;
+    let at = 0;
+    for (let i = 0; i < N * N; i++) {
+      if (s.cells[i] !== SUN) continue;
+      const beds = bits(sowAll(s, sunBeds(i)));
+      if (beds > best) { best = beds; at = i; }
+    }
+    if (best) {
+      events.push({ type: 'rescue', kind: 'sun', x: at % N, y: (at / N) | 0 });
+      sowFrom(s, sunBeds(at), events);
+      return true;
+    }
+  }
   if (s.rescues.seedling > 0 && s.rows.some((r) => r !== FULL)) {
     s.rescues.seedling--;
     let slot = s.tray.indexOf(null);
@@ -408,19 +430,17 @@ function rescue(s: GameState, events: BlocksEvent[]): boolean {
   if (s.rescues.clearing > 0) {
     s.rescues.clearing--;
     let row = 0;
-    // (a sunflower is not weeded out: it stays for the child's own row)
-    const full = (y: number) => bits(s.rows[y]! & ~s.suns[y]!);
-    for (let y = 1; y < N; y++) if (full(y) > full(row)) row = y;
+    for (let y = 1; y < N; y++) if (bits(s.rows[y]!) > bits(s.rows[row]!)) row = y;
     const cells: Picked[] = [];
     let weeds = 0;
     for (let x = 0; x < N; x++) {
       const i = row * N + x;
-      if (s.cells[i] === FREE || s.cells[i] === SUN) continue;
+      if (s.cells[i] === FREE) continue;
       if (s.cells[i] === WEED) weeds++;
       cells.push({ x, y: row, cell: s.cells[i]! });
       s.cells[i] = FREE;
     }
-    s.rows[row] = s.suns[row]!;
+    s.rows[row] = 0;
     s.weedsLeft -= weeds;
     events.push({ type: 'rescue', kind: 'clearing', row, cells, weeds });
     return true;

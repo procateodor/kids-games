@@ -71,6 +71,9 @@ export const NEXT_MS = 640;
 const GROW_MS = 460;
 const NOD_MS = 150;
 const CALM_MS = 1100;
+/** It drinks before it turns; and when nothing fits any more there is a moment to see that before one helps by itself. */
+const RAIN_MS = 380;
+const HELP_MS = 420;
 /** The light that runs along a bed as it is picked, the ring round a rescue; at a win the whole garden flowers, and at a loss what is left over shakes its head. */
 const RUN_MS = 420;
 const RESCUE_MS = 900;
@@ -188,6 +191,8 @@ export class BlocksRenderer {
   private sownBeds = 0;
   /** When the last place of the pick under way has opened: the feast of a win, or of a bare plot, waits for it. */
   private bloomed = 0;
+  /** When the next pick told begins: later than now where the can still rains, or where one follows another in the same move. */
+  private starts = 0;
   private rescueAt = -1e9;
   private rescueSlot = -1;
   private dewAt = -1e9;
@@ -249,7 +254,7 @@ export class BlocksRenderer {
     this.bumpAt = this.cheerAt = this.pourAt = -1e9;
     this.seen.fill(0);
     this.dealtAt.fill(-1e9);
-    this.busyUntil = this.bloomed = 0;
+    this.busyUntil = this.bloomed = this.starts = 0;
     for (const q of this.runs) q.at = -1e9;
     this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = this.hop.at = this.shown.at = -1e9;
     this.tilt = 0;
@@ -824,9 +829,11 @@ export class BlocksRenderer {
             for (let k = 0; k < many && c.cell !== SUN; k++) if ((i + k) % 2 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now, b.gold ? this.pal.sunPetal[k % 2 ? 0 : 2] : k % 2 ? this.pal.heart : this.pal.petal, 1 + k * 0.2);
           }
           if (this.reducedMotion && e.waves.length > 1) { this.sownAt = now; this.sownBeds = e.waves.at(-1)! & ~e.waves[0]!; this.busy(now + CALM_MS); }
-          this.cheer(now, big ? 2 : 1);
+          // (a sunflower that began by itself has nothing to show for it until its seeds bloom)
+          const won = e.waves[0] || this.reducedMotion ? now : this.bloomed;
+          this.cheer(won, big ? 2 : 1);
           this.gather(e.cells);
-          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, big);
+          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, won, big);
           break;
         }
         case 'sun': {
@@ -844,6 +851,7 @@ export class BlocksRenderer {
           if (!this.reducedMotion) for (let k = 0; k < 12; k++) this.puff(e.x + 0.5, e.y + 0.5, 0, this.pal.face[2], 1.5);
           break;
         case 'water': {
+          this.starts = now + RAIN_MS;
           // it rains on the nine cells, and what stood there closes in flowers
           if (!this.reducedMotion) {
             for (let k = 0; k < 27; k++) this.puff(e.x + (k % 3) + 0.2 + this.rand() * 0.6, e.y + ((k / 3) | 0) % 3 + 0.2, k * 14, this.pal.face[2], 1.2);
@@ -872,6 +880,7 @@ export class BlocksRenderer {
           if (!this.reducedMotion) this.busy(now + LOSS_MS);
           break;
         case 'rescue': {
+          if (e.kind === 'sun') { this.starts = Math.max(now, this.bloomed) + HELP_MS; break; }
           if (!this.reducedMotion) {
             this.rescueAt = now; this.rescueSlot = e.kind === 'seedling' ? e.slot : -1;
             this.busy(now + RESCUE_MS);
@@ -909,6 +918,7 @@ export class BlocksRenderer {
    * sunflower sows, from the sunflower outwards: a seed falls on its free places, comes up, and the bed opens behind it.
    */
   private plan(e: Extract<BlocksEvent, { type: 'pick' }>, now: number) {
+    now = Math.max(now, this.starts);
     const { opens, lands, thrown } = this;
     const what = new Int8Array(N * N).fill(-1);
     for (const c of e.cells) what[c.y * N + c.x] = c.cell;
@@ -921,7 +931,9 @@ export class BlocksRenderer {
       const before = e.waves[k]!;
       const fresh = (e.waves[k + 1] ?? before) & ~before;
       for (let i = 0; i < N * N; i++) {
-        if (what[i] !== SUN || turned.has(i) || !inBeds(before, i)) continue;
+        // (the first to turn may do it by itself, in no bed that is picked: both its beds are then sown)
+        const alone = !before && !!(fresh & (1 << ((i / N) | 0))) && !!((fresh >> N) & (1 << (i % N)));
+        if (what[i] !== SUN || turned.has(i) || !(inBeds(before, i) || alone)) continue;
         turned.add(i);
         const [x, y] = [i % N, (i / N) | 0];
         const t = this.turning.find((q) => !q.on);
@@ -933,7 +945,7 @@ export class BlocksRenderer {
         const cell = (i: number) => (b < N ? b * N + i : i * N + b - N);
         // it is sown from its sunflowers; or, where it only lacked a place that another bed sowed, it opens from there
         const from: number[] = [];
-        for (let i = 0; i < N; i++) if (what[cell(i)] === SUN && inBeds(before, cell(i))) from.push(i);
+        for (let i = 0; i < N; i++) if (turned.has(cell(i))) from.push(i);
         const sower = from.length > 0;
         if (!sower) for (let i = 0; i < N; i++) if (what[cell(i)] === FREE) from.push(i);
         for (let i = 0; i < N; i++) {
@@ -951,6 +963,7 @@ export class BlocksRenderer {
       }
     }
     this.bloomed = e.waves.length > 1 ? at + TURN_MS : now;
+    this.starts = 0;
   }
 
   private cheer(now: number, times: number) {

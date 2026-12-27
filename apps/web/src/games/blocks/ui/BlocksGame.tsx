@@ -26,7 +26,8 @@ import { readPalette } from '../render/palette';
 import { BlocksRenderer, NEXT_MS, SUN_WAIT_MS, TURN_MS, newView, type View } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
-import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
+import { Callout, Countdown, Intro, PauseMenu, Result, showsSun } from './Overlays';
+import { SunCard } from './SunCard';
 import { BlocksSound } from './sound';
 import '@/design/ui.css';
 
@@ -264,6 +265,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   /* ---------- events: sound, callouts, announcements ---------- */
 
   const handle = (events: BlocksEvent[], s: GameState, now: number) => {
+    run.current!.sowing = 0;
     stage.heard?.(events, s);
     const words: string[] = [];
     for (const e of events) {
@@ -278,11 +280,12 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
           // the patch's own beds first; what the sunflowers sow is heard as it comes
           const own = bits(e.waves[0]!);
           const flowers = e.cells.filter((c) => c.cell === SUN).length;
-          sound.pick(own, e.chain);
-          run.current!.sowing = still ? 0 : (e.waves.length - 1) * NEXT_MS;
+          if (own) sound.pick(own, e.chain);
+          run.current!.sowing += still ? 0 : (e.waves.length - 1) * NEXT_MS;
           if (flowers) sound.sow(still ? 1 : e.waves.length - 1 || 1, still ? 0 : SUN_WAIT_MS / 1000, TURN_MS / 1000, NEXT_MS / 1000);
           setCheers((n) => n + 1);
-          if (flowers) shout(t.sun.call(flowers), 'super');
+          // (one that came to help by itself has been called out so)
+          if (flowers && !events.some((q) => q.type === 'rescue')) shout(t.sun.call(flowers), 'super');
           else if (own > 1) shout(t.many(own), 'gold');
           words.push(t.announce.picked(e.beds, e.points));
           if (e.beds > own) words.push(t.sun.sowed(flowers, e.beds - own));
@@ -296,7 +299,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'deal': sound.deal(events.some((q) => q.type === 'pick') ? 0.45 : 0.12); words.push(t.announce.dealt(trayNames(s))); break;
         case 'rescue': {
           // a boost came to help as nothing fitted (D-174)
-          const said = e.kind === 'seedling' ? t.rescued.seedling : t.rescued.clearing;
+          const said = t.rescued[e.kind];
           sound.rescue(); shout(said, 'super'); words.push(said);
           break;
         }
@@ -741,7 +744,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} how={(level ? showsSun(level) : true) && <SunCard t={t} />} />}
       {phase === 'over' && outcome && (
         <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} beds={hud.beds} still={still} goal={hud.goal}
           hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />

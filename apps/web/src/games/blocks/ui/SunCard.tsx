@@ -72,10 +72,10 @@ function Picture({ paint, label }: { paint: Paint; label: string }) {
 }
 
 /** The sunflower on the start card, in pictures: what you do, and what comes. */
-export function SunCard({ t }: { t: BlocksStrings }) {
+export function SunCard({ t, lesson }: { t: BlocksStrings; /** On the level that first has it: the short card shows it too (Play/first.css). */ lesson?: boolean }) {
   const w = t.sun;
   return (
-    <section aria-label={w.title} className="grid gap-2">
+    <section aria-label={w.title} data-lesson={lesson || undefined} className="grid gap-2">
       <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{w.title}</h3>
       <ul className="grid grid-cols-2 gap-2">
         {PICTURES.map((paint, i) => <Picture key={w.how[i]} paint={paint} label={w.how[i]!} />)}

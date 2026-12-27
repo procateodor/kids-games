@@ -101,7 +101,7 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     atOnce: { calm: [350, 1000, 2000, 3200], classic: [240, 600, 1200, 2000], turbo: [240, 600, 1200, 2000] },
   },
   cosurile: { acts: { of: 14, from: ['movesTotal'] }, opens: 'doneTotal', own: true, marks: { calm: [2, 3, 4, 5], classic: [3, 4, 5, 6], turbo: [2, 3, 4, 5] } },
-  peticele: { acts: { of: 11, from: ['placed'] }, tells: 'beds', marks: { calm: [110, 250, 400, 560], classic: [250, 450, 590, 780], turbo: [380, 590, 830, 1050] } },
+  peticele: { acts: { of: 11, from: ['placed'] }, tells: 'beds', marks: { calm: [110, 250, 340, 560], classic: [260, 480, 590, 780], turbo: [380, 510, 700, 890] } },
   turnul: {
     both: 'own', acts: { of: 16, from: ['built', 'slips'], rest: (run) => run.phase === 'moving' }, row: 'maxCombo', marks: { calm: [340, 430, 530, 630], classic: [430, 560, 680, 800], turbo: [310, 410, 500, 620] },
     atOnce: { calm: [300, 650, 1100, 1600], classic: [250, 550, 950, 1450], turbo: [250, 500, 850, 1350] },

@@ -42,7 +42,7 @@ export interface BlocksStrings extends ShellStrings {
     sowed: (n: number, beds: number) => string;
   };
   /** Said as a boost comes to help when nothing fits (D-174). */
-  rescued: { seedling: string; clearing: string };
+  rescued: { seedling: string; clearing: string; sun: string };
   /** A level lost before begins with so many rescues (kit/help.ts, D-206). */
   helps: (n: number) => string;
   /** A patch in words: „linie de 3, culcată”. */
@@ -94,7 +94,7 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       seedling: { name: 'Răsad', about: 'Un răsad mic, când nimic nu mai încape.' },
       clearing: { name: 'Curățenie', about: 'Un rând se golește, când nimic nu mai încape.' },
     },
-    rescued: { seedling: 'Un răsad pentru tine!', clearing: 'Un rând curățat!' },
+    rescued: { seedling: 'Un răsad pentru tine!', clearing: 'Un rând curățat!', sun: 'Floarea-soarelui te ajută!' },
     helps: (n) => `${n} ajutoare!`,
     sun: {
       title: 'Floarea-soarelui',
@@ -162,7 +162,7 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       seedling: { name: 'Seedling', about: 'A tiny patch, when nothing fits any more.' },
       clearing: { name: 'Clearing', about: 'A row is cleared, when nothing fits any more.' },
     },
-    rescued: { seedling: 'A seedling for you!', clearing: 'A row cleared!' },
+    rescued: { seedling: 'A seedling for you!', clearing: 'A row cleared!', sun: 'The sunflower helps!' },
     helps: (n) => `${n} helps!`,
     sun: {
       title: 'The sunflower',
