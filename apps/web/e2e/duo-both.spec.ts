@@ -142,6 +142,49 @@ for (const game of ['culesul', 'zidul']) for (const seat of ['side', 'face'] as 
   });
 }
 
+const label = async (page: Page, side: Side) => (await board(page, side).getAttribute('aria-label')) ?? '';
+
+for (const seat of ['side', 'face'] as const) test(`cartitele: the same mole for both, tickled by a finger each at the same moment (${seat})`, async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL, ...(seat === 'side' ? [1024, 768] as const : [768, 1024] as const));
+  await sitDown(page, seat, 'turn=60', 'cartitele');
+  await bothReady(page, hands);
+  await playing(page);
+  const boxes = { left: await spot(page, 'left', '[data-board-box]'), right: await spot(page, 'right', '[data-board-box]') };
+  const size = await page.locator('[data-half="left"] [data-board-box]').evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  // where a burrow is: six of them, three across, in the middle of what the fence and the carrots leave (render/renderer.ts)
+  const strip = Math.min(84, Math.max(40, size.h * 0.15));
+  const fence = Math.min(26, Math.max(10, size.h * 0.05));
+  let high = (size.h - strip - fence) / 2;
+  const wide = Math.min(size.w / 3, high * (size.h < 420 ? 2 : 1.45));
+  high = Math.min(high, wide * 1.6);
+  const burrow = (side: Side, n: number): Spot => {
+    const [dx, dy] = [((n % 3) - 1) * wide, fence + (size.h - strip - fence) / 2 + (Math.floor(n / 3) - 0.5) * high - size.h / 2];
+    const turned = seat === 'face' && side === 'right' ? -1 : 1;
+    return [boxes[side][0] + dx * turned, boxes[side][1] + dy * turned];
+  };
+  // both gardens have the same mole up in the same burrow
+  let hole = '';
+  await expect.poll(async () => { const up = await Promise.all((['left', 'right'] as const).map(async (side) => /Cârtiță la vizuina (\d)/.exec(await label(page, side))?.[1])); hole = up[0] && up[0] === up[1] ? up[0] : ''; return hole; }, { timeout: 15_000 }).not.toBe('');
+  await hands.land({ 1: burrow('left', Number(hole) - 1), 2: burrow('right', Number(hole) - 1) });
+  for (const side of ['left', 'right'] as const) await expect(board(page, side)).toHaveAttribute('aria-label', /Scor 10\./);
+  await hands.lift();
+  await context.close();
+});
+
+for (const seat of ['side', 'face'] as const) test(`turnul: a tap each at the same moment, anywhere, lets both planks go; nobody runs out of planks (${seat})`, async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL, ...(seat === 'side' ? [1024, 768] as const : [768, 1024] as const));
+  await sitDown(page, seat, 'turn=60', 'turnul');
+  await bothReady(page, hands);
+  await playing(page);
+  const [left, right] = [await spot(page, 'left', '[data-board-box]'), await spot(page, 'right', '[data-board-box]')];
+  // (one finger lies still on the glass all the while: the taps beside it count)
+  await hands.land({ 9: [left[0] - 60, left[1]] });
+  const floors = async (side: Side) => Number(/Turnul\. (\d+)/.exec(await label(page, side))?.[1] ?? 0);
+  await expect.poll(async () => { await hands.land({ 1: left, 2: right }); await hands.raise(1); await hands.raise(2); return Math.min(await floors('left'), await floors('right')); }, { timeout: 20_000, intervals: [700] }).toBeGreaterThan(1);
+  await hands.lift();
+  await context.close();
+});
+
 test('a round from the first press to the picnic, with nothing written in anybody’s record', async ({ browser, baseURL }) => {
   const { context, page, hands } = await tablet(browser, baseURL);
   const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
@@ -242,7 +285,7 @@ test('a small finger that slides as it presses still presses, on both sides of a
   await context.close();
 });
 
-for (const game of ['sarpele', 'goana', 'zidul', 'culesul']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
+for (const game of ['sarpele', 'goana', 'zidul', 'culesul', 'cartitele', 'turnul']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
     const { context, page, hands } = await tablet(browser, baseURL, width, height);
     await sitDown(page, seat, 'turn=60', game);

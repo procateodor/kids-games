@@ -50,6 +50,8 @@ it('two on one tablet are told apart, and neither goes without a lily', () => {
     sarpele: { calm: [150, 1400], classic: [150, 1400], turbo: [150, 1400] },
     culesul: { calm: [540, 1380], classic: [940, 3190], turbo: [710, 3280] },
     zidul: { calm: [120, 350], classic: [130, 530], turbo: [180, 620] },
+    cartitele: { calm: [370, 1100], classic: [340, 1600], turbo: [220, 2140] },
+    turnul: { calm: [370, 1820], classic: [260, 1660], turbo: [220, 1520] },
   };
   for (const [id, at] of Object.entries(rounds)) for (const pace of ['calm', 'classic', 'turbo'] as const) {
     const { marks } = atOnce(ruleOf(id)!);
@@ -184,4 +186,11 @@ describe.each(ids)('a turn of %s', (id) => {
     expect(spent(rule, s)).toBe(1);
     expect(playedIn(rule, 'calm', rule.marks.calm, s, { score }).lilies).toBeGreaterThan(1);
   });
+});
+
+it('a game of acts is one time for both where they play at once: the quicker child never waits for the other', () => {
+  const rule = atOnce(ruleOf('turnul')!);
+  expect(ruleOf('turnul')!.acts).toBeDefined();
+  expect(isTurnOver(rule, { status: 'playing', timeMs: 20_000, built: 60, slips: 0, phase: 'moving' }, 20)).toBe(false);
+  expect(isTurnOver(rule, { status: 'playing', timeMs: TURN_MS, built: 3, slips: 0, phase: 'moving' }, 20)).toBe(true);
 });
