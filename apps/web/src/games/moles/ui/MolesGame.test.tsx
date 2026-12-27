@@ -162,13 +162,13 @@ describe('a round played with the keyboard', () => {
 describe('the ball of laughter (D-284)', () => {
   test('the start card shows how it is made and what it does, only where it is', () => {
     const { unmount } = render(<MolesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(screen.queryByRole('region', { name: 'Râsul se molipsește!' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Ghemul de râs' })).not.toBeInTheDocument();
     unmount();
     render(<MolesGame mode="adventure" levelId="u2-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('img', { name: /^Gâdilă două cârtițe una după alta/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^Atinge ghemul din roabă/ })).toBeInTheDocument();
     // (the level that first has it shows it on the short card too: screens/Play/first.css)
-    const lesson = () => screen.getByRole('region', { name: 'Râsul se molipsește!' }).hasAttribute('data-lesson');
+    const lesson = () => screen.getByRole('region', { name: 'Ghemul de râs' }).hasAttribute('data-lesson');
     expect(lesson()).toBe(true);
     cleanup();
     render(<MolesGame mode="adventure" levelId="u2-4" locale="ro" onExit={() => {}} onFinish={() => {}} />);

@@ -17,7 +17,7 @@ beforeEach(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unkn
 afterEach(() => { vi.useRealTimers(); });
 const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
 
-test('E takes it, E again joins the second, Space blows them; the board and the reader say so', () => {
+test('E takes it, B (the key of the other games that keep something) joins the second, Space blows them; the board and the reader say so', () => {
   vi.useFakeTimers();
   render(<BubblesGame mode="adventure" levelId="u1-8" locale="ro" onExit={() => {}} onFinish={() => {}} />);
   expect(screen.getByRole('img', { name: /Sufluri lungi: 2, cu tasta E\./ })).toBeInTheDocument();
@@ -32,7 +32,7 @@ test('E takes it, E again joins the second, Space blows them; the board and the 
   wait(250);
   expect(run.s!.loaded).toBe(1);
   wait(250);
-  fireEvent.keyDown(window, { key: 'e' });
+  fireEvent.keyDown(window, { key: 'b' });
   wait(250);
   expect(screen.getByText(/^Două sufluri s-au unit într-unul mare/)).toBeInTheDocument();
   fireEvent.keyDown(window, { key: ' ' });

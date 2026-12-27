@@ -66,7 +66,7 @@ export function Intro({ t, chances, locale, level, seconds, difficulty, best, co
       coarse={coarse}
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
       boosts={boosts}
-      extra={springs && <HowSprings first={met} />}
+      extra={springs && <HowSprings t={t} first={met} />}
       onStart={onStart}
       onExit={onExit}
     />

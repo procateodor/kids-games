@@ -198,7 +198,7 @@ export function BubblesGame(props: BubblesGameProps) {
         if (!e.repeat && phase === 'playing') fire(s);
         return true;
       }
-      if (k === 'e' || (half && (k === 'q' || k === 'Shift'))) {
+      if (k === 'e' || k === 'b' || (half && (k === 'q' || k === 'Shift'))) {
         if (!s.cfg.breathAt) return false;
         if (!e.repeat && phase === 'playing') load(s);
         return true;
