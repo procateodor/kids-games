@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SHARP, SMALL, botMove } from './bot';
 import { configForEndless, configFromLevel } from './config';
-import { CROSS_STEPS, HOP_STEPS, JOIN_STEPS, LINGER_STEPS, MOST_BALLS, MOST_CHAIN, POINTS, RING_STEPS, RISE_STEPS, createGame, letGo, reachAt, rollSteps, tapAt, tick } from './game';
-import { LEVELS } from './levels';
+import { CROSS_STEPS, HOP_STEPS, JOIN_STEPS, LINGER_STEPS, MOST_BALLS, MOST_CHAIN, MOST_CHAIN_BIG, POINTS, RING_STEPS, RISE_STEPS, createGame, letGo, reachAt, rollSteps, tapAt, tick } from './game';
+import { LEVELS, teachesLaugh } from './levels';
 import type { GameEvent, GameState, Kind } from './types';
 
 /** A quiet 3 by 3 garden whose first ball takes `laugh` moles: nothing comes by itself. */
-function garden(laugh: number | undefined = 3): GameState {
+function garden(laugh: number | undefined = 3, cols = 3): GameState {
   const s = createGame({
-    mode: 'adventure', levelId: 't', seed: 7, grid: { cols: 3, rows: 3 }, carrots: 5, oops: 3, friends: true, goal: { kind: 'count', n: 99 },
+    mode: 'adventure', levelId: 't', seed: 7, grid: { cols, rows: 3 }, carrots: 5, oops: 3, friends: true, goal: { kind: 'count', n: 99 },
     plan: { sec: 60, gap: [2, 2], stay: [2, 2], tell: 0.5, cap: 3, atOnce: 1, mix: { mole: 1 }, first: [], gifts: [], rows: 0, ease: 0 }, pace: null, par: { score: 100, mistakes: 1 }, laugh,
   });
   s.script = [];
@@ -63,6 +63,11 @@ describe('laughter that catches (D-284)', () => {
     const needs: number[] = [];
     for (let k = 0; k < 7; k++) { needs.push(s.laugh.need); chain(s, s.laugh.need); expect(s.balls).toBe(1); s.balls = 0; steps(s, RING_STEPS + 1); }
     expect(needs).toEqual([2, 3, 4, 5, MOST_CHAIN, MOST_CHAIN, MOST_CHAIN]);
+    // (two more each time in the big garden, where many are out at once)
+    const big = garden(4, 4);
+    const more: number[] = [];
+    for (let k = 0; k < 4; k++) { more.push(big.laugh.need); chain(big, big.laugh.need); big.balls = 0; }
+    expect(more).toEqual([4, 6, MOST_CHAIN_BIG, MOST_CHAIN_BIG]);
     s.balls = MOST_BALLS;
     expect(of(chain(s, 9), 'ball')).toEqual([]);
     expect([s.balls, s.laugh.need]).toEqual([MOST_BALLS, MOST_CHAIN]);
@@ -80,7 +85,9 @@ describe('laughter that catches (D-284)', () => {
 
   it('comes with the second unit’s third level, where two are enough, with three from the next on, and with four in the big garden', () => {
     for (const l of LEVELS) expect(configFromLevel(l).laugh ?? 0, l.id).toBe(l.unit === 1 || (l.unit === 2 && l.index < 3) ? 0 : l.id === 'u2-3' ? 2 : l.unit === 2 ? 3 : 4);
-    for (const d of ['calm', 'classic', 'turbo'] as const) expect(configForEndless(d, 1).laugh).toBe(3);
+    for (const d of ['calm', 'classic', 'turbo'] as const) expect(configForEndless(d, 1).laugh).toBe(d === 'turbo' ? 4 : 3);
+    // the levels whose cards show it: where the number is new
+    expect(LEVELS.filter(teachesLaugh).map((l) => l.id)).toEqual(['u2-3', 'u2-4', 'u3-1']);
   });
 });
 

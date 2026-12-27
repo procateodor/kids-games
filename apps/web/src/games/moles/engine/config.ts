@@ -48,6 +48,6 @@ export function configForEndless(difficulty: Difficulty, seed: number): GameConf
   return {
     mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed,
     grid: { cols: e.grid[0], rows: e.grid[1] }, carrots: e.carrots, oops: e.oops, friends: true,
-    goal: null, plan: null, pace: e.pace, par: { score: 0, mistakes: 0 }, starsAt: e.starsAt, laugh: LAUGH_CHAIN,
+    goal: null, plan: null, pace: e.pace, par: { score: 0, mistakes: 0 }, starsAt: e.starsAt, laugh: LAUGH_CHAIN + (difficulty === 'turbo' ? 1 : 0),
   };
 }

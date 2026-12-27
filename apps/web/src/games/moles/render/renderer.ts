@@ -1,6 +1,7 @@
 import type { Ghost } from '../../kit/duel';
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
+import { FirstKeys } from '../../kit/firstKeys';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
@@ -143,6 +144,24 @@ export class MolesRenderer implements StageRenderer<Palette> {
     const { w, h } = this.surface;
     this.fenceY = clamp(h * 0.05, 10, 26);
     this.stripH = clamp(h * 0.15, 40, 84);
+    this.grid();
+    // the barrow: beside the garden's last row where the screen is wide, else at the end of the carrots' row, which is
+    // then high enough for the barrow and who waits in it to stand wholly under the burrows
+    const room = this.gx - this.surface.left;
+    this.barrowIn = room < BARROW_SIDE;
+    if (this.laughs && this.barrowIn) { this.stripH = clamp(h * 0.19, 40, 112); this.grid(); }
+    const u = this.barrowIn ? Math.min((this.stripH * 0.94 - 4) / 2.3, w * 0.125) : clamp(Math.min(this.rx * 0.8, room / 2.9), 30, 64);
+    this.laugh.u = u;
+    const right = this.gx + this.cellW * this.cols;
+    const end = this.barrowIn ? this.carrotX(this.planted - 1, this.planted) + this.carrotGap(this.planted) * 0.5 + u * 1.15 : right + Math.min(room - u * 1.4, u * 1.7);
+    this.laugh.place(end, this.stripY + this.stripH * (this.barrowIn ? 0.94 : 0.86), u);
+    const b = this.box;
+    b.l = this.gx; b.t = this.fenceY; b.r = right; b.b = this.stripY; b.w = this.surface.right; b.rows = this.rows; b.cell = this.cellH;
+  }
+
+  /** The burrows' grid, between the fence and the carrots. */
+  private grid(): void {
+    const { w, h } = this.surface;
     this.stripY = h - this.stripH;
     const areaH = this.stripY - this.fenceY;
     // the cells fill the box; on a wide or a tall screen they keep a burrow's shape and the grid stands in the middle
@@ -158,29 +177,38 @@ export class MolesRenderer implements StageRenderer<Palette> {
     this.gx = (w - cw * this.cols) / 2;
     this.gy = this.fenceY + (areaH - ch * this.rows) / 2;
     this.rx = Math.max(8, Math.min(cw * 0.43, ch / 2.3, 120));
-    // the barrow: beside the garden's last row where the screen is wide, else at the end of the carrots' row
-    const room = this.gx - this.surface.left;
-    this.barrowIn = room < BARROW_SIDE;
-    const u = this.barrowIn ? Math.min(this.stripH / 1.75, w * 0.125) : clamp(Math.min(this.rx * 0.8, room / 2.9), 30, 64);
-    this.laugh.u = u;
-    const end = this.barrowIn ? this.carrotX(this.planted - 1, this.planted) + this.carrotGap(this.planted) * 0.5 + u * 1.15 : this.gx + cw * this.cols + Math.min(room - u * 1.4, u * 1.7);
-    this.laugh.place(end, this.stripY + this.stripH * (this.barrowIn ? 0.94 : 0.86), u);
-    const b = this.box;
-    b.l = this.gx; b.t = this.fenceY; b.r = this.gx + cw * this.cols; b.b = this.stripY; b.w = this.surface.right; b.rows = this.rows; b.cell = ch;
   }
   private barrowIn = false;
   /** The carrots the garden starts with: the barrow stands after them. */
   private planted = 5;
 
-  /** Whether a finger is on the barrow. */
-  onBarrow(x: number, y: number): boolean { return this.laughs && this.laugh.hit(x, y); }
+  /**
+   * Whether a finger is on the barrow: all of it, who waits in it and a little round them, never less than a finger's width.
+   * The place is its own, whether anybody waits there or not: it begins where the burrows end, so neither takes the other's taps.
+   */
+  onBarrow(x: number, y: number): boolean {
+    if (!this.laughs) return false;
+    const { x: at, y: foot, u } = this.laugh;
+    if (Math.abs(x - at - u * 0.12) > Math.max(24, u * 1.32) || y > foot + 40) return false;
+    return this.barrowIn ? y >= this.stripY : x >= this.box.r && y >= foot - Math.max(48, u * 2.5);
+  }
   /** Where the barrow stands (the friend's hand points there). */
   get barrowAt(): { x: number; y: number } { return { x: this.laugh.x, y: this.laugh.y - this.laugh.u * 1.5 }; }
+  /** The hand that shows the first ball's way out: on until the child has let one go. */
+  private readonly pointer = new FirstKeys(true);
+  private pointing = false;
+  showHand(on: boolean): void { this.pointing = on; }
+  /** A tap on the barrow with nobody in it: it rocks. */
+  nudge(): void { this.laugh.nudge(); }
+  /** The barrow's foot and half its tray's width, and half a mound's. */
+  get barrowBox(): { x: number; y: number; u: number } { return this.laugh; }
+  get burrowRx(): number { return this.rx; }
   /** The key written on the barrow while someone waits in it („”: none, for a finger or a gamepad). */
   showBallKey(key: string): void { this.ballKey = key; }
 
-  /** The burrow under a point of the box (CSS pixels from its top left corner), half a cell past the grid's edge included; -1: none. */
+  /** The burrow under a point of the box (CSS pixels from its top left corner), half a cell past the grid's edge included; -1: none (nor on the barrow). */
   holeAt(x: number, y: number): number {
+    if (this.onBarrow(x, y)) return -1;
     const c = (x - this.gx) / this.cellW;
     const r = (y - this.gy) / this.cellH;
     if (c < -0.5 || c > this.cols + 0.5 || r < -0.5 || r > this.rows + 0.5) return -1;
@@ -405,6 +433,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     let out = 0;
     for (const h of s.holes) if (h.phase === 'up' && isMole(h.kind)) out++;
     this.laugh.barrow(ctx, this.pal, s, now, out);
+    if (this.pointing && !this.ballKey && s.balls > 0 && this.laugh.sits(now)) { this.pointer.on = true; this.pointer.by = 'touch'; this.pointer.draw(ctx, 'up', this.laugh.x + this.laugh.u * 0.62, this.laugh.y - this.laugh.u * 1.3, 46, now, this.reducedMotion); }
     if (this.ballKey && s.balls > 0) this.cap(ctx, this.laugh.x + this.laugh.u * 0.1, this.laugh.y - this.laugh.u * 0.98, this.ballKey, 0);
   }
 

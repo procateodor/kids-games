@@ -162,11 +162,21 @@ describe('a round played with the keyboard', () => {
 describe('the ball of laughter (D-284)', () => {
   test('the start card shows how it is made and what it does, only where it is', () => {
     const { unmount } = render(<MolesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(screen.queryByText('Râsul se molipsește!')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Râsul se molipsește!' })).not.toBeInTheDocument();
     unmount();
     render(<MolesGame mode="adventure" levelId="u2-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('img', { name: /^Gâdilă două cârtițe una după alta/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^Atinge ghemul din roabă/ })).toBeInTheDocument();
+    cleanup();
+    // where the number is not new, the card is as it was, and the pause shows it
+    vi.useFakeTimers();
+    render(<MolesGame mode="adventure" levelId="u2-5" locale="ro" onExit={() => {}} onFinish={() => {}} hearts={4} />);
+    expect(screen.queryByRole('img', { name: /^Atinge ghemul/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Ce poartă cârtițele' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Pauză' })).toContainElement(screen.getByRole('img', { name: /^Atinge ghemul/ }));
   });
 
   /** u2-3 with a letter pressed for every mole said, until a ball waits. */

@@ -431,7 +431,8 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
 
 /* ---------------- paused ---------------- */
 
-export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
+/** `how`: the game's own pictures of how something in it is done, over the line that says how it is steered. */
+export function PauseMenu({ t, onResume, onRestart, onExit, how }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void; how?: ReactNode }) {
   const id = useId();
   const duel = useAside(onResume);
   const whose = useContext(RunOf);
@@ -450,6 +451,7 @@ export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings;
           {!duel && <Button size="lg" variant="quiet" data-again="" className={KEY} leading={<RotateCcw aria-hidden />} onClick={() => { endlessRun.keep(); onRestart(); }}>{t.restart}</Button>}
           <Button size="lg" variant="quiet" className={KEY} leading={<House aria-hidden />} onClick={onExit}>{t.exit}</Button>
         </div>
+        {how}
         {steered && <SteerLines {...steered} />}
       </Card>
     </Panel>

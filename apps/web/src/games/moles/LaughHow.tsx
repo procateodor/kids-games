@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { cn } from '@poiana/ui';
 import { barrowBack, barrowFront, giggler, haha, laugher } from './render/laugh';
 import { readPalette, type Palette } from './render/palette';
 import type { MolesStrings } from './strings';
@@ -16,7 +17,8 @@ function arrow(g: CanvasRenderingContext2D, pal: Palette, x: number, y: number):
 const at = (g: CanvasRenderingContext2D, x: number, y: number, draw: () => void): void => { g.save(); g.translate(x, y); draw(); g.restore(); };
 function laughing(g: CanvasRenderingContext2D, pal: Palette, x: number, y: number, rx: number): void {
   at(g, x, y, () => laugher(g, pal, rx));
-  haha(g, pal, x, y - rx * 0.5, rx, 1, 0);
+  // (one mark to each side, clear of its head)
+  haha(g, pal, x, y - rx * 0.7, rx * 1.42, 0.4, 0);
 }
 
 /** So many laugh one after another, and there is a ball in the barrow. */
@@ -51,10 +53,10 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
 }
 const MADE = [made(2), made(3), made(4)];
 
-/** Laughter that catches, in the start card: what you do, and what comes. `chain`: how many it takes. */
-export function LaughHow({ t, chain }: { t: MolesStrings; chain: number }) {
+/** Laughter that catches, in the start card and the pause: what you do, and what comes. `chain`: how many it takes. */
+export function LaughHow({ t, chain, className }: { t: MolesStrings; chain: number; className?: string }) {
   return (
-    <section aria-label={t.laugh.title} className="short:hidden">
+    <section aria-label={t.laugh.title} className={cn('low:-my-1.5', className)}>
       <ul className="grid grid-cols-2 gap-2 max-sm:gap-1.5">
         <Picture draw={MADE[chain - 2] ?? MADE[2]!} label={t.laugh.made(chain)} />
         <Picture draw={goes} label={t.laugh.goes} />

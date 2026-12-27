@@ -45,11 +45,13 @@ export const BOOSTS: readonly BoostKind[] = ['slow', 'double', 'chance', 'shield
 /**
  * Laughter that catches (D-284). A tickled mole's laugh rings on from its burrow for so many steps; another tickled
  * meanwhile laughs with it, and enough of them one after another roll together into a ball, which waits in the barrow
- * (two at most) until the child lets it go. Each ball made asks one mole more of the next, up to `MOST_CHAIN`.
+ * (two at most) until the child lets it go. Each ball made asks one mole more of the next, up to `MOST_CHAIN`; in the
+ * biggest garden, where many are out at once, two more, up to `MOST_CHAIN_BIG`: a ball stays a rare thing there too.
  */
 export const RING_STEPS = 90;
 export const MOST_BALLS = 2;
 export const MOST_CHAIN = 6;
+export const MOST_CHAIN_BIG = 8;
 /** The ball let go: it hops out of the barrow (two join first), then its laughter crosses the garden in so many steps; that of two stays in it for a while. */
 export const HOP_STEPS = 6;
 export const JOIN_STEPS = 14;
@@ -277,7 +279,7 @@ function catches(s: GameState, i: number): void {
   events.push({ type: 'ball', hole: i, balls: s.balls, from: l.at });
   l.at = [];
   l.left = 0;
-  l.need = Math.min(MOST_CHAIN, l.need + 1);
+  l.need = s.cfg.grid.cols > 3 ? Math.min(MOST_CHAIN_BIG, l.need + 2) : Math.min(MOST_CHAIN, l.need + 1);
 }
 
 /** The step of its way on which a ball let go reaches burrow `i`: the laughter goes out from the barrow, under the garden's right corner. */

@@ -6,7 +6,7 @@ import type { Palette } from './palette';
 
 /*
  * Laughter that catches (D-284), drawn: the ball of laughter (a mole that laughs so hard it rolls on its back), the barrow
- * it waits in, the small smiles that count towards the next one, and the marks of a laugh round a burrow. Flat shapes on
+ * it waits in, the small gold laughs that count towards the next one, and the marks of a laugh round a burrow. Flat shapes on
  * darker lips, as the rest of the garden; each is drawn about (0, 0).
  */
 
@@ -74,22 +74,30 @@ export function giggler(ctx: CanvasRenderingContext2D, pal: Palette, r: number, 
   ctx.beginPath(); oval(ctx, -r * 0.72, r * 0.86, r * 0.16, r * 0.12, 0.5); oval(ctx, r * 0.72, r * 0.86, r * 0.16, r * 0.12, -0.5); ctx.fill();
 }
 
-/** One laugh, as a small gold smile: what a tickled mole sends to the barrow. `lit` false: its empty place on the barrow's side. */
-export function smile(ctx: CanvasRenderingContext2D, pal: Palette, r: number, lit: boolean): void {
-  if (!lit) {
-    ctx.fillStyle = pal.laugh.hollow;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-    return;
-  }
-  ctx.fillStyle = pal.gold.edge;
-  ctx.beginPath(); ctx.arc(0, r * 0.16, r, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.gold.face;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-  gladEyes(ctx, pal.laugh.mouth, -r * 0.24, r * 0.4, r * 0.2, Math.max(1, r * 0.17));
+/** The outline of a laughing mouth, `r` half its width: a line that sags a little, and a full curve under it. */
+function lips(ctx: CanvasRenderingContext2D, r: number, y: number): void {
+  ctx.beginPath();
+  ctx.moveTo(-r, y - r * 0.5);
+  ctx.quadraticCurveTo(0, y - r * 0.3, r, y - r * 0.5);
+  ctx.bezierCurveTo(r * 1.12, y + r * 1.02, -r * 1.12, y + r * 1.02, -r, y - r * 0.5);
+  ctx.closePath();
+}
+
+/** One laugh, as a small gold mouth with a mole's two teeth: what a tickled mole sends to the barrow. `lit` false: its empty place on the barrow's side. */
+export function laughLet(ctx: CanvasRenderingContext2D, pal: Palette, r: number, lit: boolean): void {
+  // (lip and mouth are one shape twice: a thick line round it is the lip)
+  const lip = r * 0.34;
+  ctx.lineJoin = 'round';
+  const shape = (tone: string, y: number, w: number) => { ctx.fillStyle = ctx.strokeStyle = tone; ctx.lineWidth = w; lips(ctx, r - lip / 2, y); ctx.fill(); ctx.stroke(); };
+  if (!lit) { shape(pal.laugh.hollow, 0, lip); return; }
+  shape(pal.gold.edge, r * 0.16, lip);
+  shape(pal.gold.face, 0, lip);
   ctx.fillStyle = pal.laugh.mouth;
-  ctx.beginPath(); ctx.arc(0, r * 0.18, r * 0.52, 0, Math.PI); ctx.closePath(); ctx.fill();
+  lips(ctx, r - lip, r * 0.02); ctx.fill();
   ctx.fillStyle = pal.nose;
-  ctx.beginPath(); oval(ctx, 0, r * 0.1, r * 0.24, r * 0.17); ctx.fill();
+  ctx.beginPath(); oval(ctx, 0, r * 0.44, r * 0.32, r * 0.13); ctx.fill();
+  ctx.fillStyle = pal.tooth;
+  ctx.beginPath(); ctx.roundRect(-r * 0.33, -r * 0.38, r * 0.31, r * 0.52, r * 0.08); ctx.roundRect(r * 0.02, -r * 0.38, r * 0.31, r * 0.52, r * 0.08); ctx.fill();
 }
 
 /** The barrow, `u` half its tray's width, standing on y = 0: what is behind the ones who sit in it, and what is before them. */
@@ -187,11 +195,11 @@ export function laugher(ctx: CanvasRenderingContext2D, pal: Palette, rx: number)
 
 /* ---------------- the show ---------------- */
 
-/** A smile's flight from a burrow to its place on the barrow, then (once all the places are taken) up into the ball. */
+/** A laugh's flight from a burrow to its place on the barrow, then (once all the places are taken) up into the ball. */
 const FLY_MS = 260;
 const GATHER_MS = 170;
 const BORN_MS = 260;
-/** The smiles of a laugh that died away drop off the barrow. */
+/** The laughs of a chain that died away drop off the barrow. */
 const DROP_MS = 300;
 /** A single ball goes once through the garden. */
 const ROLL_MS = 860;
@@ -205,7 +213,7 @@ export class LaughShow {
   x = 0;
   y = 0;
   u = 30;
-  private readonly flyers: Flyer[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, to: 0, of: 1, born: 0 }));
+  private readonly flyers: Flyer[] = Array.from({ length: 8 }, () => ({ on: false, x: 0, y: 0, to: 0, of: 1, born: 0 }));
   private born = -1e9;
   private bornOf = 0;
   private lit = 0;
@@ -215,6 +223,8 @@ export class LaughShow {
   /** Where the first ball sits: it moves over for the second. */
   private seat = 0;
   private rollAt = -1e9;
+  private nudgeAt = -1e9;
+  private seen = 0;
   private big = false;
   private rollLen = 1;
   private readonly at = { x: 0, y: 0 };
@@ -223,7 +233,7 @@ export class LaughShow {
 
   reset(): void {
     for (const f of this.flyers) f.on = false;
-    this.born = this.dropAt = this.rollAt = -1e9;
+    this.born = this.dropAt = this.rollAt = this.nudgeAt = -1e9;
     this.lit = this.seat = 0;
   }
 
@@ -234,26 +244,29 @@ export class LaughShow {
     f.on = true; f.x = x; f.y = y; f.to = n - 1; f.of = need; f.born = now;
   }
   made(need: number, now: number): void { this.born = now + (this.still ? 0 : FLY_MS); this.bornOf = need; }
+  /** Tapped with nobody in it: it rocks. */
+  nudge(): void { this.nudgeAt = this.seen; }
+  /** Whether the last ball made has come out and sits. */
+  sits(now: number): boolean { return now - this.born > GATHER_MS + BORN_MS; }
   roll(big: boolean, now: number): void {
     this.rollAt = now; this.big = big; this.born = -1e9;
     this.rollLen = big ? rollSteps(true) * STEP_MS : ROLL_MS;
     for (const f of this.flyers) f.on = false;
   }
 
-  /** Whether a finger at (x, y) is on the barrow: all of it and a little round it, never less than a finger's width. */
-  hit(x: number, y: number): boolean {
-    const { u } = this;
-    const w = Math.max(26, u * 1.25);
-    return Math.abs(x - this.x - u * 0.1) <= w && y >= this.y - Math.max(54, u * 1.5 + 24, u * 2.25) && y <= this.y + 30;
+  /** The places on its side: up to four in a row, more in two. */
+  private pipX(i: number, n: number): number {
+    const row = n > 4 ? Math.ceil(n / 2) : n;
+    const own = i < row ? row : n - row;
+    return this.x + this.u * (0.12 + ((i % row) - (own - 1) / 2) * Math.min(0.44, 1.3 / row));
   }
+  private pipY(i: number, n: number): number { return this.y - this.u * (n > 4 ? (i < Math.ceil(n / 2) ? 0.88 : 0.58) : 0.74); }
+  private pipR(n: number): number { return this.u * (n > 4 ? 0.145 : n > 3 ? 0.155 : 0.19); }
 
-  private pipX(i: number, n: number): number { return this.x + this.u * (0.1 + (i - (n - 1) / 2) * Math.min(0.42, 1.24 / n)); }
-  private pipY(): number { return this.y - this.u * 0.72; }
-  private pipR(n: number): number { return this.u * Math.min(0.17, 0.54 / n); }
-
-  /** The barrow with who waits in it, and the smiles on its side. `out`: how many moles are out (the more, the less it can sit still). */
+  /** The barrow with who waits in it, and the gold laughs on its side. `out`: how many moles are out (the more, the less it can sit still). */
   barrow(ctx: CanvasRenderingContext2D, pal: Palette, s: GameState, now: number, out: number): void {
     const { u, still } = this;
+    this.seen = now;
     // what the rules have now, against what was drawn last
     const n = s.laugh.at.length;
     const birth = now - this.born;
@@ -265,7 +278,8 @@ export class LaughShow {
     }
     const showing = hatching && birth < GATHER_MS ? Math.max(0, s.balls - 1) : s.balls;
     const push = hatching && birth >= GATHER_MS ? Math.sin(clamp01((birth - GATHER_MS) / BORN_MS) * Math.PI) : 0;
-    const kick = !still && now - this.rollAt < 260 ? Math.sin(((now - this.rollAt) / 260) * Math.PI) : 0;
+    const hit = now - Math.max(this.rollAt, this.nudgeAt);
+    const kick = !still && hit >= 0 && hit < 260 ? Math.sin((hit / 260) * Math.PI) : 0;
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -296,34 +310,34 @@ export class LaughShow {
     if (s.balls >= MOST_BALLS && !hatching) return;
     const { need, still } = this;
     const r = this.pipR(need);
-    const y = this.pipY();
     const drop = (now - this.dropAt) / DROP_MS;
     for (let i = 0; i < need; i++) {
       const x = this.pipX(i, need);
+      const y = this.pipY(i, need);
       const flying = this.flyers.find((f) => f.on && f.to === i && f.of === need);
       const age = flying ? now - flying.born : FLY_MS + 400;
       const lit = hatching ? true : i < this.lit;
       ctx.save();
       ctx.translate(x, y);
-      if (!hatching || birth < 0) smile(ctx, pal, r, false);
+      if (!hatching || birth < 0) laughLet(ctx, pal, r, false);
       if (hatching && birth >= GATHER_MS) { ctx.restore(); continue; }
       if (lit && (still || age >= FLY_MS)) {
         // it lands with a small bounce; all of them rise into the ball
         const land = still ? 1 : 1 + 0.45 * Math.max(0, 1 - (age - FLY_MS) / 160);
         const up = hatching && birth > 0 ? easeInOut(clamp01(birth / GATHER_MS)) : 0;
-        ctx.translate((this.x - x) * up, (-this.u * 0.8) * up);
+        ctx.translate((this.x - x) * up, (this.y - this.u * 1.52 - y) * up);
         ctx.scale(land, land);
-        smile(ctx, pal, r, true);
+        laughLet(ctx, pal, r, true);
       } else if (!lit && drop >= 0 && drop < 1 && i < this.dropped) {
         ctx.globalAlpha = 1 - drop;
         ctx.translate(0, this.u * 0.6 * drop * drop);
-        smile(ctx, pal, r * (1 - 0.3 * drop), true);
+        laughLet(ctx, pal, r * (1 - 0.3 * drop), true);
       }
       ctx.restore();
     }
   }
 
-  /** The smiles on their way from the burrows. */
+  /** The laughs on their way from the burrows. */
   flying(ctx: CanvasRenderingContext2D, pal: Palette, now: number): void {
     for (const f of this.flyers) {
       if (!f.on) continue;
@@ -332,11 +346,11 @@ export class LaughShow {
       if (t >= 1 || this.still) continue;
       const k = easeInOut(t);
       const x = lerp(f.x, this.pipX(f.to, f.of), k);
-      const y = lerp(f.y, this.pipY(), k) - Math.sin(t * Math.PI) * this.u * 1.1;
+      const y = lerp(f.y, this.pipY(f.to, f.of), k) - Math.sin(t * Math.PI) * this.u * 1.1;
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate((t - 0.5) * 0.9);
-      smile(ctx, pal, lerp(this.u * 0.42, this.pipR(f.of), k) * easeOutBack(clamp01(t * 6)), true);
+      laughLet(ctx, pal, lerp(this.u * 0.42, this.pipR(f.of), k) * easeOutBack(clamp01(t * 6)), true);
       ctx.restore();
     }
   }
