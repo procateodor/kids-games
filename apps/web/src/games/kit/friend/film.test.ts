@@ -7,6 +7,8 @@ import { FRIEND as JET } from '../../jet/friend';
 import { FRIEND as ROCKET } from '../../rocket/friend';
 import { FRIEND as RUNNER } from '../../runner/friend';
 import { FRIEND as SNAKE } from '../../snake/friend';
+import { FRIEND as GUARDIANS } from '../../guardians/friend';
+import { FRIEND as SPLASH } from '../../splash/friend';
 import * as catchGame from '../../catch/engine/game';
 import * as cloudGame from '../../cloud/engine/game';
 import * as highwayGame from '../../highway/engine/game';
@@ -104,4 +106,8 @@ describe('the film of the place where a child lost', () => {
     reel.step(s, 700);
     expect(find(reel, CLOUD.film!)).toBeNull();
   });
+});
+
+it('shows its keys in the order they lie on the glass (TouchPad.tsx): across under the left thumb, up and down under the right one', () => {
+  for (const friend of [SNAKE, RUNNER, GUARDIANS, SPLASH]) expect(friend.film!.ways).toEqual(['left', 'right', 'up', 'down']);
 });

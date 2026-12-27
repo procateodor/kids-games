@@ -16,6 +16,8 @@ export const AWAY_MS = 30 * 60_000;
 /** For a device with no room for the mark: at least this page knows that it was answered. */
 let known: number | undefined;
 export const answered = (): void => { known = Date.now(); };
+/** The answer there was is not one any more: a child has been added. */
+export const unanswered = (): void => { known = undefined; };
 
 // (either way round: a clock set back leaves a mark in the future, and that says nothing either)
 const recent = (at: unknown) => typeof at === 'number' && Math.abs(Date.now() - at) < AWAY_MS;

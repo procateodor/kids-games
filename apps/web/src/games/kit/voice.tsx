@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { Locale } from '@poiana/shared';
+import type { IntroRead } from './Overlays';
 import { useSpeech, type Speech } from '@/platform/audio/useSpeech';
 
 export type Voice = Pick<Speech, 'can' | 'say'>;
@@ -26,15 +27,18 @@ export function introLine(title: string, goals: readonly string[], tip = ''): st
   return told(9).length > 110 ? told(1) : told(9);
 }
 
-/** The start panel's words said aloud: what `StandardIntro` takes as `aloud`, so only the games that read to a child load a voice. */
-export function ReadIntro({ title, goals, tip, locale }: IntroRead): null {
+/** The start panel's words said aloud, in every game (`IntroFrame`, Overlays.tsx, which asks for it once the sound is on). It stops as the panel goes. */
+export function ReadIntro({ title, goals, tip, locale }: IntroRead & { locale: Locale }): null {
   useVoice(introLine(title, goals, tip), true, locale);
   return null;
 }
-export interface IntroRead { title: string; goals: readonly string[]; tip?: string; locale: Locale }
 
-/** The line said over the result: the first star still to win, by its rule, as the card shows it (`said` where none is missing). */
-export function starLine(said: string, outcome: { kept?: readonly boolean[] } | null, rules: readonly string[], toWin: string): string {
+/**
+ * The line said over the result: the first star still to win, by its rule, as the card shows it (`said` where none is missing).
+ * Nothing over a level lost: its card says what happened and the tip itself (friend/Aid.tsx).
+ */
+export function starLine(said: string, outcome: { won?: boolean; kept?: readonly boolean[] } | null, rules: readonly string[], toWin: string): string {
+  if (outcome?.won === false) return '';
   const missed = rules[(outcome?.kept?.indexOf(false) ?? -1) + 1];
   return outcome?.kept?.includes(false) && missed ? `${toWin} ${missed}` : said;
 }

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResultLost, resultsAsked } from '../Overlays';
+import '@/platform/audio/speaker';
+import { useSettings } from '@/platform/settings/settingsStore';
 import { LostAid } from '../help';
 import { SHELL_STRINGS } from '../strings';
 import type { FilmOf } from './film';
@@ -30,6 +32,36 @@ beforeAll(() => resultsAsked);
 let clock: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { clock = vi.spyOn(performance, 'now').mockReturnValue(10_000); });
 afterEach(() => { filming.end(); noteTip(null); clock.mockRestore(); });
+
+describe('the tip after a loss, for a child who cannot read', () => {
+  const said: string[] = [];
+  const cancel = vi.fn();
+  beforeEach(() => {
+    said.length = 0;
+    cancel.mockClear();
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'ro-RO', localService: true, default: true }], speak: (u: { text: string }) => { said.push(u.text); }, cancel, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(readonly text: string) {} });
+    useSettings.setState({ muted: false, voiceEnabled: true, voiceVolume: 1 });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); useSettings.getState().reset(); });
+
+  it('is said at the first loss already, once, and stops as the child goes on', async () => {
+    const shown = card({ tries: 1, friend: undefined });
+    await waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 });
+    expect(said[0]).toBe('Norișorul a obosit. Atinge mai devreme.');
+    shown.rerender(<LostAid.Provider value={{ tries: 1, friend: undefined }}><ResultLost {...base} onRetry={() => {}} onExit={() => {}} /></LostAid.Provider>);
+    expect(said).toHaveLength(1);
+    cancel.mockClear();
+    shown.unmount();
+    expect(cancel).toHaveBeenCalled();
+  });
+  it('is not said with the sound off', async () => {
+    useSettings.setState({ muted: true });
+    card({ tries: 1, friend: undefined });
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    expect(said).toEqual([]);
+  });
+});
 
 describe('the card of a level lost again (D-274)', () => {
   it('says and shows nothing more at the first loss', () => {
@@ -83,6 +115,14 @@ describe('the card of a level lost again (D-274)', () => {
     expect(skip).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: w.other('Perechile') }));
     expect(other.go).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the numbers out where the ways on stand, so there is less at once', () => {
+    const one = card({ tries: 3, friend: undefined });
+    expect(screen.getByText(t.stats.score)).toBeInTheDocument();
+    one.unmount();
+    card({ tries: 4, friend: undefined, skip: vi.fn(), other });
+    expect(screen.queryByText(t.stats.score)).toBeNull();
   });
 
   it('never has more than three beside the way back, a game’s own key among them', () => {

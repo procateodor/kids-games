@@ -88,7 +88,7 @@ export function Intro({ t, locale, level, fruit, difficulty, best, coarse, who, 
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   return (
-    <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
+    <IntroFrame labelledBy={id} describedBy={`${id}goal`} read={{ title, goals: level ? [t.goal(level.goal, fruit), ...(level.timeLimitSec ? [t.timeLimit(level.timeLimitSec)] : [])] : difficulty ? [t.difficulty[difficulty].about] : [], tip }} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       <div className="grid gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
         <GoalTile id={`${id}goal`} lines={level ? [

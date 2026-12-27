@@ -32,7 +32,7 @@ import { End } from './End';
 import { HandOver } from './HandOver';
 import { createLive } from './live';
 import { FRESH, SIDES, across, isOver, liliesFor, marksFor, newMatch, nextTime, whoseTurn, withCheers, withTurn, type Match, type Played, type Side, type Way } from './match';
-import { DUO_PATH } from './paths';
+import { DUO_PATH, type AT_ONCE } from './paths';
 import { NO_PINCH, useWhole } from './both/zoom';
 import { useBack } from './useBack';
 import { Setup, soundToAsk, type PlayerChoice } from './Setup';
@@ -93,7 +93,9 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const held = screen[0] >= screen[1] ? 'wide' : 'tall';
   const seat = seatOn(seats[held], places);
   const ghosts = seats.ghosts !== false;
-  const when: When = seats.both && seat ? seat : 'turns';
+  // (from a card that says „Amândoi deodată” that way is chosen, unless they have chosen turns themselves: the large key gave turns)
+  const { state } = useLocation() as { state: Partial<typeof AT_ONCE> | null };
+  const when: When = (seats.both ?? state?.atOnce) && seat ? seat : 'turns';
   const [Both, setBoth] = useState<ComponentType<BothProps> | null>(() => half);
   const wants = when !== 'turns';
   const roomy = places.length > 0;
@@ -182,8 +184,6 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   }, [parted, stage, board, match]);
   // (kit/duel.ts: what a game remembers of its last run is the other child's here)
   useLayoutEffect(() => { turnWatch.on = true; return () => { turnWatch.on = false; }; }, []);
-  // (a step back where the game's page is right behind, as from a level: Play/left.ts)
-  const { state } = useLocation() as { state: unknown };
   /** Two at once ask over both halves (Both.tsx). */
   const [asked, setAsked] = useState(false);
   const backOf = useRef<() => boolean>(() => false);
@@ -197,6 +197,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     if (stage === 'play') holdTurn.current(); else setAsking(true);
   });
   const leave = () => {
+    // (a step back where the game's page is right behind, as from a level: Play/left.ts)
     if (cameFromPage(state)) void navigate(-steps); else drop(() => void navigate(gamePath(game.slug), { replace: true }));
   };
   const other = () => drop(() => void navigate(DUO_PATH));

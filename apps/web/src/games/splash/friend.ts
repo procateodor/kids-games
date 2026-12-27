@@ -21,7 +21,7 @@ const film: FilmOf<GameState> = {
   harm: (s) => s.splats,
   live: (s) => s.status === 'playing',
   won: (s) => s.status === 'won',
-  ways: ['left', 'up', 'down', 'right'],
+  ways: ['left', 'right', 'up', 'down'],
   touch: 'swipe',
   picture: (canvas, el, still) => {
     const r = new SplashRenderer(canvas, readPalette(el));

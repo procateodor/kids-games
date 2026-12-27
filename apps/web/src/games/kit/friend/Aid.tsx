@@ -38,8 +38,8 @@ export function useAid({ advice, told, locale, still, full = false, onRetry }: {
   const [large, setLarge] = useState(false);
   const w = FRIEND_WORDS[locale];
   const helps = !!aid && aid.tries >= SHOWS_FROM;
-  // read out for a child who cannot read yet, where the device has a voice and the sound is on
-  const { can, say } = useSpeech(locale, helps);
+  // read out for a child who cannot read yet, from the first loss on, where the device has a voice and the sound is on
+  const { can, say } = useSpeech(locale);
   useEffect(() => { if (can) say(told, true); }, [can, say, told]);
   if (!aid || !helps) return { picture: null, keys: null, showing: null };
   const other = full && aid.skip ? undefined : aid.other;

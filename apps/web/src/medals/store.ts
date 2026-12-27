@@ -89,6 +89,12 @@ export function noteWon(before: GamificationData, after: GamificationData, day: 
   return won;
 }
 
+/**
+ * Whether the last run on this page ended in a loss, or in the way round a level: the medals won before it wait for the
+ * arrival after a better one (News.tsx). It is not kept: they are „not told” in the record, so on the next visit they come.
+ */
+export const afterLoss = { on: false };
+
 /** The child has been told of these, as they stand now. */
 export const tellWon = (medals: readonly MedalView[]): void => { if (medals.length) put((s) => ({ told: { ...s.told, ...stepsOf(medals) } })); };
 export const tellBefore = (): void => { if (at().before) put({ before: false }); };

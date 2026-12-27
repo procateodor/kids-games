@@ -1,8 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { use } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LostAid } from '@/games/kit/help';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
+import { afterLoss, useMedalStore } from '@/medals/store';
 import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { Play } from '@/screens/Play/Play';
 
@@ -10,7 +13,8 @@ const levels = [1, 2, 3].map((n) => ({ id: `u1-${n}`, unit: 1, index: n, boss: f
 let small = 25;
 function Stub({ levelId, onFinish, onNext, onExit, onOutOfHearts }: GameProps) {
   const over = (won: boolean) => () => onFinish({ mode: levelId ? 'adventure' : 'endless', levelId: levelId ?? '', won, stars: won ? 1 : 0, score: won ? 60 : 0, durationMs: 1000, xp: won ? small : 0 });
-  return <><button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
+  const aid = use(LostAid);
+  return <>{aid?.skip && <button onClick={aid.skip}>round</button>}<button onClick={over(true)}>win</button><button onClick={over(false)}>lose</button><button onClick={onNext}>next</button><button onClick={onExit}>exit</button><button onClick={onOutOfHearts}>again</button></>;
 }
 const module: GameModule = {
   Game: Stub, levels, units: [], layout: [{ id: 'unit-1', levels: levels.map((l) => l.id) }],
@@ -46,4 +50,59 @@ it('the goal reached before midnight, a short run after it: the news speaks of o
   press('exit');
   expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
   expect(document.querySelector('[data-news=xp]')!.textContent).toBe('Ai strâns 35 de XP azi');
+});
+
+describe('a goal reached, then a level that will not come', () => {
+  const news = () => screen.queryByRole('heading', { name: 'Ținta de azi e atinsă!' });
+  const at = () => document.querySelector('output')!.textContent;
+  const confetti = () => document.querySelector('[data-slot="confetti"]');
+  /** The first day of all: the first level won, the second lost until the way round it is there. */
+  const beaten = (hearts: number) => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), hearts: { count: hearts, regenFrom: Date.now() } } }));
+    open('/joaca/sarpele/nivel/u1-1');
+    press('win'); press('next');
+    for (let i = 0; i < 4; i++) press('lose');
+  };
+
+  it('with no heart left the way round goes to the path without a cheer, which comes at the end of the next run', () => {
+    beaten(3);
+    press('round');
+    expect(news()).toBeNull();
+    expect(at()).toBe('/jocuri/sarpele/');
+    cleanup();
+    act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, hearts: { count: 5, regenFrom: null } } })));
+    open('/joaca/sarpele/nivel/u1-3');
+    press('win'); press('exit');
+    expect(news()).toBeInTheDocument();
+    expect(confetti()).not.toBeNull();
+  });
+  it('with hearts it goes to the next level, and the news with it', () => {
+    beaten(5);
+    press('round');
+    expect(news()).toBeNull();
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-3');
+    press('exit');
+    expect(news()).toBeInTheDocument();
+  });
+  it('the medals wait with it: after a loss and the way round, until a run that does not end so; the record keeps them untold', () => {
+    beaten(3);
+    expect(afterLoss.on).toBe(true);
+    press('round');
+    expect(afterLoss.on).toBe(true);
+    expect(useMedalStore.getState().told).toEqual({});
+    cleanup();
+    act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, hearts: { count: 5, regenFrom: null } } })));
+    open('/joaca/sarpele/nivel/u1-3');
+    expect(afterLoss.on).toBe(false);
+    press('lose');
+    expect(afterLoss.on).toBe(true);
+    press('win');
+    expect(afterLoss.on).toBe(false);
+  });
+  it('told right after a loss it has no confetti', () => {
+    beaten(5);
+    press('exit');
+    expect(news()).toBeInTheDocument();
+    expect(confetti()).toBeNull();
+  });
 });

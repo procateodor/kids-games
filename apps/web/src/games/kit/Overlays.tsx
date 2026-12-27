@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Suspense, lazy, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { DuelTurn, useAside, useHandOver, useStartKey } from './duel';
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
@@ -14,7 +14,7 @@ import { BIG_SCREEN } from './screen';
 import type { SoundAsk } from './SoundAsk';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
-import type { RulesKept } from './types';
+import type { Locale, RulesKept } from './types';
 
 /*
  * The panels over a game's board (D-143; drawn in D-132), shared by every game: the frame, the start panel and its
@@ -243,13 +243,22 @@ const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap
   'wide:[&>:first-child]:block wide:[&>:first-child]:columns-2 wide:[&>:first-child]:gap-3',
   'wide:[&>:first-child>*]:break-inside-avoid wide:[&>:first-child>*+*]:mt-3');
 
+/** What a start panel says aloud: the name, what to do (the first of these alone where it would be long) and the friend's tip. */
+export interface IntroRead { title: string; goals: readonly string[]; tip?: string }
+/** The goals of a start panel that are words, as `IntroRead` takes them. */
+export const wordsIn = (lines: readonly IntroLine[]): string[] => lines.flatMap((l) => (typeof l.text === 'string' && l.text ? [l.text] : []));
+const ReadIntro = lazy(() => import('./voice').then((m) => ({ default: m.ReadIntro }), () => ({ default: () => null })));
+
 /**
  * The start panel's frame: wide, its parts one under another (two columns of them on a screen wider than tall and under
  * 820 px tall, D-176; it was only a phone on its side, and a laptop's panel scrolled), and under them `foot`, the keys,
  * which stay in view: when the board is too small for all of it, only the parts scroll (D-153). `shop`: the panel holds
- * the shop of boosts, and is wider for it.
+ * the shop of boosts, and is wider for it. `read`: what is said aloud while the panel is up, for a child who cannot read
+ * yet, wherever the sound and the voice are on (D-207); it is every game's, so that no game is silent where another speaks.
  */
-export function IntroFrame({ labelledBy, describedBy, children, foot, shop = false }: { labelledBy: string; describedBy?: string; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
+export function IntroFrame({ labelledBy, describedBy, read, children, foot, shop = false }: { labelledBy: string; describedBy?: string; read?: IntroRead; children: ReactNode; foot?: ReactNode; shop?: boolean }) {
+  const loud = useSettings((s) => !s.muted && s.voiceEnabled);
+  const locale = useSettings((s) => s.locale) as Locale;
   const parts = useRef<HTMLDivElement>(null);
   useMoreBelow(parts);
   // (a game not won in yet: the friend, the name, the goal, and this key to all the rest; what is hidden, screens/Play/first.css)
@@ -265,6 +274,7 @@ export function IntroFrame({ labelledBy, describedBy, children, foot, shop = fal
         </div>
         {first}
         {foot}
+        {loud && read && <Suspense fallback={null}><ReadIntro {...read} locale={locale} /></Suspense>}
       </Card>
     </Panel>
   );

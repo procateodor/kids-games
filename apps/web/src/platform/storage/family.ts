@@ -2,7 +2,7 @@ import type { CharacterId } from '@poiana/ui';
 import { SETTINGS_KEY, SETTINGS_VERSION, defaultSettings, useSettings, type Settings } from '@/platform/settings/settingsStore';
 import { CHILD_KEYS } from './keys';
 import { storageStatus, unsaved } from './safeStorage';
-import { answered, asks } from './turn';
+import { answered, asks, unanswered } from './turn';
 import { WHO_KEY, keyOf, several, who } from './who';
 // (one chunk with the watch over two tabs, which main.tsx starts from here: another name in the first load costs more)
 export { startFollowing } from './follow';
@@ -153,8 +153,9 @@ export function addKid(face: CharacterId): Kid | Refusal {
   if (f.newer) return 'newer';
   if (f.kids.length >= KIDS_MAX) return 'full';
   const kid: Kid = { id: newId(), face: f.kids.some((k) => k.face === face) ? FACES.find((x) => !f.kids.some((k) => k.face === x))! : face };
-  // (until now there was one child, so it is clear who has been playing: nobody is asked for a while)
-  if (handOver(kid.id, true) && commit({ now: f.now, kids: [...f.kids, kid], ...(f.kids.length === 1 ? { at: Date.now() } : {}) })) return kid;
+  // (the tablet is often handed to the new child right away: the next step into the games asks who plays, turn.ts, and does
+  // not take it for the one who played until now)
+  if (handOver(kid.id, true) && commit({ now: f.now, kids: [...f.kids, kid], at: 0 })) { unanswered(); return kid; }
   sweep(kid.id);
   return 'storage';
 }

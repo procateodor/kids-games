@@ -7,7 +7,7 @@ import type { GamificationData } from '@/platform/gamification';
 import type { Won } from './Moment';
 import { MedalArt } from './MedalArt';
 import { byWorth, type MedalView } from './steps';
-import { meetMedals, tellBefore, tellWon, useMedalStore, useMedals } from './store';
+import { afterLoss, meetMedals, tellBefore, tellWon, useMedalStore, useMedals } from './store';
 import { MEDAL_WORDS, nameOf } from './words';
 
 const Moment = lazy(() => import('./Moment').catch(() => ({ default: () => null })));
@@ -37,14 +37,14 @@ function afterOthers(then: () => void): () => void {
 
 /**
  * What the last runs have won, told by the first page of the games after them, never over a game: all together, once.
- * `quiet` where the page tells it in its own way (the goodbye card).
+ * `quiet` where the page tells it in its own way (the goodbye card). Right after a loss it waits, as the day's goal does.
  */
 export function MedalNews({ data, locale, still, quiet = false }: { data: GamificationData; locale: Locale; still: boolean; quiet?: boolean }) {
   useEffect(() => { meetMedals(data); }, [data]);
   const { news } = useMedals(data);
   const [won, setWon] = useState<Won[] | null>(null);
   useEffect(() => {
-    if (quiet || won || !news.length) return;
+    if (quiet || won || !news.length || afterLoss.on) return;
     return afterOthers(() => {
       const { told } = useMedalStore.getState();
       setWon(news.map((m) => ({ m, from: m.steps[(told[m.id] ?? 0) - 1] ?? null })));

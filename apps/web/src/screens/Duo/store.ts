@@ -117,7 +117,7 @@ export const useDuo = create<DuoStore>()(persist(
     merge: (stored, now) => {
       const { mine, second, both, wide, tall, ghosts } = (stored ?? {}) as Record<string, unknown>;
       const seat = (at: unknown) => (at === 'side' || at === 'face' ? at : undefined);
-      return { ...now, ...cleanFaces(stored), mine: mine !== false, ...(second === false || typeof second === 'string' ? { second } : {}), both: both === true || undefined, wide: seat(wide), tall: seat(tall), ghosts: ghosts === false ? false : undefined };
+      return { ...now, ...cleanFaces(stored), mine: mine !== false, ...(second === false || typeof second === 'string' ? { second } : {}), both: typeof both === 'boolean' ? both : undefined, wide: seat(wide), tall: seat(tall), ghosts: ghosts === false ? false : undefined };
     },
   },
 ));

@@ -90,6 +90,8 @@ describe('the voice of the games for those who cannot read yet', () => {
 it('over a result says the first star still to win, as the card shows it; the line of the game where none is missing (D-243)', () => {
   const rules = ['Termină', 'Fă 300 de puncte', 'Fără greșeli'];
   expect(starLine('Bravo!', null, rules, 'Stea de câștigat:')).toBe('Bravo!');
+  // (a level lost says its tip itself: friend/Aid.tsx)
+  expect(starLine('Aproape!', { won: false }, rules, 'Stea de câștigat:')).toBe('');
   expect(starLine('Bravo!', {}, rules, 'Stea de câștigat:')).toBe('Bravo!');
   expect(starLine('Bravo!', { kept: [true, true] }, rules, 'Stea de câștigat:')).toBe('Bravo!');
   expect(starLine('Bravo!', { kept: [true, false] }, rules, 'Stea de câștigat:')).toBe('Stea de câștigat: Fără greșeli');

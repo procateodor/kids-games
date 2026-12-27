@@ -1,15 +1,14 @@
-import { useContext, useId, type ComponentType, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { TargetIcon, TrophyIcon, type CharacterId, type LevelStat, type Pose } from '@poiana/ui';
 import { BoostShop, ShopGame, SpareChip, useShopStart, type BoostOffer } from './BoostShop';
 import { ComboChip, Hud, PowerChip, scoreChip, timeChip, type HudChip, type HudProps, type PowerLook } from './Hud';
 import {
-  GoalTile, IntroButtons, IntroFrame, IntroHeader, IntroTip, KeysHint, ResultEndless, ResultLost, ResultWon, StarRows, bestLine,
+  GoalTile, IntroButtons, IntroFrame, IntroHeader, IntroTip, KeysHint, ResultEndless, ResultLost, ResultWon, StarRows, bestLine, wordsIn,
   type IntroLine, type KeyCaps,
 } from './Overlays';
 import { useNewLook } from './looks';
 import type { ShellStrings } from './strings';
-import type { IntroRead } from './voice';
 import type { BoostKind, GameOutcome, Locale, Text } from './types';
 
 /*
@@ -41,20 +40,18 @@ export interface StandardIntroProps {
   boosts?: readonly BoostOffer[];
   /** Under the goal and the tip: a choice of the game's own (`LookPicker`). */
   extra?: ReactNode;
-  /** For a game of those who cannot read yet: the title, the goal and the tip are read aloud (`ReadIntro`, kit/voice.tsx, D-207). */
-  aloud?: ComponentType<IntroRead>;
   onStart(): void;
   onExit(): void;
 }
 
 /** Before the start: the level with its goal, its tip and its star rules; in endless the difficulty, the record and the shop. */
-export function StandardIntro({ t, locale, title, level, goals, stars, about, best, coarse, controls, who, boosts, extra, aloud: Aloud, onStart, onExit }: StandardIntroProps) {
+export function StandardIntro({ t, locale, title, level, goals, stars, about, best, coarse, controls, who, boosts, extra, onStart, onExit }: StandardIntroProps) {
   const id = useId();
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
   const tip = level?.tip?.[locale];
   return (
-    <IntroFrame labelledBy={id} describedBy={`${id}goal`} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
+    <IntroFrame labelledBy={id} describedBy={`${id}goal`} read={{ title, goals: level ? wordsIn(goals ?? []) : [about ?? ''], tip }} shop={shop} foot={<IntroButtons t={t} onStart={start} onExit={onExit} />}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         <IntroHeader id={id} eyebrow={level ? <>{t.unit(level.unit)} · {t.level(level.index)}</> : t.modes.endless} badge={level?.boss ? t.boss : undefined} title={title} who={who} />
         <GoalTile id={`${id}goal`} lines={level ? (goals ?? []) : [
@@ -62,7 +59,6 @@ export function StandardIntro({ t, locale, title, level, goals, stars, about, be
           { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
         ]} />
         {tip && <IntroTip>{tip}</IntroTip>}
-        {Aloud && <Aloud title={title} goals={(goals ?? []).map((g) => (typeof g.text === 'string' ? g.text : '')).filter(Boolean)} tip={tip} locale={locale} />}
         {shop && extra}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">

@@ -32,9 +32,11 @@ async function open() {
   stops.push(p.follow.startFollowing((to) => { page.asked++; page.to = to; }));
   return page;
 }
+/** Two children, and the question that comes with the second answered: the first goes on. */
 async function two() {
   const p = await open();
   const kid = p.family.addKid('oac') as { id: string };
+  await p.family.play('');
   return { p, id: kid.id };
 }
 
@@ -45,9 +47,16 @@ describe('when the games ask who plays', () => {
     expect([p.asks(), p.asked, (await open()).atStart, localStorage.getItem(WHO)]).toEqual([false, 0, false, null]);
   });
 
-  it('a second child is added: whoever was playing goes on, unasked', async () => {
-    const { p } = await two();
+  it('a child is added: the next step into the games asks who plays, once, and so with a third', async () => {
+    const p = await open();
+    p.family.addKid('oac');
+    expect([p.asks(), (await open()).atStart]).toEqual([true, true]);
+    press();
+    expect(p.asks()).toBe(true);                       // (the adult's presses are no answer)
+    expect(await p.family.play('')).toBe('here');
     expect([p.asks(), (await open()).atStart]).toEqual([false, false]);
+    p.family.addKid('mimi');
+    expect([p.asks(), (await open()).atStart]).toEqual([true, true]);
   });
 
   it('the first opening of a day asks, once: chosen, it is not asked again for the pages after, a reload or an update', async () => {

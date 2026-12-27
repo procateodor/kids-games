@@ -27,7 +27,7 @@ import '@/design/ui.css';
 const LEVELS = [['low', 0.3], ['mid', 0.6], ['high', 1]] as const;
 /**
  * Whether anything can speak in this language: the recorded lines, or a voice of the device where the app uses one (the
- * games for the smallest read their lines aloud with it, games/kit/voice.tsx). It decides whether the voice's rows can be
+ * games read their start cards and the tip after a loss with it, those for the smallest all their lines, games/kit/voice.tsx). It decides whether the voice's rows can be
  * used: they were greyed out while a device's voice was speaking, so a parent could not turn it down or off.
  */
 function useCanSpeak(locale: Locale): boolean {
