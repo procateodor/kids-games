@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
 import { useSettings } from '@/platform/settings/settingsStore';
 import { turnWatch, useDuel, useHalf } from './duel';
 import { endlessRun } from './help';
+import { stage } from './stage';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
 import type { ShellStrings } from './strings';
@@ -394,7 +395,7 @@ export function useGameLoop(loop: GameLoop) {
       const l = latest.current;
       const c = l.clock();
       if (!c) return;
-      if (l.running()) {
+      if (!stage.hold && l.running()) {
         // (of two halves one says how the frames come: they are the same frames)
         if (c.last && half?.side !== 'right') frameGap(now - c.last);
         const dt = c.last ? Math.min(MAX_FRAME_MS, now - c.last) : 0;
@@ -408,6 +409,7 @@ export function useGameLoop(loop: GameLoop) {
           c.acc -= l.stepMs();
           l.step(now);
           if (c.s) (half ?? turnWatch).step?.(c.s);
+          if (c.s) stage.stepped?.(c.s, l.stepMs());
           steps++;
         }
         // what a frame could not take is let go: a slow device gets a slower game, and after a hitch the game goes on at
@@ -437,6 +439,8 @@ export function useGameLoop(loop: GameLoop) {
       l.draw(c.alpha, now);
     };
     raf = requestAnimationFrame(frame);
+    const now = { state: () => latest.current.clock()?.s ?? null, live: () => latest.current.running() };
+    stage.run = now;
     const keep = () => {
       const s = latest.current.clock()?.s;
       if (s?.cfg?.mode === 'endless' && s.status === 'playing' && (s.score ?? 0) > 0) latest.current.ended();
@@ -444,6 +448,7 @@ export function useGameLoop(loop: GameLoop) {
     endlessRun.keep = keep;
     return () => {
       cancelAnimationFrame(raf);
+      if (stage.run === now) stage.run = null;
       // (the browser's or the phone's own way back asks nobody)
       keep();
       if (endlessRun.keep === keep) endlessRun.keep = () => {};

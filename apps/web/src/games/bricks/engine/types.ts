@@ -49,6 +49,8 @@ export interface GameConfig {
   levelId: string;
   difficulty?: Difficulty;
   seed: number;
+  /** Two play at once, each with a paddle of their own: the same walls hang for both, and the same magpies come. */
+  shared?: boolean;
   /** The wall, a string of 10 signs a row (see `levels.ts`), and how many empty rows hang above it. Endless builds its own. */
   layout: readonly string[] | null;
   top: number;
@@ -117,6 +119,8 @@ export interface GameState {
   /** The magpie on its way across (null: none), and the steps until the next comes (endless only). */
   guest: Guest | null;
   guestIn: number;
+  /** Magpies so far. */
+  guests: number;
   /** The net under the paddle: balls it will still save. */
   net: number;
   /** Steps until the ball on the paddle serves itself. */

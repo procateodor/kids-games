@@ -45,7 +45,8 @@ it('the games both can play at the same time are marked so on the pages that lea
 });
 
 // (points of simulated children in such a round: one who presses at a rhythm of their own, and a good one)
-it.each([['sarpele', [150, 150, 150], [1400, 1400, 1400]], ['norisor', [305, 400, 385], [1460, 1945, 2160]], ['autostrada', [285, 475, 810], [920, 1510, 3415]]] as const)('two on one tablet are told apart, and neither goes without a lily: %s', (game, weak, good) => {
+it.each([['sarpele', [150, 150, 150], [1400, 1400, 1400]], ['norisor', [305, 400, 385], [1460, 1945, 2160]], ['autostrada', [285, 475, 810], [920, 1510, 3415]],
+  ['culesul', [540, 940, 710], [1380, 3190, 3280]], ['zidul', [120, 130, 180], [350, 530, 620]]] as const)('two on one tablet are told apart, and neither goes without a lily: %s', (game, weak, good) => {
   const { marks } = atOnce(ruleOf(game)!);
   for (const [i, pace] of (['calm', 'classic', 'turbo'] as const).entries()) {
     expect(liliesFor(marks[pace], 0)).toBe(1);

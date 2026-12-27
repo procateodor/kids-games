@@ -38,7 +38,7 @@ export function lastWon(data: GamificationData, gameId: string): string | null {
 
 /** Whether an open level of the game has beaten the child so often that all the help there is has been given. */
 export const isStuck = (data: GamificationData, gameId: string): boolean =>
-  Object.values(data.games[gameId]?.levels ?? {}).some((l) => !l.completed && (l.help ?? 0) >= MAX_LEVEL_HELP);
+  Object.values(data.games[gameId]?.levels ?? {}).some((l) => !l.completed && !l.skipped && (l.help ?? 0) >= MAX_LEVEL_HELP);
 
 /**
  * A game that asks for no hearts, for the screen that says there are none: the one of them played last, else, beside a
@@ -74,7 +74,14 @@ export function todayOf<G extends HubEntry & { game: GameMeta }>(data: Gamificat
   const never = data.stats.wins === 0 && order.every((e) => e.progress.done === 0);
   const eased = !walls.length || (free.length && !never) ? undefined
     : never ? late(open.filter((e) => e.game.gentle && !stuck(e))) : open.find((e) => e.game.gentle && fits(e)) ?? open.find(fits);
-  const entry = eased ?? late(free) ?? late(under) ?? open.find((e) => status(e) === 'new') ?? open.find(endless) ?? order[0]!;
+  // with no hearts, a game that asks for none, the one under way or a new one for the same age, before an endless run of the
+  // game that took them (D-274): whoever has won before was sent back into it, and whoever had not was offered the kind one
+  const last = late(order.filter((e) => status(e) === 'progress' || tried(e)));
+  // (not a child who plays the older ones' games: see `heartless`)
+  const old = started.some((e) => !e.game.facets.ages.includes('3-6'));
+  const kind = !rest || eased || !last || old ? undefined : late(under.filter((e) => e.game.gentle && !stuck(e)))
+    ?? open.find((e) => e.game.gentle && status(e) === 'new' && !tried(e) && e.game.facets.ages.some((age) => last.game.facets.ages.includes(age)));
+  const entry = eased ?? kind ?? late(free) ?? late(under) ?? open.find((e) => status(e) === 'new') ?? open.find(endless) ?? order[0]!;
   const mode = endless(entry) && (rest || status(entry) === 'done') ? 'endless' : 'level';
   const goal = selectDailyGoal(data, now);
   const mood: TodayMood = started.length === 0 && data.stats.runs === 0 ? 'first'
@@ -82,6 +89,6 @@ export function todayOf<G extends HubEntry & { game: GameMeta }>(data: Gamificat
       : rest && mode === 'endless' ? 'rest'
         : goal.met ? 'done'
           : tried(entry) ? 'again'
-            : status(entry) === 'new' && (started.length > 0 || eased) ? 'new' : 'go';
-  return { mood, entry, mode, level: Math.min(entry.progress.done + 1, entry.progress.total), eased: !!eased };
+            : status(entry) === 'new' && (started.length > 0 || eased || kind) ? 'new' : 'go';
+  return { mood, entry, mode, level: Math.min(entry.progress.done + 1, entry.progress.total), eased: !!eased || (!!kind && status(kind) === 'new') };
 }

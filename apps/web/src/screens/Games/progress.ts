@@ -108,15 +108,16 @@ export function gameProgress(data: GamificationData, game: GameMeta, module: Gam
   };
 }
 
-/** The path's nodes for one unit: locked, available, the next one to play, completed, or perfect (three stars). */
+/** The path's nodes for one unit: locked, available (`later`: gone round for now), the next one to play, completed, or perfect (three stars). */
 export function unitItems(data: GamificationData, game: GameMeta, module: GameModule, unit: number, locale: Locale): PathItem[] {
   const next = selectNextLevel(data, game.id, module.layout);
   return module.levels.filter((l) => l.unit === unit).map((l) => {
     const status = selectLevelStatus(data, game.id, module.layout, l.id);
-    const stars = selectLevelRecord(data, game.id, l.id)?.stars ?? 0;
+    const record = selectLevelRecord(data, game.id, l.id);
+    const stars = record?.stars ?? 0;
     const state: PathNodeState = status === 'locked' ? 'locked'
       : status === 'completed' ? (stars >= 3 ? 'perfect' : 'completed')
       : l.id === next ? 'current' : 'available';
-    return { id: l.id, kind: l.boss ? 'boss' : 'lesson', state, title: l.title[locale], ...(status === 'completed' ? { stars } : {}) };
+    return { id: l.id, kind: l.boss ? 'boss' : 'lesson', state, title: l.title[locale], ...(status === 'completed' ? { stars } : {}), ...(status === 'unlocked' && record?.skipped && { later: true }) };
   });
 }

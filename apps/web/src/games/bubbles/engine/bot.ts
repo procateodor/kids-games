@@ -76,7 +76,8 @@ function scan(s: GameState, out: Scan): Scan {
   return out;
 }
 
-function plan(s: GameState, careful: boolean): Plan {
+/** `least`: only shots with so many neighbouring aims that land in the same place (a shot shown to a child must forgive a finger). */
+function plan(s: GameState, careful: boolean, least = 1): Plan {
   const p: Plan = { fired: s.fired, rev: s.rev, angle: 0, swap: false, wait: HOLD };
   const first = scan(s, FIRST);
   let best = -Infinity;
@@ -109,12 +110,35 @@ function plan(s: GameState, careful: boolean): Plan {
   const picks = s.next === s.cur ? 1 : 2;
   for (let pick = 0; pick < picks; pick++) {
     for (let i = 0; i < first.n; i++) {
+      if (first.width[i]! < least) continue;
       // (a wider run of angles is an easier shot; a swap costs a moment)
       const v = worth(s, first.cell[i]!, pick ? s.next : s.cur) + Math.min(first.width[i]!, 8) * 0.5 - pick;
       if (v > best) { best = v; p.angle = first.angle[i]!; p.swap = pick === 1; }
     }
   }
-  return p;
+  return best === -Infinity && least > 1 ? plan(s, careful) : p;
+}
+
+/** A shot worth showing to a child (D-275): the aim, whether the bubble that waits goes first, where it lands and what pops with it. */
+export interface Shot { angle: number; swap: boolean; cell: number; pops: number[] }
+
+/**
+ * The best shot there is now, proved by the engine's own trace: it lands where it says, and so it does
+ * a degree to either side (a finger is never quite there), and it never lets the cluster down to the frog's line while another
+ * would not. `pops` is empty where nothing pops: then it is the best place to put a bubble by.
+ */
+export function bestShot(s: GameState): Shot | null {
+  if (s.status !== 'playing' || s.shot.on) return null;
+  const p = plan(s, true, 4);
+  trace(s, p.angle, T);
+  if (T.r < 0) return null;
+  const cell = T.r * COLS + T.c;
+  for (let i = 0; i < s.grid.length; i++) scratch[i] = s.grid[i]!;
+  scratch[cell] = p.swap ? s.next : s.cur;
+  resolve(scratch, s.parity, cell, RES);
+  const pops: number[] = [];
+  for (let i = 0; i < RES.np; i++) if (RES.pops[i] !== cell) pops.push(RES.pops[i]!);
+  return { angle: p.angle, swap: p.swap, cell, pops };
 }
 
 /** The bot's move before a step. `careful` false plays as a clumsy child does (the tests check the levels forgive it). */

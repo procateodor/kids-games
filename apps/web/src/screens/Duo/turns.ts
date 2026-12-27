@@ -71,9 +71,15 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     atOnce: { calm: [250, 650, 1050, 1450], classic: [300, 900, 1450, 2000], turbo: [300, 900, 1500, 2100] },
   },
   goana: { both: 'one', marks: { calm: [2500, 3400, 4070, 4780], classic: [3000, 4130, 5030, 6190], turbo: [3520, 4500, 5420, 6360] } },
-  zidul: { marks: { calm: [120, 180, 240, 340], classic: [180, 260, 350, 480], turbo: [240, 330, 450, 610] } },
+  zidul: {
+    both: 'own', marks: { calm: [120, 180, 240, 340], classic: [180, 260, 350, 480], turbo: [240, 330, 450, 610] },
+    atOnce: { calm: [100, 170, 240, 340], classic: [130, 220, 330, 470], turbo: [170, 280, 410, 580] },
+  },
   cartitele: { row: 'maxCombo', marks: { calm: [660, 910, 1140, 1360], classic: [990, 1300, 1580, 1880], turbo: [1340, 1690, 2120, 2510] } },
-  culesul: { marks: { calm: [710, 920, 1120, 1290], classic: [1320, 1810, 2310, 2840], turbo: [1790, 2460, 3160, 3970] } },
+  culesul: {
+    both: 'own', marks: { calm: [710, 920, 1120, 1290], classic: [1320, 1810, 2310, 2840], turbo: [1790, 2460, 3160, 3970] },
+    atOnce: { calm: [250, 500, 850, 1250], classic: [450, 1000, 1700, 2500], turbo: [450, 1000, 1750, 2700] },
+  },
   perechile: {
     acts: { of: 9, from: ['turns'], rest: (run) => (run.picked as unknown[]).length === 0 }, opens: 'foundAll', own: true, row: 'maxCombo',
     marks: { calm: [5, 7, 8, 9], classic: [4, 5, 6, 7], turbo: [4, 5, 6, 7] },

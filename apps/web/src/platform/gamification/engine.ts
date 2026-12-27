@@ -4,7 +4,7 @@
  */
 import { evaluateAchievements, tierGems } from './achievements';
 import {
-  BOOST_PRICES, DAILY_GOALS, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS, MAX_LEVEL_HELP,
+  BOOST_PRICES, DAILY_GOALS, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS, MAX_LEVEL_HELP, MAX_TRIES,
   STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, isBoostKind, type BoostKind, type DailyGoal, type XpBonusKind,
 } from './constants';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
@@ -109,7 +109,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
       stars, bestScore: Math.max(prev.bestScore, o.score), completed: prev.completed || o.won, plays: prev.plays + 1,
       ...((prev.lost || !o.won) && { lost: true as const }),
       // (the promise of the lost card is the record's: it held only while the page stayed open, D-246)
-      ...(!o.won && { help: Math.min(MAX_LEVEL_HELP, (prev.help ?? 0) + 1) }),
+      ...(!o.won && { help: Math.min(MAX_LEVEL_HELP, (prev.help ?? 0) + 1), tries: Math.min(MAX_TRIES, (prev.tries ?? prev.help ?? 0) + 1), ...(prev.skipped && { skipped: true as const }) }),
     } } } } };
   } else if (o.mode === 'endless') {
     const difficulty = o.difficulty || DEFAULT_DIFFICULTY;

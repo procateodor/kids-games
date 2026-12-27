@@ -29,6 +29,7 @@ export interface BricksStrings extends ShellStrings {
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
+  /** (`balls` below 0: there is no end to them) */
   boardLabel: (p: { left: number; balls: number; score: number; paused: boolean }) => string;
 }
 
@@ -81,7 +82,7 @@ export const STRINGS: Record<Locale, BricksStrings> = {
     looks: { title: 'Paleta ta', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ left, balls, score, paused }) =>
-      `Zidul${paused ? ', în pauză' : ''}. Au rămas ${roCount(left, 'cub', 'cuburi')}. ${roCount(balls, 'minge', 'mingi')}. Scor ${score}.`,
+      `Zidul${paused ? ', în pauză' : ''}. Au rămas ${roCount(left, 'cub', 'cuburi')}. ${balls < 0 ? '' : `${roCount(balls, 'minge', 'mingi')}. `}Scor ${score}.`,
   },
   en: {
     ...shell.en,
@@ -129,6 +130,6 @@ export const STRINGS: Record<Locale, BricksStrings> = {
     looks: { title: 'Your paddle', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
     boardLabel: ({ left, balls, score, paused }) =>
-      `The wall${paused ? ', paused' : ''}. ${enCount(left, 'block', 'blocks')} left. ${enCount(balls, 'ball', 'balls')}. Score ${score}.`,
+      `The wall${paused ? ', paused' : ''}. ${enCount(left, 'block', 'blocks')} left. ${balls < 0 ? '' : `${enCount(balls, 'ball', 'balls')}. `}Score ${score}.`,
   },
 };

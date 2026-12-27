@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { botMove } from './bot';
 import { configForEndless, configFromLevel, hasRotten, parScore, perfect } from './config';
 import {
   BASKET, BOOSTS, FIELD, GROUND_Y, HANG_Y, MORE_SEC, POINTS, POWER_MS, POWER_STEPS, RIM_Y, SLOW, STEP_MS, aimAt, applyBoosts, basketWidth, clockLeft, createGame,
@@ -502,5 +503,50 @@ describe('stars and the report', () => {
   it('the par of a level is a share of its fruit caught in a row', () => {
     expect(perfect(4)).toBe(10 + 20 + 20 + 30);
     expect(parScore({ goal: { type: 'fruit', n: 10 }, clockSec: 0, rules: RULES })).toBe(Math.round((perfect(10) * 0.6) / 10) * 10);
+  });
+});
+
+describe('a harvest two share', () => {
+  /** What the planner lets fall in a minute and a half, played one way or another: each thing, where, and when it lets go of its branch. */
+  const fallen = (pace: 'calm' | 'classic' | 'turbo', shared: boolean, play: (s: GameState, i: number) => void) => {
+    const s = createGame({ ...configForEndless(pace, 4711), shared });
+    const seen: string[] = [];
+    let known = 0;
+    for (let i = 0; i < 60 * 90; i++) {
+      play(s, i);
+      s.spare = 9;
+      tick(s);
+      for (const it of [...s.items, ...s.queue].filter((x) => x.id >= known && x.melonX === undefined).sort((a, b) => a.id - b.id)) {
+        known = it.id + 1;
+        seen.push([it.kind, it.variant, it.power, it.x.toFixed(6), it.at.toFixed(4)].join(' '));
+      }
+    }
+    return seen;
+  };
+  /** One hand that plays well, and one that lies still and has slow time on top. */
+  const good = (s: GameState) => { if (s.power.slow === 0) botMove(s); };
+  const still = (s: GameState, i: number) => { if (i % 1200 === 0) s.power.slow = 300; };
+  it.each(['calm', 'classic', 'turbo'] as const)('lets the same things fall at the same places in the same order for both, whatever either does: %s', (pace) => {
+    const [a, b] = [fallen(pace, true, good), fallen(pace, true, still)];
+    expect(b.length).toBeGreaterThan(30);
+    expect(a.slice(0, b.length)).toEqual(b);
+  });
+  it('and one child alone keeps a harvest of their own chance', () => {
+    const [a, b] = [fallen('classic', false, good), fallen('classic', false, still)];
+    expect(a.slice(0, b.length)).not.toEqual(b);
+  });
+  it('turns the wind the same way for both, and sends the same stork', () => {
+    const air = (used: number) => {
+      const s = createGame({ ...configForEndless('turbo', 99), shared: true });
+      const seen: string[] = [];
+      for (let i = 0; i < 60 * 100; i++) {
+        s.rng ^= used;
+        s.spare = 9;
+        for (const e of tick(s)) { if (e.type === 'gust') seen.push(`gust ${e.dir} ${i}`); if (e.type === 'stork') seen.push(`stork ${s.stork!.dir} ${s.stork!.drop}`); }
+      }
+      return seen;
+    };
+    expect(air(0).length).toBeGreaterThan(8);
+    expect(air(12345)).toEqual(air(0));
   });
 });

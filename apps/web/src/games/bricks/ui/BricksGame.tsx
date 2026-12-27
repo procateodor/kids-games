@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { ArrowLeftRight, Circle, CircleSlash, ArrowDownToLine } from 'lucide-react';
 import { TargetIcon, ClockIcon, cn } from '@poiana/ui';
+import { useHalf } from '../../kit/duel';
 import { Fingers } from '../../kit/fingers';
 import { GameStage } from '../../kit/GameStage';
 import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -100,20 +101,28 @@ export function BricksGame(props: BricksGameProps) {
   const { sound, muted, toggleSound } = useGameSound((lvl) => new BricksSound(lvl));
   const looks = useLook('zidul', LOOKS);
   const session = useRef<Session<GameState, StandardHudState> | null>(null);
+  /** Two play at once, and this is one of the two (kit/duel.ts). */
+  const half = useHalf();
 
   const still = useStill();
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new BricksRenderer(cv, pal), readPalette, (r) => {
     r.setLook(look);
+    r.band = half?.ink ?? null;
     r.onAir = (place, i) => { if (place === 1) sound.bubble(i); else if (place === 2) sound.seed(); else sound.firefly(i); };
   });
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
-    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
+    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : { ...configForEndless(difficulty, seed), ...(half ? { shared: true } : {}) }),
     stepMs: STEP_MS,
-    tick,
+    tick: (s) => {
+      const events = tick(s);
+      // (a ball lost is a new one, always; a second for the wall that comes down in the same moment)
+      if (half) { s.spare = 2; half.tell((n) => n.push(s.paddle.x, s.paddle.w)); }
+      return events;
+    },
     before: (s, pad) => {
       const held = session.current?.held;
       const keys = held ? (held('ArrowRight') || held('d') ? 1 : 0) - (held('ArrowLeft') || held('a') ? 1 : 0) : 0;
@@ -123,10 +132,10 @@ export function BricksGame(props: BricksGameProps) {
     bot: botMove,
     outcome: outcomeOf,
     emptyHud: EMPTY_STANDARD_HUD,
-    readHud: (s) => readHud(s, t),
+    readHud: (s) => ({ ...readHud(s, t), ...(half ? { lives: null, spare: 0 } : {}) }),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
-    describe: (s, paused) => t.boardLabel({ left: s.left, balls: s.lives, score: s.score, paused }),
+    describe: (s, paused) => t.boardLabel({ left: s.left, balls: half ? -1 : s.lives, score: s.score, paused }),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
     onRun: () => renderer.current?.reset(),
     onEvents: (events, s, now, io) => {
@@ -150,7 +159,7 @@ export function BricksGame(props: BricksGameProps) {
           case 'dropped': {
             sound.drop();
             const words = e.spare ? t.shop.chanceUsed : e.left > 0 ? t.ballsLeft(e.left) : '';
-            if (words) { io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true); }
+            if (words) { io.shout(words, half ? 'info' : e.spare ? 'super' : 'danger'); io.say(words, true); }
             break;
           }
           case 'sink': sound.sink(e.danger); if (e.danger) { io.shout(t.wallNear, 'danger'); io.say(t.wallNear); } break;
@@ -161,7 +170,7 @@ export function BricksGame(props: BricksGameProps) {
           case 'wave': {
             if (e.feast) sound.feast(); else sound.cleared();
             const done = e.feast ? t.feast : t.waveDone(e.wave);
-            const words = e.life ? `${done} ${t.extraBall}` : done;
+            const words = e.life && !half ? `${done} ${t.extraBall}` : done;
             io.shout(words, 'super'); io.say(words, true); io.cheer();
             break;
           }
@@ -171,7 +180,7 @@ export function BricksGame(props: BricksGameProps) {
       }
     },
     onRecord: (now) => renderer.current?.record(now),
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') return true;

@@ -1,3 +1,4 @@
+import { MAX_TRIES, SKIP_AFTER } from './constants';
 import type { GameRecord, GamificationData, LevelRecord, LevelStatus, UnitLayout } from './types';
 
 export const emptyGameRecord = (): GameRecord => ({ levels: {}, endlessBest: {} });
@@ -7,9 +8,11 @@ export const DEFAULT_DIFFICULTY = 'normal';
 export const gameRecord = (d: GamificationData, gameId: string): GameRecord => d.games[gameId] ?? emptyGameRecord();
 
 const completed = (r: GameRecord, id: string | undefined) => !!id && !!r.levels[id]?.completed;
+/** Whether the way goes on past a level: it was won, or the child went round it (D-274). */
+export const passed = (r: GameRecord, id: string | undefined): boolean => completed(r, id) || (!!id && !!r.levels[id]?.skipped);
 
 /**
- * A level is open when the one before it in its unit is completed; a unit's first level opens when the previous
+ * A level is open when the one before it in its unit is completed, or was gone round; a unit's first level opens when the previous
  * unit's last level (its boss) is completed; the very first level is always open. Hearts are checked separately.
  */
 export function levelStatus(r: GameRecord, units: readonly UnitLayout[], levelId: string): LevelStatus {
@@ -17,19 +20,43 @@ export function levelStatus(r: GameRecord, units: readonly UnitLayout[], levelId
   for (let u = 0; u < units.length; u++) {
     const i = units[u]!.levels.indexOf(levelId);
     if (i < 0) continue;
-    if (i > 0) return completed(r, units[u]!.levels[i - 1]) ? 'unlocked' : 'locked';
+    if (i > 0) return passed(r, units[u]!.levels[i - 1]) ? 'unlocked' : 'locked';
     if (u === 0) return 'unlocked';
     const prev = units[u - 1]!.levels;
-    return completed(r, prev[prev.length - 1]) ? 'unlocked' : 'locked';
+    return passed(r, prev[prev.length - 1]) ? 'unlocked' : 'locked';
   }
   return 'locked';
 }
 
-/** The first open level not yet completed, in order (the „Continue” target); null when all are done. */
+/**
+ * The first open level not yet completed, in order (the „Continue” target); null when all are done. One the child went
+ * round is not asked of them again before the rest of the path is done.
+ */
 export function nextLevel(r: GameRecord, units: readonly UnitLayout[]): string | null {
-  for (const u of units) for (const id of u.levels) if (levelStatus(r, units, id) === 'unlocked') return id;
-  return null;
+  const open = units.flatMap((u) => u.levels).filter((id) => levelStatus(r, units, id) === 'unlocked');
+  return open.find((id) => !r.levels[id]?.skipped) ?? open[0] ?? null;
 }
+
+const setLevel = (d: GamificationData, gameId: string, levelId: string, level: LevelRecord): GamificationData => {
+  const game = gameRecord(d, gameId);
+  return { ...d, games: { ...d.games, [gameId]: { ...game, levels: { ...game.levels, [levelId]: level } } } };
+};
+
+/** A level left without a win, in a game that cannot be lost: a try, as a loss is elsewhere (it costs nothing and counts for nothing else). */
+export function noteTry(d: GamificationData, gameId: string, levelId: string): GamificationData {
+  const was = gameRecord(d, gameId).levels[levelId] ?? emptyLevelRecord();
+  return was.completed ? d : setLevel(d, gameId, levelId, { ...was, tries: Math.min(MAX_TRIES, (was.tries ?? 0) + 1) });
+}
+
+/** Whether the way round a level is offered: tried `SKIP_AFTER` times and never won, nor gone round already. */
+export const canSkip = (r: GameRecord, levelId: string): boolean => {
+  const l = r.levels[levelId];
+  return !!l && !l.completed && !l.skipped && (l.tries ?? l.help ?? 0) >= SKIP_AFTER;
+};
+
+/** Goes round a level (D-274): the next one opens. No stars, no XP, no quest, no gem; refused where it is not offered. */
+export const skipLevel = (d: GamificationData, gameId: string, levelId: string): GamificationData =>
+  canSkip(gameRecord(d, gameId), levelId) ? setLevel(d, gameId, levelId, { ...gameRecord(d, gameId).levels[levelId]!, skipped: true }) : d;
 
 export const countCompleted = (d: GamificationData): number =>
   Object.values(d.games).reduce((n, g) => n + Object.values(g.levels).filter((l) => l.completed).length, 0);

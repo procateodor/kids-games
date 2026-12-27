@@ -26,6 +26,9 @@ export const DEFAULT_PRACTICE_MIN_SCORE = 50;
 
 /** The most help a level's next run begins with, however often it was lost (games/kit/help.ts). */
 export const MAX_LEVEL_HELP = 3;
+/** The way round a level is offered from this many tries without a win on (D-274); the count is kept up to `MAX_TRIES`. */
+export const SKIP_AFTER = 4;
+export const MAX_TRIES = 99;
 
 /** Gems: earned, never bought. */
 export const LEVEL_GEMS_BY_STARS = [0, 5, 10, 15] as const;

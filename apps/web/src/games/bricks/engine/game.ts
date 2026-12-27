@@ -1,4 +1,4 @@
-import { rand, randInt } from '../../kit/rng';
+import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import type { Ball, Brick, GameConfig, GameEvent, GameState, PowerKind } from './types';
 import { isFeast, waveLayout } from './waves';
@@ -57,8 +57,15 @@ export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'double', 'chance
 const HUES = 'abcdef';
 const GIFT: Record<string, PowerKind> = { W: 'wide', M: 'multi', L: 'slow', N: 'net', C: 'comet', K: 'kite' };
 
+/**
+ * Whose chance decides: the run's own, or where two play at once that of the `nth` thing of its sort (`what`), which is
+ * the same on both sides whatever either child has done before.
+ */
+const chanceOf = (s: GameState, what: number, nth: number): HasRng =>
+  (s.cfg.shared ? { rng: (s.cfg.seed ^ Math.imul(nth + 1, 0x9e3779b1) ^ Math.imul(what, 0x85ebca6b)) | 0 } : s);
+
 /** Hangs a wall from its signs: `.` nothing, a–f a plain block in that colour, T tough, S stone, * golden, W M L N C K a gift, ? a gift of any power. */
-export function buildWall(s: GameState, layout: readonly string[], top: number): void {
+export function buildWall(s: GameState, layout: readonly string[], top: number, by: HasRng = s): void {
   s.bricks.fill(null);
   let left = 0;
   layout.forEach((row, r) => {
@@ -71,7 +78,7 @@ export function buildWall(s: GameState, layout: readonly string[], top: number):
       else if (sign === 'S') b = { kind: 'stone', hp: 1, hue, hitAt: -1 };
       else if (sign === '*') b = { kind: 'gold', hp: 1, hue, hitAt: -1 };
       else if (GIFT[sign]) b = { kind: 'gift', hp: 1, hue, power: GIFT[sign], hitAt: -1 };
-      else if (sign === '?') b = { kind: 'gift', hp: 1, hue, power: s.cfg.powers[Math.floor(rand(s) * s.cfg.powers.length)] ?? 'wide', hitAt: -1 };
+      else if (sign === '?') b = { kind: 'gift', hp: 1, hue, power: s.cfg.powers[Math.floor(rand(by) * s.cfg.powers.length)] ?? 'wide', hitAt: -1 };
       else b = { kind: 'plain', hp: 1, hue: Math.max(0, HUES.indexOf(sign)), hitAt: -1 };
       s.bricks[(r + top) * GRID.cols + c] = b;
       if (b.kind !== 'stone') left++;
@@ -79,6 +86,12 @@ export function buildWall(s: GameState, layout: readonly string[], top: number):
   });
   s.left = left;
   s.total = left;
+}
+
+/** Endless: the wall of the wave the run has come to. */
+function hangWave(s: GameState): void {
+  const by = chanceOf(s, 1, s.wave);
+  buildWall(s, waveLayout(by, s.wave), 1, by);
 }
 
 const startSpeed = (s: GameState): number => Math.min(s.cfg.speed.max, s.cfg.speed.start + (s.wave - 1) * 0.3);
@@ -100,11 +113,11 @@ export function createGame(cfg: GameConfig): GameState {
     paddle: { x: FIELD.w / 2, px: FIELD.w / 2, w: cfg.paddle },
     input: { target: null, dir: 0, serve: false },
     lives: cfg.lives, spare: 0, score: 0, combo: 0, maxCombo: 0,
-    power: { wide: 0, slow: 0, double: 0, comet: 0, kite: 0 }, net: 0, guest: null, guestIn: cfg.mode === 'endless' ? 18 * 60 : -1,
+    power: { wide: 0, slow: 0, double: 0, comet: 0, kite: 0 }, net: 0, guest: null, guestIn: cfg.mode === 'endless' ? 18 * 60 : -1, guests: 0,
     serveIn: SERVE_STEPS, quiet: 0, sinkIn: Math.round(cfg.sinkSec * 60), sunkAt: -1000, wave: 1,
     broken: 0, dropped: 0, coins: 0, powerUpsUsed: 0,
   };
-  buildWall(s, cfg.layout ?? waveLayout(s, 1), cfg.layout ? cfg.top : 1);
+  if (cfg.layout) buildWall(s, cfg.layout, cfg.top); else hangWave(s);
   putBall(s);
   return s;
 }
@@ -376,10 +389,11 @@ function visit(s: GameState): void {
     if (s.guestIn < 0 || --s.guestIn > 0) return;
     const foot = GRID.top + (lowestRow(s) + 1) * GRID.bh;
     if (foot > PADDLE.y - 4) { s.guestIn = 5 * 60; return; }
-    const dir = rand(s) < 0.5 ? 1 : -1;
+    const by = chanceOf(s, 2, s.guests++);
+    const dir = rand(by) < 0.5 ? 1 : -1;
     const x = dir > 0 ? -1 : FIELD.w + 1;
     s.guest = { x, px: x, y: (Math.max(foot, 4) + PADDLE.y) / 2, dir, given: false };
-    s.guestIn = Math.round((GUEST.every + rand(s) * GUEST.more) * 60);
+    s.guestIn = Math.round((GUEST.every + rand(by) * GUEST.more) * 60);
     events.push({ type: 'guest', x: s.guest.x, y: s.guest.y, given: false });
     return;
   }
@@ -390,7 +404,7 @@ function visit(s: GameState): void {
   for (const b of s.balls) {
     if (b.stuck || Math.hypot(b.x - g.x, b.y - (g.y + 0.35)) > GUEST.r) continue;
     g.given = true;
-    const kind = s.cfg.powers[randInt(s, s.cfg.powers.length)] ?? 'wide';
+    const kind = s.cfg.powers[randInt(chanceOf(s, 3, s.guests), s.cfg.powers.length)] ?? 'wide';
     for (const [k, off] of [[kind, -0.35], ['coin', 0.35]] as const) s.drops.push({ id: s.nextId++, kind: k, x: g.x + off, y: g.y + 0.5, py: g.y + 0.5 });
     events.push({ type: 'guest', x: g.x, y: g.y + 0.35, given: true });
     return;
@@ -490,7 +504,7 @@ export function tick(s: GameState): readonly GameEvent[] {
     s.wave++;
     const life = s.wave % 3 === 1 && s.lives < MAX_LIVES;
     if (life) s.lives++;
-    buildWall(s, waveLayout(s, s.wave), 1);
+    hangWave(s);
     putBall(s);
     // a feast: a golden wall, a wide paddle and the net under it, so there is nothing to lose there
     const feast = isFeast(s.wave);

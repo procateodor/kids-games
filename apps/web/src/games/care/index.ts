@@ -48,6 +48,7 @@ const PATH: ReadonlyArray<Pick<UnitSummary, 'tone' | 'friends'>> = [
 ];
 
 export const careModule: GameModule = {
+  friend: () => import('./friend'),
   Game: CareGame,
   levels: CARE_LEVELS,
   units: UNITS.map((u, i) => ({ ...u, ...PATH[i % PATH.length]! })),

@@ -27,12 +27,12 @@ describe('two who can play at the same time', () => {
     expect(screen.getByRole('link')).toHaveTextContent('amândoi deodată');
   });
   it('the list marks the games that can, by a sign and in words', () => {
-    const theirs = Object.values(TURNS).filter((rule) => rule.both).length;
-    expect(theirs).toBeGreaterThanOrEqual(4);
     tablet();
     render(<MemoryRouter><DuoGames /></MemoryRouter>);
-    expect(document.querySelectorAll('[data-at-once]')).toHaveLength(theirs);
-    expect(screen.getAllByRole('link', { name: /Amândoi deodată/ })).toHaveLength(theirs);
+    const many = Object.values(TURNS).filter((rule) => rule.both).length;
+    expect(many).toBeGreaterThanOrEqual(4);
+    expect(document.querySelectorAll('[data-at-once]')).toHaveLength(many);
+    expect(screen.getAllByRole('link', { name: /Amândoi deodată/ })).toHaveLength(many);
     cleanup();
     vi.stubGlobal('innerWidth', 390);
     render(<MemoryRouter><DuoGames /></MemoryRouter>);

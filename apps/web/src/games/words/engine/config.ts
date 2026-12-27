@@ -2,9 +2,9 @@ import { hashString } from '../../kit/rng';
 import type { Difficulty, Locale } from '../../kit/types';
 import type { Crate, GameConfig, LevelDef, Round } from './types';
 
-/** A level with its rounds, which each language has its own of (rounds/). */
-export function configFromLevel(l: LevelDef, locale: Locale, rounds: readonly Round[], seed = hashString(l.id), family?: ReadonlySet<string>): GameConfig {
-  return { mode: 'adventure', levelId: l.id, locale, seed, rounds, leaves: l.leaves, grow: l.grow, misses: l.misses, more: l.more, asks: l.asks, tells: l.tells, patience: l.patience, given: l.given, crate: null, family, feast: !!l.boss };
+/** A level with its rounds, which each language has its own of (rounds/). A level lost before has a leaf more for each loss (`help`, D-275): the stars count tries, not leaves. */
+export function configFromLevel(l: LevelDef, locale: Locale, rounds: readonly Round[], seed = hashString(l.id), family?: ReadonlySet<string>, help = 0): GameConfig {
+  return { mode: 'adventure', levelId: l.id, locale, seed, rounds, leaves: l.leaves + help, grow: l.grow, misses: l.misses, more: l.more, asks: l.asks, tells: l.tells, patience: l.patience, given: l.given, crate: null, family, feast: !!l.boss };
 }
 
 /**
