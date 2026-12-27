@@ -8,7 +8,7 @@ import { LEVELS, UNITS, levelById, weedsOf } from './levels';
 import { N, bits, fits, wouldPick } from './plot';
 import { adventureStars, endlessStars } from './scoring';
 import { shapeAt } from './shapes';
-import { WEED, type GameConfig, type GameState } from './types';
+import { SUN, WEED, type GameConfig, type GameState } from './types';
 
 /** A run played by `choose` one patch at a time, for at most `cap` patches. */
 function play(cfg: GameConfig, choose: (s: GameState) => Move | null, cap = 400): GameState {
@@ -215,6 +215,58 @@ describe('the adventure', () => {
       best = Math.min(best, (performance.now() - t0) / 10);
     }
     expect(best).toBeLessThan(300);
+  });
+});
+
+describe('the sunflower in the levels (D-283)', () => {
+  /** A child's run, one patch at a time, and after how many patches a sunflower first sowed and first grew (0: never). */
+  const seen = (cfg: GameConfig, k: number) => {
+    const choose = oneAtATime({ rng: k * 31 + 7 });
+    const s = createGame(cfg);
+    let sowed = 0;
+    let grew = 0;
+    while (s.status === 'playing') {
+      const m = choose(s);
+      if (!m) break;
+      for (const e of place(s, m.slot, m.x, m.y)) {
+        if (e.type === 'pick' && e.waves.length > 1) sowed ||= s.placed;
+        if (e.type === 'sun') grew ||= s.placed;
+      }
+    }
+    return { s, sowed, grew };
+  };
+  // (the first weed, five patches long, is about the weeds)
+  const WITH = LEVELS.filter((l) => l.sun && l.id !== 'u2-1');
+
+  it('one stands from the start in every level from the one that teaches it on, but where the first weeds are taught', () => {
+    expect(WITH).toHaveLength(20);
+    for (const l of LEVELS) expect(createGame(configFromLevel(l)).cells.filter((c) => c === SUN), l.id).toHaveLength(WITH.includes(l) ? 1 : 0);
+  });
+
+  it.each(WITH.map((l) => [l.id, l] as const))('%s: a child who looks at one patch at a time sees one sow, two times in three and more', (_id, def) => {
+    let sowed = 0;
+    for (let k = 0; k < 40; k++) if (seen(configFromLevel(def), k).sowed) sowed++;
+    expect(sowed / 40).toBeGreaterThanOrEqual(0.66);
+  });
+
+  it('the level that teaches it shows both at once: the first tray has the patch that makes one, the standing one sows early, and the level goes on after them', () => {
+    const def = levelById('u1-4')!;
+    expect(createGame(configFromLevel(def)).tray.map((p) => shapeAt(p!.shape).id)).toContain('square-2');
+    let both = 0;
+    for (let k = 0; k < 40; k++) { const r = seen(configFromLevel(def), k); if (r.sowed && r.sowed <= 5 && r.grew && r.grew <= r.s.placed - 5) both++; }
+    expect(both / 40).toBeGreaterThanOrEqual(0.85);
+  });
+
+  it('and does not make the garden win itself: planting at random wins about one run in six, nearly all in the first unit', () => {
+    let won = 0;
+    let late = 0;
+    for (const def of LEVELS) for (let k = 0; k < 30; k++) {
+      if (play(configFromLevel(def), atRandom({ rng: k * 31 + 7 })).status !== 'won') continue;
+      won++;
+      if (def.unit > 1) late++;
+    }
+    expect(won / (30 * LEVELS.length)).toBeLessThan(0.19);
+    expect(late / (30 * 16)).toBeLessThan(0.1);
   });
 });
 
