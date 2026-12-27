@@ -9,6 +9,7 @@ import { readPad } from '../gamepad';
 import { stage } from '../stage';
 import type { Locale } from '../types';
 import { useCoarsePointer } from '../useCoarsePointer';
+import { askDrawn } from './drawn';
 import type { FilmOf } from './film';
 import { Hand } from './Film';
 import { filming, friendOf, noteTip, tipNow } from './now';
@@ -130,7 +131,11 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
       if (kept) light(kept);
       else if (step >= 1 && typeof F.sign === 'function' && box) { if (!F.waits || waits(s)) light(F.sign(s, box, stage.layout)); }
       else light(null);
-      if (now.current.tries > 0 && !F.film && !tipNow() && waits(s)) noteTip(F.tip?.(s) ?? null);
+      if (now.current.tries > 0 && !F.film && !tipNow() && waits(s)) {
+        noteTip(F.tip?.(s) ?? null);
+        // (its picture is on the card if this run is lost too: it is here before the card)
+        if (tipNow()) void askDrawn();
+      }
       if (step < 2 || !waits(s)) return;
       const say = (key: string | null | undefined) => {
         const words = key && lastTip.get(gameId) !== key ? wordsOf(tips.current[key], readPad() ? 'pad' : now.current.coarse ? 'touch' : 'keys') : null;

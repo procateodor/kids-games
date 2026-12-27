@@ -117,8 +117,14 @@ describe('the card of a level lost again (D-274)', () => {
     expect(drawn()).toBeUndefined();
     first.unmount();
     const second = card({ tries: 2, friend: undefined });
+    // (its place is there from the card's first picture: the keys under it do not move when it comes)
+    expect(document.querySelector('[data-tip-picture]')).toHaveClass('h-23', 'w-34');
     await waitFor(() => expect(drawn()).toBe('pairs.near'), { timeout: 5000 });
     second.unmount();
+    noteTip('pairs.nothing');
+    const bare = card({ tries: 2, friend: undefined });
+    await waitFor(() => expect(document.querySelector('[data-tip-picture]')).toBeNull(), { timeout: 5000 });
+    bare.unmount();
     lose();
     card({ tries: 2, friend: undefined });
     expect(names()).toContain(w.show);
