@@ -113,6 +113,7 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
     expect(useOfflineStore.getState()).toMatchObject({ state: 'unknown', updateAvailable: true });
     useOfflineStore.getState().set({ updateAvailable: false });
   });
+  const host = async () => new Response('', { headers: { 'content-type': 'text/javascript' } });
   it('?sw=off unregisters, clears caches and the marker, then reloads without the parameter', async () => {
     const replace = vi.fn();
     expect(swEscapeHatch({ href: 'https://x.test/a' } as Location)).toBe(false);
@@ -120,6 +121,7 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
     Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistrations: () => Promise.resolve([{ unregister }]) }, configurable: true });
     const del = vi.fn(() => Promise.resolve(true));
     vi.stubGlobal('caches', { keys: () => Promise.resolve(['a', 'b']), delete: del });
+    vi.stubGlobal('fetch', vi.fn(host));
     localStorage.setItem(OFFLINE_KEY, 'x');
     localStorage.setItem('poiana.progress.v1', 'kept');
     expect(swEscapeHatch({ href: 'https://x.test/joaca?sw=off&x=1#h', replace } as unknown as Location)).toBe(true);
@@ -135,8 +137,22 @@ describe('offline status (doc 11 §A.6–A.7)', () => {
   it('?sw=off still reloads when nothing can be cleared', async () => {
     const replace = vi.fn();
     vi.stubGlobal('caches', { keys: () => Promise.reject(new Error('no')) });
+    vi.stubGlobal('fetch', vi.fn(host));
     swEscapeHatch({ href: 'https://x.test/?sw=off', replace } as unknown as Location);
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    vi.unstubAllGlobals();
+  });
+  it.each([
+    ['no internet', () => Promise.reject(new TypeError('net'))],
+    ['a sign-in page', async () => new Response('<html>Wi-Fi</html>', { headers: { 'content-type': 'text/html' } })],
+    ['a host that is down', async () => new Response('', { status: 503, headers: { 'content-type': 'text/javascript' } })],
+  ])('?sw=off with %s keeps the copy: it is all there is to open', async (_, answer) => {
+    const replace = vi.fn(), del = vi.fn();
+    vi.stubGlobal('caches', { keys: () => Promise.resolve(['a']), delete: del });
+    vi.stubGlobal('fetch', vi.fn(answer));
+    swEscapeHatch({ href: 'https://x.test/jocuri?sw=off', replace } as unknown as Location);
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/jocuri'));
+    expect(del).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });
@@ -221,18 +237,18 @@ describe('useOfflineStatus', () => {
   beforeEach(() => played(1));
   it('reports ready, records the build and passes on a waiting update', async () => {
     await initI18n('ro');
-    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [true], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    vi.doMock('../offline/copy', () => ({ moveNow: vi.fn(), followCopy: (on: { ready(): void; newer(): void }) => { on.ready(); on.newer(); return () => {}; } }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     renderHook(() => useOfflineStatus());
     await act(async () => { await import('@/platform/gamification'); });
     expect(useOfflineStore.getState()).toMatchObject({ state: 'ready', updateAvailable: true });
     expect(localStorage.getItem(OFFLINE_KEY)).toBeTruthy();
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
-    vi.doUnmock('virtual:pwa-register/react');
+    vi.doUnmock('../offline/copy');
   });
   it('holds the first-visit notice while a screen asks for quiet (the landing hero), then shows it', async () => {
     await initI18n('ro');
-    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    vi.doMock('../offline/copy', () => ({ moveNow: vi.fn(), followCopy: (on: { ready(): void }) => { on.ready(); return () => {}; } }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     const { useQuietNotices } = await import('@/ui/Toast');
     localStorage.removeItem(OFFLINE_KEY);
@@ -243,12 +259,12 @@ describe('useOfflineStatus', () => {
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(false);
     act(() => quiet.rerender({ on: false }));
     expect(useToasts.getState().queue.some((t) => t.id === 'offline-ready')).toBe(true);
-    vi.doUnmock('virtual:pwa-register/react');
+    vi.doUnmock('../offline/copy');
   });
 
   it('says nothing to a child who has not played yet; once, as they come out of their first game', async () => {
     await initI18n('ro');
-    vi.doMock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], offlineReady: [true], updateServiceWorker: vi.fn() }) }));
+    vi.doMock('../offline/copy', () => ({ moveNow: vi.fn(), followCopy: (on: { ready(): void }) => { on.ready(); return () => {}; } }));
     const { useOfflineStatus } = await import('../offline/useOfflineStatus');
     localStorage.removeItem(OFFLINE_KEY);
     useToasts.setState({ queue: [] });
@@ -265,6 +281,6 @@ describe('useOfflineStatus', () => {
     host.rerender(createElement(ToastHost, { paused: false }));
     host.rerender(createElement(ToastHost, { paused: true }));
     expect(told()).toBe(0);
-    vi.doUnmock('virtual:pwa-register/react');
+    vi.doUnmock('../offline/copy');
   });
 });

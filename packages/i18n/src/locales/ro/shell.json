@@ -22,7 +22,8 @@
     "group": "Offline și actualizări",
     "statusReady": "Poiana merge și fără internet.",
     "statusPreparing": "Se pregătește pentru offline…",
-    "statusHint": "Jocurile sunt salvate pe acest dispozitiv."
+    "statusHint": "Jocurile sunt salvate pe acest dispozitiv.",
+    "version": "Versiunea din {{date}}, salvată pe acest dispozitiv."
   },
   "update": {
     "available": "Este disponibilă o versiune nouă.",

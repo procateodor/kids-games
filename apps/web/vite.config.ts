@@ -12,6 +12,7 @@ import { ourBrowsers } from './build/ourBrowsers.ts';
 import { uiSourcesOf } from './build/uiSources.ts';
 import { GAME_KIT, LOOK_PICKER, PANEL_ICONS, PLAYER, worldOf, PLAY_KIT, kitFiles } from './build/kitChunk.ts';
 import { pageStrings } from './build/pageStrings.ts';
+import { offlineCopy } from './build/offlineCopy.ts';
 
 // Keep in sync with .browserslistrc and doc 03 §2.
 // The floor is the component library's (Tailwind v4's own), which the app has stood on since it adopted the library (D-160).
@@ -21,7 +22,6 @@ const PLATFORM = process.env.VITE_PLATFORM === 'on' ? 'on' : 'off';
 // The path the app is served under: `/` everywhere except a host that serves it from a sub-path, such as GitHub
 // Pages for a project repository (`/kids-games/`, set by the Pages build in .github/workflows/ci.yml). Always with both slashes.
 const BASE = `/${(process.env.VITE_BASE ?? '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 /*
  * The stylesheets of the lazy screens in two files instead of one per chunk (D-102 budgets). Gzip compresses each file on
@@ -39,7 +39,6 @@ const lazyStyle = (id: string) => STYLE_MODULE.test(id) && !initialModules.has(i
 export default defineConfig({
   base: BASE,
   define: {
-    __APP_BUILD__: JSON.stringify(new Date().toISOString()),
     __APP_RELEASE__: JSON.stringify(process.env.APP_RELEASE ?? 'dev'),
     'import.meta.env.VITE_PLATFORM': JSON.stringify(PLATFORM),
     // A literal, so the development tools' lazy chunks (FPS meter, reach overlay) drop out of builds made without them.
@@ -82,11 +81,15 @@ export default defineConfig({
     },
     themeInit(fileURLToPath(new URL('./src/design/theme-init.js', import.meta.url))),
     bootScreen(fileURLToPath(new URL('./src/design/boot.css', import.meta.url))),
-    // Doc 11 §A.2: everything is precached (audio included) except the English voice; a new version waits for the
-    // app to apply it on a shell screen (A.3), so a class never sees a reload in the middle of a level.
+    // the build's name in the page and, once the files are written, the list of what is kept for offline (D-279)
+    offlineCopy(),
+    // Only the web manifest and the compiling of our own worker (src/sw): nothing of Workbox runs in the browser.
     VitePWA({
-      registerType: 'prompt',
-      injectRegister: false,                          // registration is done by useRegisterSW (useOfflineStatus.ts)
+      strategies: 'injectManifest',
+      srcDir: 'src/sw',
+      filename: 'sw.ts',
+      injectManifest: { injectionPoint: undefined, rollupFormat: 'iife' },
+      injectRegister: false,                          // registration is done by the app (platform/offline/copy.ts)
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         id: BASE,
@@ -108,30 +111,6 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
-        // the favicon's link carries ?v=N (index.html): the precached file still answers it
-        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json,mp3}'],
-        // The English voice is outside the precache and has its own runtime cache (doc 09 §3.8, §6.3).
-        // The back office's chunk is never precached (Phase 19): it reaches only the devices of staff who open it.
-        globIgnores: ['og/**', 'audio/voice/en/**', 'audio/sfx/PLACEHOLDERS.json', 'csp.json', '.vite/**', 'assets/admin-*', 'assets/reporting-*'],
-        runtimeCaching: [{
-          // A RegExp, not a function: the worker's routes are serialised into sw.js and cannot read BASE. Unanchored,
-          // Workbox matches it on same-origin requests only (a cross-origin match would have to start at index 0).
-          urlPattern: new RegExp(escapeRe(`${BASE}audio/voice/en/`)),
-          handler: 'CacheFirst',
-          options: { cacheName: 'poiana-voice-en-v1' },
-        }],
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallback: `${BASE}index.html`,
-        navigateFallbackDenylist: ['api/', 'audio/', 'icons/'].map((d) => new RegExp(`^${escapeRe(BASE + d)}`)),
-        cleanupOutdatedCaches: true,
-        // The Workbox runtime inside sw.js, not a separate workbox-*.js: the browser's update check re-fetches a worker's
-        // imported scripts, and offline that fetch failed (harmless, but a failed request on every offline reload).
-        inlineWorkboxRuntime: true,
-        clientsClaim: false,                          // with 'prompt', the new worker must not take over mid-game
-        skipWaiting: false,
-      },
       devOptions: { enabled: false },
     }),
   ],
@@ -152,6 +131,10 @@ export default defineConfig({
     cssTarget: ESBUILD_STYLE_TARGETS,
     cssMinify: 'lightningcss',
     manifest: true,
+    // A chunk names the ones it needs by a name that stays, and one list in the page says which file each is now: a change
+    // in one game made 293 of the 340 chunks new (1.9 MB to download), now one (D-279). The browsers of the floor all read
+    // it. Not in the platform build, whose Content-Security-Policy does not know the list's hash.
+    chunkImportMap: PLATFORM === 'off',
     rolldownOptions: {
       treeshake: { moduleSideEffects: [{ test: LOOK_PICKER, sideEffects: false }] },
       output: {
