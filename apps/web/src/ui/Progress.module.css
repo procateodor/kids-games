@@ -1,9 +1,3 @@
-.dots { display: inline-flex; align-items: center; gap: 8px; }
-.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dot-rest); transition: background 240ms var(--ease-out), scale 240ms var(--ease-out); }
-.dot[data-state='done'] { background: var(--dot-done); }
-.dot[data-state='current'] { background: var(--dot-current); width: 16px; height: 16px; }
-.stage { gap: 8px; }
-
 /* The bar (D-109): a 12 px sunken track (a soft inner shadow on top) and a rounded fill with a light top band. */
 .row { display: inline-flex; align-items: center; gap: var(--space-3); width: 100%; }
 .row .bar { flex: 1; }
@@ -15,6 +9,5 @@
   box-shadow: inset 0 3px 0 var(--highlight); transition: transform 600ms var(--ease-out); }
 @media (forced-colors: active) {
   .bar { border: 1px solid CanvasText; }
-  .fill, .dot[data-state='done'], .dot[data-state='current'] { forced-color-adjust: none; background: Highlight; }
-  .dot { border: 1px solid CanvasText; }
+  .fill { forced-color-adjust: none; background: Highlight; }
 }

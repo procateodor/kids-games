@@ -6,8 +6,7 @@ import { Icon } from './icons/Icon';
 import { SectionLink, type NavItem } from './SectionLink';
 import { PillButton, PillGroup, PillSwitch } from './Pill';
 import { TopBar } from './TopBar';
-import { ThemeSwitch } from './ThemeSwitch';
-import { LanguageSwitch } from './LanguageSwitch';
+import { LanguagePill, ThemePill } from './PillPickers';
 import { useFullscreenState } from './useFullscreenState';
 import { OfflineBadge } from './OfflineBadge';
 import { SyncBadgeSlot } from './SyncBadgeSlot';
@@ -57,7 +56,7 @@ export function AppHeader() {
         <TopBar className={css.bar} homeLabel={t('nav.home')} navLabel={t('nav.label')} nav={items} tools={<>
           <OfflineBadge />
           <SyncBadgeSlot />
-          <span className={css.pickers}><ThemeSwitch variant="pill" /><LanguageSwitch variant="pill" /></span>
+          <span className={css.pickers}><ThemePill /><LanguagePill /></span>
           <PillGroup label={t('header.classroom')} className={css.classroom}>
             <PillSwitch icon="teacher" label={t('header.classroom')} checked={classroom} onChange={setClassroomMode} className={css.classroomWide} />
             <PillSwitch icon="teacher" label={t('header.classroom')} checked={classroom} onChange={setClassroomMode} compact className={css.classroomCompact} />

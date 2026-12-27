@@ -47,7 +47,7 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           <Switch label={t('header.classroom')} helper={t('settings.classroomHelper')} checked={s.classroomMode} onChange={setClassroomMode} />
         </SettingsSection>
         <SettingsSection id="set-language" icon="globe" title={t('settings.language')} className={css.narrowOnly}>
-          <LanguageSwitch variant="segmented" labelHidden />
+          <LanguageSwitch labelHidden />
         </SettingsSection>
         <SettingsSection id="set-look" icon="auto" title={t('settings.theme')} className={css.narrowOnly}>
           <ThemeSwitch labelHidden />

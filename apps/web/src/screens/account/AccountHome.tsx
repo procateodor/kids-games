@@ -122,7 +122,7 @@ export function AccountHome() {
 
       <Panel title={t('home.preferences')}>
         <p className={css.note}>{t('home.preferencesHelper')}</p>
-        <LanguageSwitch variant="segmented" />
+        <LanguageSwitch />
         <ThemeSwitch />
       </Panel>
 

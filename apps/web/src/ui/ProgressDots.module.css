@@ -1,0 +1,9 @@
+.dots { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dot-rest); transition: background 240ms var(--ease-out), scale 240ms var(--ease-out); }
+.dot[data-state='done'] { background: var(--dot-done); }
+.dot[data-state='current'] { background: var(--dot-current); width: 16px; height: 16px; }
+.stage { gap: 8px; }
+@media (forced-colors: active) {
+  .dot { border: 1px solid CanvasText; }
+  .dot[data-state='done'], .dot[data-state='current'] { forced-color-adjust: none; background: Highlight; }
+}
