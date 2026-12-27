@@ -158,4 +158,17 @@ describe('a sunflower turns in the picture (D-283)', () => {
     expect(s.cells.includes(SUN)).toBe(false);
     for (let t = 1000; t < 6000; t += 90) expect(() => r.draw(s, newView(), t)).not.toThrow();
   });
+
+  it('one that helps by itself first turns and sows: what it won is shown as its seeds bloom, not before', () => {
+    const { r } = run();
+    const at = 9000;
+    (r as unknown as BlocksRenderer).onEvents([
+      { type: 'rescue', kind: 'sun', x: 4, y: 2 },
+      { type: 'pick', rows: 1 << 2, cols: 1 << 4, beds: 2, chain: 1, points: 300, waves: [0, (1 << 2) | (1 << (N + 4))], cells: [{ x: 4, y: 2, cell: SUN }, { x: 0, y: 2, cell: FREE }] },
+    ] as unknown as Parameters<BlocksRenderer['onEvents']>[0], at);
+    const won = (r as unknown as { popups: { on: boolean; text: string; born: number }[] }).popups.find((q) => q.on && q.text === '+300' && q.born >= at)!;
+    expect(r.turning.some((q) => q.on && q.x === 4 && q.y === 2 && q.at > at)).toBe(true);
+    expect(won.born).toBe(r.bloomed);
+    expect(won.born).toBeGreaterThan(at + 600);
+  });
 });

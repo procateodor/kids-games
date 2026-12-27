@@ -13,7 +13,7 @@ vi.mock('../engine/game', async (real) => {
   const engine = await real<typeof Engine>();
   return { ...engine, createGame: (...a: Parameters<typeof engine.createGame>) => { run.s = engine.createGame(...a); if (run.s.cfg.breathAt) run.s.breaths = 2; return run.s; } };
 });
-beforeAll(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext; });
+beforeEach(() => { HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext; });
 afterEach(() => { vi.useRealTimers(); });
 const wait = (ms: number) => { for (let t = 0; t < ms; t += 250) act(() => { vi.advanceTimersByTime(250); }); };
 
@@ -118,4 +118,27 @@ describe('a finger on the leaf', () => {
     touch('pointerUp', 50, 450);
     expect([run.s!.loaded, run.s!.shot.on]).toEqual([1, false]);
   });
+});
+
+test('a controller: B gives the other bubble, then takes a breath; pressed twice in a hurry it is one press', () => {
+  vi.useFakeTimers();
+  let down: number[] = [];
+  const pad = { index: 0, connected: true, axes: [0, 0], get buttons() { return Array.from({ length: 16 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })); } };
+  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+  const pass = (ms: number) => { for (let t = 0; t < ms; t += 17) act(() => { vi.advanceTimersByTime(17); }); };
+  const press = () => { down = [1]; pass(51); down = []; pass(51); };
+  render(<BubblesGame mode="adventure" levelId="u1-8" locale="en" onExit={() => {}} onFinish={() => {}} />);
+  act(() => { window.dispatchEvent(new Event('gamepadconnected')); });
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  pass(4000);
+  const { cur, next } = run.s!;
+  press(); press();
+  expect([run.s!.cur, run.s!.next, run.s!.loaded]).toEqual([next, cur, 0]);
+  pass(400);
+  press(); press();
+  expect(run.s!.loaded).toBe(1);
+  pass(400);
+  press();
+  expect(run.s!.loaded).toBe(2);
+  Reflect.deleteProperty(navigator, 'getGamepads');
 });
