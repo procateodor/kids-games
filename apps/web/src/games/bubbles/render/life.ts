@@ -149,3 +149,24 @@ export function drawOnPad(g: G, s: Readonly<typeof SEAT>, u: number, i: number, 
   const r = u * 0.62;
   drawWatcher(g, CREW[(i + place * 2) % CREW.length]!, s.x, s.y - r * 0.86, r, i, f, (tx - s.x) / (u * 6), (ty - s.y) / (u * 6), 'rgb(0 0 0 / 0.16)');
 }
+
+/** Where two play at once: the other child's Oac as he is seen faintly (kit/duel.ts), `r` his half-width, his eyes and his mouth left open; they look where he aims (-1 to 1), and `blows` rounds his mouth and presses him down. */
+export function drawOtherOac(ctx: CanvasRenderingContext2D, r: number, look: number, blows: boolean): void {
+  const k = blows ? 0.85 : 1;
+  const TAU = Math.PI * 2;
+  ctx.fillStyle = ctx.strokeStyle = '#000';
+  ctx.scale(1 / Math.sqrt(k), k);
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.2, r, r * 0.78, 0, 0, TAU);
+  for (const side of [-1, 1]) {
+    ctx.moveTo(side * r * 0.52 + r * 0.42, -r * 0.55); ctx.arc(side * r * 0.52, -r * 0.55, r * 0.42, 0, TAU);
+    ctx.moveTo(side * r * 0.75 + r * 0.42, r * 0.88); ctx.ellipse(side * r * 0.75, r * 0.88, r * 0.42, r * 0.17, 0, 0, TAU);
+  }
+  ctx.fill();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  for (const side of [-1, 1]) { const x = (side * 0.52 + look * 0.14) * r; ctx.moveTo(x + r * 0.17, -r * 0.62); ctx.arc(x, -r * 0.62, r * 0.17, 0, TAU); }
+  if (blows) { ctx.moveTo(r * 0.16, r * 0.1); ctx.arc(0, r * 0.1, r * 0.16, 0, TAU); }
+  ctx.fill();
+  if (!blows) { ctx.lineWidth = r * 0.12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, -r * 0.22, r * 0.5, 0.7, Math.PI - 0.7); ctx.stroke(); }
+}

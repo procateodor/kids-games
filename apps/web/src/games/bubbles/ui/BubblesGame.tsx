@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'r
 import { ArrowDownToLine, Circle, CircleSlash, Eye } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
+import { useHalf } from '../../kit/duel';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
 import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -89,11 +90,21 @@ export function BubblesGame(props: BubblesGameProps) {
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new BubblesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other run. */
+  const half = useHalf();
   const game = useGameSession<GameState, GameEvent, Hud>({
     props, t, sound,
     create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
     stepMs: STEP_MS,
-    tick,
+    tick: (s) => {
+      const events = tick(s);
+      if (half) {
+        s.boost.chance = 2;
+        const { shot } = s;
+        half.tell((n) => n.push(s.aim, shot.on ? Math.atan2(shot.pts[2]! - shot.pts[0]!, shot.pts[1]! - shot.pts[3]!) : 0, shot.on ? shot.at : 0));
+      }
+      return events;
+    },
     before: (s, pad) => {
       const held = session.current?.held;
       const keys = held ? (held('ArrowRight') || held('d') ? 1 : 0) - (held('ArrowLeft') || held('a') ? 1 : 0) : 0;
@@ -103,7 +114,7 @@ export function BubblesGame(props: BubblesGameProps) {
     bot: botMove,
     outcome: outcomeOf,
     emptyHud: EMPTY_HUD,
-    readHud: (s) => readHud(s, t),
+    readHud: (s) => ({ ...readHud(s, t), ...(half ? { spare: 0 } : {}) }),
     sameHud: (a, b) => sameStandardHud(a, b) && a.shots === b.shots,
     settleHud: (h) => ({ ...settledStandardHud(h), shots: h.shots }),
     describe: (s, paused) => t.boardLabel({
@@ -149,7 +160,7 @@ export function BubblesGame(props: BubblesGameProps) {
       }
     },
     onRecord: (now) => renderer.current?.record(now),
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {

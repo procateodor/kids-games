@@ -1,3 +1,4 @@
+import { DuelTurn, type Half } from '../../kit/duel';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { BUBBLES_LEVEL_COUNT } from '../count';
 import { BUBBLES_GAME_ID, BUBBLES_LAYOUT, BUBBLES_LEVELS, bubblesModule } from '../index';
@@ -231,4 +232,53 @@ describe('the record of an endless run', () => {
   };
   test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
   test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
+});
+
+describe('one half of a screen two play on at once', () => {
+  /** A round of this half, begun; `told`: what the other half last heard of it. */
+  const round = (side: 'left' | 'right') => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const told: number[][] = [];
+    let start = () => {};
+    const half = {
+      side, friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
+      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+    } as unknown as Half;
+    const how = document.body.appendChild(document.createElement('div'));
+    render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how, bar: null, half }}><BubblesGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    const words = how.textContent;
+    how.remove();
+    const go = (ms: number) => { for (let i = 0; i < ms; i += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    act(() => start());
+    go(4500);
+    return { told, onFinish, go, words };
+  };
+  test('tells where its frog aims and the bubble he blows; the other child’s keys do neither, and its own Space blows', () => {
+    const { told, go } = round('left');
+    expect(told.at(-1)).toEqual([0, 0, 0]);
+    fireEvent.keyDown(window, { key: 'ArrowLeft', code: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'Enter', code: 'Enter' });
+    go(500);
+    expect(told.every((n) => n[0] === 0 && n[2] === 0)).toBe(true);
+    fireEvent.keyDown(window, { key: 'd', code: 'KeyD' });
+    go(500);
+    fireEvent.keyUp(window, { key: 'd', code: 'KeyD' });
+    expect(told.at(-1)![0]).toBeGreaterThan(0.1);
+    const before = told.length;
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    go(250);
+    const blown = told.slice(before).filter((n) => n[2]! > 0);
+    expect(blown.length).toBeGreaterThan(5);
+    expect(blown[0]![1]).toBeCloseTo(told[before - 1]![0]!, 1);
+    vi.useRealTimers();
+  });
+  test('a cluster that comes down to the frog is not the end, and nothing says how many chances are left', () => {
+    const { onFinish, go } = round('right');
+    // straight up again and again: most pop nothing, and row after row comes in
+    for (let i = 0; i < 130; i++) { fireEvent.keyDown(window, { key: 'Enter', code: 'Enter' }); go(500); }
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(screen.queryByText(STRINGS.ro.boost.chance.name)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });

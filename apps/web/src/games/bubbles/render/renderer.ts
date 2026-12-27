@@ -1,3 +1,4 @@
+import type { Ghost } from '../../kit/duel';
 import { Dice, Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { CollectibleSprites, collectiblePalette, flap, glint } from '../../kit/collectibles';
@@ -8,7 +9,7 @@ import type { StageRenderer } from '../../kit/session';
 import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
-import { drawGuests, drawOnPad, openAt, seat, type Open } from './life';
+import { drawGuests, drawOnPad, drawOtherOac, openAt, seat, type Open } from './life';
 import type { Palette, Tone } from './palette';
 
 /** A bubble that is popping or falling, a firefly flying off, a ring on the water: all kept in pools made once. */
@@ -20,6 +21,10 @@ const RING_MS = 420;
 /** The frog's size (a friend's unit, in bubbles), where he sits and where his pad floats. */
 const FROG = { u: 0.55, y: 12.45, pad: 13.02 } as const;
 /** Where a bubble that fell meets the water. */
+/** Two at once: where the other child's Oac sits, beside one's own on the pond's bed. */
+const OTHER = { x: 1.9, y: 12.5, u: 0.56 } as const;
+/** Their bubble is seen so far on its way (in his own size): it says that they blew, not where it went. */
+const OTHER_BLOWS = 9;
 const WATER_Y = FIELD.h - 0.3;
 const NO_DASH: number[] = [];
 /** How far a touch is felt in the cluster (bubbles) and for how long; the ring of a good shot; the swell that lifts a chance's rows. */
@@ -232,7 +237,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     for (const side of [-1, 1]) this.sparks.burst(side < 0 ? x0 + u * 0.3 : x0 + (FIELD.w - 0.3) * u, y0 + FIELD.h * u, pal.gold, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
-  draw(s: GameState, alpha: number, now: number): void {
+  draw(s: GameState, alpha: number, now: number, other?: Ghost | null): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
@@ -258,6 +263,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
     ctx.save();
     ctx.translate(this.x0 + this.shake.x, this.y0 + this.shake.y);
+    if (other) this.drawOther(ctx, other);
     // the cluster eases the last of its way down when the ceiling moves or a row comes in
     const slid = still ? 1 : clamp01(((s.step - s.sunkAt + alpha) * STEP_MS) / 280);
     let dy = (easeOutBack(slid) - 1) * ROW_H * u;
@@ -295,6 +301,34 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
     this.sparks.draw(ctx, dt);
     this.points.draw(ctx, now, clamp(u * 0.56, 14, 28), this.font, pal.field, still, this.x0, this.x0 + FIELD.w * u);
+  }
+
+  /**
+   * Two at once: what the other child does. Their Oac sits beside one's own, small and faint, leans with their aim and
+   * holds a short line the way it points; a ring leaves him as they blow, and is soon gone. Nothing of it reaches the
+   * cluster: theirs is another one after the first bubble, and where they aim would only lead astray.
+   */
+  private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
+    const { unit: u } = this;
+    const [x, y, r] = [OTHER.x * u, OTHER.y * u, OTHER.u * u];
+    const [aim, way, flown] = g.now as readonly [number, number, number];
+    // (by day white with a line of their colour: a green frog in blue on a green leaf is a stain)
+    const white = this.pal.dark ? 0 : 0.5;
+    const lean = Math.round(aim * 4) / 4;
+    const blows = flown > 0 && flown < 5 ? 1 : 0;
+    const at = g.at(0);
+    const top = y - r * 1.25;
+    ctx.beginPath();
+    for (let i = 0; i < 3 && !flown; i++) { const d = r * (1 + i * 0.62); ctx.moveTo(x + Math.sin(at) * d + r * 0.15, top - Math.cos(at) * d); ctx.arc(x + Math.sin(at) * d, top - Math.cos(at) * d, r * 0.15, 0, TAU); }
+    if (!flown) g.shape(ctx);
+    if (flown > 0 && flown < OTHER_BLOWS) {
+      const d = r * (0.9 + (g.at(2) || flown) * 0.34);
+      g.figure(ctx, x + Math.sin(way) * d, top - Math.cos(way) * d, r * 0.7, 'ring', (c) => { c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.arc(0, 0, r * 0.4, 0, TAU, true); c.fill(); }, 1 - 0.6 * (flown / OTHER_BLOWS), white);
+    }
+    g.figure(ctx, x, y, r * 2, `oac ${lean} ${blows}`, (c) => {
+      c.rotate(Math.sin(lean) * 0.13);
+      drawOtherOac(c, r, Math.sin(lean), !!blows);
+    }, 1, white);
   }
 
   /* ---------------- the pond ---------------- */

@@ -97,7 +97,10 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     both: 'own', acts: { of: 16, from: ['built', 'slips'], rest: (run) => run.phase === 'moving' }, row: 'maxCombo', marks: { calm: [340, 430, 530, 630], classic: [430, 560, 680, 800], turbo: [310, 410, 500, 620] },
     atOnce: { calm: [300, 650, 1100, 1600], classic: [250, 550, 950, 1450], turbo: [250, 500, 850, 1350] },
   },
-  bulele: { acts: { of: 10, from: ['fired'], rest: (run) => !(run.shot as { on?: boolean } | undefined)?.on }, row: 'maxCombo', marks: { calm: [590, 820, 1080, 1540], classic: [490, 730, 970, 1240], turbo: [360, 580, 850, 1080] } },
+  bulele: {
+    both: 'own', acts: { of: 10, from: ['fired'], rest: (run) => !(run.shot as { on?: boolean } | undefined)?.on }, row: 'maxCombo', marks: { calm: [590, 820, 1080, 1540], classic: [490, 730, 970, 1240], turbo: [360, 580, 850, 1080] },
+    atOnce: { calm: [400, 900, 1600, 2500], classic: [300, 750, 1200, 1650], turbo: [130, 650, 1150, 1700] },
+  },
   trosc: { acts: { of: 8, from: ['done'], rest: (run) => run.phase === 'after' && (run.wait as number) <= 1 }, row: 'maxCombo', marks: { calm: [700, 920, 1110, 1310], classic: [960, 1190, 1400, 1620], turbo: [1010, 1290, 1540, 1800] } },
 };
 

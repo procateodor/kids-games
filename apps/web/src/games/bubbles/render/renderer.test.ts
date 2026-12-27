@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { FIELD, NEXT, SHOOT, aimAt, applyBoosts, createGame, tick } from '../engine/game';
+import { AIM_MAX, FIELD, LINE_Y, NEXT, SHOOT, aimAt, applyBoosts, createGame, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { LOOKS } from '../looks';
 import { readPalette } from './palette';
@@ -189,5 +190,38 @@ describe('the pond’s picture', () => {
         expect(count(calls, 'ellipse')).toBeGreaterThan(10);
       });
     }
+  });
+});
+
+describe('the other child’s Oac, where two play at once', () => {
+  /** What is drawn of him, in bubbles from the field's corner. */
+  const seen = (aim: number, way = 0, flown = 0, [w, h]: readonly [number, number] = [512, 600]) => {
+    const { r } = make();
+    r.resize(w, h, 1);
+    const drawn: { x: number; y: number; r: number; look: string }[] = [];
+    const now = [aim, way, flown];
+    const other = { now, was: now, share: 1, at: (i: number) => now[i]!, shape: () => { drawn.push({ x: 0, y: 0, r: 0, look: 'line' }); }, band: () => {}, mark: () => {},
+      figure: (_c: unknown, x: number, y: number, reach: number, look: string, _p: unknown, size: number) => { drawn.push({ x: x / r.unit, y: y / r.unit, r: (reach / r.unit) * size, look }); } } as unknown as Ghost;
+    r.draw(createGame(configForEndless('calm', 4)), 1, 1000, other);
+    return drawn;
+  };
+  it('leans and points as they aim, and a ring leaves him as they blow: under the line, clear of one’s own frog, the bubble that waits and the cluster', () => {
+    for (const box of [[512, 600], [768, 420], [1024, 300]] as const) for (const aim of [-AIM_MAX, 0, AIM_MAX]) {
+      expect(seen(aim, 0, 0, box).map((d) => d.look.split(' ')[0])).toEqual(['line', 'oac']);
+      for (let flown = 0.5; flown < 12; flown += 0.5) for (const d of seen(0, aim, flown, box)) {
+        expect(d.look === 'line').toBe(false);
+        const reach = d.look === 'ring' ? d.r : 0.6;
+        // (his ring is gone a little over the line, and never comes to the frog's own bubble)
+        expect(d.y - reach).toBeGreaterThan(d.look === 'ring' ? LINE_Y - 0.6 : LINE_Y);
+        expect(Math.hypot(d.x - SHOOT.x, d.y - SHOOT.y) - reach).toBeGreaterThan(0.5);
+        expect(Math.hypot(d.x - NEXT.x, d.y - NEXT.y)).toBeGreaterThan(1.5);
+      }
+    }
+    expect(seen(0, 0, 9.5).map((d) => d.look.split(' ')[0])).toEqual(['oac']);
+  });
+  it('makes no more pictures than are kept', () => {
+    const looks = new Set<string>();
+    for (let a = -AIM_MAX; a <= AIM_MAX; a += 0.05) for (const flown of [0, 2, 8]) for (const d of seen(a, a, flown)) looks.add(d.look);
+    expect(looks.size).toBeLessThanOrEqual(26);
   });
 });
