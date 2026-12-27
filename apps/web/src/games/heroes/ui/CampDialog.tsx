@@ -4,7 +4,7 @@ import { Camp } from '../camp/Camp';
 
 /**
  * The camp's screens in a dialog over the start panel (D-197): the same ones the game's page shows. A file apart from
- * the play screen, fetched the first time the camp's key is pressed: a child who just plays never loads it.
+ * the play screen, which asks for it in a quiet moment while the start card stands.
  */
 export function CampDialog({ open, onOpenChange, locale, title, about }: { open: boolean; onOpenChange(open: boolean): void; locale: Locale; title: string; about: string }) {
   return (

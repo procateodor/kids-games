@@ -8,10 +8,12 @@ import { HERO_IDS } from '../engine/data';
 import { teamWaits } from '../engine/advice';
 import { choicesDue, clearedCount, ownedIds, readSave, totalStars } from '../engine/save';
 import { STRINGS } from '../strings';
+import { useQuietly } from './quiet';
 import { HeroArt } from '../ui/Art';
 import { newsOf } from '../ui/news';
 
-const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
+const fetchCamp = () => import('./Camp');
+const Camp = lazy(() => fetchCamp().then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide tabăra', en: 'Open the camp' } as const;
 const WAITS = { ro: 'Poți face echipa mai puternică!', en: 'You can make the team stronger!' } as const;
@@ -27,7 +29,7 @@ let looked = -1;
 
 /**
  * The camp's card on the game's page (D-197): who is in the team, the team's level and the coins kept, and a key that
- * opens the camp's screens right there. The screens load when they are first opened.
+ * opens the camp's screens right there. The screens' file comes in a quiet moment after the page.
  */
 export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
@@ -37,6 +39,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   // closed, with nothing waiting in it, it says what the path brings next, as the card of a win does
   const next = open || waits || choicesDue(save) > 0 || !clearedCount(save) ? undefined
     : newsOf(save, { coins: 0, sparks: 0, first: false, badges: 0, badge: '', joined: '', choice: false, level: 0 }, locale)?.line;
+  useQuietly(fetchCamp);
   const titleId = useId();
   const bodyId = useId();
   const owned = ownedIds(save);

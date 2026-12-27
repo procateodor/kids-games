@@ -27,6 +27,7 @@ import { GrumpArt, HeroArt } from './Art';
 import { FamSign, FamilyWheel } from './Family';
 import { focused, moveFocus } from './nav';
 import { PlaceBoard } from './PlaceBoard';
+import { useQuietly } from '../camp/quiet';
 import type { Portraits as PortraitsPart, Slot } from './Portraits';
 import type { News, adviceText as AdviceText, newsOf as NewsOf, teamWaits as TeamWaits } from './news';
 import { HeroesSound } from './sound';
@@ -46,8 +47,9 @@ const newsComes = import('./news').then((m) => { newsOf = m.newsOf; adviceText =
 let Portraits: typeof PortraitsPart | null = null;
 const wantPortraits = (): void => { if (!Portraits) void import('./Portraits').then((m) => { Portraits = m.Portraits; }, () => {}); };
 wantPortraits();
-/** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of a match). */
-const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
+/** The camp's screens in their dialog, a file apart (they are not part of a match): asked for quietly once the start card stands, so that its key opens at once on a slow net too. */
+const fetchCamp = () => import('./CampDialog');
+const CampDialog = lazy(() => fetchCamp().then((m) => ({ default: m.CampDialog })));
 
 /** How long a word about a moment keeps its place beside the bar, in steps. */
 const HOLD = 90;
@@ -190,8 +192,9 @@ export function HeroesGame(props: HeroesGameProps) {
   const { sound, muted, toggleSound } = useGameSound((lvl) => new HeroesSound(lvl));
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [camp, setCamp] = useState(false);
-  // (the dialog is fetched at the first press and stays for the next)
+  // (the dialog is there from the first press and stays for the next)
   const [campSeen, setCampSeen] = useState(false);
+  useQuietly(fetchCamp);
   const [gave, setGave] = useState<Rewards | null>(null);
   const [news, setNews] = useState<News | null>(null);
   const [picked, setPicked] = useState<HeroId | null>(null);
