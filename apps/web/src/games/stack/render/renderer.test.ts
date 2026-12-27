@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -134,5 +135,51 @@ describe('the Tower’s picture', () => {
       expect(lean.status).toBe('lost');
       expect(calls.length).toBeGreaterThan(5000);
     }
+  });
+});
+
+/** The other child's play, noting what is drawn of it and with what. */
+const shade = (calls: (readonly [string, unknown[]])[], now: number[]): Ghost => {
+  const note = (what: string) => (...with_: unknown[]) => { (calls as [string, unknown[]][]).push([what, with_.slice(1)]); };
+  return { now, was: now, share: 1, at: (i) => now[i]!, shape: note('ghost shape'), band: note('ghost band'), mark: note('ghost mark'), figure: note('ghost figure') };
+};
+
+describe('the other child’s tower, where two play at once', () => {
+  const tall = () => { const s = createGame(configForEndless('calm', 3)); while (s.floors.length < 12) { botMove(s); tick(s); } return s; };
+  const parts = (s: GameState, now: number[]) => {
+    const { r, calls } = make();
+    r.resize(512, 600, 1);
+    r.draw(s, 1, 5000, shade(calls, now));
+    return calls.filter(([k]) => (k as string).startsWith('ghost')).map(([k, v]) => { const [x, y, , look] = v as unknown[]; return { k: k as string, x: x as number, y: y as number, look: look as string }; });
+  };
+  it('is small, stands at the side at its true height, and its plank slides over it', () => {
+    const s = tall();
+    const [tower, slat] = parts(s, [10, 3, 5, 5, 5, 1, 0]);
+    expect(tower).toMatchObject({ k: 'ghost figure', look: 'tower 5' });
+    expect(slat).toMatchObject({ k: 'ghost figure', look: 'slat 5' });
+    // far to the right, out of the way of the plank's middle; a floor higher is a floor higher
+    expect(tower!.x).toBeGreaterThan(512 * 0.85);
+    expect(slat!.y).toBeLessThan(tower!.y);
+    expect(parts(s, [10, 7, 5, 5, 5, 1, 0])[1]!.x).toBeGreaterThan(slat!.x);
+    expect(parts(s, [11, 3, 5, 5, 5, 1, 0])[0]!.y).toBeLessThan(tower!.y);
+    // between two planks there is none; one that falls comes down to the tower
+    expect(parts(s, [10, 3, 5, 5, 5, 0, 0])).toHaveLength(1);
+    expect(parts(s, [10, 3, 5, 5, 5, 1, 1])[1]!.y).toBeGreaterThan(slat!.y);
+  });
+  it('waits at the edge of the picture where it is out of it, with a mark that points to it', () => {
+    const s = tall();
+    for (const [floors, way] of [[1, 1], [60, -1]] as const) {
+      const [mark, tower] = parts(s, [floors, 3, 5, 5, 5, 1, 0]);
+      expect(mark!.k).toBe('ghost mark');
+      expect(tower!.y).toBeGreaterThan(0);
+      expect(tower!.y).toBeLessThan(600);
+      expect(Math.sign(mark!.y - tower!.y)).toBe(way);
+    }
+  });
+  it('makes no more pictures than are kept, however wide the planks are', () => {
+    const s = tall();
+    const looks = new Set<string>();
+    for (let w = 0.5; w <= 5.6; w += 0.013) for (const p of parts(s, [10, 3, w, 5, w, 1, 0])) looks.add(p.look);
+    expect(looks.size).toBeLessThanOrEqual(25);
   });
 });

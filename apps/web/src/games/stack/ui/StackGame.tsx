@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { CircleSlash, Hammer } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
+import { useHalf } from '../../kit/duel';
 import { GameStage } from '../../kit/GameStage';
 import { SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
@@ -11,7 +12,7 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, FLOOR_H, MAGNET, STEP_MS, applyBoosts, createGame, drop, height, tick } from '../engine/game';
+import { BOOST, BOOSTS, FLOOR_H, MAGNET, STEP_MS, TIMING, applyBoosts, createGame, drop, height, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -55,13 +56,13 @@ function readHud(s: GameState, t: StackStrings): StandardHudState {
   };
 }
 
-function describe(s: GameState, t: StackStrings, paused: boolean): string {
+function describe(s: GameState, t: StackStrings, paused: boolean, endless = false): string {
   const g = goalProgress(s);
   return t.boardLabel({
     floors: height(s),
     goal: g && s.cfg.goal ? { kind: s.cfg.goal.kind, ...g } : null,
     from: s.mover.from < 0 ? 'left' : 'right',
-    tries: s.lives,
+    tries: endless ? -1 : s.lives,
     tilt: s.cfg.balance ? tiltWord(s.tilt) : null,
     score: s.score,
     paused,
@@ -86,22 +87,35 @@ export function StackGame(props: StackGameProps) {
   const looks = useLook('turnul', LOOKS);
 
   const still = useStill();
+  /** Two play at once, and this is one of the two (kit/duel.ts). */
+  const half = useHalf();
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new StackRenderer(cv, pal), readPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
-    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
+    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : { ...configForEndless(difficulty, seed), ...(half ? { shared: true } : {}) }),
     stepMs: STEP_MS,
-    tick,
+    tick: (s) => {
+      const events = tick(s);
+      if (half) {
+        // (a slip is always forgiven; one floor can bring two: a plank too thin, and the tower's slide)
+        s.spare = 2;
+        const { mover: m, floors } = s;
+        const top = floors[floors.length - 1]!;
+        const falls = s.phase === 'falling';
+        half.tell((n) => n.push(floors.length, m.x, m.w, top.x, top.w, falls || s.phase === 'moving' ? 1 : 0, falls ? 1 - s.wait / TIMING.fall : 0));
+      }
+      return events;
+    },
     bot: botMove,
     outcome: outcomeOf,
     emptyHud: EMPTY_STANDARD_HUD,
-    readHud: (s) => readHud(s, t),
+    readHud: (s) => ({ ...readHud(s, t), ...(half ? { lives: null, spare: 0 } : {}) }),
     sameHud: sameStandardHud,
     settleHud: settledStandardHud,
-    describe: (s, paused) => describe(s, t, paused),
+    describe: (s, paused) => describe(s, t, paused, !!half),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
     onRun: () => renderer.current?.reset(),
     onEvents: (events, s, now, io) => {
@@ -132,22 +146,22 @@ export function StackGame(props: StackGameProps) {
             if (e.kind === 'gift') { if (!landing) sound.gift(); io.shout(t.brief.gift, 'info'); tell(t.giftOpened); }
             if (e.fresh) {
               sound.plank();
-              io.shout(t.brief.fresh, e.slip ? 'danger' : 'info');
-              tell(e.slip && e.left > 0 ? `${t.freshPlank}. ${t.slipsLeft(e.left)}.` : `${t.freshPlank}.`);
+              io.shout(t.brief.fresh, e.slip && !half ? 'danger' : 'info');
+              tell(e.slip && e.left > 0 && !half ? `${t.freshPlank}. ${t.slipsLeft(e.left)}.` : `${t.freshPlank}.`);
             }
             break;
           case 'miss': {
             sound.miss(fallFor(s, 22));
-            const text = e.spare ? t.shop.chanceUsed : e.left > 0 ? `${t.missed} ${t.slipsLeft(e.left)}` : t.missed;
-            io.shout(e.spare ? text : t.missed, e.spare ? 'super' : 'danger');
+            const text = half ? t.missed : e.spare ? t.shop.chanceUsed : e.left > 0 ? `${t.missed} ${t.slipsLeft(e.left)}` : t.missed;
+            io.shout(e.spare ? text : t.missed, half ? 'info' : e.spare ? 'super' : 'danger');
             tell(text);
             break;
           }
           case 'caught': sound.caught(); io.shout(t.brief.rope, 'info'); tell(t.ropeHeld); break;
           case 'topple': {
             sound.topple(e.count, fallFor(s, 15));
-            const text = e.spare ? `${t.slid}. ${t.shop.chanceUsed}` : e.left > 0 ? `${t.slid}. ${t.slipsLeft(e.left)}.` : `${t.slid}.`;
-            io.shout(e.spare ? t.shop.chanceUsed : t.brief.slid, e.spare ? 'super' : 'danger');
+            const text = half ? `${t.slid}.` : e.spare ? `${t.slid}. ${t.shop.chanceUsed}` : e.left > 0 ? `${t.slid}. ${t.slipsLeft(e.left)}.` : `${t.slid}.`;
+            io.shout(e.spare && !half ? t.shop.chanceUsed : t.brief.slid, half ? 'info' : e.spare ? 'super' : 'danger');
             tell(text);
             break;
           }
@@ -167,7 +181,7 @@ export function StackGame(props: StackGameProps) {
       if (words) io.say(words, force);
     },
     onRecord: (now) => renderer.current?.record(now),
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s, phase) => {
       if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowDown') return false;
       if (onButton(e)) return false;

@@ -890,3 +890,51 @@ describe('the bot', () => {
     expect(SMALL.react).toBeGreaterThan(SHARP.react * 4);
   });
 });
+
+describe('two gardens at once', () => {
+  /** What comes in 40 seconds: the step, the kind and the burrow of each thing that stirs. */
+  const course = (pace: 'calm' | 'classic' | 'turbo', shared: boolean, play: (s: GameState) => void) => {
+    const s = createGame({ ...configForEndless(pace, 4711), shared });
+    const came: { step: number; kind: Kind; hole: number }[] = [];
+    while (s.step < 40 * 60 && s.status === 'playing') {
+      play(s);
+      for (const e of tick(s)) if (e.type === 'tell') came.push({ step: s.step, kind: s.holes[e.hole]!.kind!, hole: e.hole });
+    }
+    return came;
+  };
+  it.each(['calm', 'classic', 'turbo'] as const)('a quick child and a slow one have the same things come at the same moments, nearly all in the same burrows: %s', (pace) => {
+    const [quick, slow] = [course(pace, true, (s) => botMove(s, SHARP)), course(pace, true, (s) => botMove(s, SMALL))];
+    expect(quick.length).toBeGreaterThan(15);
+    const twin = quick.map((a) => slow.find((b) => b.kind === a.kind && Math.abs(a.step - b.step) < 45));
+    expect(twin.filter(Boolean).length / quick.length).toBeGreaterThan(0.85);
+    expect(twin.filter((b, i) => b?.hole === quick[i]!.hole).length / quick.length).toBeGreaterThan(0.75);
+  });
+  it('the waves and their parade keep one time for both, whatever either does', () => {
+    const clock = (play: (s: GameState) => void) => {
+      const s = createGame({ ...configForEndless('turbo', 9), shared: true });
+      const seen: string[] = [];
+      while (s.wave < 5) { play(s); for (const e of tick(s)) if (e.type === 'wave' || e.type === 'parade') seen.push(`${e.type} ${s.step}`); }
+      return seen;
+    };
+    const quick = clock((s) => botMove(s));
+    expect(quick).toHaveLength(5);
+    expect(clock(() => {})).toEqual(quick);
+  });
+  it('carrots all gone are planted anew, friends tapped are forgiven, and nobody is out', () => {
+    const s = createGame({ ...configForEndless('turbo', 3), shared: true });
+    let replants = 0;
+    while (s.step < 180 * 60) {
+      for (let i = 0; i < s.holes.length; i++) if (s.holes[i]!.kind === 'friend') tapAt(s, i);
+      for (const e of tick(s)) if (e.type === 'replant') { replants++; expect(s.carrots).toBe(s.cfg.carrots); }
+      expect(s.carrots).toBeGreaterThan(0);
+    }
+    expect(replants).toBeGreaterThan(2);
+    expect(s.mistakes).toBeGreaterThan(s.stolen);
+    expect(s.status).toBe('playing');
+  });
+  it('and one child alone loses a garden as ever', () => {
+    const s = createGame(configForEndless('turbo', 3));
+    while (s.status === 'playing' && s.step < 60 * 60) tick(s);
+    expect(s).toMatchObject({ status: 'lost', cause: 'carrots', carrots: 0 });
+  });
+});

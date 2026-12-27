@@ -1,4 +1,4 @@
-import { rand, randInt } from '../../kit/rng';
+import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import { POINTS, SWEEP_STEPS, buildScript, pickKind } from './script';
 import { FRIENDS, GIFTS, type GameConfig, type GameEvent, type GameState, type GiftKind, type Goal, type Hole, type Kind, type Leaving, type MoleKind, type Plan } from './types';
@@ -76,7 +76,7 @@ export function createGame(cfg: GameConfig): GameState {
     score: 0, combo: 0, maxCombo: 0, power: { slow: 0, double: 0, feather: 0 },
     tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false, extra: 0,
     wave: 1, waveLeft: cfg.pace ? cfg.pace.waveSec * 60 : 0, rest: 0, spawnIn: 60, giftIn: -1, nextGrow: cfg.pace ? cfg.pace.regrow : 0,
-    parade: 0, paradeIn: 0,
+    parade: 0, paradeIn: 0, turns: 0, due: null, meant: [-1, -1],
   };
   if (cfg.plan) s.script = buildScript(s, cfg.plan, cfg.grid.cols, cfg.grid.rows);
   return s;
@@ -147,6 +147,16 @@ export function capNow(s: GameState): number {
   return Math.min(2 + Math.floor((s.wave - 1) / 2), Math.max(2, Math.floor(s.holes.length * 0.45)));
 }
 
+/** Two gardens at once: the chance of the `nth` thing of its sort (`what`), the same in both whatever either child has done before. */
+const chanceOf = (s: GameState, what: number, nth: number): HasRng =>
+  ({ rng: (s.cfg.seed ^ Math.imul(nth + 1, 0x9e3779b1) ^ Math.imul(what, 0x85ebca6b)) | 0 });
+
+/** The burrow meant, or where that one is taken the next free one after it; -1: none. */
+function freeFrom(s: GameState, meant: number): number {
+  for (let k = 0; k < s.holes.length; k++) { const i = (meant + k) % s.holes.length; if (s.holes[i]!.kind === null) return i; }
+  return -1;
+}
+
 /** A free burrow at random (not `not`), or -1. */
 function freeHole(s: GameState, not = -1): number {
   let n = 0;
@@ -157,20 +167,20 @@ function freeHole(s: GameState, not = -1): number {
   return -1;
 }
 
-function put(s: GameState, i: number, kind: Kind, phase: Hole['phase'], len: number, safe = false): Hole {
+function put(s: GameState, i: number, kind: Kind, phase: Hole['phase'], len: number, safe = false, by: HasRng = s): Hole {
   const h = s.holes[i]!;
   h.kind = kind; h.phase = phase; h.t = 0; h.len = len;
   h.hp = kind === 'helmet' ? 2 : 1;
-  h.who = kind === 'friend' ? randInt(s, FRIENDS.length) : 0;
+  h.who = kind === 'friend' ? randInt(by, FRIENDS.length) : 0;
   h.stage = 0; h.safe = safe; h.march = 0; h.how = 'left'; h.hitAt = -1000;
   return h;
 }
 
 /** Something starts to come: the crumbs wiggle at a free burrow (`hole` when it is free, any other when not). False: no room. */
-function spawn(s: GameState, kind: Kind, hole: number): boolean {
+function spawn(s: GameState, kind: Kind, hole: number, by: HasRng = s): boolean {
   const i = hole >= 0 && s.holes[hole]?.kind === null ? hole : freeHole(s);
   if (i < 0) return false;
-  put(s, i, kind, 'tell', tellSteps(s));
+  put(s, i, kind, 'tell', tellSteps(s), false, by);
   events.push({ type: 'tell', hole: i });
   return true;
 }
@@ -384,6 +394,8 @@ function march(s: GameState): void {
   if (--s.paradeIn > 0) return;
   const { cols, rows } = s.cfg.grid;
   const last = s.parade === 1;
+  // (two gardens keep one time: what the last one had to wait is taken off the calm after it)
+  const late = s.cfg.shared ? -s.paradeIn : 0;
   const at = paradePath(cols, rows)[cols * rows - s.parade]!;
   s.paradeIn = Math.round(s.cfg.pace!.gap[0] * PARADE_GAP * 60);
   if (s.holes[at]!.kind === null || last) {
@@ -393,7 +405,39 @@ function march(s: GameState): void {
     put(s, i, 'mole', 'tell', tellSteps(s), true).march = last ? 2 : 1;
     events.push({ type: 'tell', hole: i });
   }
-  if (--s.parade === 0) s.rest = Math.max(s.rest, tellSteps(s) + s.cfg.pace!.stay[0] * 60 + 60);
+  if (--s.parade === 0) s.rest = Math.max(1, Math.max(s.rest, tellSteps(s) + s.cfg.pace!.stay[0] * 60 + 60) - late);
+}
+
+/** What the moles of wave `w` are, by weight. */
+function mixNow(w: number): Plan['mix'] {
+  MIX.quick = w >= 2 ? 3 : 0;
+  MIX.gold = w >= 2 ? 0.8 : 0;
+  MIX.friend = w >= 3 ? 2.5 : 0;
+  MIX.helmet = w >= 4 ? 3 : 0;
+  MIX.sleepy = w >= 6 ? 2 : 0;
+  return MIX;
+}
+
+/**
+ * Two gardens at once: things come by the clock and not as there is room, so both children are at the same one at the same
+ * moment. In a garden that is full the thing waits, until it is the next one's turn.
+ */
+function turns(s: GameState): void {
+  if (s.spawnIn <= 0) {
+    const nth = s.turns++;
+    const by = chanceOf(s, 1, nth);
+    const kind = pickKind(by, mixNow(s.wave));
+    s.spawnIn = Math.round(gapNow(s) * 60 * (0.8 + rand(by) * 0.4));
+    // (not where the last two were meant to come: those may still be out for one child and not for the other)
+    let hole = randInt(by, s.holes.length);
+    while (s.meant.includes(hole)) hole = (hole + 1) % s.holes.length;
+    s.meant = [s.meant[1], hole];
+    s.due = { kind, hole, nth };
+  }
+  const d = s.due;
+  if (!d || busy(s) >= capNow(s)) return;
+  const i = freeFrom(s, d.hole);
+  if (i >= 0 && spawn(s, d.kind, i, chanceOf(s, 2, d.nth))) s.due = null;
 }
 
 /** Endless: waves that tighten, each with a calm moment after it (or the moles' parade, every third time); new kinds join as the waves go, and every wave from the second has a gift. */
@@ -405,7 +449,7 @@ function waves(s: GameState): void {
     s.wave++;
     s.waveLeft = p.waveSec * 60;
     s.spawnIn = 30;
-    s.giftIn = 60 + randInt(s, Math.round(s.waveLeft * 0.6));
+    s.giftIn = 60 + randInt(s.cfg.shared ? chanceOf(s, 3, s.wave) : s, Math.round(s.waveLeft * 0.6));
     events.push({ type: 'wave', wave: s.wave });
     return;
   }
@@ -419,15 +463,15 @@ function waves(s: GameState): void {
     }
     return;
   }
-  if (s.giftIn > 0 && --s.giftIn === 0 && !spawn(s, GIFTS[randInt(s, GIFTS.length)]!, -1)) s.giftIn = 30;
-  if (--s.spawnIn > 0) return;
-  const w = s.wave;
-  MIX.quick = w >= 2 ? 3 : 0;
-  MIX.gold = w >= 2 ? 0.8 : 0;
-  MIX.friend = w >= 3 ? 2.5 : 0;
-  MIX.helmet = w >= 4 ? 3 : 0;
-  MIX.sleepy = w >= 6 ? 2 : 0;
-  if (busy(s) < capNow(s) && spawn(s, pickKind(s, MIX), -1)) s.spawnIn = Math.round(gapNow(s) * 60 * (0.8 + rand(s) * 0.4));
+  if (s.giftIn > 0 && --s.giftIn === 0) {
+    const by = s.cfg.shared ? chanceOf(s, 4, s.wave) : s;
+    const kind = GIFTS[randInt(by, GIFTS.length)]!;
+    if (!spawn(s, kind, s.cfg.shared ? freeFrom(s, randInt(by, s.holes.length)) : -1)) s.giftIn = 30;
+  }
+  s.spawnIn--;
+  if (s.cfg.shared) { turns(s); return; }
+  if (s.spawnIn > 0) return;
+  if (busy(s) < capNow(s) && spawn(s, pickKind(s, mixNow(s.wave)), -1)) s.spawnIn = Math.round(gapNow(s) * 60 * (0.8 + rand(s) * 0.4));
   else s.spawnIn = 6;
 }
 
@@ -484,6 +528,11 @@ export function tick(s: GameState): readonly GameEvent[] {
     }
   }
 
+  if (s.cfg.shared) {
+    // (beside another child nobody is out: new carrots, and a friend tapped by mistake is forgiven)
+    s.oops = 0;
+    if (s.carrots <= 0) { s.carrots = s.cfg.carrots; events.push({ type: 'replant' }); }
+  }
   if (s.carrots <= 0 || (goal?.kind === 'carrots' && s.carrots < goal.n)) { lose(s, 'carrots'); return events; }
   if (s.oops >= s.cfg.oops) { lose(s, 'friends'); return events; }
   if (!plan || !goal) return events;

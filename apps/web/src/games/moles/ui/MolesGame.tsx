@@ -1,8 +1,9 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { Carrot, Feather, Fence, Hand, TimerOff } from 'lucide-react';
 import { ClockIcon, TargetIcon, cn } from '@poiana/ui';
+import { useHalf } from '../../kit/duel';
 import { GameStage } from '../../kit/GameStage';
-import { Callout, Countdown, PauseMenu } from '../../kit/Overlays';
+import { ARROWS, SPACE, WASD, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
 import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_HUD, sameStandardHud, settledStandardHud, useLook, type StandardHudState } from '../../kit/panels';
 import { useGameSound } from '../../kit/run';
 import { useShortScreen } from '../../kit/screen';
@@ -20,7 +21,7 @@ import type { GameEvent, GameState, Kind, LostCause } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
-import { MolesRenderer } from '../render/renderer';
+import { MolesRenderer, PRINT_STEPS } from '../render/renderer';
 import { STRINGS, type MolesStrings } from '../strings';
 import { MolesSound } from './sound';
 
@@ -37,6 +38,12 @@ const POWER_UI = {
 } as const;
 
 const LOST_ICON: Record<LostCause, React.ReactNode> = { carrots: <Carrot aria-hidden />, friends: <Hand aria-hidden />, time: <TimerOff aria-hidden /> };
+
+/** Two at one keyboard: the keys of each child's half, which move the cursor and tickle (a letter for each burrow would be the other's too). */
+const HALF_KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+};
+const HALF_CAPS = { left: [WASD, [SPACE]], right: [ARROWS, ['Enter']] } as const;
 
 type MolesHud = StandardHudState;
 
@@ -89,24 +96,37 @@ export function MolesGame(props: MolesGameProps) {
   // the round's progress, the clock, the carrots and the score
   const short = useShortScreen();
   const lastUp = useRef('');
+  /** Two play at once, and this is one of the two (kit/duel.ts); how many steps ago each burrow's mole was tickled here. */
+  const half = useHalf();
+  const prints = useRef<number[]>([]);
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new MolesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, MolesHud>({
     props, t, sound,
-    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
+    create: (seed) => createGame(level ? configFromLevel(level, props.seed) : { ...configForEndless(difficulty, seed), ...(half ? { shared: true } : {}) }),
     stepMs: STEP_MS,
-    tick,
+    tick: (s) => {
+      const events = tick(s);
+      if (half) {
+        const at = prints.current;
+        for (let i = 0; i < s.holes.length; i++) at[i] = Math.min(PRINT_STEPS, (at[i] ?? PRINT_STEPS) + 1);
+        for (const e of events) if (e.type === 'tickle' || e.type === 'yawn') at[e.hole] = 0;
+        half.tell((n) => { for (const steps of at) n.push(steps); });
+      }
+      return events;
+    },
     bot: botMove,
     outcome: outcomeOf,
     emptyHud: EMPTY_STANDARD_HUD,
-    readHud: (s) => readHud(s, t),
+    // (carrots without end: the garden shows those that stand, the bar counts no chances)
+    readHud: (s) => ({ ...readHud(s, t), ...(half ? { lives: null } : {}) }),
     sameHud: sameStandardHud,
     settleHud: (h) => ({ ...settledStandardHud(h), powers: h.powers.filter((p) => p.id === 'oops') }),
     describe: (s, paused) => describe(s, t, paused),
     boosts: { kinds: BOOSTS, apply: applyBoosts },
-    onRun: (s) => renderer.current?.reset(s),
+    onRun: (s) => { prints.current = []; renderer.current?.reset(s); },
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
       for (const e of events) {
@@ -125,7 +145,7 @@ export function MolesGame(props: MolesGameProps) {
           case 'oops': {
             sound.oops();
             const words = e.spare ? t.shop.chanceUsed : t.oopsSaid(e.left);
-            io.shout(words, e.spare ? 'super' : 'danger'); io.say(words, true);
+            io.shout(words, half ? 'info' : e.spare ? 'super' : 'danger'); io.say(words, true);
             break;
           }
           case 'gift': sound.power(e.kind); io.shout(t.power[e.kind].name, e.kind === 'sun' ? 'gold' : 'info'); io.say(t.power[e.kind].name, true); io.cheer(); break;
@@ -134,10 +154,11 @@ export function MolesGame(props: MolesGameProps) {
           case 'back': sound.grown(); io.shout(t.back(e.full), 'super'); io.say(t.back(e.full), true); io.cheer(); break;
           case 'stolen': {
             if (e.saved) sound.saved(); else sound.stolen();
-            const words = e.saved === 'fence' ? t.fenceSaved : e.saved === 'spare' ? t.shop.chanceUsed : e.left > 0 ? t.stolen(e.left) : '';
+            const words = half ? '' : e.saved === 'fence' ? t.fenceSaved : e.saved === 'spare' ? t.shop.chanceUsed : e.left > 0 ? t.stolen(e.left) : '';
             if (words) { io.shout(words, e.saved ? 'super' : 'danger'); io.say(words, true); }
             break;
           }
+          case 'replant': sound.grown(); io.shout(t.back(true), 'info'); io.say(t.back(true), true); break;
           case 'grown': sound.grown(); io.shout(t.grown, 'super'); io.say(t.grown, true); io.cheer(); break;
           case 'wave': sound.cleared(); io.shout(t.wave(e.wave), 'info'); io.say(t.wave(e.wave), true); break;
           case 'goal': sound.goal(); io.shout(t.goalMet, 'gold'); io.say(t.goalMet, true); io.cheer(); break;
@@ -148,10 +169,18 @@ export function MolesGame(props: MolesGameProps) {
       }
     },
     onRecord: (now) => renderer.current?.record(now),
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const r = renderer.current;
+      if (half) {
+        const to = HALF_KEYS[e.code];
+        if (to) moveCursor(s, to[0], to[1]);
+        else if (onButton(e)) return false;
+        else if (!e.repeat && phase === 'playing') tapCursor(s);
+        r?.showCursor(true);
+        return true;
+      }
       const dx = (k === 'ArrowRight' ? 1 : 0) - (k === 'ArrowLeft' ? 1 : 0);
       const dy = (k === 'ArrowDown' ? 1 : 0) - (k === 'ArrowUp' ? 1 : 0);
       if (k === ' ' || k === 'Enter') {
@@ -235,7 +264,7 @@ export function MolesGame(props: MolesGameProps) {
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
-          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps }} boosts={game.offers}
+          controls={{ touch: t.controlsTouch, keys: half ? t.controlsHalf[half.side] : t.controlsKeys, caps: half ? HALF_CAPS[half.side] : caps }} boosts={game.offers}
           extra={(
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />

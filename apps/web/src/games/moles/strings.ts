@@ -15,6 +15,8 @@ export interface MolesStrings extends ShellStrings {
   starScore: (score: number) => string;
   starMistakes: (n: number, friends: boolean) => string;
   controlsKeys: string;
+  /** Two at one keyboard: each child's own keys move the cursor. */
+  controlsHalf: Record<'left' | 'right', string>;
   controlsTouch: string;
   carrots: string;
   /** The friends tapped by mistake, of those the round forgives. */
@@ -78,6 +80,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
         : (n === 0 ? 'Nu pierde niciun morcov' : n === 1 ? 'Pierde cel mult un morcov' : `Pierde cel mult ${roCount(n, 'morcov', 'morcovi')}`)
     ),
     controlsKeys: 'Fiecare vizuină are tasta ei, așezată ca pe tastatură (merg și cifrele). Săgețile mută cursorul, Spațiu gâdilă. P pune pauză.',
+    controlsHalf: { left: 'W, A, S, D mută cursorul, Spațiu gâdilă.', right: 'Săgețile mută cursorul, Enter gâdilă.' },
     controlsTouch: 'Atinge cârtițele, nu și prietenii.',
     carrots: 'morcovi',
     oops: (n, max) => `Prieteni atinși din greșeală: ${n} din ${max}`,
@@ -140,6 +143,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
         : (n === 0 ? 'Do not lose a single carrot' : n === 1 ? 'Lose one carrot at most' : `Lose ${n} carrots at most`)
     ),
     controlsKeys: 'Every burrow has its own key, placed as on the keyboard (the digits work too). The arrows move the cursor, Space tickles. P pauses.',
+    controlsHalf: { left: 'W, A, S, D move the cursor, Space tickles.', right: 'The arrows move the cursor, Enter tickles.' },
     controlsTouch: 'Tap a mole when it pops out of its burrow. Do not tap the friends.',
     carrots: 'carrots',
     oops: (n, max) => `Friends tapped by mistake: ${n} of ${max}`,

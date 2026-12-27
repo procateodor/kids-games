@@ -1,3 +1,4 @@
+import type { Ghost } from '../../kit/duel';
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { inPlace, placeOf, type Place } from '../../kit/place';
@@ -27,6 +28,10 @@ const STARS = [[0.7, 1.5], [2.1, 0.7], [3.6, 1.8], [5, 0.9], [6.4, 1.9], [7.9, 0
 const FEAST_MS = 500;
 /** How long the friend takes to float down under a leaf when the floor went from under him. */
 const FLOAT_MS = 1250;
+
+/** Two at once: the other child's tower at the right side of the field, by the signs that count the floors, this much smaller across. */
+const MINI = 0.17;
+const MINI_X = 8.9;
 
 /**
  * The Tower's picture: the field (10 units wide) centred in the board's box, the sky and the meadow on to the screen's
@@ -206,7 +211,7 @@ export class StackRenderer implements StageRenderer<Palette> {
     for (const side of [-1, 1]) this.sparks.burst(side < 0 ? this.x0 + u * 0.4 : this.x0 + (FIELD.w - 0.4) * u, this.surface.h, pal.gold.face, 16, u * 16, u * 0.12, { gravity: u * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
-  draw(s: GameState, alpha: number, now: number): void {
+  draw(s: GameState, alpha: number, now: number, other?: Ghost | null): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
@@ -238,6 +243,7 @@ export class StackRenderer implements StageRenderer<Palette> {
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
+    if (other) this.drawOther(ctx, other);
     this.markers(ctx, s);
     this.stars(ctx, now);
     this.lane(ctx, s);
@@ -581,6 +587,31 @@ export class StackRenderer implements StageRenderer<Palette> {
       ctx.fillStyle = pal.inkText;
       ctx.fillText(this.labels[k] ??= String(k * 5), x, y + 1);
     }
+  }
+
+  /**
+   * Two at once: how high the other child has come, and what they do there. A small tower's top at the side of the field, at
+   * its true height, with their plank sliding over it as it does now: too small and too far aside to be a plank to land on.
+   * One that is out of the picture waits at its edge, with a mark that points to it.
+   */
+  private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
+    const { surface: sf, unit: u } = this;
+    const k = u * MINI;
+    const h = u * 0.2;
+    const x = this.sx(MINI_X);
+    const at = this.sy(g.at(0) * FLOOR_H);
+    const y = clamp(at, u * 1.5, sf.h - u * 1.7);
+    if (Math.abs(at - y) > u * 0.3) g.mark(ctx, x, at < y ? y - u * 1.05 : y + u * 1.05, at < y ? -Math.PI / 2 : Math.PI / 2);
+    const [, , wide, top, topWide, shown, fallen] = g.now;
+    // (both are painted once for each half unit of their width)
+    const row = (n: number) => Math.max(1, Math.round(n * 2)) / 2;
+    const slat = (c: CanvasRenderingContext2D, w: number, down: number) => { c.beginPath(); c.roundRect((-w * k) / 2, down, w * k, h, h * 0.3); c.fill(); };
+    const reach = 3.6 * k;
+    const floors = row(topWide!);
+    g.figure(ctx, x + (top! - FIELD.mid) * k, y, reach, `tower ${floors}`, (c) => { for (let i = 0; i < 3; i++) slat(c, floors + i * 0.5, i * h * 1.3); });
+    if (!shown) return;
+    const plank = row(wide!);
+    g.figure(ctx, x + (g.at(1) - FIELD.mid) * k, y - h * (3.1 - 1.8 * fallen!), reach, `slat ${plank}`, (c) => slat(c, plank, 0));
   }
 
   /* ---------------- the tower ---------------- */
