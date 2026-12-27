@@ -42,7 +42,7 @@ export interface Drop { id: number; kind: PowerKind | 'coin'; x: number; y: numb
 /** Endless: a magpie that crosses the air under the wall now and then with a basket (D-254). A ball that touches it makes it let go of a gift and a coin. */
 export interface Guest { x: number; px: number; y: number; dir: -1 | 1; given: boolean }
 
-/** A dandelion's seed on its way to a block (D-284): which place in the wall, the step it lands on, and whether it came from another seed's. */
+/** A dandelion's seed on its way to a block (D-284): which place in the wall, and the step it lands on. */
 export interface Seed { i: number; at: number }
 
 /** The dandelions on the paddle (D-284): how many wait, the step the ball was last served on, the seeds in the air, and the step the one just let go opens (-1: none). */
