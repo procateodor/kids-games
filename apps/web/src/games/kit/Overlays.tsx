@@ -269,7 +269,8 @@ export function IntroFrame({ labelledBy, describedBy, read, children, foot, shop
   // (a game not won in yet: the friend, the name, the goal, and this key to all the rest; what is hidden, screens/Play/first.css)
   const first = useContext(FirstStart);
   // („În doi”: the hand-over stands in its place, and takes the start key and how to steer from the parts, kit/duel.ts)
-  if (useContext(DuelTurn)) return <div hidden>{children}{foot}</div>;
+  // (and a plain cover, till the run begins: the bar and the keys were seen for a moment before the pond had come up over them)
+  if (useContext(DuelTurn)) return <><div data-cover="" className="fixed inset-0 z-30 bg-background" /><div hidden>{children}{foot}</div></>;
   return (
     <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : first ? 'first' : true} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 low:gap-2 short:gap-2', CARD)}>
