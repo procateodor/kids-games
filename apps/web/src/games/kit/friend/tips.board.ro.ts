@@ -26,7 +26,7 @@ export const TIPS_BOARD: Tips = {
   'match.pick': 'Uită-te sus: fructul acela îl culegi acum.',
   'match.leaves': 'Fă trei la rând chiar peste frunze.',
   'match.crates': 'Fă trei la rând lângă o lădiță, și se sparge.',
-  'match.four': 'Patru la rând fac un fruct special.',
+  'match.four': 'Patru la rând cheamă un ajutor.',
   'match.more': 'Orice trei la rând aduc puncte.',
 
   /* Coșurile */

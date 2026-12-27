@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CUES } from '@/platform/audio/band/cues';
 import { SOUNDS } from '@/platform/audio/band/sounds';
 import { GameSound } from '../../kit/sound';
-import { BURST, RAINBOW, ROW } from '../engine/types';
+import { BEES, COL, JAR, ROW, SWEEP } from '../engine/types';
+import { laterComes } from '../come';
 import { MatchGame } from './MatchGame';
 import { MatchSound } from './sound';
 
@@ -20,9 +21,16 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'nope', a: 0, b: 1 }], ['nope']],
   [[{ type: 'clear', at: 0, points: 30, cascade: 1, count: 4 }], ['pick', 1, 4]],
   [[{ type: 'made', i: 0, special: 1 }], ['made']],
-  [[{ type: 'blast', i: 0, fx: ROW }], ['line']],
-  [[{ type: 'blast', i: 0, fx: BURST }], ['burst']],
-  [[{ type: 'blast', i: 0, fx: RAINBOW }], ['rainbow']],
+  [[{ type: 'blast', i: 0, fx: ROW, size: 0, turn: 0, at: 6, n: 0 }], ['line', 0.1, false, false]],
+  [[{ type: 'blast', i: 0, fx: COL, size: 1, turn: 0, at: 12, n: 0 }], ['line', 0.2, true, true]],
+  [[{ type: 'blast', i: 0, fx: JAR, size: 3, turn: 0, at: 6, n: 0 }], ['burst', 0.1, 3]],
+  [[{ type: 'blast', i: 0, fx: BEES, size: 3, turn: 0, at: 6, n: 3 }], ['bees', 0.1, 3]],
+  [[{ type: 'blast', i: 0, fx: SWEEP, size: 0, turn: 0, at: 6, n: 9 }], ['hive', 0.1, false]],
+  [[{ type: 'blast', i: 0, fx: SWEEP, size: 0, turn: 0, at: 6, n: 40 }], ['hive', 0.1, true]],
+  // (up to three are heard each; more are one wave from the second on, with one landing)
+  [[6, 12, 20].map((at) => ({ type: 'blast', i: 0, fx: ROW, size: 0, turn: 0, at, n: 0 })), ['line', 0.1, false, false], ['line', 0.2, false, false], ['line', 20 / 60, false, false]],
+  [[6, 30, 36, 42, 48].map((at) => ({ type: 'blast', i: 0, fx: at > 6 ? JAR : SWEEP, size: 1, turn: 0, at, n: 9 })), ['hive', 0.1, false], ['wave', 0.5, 0.3]],
+  [[{ type: 'pair', i: 0, one: 1, two: 3 }], ['pair']],
   [[{ type: 'leaf', n: 1 }], ['leaf']],
   [[{ type: 'crate', i: 0 }], ['crate']],
   [[{ type: 'gold', i: 0 }], ['gold']],
@@ -34,7 +42,7 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'moves', n: 1 }], ['moveBack']],
   [[{ type: 'low', left: 5 }]],
   [[{ type: 'low', left: 1 }], ['low', 1]],
-  [[{ type: 'hint' }], ['hint']],
+  [[{ type: 'hint', helper: false }], ['hint']],
   [[{ type: 'shuffle' }], ['shuffle']],
   [[{ type: 'stage', stage: 1, what: 'leaves' }], ['stage']],
   [[{ type: 'chance' }], ['more']],
@@ -62,7 +70,8 @@ test('each event asks for its own cue', () => {
   vi.restoreAllMocks();
 });
 
-test('every cue is written with the band’s own things, none of them a bare tone, none before its time', () => {
+test('every cue is written with the band’s own things, none of them a bare tone, none before its time', async () => {
+  const { tunes } = await laterComes;
   const sound = new MatchSound(() => 1) as unknown as Any, tone = vi.fn();
   const play = (name: string, o: Record<string, unknown> = {}) => {
     expect(name in SOUNDS || name in CUES, name).toBe(true);
@@ -70,7 +79,14 @@ test('every cue is written with the band’s own things, none of them a bare ton
     expect(Number(o.delay ?? 0)).toBeGreaterThanOrEqual(0);
   };
   const tune = (name: string, _: unknown, o?: Record<string, unknown>) => play(name, o);
-  Object.assign(sound, { tone, play, tune, cue: (_: string, write: (b: object) => void, o?: Record<string, unknown>) => { play('knock', o); write({ play, tune }); } });
+  Object.assign(sound, { tone, play, tune, cue: (_: string, write: (b: object) => void, o?: Record<string, unknown>) => {
+    play('knock', o);
+    // (each says something of its own: one that comes with the later file too)
+    const things = vi.fn();
+    write({ play: (...a: Parameters<typeof play>) => { things(); play(...a); }, tune: (...a: Parameters<typeof tune>) => { things(); tune(...a); } });
+    expect(things).toHaveBeenCalled();
+  } });
+  expect(Object.keys(tunes).every((n) => n in own)).toBe(true);
   for (const n of cues(own)) sound[n]!(...(({ pick: [4, 5], bonus: [3], low: [1] } as Record<string, unknown[]>)[n] ?? []));
   expect(tone).not.toHaveBeenCalled();
 });
