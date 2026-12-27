@@ -16,7 +16,7 @@ const hill = (p: number, a: number, b: number): number => sin(span(p, a, b) * Ma
 
 /** Whose joke it is, by animal (the champions' twelve in league order; -1: told here). */
 const LIKE = [-1, 5, 2, 10, -1, 7, -1, -1, 4, 0, -1, 11] as const;
-const RABBIT = 0; const BEAR = 1; const FROG = 2; const FOX = 3; const HEDGEHOG = 4; const OTTER = 5; const SQUIRREL = 6; const OWL = 7; const BEAVER = 8; const DUCK = 9; const MOUSE = 10;
+const RABBIT = 0; const BEAR = 1; const FROG = 2; const FOX = 3; const HEDGEHOG = 4; const OTTER = 5; const SQUIRREL = 6; const OWL = 7; const BEAVER = 8; const DUCK = 9; const MOUSE = 10; const DEER = 11;
 /** How many times the squirrel goes round. */
 const ROUNDS = 2.5;
 
@@ -29,13 +29,15 @@ export function ownAt(a: number, p: number, from: number, beside: number, to: nu
   return p < 0.6 ? lerp(from, beside, come) : lerp(beside, to, easeOutCubic(span(p, 0.6, 0.92)));
 }
 
-/** The squirrel's way round and the mouse's to and fro, in pixels: every other stays at `x`. */
+/** The squirrel's way round, the mouse's to and fro and the deer's run-up, in pixels: every other stays at `x`. */
 export function ownX(a: number, p: number, x: number, ox: number, u: number, dir: number): number {
   if (a === SQUIRREL && p > 0.18 && p < 0.74) {
     const round = ox - dir * cos(span(p, 0.2, 0.52) * ROUNDS * TAU) * u * 1.02;
     return p < 0.56 ? lerp(x, round, span(p, 0.18, 0.24)) : lerp(ox + dir * u * 1.02, x, easeInOut(span(p, 0.56, 0.74)));
   }
   if (a === MOUSE && p > 0.18 && p < 0.84) return lerp(x, ox - dir * cos(span(p, 0.22, 0.76) * 3 * TAU) * u * 0.85, Math.min(span(p, 0.18, 0.24), 1 - span(p, 0.74, 0.84)));
+  // (side by side there is no way to come from: it backs up for it, pawing, and then comes)
+  if (a === DEER && p < 0.5) return x - dir * u * 1.2 * clamp01(4 - Math.abs(ox - x) / u) * (p < 0.28 ? easeInOut(span(p, 0.02, 0.24)) : 1 - span(p, 0.3, 0.5) ** 2);
   return x;
 }
 /** Behind the other just now (the squirrel, half of each round). */
@@ -137,7 +139,8 @@ function dust(ctx: Ctx, x: number, y: number, u: number, k: number, pal: Palette
 
 /** What it puts into the air, over the two: its maker at `x`, the other at `ox` with its head `up` units over the log. */
 export function drawOwn(ctx: Ctx, a: number, p: number, rig: Rig, x: number, ox: number, y: number, u: number, dir: number, pal: Palette, still: boolean): void {
-  if (LIKE[a]! >= 0) { drawSig(ctx, LIKE[a]!, p, rig, x, ox, y, u, dir, pal, still); if (a === OTTER) drops(ctx, ox, y, u, span(p, 0.62, 0.86), pal); return; }
+  if (a === OTTER) { water(ctx, x, ox, y, u, dir, p, pal); drops(ctx, ox, y, u, span(p, 0.6, 0.86), pal); return; }
+  if (LIKE[a]! >= 0) { drawSig(ctx, LIKE[a]!, p, rig, x, ox, y, u, dir, pal, still); return; }
   ctx.lineCap = 'round';
   switch (a) {
     case RABBIT: { // the stamp: dust, and a hump that runs along the log to the other's feet
@@ -184,9 +187,23 @@ function giddy(ctx: Ctx, x: number, y: number, u: number, p: number, still: bool
   ctx.fillStyle = pal.star;
   for (let i = 0; i < 3; i++) { const t = (still ? 0 : p * 14) + (i / 3) * TAU; ell(ctx, x + cos(t) * u * 0.62, y + sin(t) * u * 0.18, u * 0.11 * k, u * 0.11 * k); }
 }
+/** The noodle full of water: ripples where it dips, one fat blue jet in an arc from its end to the other's head, and a crown of drops there. */
+function water(ctx: Ctx, x: number, ox: number, y: number, u: number, dir: number, p: number, pal: Palette): void {
+  const dip = span(p, 0.12, 0.36);
+  if (dip > 0 && dip < 1) { ctx.strokeStyle = pal.splash; ctx.lineWidth = u * 0.09; ctx.globalAlpha = 1 - dip; ctx.beginPath(); ctx.ellipse(x + dir * u * 0.95, y + u * 0.75, u * (0.25 + 0.6 * dip), u * (0.08 + 0.16 * dip), 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  const head = span(p, 0.35, 0.5); const tail = span(p, 0.56, 0.72);
+  if (head <= 0 || tail >= 1) return;
+  const x0 = x + dir * u * 0.95; const y0 = y - u * 2.7; const y1 = y - u * 2.75;
+  const at = (k: number): readonly [number, number] => [lerp(x0, ox, k), lerp(y0, y1, k) - u * 1.15 * sin(k * Math.PI)];
+  for (const [ink, w] of [[pal.bar.breath, 0.42], [pal.splash, 0.14]] as const) {
+    ctx.fillStyle = ink;
+    for (let i = 0; i <= 26; i++) { const k = i / 26; if (k > head || k < tail) continue; const [cx, cy] = at(k); const s = u * w * (0.62 + 0.38 * sin(k * 9 - p * 60)) * Math.min(1, 0.45 + (head - k) * 4, 0.45 + (k - tail) * 5); ell(ctx, cx - (w < 0.3 ? u * 0.05 : 0), cy - (w < 0.3 ? u * 0.08 : 0), s * 0.6, s * 0.6); }
+  }
+  const hit = span(p, 0.49, 0.72);
+  if (hit > 0 && hit < 1) for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? pal.splash : pal.bar.breath; const t = Math.PI * (1.08 + 0.84 * (i / 6)); const d = u * 1.15 * easeOutCubic((hit * 2.2 + i * 0.13) % 1); ell(ctx, ox + cos(t) * d, y1 + sin(t) * d * 0.8, u * 0.13, u * 0.16); }
+}
 /** Water off one who shakes itself. */
 function drops(ctx: Ctx, x: number, y: number, u: number, k: number, pal: Palette): void {
   if (k <= 0 || k >= 1) return;
-  ctx.fillStyle = pal.splash;
-  for (let i = 0; i < 8; i++) { const t = (i / 8) * TAU + 0.3; const d = u * (0.7 + 0.9 * easeOutCubic(k)); ell(ctx, x + cos(t) * d, y - u * 1.5 + sin(t) * d + u * 0.9 * k * k, u * 0.1 * (1 - k * 0.5), u * 0.12 * (1 - k * 0.5)); }
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? pal.splash : pal.bar.breath; const t = (i / 8) * TAU + 0.3; const d = u * (0.7 + 0.9 * easeOutCubic(k)); ell(ctx, x + cos(t) * d, y - u * 1.5 + sin(t) * d + u * 0.9 * k * k, u * 0.1 * (1 - k * 0.5), u * 0.12 * (1 - k * 0.5)); }
 }
