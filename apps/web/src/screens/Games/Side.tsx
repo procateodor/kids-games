@@ -73,8 +73,9 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const least = `min(1.0625rem, (48cqi - 1.375rem) / ${(Math.max(...letters) + 1.3).toFixed(2)})`;
   return (
     // the counters' numbers and signs shrink a little with the row (a 320 px phone, the laptop's narrow column), and two
-    // by two they never grow past their half of it (D-176: a long streak and many gems ran 80 px past a 320 px phone)
-    <div style={{ '--fit': `${fit.toFixed(2)}cqi`, '--least': least, '--half': `clamp(0px, (${row.toFixed(2)}rem + var(--room) - 100%) * 999, 48%)` } as CSSProperties}
+    // by two they never grow past their half of it (D-176: a long streak and many gems ran 80 px past a 320 px phone); a
+    // half leaves the row's own gap out, or the two would not stand side by side
+    <div style={{ '--fit': `${fit.toFixed(2)}cqi`, '--least': least, '--half': `clamp(0px, (${row.toFixed(2)}rem + var(--room) - 100%) * 999, min(48%, 50% - 0.5rem))` } as CSSProperties}
       className={cn('flex flex-wrap items-center justify-between gap-y-1 [container-type:inline-size] [--room:3rem] min-[360px]:[--room:4rem]',
       '[&_[data-slot=stat-pill]]:text-[clamp(var(--least),var(--fit),var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[min(1.3em,1.75rem)]', className)}>
       <StatMenu label={s.stats.streak(streak.current)} tone="orange"
