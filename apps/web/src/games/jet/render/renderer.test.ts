@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Ghost } from '../../kit/duel';
 import { NO_BLEED, type Bleed } from '../../kit/run';
 import { LEVELS } from '../engine/levels';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { PLAYER, createGame } from '../engine/game';
+import { PLAYER, createGame, tick } from '../engine/game';
 import { readPalette } from './palette';
 import { JetRenderer } from './renderer';
 
@@ -266,5 +267,56 @@ describe('the friend who waits where the last endless run ended', () => {
     r.ended(300);
     r.setConfig(configFromLevel(LEVELS[0]!, 1));
     expect(r.meets(9999, 50)).toBe(false);
+  });
+});
+
+describe('the other child’s car (screens/Duo/both)', () => {
+  /** Drawn for one's own car in the road's middle, theirs `along` ahead of it and at `y`, its nose at `a`. */
+  const drawn = (along: number, y: number, a = 0) => {
+    const { canvas } = fakeCanvas();
+    const cfg = configForEndless('calm', 1);
+    const r = new JetRenderer(canvas, readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(500, 700, 1);
+    const s = createGame(cfg);
+    tick(s);
+    s.dist += 6;
+    const at = [s.dist + along, y, a];
+    let spot: { x: number; y: number; look: string } | null = null;
+    r.draw(s, 1, 16, undefined, { at: (i: number) => at[i]!, figure: (_: unknown, x: number, top: number, __: number, look: string) => { spot = { x, y: top, look }; } } as unknown as Ghost);
+    const cell = r.cell;
+    return { ...spot!, cell, own: { x: 250, y: 700 - cell * (Reflect.get(r, 'at') as number) } };
+  };
+  it('is beside one’s own and a little behind where both are at one place, and always in the picture', () => {
+    const o = drawn(0, 2.5);
+    expect(o.y - o.own.y).toBeGreaterThan(o.cell * 0.5);
+    expect(Math.abs(o.x - o.own.x)).toBeGreaterThan(o.cell * 0.3);
+    for (const along of [-1.9, 1.9]) for (const y of [PLAYER.wid / 2, 2.5, 5 - PLAYER.wid / 2]) {
+      const p = drawn(along, y);
+      expect(p.y).toBeGreaterThan(0);
+      expect(p.y).toBeLessThan(700);
+      expect(Math.abs(p.x - 250)).toBeLessThanOrEqual(2.5 * p.cell);
+    }
+  });
+  it('is drawn before anything that is gathered or met', () => {
+    const order: string[] = [];
+    const proto = JetRenderer.prototype as unknown as Record<string, (...a: unknown[]) => void>;
+    const spies = ['drawOther', 'drawItem', 'drawGate', 'drawPlayer'].map((k) => vi.spyOn(proto, k!).mockImplementation(() => { order.push(k!); }));
+    const { canvas } = fakeCanvas();
+    const r = new JetRenderer(canvas, readPalette(document.body));
+    const cfg = configForEndless('classic', 1);
+    r.setConfig(cfg);
+    r.resize(500, 700, 1);
+    const s = createGame(cfg);
+    tick(s);
+    r.draw(s, 1, 16, undefined, {} as Ghost);
+    for (const spy of spies) spy.mockRestore();
+    expect(new Set(order).size).toBe(4);
+    expect(order[0]).toBe('drawOther');
+  });
+  it('turns in a couple of dozen steps, each a picture of its own', () => {
+    const looks = new Set(Array.from({ length: 211 }, (_, i) => drawn(0, 2.5, (i - 105) / 100).look));
+    expect(looks.size).toBeLessThanOrEqual(23);
+    expect(looks.size).toBeGreaterThan(15);
   });
 });

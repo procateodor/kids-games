@@ -188,7 +188,7 @@ export interface RocketLook {
  * a light side, a band and a round window Țup looks out of, and his ears out of the nose, as they are out of his
  * car's roof.
  */
-export function drawRocket(ctx: G, u: number, pal: Palette, look: Readonly<RocketLook>) {
+export function drawRocket(ctx: G, u: number, pal: Palette, look: Readonly<RocketLook>, stripe?: string) {
   // flames: orange, gold and a white heart, each shorter than the one before
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = i === 0 ? pal.flame : i === 1 ? pal.flameCore : pal.white;
@@ -255,9 +255,10 @@ export function drawRocket(ctx: G, u: number, pal: Palette, look: Readonly<Rocke
   ctx.moveTo(0.27 * u, -0.13 * u); ctx.lineTo(0.27 * u, 0.28 * u); ctx.quadraticCurveTo(0.27 * u, 0.42 * u, 0.13 * u, 0.42 * u); ctx.lineTo(0.08 * u, 0.42 * u);
   ctx.quadraticCurveTo(0.2 * u, 0.3 * u, 0.19 * u, 0); ctx.quadraticCurveTo(0.19 * u, -0.32 * u, 0.06 * u, -0.54 * u); ctx.bezierCurveTo(0.17 * u, -0.5 * u, 0.27 * u, -0.36 * u, 0.27 * u, -0.13 * u);
   ctx.closePath(); ctx.fill();
-  // the band under the window
+  // the band under the window; where two play, a broad one of the child's own colour
   ctx.fillStyle = pal.white;
-  ctx.beginPath(); ctx.roundRect(-0.27 * u, 0.2 * u, 0.54 * u, 0.075 * u, 0.01 * u); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-0.27 * u, (stripe ? 0.14 : 0.2) * u, 0.54 * u, (stripe ? 0.2 : 0.075) * u, 0.01 * u); ctx.fill();
+  if (stripe) { ctx.fillStyle = stripe; ctx.beginPath(); ctx.rect(-0.27 * u, 0.17 * u, 0.54 * u, 0.14 * u); ctx.fill(); }
   ctx.strokeStyle = pal.rocketLight;
   ctx.lineCap = 'round';
   ctx.lineWidth = 0.05 * u;
@@ -293,4 +294,26 @@ export function drawRocket(ctx: G, u: number, pal: Palette, look: Readonly<Rocke
   ctx.globalAlpha *= 0.75;
   ctx.lineWidth = 0.028 * u;
   ctx.beginPath(); ctx.arc(0, -0.09 * u, 0.145 * u, Math.PI * 1.08, Math.PI * 1.36); ctx.stroke();
+}
+
+/**
+ * Another child's rocket as it is seen faintly, upright at the origin: ears, pods and body, with Țup in the open window; no
+ * flames, light or glass, so it is a drawing in the sky.
+ */
+export function drawOtherRocket(ctx: G, u: number) {
+  const body = (m: number) => {
+    const [w, a, b] = [(0.27 + m) * u, (-0.55 - m) * u, (0.42 + m) * u];
+    ctx.moveTo(-w, 0.28 * u); ctx.lineTo(-w, -0.13 * u); ctx.bezierCurveTo(-w, -0.4 * u, -0.12 * u, a, 0, a); ctx.bezierCurveTo(0.12 * u, a, w, -0.4 * u, w, -0.13 * u);
+    ctx.lineTo(w, 0.28 * u); ctx.quadraticCurveTo(w, b, 0.13 * u, b); ctx.lineTo(-0.13 * u, b); ctx.quadraticCurveTo(-w, b, -w, 0.28 * u); ctx.closePath();
+  };
+  ctx.beginPath();
+  for (let side = -1; side <= 1; side += 2) {
+    ctx.save(); ctx.translate(side * 0.095 * u, -0.42 * u); ctx.rotate(side * 0.2); ctx.moveTo(0.08 * u, -0.21 * u); ctx.ellipse(0, -0.21 * u, 0.08 * u, 0.27 * u, 0, 0, TAU); ctx.restore();
+    ctx.roundRect(side * 0.36 * u - 0.13 * u, 0.02 * u, 0.26 * u, 0.4 * u, [0.13 * u, 0.13 * u, 0.06 * u, 0.06 * u]);
+  }
+  ctx.fill();
+  // (a clear line between those and the body, so each is seen for itself)
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); body(0.045); ctx.fill(); ctx.restore();
+  ctx.beginPath(); body(0); ctx.moveTo(0.2 * u, -0.09 * u); ctx.arc(0, -0.09 * u, 0.2 * u, 0, TAU); ctx.fill('evenodd');
+  ctx.beginPath(); ctx.arc(0, -0.07 * u, 0.12 * u, 0, TAU); ctx.fill();
 }

@@ -47,6 +47,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   burr: string;
   burrSpike: string;
   white: string;
+  /** How white another child's rocket is, where two play at once (kit/duel.ts, `pale`): an orange one this faint is brown in the cave. */
+  other: number;
   danger: RGB;
   power: Record<PowerKind, string>;
   /** What opens in the lantern's light: its leaves, and its petals' colours. */
@@ -151,6 +153,7 @@ export function readPalette(el: Element): Palette {
     burr: rgb(hue.purple[500]),
     burrSpike: rgb(dark ? mixRGB(hue.purple[700], BLACK, 0.1) : hue.purple[700]),
     white: '#ffffff',
+    other: dark ? 0.22 : 0.6,
     danger: hue.red[500],
     power: { shield: rgb(hue.blue[500]), magnet: rgb(hue.red[500]), double: rgb(hue.gold[600]), lantern: rgb(mixRGB(hue.orange[500], BLACK, 0.14)) },
     leaf: rgb(dark ? mixRGB(brand[700], brand[500], 0.4) : brand[500]),

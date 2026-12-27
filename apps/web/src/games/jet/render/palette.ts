@@ -13,6 +13,8 @@ export interface Palette extends ThemePalette {
   race: Race;
   /** The flat shadow under what stands beside the road. */
   shade: string;
+  /** How white another child's car is, where two play at once (kit/duel.ts, `pale`): an orange one this faint is brown on a road. */
+  other: number;
   /** The bands painted along the road's sides, and what is painted large on it; a gate's lamp once passed; the drop of a near miss. */
   lane: Record<Place, readonly [string, string]>;
   lampGo: string;
@@ -106,6 +108,7 @@ export function readPalette(el: Element): Palette {
     },
     lampGo: rgb(hue.green[500]),
     drop: rgb(hue.blue[500]),
+    other: dark ? 0.22 : 0.6,
     shade: dark ? 'rgb(0 0 0 / 0.22)' : 'rgb(50 50 20 / 0.13)',
     track: {
       apron: rgb(dark ? mixRGB(card, WHITE, 0.15) : mixRGB(card, t.ink, 0.1)),

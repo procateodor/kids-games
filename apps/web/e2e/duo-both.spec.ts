@@ -142,6 +142,40 @@ for (const seat of ['side', 'face'] as const) {
   });
 }
 
+for (const game of ['bolidul', 'racheta']) for (const seat of ['side', 'face'] as const) {
+  test(`${game}: four thumbs held down at once, one of them lifted, and each thruster is still its own child's (${seat})`, async ({ browser, baseURL }) => {
+    const { context, page, hands } = await tablet(browser, baseURL);
+    await sitDown(page, seat, 'turn=30', game);
+    await bothReady(page, hands);
+    const keys = [['left', 'left'], ['left', 'right'], ['right', 'left'], ['right', 'right']] as const;
+    const fires = () => Promise.all(keys.map(([side, way]) => page.locator(`[data-half="${side}"] [data-thruster="${way}"]`).getAttribute('aria-pressed'))).then((all) => all.map((on) => on === 'true'));
+    const at = await Promise.all(keys.map(([side, way]) => spot(page, side, `[data-thruster="${way}"]`)));
+    await page.waitForTimeout(3600);
+    await hands.land({ 1: at[0]!, 2: at[1]!, 3: at[2]!, 4: at[3]! });
+    await expect.poll(fires).toEqual([true, true, true, true]);
+    // (thumbs that rest there for long never lie quite still)
+    for (let i = 0; i < 6; i++) { await hands.slide(Object.fromEntries(at.map(([x, y], k) => [k + 1, [x + (i % 2 ? 9 : -9), y + (i % 3) * 5] as const])), 2); await page.waitForTimeout(250); }
+    expect(await fires()).toEqual([true, true, true, true]);
+    await hands.raise(3);
+    await expect.poll(fires).toEqual([true, true, false, true]);
+    await hands.raise(2);
+    await expect.poll(fires).toEqual([true, false, false, true]);
+    if (game === 'bolidul') {
+      // the left child's left thruster sends their car to their right, the right child's right one theirs to their left
+      await page.waitForTimeout(900);
+      await pauseOf(page, seat);
+      await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză\. .*dreapta/);
+      await expect(board(page, 'right')).toHaveAttribute('aria-label', /în pauză\. .*stânga/);
+      // (the thumbs lift while the game waits, and nothing is still held as it goes on)
+      await hands.lift();
+      await page.locator('[data-go]').first().tap();
+      await expect(page.locator('[data-duo-ask]')).toHaveCount(0);
+    } else await hands.lift();
+    await expect.poll(fires).toEqual([false, false, false, false]);
+    await context.close();
+  });
+}
+
 /** Where a child's own figure is across its board, 0 to 1: by the ribbon or the bands in the child's colour, which the canvas holds nowhere else so low. */
 const figureAt = (page: Page, side: Side) => board(page, side).evaluate((canvas, colour) => {
   const { width, height } = canvas as HTMLCanvasElement;
@@ -396,7 +430,7 @@ test('a small finger that slides as it presses still presses, on both sides of a
   await context.close();
 });
 
-for (const game of ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri', 'bulele', 'livada']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
+for (const game of ['sarpele', 'goana', 'autostrada', 'bolidul', 'racheta', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri', 'bulele', 'livada']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
     const { context, page, hands } = await tablet(browser, baseURL, width, height);
     await sitDown(page, seat, 'turn=60', game);

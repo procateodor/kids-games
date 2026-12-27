@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { configForEndless, configFromLevel } from './config';
+import { botThrust } from './bot';
+import { configForEndless, configFromLevel, forTwo } from './config';
 import { CALM_PACE, BOOST, GATE_LEN, COMBO_MS, NOSE_MAX, PLAYER, POWER_MS, SAFE_MS, SLOW_FACTOR, STEP_MS, applyBoosts, createGame, ease, openingAt, setThrust, tick } from './game';
 import { LEVELS } from './levels';
 import { adventureStars, goalProgress, outcomeOf } from './scoring';
@@ -280,6 +281,47 @@ describe('the power-ups of a run', () => {
       expect(kinds.length).toBeGreaterThanOrEqual(6);
       for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
     }
+  });
+});
+
+describe('a road two share (screens/Duo/both)', () => {
+  type Hands = (s: GameState, i: number) => { left: boolean; right: boolean };
+  /** A round of forty seconds: where the car was after each step, and all that stood on the road. */
+  const drive = (s: GameState, hands: Hands) => {
+    const [far, road, seen]: [number[], unknown[], Set<number>] = [[], [], new Set()];
+    for (let i = 0; i < 2400; i++) {
+      s.spare = 1;
+      const h = hands(s, i);
+      setThrust(s, h.left, h.right);
+      tick(s);
+      far.push(s.dist);
+      for (const x of [...s.gates, ...s.rocks, ...s.items].sort((a, b) => a.id - b.id)) if (!seen.has(x.id)) { seen.add(x.id); road.push('open' in x ? ['gate', x.x, x.mid, x.open, x.amp, x.phase] : 'r' in x ? ['rock', x.x, x.y, x.r] : [x.kind, x.power, x.x, x.y]); }
+    }
+    return { far, road, hurt: s.hurt };
+  };
+  const both: Hands = () => ({ left: true, right: true });
+  const weaving: Hands = (_, i) => ({ left: i % 70 < 35, right: i % 70 >= 35 });
+  it.each(['calm', 'classic', 'turbo'] as const)('%s: one road, and the two always in each other’s sight, whoever pushes on, weaves or does nothing', (pace) => {
+    for (const seed of [3, 4711]) {
+      const runs = [botThrust, both, weaving, () => ({ left: false, right: false })].map((h) => drive(createGame(forTwo(configForEndless(pace, seed))), h));
+      const long = Math.min(...runs.map((r) => r.road.length)) - 6;
+      expect(long).toBeGreaterThan(20);
+      expect(runs[2]!.hurt).toBeGreaterThan(runs[0]!.hurt);
+      for (const r of runs) {
+        expect(r.road.slice(0, long)).toEqual(runs[0]!.road.slice(0, long));
+        // (the board shows 2.7 cells behind the car, and the other's is drawn 0.6 behind its place)
+        expect(Math.max(...r.far.map((x, i) => Math.max(...runs.map((o) => o.far[i]!)) - x))).toBeLessThan(2.4);
+      }
+      // both thrusters are still felt: a length ahead
+      expect(runs[1]!.far.at(-1)! - runs[3]!.far.at(-1)!).toBeGreaterThan(1);
+    }
+  });
+  it('has no slow-motion, and a run of one’s own is as it was', () => {
+    expect(forTwo(configForEndless('turbo', 1)).powerUps).not.toContain('slow');
+    const s = createGame(configForEndless('classic', 5));
+    for (let i = 0; i < 300; i++) { s.spare = 1; setThrust(s, true, true); tick(s); }
+    expect(s.par).toBe(0);
+    expect(s.speed).toBeGreaterThan(5.5 * 1.25);
   });
 });
 
