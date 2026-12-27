@@ -245,6 +245,8 @@ for (const seat of ['side', 'face'] as const) test(`cartitele: the same mole for
   await context.close();
 });
 
+/** A child's taps are not a clock's: on an even beat the next plank was let go at the same place beside the tower each time, just as it came in, for as long as the check lasted. */
+const UNEVEN = [700, 1500, 1100, 1900, 700, 1500, 1100, 1900, 700, 1500, 1100, 1900, 700, 1500, 1100, 1900];
 for (const seat of ['side', 'face'] as const) test(`turnul: a tap each at the same moment, anywhere, lets both planks go; nobody runs out of planks (${seat})`, async ({ browser, baseURL }) => {
   const { context, page, hands } = await tablet(browser, baseURL, ...(seat === 'side' ? [1024, 768] as const : [768, 1024] as const));
   await sitDown(page, seat, 'turn=60', 'turnul');
@@ -254,7 +256,7 @@ for (const seat of ['side', 'face'] as const) test(`turnul: a tap each at the sa
   // (one finger lies still on the glass all the while: the taps beside it count)
   await hands.land({ 9: [left[0] - 60, left[1]] });
   const floors = async (side: Side) => Number(/Turnul\. (\d+)/.exec(await label(page, side))?.[1] ?? 0);
-  await expect.poll(async () => { await hands.land({ 1: left, 2: right }); await hands.raise(1); await hands.raise(2); return Math.min(await floors('left'), await floors('right')); }, { timeout: 20_000, intervals: [700] }).toBeGreaterThan(1);
+  await expect.poll(async () => { await hands.land({ 1: left, 2: right }); await hands.raise(1); await hands.raise(2); return Math.min(await floors('left'), await floors('right')); }, { timeout: 20_000, intervals: UNEVEN }).toBeGreaterThan(1);
   await hands.lift();
   await context.close();
 });
