@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { laterComes } from './come';
 import { configFromLevel } from './engine/config';
 import { createGame } from './engine/game';
-import { levelById } from './engine/levels';
-import { BEE, ROW } from './engine/types';
+import { LEVELS, levelById } from './engine/levels';
+import { BEE, COL, HIVE, JAR, ROW } from './engine/types';
 import { readPalette } from './render/palette';
 
 afterEach(cleanup);
@@ -26,6 +26,21 @@ describe('the helpers’ drawings, which come after the game’s own file (D-282
     rerender(<HelperCards locale="en" go="Tap twice." known={4} />);
     expect(names()).toHaveLength(5);
     expect(screen.getByText(/Swap two helpers/)).toBeInTheDocument();
+  });
+
+  it('on the level that brings a helper, that one alone, marked for the first, short start card', async () => {
+    const { HelperLesson } = await laterComes;
+    const lessons = LEVELS.flatMap((l) => l.lesson ?? []);
+    expect(lessons).toEqual([ROW, BEE, COL, JAR, HIVE]);
+    for (const [n, who] of [/ariciul/, /albina/, /veverița/, /borcanul/, /stupul/].entries()) {
+      const { container, unmount } = render(<HelperLesson locale="ro" helper={lessons[n]!} />);
+      expect(screen.getAllByRole('img')).toHaveLength(1);
+      expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(who);
+      // (a child of the card's column itself, and nothing in it to press: screens/Play/first.css)
+      expect(container.firstElementChild).toHaveAttribute('data-lesson');
+      expect(container.querySelector('button, a, input')).toBeNull();
+      unmount();
+    }
   });
 
   it('are not waited for: until they come a helper stands there as a golden star, and the crate plays on', async () => {

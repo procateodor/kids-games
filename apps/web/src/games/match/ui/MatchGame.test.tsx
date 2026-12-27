@@ -1,5 +1,5 @@
 import { DuelTurn, type Half } from '../../kit/duel';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MATCH_LEVEL_COUNT } from '../count';
 import { LEVELS } from '../engine/levels';
 import { MATCH_GAME_ID, MATCH_LAYOUT, MATCH_LEVELS, matchModule } from '../index';
@@ -59,6 +59,19 @@ describe('MatchGame', () => {
     expect(screen.getByText('Pick 12 apples.')).toBeInTheDocument();
     expect(screen.getByText('You have 56 moves and no clock.')).toBeInTheDocument();
     expect(screen.getByText('Finish with at least 15 moves left')).toBeInTheDocument();
+  });
+
+  test('the level that brings a helper shows that one alone; the others show those they know, the first two none', async () => {
+    const show = (levelId: string) => { cleanup(); render(<MatchGame mode="adventure" levelId={levelId} locale="ro" onExit={() => {}} onFinish={() => {}} />); };
+    show('u1-7');
+    expect((await screen.findByRole('img', { name: /albina/ })).closest('[data-lesson]')).not.toBeNull();
+    expect(screen.queryByRole('img', { name: /ariciul/ })).toBeNull();
+    show('u1-8');
+    expect((await screen.findByRole('img', { name: /albina/ })).closest('[data-lesson]')).toBeNull();
+    expect(screen.getByRole('img', { name: /ariciul/ })).toBeInTheDocument();
+    show('u1-2');
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole('img', { name: /ariciul|albina/ })).toBeNull();
   });
 
   test('endless shows the difficulty, the basket and the best score; the crates open with stars', () => {

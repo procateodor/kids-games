@@ -30,6 +30,7 @@ import { swipeWay, tooShort } from './swipe';
 
 /** (comes with the helpers' drawings: come.ts) */
 const HelperCards = lazy(() => laterComes.then((m) => ({ default: m.HelperCards })));
+const HelperLesson = lazy(() => laterComes.then((m) => ({ default: m.HelperLesson })));
 
 export type MatchGameProps = GameProps;
 
@@ -323,13 +324,16 @@ export function MatchGame(props: MatchGameProps) {
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            {level?.specials !== 0 && <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} known={level?.specials} go={level && t.helpers.go} /></Suspense>}
+            {level?.lesson
+              ? <Suspense fallback={<div data-lesson="" className="h-30" />}><HelperLesson locale={locale} helper={level.lesson} /></Suspense>
+              : level?.specials !== 0 && <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} known={level?.specials} go={level && t.helpers.go} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}
           onStart={game.start} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit}
+        how={level?.specials !== 0 && <Suspense fallback={null}><HelperCards locale={locale} known={level?.specials} /></Suspense>} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="mimi"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
