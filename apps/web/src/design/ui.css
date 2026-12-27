@@ -202,19 +202,23 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
 }
 
 /*
- * A card that is a game's face (D-278, games/Face.tsx): the foot under the picture in the game's dark tone, with white
- * words, and the card's own line in it. The sign on it is white with that tone.
+ * A game's face (D-278, games/Face.tsx): one flat colour from edge to edge and a darker edge at its foot, as thick as the
+ * paper is. Where a whole card is pressed (`poster-card`) its poster answers: under a mouse it lifts a little and the face
+ * comes nearer; pressed, it sinks and its edge with it. With motion off only the edge says so.
  */
-.face-card {
-  --card-edge: var(--foot);
-  --tab-on: #fff;
-  border-bottom-color: color-mix(in srgb, var(--foot) 72%, #000);
-  background-color: var(--foot);
-  color: #fff;
-  :is(h2, h3) { color: inherit; }
-  [data-favourite][aria-pressed='false'] [data-mark] { opacity: 0.8; filter: grayscale(1) brightness(3); }
+.poster {
+  position: relative; display: block; overflow: hidden; background-color: var(--ground);
+  &::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 calc(-1 * var(--deep, 5px)) 0 var(--foot); }
 }
-.face-key { background: #fff; color: var(--foot); box-shadow: 0 3px 0 rgb(0 0 0 / 0.28); }
+.poster-card {
+  .poster { translate: 0 0; transition: translate 200ms var(--ease-out); }
+  .poster > img { transition: scale 300ms var(--ease-out); }
+  &:has(a:is(:active, [data-pressed='true'])) .poster { --deep: 2px; }
+}
+:root:not([data-reduced-motion='true']) .poster-card {
+  @media (hover: hover) { &:hover .poster { translate: 0 -2px; > img { scale: 1.06; } } }
+  &:has(a:is(:active, [data-pressed='true'])) .poster { translate: 0 3px; > img { scale: 1.06; } }
+}
 
 /*
  * The high-contrast theme for everything built with the library: the light theme with black text, black lines round
@@ -273,14 +277,10 @@ html[data-fluid][data-classroom='true'] { font-size: clamp(125%, var(--fluid-roo
   :is([data-slot='goal-bar'], [data-slot='progress-bar']) .bg-track { background-color: #ffffff; outline: 2px solid #000000; outline-offset: -2px; }
   [data-slot='progress-fill'] { border-right: 2px solid #000000; }
   [data-slot='goal-bar'] .font-black { color: #000000; }
-  /* the bookmark's tab grows out of the card's line, which is black here */
-  [data-favourite][aria-pressed='false'] { --tab: var(--disabled); }
-  [data-favourite] [data-mark] { opacity: 1; }
-  [data-favourite][aria-pressed='false'] [data-mark] { filter: grayscale(1) brightness(0.45); }
-  .face-card { --card-edge: #000000; border-color: #000000; }
-  /* and the line goes on round it: fading into the tab, it left the card open at that corner */
-  [data-favourite] rect { fill: #000000; }
-  [data-favourite] [data-tab] { stroke: #000000; stroke-width: 2px; }
+  /* a kept bookmark, on the page's white */
+  [data-favourite][aria-pressed='true'] [data-mark] { filter: brightness(0.5); }
+  /* a poster stands in a black line, thicker at its foot */
+  .poster::after { box-shadow: inset 0 0 0 min(2px, var(--deep, 5px)) #000000, inset 0 calc(-1 * var(--deep, 5px)) 0 #000000; }
   /* what let the board through behind words */
   :is(.bg-card\/90, .bg-card\/80) { background-color: var(--card); }
   [class*='backdrop-blur'] { backdrop-filter: none; }

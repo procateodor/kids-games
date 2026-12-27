@@ -1,12 +1,12 @@
-import { Fragment, Suspense, lazy, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Play, SearchX } from 'lucide-react';
+import { ArrowRight, Bookmark, Play, SearchX } from 'lucide-react';
 import { TrophyIcon } from './QuestIcons';
 import { BookmarkIcon, Button, buttonVariants, FinishIcon, GoalBar, SparkleIcon, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
-import { Face, FaceSign, faceColours } from '@/games/Face';
+import { Face, FaceSign } from '@/games/Face';
 import { MedalMark } from '@/medals/MedalArt';
 import { MedalsBefore } from '@/medals/News';
 import { gameMedal } from '@/medals/steps';
@@ -148,7 +148,7 @@ export function Games() {
           <MedalsBefore data={data} locale={locale} />
         </>
       )}
-      {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} still={still} onOpen={noteOpen} /></Suspense>}
+      {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} onOpen={noteOpen} /></Suspense>}
       {settled && <DuoCard locale={locale} still={still} />}
       {home && <Suspense fallback={null}><HomeCard way={home} today={today} locale={locale} /></Suspense>}
       {settled && <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
@@ -196,8 +196,9 @@ const WHOLE_CARD = 'absolute inset-0 z-1 rounded-2xl focus-visible:outline-3 foc
 interface CardProps { game: GameMeta; locale: Locale; progress: GameProgress; /** What its medal is made of. */ made: Material | null; still: boolean; favourite: boolean; onFavourite(): void; onOpen(): void }
 
 /**
- * A game not played yet, as a picture among others like it (two to a row on a phone, three from a tablet up): its own
- * face on its own colour (D-278), its name on the foot and a play sign; the whole of it is the way in. A child met a long column of the same
+ * A game not played yet, as a poster among others like it (two to a row on a phone, three from a tablet up): its own
+ * face on its own colour (D-278), and under it, on the page, its name, its levels and its bookmark; all of it is the way
+ * in, so there is no key on it. A child met a long column of the same
  * card with zeros on it; now what there is to discover is seen at a glance, by one who cannot read too. Only in the
  * order by progress, where the new games stand together, after those under way.
  */
@@ -205,21 +206,17 @@ function NewGame({ game, locale, progress: p, still, favourite, onFavourite, onO
   const s = GAMES_STRINGS[locale];
   const title = game.title[locale];
   return (
-    <article data-new-game={game.id} style={faceColours(game)}
-      className={cn('slab-border face-card relative flex h-full flex-col rounded-2xl', !still && 'translate-y-0 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 has-[[data-pad-start]:is(:active,[data-pressed=true])]:translate-y-0.5')}>
+    <article data-new-game={game.id} className="poster-card relative flex h-full flex-col">
       {/* (over the whole card, under the bookmark) */}
-      <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={WHOLE_CARD} />
-      <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />
-      <Face game={game} className="h-36 rounded-t-[calc(var(--radius-2xl)-2px)]" />
-      {/* (where a card is narrow for its letters the name has the row to itself, over the levels and the sign: beside the sign it was „Autostra-da”) */}
-      <div className="flex flex-1 items-center gap-x-1 px-2.5 pb-2 max-[24rem]:grid max-[24rem]:grid-cols-[minmax(0,1fr)_auto] max-[24rem]:content-between max-[24rem]:gap-y-1 max-[22.4rem]:px-2 sm:px-3">
-        <div className="grid min-w-0 flex-1 gap-0.5 max-[24rem]:contents">
-          <h2 className="text-body leading-tight font-black text-balance [overflow-wrap:anywhere] max-[24rem]:col-span-2 max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
+      <Link to={gamePath(game.slug)} aria-label={`${s.hub.start} ${title}`} data-pad-start="" onClick={onOpen} className={cn(WHOLE_CARD, '-inset-1')} />
+      <Face game={game} className="aspect-square rounded-2xl max-[19rem]:aspect-[8/5]" />
+      <div className="flex flex-1 items-start pt-2 pl-1">
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <h2 className="text-body leading-tight font-black text-balance text-heading [overflow-wrap:anywhere] max-[22.4rem]:text-small max-[22.4rem]:leading-tight">{title}</h2>
           {/* (how many levels it has, as on every card: D-157) */}
-          <p className="flex items-center gap-1 text-small font-black tabular-nums [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
+          <p className="flex items-center gap-0.5 text-small leading-tight font-extrabold text-muted-foreground tabular-nums [&>svg]:size-5"><FinishIcon /><span aria-hidden>{p.total}</span><span className="sr-only">{s.hub.levelCount(p.total)}</span></p>
         </div>
-        {/* (a sign, not a key: the whole card is the key) */}
-        <span aria-hidden className="face-key mb-1 grid min-[24.01rem]:-mt-3 size-10 shrink-0 self-end place-items-center rounded-lg [&_svg]:size-5"><Play className="fill-current" /></span>
+        <FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} className="relative -my-1 -mr-1.5" />
       </div>
     </article>
   );
@@ -235,7 +232,7 @@ function HubCard({ game, locale, progress: p, made, still, favourite, onFavourit
       href={gamePath(game.slug)}
       title={title}
       art={<><FaceSign game={game} className="size-full rounded-xl" />{made && <MedalMark made={made} className="absolute -right-2.5 -bottom-2.5 size-7" />}</>}
-      favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} />}
+      favourite={<FavouriteKey on={favourite} label={s.hub.favourite(title)} still={still} onToggle={onFavourite} className="absolute top-1 right-1" />}
       progress={{ value: p.done, max: p.total, label: s.hub.levels(p.done, p.total) }}
       stats={[
         // how many levels it has: a tile like the stars and the record (it was a line over the name, with „Fără sfârșit”, D-157)
@@ -254,13 +251,11 @@ function HubCard({ game, locale, progress: p, made, still, favourite, onFavourit
 }
 
 /**
- * A card's favourite key (D-168): a bookmark on a tab in the card's top right corner, grey when off and purple when on
- * (hearts are the shields in the app, so the owner asked for a sign of its own). Pressed, the bookmark sinks; let go,
- * it settles with a small overshoot as it turns on or off (D-180: a press and a settle, the tab itself never peels);
- * under reduced motion it only changes colour.
+ * A card's favourite key (D-168): a bookmark, a quiet line when off and purple when on (hearts are the shields in the
+ * app, so the owner asked for a sign of its own). Pressed, it sinks; let go, it settles with a small overshoot as it
+ * turns on or off (D-180); under reduced motion it only changes.
  */
-function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: string; still: boolean; onToggle(): void }) {
-  const id = useId();
+function FavouriteKey({ on, label, still, onToggle, className }: { on: boolean; label: string; still: boolean; onToggle(): void; className: string }) {
   // how many times it has been turned on or off while shown (the "previous props" pattern): each one settles once,
   // the page's first paint none
   const [was, setWas] = useState(on);
@@ -270,42 +265,12 @@ function FavouriteKey({ on, label, still, onToggle }: { on: boolean; label: stri
     setTurns((n) => n + 1);
   }
   return (
-    // a tab glued into the card's top right corner (D-168, the owner's choice of three drawn options): one drawn shape
-    // laid over the card's border there, its inner corner rounded and a small concave curve where it meets the top and
-    // the right edge. Off, it is the card's own border colour, so the border simply widens into it, the bookmark grey; on,
-    // a soft purple (a third of the bookmark's colour over the card's), the border's grey easing into it over a few pixels
     <button type="button" aria-pressed={on} aria-label={label} data-favourite="" data-pad-side="" onClick={onToggle}
-      className={cn('group/heart absolute -top-0.5 -right-0.5 z-10 h-[3.25rem] w-[3.75rem] cursor-pointer',
-        // (the tab's colour does not change on hover: a gradient's stops keep the colour they were drawn with)
-        on ? '[--tab:color-mix(in_oklab,var(--color-purple-500)_32%,var(--tab-on,var(--card)))]' : '[--tab:var(--card-edge)]')}>
-      {/* where the border runs into the tab (it stays put while the tab peels); drawn afresh when the tab turns on or
-          off: a gradient's stops kept the colour they had, and the purple stayed */}
-      <svg key={on ? 'on' : 'off'} aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
-        <defs>
-          {/* eased: most of the change happens near the tab, so the border seems to widen into it rather than fade out */}
-          <linearGradient id={`${id}-l`} x1="0" x2="1">
-            <stop offset="0" style={{ stopColor: 'var(--card-edge)' }} />
-            <stop offset="0.55" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 80%, var(--tab))' }} />
-            <stop offset="0.85" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 35%, var(--tab))' }} />
-            <stop offset="1" style={{ stopColor: 'var(--tab)' }} />
-          </linearGradient>
-          <linearGradient id={`${id}-r`} x1="0" x2="0" y1="1" y2="0">
-            <stop offset="0" style={{ stopColor: 'var(--card-edge)' }} />
-            <stop offset="0.55" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 80%, var(--tab))' }} />
-            <stop offset="0.85" style={{ stopColor: 'color-mix(in oklab, var(--card-edge) 35%, var(--tab))' }} />
-            <stop offset="1" style={{ stopColor: 'var(--tab)' }} />
-          </linearGradient>
-        </defs>
-        <rect x="-24" y="0" width="24" height="2" fill={`url(#${id}-l)`} />
-        <rect x="58" y="52" width="2" height="24" fill={`url(#${id}-r)`} />
-      </svg>
-      <span className={cn('absolute inset-0', !still && '[&_[data-mark]]:transition-[opacity,scale] [&_[data-mark]]:duration-150 group-active/heart:[&_[data-mark]]:scale-85')}>
-        <svg aria-hidden viewBox="0 0 60 52" className="absolute inset-0 size-full overflow-visible">
-          <path d="M0 2A12 12 0 0 1 12 14V24A16 16 0 0 0 28 40H46A12 12 0 0 1 58 52H60V24A24 24 0 0 0 36 0H0Z" data-tab="" style={{ fill: 'var(--tab)' }} />
-        </svg>
-        <span data-mark="" className={cn('absolute top-[38.5%] left-[60%] grid -translate-1/2 place-items-center [&_svg]:size-6', !on && 'opacity-50 grayscale group-hover/heart:opacity-80')}>
-          {/* re-made on each turn, so its settle plays once (an inner box: the mark's own scale is the press) */}
-          <span key={turns} className={cn('grid place-items-center', turns > 0 && !still && 'animate-settle')}><BookmarkIcon /></span>
+      className={cn('group/heart z-10 grid size-12 shrink-0 cursor-pointer place-items-center rounded-2xl', className)}>
+      <span data-mark="" className={cn(!still && 'transition-[scale] duration-150 group-active/heart:scale-85')}>
+        {/* re-made on each turn, so its settle plays once (an inner box: the mark's own scale is the press) */}
+        <span key={turns} className={cn('grid size-6 place-items-center', turns > 0 && !still && 'animate-settle')}>
+          {on ? <BookmarkIcon className="size-6" /> : <Bookmark aria-hidden className="size-5.5 stroke-[2.5] text-muted-foreground group-hover/heart:text-heading" />}
         </span>
       </span>
     </button>
@@ -320,7 +285,7 @@ interface GameCardProps {
   title: string;
   /** The game's face, with its medal on the corner. */
   art: ReactNode;
-  /** The favourite key, a tab in the card's top right corner. */
+  /** The favourite key, in the card's top right corner. */
   favourite: ReactNode;
   progress: { value: number; max: number; label: string };
   /** Its numbers as tiles: a sign and the bare value shown, the whole sentence („17 din 72 stele”) read out. */
@@ -334,7 +299,7 @@ interface GameCardProps {
 }
 
 /**
- * One game as a tile in two rows (many fit on the page), its heart a tab in the top right corner: its face beside its name
+ * One game as a tile in two rows (many fit on the page), its bookmark in the top right corner: its face beside its name
  * and the levels bar ending in the finish; then how many levels it has, its stars and its record as flat tiles (a large
  * sign and the bare number, as the counters at the top of the page) with the way in at the end (a key named with the
  * game, „Începe Șarpele”). The key keeps one width whatever it says, so the rows above never move between „Începe” and
@@ -353,7 +318,7 @@ function GameCard({ href, title, art, favourite, progress, stats, cta, next, onO
       <div className="flex items-center gap-3 max-[19rem]:flex-wrap sm:gap-4">
         <span aria-hidden className="relative size-18 max-[19rem]:size-14 shrink-0 sm:size-22">{art}</span>
         <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5 max-[19rem]:basis-full">
-          {/* (the name stops short of the bookmark's tab in the corner; a long one takes a second line on a narrow phone, or
+          {/* (the name stops short of the bookmark in the corner; a long one takes a second line on a narrow phone, or
               with large text, rather than being cut: „Poteca Stropi…”) */}
           <h2 className="min-w-0 pr-10 text-h3 leading-tight font-black text-balance max-[19rem]:pr-0 text-heading [overflow-wrap:anywhere]">{title}</h2>
           <GoalBar value={progress.value} max={progress.max} tone="green" label={progress.label} end={<FinishIcon fit className="h-9 w-8" />} />

@@ -4,7 +4,7 @@ import { BookHeart, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Locale } from '@poiana/shared';
 import { Button, cn } from '@poiana/ui';
 import { useAppSound } from '@/platform/audio/appSound';
-import { Face, FaceMark, faceColours } from '@/games/Face';
+import { Face, FaceMark } from '@/games/Face';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { PROFILE_PATH } from '@/games/paths';
 import { useHub } from '@/platform/hub/hubStore';
@@ -133,8 +133,8 @@ function Reward({ game, still }: { game: GameMeta; still: boolean }) {
     return () => eye.disconnect();
   }, [up, still, game.id]);
   return (
-    <div ref={box} data-reward={game.id} style={faceColours(game)} className="face-card slab-border overflow-hidden rounded-2xl">
-      <Face game={game} className={cn('h-40 sm:h-52', !still && '[&>img]:transition-[translate] [&>img]:duration-500 [&>img]:ease-(--ease-out)', !up && (still ? '[&>img]:opacity-0' : '[&>img]:translate-y-full'))} />
+    <div ref={box} data-reward={game.id}>
+      <Face game={game} className={cn('h-40 rounded-2xl sm:h-52', !still && '[&>img]:transition-[translate] [&>img]:duration-500 [&>img]:ease-(--ease-out)', !up && (still ? '[&>img]:opacity-0' : '[&>img]:translate-y-full'))} />
     </div>
   );
 }

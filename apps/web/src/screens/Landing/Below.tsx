@@ -11,7 +11,7 @@ import { useLocale } from '@/platform/i18n/useLocale';
 import { CONT_PATH, WHO_WORDS } from '@/screens/Family/words';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
 import { GAMES, GAMES_PATH, gamePath, type GameMeta } from '@/games/registry';
-import { Face, faceColours } from '@/games/Face';
+import { Face } from '@/games/Face';
 import { Logo } from './Logo';
 import { Questions } from './Questions';
 
@@ -101,7 +101,7 @@ function SectionHead({ id, eyebrow, title, lead, align = 'center' }: { id: strin
 }
 
 /**
- * A game on the landing (D-132): a card in the grid, with its face (D-278). One card per game of the registry
+ * A game on the landing (D-132): its poster (D-278), and under it, on the page, its name and what it is. One card per game of the registry
  * (games/registry.ts, D-143); a new game is an entry there and a picture in games/faces, and the grid grows by a card.
  */
 interface LandingGame { game: GameMeta; title: string; tagline: string; ages: string[]; facts: string[] }
@@ -140,7 +140,7 @@ function Games({ onOpen }: { onOpen(): void }) {
     <section aria-labelledby="games-title" className="bg-veil py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-5">
         <SectionHead id="games-title" eyebrow={t('welcome.gamesEyebrow')} title={t('welcome.gamesTitle')} lead={t('welcome.gamesLead')} />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
           {games.map((g) => <li key={g.game.id} className={cn('flex', !ON_A_PHONE.has(g.game.id) && 'max-sm:hidden')}><GameCard game={g} onOpen={onOpen} /></li>)}
           <li className={cn('flex max-sm:hidden', SOON_SPAN.sm[(2 - (games.length % 2)) as 1 | 2], SOON_SPAN.lg[(3 - (games.length % 3)) as 1 | 2 | 3])}>
             <SoonCard who="ilinca" pose="idle" title={t('welcome.soonTitle')} lead={t('welcome.soonLead')} />
@@ -156,22 +156,17 @@ function Games({ onOpen }: { onOpen(): void }) {
 
 function GameCard({ game: g, onOpen }: { game: LandingGame; onOpen(): void }) {
   return (
-    // (the ring round the whole card: the card's own round corners cut off one drawn inside it)
-    <article className="flex w-full rounded-2xl has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
-      <Card interactive padding="none" className="relative flex w-full flex-col overflow-hidden">
-        {/* (its face and its name on the foot under it, as on its card in the app: D-278) */}
-        <div style={faceColours(g.game)} className="bg-(--foot) text-white">
-          <Face game={g.game} className="h-44" />
-          <h3 className="px-5 pb-3 text-xl text-white!"><Link to={gamePath(g.game.slug)} className="shadow-none! outline-none! after:absolute after:inset-0 after:content-['']" onClick={onOpen}>{g.title}</Link></h3>
+    // (all of it is the link, and the ring goes round all of it)
+    <article className="poster-card relative flex w-full flex-col rounded-2xl has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-ring">
+      <Face game={g.game} className="h-56 rounded-2xl" />
+      <div className="flex flex-1 flex-col gap-1.5 px-1 pt-3">
+        <h3 className="text-xl"><Link to={gamePath(g.game.slug)} className="shadow-none! outline-none! after:absolute after:inset-0 after:content-['']" onClick={onOpen}>{g.title}</Link></h3>
+        <p className="text-small text-muted-foreground">{g.tagline}</p>
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+          {g.ages.map((c) => <Badge key={c} size="md" variant="info">{c}</Badge>)}
+          {g.facts.map((c) => <Badge key={c} size="md" variant="outline">{c}</Badge>)}
         </div>
-        <div className="flex flex-1 flex-col gap-2 p-5 pt-4">
-          <p className="text-small text-muted-foreground">{g.tagline}</p>
-          <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-            {g.ages.map((c) => <Badge key={c} size="md" variant="info">{c}</Badge>)}
-            {g.facts.map((c) => <Badge key={c} size="md" variant="outline">{c}</Badge>)}
-          </div>
-        </div>
-      </Card>
+      </div>
     </article>
   );
 }

@@ -58,11 +58,13 @@ A game with a play component of its own reads the gamepad with `usePad` (kit/gam
    or a renderer: only the count.
 2. **`src/design/ui.css`**: `@source '../games/<name>';`. Without it the game's Tailwind classes are not generated and
    its screens render half-styled (D-136).
-3. **`src/games/faces/<id>.svg`** (D-278): the face on its cards and beside its name everywhere (`games/Face.tsx`), the game's one picture. 600 × 216, `viewBox="-200 0 600 216"`: the ground in one flat
-   colour over the whole frame, the face within x 14–186 and y 8–190 with nothing that matters in the top right corner (the
-   bookmark is there), the foot's edge between y 190 and 206 and only the foot's colour under it. Flat pieces of paper, no
-   gradients, words, ids or classes, under 2.5 kB gzipped; the entry's `face` holds the same two colours, and
-   `faces.test.tsx` checks all of this.
+3. **`src/games/faces/<id>.svg`** (D-278): the game's poster (`games/Face.tsx`), its one picture, on its cards and beside its
+   name everywhere. 600 × 200, `viewBox="-200 0 600 200"`, and first of all the ground: one flat colour over the whole
+   frame. The face fills the middle square (x 0–200, y 0–200), the only part most places show; what runs off the square's
+   side is drawn on to the end of the frame (a wide box shows it), and nothing else stands out there. No foot, no name, no
+   corner kept free: those are on the page, under it. Flat pieces of paper, no gradients, words, ids or classes, under
+   2 kB gzipped; the entry's `face` holds the ground and the darker tone of the poster's edge. `faces.test.tsx` checks
+   what can be checked; read it at 340, 170 and 28 px.
 4. **`packages/i18n/src/locales/{ro,en}/shell.json`**: the page's description under `seo`, at most 160 characters.
 5. **`scripts/write-static-pages.mjs`**: one line in `GAME_PAGES` (the script is plain Node and cannot read the registry).
 6. **`scripts/record-clips.mjs`**: one line in `RUNS`, then `node scripts/record-clips.mjs <id>` (its head says how). It

@@ -47,7 +47,7 @@ export default function Meet({ game, progress, locale, still }: { game: GameMeta
   return (
     <section aria-label={s.meet.watch(game.title[locale])} data-meet={game.id} className="slab-border overflow-hidden rounded-2xl bg-card">
       <div aria-hidden onClick={lead} className={cn('relative cursor-pointer aspect-[8/5] max-h-[max(24dvh,8.5rem)] w-full overflow-hidden sm:max-h-[42dvh]')}>
-        <Face game={game} bare className="size-full" />
+        <Face game={game} className="size-full [--deep:0px]" />
         {src && (still
           // (a moving picture cannot be stopped where it stands: its first frame is drawn instead)
           ? <><canvas ref={frame} width={640} height={400} className={cover} />

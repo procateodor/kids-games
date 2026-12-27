@@ -17,22 +17,25 @@ describe('the faces on the games’ cards (D-278)', () => {
     expect(readdirSync(DIR).sort()).toEqual(GAMES.map((g) => `${g.id}.svg`).sort());
   });
 
-  it.each(GAMES.map((g) => [g.id, g] as const))('%s: flat paper and nothing else, in the two colours its entry names, small enough to come at once', (id, g) => {
+  it.each(GAMES.map((g) => [g.id, g] as const))('%s: flat paper on one colour that reaches every edge, small enough to come at once', (id, g) => {
     const svg = read(id);
     const [ground, foot] = g.face;
-    expect(svg).toMatch(/^<svg [^>]*viewBox="-200 0 600 216"/);
+    // the first thing drawn is the ground, over the whole frame, in the colour the card is painted with before the file comes
+    expect(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200" viewBox="-200 0 600 200"><path d="M-200 0h600v200h-600z" fill="${ground}"/>`)).toBe(true);
     // no light but the flat one, no words, nothing that runs, clashes or is fetched
-    expect(svg).not.toMatch(/gradient|<(?:filter|text|style|script|image|use|a|mask|clipPath|foreignObject|animate)\b|\b(?:id|class|style|filter|on\w+)=|href|url\(/i);
-    expect(gzipSync(svg).length).toBeLessThan(2560);
-    // the card is painted with these before the file comes, and goes on with the foot under it: the ground is the first thing drawn
-    expect(svg.match(/fill="([^"]+)"/)![1]!.toLowerCase()).toBe(ground);
-    expect(svg.toLowerCase()).toContain(`fill="${foot}"`);
-    // a white name on the foot
-    expect(1.05 / (light(foot) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    expect(svg).not.toMatch(/gradient|<(?:filter|text|style|script|image|use|a|mask|clipPath|foreignObject|animate)\b|\b(?:id|class|style|filter|on\w+)=|href=|url\(/i);
+    expect(gzipSync(svg).length).toBeLessThan(2048);
+    // the edge at its foot is a darker tone, seen against the ground
+    expect(foot).toMatch(/^#[\da-f]{6}$/);
+    expect((light(ground) + 0.05) / (light(foot) + 0.05)).toBeGreaterThan(1.25);
+  });
+
+  it('no two games share a ground', () => {
+    expect(new Set(GAMES.map((g) => g.face[0])).size).toBe(GAMES.length);
   });
 
   it('is a picture for the eye alone, fetched as it comes near, with its ground there before it', () => {
-    const { container } = render(<Face game={GAMES[0]!} className="h-36" />);
+    const { container } = render(<Face game={GAMES[0]!} className="aspect-square" />);
     const img = container.querySelector('img')!;
     expect([img.getAttribute('alt'), img.getAttribute('loading'), img.getAttribute('decoding')]).toEqual(['', 'lazy', 'async']);
     expect(img.closest<HTMLElement>('[aria-hidden]')!.style.getPropertyValue('--ground')).toBe(GAMES[0]!.face[0]);
