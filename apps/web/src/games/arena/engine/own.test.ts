@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bestMove } from './bot';
-import { ANIMAL_IDS, FLOWERS, LOG_SPOTS, OWNS } from './data';
+import { ANIMAL_IDS, CROWD, FLOWERS, LOG_SPOTS, OWNS } from './data';
 import { canUse, chanceOf, choose, createGame, endsBy, nudgeOf, tick, whyNot } from './game';
 import { LEVELS } from './levels';
 import { EMPTY_SAVE, cornerOf } from './save';
@@ -109,6 +109,40 @@ describe('the twelve own moves', () => {
     s.side[1].braced = false;
     make(s, 'own');
     expect(s.side[1].pos).toBe(7);
+  });
+
+  it('with the medal lying ready a cheer always works and steadies the champion, and the own move it lifts leaves one flower open', () => {
+    const s = match({ own: 2 });
+    expect(chanceOf(s, 0, 'cheer')).toBeLessThan(100);
+    s.flowers = FLOWERS;
+    expect(chanceOf(s, 0, 'cheer')).toBe(100);
+    expect(chanceOf(s, 1, 'cheer')).toBeLessThan(100);
+    const now = JSON.stringify(s);
+    for (let seed = 1; seed < 60; seed++) { Object.assign(s, JSON.parse(now), { rng: seed }); choose(s, 'cheer'); tick(s); expect(s.last.ok).toBe(true); }
+    Object.assign(s, JSON.parse(now)); s.side[0].balance = Math.ceil(s.side[0].maxBalance / 2);
+    const had = s.side[0].balance;
+    expect(make(s, 'cheer').gain).toBe(Math.round(s.side[0].maxBalance * CROWD));
+    expect(s.side[0].balance).toBe(had + s.last.gain);
+    expect(s.flowers).toBe(FLOWERS);
+    beside(s); make(s, 'own');
+    expect(s.flowers).toBe(1);
+    // (without the cheer none stays)
+    const plain = match({ own: 3 }); make(plain, 'own');
+    expect(plain.flowers).toBe(0);
+  });
+
+  it('the rival waits about half a second longer after the third flower, and only then', () => {
+    const waits = (flowers: number) => {
+      const s = match({ own: 0, pace: { act: 1, think: 30, end: 1 } });
+      s.flowers = flowers;
+      make(s, 'tap');
+      let n = 0;
+      while (s.last.who === 0 && n < 300) { tick(s); n++; }
+      return n;
+    };
+    expect(waits(2) - waits(0)).toBeGreaterThanOrEqual(28);
+    expect(waits(2) - waits(0)).toBeLessThanOrEqual(40);
+    expect(waits(3)).toBe(waits(0));
   });
 
   it('near the end of the log the key says that it ends the match, and it does', () => {

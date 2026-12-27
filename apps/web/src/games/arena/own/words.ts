@@ -18,7 +18,7 @@ export const OWN_WORDS: readonly OwnWords[] = [
 ];
 
 /** What is said about it: its flowers as they open, how they stand for a screen reader, and the small pictures of the start panel. */
-export const OWN_SAY: Record<Locale, { ready: string; got: (name: string) => string; opened: (n: number) => string; board: (n: number, name: string) => string; how: (name: string) => string; mine: (name: string, about: string) => string }> = {
+export const OWN_SAY: Record<Locale, { ready: string; got: (name: string) => string; opened: (n: number) => string; board: (n: number, name: string) => string; how: (name: string) => string; mine: (name: string, about: string) => string; cheer: string; cheered: (gain: number) => string }> = {
   ro: {
     ready: 'Mișcarea ta!',
     got: (name) => `Trei flori! Ai mișcarea ta: ${name}.`,
@@ -26,6 +26,8 @@ export const OWN_SAY: Record<Locale, { ready: string; got: (name: string) => str
     board: (n, name) => (n >= 3 ? ` Mișcarea ta e gata: ${name}.` : ` Flori deschise: ${n} din 3.`),
     how: (name) => `Ghionturile reușite deschid flori. Trei flori: mișcarea ta, ${name}!`,
     mine: (name, about) => `Mișcarea lui: ${name} (${about}).`,
+    cheer: 'publicul a văzut medalia și te aclamă sigur: îți revii puțin, iar mișcarea ta trimite rivalul cu un pas mai departe',
+    cheered: (gain) => `Publicul te aclamă${gain > 0 ? `: +${gain} echilibru` : ''}! Mișcarea ta bate acum cu un pas mai departe.`,
   },
   en: {
     ready: 'Your own move!',
@@ -34,5 +36,7 @@ export const OWN_SAY: Record<Locale, { ready: string; got: (name: string) => str
     board: (n, name) => (n >= 3 ? ` Your own move is ready: ${name}.` : ` Flowers open: ${n} of 3.`),
     how: (name) => `Nudges that land open flowers. Three flowers: your own move, ${name}!`,
     mine: (name, about) => `Its own move: ${name} (${about}).`,
+    cheer: 'the crowd has seen the medal and is sure to cheer: you steady yourself, and your own move sends the rival one spot further',
+    cheered: (gain) => `The crowd cheers for you${gain > 0 ? `: +${gain} balance` : ''}! Your own move now goes one spot further.`,
   },
 };

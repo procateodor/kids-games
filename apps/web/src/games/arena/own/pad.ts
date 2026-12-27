@@ -82,15 +82,15 @@ export class OwnPad {
 
   /**
    * One frame of it. `struck`: the action shown has landed (its flower may come), from the other's side (`ox`, `oy`);
-   * `cx`, `cy` the champion the medal goes to when it is used; `mine` the child may press it now.
+   * `cx`, `cy` the champion the medal goes to when it is used; `mine` the child may press it now, and `ends`: it would end the match.
    */
-  draw(ctx: Ctx, s: GameState, now: number, struck: boolean, ox: number, oy: number, cx: number, cy: number, mine: boolean, pal: Palette, still: boolean): void {
+  draw(ctx: Ctx, s: GameState, now: number, struck: boolean, ox: number, oy: number, cx: number, cy: number, mine: boolean, ends: boolean, pal: Palette, still: boolean): void {
     if (s.cfg.own === undefined || !this.h) return;
     const { x, y, w, h } = this;
     const spot = (i: number): number => x + w / 2 + (i - 1) * h * 0.66;
     const foot = y + h * 0.84;
     if (this.count < 0) { this.count = struck ? s.flowers : Math.min(s.flowers, s.cfg.own); for (let i = 0; i < 3; i++) this.flight[i] = -1e9; this.gather = this.count >= FLOWERS ? -1e9 : 0; }
-    if (s.flowers < this.count) { this.count = s.flowers; this.shown = false; this.gather = 0; this.spent = now; this.grow = now + 500; }
+    if (s.flowers < this.count) { this.count = 0; this.shown = false; this.gather = 0; this.spent = now; this.grow = now + 500; }
     if (struck && s.flowers > this.count) {
       for (let i = this.count; i < s.flowers; i++) { this.flight[i] = still ? -1e9 : now + (i - this.count) * 120; this.from[i] = ox; }
       this.fromY = oy;
@@ -141,6 +141,19 @@ export class OwnPad {
       const q = clamp01((now - this.gather - GATHER) / 360);
       if (q < 1) { ctx.strokeStyle = pal.star; ctx.globalAlpha = 1 - q; ctx.lineWidth = h * 0.09 * (1 - q); ctx.beginPath(); ctx.arc(mx, my, h * (0.4 + 0.5 * easeOutCubic(q)), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
       const breath = still || !mine ? 0 : 0.035 * sin(now / 330);
+      // it may be pressed: a ring of gold beads goes round it, and where it would end the match, rays; while it waits it only lies there
+      if (mine && q >= 1) {
+        const turn = still ? 0 : now / 2600;
+        for (let i = 0; i < 12; i++) {
+          const a = turn + (i / 12) * TAU;
+          const bx = mx + cos(a) * h * 0.62; const by = my + bob + sin(a) * h * 0.62;
+          if (ends) {
+            ctx.strokeStyle = i % 2 ? pal.star : pal.gold.edge; ctx.lineCap = 'round'; ctx.lineWidth = h * 0.07;
+            const far = h * (0.68 + (still ? 0.05 : 0.05 * sin(now / 260 + (i % 2) * 3)));
+            ctx.beginPath(); ctx.moveTo(mx + cos(a) * h * 0.57, my + bob + sin(a) * h * 0.57); ctx.lineTo(mx + cos(a) * far, my + bob + sin(a) * far); ctx.stroke();
+          } else { ctx.fillStyle = pal.gold.edge; ell(ctx, bx, by, h * 0.045, h * 0.045); ctx.fillStyle = pal.star; ell(ctx, bx, by, h * 0.03, h * 0.03); }
+        }
+      }
       medal(ctx, s.cfg.player.look, mx, my + bob, h * 0.5 * (q < 1 ? easeOutBack(q) : 1) * (1 + breath), pal, still ? 0 : now);
     }
     // used: it leaps up to the champion and is gone in it
@@ -152,14 +165,32 @@ export class OwnPad {
   }
 }
 
-/** Where the own move would send the other, told on the log itself before it is made: a dotted way and a soft ring on that spot, or on the water. */
-export function reach(ctx: Ctx, x: number, tx: number, y: number, u: number, water: number | null, pal: Palette, now: number, still: boolean): void {
+/**
+ * Where the own move would send the other, told on the log itself before it is made: a dotted way and a soft ring on that
+ * spot. Where it would end the match (`ends`) one sees that too: rings that open on the water, or a small white flag that waits over its place.
+ */
+export function reach(ctx: Ctx, x: number, tx: number, y: number, u: number, water: number | null, ends: 'pond' | 'flag' | null, pal: Palette, now: number, still: boolean): void {
   const k = still ? 0.5 : 0.5 + 0.5 * sin(now / 330);
   const ty = water ?? y;
+  const size = water === null ? 1 : 1.25;
   ctx.lineCap = 'round';
+  // (the water's rings open one after another, as if something had just gone in)
+  if (water !== null) for (let i = 0; i < 2; i++) {
+    const q = still ? 0.35 + i * 0.4 : (now / 1500 + i / 2) % 1;
+    ctx.globalAlpha = 1 - q; ctx.strokeStyle = pal.white; ctx.lineWidth = Math.max(1.5, u * 0.09);
+    ctx.beginPath(); ctx.ellipse(tx, ty + u * 0.06, u * (0.7 + 0.85 * q), u * (0.2 + 0.22 * q), 0, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   for (const [color, wide] of [[pal.white, 0.17], [pal.star, 0.09]] as const) {
     ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, u * wide);
-    ctx.beginPath(); ctx.ellipse(tx, ty + u * 0.06, u * (0.62 + 0.05 * k), u * (0.17 + 0.014 * k), 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(tx, ty + u * 0.06, u * (0.62 + 0.05 * k) * size, u * (0.17 + 0.014 * k) * size, 0, 0, TAU); ctx.stroke();
+  }
+  if (ends === 'flag') {
+    const top = ty - u * (1.15 + 0.08 * k);
+    ctx.strokeStyle = pal.pole; ctx.lineWidth = Math.max(2, u * 0.09); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, top); ctx.stroke();
+    const sway = still ? 0 : sin(now / 200) * u * 0.06;
+    ctx.beginPath(); ctx.moveTo(tx, top); ctx.quadraticCurveTo(tx + u * 0.3, top - sway, tx + u * 0.66, top + sway + u * 0.04); ctx.lineTo(tx + u * 0.62, top + sway + u * 0.44); ctx.quadraticCurveTo(tx + u * 0.3, top + u * 0.4 - sway, tx, top + u * 0.42); ctx.closePath();
+    ctx.fillStyle = pal.flag; ctx.fill(); ctx.lineWidth = Math.max(1, u * 0.04); ctx.stroke();
   }
   const from = x + u * 0.75;
   const n = Math.max(2, Math.min(7, Math.round((tx - from) / (u * 0.42))));

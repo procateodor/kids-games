@@ -203,7 +203,7 @@ export function bestLine(t: Pick<ShellStrings, 'best'>, n: number): ReactNode {
 /* ---------------- before the start ---------------- */
 
 /** A line of a tile: its sign, then what it says. */
-export interface IntroLine { icon: ReactNode; text: ReactNode }
+export interface IntroLine { icon: ReactNode; text: ReactNode; /** The words of it, where `text` is more than words. */ say?: string }
 
 /**
  * Whether there is more under what a scrolling box shows, written on the box as `data-more`. A phone draws no scroll bar
@@ -246,7 +246,7 @@ const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap
 /** What a start panel says aloud: the name, what to do (the first of these alone where it would be long) and the friend's tip. */
 export interface IntroRead { title: string; goals: readonly string[]; tip?: string }
 /** The goals of a start panel that are words, as `IntroRead` takes them. */
-export const wordsIn = (lines: readonly IntroLine[]): string[] => lines.flatMap((l) => (typeof l.text === 'string' && l.text ? [l.text] : []));
+export const wordsIn = (lines: readonly IntroLine[]): string[] => lines.flatMap((l) => { const words = l.say ?? l.text; return typeof words === 'string' && words ? [words] : []; });
 const ReadIntro = lazy(() => import('./voice').then((m) => ({ default: m.ReadIntro }), () => ({ default: () => null })));
 
 /**

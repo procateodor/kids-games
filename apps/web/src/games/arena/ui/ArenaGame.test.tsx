@@ -443,7 +443,14 @@ describe('the child’s own move (D-285)', () => {
     vi.useFakeTimers();
     const { unmount } = await open('u1-8');
     expect(document.querySelector('[data-how-own]')).toHaveTextContent('Ghionturile reușite deschid flori. Trei flori: mișcarea ta, Saltul mare!');
+    // (on the first match with it the pictures stand by the goal, in the one line the short card shows)
+    expect(document.querySelectorAll('[data-how-pics]')).toHaveLength(1);
+    expect(document.querySelector('ul > li:first-child [data-how-pics]')).not.toBeNull();
     unmount();
+    const later = await open('u2-1');
+    expect(document.querySelector('[data-how-own] [data-how-pics]')).not.toBeNull();
+    expect(document.querySelector('ul [data-how-pics]')).toBeNull();
+    later.unmount();
     await open('u1-7');
     expect(document.querySelector('[data-how-own]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -458,6 +465,7 @@ describe('the child’s own move (D-285)', () => {
     countDown(); myTurn();
     expect(board()).toContain('Flori deschise: 2 din 3.');
     expect(document.querySelector('[data-move="own"]')).toBeNull();
+    expect(key(/^Salută: /)).not.toHaveTextContent('sigur');
     // (nothing to press yet: the key 0 does nothing)
     const before = board();
     fireEvent.keyDown(window, { key: '0' });
@@ -465,6 +473,7 @@ describe('the child’s own move (D-285)', () => {
     nudgeOnce();
     const own = key(/^Saltul mare: /);
     expect(own).toHaveAttribute('aria-keyshortcuts', '0');
+    expect(key(/^Salută: reușește sigur/)).toHaveTextContent('sigur');
     expect(own.getAttribute('aria-label')).toMatch(/reușește sigur/);
     expect(board()).toContain('Mișcarea ta e gata: Saltul mare.');
     fireEvent.keyDown(window, { key: '0' });

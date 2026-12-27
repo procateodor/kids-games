@@ -172,10 +172,32 @@ describe('The Tournament’s picture', () => {
       const from = calls.length;
       r.draw(s, 1, 4100);
       // (the flat ring: the one ellipse that is wide and low, and drawn twice at one place)
-      const rings = calls.slice(from).filter(([k, a]) => k === 'ellipse' && Math.abs(a[2]! / r.unit - 0.645) < 0.03 && Math.abs(a[3]! / r.unit - 0.177) < 0.012).map(([, a]) => a);
+      // (on the water, where the match would end, it is a quarter larger)
+      const size = pos + 2 < LOG_SPOTS ? 1 : 1.25;
+      const rings = calls.slice(from).filter(([k, a]) => k === 'ellipse' && Math.abs(a[2]! / r.unit / size - 0.645) < 0.03 && Math.abs(a[3]! / r.unit / size - 0.177) < 0.012).map(([, a]) => a);
       expect(rings.length, `${w} ${pos}`).toBeGreaterThanOrEqual(2);
       for (const a of rings) expect(a[0]! + a[2]!, `${w} ${pos}`).toBeLessThanOrEqual(w);
     }
+  });
+
+  it('while the medal is being made the rival looks down at it, and where the own move would end the match it glances behind', () => {
+    const { r } = make();
+    r.resize(390, 720, 2, BLEED); r.setTray(304, 0); r.setPad(80, 360, 200, 56);
+    const rig = () => (r as unknown as { rigs: Array<{ flip: number; lean: number; eyes: number }> }).rigs[1]!;
+    const s = createGame(configFromLevel(LEVELS[7]!, cornerOf(EMPTY_SAVE), 1));
+    s.phase = 'choose'; s.turn = 1; s.flowers = 3; s.bloom = true; s.timeMs = 9000; s.last.n = 3;
+    for (let t = 0; t < 1000; t += 16) r.draw(s, 1, 1000 + t);
+    expect(rig().lean).toBeGreaterThan(0.1);
+    const glances = (pos: number) => {
+      s.turn = 0; s.bloom = false; s.side[0].pos = pos - 1; s.side[1].pos = pos;
+      let n = 0;
+      for (let t = 0; t < 4000; t += 16) { r.draw(s, 1, 3000 + t); n += rig().flip; }
+      return n;
+    };
+    expect(glances(4)).toBe(0);
+    expect(glances(LOG_SPOTS - 1)).toBeGreaterThan(40);
+    r.reducedMotion = true;
+    expect(glances(LOG_SPOTS - 1)).toBe(0);
   });
 
   it('a nudge takes its balance as it lands, not as it begins: the bar’s number and `struck` wait for it', () => {

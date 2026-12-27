@@ -93,7 +93,7 @@ function Corners({ t, locale, save, level, onCamp, own }: { t: ArenaStrings; loc
   const mine = cornerOf(save).look;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
-      {own && level.own !== undefined && <own.HowOwn locale={locale} mine={mine} rival={level.rival.look} />}
+      {own && level.own !== undefined && <own.HowOwn locale={locale} mine={mine} rival={level.rival.look} pics={level.own !== 2} />}
       <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
         art={<Art size={56} className={cn('rounded-xl bg-success-soft', CAMP_ART)} draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />}
         lines={[
@@ -277,7 +277,7 @@ export function ArenaGame(props: ArenaGameProps) {
             else if (spec.kind === 'rest') { text = t.line.rest(mine, rival, a.gain); sound.rest(); }
             else if (spec.kind === 'brace') { text = t.line.brace(mine, rival, a.gain); sound.brace(); }
             else if (spec.kind === 'cheer') {
-              text = t.line.cheer(mine, rival, a.ok);
+              text = mine && own && ownReady(s) ? own.OWN_SAY[locale].cheered(a.gain) : t.line.cheer(mine, rival, a.ok);
               if (a.ok) { sound.cheer(); if (mine) says.push(() => { io.shout(t.call.cheer, 'gold'); io.cheer(); }); } else sound.shrug();
             } else {
               text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
@@ -296,12 +296,12 @@ export function ArenaGame(props: ArenaGameProps) {
               if (a.out === 'pond') { sound.splash(0.75 * long); says.push(() => io.shout(t.call.splash, mine ? 'gold' : 'info')); } else { sound.flag(0.5 * long); says.push(() => io.shout(t.call.flag, mine ? 'gold' : 'info')); }
             } else if (!mine && s.side[0].balance < s.side[0].maxBalance / 3 && a.force > 0) { text = `${text} ${t.line.wobbly}`; if (!first) seen = text; }
             // a flower opens for a nudge that landed, and three become the child's own move (the picture sends them off as it lands)
-            if (own && s.cfg.own !== undefined && mine && spec.kind === 'nudge' && a.ok && a.move !== 'own' && !a.out && s.flowers > had.current) {
+            if (own && s.cfg.own !== undefined && mine && spec.kind === 'nudge' && a.ok && !a.out && s.flowers > (a.move === 'own' ? 0 : had.current)) {
               const n = s.flowers;
-              const first = had.current + 1;
+              const first = a.move === 'own' ? 1 : had.current + 1;
               const ready = n >= FLOWERS;
               text = `${text} ${ready ? own.OWN_SAY[locale].got(own.OWN_WORDS[animal]!.name[locale]) : own.OWN_SAY[locale].opened(n)}`;
-              says.push(() => { for (let i = first; i <= n; i++) sound.flower(i, 0.42 + (i - first) * 0.12); if (ready) sound.ready(0.72 + (n - first) * 0.12); });
+              says.push(() => { for (let i = first; i <= n; i++) sound.flower(i, (a.move === 'own' ? 0.9 : 0.42) + (i - first) * 0.12); if (ready) sound.ready(0.72 + (n - first) * 0.12); });
             }
             had.current = s.flowers;
             // (told as it lands: before that the line gave the ending away)
@@ -417,12 +417,15 @@ export function ArenaGame(props: ArenaGameProps) {
   const waiting = !s || phase !== 'playing' || s.turn !== 0 || s.phase !== 'choose' || !!s.pick || s.status !== 'playing';
   const keys: TrayKey[] = !s ? [] : placed(s).map((id) => {
     const why = whyNot(s, 0, id);
-    const chance = chanceOf(s, 0, id);
+    // (a cheer is sure once the medal lies there to be seen: told sooner, its key gave the third nudge away)
+    const early = id === 'cheer' && ownReady(s) && !medal;
+    const chance = chanceOf(early ? { ...s, flowers: 0 } : s, 0, id);
     const cost = specOf(id, -1).cost;
     const reason = why && why !== 'none' ? t.why[why] : null;
     const name = t.move[id as 'fwd'].name;
     const ends = why || waiting ? null : endsBy(s, 0, id);
-    return { id, name, chance, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : t.move[id as 'fwd'].about}` };
+    const lift = id === 'cheer' && ownReady(s) && medal && own;
+    return { id, name, chance, sure: lift ? t.sure : undefined, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : lift ? own.OWN_SAY[locale].cheer : t.move[id as 'fwd'].about}` };
   });
 
   // (made with the arrows or a gamepad, its key goes and takes the focus with it: it lands on the push, not nowhere)
@@ -488,7 +491,7 @@ export function ArenaGame(props: ArenaGameProps) {
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} who="tup"
           goals={[
-            { icon: <TargetIcon />, text: t.goal() },
+            level.own === 2 && own ? { icon: <TargetIcon />, text: <>{t.goal()}<own.HowPics mine={cornerOf(save).look} rival={level.rival.look} /></>, say: t.goal() } : { icon: <TargetIcon />, text: t.goal() },
             ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(sig.sig[locale], sig.sigAbout[locale]) }] : []),
             { icon: <ClockIcon />, text: t.goalLength(limitOf(level.par)) },
           ]}

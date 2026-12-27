@@ -2,7 +2,7 @@ import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, easeInOut, e
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { FIRM, LOG_SPOTS, WOBBLY, specOf } from '../engine/data';
-import { canUse, nudgeOf, showing, weary } from '../engine/game';
+import { canUse, endsBy, nudgeOf, showing, weary } from '../engine/game';
 import type { Contestant, GameEvent, GameState, Who } from '../engine/types';
 import { CONTACT, drawContestant, lily, newRig, setPose, theFine, wantFine, type PoseId, type Rig } from './art';
 import type { Palette } from './palette';
@@ -345,7 +345,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       if (spec.kind === 'nudge') {
         if (a.ok) {
           sparks.burst(ox, chest, a.blocked ? pal.pad.face : pal.star, a.blocked ? 6 : 10, u * 5, u * 0.09, { life: 420, square: a.blocked });
-          if (a.force > 0) this.pops.say(ox, Math.max(this.barH * 2 + 21 - this.roof + this.pop() * 2.2, f.logY - u * 3.3), `-${a.force}`, m === 0 ? pal.good : pal.bad, now);
+          if (a.force > 0) this.pops.say(this.own < 0 ? ox : Math.min(f.cx + this.fw / 2 - u * 0.7, ox + u * 1.25), Math.max(this.barH * 2 + 21 - this.roof + this.pop() * 2.2, f.logY - u * 3.3), `-${a.force}`, m === 0 ? pal.good : pal.bad, now);
           this.shake.kick(this.own < 0 && ((spec.shift ?? 0) >= 2 || this.sig === 4) ? 6 : this.own === 0 || this.own === 1 || this.own === 8 ? 5 : 2.5);
           if (m === 0) this.cheer = Math.max(this.cheer, 0.8); else this.gasp = 1;
           // the crowd throws petals for the child's own move, and more when it was cheered on
@@ -449,7 +449,9 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.place0(ctx, league, now);
-    if (s.phase === 'choose' && s.turn === 0) this.lifted = s.side[0].pumped;
+    // (the crowd's wave: for an own move it was cheered on to, and for one that ends the match)
+    const ends = s.phase === 'choose' && s.turn === 0 && s.status === 'playing' && canUse(s, 0, 'own') ? endsBy(s, 0, 'own') : null;
+    if (s.phase === 'choose' && s.turn === 0) this.lifted = s.side[0].pumped || ends !== null;
     drawCrowd(ctx, league, f, pal, now, this.cheer, this.gasp, still, this.own >= 0 && this.lifted ? p : 0);
     if (s.out?.cause === 'call') {
       // the final whistle: the referee comes up where the two leave the bank clear, its pennant toward the winner
@@ -474,7 +476,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     // the child's own move, ready: where it would send the other
     if (this.pad?.shown && my && canUse(s, 0, 'own')) {
       const spot = s.side[1].pos + nudgeOf(s, 0, 'own').shift;
-      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * 0.78, spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : f.waterY + f.S * 0.1, pal, now, still);
+      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * (spot < LOG_SPOTS ? 0.78 : 0.95), spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : f.waterY + f.S * 0.1, ends, pal, now, still);
     }
 
     // the two contestants: the one who is not moving first, so the mover is in front
@@ -488,6 +490,11 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       const took = this.own >= 0 && i === 1 && this.pose[i] !== 'fall' && this.pose[i] !== 'sit' && owns!.react(rig, this.own, p, still ? 0 : now);
       if (still && this.pose[i] !== 'hop' && this.pose[i] !== 'fall') rig.dy = 0;
       if (!own && !took && this.pose[i] === 'idle' && c.balance < c.maxBalance * WOBBLY) { rig.eyes = 2; rig.lean = still ? 0.06 : 0.07 * Math.sin(now / 210 + i); rig.mouth = 1; }
+      if (i === 1 && this.pad && this.pose[i] === 'idle') {
+        // the medal is being made: the other bends down to look; and where it would be the end of the match, it glances behind
+        if (s.bloom && s.turn === 1 && s.phase === 'choose') { rig.lean = 0.2; rig.eyes = 3; rig.mouth = 1; rig.squash = 0.96; }
+        else if (my && ends && this.pad.shown) { rig.eyes = 2; rig.mouth = 1; rig.lean = -0.06; if (!still && now % 1900 < 760) rig.flip = 1; }
+      }
       let x = own && this.own >= 0 && !still ? owns!.ownX(this.own, p, this.x[0], this.x[1], u, 1) : this.x[i];
       if (own) this.x[i] = x;
       if (!own) this.flow(i, rig, dt);
@@ -535,7 +542,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
       else {
         this.pad ??= new owns.OwnPad();
         [this.pad.x, this.pad.y, this.pad.w, this.pad.h] = this.padAt;
-        if (s.status === 'playing') this.pad.draw(ctx, s, now, this.struck, this.x[1], f.logY - u * 1.3, this.x[0], f.logY - u * 1.4, my && canUse(s, 0, 'own'), pal, still);
+        if (s.status === 'playing') this.pad.draw(ctx, s, now, this.struck, this.x[1], f.logY - u * 1.3, this.x[0], f.logY - u * 1.4, my && canUse(s, 0, 'own'), ends !== null, pal, still);
       }
     }
     this.sparks.draw(ctx, dt);

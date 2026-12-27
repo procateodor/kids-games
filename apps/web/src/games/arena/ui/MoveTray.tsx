@@ -21,6 +21,8 @@ export interface TrayKey {
   name: string;
   /** The chance to work, in percent (100: sure). */
   chance: number;
+  /** The word in place of the number: a cheer that has become sure. */
+  sure?: string;
   /** Breath it costs. */
   cost: number;
   /** Why it cannot be made now (too far, no breath), or null. */
@@ -122,7 +124,7 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
               </span>
               {!plain && <span className={cn('flex items-center leading-none', side ? 'gap-[min(--spacing(1),4cqi)]' : 'gap-[min(--spacing(1.5),5cqi)]')}>
                 {side && <MoveIcon id={k.id} className="hidden size-[min(--spacing(3.5),16cqi)]! text-info-text @min-[4.75rem]:block" />}
-                <span className={cn('font-black tabular-nums', side ? 'text-[length:min(var(--text-small),22cqi)]' : 'text-[length:min(var(--text-body),22cqi)]', k.chance >= 100 ? 'text-success-text' : k.chance >= 60 ? 'text-heading' : 'text-warning-text')}>{k.chance}%</span>
+                <span className={cn('font-black tabular-nums', side ? 'text-[length:min(var(--text-small),22cqi)]' : 'text-[length:min(var(--text-body),22cqi)]', k.chance >= 100 ? 'text-success-text' : k.chance >= 60 ? 'text-heading' : 'text-warning-text')}>{k.sure ?? `${k.chance}%`}</span>
                 {k.cost > 0 && (
                   <span className="inline-flex items-center gap-0.5 text-[length:min(var(--text-caption),16cqi)] font-extrabold tabular-nums text-info-text">
                     <span className="inline-block size-[min(--spacing(2),9cqi)] rounded-xs bg-blue-500" />{k.cost}

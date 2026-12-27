@@ -18,7 +18,9 @@ export function OwnKey({ k, waiting, byKeys, fine, still, hand, sure, low, onPic
   return (
     <button type="button" data-nav="" data-move="own" aria-disabled={off || undefined} aria-label={k.label} aria-keyshortcuts="0"
       className={cn('pointer-events-auto absolute inset-0 flex w-full items-center rounded-full transition-[scale] duration-150 ease-(--ease-spring) active:scale-95 active:duration-75', byKeys && 'focus:shadow-[0_0_0_3px_var(--color-background),0_0_0_7px_var(--color-ring)]')} onClick={onPick}>
-      <span ref={face} className={cn(OVER_KEY, 'flex min-w-0 flex-1 origin-left flex-col items-start justify-center rounded-2xl border-2 border-gold-500 text-left leading-tight', low > 1 ? 'px-2' : 'px-3', off && 'opacity-75')} style={{ height: low ? '100%' : '78%', marginLeft: low === 1 ? '21%' : low ? '28%' : 'min(72px, 28%)' }}>
+      <span ref={face} className={cn(OVER_KEY, 'flex min-w-0 flex-1 origin-left flex-col items-start justify-center rounded-2xl border-2 text-left leading-tight', low > 1 ? 'px-2' : 'px-3', off ? 'border-border' : 'border-gold-500')}
+        // (it may be pressed: raised, on its lip; not now: flat, a dashed line about it)
+        style={{ ...(off ? { borderStyle: 'dashed', scale: '.94' } : { boxShadow: '0 4px 0 var(--color-gold-600)', translate: '0 -2px' }), height: low ? '100%' : '78%', marginLeft: low === 1 ? '21%' : low ? '28%' : 'min(72px, 28%)' }}>
         <span className={cn('max-w-full truncate font-extrabold text-heading', low ? 'text-caption leading-tight' : 'text-small')}>{k.name}</span>
         <span className="flex items-center gap-1.5 leading-none">
           <span className={cn('font-black text-success-text', low ? 'text-small leading-none' : 'text-body')}>{k.why ?? sure}</span>

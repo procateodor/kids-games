@@ -177,6 +177,8 @@ export interface GameState extends HasRng {
   maxRow: number;
   /** The flowers on the lily pad (0 to 3): each nudge of the child's that lands opens one (a big shove two), and three give its champion's own move. */
   flowers: number;
+  /** The third flower has just opened: the rival looks at the medal being made before it thinks of its move. */
+  bloom: boolean;
   timeMs: number;
 }
 

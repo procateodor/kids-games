@@ -109,7 +109,7 @@ function tail(ctx: Ctx, a: number, u: number, c: Coat, pal: Palette, now: number
     case 5: ctx.fillStyle = c.mark; ell(ctx, -0.9 * u, -0.34 * u, 0.56 * u, 0.15 * u, 0.22 + wag); break;
     case 6: ell(ctx, -0.72 * u, -0.86 * u, 0.22 * u, 0.5 * u, -0.2); ell(ctx, -0.86 * u, -1.5 * u, 0.44 * u, 0.44 * u); ctx.fillStyle = c.mark; ell(ctx, -0.8 * u, -1.46 * u, 0.2 * u, 0.2 * u); break;
     case 7: ctx.fillStyle = c.mark; tri(ctx, -0.4 * u, -0.5 * u, -0.86 * u, -0.26 * u, -0.5 * u, -0.86 * u); break;
-    case 8: ctx.fillStyle = c.dark; ell(ctx, -0.92 * u, -0.26 * u, 0.46 * u, 0.16 * u, 0.1 + wag); break;
+    case 8: ctx.fillStyle = c.mark; ell(ctx, -0.92 * u, -0.26 * u, 0.46 * u, 0.16 * u, 0.1 + wag); break;
     case 9: tri(ctx, -0.42 * u, -0.7 * u, -0.98 * u, -1.3 * u, -0.5 * u, -1.12 * u); break;
     case 10: ctx.strokeStyle = pal.pink; ctx.lineWidth = 0.07 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-0.5 * u, -0.45 * u); ctx.quadraticCurveTo(-1.0 * u, -0.3 * u, -1.15 * u, -0.95 * u + wag * u); ctx.stroke(); break;
     case 11: ctx.fillStyle = c.belly; ell(ctx, -0.6 * u, -0.78 * u, 0.13 * u, 0.18 * u, 0.4); break;

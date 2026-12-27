@@ -1,6 +1,6 @@
 import { rand } from '../../kit/rng';
 import { rivalMove } from './ai';
-import { CALL_SOON, EDGE, FIRM, FLOWERS, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, WOBBLY, braceGain, maxBalance, maxBreath, supportOf, restGain, specOf } from './data';
+import { CALL_SOON, CROWD, EDGE, FIRM, FLOWERS, FLUSTER, LOG_SPOTS, LOUD, MOVES, SLIP, PUMP, SIG_EVERY, SIG_PACE, START, START_FAR, START_NEAR, WOBBLY, braceGain, maxBalance, maxBreath, supportOf, restGain, specOf } from './data';
 import { AGI, CHA, SKL, STR, type Action, type CallBy, type Contestant, type Corner, type GameConfig, type GameEvent, type GameState, type MoveId, type MoveSpec, type Twist, type Who } from './types';
 
 /**
@@ -37,7 +37,7 @@ export function createGame(cfg: GameConfig): GameState {
     side: [contestant(cfg, 0), contestant(cfg, 1)],
     turn: first, phase: 'choose', wait: first === 1 ? cfg.pace.think : 0, pick: null,
     last: { who: 0, move: 'rest', ok: true, chance: 100, from: [p0, p1], to: [p0, p1], force: 0, shift: 0, oof: 0, gain: 0, slip: 0, blocked: false, out: null, n: 0 },
-    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, call: null, landed: 0, row: 0, maxRow: 0, flowers: cfg.own ?? 0, timeMs: 0,
+    turns: 0, steady: true, sigWait: 2, sigSeen: false, out: null, call: null, landed: 0, row: 0, maxRow: 0, flowers: cfg.own ?? 0, bloom: false, timeMs: 0,
   };
 }
 
@@ -108,7 +108,8 @@ export const canUse = (s: GameState, who: Who, move: MoveId): boolean => whyNot(
  */
 export function chanceOf(s: GameState, who: Who, move: MoveId): number {
   const m = moveSpec(s, move);
-  if (m.base === undefined) return 100;
+  // (the crowd has seen the medal: a cheer for the child's own move, ready, always works)
+  if (m.base === undefined || (m.kind === 'cheer' && who === 0 && ownReady(s))) return 100;
   const me = s.side[who];
   const you = s.side[who === 0 ? 1 : 0];
   let c = m.base;
@@ -169,6 +170,7 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   const you = s.side[other];
   const dir = who === 0 ? 1 : -1;
   let ready = false;
+  const lifted = me.pumped;
   const a: Action = s.last;
   a.who = who; a.move = move; a.ok = true; a.chance = chanceOf(s, who, move);
   a.from[0] = s.side[0].pos; a.from[1] = s.side[1].pos;
@@ -187,6 +189,8 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   } else if (m.kind === 'cheer') {
     a.ok = rand(s) * 100 < a.chance;
     if (a.ok) { me.pumped = true; you.flustered = true; }
+    // with the medal lying ready the crowd steadies the champion too: the turn given for it is not lost
+    if (a.ok && who === 0 && ownReady(s)) { a.gain = Math.min(me.maxBalance - me.balance, Math.round(me.maxBalance * CROWD)); me.balance += a.gain; }
   } else {
     // a nudge: from further away the mover first comes up beside the other
     me.pos = you.pos - dir;
@@ -221,8 +225,8 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   if (who === 0) {
     s.turns++;
     if (m.kind === 'nudge') { if (a.ok) { s.landed++; s.row++; s.maxRow = Math.max(s.maxRow, s.row); } else s.row = 0; }
-    // a flower opens for a nudge that landed; the own move takes all three, and they grow again
-    if (move === 'own') s.flowers = 0;
+    // a flower opens for a nudge that landed; the own move takes all three, and they grow again (cheered on, the crowd's petals open the first)
+    if (move === 'own') s.flowers = lifted ? 1 : 0;
     else if (s.cfg.own !== undefined && m.kind === 'nudge' && a.ok && s.flowers < FLOWERS) { s.flowers = Math.min(FLOWERS, s.flowers + flowersOf(move)); ready = s.flowers === FLOWERS; }
   } else {
     if (move === 'sig') { s.sigWait = SIG_EVERY; if (!s.sigSeen) { s.sigSeen = true; EVENTS.push({ type: 'sig' }); } }
@@ -233,6 +237,7 @@ function resolve(s: GameState, who: Who, move: MoveId): void {
   s.phase = 'act';
   s.wait = showing(s);
   EVENTS.push({ type: 'act', a });
+  s.bloom = ready;
   if (ready && !a.out) EVENTS.push({ type: 'ready' });
 }
 
@@ -263,7 +268,7 @@ export function tick(s: GameState): readonly GameEvent[] {
     } else {
       s.turn = s.turn === 0 ? 1 : 0;
       s.phase = 'choose';
-      s.wait = s.turn === 1 ? s.cfg.pace.think : 0;
+      s.wait = s.turn === 1 ? s.cfg.pace.think * (s.bloom ? 2.1 : 1) : 0;
       EVENTS.push({ type: 'turn', who: s.turn });
       if (s.turn === 0 && (turnsLeft(s) === CALL_SOON || turnsLeft(s) === 1)) EVENTS.push({ type: 'soon', left: turnsLeft(s) });
     }

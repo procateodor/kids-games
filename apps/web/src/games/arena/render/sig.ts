@@ -92,10 +92,18 @@ export function drawSig(ctx: Ctx, sig: number, p: number, rig: Rig, x: number, o
       const beat = still ? -0.7 : -0.5 + 0.95 * sin(p * 70);
       const k = hill(p, -0.02, 0.86);
       for (const side of [-1, 1]) {
-        ctx.fillStyle = pal.tier[0]!.edge; ell(ctx, bx + side * 0.86 * u * k, by - 1.3 * u + beat * 0.42 * u + 0.05 * u, 0.62 * u * k, 0.24 * u, side * beat);
-        ctx.fillStyle = pal.white; ell(ctx, bx + side * 0.86 * u * k, by - 1.3 * u + beat * 0.42 * u, 0.62 * u * k, 0.24 * u, side * beat);
+        // (each from its shoulder, in the duck's own light colour, three feathers at the tip)
+        ctx.save(); ctx.translate(bx + side * 0.42 * u, by - 1.22 * u); ctx.rotate(side * beat); ctx.scale(side * k, 1);
+        for (const [fill, low] of [[pal.natural[9]!.mark, 0.06], [pal.natural[9]!.belly, 0]] as const) {
+          ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(-0.08 * u, (low - 0.12) * u);
+          ctx.quadraticCurveTo(0.7 * u, (low - 0.42) * u, 1.16 * u, (low - 0.1) * u);
+          for (let i = 0; i < 3; i++) ctx.quadraticCurveTo((1.12 - i * 0.3) * u, (low + 0.2 + i * 0.05) * u, (0.84 - i * 0.3) * u, (low + 0.08 + i * 0.05) * u);
+          ctx.quadraticCurveTo(0.05 * u, (low + 0.3) * u, -0.08 * u, (low - 0.12) * u); ctx.fill();
+        }
+        ctx.restore();
       }
       const q = span(p, 0.36, 0.86);
+      ctx.fillStyle = pal.white;
       if (q > 0) for (let i = 0; i < 5; i++) ell(ctx, lerp(bx, ox, 0.2 + i * 0.24) + sin(q * 6 + i) * 0.16 * u, y - u * (2.5 - i * 0.3) + q * u * (1 + i * 0.15), 0.17 * u, 0.06 * u, sin(q * 7 + i));
       break;
     }
@@ -122,10 +130,11 @@ export function drawSig(ctx: Ctx, sig: number, p: number, rig: Rig, x: number, o
     }
     case 4: { // the tail: up it goes, and down on the log
       if (p < 0.08 || p >= 0.78) break;
-      const lift = p < 0.44 ? 1.35 * easeOutCubic(span(p, 0.1, 0.36)) : 1.35 * (1 - span(p, 0.44, CONTACT));
+      // (it gathers itself with a small shiver before it comes down)
+      const lift = p < 0.44 ? 1.35 * easeOutCubic(span(p, 0.1, 0.36)) + (still ? 0 : 0.09 * sin(p * 210) * span(p, 0.3, 0.42)) : 1.35 * (1 - span(p, 0.44, CONTACT));
       ctx.save(); ctx.translate(bx + dir * 0.42 * u, by - 0.34 * u); ctx.rotate(-dir * lift);
-      ctx.fillStyle = pal.natural[8]!.dark; ell(ctx, dir * 0.95 * u, 0, 0.95 * u, 0.36 * u);
-      ctx.strokeStyle = pal.natural[8]!.mark; ctx.lineWidth = 0.06 * u;
+      ctx.fillStyle = pal.natural[8]!.mark; ell(ctx, dir * 0.95 * u, 0, 0.95 * u, 0.36 * u);
+      ctx.strokeStyle = pal.natural[8]!.dark; ctx.lineWidth = 0.06 * u;
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(dir * (0.5 + i * 0.4) * u, -0.24 * u); ctx.lineTo(dir * (0.7 + i * 0.4) * u, 0.24 * u); ctx.moveTo(dir * (0.7 + i * 0.4) * u, -0.24 * u); ctx.lineTo(dir * (0.5 + i * 0.4) * u, 0.24 * u); ctx.stroke(); }
       ctx.restore();
       dust(ctx, bx + dir * 1.5 * u, y, u, span(p, 0.49, 0.78), pal);

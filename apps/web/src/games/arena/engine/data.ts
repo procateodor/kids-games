@@ -26,6 +26,8 @@ export const FIRM = 2 / 3;
 export const SLIP = 0.12;
 /** What a cheer adds to the next nudge's chance, what being flustered takes, and what the crowd's support adds per lost try. */
 export const PUMP = 20;
+/** A cheer with the medal lying ready always works, and the crowd steadies the champion: the share of its balance that comes back. */
+export const CROWD = 0.15;
 /** How much skill over agility (and charm over charm) can add to a chance or take from it, at most. */
 export const EDGE = 80;
 export const FLUSTER = 25;

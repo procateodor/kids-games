@@ -108,8 +108,8 @@ export const CHAMPION_TIP: Text = {
 };
 /** The next match: what a cheer does for it. */
 export const OWN_TIP: Text = {
-  ro: 'Când ai mișcarea ta, o poți păstra cât vrei. Salută întâi publicul: dacă reușești, rivalul zboară cu un pas mai departe.',
-  en: 'Once you have your own move, keep it for as long as you like. Cheer to the crowd first: if that works, the rival flies one spot further.',
+  ro: 'Când ai mișcarea ta, o poți păstra cât vrei. Sau salută întâi publicul: atunci te aclamă sigur, rivalul zboară cu un pas mai departe și o floare rămâne deschisă.',
+  en: 'Once you have your own move, keep it for as long as you like. Or cheer to the crowd first: now it is sure to answer, the rival flies one spot further and one flower stays open.',
 };
 
 /** What is different about a match: a name, said as the match begins, and what it means, on the start panel. */
