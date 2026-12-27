@@ -324,14 +324,12 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const o = outcomeOf(r.s, bestScore);
     setHud({ ...readHud(r.s), chain: 0 });
     onFinish(o);
-    const show = () => resultAfter(r.s.status === 'won', () => {
+    // (the feast begins when the sunflowers have done sowing)
+    resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
-    });
-    // (the feast begins when the sunflowers have done sowing)
-    if (r.sowing) window.setTimeout(show, r.sowing);
-    else show();
+    }, false, r.sowing);
   };
 
   /* ---------- phases ---------- */

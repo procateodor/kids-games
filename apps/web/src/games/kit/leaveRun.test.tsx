@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PauseMenu } from './Overlays';
 import { endlessRun } from './help';
-import { newClock, useGameLoop } from './run';
+import { newClock, resultAfter, useGameLoop } from './run';
 import { SHELL_STRINGS } from './strings';
 import { LEX } from '../words/dev/testing';
 
@@ -37,6 +37,25 @@ describe('an endless run left before its end', () => {
     endlessRun.keep();
     unmount();
     expect(ended).not.toHaveBeenCalled();
+  });
+
+  it('has nobody to show its result to: nothing is left waiting, nor of a run that had just ended', () => {
+    vi.useFakeTimers();
+    const show = vi.fn();
+    const left = render(<Board r={run()} ended={() => resultAfter(false, show)} />);
+    left.unmount();
+    const over = render(<Board r={run({ status: 'won' })} ended={() => {}} />);
+    resultAfter(true, show);
+    over.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    vi.advanceTimersByTime(3000);
+    expect(show).not.toHaveBeenCalled();
+    // (the next game's own comes as ever)
+    resultAfter(false, show);
+    vi.advanceTimersByTime(3000);
+    expect(show).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('and when it is begun again from the pause menu', () => {

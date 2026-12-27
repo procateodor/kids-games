@@ -27,15 +27,21 @@ export const COUNT_FROM = { start: 3, again: 1 } as const;
 export const RESULT_DELAY_MS = { won: 2000, feasted: 1200, lost: 1100 } as const;
 /** A press this soon after the end was still meant for the play, and does not call the result. */
 const LOOK_MS = 700;
+/** The results still to come, and whether the game is just being left: a run kept on the way out has nobody to show its result to. */
+const awaited = new Set<() => void>();
+let leaving = false;
 
 /**
  * Brings the result after the run's last picture: a win has two seconds of its own feast (D-228: it had one, and a
  * child had just begun to laugh at it when the veil came), a loss one. Whoever will not wait presses anywhere: a win's
- * result comes at once. `feasted`: the game has shown its feast before it told of the end. Returns what brings it now.
+ * result comes at once. `feasted`: the game has shown its feast before it told of the end. `wait`: the last picture
+ * begins only so much later. Returns what brings it now. A child who leaves takes the result along (`useGameLoop`).
  */
-export function resultAfter(won: boolean, show: () => void, feasted = false): { now(): void; drop(): void } {
-  const from = performance.now();
+export function resultAfter(won: boolean, show: () => void, feasted = false, wait = 0): { now(): void; drop(): void } {
+  if (leaving) return { now() {}, drop() {} };
+  const from = performance.now() + wait;
   const drop = () => {
+    awaited.delete(drop);
     window.clearTimeout(timer);
     window.removeEventListener('pointerdown', press, true);
     window.removeEventListener('keydown', press, true);
@@ -47,7 +53,8 @@ export function resultAfter(won: boolean, show: () => void, feasted = false): { 
     if (e.type === 'keydown' ? (e as KeyboardEvent).key !== ' ' && (e as KeyboardEvent).key !== 'Enter' : e.target instanceof Element && e.target.closest('button')) return;
     now();
   };
-  const timer = window.setTimeout(now, won ? (feasted ? RESULT_DELAY_MS.feasted : RESULT_DELAY_MS.won) : RESULT_DELAY_MS.lost);
+  const timer = window.setTimeout(now, wait + (won ? (feasted ? RESULT_DELAY_MS.feasted : RESULT_DELAY_MS.won) : RESULT_DELAY_MS.lost));
+  awaited.add(drop);
   if (won) { window.addEventListener('pointerdown', press, true); window.addEventListener('keydown', press, true); }
   return { now, drop };
 }
@@ -451,7 +458,9 @@ export function useGameLoop(loop: GameLoop) {
       cancelAnimationFrame(raf);
       if (stage.run === now) stage.run = null;
       // (the browser's or the phone's own way back asks nobody)
-      keep();
+      leaving = true;
+      try { keep(); } finally { leaving = false; }
+      awaited.forEach((drop) => drop());
       if (endlessRun.keep === keep) endlessRun.keep = () => {};
     };
     // (a round's half is the same from its first frame to its last)
