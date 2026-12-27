@@ -11,5 +11,5 @@ export const duoPath = (slug: string): string => `/joaca/${slug}/in-doi`;
 const FOR_TWO = 'sarpele autostrada racheta dealuri bolidul norisor goana zidul cartitele culesul perechile livada cosurile peticele turnul bulele trosc'.split(' ');
 export const fitsTwo = (game: string): boolean => FOR_TWO.includes(game);
 /** Those of them both can play at the same time on a screen large enough (turns.ts, `both`; the same test holds them together). */
-const AT_ONCE = ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul'];
+const AT_ONCE = ['sarpele', 'goana', 'autostrada', 'bolidul', 'racheta', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul'];
 export const playsAtOnce = (game: string): boolean => AT_ONCE.includes(game);

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { configFromLevel } from '../engine/config';
+import { describe, expect, it, vi } from 'vitest';
+import type { Ghost } from '../../kit/duel';
+import { configForEndless, configFromLevel } from '../engine/config';
 import { BURR_R, ROCKET_R, WORLD_H, createGame, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { readPalette } from './palette';
@@ -193,4 +194,62 @@ it('a rocket turned over on the grass lies on it, not in it', () => {
   // head down its ears are 0.89 cells under its middle: they touch the grass as its foot does when it stands
   expect(drawnY(Math.PI, ground) + 0.89).toBeCloseTo(ground + 0.48, 5);
   expect(drawnY(0.8, ground)).toBeLessThan(ground - 0.1);
+});
+
+describe('the other child’s rocket (screens/Duo/both)', () => {
+  /** Drawn on a board of `w` × `h` with one's own at 40, 5, theirs so far from it. */
+  const drawn = (w: number, h: number, dx: number, y: number, tilt = 0) => {
+    const cfg = configForEndless('calm', 1);
+    const r = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+    r.setConfig(cfg);
+    r.resize(w, h, 1);
+    const s = createGame(cfg);
+    s.x = s.far = 40; s.y = 5; s.grounded = false;
+    const at = [40 + dx, y, tilt];
+    const seen: { x: number; y: number; look: string; size: number; marks: Array<{ x: number; y: number; angle: number }> } = { x: 0, y: 0, look: '', size: 0, marks: [] };
+    r.draw(s, 1, 16, undefined, {
+      at: (i: number) => at[i]!,
+      figure: (_: unknown, x: number, top: number, __: number, look: string, ___: unknown, size: number) => { Object.assign(seen, { x, y: top, look, size }); },
+      mark: (_: unknown, x: number, top: number, angle: number) => { seen.marks.push({ x, y: top, angle }); },
+    } as unknown as Ghost);
+    return { ...seen, cell: r.cell, own: { x: (r as unknown as { at: number }).at * r.cell } };
+  };
+  it('is where they are in the same sky, and a little behind where both are at one place', () => {
+    expect(drawn(500, 700, 0, 5).x).toBeLessThan(drawn(500, 700, 0, 5).own.x - drawn(500, 700, 0, 5).cell * 0.4);
+    const o = drawn(500, 700, 3, 4);
+    expect(o.x - o.own.x).toBeCloseTo(3 * o.cell, 3);
+    expect(o.size).toBe(1);
+    expect(o.marks).toEqual([]);
+  });
+  it.each([[500, 700], [360, 600], [760, 500], [1180, 400]] as const)('%d × %d: out of sight it is small at the edge they are past, at their height, with a sign, clear of the bar and of the keys', (w, h) => {
+    for (const dx of [-30, 30]) for (const y of [0.42, 5, 9.58]) {
+      const o = drawn(w, h, dx, y);
+      expect(o.size).toBeLessThan(0.7);
+      expect(o.marks).toHaveLength(1);
+      expect(o.marks[0]!.angle).toBe(dx < 0 ? Math.PI : 0);
+      expect(dx < 0 ? o.x : w - o.x).toBeLessThan(o.cell * 0.5 + 30);
+      expect(o.y).toBeGreaterThanOrEqual(Math.min(96, h / 2));
+      expect(o.y).toBeLessThanOrEqual(h - 108);
+    }
+    expect(drawn(w, h, 30, 3).y).toBeLessThan(drawn(w, h, 30, 6).y);
+  });
+  it('leans in a few steps, each a picture of its own', () => {
+    const looks = new Set(Array.from({ length: 629 }, (_, i) => drawn(500, 700, 3, 5, (i - 314) / 100).look));
+    expect(looks.size).toBeLessThanOrEqual(36);
+    expect(looks.size).toBeGreaterThan(24);
+  });
+  it('is drawn before anything that is gathered or met, and under one’s own fireflies', () => {
+    const order: string[] = [];
+    const proto = RocketRenderer.prototype as unknown as Record<string, (...a: unknown[]) => void>;
+    const spies = ['drawOther', 'drawItem', 'drawBurr', 'drawRing', 'drawRocket'].map((k) => vi.spyOn(proto, k).mockImplementation(() => { order.push(k); }));
+    const cfg = configForEndless('turbo', 1);
+    const r = new RocketRenderer(fakeCanvas(), readPalette(document.body));
+    const swarm = vi.spyOn((r as unknown as { swarm: { draw(): void } }).swarm, 'draw').mockImplementation(() => { order.push('swarm'); });
+    r.setConfig(cfg);
+    r.resize(500, 700, 1);
+    r.draw(createGame(cfg), 1, 16, undefined, {} as Ghost);
+    for (const spy of [...spies, swarm]) spy.mockRestore();
+    expect(new Set(order).size).toBeGreaterThanOrEqual(5);
+    expect(order[0]).toBe('drawOther');
+  });
 });

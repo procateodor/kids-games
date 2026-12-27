@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
+import { isThere, useHalf } from '../../kit/duel';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
@@ -61,6 +62,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   if (mode === 'adventure' && !level) throw new Error(`Rocket: unknown level "${levelId}"`);
   const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
 
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other run. */
+  const half = useHalf();
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
@@ -109,7 +112,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -274,6 +277,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     try { r = new RocketRenderer(cv, readPalette(el)); } catch { return null; }
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
+    r.ink = half?.ink ?? null;
     renderer.current = r;
     r.onNear = () => sound.near();
     if (run.current) r.setConfig(run.current.s.cfg);
@@ -296,6 +300,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       const bot = auto.current ? botFly(r.s) : null;
       setThrust(r.s, bot ? bot.left : (fire & 1) > 0, bot ? bot.right : fire > 1);
       const ev = tick(r.s);
+      // (whoever meets a burr is thrown clear of it and flies on)
+      if (half) { r.s.spare = 1; half.tell((n) => n.push(r.s.x, r.s.y, r.s.tilt), r.s.timeMs < r.s.safeUntilMs); }
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
@@ -311,7 +317,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -329,7 +335,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const fire = KEY_FIRE[e.key];
       if (fire !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -352,7 +358,7 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
-  }, [sound]);
+  }, [sound, half]);
 
   // a gamepad: the stick or the cross fires as the arrows do (a side one thruster, up both) and A fires both, for as
   // long as they are held
@@ -384,6 +390,8 @@ export function RocketGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (!live()) return;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     sound.unlock();
+    // (a finger whose lift was never heard fires no longer than to the next touch)
+    for (const id of held.current.fingers.keys()) if (!isThere(id, e.currentTarget)) held.current.fingers.delete(id);
     held.current.fingers.set(e.pointerId, fingerFire(e));
     pressed();
   };

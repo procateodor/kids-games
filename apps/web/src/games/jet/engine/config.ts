@@ -50,6 +50,12 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   },
 };
 
+/**
+ * The road two children drive at once, a half of the screen each (screens/Duo/both): one road for both, however each drives
+ * it, and without slow-motion, which leaves whoever took it behind for the rest of the round.
+ */
+export const forTwo = (cfg: GameConfig): GameConfig => ({ ...cfg, shared: true, powerUps: cfg.powerUps.filter((p) => p !== 'slow') });
+
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, par: { score: 0, berries: 0, seconds: 0 }, ...ENDLESS[difficulty] };
 }

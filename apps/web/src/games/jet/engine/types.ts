@@ -97,6 +97,8 @@ export interface GameConfig {
   freshMs?: number;
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
+  /** Two drive this road at once (screens/Duo/both): what stands on it goes by the place alone, not by how each of them got there. */
+  shared?: boolean;
 }
 
 /** A gate: a barrier across the road at `x`, open between `lo` and `hi`. */
@@ -163,6 +165,8 @@ export interface GameState {
   flowMs: number;
   /** The car's place along the road, in cells. */
   dist: number;
+  /** Where the road's own pace has come to, for two on one road (`shared`). */
+  par: number;
   /** Cells a second now (slow-motion and the push of both thrusters included). */
   speed: number;
   /** The car's place across the road, and how fast it is moving across (cells a second). */

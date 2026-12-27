@@ -1,14 +1,14 @@
 import { clamp, clamp01, easeOutBack, TAU } from '../../kit/canvas';
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { turnWatch } from '../../kit/duel';
+import { turnWatch, type Ghost, type Half } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { GATE_LEN, PLAYER, flowAt, powerLeft, powerOn, openingAt, starLine } from '../engine/game';
 import type { GameConfig, GameState, Gate, Item, JetEvent } from '../engine/types';
 import type { Palette } from './palette';
 import { Trail } from '../../kit/trail';
 import { placeOf, type Place } from '../../kit/place';
-import { drawBar, drawCone, drawPlayerCar, drawRock, drawWheel, drawSurface, star, type CarLook, type Road } from './actors';
+import { drawBar, drawCone, drawOtherCar, drawPlayerCar, drawRock, drawWheel, drawSurface, star, type CarLook, type Road } from './actors';
 import { drawBlobs, drawJellyBar, drawJellyRock, drawRibbon, jellySign } from './jelly';
 import { loseCone, loseWheel, spin, type Loose, type Spin } from './spin';
 import { drawPhew } from '../../kit/phew';
@@ -50,6 +50,9 @@ interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; 
 /** A number beside the car: `side` −1 left, 1 right; it moves with the car (its place is kept from the car, not the road). */
 interface Popup { on: boolean; side: number; value: number; text: string; color: string; born: number; big: boolean }
 
+/** The other child's car is drawn so far behind its place, in cells: where both drive alike nothing of it is ahead of one's own, where a child looks for what is to be avoided. */
+const BEHIND = 0.6;
+
 /** The fastest the nose is seen to turn, in radians a second (steering turns it at under two; only a kerb asks for more). */
 const SWING = 14;
 
@@ -62,6 +65,8 @@ export class JetRenderer {
   private readonly trail = new Trail();
   private share = 1;
   reducedMotion = false;
+  /** Where two play at once: this child's own colour, as a band along the car (the two cars are alike). */
+  ink: Half['ink'] | null = null;
   /** One cell of road in CSS pixels. */
   cell = 40;
   private readonly ctx: CanvasRenderingContext2D;
@@ -352,7 +357,7 @@ export class JetRenderer {
   }
 
   /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
+  draw(s: GameState, alpha: number, now: number, prev?: Pose, other?: Ghost | null) {
     const { ctx, pal, cell } = this;
     const cfg = this.cfg;
     if (!cfg) return;
@@ -452,6 +457,7 @@ export class JetRenderer {
       for (let q = way.x0; q <= way.x1; q += 0.75) line.push(this.sx(q), this.sy(starLine(way, q, cfg.width)));
       drawRibbon(ctx, line, cell * 1.15, pal.roadStar, '#ffffff');
     }
+    if (other) this.drawOther(other);
     // what the jelly has softened: all the car can come to while it lasts
     const soft = live && powerOn(s, 'jelly') ? s.dist + ((s.power.jelly - s.timeMs) / 1000) * s.speed : -1;
     const wobble = this.reducedMotion ? 0 : now / 1000;
@@ -766,6 +772,25 @@ export class JetRenderer {
     ctx.restore();
   }
 
+  /**
+   * The other child's car, a soft shape under all that is gathered or met, where they are on the same road and turned as
+   * they are. The two stay within a length or two of each other (engine, `TOGETHER`), so it is always in the picture.
+   */
+  private drawOther(g: Ghost) {
+    const { ctx, cell } = this;
+    const [y, along] = [g.at(1), g.at(0) - BEHIND];
+    const mid = this.cfg!.width / 2;
+    // (in one place the one would cover the other: there it is drawn a little to the side, towards the road's middle)
+    const beside = 0.34 * clamp01(1.8 - Math.abs(along - this.cam)) * clamp01(1.5 - Math.abs(y - this.across) * 1.6) * (this.across > mid ? -1 : 1);
+    const L = PLAYER.len * cell; const wid = PLAYER.wid * cell;
+    const lean = Math.round(g.at(2) / 0.1);
+    ctx.save();
+    // (in the box's own frame, the right way up)
+    ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
+    g.figure(ctx, this.sy(clamp(y + beside, PLAYER.wid / 2, this.cfg!.width - PLAYER.wid / 2)), this.cssH - this.sx(along), L * 0.66, `car ${lean}`, (c) => { c.rotate(lean * 0.1 - Math.PI / 2); drawOtherCar(c, L, wid); }, 1, this.pal.other);
+    ctx.restore();
+  }
+
   private drawPlayer(s: GameState, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const L = PLAYER.len * cell;
@@ -827,7 +852,7 @@ export class JetRenderer {
     look.flick = still ? 1 : 0.88 + 0.14 * Math.sin(now / 38) + 0.07 * Math.sin(now / 13);
     look.steer = still ? 0 : this.steer; look.lean = still ? 0 : -this.steer * 2.4;
     look.dizzy = crashed; look.glad = s.status === 'won'; look.lost = spun ? this.hitSide : 0;
-    drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);
+    drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look, this.ink?.face);
     ctx.globalAlpha = 1;
     if (crashed) {
       // three stars go round over him

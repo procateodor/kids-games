@@ -35,6 +35,8 @@ export const PUSH = 1.1;
 export const LEAN = 0.5;
 /** Both thrusters together push the car on: this much faster than the road asks. */
 export const BOOST = 1.3;
+/** For two on one road: the share of its lead or its lag that a car gives back with every cell of road. */
+export const TOGETHER = 0.2;
 /** A kerb sends the car back at this share of the speed it met it with. */
 export const KERB_BOUNCE = 0.45;
 /** Gates are made this far ahead of the car (past the edge of any screen), the first one this far from the start. */
@@ -71,7 +73,7 @@ export function createGame(cfg: GameConfig): GameState {
   return {
     cfg, status: 'playing', cause: null,
     rng: cfg.seed | 0, tick: 0, timeMs: 0, pace: 1, flowMs: 0,
-    dist: 0, speed: cfg.speed.start, y: mid, vy: 0, a: 0, w: 0, left: false, right: false,
+    dist: 0, par: 0, speed: cfg.speed.start, y: mid, vy: 0, a: 0, w: 0, left: false, right: false,
     gates: [], rocks: [], items: [], nextId: 1, starRoad: null, nextStarsAt: cfg.mode === 'endless' ? STAR_ROAD.first : Infinity,
     nextGateX: FIRST_GATE, prevGateX: 0, prevMid: mid, middleOpen: false, asideTo: 1, spawnDone: false,
     nextPowerAt: cfg.powerEvery * 0.6,
@@ -172,8 +174,10 @@ function roadSpeed(s: GameState): number {
   return Math.min(max, start + accel * (s.timeMs / 1000));
 }
 
+/** How far the car is as the next gate is made. For two on one road (`shared`) by the gate's own place, a step of one of them being longer than the other's. */
+const here = (s: GameState) => (s.cfg.shared ? Math.max(0, s.nextGateX - SPAWN_AHEAD) : s.dist);
 /** How much the road has tightened (endless): 1 at the start, less with the distance. */
-const tight = (s: GameState) => Math.max(0, 1 - s.cfg.tighten * (s.dist / 100));
+const tight = (s: GameState) => Math.max(0, 1 - s.cfg.tighten * (here(s) / 100));
 /** Cells between gates now. */
 const gapNow = (s: GameState) => Math.max(s.cfg.gapMin, s.cfg.course.gap * tight(s));
 
@@ -270,10 +274,10 @@ function spawnGate(s: GameState) {
 
   // strawberries along the way through: two between the gates, one in the opening itself
   const place = (at: number, y: number, chance: number) => {
-    if (s.dist >= s.nextPowerAt && cfg.powerUps.length) {
+    if (here(s) >= s.nextPowerAt && cfg.powerUps.length) {
       const power = nextPower(s);
       s.items.push({ id: s.nextId++, kind: 'power', power, x: at, y, bornMs: s.timeMs });
-      s.nextPowerAt = s.dist + cfg.powerEvery * (0.8 + rand(s) * 0.4);
+      s.nextPowerAt = here(s) + cfg.powerEvery * (0.8 + rand(s) * 0.4);
       return;
     }
     if (rand(s) >= chance) return;
@@ -377,6 +381,13 @@ export function tick(s: GameState): JetEvent[] {
   const want = roadSpeed(s) * slow * (both ? BOOST : 1);
   s.speed += (want - s.speed) * Math.min(1, DT * 4);
   s.dist += s.speed * Math.cos(s.a) * DT;
+  // (two on one road stay together: whoever pushes on comes a length ahead of the road's own pace, whoever turns a lot falls
+  // as little behind, and no more; without it the two were out of each other's sight within ten seconds)
+  if (cfg.shared) {
+    const pace = roadSpeed(s) * slow * DT;
+    s.par += pace;
+    s.dist += (s.par - s.dist) * TOGETHER * pace;
+  }
 
   // across it: where the nose points, with a little slide, and a thruster's own shove
   const push = s.left !== s.right ? PUSH * slow * (s.left ? 1 : -1) : 0;
