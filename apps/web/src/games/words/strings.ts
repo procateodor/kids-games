@@ -44,6 +44,8 @@ export interface WordsStrings extends ShellStrings {
     line: (letters: string) => string;
     found: (word: string, left: number) => string;
     crate: (word: string, points: number, sack: number) => string;
+    /** A long word's letters have become a golden stone. */
+    golden: string;
     jar: (word: string) => string;
     again: (word: string) => string;
     no: (letters: string, leaves: number | null) => string;
@@ -116,6 +118,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     say: {
       line: (l) => l,
       found: (w, left) => `${w}! ${left ? `Mai ${left === 1 ? 'e un cuvânt' : `sunt ${left} cuvinte`}.` : 'Ai găsit toate cuvintele.'}`,
+      golden: 'Din literele lui se face o piatră aurie!',
       crate: (w, p, sack) => `${w}! ${roCount(p, 'punct', 'puncte')}. ${roCount(sack, 'literă', 'litere')} în sac.`,
       jar: (w) => `${w} e un cuvânt bun: merge în borcan.`,
       again: (w) => `${w} e găsit deja.`,
@@ -184,6 +187,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     say: {
       line: (l) => l,
       found: (w, left) => `${w}! ${left ? `${enCount(left, 'word', 'words')} to go.` : 'You have found all the words.'}`,
+      golden: 'Its letters become a golden stone!',
       crate: (w, p, sack) => `${w}! ${enCount(p, 'point', 'points')}. ${enCount(sack, 'letter', 'letters')} in the sack.`,
       jar: (w) => `${w} is a good word: it goes in the jar.`,
       again: (w) => `${w} is found already.`,

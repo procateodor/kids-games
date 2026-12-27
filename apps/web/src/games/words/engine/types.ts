@@ -139,6 +139,8 @@ export type GameEvent =
   /** The crate: a stone pops out, one drops in, one hits something. */
   | { type: 'pop'; id: number; n: number; of: number; ch: Letter; gold: boolean; x: number; y: number }
   | { type: 'drop'; id: number }
+  /** The word just found was a long one: the last of the stones to come, `id`, is a golden one, made of its `n` letters (D-283). */
+  | { type: 'golden'; id: number; n: number }
   | { type: 'hit'; id: number; force: number }
   | { type: 'shuffle' }
   /** A ladybird has come into the crate; and the letter that one has stood for. */

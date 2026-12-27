@@ -17,13 +17,20 @@ interface Pose { x: number; y: number; vx: number; vy: number; lift: number; vl:
 /** Something on its way that the engine does not wait for: a letter to the jar, a leaf to the ground. */
 interface Toss { ch: string; id: number; x: number; y: number; at: number; to?: Point; small?: number }
 /** A word that came out of the crate, held up for all to see. */
-interface Show { letters: { ch: string; gold: boolean; id: number; x: number; y: number; at: number }[]; of: number; points: number; gold: boolean; full: number; hurry: number; paid: boolean }
+interface Show { letters: { ch: string; gold: boolean; id: number; x: number; y: number; at: number }[]; of: number; points: number; gold: boolean; full: number; hurry: number; paid: boolean; makes: Birth | null }
+/** The golden stone that a long word's letters become (D-283): which it is in the crate, since when they run together, whether straight to it (another word is on its way), and since when it lies there. */
+interface Birth { id: number; at: number; dive: boolean; shone: boolean; down: number }
 
 const H = 1 / 240;
 /** A letter's way from the crate to the word held up, how long that stands, and how it goes (ms). */
 const RISE = 270;
 const HOLD = 430;
 const LEAVE = 260;
+/** The letters of a long word are read, run together into a golden stone, and it falls into the crate. */
+const READ = 320;
+const FUSE = 440;
+const BEAM = 240;
+const FALL = 320;
 const TOSS = 520;
 /** The swing of a head that says no, or of a stone that finds nothing. */
 const NO_MS = 520;
@@ -173,8 +180,13 @@ export class WordsRenderer {
           this.verdict = { word: e.word, kind: 'yes', at: now };
           this.cheer(now, e.word.length > 4 ? 1 : 0.7);
           if (e.slot < 0) this.reveal(e.word, s, now + 500 + e.word.length * 83);
-          if (e.slot < 0) this.shows.push({ letters: [], of: e.ids.length, points: e.points, gold: e.gold, full: 0, hurry: 0, paid: false }); else this.due[e.slot] = e.points;
+          if (e.slot < 0) this.shows.push({ letters: [], of: e.ids.length, points: e.points, gold: e.gold, full: 0, hurry: 0, paid: false, makes: null }); else this.due[e.slot] = e.points;
           break;
+        case 'golden': { const w = this.shows[this.shows.length - 1]; if (w) w.makes = { id: e.id, at: 0, dive: false, shone: false, down: 0 };
+          // (the word's picture waits for the stone to fall past it)
+          if (this.seenPic && this.seenPic.at > now && !this.reducedMotion) this.seenPic.at = now + e.n * 83 + RISE + READ + FUSE + BEAM + FALL + 200;
+          break;
+        }
         case 'pop': {
           // (the oldest that still lacks letters: a quick child says the next word while this one's stones are popping)
           const c = this.layout.crate!; const show = this.shows.find((q) => q.letters.length < q.of);
@@ -190,7 +202,7 @@ export class WordsRenderer {
         case 'joker': case 'became': { const h = this.home(s, e.id); const c = this.layout.crate; if (c) this.sparks.burst(h.x, h.y, e.type === 'joker' ? '#e8402c' : p.gold.face, 9, 200, c.unit * 0.07, { life: 600 }); break; }
         case 'hit': {
           const q = this.poses.get(e.id); const c = this.layout.crate;
-          if (q && c) { q.vs -= Math.min(5, e.force * 0.5); if (e.force > 8) { const h = this.home(s, e.id); this.sparks.burst(h.x, h.y + c.unit * 0.45, p.sand.face, 3, 70, c.unit * 0.05, { angle: -Math.PI / 2, fan: 1.3 }); } }
+          if (q && c) { q.vs -= Math.min(5, e.force * 0.5); if (e.force > 8 && !this.unborn(e.id)) { const h = this.home(s, e.id); this.sparks.burst(h.x, h.y + c.unit * 0.45, p.sand.face, 3, 70, c.unit * 0.05, { angle: -Math.PI / 2, fan: 1.3 }); } }
           break;
         }
         case 'jar':
@@ -572,7 +584,8 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
     const { crate, field } = this.layout; const p = this.pal;
     const one = (id: number, ch: string, gold: boolean, r: number, on: boolean) => {
       const q = this.poses.get(id);
-      if (!q || q.grow < 0.02) return;
+      // (a golden one that its word's letters are still making is not there yet, unless it is wanted already)
+      if (!q || q.grow < 0.02 || (!on && this.unborn(id))) return;
       const up = q.lift * r * 0.16 + (calm ? 0 : Math.max(0, q.vl) * 0.02);
       // its shadow stays on the ground
       g.fillStyle = p.shadow;
@@ -652,6 +665,58 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
   }
 
   /** Words that came out of the crate, held up for a moment. */
+  /** A golden stone in the crate that is still being made over it. */
+  private unborn(id: number): boolean { return !this.reducedMotion && this.shows.some((w) => w.makes?.id === id && !w.makes.down); }
+  /**
+   * A long word, held up and read: its letters run together, turn once round one another and are one golden stone, which falls
+   * into the crate on to the very one that lies there. True from the moment they set off (before it the word is drawn as any other).
+   */
+  private birth(g: G, w: Show, b: Birth, now: number, calm: boolean, r: number): boolean {
+    const { word: at } = this.layout; const p = this.pal; const c = this.layout.crate; const s = this.s;
+    if (!b.at) {
+      const from = calm ? w.full + HOLD : w.hurry || w.full + READ;
+      if (!c || !s || now < from) return false;
+      b.at = now; b.dive = !calm && !!w.hurry;
+    }
+    const a = stoneById(s!, b.id); const age = now - b.at;
+    // (it has gone already, never came, or a quick child has it on the line)
+    if (!c || (!a && age > FUSE) || s!.path.includes(b.id)) { b.down ||= now; w.of = 0; return true; }
+    if (calm) {
+      if (a && age < HOLD + LEAVE) { g.save(); g.globalAlpha = clamp01((HOLD + LEAVE - age) / LEAVE); g.translate(at.x, at.y); this.sprites.stone(g, r * 1.15, a.ch, a.id, true); g.restore(); } else { b.down ||= now; w.of = 0; }
+      return true;
+    }
+    const big = Math.max(r * 1.3, c.unit * 0.62); const small = a ? a.r * c.unit : big;
+    const q = this.poses.get(b.id); const [x2, y2] = q ? [q.x, q.y] : [at.x, c.floor - c.rim * c.unit];
+    // where they meet: where the word stood, or in the crate at once
+    const [mx, my] = b.dive ? [x2, y2] : [at.x, at.y];
+    if (age < FUSE) {
+      const t = clamp01(age / FUSE); const e = easeInOut(t);
+      w.letters.forEach((k, i) => {
+        const off = (i - (w.of - 1) / 2) * r * 2.04; const turn = b.dive ? 0 : e * Math.PI * 0.9;
+        const far = off * (1 - e);
+        g.save();
+        g.translate(lerp(at.x, mx, e) + Math.cos(turn) * far, lerp(at.y, my, e) + Math.sin(turn) * far * 0.7);
+        g.rotate(e * 1.4 * (i % 2 ? 1 : -1)); const z = lerp(1, b.dive ? small / r : 0.85, e) * (1 + Math.sin(t * Math.PI) * 0.1); g.scale(z, z);
+        this.sprites.stone(g, r, k.ch, k.id, k.gold);
+        g.restore();
+      });
+      // (it grows out of their middle, so that nothing jumps when they are one)
+      const out = clamp01((t - 0.68) / 0.32) * 0.7 * (b.dive ? small / big : 1);
+      if (a && out > 0) { g.save(); g.translate(mx, my); g.rotate(-0.12); g.scale(out, out); this.sprites.stone(g, big, a.ch, a.id, true); g.restore(); }
+      return true;
+    }
+    if (!b.shone) { b.shone = true; this.sparks.burst(mx, my, p.gold.face, 16, b.dive ? 170 : 280, r * 0.17, { life: 620 }); this.sparks.burst(mx, my, p.gold.light, 8, 190, r * 0.13, { life: 520 }); }
+    const born = age - FUSE;
+    const t = b.dive ? clamp01((born - 60) / 90) : clamp01((born - BEAM) / FALL);
+    const pop = 0.7 + 0.3 * easeOutBack(clamp01(born / 150)); const e = t * t;
+    g.save();
+    g.translate(lerp(mx, x2, b.dive ? 1 : easeInOut(t)), lerp(my, y2, e) - (b.dive ? 0 : Math.sin(clamp01(born / (BEAM + FALL * 0.5)) * Math.PI) * r * 0.5));
+    g.rotate((1 - t) * -0.12 + (q?.tilt ?? 0) * t); const z = (lerp(b.dive ? small : big, small, e) / big) * pop; g.scale(z, z);
+    this.sprites.stone(g, big, a!.ch, a!.id, true);
+    g.restore();
+    if (t >= 1) { b.down = now; w.of = 0; if (q) q.vs -= 4; this.sparks.burst(x2, y2, p.gold.face, 7, 150, r * 0.12, { life: 420 }); }
+    return true;
+  }
   private held(g: G, now: number, calm: boolean): void {
     if (!this.shows.length) return;
     const { word: at } = this.layout; const p = this.pal; const busy = !!this.s?.path.length;
@@ -669,6 +734,8 @@ const key = `${place.id}|${Math.round(w)}|${Math.round(h)}|${this.surface.dpr}|$
         this.sparks.burst(at.x, at.y, p.gold.face, 6 + w.of * 3, 210 + w.of * 24, r * 0.16, { life: 620 });
         if (w.of > 4) p.party.forEach((ink) => this.sparks.burst(at.x, at.y, ink, 4, 300, r * 0.15, { gravity: 380, life: 900, square: true }));
       }
+      const { makes } = w;
+      if (makes && all && this.birth(g, w, makes, now, calm, r)) continue;
       const out = clamp01((now - end) / LEAVE);
       w.letters.forEach((c, i) => {
         const t = calm ? 1 : clamp01((now - c.at) / RISE);
