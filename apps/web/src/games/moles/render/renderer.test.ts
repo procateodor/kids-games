@@ -303,10 +303,12 @@ describe('the print of the other child’s tickle, where two play at once', () =
 
 describe('the barrow of laughter (D-284)', () => {
   it('stands where a finger finds it, clear of every burrow and every carrot, in every garden and box', () => {
-    for (const [cols, rows] of GRIDS) for (const [w, h] of BOXES) for (const carrots of [4, 7]) {
+    for (const [cols, rows] of GRIDS) for (const [w, h] of [...BOXES, [320, 380]] as const) for (const carrots of [4, 7]) {
       const { r } = make();
       r.resize(w, h, 1, BLEED);
       r.setGrid(cols, rows, true, carrots);
+      // (the burrows keep their fingers' room beside it)
+      expect(r.holeX(1) - r.holeX(0), `${cols}x${rows} in ${w}x${h}`).toBeGreaterThanOrEqual(w < 400 ? w / cols - 1 : 100);
       const { x, y } = r.barrowAt;
       const name = `${cols}x${rows} in ${w}x${h}`;
       expect(r.onBarrow(x, y), name).toBe(true);

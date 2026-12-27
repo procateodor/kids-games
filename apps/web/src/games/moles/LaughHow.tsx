@@ -44,8 +44,8 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
     draw(g, readPalette(el));
   }, [draw]);
   return (
-    <li className="flex items-center justify-center rounded-2xl bg-muted px-1 py-1.5 low:py-0.5">
-      <canvas ref={canvas} role="img" aria-label={label} style={{ width: W, height: H }} className="max-w-full object-contain" />
+    <li className="flex items-center justify-center rounded-2xl bg-muted px-1 py-0.5">
+      <canvas ref={canvas} role="img" aria-label={label} className="h-auto w-37 max-w-full low:w-31" />
     </li>
   );
 }
@@ -54,8 +54,7 @@ const MADE = [made(2), made(3), made(4)];
 /** Laughter that catches, in the start card: what you do, and what comes. `chain`: how many it takes. */
 export function LaughHow({ t, chain }: { t: MolesStrings; chain: number }) {
   return (
-    <section aria-label={t.laugh.title} className="grid gap-2 short:hidden">
-      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase low:sr-only">{t.laugh.title}</p>
+    <section aria-label={t.laugh.title} className="short:hidden">
       <ul className="grid grid-cols-2 gap-2 max-sm:gap-1.5">
         <Picture draw={MADE[chain - 2] ?? MADE[2]!} label={t.laugh.made(chain)} />
         <Picture draw={goes} label={t.laugh.goes} />

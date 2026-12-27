@@ -299,7 +299,9 @@ export function MolesGame(props: MolesGameProps) {
           extra={(<>
             {!!cfg?.laugh && <LaughHow t={t} chain={cfg.laugh} />}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
-              swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
+              swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick}
+              // (on a phone a level's card holds either: what they wear is picked from the first unit's cards and from endless)
+              className={level && cfg?.laugh ? 'max-sm:hidden short:hidden' : undefined} />
           </>)}
           onStart={game.start} onExit={onExit} />
       )}
