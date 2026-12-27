@@ -93,7 +93,29 @@ function hear(f: Found | null): void {
   if (!isNewer(f)) return;
   waiting = next(f);
   hears?.newer();
-  clock ??= setInterval(() => { if (waiting && isQuiet()) { clearInterval(clock); clock = undefined; moveNow(); } }, 1000);
+  clock ??= setInterval(() => { if (waiting && isQuiet()) goSoftly(); }, 1000);
+}
+/** How long the page takes to go when it moves by itself. */
+const GOES_MS = 240;
+let going: Animation | undefined;
+/**
+ * By itself, at a quiet moment: the page fades to its own ground, where the leaf of the loading picture comes, instead of being
+ * gone from one frame to the next. A hand on it meanwhile, and it is back and stays for now. With motion off it goes at once.
+ */
+function goSoftly(): void {
+  if (going) return;
+  const now = () => { clearInterval(clock); clock = undefined; moveNow(); };
+  const root = document.getElementById('root');
+  const still = document.documentElement.dataset.reducedMotion === 'true' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!root?.animate || still || document.hidden) { now(); return; }
+  going = root.animate({ opacity: [1, 0] }, { duration: GOES_MS, easing: 'ease-in', fill: 'forwards' });
+  const back = () => { going?.cancel(); going = undefined; };
+  going.onfinish = () => {
+    if (!clock || !isQuiet()) { back(); return; }
+    now();
+    // (the browser did not load it again after all: the page is not left empty)
+    setTimeout(back, 4000);
+  };
 }
 /** Moves to the version that waits: at a quiet moment, or when a grown-up asks for it. */
 export function moveNow(): void { if (waiting) move(waiting); else page.reload(); }
