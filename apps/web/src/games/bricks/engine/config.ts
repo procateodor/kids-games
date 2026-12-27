@@ -1,5 +1,5 @@
 import { hashString } from '../../kit/rng';
-import { POINTS } from './game';
+import { FLIGHT, POINTS } from './game';
 import type { Difficulty, GameConfig, LevelDef } from './types';
 
 /**
@@ -31,6 +31,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     lives: 3,
     powers: ['wide', 'multi', 'slow', 'net'],
     sinkSec: def.sinkSec ?? 0,
+    ...(def.bloom ? { bloom: def.bloom, blooms: def.blooms ?? 0 } : {}),
     par: { score: parScore(def.layout), drops: def.drops ?? 0 },
   };
 }
@@ -43,5 +44,5 @@ export const ENDLESS: Record<Difficulty, Pick<GameConfig, 'speed' | 'paddle' | '
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
-  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, top: 1, par: { score: 0, drops: 0 }, ...ENDLESS[difficulty] };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, top: 1, par: { score: 0, drops: 0 }, bloom: FLIGHT, ...ENDLESS[difficulty] };
 }

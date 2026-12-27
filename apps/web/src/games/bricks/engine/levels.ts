@@ -1,3 +1,4 @@
+import { FLIGHT } from './game';
 import type { LevelDef, Text } from './types';
 
 /**
@@ -21,6 +22,8 @@ interface Row {
   top?: number;
   sink?: number;
   drops?: number;
+  /** The dandelions that wait on the paddle at the start. */
+  blooms?: number;
 }
 
 /** The ball's pace and the paddle's width in each unit: slower and wider at first. */
@@ -38,6 +41,8 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     top: r.top ?? 2,
     speed: [PACE[n].speed[0], PACE[n].speed[1]],
     paddle: PACE[n].paddle,
+    // (dandelions from the level that sends the ball behind the wall on)
+    ...(n > 1 || i >= 4 ? { bloom: FLIGHT, ...(r.blooms ? { blooms: r.blooms } : {}) } : {}),
     ...(r.sink ? { sinkSec: r.sink } : {}),
     ...(r.drops !== undefined ? { drops: r.drops } : i === rows.length - 1 ? { drops: 1 } : {}),
   }));
@@ -54,7 +59,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Cadoul', en: 'The Gift' }, tip: { ro: 'Sparge cadoul și prinde ce cade: paleta se lățește.', en: 'Break the gift and catch what falls: the paddle grows wider.' },
       wall: ['eeeeeeeeee', 'fffWffWfff', 'eeeeeeeeee'] },
     { title: { ro: 'În spatele zidului', en: 'Behind the Wall' }, tip: { ro: 'Trimite mingea prin culoar, în spatele zidului: fiecare cub spart la rând aduce mai multe puncte.', en: 'Send the ball up the lane, behind the wall: each block broken in a row is worth more.' },
-      wall: ['.aaaaaaaaa', '.bbbbbbbbb', '.ccccccccc'] },
+      wall: ['.aaaaaaaaa', '.bbbbbbbbb', '.ccccccccc'], blooms: 1 },
     { title: { ro: 'Trei mingi', en: 'Three Balls' }, tip: { ro: 'Cadoul acesta face din mingea ta trei.', en: 'This gift turns your ball into three.' },
       wall: ['a.a.a.a.a.', '.b.b.b.b.b', 'c.c.M.c.c.', '.d.d.d.d.d'] },
     { title: { ro: 'Bănuți', en: 'Coins' }, tip: { ro: 'Cuburile aurii lasă să cadă un bănuț. Prinde-l cu paleta!', en: 'Golden blocks let a coin fall. Catch it with the paddle!' },

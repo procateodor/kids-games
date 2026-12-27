@@ -120,7 +120,7 @@ export function BricksGame(props: BricksGameProps) {
     tick: (s) => {
       const events = tick(s);
       // (a ball lost is a new one, always; a second for the wall that comes down in the same moment)
-      if (half) { s.spare = 2; half.tell((n) => n.push(s.paddle.x, s.paddle.w)); }
+      if (half) { s.spare = 2; half.tell((n) => n.push(s.paddle.x, s.paddle.w, s.bloom.n)); }
       return events;
     },
     before: (s, pad) => {
