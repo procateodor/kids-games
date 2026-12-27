@@ -17,7 +17,7 @@ const FLIGHTS = 14;
 export function seedAt(ctx: CanvasRenderingContext2D, pal: Palette, r: number): void {
   ctx.lineCap = 'round';
   // (a dark line under the white one: it is seen on the pale field and on any block)
-  for (const [color, wide] of [[pal.ball.ring, 0.34], [pal.white, 0.17]] as const) {
+  for (const [color, wide] of [[pal.puff.edge, 0.32], [pal.white, 0.16]] as const) {
     ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, r * wide);
     ctx.beginPath();
     ctx.moveTo(0, r * 0.3); ctx.lineTo(0, -r * 0.35);
@@ -31,20 +31,29 @@ export function seedAt(ctx: CanvasRenderingContext2D, pal: Palette, r: number): 
 /** The closed puff, `r` from its heart to its hairs' ends. `lift` (0 to 1): a tap would open it, and its hairs stand out. */
 export function puff(ctx: CanvasRenderingContext2D, pal: Palette, r: number, lift = 0): void {
   const out = r * (1 + 0.14 * lift);
-  ctx.fillStyle = pal.puff.edge;
-  ctx.beginPath(); ctx.arc(0, r * 0.1, out, 0, TAU); ctx.fill();
-  ctx.fillStyle = pal.puff.face;
-  ctx.beginPath(); ctx.arc(0, 0, out * 0.96, 0, TAU); ctx.fill();
-  // its seeds, two rings of them, each a hair with a tuft
-  ctx.strokeStyle = pal.puff.edge; ctx.lineWidth = Math.max(1, r * 0.07); ctx.lineCap = 'round';
+  // a ball of down: tufts all round it, the darker ones under them its rim
+  for (const [color, more, down] of [[pal.puff.edge, 0.075, 0.05], [pal.puff.face, 0, 0]] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(0, r * down, out * 0.8, 0, TAU);
+    for (let k = 0; k < 12; k++) {
+      const a = ((k + 0.5) / 12) * TAU;
+      const x = Math.cos(a) * out * 0.78; const y = Math.sin(a) * out * 0.78 + r * down;
+      ctx.moveTo(x + out * (0.235 + more), y); ctx.arc(x, y, out * (0.235 + more), 0, TAU);
+    }
+    ctx.fill();
+  }
+  // its seeds: a hair each, with a small fork
+  ctx.strokeStyle = pal.puff.edge; ctx.lineWidth = Math.max(0.75, r * 0.055); ctx.lineCap = 'round';
+  ctx.globalAlpha *= 0.75;
   ctx.beginPath();
-  for (let k = 0; k < 11; k++) {
-    const a = (k / 11) * TAU;
-    const c = Math.cos(a); const s = Math.sin(a);
-    ctx.moveTo(c * r * 0.3, s * r * 0.3); ctx.lineTo(c * out * 0.72, s * out * 0.72);
-    for (const d of [-0.2, 0.2]) { ctx.moveTo(c * out * 0.6, s * out * 0.6); ctx.lineTo(Math.cos(a + d) * out * 0.86, Math.sin(a + d) * out * 0.86); }
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * TAU;
+    const far = k % 2 ? 0.8 : 0.62;
+    ctx.moveTo(Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3); ctx.lineTo(Math.cos(a) * out * far, Math.sin(a) * out * far);
+    for (const d of [-0.2, 0.2]) { ctx.moveTo(Math.cos(a) * out * (far - 0.12), Math.sin(a) * out * (far - 0.12)); ctx.lineTo(Math.cos(a + d) * out * (far + 0.08), Math.sin(a + d) * out * (far + 0.08)); }
   }
   ctx.stroke();
+  ctx.globalAlpha /= 0.75;
   ctx.fillStyle = pal.trunk;
   ctx.beginPath(); ctx.arc(0, 0, r * 0.24, 0, TAU); ctx.fill();
 }
@@ -53,13 +62,13 @@ export function puff(ctx: CanvasRenderingContext2D, pal: Palette, r: number, lif
 export function plant(ctx: CanvasRenderingContext2D, pal: Palette, u: number, grown: number, lift = 0, head = true): void {
   if (grown <= 0) return;
   const tall = u * (0.28 + 0.5 * Math.min(1, grown));
-  const { vine } = pal;
+  const green = pal.looks.leaf;
   ctx.lineCap = 'round';
-  ctx.strokeStyle = vine.edge; ctx.lineWidth = Math.max(2, u * 0.1);
+  ctx.strokeStyle = green.edge; ctx.lineWidth = Math.max(2, u * 0.1);
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-u * 0.07, -tall * 0.5, 0, -tall); ctx.stroke();
   // two leaves at its foot, toothed as a dandelion's are
   const long = u * 0.36 * Math.min(1, grown * 3);
-  ctx.fillStyle = vine.face;
+  ctx.fillStyle = green.face;
   ctx.beginPath();
   for (const d of [-1, 1]) {
     ctx.moveTo(0, 0);
@@ -70,7 +79,7 @@ export function plant(ctx: CanvasRenderingContext2D, pal: Palette, u: number, gr
   if (!head) return;
   ctx.save();
   ctx.translate(0, -tall);
-  if (grown >= 0.99) { ctx.translate(0, -u * 0.22); puff(ctx, pal, u * 0.36, lift); }
+  if (grown >= 0.99) { ctx.translate(0, -u * 0.24); puff(ctx, pal, u * 0.42, lift); }
   else if (grown > 0.6) {
     // the yellow flower: petals about a heart
     const r = u * 0.26;
@@ -88,7 +97,7 @@ export function plant(ctx: CanvasRenderingContext2D, pal: Palette, u: number, gr
     // the bud, a drop of yellow at its tip
     ctx.fillStyle = pal.gold.face;
     ctx.beginPath(); ctx.arc(0, -u * 0.12, u * 0.08, 0, TAU); ctx.fill();
-    ctx.fillStyle = vine.face;
+    ctx.fillStyle = green.face;
     ctx.beginPath(); ctx.ellipse(0, -u * 0.03, u * 0.1, u * 0.13, 0, 0, TAU); ctx.fill();
   }
   ctx.restore();
@@ -106,6 +115,7 @@ export class Dandelions {
   /** One let go: when, whether two, where it opened and when. */
   private blownAt = -1e9;
   private blownN = 0;
+  private earlyAt = -1e9;
   private openAt = -1e9;
   private ox = 0;
   private oy = 0;
@@ -114,12 +124,10 @@ export class Dandelions {
   /** How far each block's mark (a seed would come here) has faded in. */
   private readonly marks = new Float32Array(GRID.cols * GRID.rows);
   private readonly aims = new Int16Array(16);
-  /** Where a finger finds it, in blocks. */
-  headX = 5;
 
   reset(): void {
     this.grown = this.lift = this.had = 0;
-    this.closedAt = this.blownAt = this.openAt = -1e9;
+    this.closedAt = this.blownAt = this.openAt = this.earlyAt = -1e9;
     this.marks.fill(0);
     for (const f of this.flights) f.on = false;
   }
@@ -127,6 +135,7 @@ export class Dandelions {
   onEvent(e: GameEvent, now: number): void {
     if (e.type === 'bloom') this.closedAt = now;
     else if (e.type === 'blow') { this.blownAt = now; this.blownN = e.big ? 2 : 1; }
+    else if (e.type === 'early') this.earlyAt = now;
     else if (e.type === 'open') {
       this.openAt = now; this.ox = e.x; this.oy = e.y; this.bigOpen = e.big;
       e.seeds.forEach((q, k) => {
@@ -153,7 +162,7 @@ export class Dandelions {
       const at = x + Dandelions.spot(i, w);
       ctx.save();
       ctx.translate(at, y + u * 0.06);
-      const sway = still ? 0 : Math.sin(now / 460 + i * 2) * (0.05 + 0.05 * this.lift);
+      const sway = still ? 0 : Math.sin(now / 460 + i * 2) * (0.05 + 0.05 * this.lift) + (now - this.earlyAt < 300 ? Math.sin((now - this.earlyAt) / 24) * 0.2 * (1 - (now - this.earlyAt) / 300) : 0);
       if (i < n) {
         const pop = i === n - 1 && !still ? easeOutBack(clamp01((now - this.closedAt) / GROW_MS)) : 1;
         ctx.rotate(sway + (i ? -0.12 : 0.12));
@@ -176,8 +185,10 @@ export class Dandelions {
       }
       ctx.restore();
     }
-    this.headX = x + Dandelions.spot(0, w);
   }
+
+  /** Whether a tap would open it now, as drawn: near enough to 1, it stands ready. */
+  get ready(): boolean { return this.lift > 0.5; }
 
   /** The blocks a tap would send a seed to, each with a small seed on it. Nothing flickers: a mark fades in and out as the ball goes by. */
   reach(ctx: CanvasRenderingContext2D, pal: Palette, s: GameState, u: number, ux: number, dt: number, still: boolean): void {
@@ -197,7 +208,7 @@ export class Dandelions {
       ctx.globalAlpha = a;
       ctx.translate(((i % GRID.cols) + 0.5) * ux, (GRID.top + (Math.floor(i / GRID.cols) + 0.42) * GRID.bh) * u);
       ctx.scale(0.6 + 0.4 * a, 0.6 + 0.4 * a);
-      seedAt(ctx, pal, u * 0.2);
+      seedAt(ctx, pal, u * 0.24);
       ctx.restore();
     }
   }
@@ -212,7 +223,7 @@ export class Dandelions {
         ctx.save();
         ctx.translate(lerp(x0, bx * ux, e), lerp((PADDLE.y - 0.9) * u, by * u, e));
         ctx.rotate((i ? -1 : 1) * k * 1.6);
-        puff(ctx, pal, u * lerp(0.36, 0.42, k), 1);
+        puff(ctx, pal, u * lerp(0.42, 0.52, k), 1);
         ctx.restore();
       }
     }
@@ -236,13 +247,13 @@ export class Dandelions {
       const k = (now - f.t0) / Math.max(1, f.t1 - f.t0);
       if (k > 1) { f.on = false; continue; }
       if (still) continue;
-      const e = easeOutCubic(k);
+      const e = 1 - (1 - k) * (1 - k);
       const dx = f.x - f.fx; const dy = f.y - f.fy;
       const side = Math.sin(k * Math.PI) * f.bend;
       ctx.save();
       ctx.translate((f.fx + dx * e - dy * side) * ux, (f.fy + dy * e + dx * side) * u);
       ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2 + (1 - k) * 0.5);
-      seedAt(ctx, pal, u * 0.25);
+      seedAt(ctx, pal, u * 0.36);
       ctx.restore();
     }
     ctx.globalAlpha = 1;

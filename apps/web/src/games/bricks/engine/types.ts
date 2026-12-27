@@ -118,7 +118,7 @@ export interface GameState {
   /** The paddle's middle, where it was a step ago, and its width now. */
   paddle: { x: number; px: number; w: number };
   /** What the player asks: a place to go to (a finger, the mouse), or a side held (keys, a stick: -1 to 1), and a serve. */
-  input: { target: number | null; dir: number; serve: boolean };
+  input: { target: number | null; dir: number; serve: boolean; blow: boolean };
   lives: number;
   /** One more ball held from the shop (D-174). */
   spare: number;
@@ -160,6 +160,8 @@ export type GameEvent =
   /** A dandelion has closed on the paddle; one was let go for the ball at a place; and it opened there, its seeds off to their blocks (`wait` steps each, from `fx, fy`). */
   | { type: 'bloom'; n: number }
   | { type: 'blow'; big: boolean }
+  /** A tap that would have reached no block: the dandelion only nods, and stays. */
+  | { type: 'early' }
   | { type: 'open'; x: number; y: number; big: boolean; seeds: ReadonlyArray<{ x: number; y: number; fx: number; fy: number; from: number; to: number }> }
   | { type: 'caught'; kind: PowerKind | 'coin'; x: number; y: number; points: number }
   | { type: 'net'; x: number }

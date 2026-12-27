@@ -130,7 +130,7 @@ export function createGame(cfg: GameConfig): GameState {
     bricks: new Array<Brick | null>(GRID.cols * GRID.rows).fill(null), left: 0, total: 0,
     balls: [], drops: [], nextId: 1,
     paddle: { x: FIELD.w / 2, px: FIELD.w / 2, w: cfg.paddle },
-    input: { target: null, dir: 0, serve: false },
+    input: { target: null, dir: 0, serve: false, blow: false },
     bloom: { n: cfg.blooms ?? 0, servedAt: 0, seeds: [], openAt: -1, big: false },
     lives: cfg.lives, spare: 0, score: 0, combo: 0, maxCombo: 0,
     power: { wide: 0, slow: 0, double: 0, comet: 0, kite: 0 }, net: 0, guest: null, guestIn: cfg.mode === 'endless' ? 18 * 60 : -1, guests: 0,
@@ -165,8 +165,12 @@ export function hold(s: GameState, dir: number): void {
   s.input.dir = Math.max(-1, Math.min(1, dir));
   if (dir) s.input.target = null;
 }
-/** Serve the ball waiting on the paddle; with none there, let a dandelion go. */
+/** Serve the ball waiting on the paddle. */
 export function serve(s: GameState): void { s.input.serve = true; }
+/** Let the dandelions on the paddle go (nothing happens where none waits). */
+export function blow(s: GameState): void { s.input.blow = true; }
+/** The one button there is: it serves a ball that waits, and that press does nothing else; with none, it lets the dandelions go. */
+export function act(s: GameState): void { if (s.balls.some((b) => b.stuck)) serve(s); else blow(s); }
 
 /* ---------------- the dandelion ---------------- */
 
@@ -247,7 +251,7 @@ function bloomStep(s: GameState, tapped: boolean): void {
     f.n = 0;
     f.openAt = s.step + BLOW_STEPS;
     events.push({ type: 'blow', big: f.big });
-  }
+  } else if (tapped && f.n && f.openAt < 0) events.push({ type: 'early' });
   if (f.openAt >= 0 && s.step >= f.openAt) open(s);
   for (let k = f.seeds.length - 1; k >= 0; k--) {
     const q = f.seeds[k]!;
@@ -574,8 +578,6 @@ export function tick(s: GameState): readonly GameEvent[] {
   else if (s.input.dir) p.x += s.input.dir * PADDLE.speed * DT;
   p.x = Math.max(p.w / 2, Math.min(FIELD.w - p.w / 2, p.x));
 
-  // (a tap that finds a ball on the paddle serves it, and nothing else)
-  const waiting = s.balls.some((b) => b.stuck);
   // the balls
   for (let i = s.balls.length - 1; i >= 0; i--) {
     const b = s.balls[i]!;
@@ -592,8 +594,8 @@ export function tick(s: GameState): readonly GameEvent[] {
     // two half steps: the ball never moves further than it is wide between two looks at the wall
     if (!(moveBall(s, b, DT / 2) && moveBall(s, b, DT / 2))) s.balls.splice(i, 1);
   }
-  bloomStep(s, s.input.serve && !waiting);
-  s.input.serve = false;
+  bloomStep(s, s.input.blow);
+  s.input.serve = s.input.blow = false;
   s.quiet++;
   visit(s);
 

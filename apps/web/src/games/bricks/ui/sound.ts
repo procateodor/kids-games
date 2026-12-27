@@ -5,6 +5,14 @@ import type { PowerKind } from '../engine/types';
 export class BricksSound extends GameSound {
   /** A block broken: a flowerpot tapped apart, two crumbs, and a bar, a step up for each one more in a row. */
   brick(combo: number) { this.cue('gain', (b) => { b.play('pot', { pitch: 1.2, strong: 0.7, long: 0.04 }); b.play('gravel', { delay: 0.03, long: 0.06, gain: 1.1 }); b.play('marimba', { combo, delay: 0.015, strong: 0.5, gain: 0.5, long: 0.12 }); }, { strong: 0.6 }); }
+  /** A dandelion closes on the paddle: a soft pop, and two notes up. */
+  bloom(n = 1) { this.big(); this.cue('event', (b) => { b.play('pop', { pitch: 1.3, strong: 0.3, long: 0.05 }); b.play('kalimba', { step: 2, delay: 0.05, strong: 0.45, long: 0.2 }); b.play('kalimba', { step: n > 1 ? 7 : 5, delay: 0.15, strong: 0.45, long: 0.26 }); }, { strong: 0.3 }); }
+  /** It is let go: a breath, deeper for two, and the seeds' wings. */
+  blow(big = false) { this.landed = 0; this.big(); this.cue('event', (b) => { b.play('whoosh', { hz: big ? 420 : 560, to: 1.9, long: big ? 0.34 : 0.24, gain: 1.8 }); b.play('flutter', { pitch: 0.8, delay: 0.12, long: big ? 0.26 : 0.18, gain: 0.7 }); if (big) b.play('harp', { step: 4, delay: 0.14, strong: 0.3, gain: 0.6 }); }, { strong: 0.3 }); }
+  /** Its seeds land, each a small dry tick and a note higher; those that land together are one. */
+  private landed = 0;
+  private landAt = 0;
+  land(now: number) { if (now - this.landAt < 55) return; this.landAt = now; const step = this.landed++; this.cue('gain', (b) => { b.play('pot', { pitch: 1.5, strong: 0.4, long: 0.03 }); b.play('kalimba', { step: 2 + Math.min(7, step), delay: 0.01, strong: 0.35, gain: 0.6, long: 0.12 }); }, { strong: 0.3 }); }
   /** A tough one, not yet: the same clay, dull and closed. */
   tough() { this.cue('touch', (b) => { b.play('pot', { pitch: 0.85, strong: 0.2, long: 0.02 }); b.play('pof', { pitch: 1.1, strong: 0.4, gain: 0.8 }); }, { strong: 0.6 }); }
   /** A stone, never: two pebbles, high and hard. */

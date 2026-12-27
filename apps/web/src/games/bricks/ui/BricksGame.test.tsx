@@ -71,6 +71,27 @@ describe('BricksGame', () => {
   });
 });
 
+describe('the dandelion (D-284)', () => {
+  const how = () => screen.queryByRole('region', { name: 'Păpădia' });
+  test('its pictures stand on the card of the level that first has it, short card too, and in the pause of those after it', () => {
+    vi.useFakeTimers();
+    for (const [id, card, pause] of [['u1-4', false, false], ['u1-5', true, true], ['u1-6', false, true]] as const) {
+      const { unmount } = render(<BricksGame mode="adventure" levelId={id} locale="ro" onExit={() => {}} onFinish={() => {}} hearts={4} />);
+      expect(!!how(), id).toBe(card);
+      if (card) expect(how()).toHaveAttribute('data-lesson');
+      expect(screen.getByRole('img', { name: card ? 'Zidul. Au rămas 27 de cuburi. 3 mingi. 1 păpădie pe paletă. Scor 0.' : /^Zidul\. Au rămas \d+ (de )?cuburi\. 3 mingi\. Scor 0\.$/ })).toBeInTheDocument();
+      expect(screen.getByRole('radiogroup', { name: 'Paleta ta' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      act(() => { vi.advanceTimersByTime(3000); });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(!!how(), id).toBe(pause);
+      if (pause) expect(screen.getByRole('dialog', { name: 'Pauză' })).toContainElement(how());
+      unmount();
+    }
+    vi.useRealTimers();
+  });
+});
+
 describe('the Wall for the registry', () => {
   test('lists 24 walls in three units, each with its goal in both languages', () => {
     expect(BRICKS_LEVELS).toHaveLength(24);
@@ -117,13 +138,13 @@ describe('two at once (kit/duel.ts)', () => {
     // the arrows are the other child's
     fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
     go(500);
-    expect(told.at(-1)).toEqual([5, 2.3]);
+    expect(told.at(-1)).toEqual([5, 2.3, 0]);
     fireEvent.keyDown(window, { key: 'a', code: 'KeyA' });
     go(40_000);
     expect(told.at(-1)![0]).toBeCloseTo(told.at(-1)![1]! / 2);
-    expect(told.every((n) => n.length === 2)).toBe(true);
+    expect(told.every((n) => n.length === 3)).toBe(true);
     expect(onFinish).not.toHaveBeenCalled();
-    expect(screen.getByRole('img', { name: /^Zidul\. Au rămas \d+ (de )?cuburi\. Scor \d+\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Zidul\. Au rămas \d+ (de )?cuburi\. (1 păpădie pe paletă\. |2 păpădii pe paletă\. )?Scor \d+\.$/ })).toBeInTheDocument();
     expect(screen.queryByText(/greșeli rămase|Mai ai/)).not.toBeInTheDocument();
     vi.useRealTimers();
   });

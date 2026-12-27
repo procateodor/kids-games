@@ -58,7 +58,7 @@ export const LEVELS: readonly LevelDef[] = [
       wall: ['..dddddd..', '..dTTTTd..', '..dddddd..'] },
     { title: { ro: 'Cadoul', en: 'The Gift' }, tip: { ro: 'Sparge cadoul și prinde ce cade: paleta se lățește.', en: 'Break the gift and catch what falls: the paddle grows wider.' },
       wall: ['eeeeeeeeee', 'fffWffWfff', 'eeeeeeeeee'] },
-    { title: { ro: 'În spatele zidului', en: 'Behind the Wall' }, tip: { ro: 'Trimite mingea prin culoar, în spatele zidului: fiecare cub spart la rând aduce mai multe puncte.', en: 'Send the ball up the lane, behind the wall: each block broken in a row is worth more.' },
+    { title: { ro: 'În spatele zidului', en: 'Behind the Wall' }, tip: { ro: 'Trimite mingea prin culoar, în spatele zidului: patru cuburi la rând fac o păpădie!', en: 'Send the ball up the lane, behind the wall: four blocks in a row make a dandelion!' },
       wall: ['.aaaaaaaaa', '.bbbbbbbbb', '.ccccccccc'], blooms: 1 },
     { title: { ro: 'Trei mingi', en: 'Three Balls' }, tip: { ro: 'Cadoul acesta face din mingea ta trei.', en: 'This gift turns your ball into three.' },
       wall: ['a.a.a.a.a.', '.b.b.b.b.b', 'c.c.M.c.c.', '.d.d.d.d.d'] },
