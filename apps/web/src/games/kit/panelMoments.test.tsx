@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOOST_PRICES, useGamificationStore } from '@/platform/gamification';
 import { BoostShop, ShopGame, SpareChip, boostOffers } from './BoostShop';
 import { ComboChip, Hud, PowerChip } from './Hud';
+import { MOVE_UP } from './pills';
 import { Countdown, IntroButtons, IntroFrame, ResultLost } from './Overlays';
 import { HeartsRow } from './HeartsRow';
 import { HeartHint, HeartWon, HeartsLeft, NextHelp, RivalPassed } from './help';
@@ -236,6 +237,15 @@ describe('what goes', () => {
     expect(el.isConnected).toBe(false);
     const gone = seen.findIndex((o) => o < 0.01);
     expect(Math.max(0, ...(gone < 0 ? [] : seen.slice(gone)))).toBeLessThan(0.01);
+  });
+
+  it('the first combo shows only once the powers after it have moved up: it stood over their names', async () => {
+    const { container } = render(<ComboChip combo={2} label="Combo x2" still={false} />);
+    const el = container.querySelector<HTMLElement>('[data-combo]')!;
+    const from = performance.now();
+    while (Number(el.style.opacity) < 0.05) await act(() => new Promise<void>((r) => { requestAnimationFrame(() => r()); }));
+    expect(performance.now() - from).toBeGreaterThan(MOVE_UP * 1000 * 0.8);
+    await vi.waitFor(() => expect(Number(el.style.opacity)).toBe(1));
   });
 
   it('a pill of the band is there whole from its first frame when it takes another’s place, and fades in when it is the first', () => {
