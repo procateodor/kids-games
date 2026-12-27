@@ -24,7 +24,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   tuft: string;
   daisy: string;
   looks: Record<LookId, CrateLook>;
-  /** The six kinds' colours, in the engine's order (apple, drop, acorn, berry, gem, carrot): sparks and the rainbow's ring. */
+  /** The six kinds' colours, in the engine's order (apple, drop, acorn, berry, gem, carrot): sparks and jam. */
   kinds: readonly Tone[];
   /** The kit's collectibles in this game's colours: no two kinds share a hue. */
   fruit: CollectiblePalette;
@@ -34,7 +34,7 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** A little crate that does not move. */
   box: Tone;
   boxBand: string;
-  /** A special's mark (white on any fruit, over a dark lip), the burst's star, the rings of the cursor and the hint. */
+  /** The marks over the crate (white over a dark lip), the golden fruit's disc, the rings of the cursor and the hint. */
   mark: string;
   markEdge: string;
   burst: Tone;

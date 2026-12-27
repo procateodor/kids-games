@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { FEAST_LEVEL, NO_WANT, adjacent, bestFar, applyGravity, applyPlan, bestMove, canSwap, copyBoard, deal, findGroups, findMoves, hasMove, lineAt, moveValue, refill, resolve, seedsFor, shuffle, specialOf, swapCells } from './board';
+import { ARMY, EVERY, FEAST_LEVEL, NO_WANT, adjacent, bestFar, applyGravity, applyPlan, bestMove, canSwap, copyBoard, deal, findGroups, findMoves, hasMove, lineAt, moveValue, refill, resolve, BEE_CALLS, PACE, SWARM, TWO_BEES, lonely, shotOf, shotsFor, shuffle, specialOf, swapCells } from './board';
 import { botMove, BOT_THINK } from './bot';
 import { configForEndless, configFromLevel, ENDLESS } from './config';
-import { BOOST, BOOSTS, GOLDEN, HARVEST, HINT_STEPS, POINTS, STEPS, STEP_MS, applyBoosts, atRest, cancel, createGame, goalCount, hasCell, kindsAt, moveCursor, multiplier, neighbour, press, reaches, swap, swipe, tapCell, tick, wantOf } from './game';
+import { BOOST, BOOSTS, GOLDEN, HARVEST, HINT_STEPS, POINTS, STEPS, STEP_MS, applyBoosts, atRest, cancel, createGame, goalCount, hasCell, kindsAt, moveCursor, multiplier, neighbour, press, reachOf, reaches, setOff, swap, swipe, tapCell, tick, wantOf } from './game';
 import { levelById } from './levels';
 import { adventureStars, endlessStars, goalProgress, movesSpared, outcomeOf, xpFor, XP } from './scoring';
-import { BIG, BURST, COL, CRATE, EMPTY, GOLD, HOLE, RAINBOW, ROW, SWEEP, type Board, type GameConfig, type GameEvent, type GameState, type Goal } from './types';
+import { BEE, BEES, BIG, COL, CRATE, EMPTY, GOLD, HIVE, HOLE, JAR, ROW, SWEEP, type Board, type GameConfig, type GameEvent, type GameState, type Goal } from './types';
 
-/** A crate from a drawing: a–f a kind (a capital: on a leaf), `.` empty, `~` empty on a leaf, `#` no cell, `X` a little crate, `R` the rainbow. */
+/** A crate from a drawing: a–f a kind (a capital: on a leaf), `.` empty, `~` empty on a leaf, `#` no cell, `X` a little crate, `R` the hive, `*` the bee. */
 function board(rows: string[]): Board {
   const w = rows[0]!.length;
   const b: Board = { w, h: rows.length, kind: [], special: [], leaf: [] };
   rows.join('').split('').forEach((ch) => {
     const low = ch.toLowerCase();
-    b.kind.push(ch === '#' ? HOLE : ch === 'X' ? CRATE : ch === 'R' ? RAINBOW : ch === '.' || ch === '~' ? EMPTY : 'abcdef'.indexOf(low));
+    b.kind.push(ch === '#' ? HOLE : ch === 'X' ? CRATE : ch === 'R' ? HIVE : ch === '*' ? BEE : ch === '.' || ch === '~' ? EMPTY : 'abcdef'.indexOf(low));
     b.special.push(0);
     b.leaf.push(ch === '~' || (ch !== low && ch !== 'X' && ch !== 'R') ? 1 : 0);
   });
   return b;
 }
 const at = (b: Board, col: number, row: number): number => row * b.w + col;
-const show = (b: Board): string[] => Array.from({ length: b.h }, (_, r) => b.kind.slice(r * b.w, (r + 1) * b.w).map((k) => (k === HOLE ? '#' : k === CRATE ? 'X' : k === RAINBOW ? 'R' : k === EMPTY ? '.' : 'abcdef'[k])).join(''));
+const show = (b: Board): string[] => Array.from({ length: b.h }, (_, r) => b.kind.slice(r * b.w, (r + 1) * b.w).map((k) => (k === HOLE ? '#' : k === CRATE ? 'X' : k === HIVE ? 'R' : k === BEE ? '*' : k === EMPTY ? '.' : 'abcdef'[k])).join(''));
 
 const cfg = (over: Partial<GameConfig> = {}): GameConfig => ({
   mode: 'adventure', levelId: 't', seed: 7, shape: ['......', '......', '......', '......', '......', '......'], stamps: [], kinds: 4, moves: 10,
-  goals: [{ type: 'score', n: 100000 }], specials: 3, hintSteps: HINT_STEPS, par: { score: 100, moves: 2 }, ...over,
+  goals: [{ type: 'score', n: 100000 }], specials: EVERY, hintSteps: HINT_STEPS, par: { score: 100, moves: 2 }, ...over,
 });
 /** A run whose crate is the drawing (the deal is thrown away). */
 function game(rows: string[], over: Partial<GameConfig> = {}): GameState {
@@ -77,19 +77,29 @@ describe('the crate: lines and matches', () => {
   });
 
   it('names the special a match leaves, by how far the level has come', () => {
-    const three = { kind: 0, cells: [0, 1, 2], len: 3, horiz: true, cross: -1 };
+    const three = { kind: 0, cells: [0, 1, 2], len: 3, horiz: true, cross: -1, arms: 0, square: false };
     const four = { ...three, cells: [0, 1, 2, 3], len: 4 };
     const fourDown = { ...four, horiz: false };
     const five = { ...three, cells: [0, 1, 2, 3, 4], len: 5 };
-    const ell = { ...three, cells: [0, 1, 2, 5, 8], cross: 2 };
+    const ell = { ...three, cells: [0, 1, 2, 5, 8], cross: 2, arms: 2 };
+    const cross = { ...ell, arms: 4 };
+    const square = { ...three, cells: [0, 1, 3, 4], len: 0, square: true };
     const tee4 = { ...four, cross: 1 };
-    expect(specialOf(three, 3)).toBe(0);
-    expect(specialOf(four, 0)).toBe(0);
-    expect(specialOf(four, 1)).toBe(ROW);
-    expect(specialOf(fourDown, 1)).toBe(COL);
-    expect([1, 2, 3].map((level) => specialOf(five, level))).toEqual([ROW, BURST, RAINBOW]);
-    expect([1, 2, 3].map((level) => specialOf(ell, level))).toEqual([0, BURST, BURST]);
+    // the levels: 0 none, 1 the hedgehog, 2 the bee too, 3 the squirrel, 4 the jars, 5 the hive
+    const grows = (g: typeof three) => [0, 1, 2, 3, 4, EVERY].map((level) => specialOf(g, level));
+    expect(grows(three)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(grows(four)).toEqual([0, ROW, ROW, ROW, ROW, ROW]);
+    // four in a line are never for nothing: until the squirrel is known the hedgehog comes; five bring the best of those known
+    expect(grows(fourDown)).toEqual([0, ROW, ROW, COL, COL, COL]);
+    expect(grows(five)).toEqual([0, ROW, ROW, ROW, BIG, HIVE]);
+    expect(grows(ell)).toEqual([0, 0, 0, 0, JAR, JAR]);
+    expect(grows(cross)).toEqual([0, 0, 0, 0, BIG, BIG]);
+    expect(grows(square)).toEqual([0, 0, BEE, BEE, BEE, BEE]);
     expect(specialOf(tee4, 1)).toBe(ROW);
+    expect(specialOf(tee4, 4)).toBe(JAR);
+    // four in a line with a square on it is the runner; five in a line is always the hive
+    expect(specialOf({ ...four, square: true }, EVERY)).toBe(ROW);
+    expect(specialOf({ ...cross, len: 5 }, EVERY)).toBe(HIVE);
   });
 
   it('knows which cells are neighbours and swaps them whole', () => {
@@ -115,11 +125,11 @@ describe('the crate: moves', () => {
     const holes = board(['a#', 'Xb']);
     expect(canSwap(holes, 0, 1)).toBe(false);
     expect(canSwap(holes, 0, 2)).toBe(false);
-    const rainbow = board(['Rab', 'cdc']);
-    expect(canSwap(rainbow, 0, 1)).toBe(true);
+    const hive = board(['Rab', 'cdc']);
+    expect(canSwap(hive, 0, 1)).toBe(true);
     const pair = board(['abc', 'cab']);
     expect(canSwap(pair, 0, 1)).toBe(false);
-    pair.special[0] = ROW; pair.special[1] = BURST;
+    pair.special[0] = ROW; pair.special[1] = JAR;
     expect(canSwap(pair, 0, 1)).toBe(true);
   });
 
@@ -169,7 +179,7 @@ describe('the crate: moves', () => {
 describe('the crate: a clearing', () => {
   it('picks a line of three and counts it by kind', () => {
     const b = board(['aaAb', 'cdcd']);
-    const plan = resolve(b, findGroups(b), 3);
+    const plan = resolve(b, findGroups(b), EVERY);
     expect(plan.count).toBe(3);
     expect(plan.picked).toEqual([3, 0, 0, 0, 0, 0]);
     expect(plan.leaves).toBe(1);
@@ -191,67 +201,50 @@ describe('the crate: a clearing', () => {
     expect(b.special[3]).toBe(ROW);
   });
 
-  it('leaves a burst at the corner of an L and a rainbow for five in a line', () => {
+  it('leaves a jar at the corner of an L and the hive for five in a line', () => {
     const ell = board(['abcb', 'acbc', 'aaab']);
-    expect(resolve(ell, findGroups(ell), 2).spawns).toEqual([{ i: 8, kind: 0, special: BURST }]);
+    expect(resolve(ell, findGroups(ell), 4).spawns).toEqual([{ i: 8, kind: 0, special: JAR }]);
     const five = board(['aaaaa', 'bcbcb']);
-    expect(resolve(five, findGroups(five), 3).spawns).toEqual([{ i: 2, kind: RAINBOW, special: 0 }]);
-    expect(resolve(five, findGroups(five), 2).spawns).toEqual([{ i: 2, kind: 0, special: BURST }]);
+    expect(resolve(five, findGroups(five), EVERY).spawns).toEqual([{ i: 2, kind: HIVE, special: 0 }]);
+    expect(resolve(five, findGroups(five), 4).spawns).toEqual([{ i: 2, kind: 0, special: BIG }]);
   });
 
   it('sets a line piece off along its row or its column', () => {
     const b = board(['aaab', 'cdcd', 'dcdc']);
     b.special[1] = COL;
-    const plan = resolve(b, findGroups(b), 3);
-    expect(plan.blasts).toEqual([{ i: 1, fx: COL }]);
+    const plan = resolve(b, findGroups(b), EVERY);
+    expect(plan.blasts).toMatchObject([{ i: 1, fx: COL, size: 0 }]);
     expect(plan.count).toBe(5);
     const row = board(['bcdcb', 'aaadc', 'cdcdb']);
     row.special[at(row, 0, 1)] = ROW;
-    expect(resolve(row, findGroups(row), 3).count).toBe(5);
+    expect(resolve(row, findGroups(row), EVERY).count).toBe(5);
   });
 
   it('sets a burst off round itself, and the specials it reaches in a chain', () => {
     const b = board(quiet(5, 5, { 2: 'aaaec' }));
-    b.special[at(b, 1, 2)] = BURST;
+    b.special[at(b, 1, 2)] = JAR;
     b.special[at(b, 2, 1)] = ROW;
-    const plan = resolve(b, findGroups(b), 3);
-    expect(plan.blasts.map((x) => x.fx)).toEqual([BURST, ROW]);
+    const plan = resolve(b, findGroups(b), EVERY);
+    expect(plan.blasts.map((x) => x.fx)).toEqual([JAR, ROW]);
     // the 3 × 3 round the burst (9) and the two cells of the row beyond it
     expect(plan.count).toBe(11);
   });
-  it('sweeps a kind with the rainbow, and the commonest kind when a blast reaches it', () => {
+  it('sweeps a kind with the hive, and the commonest kind when a blast reaches it', () => {
     const b = board(['Rab', 'aba', 'bcb']);
-    const seeds = seedsFor(b, 0, 1);
-    expect(seeds).toEqual([{ i: 1, fx: SWEEP, arg: 0 }]);
+    const shots = shotsFor(b, 0, 1);
+    expect(shots).toMatchObject([{ i: 1, fx: SWEEP, arg: 0 }]);
     swapCells(b, 0, 1);
-    const plan = resolve(b, findGroups(b), 3, 0, 1, seeds);
+    const plan = resolve(b, findGroups(b), EVERY, 0, 1, shots);
     expect(plan.picked[0]).toBe(3);
     expect(plan.count).toBe(4);
     const hit = board(['aaab', 'bRbc', 'cbcb']);
     hit.special[1] = COL;
-    const chain = resolve(hit, findGroups(hit), 3);
+    const chain = resolve(hit, findGroups(hit), EVERY);
     expect(chain.blasts.map((x) => x.fx)).toEqual([COL, SWEEP]);
     expect(chain.picked[1]).toBe(5);
-  });
-
-  it('pairs two specials swapped together', () => {
-    const b = board(['abc', 'bca', 'cab']);
-    expect(seedsFor(b, 0, 1)).toEqual([]);
-    b.special[0] = ROW;
-    expect(seedsFor(b, 0, 1)).toEqual([]);
-    b.special[1] = COL;
-    expect(seedsFor(b, 0, 1).map((s) => s.fx)).toEqual([ROW, COL, 0]);
-    b.special[1] = BURST;
-    expect(seedsFor(b, 0, 1)).toEqual([{ i: 1, fx: ROW, arg: 0 }, { i: 0, fx: BURST, arg: 0 }]);
-    b.special[0] = BURST;
-    expect(seedsFor(b, 0, 1).map((s) => s.fx)).toEqual([BIG, 0]);
-    const two = board(['RRa', 'bcb']);
-    expect(seedsFor(two, 0, 1)[0]).toEqual({ i: 1, fx: SWEEP, arg: -1 });
-    expect(resolve(two, [], 3, 0, 1, seedsFor(two, 0, 1)).count).toBe(6);
-    expect(seedsFor(two, 2, 1)).toEqual([{ i: 2, fx: SWEEP, arg: 0 }]);
-    expect(seedsFor(board(['X', 'a']), 0, 1)).toEqual([]);
-    const big = board(['abcab', 'bcabc', 'cabca', 'abcab', 'bcabc']);
-    expect(resolve(big, [], 3, -1, -1, [{ i: 12, fx: BIG, arg: 0 }]).count).toBe(25);
+    // or the kind the goal asks for, when it is hit or set off alone
+    const alone = resolve(hit, [], EVERY, -1, -1, [shotOf(HIVE, 5)], { ...NO_WANT, pick: [0, 0, 5, 0, 0, 0] });
+    expect(alone.picked).toEqual([0, 0, 3, 0, 0, 0]);
   });
 
   it('breaks the little crates beside a match and in a blast', () => {
@@ -261,7 +254,316 @@ describe('the crate: a clearing', () => {
     applyPlan(b, plan);
     expect(show(b)).toEqual(['....', '.bcX', 'cbcb']);
     const blast = board(['bXb', 'cac', 'bXb']);
-    expect(resolve(blast, [], 3, -1, -1, [{ i: 4, fx: COL, arg: 0 }]).crates).toEqual([1, 7]);
+    expect(resolve(blast, [], EVERY, -1, -1, [shotOf(COL, 4)]).crates).toEqual([1, 7]);
+  });
+});
+
+describe('the helpers (D-282)', () => {
+  /** A 7 × 7 crate with no match in it, helpers set in their cells: [col, row, helper]. */
+  const crate = (...helpers: Array<[number, number, number]>): Board => {
+    const b = board(quiet(7, 7));
+    for (const [c, r, h] of helpers) { const i = at(b, c, r); if (h >= HIVE) b.kind[i] = h; else b.special[i] = h; }
+    return b;
+  };
+  /** What the helpers at (3, 3) and (4, 3) do when they are swapped. */
+  const together = (one: number, two: number, want = NO_WANT) => {
+    const b = crate([3, 3, one], [4, 3, two]);
+    const [i, j] = [at(b, 3, 3), at(b, 4, 3)];
+    expect(canSwap(b, i, j)).toBe(true);
+    const shots = shotsFor(b, i, j);
+    swapCells(b, i, j);
+    return { b, plan: resolve(b, [], EVERY, i, j, shots, want), j };
+  };
+  const alone = (h: number, want = NO_WANT) => { const b = crate([3, 3, h]); return resolve(b, [], EVERY, -1, -1, [shotOf(h, at(b, 3, 3))], want); };
+  const cells = (plan: { clear: number[] }) => plan.clear.flatMap((c, i) => (c ? [i] : []));
+
+  it('four in a square are a match, and call the bee', () => {
+    const b = board(['aab', 'aac', 'cbc']);
+    const g = findGroups(b);
+    expect(g).toHaveLength(1);
+    expect(g[0]).toMatchObject({ cells: [0, 1, 3, 4], len: 0, square: true });
+    expect(resolve(b, g, EVERY, 4, 8).spawns).toEqual([{ i: 4, kind: BEE, special: 0 }]);
+    // a swap that only makes a square is a move
+    const m = board(['abc', 'aac', 'cad']);
+    expect(canSwap(m, 1, 4)).toBe(false);
+    const q = board(['aabc', 'badc', 'cbcd']);
+    expect(canSwap(q, 4, 5)).toBe(false);
+    q.kind[8] = 0;
+    expect(canSwap(q, 4, 8)).toBe(true);
+    // a line with a square on it is one match: all of it goes
+    expect(findGroups(board(['aaab', 'aacb', 'cbca']))[0]!.cells).toEqual([0, 1, 2, 4, 5]);
+  });
+
+  it('a cross calls the big jar, an L and a T the jar', () => {
+    const cross = board(['bab', 'aaa', 'cac']);
+    expect(findGroups(cross)[0]).toMatchObject({ cross: 4, arms: 4 });
+    expect(resolve(cross, findGroups(cross), EVERY).spawns).toEqual([{ i: 4, kind: 0, special: BIG }]);
+    const tee = board(['aaa', 'bac', 'cab']);
+    expect(findGroups(tee)[0]!.arms).toBe(3);
+    expect(resolve(tee, findGroups(tee), EVERY).spawns).toEqual([{ i: 1, kind: 0, special: JAR }]);
+  });
+
+  it('each does its own thing by itself: a row, a column, 9 cells, 21 cells, a kind, three calls', () => {
+    expect(cells(alone(ROW))).toEqual([21, 22, 23, 24, 25, 26, 27]);
+    expect(cells(alone(COL))).toEqual([3, 10, 17, 24, 31, 38, 45]);
+    expect(cells(alone(JAR))).toEqual([16, 17, 18, 23, 24, 25, 30, 31, 32]);
+    expect(alone(BIG).count).toBe(21);
+    expect(alone(HIVE).count).toBeGreaterThan(14);
+    expect(alone(BEE).count).toBe(1 + BEE_CALLS);
+  });
+
+  it('the bee goes where the goal is: the kind asked for, a leaf, a little crate; never to another helper', () => {
+    const want = { ...NO_WANT, pick: [0, 0, 0, 9, 0, 0] };
+    expect(alone(BEE, want).picked).toEqual([0, 0, 0, 3, 0, 0]);
+    const b = crate([3, 3, BEE], [2, 3, ROW]);
+    b.leaf[48] = 1; b.kind[42] = CRATE;
+    const plan = resolve(b, [], EVERY, -1, -1, [shotOf(BEE, 24)], { ...NO_WANT, leaves: true, crates: true });
+    expect(plan.leaves).toBe(1);
+    expect(plan.crates).toEqual([42]);
+    expect(plan.clear[23]).toBe(0);
+  });
+
+  it('a pair does something of its own, and more than the two apart', () => {
+    const both = [ROW, COL, JAR, BIG, HIVE, BEE];
+    for (const one of both) for (const two of both) {
+      const { plan, j } = together(one, two);
+      const name = `${one} + ${two}`;
+      const best = Math.max(alone(one).count, alone(two).count);
+      expect(plan.count, name).toBeGreaterThan(best);
+      expect(plan.blasts[0]!.i, name).toBe(j);
+      // (the same whichever of the two was dragged)
+      expect(Math.abs(plan.count - together(two, one).plan.count), name).toBeLessThanOrEqual(6);
+      expect(plan.len, name).toBeLessThanOrEqual(PACE.most);
+    }
+  });
+
+  it('two runners take a row and a column, a runner with a jar three lines, with a big one five', () => {
+    expect(together(ROW, ROW).plan.blasts.map((x) => x.fx)).toEqual([ROW, COL]);
+    expect(together(ROW, COL).plan.count).toBe(13);
+    expect(together(ROW, JAR).plan).toMatchObject({ count: 21, blasts: [{ fx: ROW, size: 1 }] });
+    expect(together(JAR, COL).plan).toMatchObject({ count: 21, blasts: [{ fx: COL, size: 1 }] });
+    expect(together(BIG, ROW).plan).toMatchObject({ count: 35, blasts: [{ fx: ROW, size: 2 }] });
+  });
+
+  it('jars splash further together: 25 cells, then more, and two big ones nearly everything', () => {
+    const n = [together(JAR, JAR), together(JAR, BIG), together(BIG, BIG)].map((x) => x.plan.count);
+    expect(n[0]).toBe(25);
+    expect(n[1]).toBeGreaterThan(n[0]!);
+    expect(n[2]).toBeGreaterThan(n[1]!);
+  });
+
+  it('the bee carries a runner or a jar to where it does most, and calls after that', () => {
+    const want = { ...NO_WANT, leaves: true };
+    const b = crate([3, 3, BEE], [4, 3, ROW]);
+    for (let x = 0; x < 7; x++) b.leaf[at(b, x, 6)] = 1;
+    const shots = shotsFor(b, 24, 25);
+    expect(shots).toMatchObject([{ fx: BEES, size: 1, turn: ROW }, { fx: 0 }]);
+    swapCells(b, 24, 25);
+    const plan = resolve(b, [], EVERY, 24, 25, shots, want);
+    expect(plan.leaves).toBe(7);
+    expect(Math.floor(plan.blasts[1]!.i / 7)).toBe(6);
+    expect(plan.blasts[0]!.to[0]).toHaveLength(1 + BEE_CALLS);
+  });
+
+  it('two bees are three, a bee and a hive the whole swarm', () => {
+    expect(together(BEE, BEE).plan.count).toBe(2 + TWO_BEES * BEE_CALLS);
+    expect(together(HIVE, BEE).plan.count).toBe(2 + SWARM * BEE_CALLS);
+  });
+
+  it('the hive picks every fruit of the kind of the helper it meets, and four of them become such helpers that go off one after another', () => {
+    const { plan, b, j } = together(HIVE, JAR);
+    const kind = b.kind[at(b, 3, 3)]!;
+    expect(plan.turned).toHaveLength(ARMY);
+    expect(plan.turned.every((q) => q.special === JAR && b.kind[q.i] === kind)).toBe(true);
+    b.kind.forEach((k, i) => { if (k === kind) expect(plan.clear[i], `${i}`).toBe(1); });
+    const goes = plan.blasts.filter((x) => x.i !== j).map((x) => x.at);
+    expect(new Set(goes).size).toBe(ARMY);
+    // (the jars stand apart: hardly a fruit is taken twice)
+    for (const p of plan.turned) for (const q of plan.turned) if (p !== q) expect(Math.hypot((p.i % 7) - (q.i % 7), Math.floor(p.i / 7) - Math.floor(q.i / 7))).toBeGreaterThan(2);
+  });
+
+  it('the hive\'s pairs are each a sight of their own: whole rows, whole columns, splashes here and there, a swarm; only two hives take the whole crate, and what lies under it', () => {
+    const rows = together(HIVE, ROW).plan;
+    const cols = together(HIVE, COL).plan;
+    expect(new Set(rows.turned.map((q) => Math.floor(q.i / 7))).size).toBe(ARMY);
+    expect(new Set(cols.turned.map((q) => q.i % 7)).size).toBe(ARMY);
+    expect(rows.blasts.slice(1).every((x) => x.fx === ROW)).toBe(true);
+    expect(cols.blasts.slice(1).every((x) => x.fx === COL)).toBe(true);
+    const n = [BEE, JAR, ROW, COL, BIG].map((h) => together(HIVE, h).plan.count);
+    for (const c of n) { expect(c).toBeGreaterThan(20); expect(c).toBeLessThan(46); }
+    const b = crate([3, 3, HIVE], [4, 3, HIVE]);
+    b.leaf.fill(1); b.kind[48] = CRATE;
+    const shots = shotsFor(b, 24, 25);
+    swapCells(b, 24, 25);
+    const all = resolve(b, [], EVERY, 24, 25, shots);
+    expect([all.count, all.leaves, all.crates]).toEqual([48, 48, [48]]);
+  });
+
+  it('the bee goes first to what no match can get to', () => {
+    const b = board(['f#ab', '##bc', 'abcd', 'bcda']);
+    expect(lonely(b, 0)).toBe(true);
+    expect(lonely(b, 2)).toBe(false);
+    b.kind[8] = BEE;
+    b.leaf.fill(1);
+    const call = (want: typeof NO_WANT) => resolve(b, [], EVERY, -1, -1, [shotOf(BEE, 8)], want).blasts[0]!.to[0]!;
+    expect(call({ ...NO_WANT, leaves: true })[0]).toBe(0);
+    // (where the goal does not ask for it, it is a fruit like any other)
+    expect(call({ ...NO_WANT, pick: [0, 0, 0, 9, 0, 0] })[0]).not.toBe(0);
+  });
+
+  it('keeps the fruit of a helper that is carried, and the bee does not call where that will splash', () => {
+    const b = crate([3, 3, BEE], [4, 3, JAR]);
+    const kind = b.kind[25]!;
+    const shots = shotsFor(b, 24, 25);
+    expect(shots[0]).toMatchObject({ fx: BEES, turn: JAR, arg: kind });
+    swapCells(b, 24, 25);
+    const plan = resolve(b, [], EVERY, 24, 25, shots);
+    expect(plan.blasts[1]).toMatchObject({ fx: JAR, arg: kind });
+    // two used up, the jar's nine (or fewer, by an edge), and three more
+    expect(plan.count).toBeGreaterThanOrEqual(BEE_CALLS + 9);
+  });
+
+  it('runs outward in time: the further a piece, the later it goes, and a helper it reaches goes off after that', () => {
+    const plan = alone(ROW);
+    expect(plan.at.slice(24, 28)).toEqual([0, 1, 2, 3].map((d) => PACE.gather + Math.round(d * PACE.run)));
+    const b = crate([3, 3, ROW], [6, 3, COL]);
+    const chain = resolve(b, [], EVERY, -1, -1, [shotOf(ROW, 24)]);
+    expect(chain.blasts.map((x) => [x.i, x.at])).toEqual([[24, PACE.gather], [27, PACE.gather + Math.round(3 * PACE.run) + PACE.fuse]]);
+    expect(chain.at[6]).toBeGreaterThan(chain.at[13]!);
+    expect(chain.count).toBe(13);
+  });
+
+  it('is set off where it stands by a second tap, or a second press of the key or the button, for one move', () => {
+    const start = () => { const s = game(quiet(5, 5, { 2: 'aadec', 3: 'cdaed' })); s.special[12] = ROW; return s; };
+    const tap = start();
+    tapCell(tap, 12);
+    expect([tap.sel, tap.moves]).toEqual([12, 10]);
+    expect(reachOf(tap, 12)).toEqual([10, 11, 12, 13, 14]);
+    tapCell(tap, 12);
+    expect(tap.want).toEqual({ a: 12, b: 12 });
+    const events = [...tick(tap)];
+    expect(types(events)).toEqual(['clear', 'blast']);
+    expect(events[0]).toMatchObject({ count: 5, points: 50 });
+    expect([tap.moves, tap.helped, tap.sel]).toEqual([9, 1, -1]);
+    const key = start();
+    key.cursor = 12;
+    press(key); press(key);
+    expect(key.want).toEqual({ a: 12, b: 12 });
+    // a plain fruit is only put down, and nothing goes off while the crate moves
+    const plain = start();
+    expect(setOff(plain, 0)).toBe(false);
+    expect(reachOf(plain, 0)).toEqual([]);
+    swap(plain, 12, 17);
+    tick(plain);
+    expect(setOff(plain, 12)).toBe(false);
+  });
+
+  it('remembers two taps on a helper while the crate still moves, follows it as it falls, and sets it off when all is at rest', () => {
+    // a match below the hedgehog: it falls a row as the child taps it
+    const s = game(quiet(6, 6, { 4: 'aabacd' }));
+    s.special[at(s, 2, 2)] = ROW;
+    const kind = s.kind[at(s, 2, 2)]!;
+    swap(s, at(s, 2, 4), at(s, 3, 4));
+    while (s.phase !== 'clear') tick(s);
+    tapCell(s, at(s, 2, 2));
+    expect(s.sel).toBe(at(s, 2, 2));
+    while (s.phase === 'clear') tick(s);
+    expect(s.sel).toBe(at(s, 2, 3));
+    expect([s.kind[s.sel], s.special[s.sel]]).toEqual([kind, ROW]);
+    tapCell(s, at(s, 2, 3));
+    expect(s.want).toEqual({ a: at(s, 2, 3), b: at(s, 2, 3) });
+    expect(s.hurry).toBe(true);
+    const all: GameEvent[] = [];
+    for (let n = 0; n < 900 && !types(all).includes('blast'); n++) all.push(...tick(s));
+    expect(all.find((e) => e.type === 'blast')).toMatchObject({ fx: ROW });
+    expect(s.moves).toBe(8);
+    // a plain fruit is not taken in hand while the rest moves; and a helper that is picked meanwhile is forgotten
+    const t = game(quiet(6, 6, { 4: 'aabacd' }));
+    swap(t, at(t, 2, 4), at(t, 3, 4));
+    while (t.phase !== 'clear') tick(t);
+    tapCell(t, at(t, 5, 0));
+    expect(t.sel).toBe(-1);
+    const u = game(quiet(6, 6, { 4: 'aabacd' }));
+    u.special[at(u, 1, 4)] = ROW;
+    swap(u, at(u, 2, 4), at(u, 3, 4));
+    tick(u);
+    tapCell(u, at(u, 1, 4)); tapCell(u, at(u, 1, 4));
+    expect(u.want.a).toBe(at(u, 1, 4));
+    while (u.phase !== 'clear') tick(u);
+    expect([u.want.a, u.sel]).toEqual([-1, -1]);
+  });
+
+  it('comes only by the child\'s own move in the crate that teaches it, never by falling fruit; after that by luck too', () => {
+    const made = (over: Partial<GameConfig>) => {
+      const n = [0, 0];
+      for (let seed = 1; seed <= 40; seed++) {
+        const s = createGame({ ...configFromLevel(levelById('u2-3')!, seed), ...over });
+        for (let k = 0; k < 4000 && s.status === 'playing'; k++) {
+          if (atRest(s)) { const m = findMoves(s); swap(s, m[0]!, m[1]!); }
+          for (const e of tick(s)) if (e.type === 'made' && (e.special === JAR || e.special === BIG)) n[s.cascade > 1 ? 1 : 0]!++;
+        }
+      }
+      return n;
+    };
+    const lesson = made({});
+    expect(lesson[0]).toBeGreaterThan(0);
+    expect(lesson[1]).toBe(0);
+    expect(made({ lesson: 0 })[1]).toBeGreaterThan(0);
+  });
+
+  it('counts towards a goal of helpers, however they are set off', () => {
+    const s = game(quiet(5, 5), { goals: [{ type: 'help', n: 2 }] });
+    s.special[12] = ROW; s.special[14] = COL;
+    expect(wantOf(s).help).toBe(true);
+    setOff(s, 12);
+    // told when the show is over, not over its first word
+    expect(types([...tick(s)])).not.toContain('goal');
+    const during: GameEvent[] = [];
+    while (s.phase === 'clear') during.push(...tick(s));
+    expect(types(during)).toContain('goal');
+    expect(goalCount(s, { type: 'help', n: 2 })).toEqual({ value: 2, max: 2 });
+  });
+
+  it('is what the hint shows when nothing in the crate does as much', () => {
+    const b = board(quiet(5, 5));
+    expect(bestMove(b, EVERY)).toBeNull();
+    b.special[12] = BIG;
+    expect(bestMove(b, EVERY)).toEqual({ a: 12, b: 12 });
+    // but it is not spent for less than it is worth
+    const c = board(quiet(5, 5, { 4: 'aabad' }));
+    c.special[2] = ROW;
+    expect(bestMove(c, EVERY)).toEqual({ a: 22, b: 23 });
+  });
+
+  it('points at the first helper called in a level that teaches one, until one has been set off', () => {
+    const s = createGame(configFromLevel(levelById('u1-3')!));
+    swap(s, 14, 20);
+    run(s);
+    const wait = (seconds: number) => { const all: GameEvent[] = []; for (let n = 0; n < 60 * seconds; n++) all.push(...tick(s)); return all.filter((e) => e.type === 'hint'); };
+    expect(wait(4)).toEqual([{ type: 'hint', helper: true }]);
+    expect(s.hintA).toBe(s.hintB);
+    expect(s.special[s.hintA]).toBe(ROW);
+    setOff(s, s.hintA);
+    run(s);
+    // the lesson is over: from here the child has the usual while to look for itself
+    expect(s.status).toBe('playing');
+    expect(wait(4)).toEqual([]);
+    expect(wait(3)).toEqual([{ type: 'hint', helper: false }]);
+  });
+
+  it('lets a hand that goes on hurry the crate, and plays the same', () => {
+    const play = (hurry: boolean) => {
+      const s = game(quiet(6, 6, { 3: 'aabacd' }));
+      swap(s, 20, 21);
+      let n = 0;
+      while (n < 3000 && (n === 0 || !atRest(s))) { tick(s); n++; if (hurry && s.phase === 'clear' && !s.hurry) swap(s, 20, 21); }
+      return { n, kind: s.kind.slice(), hurry: s.hurry };
+    };
+    const slow = play(false);
+    const fast = play(true);
+    expect(fast.kind).toEqual(slow.kind);
+    expect(fast.n).toBeLessThan(slow.n * 0.75);
+    expect(fast.hurry).toBe(false);
   });
 });
 
@@ -279,9 +581,9 @@ describe('the crate: falling and filling', () => {
 
   it('keeps a special with its piece as it falls', () => {
     const b = board(['a', '.', '.']);
-    b.special[0] = BURST;
+    b.special[0] = JAR;
     applyGravity(b, [0, 0, 0]);
-    expect(b.special).toEqual([0, 0, BURST]);
+    expect(b.special).toEqual([0, 0, JAR]);
   });
 
   it('fills what is open to the top from the seed, the same every time', () => {
@@ -312,17 +614,17 @@ describe('the worth of a move', () => {
     const b = board(quiet(5, 4, { 0: 'aabad', 3: 'bbabd' }));
     // two moves: three apples in the top row, three drops in the bottom one
     expect(findMoves(b)).toEqual([2, 3, 17, 18]);
-    expect(bestMove(b, 3)).toEqual({ a: 2, b: 3 });
-    expect(bestMove(b, 3, { ...NO_WANT, pick: [0, 5, 0, 0, 0, 0] })).toEqual({ a: 17, b: 18 });
-    expect(bestMove(b, 3, { ...NO_WANT, pick: [5, 0, 0, 0, 0, 0] })).toEqual({ a: 2, b: 3 });
-    expect(moveValue(b, 17, 18, 3, { ...NO_WANT, pick: [0, 2, 0, 0, 0, 0] }) - moveValue(b, 17, 18, 3)).toBe(320);
-    expect(bestMove(board(['abc', 'bca', 'cab']), 3)).toBeNull();
+    expect(bestMove(b, EVERY)).toEqual({ a: 2, b: 3 });
+    expect(bestMove(b, EVERY, { ...NO_WANT, pick: [0, 5, 0, 0, 0, 0] })).toEqual({ a: 17, b: 18 });
+    expect(bestMove(b, EVERY, { ...NO_WANT, pick: [5, 0, 0, 0, 0, 0] })).toEqual({ a: 2, b: 3 });
+    expect(moveValue(b, 17, 18, EVERY, { ...NO_WANT, pick: [0, 2, 0, 0, 0, 0] }) - moveValue(b, 17, 18, EVERY)).toBe(320);
+    expect(bestMove(board(['abc', 'bca', 'cab']), EVERY)).toBeNull();
   });
   it('counts leaves, little crates, specials made and the basket', () => {
     const leaves = board(['Aabac', 'cdcdc']);
-    expect(moveValue(leaves, 2, 3, 3, { ...NO_WANT, leaves: true }) - moveValue(leaves, 2, 3, 3)).toBe(320);
+    expect(moveValue(leaves, 2, 3, EVERY, { ...NO_WANT, leaves: true }) - moveValue(leaves, 2, 3, EVERY)).toBe(320);
     const crates = board(['aabac', 'cXcdc']);
-    expect(moveValue(crates, 2, 3, 3, { ...NO_WANT, crates: true }) - moveValue(crates, 2, 3, 3)).toBe(320);
+    expect(moveValue(crates, 2, 3, EVERY, { ...NO_WANT, crates: true }) - moveValue(crates, 2, 3, EVERY)).toBe(320);
     const made = board(['abaa', 'cacd', 'dcdc']);
     expect(moveValue(made, 1, 5, 1)).toBe(40 + 90);
     expect(moveValue(made, 1, 5, 0)).toBe(40);
@@ -349,7 +651,7 @@ describe('a run: a move', () => {
     expect(movableAt(s, s.cursor)).toBe(true);
     expect(STEP_MS).toBeCloseTo(16.667, 2);
   });
-  const movableAt = (s: GameState, i: number) => s.kind[i]! >= 0 && s.kind[i]! <= RAINBOW;
+  const movableAt = (s: GameState, i: number) => s.kind[i]! >= 0 && s.kind[i]! <= HIVE;
 
   it('plays a swap that makes a match: slide, pick, fall, rest', () => {
     const s = game(ONE_MOVE);
@@ -445,18 +747,18 @@ describe('a run: a move', () => {
     swap(t, at(t, 2, 2), at(t, 2, 3));
     const fired: GameEvent[] = [];
     while (t.phase !== 'fall') fired.push(...tick(t));
-    expect(fired.find((e) => e.type === 'blast')).toEqual({ type: 'blast', i: at(t, 0, 2), fx: ROW });
+    expect(fired.find((e) => e.type === 'blast')).toMatchObject({ type: 'blast', i: at(t, 0, 2), fx: ROW });
     expect((fired.find((e) => e.type === 'clear') as { count: number }).count).toBe(5);
     expect(t.specialsUsed).toBe(1);
     expect(show(t)[2]).not.toContain('a');
   });
-  it('lets the rainbow sweep the kind it is swapped with', () => {
+  it('lets the hive sweep the kind it is swapped with', () => {
     const s = game(quiet(5, 5, { 0: 'adecd', 2: 'eRaec', 4: 'decda' }));
     swap(s, at(s, 1, 2), at(s, 2, 2));
     const events: GameEvent[] = [];
     while (s.phase !== 'fall') events.push(...tick(s));
     expect((events.find((e) => e.type === 'clear') as { count: number }).count).toBe(4);
-    expect(events.find((e) => e.type === 'blast')).toEqual({ type: 'blast', i: at(s, 2, 2), fx: SWEEP });
+    expect(events.find((e) => e.type === 'blast')).toMatchObject({ type: 'blast', i: at(s, 2, 2), fx: SWEEP, n: 3 });
     expect(s.picked[0]).toBe(3);
   });
 });
@@ -689,7 +991,7 @@ describe('a swap asked for while the crate still moves', () => {
     while (s.phase !== 'clear') tick(s);
     expect(swap(s, at8(4, 4), at8(3, 4))).toBe(false);
     expect(swap(s, at8(5, 1), at8(5, 2))).toBe(true);
-    for (let n = 0; n < STEPS.clear; n++) tick(s);
+    while (s.phase === 'clear') tick(s);
     expect(s.want.a).toBe(-1);
     expect(swap(s, at8(5, 1), at8(5, 2))).toBe(false);
     run(s);
@@ -891,7 +1193,7 @@ describe('the golden fruit and its ladder', () => {
     const b = copyBoard(s);
     b.special[at(b, 3, 2)] = GOLD;
     expect(canSwap(b, at(b, 3, 2), at(b, 3, 3))).toBe(false);
-    expect(seedsFor(b, at(b, 3, 2), at(b, 3, 3))).toEqual([]);
+    expect(shotsFor(b, at(b, 3, 2), at(b, 3, 3))).toEqual([]);
     swap(s, at(s, 2, 2), at(s, 3, 2));
     const seen = run(s);
     expect(seen.filter((e) => e.type === 'ladder')).toEqual([{ type: 'ladder', i: at(s, 0, 2) }]);
@@ -949,7 +1251,7 @@ describe('the golden fruit and its ladder', () => {
 
   it('the bot looks at the whole crate when it has one', () => {
     const s = game(['cdecde', 'decdec', 'eacade', 'cdebcd', 'decdbc', 'ecdeca']);
-    const far = bestFar(s, 3)!;
+    const far = bestFar(s, EVERY)!;
     expect(adjacent(s, far.a, far.b)).toBe(false);
     s.ladder = 1;
     for (let i = 0; i < BOT_THINK + 2; i++) { botMove(s); tick(s); }
@@ -972,12 +1274,13 @@ describe('the golden fruit and its ladder', () => {
 });
 
 describe('harvest day', () => {
-  it('makes three in a line leave a line piece, four a burst and five a rainbow', () => {
+  it('makes three in a line call a runner, four a jar, five the hive and a square the bee', () => {
     const left = (rows: string[]) => findGroups(board(rows)).map((g) => specialOf(g, FEAST_LEVEL));
     expect(left(['aaab', 'bcdc'])).toEqual([ROW]);
     expect(left(['ab', 'ac', 'ab'])).toEqual([COL]);
-    expect(left(['aaaab'])).toEqual([BURST]);
-    expect(left(['aaaaa'])).toEqual([RAINBOW]);
+    expect(left(['aaaab'])).toEqual([JAR]);
+    expect(left(['aaaaa'])).toEqual([HIVE]);
+    expect(left(['aab', 'aac'])).toEqual([BEE]);
   });
 
   it('comes every third stage of endless, lasts five moves and changes only what the swap itself makes', () => {
