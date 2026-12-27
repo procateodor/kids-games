@@ -18,7 +18,8 @@ import { configForEndless, configFromLevel } from '../engine/config';
 import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, moveCursor, neighbour, press, swipe, tapCell, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { BURST, BIG, COL, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
+import { BEES, COL, JAR, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
+import { HelperCards } from '../HelperCards';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
@@ -137,9 +138,14 @@ export function MatchGame(props: MatchGameProps) {
             sound.pick(e.cascade, e.count);
             if (e.cascade >= 2) { io.say(t.cascade(Math.min(MAX_MULT, e.cascade))); io.cheer(); }
             break;
-          case 'made': { sound.made(); const words = t.made(e.special); io.shout(words, 'info'); io.say(words); break; }
+          case 'made': sound.made(); io.shout(t.made(e.special), 'info'); io.say(t.madeSaid(e.special)); break;
+          case 'pair': { sound.pair(); const words = t.pair(e.one, e.two); io.shout(words, 'super'); io.say(words); io.cheer(); break; }
           case 'blast':
-            if (e.fx === ROW || e.fx === COL) sound.line(); else if (e.fx === BURST || e.fx === BIG) sound.burst(); else sound.rainbow();
+            // (it is told as the clearing starts, and heard when it goes)
+            if (e.fx === ROW || e.fx === COL) sound.line(e.at / 60, e.fx === COL, e.size > 0);
+            else if (e.fx === JAR) sound.burst(e.at / 60, e.size);
+            else if (e.fx === BEES) sound.bees(e.at / 60, e.size);
+            else sound.hive(e.at / 60, e.n > 20);
             break;
           case 'leaf': sound.leaf(); break;
           case 'crate': sound.crate(); break;
@@ -203,7 +209,7 @@ export function MatchGame(props: MatchGameProps) {
 
   // A finger or the mouse on the crate: a press picks the piece up (a ring shows it); a short swipe
   // (swipe.ts) swaps it with the neighbour on that side; a tap on a neighbour of the piece picked up swaps the two; a second tap
-  // on the same piece puts it down.
+  // on the same piece puts it down, and sets a helper off.
   const fingers = useRef(new Fingers());
   /** The other hand's finger, down while the first rests. */
   const beside = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
@@ -305,10 +311,11 @@ export function MatchGame(props: MatchGameProps) {
           stars={starRules}
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={(
+          extra={(<>
+            <HelperCards t={t} />
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
-          )}
+          </>)}
           onStart={game.start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}

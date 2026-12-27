@@ -131,7 +131,7 @@ describe('the Orchard’s words', () => {
     expect(ro.movesBack(2)).toBe('+2 mutări');
     expect(en.cascade(3)).toBe('Chain ×3');
     for (const t of [ro, en]) {
-      expect(new Set([1, 2, 3, 6].map((sp) => t.made(sp))).size).toBe(3);
+      expect(new Set([1, 2, 3, 4, 6, 8].map((h) => t.made(h))).size).toBe(6);
       expect(new Set([0, 1, 2, 3, 4, 5].map((k) => t.kindName(k))).size).toBe(6);
       expect(t.goalDone({ type: 'pick', kind: 4, n: 3 })).toContain(t.kindName(4).slice(1));
       expect(t.newKind(5)).toContain(t.kindName(5));
@@ -157,10 +157,10 @@ describe('the Orchard’s words', () => {
     const { ro, en } = STRINGS;
     expect(en.boardLabel({ cols: 7, rows: 8, moves: 1, goals: [], score: 250, paused: false, cursor: null })).toBe('The orchard. A crate of 7 by 8. 1 move. Score 250.');
     expect(ro.boardLabel({ cols: 7, rows: 7, moves: 20, goals: ['mere: 3 din 9', 'frunze: 0 din 4'], score: 0, paused: true, cursor: ro.cursorAt(2, 3, ro.piece(0, 1), true) }))
-      .toBe('Livada, în pauză. Ladă de 7 pe 7. 20 de mutări. Țintă: mere: 3 din 9; frunze: 0 din 4. Scor 0. Cursor: rândul 2, coloana 3, măr cu săgeată, ridicat.');
-    expect(en.cursorAt(1, 1, en.piece(3, 3), false)).toBe('Cursor: row 1, column 1, burst strawberry.');
-    expect([en.piece(6, 0), en.piece(7, 0), en.piece(-1, 0), en.piece(2, 0), en.piece(2, 2)]).toEqual(['rainbow', 'little crate', 'empty', 'acorn', 'arrow acorn']);
-    expect([ro.piece(6, 0), ro.piece(7, 0), ro.piece(-2, 0), ro.piece(4, 3)]).toEqual(['curcubeu', 'lădiță', 'gol', 'nestemată exploziv']);
+      .toBe('Livada, în pauză. Ladă de 7 pe 7. 20 de mutări. Țintă: mere: 3 din 9; frunze: 0 din 4. Scor 0. Cursor: rândul 2, coloana 3, arici cu măr, ridicat.');
+    expect(en.cursorAt(1, 1, en.piece(3, 3), false)).toBe('Cursor: row 1, column 1, jar with strawberry.');
+    expect([en.piece(6, 0), en.piece(7, 0), en.piece(-1, 0), en.piece(2, 0), en.piece(2, 2), en.piece(8, 0)]).toEqual(['beehive', 'little crate', 'empty', 'acorn', 'squirrel with acorn', 'bee']);
+    expect([ro.piece(6, 0), ro.piece(7, 0), ro.piece(-2, 0), ro.piece(4, 4), ro.piece(8, 0)]).toEqual(['stup', 'lădiță', 'gol', 'borcan mare cu nestemată', 'albină']);
   });
 });
 

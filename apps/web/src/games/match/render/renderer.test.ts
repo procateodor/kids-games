@@ -5,7 +5,7 @@ import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { applyBoosts, createGame, moveCursor, press, swap, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
-import { BURST, COL, RAINBOW, ROW, type GameEvent } from '../engine/types';
+import { JAR, COL, HIVE, ROW, type GameEvent } from '../engine/types';
 import { LOOKS } from '../looks';
 import { readPalette } from './palette';
 import { MatchRenderer } from './renderer';
@@ -182,11 +182,11 @@ describe('the Orchard’s picture', () => {
       r.resize(700, 700, 2);
       const s = level('u3-6');
       r.reset(s);
-      const fruit = s.kind.findIndex((k) => k >= 0 && k < RAINBOW);
+      const fruit = s.kind.findIndex((k) => k >= 0 && k < HIVE);
       s.special[fruit] = ROW;
       s.special[fruit + 1] = COL;
-      s.special[fruit + 2] = BURST;
-      s.kind[fruit + 3] = RAINBOW;
+      s.special[fruit + 2] = JAR;
+      s.kind[fruit + 3] = HIVE;
       moveCursor(s, 1, 0);
       press(s);
       r.draw(s, 0, 100);
@@ -205,8 +205,8 @@ describe('the Orchard’s picture', () => {
       s.phase = 'idle';
       // every blast there is, a goal reached, bonus points and the end
       r.onEvents([
-        { type: 'blast', i: 10, fx: ROW }, { type: 'blast', i: 10, fx: COL }, { type: 'blast', i: 10, fx: BURST }, { type: 'blast', i: 10, fx: 4 }, { type: 'blast', i: 10, fx: 5 },
-        { type: 'made', i: 12, special: BURST }, { type: 'crate', i: 44 }, { type: 'goal', index: 0 }, { type: 'bonus', left: 3, points: 50 },
+        { type: 'blast', i: 10, fx: ROW, size: 0, turn: 0, at: 6, n: 1 }, { type: 'blast', i: 10, fx: COL, size: 0, turn: 0, at: 6, n: 1 }, { type: 'blast', i: 10, fx: JAR, size: 0, turn: 0, at: 6, n: 1 }, { type: 'blast', i: 10, fx: 4, size: 0, turn: 0, at: 6, n: 1 }, { type: 'blast', i: 10, fx: 5, size: 0, turn: 0, at: 6, n: 1 },
+        { type: 'made', i: 12, special: JAR }, { type: 'crate', i: 44 }, { type: 'goal', index: 0 }, { type: 'bonus', left: 3, points: 50 },
         { type: 'clear', at: 10, points: 12345, cascade: 3, count: 9 }, { type: 'won' },
       ], s, 4000);
       for (let now = 4000; now < 4500; now += 50) r.draw(s, 0.5, now);

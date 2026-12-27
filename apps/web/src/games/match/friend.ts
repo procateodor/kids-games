@@ -6,7 +6,7 @@ import type { MatchRenderer } from './render/renderer';
 
 /** What a friend knows of Livada (D-275). A match can always be made; being stuck is making matches that bring the goal no nearer. */
 const share = (s: GameState, g: Goal): number =>
-  (g.type === 'score' ? s.score / g.n : g.type === 'pick' ? s.picked[g.kind]! / g.n : g.type === 'crates' ? s.cratesBroken / g.n : s.leavesTotal ? 1 - s.leavesLeft / s.leavesTotal : 1);
+  (g.type === 'score' ? s.score / g.n : g.type === 'pick' ? s.picked[g.kind]! / g.n : g.type === 'crates' ? s.cratesBroken / g.n : g.type === 'help' ? s.helped / g.n : s.leavesTotal ? 1 - s.leavesLeft / s.leavesTotal : 1);
 const far = (s: GameState): number => s.cfg.goals.reduce((sum, g) => sum + Math.min(1, share(s, g)), 0) + (s.cfg.goals.length ? 0 : s.score);
 
 let best = 0;
@@ -40,6 +40,8 @@ export const FRIEND: Friend<GameState, GameEvent, MatchRenderer> = {
     if (!m || !r) return null;
     const from = r.cellSpot(m.a);
     const to = r.cellSpot(m.b);
+    // (a helper to be set off where it stands: tapped twice)
+    if (m.a === m.b) return { gestures: [{ do: 'press', from }, { do: 'press', from }], lit: [from] };
     return { gestures: [{ do: 'drag', from, to }], lit: [from, to] };
   },
 };

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CUES } from '@/platform/audio/band/cues';
 import { SOUNDS } from '@/platform/audio/band/sounds';
 import { GameSound } from '../../kit/sound';
-import { BURST, RAINBOW, ROW } from '../engine/types';
+import { BEES, COL, JAR, ROW, SWEEP } from '../engine/types';
 import { MatchGame } from './MatchGame';
 import { MatchSound } from './sound';
 
@@ -20,9 +20,13 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'nope', a: 0, b: 1 }], ['nope']],
   [[{ type: 'clear', at: 0, points: 30, cascade: 1, count: 4 }], ['pick', 1, 4]],
   [[{ type: 'made', i: 0, special: 1 }], ['made']],
-  [[{ type: 'blast', i: 0, fx: ROW }], ['line']],
-  [[{ type: 'blast', i: 0, fx: BURST }], ['burst']],
-  [[{ type: 'blast', i: 0, fx: RAINBOW }], ['rainbow']],
+  [[{ type: 'blast', i: 0, fx: ROW, size: 0, turn: 0, at: 6, n: 0 }], ['line', 0.1, false, false]],
+  [[{ type: 'blast', i: 0, fx: COL, size: 1, turn: 0, at: 12, n: 0 }], ['line', 0.2, true, true]],
+  [[{ type: 'blast', i: 0, fx: JAR, size: 3, turn: 0, at: 6, n: 0 }], ['burst', 0.1, 3]],
+  [[{ type: 'blast', i: 0, fx: BEES, size: 3, turn: 0, at: 6, n: 3 }], ['bees', 0.1, 3]],
+  [[{ type: 'blast', i: 0, fx: SWEEP, size: 0, turn: 0, at: 6, n: 9 }], ['hive', 0.1, false]],
+  [[{ type: 'blast', i: 0, fx: SWEEP, size: 0, turn: 0, at: 6, n: 40 }], ['hive', 0.1, true]],
+  [[{ type: 'pair', i: 0, one: 1, two: 3 }], ['pair']],
   [[{ type: 'leaf', n: 1 }], ['leaf']],
   [[{ type: 'crate', i: 0 }], ['crate']],
   [[{ type: 'gold', i: 0 }], ['gold']],

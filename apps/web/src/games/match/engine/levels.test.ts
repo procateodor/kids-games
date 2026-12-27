@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { rand } from '../../kit/rng';
 import { MATCH_LEVEL_COUNT } from '../count';
-import { canSwap, findGroups, findMoves, hasMove } from './board';
+import { bestMove, canSwap, findGroups, findMoves, hasMove, resolve, swapCells } from './board';
 import { botMove } from './bot';
 import { ENDLESS, configForEndless, configFromLevel } from './config';
-import { ENDLESS_SHAPES, atRest, createGame, swap, tick } from './game';
+import { ENDLESS_SHAPES, atRest, createGame, swap, tick, wantOf } from './game';
 import { LEVELS, UNITS, levelById } from './levels';
 import { adventureStars, endlessStars } from './scoring';
-import { CRATE, GOLD, HOLE, RAINBOW, type GameConfig, type GameState } from './types';
+import { BEE, COL, CRATE, GOLD, HIVE, HOLE, JAR, ROW, type GameConfig, type GameState } from './types';
 
 /** The bot at the crate, for at most `maxMs` of the run's own time. */
 function play(cfg: GameConfig, maxMs = 900_000): GameState {
@@ -58,25 +58,25 @@ describe('the adventure', () => {
   });
 
   it('gives a tip wherever something new comes in', () => {
-    // the first of each unit, and the first crate with each new thing: a special, a kind, a hole, a leaf, a little crate
-    for (const id of ['u1-1', 'u1-2', 'u1-5', 'u1-6', 'u2-1', 'u2-2', 'u2-3', 'u2-4', 'u2-5', 'u2-6', 'u2-7', 'u3-1', 'u3-3', 'u3-4']) {
+    // the first of each unit, and the first crate with each new thing: a helper, a kind, a hole, a leaf, a little crate
+    for (const id of ['u1-1', 'u1-2', 'u1-3', 'u1-5', 'u1-6', 'u1-7', 'u2-1', 'u2-2', 'u2-3', 'u2-4', 'u2-5', 'u2-6', 'u2-7', 'u3-1', 'u3-3', 'u3-4']) {
       expect(levelById(id)!.tip, id).toBeDefined();
     }
   });
 
   it('teaches one thing at a time: kinds, specials, holes, leaves and little crates come in order', () => {
     const unit = (n: number) => LEVELS.filter((l) => l.unit === n);
-    expect(unit(1).every((l) => l.specials === 0 && l.shape.length === 6 && l.shape[0]!.length === 6)).toBe(true);
+    expect(unit(1).every((l) => l.shape.length === 6 && l.shape[0]!.length === 6)).toBe(true);
     expect(unit(1).slice(0, 5).every((l) => l.kinds === 4)).toBe(true);
-    expect(unit(2).map((l) => l.specials)).toEqual([1, 1, 2, 2, 2, 2, 2, 2]);
-    expect(unit(3).map((l) => l.specials)).toEqual([2, 2, 2, 3, 3, 3, 3, 3]);
+    // (a big match calls its helper everywhere: a child who makes one by chance in the first crate sees it answered)
+    expect(LEVELS.every((l) => l.specials === 3)).toBe(true);
     const has = (l: (typeof LEVELS)[number], sign: RegExp) => l.shape.some((row) => sign.test(row));
     expect(LEVELS.filter((l) => l.unit < 3).some((l) => has(l, /[~XA-F]/))).toBe(false);
     expect(unit(1).some((l) => has(l, /#/))).toBe(false);
     expect(unit(2).some((l) => has(l, /#/))).toBe(true);
     expect(unit(3).some((l) => has(l, /~/))).toBe(true);
     expect(unit(3).some((l) => has(l, /X/))).toBe(true);
-    expect(LEVELS.filter((l) => l.stamps?.some((st) => st[2] === RAINBOW)).map((l) => l.id)).toEqual(['u3-4']);
+    expect(LEVELS.filter((l) => l.stamps?.some((st) => st[2] === HIVE)).map((l) => l.id)).toEqual(['u3-4']);
     // the golden fruit is met in u2-7, where the hint shows it first
     expect(LEVELS.filter((l) => l.stamps?.some((st) => st[2] === GOLD)).map((l) => l.id)).toEqual(['u2-7', 'u3-2', 'u3-6', 'u3-8']);
     for (const l of LEVELS) {
@@ -132,6 +132,20 @@ describe('the adventure', () => {
     // the move the crate is drawn with: three apples in the middle row, as the tip says
     expect([s.hintA, s.hintB]).toEqual([2 * 6 + 3, 2 * 6 + 4]);
     expect(canSwap(s, s.hintA, s.hintB)).toBe(true);
+  });
+
+  it('teaches each helper where it cannot be missed: the hint shows the swap the crate is drawn with, and it calls that helper', () => {
+    for (const [id, a, b, helper] of [['u1-3', 14, 20, ROW], ['u1-7', 19, 25, BEE], ['u2-1', 23, 24, COL], ['u2-3', 17, 18, JAR]] as const) {
+      const s = createGame(configFromLevel(levelById(id)!));
+      const m = bestMove(s, 3, wantOf(s))!;
+      expect([m.a, m.b].sort((p, q) => p - q), id).toEqual([a, b]);
+      swapCells(s, a, b);
+      expect(resolve(s, findGroups(s), 3, a, b).spawns.map((x) => x.special || x.kind), id).toContain(helper);
+    }
+    // and two together: the hint shows one of the two pairs that stand there
+    const s = createGame(configFromLevel(levelById('u2-4')!));
+    const m = bestMove(s, 3, wantOf(s))!;
+    expect(['23,24', '37,38']).toContain([m.a, m.b].sort((p, q) => p - q).join());
   });
 
   it('can be finished with three stars, every crate, by the bot', () => {
