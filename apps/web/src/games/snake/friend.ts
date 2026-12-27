@@ -24,7 +24,7 @@ const film: FilmOf<GameState> = {
   won: (s) => s.status === 'won',
   again: (lost) => { const s = createGame(lost.cfg); applyBoosts(s, chances(3)); return s; },
   place: (s) => s.gemsTaken * 1000 + s.foodEaten,
-  ways: ['left', 'up', 'down', 'right'],
+  ways: ['left', 'right', 'up', 'down'],
   touch: 'swipe',
   picture: (canvas, el, still) => {
     const r = new SnakeRenderer(canvas, readPalette(el));
