@@ -32,6 +32,7 @@ export interface MolesStrings extends ShellStrings {
   /** Laughter that catches (D-284): the ball it makes (one or two wait now) and how it is let go (`how`: a tap, a key, or nothing said), called and said; what it does. */
   ball: (n: number, how: '' | 'tap' | string) => string;
   ballSaid: (n: number, key: string) => string;
+  roll: string;
   rollBig: string;
   /** The start card's two pictures: the heading, and each in words. */
   laugh: { title: string; made: (n: number) => string; goes: string };
@@ -105,9 +106,10 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     grown: 'A crescut un morcov!',
     ball: (n, how) => (n > 1 ? 'Două gheme de râs!' : `Un ghem de râs!${how === 'tap' ? ' Atinge-l!' : how ? ` Apasă ${how}!` : ''}`),
     ballSaid: (n, key) => (n > 1 ? `Două gheme de râs așteaptă în roabă: pornesc împreună. Tasta ${key} le dă drumul.` : `Un ghem de râs așteaptă în roabă. Tasta ${key} îi dă drumul și râd toate cârtițele de afară.`),
+    roll: 'Râsul se ia!',
     rollBig: 'Râde toată grădina!',
     laugh: { title: 'Râsul se molipsește!', made: (n) => `Gâdilă ${['două', 'trei', 'patru'][n - 2]} cârtițe una după alta, cât încă râd: iese un ghem de râs.`, goes: 'Atinge ghemul din roabă (tasta B): râd toate cârtițele de afară.' },
-    rolled: (n) => (n === 0 ? 'Ghemul s-a rostogolit. Nu era nimeni afară.' : `Râsul s-a molipsit: ${roCount(n, 'cârtiță', 'cârtițe')}!`),
+    rolled: (n) => (n === 0 ? 'Nu era nimeni afară. Ghemul s-a întors în roabă.' : `Râsul s-a molipsit: ${roCount(n, 'cârtiță', 'cârtițe')}!`),
     parade: 'Parada cârtițelor!',
     paradeSaid: 'Parada cârtițelor! Ies pe rând, nu iau nimic, iar ultima aduce un morcov.',
     back: (full) => (full ? 'Toți morcovii sunt acasă!' : 'Un morcov înapoi!'),
@@ -173,9 +175,10 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     grown: 'A carrot grew back!',
     ball: (n, how) => (n > 1 ? 'Two giggle balls!' : `A giggle ball!${how === 'tap' ? ' Tap it!' : how ? ` Press ${how}!` : ''}`),
     ballSaid: (n, key) => (n > 1 ? `Two giggle balls wait in the barrow: they go together. The ${key} key lets them go.` : `A giggle ball waits in the barrow. The ${key} key lets it go, and every mole that is out laughs.`),
+    roll: 'Laughter catches!',
     rollBig: 'The whole garden laughs!',
     laugh: { title: 'Laughter catches!', made: (n) => `Tickle ${['two', 'three', 'four'][n - 2]} moles one after another while they still laugh: a giggle ball comes of it.`, goes: 'Tap the ball in the barrow (the B key): every mole that is out laughs.' },
-    rolled: (n) => (n === 0 ? 'The giggle ball rolled by. Nobody was out.' : `The laughter caught on: ${enCount(n, 'mole', 'moles')}!`),
+    rolled: (n) => (n === 0 ? 'Nobody was out. The giggle ball rolled back into the barrow.' : `The laughter caught on: ${enCount(n, 'mole', 'moles')}!`),
     parade: 'The moles’ parade!',
     paradeSaid: 'The moles’ parade! They come one by one and take nothing, and the last one brings a carrot.',
     back: (full) => (full ? 'All the carrots are home!' : 'A carrot back!'),

@@ -273,7 +273,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
         continue;
       }
       if (e.type === 'roll') { this.cheerAt = this.danceAt = now; this.laugh.roll(e.big, now); continue; }
-      if (e.type === 'rolled') continue;
+      if (e.type === 'rolled') { if (!e.n) this.laugh.home(now); continue; }
       if (e.type === 'replant') { this.cheerAt = this.danceAt = now; continue; }
       if (e.type === 'grown') {
         this.cheerAt = this.grownAt = now;
@@ -433,7 +433,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     let out = 0;
     for (const h of s.holes) if (h.phase === 'up' && isMole(h.kind)) out++;
     this.laugh.barrow(ctx, this.pal, s, now, out);
-    if (this.pointing && !this.ballKey && s.balls > 0 && this.laugh.sits(now)) { this.pointer.on = true; this.pointer.by = 'touch'; this.pointer.draw(ctx, 'up', this.laugh.x + this.laugh.u * 0.62, this.laugh.y - this.laugh.u * 1.3, 46, now, this.reducedMotion); }
+    if (this.pointing && !this.ballKey && s.balls > 0 && out > 1 && this.laugh.sits(now)) { this.pointer.on = true; this.pointer.by = 'touch'; this.pointer.draw(ctx, 'up', this.laugh.x + this.laugh.u * 0.3, this.laugh.y - this.laugh.u * 0.86, 46, now, this.reducedMotion); }
     if (this.ballKey && s.balls > 0) this.cap(ctx, this.laugh.x + this.laugh.u * 0.1, this.laugh.y - this.laugh.u * 0.98, this.ballKey, 0);
   }
 

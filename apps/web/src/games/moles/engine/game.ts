@@ -49,6 +49,10 @@ export const BOOSTS: readonly BoostKind[] = ['slow', 'double', 'chance', 'shield
  * biggest garden, where many are out at once, two more, up to `MOST_CHAIN_BIG`: a ball stays a rare thing there too.
  */
 export const RING_STEPS = 90;
+export const ringSteps = (s: GameState): number => s.cfg.ring ?? RING_STEPS;
+/** It makes at least so many laugh (three, that of two balls): where fewer are out it calls the next ones up, of those due within so many steps. */
+const COMPANY = 2;
+const CALL_AHEAD = 6 * 60;
 export const MOST_BALLS = 2;
 export const MOST_CHAIN = 6;
 export const MOST_CHAIN_BIG = 8;
@@ -95,7 +99,7 @@ export function createGame(cfg: GameConfig): GameState {
     laugh: { at: [], left: 0, need: cfg.laugh ?? 0 }, balls: 0, letGo: false, roll: null,
     tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false, extra: 0,
     wave: 1, waveLeft: cfg.pace ? cfg.pace.waveSec * 60 : 0, rest: 0, spawnIn: 60, giftIn: -1, nextGrow: cfg.pace ? cfg.pace.regrow : 0,
-    parade: 0, paradeIn: 0, turns: 0, due: null, meant: [-1, -1],
+    parade: 0, paradeIn: 0, turns: 0, due: null, meant: [-1, -1], early: [],
   };
   if (cfg.plan) s.script = buildScript(s, cfg.plan, cfg.grid.cols, cfg.grid.rows);
   return s;
@@ -271,7 +275,7 @@ function catches(s: GameState, i: number): void {
   const full = s.balls >= MOST_BALLS;
   if (l.left <= 0 || full) l.at = [];
   l.at.push(i);
-  l.left = RING_STEPS;
+  l.left = ringSteps(s);
   if (full) return;
   events.push({ type: 'laugh', hole: i, n: l.at.length, need: l.need });
   if (l.at.length < l.need) return;
@@ -291,13 +295,15 @@ export function reachAt(i: number, cols: number, rows: number, big: boolean): nu
 /**
  * The ball of laughter on its way. Every mole out where it passes laughs too, a pot or no pot, and one whose crumbs stir
  * comes to see what is so funny. That of two balls stays in the garden a while: whoever comes out laughs. Friends only laugh
- * along, and gifts wait for a finger.
+ * along, and gifts wait for a finger. Where hardly anyone is out, those who would come next come at once (`call`); a ball
+ * that met nobody all the same rolls home into the barrow.
  */
 function rolling(s: GameState): void {
   if (s.letGo && !s.roll && s.balls > 0) {
     s.roll = { t: 0, big: s.balls > 1, n: 0, turn: s.holes.map(() => 0) };
     s.balls = 0;
     events.push({ type: 'roll', big: s.roll.big });
+    call(s, s.roll.big ? COMPANY + 1 : COMPANY);
   }
   s.letGo = false;
   const w = s.roll;
@@ -319,7 +325,44 @@ function rolling(s: GameState): void {
     tickle(s, i, true);
     w.n++;
   }
-  if (w.t >= rollSteps(w.big)) { s.roll = null; events.push({ type: 'rolled', big: w.big, n: w.n }); }
+  if (w.t >= rollSteps(w.big)) {
+    s.roll = null;
+    if (!w.n) s.balls = Math.min(MOST_BALLS, s.balls + (w.big ? 2 : 1));
+    events.push({ type: 'rolled', big: w.big, n: w.n });
+  }
+}
+
+/**
+ * Laughter calls: with fewer than `want` moles out or coming, the next ones come now, each instead of its own time: out of
+ * the round's script, before the next pause in endless, and for two at once off the turns to come. So a round has as many
+ * moles as ever. The calm after a wave stays calm.
+ */
+function call(s: GameState, want: number): void {
+  let n = 0;
+  for (const h of s.holes) if (isMole(h.kind) && h.phase !== 'down') n++;
+  if (s.cfg.plan) {
+    for (let k = s.next; k < s.script.length && n < want; k++) {
+      const sp = s.script[k]!;
+      if (sp.at > s.step + CALL_AHEAD) return;
+      if (!isMole(sp.kind) || sp.hole >= 0) continue;
+      if (!spawn(s, sp.kind, -1)) return;
+      s.script.splice(k--, 1);
+      n++;
+    }
+  } else if (s.rest <= 0) {
+    for (let k = 0; k < 4 && n < want; k++) {
+      if (s.cfg.shared) {
+        const nth = s.turns + k;
+        const kind = pickKind(chanceOf(s, 1, nth), mixNow(s.wave));
+        if (kind === 'friend' || s.early.includes(nth) || !spawn(s, kind, -1, chanceOf(s, 2, nth))) continue;
+        s.early.push(nth);
+      } else {
+        if (!spawn(s, pickKind(s, mixNow(s.wave), true), -1)) return;
+        s.spawnIn += Math.round(gapNow(s) * 60);
+      }
+      n++;
+    }
+  }
 }
 
 /** How long the ball's laughter is in the garden, from the moment it is let go. */
@@ -342,7 +385,7 @@ function tap(s: GameState, i: number): void {
     tickle(s, i);
     // (a pot or a nightcap takes a tap more: the laugh rings on meanwhile)
     if (s.tickled > n) catches(s, i);
-    else if (s.laugh.left > 0) s.laugh.left = RING_STEPS;
+    else if (s.laugh.left > 0) s.laugh.left = ringSteps(s);
   }
   // (a tap on an empty burrow between two moles is a good one while the feather is in hand)
   if (brush(s, i) > 0 || out) return;
@@ -524,6 +567,8 @@ function turns(s: GameState): void {
     while (s.meant.includes(hole)) hole = (hole + 1) % s.holes.length;
     s.meant = [s.meant[1], hole];
     s.due = { kind, hole, nth };
+    // (laughter had it out before its time)
+    if (s.early.includes(nth)) { s.early = s.early.filter((k) => k !== nth); s.due = null; }
   }
   const d = s.due;
   if (!d || busy(s) >= capNow(s)) return;

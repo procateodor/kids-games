@@ -168,7 +168,7 @@ export function MolesGame(props: MolesGameProps) {
             io.say(t.ballSaid(e.balls, ballKey), true); io.cheer();
             break;
           }
-          case 'roll': letOnce.current = true; renderer.current?.showHand(false); sound.roll(e.big); if (e.big) io.shout(t.rollBig, 'gold'); io.cheer(); break;
+          case 'roll': letOnce.current = true; renderer.current?.showHand(false); sound.roll(e.big); io.shout(e.big ? t.rollBig : t.roll, 'gold'); io.cheer(); break;
           case 'rolled': io.say(t.rolled(e.n), true); break;
           case 'miss': case 'puff': sound.miss(); break;
           case 'oops': {

@@ -115,6 +115,8 @@ export interface GameConfig {
   shared?: boolean;
   /** Laughter that catches (D-284): how many moles laughing one after another make the first ball of laughter. Left out: this garden has none. */
   laugh?: number;
+  /** The steps a laugh rings on for the next to catch it (as `RING_STEPS` unless said: longer where it is met). */
+  ring?: number;
   /** Endless: the score each star asks for. */
   starsAt?: readonly [number, number, number];
 }
@@ -131,6 +133,7 @@ export interface LevelDef {
   plan: Plan;
   /** Moles laughing one after another that make the first ball of laughter (0: the level comes before it). */
   laugh: number;
+  ring?: number;
   /** Mistakes the third star allows. */
   mistakes: number;
   /** The second star's score, as a share of what the round's moles are worth with no combo. */
@@ -205,6 +208,8 @@ export interface GameState {
   turns: number;
   due: { kind: MoleKind | 'friend'; hole: number; nth: number } | null;
   meant: [number, number];
+  /** Shared gardens: the turns of moles that laughter has already called out. */
+  early: number[];
 }
 
 export type GameEvent =
@@ -216,7 +221,7 @@ export type GameEvent =
   | { type: 'laugh'; hole: number; n: number; need: number }
   /** The laughs of the burrows `from` rolled together into a ball: so many wait now. */
   | { type: 'ball'; hole: number; balls: number; from: readonly number[] }
-  /** The ball was let go (`big`: both together); it has gone through, and so many moles laughed. */
+  /** The ball was let go (`big`: both together); it has gone through, and so many moles laughed (nobody: it is back in the barrow). */
   | { type: 'roll'; big: boolean }
   | { type: 'rolled'; big: boolean; n: number }
   | { type: 'pot'; hole: number; wave?: boolean }

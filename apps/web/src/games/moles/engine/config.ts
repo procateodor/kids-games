@@ -30,6 +30,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     pace: null,
     par: { score: parScore(def, seed), mistakes: def.mistakes },
     ...(def.laugh ? { laugh: def.laugh } : {}),
+    ...(def.ring ? { ring: def.ring } : {}),
   };
 }
 

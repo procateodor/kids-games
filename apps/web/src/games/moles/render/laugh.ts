@@ -1,5 +1,5 @@
 import { TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp } from '../../kit/canvas';
-import { CROSS_STEPS, HOP_STEPS, JOIN_STEPS, MOST_BALLS, RING_STEPS, STEP_MS, isMole, rollSteps } from '../engine/game';
+import { CROSS_STEPS, HOP_STEPS, JOIN_STEPS, MOST_BALLS, ringSteps, STEP_MS, isMole, rollSteps } from '../engine/game';
 import type { Ghost } from '../../kit/duel';
 import type { GameState } from '../engine/types';
 import type { Palette } from './palette';
@@ -199,6 +199,7 @@ export function laugher(ctx: CanvasRenderingContext2D, pal: Palette, rx: number)
 const FLY_MS = 260;
 const GATHER_MS = 170;
 const BORN_MS = 260;
+const HOME_MS = 640;
 /** The laughs of a chain that died away drop off the barrow. */
 const DROP_MS = 300;
 /** A single ball goes once through the garden. */
@@ -224,6 +225,7 @@ export class LaughShow {
   private seat = 0;
   private rollAt = -1e9;
   private nudgeAt = -1e9;
+  private homeAt = -1e9;
   private seen = 0;
   private big = false;
   private rollLen = 1;
@@ -233,7 +235,7 @@ export class LaughShow {
 
   reset(): void {
     for (const f of this.flyers) f.on = false;
-    this.born = this.dropAt = this.rollAt = this.nudgeAt = -1e9;
+    this.born = this.dropAt = this.rollAt = this.nudgeAt = this.homeAt = -1e9;
     this.lit = this.seat = 0;
   }
 
@@ -246,8 +248,10 @@ export class LaughShow {
   made(need: number, now: number): void { this.born = now + (this.still ? 0 : FLY_MS); this.bornOf = need; }
   /** Tapped with nobody in it: it rocks. */
   nudge(): void { this.nudgeAt = this.seen; }
+  /** It met nobody: it comes rolling along the carrots, and hops in again. */
+  home(now: number): void { this.homeAt = now; }
   /** Whether the last ball made has come out and sits. */
-  sits(now: number): boolean { return now - this.born > GATHER_MS + BORN_MS; }
+  sits(now: number): boolean { return now - this.born > GATHER_MS + BORN_MS && now - this.homeAt > HOME_MS; }
   roll(big: boolean, now: number): void {
     this.rollAt = now; this.big = big; this.born = -1e9;
     this.rollLen = big ? rollSteps(true) * STEP_MS : ROLL_MS;
@@ -276,7 +280,8 @@ export class LaughShow {
       this.need = s.laugh.need;
       this.lit = n;
     }
-    const showing = hatching && birth < GATHER_MS ? Math.max(0, s.balls - 1) : s.balls;
+    const homing = !still && now - this.homeAt < HOME_MS;
+    const showing = homing ? 0 : hatching && birth < GATHER_MS ? Math.max(0, s.balls - 1) : s.balls;
     const push = hatching && birth >= GATHER_MS ? Math.sin(clamp01((birth - GATHER_MS) / BORN_MS) * Math.PI) : 0;
     const hit = now - Math.max(this.rollAt, this.nudgeAt);
     const kick = !still && hit >= 0 && hit < 260 ? Math.sin((hit / 260) * Math.PI) : 0;
@@ -357,6 +362,15 @@ export class LaughShow {
 
   /** The laughter on its way: rings of dots that go out from it, and the ball itself, rolling. `box`: the garden it crosses. */
   rolling(ctx: CanvasRenderingContext2D, pal: Palette, now: number, box: { l: number; t: number; r: number; b: number; w: number; rows: number; cell: number }): void {
+    const back = (now - this.homeAt) / HOME_MS;
+    if (back >= 0 && back < 1 && !this.still) {
+      const r = this.u * 0.55;
+      const edge = this.x - this.u * 1.7;
+      const from = Math.min(box.l - r, edge - this.u * 4);
+      const hop = clamp01((back - 0.68) / 0.32);
+      const x = hop ? lerp(edge, this.x, hop) : lerp(from, edge, back / 0.68);
+      this.ball(ctx, pal, x, this.y - r - hop * (this.u * 1.56 - r) - Math.sin(hop * Math.PI) * this.u * 0.9, r, (x - this.x) / r, now);
+    }
     const age = now - this.rollAt;
     if (age < 0 || age >= this.rollLen + 200) return;
     const from = (this.big ? JOIN_STEPS : HOP_STEPS) * STEP_MS;
@@ -459,6 +473,6 @@ export class LaughShow {
     const w = s.roll;
     if (w && w.turn[i]! > 0 && (w.big || h.kind === 'friend' || (h.phase === 'down' && isMole(h.kind)))) { haha(ctx, pal, x, y - rx * 0.35, rx, h.kind === null ? 0.4 : 1, beat); return; }
     if (h.phase === 'down' && h.how === 'tickled' && h.len > 40 && h.t < h.len) { haha(ctx, pal, x, y - rx * 0.35, rx, 1 - h.t / h.len, beat); return; }
-    if (s.laugh.at.includes(i)) haha(ctx, pal, x, y - rx * 0.35, rx, Math.min(1, (s.laugh.left / RING_STEPS) * 1.2), beat);
+    if (s.laugh.at.includes(i)) haha(ctx, pal, x, y - rx * 0.35, rx, Math.min(1, (s.laugh.left / ringSteps(s)) * 1.2), beat);
   }
 }
