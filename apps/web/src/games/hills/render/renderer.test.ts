@@ -5,6 +5,7 @@ import { LEVELS, levelById } from '../engine/levels';
 import type { Ghost } from '../../kit/duel';
 import { readPalette } from './palette';
 import { HillsRenderer } from './renderer';
+import { bodyLift } from './springs';
 
 /** A path of its own, which jsdom has none of. */
 class Shape {}
@@ -163,5 +164,19 @@ describe('the other child’s car, where two play at once', () => {
     for (let a = -7; a < 7; a += 0.11) looks.add(seen(2, 0, a).drawn[0]!.look!);
     for (let a = -0.3; a < 0.3; a += 0.05) looks.add(seen(2, 1, a, 1).drawn[0]!.look!);
     expect(looks.size).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('the springs, drawn (D-285)', () => {
+  it('each turn lifts the body, a leap throws it off its wheels and brings it home; with motion off it only stands as high as it is wound', () => {
+    expect([0, 1, 2].map((n) => bodyLift(n, 1e9, 1e9, 0, false))).toEqual([0, 0.2, 0.4]);
+    // no jump between two frames, from the turn to the leap and home
+    for (const f of [(t: number) => bodyLift(1, t, 1e9, 0, false), (t: number) => bodyLift(0, 1e9, t, 2, false)]) {
+      let was = f(0);
+      for (let t = 0; t < 900; t += 16) { const h = f(t); expect(Math.abs(h - was)).toBeLessThan(0.2); was = h; }
+    }
+    expect(bodyLift(0, 1e9, 90, 2, false)).toBeCloseTo(0.8, 1);
+    expect(bodyLift(0, 1e9, 700, 2, false)).toBe(0);
+    expect(bodyLift(0, 1e9, 90, 2, true)).toBe(0);
   });
 });

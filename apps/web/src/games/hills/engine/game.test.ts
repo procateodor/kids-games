@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botDrive } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import {
-  BACK, CAR, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED, createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, setPedal, surfaceAt, tick, upsideDown, wheelAt,
+  BACK, CAR, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED, createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, press, setPedal, surfaceAt, tick, upsideDown, wheelAt,
 } from './game';
 import { levelById } from './levels';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -466,5 +466,84 @@ describe('the power-ups of a run', () => {
       expect(kinds.length).toBeGreaterThanOrEqual(6);
       for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
     }
+  });
+});
+
+describe('the springs (D-285)', () => {
+  /** On flat land with the springs, dropped level from `up` cells over it (or aslant by `a`). */
+  const dropped = (up: number, a = 0, over: Partial<GameConfig> = {}) => {
+    const s = onFlat(undefined, { springs: true, ...over });
+    s.y -= up; s.a = a; s.vx = 4; s.g0 = s.g1 = false;
+    return s;
+  };
+  const kinds = (ev: HillsEvent[]) => ev.map((e) => e.type).filter((k) => k === 'wind' || k === 'leap');
+
+  it('a jump that comes down on both wheels winds them a turn, two at most; a small hop, one far aslant, and a drive without springs do not', () => {
+    const s = dropped(1.2);
+    expect(kinds(run(s, 1500))).toEqual(['wind']);
+    expect(s.wound).toBe(1);
+    for (let i = 0; i < 3; i++) { s.y -= 1.2; s.g0 = s.g1 = false; run(s, 1500); }
+    expect(s.wound).toBe(2);
+    expect(kinds(run(dropped(0.12), 1500))).toEqual([]);
+    expect(kinds(run(dropped(1.2, 2.2), 1500))).toEqual([]);
+    expect(kinds(run(dropped(1.2, 0, { springs: undefined }), 1500))).toEqual([]);
+  });
+
+  it('they wait for as long as the child likes, and let go when asked: up and on, higher from two turns', () => {
+    const top = (turns: number) => {
+      const s = dropped(0);
+      run(s, 600); s.wound = turns;
+      run(s, 60_000);
+      expect(s.wound).toBe(turns);
+      expect(press(s)).toBe(true);
+      let high = 0; const y = s.y; const x = s.x;
+      const ev = run(s, 2500, () => { high = Math.max(high, y - s.y); return 0; });
+      expect(kinds(ev)).toEqual(['leap']);
+      expect(s.wound).toBe(0);
+      expect(s.x - x).toBeGreaterThan(4);
+      return high;
+    };
+    const one = top(1);
+    expect(one).toBeGreaterThan(1.4);
+    expect(top(2)).toBeGreaterThan(one + 0.8);
+  });
+
+  it('not wound, the key does nothing; pressed in the air it waits for the land', () => {
+    const s = dropped(0);
+    run(s, 600);
+    expect(press(s)).toBe(false);
+    expect(s.wish).toBe(false);
+    const f = dropped(1.5); f.wound = 1;
+    expect(press(f)).toBe(true);
+    expect(kinds(run(f, 200))).toEqual([]);
+    expect(f.leap).toBeFalsy();
+    expect(kinds(run(f, 1200))).toContain('leap');
+  });
+
+  it('a leap lands itself on its wheels, whichever pedal is held through it', () => {
+    for (const pedal of [1, 0, -1] as const) for (const a of [-0.6, 0, 0.6]) {
+      const s = dropped(0);
+      run(s, 600); s.wound = 2; s.a = a; s.g0 = true; press(s);
+      let down = false;
+      run(s, 2600, () => { if (!down && s.airMs === 0 && !s.leap && s.steadyUntilMs > s.timeMs) { down = true; expect(Math.abs(s.a)).toBeLessThan(0.35); } return pedal; });
+      expect(down).toBe(true);
+      expect(s.status).toBe('playing');
+    }
+  });
+
+  it('the acorns up high are more than the drive needs: none where the acorns are counted or a magnet would fetch them, and the land stays as it was', () => {
+    const high = (over: Partial<GameConfig>) => createGame(cfg({ goal: { kind: 'flag', cells: 180 }, springs: true, ...over })).items.filter((i) => i.high).length;
+    expect(high({})).toBeGreaterThan(0);
+    expect(high({ springs: undefined })).toBe(0);
+    expect(high({ goal: { kind: 'acorns', count: 20 } })).toBe(0);
+    expect(high({ powerUps: ['magnet'] })).toBe(0);
+    const [a, b] = [true as const, undefined].map((springs) => createGame(cfg({ goal: { kind: 'flag', cells: 180 }, springs })));
+    expect(a!.land.ys).toEqual(b!.land.ys);
+    expect(a!.items.filter((i) => !i.high).map((i) => [i.x, i.y])).toEqual(b!.items.map((i) => [i.x, i.y]));
+  });
+
+  it('they come with the third drive of the forest, and in endless', () => {
+    expect(['u1-8', 'u2-2', 'u2-3', 'u3-8'].map((id) => !!configFromLevel(levelById(id)!).springs)).toEqual([false, false, true, true]);
+    expect(configForEndless('calm', 1).springs).toBe(true);
   });
 });

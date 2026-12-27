@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { setPedal } from '../engine/game';
+import { press, setPedal } from '../engine/game';
 import type * as Engine from '../engine/game';
 import { HillsGame } from './HillsGame';
 
 // what the loop hands to the engine at each step is read from the engine's own function
 vi.mock('../engine/game', async (original) => {
   const real = await original<typeof Engine>();
-  return { ...real, setPedal: vi.fn(real.setPedal) };
+  return { ...real, setPedal: vi.fn(real.setPedal), press: vi.fn(real.press) };
 });
 
 // jsdom has no 2D canvas: the board stays blank and the rest of the game still works
@@ -29,7 +29,7 @@ function plug() {
   };
 }
 afterEach(() => { Reflect.deleteProperty(navigator, 'getGamepads'); });
-const [B, START, RIGHT] = [1, 9, 15];
+const [B, START, RIGHT, UP] = [1, 9, 15, 12];
 
 /** What the engine was last told is held, a moment from now. */
 const held = () => {
@@ -96,5 +96,61 @@ describe('held keys', () => {
     expect(held()).toEqual([1]);
     pad.pull();
     expect(held()).toEqual([0]);
+  });
+});
+
+describe('the key of the springs (D-285)', () => {
+  let pad: ReturnType<typeof plug>;
+  /** The drive, its springs wound by hand: the engine's state is what the loop last handed to it. */
+  const wind = (n: number) => { pass(60); vi.mocked(setPedal).mock.calls.at(-1)![0].wound = n; pass(60); };
+  const key = () => screen.queryByRole('button', { name: /^Leap/ });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    pad = plug();
+    render(<HillsGame mode="adventure" levelId="u2-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    pass(3200);
+    vi.mocked(press).mockClear();
+  });
+  afterEach(() => { vi.useRealTimers(); });
+  const leaps = () => vi.mocked(press).mock.results.filter((r) => r.value === true).length;
+
+  test('it is there only while they are wound, says how far, and lets them go as the finger lands', () => {
+    expect(key()).toBeNull();
+    wind(1);
+    expect(key()).toHaveAccessibleName('Leap high');
+    wind(2);
+    expect(key()).toHaveAccessibleName('Leap very high');
+    fireEvent.pointerDown(key()!);
+    expect(leaps()).toBe(1);
+    pass(200);
+    expect(key()).toBeNull();
+  });
+
+  test('the up arrow does it when pressed anew, not while it is held; right only drives', () => {
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    wind(1);
+    fireEvent.keyDown(window, { key: 'ArrowUp', repeat: true });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(leaps()).toBe(0);
+    fireEvent.keyUp(window, { key: 'ArrowUp' });
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(leaps()).toBe(1);
+  });
+
+  test('a gamepad does it by up, once a push', () => {
+    pad.down(RIGHT);
+    wind(1);
+    expect(leaps()).toBe(0);
+    pad.down(UP);
+    pass(300);
+    expect(leaps()).toBe(1);
+    wind(1);
+    expect(leaps()).toBe(1);
+    pad.down();
+    pass(60);
+    pad.down(UP);
+    pass(60);
+    expect(leaps()).toBe(2);
   });
 });

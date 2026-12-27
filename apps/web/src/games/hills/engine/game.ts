@@ -152,7 +152,7 @@ export const SAFE_MS = 1500;
  */
 export const SPRINGS = { air: 240, both: 600, most: 2, up: [0, 6.6, 8.6], on: 5, more: 1.2, steady: 4000, roll: 6.5, pull: 4.2 } as const;
 /** Acorns hung for a leap: a row of `n` every `every` cells or so, their middle `up` cells over the land. */
-const HIGH = { every: 34, n: 3, up: 2.5 } as const;
+const HIGH = { every: 34, n: 3, up: 2.8 } as const;
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -584,8 +584,12 @@ function layFinish(s: GameState, cells: number) {
   s.spawnDone = true;
 }
 
-/** The acorns up high: where the land is laid already, without a throw of the dice, so the course stays the one it was. */
+/**
+ * The acorns up high: where the land is laid already, without a throw of the dice, so the course stays the one it was. None where
+ * a magnet or balloons would fetch them (the second star would come by itself), nor in a level that counts acorns.
+ */
 function layHigh(s: GameState) {
+  if (s.cfg.goal?.kind === 'acorns' || (s.cfg.goal && s.cfg.powerUps.some((p) => p === 'magnet' || p === 'balloon'))) return;
   const end = Math.min(landEnd(s.land), s.finish ? s.finish.x : Infinity) - 5;
   for (; s.nextHighAt < end; s.nextHighAt += HIGH.every) {
     const x = s.nextHighAt;
@@ -616,7 +620,7 @@ function lay(s: GameState) {
     } else {
       layStretch(s);
     }
-    if (s.cfg.springs && g?.kind !== 'acorns') layHigh(s);
+    if (s.cfg.springs) layHigh(s);
   }
 }
 
@@ -718,7 +722,8 @@ export function press(s: GameState): boolean {
 
 /** The springs, once a step: a good landing winds them, and wound and let go they throw the car up. */
 function springs(s: GameState, landed: number, ev: HillsEvent[]) {
-  if (s.leap && (s.g0 || s.g1 || s.hull)) { s.leap = false; if (!s.roof) s.vx = Math.max(s.vx, SPRINGS.roll); s.steadyUntilMs = Math.max(s.steadyUntilMs, s.timeMs + SPRINGS.steady); s.downMs = 0; }
+  // (a wheel of a car thrown up aslant may still brush the land as it goes: it is down when it no longer rises)
+  if (s.leap && (s.g0 || s.g1 || s.hull) && s.vy > -3) { s.leap = false; if (!s.roof) s.vx = Math.max(s.vx, SPRINGS.roll); s.steadyUntilMs = Math.max(s.steadyUntilMs, s.timeMs + SPRINGS.steady); s.downMs = 0; }
   else if (landed >= SPRINGS.air) s.downMs = 1;
   if (s.downMs) {
     if (s.roof || upsideDown(s) || s.downMs > SPRINGS.both) s.downMs = 0;
