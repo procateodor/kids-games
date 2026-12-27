@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { gamificationActions } from '@/platform/gamification';
 import { press, setPedal } from '../engine/game';
 import type * as Engine from '../engine/game';
 import { HillsGame } from './HillsGame';
@@ -105,6 +106,7 @@ describe('the key of the springs (D-285)', () => {
   const wind = (n: number) => { pass(60); vi.mocked(setPedal).mock.calls.at(-1)![0].wound = n; pass(60); };
   const key = () => screen.queryByRole('button', { name: /^Leap/ });
   beforeEach(() => {
+    gamificationActions().reset();
     vi.useFakeTimers();
     pad = plug();
     render(<HillsGame mode="adventure" levelId="u2-3" locale="en" onExit={() => {}} onFinish={() => {}} />);
@@ -125,6 +127,19 @@ describe('the key of the springs (D-285)', () => {
     expect(leaps()).toBe(1);
     pass(200);
     expect(key()).toBeNull();
+  });
+
+  test('the game’s hand taps it until the child has let the springs go once, and never again', () => {
+    const hand = () => document.querySelector('[data-spring-hand]');
+    wind(1);
+    expect(hand()).not.toBeNull();
+    expect(hand()).toHaveAttribute('aria-hidden');
+    fireEvent.pointerDown(key()!);
+    expect(hand()).toBeNull();
+    pass(1500);
+    wind(1);
+    expect(key()).not.toBeNull();
+    expect(hand()).toBeNull();
   });
 
   test('the up arrow does it when pressed anew, not while it is held; right only drives', () => {

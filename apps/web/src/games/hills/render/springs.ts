@@ -1,5 +1,5 @@
 import type { Palette } from './palette';
-import { TAU, clamp01 } from '../../kit/canvas';
+import { TAU, clamp01, easeOutBack } from '../../kit/canvas';
 
 /*
  * The springs of the car (D-285). Wound, they lift its body off the wheels, a notch for each turn, on two gold coils;
@@ -63,3 +63,38 @@ export function drawPuff(ctx: CanvasRenderingContext2D, u: number, t: number, pa
   ctx.fill();
   ctx.globalAlpha = 1;
 }
+
+/**
+ * The cloud that holds acorns for a leap of two turns, `u` a cell, its top at (0, 0): asleep, until the car is up there
+ * and takes some (`awake` 0 to 1). Under it two arrows, one over the other, gold for each turn that is wound now.
+ */
+export function drawHoldCloud(ctx: CanvasRenderingContext2D, u: number, awake: number, turns: number, pal: Palette) {
+  const puff = (dy: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const [x, y, r] of [[-1.75, 0.5, 0.36], [-1, 0.42, 0.46], [0, 0.46, 0.5], [1, 0.42, 0.46], [1.75, 0.5, 0.36]] as const) { ctx.moveTo((x + r) * u, (y + dy) * u); ctx.arc(x * u, (y + dy) * u, r * u, 0, TAU); }
+    ctx.rect(-1.75 * u, (0.5 + dy) * u, 3.5 * u, 0.36 * u);
+    ctx.fill();
+  };
+  puff(0.1, pal.goldShade); puff(0, pal.perch);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = ctx.fillStyle = pal.perchFace;
+  ctx.lineWidth = Math.max(1.2, u * 0.05);
+  // the eyes: shut in sleep, then open; the smile grows
+  ctx.beginPath();
+  if (awake < 0.5) for (const x of [-0.24, 0.24]) { ctx.moveTo((x - 0.09) * u, 0.4 * u); ctx.quadraticCurveTo(x * u, 0.49 * u, (x + 0.09) * u, 0.4 * u); }
+  const w = 0.07 + 0.06 * awake;
+  ctx.moveTo(-w * u, 0.56 * u); ctx.quadraticCurveTo(0, (0.6 + 0.12 * awake) * u, w * u, 0.56 * u);
+  ctx.stroke();
+  if (awake >= 0.5) { ctx.beginPath(); for (const x of [-0.24, 0.24]) { ctx.moveTo((x + 0.065) * u, 0.42 * u); ctx.arc(x * u, 0.42 * u, 0.065 * u, 0, TAU); } ctx.fill(); }
+  if (awake > 0) return;
+  for (const i of [0, 1]) {
+    const y = (1.42 - i * 0.25) * u; const r = 0.2 * u;
+    const arrow = () => { ctx.beginPath(); ctx.moveTo(-r, y + r * 0.45); ctx.lineTo(0, y - r * 0.45); ctx.lineTo(r, y + r * 0.45); ctx.stroke(); };
+    ctx.lineWidth = u * 0.16; ctx.strokeStyle = i < turns ? pal.goldShade : pal.perchFace; arrow();
+    ctx.lineWidth = u * 0.09; ctx.strokeStyle = i < turns ? pal.boost : pal.perch; arrow();
+  }
+}
+
+/** How a cloud wakes, `ms` after the first acorn left it: a hop, and it is awake. */
+export const wakes = (ms: number, still: boolean) => (still ? 1 : easeOutBack(clamp01(ms / 320)));

@@ -127,8 +127,10 @@ export interface Item {
   y: number;
   /** Sim time it appeared (for the pop-in). */
   bornMs: number;
-  /** An acorn hung up high, for a leap (D-285): more than the drive needs. */
-  high?: true;
+  /** An acorn hung up high, for a leap (D-285), more than the drive needs: 1 for any, 2 on a cloud, for one of two turns. */
+  high?: 1 | 2;
+  /** The golden one, in the middle of a cloud's row. */
+  golden?: true;
 }
 
 /** The car as the driving model moves it. */
@@ -238,14 +240,18 @@ export interface GameState extends Body {
   wish: boolean;
   /** The jump being landed: how long it was in the air (ms), and how long ago its first wheel came down; 0: none. */
   downMs: number;
+  /** A leap has just come down: until then it is kept rolling. */
+  rollUntilMs: number;
   /** Where the next acorns hang up high. */
   nextHighAt: number;
+  /** The clouds that hold acorns for a leap of two turns: the middle of each row. */
+  clouds: { x: number; y: number }[];
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
 }
 
 export type HillsEvent =
-  | { type: 'acorn'; x: number; y: number; points: number; multiplier: number }
+  | { type: 'acorn'; x: number; y: number; points: number; multiplier: number; golden?: true }
   | { type: 'power'; power: PowerKind; x: number; y: number }
   | { type: 'powerEnd'; power: PowerKind }
   /** The car comes to a rainbow hill. */

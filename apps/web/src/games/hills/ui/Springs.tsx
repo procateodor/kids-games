@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ArrowUp, ChevronRight } from 'lucide-react';
 import { cn } from '@poiana/ui';
+import { HAND } from '../../kit/firstKeys';
 import { OVER_KEY, PAD_KEY } from '../../kit/TouchPad';
 import { useBack } from '../../kit/run';
 import { CAR } from '../engine/game';
@@ -27,19 +28,25 @@ export function SpringIcon({ n }: { n: number }) {
 /**
  * The key that lets the wound springs go (D-285): it comes up beside the brake, by the thumb that is free while the
  * other holds the gas, and goes with the leap. It acts as the finger lands. `wish`: pressed in the air, it waits for the land.
+ * `off`: under the balloons it does nothing. `hand`: the game's hand taps it, for a child who has never leapt.
  */
-export function SpringKey({ t, n, wish, coarse, still, onLeap }: { t: HillsStrings; n: number; wish: boolean; coarse: boolean; still: boolean; onLeap(): void }) {
+export function SpringKey({ t, n, wish, off, hand, coarse, still, onLeap }: { t: HillsStrings; n: number; wish: boolean; off: boolean; hand: boolean; coarse: boolean; still: boolean; onLeap(): void }) {
   const key = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (!still) key.current?.animate?.([{ transform: 'translateY(30%) scale(.5, .3)', opacity: 0.2 }, { transform: 'translateY(-10%) scale(.94, 1.14)', opacity: 1, offset: 0.5 }, { transform: 'scale(1.05, .95)', offset: 0.75 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
   }, [n, still]);
   return (
     <button ref={key} type="button" aria-label={t.spring.key(n)} aria-pressed={wish} aria-keyshortcuts="ArrowUp" data-spring={n}
-      className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto absolute grid place-items-center border-2 border-gold-500 transition-[scale] duration-150 active:scale-90', wish && 'scale-90')}
+      className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto absolute grid place-items-center border-2 border-gold-500 transition-[scale] duration-150 active:scale-90', wish && 'scale-90', off && 'opacity-50')}
       style={{ left: `calc(max(12px, env(safe-area-inset-left)) + ${coarse ? 88 : 0}px)`, bottom: 'max(12px, calc(env(safe-area-inset-bottom) + 4px))' }}
       onPointerDown={(e) => { e.preventDefault(); onLeap(); }} onClick={(e) => { if (e.detail === 0) onLeap(); }} onContextMenu={(e) => e.preventDefault()}>
       <span className="[&_svg]:size-11"><SpringIcon n={n} /></span>
       {!coarse && <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-lg border border-border bg-card text-muted-foreground [&_svg]:size-4!"><ArrowUp aria-hidden /></span>}
+      {hand && !wish && !off && (
+        <svg data-spring-hand viewBox="0 0 48 48" aria-hidden className={cn('pointer-events-none absolute top-1/2 left-[45%] z-10 size-12 overflow-visible drop-shadow-md', !still && 'motion-safe:animate-bounce')}>
+          <path d={HAND} fill="#ffb900" stroke="#fff" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke" />
+        </svg>
+      )}
     </button>
   );
 }

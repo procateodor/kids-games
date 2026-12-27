@@ -64,7 +64,8 @@ describe('the balloons (D-253)', () => {
       const s = lifted(d, seed);
       const sky = new Set<number>();
       while (s.power.balloon) {
-        for (const it of s.items) if (it.kind === 'acorn' && softGround(s.land, it.x) - it.y > RIDE + 0.8 && it.x > s.x + 5) {
+        // (what lies on a cloud is not the balloons' own: that waits for a leap of two turns)
+        for (const it of s.items) if (it.kind === 'acorn' && it.high !== 2 && softGround(s.land, it.x) - it.y > RIDE + 0.8 && it.x > s.x + 5) {
           if (!sky.has(it.id)) { sky.add(it.id); const h = softGround(s.land, it.x) - RIDE - it.y; expect(Math.abs(h - BALLOON.up)).toBeLessThan(BALLOON.reach + 0.4); }
         }
         const had = new Set(s.items.map((it) => it.id));

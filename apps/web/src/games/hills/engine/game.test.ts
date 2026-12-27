@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botDrive } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import {
-  BACK, CAR, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED, createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, press, setPedal, surfaceAt, tick, upsideDown, wheelAt,
+  BACK, CAR, CLOUD, COMBO_MS, DX, POINTS, RIDE, ROOF_MS, SAFE_MS, START_X, STEP_MS, STUCK_MS, TOP_SPEED, createGame, drive, groundAt, landEnd, lieAt, parked, powerLeft, powerOn, press, setPedal, surfaceAt, tick, upsideDown, wheelAt,
 } from './game';
 import { levelById } from './levels';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
@@ -540,6 +540,51 @@ describe('the springs (D-285)', () => {
     const [a, b] = [true as const, undefined].map((springs) => createGame(cfg({ goal: { kind: 'flag', cells: 180 }, springs })));
     expect(a!.land.ys).toEqual(b!.land.ys);
     expect(a!.items.filter((i) => !i.high).map((i) => [i.x, i.y])).toEqual(b!.items.map((i) => [i.x, i.y]));
+  });
+
+  it('a cloud holds five more, the middle one golden: a leap of two turns gets some, one turn none, nor does a magnet', () => {
+    const taken = (turns: number, before: number, magnet = false) => {
+      const s = onFlat(undefined, { springs: true });
+      run(s, 600);
+      const x = s.x + before;
+      const y = groundAt(s.land, x) - CLOUD.up;
+      s.items = Array.from({ length: CLOUD.n }, (_, i) => ({ id: 900 + i, kind: 'acorn' as const, x: x + (i - 2) * 0.8, y: y + 0.07 * (i - 2) ** 2, bornMs: 0, high: 2 as const, ...(i === 2 ? { golden: true as const } : {}) }));
+      s.vx = 6; s.wound = turns; if (turns) press(s);
+      if (magnet) s.power.magnet = s.timeMs + 9000;
+      const got = run(s, 1700, () => 1).filter((e) => e.type === 'acorn');
+      return { n: got.length, gold: got.find((e) => e.golden)?.points, plain: got.find((e) => !e.golden && e.multiplier === 1)?.points };
+    };
+    for (const before of [4, 5, 6]) {
+      expect(taken(1, before).n, `one turn, ${before} before`).toBe(0);
+      expect(taken(2, before).n, `two turns, ${before} before`).toBeGreaterThanOrEqual(3);
+    }
+    expect(taken(0, 5, true).n).toBe(0);
+    expect(taken(2, 5).gold).toBeGreaterThanOrEqual(50);
+  });
+
+  it('clouds hang in endless and in the mountain where there are ramps enough, one now and then; no other drive promises one', () => {
+    const passed = (id: string) => {
+      const s = createGame({ ...configFromLevel(levelById(id)!), goal: { kind: 'flag', cells: 190 }, timeLimitMs: 0 });
+      const seen = new Set<number>();
+      for (let i = 0; i < 400 && s.status === 'playing'; i++) { for (const c of s.clouds) seen.add(c.x); Object.assign(s, parked(s.land, s.far + 0.5)); tick(s); }
+      return seen.size;
+    };
+    expect(['u2-3', 'u2-5', 'u3-1', 'u3-2', 'u3-5', 'u3-6', 'u3-8'].map(passed)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(passed('u3-3')).toBeGreaterThan(0);
+    expect(createGame(configForEndless('calm', 1)).cfg.course.shapes).toContain('ramp');
+  });
+
+  it('a leap that comes down on a climb rolls on up it: the blow does not leave the car standing before the hill', () => {
+    const s = onFlat(undefined, { springs: true });
+    run(s, 600);
+    const from = s.x + 5;
+    const n = s.land.ys.length;
+    s.land.ys = Array.from({ length: n }, (_, i) => -Math.max(0, Math.min(1, (i * DX - from) / 6)) * 3);
+    s.vx = 5.5; s.wound = 1; press(s);
+    let slow = Infinity; let down = false;
+    run(s, 1500, () => { if (s.steadyUntilMs > s.timeMs && !s.leap) { down = true; if (s.rollUntilMs > s.timeMs) slow = Math.min(slow, s.vx); } return 1; });
+    expect(down).toBe(true);
+    expect(slow).toBeGreaterThan(4);
   });
 
   it('they come with the third drive of the forest, and in endless', () => {

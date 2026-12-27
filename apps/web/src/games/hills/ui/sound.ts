@@ -13,6 +13,8 @@ export class HillsSound extends GameSound {
     this.row = multiplier > 4 ? Math.max(4, this.row) + 1 : multiplier;
     this.cue('gain', (b) => { b.play('knock', { hz: 1050, strong: 0.5, long: 0.03 }); b.play('clack', { pitch: 1.15, strong: 0.5, gain: 0.8 }); b.play('marimba', { combo: this.row, delay: 0.015, strong: 0.45, gain: 0.45, long: 0.08 }); }, { strong: 0.2 });
   }
+  /** The golden acorn of a cloud. */
+  golden() { this.cue('event', (b) => { b.play('golden', { delay: 0.05 }); }); }
   /** The body meets the land, by how fast (it is told from 3.4 up): soil, and the wood over it. */
   thud(speed: number) { const hard = clamp((speed - 3.2) / 4); this.cue('bump', (b) => { b.play('thud', { pitch: 1.35 - 0.35 * hard, strong: 0.3 + 0.3 * hard, long: 0.1, gain: 0.8 }); b.play('knock', { pitch: 0.95 - 0.15 * hard, delay: 0.006, strong: 0.2 + 0.6 * hard, gain: 0.7 + 0.8 * hard, long: 0.05 }); b.play('gravel', { pitch: 0.7, long: 0.06, gain: 0.7 + 0.5 * hard }); }, { strong: 0.1 + 0.4 * hard }); }
   override power(kind?: PowerKind) { if (kind === 'balloon') this.balloons(); else super.power(kind); }

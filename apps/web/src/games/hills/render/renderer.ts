@@ -3,10 +3,10 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { turnWatch, type Ghost } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp, lieAt } from '../engine/game';
+import { START_X, CAR, CLOUD, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp, lieAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import { drawBody, drawOtherCar, drawStripe, drawWheel, type CarLook } from './car';
-import { bodyLift, drawCoil, drawPuff } from './springs';
+import { bodyLift, drawCoil, drawHoldCloud, drawPuff, wakes } from './springs';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { balloonSign, drawBalloons, drawRainbow } from './surprises';
@@ -45,6 +45,9 @@ const VIEW = { wide: { cells: 17, at: 5.2 }, tall: { cells: 10.5, at: 3.1 } } as
 /** The least the board shows from top to bottom, in cells, and how far down it the land under the car lies. */
 const ROWS_MIN = 7.2;
 const FLOOR_AT = 0.7;
+/** How far over the land the row on a cloud is to be seen, in cells, and how far off the cloud waits, small, at the edge. */
+const CLOUD_SEEN = 6.4;
+const CLOUD_FROM = 26;
 /** How thick the grass lies on the earth, in cells. */
 const TURF = 0.3;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
@@ -135,6 +138,9 @@ export class HillsRenderer {
   private windAt = -1e9;
   private leapAt = -1e9;
   private leapN = 0;
+  /** The last cloud that woke (its place along the land), and when. */
+  private wokeX = -1;
+  private wokeAt = 0;
   private leapX = 0;
   private leapY = 0;
   private leaping = false;
@@ -336,7 +342,7 @@ export class HillsRenderer {
       switch (e.type) {
         case 'acorn':
           // the acorn pops where it was on the land (D-179): in cells times the cell, drawn from the camera (see `draw`)
-          this.pops.spawn(e.x * cell, e.y * cell, cell * 0.3, 'acorn', 'plain', now, this.reducedMotion);
+          this.pops.spawn(e.x * cell, e.y * cell, cell * 0.3, 'acorn', e.golden ? 'golden' : 'plain', now, this.reducedMotion);
           this.popup(s.y, e.points, e.multiplier > 1 ? pal.goldShade : pal.text, now, e.multiplier > 2);
           break;
         case 'power':
@@ -406,7 +412,9 @@ export class HillsRenderer {
     this.lead = this.snap ? ahead : this.lead + (ahead - this.lead) * (1 - Math.exp(-dt * 2.5));
     this.cam = Math.max(land.x0, b.x - this.at + this.lead);
     const floor = 0.5 * (b.y + RIDE) + 0.5 * groundAt(land, b.x + 4);
-    const top = floor - rows * FLOOR_AT;
+    // (coming to a cloud on a low screen it looks up a little, for the row on it to be seen under the bar)
+    const near = s.clouds.find((c) => c.x > b.x - 2 && c.x < b.x + 14);
+    const top = floor - rows * FLOOR_AT - (near ? clamp(CLOUD_SEEN - rows * FLOOR_AT, 0, 1) : 0);
     this.camY = this.snap ? top : this.camY + (top - this.camY) * (1 - Math.exp(-dt * 4.5));
     this.snap = false;
 
@@ -447,6 +455,7 @@ export class HillsRenderer {
     if (s.finish) this.drawFinish(s.finish.x, s.finish.y, now);
     if (s.summit) this.drawSummit(s.summit, s, now);
     this.trail.note(s.tick, s.items);
+    for (const c of s.clouds) this.drawCloud(c, s, now);
     for (const it of s.items) this.drawItem(it, now);
     this.drawCar(s, b, now, dt);
 
@@ -1005,6 +1014,35 @@ export class HillsRenderer {
     ctx.fill();
   }
 
+  /** A cloud with its acorns; one still ahead waits small at the right edge, so the child sees it in time to keep a turn for it. */
+  private drawCloud(c: { x: number; y: number }, s: GameState, now: number) {
+    const { ctx, cell } = this;
+    const still = this.reducedMotion;
+    const far = c.x - this.drawn.x;
+    if (far > CLOUD_FROM || this.sx(c.x) < this.x0 - cell * 3) return;
+    const left = s.items.reduce((n, it) => n + (it.high === 2 && Math.abs(it.x - c.x) < 3 ? 1 : 0), 0);
+    if (left < CLOUD.n && this.wokeX !== c.x) { this.wokeX = c.x; this.wokeAt = now; }
+    const awake = this.wokeX === c.x ? wakes(now - this.wokeAt, still) : 0;
+    const x = this.sx(c.x); const y = this.sy(c.y) + cell * 0.3;
+    const drift = still ? 0 : Math.sin(now / 900 + c.x) * 0.04 * cell;
+    // (its row begins to come in: the small one goes as the true one is seen)
+    const edge = this.cssW - cell * 1.35;
+    const wait = clamp01((x - cell * 1.9 - edge) / cell);
+    if (wait < 1) {
+      ctx.save();
+      ctx.translate(x, y + drift); ctx.scale(1 + 0.12 * Math.sin(awake * Math.PI), 1 - 0.12 * Math.sin(awake * Math.PI));
+      drawHoldCloud(ctx, cell, awake, s.wound, this.pal);
+      ctx.restore();
+    }
+    if (!wait || s.status !== 'playing' || !s.cfg.springs) return;
+    const size = 0.5 * wait * (still ? 1 : clamp01((CLOUD_FROM - far) / 1.5));
+    ctx.save();
+    ctx.translate(edge, Math.max(y, cell * 2.4) + drift); ctx.scale(size, size);
+    drawHoldCloud(ctx, cell, 0, s.wound, this.pal);
+    for (let i = -1; i <= 1; i++) drawGatherable(ctx, this.sprites, 'acorn', i ? 'plain' : 'golden', i * 0.9 * cell, -0.3 * cell, cell * 0.34, now, i + 1, true);
+    ctx.restore();
+  }
+
   private drawItem(it: Item, now: number) {
     const { ctx, pal, cell } = this;
     const x = this.sx(this.trail.x(it, this.share));
@@ -1018,7 +1056,7 @@ export class HillsRenderer {
       this.sprites.drawToken(ctx, 0, 0, cell * (it.power === 'balloon' ? 0.4 : 0.36), it.power === 'balloon' ? balloonSign : it.power!, pal.power[it.power!], pal.white);
     } else {
       ctx.rotate(sway(now, it.id, still));
-      drawGatherable(ctx, this.sprites, 'acorn', 'plain', 0, 0, cell * 0.3, now, it.id, still);
+      drawGatherable(ctx, this.sprites, 'acorn', it.golden ? 'golden' : 'plain', 0, 0, cell * (it.golden ? 0.36 : 0.3), now, it.id, still);
     }
     ctx.restore();
   }

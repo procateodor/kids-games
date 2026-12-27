@@ -54,6 +54,9 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The sky just over the hills (`sky` is its top), and the middle of the clouds' undersides. */
   haze: string;
   cloudShade: string;
+  /** The cloud that holds acorns, light in the night too, and its face. */
+  perch: string;
+  perchFace: string;
   /** What stands behind the road, each with its light and its dark side: crowns, firs, rocks; a trunk's light side; snow or blossom. */
   crownTones: readonly [string, string];
   firTones: readonly [string, string];
@@ -104,6 +107,8 @@ export function readPalette(el: Element): Palette {
   return {
     ...t,
     sky: rgb(dark ? mixRGB(card, hue.blue[700], 0.14) : mixRGB(WHITE, hue.blue[300], 0.2)),
+    perch: rgb(dark ? mixRGB(card, WHITE, 0.72) : WHITE),
+    perchFace: rgb(dark ? mixRGB(card, [0, 0, 0], 0.2) : ink),
     cloud: rgb(dark ? mixRGB(card, WHITE, 0.1) : WHITE),
     sun: rgb(dark ? mixRGB(card, WHITE, 0.72) : mixRGB(hue.gold[500], WHITE, 0.25)),
     far: rgb(dark ? mixRGB(card, brand[700], 0.16) : mixRGB(brand[100], WHITE, 0.5)),

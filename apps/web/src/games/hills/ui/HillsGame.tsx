@@ -8,6 +8,7 @@ import {
   COUNT_FROM, isPauseKey, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   keepPose, usePauseOnLeave, type LoopClock, type Pose,
 } from '../../kit/run';
+import { useGameSave } from '../../kit/save';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
@@ -45,6 +46,11 @@ const KEY_PEDAL: Record<string, Pedal> = {
 };
 /** How often the engine's hum beats while the gas is held. */
 const HUM_MS = 120;
+
+/** What the Hills keep: whether the child has let the springs go before; until then the hand shows their key. */
+const readSave = (raw: unknown): { leapt?: true } => ((raw as { leapt?: unknown } | null)?.leapt === true ? { leapt: true } : {});
+/** The hand comes with the first turns wound in a drive, this many times at most. */
+const HAND_TIMES = 3;
 
 /** How many bumps a level forgives from the start (D-207): measured with a simulated small child. The third star still asks for none. */
 const CHANCES = 1;
@@ -89,6 +95,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   // the springs (D-285): the turns wound, below zero once they are asked to go; and how often a drive has said they are ready
   const [wound, setWound] = useState(0);
   const told = useRef(0);
+  const saidReady = useRef(false);
+  const [save, setSave] = useGameSave('dealuri', readSave);
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -190,6 +198,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       switch (e.type) {
         case 'acorn':
           sound.acorn(e.multiplier);
+          if (e.golden) sound.golden();
           // every acorn is a right answer: Țup hops
           setCheers((n) => n + 1);
           // the combo's own chip in the band under the bar says the step (x3, x4, x5): no callout beside it
@@ -221,10 +230,14 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         case 'wind':
           sound.wind(e.n);
           // (said twice in a drive; after that the coils and the key show it)
-          if (told.current++ < 2) shout(t.spring.ready, 'gold');
+          saidReady.current = told.current++ < 2;
+          if (saidReady.current) shout(t.spring.ready, 'gold');
           say(t.spring.ready);
           break;
-        case 'leap': sound.leap(e.n); setCheers((n) => n + 1); break;
+        case 'leap':
+          // („ready” has nothing more to say)
+          if (saidReady.current) { saidReady.current = false; clearCallout(); }
+          sound.leap(e.n); setCheers((n) => n + 1); break;
         case 'summit': sound.summit(); shout(t.summit, 'gold'); say(t.summit, true); setCheers((n) => n + 1); break;
         case 'saved': sound.saved(); setCheers((n) => n + 1); break;
         case 'crash': sound.crash(); break;
@@ -294,6 +307,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     if (phaseRef.current !== 'playing' || !s || !press(s)) return false;
     sound.unlock();
     setWound(-s.wound);
+    if (!save.leapt && !autopilot) setSave({ leapt: true });
     return true;
   };
   const live = () => phaseRef.current === 'playing' || phaseRef.current === 'countdown';
@@ -476,7 +490,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}>
-      {wound !== 0 && canPause && <SpringKey t={t} n={Math.abs(wound)} wish={wound < 0} coarse={coarse} still={still} onLeap={leap} />}
+      {wound !== 0 && canPause && <SpringKey t={t} n={Math.abs(wound)} wish={wound < 0} off={hud.powers.some((p) => p.kind === 'balloon')} hand={!save.leapt && told.current <= HAND_TIMES} coarse={coarse} still={still} onLeap={leap} />}
       {coarse && canPause && <Pedals t={t} held={down} ease={ease} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (

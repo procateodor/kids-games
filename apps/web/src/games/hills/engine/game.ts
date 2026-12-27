@@ -125,7 +125,7 @@ const RESCUES = { times: 2, hill: 8 } as const;
 export const ROOF_MS = 600;
 export const STUCK_MS = 1500;
 
-export const POINTS = { acorn: 10, metre: 1, jump: 20, finish: 50 } as const;
+export const POINTS = { acorn: 10, golden: 50, metre: 1, jump: 20, finish: 50 } as const;
 /** A combo lasts this long after a catch; the multiplier stops at this. */
 export const COMBO_MS = 2500;
 export const MAX_MULTIPLIER = 5;
@@ -147,14 +147,21 @@ export const SAFE_MS = 1500;
 /**
  * The springs (D-285): a jump in the air for `air` ms that has both wheels down within `both` ms winds them a turn, `most` at
  * most. Let go, they throw the car up at `up` cells a second by the turns wound, and on at no less than `on`, `more` faster than it was; a leap
- * lands itself, rolling on at no less than `roll`, winds nothing, and the car stands firm for `steady` ms after it.
+ * lands itself, rolling on at no less than `roll` along the land while it settles (`settle` ms, unless the child brakes), winds nothing, and the car stands firm for `steady` ms after it.
  * What it flies over, within `pull` cells, hops up after it.
  */
-export const SPRINGS = { air: 240, both: 600, most: 2, up: [0, 6.6, 8.6], on: 5, more: 1.2, steady: 4000, roll: 6.5, pull: 4.2 } as const;
+export const SPRINGS = { air: 240, both: 600, most: 2, up: [0, 6.6, 8.6], on: 5, more: 1.2, steady: 4000, roll: 6.5, settle: 250, pull: 4.2, beat: 160 } as const;
 /** Acorns hung for a leap: a row of `n` every `every` cells or so, their middle `up` cells over the land. */
 const HIGH = { every: 34, n: 3, up: 2.8 } as const;
+/**
+ * By every third of these rows, in endless and in the third world's drives with ramps enough to wind two turns, a cloud with `n` more (the middle one golden), their middle `up` cells over the
+ * land: more than one turn reaches, and within `pull` of the car thrown up by two. What a second turn is kept for.
+ */
+export const CLOUD = { every: 3, n: 5, up: 4.9, pull: 1.3 } as const;
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+const HIGH_FROM = START_X + 20;
 
 /* ---------- the land ---------- */
 
@@ -591,11 +598,22 @@ function layFinish(s: GameState, cells: number) {
 function layHigh(s: GameState) {
   if (s.cfg.goal?.kind === 'acorns' || (s.cfg.goal && s.cfg.powerUps.some((p) => p === 'magnet' || p === 'balloon'))) return;
   const end = Math.min(landEnd(s.land), s.finish ? s.finish.x : Infinity) - 5;
+  const sky = !s.cfg.goal || (s.cfg.levelId.startsWith('u3') && s.cfg.course.shapes.filter((k) => k === 'ramp').length > 1);
   for (; s.nextHighAt < end; s.nextHighAt += HIGH.every) {
     const x = s.nextHighAt;
     let top = Infinity;
     for (let d = -1.6; d <= 1.6; d += 0.4) top = Math.min(top, groundAt(s.land, x + d));
-    for (let i = 0; i < HIGH.n; i++) { const d = i - (HIGH.n - 1) / 2; s.items.push({ id: s.nextId++, kind: 'acorn', x: x + d * 1.1, y: top - HIGH.up + 0.22 * d * d, bornMs: s.timeMs, high: true }); }
+    for (let i = 0; i < HIGH.n; i++) { const d = i - (HIGH.n - 1) / 2; s.items.push({ id: s.nextId++, kind: 'acorn', x: x + d * 1.1, y: top - HIGH.up + 0.22 * d * d, bornMs: s.timeMs, high: 1 }); }
+    if (!sky || Math.round((x - HIGH_FROM) / HIGH.every) % CLOUD.every !== CLOUD.every - 1) continue;
+    // (it hangs where the way to it is the flattest, so that it is as far up from wherever the leap begins)
+    let at = x; let flat = Infinity; let land = 0;
+    for (let c = x - 10; c <= Math.min(x + 8, end); c++) {
+      let hi = Infinity; let lo = -Infinity;
+      for (let d = -6.5; d <= 1.5; d += 0.5) { const y = groundAt(s.land, c + d); hi = Math.min(hi, y); lo = Math.max(lo, y); }
+      if (lo - hi < flat - 0.05) { flat = lo - hi; at = c; land = hi + (lo - hi) * 0.4; }
+    }
+    s.clouds.push({ x: at, y: land - CLOUD.up });
+    for (let i = 0; i < CLOUD.n; i++) { const d = i - (CLOUD.n - 1) / 2; s.items.push({ id: s.nextId++, kind: 'acorn', x: at + d * 0.8, y: land - CLOUD.up + 0.07 * d * d, bornMs: s.timeMs, high: 2, ...(d ? {} : { golden: true as const }) }); }
   }
 }
 
@@ -643,7 +661,7 @@ export function createGame(cfg: GameConfig): GameState {
     power: { shield: 0, magnet: 0, double: 0, balloon: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0, balloon: 0 },
     safeUntilMs: 0, steadyUntilMs: 0, spare: 0,
-    wound: 0, wish: false, downMs: 0, nextHighAt: START_X + 20,
+    wound: 0, wish: false, downMs: 0, rollUntilMs: 0, nextHighAt: HIGH_FROM, clouds: [],
   };
   emit(s, START_FLAT, flat);
   // the first hills stand before the first step, so the land shows behind the start panel
@@ -723,12 +741,18 @@ export function press(s: GameState): boolean {
 /** The springs, once a step: a good landing winds them, and wound and let go they throw the car up. */
 function springs(s: GameState, landed: number, ev: HillsEvent[]) {
   // (a wheel of a car thrown up aslant may still brush the land as it goes: it is down when it no longer rises)
-  if (s.leap && (s.g0 || s.g1 || s.hull) && s.vy > -3) { s.leap = false; if (!s.roof) s.vx = Math.max(s.vx, SPRINGS.roll); s.steadyUntilMs = Math.max(s.steadyUntilMs, s.timeMs + SPRINGS.steady); s.downMs = 0; }
+  if (s.leap && (s.g0 || s.g1 || s.hull) && s.vy > -3) { s.leap = false; s.rollUntilMs = s.timeMs + SPRINGS.settle; s.steadyUntilMs = Math.max(s.steadyUntilMs, s.timeMs + SPRINGS.steady); s.downMs = 0; }
   else if (landed >= SPRINGS.air) s.downMs = 1;
   if (s.downMs) {
     if (s.roof || upsideDown(s) || s.downMs > SPRINGS.both) s.downMs = 0;
     else if (s.g0 && s.g1) { s.downMs = 0; if (s.wound < SPRINGS.most) { s.wound++; ev.push({ type: 'wind', x: s.x, y: s.y, n: s.wound }); } }
     else s.downMs += STEP_MS;
+  }
+  // (the blow of coming down on a climb took all its speed, and the child stood before the hill: it rolls on up the land instead)
+  if (s.timeMs <= s.rollUntilMs && !s.roof && s.pedal >= 0 && (s.g0 || s.g1)) {
+    const lie = lieAt(s.land, s.x);
+    const vx = SPRINGS.roll * Math.cos(lie);
+    if (s.vx < vx) { s.vx = vx; s.vy = Math.min(s.vy, vx * Math.tan(lie)); }
   }
   if (s.wish && s.wound && (s.g0 || s.g1) && !s.roof && Math.abs(noseUp(s, s.land)) < 1) {
     ev.push({ type: 'leap', x: s.x, y: s.y, n: s.wound });
@@ -843,17 +867,21 @@ export function tick(s: GameState): HillsEvent[] {
   // gather
   const double = powerOn(s, 'double') ? 2 : 1;
   const magnet = powerOn(s, 'magnet');
+  if (s.clouds.length && s.clouds[0]!.x < behind) s.clouds.shift();
   for (let i = s.items.length - 1; i >= 0; i--) {
     const it = s.items[i]!;
     if (it.x < behind) { s.items.splice(i, 1); continue; }
     const mx = s.x - it.x;
     const my = s.y - it.y;
     let d = Math.hypot(mx, my);
-    if ((s.leap || (magnet && it.kind === 'acorn')) && d < (s.leap ? SPRINGS.pull : MAGNET_RADIUS) && d > 0.01) {
-      const pull = Math.min(d, 11 * DT);
-      it.x += (mx / d) * pull;
-      it.y += (my / d) * pull;
-      d -= pull;
+    // (what lies on a cloud comes only to a car that gets up there; the rest a beat after the springs have shot out, which it would hide)
+    const up = s.leap && s.airMs > SPRINGS.beat;
+    const pull = it.high === 2 ? (s.leap ? CLOUD.pull : 0) : up ? SPRINGS.pull : magnet && it.kind === 'acorn' ? MAGNET_RADIUS : 0;
+    if (d < pull && d > 0.01) {
+      const by = Math.min(d, 11 * DT);
+      it.x += (mx / d) * by;
+      it.y += (my / d) * by;
+      d -= by;
     }
     if (d > (powerOn(s, 'balloon') && it.kind === 'acorn' ? SKY.reach : CATCH)) continue;
     s.items.splice(i, 1);
@@ -872,10 +900,10 @@ export function tick(s: GameState): HillsEvent[] {
       continue;
     }
     const multiplier = chain(s);
-    const points = POINTS.acorn * multiplier * double;
+    const points = (it.golden ? POINTS.golden : POINTS.acorn) * multiplier * double;
     s.score += points;
     s.acorns++;
-    ev.push({ type: 'acorn', x: it.x, y: it.y, points, multiplier });
+    ev.push({ type: 'acorn', x: it.x, y: it.y, points, multiplier, ...(it.golden ? { golden: true as const } : {}) });
   }
 
   // on its roof, or stuck with no wheel down
