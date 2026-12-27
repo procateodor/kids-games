@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Coins, Flag, Megaphone, Tent, Waves } from 'lucide-react';
 import { selectLevelRecord, useGamificationStore } from '@/platform/gamification';
 import { ClockIcon, TargetIcon, TrophyIcon, cn } from '@poiana/ui';
@@ -424,7 +424,7 @@ export function ArenaGame(props: ArenaGameProps) {
     const name = t.move[id as 'fwd'].name;
     const ends = why || waiting ? null : endsBy(s, 0, id);
     const lift = id === 'cheer' && ownReady(s) && medal && own;
-    return { id, name, chance, sure: lift ? t.sure : undefined, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : lift ? own.OWN_SAY[locale].cheer : t.move[id as 'fwd'].about}` };
+    return { id, name, chance, sure: lift ? t.sure : undefined, mark: lift && !s.side[0].pumped && <own.CheerFlower />, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : lift ? own.OWN_SAY[locale].cheer : t.move[id as 'fwd'].about}` };
   });
 
   // (made with the arrows or a gamepad, its key goes and takes the focus with it: it lands on the push, not nowhere)
@@ -434,20 +434,11 @@ export function ArenaGame(props: ArenaGameProps) {
     keyWas.current = medal;
   }, [medal, byKeys]);
 
-  // the child's own move, once its medal lies on the pad
-  const animal = s?.cfg.player.look.animal ?? 0;
-  const words = own?.OWN_WORDS[animal];
-  const ownKey = (): ReactNode => {
-    if (!own || !words || !s || !medal || !ownReady(s)) return null;
-    const why = whyNot(s, 0, 'own');
-    const reason = why && why !== 'none' ? t.why[why] : null;
-    const ends = why || waiting ? null : endsBy(s, 0, 'own');
-    const cost = specOf('own', -1, animal).cost;
-    const k = { id: 'sig' as const, name: words.name[locale], chance: 100, cost, why: reason, ends, label: `${t.keyLabel(words.name[locale], 100, cost, reason)}. ${ends ? t.ends[ends] : words.about[locale]}` };
-    return <own.OwnKey k={k} waiting={waiting} byKeys={byKeys} fine={!game.coarse} still={game.still} hand={level.own === 2 && !known.current.has('own')} sure={t.sure} low={low} onPick={() => pick('own')} />;
-  };
+  // the child's own move, once its medal lies on the pad; and which key the hand shows then
+  const hand = own && s && medal && ownReady(s) ? own.lesson(s, level.stage, known.current) : null;
+  const ownKey = own && s && medal && ownReady(s) && <own.OwnKey s={s} t={t} locale={locale} waiting={waiting} byKeys={byKeys} fine={!game.coarse} still={game.still} hand={hand === 'own'} low={low} onPick={() => pick('own')} />;
 
-  const point = first && s && !waiting ? helps(s, known.current) : null;
+  const point = !s || waiting ? null : first ? helps(s, known.current) : hand === 'cheer' ? hand : null;
 
   // a turn-based board is described as it stands at every change (the champion may change behind the start panel too),
   // not a moment later: whose turn it is must never lag
@@ -483,8 +474,8 @@ export function ArenaGame(props: ArenaGameProps) {
         <MoveTray low={low} keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
           turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
           count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)}/${s.cfg.limit}` : ''} label={t.tray} onPick={pick}
-          own={level.own !== undefined && <div ref={ownPlace} data-own className={cn(low < 2 && 'absolute', side ? 'bottom-2' : low > 1 ? 'relative shrink-0' : 'bottom-full left-1/2 -translate-x-1/2')}
-            style={side ? { right: 'calc(100% + 8px)', height: 'min(72px, 20vh)', width: 'min(224px, 42vw)' } : low > 1 ? { width: '42%' } : { width: 'min(240px, 66vw)', height: low ? 52 : 'min(76px, 11vh)' }}>{ownKey()}</div>} />
+          own={level.own !== undefined && <div ref={ownPlace} data-own className={cn(low < 2 && 'absolute', side ? 'bottom-2 left-[calc(100%-100vw+max(12px,env(safe-area-inset-left)))]' : low > 1 ? 'relative shrink-0' : 'bottom-full left-1/2 -translate-x-1/2')}
+            style={side ? { height: 'min(72px, 20vh)', width: 'min(224px, 42vw)' } : low > 1 ? { width: '42%' } : { width: 'min(240px, 66vw)', height: low ? 52 : 'min(76px, 11vh)' }}>{ownKey}</div>} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (

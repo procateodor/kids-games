@@ -482,6 +482,36 @@ describe('the child’s own move (D-285)', () => {
     expect(document.querySelector('[data-move="own"]')).toBeNull();
   });
 
+  test('the flower that a cheer keeps is on the cheer’s key while the medal lies there, and on the own move’s once the crowd has cheered', async () => {
+    vi.useFakeTimers();
+    const flowerOn = () => document.querySelector('[data-cheer-flower]')?.closest('[data-move]')?.getAttribute('data-move');
+    await open('u2-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown(); myTurn();
+    expect(flowerOn()).toBeUndefined();
+    nudgeOnce(); myTurn();
+    expect(flowerOn()).toBe('cheer');
+    for (let i = 0; i < 6 && key(/^Salută: /).hasAttribute('aria-disabled'); i++) { fireEvent.click(key(/^Odihnă: /)); wait(1500); myTurn(); }
+    fireEvent.click(key(/^Salută: /));
+    wait(1500); myTurn();
+    expect(document.querySelectorAll('[data-cheer-flower]').length).toBeLessThanOrEqual(1);
+    expect(flowerOn()).not.toBe('cheer');
+  });
+
+  test('the hand: on the medal where it is met; a match later once on the crowd, then on the medal; at once on the medal where that ends the match', async () => {
+    const { lesson } = await import('../own');
+    const s = createGame(configFromLevel(LEVELS[8]!, cornerOf(EMPTY_SAVE), 1));
+    s.phase = 'choose'; s.turn = 0; s.flowers = 3; s.side[0].pos = 3; s.side[1].pos = 4;
+    const none = new Set<never>();
+    expect(lesson(s, 8, none)).toBe('own');
+    expect(lesson(s, 9, none)).toBe('cheer');
+    expect(lesson(s, 9, new Set(['cheer'] as const))).toBe('own');
+    expect(lesson(s, 9, new Set(['own'] as const))).toBeNull();
+    expect(lesson(s, 10, none)).toBeNull();
+    s.side[0].pos = 6; s.side[1].pos = 7;
+    expect(lesson(s, 9, none)).toBe('own');
+  });
+
   test('each of the twelve has a voice of its own for it, there once the own moves are fetched', async () => {
     const { voices } = await import('./sound');
     await import('../own');

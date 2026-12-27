@@ -3,5 +3,5 @@ export { drawOwn, ownAt, ownBehind, ownX, react, setOwn } from './acts';
 export { OwnPad, reach } from './pad';
 export { OWN_SAY, OWN_WORDS } from './words';
 export { HowOwn } from './HowOwn';
-export { OwnKey } from './OwnKey';
+export { CheerFlower, OwnKey, lesson } from './OwnKey';
 import './voice';

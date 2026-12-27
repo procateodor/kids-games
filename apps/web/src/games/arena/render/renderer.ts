@@ -8,7 +8,7 @@ import { CONTACT, drawContestant, lily, newRig, setPose, theFine, wantFine, type
 import type { Palette } from './palette';
 import type * as Sig from './sig';
 import type * as Own from '../own';
-import { drawBackdrop, drawCrowd, drawLog, drawReferee, newFrame, spotX, type Frame } from './scene';
+import { drawBackdrop, drawCrowd, drawLog, newFrame, spotX, type Frame } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 /** How far through its showing a nudge is as it lands (its sparks go off then). */
@@ -16,7 +16,7 @@ const HIT = 0.45;
 /** How long the two take to come onto the log at a match's start, in ms of the match. */
 const COME = 620;
 
-/** The champions' own moves (render/sig.ts), a file apart: the first champion is met seven matches in. Until it has come theirs look like a plain move of the same kind. */
+/** The champions' own moves (render/sig.ts), and with them the referee of the final whistle, a file apart: the first champion is met seven matches in. Until it has come theirs look like a plain move of the same kind. */
 let sigs: typeof Sig | null = null;
 export const wantSigs = (): Promise<void> => (sigs ? Promise.resolve() : import('./sig').then((m) => { sigs = m; }, () => {}));
 
@@ -456,15 +456,9 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     if (s.out?.cause === 'call') {
       // the final whistle: the referee comes up where the two leave the bank clear, its pennant toward the winner
       const winner: Who = s.out.who === 0 ? 1 : 0;
-      let spot = 4;
-      let room = -1;
-      for (let k = 0; k < LOG_SPOTS; k++) {
-        const d = Math.min(Math.abs(k - this.at[0]), Math.abs(k - this.at[1])) - Math.abs(k - 4) * 0.01;
-        if (d > room) { room = d; spot = k; }
-      }
       const whole = s.cfg.pace.end + s.cfg.pace.act;
       const rise = s.status === 'playing' ? clamp01(((whole - s.wait + alpha) / whole) * 3) : 1;
-      drawReferee(ctx, f, pal, spot, this.at[winner] >= spot ? 1 : -1, winner === 0, still ? 1 : easeOutCubic(rise), now, still);
+      sigs?.drawReferee(ctx, f, pal, this.at, winner, still ? 1 : easeOutCubic(rise), now, still);
     }
     // a few lily pads on the pond, clear of where one might fall in
     for (let i = 0; i < 3; i++) lily(ctx, spotX(f, 1.6 + i * 2.6), f.waterY + f.S * (0.5 + (i % 2) * 0.5), f.S * 0.7, pal);
@@ -476,7 +470,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     // the child's own move, ready: where it would send the other
     if (this.pad?.shown && my && canUse(s, 0, 'own')) {
       const spot = s.side[1].pos + nudgeOf(s, 0, 'own').shift;
-      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * (spot < LOG_SPOTS ? 0.78 : 0.95), spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : f.waterY + f.S * 0.1, ends, pal, now, still);
+      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * (spot < LOG_SPOTS ? 0.78 : 0.95), spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : Math.min(f.waterY + f.S * 0.1, this.surface.h - this.trayB - u * 0.42), ends, pal, now, still);
     }
 
     // the two contestants: the one who is not moving first, so the mover is in front

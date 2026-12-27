@@ -2,6 +2,9 @@ import { TAU, clamp01, easeInOut, easeOutCubic, lerp, starPath } from '../../kit
 import { CONTACT, setPose, type Rig } from './art';
 import type { Palette } from './palette';
 
+/** The referee comes with this file: it is needed no sooner than a champion. */
+export { drawReferee } from './referee';
+
 /**
  * The twelve champions' own moves as they are seen (D-199): each has its own way of holding itself (`setSig`, on the
  * same rig as every other pose) and something of its own in the air between the two (`drawSig`): feathers, flour, a

@@ -23,6 +23,8 @@ export interface TrayKey {
   chance: number;
   /** The word in place of the number: a cheer that has become sure. */
   sure?: string;
+  /** A small picture on its corner: what it brings now. */
+  mark?: ReactNode;
   /** Breath it costs. */
   cost: number;
   /** Why it cannot be made now (too far, no breath), or null. */
@@ -132,6 +134,7 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
                 )}
               </span>}
               {point?.move === k.id && !off && <PointHand move={k.id} known={point.known} still={still} className="top-1/2 left-[58%]" />}
+              {k.mark}
               {k.ends && (
                 <span data-ends={k.ends} className="absolute -top-2 right-1 grid size-6 place-items-center rounded-full bg-success-soft text-success-text [&_svg]:size-4 [&_svg]:stroke-[2.6]">
                   {k.ends === 'flag' ? <Flag aria-hidden /> : <Waves aria-hidden />}

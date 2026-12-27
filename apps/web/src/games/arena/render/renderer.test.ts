@@ -163,9 +163,9 @@ describe('The Tournament’s picture', () => {
   });
 
   it('the ring that tells where the own move sends the other is whole in the picture, at the log’s end too', () => {
-    for (const [w, h, trayB] of [[360, 515, 234], [390, 720, 304]] as const) for (let pos = 4; pos < LOG_SPOTS; pos++) {
+    for (const [w, h, trayB] of [[360, 515, 234], [390, 720, 304], [320, 350, 228]] as const) for (let pos = 4; pos < LOG_SPOTS; pos++) {
       const { r, calls } = make();
-      r.resize(w, h, 2, BLEED); r.setTray(trayB, 0); r.setPad(80, h - trayB - 56, 200, 56);
+      r.resize(w, h, 2, BLEED); r.setTray(trayB, 0); if (h > 350) r.setPad(80, h - trayB - 56, 200, 56); else { r.setRoof(50); r.setPad(8, h - trayB + 6, 128, 52); }
       const s = createGame(configFromLevel(LEVELS[7]!, cornerOf(EMPTY_SAVE), 1));
       s.phase = 'choose'; s.turn = 0; s.flowers = 3; s.side[0].pos = pos - 1; s.side[1].pos = pos;
       for (let t = 0; t < 3000; t += 16) r.draw(s, 1, 1000 + t);
@@ -176,7 +176,8 @@ describe('The Tournament’s picture', () => {
       const size = pos + 2 < LOG_SPOTS ? 1 : 1.25;
       const rings = calls.slice(from).filter(([k, a]) => k === 'ellipse' && Math.abs(a[2]! / r.unit / size - 0.645) < 0.03 && Math.abs(a[3]! / r.unit / size - 0.177) < 0.012).map(([, a]) => a);
       expect(rings.length, `${w} ${pos}`).toBeGreaterThanOrEqual(2);
-      for (const a of rings) expect(a[0]! + a[2]!, `${w} ${pos}`).toBeLessThanOrEqual(w);
+      // (and over the tray's line, not under it)
+      for (const a of rings) { expect(a[0]! + a[2]!, `${w} ${pos}`).toBeLessThanOrEqual(w); expect(a[1]! + a[3]!, `${w} ${pos}`).toBeLessThanOrEqual(h - trayB); }
     }
   });
 
