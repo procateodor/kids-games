@@ -353,15 +353,15 @@ export const GAMES: readonly GameMeta[] = [
     load: () => import('./catch').then((m) => m.catchModule),
   },
   {
-    // the Orchard (D-188): a match-three in a crate of fruit; swaps, special fruit, leaves and little crates, limited by moves
+    // the Orchard (D-188): a match-three in a crate of fruit; swaps, helpers called by four or more, leaves and little crates, limited by moves
     id: 'livada',
     slug: 'livada',
     title: { ro: 'Livada', en: 'The Orchard' },
     tagline: {
-      ro: 'Schimbă două fructe vecine și aliniază trei la fel. Fă fructe speciale și cascade, fără niciun ceas.',
-      en: 'Swap two neighbouring fruit and line up three of a kind. Make special fruit and chains, with no clock at all.',
+      ro: 'Schimbă două fructe vecine și aliniază trei la fel. Cheamă ajutoare și fă cascade, fără niciun ceas.',
+      en: 'Swap two neighbouring fruit and line up three of a kind. Call helpers and make chains, with no clock at all.',
     },
-    keywords: ['livada', 'orchard', 'fructe', 'fruct', 'fruit', 'mar', 'mere', 'apple', 'apples', 'potrivire', 'potriveste', 'match', 'match3', 'trei', 'three', 'puzzle', 'lada', 'crate', 'cascada', 'chain', 'combo', 'schimba', 'swap'],
+    keywords: ['livada', 'orchard', 'fructe', 'fruct', 'fruit', 'mar', 'mere', 'apple', 'apples', 'potrivire', 'potriveste', 'match', 'match3', 'trei', 'three', 'puzzle', 'lada', 'crate', 'cascada', 'chain', 'combo', 'schimba', 'swap', 'ajutoare', 'helpers', 'arici', 'hedgehog', 'veverita', 'squirrel'],
     levelCount: MATCH_LEVEL_COUNT,
     facets: { ages: ['7-10'], domains: ['logic'], modes: ['levels', 'endless'] },
     landing: { host: { who: 'mimi', pose: 'think' } },

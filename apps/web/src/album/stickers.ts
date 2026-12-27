@@ -128,7 +128,7 @@ const PAGES: Record<string, ReadonlyArray<readonly [string, string, string, [Rul
     ['cizme', 'Cizmele de ploaie', 'The Rain Boots', boss(3)],
   ],
   livada: [
-    ['struguri', 'Strugurii', 'The Grapes', gifts(4, 'Folosește 4 fructe speciale', 'Use 4 special fruits')],
+    ['struguri', 'Strugurii', 'The Grapes', gifts(4, 'Pornește 4 ajutoare', 'Set off 4 helpers')],
     ['lada', 'Lada plină', 'The Full Crate', points('calm', 5000)],
     ['cirese', 'Cascada de cireșe', 'The Cherry Cascade', row(5, 'Fă o cascadă x5: după o mutare, fructele se culeg singure de 5 ori.', 'Make a x5 cascade: after one move the fruit picks itself 5 times.')],
     ['dulceata', 'Borcanul cu dulceață', 'The Jam Jar', boss(3)],

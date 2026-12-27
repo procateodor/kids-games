@@ -445,6 +445,7 @@ describe('the helpers (D-282)', () => {
     expect(types(events)).toEqual(['clear', 'blast']);
     expect(events[0]).toMatchObject({ count: 5, points: 50 });
     expect([tap.moves, tap.helped, tap.sel]).toEqual([9, 1, -1]);
+    expect(outcomeOf(tap).powerUpsUsed).toBe(1); // (what the album's sticker for helpers set off goes by)
     const key = start();
     key.cursor = 12;
     press(key); press(key);
