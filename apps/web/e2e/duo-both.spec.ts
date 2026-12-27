@@ -109,12 +109,16 @@ for (const seat of ['side', 'face'] as const) {
     const { context, page, hands } = await tablet(browser, baseURL);
     await sitDown(page, seat, 'turn=30', 'autostrada');
     await bothReady(page, hands);
-    await running(page);
+    await playing(page);
     const [left, right] = [await spot(page, 'left', '[data-board-box]'), await spot(page, 'right', '[data-board-box]')];
     const theirLeft = seat === 'face' ? 1 : -1;
-    await hands.land({ 1: left, 2: right });
-    await hands.slide({ 1: [left[0] + 60, left[1]], 2: [right[0] + theirLeft * 60, right[1]] });
-    await hands.lift();
+    // (the game takes a finger from the end of the 3-2-1 on; from the middle of three lanes the outer one is as far as it goes)
+    await expect(async () => {
+      await hands.land({ 1: left, 2: right });
+      await hands.slide({ 1: [left[0] + 60, left[1]], 2: [right[0] + theirLeft * 60, right[1]] });
+      await hands.lift();
+      await expect(board(page, 'left')).toHaveAttribute('aria-label', /Mașina este pe banda 3 /, { timeout: 700 });
+    }).toPass({ timeout: 12_000 });
     await pauseOf(page, seat);
     await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză\. Mașina este pe banda 3 /);
     await expect(board(page, 'right')).toHaveAttribute('aria-label', /în pauză\. Mașina este pe banda 1 /);

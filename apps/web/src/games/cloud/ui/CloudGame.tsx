@@ -343,7 +343,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
       >
-      {coarse && canPause && <PuffKey label={t.puff} onPuff={lift} />}
+      {coarse && canPause && <PuffKey label={t.puff} onPuff={lift} left={half?.side === 'left' && !!document.querySelector('[data-duo-both=side]')} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} chances={forgiven} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
