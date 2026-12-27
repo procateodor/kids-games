@@ -89,6 +89,9 @@ describe('two tabs and a deletion', () => {
     for (const key of [GAME, 'poiana.who.v1', 'poiana.settings.v1']) tell(key);
     toFront(); await new Promise((r) => setTimeout(r, 0));
     beside.game.getState().sync(); playOnce(beside);
+    // (at once as it comes to the front; told by the other tab, only after that one has gone: D-281)
+    expect(beside.loads).toEqual(['again']);
+    await vi.waitFor(() => expect(beside.loads).toHaveLength(2), { timeout: 2000 });
     expect([runsOf(''), beside.loads]).toEqual([0, ['again', 'again']]);
     const next = await tab();
     expect([next.game.getState().data.stats.runs, next.family.family().kids.length]).toEqual([0, 1]);
