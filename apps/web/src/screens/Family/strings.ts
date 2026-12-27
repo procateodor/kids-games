@@ -119,7 +119,7 @@ const en: typeof ro = {
   back: 'Back',
   fields: {
     address: 'A name or your e-mail address', addressHelp: 'You sign in with it next time. We never send you a message.', email: 'E-mail address', name: 'Display name', nameHelp: 'Only you see it, on the pages for adults.',
-    password: 'Password', passwordNow: 'The password of now', newPassword: 'New password', passwordHelp: 'At least 10 characters. Choose one you do not use anywhere else.',
+    password: 'Password', passwordNow: 'Current password', newPassword: 'New password', passwordHelp: 'At least 10 characters. Choose one you do not use anywhere else.',
     show: 'Show what you typed', hide: 'Hide what you typed', phone: 'Phone number',
     code: { app: 'Code from your authenticator app', phone: 'Code from the message' }, codeHelp: 'Six digits.',
     terms: 'I have read and accept the terms of use.', privacy: 'I have read the information about personal data.', pending: 'The document is being prepared.',
@@ -168,7 +168,7 @@ const en: typeof ro = {
     mailTitle: 'Reset your password', mailLead: 'Enter your account’s address. We will send you a link to choose a new password.', mailSubmit: 'Send the link',
   },
   renew: {
-    first: 'Change the password', firstLead: 'First sign in once more, with the password of now.', stale: 'This link is no longer valid. Ask for a new one.', next: 'Continue',
+    first: 'Change the password', firstLead: 'First sign in once more, with your current password.', stale: 'This link is no longer valid. Ask for a new one.', next: 'Continue',
     title: 'Choose a new password', submit: 'Save the password', done: 'The password has been changed.',
     ended: 'Your password was changed and your other sessions were signed out. Sign in with the new password.', missing: 'The link is incomplete. Open the link in the e-mail again or ask for a new one.',
   },
@@ -218,7 +218,7 @@ const FAILED: Record<Locale, Record<Exclude<Failure, 'credentials' | 'slow'>, st
   en: {
     code: 'The code is not right.', easy: 'This password is easy to guess. Choose another one.', short: 'Choose a longer password.', known: 'This password appears in lists of leaked passwords. Choose another one.',
     locked: 'Too many wrong passwords for this account. Try again later or reset your password.', busy: 'Too many attempts from this network. Try again in a few minutes.',
-    again: 'A few minutes have passed. Type the password of now once more.', stale: 'This link is no longer valid. Ask for a new one.', unverified: 'Your e-mail address is not confirmed yet. We have sent the confirmation message again.', cancelled: 'The sign-in was not finished. You can try again.',
+    again: 'A few minutes have passed. Type your current password once more.', stale: 'This link is no longer valid. Ask for a new one.', unverified: 'Your e-mail address is not confirmed yet. We have sent the confirmation message again.', cancelled: 'The sign-in was not finished. You can try again.',
     taken: 'There is already an account on this device. Sign in to it.', network: 'We cannot reach the server. Check the internet connection and try again.', maintenance: 'We are working on the server. Try again in a few minutes.',
     outdated: 'There is a new version of the app. Reload the page.', storage: 'The browser cannot keep anything on this device: there is no room left, or this is a private window. The account has not changed.',
     insecure: 'This page is not open through a secure address (https), so we cannot guard a password here.', newer: en.start.newer, unknown: 'Something went wrong. Try again.',
