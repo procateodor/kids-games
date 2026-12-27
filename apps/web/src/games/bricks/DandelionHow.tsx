@@ -28,12 +28,12 @@ function ball(g: CanvasRenderingContext2D, pal: Palette, x: number, y: number): 
 }
 const paddle = (g: CanvasRenderingContext2D, pal: Palette, x: number, y: number): void => slab(g, x - 17, y, 34, 5, 2.5, pal.looks.plank.face, pal.looks.plank.edge, 2);
 
-/** Four blocks in one flight, up and down between them, and a dandelion stands on the paddle. */
+/** Three blocks in one flight, up and down between them, and a dandelion stands on the paddle. */
 function made(g: CanvasRenderingContext2D, pal: Palette): void {
-  const way = [[12, 56], [22, 22], [33, 34], [45, 14], [57, 26], [66, 50]] as const;
+  const way = [[12, 56], [24, 20], [38, 34], [52, 15], [66, 50]] as const;
   g.strokeStyle = pal.ball.edge; g.lineWidth = 2; g.setLineDash([1, 4.5]); g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); way.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]);
-  [[20, 15, 0], [35, 40, 1], [45, 8, 2], [60, 19, 4]].forEach(([x, y, h]) => block(g, pal, x!, y!, h!, true));
+  [[23, 12, 0], [39, 41, 2], [53, 8, 4]].forEach(([x, y, h]) => block(g, pal, x!, y!, h!, true));
   ball(g, pal, 66, 50);
   arrow(g, pal, 87, H / 2);
   at(g, 131, 52, () => plant(g, pal, 27, 1));
@@ -47,7 +47,7 @@ function goes(g: CanvasRenderingContext2D, pal: Palette): void {
   at(g, 24, 44, () => { g.scale(0.42, 0.42); g.translate(-18, -1); const p = new Path2D(HAND); g.lineJoin = 'round'; g.strokeStyle = pal.ball.ring; g.lineWidth = 5; g.stroke(p); g.fillStyle = pal.gold.face; g.fill(p); });
   arrow(g, pal, 55, H / 2);
   const c = [106, 44] as const;
-  [[74, 26, 4], [84, 11, 3], [98, 8, 2], [114, 8, 1], [128, 11, 0], [138, 26, 5]].forEach(([x, y, h]) => {
+  [[78, 18, 4], [96, 9, 2], [115, 9, 0], [134, 18, 5]].forEach(([x, y, h]) => {
     block(g, pal, x!, y!, h!);
     const dx = x! - c[0]; const dy = y! - c[1]; const l = Math.hypot(dx, dy);
     at(g, c[0] + dx * 0.56, c[1] + dy * 0.56, () => { g.rotate(Math.atan2(dy, dx) + Math.PI / 2); if (l) seedAt(g, pal, 6.5); });

@@ -75,7 +75,7 @@ describe('the dandelion (D-284)', () => {
   const how = () => screen.queryByRole('region', { name: 'Păpădia' });
   test('its pictures stand on the card of the level that first has it, short card too, and in the pause of those after it', () => {
     vi.useFakeTimers();
-    for (const [id, card, pause] of [['u1-4', false, false], ['u1-5', true, true], ['u1-6', false, true]] as const) {
+    for (const [id, card, pause] of [['u1-4', false, false], ['u1-5', true, true], ['u1-8', false, true]] as const) {
       const { unmount } = render(<BricksGame mode="adventure" levelId={id} locale="ro" onExit={() => {}} onFinish={() => {}} hearts={4} />);
       expect(!!how(), id).toBe(card);
       if (card) expect(how()).toHaveAttribute('data-lesson');

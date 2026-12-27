@@ -26,6 +26,7 @@ test('each thing that happens calls its own cue', () => {
   expect(on({ type: 'wave', wave: 1, bonus: 10, life: false, feast: true })).toBe('feast');
   expect(on({ type: 'bloom', n: 2 })).toBe('bloom(2)');
   expect(on({ type: 'blow', big: true })).toBe('blow(true)');
+  expect(on({ type: 'lean', on: false })).toBe('lean(false)');
   expect(on({ type: 'brick', kind: 'plain', hue: 1, broke: true, points: 10, combo: 4, seed: true })).toMatch(/^land/);
   expect(on({ type: 'lost', cause: 'balls' })).toBe('lose');
   expect(on({ type: 'won', bonus: 10 })).toBe('win');

@@ -195,11 +195,11 @@ describe('the other child’s paddle, where two play at once', () => {
       r.resize(390, 600, 1, BLEED);
       const s = createGame(configFromLevel(LEVELS.find((l) => l.id === 'u2-2')!));
       s.step = 1000;
-      const at = (n: number, combo: number) => { calls.length = 0; s.bloom.n = n; s.combo = combo; for (let k = 0; k < 30; k++) { r.draw(s, 1, now); now += 16; } calls.length = 0; r.draw(s, 1, now); expect(calls.filter(([k]) => k === 'save')).toHaveLength(calls.filter(([k]) => k === 'restore').length); return calls.length; };
+      const at = (n: number, grown: number) => { calls.length = 0; s.bloom.n = n; s.bloom.grown = grown; for (let k = 0; k < 30; k++) { r.draw(s, 1, now); now += 16; } calls.length = 0; r.draw(s, 1, now); expect(calls.filter(([k]) => k === 'save')).toHaveLength(calls.filter(([k]) => k === 'restore').length); return calls.length; };
       let now = 16;
       s.balls = [{ x: 5, y: 9, px: 5, py: 9, dx: 0, dy: -1, speed: 0.001, stuck: false }];
       const none = at(0, 0);
-      const grows = [1, 2, 3].map((c) => at(0, c));
+      const grows = [1, 2].map((c) => at(0, c));
       expect(grows[0]).toBeGreaterThan(none);
       expect(new Set(grows).size).toBeGreaterThan(1);
       const one = at(1, 0);
@@ -212,6 +212,13 @@ describe('the other child’s paddle, where two play at once', () => {
       for (let k = 0; k < 60; k++) { r.onEvents([...tick(s)], now); r.draw(s, 1, now); now += 16; }
       expect(s.bloom.n).toBe(0);
       expect(at(0, 0)).toBeLessThan(one + 40);
+      // told to go with the ball far off, it stands otherwise than one that waits
+      const turns = () => { s.balls[0]!.y = s.balls[0]!.py = 9; at(1, 0); return Math.max(...calls.filter(([k]) => k === 'rotate').map(([, a]) => Math.abs(a[0] as number)).filter((a) => a < 1)); };
+      s.bloom.armed = false;
+      const waits = turns();
+      s.bloom.armed = true;
+      expect(turns()).toBeGreaterThan(waits + 0.2);
+      s.bloom.armed = false;
     }
   });
 

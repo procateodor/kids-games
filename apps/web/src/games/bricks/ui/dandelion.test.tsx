@@ -76,6 +76,9 @@ describe('what lets the dandelion go (D-284)', () => {
     // put down, and moved
     touch('pointerDown', 3, at(), 3000); touch('pointerMove', 3, at() + 60, 3100); touch('pointerUp', 3, at() + 60, 3150);
     expect(went()).toBe(false);
+    // a short slide that moves the paddle, however quick
+    touch('pointerDown', 6, at(), 3500); touch('pointerMove', 6, at() + 20, 3600); touch('pointerUp', 6, at() + 20, 3700);
+    expect(went()).toBe(false);
     // a tap far off sends the paddle there
     const x = s.paddle.x;
     const far = at(x > 5 ? -4 : 4);
@@ -103,5 +106,19 @@ describe('what lets the dandelion go (D-284)', () => {
     expect(went()).toBe(false);
     touch('pointerDown', 9, at(), 5000, 'mouse');
     expect(went()).toBe(true);
+  });
+
+  test('a tap while the ball is far off is remembered, and the first time the child is told where it goes', () => {
+    const { s, touch, wait, at, hang } = play();
+    hang();
+    s.balls[0]!.y = s.balls[0]!.py = 9;
+    touch('pointerDown', 1, at(), 1000); touch('pointerUp', 1, at(), 1100);
+    wait();
+    expect([s.bloom.n, s.bloom.armed]).toEqual([1, true]);
+    wait(300);
+    expect(screen.getAllByText('Pornește la zid!').length).toBeGreaterThan(0);
+    s.balls[0]!.y = s.balls[0]!.py = 4;
+    wait(400);
+    expect([s.bloom.n, s.bloom.armed]).toEqual([0, false]);
   });
 });

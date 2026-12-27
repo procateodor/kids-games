@@ -89,6 +89,8 @@ function readHud(s: GameState, t: BricksStrings): StandardHudState {
 const FIRST_BLOOM = 'u1-5';
 /** A finger that taps beside the paddle by less than this (in blocks) taps the paddle. */
 const NEAR = 0.9;
+/** The steering finger that went so far aside (CSS px), however briefly, moved the paddle: that is no tap. */
+const SLID = 14;
 
 /** A finger down this long without moving is a hand at rest, not one that plays. */
 const RESTING_MS = 1000;
@@ -187,6 +189,11 @@ export function BricksGame(props: BricksGameProps) {
             io.say(t.bloomSaid(e.n, actKey === SPACE ? t.space : 'Enter'), true); io.cheer();
             break;
           case 'blow': knows.current = true; showHow(); sound.blow(e.big); break;
+          case 'lean':
+            sound.lean(e.on);
+            if (e.on && !knows.current) io.shout(t.leans, 'info');
+            io.say(t.leanSaid(e.on), true);
+            break;
           case 'open': io.say(t.opened(e.seeds.length), true); io.cheer(); break;
           case 'net': sound.net(); io.shout(t.netSaved, 'info'); io.say(t.netSaved, true); break;
           case 'dropped': {
@@ -243,7 +250,7 @@ export function BricksGame(props: BricksGameProps) {
   const fingers = useRef(new Fingers());
   // since when the finger that has the game has been down
   const since = useRef(0);
-  const taps = useRef(new Map<number, { x: number; y: number; at: number; opens: boolean }>());
+  const taps = useRef(new Map<number, { x: number; y: number; at: number; opens: boolean; leads: boolean }>());
   const steer = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
     const r = renderer.current;
@@ -260,7 +267,7 @@ export function BricksGame(props: BricksGameProps) {
     if (e.pointerType !== 'mouse') {
       playsBy('tap');
       const at = (renderer.current?.fieldX(boardPoint(e).x) ?? 0) - (run?.paddle.x ?? 0);
-      taps.current.set(e.pointerId, { x: e.clientX, y: e.clientY, at: e.timeStamp, opens: opens && (!leads || Math.abs(at) < (run?.paddle.w ?? 0) / 2 + NEAR) });
+      taps.current.set(e.pointerId, { x: e.clientX, y: e.clientY, at: e.timeStamp, leads, opens: opens && (!leads || Math.abs(at) < (run?.paddle.w ?? 0) / 2 + NEAR) });
     } else if (opens && leads) { playsBy('tap'); blow(run); }
     if (!leads) return;
     since.current = e.timeStamp;
@@ -278,7 +285,7 @@ export function BricksGame(props: BricksGameProps) {
     const tap = taps.current.get(e.pointerId);
     taps.current.delete(e.pointerId);
     const run = game.state();
-    const opened = !!run && !!tap?.opens && run.bloom.n > 0 && e.type === 'pointerup' && game.live() && wobbled(tap, e);
+    const opened = !!run && !!tap?.opens && run.bloom.n > 0 && e.type === 'pointerup' && game.live() && wobbled(tap, e) && !(tap.leads && Math.abs(e.clientX - tap.x) > SLID);
     if (opened) blow(run);
     // a hand that has rested on the glass for a while does not stop the other one's taps
     if (!opened && e.type === 'pointerup' && fingers.current.tapped(e) && e.timeStamp - since.current > RESTING_MS) {

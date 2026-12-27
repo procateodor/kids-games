@@ -211,7 +211,8 @@ describe('the ball let go', () => {
   });
 
   it('rings longer where it is met, for slow hands', () => {
-    expect(LEVELS.filter((l) => l.ring).map((l) => [l.id, l.ring])).toEqual([['u2-3', 150]]);
+    // (longest where it is met; two seconds after it, so that slow hands catch one there too)
+    for (const l of LEVELS) expect(l.ring, l.id).toBe(l.unit === 1 || (l.unit === 2 && l.index < 3) ? undefined : l.id === 'u2-3' ? 150 : 120);
     const s = createGame(configFromLevel(LEVELS.find((l) => l.id === 'u2-3')!));
     s.script = [];
     laughs(s, 4); steps(s, 140); laughs(s, 0);

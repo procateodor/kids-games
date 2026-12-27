@@ -56,10 +56,10 @@ export const POINTS = { plain: 10, tough: 20, gift: 10, gold: 30, coin: 50, life
  * where at most two wait. Let go, it opens at the ball: every block within reach gets one seed, and a seed is one hit.
  * With two, each seed that lands sends one more on to the block beside it.
  */
-export const FLIGHT = 4;
+export const FLIGHT = 3;
 export const MOST_BLOOMS = 2;
 export const REACH = 2.4;
-const MOST_SEEDS = 6;
+const MOST_SEEDS = 4;
 /** From the one that landed to the next block. */
 const REACH_ON = 1.15;
 /** Steps: from the tap to the ball; the first seed's way and each block of way more; none is let go so soon after a serve. */
@@ -67,6 +67,8 @@ export const BLOW_STEPS = 6;
 const SEED_STEPS = 5;
 const SEED_WAY = 7;
 export const AFTER_SERVE = 30;
+/** A remembered tap waits at most so long, once the first block is in reach, for more to come. */
+const NEAR_STEPS = 10;
 
 /** The boosts an endless run can start with (D-174). */
 export const BOOSTS: readonly BoostKind[] = ['shield', 'slow', 'double', 'chance'];
@@ -131,7 +133,7 @@ export function createGame(cfg: GameConfig): GameState {
     balls: [], drops: [], nextId: 1,
     paddle: { x: FIELD.w / 2, px: FIELD.w / 2, w: cfg.paddle },
     input: { target: null, dir: 0, serve: false, blow: false },
-    bloom: { n: cfg.blooms ?? 0, servedAt: 0, seeds: [], openAt: -1, big: false },
+    bloom: { n: cfg.blooms ?? 0, grown: 0, done: false, armed: false, nearAt: -1, had: 0, servedAt: 0, seeds: [], openAt: -1, big: false },
     lives: cfg.lives, spare: 0, score: 0, combo: 0, maxCombo: 0,
     power: { wide: 0, slow: 0, double: 0, comet: 0, kite: 0 }, net: 0, guest: null, guestIn: cfg.mode === 'endless' ? 18 * 60 : -1, guests: 0,
     serveIn: SERVE_STEPS, quiet: 0, sinkIn: Math.round(cfg.sinkSec * 60), sunkAt: -1000, wave: 1,
@@ -167,7 +169,7 @@ export function hold(s: GameState, dir: number): void {
 }
 /** Serve the ball waiting on the paddle. */
 export function serve(s: GameState): void { s.input.serve = true; }
-/** Let the dandelions on the paddle go (nothing happens where none waits). */
+/** Let the dandelions on the paddle go: now, or, with the ball far off, when it is next by the wall (nothing happens where none waits). */
 export function blow(s: GameState): void { s.input.blow = true; }
 /** The one button there is: it serves a ball that waits, and that press does nothing else; with none, it lets the dandelions go. */
 export function act(s: GameState): void { if (s.balls.some((b) => b.stuck)) serve(s); else blow(s); }
@@ -206,7 +208,7 @@ export function bloomBall(s: GameState): Ball | null {
   }
   return best;
 }
-/** How many blocks a dandelion let go now would reach (a tap that would reach none keeps it). */
+/** How many blocks a dandelion let go now would reach (a tap that would reach none is remembered). */
 export function inReach(s: GameState): number {
   if (!s.bloom.n || s.bloom.openAt >= 0 || s.step - s.bloom.servedAt < AFTER_SERVE) return 0;
   const b = bloomBall(s);
@@ -246,12 +248,24 @@ function open(s: GameState): void {
 /** The dandelion's part of a step: a tap lets it go, it opens, its seeds land. */
 function bloomStep(s: GameState, tapped: boolean): void {
   const f = s.bloom;
-  if (tapped && inReach(s) > 0) {
+  const locked = !f.n || f.openAt >= 0 || s.step - f.servedAt < AFTER_SERVE;
+  const n = locked ? 0 : inReach(s);
+  let go = tapped && n > 0;
+  // a tap with the ball far off is remembered until the ball is by the wall; another before that takes it back
+  if (tapped && !locked && !go) { f.armed = !f.armed; f.nearAt = -1; events.push({ type: 'lean', on: f.armed }); }
+  if (f.armed && n) {
+    // (not at the first block that comes in reach: when no more are coming, or the moment is nearly over)
+    if (f.nearAt < 0) f.nearAt = s.step;
+    go ||= n >= MOST_SEEDS || n < f.had || s.step - f.nearAt >= NEAR_STEPS;
+  } else if (!n) f.nearAt = -1;
+  f.had = n;
+  if (go) {
+    f.armed = false;
     f.big = f.n >= 2;
     f.n = 0;
     f.openAt = s.step + BLOW_STEPS;
     events.push({ type: 'blow', big: f.big });
-  } else if (tapped && f.n && f.openAt < 0) events.push({ type: 'early' });
+  }
   if (f.openAt >= 0 && s.step >= f.openAt) open(s);
   for (let k = f.seeds.length - 1; k >= 0; k--) {
     const q = f.seeds[k]!;
@@ -305,9 +319,13 @@ function hitBrick(s: GameState, i: number, ball: Ball | null): void {
   if (b.kind === 'gift' && b.power) s.drops.push({ id: s.nextId++, kind: b.power, x, y, py: y });
   else if (b.kind === 'gold') s.drops.push({ id: s.nextId++, kind: 'coin', x, y, py: y });
   events.push({ type: 'brick', x, y, kind: b.kind, hue: b.hue, broke: true, points, combo: s.combo, ...(ball ? {} : SEED) });
-  if (!ball) return;
+  if (!ball) {
+    // (so many blocks fewer, so the ball is quicker: a wall helped along is over sooner, and not much easier)
+    for (const b of s.balls) if (!b.stuck) b.speed = Math.min(s.cfg.speed.max, b.speed + s.cfg.speed.gain * 0.5);
+    return;
+  }
   const f = s.bloom;
-  if (s.cfg.bloom && s.combo % s.cfg.bloom === 0 && f.n < MOST_BLOOMS) { f.n++; events.push({ type: 'bloom', n: f.n }); }
+  if (s.cfg.bloom && f.n < MOST_BLOOMS && !f.done && ++f.grown >= s.cfg.bloom) { f.grown = 0; f.done = true; f.n++; events.push({ type: 'bloom', n: f.n }); }
   // a ball gains a little with every block, as with every touch of the paddle
   ball.speed = Math.min(s.cfg.speed.max, ball.speed + s.cfg.speed.gain * 0.25);
 }
@@ -433,6 +451,9 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
     b.speed = Math.min(s.cfg.speed.max, b.speed + s.cfg.speed.gain);
     setHeading(b, Math.sin(angle), -Math.cos(angle));
     s.combo = 0;
+    // (the plant folds back by one step, not to nothing)
+    s.bloom.grown = Math.max(0, s.bloom.grown - 1);
+    s.bloom.done = false;
     events.push({ type: 'paddle', x: b.x, y: PADDLE.y });
   }
 

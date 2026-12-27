@@ -45,8 +45,8 @@ export interface Guest { x: number; px: number; y: number; dir: -1 | 1; given: b
 /** A dandelion's seed on its way to a block (D-284): which place in the wall, and the step it lands on. */
 export interface Seed { i: number; at: number }
 
-/** The dandelions on the paddle (D-284): how many wait, the step the ball was last served on, the seeds in the air, and the step the one just let go opens (-1: none). */
-export interface Bloom { n: number; servedAt: number; seeds: Seed[]; openAt: number; big: boolean }
+/** The dandelions on the paddle (D-284): how many wait, how many steps the next has grown, whether a tap is remembered and since when the ball has been by the wall for it, the step the ball was last served on, the seeds in the air, and the step the one just let go opens (-1: none). */
+export interface Bloom { n: number; grown: number; done: boolean; armed: boolean; nearAt: number; had: number; servedAt: number; seeds: Seed[]; openAt: number; big: boolean }
 
 export type LostCause = 'balls' | 'wall';
 
@@ -160,8 +160,8 @@ export type GameEvent =
   /** A dandelion has closed on the paddle; one was let go for the ball at a place; and it opened there, its seeds off to their blocks (`wait` steps each, from `fx, fy`). */
   | { type: 'bloom'; n: number }
   | { type: 'blow'; big: boolean }
-  /** A tap that would have reached no block: the dandelion only nods, and stays. */
-  | { type: 'early' }
+  /** A tap while the ball is far from the wall: the dandelion leans, ready, and goes by itself when it is there; or a second one, which puts it back. */
+  | { type: 'lean'; on: boolean }
   | { type: 'open'; x: number; y: number; big: boolean; seeds: ReadonlyArray<{ x: number; y: number; fx: number; fy: number; from: number; to: number }> }
   | { type: 'caught'; kind: PowerKind | 'coin'; x: number; y: number; points: number }
   | { type: 'net'; x: number }

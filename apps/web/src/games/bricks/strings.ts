@@ -30,6 +30,9 @@ export interface BricksStrings extends ShellStrings {
   /** The dandelion (D-284): one has closed, or two, and how it is let go (`how`: a tap, a key, or nothing said), called and said; what it does. */
   bloom: (n: number, how: '' | 'tap' | string) => string;
   bloomSaid: (n: number, key: string) => string;
+  /** Told to go with the ball far off: it goes when the ball is by the wall (or stays, after a second tap). */
+  leans: string;
+  leanSaid: (on: boolean) => string;
   opened: (blocks: number) => string;
   dandelion: { title: string; made: string; goes: string };
   wallNear: string;
@@ -71,9 +74,11 @@ export const STRINGS: Record<Locale, BricksStrings> = {
     netSaved: 'Plasa a prins mingea!',
     space: 'Spațiu',
     bloom: (n, how) => (n > 1 ? 'Două păpădii!' : `O păpădie!${how === 'tap' ? ' Atinge paleta!' : how ? ` Apasă ${how}!` : ''}`),
-    bloomSaid: (n, key) => `${n > 1 ? 'Două păpădii așteaptă pe paletă: pornesc împreună' : 'O păpădie așteaptă pe paletă'}. Când mingea e lângă zid, tasta ${key} îi trimite semințele în cuburi.`,
+    bloomSaid: (n, key) => `${n > 1 ? 'Două păpădii așteaptă pe paletă: pornesc împreună' : 'O păpădie așteaptă pe paletă'}. Tasta ${key} îi trimite semințele în cuburi, îndată ce mingea e lângă zid.`,
+    leans: 'Pornește la zid!',
+    leanSaid: (on) => (on ? 'Păpădia e gata: pornește când mingea ajunge la zid.' : 'Păpădia rămâne pe paletă.'),
     opened: (n) => `Semințele zboară la ${roCount(n, 'cub', 'cuburi')}!`,
-    dandelion: { title: 'Păpădia', made: 'Patru cuburi dintr-un zbor al mingii: o păpădie pe paletă.', goes: 'Atinge paleta când mingea e lângă zid: păpădia se deschide, iar semințele sparg cuburile.' },
+    dandelion: { title: 'Păpădia', made: 'Trei cuburi la rând: o păpădie pe paletă.', goes: 'Atinge paleta: când mingea e lângă zid, păpădia se deschide, iar semințele sparg cuburile.' },
     wallNear: 'Zidul e aproape!',
     lost: {
       balls: { title: 'Ai rămas fără mingi', hint: 'Privește mingea, nu paleta, și du paleta din timp sub ea. Cadourile te ajută: prinde-le!' },
@@ -125,9 +130,11 @@ export const STRINGS: Record<Locale, BricksStrings> = {
     netSaved: 'The net saved the ball!',
     space: 'Space',
     bloom: (n, how) => (n > 1 ? 'Two dandelions!' : `A dandelion!${how === 'tap' ? ' Tap the paddle!' : how ? ` Press ${how}!` : ''}`),
-    bloomSaid: (n, key) => `${n > 1 ? 'Two dandelions wait on the paddle: they go together' : 'A dandelion waits on the paddle'}. When the ball is by the wall, the ${key} key sends the seeds into the blocks.`,
+    bloomSaid: (n, key) => `${n > 1 ? 'Two dandelions wait on the paddle: they go together' : 'A dandelion waits on the paddle'}. The ${key} key sends the seeds into the blocks, as soon as the ball is by the wall.`,
+    leans: 'It goes at the wall!',
+    leanSaid: (on) => (on ? 'The dandelion is ready: it goes when the ball reaches the wall.' : 'The dandelion stays on the paddle.'),
     opened: (n) => `The seeds fly to ${enCount(n, 'block', 'blocks')}!`,
-    dandelion: { title: 'The dandelion', made: 'Four blocks in one flight of the ball: a dandelion on the paddle.', goes: 'Tap the paddle when the ball is by the wall: the dandelion opens, and its seeds break the blocks.' },
+    dandelion: { title: 'The dandelion', made: 'Three blocks in a row: a dandelion on the paddle.', goes: 'Tap the paddle: when the ball is by the wall, the dandelion opens, and its seeds break the blocks.' },
     wallNear: 'The wall is close!',
     lost: {
       balls: { title: 'No balls left', hint: 'Watch the ball, not the paddle, and get under it early. The gifts help: catch them!' },

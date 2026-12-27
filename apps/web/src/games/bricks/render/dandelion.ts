@@ -124,7 +124,8 @@ export class Dandelions {
   /** One let go: when, whether two, where it opened and when. */
   private blownAt = -1e9;
   private blownN = 0;
-  private earlyAt = -1e9;
+  private armed = false;
+  private lean = 0;
   private openAt = -1e9;
   private ox = 0;
   private oy = 0;
@@ -135,8 +136,9 @@ export class Dandelions {
   private readonly aims = new Int16Array(16);
 
   reset(): void {
-    this.grown = this.lift = this.had = 0;
-    this.closedAt = this.blownAt = this.openAt = this.earlyAt = -1e9;
+    this.grown = this.lift = this.had = this.lean = 0;
+    this.armed = false;
+    this.closedAt = this.blownAt = this.openAt = -1e9;
     this.marks.fill(0);
     for (const f of this.flights) f.on = false;
   }
@@ -144,7 +146,6 @@ export class Dandelions {
   onEvent(e: GameEvent, now: number): void {
     if (e.type === 'bloom') this.closedAt = now;
     else if (e.type === 'blow') { this.blownAt = now; this.blownN = e.big ? 2 : 1; }
-    else if (e.type === 'early') this.earlyAt = now;
     else if (e.type === 'open') {
       this.openAt = now; this.ox = e.x; this.oy = e.y; this.bigOpen = e.big;
       e.seeds.forEach((q, k) => {
@@ -162,21 +163,25 @@ export class Dandelions {
   stems(ctx: CanvasRenderingContext2D, pal: Palette, s: GameState, x: number, y: number, w: number, u: number, now: number, dt: number, still: boolean): void {
     if (!s.cfg.bloom && !s.bloom.n) return;
     const { n } = s.bloom;
-    if (n < this.had) this.grown = 0;
+    if (n !== this.had) this.grown = 0;
     this.had = n;
-    const ready = inReach(s) > 0 ? 1 : 0;
+    this.armed = s.bloom.armed;
+    const ready = this.armed || inReach(s) > 0 ? 1 : 0;
+    const leans = this.armed ? 1 : 0;
+    this.lean = still ? leans : this.lean + (leans - this.lean) * Math.min(1, dt * 14);
     this.lift = still ? ready : this.lift + (ready - this.lift) * Math.min(1, dt * 12);
     const since = now - this.blownAt;
     for (let i = 0; i < MOST_BLOOMS; i++) {
       const at = x + Dandelions.spot(i, w);
       ctx.save();
       ctx.translate(at, y + u * 0.06);
-      const sway = still ? 0 : Math.sin(now / 460 + i * 2) * (0.05 + 0.05 * this.lift) + (now - this.earlyAt < 300 ? Math.sin((now - this.earlyAt) / 24) * 0.2 * (1 - (now - this.earlyAt) / 300) : 0);
+      const sway = still ? 0 : Math.sin(now / 460 + i * 2) * (0.05 + 0.05 * this.lift);
       if (i < n) {
         const pop = i === n - 1 && !still ? easeOutBack(clamp01((now - this.closedAt) / GROW_MS)) : 1;
-        ctx.rotate(sway + (i ? -0.12 : 0.12));
+        // (told to go, it leans far out over the paddle's end and holds still, drawn back to spring)
+        ctx.rotate(sway * (1 - 0.8 * this.lean) + (i ? -1 : 1) * (0.12 + 0.42 * this.lean));
         ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop);
-        const up = still ? 0 : this.lift * Math.abs(Math.sin(now / 150)) * u * 0.05;
+        const up = still ? 0 : this.lift * (1 - this.lean) * Math.abs(Math.sin(now / 150)) * u * 0.05;
         ctx.translate(0, -up);
         plant(ctx, pal, u, 1, this.lift);
       } else if (since < NOD_MS && i < this.blownN && !still) {
@@ -186,9 +191,8 @@ export class Dandelions {
         ctx.scale(1, 1 - k * k);
         plant(ctx, pal, u, 1, 0, false);
       } else if (i === n && s.cfg.bloom) {
-        // the next: so much of it as this flight has broken
-        const flight = s.combo % s.cfg.bloom;
-        const to = s.balls.every((b) => b.stuck) ? 0 : flight / s.cfg.bloom;
+        // the next, a step for each block: a bud on its leaves, the yellow flower (and the puff); a step less when the ball comes home
+        const to = s.bloom.grown ? 0.25 + (0.5 * s.bloom.grown) / (s.cfg.bloom - 1) : 0;
         this.grown = still ? to : this.grown + (to - this.grown) * Math.min(1, dt * (to > this.grown ? 16 : 7));
         if (this.grown > 0.06) { ctx.rotate(sway + (i ? -0.12 : 0.12)); plant(ctx, pal, u, this.grown); }
       }
@@ -197,7 +201,7 @@ export class Dandelions {
   }
 
   /** Whether a tap would open it now, as drawn: near enough to 1, it stands ready. */
-  get ready(): boolean { return this.lift > 0.5; }
+  get ready(): boolean { return this.lift > 0.5 && !this.armed; }
 
   /** The blocks a tap would send a seed to, each with a small seed on it. Nothing flickers: a mark fades in and out as the ball goes by. */
   reach(ctx: CanvasRenderingContext2D, pal: Palette, s: GameState, u: number, ux: number, dt: number, still: boolean): void {
@@ -243,9 +247,6 @@ export class Dandelions {
       ctx.translate(this.ox * ux, this.oy * u);
       ctx.scale(ux / u, 1);
       const r = u * (still ? 2.1 : 0.4 + (this.bigOpen ? 3 : 2.1) * easeOutCubic(t));
-      ctx.globalAlpha = 0.3 * (1 - t);
-      ctx.fillStyle = pal.puff.face;
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.45 * (1 - t);
       ctx.strokeStyle = pal.puff.edge; ctx.lineWidth = Math.max(1.5, u * 0.06);
       ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();

@@ -81,8 +81,8 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
   },
   goana: { both: 'one', marks: { calm: [2500, 3400, 4070, 4780], classic: [3000, 4130, 5030, 6190], turbo: [3520, 4500, 5420, 6360] } },
   zidul: {
-    both: 'own', marks: { calm: [120, 180, 240, 370], classic: [180, 260, 350, 530], turbo: [240, 330, 450, 670] },
-    atOnce: { calm: [100, 170, 240, 370], classic: [130, 220, 330, 520], turbo: [170, 280, 410, 620] },
+    both: 'own', marks: { calm: [120, 180, 250, 390], classic: [190, 280, 390, 550], turbo: [260, 360, 510, 680] },
+    atOnce: { calm: [100, 180, 250, 390], classic: [140, 240, 380, 540], turbo: [190, 320, 470, 630] },
   },
   cartitele: {
     both: 'one', row: 'maxCombo', marks: { calm: [660, 910, 1140, 1360], classic: [990, 1300, 1580, 1880], turbo: [1340, 1690, 2120, 2510] },

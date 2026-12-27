@@ -33,7 +33,7 @@ function target(s: GameState): number {
 /** (`blow`: whether it lets its dandelions go, where they reach enough) */
 export function botMove(s: GameState, blow = true): void {
   if (s.status !== 'playing') return;
-  if (blow && s.bloom.n && inReach(s) >= (s.left > 14 ? 5 : s.left > 6 ? 3 : 1)) letGo(s);
+  if (blow && s.bloom.n && inReach(s) >= (s.left > 14 ? 4 : s.left > 6 ? 3 : 1)) letGo(s);
   const half = s.paddle.w / 2;
   let first: { x: number; t: number } | null = null;
   for (const b of s.balls) {

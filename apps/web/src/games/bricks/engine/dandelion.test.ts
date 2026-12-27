@@ -30,28 +30,36 @@ const breaks = (s: GameState, n: number): GameEvent[] => {
 };
 
 describe('a dandelion closes on the paddle (D-284)', () => {
-  it('with every four blocks of one flight, two at most', () => {
+  /** The ball comes home to the paddle. */
+  const home = (s: GameState): GameEvent[] => { fly(s, s.paddle.x, 10.5, 0.1, 1, 6); return steps(s, 10); };
+  it('with three blocks of a flight, one a flight and two at most', () => {
     const s = game([FULL, FULL, FULL]);
     expect(of(breaks(s, FLIGHT - 1), 'bloom')).toEqual([]);
     expect(of(breaks(s, 1), 'bloom')).toEqual([{ type: 'bloom', n: 1 }]);
-    expect(of(breaks(s, FLIGHT - 1), 'bloom')).toEqual([]);
-    expect(of(breaks(s, 1), 'bloom')).toEqual([{ type: 'bloom', n: 2 }]);
+    // (the rest of a long flight grows none)
+    expect(of(breaks(s, FLIGHT), 'bloom')).toEqual([]);
+    expect(s.bloom.grown).toBe(0);
+    home(s);
+    expect(of(breaks(s, FLIGHT), 'bloom')).toEqual([{ type: 'bloom', n: 2 }]);
+    home(s);
     expect(of(breaks(s, FLIGHT), 'bloom')).toEqual([]);
     expect(s.bloom.n).toBe(MOST_BLOOMS);
   });
-  it('begins again when the ball is back at the paddle, and is not in a wall before its level', () => {
+  it('folds back by one step, not to nothing, when the ball comes home; and is not in a wall before its level', () => {
     const s = game([FULL, FULL]);
     breaks(s, FLIGHT - 1);
-    fly(s, s.paddle.x, 10.5, 0.1, 1, 6);
-    steps(s, 10);
-    expect(of(breaks(s, FLIGHT - 1), 'bloom')).toEqual([]);
+    home(s);
+    expect(s.bloom.grown).toBe(FLIGHT - 2);
+    expect(of(breaks(s, 2), 'bloom')).toHaveLength(1);
+    home(s); home(s);
+    expect(s.bloom.grown).toBe(0);
     const none = game([FULL, FULL], { bloom: undefined });
     expect(of(breaks(none, 8), 'bloom')).toEqual([]);
   });
-  it('is met in the level that sends the ball behind the wall, which starts with one, and is in all after it and in endless', () => {
+  it('is met in the level that sends the ball behind the wall, which starts with one as the two small walls after it do, and is in all after it and in endless', () => {
     const at = LEVELS.findIndex((l) => l.id === 'u1-5');
     LEVELS.forEach((l, i) => expect(l.bloom, l.id).toBe(i < at ? undefined : FLIGHT));
-    expect(LEVELS.filter((l) => l.blooms).map((l) => l.id)).toEqual(['u1-5']);
+    expect(LEVELS.filter((l) => l.blooms).map((l) => l.id)).toEqual(['u1-5', 'u1-6', 'u1-7']);
     expect(createGame(configFromLevel(LEVELS[at]!)).bloom.n).toBe(1);
     for (const d of ['calm', 'classic', 'turbo'] as const) expect(configForEndless(d, 1).bloom).toBe(FLIGHT);
   });
@@ -120,17 +128,46 @@ describe('a dandelion let go', () => {
     expect(of(ev, 'brick')).toHaveLength(n * 2);
     expect(s.bloom.n).toBe(0);
   });
-  it('is kept by a tap that would reach no block: it only nods', () => {
+  it('remembers a tap with the ball far off: it leans, and goes by itself when the ball is next by the wall', () => {
+    const s = game([FULL, FULL]);
+    s.bloom.n = 1;
+    fly(s, 5, 9, 0.02, -1, 6);
+    expect(inReach(s)).toBe(0);
+    blow(s);
+    expect(steps(s, 1)).toEqual([{ type: 'lean', on: true }]);
+    expect([s.bloom.n, s.bloom.armed]).toEqual([1, true]);
+    // (not at the first block in reach, but when a handful is)
+    for (let k = 0; k < 90 && s.bloom.n; k++) steps(s, 1);
+    expect(seedAims(s, new Int16Array(16))).toBeGreaterThan(2);
+    expect(of(steps(s, 30), 'open')).toHaveLength(1);
+    expect([s.bloom.n, s.bloom.armed]).toEqual([0, false]);
+  });
+  it('a second tap before that puts it back; through a ball lost and served again it stays told', () => {
     const s = game([FULL]);
     s.bloom.n = 1;
     fly(s, 5, 9);
-    expect(inReach(s)).toBe(0);
-    blow(s);
-    expect(steps(s, 30).filter((e) => e.type !== 'wall')).toEqual([{ type: 'early' }]);
-    expect(s.bloom.n).toBe(1);
-    // and the tap does not wait for the ball to come near
+    blow(s); steps(s, 1); blow(s);
+    expect(steps(s, 1)).toEqual([{ type: 'lean', on: false }]);
     fly(s, 5, 3.6);
-    expect(of(steps(s, 10), 'blow')).toEqual([]);
+    expect(of(steps(s, 40), 'blow')).toEqual([]);
+    expect(s.bloom.n).toBe(1);
+    fly(s, 5, 9);
+    blow(s); steps(s, 1);
+    fly(s, 0.5, 11.9, 0, 1, 9);
+    steps(s, 30);
+    expect([s.bloom.n, s.bloom.armed]).toEqual([1, true]);
+    // by the wall a tap sends it at once, told or not
+    fly(s, 5, 4.2);
+    blow(s);
+    expect(of(steps(s, 1), 'blow')).toHaveLength(1);
+  });
+  it('makes the ball a little quicker with each block a seed breaks', () => {
+    const s = game([FULL, FULL]);
+    s.bloom.n = 1;
+    fly(s, 5, 4, 0.1, -1, 0.001);
+    blow(s);
+    const n = of(steps(s, 60), 'brick').length;
+    expect(s.balls[0]!.speed).toBeCloseTo(0.001 + n * s.cfg.speed.gain * 0.5, 5);
   });
   it('never goes with the press that serves, nor with one right after a serve', () => {
     const s = game([...Array<string>(14).fill('..........'), FULL]);
@@ -142,7 +179,7 @@ describe('a dandelion let go', () => {
     fly(s, 5, 9.6);
     act(s);
     expect(of(steps(s, AFTER_SERVE - 4), 'blow')).toEqual([]);
-    expect(s.bloom.n).toBe(1);
+    expect([s.bloom.n, s.bloom.armed]).toEqual([1, false]);
     fly(s, 5, 9.6);
     steps(s, 4);
     act(s);

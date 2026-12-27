@@ -59,7 +59,8 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     },
     // (it is met in u2-3, where two laughing are enough; the bigger garden asks one more)
     laugh: r.laugh ?? (n === 1 || (n === 2 && i < 2) ? 0 : LAUGH_CHAIN + n - 2),
-    ...(r.ring ? { ring: r.ring } : {}),
+    // (and rings on for two seconds in the levels after it: with less, slow hands never caught one again)
+    ...(r.ring ? { ring: r.ring } : n === 3 || (n === 2 && i > 2) ? { ring: 120 } : {}),
     mistakes: r.mistakes ?? 1,
     parShare: r.par ?? base.par,
   }));
