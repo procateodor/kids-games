@@ -17,10 +17,10 @@ export function Foot({ className }: { className?: string }) {
   // (words set twice as large take two lines: in one, on a 320 px phone, they made the whole page run sideways)
   const key = 'h-auto min-h-11 max-w-full min-w-0 shrink whitespace-normal text-muted-foreground';
   return (
-    <div data-slot="foot" className={className}>
+    <footer data-slot="foot" className={className}>
       {several() && <Button asChild variant="ghost" size="sm" className={key} leading={<Users aria-hidden />}><Link to={CINE_PATH}>{t.title}</Link></Button>}
       <Button asChild variant="ghost" size="sm" className={key} leading={<Lock aria-hidden />}><Link to={CONT_PATH}>{t.adults}</Link></Button>
-    </div>
+    </footer>
   );
 }
 
