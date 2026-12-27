@@ -99,6 +99,11 @@ test('on a phone the stage and the row of signs leave the screen together at the
         scrollTo({ top: y, behavior: 'instant' });
         const gap = document.querySelector('[role=tablist]')!.getBoundingClientRect().top - document.querySelector('[data-stage]')!.getBoundingClientRect().bottom;
         if (Math.abs(gap) > 1) out.push(`${Math.round(gap)} px apart, scrolled ${y}`);
+        // once they let go, only the last row of keys is still under them: no feet of the row before, like loose lines
+        if (document.querySelector('[data-stage]')!.getBoundingClientRect().top >= -1) continue;
+        const [foot, keys] = [document.querySelector('[role=tablist]')!.getBoundingClientRect().bottom - 12, [...document.querySelectorAll('#drawer button')].map((el) => el.getBoundingClientRect())];
+        const last = keys.at(-1)!.top;
+        for (const key of keys) if (key.top < last - 1 && key.bottom > foot) out.push(`a row at ${Math.round(key.bottom - foot)} px, scrolled ${y}`);
       }
       return out;
     });
@@ -159,6 +164,8 @@ test('on a phone the stage grows small as the drawer is looked through, and noth
     const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
     return { stage: Math.round(box('[data-stage]').height), signs: Math.round(box('[role=tablist]').bottom), key: Math.round(box('[data-key="kind/fox"]').top + scrollY), page: document.documentElement.scrollHeight };
   });
+  // (and on a busy machine a moment after the network is quiet: the page is measured once it no longer grows)
+  await expect.poll(async () => { const was = (await at()).page; await page.waitForTimeout(400); return (await at()).page - was; }).toBe(0);
   const whole = await at();
   await page.evaluate(() => scrollTo({ top: 100, behavior: 'instant' }));
   await page.waitForTimeout(300);

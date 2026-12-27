@@ -65,7 +65,7 @@ function Signs({ closet, open, gifts, s, still, onOpen, className }: { closet: C
   };
   return (
     <div ref={row} role="tablist" aria-label={s.signs.label}
-      className={cn('relative -mx-4 flex gap-2 overflow-x-auto bg-background px-4 pt-2.5 pb-2 [scrollbar-width:none] sm:-mx-5 sm:px-5 split:mx-0 split:px-1 split:pt-1 lg:grid lg:grid-cols-8 lg:overflow-visible', className)}>
+      className={cn('relative -mx-4 flex gap-2 overflow-x-auto bg-linear-to-t from-transparent to-background to-[0.625rem] px-4 pt-2.5 pb-3 [scrollbar-width:none] sm:-mx-5 sm:px-5 split:mx-0 split:px-1 split:pt-1 lg:grid lg:grid-cols-8 lg:overflow-visible', className)}>
       {ids.map((id) => (
         <button key={id} type="button" role="tab" id={`sign-${id}`} aria-selected={id === open} aria-controls="drawer" tabIndex={id === open ? 0 : -1} data-sign={id} data-pad-start={id === open ? '' : undefined} title={s.signs.names[id]} onClick={() => onOpen(id)} onKeyDown={onKeyDown}
           className={cn('relative grid h-14.5 w-15 shrink-0 cursor-pointer place-items-center content-center gap-0.5 rounded-2xl border-2 slab-key lg:h-auto lg:w-auto lg:py-1.5 [&_svg]:pointer-events-none',
@@ -227,18 +227,19 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const pickStance = useCallback((id: string) => { sound().wear(); change((from) => stand(from, id as Stance)); }, [change, sound]);
 
   return (
-    <section ref={section} aria-label={s.signs.label} data-dressing="" data-held={held || undefined} className={cn('grid [--shown:var(--stage)] data-held:[--shown:var(--held)]', !still && '*:transition-[height,margin-top,top] *:duration-200 *:ease-out', 'grid-cols-[minmax(0,1fr)] content-start [--strip:4.875rem] [--held:clamp(172px,22svh,240px)] [--stage:clamp(172px,calc(60svh-180px),416px)] split:[--held:var(--stage)] short:[--held:var(--stage)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]!')}>
+    <section ref={section} aria-label={s.signs.label} data-dressing="" data-held={held || undefined} className={cn('grid data-set:*:transition-none! [--shown:var(--stage)] data-held:[--shown:var(--held)]', !still && '*:transition-[height,margin-top,top] *:duration-200 *:ease-out', 'grid-cols-[minmax(0,1fr)] content-start [--strip:5.125rem] [--tail:calc(var(--row,4.375rem)-0.375rem)] split:[--tail:0rem] [--held:clamp(172px,22svh,240px)] [--stage:clamp(172px,calc(60svh-180px),416px)] split:[--held:var(--stage)] short:[--held:var(--stage)] split:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] split:grid-rows-[auto_1fr] split:gap-x-5 split:[--stage:min(36rem,calc(100svh-2rem))] lg:gap-x-10 short:[--stage:calc(100svh-5.25rem)]!')}>
       {/* (the row of signs stands over a margin of the stage's own as tall as it is (--strip), so that at the drawer's end the two
-          leave the screen together: the row alone stayed behind, with the drawer's keys seen over it) */}
+          leave the screen together: the row alone stayed behind, with the drawer's keys seen over it. They let go one row of keys (--tail)
+          before the end, and what goes under the row fades: else the feet of the last keys stood under it as loose lines) */}
       {/* (as wide as the row of colours, which runs to the screen's edges: held at the top, the stage hides what goes under it there too) */}
       <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
         tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); focusOn(`[data-gems="${tried.piece.id}"]`); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
-        className="sticky top-0 z-20 -mx-4 mb-(--strip) h-(--shown) scroll-mb-(--held) px-4 split:mb-0 sm:-mx-5 sm:px-5 split:mx-0 split:px-0 [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
-      <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--shown) z-20 -mt-(--strip) split:mt-0 max-[19rem]:static split:static short:sticky short:top-0" />
-      <div role="tabpanel" id="drawer" aria-labelledby={`sign-${open}`} data-drawer={open} className="mt-[calc(var(--stage)-var(--shown))] grid min-h-60 grid-cols-[minmax(0,1fr)] content-start gap-3 pt-1 split:px-1">
+        className="sticky top-0 z-20 -mx-4 mb-[calc(var(--strip)+var(--tail))] h-(--shown) scroll-mb-(--held) px-4 split:mb-0 sm:-mx-5 sm:px-5 split:mx-0 split:px-0 [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
+      <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--shown) z-20 -mt-[calc(var(--strip)+var(--tail))] mb-(--tail) split:mt-0 max-[19rem]:static split:static short:sticky short:top-0" />
+      <div role="tabpanel" id="drawer" aria-labelledby={`sign-${open}`} data-drawer={open} className="mt-[calc(var(--stage)-var(--shown)-var(--tail))] grid min-h-60 grid-cols-[minmax(0,1fr)] content-start gap-3 split:px-1">
         {closet && look && <Drawer key={open} open={open} closet={closet} look={look} gifts={gifts} owns={owns} data={data} locale={locale} s={s} past={past} pick={pick} pickSet={pickSet} pickStance={pickStance} trying={trying} onTry={onTry}
           onPaint={(id) => { const tint = open === 'name' || open === 'new' || open === 'sets' || open === 'stance' ? undefined : TINT_OF[open]; if (tint) { sound().paint(); change((from) => paint(from, tint, id)); } }}
           turner={<NameTurner name={name} locale={locale} s={s} voice={voice} onName={(next) => { sound().open(); useAvatar.getState().rename(next); voice.say(nameText(next, locale)); }} />} />}
@@ -246,6 +247,17 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
       <p role="status" className="sr-only">{said}</p>
     </section>
   );
+}
+
+/** The last row of keys, by which the two that are pinned let go (--tail): as high as its keys are on this screen. */
+function fitRow(section: HTMLElement) {
+  const row = `${[...section.querySelectorAll<HTMLElement>('#drawer button')].at(-1)?.offsetHeight ?? 0}px`;
+  if (row === '0px' || section.style.getPropertyValue('--row') === row) return;
+  // (at once: the margins it is in cancel each other, but not while one of them is on its way)
+  section.dataset.set = '';
+  section.style.setProperty('--row', row);
+  void section.clientHeight;
+  delete section.dataset.set;
 }
 
 /**
@@ -260,8 +272,10 @@ function useHeld(section: RefObject<HTMLElement | null>): boolean {
       const stage = section.current?.firstElementChild;
       if (!stage) return;
       const css = getComputedStyle(stage);
-      // (its height and the drawer's margin that makes up for it: the whole size, at any moment of the change)
-      const gives = stage.clientHeight + parseFloat(getComputedStyle(section.current!.querySelector('#drawer')!).marginTop) - parseFloat(css.scrollMarginBottom);
+      fitRow(section.current!);
+      // (its height and the margins under it that make up for it: the whole size, at any moment of the change)
+      const [signs, drawer] = ['[role="tablist"]', '#drawer'].map((at) => getComputedStyle(section.current!.querySelector(at)!));
+      const gives = stage.clientHeight + parseFloat(signs!.marginBottom) + parseFloat(drawer!.marginTop) - parseFloat(css.scrollMarginBottom);
       setHeld(css.position === 'sticky' && gives > 8 && -section.current!.getBoundingClientRect().top >= gives);
     };
     look();
