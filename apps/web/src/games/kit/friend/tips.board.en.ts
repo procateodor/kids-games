@@ -19,7 +19,7 @@ export const TIPS_BOARD: Tips = {
   'match.pick': 'Look up there: that is the fruit to pick.',
   'match.leaves': 'Make three in a row right on the leaves.',
   'match.crates': 'Make three in a row beside a crate to break it.',
-  'match.four': 'Four in a row make a special fruit.',
+  'match.four': 'Four in a row call a helper.',
   'match.more': 'Any three in a row bring points.',
 
   'sort.same': 'Put it on one like it or in an empty basket.',

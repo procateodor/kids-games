@@ -395,11 +395,13 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.crate(ctx, s, now);
-    this.flags(ctx, s, now, dt);
+    const feast = s.feast > 0 || (s.feasting && s.phase !== 'idle');
+    this.bunting = this.reducedMotion ? (feast ? 1 : 0) : clamp01(this.bunting + (feast ? dt : -dt) * 2.5);
+    if (this.bunting > 0) later?.flags(ctx, this, this.bunting, now);
     this.shows?.under(ctx, this.clock);
     this.shows?.light(ctx, s, now, this.clock, this.bornAt, this.newborn);
     this.pieces(ctx, s, alpha, now);
-    this.ladder(ctx, now);
+    if (now >= this.climb.at) later?.ladder(ctx, this, this.climb.a, this.climb.b, (now - this.climb.at) / 620);
     this.flashes(ctx);
     this.shows?.over(ctx, this.clock, now);
     this.rings(ctx, s, now, dt);
@@ -1010,9 +1012,9 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
     const h = k >= HIVE ? k : special === GOLD ? 0 : special;
     if (h) this.helper(ctx, h, k >= HIVE ? 0 : k, x, y, 1, i, false, now);
     else {
-      if (special === GOLD) this.goldMark(ctx, x, y, now, i);
+      if (special === GOLD) { if (later) later.goldMark(ctx, this, x, y, now, i); else this.star(ctx, x, y, 1); }
       this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * (special === GOLD ? 0.28 : 0.35));
-      if (special === GOLD) this.rungs(ctx, x + u * 0.16, y + u * 0.38, x + u * 0.34, y - u * 0.06, u * 0.075, u * 0.13);
+      if (special === GOLD) later?.rungs(ctx, this.pal, x + u * 0.16, y + u * 0.38, x + u * 0.34, y - u * 0.06, u * 0.075, u * 0.13);
     }
     if (scaled) ctx.restore();
   }
@@ -1020,82 +1022,20 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
   /** How far the piece in a cell is pushed by a wave that passed it. */
   private pushed(i: number): number { return (this.shows?.pushed(i, this.clock) ?? 0) * this.unit; }
 
+  /** What stands behind a fruit that is more than a fruit, until the drawings have come. */
+  private star(ctx: CanvasRenderingContext2D, x: number, y: number, k: number): void {
+    ctx.fillStyle = this.pal.gold;
+    ctx.beginPath();
+    starPath(ctx, x, y, this.unit * 0.46 * k);
+    ctx.fill();
+  }
+
   /** A helper: as it lives in the crate (show.ts), or until its drawings have come its fruit on a golden star. */
   private helper(ctx: CanvasRenderingContext2D, h: number, kind: number, x: number, y: number, k: number, i: number, calm: boolean, now = 0): void {
     if (this.shows) { this.shows.alive(ctx, h, kind, x, y, k, i, calm, now, this.clock - this.bornAt[i]!); return; }
     const { unit: u } = this;
-    ctx.fillStyle = this.pal.gold;
-    ctx.beginPath();
-    starPath(ctx, x, y, u * 0.46 * k);
-    ctx.fill();
+    this.star(ctx, x, y, k);
     if (h < HIVE) this.sprites.draw(ctx, KINDS[kind]!, 'plain', x, y, u * 0.26 * k);
-  }
-
-  /** The golden fruit's mark: a golden disc with a wavy rim, and in front of it a little ladder. */
-  private goldMark(ctx: CanvasRenderingContext2D, x: number, y: number, now: number, i: number): void {
-    const { pal, unit: u } = this;
-    const beat = this.reducedMotion ? 0 : Math.sin(now / 300 + i) * 0.012;
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.fillStyle = pass ? pal.gold : pal.burst.edge;
-      ctx.beginPath(); ctx.arc(x, y + (pass ? 0 : u * 0.05), u * (0.435 + beat), 0, TAU); ctx.fill();
-    }
-    ctx.strokeStyle = pal.mark;
-    ctx.lineWidth = Math.max(1, u * 0.03);
-    ctx.setLineDash([u * 0.07, u * 0.07]);
-    ctx.beginPath(); ctx.arc(x, y, u * 0.385, 0, TAU); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  /** A ladder from one place to another, `w` wide, with a rung every so often. */
-  private rungs(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number, gap: number): void {
-    const { pal } = this;
-    const len = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
-    const ax = (x1 - x0) / len;
-    const ay = (y1 - y0) / len;
-    const n = Math.max(2, Math.round(len / gap));
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const side of [-1, 1]) { ctx.moveTo(x0 - ay * w * side, y0 + ax * w * side); ctx.lineTo(x1 - ay * w * side, y1 + ax * w * side); }
-    for (let k = 0; k < n; k++) {
-      const d = ((k + 0.5) / n) * len;
-      ctx.moveTo(x0 + ax * d - ay * w, y0 + ay * d + ax * w); ctx.lineTo(x0 + ax * d + ay * w, y0 + ay * d - ax * w);
-    }
-    for (const pass of [0, 1]) { ctx.strokeStyle = pass ? pal.gold : pal.markEdge; ctx.lineWidth = w * (pass ? 0.42 : 0.9); ctx.stroke(); }
-  }
-
-  /** The ladder between the two pieces it has just joined; it is taken away as soon as they stand. */
-  private ladder(ctx: CanvasRenderingContext2D, now: number): void {
-    const { climb, unit: u } = this;
-    const age = (now - climb.at) / 620;
-    if (age < 0 || age >= 1) return;
-    ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;
-    this.rungs(ctx, this.cx(climb.a), this.cy(climb.a), this.cx(climb.b), this.cy(climb.b), u * 0.17, u * 0.32);
-    ctx.globalAlpha = 1;
-  }
-
-  /** Harvest day: little flags strung along the crate's upper edge, for as long as it lasts. */
-  private flags(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
-    const on = s.feast > 0 || (s.feasting && s.phase !== 'idle');
-    this.bunting = this.reducedMotion ? (on ? 1 : 0) : clamp01(this.bunting + (on ? dt : -dt) * 2.5);
-    if (this.bunting <= 0) return;
-    const { unit: u, pal } = this;
-    const w = this.cols * u;
-    const n = this.cols * 2;
-    const at = (k: number): number => this.y0 - u * 0.3 + Math.sin((((k % 6) / 6)) * Math.PI) * u * 0.14;
-    ctx.globalAlpha = this.bunting;
-    ctx.strokeStyle = pal.markEdge;
-    ctx.lineWidth = Math.max(1.5, u * 0.03);
-    ctx.beginPath();
-    for (let k = 0; k <= n; k++) { const x = this.x0 + (k / n) * w; if (k) ctx.lineTo(x, at(k)); else ctx.moveTo(x, at(k)); }
-    ctx.stroke();
-    for (let k = 0; k < n; k++) {
-      const x = this.x0 + ((k + 0.5) / n) * w;
-      const y = (at(k) + at(k + 1)) / 2;
-      const sway = this.reducedMotion ? 0 : Math.sin(now / 260 + k) * u * 0.03;
-      ctx.fillStyle = pal.kinds[k % 6]!.face;
-      ctx.beginPath(); ctx.moveTo(x - u * 0.13, y); ctx.lineTo(x + u * 0.13, y); ctx.lineTo(x + sway, y + u * 0.27 * this.bunting); ctx.closePath(); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
   }
 
   /* ---------------- what the specials do, and the rings ---------------- */

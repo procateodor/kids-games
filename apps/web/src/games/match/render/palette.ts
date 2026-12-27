@@ -28,11 +28,6 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   kinds: readonly Tone[];
   /** The kit's collectibles in this game's colours: no two kinds share a hue. */
   fruit: CollectiblePalette;
-  /** The helpers (helpers.ts): spines and skin, a squirrel's fur, glass, lids and a cloth cap, straw and honey, a bee's coat and wings. */
-  help: {
-    spine: Tone; skin: Tone; fur: Tone; lid: Tone; cloth: Tone; honey: Tone; wing: Tone;
-    glass: string; glassEdge: string; string: string; bee: string; blush: string; ink: string;
-  };
   /** A leaf under a cell: its tile, and the leaf drawn on it. */
   leafTile: string;
   leaf: Tone;
@@ -115,18 +110,6 @@ export function readPalette(el: Element): Palette {
       gem: fruitTone(hue.purple[500], hue.purple[700], mixRGB(hue.purple[500], WHITE, 0.45)),
       gemDeep: rgb(mixRGB(hue.purple[500], hue.purple[700], 0.5)),
       gemGloss: rgb(mixRGB(hue.purple[500], WHITE, 0.75)),
-    },
-    // (things, not surfaces: the same by day and at night, as the fruit are)
-    help: {
-      spine: fruitTone(mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.35), BLACK, 0.42), mixRGB(hue.orange[700], BLACK, 0.68), mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.35), BLACK, 0.18)),
-      skin: fruitTone(mixRGB(hue.orange[500], WHITE, 0.72), mixRGB(hue.orange[700], WHITE, 0.25), WHITE),
-      fur: fruitTone(mixRGB(hue.orange[700], hue.red[500], 0.36), mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.4), BLACK, 0.3), mixRGB(hue.orange[500], WHITE, 0.35)),
-      lid: fruitTone(mixRGB(hue.orange[700], WHITE, 0.12), mixRGB(hue.orange[700], BLACK, 0.4), mixRGB(hue.orange[500], WHITE, 0.4)),
-      cloth: fruitTone(mixRGB(hue.red[500], hue.pink[500], 0.15), hue.red[700], WHITE),
-      honey: fruitTone(mixRGB(hue.gold[500], hue.orange[500], 0.4), mixRGB(hue.orange[700], BLACK, 0.12), mixRGB(hue.gold[500], WHITE, 0.55)),
-      wing: fruitTone(mixRGB(hue.blue[300], WHITE, 0.72), hue.blue[500], WHITE),
-      glass: rgb(mixRGB(hue.blue[300], WHITE, 0.68)), glassEdge: rgb(mixRGB(hue.blue[700], WHITE, 0.15)),
-      string: rgb(mixRGB(hue.gold[500], WHITE, 0.45)), bee: rgb(hue.gold[500]), blush: '#ff9f9f', ink: rgb(mixRGB(hue.orange[700], BLACK, 0.8)),
     },
     leafTile: rgb(dark ? mixRGB(card, hue.green[500], 0.4) : mixRGB(hue.green[500], WHITE, 0.5)),
     leaf: tone(night(mixRGB(hue.green[500], hue.green[700], 0.35), 0.15), dark),

@@ -3,6 +3,7 @@ import { CUES } from '@/platform/audio/band/cues';
 import { SOUNDS } from '@/platform/audio/band/sounds';
 import { GameSound } from '../../kit/sound';
 import { BEES, COL, JAR, ROW, SWEEP } from '../engine/types';
+import { laterComes } from '../come';
 import { MatchGame } from './MatchGame';
 import { MatchSound } from './sound';
 
@@ -66,7 +67,8 @@ test('each event asks for its own cue', () => {
   vi.restoreAllMocks();
 });
 
-test('every cue is written with the band’s own things, none of them a bare tone, none before its time', () => {
+test('every cue is written with the band’s own things, none of them a bare tone, none before its time', async () => {
+  const { tunes } = await laterComes;
   const sound = new MatchSound(() => 1) as unknown as Any, tone = vi.fn();
   const play = (name: string, o: Record<string, unknown> = {}) => {
     expect(name in SOUNDS || name in CUES, name).toBe(true);
@@ -74,7 +76,14 @@ test('every cue is written with the band’s own things, none of them a bare ton
     expect(Number(o.delay ?? 0)).toBeGreaterThanOrEqual(0);
   };
   const tune = (name: string, _: unknown, o?: Record<string, unknown>) => play(name, o);
-  Object.assign(sound, { tone, play, tune, cue: (_: string, write: (b: object) => void, o?: Record<string, unknown>) => { play('knock', o); write({ play, tune }); } });
+  Object.assign(sound, { tone, play, tune, cue: (_: string, write: (b: object) => void, o?: Record<string, unknown>) => {
+    play('knock', o);
+    // (each says something of its own: one that comes with the later file too)
+    const things = vi.fn();
+    write({ play: (...a: Parameters<typeof play>) => { things(); play(...a); }, tune: (...a: Parameters<typeof tune>) => { things(); tune(...a); } });
+    expect(things).toHaveBeenCalled();
+  } });
+  expect(Object.keys(tunes).every((n) => n in own)).toBe(true);
   for (const n of cues(own)) sound[n]!(...(({ pick: [4, 5], bonus: [3], low: [1] } as Record<string, unknown[]>)[n] ?? []));
   expect(tone).not.toHaveBeenCalled();
 });

@@ -1,7 +1,8 @@
 import { TAU } from '../../kit/canvas';
-import type { CollectibleSprites } from '../../kit/collectibles';
+import { tone as fruitTone, type CollectibleSprites } from '../../kit/collectibles';
 import { BEE, BIG, COL, HIVE, JAR, KINDS, ROW } from '../engine/types';
-import type { Palette } from './palette';
+import { BLACK, WHITE, mixRGB, rgb } from '../../kit/palette';
+import type { Palette, Tone } from './palette';
 
 /**
  * The orchard's helpers as they are drawn (D-282): a hedgehog low and long with the fruit on its spines (it runs along the
@@ -12,6 +13,31 @@ import type { Palette } from './palette';
  */
 type Ctx = CanvasRenderingContext2D;
 type Path = (g: Ctx) => void;
+
+/** The helpers' own colours: spines and skin, a squirrel's fur, glass, lids and a cloth cap, straw and honey, a bee's coat and wings. */
+interface Help {
+  spine: Tone; skin: Tone; fur: Tone; lid: Tone; cloth: Tone; honey: Tone; wing: Tone;
+  glass: string; glassEdge: string; string: string; bee: string; blush: string; ink: string; rim: string;
+}
+// (things, not surfaces: the same by day and at night, as the fruit are)
+const mix = ({ hue }: Palette): Help => ({
+  spine: fruitTone(mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.35), BLACK, 0.42), mixRGB(hue.orange[700], BLACK, 0.68), mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.35), BLACK, 0.18)),
+  skin: fruitTone(mixRGB(hue.orange[500], WHITE, 0.72), mixRGB(hue.orange[700], WHITE, 0.25), WHITE),
+  fur: fruitTone(mixRGB(mixRGB(hue.orange[700], hue.orange[500], 0.45), hue.red[500], 0.3), mixRGB(mixRGB(hue.orange[700], hue.red[700], 0.4), BLACK, 0.2), mixRGB(hue.orange[500], WHITE, 0.45)),
+  lid: fruitTone(mixRGB(hue.orange[700], WHITE, 0.12), mixRGB(hue.orange[700], BLACK, 0.4), mixRGB(hue.orange[500], WHITE, 0.4)),
+  cloth: fruitTone(mixRGB(hue.red[500], hue.pink[500], 0.15), hue.red[700], WHITE),
+  honey: fruitTone(mixRGB(hue.gold[500], hue.orange[500], 0.4), mixRGB(hue.orange[700], BLACK, 0.12), mixRGB(hue.gold[500], WHITE, 0.55)),
+  wing: fruitTone(mixRGB(hue.blue[300], WHITE, 0.72), hue.blue[500], WHITE),
+  glass: rgb(mixRGB(hue.blue[300], WHITE, 0.68)), glassEdge: rgb(mixRGB(hue.blue[700], WHITE, 0.15)),
+  string: rgb(mixRGB(hue.gold[500], WHITE, 0.45)), bee: rgb(hue.gold[500]), blush: '#ff9f9f', ink: rgb(mixRGB(hue.orange[700], BLACK, 0.8)), rim: rgb(mixRGB(hue.gold[500], WHITE, 0.86)),
+});
+const mixed = new WeakMap<Palette, Help>();
+/** Mixed once for each palette. */
+function helpOf(p: Palette): Help {
+  let h = mixed.get(p);
+  if (!h) mixed.set(p, h = mix(p));
+  return h;
+}
 
 const LIP = 0.035;
 /** A shape on its lip. */
@@ -45,7 +71,7 @@ const spines = (x: number, y: number, r: number, n: number, from: number, to: nu
 };
 
 function hedgehog(g: Ctx, p: Palette, shut: boolean): void {
-  const h = p.help;
+  const h = helpOf(p);
   // its feet, the spines behind, then the face that looks out at the right
   put(g, h.skin.edge, null, (c) => { oval(-0.2, 0.395, 0.075, 0.045)(c); oval(0.16, 0.395, 0.075, 0.045)(c); });
   put(g, h.spine.face, h.spine.edge, spines(-0.07, 0.18, 0.41, 11, Math.PI * 0.86, Math.PI * 1.98));
@@ -64,11 +90,11 @@ function hedgehog(g: Ctx, p: Palette, shut: boolean): void {
 }
 /** The spines that hold the fruit on its back, drawn over it. */
 function hedgehogFront(g: Ctx, p: Palette): void {
-  put(g, p.help.spine.face, null, (c) => { for (let i = 0; i < 4; i++) { const x = -0.29 + i * 0.1; const y = 0.15 - Math.sin((i / 3) * Math.PI) * 0.05; c.moveTo(x - 0.055, y + 0.09); c.lineTo(x + 0.005, y - 0.05); c.lineTo(x + 0.06, y + 0.09); c.closePath(); } });
+  put(g, helpOf(p).spine.face, null, (c) => { for (let i = 0; i < 4; i++) { const x = -0.29 + i * 0.1; const y = 0.15 - Math.sin((i / 3) * Math.PI) * 0.05; c.moveTo(x - 0.055, y + 0.09); c.lineTo(x + 0.005, y - 0.05); c.lineTo(x + 0.06, y + 0.09); c.closePath(); } });
 }
 
 function squirrelTail(g: Ctx, p: Palette): void {
-  const h = p.help;
+  const h = helpOf(p);
   // a plume that rises behind it and curls over at the top; its foot is at (0, 0.38)
   const plume = (k: number): Path => (c) => {
     c.moveTo(0.02, 0.4);
@@ -83,7 +109,7 @@ function squirrelTail(g: Ctx, p: Palette): void {
   line(g, h.fur.light, 0.07, (c) => { c.moveTo(-0.12, 0.26); c.bezierCurveTo(-0.27, 0.1, -0.15, -0.08, -0.19, -0.29); });
 }
 function squirrel(g: Ctx, p: Palette, shut: boolean): void {
-  const h = p.help;
+  const h = helpOf(p);
   put(g, h.fur.edge, null, (c) => { oval(0.03, 0.42, 0.1, 0.045)(c); oval(0.25, 0.42, 0.1, 0.045)(c); });
   put(g, h.fur.face, h.fur.edge, (c) => { oval(0.14, 0.19, 0.21, 0.225)(c); });
   // tufted ears, then the head
@@ -101,14 +127,14 @@ function squirrel(g: Ctx, p: Palette, shut: boolean): void {
 }
 /** Its paws, over the fruit it hugs. */
 function squirrelFront(g: Ctx, p: Palette): void {
-  const h = p.help;
+  const h = helpOf(p);
   for (const s of [-1, 1]) line(g, h.fur.edge, 0.085, (c) => { c.moveTo(0.14 + s * 0.2, 0.08); c.quadraticCurveTo(0.14 + s * 0.25, 0.2, 0.14 + s * 0.14, 0.21); });
   for (const s of [-1, 1]) line(g, h.fur.face, 0.062, (c) => { c.moveTo(0.14 + s * 0.2, 0.07); c.quadraticCurveTo(0.14 + s * 0.25, 0.19, 0.14 + s * 0.14, 0.2); });
 }
 
 /** The glass and the jam in it, in the fruit's own colour. */
 function jar(g: Ctx, p: Palette, kind: number, big: boolean): void {
-  const h = p.help;
+  const h = helpOf(p);
   const jam = p.kinds[kind]!;
   const w = big ? 0.84 : 0.7;
   const top = big ? -0.27 : -0.25;
@@ -128,7 +154,7 @@ function jarFront(g: Ctx, _p: Palette, big: boolean): void {
   g.globalAlpha = 1;
 }
 function jarLid(g: Ctx, p: Palette, big: boolean): void {
-  const h = p.help;
+  const h = helpOf(p);
   if (!big) {
     put(g, h.lid.face, h.lid.edge, (c) => c.roundRect(-0.31, -0.41, 0.62, 0.17, 0.055));
     put(g, h.lid.light, null, (c) => c.roundRect(-0.25, -0.375, 0.5, 0.04, 0.02));
@@ -147,7 +173,7 @@ function jarLid(g: Ctx, p: Palette, big: boolean): void {
 }
 
 function hive(g: Ctx, p: Palette): void {
-  const h = p.help;
+  const h = helpOf(p);
   // five coils of straw, narrower to the top, on a board; a round door
   put(g, h.lid.face, h.lid.edge, (c) => c.roundRect(-0.43, 0.32, 0.86, 0.085, 0.035));
   const coil = [[0.4, 0.24], [0.405, 0.095], [0.35, -0.05], [0.26, -0.19], [0.14, -0.315]] as const;
@@ -162,7 +188,7 @@ function hive(g: Ctx, p: Palette): void {
 
 /** A bee in flight, looking right, `k` its size (1 fills the cell). */
 function bee(g: Ctx, p: Palette, shut: boolean): void {
-  const h = p.help;
+  const h = helpOf(p);
   put(g, h.ink, null, (c) => { c.moveTo(-0.3, 0.07); c.lineTo(-0.44, 0.13); c.lineTo(-0.29, 0.17); c.closePath(); });
   const body = oval(-0.04, 0.09, 0.3, 0.235, 0);
   put(g, h.honey.edge, null, (c) => { c.save(); c.translate(0, LIP); body(c); c.restore(); });
@@ -181,7 +207,7 @@ function bee(g: Ctx, p: Palette, shut: boolean): void {
 }
 /** Its two wings, up from where they join its back at (-0.04, -0.1). */
 function wings(g: Ctx, p: Palette): void {
-  const h = p.help;
+  const h = helpOf(p);
   for (const [x, y, turn, r] of [[-0.19, -0.23, 0.75, 0.2], [0.03, -0.29, -0.2 + Math.PI / 2 + 0.35, 0.215]] as const) {
     put(g, h.wing.edge, null, oval(x, y + 0.02, r, 0.125, turn));
     put(g, h.wing.face, null, oval(x, y, r * 0.93, 0.108, turn));
@@ -190,7 +216,7 @@ function wings(g: Ctx, p: Palette): void {
 
 /** A ball of spines, rolling: its nose tucked in. */
 function ball(g: Ctx, p: Palette): void {
-  const h = p.help;
+  const h = helpOf(p);
   put(g, h.spine.edge, null, spines(0, 0.02, 0.46, 13, 0, TAU, 0.2));
   put(g, h.spine.face, null, spines(0, 0, 0.45, 13, 0, TAU, 0.2));
   put(g, h.spine.light, null, spines(0, 0, 0.31, 9, 0.2, TAU + 0.2, 0.26));
@@ -200,7 +226,7 @@ function ball(g: Ctx, p: Palette): void {
 }
 /** The squirrel at full stretch, leaping up: paws and nose first, its tail streaming after it. */
 function climber(g: Ctx, p: Palette): void {
-  const h = p.help;
+  const h = helpOf(p);
   const tail: Path = (c) => { c.moveTo(-0.07, 0.12); c.bezierCurveTo(-0.34, 0.26, -0.3, 0.6, -0.02, 0.68); c.bezierCurveTo(0.03, 0.62, 0.02, 0.58, 0.02, 0.54); c.bezierCurveTo(0.3, 0.52, 0.28, 0.24, 0.07, 0.12); c.closePath(); };
   put(g, h.fur.edge, null, (c) => { c.save(); c.translate(0.02, 0.025); tail(c); c.restore(); });
   put(g, h.fur.face, null, tail);
@@ -225,9 +251,11 @@ export const SHUT = 1;
 export const LIMB = 2;
 export const FRONT = 3;
 export const RUN = 4;
+/** A pale rim about the fruit a runner carries, in the fruit's own outline: brown on brown would be one clump on a small phone. */
+const RIM = 5;
 /** Where the fruit sits on (or in) a helper: x, y, radius. */
 const FRUIT: Record<number, readonly [number, number, number]> = {
-  [ROW]: [-0.09, -0.16, 0.265], [COL]: [0.14, 0.19, 0.205], [JAR]: [0, 0.13, 0.18], [BIG]: [0, 0.155, 0.185],
+  [ROW]: [-0.095, -0.17, 0.275], [COL]: [0.14, 0.215, 0.215], [JAR]: [0, 0.13, 0.18], [BIG]: [0, 0.155, 0.185],
 };
 
 function paint(g: Ctx, p: Palette, h: number, part: number, kind: number): void {
@@ -269,7 +297,7 @@ export class HelperArt {
     // (only the jam shows the kind)
     // (a giant is painted at its own size)
     const big = k > 1.3 ? Math.round(k * 2) / 2 : 1;
-    const key = (big * 2) * 1000 + h * 100 + part * 10 + (part < LIMB && (h === JAR || h === BIG) ? kind : 0);
+    const key = (big * 2) * 1000 + h * 100 + part * 10 + (part === RIM || (part < LIMB && (h === JAR || h === BIG)) ? kind : 0);
     let q = this.kept.get(key);
     if (!q) {
       const half = 0.72 * this.u;
@@ -279,7 +307,7 @@ export class HelperArt {
       const g = canvas.getContext('2d');
       if (g) {
         g.setTransform(this.scale * this.u * big, 0, 0, this.scale * this.u * big, side / 2, side / 2);
-        paint(g, this.pal, h, part, kind);
+        if (part === RIM) this.rim(g, h, kind); else paint(g, this.pal, h, part, kind);
       }
       q = { canvas, half: side / (2 * this.scale * big) };
       this.kept.set(key, q);
@@ -288,12 +316,23 @@ export class HelperArt {
     ctx.drawImage(q.canvas, x - r, y - r, r * 2, r * 2);
   }
 
+  private rim(g: Ctx, h: number, kind: number): void {
+    const f = FRUIT[h]!;
+    const u = this.u;
+    // (the fruit's picture is made for its size in pixels, so here the pixels are the measure)
+    g.scale(1 / u, 1 / u);
+    for (let k = 0; k < 12; k++) this.sprites.draw(g, KINDS[kind]!, 'plain', (f[0] + Math.cos((k / 12) * TAU) * 0.022) * u, (f[1] + Math.sin((k / 12) * TAU) * 0.022) * u, f[2] * u);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = helpOf(this.pal).rim;
+    g.fillRect(-u, -u, u * 2, u * 2);
+  }
+
   /** A whole helper with its fruit, about (x, y), `k` times a cell's size. */
   draw(ctx: Ctx, h: number, kind: number, x: number, y: number, pose: Pose, k = 1): void {
     const u = this.u * k;
     const body = pose.shut ? SHUT : BODY;
     const f = FRUIT[h];
-    const fruit = (dx = 0, dy = 0) => { if (f) this.sprites.draw(ctx, KINDS[kind]!, 'plain', x + (f[0] + dx) * u, y + (f[1] + dy) * u, f[2] * u); };
+    const fruit = (dx = 0, dy = 0) => { if (h < JAR) this.part(ctx, h, RIM, kind, x + dx * u, y + dy * u, k); if (f) this.sprites.draw(ctx, KINDS[kind]!, 'plain', x + (f[0] + dx) * u, y + (f[1] + dy) * u, f[2] * u); };
     if (h === ROW) {
       this.part(ctx, h, body, kind, x, y, k);
       fruit(pose.sway * 0.015, -pose.hop * 0.09);
