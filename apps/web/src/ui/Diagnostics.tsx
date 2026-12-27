@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePerf } from '@/platform/perf/perf';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { BUILD } from '@/platform/version/build';
-import css from './SettingsSheet.module.css';
+import css from './Diagnostics.module.css';
 
 /**
  * The hidden diagnostics panel of doc 11 §D.4, shown in Settings after `?diag=1`: what a teacher can read out or
@@ -34,7 +34,7 @@ export function Diagnostics() {
   ];
   return (
     <section aria-labelledby="set-diag" data-testid="diagnostics">
-      <h3 id="set-diag" className={css.heading}>{t('diag.title')}</h3>
+      <h3 id="set-diag">{t('diag.title')}</h3>
       <p className={css.helper}>{t('diag.intro')}</p>
       <dl className={css.diag}>
         {rows.map(([id, label, value]) => (

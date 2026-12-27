@@ -179,16 +179,13 @@ export const routes = [
           { path: '/joaca', loader: () => replace(GAMES_PATH) },
         ],
       },
-      {
-        // The shell (header, bottom bar, main) is a lazy layout route (D-102): the landing never needs it, so it and
-        // the header's controls stay out of the first bundle; it loads in parallel with the screen's own chunk.
+      // The dev server only: the D-102 foundations gallery in the older shell (header, bottom bar). No page of the app stands in it
+      // any more, and it brought its header, its settings and their styles into every build (dropped from the builds with this line).
+      ...(import.meta.env.DEV ? [{
         lazy: async () => ({ Component: (await Promise.all([import('./Shell'), loadScreenStrings()]))[0].Shell }),
         errorElement: <RouteError />,
-        children: [
-          // The dev server only: the D-102 foundations gallery (statically dropped from every build).
-          ...(import.meta.env.DEV ? [{ path: '/_ui', lazy: async () => ({ Component: (await import('@/ui/dev/Gallery')).Gallery }) }] : []),
-        ],
-      },
+        children: [{ path: '/_ui', lazy: async () => ({ Component: (await import('@/ui/dev/Gallery')).Gallery }) }],
+      }] : []),
       // who plays, of the children of this device; then the adults' corner, behind its gate: the server's, or this device's own
       { path: '/cine', lazy: () => family().then((m) => m.faces) },
       PLATFORM ? { ...accountRoutes, errorElement: <RouteError /> } : { path: '/cont/*', lazy: () => family().then((m) => m.corner()) },
