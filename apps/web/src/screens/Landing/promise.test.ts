@@ -3,12 +3,12 @@ import ro from '@poiana/i18n/locales/ro/shell.json';
 import { act } from '@testing-library/react';
 import { emptyData, selectHearts, useGamificationStore } from '@/platform/gamification';
 
-/* What the first page promises a parent („Inimile cheltuite revin, iar stelele … nu se pierd”), held to what the app does. */
+/* What the first page promises a parent („Un nivel pierdut nu ia nicio stea, iar inimile revin singure”), held to what the app does. */
 
-it('says it of hearts, stars, gems and the path, and no more that nothing is lost', () => {
-  expect(ro.welcome.calm).toMatch(/Inimile .*revin.* stelele, pietrele prețioase și locul pe potecă nu se pierd/);
-  expect(en.welcome.calm).toMatch(/hearts come back; stars, gems and places on the path are never lost/);
-  for (const words of [ro.welcome.calm, en.welcome.calm]) expect(words).not.toMatch(/nimic nu se pierde|nothing is lost/i);
+it('says it of a lost level alone: what is on the device can still be cleared, so nothing is promised for ever', () => {
+  expect(ro.welcome.calm).toMatch(/^Un nivel pierdut nu ia nicio stea, iar inimile revin singure\. Fără reclame/);
+  expect(en.welcome.calm).toMatch(/^A lost level takes no stars away, and hearts come back by themselves\. No ads/);
+  for (const words of [ro.welcome.calm, en.welcome.calm]) expect(words).not.toMatch(/nimic nu se pierde|nothing is lost|never|niciodată/i);
 });
 
 it('a level lost again and again takes hearts alone, and they come back by themselves', () => {
