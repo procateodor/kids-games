@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setThrust } from '../engine/game';
 import type * as Engine from '../engine/game';
+import { DuelTurn, type Duel, type Half } from '../../kit/duel';
 import { FirstKeys } from '../../kit/firstKeys';
 import { JetGame } from './JetGame';
 
@@ -97,6 +98,50 @@ describe('held keys', () => {
     expect(held()).toEqual([false, true]);
     pad.pull();
     expect(held()).toEqual([false, false]);
+  });
+});
+
+describe('where two play at once', () => {
+  const told: number[][] = [];
+  const onFinish = vi.fn();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    told.length = 0; onFinish.mockClear();
+    const half = { side: 'left', friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (n: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null, mine: (e: KeyboardEvent) => e.code === 'KeyD', step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: (s: unknown) => s } as unknown as Half;
+    let begin = () => {};
+    const duel: Duel = { ready: (go) => { begin = go; }, how: null, bar: null, half };
+    render(<DuelTurn.Provider value={duel}><JetGame mode="endless" difficulty="turbo" seed={5} boosts={['slow', 'shield']} locale="en" onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    act(() => begin());
+    pass(3200);
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('only this child’s keys, its place told after every step, and whoever runs into a barrier drives on', () => {
+    fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+    expect(held()).toEqual([false, false]);
+    fireEvent.keyDown(window, { key: 'd', code: 'KeyD' });
+    expect(held()).toEqual([false, true]);
+    pass(20_000);
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(told.length).toBeGreaterThan(1000);
+    // (as far as the road's own pace goes, 7 cells a second and more, though slow-motion was asked for)
+    expect(told.at(-1)![0]! / told.length).toBeGreaterThan(7 / 60);
+  });
+
+  test('a finger whose lift was lost fires no longer than to the next touch', () => {
+    const board = document.querySelector<HTMLElement>('[data-board-box]')!;
+    const down = new Set<number>();
+    board.hasPointerCapture = (id) => down.has(id);
+    board.setPointerCapture = (id) => { if (id === 1) throw new DOMException('gone', 'NotFoundError'); down.add(id); };
+    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100 } as DOMRect);
+    fireEvent.pointerDown(board, { pointerId: 1, clientX: 10 });
+    expect(held()).toEqual([true, false]);
+    fireEvent.pointerDown(board, { pointerId: 2, clientX: 90 });
+    expect(held()).toEqual([false, true]);
+    fireEvent.pointerDown(board, { pointerId: 3, clientX: 10 });
+    expect(held()).toEqual([true, true]);
+    fireEvent.pointerUp(board, { pointerId: 2 });
+    expect(held()).toEqual([true, false]);
   });
 });
 
