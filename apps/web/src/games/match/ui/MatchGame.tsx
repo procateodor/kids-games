@@ -21,7 +21,6 @@ import { BEES, COL, CRATE, HIVE, JAR, ROW, type GameEvent, type GameState, type 
 import { laterComes } from '../come';
 import { botMove } from '../engine/bot';
 import { LOOKS, type LookId } from '../looks';
-import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
 import { MatchRenderer } from '../render/renderer';
 import { STRINGS, type MatchStrings } from '../strings';
@@ -30,6 +29,7 @@ import { swipeWay, tooShort } from './swipe';
 
 /** (comes with the helpers' drawings: come.ts) */
 const HelperCards = lazy(() => laterComes.then((m) => ({ default: m.HelperCards })));
+const Swatch = lazy(() => laterComes.then((m) => ({ default: m.Swatch })));
 const HelperLesson = lazy(() => laterComes.then((m) => ({ default: m.HelperLesson })));
 
 export type MatchGameProps = GameProps;
@@ -328,7 +328,7 @@ export function MatchGame(props: MatchGameProps) {
               ? <Suspense fallback={<div data-lesson="" className="h-30" />}><HelperLesson locale={locale} helper={level.lesson} /></Suspense>
               : level?.specials !== 0 && <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} known={level?.specials} go={level && t.helpers.go} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
-              swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
+              swatch={(id) => <Suspense fallback={null}><Swatch id={id as LookId} /></Suspense>} locked={t.looks.locked} onPick={looks.pick} />
           </>)}
           onStart={game.start} onExit={onExit} />
       )}
