@@ -167,6 +167,12 @@ describe('the ball of laughter (D-284)', () => {
     render(<MolesGame mode="adventure" levelId="u2-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('img', { name: /^Gâdilă două cârtițe una după alta/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^Atinge ghemul din roabă/ })).toBeInTheDocument();
+    // (the level that first has it shows it on the short card too: screens/Play/first.css)
+    const lesson = () => screen.getByRole('region', { name: 'Râsul se molipsește!' }).hasAttribute('data-lesson');
+    expect(lesson()).toBe(true);
+    cleanup();
+    render(<MolesGame mode="adventure" levelId="u2-4" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(lesson()).toBe(false);
     cleanup();
     // where the number is not new, the card is as it was, and the pause shows it
     vi.useFakeTimers();

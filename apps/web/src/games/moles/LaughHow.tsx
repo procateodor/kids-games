@@ -53,10 +53,10 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
 }
 const MADE = [made(2), made(3), made(4)];
 
-/** Laughter that catches, in the start card and the pause: what you do, and what comes. `chain`: how many it takes. */
-export function LaughHow({ t, chain, className }: { t: MolesStrings; chain: number; className?: string }) {
+/** Laughter that catches, in the start card and the pause: what you do, and what comes. `chain`: how many it takes; `lesson`: the level that first has it, whose short card shows it too. */
+export function LaughHow({ t, chain, lesson, className }: { t: MolesStrings; chain: number; lesson?: boolean; className?: string }) {
   return (
-    <section aria-label={t.laugh.title} className={cn('low:-my-1.5', className)}>
+    <section aria-label={t.laugh.title} data-lesson={lesson ? '' : undefined} className={cn('low:-my-1.5 [[data-first]_&]:mb-0! [[data-first]_&]:pr-0!', className)}>
       <ul className="grid grid-cols-2 gap-2 max-sm:gap-1.5">
         <Picture draw={MADE[chain - 2] ?? MADE[2]!} label={t.laugh.made(chain)} />
         <Picture draw={goes} label={t.laugh.goes} />

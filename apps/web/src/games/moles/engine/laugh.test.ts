@@ -151,6 +151,73 @@ describe('the ball let go', () => {
     }
   });
 
+  it('calls the next moles up where hardly anyone is out, off the round’s own count: nobody comes twice', () => {
+    const s = garden(2);
+    const at = (kind: Kind, sec: number, hole = -1) => ({ at: s.step + sec * 60, kind, hole });
+    // (a friend is not called, nor a row, which has its own time, nor one still far off)
+    s.script = [at('friend', 1), at('mole', 2), at('quick', 3), at('mole', 4), at('mole', 5, 0), at('gold', 7)];
+    s.balls = 1;
+    letGo(s);
+    const ev = steps(s, rollSteps(false));
+    expect(of(ev, 'tickle').map((e) => e.kind).sort()).toEqual(['mole', 'quick']);
+    expect(s.script.map((q) => q.kind)).toEqual(['friend', 'mole', 'mole', 'gold']);
+    // (one that is due only long after stays where it is, and the ball goes home)
+    const far = garden(2);
+    far.script = [{ at: far.step + 7 * 60, kind: 'mole', hole: -1 }];
+    far.balls = 1; letGo(far);
+    steps(far, rollSteps(false));
+    expect([far.script.length, far.balls]).toEqual([1, 1]);
+    // with one out it calls one, with two nobody
+    for (const out of [1, 2]) {
+      const g = garden(2);
+      for (let i = 0; i < out; i++) put(g, i, 'mole');
+      g.script = [2, 3, 4].map((sec) => ({ at: g.step + sec * 60, kind: 'mole', hole: -1 }));
+      g.balls = 1; letGo(g);
+      expect(of(steps(g, rollSteps(false)), 'tickle'), `${out} out`).toHaveLength(2);
+      expect(g.script).toHaveLength(1 + out);
+    }
+  });
+
+  it('calls them in endless too, before the next pause, and two gardens stay at the same turn', () => {
+    const alone = createGame(configForEndless('calm', 5));
+    alone.balls = 1; letGo(alone);
+    const wait = alone.spawnIn;
+    const ev = steps(alone, 1);
+    expect(of(ev, 'tell')).toHaveLength(2);
+    expect(alone.spawnIn).toBeGreaterThan(wait + 60);
+
+    const cfg = { ...configForEndless('calm', 5), shared: true };
+    const [a, b] = [createGame(cfg), createGame(cfg)];
+    a.balls = 1; letGo(a);
+    const told = [steps(a, 1), steps(b, 1)].map((e) => of(e, 'tell').length);
+    expect(told).toEqual([2, 0]);
+    const called = a.early.length;
+    expect(called).toBe(2);
+    let [na, nb] = [0, 0];
+    for (let i = 0; i < 1200; i++) { na += of(steps(a, 1), 'tell').length; nb += of(steps(b, 1), 'tell').length; expect([a.turns, a.spawnIn]).toEqual([b.turns, b.spawnIn]); }
+    expect(a.early).toEqual([]);
+    expect(na).toBe(nb - called);
+  });
+
+  it('rolls home into the barrow when it has met nobody all the same', () => {
+    for (const n of [1, 2]) {
+      const s = garden(2);
+      s.balls = n; letGo(s);
+      expect(s.balls).toBe(n);
+      const ev = steps(s, rollSteps(n > 1));
+      expect(of(ev, 'rolled')).toEqual([{ type: 'rolled', big: n > 1, n: 0 }]);
+      expect(s.balls).toBe(n);
+    }
+  });
+
+  it('rings longer where it is met, for slow hands', () => {
+    expect(LEVELS.filter((l) => l.ring).map((l) => [l.id, l.ring])).toEqual([['u2-3', 150]]);
+    const s = createGame(configFromLevel(LEVELS.find((l) => l.id === 'u2-3')!));
+    s.script = [];
+    laughs(s, 4); steps(s, 140); laughs(s, 0);
+    expect(s.balls).toBe(1);
+  });
+
   it('waits its turn: one made while another rolls is let go after it', () => {
     const s = garden();
     s.balls = 1;

@@ -353,6 +353,8 @@ describe('the barrow of laughter (D-284)', () => {
     r.reset(s);
     r.showHand(true);
     const size = () => { calls.length = 0; r.draw(s, 1, 9000); return calls.filter(([k]) => k === 'scale').length; };
+    for (const i of [0, 4]) Object.assign(s.holes[i]!, { kind: 'mole', phase: 'up', t: 20, len: 1e6, hp: 1 });
+    const alone = (g: typeof s): number => { r.showHand(false); calls.length = 0; r.draw(g, 1, 9000); r.showHand(true); return calls.filter(([k]) => k === 'scale').length; };
     const none = size();
     s.balls = 1;
     const both = size();
@@ -360,7 +362,13 @@ describe('the barrow of laughter (D-284)', () => {
     const ball = size();
     expect(both).toBeGreaterThan(ball);
     expect(ball).toBeGreaterThanOrEqual(none);
-    r.showHand(true); r.showBallKey('B');
+    // (nor while hardly anyone is out to laugh)
+    r.showHand(true);
+    expect(size()).toBe(both);
+    s.holes[0]!.kind = null;
+    expect(size()).toBe(alone(s));
+    s.holes[0]!.kind = 'mole';
+    r.showBallKey('B');
     expect(size()).toBe(ball);
   });
 
