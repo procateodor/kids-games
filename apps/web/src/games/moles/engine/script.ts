@@ -11,6 +11,8 @@ import type { GiftKind, Kind, MoleKind, Plan, Spawn } from './types';
 export const SWEEP_STEPS = 16;
 /** The first pop-up comes a second into the round. */
 const FIRST_AT = 60;
+/** So many moles laughing one after another make the first ball of laughter. */
+export const LAUGH_CHAIN = 3;
 
 /** What a tickled mole is worth, before the combo (the sleepy one in two parts: a nudge, then the tickle; `back`: the parade's last one, in a garden that has all its carrots). */
 export const POINTS = { mole: 10, helmet: 20, quick: 20, gold: 50, sleepy: 30, nudge: 10, carrot: 20, back: 50 } as const;

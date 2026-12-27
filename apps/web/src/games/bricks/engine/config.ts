@@ -1,5 +1,5 @@
 import { hashString } from '../../kit/rng';
-import { POINTS } from './game';
+import { FLIGHT, POINTS } from './game';
 import type { Difficulty, GameConfig, LevelDef } from './types';
 
 /**
@@ -31,17 +31,18 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     lives: 3,
     powers: ['wide', 'multi', 'slow', 'net'],
     sinkSec: def.sinkSec ?? 0,
+    ...(def.bloom ? { bloom: def.bloom, blooms: def.blooms ?? 0 } : {}),
     par: { score: parScore(def.layout), drops: def.drops ?? 0 },
   };
 }
 
 /** Endless: wall after wall, each a little faster; turbo's walls come down. */
 export const ENDLESS: Record<Difficulty, Pick<GameConfig, 'speed' | 'paddle' | 'lives' | 'powers' | 'sinkSec' | 'starsAt'>> = {
-  calm: { speed: { start: 5.4, max: 7.4, gain: 0.08 }, paddle: 2.8, lives: 5, powers: ['wide', 'multi', 'slow', 'net', 'kite'], sinkSec: 0, starsAt: [600, 2000, 4500] },
-  classic: { speed: { start: 6.4, max: 9, gain: 0.12 }, paddle: 2.3, lives: 3, powers: ['wide', 'multi', 'slow', 'net', 'kite'], sinkSec: 0, starsAt: [800, 3000, 7000] },
-  turbo: { speed: { start: 7.4, max: 10.5, gain: 0.16 }, paddle: 2, lives: 3, powers: ['wide', 'multi', 'net', 'kite'], sinkSec: 18, starsAt: [1000, 4000, 9000] },
+  calm: { speed: { start: 5.4, max: 7.4, gain: 0.08 }, paddle: 2.8, lives: 5, powers: ['wide', 'multi', 'slow', 'net', 'kite'], sinkSec: 0, starsAt: [600, 2000, 5200] },
+  classic: { speed: { start: 6.4, max: 9, gain: 0.12 }, paddle: 2.3, lives: 3, powers: ['wide', 'multi', 'slow', 'net', 'kite'], sinkSec: 0, starsAt: [800, 3000, 8000] },
+  turbo: { speed: { start: 7.4, max: 10.5, gain: 0.16 }, paddle: 2, lives: 3, powers: ['wide', 'multi', 'net', 'kite'], sinkSec: 18, starsAt: [1000, 4000, 10000] },
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
-  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, top: 1, par: { score: 0, drops: 0 }, ...ENDLESS[difficulty] };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, top: 1, par: { score: 0, drops: 0 }, bloom: FLIGHT, ...ENDLESS[difficulty] };
 }

@@ -1,4 +1,4 @@
-import { isGift, isMole, nextDoor, tapAt } from './game';
+import { isGift, isMole, letGo, nextDoor, tapAt, timeLeft } from './game';
 import type { GameState } from './types';
 
 /**
@@ -19,6 +19,7 @@ export const SMALL: Skill = { react: 60, every: 55 };
 
 export function botMove(s: GameState, skill: Skill = SHARP): void {
   if (s.status !== 'playing' || s.taps.length || s.step - s.tapAt < skill.every) return;
+  if (worthIt(s, skill)) { letGo(s); s.tapAt = s.step; return; }
   let best = -1;
   let least = Infinity;
   for (let i = 0; i < s.holes.length; i++) {
@@ -29,6 +30,15 @@ export function botMove(s: GameState, skill: Skill = SHARP): void {
     if (left < least) { least = left; best = i; }
   }
   if (best >= 0) tapAt(s, s.power.feather > 0 ? widest(s, best, skill) : best);
+}
+
+/** Whether the ball of laughter is let go now: enough moles are out for it (a slow hand is glad of two, and so is a full barrow), or the round is nearly over. */
+function worthIt(s: GameState, skill: Skill): boolean {
+  if (s.balls === 0 || s.roll) return false;
+  let out = 0;
+  for (const h of s.holes) if (h.phase === 'up' && isMole(h.kind) && h.t >= Math.min(skill.react, 20)) out++;
+  const left = timeLeft(s);
+  return out >= (skill.every > 20 || s.balls > 1 ? 2 : 3) || (out > 0 && left !== null && left <= 3);
 }
 
 /** With the big feather in hand: of the burrows whose tap reaches `target`, the one that reaches most moles (never a friend's). */

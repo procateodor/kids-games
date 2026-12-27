@@ -1,4 +1,4 @@
-import { BALL_R, FIELD, GRID, PADDLE, aimAt } from './game';
+import { BALL_R, FIELD, GRID, PADDLE, aimAt, blow as letGo, inReach } from './game';
 import type { Ball, GameState } from './types';
 
 /**
@@ -30,8 +30,10 @@ function target(s: GameState): number {
   return n ? sum / n : FIELD.w / 2;
 }
 
-export function botMove(s: GameState): void {
+/** (`blow`: whether it lets its dandelions go, where they reach enough) */
+export function botMove(s: GameState, blow = true): void {
   if (s.status !== 'playing') return;
+  if (blow && s.bloom.n && inReach(s) >= (s.left > 14 ? 4 : s.left > 6 ? 3 : 1)) letGo(s);
   const half = s.paddle.w / 2;
   let first: { x: number; t: number } | null = null;
   for (const b of s.balls) {

@@ -1,3 +1,4 @@
+import { LAUGH_CHAIN } from './script';
 import type { GiftKind, GoalKind, LevelDef, Plan, Text } from './types';
 
 /**
@@ -30,6 +31,8 @@ interface Row {
   mistakes?: number;
   par?: number;
   ease?: number;
+  laugh?: number;
+  ring?: number;
 }
 
 /** What each unit's rounds share: the garden's size, how long the crumbs wiggle, how many may be up at once, and the second star's share. */
@@ -54,6 +57,10 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
       sec: r.sec, gap: r.gap, stay: r.stay, tell: base.tell, cap: r.cap ?? base.cap, atOnce: r.atOnce ?? base.atOnce,
       mix: r.mix ?? { mole: 1 }, first: r.first ?? [], gifts: r.gifts ?? [], rows: r.rows ?? 0, ease: r.ease ?? base.ease,
     },
+    // (it is met in u2-3, where two laughing are enough; the bigger garden asks one more)
+    laugh: r.laugh ?? (n === 1 || (n === 2 && i < 2) ? 0 : LAUGH_CHAIN + n - 2),
+    // (and rings on for two seconds in the levels after it: with less, slow hands never caught one again)
+    ...(r.ring ? { ring: r.ring } : n === 3 || (n === 2 && i > 2) ? { ring: 120 } : {}),
     mistakes: r.mistakes ?? 1,
     parShare: r.par ?? base.par,
   }));
@@ -83,8 +90,8 @@ export const LEVELS: readonly LevelDef[] = [
       sec: 50, goal: ['count', 10], gap: [1.8, 1.5], stay: [2.9, 2.5], mix: { mole: 4, friend: 1.6 }, first: ['mole', 'friend'], cap: 2 },
     { title: { ro: 'Cârtița cu oală', en: 'The Mole with a Pot' }, tip: { ro: 'Cârtița cu oală pe cap vrea două atingeri: prima îi dă jos oala.', en: 'The mole with a pot on its head takes two taps: the first knocks the pot off.' },
       sec: 50, goal: ['count', 12], gap: [1.8, 1.5], stay: [2.8, 2.4], mix: { mole: 3, helmet: 1.6, friend: 1 }, first: ['mole', 'helmet'], cap: 2 },
-    { title: { ro: 'Două deodată', en: 'Two at Once' }, tip: { ro: 'Uneori ies două deodată. Gâdil-o întâi pe cea care a ieșit prima.', en: 'Sometimes two pop up at once. Tickle the one that came out first.' },
-      sec: 50, goal: ['score', 350], gap: [1.7, 1.4], stay: [2.7, 2.3], mix: { mole: 4, quick: 1, friend: 1 }, atOnce: 2 },
+    { title: { ro: 'Două deodată', en: 'Two at Once' }, tip: { ro: 'Uneori ies două deodată. Gâdilă una cât râde cealaltă: râsul se ia!', en: 'Two may pop up at once. Tickle one while the other laughs: laughter catches!' },
+      sec: 50, goal: ['score', 350], gap: [1.7, 1.4], stay: [2.7, 2.3], mix: { mole: 4, quick: 1, friend: 1 }, atOnce: 2, laugh: 2, ring: 150 },
     { title: { ro: 'Floarea-soarelui', en: 'The Sunflower' }, tip: { ro: 'Atinge floarea-soarelui: o vreme, fiecare cârtiță valorează dublu.', en: 'Tap the sunflower: for a while every mole is worth double.' },
       sec: 55, goal: ['score', 500], gap: [1.6, 1.3], stay: [2.6, 2.2], mix: { mole: 4, helmet: 1, friend: 1, gold: 0.5 }, gifts: ['sun'], atOnce: 2 },
     { title: { ro: 'Tot mai iute', en: 'Faster and Faster' }, tip: { ro: 'Cârtițele se grăbesc tot mai tare. Păstrează măcar doi morcovi până la sfârșit.', en: 'The moles hurry more and more. Keep at least two carrots to the end.' },
@@ -97,7 +104,7 @@ export const LEVELS: readonly LevelDef[] = [
       sec: 65, goal: ['count', 24], gap: [1.3, 1], stay: [2.4, 1.9], mix: { mole: 4, helmet: 1.5, quick: 1.2, gold: 0.6, friend: 1.5 }, gifts: ['sun', 'slow'], atOnce: 2 },
   ]),
   ...unit(3, [
-    { title: { ro: 'Trei deodată', en: 'Three at Once' }, tip: { ro: 'Grădina cea mare: acum ies și câte trei. Privește toată grădina, nu doar o vizuină.', en: 'The big garden: now three may pop at once. Watch the whole garden, not just one burrow.' },
+    { title: { ro: 'Trei deodată', en: 'Three at Once' }, tip: { ro: 'Acum ies și câte trei. Privește toată grădina, nu doar o vizuină!', en: 'Now three may pop up at once. Watch the whole garden, not just one burrow!' },
       sec: 50, goal: ['count', 24], gap: [1.5, 1.2], stay: [2.4, 2], mix: { mole: 4, quick: 1, friend: 1 }, atOnce: 3 },
     { title: { ro: 'Cârtița somnoroasă', en: 'The Sleepy Mole' }, tip: { ro: 'Cârtița cu scufie se mută pe sub pământ: gâdil-o, apoi privește unde se mișcă țărâna și gâdil-o iar.', en: 'The mole in a nightcap tunnels away: tickle it, then watch where the soil stirs and tickle it again.' },
       sec: 55, goal: ['count', 18], gap: [1.6, 1.3], stay: [2.4, 2], mix: { mole: 3, sleepy: 1.8, friend: 1 }, first: ['mole', 'sleepy'], cap: 3 },
@@ -115,5 +122,8 @@ export const LEVELS: readonly LevelDef[] = [
       sec: 70, goal: ['count', 32], gap: [1.25, 0.9], stay: [2.1, 1.5], mix: { mole: 4, helmet: 1.4, quick: 1.4, sleepy: 1.2, gold: 0.7, friend: 1.5 }, gifts: ['slow', 'sun', 'scare'], rows: 3, atOnce: 3 },
   ]),
 ];
+
+/** Whether a level changes how many laughs make a ball (or is the first with one): its card shows how in pictures. */
+export const teachesLaugh = (l: LevelDef): boolean => l.laugh > 0 && LEVELS[LEVELS.indexOf(l) - 1]?.laugh !== l.laugh;
 
 export const levelById = (id: string): LevelDef | undefined => LEVELS.find((l) => l.id === id);

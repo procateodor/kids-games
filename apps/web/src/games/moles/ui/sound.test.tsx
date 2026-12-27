@@ -23,6 +23,12 @@ test('each thing that happens calls its own cue', () => {
   expect(on({ type: 'stolen', hole: 1, left: 2, saved: 'fence' })).toBe('saved');
   expect(on({ type: 'grown', carrots: 3 })).toBe('grown');
   expect(on({ type: 'wave', wave: 1 })).toBe('cleared');
+  // laughter that catches: the first laugh is the tickle's own, and the rolling one is a single sound
+  expect(on({ type: 'laugh', hole: 1, n: 1, need: 3 })).toBe('');
+  expect(on({ type: 'laugh', hole: 1, n: 2, need: 3 })).toBe('caught(2)');
+  expect(on({ type: 'ball', hole: 1, balls: 1, from: [1] })).toBe('ball(1)');
+  expect(on({ type: 'roll', big: true })).toBe('roll(true)');
+  expect(on([{ type: 'tickle', hole: 1, kind: 'mole', points: 10, combo: 3, wave: true }, { type: 'pot', hole: 1, wave: true }])).toBe('');
   expect(on({ type: 'goal' })).toBe('goal');
   expect(on({ type: 'more' })).toBe('more');
   expect(on({ type: 'lost', cause: 'time' })).toBe('lose');

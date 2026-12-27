@@ -42,6 +42,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   looks: Record<LookId, Tone & { stripes?: readonly string[] }>;
   power: Record<PowerKind | 'coin', Tone>;
   net: string;
+  /** A dandelion's puff: near white, with a darker rim that shows it on the pale field. */
+  puff: Tone;
   danger: string;
   /** The arch round the field: its wood, the vine on it; and the far hills seen through it. */
   post: Tone;
@@ -122,6 +124,7 @@ export function readPalette(el: Element): Palette {
     },
     power: { wide: tone(hue.green[500], dark), multi: tone(hue.orange[500], dark), slow: tone(hue.purple[500], dark), net: tone(hue.blue[500], dark), comet: tone(mixRGB(hue.red[500], hue.orange[500], 0.25), dark), kite: tone(mixRGB(hue.blue[500], hue.green[500], 0.4), dark), coin: tone(hue.gold[500], dark) },
     net: rgb(hue.blue[500]),
+    puff: { face: rgb(dark ? mixRGB(card, WHITE, 0.88) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.42) : mixRGB(ink, WHITE, 0.42)), light: rgb(WHITE) },
     post: tone(dark ? mixRGB(card, wood, 0.55) : mixRGB(wood, WHITE, 0.28), dark),
     vine: tone(dark ? mixRGB(card, hue.green[500], 0.62) : mixRGB(hue.green[500], hue.green[700], 0.35), dark),
     danger: rgb(hue.red[500]),

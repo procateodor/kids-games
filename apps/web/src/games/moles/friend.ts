@@ -14,7 +14,7 @@ const film: FilmOf<GameState> = {
   stepMs: () => STEP_MS,
   player: () => (s) => {
     botMove(s, CALM);
-    const tapped = s.taps.length > 0;
+    const tapped = s.taps.length > 0 || s.letGo;
     return { press: tapped ? 'up' : null, events: tick(s) };
   },
   harm: (s) => s.oops - s.carrots - s.spare,
@@ -28,18 +28,19 @@ const film: FilmOf<GameState> = {
     const r = new MolesRenderer(canvas, readPalette(el));
     r.reducedMotion = still;
     let at = -1;
+    let ball = false;
     let run: GameState | null = null;
     return {
       resize: (w, h, dpr) => r.resize(w, h, dpr),
       heard: (ev, s, now) => {
-        for (const e of ev as { type: string; hole?: number }[]) if (e.hole !== undefined && (e.type === 'tickle' || e.type === 'pot' || e.type === 'gift' || e.type === 'yawn')) at = e.hole;
+        for (const e of ev as { type: string; hole?: number; wave?: boolean }[]) if (e.type === 'roll') ball = true; else if (!e.wave && e.hole !== undefined && (e.type === 'tickle' || e.type === 'pot' || e.type === 'gift' || e.type === 'yawn')) { at = e.hole; ball = false; }
         r.onEvents(ev as never, s, now);
       },
       draw: (s, alpha, now) => {
-        if (s !== run) { run = s; at = -1; r.reset(s); }
+        if (s !== run) { run = s; at = -1; ball = false; r.reset(s); }
         r.draw(s, alpha, now);
       },
-      hand: (_s, press) => (at < 0 ? null : { x: r.holeX(at), y: r.holeY(at) - 10, down: press }),
+      hand: (_s, press) => (ball ? { ...r.barrowAt, down: press } : at < 0 ? null : { x: r.holeX(at), y: r.holeY(at) - 10, down: press }),
     };
   },
 };

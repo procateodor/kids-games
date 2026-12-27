@@ -113,6 +113,10 @@ export interface GameConfig {
   par: { score: number; mistakes: number };
   /** Two play at once, each in a garden of their own: the nth thing to come is the same in both, and carrots all gone are planted anew. */
   shared?: boolean;
+  /** Laughter that catches (D-284): how many moles laughing one after another make the first ball of laughter. Left out: this garden has none. */
+  laugh?: number;
+  /** The steps a laugh rings on for the next to catch it (as `RING_STEPS` unless said: longer where it is met). */
+  ring?: number;
   /** Endless: the score each star asks for. */
   starsAt?: readonly [number, number, number];
 }
@@ -127,11 +131,19 @@ export interface LevelDef {
   grid: readonly [cols: number, rows: number];
   goal: Goal;
   plan: Plan;
+  /** Moles laughing one after another that make the first ball of laughter (0: the level comes before it). */
+  laugh: number;
+  ring?: number;
   /** Mistakes the third star allows. */
   mistakes: number;
   /** The second star's score, as a share of what the round's moles are worth with no combo. */
   parShare: number;
 }
+
+/** Laughter that catches (D-284): the burrows a laugh still rings from, in the order they were tickled, the steps it rings on, and how many it takes. */
+export interface Laugh { at: number[]; left: number; need: number }
+/** A ball of laughter on its way through the garden: its steps so far, whether two went together, how many it has made laugh, and each burrow's turn: 0 not reached yet, 1 passed, 2 passed as one was coming out, who laughs once it is. */
+export interface Roll { t: number; big: boolean; n: number; turn: number[] }
 
 export interface GameState {
   cfg: GameConfig;
@@ -163,6 +175,11 @@ export interface GameState {
   maxCombo: number;
   /** Steps each timed gift still runs. */
   power: { slow: number; double: number; feather: number };
+  laugh: Laugh;
+  /** The balls of laughter kept in the barrow (at most 2), whether the child has just let them go, and the one that rolls now. */
+  balls: number;
+  letGo: boolean;
+  roll: Roll | null;
   /** For the goal and the report. */
   tickled: number;
   golds: number;
@@ -191,13 +208,23 @@ export interface GameState {
   turns: number;
   due: { kind: MoleKind | 'friend'; hole: number; nth: number } | null;
   meant: [number, number];
+  /** Shared gardens: the turns of moles that laughter has already called out. */
+  early: number[];
 }
 
 export type GameEvent =
   | { type: 'tell'; hole: number }
   | { type: 'up'; hole: number; kind: Kind; who: number }
-  | { type: 'tickle'; hole: number; kind: MoleKind; points: number; combo: number }
-  | { type: 'pot'; hole: number }
+  /** `wave`: the rolling laughter did it, not a finger. */
+  | { type: 'tickle'; hole: number; kind: MoleKind; points: number; combo: number; wave?: boolean }
+  /** The laugh rings from this burrow, the `n`th of the `need` it takes. */
+  | { type: 'laugh'; hole: number; n: number; need: number }
+  /** The laughs of the burrows `from` rolled together into a ball: so many wait now. */
+  | { type: 'ball'; hole: number; balls: number; from: readonly number[] }
+  /** The ball was let go (`big`: both together); it has gone through, and so many moles laughed (nobody: it is back in the barrow). */
+  | { type: 'roll'; big: boolean }
+  | { type: 'rolled'; big: boolean; n: number }
+  | { type: 'pot'; hole: number; wave?: boolean }
   | { type: 'yawn'; hole: number; to: number; points: number; combo: number }
   | { type: 'oops'; hole: number; who: number; left: number; spare: boolean }
   | { type: 'miss'; hole: number }

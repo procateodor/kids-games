@@ -34,6 +34,21 @@ export class MolesSound extends GameSound {
   saved() { this.cue('gain', (b) => { b.play('pop', { pitch: 1.25, strong: 0.6 }); b.play('gravel', { pitch: 0.9, long: 0.06, gain: 1.4 }); b.tune('marimba', [0, 3], { delay: 0.03, every: 0.08, strong: 0.5, long: 0.1 }); }, { strong: 1 }); }
   /** The big feather, one wide stroke. */
   brush() { this.cue('event', (b) => { b.play('cloth', { hz: 850, to: 2, long: 0.36 }); b.play('whoosh', { hz: 520, to: 1.8, long: 0.36, gain: 0.8 }); }, { strong: 0 }); }
+  /** The laugh catches: the one tickled before laughs along, a step higher for each. */
+  caught(n: number) { this.cue('soft', (b) => { b.play('pipe', { combo: n + 1, delay: 0.17, long: 0.05, strong: 0.4, gain: 0.7 }); b.play('pipe', { combo: n + 2, delay: 0.24, long: 0.05, strong: 0.35, gain: 0.6 }); }, { strong: 0.3 }); }
+  /** The laughs have rolled into a ball: three small ones run up, and it plumps into the hay. */
+  ball(n: number) { this.cue('event', (b) => { b.tune('pipe', [2, 3, 5], { delay: 0.2, every: 0.06, long: 0.05, strong: 0.5 }); b.play('pof', { delay: 0.43, pitch: 1.15, strong: 0.5 }); b.play('rustle', { delay: 0.43, long: 0.14, gain: 1.2 }); b.tune('marimba', n > 1 ? [3, 5, 7] : [3, 5], { delay: 0.47, every: 0.08, strong: 0.45 }); }, { strong: 0.3 }); }
+  /** The ball rolls through and the garden laughs with it: ho-ho, ha-ha, hi-hi, one after another up the scale, never more than two at a time. */
+  roll(big: boolean) {
+    this.big();
+    this.cue('event', (b) => {
+      b.play('whoosh', { hz: 480, to: 1.5, long: 0.24, strong: 0.5 });
+      b.play('gravel', { hz: big ? 420 : 560, delay: 0.1, long: big ? 0.7 : 0.45, strong: 0.5, gain: 1.4 });
+      const laughs = big ? [0, 2, 4, 3, 5, 2] : [0, 2, 4];
+      laughs.forEach((step, i) => { for (let h = 0; h < 3; h++) b.play('pipe', { step: step + (h === 2 ? -1 : 0), delay: 0.14 + i * 0.21 + h * 0.07, long: 0.05, strong: 0.55 - 0.08 * h, gain: 0.9 }); });
+      if (big) b.tune('marimba', [0, 2, 4, 5], { delay: 0.12, every: 0.14, strong: 0.4, gain: 0.6 });
+    }, { strong: big ? 0.6 : 0.4 });
+  }
   /** The parade: a few steps of a little march. */
   parade() { this.cue('event', (b) => { b.tune('harp', [0, 0, 2, 0, 3], { every: 0.14, strong: 0.55 }); for (let i = 0; i < 5; i++) { b.play('block', { hz: i % 2 ? 784 : 880, delay: i * 0.14, strong: 0.4, gain: 0.6 }); if (!(i % 2)) b.play('drum', { delay: i * 0.14, strong: 0.6, gain: 0.6 }); } }, { strong: 0.5 }); }
   /** A carrot has grown back: its leaves, and three bars up. */
