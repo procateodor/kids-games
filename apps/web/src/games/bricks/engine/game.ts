@@ -479,6 +479,8 @@ function moveBall(s: GameState, b: Ball, dt: number): boolean {
 function letGo(s: GameState, b: Ball): void {
   b.stuck = false;
   s.bloom.servedAt = s.step;
+  // (a flight of its own: after a ball lost its first blocks grew nothing, where the flight before had closed a dandelion)
+  s.bloom.done = false;
   const lean = (rand(s) < 0.5 ? -1 : 1) * (0.2 + rand(s) * 0.25);
   setHeading(b, Math.sin(lean), -Math.cos(lean));
   events.push({ type: 'serve' });
