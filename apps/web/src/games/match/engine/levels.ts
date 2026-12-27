@@ -88,7 +88,7 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Al cincilea fel', en: 'A Fifth Kind' }, tip: { ro: 'În ladă au apărut nestemate mov. Cu cinci feluri, caută mai atent!', en: 'Purple gems have turned up in the crate. With five kinds, look more closely!' },
       shape: SIX, kinds: 5, moves: 18, goals: [pick(GEM, 8)], par: [850, 5] },
     { title: { ro: 'Albina', en: 'The Bee' }, tip: { ro: 'Patru în pătrat cheamă albina. Atinge-o de două ori: zboară singură la ce ai de cules!', en: 'Four in a square call the bee. Tap it twice: it flies by itself to what you have to pick!' },
-      shape: ['......', '......', '.aa...', '.ba...', '.a....', '......'], lesson: BEE, seed: 126, hintSec: 3, kinds: 4, moves: 18, goals: [pick(APPLE, 8), pick(BERRY, 8)], par: [1400, 5] },
+      shape: ['......', '......', '.aa...', '.ba...', '.a....', '......'], lesson: BEE, seed: 126, hintSec: 3, kinds: 4, moves: 18, goals: [pick(APPLE, 8), pick(BERRY, 8)], par: [1100, 5] },
     { title: { ro: 'Lada plină', en: 'The Full Crate' }, tip: { ro: 'Tot ce ai învățat: rânduri, coloane și cascade.', en: 'All you have learnt: rows, columns and chains.' },
       shape: SIX, kinds: 5, moves: 24, goals: [pick(DROP, 10), pick(ACORN, 10)], par: [800, 6] },
   ]),
