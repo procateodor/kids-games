@@ -5,6 +5,7 @@ import '@/platform/audio/speaker';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { LostAid } from '../help';
 import { SHELL_STRINGS } from '../strings';
+import { Film } from './Film';
 import type { FilmOf } from './film';
 import { filming, noteTip } from './now';
 import { FRIEND_WORDS } from './words';
@@ -88,6 +89,25 @@ describe('the card of a level lost again (D-274)', () => {
     clock.mockReturnValue(30_000);
     fireEvent.click(screen.getByRole('button', { name: w.yourTurn }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('looks again from the beginning at every round: a picture of its own for each, laid out before it is drawn', () => {
+    const raf: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => raf.push(f));
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    const pictures: string[][] = [];
+    const picture = () => { const did: string[] = []; pictures.push(did); return { resize: () => { did.push('resize'); }, draw: (s: S) => { did.push(`${s.x}`); } }; };
+    const from: S = { cfg: {}, x: 7, status: 'playing' };
+    render(<Film shot={{ film: { ...film, picture } as FilmOf<unknown>, from, ms: 500 }} still={false} rounds={3} />);
+    for (let i = 0, now = 0; raf.length && i < 400; i++) raf.shift()!(now += 50);
+    expect(pictures).toHaveLength(3);
+    for (const did of pictures) expect(did.slice(0, 2)).toEqual(['resize', '7']);
+    expect(pictures[0]!.at(-1)).toBe('12');
+    expect(from.x).toBe(7);
+    width.mockRestore();
+    height.mockRestore();
+    vi.unstubAllGlobals();
   });
 
   it('without a film shows the drawing of the run’s own tip, from the second loss on; with one, only the film', async () => {

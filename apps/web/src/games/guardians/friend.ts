@@ -35,7 +35,7 @@ const film: FilmOf<GameState> = {
       resize: (w, h, dpr) => r.resize(w, h, dpr),
       heard: (ev, _s, now) => r.onEvents(ev as never, now),
       draw: (s, alpha, now) => { if (s !== run) { run = s; r.reset(); } r.draw(s, alpha, now); },
-      hand: (s, press) => ({ x: r.X(s.rocket.x, s.rocket.y), y: r.Y(s.rocket.x, s.rocket.y) + 26, down: !!press }),
+      hand: (s, press) => ({ x: r.X(s.rocket.x, s.rocket.y), y: r.Y(s.rocket.x, s.rocket.y) + 26, down: press }),
     };
   },
 };

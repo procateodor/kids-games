@@ -72,7 +72,7 @@ function Large({ shot, advice, locale, still, onBack, onRetry }: { shot: Shot; a
   const w = FRIEND_WORDS[locale];
   const turn = useFocusOnMount<HTMLButtonElement>();
   const coarse = useCoarsePointer();
-  const [way, press] = usePressed();
+  const [down, press] = usePressed();
   const { film } = shot;
   // (what is pressed on a gamepad has no picture here: the board shows what comes of it)
   const keys = !readPad() && !(coarse && film.touch === 'board');
@@ -81,7 +81,7 @@ function Large({ shot, advice, locale, still, onBack, onRetry }: { shot: Shot; a
       <Card padding="lg" className={cn('grid justify-items-center gap-3 text-center short:gap-2', CARD)}>
         <h2 id={id} className={TITLE}>{w.watch}</h2>
         <Film shot={shot} still={still} rounds={ROUNDS.large} onPress={press} className="h-[min(22rem,42dvh)] w-full rounded-2xl border-2 border-border short:h-[min(12rem,40dvh)] short:w-[min(100%,20rem)]" />
-        {keys && <Pressed ways={film.ways} way={way} touch={coarse ? film.touch : null} />}
+        {keys && <Pressed ways={film.ways} down={down} touch={coarse ? film.touch : null} />}
         <p id={`${id}how`} className="text-body text-muted-foreground max-sm:text-small short:sr-only">{advice}</p>
         <div className={KEY_ROW}>
           <Button ref={turn} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{w.yourTurn}</Button>

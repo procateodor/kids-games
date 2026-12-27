@@ -28,7 +28,7 @@ const film: FilmOf<GameState> = {
       resize: (w, h, dpr) => r.resize(w, h, dpr),
       heard: (ev, _s, now) => r.onEvents(ev as never, now),
       draw: (s, alpha, now) => r.draw(s, alpha, now),
-      hand: (s, press) => ({ x: r['sx'](s.basket.x), y: r['sy'](RIM_Y) + 14, down: !!press }),
+      hand: (s, press) => ({ x: r['sx'](s.basket.x), y: r['sy'](RIM_Y) + 14, down: press }),
     };
   },
 };

@@ -39,7 +39,7 @@ const film: FilmOf<GameState> = {
         if (s !== run) { run = s; at = -1; r.reset(s); }
         r.draw(s, alpha, now);
       },
-      hand: (_s, press) => (at < 0 ? null : { x: r.holeX(at), y: r.holeY(at) - 10, down: !!press }),
+      hand: (_s, press) => (at < 0 ? null : { x: r.holeX(at), y: r.holeY(at) - 10, down: press }),
     };
   },
 };
