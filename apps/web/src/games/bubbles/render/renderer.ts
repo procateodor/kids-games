@@ -414,8 +414,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.beginPath();
     for (let i = 0; i < 3 && !flown; i++) { const d = r * (1 + i * 0.62); ctx.moveTo(x + Math.sin(at) * d + r * 0.15, top - Math.cos(at) * d); ctx.arc(x + Math.sin(at) * d, top - Math.cos(at) * d, r * 0.15, 0, TAU); }
     if (!flown) g.shape(ctx);
-    // the long breaths they keep: small rings at his feet
-    for (let i = 0; i < kept; i++) g.figure(ctx, x + r * (i ? 0.55 : -0.55), y + r * 1.55, r * 0.5, 'kept', (c) => { c.beginPath(); c.arc(0, 0, r * 0.4, 0, TAU); c.arc(0, 0, r * 0.26, 0, TAU, true); c.fill(); }, 1, white);
+    // the long breaths they keep: small rings on his belly
+    for (let i = 0; i < kept; i++) g.figure(ctx, x + r * (kept > 1 ? i - 0.5 : 0) * 0.85, y + r * 0.72, r * 0.5, 'kept', (c) => { c.beginPath(); c.arc(0, 0, r * 0.4, 0, TAU); c.arc(0, 0, r * 0.26, 0, TAU, true); c.fill(); }, 1, white);
     if (flown > 0 && flown < OTHER_BLOWS) {
       const d = r * (0.9 + (g.at(2) || flown) * 0.34);
       g.figure(ctx, x + Math.sin(way) * d, top - Math.cos(way) * d, r * 0.7, 'ring', (c) => { c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.arc(0, 0, r * 0.4, 0, TAU, true); c.fill(); }, 1 - 0.6 * (flown / OTHER_BLOWS), white);
@@ -1039,7 +1039,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     else if (s.status === 'lost' && !still) this.sigh(ctx, now - this.lostAt, now);
     if (s.status !== 'playing') return;
     if (!still) { this.refill(ctx, now); this.long.hiccup(ctx, pal, u, now, SHOOT.x + 0.3, FROG.y - 0.1); }
-    if (s.cfg.breathAt) this.long.leaf(ctx, pal, s, u, now, alpha, dt, still, this.byKeys);
+    if (s.cfg.breathAt) this.long.leaf(ctx, pal, s, u, now, alpha, dt, still, this.byKeys, this.surface.h - this.y0);
     // the bubble he blows next, over his head, and the one that waits: they change places on a swap and move up after a shot
     const swapped = still ? 1 : clamp01(((s.step - s.swappedAt + alpha) * STEP_MS) / 170);
     const loaded = still ? 1 : clamp01(((s.step - s.firedAt + alpha) * STEP_MS) / 200);

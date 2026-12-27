@@ -159,7 +159,7 @@ export class LongBreaths {
   }
 
   /** On the leaf: those kept, being born, breathing, and the one that came back. */
-  leaf(g: G, pal: Palette, s: GameState, u: number, now: number, alpha: number, dt: number, still: boolean, keys: boolean): void {
+  leaf(g: G, pal: Palette, s: GameState, u: number, now: number, alpha: number, dt: number, still: boolean, keys: boolean, low: number): void {
     const two = s.breaths > 1 ? 1 : 0;
     this.spread = still ? two : this.spread + (two - this.spread) * Math.min(1, dt * 11);
     const free = s.breaths - s.loaded;
@@ -208,11 +208,11 @@ export class LongBreaths {
       g.beginPath(); g.arc(px * u, py * u, r * 0.62, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
     }
     g.globalAlpha = 1;
-    if (free && !this.known && !s.shot.on && s.status === 'playing') this.point(g, pal, u, now, still, keys);
+    if (free && !this.known && !s.shot.on && s.status === 'playing') this.point(g, pal, u, now, still, keys, low);
   }
 
   /** The first time it waits: a hand taps the leaf (or the key says which one it is). */
-  private point(g: G, pal: Palette, u: number, now: number, still: boolean, keys: boolean): void {
+  private point(g: G, pal: Palette, u: number, now: number, still: boolean, keys: boolean, low: number): void {
     const age = now - this.since - POINT.after;
     if (age < 0) return;
     const t = (age % POINT.every) / POINT.ms;
@@ -235,7 +235,9 @@ export class LongBreaths {
       hand ??= new Path2D(HAND);
       if (down) { g.strokeStyle = pal.gold; g.lineWidth = Math.max(2, u * 0.08); g.beginPath(); g.arc(x, y, u * 0.62, 0, TAU); g.stroke(); }
       const k = size / 48;
-      g.translate(x + u * 0.1, y + u * 0.2 + (down ? 0 : u * 0.22)); g.scale(k, k); g.translate(-18, -3);
+      // (where there is no room under the leaf the hand comes from over it: `low` is the picture's edge)
+      const from = y + u * 0.4 + size * 0.75 > low ? -1 : 1;
+      g.translate(x + u * 0.1 * from, y + from * (u * (from < 0 ? 0.42 : 0.2) + (down ? 0 : u * 0.22))); g.scale(k, k * from); g.translate(-18, -3);
       g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(hand);
       g.fillStyle = '#c98f00'; g.translate(0, 2); g.fill(hand); g.translate(0, -2);
       g.fillStyle = '#ffb900'; g.fill(hand);
