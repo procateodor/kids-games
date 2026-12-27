@@ -90,7 +90,7 @@ export function StackGame(props: StackGameProps) {
   /** Two play at once, and this is one of the two (kit/duel.ts). */
   const half = useHalf();
   const look = looks.look as LookId;
-  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new StackRenderer(cv, pal), readPalette, (r) => r.setLook(look));
+  const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new StackRenderer(cv, pal), readPalette, (r) => { r.two = !!half; r.setLook(look); });
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
   const game = useGameSession<GameState, GameEvent, StandardHudState>({

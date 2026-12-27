@@ -148,6 +148,7 @@ describe('the other child’s tower, where two play at once', () => {
   const tall = () => { const s = createGame(configForEndless('calm', 3)); while (s.floors.length < 12) { botMove(s); tick(s); } return s; };
   const parts = (s: GameState, now: number[]) => {
     const { r, calls } = make();
+    r.two = true;
     r.resize(512, 600, 1);
     r.draw(s, 1, 5000, shade(calls, now));
     return calls.filter(([k]) => (k as string).startsWith('ghost')).map(([k, v]) => { const [x, y, , look] = v as unknown[]; return { k: k as string, x: x as number, y: y as number, look: look as string }; });
@@ -157,14 +158,40 @@ describe('the other child’s tower, where two play at once', () => {
     const [tower, slat] = parts(s, [10, 3, 5, 5, 5, 1, 0]);
     expect(tower).toMatchObject({ k: 'ghost figure', look: 'tower 5' });
     expect(slat).toMatchObject({ k: 'ghost figure', look: 'slat 5' });
-    // far to the right, out of the way of the plank's middle; a floor higher is a floor higher
-    expect(tower!.x).toBeGreaterThan(512 * 0.85);
+    // far to the side, out of the way of the plank's middle; a floor higher is a floor higher
+    expect(tower!.x).toBeLessThan(512 * 0.15);
     expect(slat!.y).toBeLessThan(tower!.y);
     expect(parts(s, [10, 7, 5, 5, 5, 1, 0])[1]!.x).toBeGreaterThan(slat!.x);
     expect(parts(s, [11, 3, 5, 5, 5, 1, 0])[0]!.y).toBeLessThan(tower!.y);
     // between two planks there is none; one that falls comes down to the tower
     expect(parts(s, [10, 3, 5, 5, 5, 0, 0])).toHaveLength(1);
     expect(parts(s, [10, 3, 5, 5, 5, 1, 1])[1]!.y).toBeGreaterThan(slat!.y);
+  });
+  it('never lies on a sign that counts the floors, nor on the tower, at any height and in the narrowest halves', () => {
+    const s = tall();
+    for (const [w, h] of [[512, 600], [512, 690], [1024, 300], [1024, 384], [768, 420]] as const) {
+      for (const own of [1, 3, 6, 9, 12]) {
+        const { r, calls } = make();
+        r.two = true;
+        r.resize(w, h, 1);
+        const run = { ...s, floors: s.floors.slice(0, own) };
+        for (let floors = 0; floors < 24; floors += 0.5) for (const at of [1.4, 5, 8.6]) {
+          calls.length = 0;
+          r.draw(run, 1, 5000, shade(calls, [floors, at, 5.6, 5, 5.6, 1, 0]));
+          const signs = calls.flatMap(([k, v], i) => (k === 'fillText' && /^\d+$/.test(String(v[0])) ? [calls.slice(0, i).reverse().find(([what]) => what === 'roundRect')![1]] : []));
+          const left = (w - 10 * r.unit) / 2;
+          for (const [, v] of calls.filter(([k]) => k === 'ghost figure')) {
+            const [x, y, reach, look] = v as unknown as [number, number, number, string];
+            // (a tower widens by half a unit in each of its three floors)
+            const half = ((Number(look.split(' ')[1]) + (look.startsWith('tower') ? 1 : 0)) / 2) * (reach / 3.6);
+            expect(x - half).toBeGreaterThanOrEqual(left);
+            expect(x + half).toBeLessThan(left + 2.2 * r.unit);
+            for (const [sx, sy, sw, sh] of signs) expect(x + half < sx! || x - half > sx! + sw! || y + reach < sy! || y - reach > sy! + sh!).toBe(true);
+          }
+        }
+        if (own > 5) expect(calls.some(([k, v]) => k === 'fillText' && /^\d+$/.test(String(v[0])))).toBe(true);
+      }
+    }
   });
   it('waits at the edge of the picture where it is out of it, with a mark that points to it', () => {
     const s = tall();

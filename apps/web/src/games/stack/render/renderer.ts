@@ -29,9 +29,9 @@ const FEAST_MS = 500;
 /** How long the friend takes to float down under a leaf when the floor went from under him. */
 const FLOAT_MS = 1250;
 
-/** Two at once: the other child's tower at the right side of the field, by the signs that count the floors, this much smaller across. */
-const MINI = 0.17;
-const MINI_X = 8.9;
+/** Two at once: the other child's tower in the free strip left of one's own, this much smaller across: with its plank at the end of its way it is 2 units wide, and the signs that count the floors stand at the other side. */
+const MINI = 0.16;
+const MINI_X = 1.08;
 
 /**
  * The Tower's picture: the field (10 units wide) centred in the board's box, the sky and the meadow on to the screen's
@@ -41,6 +41,8 @@ const MINI_X = 8.9;
  */
 export class StackRenderer implements StageRenderer<Palette> {
   reducedMotion = false;
+  /** One of two that play at once: the strip left of the tower is kept free for the other child's. */
+  two = false;
   /** A unit's size in pixels, and where the field's left edge, the ground and the tower's top stand in the box. */
   unit = 32;
   private x0 = 0;
@@ -293,7 +295,7 @@ export class StackRenderer implements StageRenderer<Palette> {
       ctx.globalAlpha = 1 - night;
       const r = u * 0.62;
       // (beside the field where the screen is wide; in the other corner from the floors' numbers where it is not)
-      const x = this.x0 > u * 2.5 ? Math.min(sf.right - r * 1.9, this.x0 + FIELD.w * u + u * 2.4) : sf.left + r * 2.1;
+      const x = this.x0 > u * 2.5 ? Math.min(sf.right - r * 1.9, this.x0 + FIELD.w * u + u * 2.4) : sf.left + r * 2.1 + (this.two ? u * 2 : 0);
       disc(ctx, x, r * 1.7, r * 1.35, pal.sun.light, pal.sun.light, 0);
       disc(ctx, x, r * 1.7, r, pal.sun.face, pal.sun.edge, 0);
       if (pal.dark) {
@@ -362,10 +364,10 @@ export class StackRenderer implements StageRenderer<Palette> {
     this.ridge(ctx, pal.grassDark, floor - u * 0.1, u * 0.14, u * 2.6, 0);
     this.ridge(ctx, pal.grass, floor + u * 0.34, u * 0.12, u * 3.4, 1);
     this.flowers(ctx, floor + u * 0.62);
-    // the planks still to be laid, stacked beside the tower (the first one is wide)
+    // the planks still to be laid, stacked beside the tower (the first one is wide); where two play at once Martinel stands there
     const lip = Math.max(1.5, u * 0.07);
     const wood = this.look === 'paint' ? pal.wood.pine : pal.wood[this.look];
-    for (let i = 0; i < 5; i++) {
+    for (let i = this.two ? 5 : 0; i < 5; i++) {
       const row = i < 3 ? 0 : 1;
       const col = i < 3 ? i - 1 : i - 3.5;
       slab(ctx, this.sx(8.75) + (col * 0.58 - 0.26) * u, floor - u * (0.3 + row * 0.35), u * 0.52, u * 0.28, u * 0.06, this.look === 'paint' ? pal.hues[i]!.face : wood.face, this.look === 'paint' ? pal.hues[i]!.edge : wood.edge, lip);
@@ -374,7 +376,7 @@ export class StackRenderer implements StageRenderer<Palette> {
     // Martinel at the foot of the tower: he waves as the building starts, then stays below as the camera rises
     const size = u * 0.6;
     const base = s.floors[0]!;
-    const bx = this.sx(Math.max(-0.4, base.x - base.w / 2 - 1.25));
+    const bx = this.sx(this.two ? 8.85 : Math.max(-0.4, base.x - base.w / 2 - 1.25));
     const since = now - this.startAt;
     const wave = still || since > 2400 ? 0 : Math.abs(Math.sin(since / 190)) * (1 - since / 2400);
     const f = this.bearFace;
@@ -382,7 +384,7 @@ export class StackRenderer implements StageRenderer<Palette> {
     const glad = still || s.status !== 'won' ? 0 : Math.abs(Math.sin(((now - this.wonAt) / 460) * Math.PI));
     const oh = now - this.gaspAt < 900;
     f.mood = oh ? 2 : s.status === 'lost' ? 0.3 : now - this.cheerAt < 900 || s.status === 'won' ? 1 : 0.6;
-    f.lookX = clamp((s.mover.x - 1) / 6, -1, 1);
+    f.lookX = clamp((s.mover.x - (this.two ? 9 : 1)) / 6, -1, 1);
     f.lookY = -0.8;
     f.stretch = 1 + wave * 0.08 + glad * 0.08;
     drawFriend(ctx, 'martinel', bx, floor - size - Math.max(wave * 0.35, glad * 0.7) * size, size, f, still ? 0 : now);
@@ -607,11 +609,13 @@ export class StackRenderer implements StageRenderer<Palette> {
     const row = (n: number) => Math.max(1, Math.round(n * 2)) / 2;
     const slat = (c: CanvasRenderingContext2D, w: number, down: number) => { c.beginPath(); c.roundRect((-w * k) / 2, down, w * k, h, h * 0.3); c.fill(); };
     const reach = 3.6 * k;
+    // (by day white with a line of their colour: one filled with it, blue above all, is lost on the pale sky)
+    const white = this.pal.dark ? 0 : 0.5;
     const floors = row(topWide!);
-    g.figure(ctx, x + (top! - FIELD.mid) * k, y, reach, `tower ${floors}`, (c) => { for (let i = 0; i < 3; i++) slat(c, floors + i * 0.5, i * h * 1.3); });
+    g.figure(ctx, x + (top! - FIELD.mid) * k, y, reach, `tower ${floors}`, (c) => { for (let i = 0; i < 3; i++) slat(c, floors + i * 0.5, i * h * 1.3); }, 1, white);
     if (!shown) return;
     const plank = row(wide!);
-    g.figure(ctx, x + (g.at(1) - FIELD.mid) * k, y - h * (3.1 - 1.8 * fallen!), reach, `slat ${plank}`, (c) => slat(c, plank, 0));
+    g.figure(ctx, x + (g.at(1) - FIELD.mid) * k, y - h * (3.1 - 1.8 * fallen!), reach, `slat ${plank}`, (c) => slat(c, plank, 0), 1, white);
   }
 
   /* ---------------- the tower ---------------- */
