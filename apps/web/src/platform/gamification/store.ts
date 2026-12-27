@@ -4,7 +4,7 @@ import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { keyOf } from '@/platform/storage/who';
 import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
-import { noteTry, skipLevel } from './records';
+import { noteBest, noteTry, skipLevel } from './records';
 import { parseData } from './schema';
 import { emptyData } from './state';
 import type { Clock } from './time';
@@ -34,6 +34,8 @@ export interface GamificationStore {
   saveGame(gameId: string, save: unknown): boolean;
   /** Puts in the album the stickers the record had earned before it was opened (D-255). */
   addStickers(ids: readonly string[]): void;
+  /** The points of an endless run that goes on, as its record so far. */
+  noteBest(gameId: string, pace: string, score: number): void;
   /** A level left without a win, in a game that cannot be lost; and the way round a level that will not be won yet (D-274). */
   noteTry(gameId: string, levelId: string): void;
   skipLevel(gameId: string, levelId: string): void;
@@ -105,6 +107,7 @@ export const useGamificationStore = create<GamificationStore>()(
       },
       addStickers: (ids) => set((s) => { const data = engine.addStickers(s.data, ids); return data === s.data ? s : { data }; }),
       noteDressed: () => set((s) => { const data = engine.dressed(s.data, clock()); return data === s.data ? s : { data }; }),
+      noteBest: (gameId, pace, score) => set((s) => { const data = noteBest(s.data, gameId, pace, score); return data === s.data ? s : { data }; }),
       noteTry: (gameId, levelId) => set((s) => ({ data: noteTry(s.data, gameId, levelId) })),
       skipLevel: (gameId, levelId) => set((s) => ({ data: skipLevel(s.data, gameId, levelId) })),
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),

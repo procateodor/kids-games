@@ -449,11 +449,12 @@ export function useGameLoop(loop: GameLoop) {
     raf = requestAnimationFrame(frame);
     const now = { state: () => latest.current.clock()?.s ?? null, live: () => latest.current.running() };
     stage.run = now;
-    const keep = () => {
+    const score = () => {
       const s = latest.current.clock()?.s;
-      if (s?.cfg?.mode === 'endless' && s.status === 'playing' && (s.score ?? 0) > 0) latest.current.ended();
+      return s?.cfg?.mode === 'endless' && s.status === 'playing' ? s.score ?? 0 : 0;
     };
-    endlessRun.keep = keep;
+    const keep = () => { if (score() > 0) latest.current.ended(); };
+    Object.assign(endlessRun, { keep, score });
     return () => {
       cancelAnimationFrame(raf);
       if (stage.run === now) stage.run = null;
@@ -461,7 +462,7 @@ export function useGameLoop(loop: GameLoop) {
       leaving = true;
       try { keep(); } finally { leaving = false; }
       awaited.forEach((drop) => drop());
-      if (endlessRun.keep === keep) endlessRun.keep = () => {};
+      if (endlessRun.keep === keep) Object.assign(endlessRun, { keep: () => {}, score: () => 0 });
     };
     // (a round's half is the same from its first frame to its last)
     // eslint-disable-next-line react-hooks/exhaustive-deps
