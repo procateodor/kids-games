@@ -655,6 +655,8 @@ test('the search and the looks’ names are whole on the smallest phone with tex
 
 /** The three tiles of a won level on the narrowest phone: a long name („PICĂTURI”, „RAINDROPS”) was cut at both ends by its tile. */
 test('the names of a result’s numbers stand whole in their tiles at 320 px, in every game and both languages', async ({ page }) => {
+  // (the bot flies a level of half a minute: with the usual 30 s the test ended as the level did)
+  test.setTimeout(90_000);
   const names = new Set<string>();
   const games = new URL('../src/games/', import.meta.url);
   for (const g of readdirSync(games)) {
