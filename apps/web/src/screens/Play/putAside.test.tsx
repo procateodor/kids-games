@@ -1,6 +1,8 @@
+import { useContext } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RivalPassed } from '@/games/kit/help';
 import { newClock, useGameLoop } from '@/games/kit/run';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
@@ -55,6 +57,23 @@ it('counts once: the child who comes back ends it as ever, against the record it
   run.s.score = 900;
   aside();
   expect(kept()).toBe(420);
+});
+
+it('what the run wins is told at its end, though the page was put aside after it was won', () => {
+  const stickers = () => document.querySelector('[data-sticker-won]')?.getAttribute('data-sticker-won');
+  function Told() { return <>{useContext(RivalPassed)}</>; }
+  const told = { ...module, Game: (p: GameProps) => <><Stub {...p} /><Told /></>, endless: module.endless } as GameModule;
+  act(() => { for (const pace of ['classic', 'turbo']) useGamificationStore.getState().noteBest(ID, pace, 5); });
+  render(<MemoryRouter initialEntries={['/x/calm']}><Routes><Route path="/x/:difficulty" element={<Play game={GAMES[0]!} module={told} />} /></Routes></MemoryRouter>);
+  run.s.score = 420;
+  aside();
+  // (another tab does better meanwhile, and keeps it)
+  act(() => useGamificationStore.getState().noteBest(ID, 'calm', 700));
+  run.s.score = 500;
+  fireEvent.click(screen.getByRole('button', { name: 'end' }));
+  expect(data().stickers).toEqual([`${ID}/trei`]);
+  expect(stickers()).toBe(`${ID}/trei`);
+  expect(kept()).toBe(700);
 });
 
 it('leaves a better record alone', () => {

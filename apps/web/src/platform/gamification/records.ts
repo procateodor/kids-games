@@ -51,6 +51,17 @@ export function noteBest(d: GamificationData, gameId: string, pace: string, scor
   return score > (game.endlessBest[pace] ?? 0) ? { ...d, games: { ...d.games, [gameId]: { ...game, endlessBest: { ...game.endlessBest, [pace]: Math.floor(score) } } } } : d;
 }
 
+/** The record as it stood when a run began (`stood`), before what the run had by the way was kept of it (`noteBest`): what the run brings is told against this. */
+export function beforeRun(d: GamificationData, gameId: string, pace: string | undefined, stood: number | null | undefined): GamificationData {
+  const game = d.games[gameId];
+  if (!game || !pace || stood == null) return d;
+  const { [pace]: _, ...others } = game.endlessBest;
+  const { [gameId]: __, ...rest } = d.games;
+  const endlessBest = stood > 0 ? { ...game.endlessBest, [pace]: stood } : others;
+  // (a game first met in this very run was not there at all)
+  return { ...d, games: Object.keys(endlessBest).length + Object.keys(game.levels).length ? { ...d.games, [gameId]: { ...game, endlessBest } } : rest };
+}
+
 /** The run put aside, to be counted should its page never come back (`settle.ts`): the last one put aside takes the place. */
 export const notePending = (d: GamificationData, pending: PendingRun): GamificationData => ({ ...d, pending });
 /** The run called `id` is counted, or over: there is nothing more to count of it. */

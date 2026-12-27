@@ -39,8 +39,8 @@ const fresh = (id = ''): Aside => ({ id, held: false, put: false, counted: false
 export function usePutAside(gameId: string, pace: string | undefined): {
   /** The record as it stood when the run on the screen was put aside; null while nothing of it is kept yet. */
   stood(): number | null;
-  /** The run is over: the name it may have been put aside under; null when it is not this page's to count. */
-  over(): { id: string } | null;
+  /** The run is over: the name it may have been put aside under, and the record as it stood then; null when it is not this page's to count. */
+  over(): { id: string; stood: number | null } | null;
 } {
   const now = useRef(fresh());
   useEffect(() => {
@@ -93,10 +93,11 @@ export function usePutAside(gameId: string, pace: string | undefined): {
     stood: () => now.current.stood,
     over() {
       const me = now.current;
+      const { stood } = me;
       me.stood = null;
       const mine = !me.put || (me.held && !me.counted);
       me.put = me.counted = false;
-      return mine ? { id: me.id } : null;
+      return mine ? { id: me.id, stood } : null;
     },
   };
 }

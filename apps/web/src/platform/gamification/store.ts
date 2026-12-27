@@ -4,7 +4,7 @@ import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { keyOf } from '@/platform/storage/who';
 import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
-import { dropPending, noteBest, notePending, noteTry, skipLevel } from './records';
+import { beforeRun, dropPending, noteBest, notePending, noteTry, skipLevel } from './records';
 import { parseData } from './schema';
 import { emptyData } from './state';
 import type { Clock } from './time';
@@ -17,8 +17,8 @@ export interface GamificationStore {
   data: GamificationData;
   /** Gems that came by themselves from an earlier day's unopened chests, to be told once; not kept (0: nothing to tell). */
   chestsLeft: number;
-  /** One finished level or run; returns what changed for the result screen. `run`: the name it was put aside under, taken away in the same write, so that no record ever holds both. */
-  recordOutcome(outcome: Outcome, opts?: engine.RecordOptions & { now?: Clock; run?: string }): OutcomeSummary;
+  /** One finished level or run; returns what changed for the result screen. `run`: the name it was put aside under, taken away in the same write, so that no record ever holds both; `stood`: its record as it began, where some of it was kept since (`beforeRun`). */
+  recordOutcome(outcome: Outcome, opts?: engine.RecordOptions & { now?: Clock; run?: string; stood?: number | null }): OutcomeSummary;
   /** Applies what time did (missed days, hearts back, a new day or week) and stores it; call on app start/focus. */
   sync(now?: Clock): RolloverEvents;
   buyHeartRefill(now?: Clock): ActionResult;
@@ -57,8 +57,11 @@ export const useGamificationStore = create<GamificationStore>()(
       data: emptyData(),
       chestsLeft: 0,
       recordOutcome: (outcome, opts = {}) => {
-        const { data, summary } = engine.applyOutcome(get().data, outcome, clock(opts.now), opts);
-        set({ data: dropPending(data, opts.run) });
+        const { gameId, difficulty: pace } = outcome;
+        const was = get().data;
+        const { data, summary } = engine.applyOutcome(beforeRun(was, gameId, pace, opts.stood), outcome, clock(opts.now), opts);
+        // (a better one of another tab, met meanwhile, stays)
+        set({ data: dropPending(opts.stood == null || !pace ? data : noteBest(data, gameId, pace, was.games[gameId]?.endlessBest[pace] ?? 0), opts.run) });
         return summary;
       },
       sync: (now) => {

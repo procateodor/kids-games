@@ -20,7 +20,7 @@ import type { GameOutcome } from '@/games/kit/types';
 import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
-  DEFAULT_PRACTICE_MIN_SCORE, SKIP_AFTER, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectCanSkip, selectLeague, selectLevelHelp, selectLevelRecord, selectLevelStatus, selectNextLevel, selectQuests, selectTries,
+  DEFAULT_PRACTICE_MIN_SCORE, SKIP_AFTER, beforeRun, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectCanSkip, selectLeague, selectLevelHelp, selectLevelRecord, selectLevelStatus, selectNextLevel, selectQuests, selectTries,
   useGamification, useGamificationStore, useGamificationSync, useNow, type LeagueRow, type OutcomeSummary, type RivalId,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -218,8 +218,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     setProudOf(o.won && tries >= 2);
     if (!level) setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
     const { recordOutcome } = gamificationActions();
-    const had = useGamificationStore.getState().data;
-    const earned = recordOutcome(asOutcome(game.id, o, level ? o.levelId : undefined), { stickers: judge, run: run.id });
+    const had = beforeRun(useGamificationStore.getState().data, game.id, difficulty, run.stood);
+    const earned = recordOutcome(asOutcome(game.id, o, level ? o.levelId : undefined), { stickers: judge, run: run.id, stood: run.stood });
     setSummary(earned);
     setEarnedXp(earned.xp.total);
     setStuck(earned.stickers);

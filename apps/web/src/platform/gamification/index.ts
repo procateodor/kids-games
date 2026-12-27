@@ -8,7 +8,7 @@ export { applyOutcome, normalize, sanitizeOutcome, type RecordOptions, type Spen
 export { ACHIEVEMENTS, MATERIALS, tierOf, type AchievementDef, type AchievementId, type AchievementView, type Material } from './achievements';
 export { QUEST_POOL, dailyQuests, type QuestKind, type QuestView } from './quests';
 export { LEAGUE_TIERS, RIVALS, TOP_TIER, type LeagueTier, type LeagueRow, type LeagueZone, type RivalId, type RivalAnimal } from './league';
-export { PAGE_STICKERS, fullPages, gameRecord, levelStatus, nextLevel, starsOf } from './records';
+export { PAGE_STICKERS, beforeRun, fullPages, gameRecord, levelStatus, nextLevel, starsOf } from './records';
 export type { StreakDay } from './streak';
 export { gamificationStrings, roDe, type GamificationStrings } from './strings';
 export { parseData, isGameSave } from './schema';
