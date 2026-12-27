@@ -150,7 +150,7 @@ export function Games() {
       )}
       {three.length === 3 && <Suspense fallback={<div className="h-44 sm:h-56" />}><TodayThree three={three} locale={locale} onOpen={noteOpen} /></Suspense>}
       {settled && <DuoCard locale={locale} still={still} />}
-      {home && <Suspense fallback={null}><HomeCard way={home} today={today} locale={locale} /></Suspense>}
+      {home && <Suspense fallback={<div className="h-60 sm:h-36" />}><HomeCard way={home} today={today} locale={locale} /></Suspense>}
       {settled && <GameToolbar locale={locale} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort}
         shown={games.length} total={GAMES.length} favouritesRef={favouritesKey} />}
       <ul ref={listRef} aria-label={s.hub.gamesLabel}

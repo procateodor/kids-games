@@ -142,9 +142,10 @@ export const DialogDescription = React.forwardRef<HTMLParagraphElement, React.Co
 );
 
 /** The middle of the dialog; scrolls on its own when the content is long, keeping title and actions in view. Its scroll
- * bar stands out in the panel's own padding, clear of the content (as the sheet's body does). */
-export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="dialog-body" className={cn('-ml-1 -mr-4 min-h-0 flex-1 overflow-y-auto pl-1 pr-4 text-body [scrollbar-width:thin] sm:-mr-5 sm:pr-5', className)} {...props} />;
+ * bar stands out in the panel's own padding, clear of the content (as the sheet's body does). `last`: no keys stand
+ * under it, so what scrolls runs down to the panel's edge. */
+export function DialogBody({ className, last, ...props }: React.HTMLAttributes<HTMLDivElement> & { last?: boolean }) {
+  return <div data-slot="dialog-body" className={cn('-ml-1 -mr-4 min-h-0 flex-1 overflow-y-auto pl-1 pr-4 text-body [scrollbar-width:thin] sm:-mr-5 sm:pr-5', last && '-mb-5 rounded-br-3xl pb-5 sm:-mb-7 sm:pb-7', className)} {...props} />;
 }
 
 /** The actions: stacked full-width keys (primary on top), or a row on wider screens with `layout="row"`. */

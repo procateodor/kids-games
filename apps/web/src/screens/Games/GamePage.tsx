@@ -355,7 +355,7 @@ function UnitGuide({ open, onOpenChange, title, unit, levels, locale }: {
           <DialogTitle>{unit.title[locale]}</DialogTitle>
           <DialogDescription>{whole(unit.about[locale])}</DialogDescription>
         </DialogHeader>
-        <DialogBody className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <DialogBody last className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <h3 className="text-body font-extrabold text-heading">{s.game.guideLevels}</h3>
           <ol className="grid gap-2">
             {levels.map((l) => (

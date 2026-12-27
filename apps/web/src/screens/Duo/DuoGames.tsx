@@ -41,13 +41,14 @@ export function DuoGames() {
         {GAMES.filter((g) => fitsTwo(g.id)).map((g, i) => (
           <li key={g.id} className="grid min-w-0">
             <Link to={duoPath(g.slug)} state={room && playsAtOnce(g.id) ? AT_ONCE : undefined} data-pad-start={i ? undefined : ''}
-              className="relative slab-border grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-2 rounded-2xl bg-card px-2 py-4 text-center no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-muted active:translate-y-0.5">
+              className="relative slab-border grid min-w-0 grid-cols-[minmax(0,1fr)] content-start justify-items-center gap-2 rounded-2xl bg-card px-2 py-4 text-center no-underline transition-[translate,background-color] duration-150 ease-out hover:bg-muted active:translate-y-0.5">
+              {/* (from the top, so the faces of a row stand level whether or not a game has the sign under its name) */}
               {/* (the link is named by its own text: with a label beside it, what is read here was not in its name word for word) */}
               <span className="sr-only">{s.list.open(g.title[locale])}{room && playsAtOnce(g.id) && `. ${s.list.both}`}</span>
               <FaceSign game={g} className="size-22 rounded-xl short:size-16" />
               <span aria-hidden className="text-h3 leading-tight font-black text-heading [overflow-wrap:anywhere]">{g.title[locale]}</span>
               {room && playsAtOnce(g.id) && (
-                <span aria-hidden data-at-once="" className="flex min-w-0 items-center gap-1.5 rounded-full bg-info-soft py-1 pr-3 pl-2 text-small leading-tight font-extrabold text-heading"><SeatSign seat="side" className="h-[26px] w-auto shrink-0" />{s.list.both}</span>
+                <span aria-hidden data-at-once="" className="flex min-w-0 items-center gap-1.5 rounded-full bg-info-soft py-1 pr-3 pl-2 text-left text-small leading-tight font-extrabold text-heading"><SeatSign seat="side" className="h-[26px] w-auto shrink-0" />{s.list.both}</span>
               )}
             </Link>
           </li>

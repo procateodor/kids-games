@@ -135,9 +135,10 @@ export const SheetDescription = React.forwardRef<HTMLParagraphElement, React.Com
 /**
  * The scrolling middle. It reaches into the panel's right padding (and pads itself back), so its scrollbar runs in that
  * margin, clear of the cards' edges, and the content keeps its width whether the bar shows or not.
+ * `last`: no keys stand under it, so what scrolls runs down to the panel's edge (it was cut in mid-air, a strip above it).
  */
-export function SheetBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="sheet-body" className={cn('-ml-1 -mr-4 min-h-0 flex-1 overflow-y-auto pl-1 pr-4 [scrollbar-width:thin]', className)} {...props} />;
+export function SheetBody({ className, last, ...props }: React.HTMLAttributes<HTMLDivElement> & { last?: boolean }) {
+  return <div data-slot="sheet-body" className={cn('-ml-1 -mr-4 min-h-0 flex-1 overflow-y-auto pl-1 pr-4 [scrollbar-width:thin]', last && '-mb-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]', className)} {...props} />;
 }
 /** Stacked full-width keys at the bottom. */
 export function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

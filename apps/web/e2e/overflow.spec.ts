@@ -99,6 +99,15 @@ test('the four counters stay on one line after weeks of play', async ({ page }) 
     const tops = await keys.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size, `${w}×${h}: ${tops.join(', ')}`).toBe(1);
   }
+  // with the browser's text set larger there is no room for four: then two by two, never the XP alone under the others
+  for (const [w, size] of [[320, 24], [360, 24], [390, 24], [390, 32], [768, 32]] as const) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.addStyleTag({ content: `:root { font-size: ${size}px !important; }` });
+    const keys = page.getByRole('button', { name: /zile la rând|pietre prețioase|inimi$|puncte XP azi/ }).filter({ visible: true });
+    const at = await keys.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: Math.round(r.left) })));
+    const rows = [...Map.groupBy(at, (r) => r.top).values()].map((r) => r.length);
+    expect(rows.join('+'), `${w} with text of ${size}px`).toMatch(/^(4|2\+2)$/);
+  }
 });
 
 /**

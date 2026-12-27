@@ -136,8 +136,9 @@ export function StatPill({ kind, value, size = 'md', variant = 'plain', inactive
             key={delta.id}
             aria-hidden
             className={cn('pointer-events-none absolute -top-2 right-0 text-body font-black', text)}
-            initial={{ opacity: 0, y: 6, scale: 0.6 }}
-            animate={reduce ? { opacity: [0, 1, 0], y: 0, scale: 1 } : { opacity: [0, 1, 1, 0], y: -28, scale: 1 }}
+            // (with motion reduced it does not rise: it stands above the number from the start, not over it)
+            initial={reduce ? { opacity: 0, y: -18, scale: 1 } : { opacity: 0, y: 6, scale: 0.6 }}
+            animate={reduce ? { opacity: [0, 1, 0], y: -18, scale: 1 } : { opacity: [0, 1, 1, 0], y: -28, scale: 1 }}
             transition={reduce ? { duration: 1 } : { duration: 1.1, ease: 'easeOut', scale: SPRING_POP }}
             onAnimationComplete={() => setDelta((d) => (d?.id === delta.id ? null : d))}
           >

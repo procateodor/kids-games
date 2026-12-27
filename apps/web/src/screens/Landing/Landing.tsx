@@ -228,7 +228,7 @@ function Hero({ onEnter, still }: { onEnter(): void; still: boolean }) {
             held upright), they are centred */}
         <div className="flex min-w-0 flex-col items-start gap-5 short:gap-3 stack:items-center stack:text-center split:-order-1">
           {/* (on a phone the words take two lines: no wider than they are, so the sign stands by them and not at the far edge) */}
-          <p className="inline-flex max-sm:max-w-[16.5rem] items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-balance text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
+          <p className="inline-flex max-sm:max-w-[16.5rem] items-center gap-2 rounded-full bg-brand-50 px-3 slim:hidden py-1.5 text-caption font-extrabold tracking-[0.08em] text-left text-balance text-brand-800 uppercase dark:bg-night-700 dark:text-brand-300">
             <Sparkles className="size-4 shrink-0" aria-hidden />{keepAges(t('welcome.eyebrow'))}
           </p>
           <Title back={back} />

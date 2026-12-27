@@ -118,7 +118,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
             <SheetTitle>{t('header.settings')}</SheetTitle>
             <SheetDescription>{t('settings.overline')}</SheetDescription>
           </SheetHeader>
-          <SheetBody className="grid grid-cols-1 content-start gap-5">
+          <SheetBody last className="grid grid-cols-1 content-start gap-5">
             <Group icon={<Palette />} tone="bg-purple-500" label={t('settings.theme')}>
               <RadioGroup aria-label={t('welcome.themePicker')} value={isThemeId(s.brand) ? s.brand : 'poiana'} onValueChange={(v) => { if (isThemeId(v)) s.set('brand', v); }}
                 className="grid-cols-1 gap-0">

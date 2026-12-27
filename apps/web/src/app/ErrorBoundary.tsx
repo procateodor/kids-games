@@ -28,7 +28,7 @@ export function RouteError() {
     window.addEventListener('online', again);
     return () => window.removeEventListener('online', again);
   }, [offline]);
-  const games = { label: t('common:back.games'), icon: <ArrowLeft /> };
+  const games = { label: t('common:back.games'), icon: <ArrowLeft strokeWidth={3} /> };
   if (notFound) {
     return <ProblemPage pose="think" title={t('error.notFound')} lead={t('error.notFoundLead')}
       actions={[{ ...games, onAction: () => navigate('/jocuri/'), primary: true }]} />;
