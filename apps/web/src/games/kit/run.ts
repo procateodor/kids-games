@@ -61,7 +61,7 @@ export function resultAfter(won: boolean, show: () => void, feasted = false, wai
 }
 
 /** The loop's clock for one run: time owed to the simulation, the last frame's time (0 = not running), and how far between two steps the frame is. */
-export interface LoopClock { acc: number; last: number; alpha: number; /** The run has passed the record, and it was told (`recordFalls`). */ told?: boolean; /** The record came close, and it was told (`recordNears`). */ close?: boolean }
+export interface LoopClock { acc: number; last: number; alpha: number; /** The run has passed the record, and it was told (`recordFalls`). */ told?: boolean; /** The record came close, and it was told (`recordNears`). */ close?: boolean; /** Its result has been reported: a run the child left goes on standing as `playing` until its page has gone. */ done?: boolean }
 export const newClock = (): LoopClock => ({ acc: 0, last: 0, alpha: 1 });
 
 /**
@@ -453,8 +453,9 @@ export function useGameLoop(loop: GameLoop) {
     const now = { state: () => latest.current.clock()?.s ?? null, live: () => latest.current.running() };
     stage.run = now;
     const score = () => {
-      const s = latest.current.clock()?.s;
-      return s?.cfg?.mode === 'endless' && s.status === 'playing' ? s.score ?? 0 : 0;
+      const c = latest.current.clock();
+      const s = c?.s;
+      return s?.cfg?.mode === 'endless' && s.status === 'playing' && !c?.done ? s.score ?? 0 : 0;
     };
     const keep = () => { if (score() > 0) latest.current.ended(); };
     Object.assign(endlessRun, { keep, score, outcome: () => (score() > 0 ? latest.current.outcome() : null) });

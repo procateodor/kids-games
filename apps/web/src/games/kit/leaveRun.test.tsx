@@ -39,6 +39,19 @@ describe('an endless run left before its end', () => {
     expect(ended).not.toHaveBeenCalled();
   });
 
+  it('is told of once: its page still on its way, it has nothing more to keep (put aside then, it was counted again at the next start)', () => {
+    const r: ReturnType<typeof run> & { done?: boolean } = run();
+    const ended = vi.fn(() => { r.done = true; });
+    const outcome = { score: 420 } as never;
+    const Left = () => { useGameLoop({ outcome: () => outcome, clock: () => r, running: () => false, stepMs: () => 16, step: () => {}, ended, draw: () => {} }); return null; };
+    render(<Left />);
+    expect(endlessRun.outcome()).toBe(outcome);
+    endlessRun.keep();
+    expect([endlessRun.outcome(), endlessRun.score()]).toEqual([null, 0]);
+    endlessRun.keep();
+    expect(ended).toHaveBeenCalledTimes(1);
+  });
+
   it('has nobody to show its result to: nothing is left waiting, nor of a run that had just ended', () => {
     vi.useFakeTimers();
     const show = vi.fn();
