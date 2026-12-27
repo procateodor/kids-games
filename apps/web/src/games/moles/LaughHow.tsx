@@ -21,7 +21,7 @@ function laughing(g: CanvasRenderingContext2D, pal: Palette, x: number, y: numbe
 
 /** So many laugh one after another, and there is a ball in the barrow. */
 const made = (n: number) => (g: CanvasRenderingContext2D, pal: Palette): void => {
-  for (let i = 0; i < n; i++) laughing(g, pal, n > 2 ? 17 + i * 26 : 24 + i * 34, H - 12 - (i % 2) * 14, n > 2 ? 12.5 : 14);
+  for (let i = 0; i < n; i++) laughing(g, pal, n > 2 ? 15 + (i * 54) / (n - 1) : 24 + i * 34, H - 10 - (i % 2) * (n > 3 ? 24 : 16), n > 2 ? 12.5 : 14);
   arrow(g, pal, 91, H / 2);
   at(g, 122, H - 4, () => { barrowBack(g, pal, 21); at(g, 0, -33, () => giggler(g, pal, 11, 0.8)); barrowFront(g, pal, 21); });
 };
@@ -49,8 +49,7 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
     </li>
   );
 }
-const TWO = made(2);
-const THREE = made(3);
+const MADE = [made(2), made(3), made(4)];
 
 /** Laughter that catches, in the start card: what you do, and what comes. `chain`: how many it takes. */
 export function LaughHow({ t, chain }: { t: MolesStrings; chain: number }) {
@@ -58,7 +57,7 @@ export function LaughHow({ t, chain }: { t: MolesStrings; chain: number }) {
     <section aria-label={t.laugh.title} className="grid gap-2 short:hidden">
       <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase low:sr-only">{t.laugh.title}</p>
       <ul className="grid grid-cols-2 gap-2 max-sm:gap-1.5">
-        <Picture draw={chain > 2 ? THREE : TWO} label={t.laugh.made(chain)} />
+        <Picture draw={MADE[chain - 2] ?? MADE[2]!} label={t.laugh.made(chain)} />
         <Picture draw={goes} label={t.laugh.goes} />
       </ul>
     </section>

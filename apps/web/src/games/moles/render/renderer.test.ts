@@ -3,7 +3,7 @@ import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { SHARP, botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { applyBoosts, createGame, moveCursor, tapAt, tick } from '../engine/game';
+import { applyBoosts, createGame, letGo, moveCursor, tapAt, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import type { GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
@@ -298,5 +298,73 @@ describe('the print of the other child’s tickle, where two play at once', () =
     expect(share(0)).toBe(1);
     expect(share(PRINT_STEPS - 8)).toBeLessThan(0.4);
     expect(share(PRINT_STEPS)).toBeUndefined();
+  });
+});
+
+describe('the barrow of laughter (D-284)', () => {
+  it('stands where a finger finds it, clear of every burrow and every carrot, in every garden and box', () => {
+    for (const [cols, rows] of GRIDS) for (const [w, h] of BOXES) for (const carrots of [4, 7]) {
+      const { r } = make();
+      r.resize(w, h, 1, BLEED);
+      r.setGrid(cols, rows, true, carrots);
+      const { x, y } = r.barrowAt;
+      const name = `${cols}x${rows} in ${w}x${h}`;
+      expect(r.onBarrow(x, y), name).toBe(true);
+      // (44 px each way)
+      for (const [dx, dy] of [[-21, 0], [21, 0], [0, -21], [0, 21]] as const) expect(r.onBarrow(x + dx, y + dy), name).toBe(true);
+      expect(x + 21, name).toBeLessThanOrEqual(w);
+      for (let i = 0; i < cols * rows; i++) expect(r.onBarrow(r.holeX(i), r.holeY(i)), `${name}, burrow ${i}`).toBe(false);
+    }
+  });
+
+  it('is not there in a garden before it, nor is a tap on its place', () => {
+    const { r } = make();
+    r.resize(390, 600, 1, BLEED);
+    r.setGrid(3, 3, false, 5);
+    expect(r.onBarrow(r.barrowAt.x, r.barrowAt.y)).toBe(false);
+  });
+
+  it('draws the chain, the ball, one let go and two, with and without motion, and puts every brush back', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(390, 600, 1, BLEED);
+      const s = createGame(configFromLevel(levelById('u2-4')!));
+      r.reset(s);
+      let now = 0;
+      const go = (n: number) => { calls.length = 0; for (let i = 0; i < n; i++) { const ev = tick(s); now += 1000 / 60; if (ev.length) r.onEvents(ev, s, now); r.draw(s, 0.5, now); } return calls.length; };
+      const rest = go(1);
+      s.balls = 1;
+      const held = go(1);
+      expect(held).toBeGreaterThan(rest);
+      for (const balls of [1, 2]) { s.balls = balls; letGo(s); go(20); expect(calls.filter(([k]) => k === 'save').length).toBe(calls.filter(([k]) => k === 'restore').length); go(240); }
+      expect(calls.flatMap(([, a]) => a).every((n) => typeof n !== 'number' || Number.isFinite(n))).toBe(true);
+    }
+  });
+
+  it('writes its key on the barrow only while a ball waits there', () => {
+    const { r, calls } = make();
+    r.resize(390, 600, 1, BLEED);
+    const s = createGame(configFromLevel(levelById('u2-4')!));
+    r.reset(s);
+    r.showBallKey('B');
+    const words = () => { calls.length = 0; r.draw(s, 1, 9000); return calls.filter(([k]) => k === 'fillText').map(([, a]) => String(a[0])); };
+    expect(words()).not.toContain('B');
+    s.balls = 1;
+    expect(words()).toContain('B');
+    r.showBallKey('');
+    expect(words()).not.toContain('B');
+  });
+
+  it('shows the other child’s ball as a faint shape while it rolls, and only then', () => {
+    const { r, calls } = make();
+    r.resize(512, 600, 1);
+    const s = createGame(configForEndless('calm', 3));
+    r.reset(s);
+    const now = [...Array(s.holes.length).fill(PRINT_STEPS), 0, 0];
+    const figures = () => { calls.length = 0; r.draw(s, 1, 9000, shade(calls, now)); return calls.filter(([k]) => k === 'ghost figure').length; };
+    expect(figures()).toBe(0);
+    now[s.holes.length] = 20;
+    expect(figures()).toBe(1);
   });
 });

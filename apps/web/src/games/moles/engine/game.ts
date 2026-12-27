@@ -47,9 +47,9 @@ export const BOOSTS: readonly BoostKind[] = ['slow', 'double', 'chance', 'shield
  * meanwhile laughs with it, and enough of them one after another roll together into a ball, which waits in the barrow
  * (two at most) until the child lets it go. Each ball made asks one mole more of the next, up to `MOST_CHAIN`.
  */
-export const RING_STEPS = 75;
+export const RING_STEPS = 90;
 export const MOST_BALLS = 2;
-export const MOST_CHAIN = 8;
+export const MOST_CHAIN = 6;
 /** The ball let go: it hops out of the barrow (two join first), then its laughter crosses the garden in so many steps; that of two stays in it for a while. */
 export const HOP_STEPS = 6;
 export const JOIN_STEPS = 14;

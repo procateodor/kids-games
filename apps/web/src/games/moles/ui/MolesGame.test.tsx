@@ -159,6 +159,42 @@ describe('a round played with the keyboard', () => {
   });
 });
 
+describe('the ball of laughter (D-284)', () => {
+  test('the start card shows how it is made and what it does, only where it is', () => {
+    const { unmount } = render(<MolesGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.queryByText('Râsul se molipsește!')).not.toBeInTheDocument();
+    unmount();
+    render(<MolesGame mode="adventure" levelId="u2-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByRole('img', { name: /^Gâdilă două cârtițe una după alta/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Atinge ghemul din roabă/ })).toBeInTheDocument();
+  });
+
+  /** u2-3 with a letter pressed for every mole said, until a ball waits. */
+  const withBall = (then: (label: () => string) => void) => {
+    vi.useFakeTimers();
+    render(<MolesGame mode="adventure" levelId="u2-3" locale="en" onExit={() => {}} onFinish={() => {}} hearts={4} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const label = () => screen.getByRole('img', { name: /^The garden/ }).getAttribute('aria-label')!;
+    for (let i = 0; i < 400 && !/giggle ball/.test(label()); i++) {
+      act(() => { vi.advanceTimersByTime(100); });
+      for (const m of label().matchAll(/[Mm]ole at burrow (\d)/g)) fireEvent.keyDown(window, { key: 'qweasdzxc'[Number(m[1]) - 1]! });
+    }
+    expect(label()).toContain('1 giggle ball in the barrow.');
+    then(label);
+  };
+  test('is told with its key, waits, and goes at B', () => {
+    withBall((label) => {
+      expect(screen.getByText('A giggle ball! Press B!')).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: 'b', repeat: true });
+      act(() => { vi.advanceTimersByTime(1500); });
+      expect(label()).toContain('giggle ball');
+      fireEvent.keyDown(window, { key: 'b' });
+      act(() => { vi.advanceTimersByTime(1500); });
+      expect(label()).not.toContain('giggle ball');
+    });
+  });
+});
+
 describe('the Moles’ words', () => {
   test('say what is out of which burrow, in both languages', () => {
     expect(STRINGS.ro.upAt('mole', 3)).toBe('Cârtiță la vizuina 3');
@@ -169,6 +205,8 @@ describe('the Moles’ words', () => {
     expect(STRINGS.ro.again(STRINGS.ro.upAt('mole', 3))).toBe('Din nou: Cârtiță la vizuina 3');
     const p = { cols: 3, rows: 3, up: [{ kind: 'gold', n: 2 }, { kind: 'friend', n: 9 }] as const, carrots: 1, score: 250, paused: false };
     expect(STRINGS.ro.boardLabel(p)).toBe('Grădina: 9 vizuini, 3 pe 3. Cârtiță de aur la vizuina 2, Prieten la vizuina 9. 1 morcov. Scor 250.');
+    expect(STRINGS.ro.boardLabel({ ...p, balls: 2 })).toContain('1 morcov. Două gheme de râs în roabă. Scor 250.');
+    expect(STRINGS.ro.rolled(1)).toBe('Râsul s-a molipsit: 1 cârtiță!');
     expect(STRINGS.en.boardLabel(p)).toBe('The garden: 9 burrows, 3 by 3. Golden mole at burrow 2, Friend at burrow 9. 1 carrot. Score 250.');
   });
 
@@ -238,7 +276,7 @@ describe('two at once (kit/duel.ts)', () => {
     let start = () => {};
     const half = {
       side, friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
-      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$|^ShiftRight$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
     } as unknown as Half;
     const how = document.body.appendChild(document.createElement('div'));
     render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how, bar: null, half }}><MolesGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
@@ -249,7 +287,7 @@ describe('two at once (kit/duel.ts)', () => {
     go(4500);
     return { told, onFinish, go, words };
   };
-  test.each([['left', 'KeyD', 'KeyA', 'Space', 'W, A, S, D mută cursorul, Spațiu gâdilă.'], ['right', 'ArrowRight', 'ArrowLeft', 'Enter', 'Săgețile mută cursorul, Enter gâdilă.']] as const)(
+  test.each([['left', 'KeyD', 'KeyA', 'Space', 'W, A, S, D mută cursorul, Spațiu gâdilă, E pornește ghemul de râs.'], ['right', 'ArrowRight', 'ArrowLeft', 'Enter', 'Săgețile mută cursorul, Enter gâdilă, Shift pornește ghemul de râs.']] as const)(
     'each half has its own keys for the cursor, tells which mole it has just tickled, and never ends: %s', (side, right, left, tap, said) => {
       const { told, onFinish, go, words } = round(side);
       expect(words).toContain(said);
@@ -264,15 +302,34 @@ describe('two at once (kit/duel.ts)', () => {
       for (let i = 0; i < hole % 3; i++) key(right);
       key(right); if (hole % 3 < 2) key(left);
       for (let i = 0; i < Math.floor(hole / 3); i++) key(down);
-      expect(told.at(-1)).toEqual(Array(9).fill(PRINT_STEPS));
+      expect(told.at(-1)).toEqual([...Array(9).fill(PRINT_STEPS), 0, 0]);
       key(tap);
       go(250);
       expect(told.at(-1)![hole]).toBeLessThan(PRINT_STEPS);
-      expect(told.at(-1)!.filter((n) => n < PRINT_STEPS)).toHaveLength(1);
+      expect(told.at(-1)!.slice(0, 9).filter((n) => n < PRINT_STEPS)).toHaveLength(1);
       go(1750);
       expect(label()).toMatch(/Scor 10\.$/);
+      // moles tickled one after another make a ball; its own key lets it go, and the other half is told how far it is
+      const at = [hole % 3, Math.floor(hole / 3)];
+      const [l, r, u, d] = side === 'left' ? ['KeyA', 'KeyD', 'KeyW', 'KeyS'] : ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+      for (let i = 0; i < 700 && !/ghem/.test(label()); i++) {
+        go(250);
+        const m = /[Cc]ârtiță[^,.]* la vizuina (\d)/.exec(label());
+        if (!m) continue;
+        const to = [(Number(m[1]) - 1) % 3, Math.floor((Number(m[1]) - 1) / 3)];
+        for (; at[0]! < to[0]!; at[0]!++) key(r!); for (; at[0]! > to[0]!; at[0]!--) key(l!);
+        for (; at[1]! < to[1]!; at[1]!++) key(d!); for (; at[1]! > to[1]!; at[1]!--) key(u!);
+        key(tap);
+      }
+      expect(label()).toContain('Un ghem de râs în roabă.');
+      key(side === 'left' ? 'ShiftRight' : 'KeyE');
+      go(250);
+      expect(told.at(-1)![9]).toBe(0);
+      key(side === 'left' ? 'KeyE' : 'ShiftRight');
+      go(250);
+      expect(told.at(-1)![9]).toBeGreaterThan(0);
       go(60_000);
       expect(onFinish).not.toHaveBeenCalled();
-      expect(told.every((n) => n.length === 9)).toBe(true);
+      expect(told.every((n) => n.length === 11)).toBe(true);
     });
 });

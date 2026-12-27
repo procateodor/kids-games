@@ -13,6 +13,9 @@ import { sparrow } from './birds';
 import { LaughShow, gladEyes, laughingMouth } from './laugh';
 import type { Palette, Tone } from './palette';
 
+/** The room the barrow of laughter takes beside a garden on a phone held on its side. */
+const BARROW_SIDE = 92;
+
 const WHO: readonly FriendId[] = FRIENDS;
 const MAX_CARROTS = 8;
 const MAX_HOLES = 12;
@@ -147,6 +150,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
     let ch = areaH / this.rows;
     // (a phone on its side has short rows and so small burrows: their cells are wider there, for a finger)
     cw = Math.min(cw, ch * (h < 420 ? 2 : 1.45));
+    // (and the carrots' row is too low there for the barrow, which would stand before a burrow: it gets its place beside them)
+    if (this.laughs && h < 420) cw = Math.min(cw, (w - 2 * BARROW_SIDE) / this.cols);
     ch = Math.min(ch, cw * 1.6);
     this.cellW = cw;
     this.cellH = ch;
@@ -155,7 +160,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     this.rx = Math.max(8, Math.min(cw * 0.43, ch / 2.3, 120));
     // the barrow: beside the garden's last row where the screen is wide, else at the end of the carrots' row
     const room = this.gx - this.surface.left;
-    this.barrowIn = room < 112;
+    this.barrowIn = room < (h < 420 ? BARROW_SIDE : 112);
     const u = this.barrowIn ? Math.min(this.stripH / 1.75, w * 0.125) : clamp(Math.min(this.rx * 0.8, room / 2.9), 30, 64);
     this.laugh.u = u;
     const end = this.barrowIn ? this.carrotX(this.planted - 1, this.planted) + this.carrotGap(this.planted) * 0.5 + u * 1.15 : this.gx + cw * this.cols + Math.min(room - u * 1.4, u * 1.7);

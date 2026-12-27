@@ -56,8 +56,8 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
       sec: r.sec, gap: r.gap, stay: r.stay, tell: base.tell, cap: r.cap ?? base.cap, atOnce: r.atOnce ?? base.atOnce,
       mix: r.mix ?? { mole: 1 }, first: r.first ?? [], gifts: r.gifts ?? [], rows: r.rows ?? 0, ease: r.ease ?? base.ease,
     },
-    // (it is met in u2-3, where two laughing are enough)
-    laugh: r.laugh ?? (n === 1 || (n === 2 && i < 2) ? 0 : LAUGH_CHAIN),
+    // (it is met in u2-3, where two laughing are enough; the bigger garden asks one more)
+    laugh: r.laugh ?? (n === 1 || (n === 2 && i < 2) ? 0 : LAUGH_CHAIN + n - 2),
     mistakes: r.mistakes ?? 1,
     parShare: r.par ?? base.par,
   }));

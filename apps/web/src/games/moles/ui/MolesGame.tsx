@@ -75,7 +75,7 @@ function readHud(s: GameState, t: MolesStrings): MolesHud {
 function describe(s: GameState, t: MolesStrings, paused: boolean): string {
   const up: Array<{ kind: Kind; n: number }> = [];
   s.holes.forEach((h, i) => { if (h.kind !== null && h.phase === 'up') up.push({ kind: h.kind, n: i + 1 }); });
-  return t.boardLabel({ cols: s.cfg.grid.cols, rows: s.cfg.grid.rows, up, carrots: s.carrots, score: s.score, paused });
+  return t.boardLabel({ cols: s.cfg.grid.cols, rows: s.cfg.grid.rows, up, carrots: s.carrots, balls: s.balls, score: s.score, paused });
 }
 
 /**
@@ -103,11 +103,11 @@ export function MolesGame(props: MolesGameProps) {
   /** Two play at once, and this is one of the two (kit/duel.ts); how many steps ago each burrow's mole was tickled here. */
   const half = useHalf();
   const prints = useRef<number[]>([]);
-  /** The key that lets the ball go, where there is a keyboard to press it on. */
-  /** The keyboard is what the child plays with now: the key is then shown and told. */
-  const keyed = useRef(false);
+  /** What the child plays with now, as the first ball of a round is told: "tap it", "press B" (the key is then written on the barrow too), or nothing at a gamepad, whose line is on the cards. */
+  const by = useRef<'tap' | 'key' | 'pad'>('tap');
   const ballTold = useRef(false);
-  const show = (keys: boolean) => { keyed.current = keys; renderer.current?.showBallKey(keys ? ballKey : ''); };
+  const playsBy = (what: 'tap' | 'key' | 'pad') => { by.current = what; renderer.current?.showBallKey(what === 'key' ? ballKey : ''); };
+  /** The key that lets the ball go. */
   const ballKey = half ? (half.side === 'left' ? 'E' : '⇧') : BALL_KEY.toUpperCase();
   const look = looks.look as LookId;
   const renderer = useRenderer(wrap, canvas, still, (cv, pal) => new MolesRenderer(cv, pal), readPalette, (r) => r.setLook(look));
@@ -156,7 +156,9 @@ export function MolesGame(props: MolesGameProps) {
           case 'ball': {
             sound.ball(e.balls);
             // (how to let it go is told with the first one of a round)
-            io.shout(t.ball(e.balls, ballTold.current ? '' : keyed.current ? ballKey : 'tap'), 'super'); ballTold.current = true; io.say(t.ballSaid(e.balls, ballKey), true); io.cheer();
+            io.shout(t.ball(e.balls, ballTold.current || by.current === 'pad' ? '' : by.current === 'key' ? ballKey : 'tap'), 'super');
+            ballTold.current = true;
+            io.say(t.ballSaid(e.balls, ballKey), true); io.cheer();
             break;
           }
           case 'roll': sound.roll(e.big); if (e.big) io.shout(t.rollBig, 'gold'); io.cheer(); break;
@@ -193,11 +195,11 @@ export function MolesGame(props: MolesGameProps) {
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const r = renderer.current;
-      show(true);
+      playsBy('key');
       if (half) {
         const to = HALF_KEYS[e.code];
         if (to) moveCursor(s, to[0], to[1]);
-        else if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'ShiftRight') { if (phase === 'playing') letGo(s); }
+        else if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'ShiftRight') { if (!e.repeat && phase === 'playing') letGo(s); }
         else if (onButton(e)) return false;
         else if (!e.repeat && phase === 'playing') tapCursor(s);
         r?.showCursor(true);
@@ -226,7 +228,7 @@ export function MolesGame(props: MolesGameProps) {
     },
     onPad: (button, s, phase) => {
       const r = renderer.current;
-      show(false);
+      playsBy('pad');
       r?.showCursor(true);
       if (button === 'left') moveCursor(s, -1, 0);
       else if (button === 'right') moveCursor(s, 1, 0);
@@ -247,7 +249,7 @@ export function MolesGame(props: MolesGameProps) {
     const r = renderer.current;
     if (!s || !r) return;
     r.showCursor(false);
-    if (e.pointerType !== 'mouse') show(false);
+    if (e.pointerType !== 'mouse') playsBy('tap');
     if (e.pointerType !== 'mouse') r.showKeys(false);
     if (!game.live()) return;
     const p = boardPoint(e);

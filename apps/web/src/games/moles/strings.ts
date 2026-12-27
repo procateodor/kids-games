@@ -47,7 +47,7 @@ export interface MolesStrings extends ShellStrings {
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
-  boardLabel: (p: { cols: number; rows: number; up: ReadonlyArray<{ kind: Kind; n: number }>; carrots: number; score: number; paused: boolean }) => string;
+  boardLabel: (p: { cols: number; rows: number; up: ReadonlyArray<{ kind: Kind; n: number }>; carrots: number; balls?: number; score: number; paused: boolean }) => string;
 }
 
 const shell = SHELL_STRINGS;
@@ -106,7 +106,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     ball: (n, how) => (n > 1 ? 'Două gheme de râs!' : `Un ghem de râs!${how === 'tap' ? ' Atinge-l!' : how ? ` Apasă ${how}!` : ''}`),
     ballSaid: (n, key) => (n > 1 ? `Două gheme de râs așteaptă în roabă: pornesc împreună. Tasta ${key} le dă drumul.` : `Un ghem de râs așteaptă în roabă. Tasta ${key} îi dă drumul și râd toate cârtițele de afară.`),
     rollBig: 'Râde toată grădina!',
-    laugh: { title: 'Râsul se molipsește!', made: (n) => `Gâdilă ${n > 2 ? 'trei cârtițe' : 'două cârtițe'} una după alta, cât încă râd: iese un ghem de râs.`, goes: 'Atinge ghemul din roabă (tasta B): râd toate cârtițele de afară.' },
+    laugh: { title: 'Râsul se molipsește!', made: (n) => `Gâdilă ${['două', 'trei', 'patru'][n - 2]} cârtițe una după alta, cât încă râd: iese un ghem de râs.`, goes: 'Atinge ghemul din roabă (tasta B): râd toate cârtițele de afară.' },
     rolled: (n) => (n === 0 ? 'Ghemul s-a rostogolit. Nu era nimeni afară.' : `Râsul s-a molipsit: ${roCount(n, 'cârtiță', 'cârtițe')}!`),
     parade: 'Parada cârtițelor!',
     paradeSaid: 'Parada cârtițelor! Ies pe rând, nu iau nimic, iar ultima aduce un morcov.',
@@ -129,8 +129,8 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       chance: { name: 'Încă o șansă', about: 'Primul morcov luat e iertat.' },
       shield: { name: 'Gărduleț', about: 'Oprește primele două cârtițe.' },
     },
-    boardLabel: ({ cols, rows, up, carrots, score, paused }) =>
-      `Grădina${paused ? ', în pauză' : ''}: ${roCount(cols * rows, 'vizuină', 'vizuini')}, ${cols} pe ${rows}. ${up.length ? up.map((u) => `${RO_KIND[u.kind]} la vizuina ${u.n}`).join(', ') : 'Nimic afară'}. ${roCount(carrots, 'morcov', 'morcovi')}. Scor ${score}.`,
+    boardLabel: ({ cols, rows, up, carrots, balls = 0, score, paused }) =>
+      `Grădina${paused ? ', în pauză' : ''}: ${roCount(cols * rows, 'vizuină', 'vizuini')}, ${cols} pe ${rows}. ${up.length ? up.map((u) => `${RO_KIND[u.kind]} la vizuina ${u.n}`).join(', ') : 'Nimic afară'}. ${roCount(carrots, 'morcov', 'morcovi')}. ${balls ? `${balls > 1 ? 'Două gheme de râs' : 'Un ghem de râs'} în roabă. ` : ''}Scor ${score}.`,
   },
   en: {
     ...shell.en,
@@ -174,7 +174,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
     ball: (n, how) => (n > 1 ? 'Two giggle balls!' : `A giggle ball!${how === 'tap' ? ' Tap it!' : how ? ` Press ${how}!` : ''}`),
     ballSaid: (n, key) => (n > 1 ? `Two giggle balls wait in the barrow: they go together. The ${key} key lets them go.` : `A giggle ball waits in the barrow. The ${key} key lets it go, and every mole that is out laughs.`),
     rollBig: 'The whole garden laughs!',
-    laugh: { title: 'Laughter catches!', made: (n) => `Tickle ${n > 2 ? 'three' : 'two'} moles one after another while they still laugh: a giggle ball comes of it.`, goes: 'Tap the ball in the barrow (the B key): every mole that is out laughs.' },
+    laugh: { title: 'Laughter catches!', made: (n) => `Tickle ${['two', 'three', 'four'][n - 2]} moles one after another while they still laugh: a giggle ball comes of it.`, goes: 'Tap the ball in the barrow (the B key): every mole that is out laughs.' },
     rolled: (n) => (n === 0 ? 'The giggle ball rolled by. Nobody was out.' : `The laughter caught on: ${enCount(n, 'mole', 'moles')}!`),
     parade: 'The moles’ parade!',
     paradeSaid: 'The moles’ parade! They come one by one and take nothing, and the last one brings a carrot.',
@@ -197,7 +197,7 @@ export const STRINGS: Record<Locale, MolesStrings> = {
       chance: { name: 'One more chance', about: 'The first carrot taken is forgiven.' },
       shield: { name: 'Little fence', about: 'Stops the first two moles.' },
     },
-    boardLabel: ({ cols, rows, up, carrots, score, paused }) =>
-      `The garden${paused ? ', paused' : ''}: ${enCount(cols * rows, 'burrow', 'burrows')}, ${cols} by ${rows}. ${up.length ? up.map((u) => `${EN_KIND[u.kind]} at burrow ${u.n}`).join(', ') : 'Nothing out'}. ${enCount(carrots, 'carrot', 'carrots')}. Score ${score}.`,
+    boardLabel: ({ cols, rows, up, carrots, balls = 0, score, paused }) =>
+      `The garden${paused ? ', paused' : ''}: ${enCount(cols * rows, 'burrow', 'burrows')}, ${cols} by ${rows}. ${up.length ? up.map((u) => `${EN_KIND[u.kind]} at burrow ${u.n}`).join(', ') : 'Nothing out'}. ${enCount(carrots, 'carrot', 'carrots')}. ${balls ? `${enCount(balls, 'giggle ball', 'giggle balls')} in the barrow. ` : ''}Score ${score}.`,
   },
 };

@@ -243,8 +243,8 @@ export class LaughShow {
   /** Whether a finger at (x, y) is on the barrow: all of it and a little round it, never less than a finger's width. */
   hit(x: number, y: number): boolean {
     const { u } = this;
-    const w = Math.max(24, u * 1.25);
-    return Math.abs(x - this.x - u * 0.1) <= w && y >= this.y - Math.max(48, u * 2.25) && y <= this.y + 30;
+    const w = Math.max(26, u * 1.25);
+    return Math.abs(x - this.x - u * 0.1) <= w && y >= this.y - Math.max(54, u * 1.5 + 24, u * 2.25) && y <= this.y + 30;
   }
 
   private pipX(i: number, n: number): number { return this.x + this.u * (0.1 + (i - (n - 1) / 2) * Math.min(0.42, 1.24 / n)); }
