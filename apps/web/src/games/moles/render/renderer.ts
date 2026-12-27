@@ -1,3 +1,4 @@
+import type { Ghost } from '../../kit/duel';
 import { Particles, ScorePops, Shake, Surface, TAU, clamp, clamp01, disc, easeInOut, easeOutBack, easeOutCubic, lerp, noise, slab, starPath } from '../../kit/canvas';
 import { blinkAt, drawFriend, newFace, type FriendId } from '../../kit/cast';
 import { inPlace, placeOf, type Place } from '../../kit/place';
@@ -14,6 +15,8 @@ import type { Palette, Tone } from './palette';
 const WHO: readonly FriendId[] = FRIENDS;
 const MAX_CARROTS = 8;
 const MAX_HOLES = 12;
+/** Two at once: how long the print of the other child's tickle stays, in steps. */
+export const PRINT_STEPS = 48;
 /** A carrot's flight to the burrow of the mole that takes it, a pot's off a mole's head, the clock's stay when time is given. */
 const TAKE_MS = 230;
 const POT_MS = 760;
@@ -201,6 +204,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
         this.pops.say(this.surface.w / 2, this.clockY() - rx * 1.45, `+${MORE_SEC} s`, pal.gold.face, now);
         continue;
       }
+      if (e.type === 'replant') { this.cheerAt = this.danceAt = now; continue; }
       if (e.type === 'grown') {
         this.cheerAt = this.grownAt = now;
         this.sparks.burst(this.carrotX(e.carrots - 1, s.cfg.carrots), this.stripY + this.stripH * 0.5, pal.leaf.face, 8, rx * 4, rx * 0.08, { angle: -Math.PI / 2, fan: 1.2 });
@@ -275,7 +279,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     for (const side of [-1, 1]) this.sparks.burst(side < 0 ? rx * 0.3 : this.surface.w - rx * 0.3, this.surface.h, pal.gold.face, 16, rx * 16, rx * 0.12, { gravity: rx * 14, angle: -Math.PI / 2 - side * 0.28, fan: 0.26, life: 1300, square: true });
   }
 
-  draw(s: GameState, alpha: number, now: number): void {
+  draw(s: GameState, alpha: number, now: number, other?: Ghost | null): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
     const { surface: sf, pal } = this;
@@ -299,6 +303,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
     if (lit(s.power.slow)) glows.push(pal.power.slow);
     if (lit(s.power.double)) glows.push(pal.power.sun);
     if (lit(s.power.feather)) glows.push(pal.power.feather);
+    if (other) this.drawOther(ctx, other);
     for (let i = 0; i < s.holes.length; i++) {
       const h = s.holes[i]!;
       const x = this.holeX(i);
@@ -322,6 +327,20 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, this.popSize(), this.font, pal.hole, this.reducedMotion, 0, sf.w);
+  }
+
+  /**
+   * Two at once: where the other child has just tickled, a ring on the earth round that burrow which soon fades. Under the
+   * mounds and all that comes out of them: it says where they were, never where to tap.
+   */
+  private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
+    const { rx } = this;
+    for (let i = 0; i < this.cols * this.rows; i++) {
+      const left = 1 - (g.now[i] ?? PRINT_STEPS) / PRINT_STEPS;
+      if (left <= 0) continue;
+      ctx.beginPath(); oval(ctx, this.holeX(i), this.holeY(i) + rx * 0.1, rx * 1.08, rx * 0.53);
+      g.band(ctx, rx * 0.4, Math.min(1, left * 1.6));
+    }
   }
 
   /* ---------------- moments ---------------- */

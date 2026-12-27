@@ -111,6 +111,8 @@ export interface GameConfig {
   pace: Pace | null;
   /** Adventure: the score the second star asks for, and the mistakes (carrots lost and friends tapped) the third allows. */
   par: { score: number; mistakes: number };
+  /** Two play at once, each in a garden of their own: the nth thing to come is the same in both, and carrots all gone are planted anew. */
+  shared?: boolean;
   /** Endless: the score each star asks for. */
   starsAt?: readonly [number, number, number];
 }
@@ -185,6 +187,10 @@ export interface GameState {
   /** Endless: the parade's moles still to come, and the steps to the next of them. */
   parade: number;
   paradeIn: number;
+  /** Shared gardens: how many things have had their turn to come, the one that still waits for room, and the burrows meant for the last two. */
+  turns: number;
+  due: { kind: MoleKind | 'friend'; hole: number; nth: number } | null;
+  meant: [number, number];
 }
 
 export type GameEvent =
@@ -204,6 +210,8 @@ export type GameEvent =
   | { type: 'back'; hole: number; carrots: number; full: boolean }
   | { type: 'stolen'; hole: number; left: number; saved: 'fence' | 'spare' | null }
   | { type: 'grown'; carrots: number }
+  /** Shared gardens: the last carrot was taken, and new ones stand in their place. */
+  | { type: 'replant' }
   | { type: 'wave'; wave: number }
   | { type: 'goal' }
   /** The clock ran out before the goal and a chance bought more time. */
