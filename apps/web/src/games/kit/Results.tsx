@@ -9,6 +9,7 @@ import { useAid } from './friend/Aid';
 import { LOOK, type PowerLook } from './powerLook';
 import { SHELL_STRINGS } from './strings';
 import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
+import { whole } from './whole';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
 const useThrown = (thrown: boolean) => useDeferredValue(thrown, false);
@@ -239,7 +240,7 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
             <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
             {hearts}
           </div>
-          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{line}</p>
+          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{whole(line)}</p>
           {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         {aid.picture}

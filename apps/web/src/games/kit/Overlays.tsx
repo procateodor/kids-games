@@ -15,6 +15,7 @@ import type { SoundAsk } from './SoundAsk';
 import { useStrayPress } from './strayPress';
 import type { ShellStrings } from './strings';
 import type { Locale, RulesKept } from './types';
+import { whole } from './whole';
 
 /*
  * The panels over a game's board (D-143; drawn in D-132), shared by every game: the frame, the start panel and its
@@ -315,7 +316,7 @@ export function GoalTile({ lines, id }: { lines: IntroLine[]; id?: string }) {
       {lines.map((l, i) => (
         <li key={i} className="flex items-start gap-3">
           <span aria-hidden className="flex h-[1lh] shrink-0 items-center">{l.icon}</span>
-          <span className="min-w-0">{l.text}</span>
+          <span className="min-w-0">{whole(l.text)}</span>
         </li>
       ))}
     </ul>
@@ -328,7 +329,7 @@ export function IntroTip({ children }: { children: ReactNode }) {
     <p className="flex items-start gap-2 rounded-2xl bg-info-soft p-3 text-small font-bold text-info-text low:py-2 short:py-2">
       {/* the sign is as tall as a line of the words, so it sits level with the first line whether there is one or three */}
       <span aria-hidden className="flex h-[1lh] shrink-0 items-center [&>svg]:size-5"><Lightbulb /></span>
-      <span>{children}</span>
+      <span>{whole(children)}</span>
     </p>
   );
 }
@@ -342,7 +343,7 @@ export function StarRows({ title, lines }: { title: string; lines: string[] }) {
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-3">
             <span aria-hidden className="flex h-[1lh] shrink-0 items-center"><StarIcon className="size-7 shrink-0 max-sm:size-6 low:size-5 short:size-6" /></span>
-            <span className="min-w-0">{line}</span>
+            <span className="min-w-0">{whole(line)}</span>
           </li>
         ))}
       </ul>
@@ -381,7 +382,7 @@ let steered: Steering | null = null;
 
 function SteerLines({ coarse, touch, keys, caps }: Steering) {
   const pad = useContext(PadWords);
-  return pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{pad ?? touch}</p> : (
+  return pad !== null || coarse ? <p className="text-center text-caption font-semibold text-muted-foreground">{whole(pad ?? touch)}</p> : (
     <div className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 text-center text-caption font-semibold text-muted-foreground">
       <div aria-hidden className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
         {caps.flatMap((group, g) => [
@@ -398,7 +399,7 @@ function SteerLines({ coarse, touch, keys, caps }: Steering) {
           ),
         ])}
       </div>
-      <p>{keys}</p>
+      <p>{whole(keys)}</p>
     </div>
   );
 }

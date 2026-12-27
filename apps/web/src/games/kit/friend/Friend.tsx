@@ -9,6 +9,7 @@ import { readPad } from '../gamepad';
 import { stage } from '../stage';
 import type { Locale } from '../types';
 import { useCoarsePointer } from '../useCoarsePointer';
+import { whole } from '../whole';
 import { askDrawn } from './drawn';
 import type { FilmOf } from './film';
 import { Hand } from './Film';
@@ -263,7 +264,7 @@ function Bubble({ line, offer, still, words: w, onShow, onHide }: { line: string
       {/* (what the line has room for is measured in letters: with letters twice as large the keys stay as they are, and Țup and the key's word give it their place) */}
       <div className="pointer-events-auto flex max-w-full items-center gap-[8px] rounded-[18px] border-2 border-blue-300 bg-card py-0.5 pl-[8px] text-heading shadow-[0_3px_0_var(--card-edge)] dark:border-blue-700">
         <span aria-hidden className="-my-1 shrink-0 @max-[20rem]:hidden slim:hidden"><Character who="tup" pose={offer ? 'point' : 'talk'} size={44} motion={!still} /></span>
-        <p aria-hidden className="min-w-0 flex-1 text-left text-small leading-tight font-extrabold text-balance [overflow-wrap:anywhere] @max-[25rem]:text-caption @max-[25rem]:leading-tight short:text-caption short:leading-tight">{line}</p>
+        <p aria-hidden className="min-w-0 flex-1 text-left text-small leading-tight font-extrabold text-balance [overflow-wrap:anywhere] @max-[25rem]:text-caption @max-[25rem]:leading-tight short:text-caption short:leading-tight">{whole(line)}</p>
         {offer && (
           <Button size="sm" data-show-me="" onClick={onShow} aria-label={w.show}
             className="h-auto min-h-[44px] min-w-[48px] shrink-0 gap-1.5 px-[10px] text-small leading-tight whitespace-normal">
