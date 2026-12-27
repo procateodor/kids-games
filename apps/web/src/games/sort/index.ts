@@ -32,6 +32,7 @@ export const SORT_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const sortModule: GameModule = {
+  friend: () => import('./friend'),
   Game: SortGame,
   levels: SORT_LEVELS,
   units: [

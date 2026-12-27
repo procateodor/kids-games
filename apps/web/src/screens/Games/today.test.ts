@@ -97,16 +97,26 @@ describe('the hub’s first card', () => {
     expect(today(played({ sarpele: 3 }, { daysAgo: 2 })).mood).toBe('go');
   });
 
-  it('with no hearts there is still something to play: an endless run', () => {
-    expect(today(played({ sarpele: 3 }, { hearts: 0 }))).toMatchObject({ mood: 'rest', game: 'sarpele', mode: 'endless' });
+  it('with no hearts, whoever has won before is offered a kind game too, as whoever has not (D-274); an endless run once those are done', () => {
+    const t = today(played({ sarpele: 3 }, { hearts: 0 }));
+    expect(GAMES.find((g) => g.id === t.game)).toMatchObject({ gentle: true });
+    expect(t).toMatchObject({ mood: 'new', mode: 'level', level: 1 });
+    const all = Object.fromEntries(GAMES.filter((g) => g.gentle).map((g) => [g.id, hubProgress(emptyData(), g).total]));
+    expect(today(played({ sarpele: 3, ...all }, { hearts: 0 }), { sarpele: 9 })).toMatchObject({ mood: 'rest', game: 'sarpele', mode: 'endless' });
+  });
+
+  it('with no hearts, a child who plays the games of the older ones is not sent to the little ones’', () => {
+    expect(today(played({ sarpele: 3, bolidul: 2 }, { hearts: 0 }), { sarpele: 9, bolidul: 8 })).toMatchObject({ mood: 'rest', game: 'sarpele', mode: 'endless' });
   });
 
   it('with no hearts it never offers a level that needs one (the way back from its rest screen led here again)', () => {
     // Isteții and Turnirul are made of levels only, and a level there costs a heart
     for (const id of ['istetii', 'turnirul']) {
-      const t = today(played({ [id]: 3, perechile: 2 }, { hearts: 0 }), { [id]: 9, perechile: 1 });
+      const kind = Object.fromEntries(GAMES.filter((g) => g.gentle).map((g) => [g.id, hubProgress(emptyData(), g).total]));
+      const t = today(played({ [id]: 3, perechile: 2, ...kind }, { hearts: 0 }), { [id]: 9, perechile: 1 });
       expect(t).toMatchObject({ mood: 'rest', game: 'perechile', mode: 'endless' });
-      expect(today(played({ [id]: 3 }, { hearts: 0 }), { [id]: 9 }).mode).toBe('endless');
+      const one = today(played({ [id]: 3 }, { hearts: 0 }), { [id]: 9 });
+      expect(one.mode === 'endless' || GAMES.find((g) => g.id === one.game)!.gentle).toBe(true);
       expect(today(played({ [id]: 3 }), { [id]: 9 })).toMatchObject({ game: id, mode: 'level' });
     }
     // a gentle game's levels open all the same, so a small child goes on with it

@@ -110,7 +110,8 @@ export function BubblesGame(props: BubblesGameProps) {
       left: s.left, shots: s.cfg.shots ? s.shotsLeft : null, flies: s.flies, fliesGoal: s.cfg.goal.kind === 'flies' ? s.cfg.goal.n : 0,
       cur: s.cur, next: s.next, score: s.score, paused,
     }),
-    boosts: { kinds: BOOSTS, apply: applyBoosts },
+    // (a level lost twice shows the shot's whole way as well, D-275: aim is what is hard for a small hand)
+    boosts: { kinds: BOOSTS, apply: (s, kinds) => { applyBoosts(s, kinds); if (level && kinds.length > 1) s.boost.hints = true; } },
     onRun: () => renderer.current?.reset(),
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, now);

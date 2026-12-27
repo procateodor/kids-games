@@ -32,12 +32,12 @@ const PACE = { calm: SnailSign, classic: HareSign, turbo: BoltSign } as const;
  * Who plays and how, all on one card for each of the two, each on their own side; then the two ways to play as two
  * pictures. Either starts the match at once, and neither is chosen for them.
  */
-export function Setup({ game, kids, paces, faces, players, s, shell, still, places, when, ghosts, easier, onWhen, onGhosts, onFace, onPlayer, onStart, onClose }: {
+export function Setup({ game, kids, paces, faces, players, s, shell, still, places, when, ghosts, easier, waiting, onWhen, onGhosts, onFace, onPlayer, onStart, onClose }: {
   game: string; /** The children of the device, who come first in the rows. */ kids: Kids; paces: ReadonlyArray<{ id: Difficulty; name: string }>; faces: Faces; players: Readonly<Record<Side, PlayerChoice>>; s: DuoStrings;
   /** The shared words, where the sound is asked about: once, before the first match, and never between two turns. */
   shell: ShellStrings | null; still: boolean;
   /** The ways both can play at once on this screen, the one that suits it first; none where they can only take turns. */
-  places: readonly Seat[]; when: When; ghosts: boolean; /** Both on one course: what help does besides its gift. */ easier: boolean; onWhen(when: When): void; onGhosts(on: boolean): void;
+  places: readonly Seat[]; when: When; ghosts: boolean; /** Both on one course: what help does besides its gift. */ easier: boolean; /** The way that was pressed, while the parted screen is on its way. */ waiting: Way | null; onWhen(when: When): void; onGhosts(on: boolean): void;
   onFace(side: Side, who: Who): void; onPlayer(side: Side, choice: PlayerChoice): void; onStart(way: Way): void; onClose(): void;
 }) {
   const tight = useMedia(TIGHT);
@@ -81,8 +81,8 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
               {when !== 'turns' && <Pick on={ghosts} role="switch" name={s.both.ghosts} data-ghosts="" onClick={() => onGhosts(!ghosts)} className="px-3"><GhostSign className="h-[26px]" /></Pick>}
             </div>
           )}
-          <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} low={places.length > 0 && low} picture={<BridgeSign className="w-full" />} paint="face-primary" main onClick={() => onStart('together')} />
-          <WayKey name={s.ways.race} about={s.ways.raceAbout} tight={tight} low={places.length > 0 && low} picture={<LanesSign className="w-full" />} paint="face-super" onClick={() => onStart('race')} />
+          <WayKey name={s.ways.together} about={s.ways.togetherAbout} tight={tight} low={places.length > 0 && low} picture={<BridgeSign className="w-full" />} paint="face-primary" main busy={waiting === 'together'} onClick={() => onStart('together')} />
+          <WayKey name={s.ways.race} about={s.ways.raceAbout} tight={tight} low={places.length > 0 && low} picture={<LanesSign className="w-full" />} paint="face-super" busy={waiting === 'race'} onClick={() => onStart('race')} />
         </div>
       </div>
     </main>
@@ -93,10 +93,10 @@ export function Setup({ game, kids, paces, faces, players, s, shell, still, plac
  * A way to play. Its words stand on a card in the key's colour, not on the colour itself, where white was hard to read;
  * a word is never broken in two: it is as large as the key is wide enough for.
  */
-function WayKey({ name, about, picture, paint, main, tight, low, onClick }: { name: string; about: string; tight: boolean; /** Little height is left for it. */ low: boolean; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
+function WayKey({ name, about, picture, paint, main, tight, low, busy, onClick }: { name: string; about: string; tight: boolean; /** Little height is left for it. */ low: boolean; busy: boolean; picture: React.ReactNode; paint: string; main?: boolean; onClick(): void }) {
   return (
-    <button type="button" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} onClick={onClick}
-      className={cn('pressable grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-2xl),24px)] p-[6px] text-center short:p-[4px] short:text-left', paint)}>
+    <button type="button" data-way={name} data-pad-main={main ? '' : undefined} data-start={main ? '' : undefined} aria-busy={busy || undefined} onClick={onClick}
+      className={cn(busy && 'animate-pulse', 'pressable grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)] rounded-[min(var(--radius-2xl),24px)] p-[6px] text-center short:p-[4px] short:text-left', paint)}>
       <span className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center rounded-[min(var(--radius-xl),18px)] bg-card p-[6px] short:grid-cols-[minmax(0,min(112px,36%))_minmax(0,1fr)] short:items-center short:justify-items-start short:gap-2 short:p-[2px]', tight ? 'gap-0.5 p-[4px]' : 'gap-1')}>
         <span className={cn('duo-pond grid w-full place-items-center rounded-lg bg-(--water) px-2 py-1 short:max-w-none', tight ? 'max-w-[136px]' : low ? 'max-w-[9rem]' : 'max-w-[12rem]')}>{picture}</span>
         <span className="@container grid w-full min-w-0 grid-cols-[minmax(0,1fr)]">

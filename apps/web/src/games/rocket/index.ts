@@ -32,7 +32,8 @@ export const ROCKET_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const rocketModule: GameModule = {
-  eases: true,
+  eases: 'more',
+  friend: () => import('./friend'),
   Game: RocketGame,
   levels: ROCKET_LEVELS,
   units: [

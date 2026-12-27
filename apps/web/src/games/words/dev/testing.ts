@@ -12,8 +12,8 @@ import * as roWords from '../words/ro';
 
 export const BOOK: Record<Locale, Book> = { ro: bind([roWords, roRounds]), en: bind([enWords, enRounds]) };
 export const LEX = { ro: BOOK.ro.lex, en: BOOK.en.lex };
-export const configOf = (id: string, locale: Locale = 'ro', seed = 3): GameConfig => configFromLevel(levelById(id)!, locale, BOOK[locale].rounds.get(id)!, seed, BOOK[locale].animals);
-export const level = (id: string, locale: Locale = 'ro', seed = 3): GameState => createGame(configOf(id, locale, seed), LEX[locale]);
+export const configOf = (id: string, locale: Locale = 'ro', seed = 3, help = 0): GameConfig => configFromLevel(levelById(id)!, locale, BOOK[locale].rounds.get(id)!, seed, BOOK[locale].animals, help);
+export const level = (id: string, locale: Locale = 'ro', seed = 3, help = 0): GameState => createGame(configOf(id, locale, seed, help), LEX[locale]);
 /** A level of these rounds alone. */
 export const table = (rounds: readonly Round[], over: Partial<GameConfig> = {}, locale: Locale = 'ro'): GameState => createGame({ ...configOf('u3-1', locale), rounds, ...over }, LEX[locale]);
 export const crate = (d: Difficulty = 'classic', locale: Locale = 'ro', seed = 3): GameState => createGame(configForEndless(d, locale, seed), LEX[locale]);

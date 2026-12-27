@@ -33,6 +33,7 @@ export const BUBBLES_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const bubblesModule: GameModule = {
+  friend: () => import('./friend'),
   eases: true,
   Game: BubblesGame,
   levels: BUBBLES_LEVELS,

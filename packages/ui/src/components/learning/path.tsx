@@ -34,6 +34,8 @@ export interface PathLabels {
   stars: (won: number) => string;
   /** What a screen reader hears after a node's title. */
   states: Record<PathNodeState, string>;
+  /** The same of a level gone round for now, and the line in its card („Te așteaptă aici”). */
+  later?: { state: string; line: string };
 }
 export const RO_PATH_LABELS: PathLabels = {
   start: 'Start', open: 'Deschide', replay: 'Joacă din nou', locked: 'Blocat',
@@ -61,9 +63,21 @@ export interface PathNodeProps extends Omit<React.ButtonHTMLAttributes<HTMLButto
   startLabel?: string;
   /** What a screen reader hears for each state (Romanian by default). */
   stateLabels?: Record<PathNodeState, string>;
+  /** The child went round it for now: it stays open, with a sprout for its sign (what is not ripe yet), and this said of it. */
+  later?: string;
 }
 
-function NodeGlyph({ kind, state, crown }: { kind: PathNodeKind; state: PathNodeState; crown?: boolean }) {
+/** A sprout: two leaves on a stem, one colour, as large as the star beside it. */
+function Sprout() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden data-sign="sprout" className="fill-current">
+      <path d="M12.2 10.6C11.6 5.6 7.6 2.6 1.9 3.1c-.5 5.4 2.8 9.4 8.3 9.6v7.7c0 1 .8 1.9 1.9 1.9s1.9-.9 1.9-1.9v-4.1c4.7.3 8.2-3 8.1-8.3-4.7-.7-8.3.9-9.9 3.6Z" />
+    </svg>
+  );
+}
+
+function NodeGlyph({ kind, state, crown, later }: { kind: PathNodeKind; state: PathNodeState; crown?: boolean; later?: boolean }) {
+  if (later) return <Sprout />;
   // a locked level keeps its own sign, in grey (the face says it is locked; the label says it in words)
   if (kind === 'boss') return <Trophy aria-hidden className="fill-current stroke-[2.25]" />;
   if (kind === 'bonus') return <Dumbbell aria-hidden className="stroke-[3]" />;
@@ -117,14 +131,14 @@ function GlyphPop({ state, pop: style, onMount = false, children }: { state: Pat
  * unit colour with a check, perfect is gold with a crown, both with two still bands of light across the face. Chest, boss (bigger, a trophy) and bonus (purple, a dumbbell) nodes share the same states.
  */
 export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(function PathNode(
-  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, pop = 'bounce', justDone = false, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, className, ...props },
+  { kind = 'lesson', state, tone = 'brand', label, progress = 0, crown, pop = 'bounce', justDone = false, startLabel = 'Start', stateLabels = RO_PATH_LABELS.states, later, className, ...props },
   ref,
 ) {
   // the app's motion setting (an app's MotionConfig) as well as the system's
   const reduce = useReducedMotionConfig();
   const current = state === 'current';
   const done = state === 'completed' || state === 'perfect';
-  const aria = `${label}, ${stateLabels[state]}`;
+  const aria = `${label}, ${later ?? stateLabels[state]}`;
 
   let node: React.ReactNode;
   if (kind === 'chest') {
@@ -162,7 +176,7 @@ export const PathNode = React.forwardRef<HTMLButtonElement, PathNodeProps>(funct
           </span>
         )}
         <GlyphPop state={state} pop={pop} onMount={justDone && (state === 'completed' || state === 'perfect')}>
-          <NodeGlyph kind={kind} state={state} crown={crown} />
+          <NodeGlyph kind={kind} state={state} crown={crown} later={later !== undefined} />
         </GlyphPop>
       </button>
     );
@@ -273,6 +287,8 @@ export interface LessonPopoverProps {
   onStart?: () => void;
   startLabel?: string;
   labels?: PathLabels;
+  /** One more key under Start, quieter than it (the way round a level that will not be won yet). */
+  more?: { label: string; onPress(): void };
 }
 
 /**
@@ -280,7 +296,7 @@ export interface LessonPopoverProps {
  * 5”), and a white key (Start, or Joacă din nou on a level done); a level done without every star adds a gold key to go
  * for them. A locked level: a plain card with a word on how it opens. A perfect level's card is gold.
  */
-export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', stars, onStart, startLabel, labels = RO_PATH_LABELS }: LessonPopoverProps) {
+export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'lesson', stars, onStart, startLabel, labels = RO_PATH_LABELS, more }: LessonPopoverProps) {
   const locked = state === 'locked';
   const done = state === 'completed' || state === 'perfect';
   const surface: Tone = state === 'perfect' ? 'gold' : tone;
@@ -310,6 +326,11 @@ export function LessonPopover({ title, detail, tone = 'brand', state, kind = 'le
             {action}
           </button>
           {state === 'completed' && kind !== 'chest' && <Button variant="gold" block onClick={onStart}>{labels.aim}</Button>}
+          {more && (
+            <button type="button" data-more="" onClick={more.onPress} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl px-3 py-2 text-body font-extrabold text-current underline decoration-2 underline-offset-4 transition-colors duration-150 hover:bg-black/10 active:bg-black/20">
+              {more.label}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -330,6 +351,10 @@ export interface PathItem {
   progress?: number;
   /** The level became done since the path was last shown: its sign pops in once, as the path appears. */
   justDone?: boolean;
+  /** The child went round it for now (`PathLabels.later` says so); it is open still. */
+  later?: boolean;
+  /** One more key in its card, under Start. */
+  more?: { label: string; onPress(): void };
 }
 export interface LearningPathProps extends React.HTMLAttributes<HTMLDivElement> {
   unit: { eyebrow: React.ReactNode; title: React.ReactNode; tone?: Tone };
@@ -469,7 +494,7 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
               <PopoverPrimitive.Root open={open === it.id} onOpenChange={(o) => setOpen(o ? it.id : null)}>
                 <PopoverPrimitive.Trigger asChild>
                   <PathNode kind={kind} state={it.state} tone={tone} label={it.title} crown={it.crown} progress={it.progress} justDone={it.justDone}
-                    startLabel={kind === 'chest' ? labels.open : labels.start} stateLabels={labels.states} />
+                    startLabel={kind === 'chest' ? labels.open : labels.start} stateLabels={labels.states} later={it.later ? labels.later?.state ?? labels.states[it.state] : undefined} />
                 </PopoverPrimitive.Trigger>
                 <PopoverPrimitive.Portal>
                   <PopoverPrimitive.Content
@@ -494,12 +519,13 @@ export function LearningPath({ unit, items, onStart, onGuidebook, levelText = (i
                     <BackCloses />
                     <LessonPopover
                       title={it.title}
-                      detail={kind === 'chest' ? labels.chestDetail : levelText(index, lessons.length)}
+                      detail={kind === 'chest' ? labels.chestDetail : (it.later && labels.later?.line) || levelText(index, lessons.length)}
                       tone={tone}
                       state={it.state}
                       kind={kind}
                       stars={it.stars}
                       labels={labels}
+                      more={it.more && { ...it.more, onPress: () => { setOpen(null); it.more!.onPress(); } }}
                       onStart={() => { setOpen(null); onStart?.(it.id); }}
                     />
                     <PopoverPrimitive.Arrow width={22} height={11} className={it.state === 'locked' ? 'fill-card-edge' : ARROW[it.state === 'perfect' ? 'gold' : tone]} />

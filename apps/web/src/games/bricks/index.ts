@@ -33,7 +33,8 @@ export const BRICKS_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const bricksModule: GameModule = {
-  eases: true,
+  eases: 'more',
+  friend: () => import('./friend'),
   Game: BricksGame,
   levels: BRICKS_LEVELS,
   units: [

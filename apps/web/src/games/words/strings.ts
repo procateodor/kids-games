@@ -29,6 +29,7 @@ export interface WordsStrings extends ShellStrings {
   shuffle: string;
   shake: string;
   help: string;
+  gift: string;
   letters: string;
   letter: (ch: string, on: boolean, gold: boolean) => string;
   done: string;
@@ -102,6 +103,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     shuffle: 'Amestecă literele',
     shake: 'Scutură lada',
     help: 'Cere ajutor',
+    gift: 'Cere ajutor, fără să te coste steaua',
     letters: 'Literele',
     letter: (ch, on, gold) => `${ch}${gold ? ', aurie' : ''}${on ? ', aleasă' : ''}`,
     done: 'Gata cuvântul',
@@ -169,6 +171,7 @@ export const STRINGS: Record<Locale, WordsStrings> = {
     shuffle: 'Mix the letters',
     shake: 'Shake the crate',
     help: 'Ask for help',
+    gift: 'Ask for help, at no cost to the star',
     letters: 'The letters',
     letter: (ch, on, gold) => `${ch}${gold ? ', golden' : ''}${on ? ', chosen' : ''}`,
     done: 'The word is ready',
