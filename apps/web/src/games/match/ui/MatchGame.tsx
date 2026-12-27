@@ -165,7 +165,7 @@ export function MatchGame(props: MatchGameProps) {
             io.say(t.movesLeft(e.left), true);
             if (e.left <= 3) { sound.low(e.left); io.shout(t.movesLeft(e.left), 'danger'); }
             break;
-          case 'hint': sound.hint(); break;
+          case 'hint': sound.hint(); if (e.helper) { io.shout(t.helpers.tap, 'info'); io.say(t.helpers.go); } break;
           case 'shuffle': sound.shuffle(); io.shout(t.shuffle, 'info'); io.say(t.shuffleSaid, true); break;
           case 'stage': {
             const kind = e.what === 'kind' && t.newKind(s.kinds - 1);
@@ -312,7 +312,7 @@ export function MatchGame(props: MatchGameProps) {
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            <HelperCards t={t} />
+            <HelperCards t={t} words={!!level} />
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}

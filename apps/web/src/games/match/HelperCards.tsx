@@ -36,21 +36,21 @@ function Picture({ helper, kind, rows, label }: { helper: number; kind: number; 
     art.draw(g, helper, kind, W - 23, H / 2, { shut: false, sway: 0, hop: 0, now: 0, still: true });
   }, [helper, kind, rows]);
   return (
-    <li className="flex items-center justify-center rounded-2xl bg-surface-alt px-1 py-1.5">
-      <canvas ref={canvas} role="img" aria-label={label} style={{ width: W, height: H }} />
+    <li className="flex items-center justify-center rounded-2xl bg-muted py-1">
+      <canvas ref={canvas} role="img" aria-label={label} className="max-w-full object-contain" style={{ width: W, height: H }} />
     </li>
   );
 }
 
-/** The orchard's helpers in the start card: what you lay in line, and who comes. */
-export function HelperCards({ t }: { t: MatchStrings }) {
+/** The orchard's helpers in the start card: what you lay in line, and who comes; and in words what to do with them (endless, whose card is long already, leaves them out). */
+export function HelperCards({ t, words }: { t: MatchStrings; words: boolean }) {
   return (
     <section aria-label={t.helpers.title} className="grid gap-2">
-      <h3 className="text-sm font-extrabold">{t.helpers.title}</h3>
+      <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{t.helpers.title}</h3>
       <ul className="grid grid-cols-3 gap-2 max-sm:gap-1.5">
         {CALLS.map(([helper, kind, rows]) => <Picture key={helper} helper={helper} kind={kind} rows={rows} label={t.helpers.how(helper)} />)}
       </ul>
-      <p className="text-sm font-bold text-muted-foreground">{t.helpers.go} {t.helpers.together}</p>
+      {words && <p className="text-small font-bold text-muted-foreground">{t.helpers.go} {t.helpers.together}</p>}
     </section>
   );
 }

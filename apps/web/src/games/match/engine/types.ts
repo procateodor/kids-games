@@ -245,7 +245,8 @@ export type GameEvent =
   | { type: 'goal'; index: number }
   | { type: 'moves'; n: number }
   | { type: 'low'; left: number }
-  | { type: 'hint' }
+  /** A move is hinted (`helper`: the helper there, to be set off where it stands). */
+  | { type: 'hint'; helper: boolean }
   | { type: 'shuffle' }
   | { type: 'stage'; stage: number; what: 'kind' | 'leaves' }
   | { type: 'chance' }

@@ -31,7 +31,7 @@ export interface MatchStrings extends ShellStrings {
   madeSaid: (helper: number) => string;
   pair: (one: number, two: number) => string;
   /** The start card's pictures of the helpers: the heading, what calls each, and how one is set off. */
-  helpers: { title: string; how: (helper: number) => string; go: string; together: string };
+  helpers: { title: string; how: (helper: number) => string; go: string; together: string; tap: string };
   goalDone: (g: Goal) => string;
   /** Told in a word over the board (one line on a phone), and whole to the screen reader: so for the leaves too. */
   shuffle: string;
@@ -118,6 +118,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     helpers: {
       title: 'Ajutoarele livezii',
       how: (h) => nameOf(h, ['Patru pe rând: ariciul culege rândul', 'Patru pe coloană: veverița culege coloana', 'Un L sau un T: borcanul culege în jur', 'O cruce: borcanul mare culege și mai mult', 'Cinci în linie: stupul culege un fel întreg', 'Un pătrat: albina zboară la țintă']),
+      tap: 'Atinge de două ori!',
       go: 'Atinge un ajutor de două ori și pornește.',
       together: 'Schimbă între ele două ajutoare și fac ceva și mai mare.',
     },
@@ -180,6 +181,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     helpers: {
       title: 'The orchard’s helpers',
       how: (h) => nameOf(h, ['Four across: the hedgehog picks the row', 'Four down: the squirrel picks the column', 'An L or a T: the jar picks all round it', 'A cross: the big jar picks even more', 'Five in a line: the hive picks a whole kind', 'A square: the bee flies to the goal']),
+      tap: 'Tap it twice!',
       go: 'Tap a helper twice and off it goes.',
       together: 'Swap two helpers with each other and they do something greater.',
     },

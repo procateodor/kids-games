@@ -38,7 +38,7 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'moves', n: 1 }], ['moveBack']],
   [[{ type: 'low', left: 5 }]],
   [[{ type: 'low', left: 1 }], ['low', 1]],
-  [[{ type: 'hint' }], ['hint']],
+  [[{ type: 'hint', helper: false }], ['hint']],
   [[{ type: 'shuffle' }], ['shuffle']],
   [[{ type: 'stage', stage: 1, what: 'leaves' }], ['stage']],
   [[{ type: 'chance' }], ['more']],

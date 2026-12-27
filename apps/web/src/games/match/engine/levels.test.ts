@@ -141,6 +141,12 @@ describe('the adventure', () => {
       expect([m.a, m.b].sort((p, q) => p - q), id).toEqual([a, b]);
       swapCells(s, a, b);
       expect(resolve(s, findGroups(s), 3, a, b).spawns.map((x) => x.special || x.kind), id).toContain(helper);
+      swapCells(s, a, b);
+      // and nothing falls into a chain after it: the newcomer is all there is to look at
+      swap(s, a, b);
+      let chain = 0;
+      for (let n = 0; n < 900 && (n === 0 || !atRest(s)); n++) { tick(s); chain = Math.max(chain, s.cascade); }
+      expect(chain, id).toBe(1);
     }
     // and two together: the hint shows one of the two pairs that stand there
     const s = createGame(configFromLevel(levelById('u2-4')!));

@@ -8,7 +8,7 @@ import { StillPicture } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
 import { helperAt } from '../engine/board';
 import { BOOST, STEP_MS, goalCount, isHelper, reachOf, reaches } from '../engine/game';
-import { BEE, BIG, COL, CRATE, GOLD, HIVE, HOLE, JAR, KINDS, ROW, SWEEP, type GameEvent, type GameState, type Goal } from '../engine/types';
+import { BIG, COL, CRATE, GOLD, HIVE, HOLE, JAR, KINDS, ROW, SWEEP, type GameEvent, type GameState, type Goal } from '../engine/types';
 import type { LookId } from '../looks';
 import { HelperArt, type Pose } from './helpers';
 import type { Palette } from './palette';
@@ -984,6 +984,11 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
         const pushed = !picked && !this.air[i] && !slide ? this.shows.pushed(i, this.clock) * u : 0;
         if (pushed) { x += this.shows.dx(i) * pushed; y += this.shows.dy(i) * pushed; rot = this.shows.dx(i) * pushed / u; }
         if (i === hopper) { const e = Math.sin(hopT * Math.PI); y -= e * u * 0.12; rot = Math.sin(hopT * Math.PI * 4) * 0.14 * (1 - hopT); sy = 1 + 0.06 * e; }
+        if (i === s.hintA && i === s.hintB && i !== s.sel && !still && s.phase === 'idle') {
+          // a helper to be tapped: pressed twice, again and again
+          const q = (now % 1700) / 170;
+          if (q < 4) { const e = Math.abs(Math.sin((q / 4) * TAU)); sx = 1 + e * 0.08; sy = 1 - e * 0.14; y += e * u * 0.04; }
+        }
         if (i === s.sel && !still) { sx = sy = 1.08; rot = Math.sin(now / 170) * 0.06; }
         if (won >= 0) {
           // the whole crate hops in a wave that runs across it
@@ -1153,11 +1158,12 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
 
   /* ---------------- what the specials do, and the rings ---------------- */
 
-  /** Under the pieces: the cells a helper picked up will take, and once the ones a newborn could. */
+  /** Under the pieces: the cells a helper picked up (or hinted) will take, and once the ones a newborn could. */
   private light(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { unit: u, pal, cols } = this;
     const cell = (i: number, k: number) => { const r = u * 0.46 * k; ctx.roundRect(this.cx(i) - r, this.cy(i) - r, r * 2, r * 2, u * 0.2 * k); };
-    const picked = s.phase === 'idle' && s.sel >= 0 && isHelper(s, s.sel) ? s.sel : -1;
+    const shown = s.sel >= 0 ? s.sel : s.hintA === s.hintB ? s.hintA : -1;
+    const picked = s.phase === 'idle' && shown >= 0 && isHelper(s, shown) ? shown : -1;
     if (picked >= 0) {
       const of = picked * 1000 + s.movesMade;
       if (of !== this.litOf) { this.litOf = of; this.lit = reachOf(s, picked); this.litAt = now; }
@@ -1172,7 +1178,10 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
       }
       ctx.fill();
       ctx.globalAlpha = 1;
-    } else this.litOf = -1;
+    } else {
+      this.litOf = -1;
+      if (s.hintA >= 0 && s.phase === 'idle') { ctx.fillStyle = pal.hint; ctx.globalAlpha = 0.75; ctx.beginPath(); cell(s.hintA, 1); cell(s.hintB, 1); ctx.fill(); ctx.globalAlpha = 1; }
+    }
     if (this.reducedMotion || s.status !== 'playing') return;
     ctx.fillStyle = pal.hint;
     for (let i = 0; i < s.kind.length; i++) {
@@ -1232,13 +1241,16 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
     ctx.lineCap = 'round';
     if (s.hintA >= 0 && s.phase === 'idle') {
       // the hinted pair: a soft golden ring round each
-      ctx.strokeStyle = pal.hint;
-      ctx.lineWidth = Math.max(2, u * 0.06);
-      ctx.globalAlpha = 0.55 + 0.35 * breath;
+      ctx.globalAlpha = 0.65 + 0.35 * breath;
       ctx.beginPath();
       ctx.roundRect(this.cx(s.hintA) - u * 0.44, this.cy(s.hintA) - u * 0.44, u * 0.88, u * 0.88, u * 0.2);
       ctx.roundRect(this.cx(s.hintB) - u * 0.44, this.cy(s.hintB) - u * 0.44, u * 0.88, u * 0.88, u * 0.2);
-      ctx.stroke();
+      // (gold on its dark edge: on the wooden crate gold alone was not seen)
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? pal.gold : pal.markEdge;
+        ctx.lineWidth = pass ? Math.max(2.5, u * 0.065) : Math.max(4, u * 0.115);
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     }
     if (s.ladder > 0 && s.sel >= 0 && s.phase === 'idle') {

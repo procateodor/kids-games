@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEAST_LEVEL, NO_WANT, adjacent, bestFar, applyGravity, applyPlan, bestMove, canSwap, copyBoard, deal, findGroups, findMoves, hasMove, lineAt, moveValue, refill, resolve, helperAt, BEE_CALLS, PACE, SWARM, TWO_BEES, shotOf, shotsFor, shuffle, specialOf, swapCells } from './board';
+import { FEAST_LEVEL, NO_WANT, adjacent, bestFar, applyGravity, applyPlan, bestMove, canSwap, copyBoard, deal, findGroups, findMoves, hasMove, lineAt, moveValue, refill, resolve, BEE_CALLS, PACE, SWARM, TWO_BEES, shotOf, shotsFor, shuffle, specialOf, swapCells } from './board';
 import { botMove, BOT_THINK } from './bot';
 import { configForEndless, configFromLevel, ENDLESS } from './config';
 import { BOOST, BOOSTS, GOLDEN, HARVEST, HINT_STEPS, POINTS, STEPS, STEP_MS, applyBoosts, atRest, cancel, createGame, goalCount, hasCell, kindsAt, moveCursor, multiplier, neighbour, press, reachOf, reaches, setOff, swap, swipe, tapCell, tick, wantOf } from './game';
@@ -122,8 +122,8 @@ describe('the crate: moves', () => {
     const holes = board(['a#', 'Xb']);
     expect(canSwap(holes, 0, 1)).toBe(false);
     expect(canSwap(holes, 0, 2)).toBe(false);
-    const rainbow = board(['Rab', 'cdc']);
-    expect(canSwap(rainbow, 0, 1)).toBe(true);
+    const hive = board(['Rab', 'cdc']);
+    expect(canSwap(hive, 0, 1)).toBe(true);
     const pair = board(['abc', 'cab']);
     expect(canSwap(pair, 0, 1)).toBe(false);
     pair.special[0] = ROW; pair.special[1] = JAR;
@@ -198,7 +198,7 @@ describe('the crate: a clearing', () => {
     expect(b.special[3]).toBe(ROW);
   });
 
-  it('leaves a burst at the corner of an L and a rainbow for five in a line', () => {
+  it('leaves a jar at the corner of an L and the hive for five in a line', () => {
     const ell = board(['abcb', 'acbc', 'aaab']);
     expect(resolve(ell, findGroups(ell), 2).spawns).toEqual([{ i: 8, kind: 0, special: JAR }]);
     const five = board(['aaaaa', 'bcbcb']);
@@ -432,6 +432,19 @@ describe('the helpers (D-282)', () => {
     const c = board(quiet(5, 5, { 4: 'aabad' }));
     c.special[2] = ROW;
     expect(bestMove(c, 3)).toEqual({ a: 22, b: 23 });
+  });
+
+  it('points at the first helper called in a level that teaches one, until one has been set off', () => {
+    const s = createGame(configFromLevel(levelById('u1-3')!));
+    swap(s, 14, 20);
+    run(s);
+    const wait = () => { const all: GameEvent[] = []; for (let n = 0; n < 60 * 4; n++) all.push(...tick(s)); return all.filter((e) => e.type === 'hint'); };
+    expect(wait()).toEqual([{ type: 'hint', helper: true }]);
+    expect(s.hintA).toBe(s.hintB);
+    expect(s.special[s.hintA]).toBe(ROW);
+    setOff(s, s.hintA);
+    run(s);
+    if (s.status === 'playing') expect(wait()).toEqual([{ type: 'hint', helper: false }]);
   });
 
   it('lets a hand that goes on hurry the crate, and plays the same', () => {

@@ -404,6 +404,10 @@ function settle(s: GameState): void {
   }
 }
 
+/** Where a level hints early it teaches: the first helper standing in it, until one has been set off, is what the hint shows (-1: none, or none needed). A level that begins with helpers shows them its own way. */
+const teaches = (s: GameState): number =>
+  (s.cfg.mode === 'adventure' && s.cfg.hintSteps < HINT_STEPS && !s.cfg.stamps.length && !s.helped ? s.kind.findIndex((_, i) => isHelper(s, i)) : -1);
+
 /** One step of 1/60 s. Returns what happened (the same array each time: read it before the next step). */
 export function tick(s: GameState): readonly GameEvent[] {
   events.length = 0;
@@ -413,8 +417,9 @@ export function tick(s: GameState): readonly GameEvent[] {
   if (s.phase === 'idle') {
     if (s.want.a >= 0) take(s);
     else if (++s.idle === s.hintSteps) {
-      const m = bestMove(s, s.cfg.specials, wantOf(s));
-      if (m) { s.hintA = m.a; s.hintB = m.b; events.push({ type: 'hint' }); }
+      const first = teaches(s);
+      const m = first >= 0 ? { a: first, b: first } : bestMove(s, s.cfg.specials, wantOf(s));
+      if (m) { s.hintA = m.a; s.hintB = m.b; events.push({ type: 'hint', helper: m.a === m.b }); }
     }
     return events;
   }
