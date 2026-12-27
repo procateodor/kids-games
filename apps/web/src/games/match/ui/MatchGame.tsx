@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { ArrowLeftRight, CircleSlash, Leaf, Package, Wheat } from 'lucide-react';
 import { StarIcon, TargetIcon, cn } from '@poiana/ui';
 import { Fingers, wobbled } from '../../kit/fingers';
@@ -19,7 +19,7 @@ import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createG
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { BEES, COL, JAR, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
-import { HelperCards } from '../HelperCards';
+import { laterComes } from '../come';
 import { LOOKS, type LookId } from '../looks';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
@@ -27,6 +27,9 @@ import { MatchRenderer } from '../render/renderer';
 import { STRINGS, type MatchStrings } from '../strings';
 import { MatchSound } from './sound';
 import { swipeWay } from './swipe';
+
+/** (comes with the helpers' drawings: come.ts) */
+const HelperCards = lazy(() => laterComes.then((m) => ({ default: m.HelperCards })));
 
 export type MatchGameProps = GameProps;
 
@@ -312,7 +315,7 @@ export function MatchGame(props: MatchGameProps) {
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            <HelperCards t={t} words={!!level} />
+            <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} go={level && t.helpers.go} /></Suspense>
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}

@@ -1,8 +1,10 @@
 import { TAU, clamp01, easeOutBack, easeOutCubic, lerp, noise, type Particles } from '../../kit/canvas';
+import { blinkAt } from '../../kit/cast';
 import type { CollectibleSprites } from '../../kit/collectibles';
-import { PACE, REACH } from '../engine/board';
-import { BEE, BEES, BIG, COL, HIVE, JAR, KINDS, ROW, SWEEP, type Blast, type GameState, type Plan } from '../engine/types';
-import { BODY, LIMB, RUN, type HelperArt } from './helpers';
+import { PACE, REACH, helperAt } from '../engine/board';
+import { isHelper, reachOf } from '../engine/game';
+import { BEE, BEES, BIG, COL, HIVE, HOLE, JAR, KINDS, ROW, SWEEP, type Blast, type GameState, type Plan } from '../engine/types';
+import { BODY, LIMB, RUN, type HelperArt, type Pose } from './helpers';
 import type { Palette } from './palette';
 
 /*
@@ -31,7 +33,12 @@ export interface Stage {
 interface Actor { on: boolean; b: Blast; h: number; kind: number; from: number; until: number; due: number[][] }
 /** A fruit (or a lid) thrown out of the crate. */
 interface Thrown { on: boolean; what: number; x: number; y: number; vx: number; vy: number; born: number; spin: number }
+/** (A helper's lid thrown is LID + the helper: renderer.ts.) */
 const LID = 20;
+/** How long a helper just made shows what it does, in steps. */
+const PROUD = 46;
+/** A helper just made: how large it is, `t` steps after its fruit have run together (it lands with a bounce). */
+const born = (t: number): number => (t <= 0 ? 0 : t < 16 ? 0.35 + 0.65 * easeOutBack(t / 16) : 1);
 const THROWN_FOR = 24;
 const PUSH_FOR = 26;
 
@@ -48,12 +55,19 @@ export class Shows {
   readonly throwX = new Float32Array(128);
   readonly throwY = new Float32Array(128);
 
+  private readonly pose: Pose = { shut: false, sway: 0, hop: 0, now: 0, still: false };
+  /** The cells the helper picked up will take, and when it was picked up. */
+  private lit: number[] = [];
+  private litOf = -1;
+  private litAt = 0;
+
   constructor(private readonly on: Stage) {}
 
   clear(): void {
     for (const a of this.actors) a.on = false;
     for (const t of this.thrown) t.on = false;
     this.pushAt.fill(-1e9);
+    this.litOf = -1;
   }
   get busy(): boolean { return this.actors.some((a) => a.on) || this.thrown.some((t) => t.on); }
 
@@ -310,13 +324,85 @@ export class Shows {
     for (let k = 1; k <= 3; k++) { const px = lerp(x, fx, k * 0.13); const py = lerp(y, fy, k * 0.13); const r = u * (0.075 - k * 0.015); ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU); }
     ctx.fill();
   }
+
+  /** A helper as it lives in the crate: it lands with a bounce where it is born and shows itself, blinks, sways, and gives a hop now and then. */
+  alive(ctx: Ctx, h: number, kind: number, x: number, y: number, k: number, i: number, calm: boolean, now: number, since: number): void {
+    const { pose } = this;
+    const { unit: u, art, reducedMotion } = this.on;
+    const still = calm || reducedMotion;
+    const age = calm ? 1e9 : since;
+    pose.now = now + i * 137; pose.still = still;
+    pose.shut = !still && blinkAt(now, noise(i + 21) * 3.6) > 0.4;
+    pose.sway = still ? 0 : Math.sin(now / 620 + i * 1.3);
+    // (every five seconds or so, each in its own time)
+    const rest = (now + noise(i + 9) * 5200) % 5200;
+    pose.hop = still || rest > 520 ? 0 : Math.sin((rest / 520) * Math.PI);
+    if (!still && rest < 520) pose.sway = Math.sin(rest / 42);
+    let grow = 1;
+    if (!still && age < PROUD) {
+      grow = born(age);
+      if (grow <= 0) return;
+      const e = clamp01((age - 14) / (PROUD - 14));
+      if (age > 14) { pose.hop = Math.abs(Math.sin(e * TAU)) * (1 - e); pose.sway = Math.sin(age * 0.7) * (1 - e); pose.shut = e > 0.1 && e < 0.7; }
+      // it leaps up out of its fruit and comes down on its feet
+      y -= Math.sin(clamp01(age / 18) * Math.PI) * u * 0.34;
+      if (age > 17 && age < 27) { const q = Math.sin(((age - 17) / 10) * Math.PI); ctx.save(); ctx.translate(x, y + u * 0.4); ctx.scale(1 + q * 0.13, 1 - q * 0.16); art.draw(ctx, h, kind, 0, -u * 0.4, pose, k); ctx.restore(); return; }
+    }
+    art.draw(ctx, h, kind, x, y, pose, k * grow);
+  }
+
+  /** Under the pieces: the cells a helper picked up (or hinted) will take, and once the ones a newborn could. */
+  light(ctx: Ctx, s: GameState, now: number, clock: number, bornAt: ArrayLike<number>, newborn: ArrayLike<number>): void {
+    const { unit: u, pal, cols, reducedMotion } = this.on;
+    const cell = (i: number, k: number) => { const r = u * 0.46 * k; ctx.roundRect(this.x(i) - r, this.y(i) - r, r * 2, r * 2, u * 0.2 * k); };
+    const shown = s.sel >= 0 ? s.sel : s.hintA === s.hintB ? s.hintA : -1;
+    const picked = s.phase === 'idle' && shown >= 0 && isHelper(s, shown) ? shown : -1;
+    if (picked >= 0) {
+      const of = picked * 1000 + s.movesMade;
+      if (of !== this.litOf) { this.litOf = of; this.lit = reachOf(s, picked); this.litAt = now; }
+      const t = (now - this.litAt) / 45;
+      ctx.fillStyle = pal.hint;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      for (const i of this.lit) {
+        const far = Math.hypot((i % cols) - (picked % cols), Math.floor(i / cols) - Math.floor(picked / cols));
+        const k = reducedMotion ? 1 : clamp01((t - far) / 3);
+        if (k > 0) cell(i, k);
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else {
+      this.litOf = -1;
+      if (s.hintA >= 0 && s.phase === 'idle') { ctx.fillStyle = pal.hint; ctx.globalAlpha = 0.75; ctx.beginPath(); cell(s.hintA, 1); cell(s.hintB, 1); ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    if (reducedMotion || s.status !== 'playing') return;
+    ctx.fillStyle = pal.hint;
+    for (let i = 0; i < s.kind.length; i++) {
+      const age = clock - bornAt[i]! - 16;
+      if (age <= 0 || age >= 30) continue;
+      const h = s.clearing[i] === 2 ? newborn[i]! : helperAt(s, i);
+      if (h !== ROW && h !== COL && h !== JAR && h !== BIG) continue;
+      // a breath of light runs out the way it will go
+      ctx.beginPath();
+      for (let j = 0; j < s.kind.length; j++) {
+        if (s.kind[j] === HOLE || j === i) continue;
+        const dx = (j % cols) - (i % cols);
+        const dy = Math.floor(j / cols) - Math.floor(i / cols);
+        const far = Math.hypot(dx, dy);
+        if (h === ROW ? dy : h === COL ? dx : far > (h === JAR ? 1.5 : 2.3)) continue;
+        const q = 1 - Math.abs(age / 5 - far - 0.6) / 1.8;
+        if (q > 0) cell(j, q);
+      }
+      ctx.globalAlpha = 0.7;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 
 const CARRIED = { shut: false, sway: 0, hop: 0, now: 0, still: true };
 /** The helper a hive's `q`-th bee brings where it makes helpers `turn` (runners go one along, one down). */
-export const helperOf = (turn: number, q: number): number => (turn === ROW || turn === COL ? (q % 2 ? COL : ROW) : turn);
-/** The lid of the helper `h`, as something thrown. */
-export const lidOf = (h: number): number => LID + h;
+const helperOf = (turn: number, q: number): number => (turn === ROW || turn === COL ? (q % 2 ? COL : ROW) : turn);
 
 /** A splash about (x, y): a round blot with tongues, `r` to their tips. */
 function splat(ctx: Ctx, x: number, y: number, r: number, seed: number): void {
@@ -332,6 +418,3 @@ function splat(ctx: Ctx, x: number, y: number, r: number, seed: number): void {
   }
   ctx.closePath();
 }
-
-/** A helper just made: how large it is, `t` steps after its fruit have run together (it lands with a bounce). */
-export const born = (t: number): number => (t <= 0 ? 0 : t < 16 ? 0.35 + 0.65 * easeOutBack(clamp01(t / 16)) : 1);

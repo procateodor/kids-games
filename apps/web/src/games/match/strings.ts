@@ -30,8 +30,8 @@ export interface MatchStrings extends ShellStrings {
   made: (helper: number) => string;
   madeSaid: (helper: number) => string;
   pair: (one: number, two: number) => string;
-  /** The start card's pictures of the helpers: the heading, what calls each, and how one is set off. */
-  helpers: { title: string; how: (helper: number) => string; go: string; together: string; tap: string };
+  /** How a helper is set off: a word over the board, and the whole of it for the start card and the screen reader. */
+  helpers: { tap: string; go: string };
   goalDone: (g: Goal) => string;
   /** Told in a word over the board (one line on a phone), and whole to the screen reader: so for the leaves too. */
   shuffle: string;
@@ -115,13 +115,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     made: (h) => nameOf(h, ['A venit ariciul!', 'A venit veverița!', 'Borcan cu dulceață!', 'Borcanul cel mare!', 'Stupul cu albine!', 'A venit albina!']),
     madeSaid: (h) => `${nameOf(h, ['A venit ariciul: culege tot rândul', 'A venit veverița: culege toată coloana', 'Un borcan cu dulceață: culege tot ce e în jurul lui', 'Borcanul cel mare: culege departe în jurul lui', 'Stupul: albinele lui culeg toate fructele de un fel', 'A venit albina: zboară la ce ai de cules'])}.`,
     pair: (one, two) => pairOf(one, two, { cross: 'Pe rând și pe coloană!', roll: 'Ariciul uriaș!', run: 'Veverița uriașă!', jars: 'Ploaie de dulceață!', carry: 'Albina îl duce!', bees: 'Trei albine!', swarm: 'Tot roiul!', all: 'Toată lada!', allRun: 'Arici și veverițe!', allJars: 'Borcane peste tot!' }),
-    helpers: {
-      title: 'Ajutoarele livezii',
-      how: (h) => nameOf(h, ['Patru pe rând: ariciul culege rândul', 'Patru pe coloană: veverița culege coloana', 'Un L sau un T: borcanul culege în jur', 'O cruce: borcanul mare culege și mai mult', 'Cinci în linie: stupul culege un fel întreg', 'Un pătrat: albina zboară la țintă']),
-      tap: 'Atinge de două ori!',
-      go: 'Atinge un ajutor de două ori și pornește.',
-      together: 'Schimbă între ele două ajutoare și fac ceva și mai mare.',
-    },
+    helpers: { tap: 'Atinge de două ori!', go: 'Atinge un ajutor de două ori și pornește.' },
     goalDone: (g) => (g.type === 'score' ? 'Puncte adunate!' : g.type === 'pick' ? `Gata cu ${RO_KINDS[g.kind]![1]}!` : g.type === 'leaves' ? 'Frunze curățate!' : g.type === 'help' ? 'Bravo, ajutoarelor!' : 'Lădițe sparte!'),
     shuffle: 'Amestec fructele!',
     shuffleSaid: 'Nicio mutare: amestec fructele!',
@@ -178,13 +172,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     made: (h) => nameOf(h, ['The hedgehog is here!', 'The squirrel is here!', 'A jar of jam!', 'The big jar!', 'The beehive!', 'The bee is here!']),
     madeSaid: (h) => `${nameOf(h, ['The hedgehog is here: it picks its whole row', 'The squirrel is here: it picks its whole column', 'A jar of jam: it picks everything round it', 'The big jar: it picks far round it', 'The beehive: its bees pick every fruit of a kind', 'The bee is here: it flies to what you have to pick'])}.`,
     pair: (one, two) => pairOf(one, two, { cross: 'The row and the column!', roll: 'The giant hedgehog!', run: 'The giant squirrel!', jars: 'Jam everywhere!', carry: 'The bee carries it!', bees: 'Three bees!', swarm: 'The whole swarm!', all: 'The whole crate!', allRun: 'Hedgehogs and squirrels!', allJars: 'Jars all over!' }),
-    helpers: {
-      title: 'The orchard’s helpers',
-      how: (h) => nameOf(h, ['Four across: the hedgehog picks the row', 'Four down: the squirrel picks the column', 'An L or a T: the jar picks all round it', 'A cross: the big jar picks even more', 'Five in a line: the hive picks a whole kind', 'A square: the bee flies to the goal']),
-      tap: 'Tap it twice!',
-      go: 'Tap a helper twice and off it goes.',
-      together: 'Swap two helpers with each other and they do something greater.',
-    },
+    helpers: { tap: 'Tap it twice!', go: 'Tap a helper twice and off it goes.' },
     goalDone: (g) => (g.type === 'score' ? 'Points made!' : g.type === 'pick' ? `${cap(EN_KINDS[g.kind]![1])} done!` : g.type === 'leaves' ? 'Leaves cleared!' : g.type === 'help' ? 'Well done, helpers!' : 'Crates broken!'),
     shuffle: 'Shuffling the fruit!',
     shuffleSaid: 'No moves left: shuffling the fruit!',

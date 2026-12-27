@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
@@ -7,6 +7,7 @@ import { applyBoosts, createGame, moveCursor, press, swap, tick } from '../engin
 import { LEVELS, levelById } from '../engine/levels';
 import { JAR, COL, HIVE, ROW, type GameEvent } from '../engine/types';
 import { LOOKS } from '../looks';
+import { laterComes } from '../come';
 import { readPalette } from './palette';
 import { MatchRenderer } from './renderer';
 
@@ -20,6 +21,7 @@ function fakeCanvas() {
   const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
   return { canvas, calls };
 }
+beforeAll(async () => { await laterComes; });
 const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
 const make = () => { const f = fakeCanvas(); return { r: new MatchRenderer(f.canvas, readPalette(document.body)), ...f }; };
 const level = (id: string) => createGame(configFromLevel(levelById(id)!));

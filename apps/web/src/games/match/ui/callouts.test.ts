@@ -17,7 +17,6 @@ describe.each(['ro', 'en'] as const)('the callouts of the orchard are whole on t
     for (const one of all) {
       expect(t.made(one).length).toBeLessThanOrEqual(FITS);
       expect(t.madeSaid(one).length).toBeGreaterThan(t.made(one).length);
-      expect(t.helpers.how(one)).toBeTruthy();
       for (const two of all) {
         expect(t.pair(one, two).length).toBeLessThanOrEqual(FITS);
         expect(t.pair(one, two)).toBe(t.pair(two, one));
@@ -25,5 +24,6 @@ describe.each(['ro', 'en'] as const)('the callouts of the orchard are whole on t
       }
     }
     expect(pairs.size).toBe(10);
+    expect(t.helpers.tap.length).toBeLessThanOrEqual(FITS);
   });
 });

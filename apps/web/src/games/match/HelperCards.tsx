@@ -1,15 +1,27 @@
 import { useEffect, useRef } from 'react';
 import { CollectibleSprites } from '../kit/collectibles';
-import { BEE, BIG, COL, HIVE, JAR, KINDS, ROW } from './engine/types';
+import { BEE, BIG, COL, HIVE, JAR, KINDS, ROW, type Locale } from './engine/types';
 import { HelperArt } from './render/helpers';
 import { readPalette } from './render/palette';
-import type { MatchStrings } from './strings';
 
 /** What calls each helper, drawn as the fruit lie (`f` a fruit), and the fruit it is drawn with. */
 const CALLS: ReadonlyArray<readonly [helper: number, kind: number, rows: readonly string[]]> = [
   [ROW, 3, ['ffff']], [COL, 0, ['f', 'f', 'f', 'f']], [BEE, 1, ['ff', 'ff']],
   [JAR, 4, ['f..', 'f..', 'fff']], [BIG, 5, ['.f.', 'fff', '.f.']], [HIVE, 2, ['fffff']],
 ];
+/** Their words, which only this card needs: in the pictures' order. */
+export const CARD_WORDS: Record<Locale, { title: string; how: readonly string[]; together: string }> = {
+  ro: {
+    title: 'Ajutoarele livezii',
+    how: ['Patru pe rând: ariciul culege rândul', 'Patru pe coloană: veverița culege coloana', 'Un pătrat: albina zboară la țintă', 'Un L sau un T: borcanul culege în jur', 'O cruce: borcanul mare culege și mai mult', 'Cinci în linie: stupul culege un fel întreg'],
+    together: 'Schimbă între ele două ajutoare și fac ceva și mai mare.',
+  },
+  en: {
+    title: 'The orchard’s helpers',
+    how: ['Four across: the hedgehog picks the row', 'Four down: the squirrel picks the column', 'A square: the bee flies to the goal', 'An L or a T: the jar picks all round it', 'A cross: the big jar picks even more', 'Five in a line: the hive picks a whole kind'],
+    together: 'Swap two helpers with each other and they do something greater.',
+  },
+};
 const W = 92;
 const H = 46;
 
@@ -42,15 +54,16 @@ function Picture({ helper, kind, rows, label }: { helper: number; kind: number; 
   );
 }
 
-/** The orchard's helpers in the start card: what you lay in line, and who comes; and in words what to do with them (endless, whose card is long already, leaves them out). */
-export function HelperCards({ t, words }: { t: MatchStrings; words: boolean }) {
+/** The orchard's helpers in the start card: what you lay in line, and who comes; and in words what to do with them (`go`; endless, whose card is long already, leaves them out). */
+export function HelperCards({ locale, go }: { locale: Locale; go?: string }) {
+  const w = CARD_WORDS[locale];
   return (
-    <section aria-label={t.helpers.title} className="grid gap-2">
-      <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{t.helpers.title}</h3>
+    <section aria-label={w.title} className="grid gap-2">
+      <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{w.title}</h3>
       <ul className="grid grid-cols-3 gap-2 max-sm:gap-1.5">
-        {CALLS.map(([helper, kind, rows]) => <Picture key={helper} helper={helper} kind={kind} rows={rows} label={t.helpers.how(helper)} />)}
+        {CALLS.map(([helper, kind, rows], n) => <Picture key={helper} helper={helper} kind={kind} rows={rows} label={w.how[n]!} />)}
       </ul>
-      {words && <p className="text-small font-bold text-muted-foreground">{t.helpers.go} {t.helpers.together}</p>}
+      {go && <p className="text-small font-bold text-muted-foreground">{go} {w.together}</p>}
     </section>
   );
 }
