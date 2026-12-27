@@ -106,6 +106,35 @@ export function drawBody(ctx: CanvasRenderingContext2D, u: number, pal: Palette,
   ctx.beginPath(); ctx.roundRect((-0.95 - lit) * u, (-0.08 - lit) * u, (0.08 + lit) * u, (0.15 + lit * 2) * u, [0.05 * u, 0.03 * u, 0.03 * u, 0.05 * u]); ctx.fill();
 }
 
+/** Where two play at once: a stripe of the child's own colour along the car's side, for both cars are alike. */
+export function drawStripe(ctx: CanvasRenderingContext2D, u: number, ink: { face: string; edge: string }) {
+  ctx.beginPath(); ctx.roundRect(-0.86 * u, -0.05 * u, 1.62 * u, 0.15 * u, 0.06 * u);
+  ctx.fillStyle = ink.face; ctx.fill();
+  ctx.lineWidth = Math.max(1, 0.025 * u); ctx.strokeStyle = ink.edge; ctx.stroke();
+}
+
+/** The other child's car as it is seen faintly (kit/duel.ts): the body with its ears, its window and its hubs left open; `floats`: under its balloons. */
+export function drawOtherCar(ctx: CanvasRenderingContext2D, u: number, tilt: number, floats: boolean) {
+  ctx.fillStyle = ctx.strokeStyle = '#000';
+  if (floats) {
+    ctx.lineWidth = 0.05 * u;
+    for (const [x, y] of [[-0.62, -1.75], [0.62, -1.75], [0, -2.15]] as const) {
+      ctx.beginPath(); ctx.moveTo(0, -0.5 * u); ctx.lineTo(x * u, (y + 0.5) * u); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x * u, y * u, 0.46 * u, 0.55 * u, 0, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.rotate(tilt);
+  const wheels = (r: number) => { ctx.beginPath(); for (const x of [-CAR.wheelX, CAR.wheelX]) { ctx.moveTo((x + r) * u, 0.43 * u); ctx.arc(x * u, 0.43 * u, r * u, 0, TAU); } ctx.fill(); };
+  for (const [x, turn] of [[-0.24, -0.4], [-0.07, -0.1]] as const) {
+    ctx.beginPath(); ctx.ellipse((x + Math.sin(turn) * 0.25) * u, (-0.58 - Math.cos(turn) * 0.25) * u, 0.09 * u, 0.31 * u, turn, 0, TAU); ctx.fill();
+  }
+  ctx.beginPath(); roundPoly(ctx, BODY, u); ctx.fill();
+  wheels(CAR.wheelR);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath(); roundPoly(ctx, GLASS, u); ctx.fill();
+  wheels(CAR.wheelR * 0.45);
+}
+
 /** A wheel: a dark tyre with a tread, a pale hub, and three marks that show it turning. */
 export function drawWheel(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, pal: Palette, spin: number) {
   const r = CAR.wheelR * u;

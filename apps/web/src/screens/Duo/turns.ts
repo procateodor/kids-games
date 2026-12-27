@@ -64,7 +64,10 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     atOnce: { calm: [150, 450, 800, 1150], classic: [250, 800, 1300, 1800], turbo: [500, 1400, 2600, 3500] },
   },
   racheta: { marks: { calm: [300, 440, 580, 710], classic: [570, 760, 950, 1160], turbo: [630, 850, 1060, 1280] } },
-  dealuri: { marks: { calm: [1850, 2240, 2630, 3000], classic: [1580, 2060, 2490, 2900], turbo: [1250, 1590, 1910, 2320] } },
+  dealuri: {
+    both: 'one', marks: { calm: [1850, 2240, 2630, 3000], classic: [1580, 2060, 2490, 2900], turbo: [1250, 1590, 1910, 2320] },
+    atOnce: { calm: [600, 1700, 2600, 3300], classic: [200, 1000, 2200, 3200], turbo: [150, 800, 1900, 2800] },
+  },
   bolidul: { marks: { calm: [420, 600, 820, 1000], classic: [1260, 1800, 2320, 2890], turbo: [920, 1700, 2220, 2790] } },
   norisor: {
     both: 'one', marks: { calm: [450, 620, 810, 1010], classic: [640, 990, 1280, 1590], turbo: [470, 950, 1350, 1640] },

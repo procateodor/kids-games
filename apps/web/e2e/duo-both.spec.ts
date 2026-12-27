@@ -225,6 +225,27 @@ for (const seat of ['side', 'face'] as const) test(`turnul: a tap each at the sa
   await context.close();
 });
 
+for (const seat of ['side', 'face'] as const) test(`dealuri: a thumb each on the gas at the same moment; each drives its own car, and the other is seen (${seat})`, async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL, ...(seat === 'side' ? [1024, 768] as const : [768, 1024] as const));
+  await sitDown(page, seat, 'turn=60', 'dealuri');
+  await bothReady(page, hands);
+  await playing(page);
+  const gas = { left: await spot(page, 'left', '[data-pedal="gas"]'), right: await spot(page, 'right', '[data-pedal="gas"]') };
+  const gasKey = (side: Side) => page.locator(`[data-half="${side}"] [data-pedal="gas"]`);
+  const metres = async (side: Side) => Number(/Mașina a mers (\d+)/.exec(await label(page, side))?.[1] ?? 0);
+  await hands.land({ 1: gas.left });
+  await expect(gasKey('left')).toHaveAttribute('aria-pressed', 'true');
+  await expect(gasKey('right')).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => metres('left'), { timeout: 10_000 }).toBeGreaterThan(2);
+  expect(await metres('right')).toBe(0);
+  // … and the other child's thumb lets go of nothing of the first one's
+  await hands.land({ 2: gas.right });
+  for (const side of ['left', 'right'] as const) await expect(gasKey(side)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => metres('right'), { timeout: 10_000 }).toBeGreaterThan(2);
+  await hands.lift();
+  await context.close();
+});
+
 test('a round from the first press to the picnic, with nothing written in anybody’s record', async ({ browser, baseURL }) => {
   const { context, page, hands } = await tablet(browser, baseURL);
   const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
@@ -325,7 +346,7 @@ test('a small finger that slides as it presses still presses, on both sides of a
   await context.close();
 });
 
-for (const game of ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
+for (const game of ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
     const { context, page, hands } = await tablet(browser, baseURL, width, height);
     await sitDown(page, seat, 'turn=60', game);

@@ -96,3 +96,19 @@ describe('an endless run', () => {
     expect(saves('classic')).toEqual([2, 'lost']);
   });
 });
+
+describe('the land two share, where both play at once', () => {
+  it.each(['calm', 'classic', 'turbo'] as const)('is the same for both however they drive: %s', (pace) => {
+    const drive = (gas: (n: number) => boolean) => { const s = createGame(configForEndless(pace, 41)); for (let n = 0; n < 60 * 25; n++) { s.spare = 1; setPedal(s, gas(n) ? 1 : 0); tick(s); } return s; };
+    const [a, b] = [drive((n) => n % 90 < 50), drive((n) => n % 40 < 22)];
+    expect(a.far).not.toBe(b.far);
+    const [from, to] = [Math.max(a.land.x0, b.land.x0), Math.min(landEnd(a.land), landEnd(b.land))];
+    expect(to - from).toBeGreaterThan(20);
+    for (let x = from; x < to; x += 0.5) expect(groundAt(a.land, x)).toBeCloseTo(groundAt(b.land, x), 6);
+    // (not the acorns in the air: those hang where a car's own balloons will take it)
+    const ahead = (s: typeof a) => s.items.filter((i) => i.x > Math.max(a.far, b.far) + 4 && i.x < to - 4 && i.y > groundAt(s.land, i.x) - 1.6).map((i) => [i.kind, i.power, i.x.toFixed(3), i.y.toFixed(3)]);
+    expect(ahead(a)).toEqual(ahead(b));
+    const logs = (s: typeof a) => s.logs.filter((l) => l.x > from && l.x < to).map((l) => l.x.toFixed(3));
+    expect(logs(a)).toEqual(logs(b));
+  });
+});

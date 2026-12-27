@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { DuelTurn, type Half } from '../../kit/duel';
+import { START_X } from '../engine/game';
 import { HILLS_LAYOUT, HILLS_LEVELS, hillsModule } from '../index';
 import { LEVELS } from '../engine/levels';
 import { STRINGS } from '../strings';
@@ -82,5 +84,50 @@ describe('what the registry is handed', () => {
     expect(HILLS_LAYOUT.flatMap((u) => u.levels)).toEqual(HILLS_LEVELS.map((l) => l.id));
     expect(hillsModule.units.map((u) => u.unit)).toEqual([1, 2, 3]);
     expect(hillsModule.endless?.difficulties.map((d) => d.id)).toEqual(['calm', 'classic', 'turbo']);
+  });
+});
+
+describe('one half of a screen two play on at once', () => {
+  /** A round of this half, begun; `told`: what the other half last heard of it. */
+  const round = (side: 'left' | 'right') => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const told: number[][] = [];
+    let start = () => {};
+    const half = {
+      side, friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
+      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+    } as unknown as Half;
+    const how = document.body.appendChild(document.createElement('div'));
+    render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how, bar: null, half }}><HillsGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    const words = how.textContent;
+    how.remove();
+    const go = (ms: number) => { for (let i = 0; i < ms; i += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    act(() => start());
+    go(4500);
+    return { told, onFinish, go, words };
+  };
+  test('tells where its car is over the shared land; the other child’s keys are not its pedals, and its own Space pauses nothing', () => {
+    const { told, go } = round('left');
+    expect(told.at(-1)).toHaveLength(4);
+    fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+    go(500);
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    go(500);
+    expect(told.every((n) => Math.abs(n[0]! - START_X) < 0.1)).toBe(true);
+    fireEvent.keyDown(window, { key: 'd', code: 'KeyD' });
+    go(1000);
+    expect(told.at(-1)![0]).toBeGreaterThan(START_X + 1);
+    vi.useRealTimers();
+  });
+  test('whoever holds the gas for good turns over and goes on, in a steadier car', () => {
+    const { told, onFinish, go } = round('right');
+    fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+    go(40_000);
+    expect(onFinish).not.toHaveBeenCalled();
+    // (a car that turned over every three seconds in one place came some ten metres)
+    expect(told.at(-1)![0]).toBeGreaterThan(100);
+    expect(screen.queryByText(STRINGS.ro.boost.chance.name)).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 });

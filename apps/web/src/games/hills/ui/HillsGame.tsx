@@ -12,12 +12,13 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
+import { useHalf } from '../../kit/duel';
 import { ShortPress } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botDrive } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, HELP_TIME_MS, START_X, STEP_MS, applyBoosts, createGame, powerLeft, setPedal, steady, tick } from '../engine/game';
+import { BOOSTS, HELP_TIME_MS, RIDE, START_X, STEP_MS, applyBoosts, createGame, groundAt, lieAt, powerLeft, setPedal, steady, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type HillsEvent } from '../engine/types';
@@ -64,6 +65,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other drive. */
+  const half = useHalf();
   const first = useFirstKeys('dealuri', levelId, coarse, autopilot, true);
 
   const [phase, setPhase] = useState<Phase>('intro');
@@ -113,7 +116,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -130,6 +133,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
     const s = createGame(cfg);
     if (level) { applyBoosts(s, chances(CHANCES + help)); steady(s, help); }
+    if (half) s.spare = 1;
     run.current = { s, ...newClock(), done: false, prev: { x: s.x, y: s.y, a: s.a } };
     renderer.current?.setConfig(cfg);
     first.start();
@@ -188,7 +192,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         case 'powerEnd': if (e.power === 'balloon') sound.pops(); else sound.fade(); break;
         case 'rainbow': sound.rainbow(); shout(t.rainbow, 'super'); say(t.rainbow, true); setCheers((n) => n + 1); break;
         case 'shieldBreak': {
-          const words = e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          const words = !e.spare ? t.shieldBroke : half ? t.steadier : t.shop.chanceUsed;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
         case 'thud': sound.thud(e.speed); break;
@@ -294,6 +298,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     try { r = new HillsRenderer(cv, readPalette(el)); } catch { return null; }
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
+    r.stripe = half?.ink ?? null;
     renderer.current = r;
     if (run.current) r.setConfig(run.current.s.cfg);
     return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
@@ -313,6 +318,13 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       keepPose(r.prev, r.s.x, r.s.y, r.s.a);
       setPedal(r.s, auto.current ? botDrive(r.s) : Math.sign(brief.current.step()) as -1 | 0 | 1);
       const ev = tick(r.s);
+      if (half) {
+        const c = r.s;
+        // whoever turned over goes on in the same place, in a steadier car: one who holds the gas for good was on the roof every three seconds
+        if (!c.spare) steady(c, Math.min(3, (c.calm ?? 0) + 1));
+        c.spare = 1;
+        half.tell((n) => n.push(c.x, groundAt(c.land, c.x) - RIDE - c.y, c.a - lieAt(c.land, c.x), c.lift ? 1 : 0), c.timeMs < c.safeUntilMs);
+      }
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.far - START_X, now)) sound.mark();
       if (renderer.current?.meets(r.s.far, now)) { sound.mark(); shout(t.further, 'info'); say(t.further, true); setCheers((n) => n + 1); }
@@ -329,7 +341,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -347,7 +359,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const pedal = KEY_PEDAL[e.key];
       if (pedal !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -359,7 +371,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         api.current.pressed();
         return;
       }
-      if (!isPauseKey(e)) return;
+      if (half || !isPauseKey(e)) return;
       if (ph === 'playing' || ph === 'countdown') { e.preventDefault(); api.current.pause(); }
       else if (ph === 'paused') { e.preventDefault(); api.current.resume(); }
     };
@@ -370,7 +382,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
-  }, [sound]);
+  }, [sound, half]);
 
   // a gamepad: the stick or the cross holds a pedal as the arrows do (right or up the gas, left or down the brake), and
   // so do A, the gas, and B, the brake

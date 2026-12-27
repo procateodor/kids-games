@@ -1,11 +1,11 @@
 import { mixRGB, parseColor, rgb } from '../../kit/palette';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { turnWatch } from '../../kit/duel';
+import { turnWatch, type Ghost } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
-import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp } from '../engine/game';
+import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp, lieAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
-import { drawBody, drawWheel, type CarLook } from './car';
+import { drawBody, drawOtherCar, drawStripe, drawWheel, type CarLook } from './car';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { balloonSign, drawBalloons, drawRainbow } from './surprises';
@@ -76,6 +76,8 @@ export class HillsRenderer {
   private readonly trail = new Trail();
   private share = 1;
   reducedMotion = false;
+  /** Two at once: this child's own colour, which their car wears; null in every other drive. */
+  stripe: { face: string; edge: string } | null = null;
   /** One cell in CSS pixels. */
   cell = 40;
   private readonly ctx: CanvasRenderingContext2D;
@@ -364,7 +366,7 @@ export class HillsRenderer {
   }
 
   /** Draws the car between where it was a step ago (`prev`) and where it is, `alpha` of the way. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
+  draw(s: GameState, alpha: number, now: number, prev?: Pose, other?: Ghost | null) {
     const { ctx, pal, cell } = this;
     if (!this.cfg) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
@@ -418,6 +420,7 @@ export class HillsRenderer {
     drawBehind(ctx, this.stamps, this.place, cell, this.cam + this.x0 / cell, this.cam + this.x1 / cell, (x) => this.sx(x), (x) => this.sy(groundAt(land, x)), this.reducedMotion ? 0 : now);
     this.rainbow = s.rainbow;
     this.drawLand(land, now);
+    if (other) this.drawOther(land, other);
     this.drawMark(land, now);
     this.drawWaiting(land, now);
     for (const log of s.logs) this.drawLog(log.x, groundAt(land, log.x - log.half - 0.05), log.half, log.tall);
@@ -1000,6 +1003,30 @@ export class HillsRenderer {
     ctx.restore();
   }
 
+  /**
+   * The other child's car, a soft shape on the land and under all that lies on it. The land is the same for both, so it is
+   * where it truly is; one that is out of the picture waits, smaller, at the edge on its side, with a mark that points to it.
+   */
+  private drawOther(land: Land, g: Ghost) {
+    const { ctx, cell } = this;
+    const theirs = this.sx(g.at(0));
+    const reach = 1.25 * cell;
+    const gone = Math.max(this.x0 + reach - theirs, theirs - this.x1 + reach, 0);
+    const size = 1 - 0.4 * clamp01(gone / (2 * cell));
+    const x = clamp(theirs, this.x0 + reach * size, this.x1 - reach * size);
+    const at = this.cam + x / cell;
+    // (as high over the land and as aslant to it as it is where it drives)
+    const y = this.sy(groundAt(land, at)) - (RIDE + g.at(1)) * cell * size;
+    const a = lieAt(land, at) + g.at(2);
+    const lean = a - Math.round(a / TAU) * TAU;
+    // (by day white with a line of their colour: a tint of it is lost among the trees)
+    // (some two dozen pictures: fine steps about level, coarse ones as it turns over)
+    const tilt = Math.abs(lean) < 0.75 ? Math.round(lean * 10) / 10 : (Math.max(-5, Math.round((lean * 6) / Math.PI)) * Math.PI) / 6;
+    const floats = g.now[3]! > 0;
+    g.figure(ctx, x, y, (floats ? 2.8 : 1.2) * cell, `hill car ${tilt.toFixed(1)}${floats ? ' up' : ''}`, (c) => drawOtherCar(c, cell, tilt, floats), size, this.pal.dark ? 0 : 0.5);
+    if (gone > 1.5 * cell) g.mark(ctx, x, y - cell * (floats ? 2 : 1), theirs < x ? Math.PI : 0);
+  }
+
   private drawCar(s: GameState, b: Body, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const live = s.status === 'playing';
@@ -1068,6 +1095,7 @@ export class HillsRenderer {
     look.blink = still || now % 3700 > 130 ? 0 : 1;
     look.braking = live && s.pedal < 0;
     drawBody(ctx, cell, pal, look);
+    if (this.stripe) drawStripe(ctx, cell, this.stripe);
     ctx.restore();
     // the wheels, each where its spring holds it
     for (const i of [0, 1] as const) {

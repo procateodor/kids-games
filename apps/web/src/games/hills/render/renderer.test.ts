@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { createGame, setPedal, tick } from '../engine/game';
+import { RIDE, createGame, groundAt, setPedal, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
+import type { Ghost } from '../../kit/duel';
 import { readPalette } from './palette';
 import { HillsRenderer } from './renderer';
 
@@ -113,5 +114,54 @@ describe('the sign to let a pedal go (D-233)', () => {
     setPedal(s, 0);
     now += 400;
     expect(shown()).toBe(false);
+  });
+});
+
+describe('the other child’s car, where two play at once', () => {
+  const run = () => { const s = createGame(configForEndless('calm', 5)); for (let i = 0; i < 400; i++) { setPedal(s, i % 90 < 50 ? 1 : 0); tick(s); } return s; };
+  /** What is drawn of a car that stands `ahead` cells from one's own, `up` over the land, `lean` to it. */
+  const seen = (ahead: number, up = 0, lean = 0, floats = 0, [w, h]: readonly [number, number] = [512, 690]) => {
+    const s = run();
+    const r = new HillsRenderer(fakeCanvas(), readPalette(document.body));
+    r.setConfig(s.cfg);
+    r.resize(w, h, 1);
+    const now = [s.x + ahead, up, lean, floats];
+    const drawn: { what: string; x: number; y: number; look?: string; size?: number }[] = [];
+    const g = {
+      now, was: now, share: 1, at: (i: number) => now[i]!, shape: () => {}, band: () => {},
+      figure: (_c: unknown, x: number, y: number, _r: number, look: string, _p: unknown, size: number) => drawn.push({ what: 'car', x, y, look, size }),
+      mark: (_c: unknown, x: number, y: number, angle: number) => drawn.push({ what: 'mark', x, y, look: angle ? 'back' : 'on' }),
+    } as unknown as Ghost;
+    r.draw(s, 1, 1000, undefined, g);
+    const v = r as unknown as { cell: number; cam: number; camY: number };
+    return { s, drawn, cell: v.cell, place: (x: number, y: number) => [(x - v.cam) * v.cell, (y - v.camY) * v.cell] as const };
+  };
+  it('stands where it truly is on the same land, as high over it as it is', () => {
+    for (const [ahead, up] of [[0, 0], [2, 0], [3, 1.2], [-0.2, 0]] as const) {
+      const { s, drawn, place } = seen(ahead, up);
+      const [x, y] = place(s.x + ahead, groundAt(s.land, s.x + ahead) - RIDE - up);
+      expect(drawn).toHaveLength(1);
+      expect(drawn[0]!.size).toBe(1);
+      expect(drawn[0]!.x).toBeCloseTo(x, 3);
+      expect(drawn[0]!.y).toBeCloseTo(y, 3);
+    }
+  });
+  it('waits smaller at its edge where it is out of the picture, whole inside it, with a mark that points to it', () => {
+    for (const box of [[512, 690], [1024, 300], [768, 420]] as const) for (const [ahead, way] of [[60, 'on'], [-9, 'back']] as const) {
+      const { drawn: [car, mark], cell } = seen(ahead, 0, 0, 0, box);
+      expect(car!.size).toBeCloseTo(0.6);
+      expect(car!.x - 1.2 * cell * 0.6).toBeGreaterThanOrEqual(0);
+      expect(car!.x + 1.2 * cell * 0.6).toBeLessThanOrEqual(box[0]);
+      expect(car!.x > box[0] / 2).toBe(way === 'on');
+      expect(mark).toMatchObject({ what: 'mark', look: way });
+      expect(car!.y).toBeGreaterThan(0);
+      expect(car!.y).toBeLessThan(box[1]);
+    }
+  });
+  it('makes no more pictures than are kept, whichever way up it is', () => {
+    const looks = new Set<string>();
+    for (let a = -7; a < 7; a += 0.11) looks.add(seen(2, 0, a).drawn[0]!.look!);
+    for (let a = -0.3; a < 0.3; a += 0.05) looks.add(seen(2, 1, a, 1).drawn[0]!.look!);
+    expect(looks.size).toBeLessThanOrEqual(30);
   });
 });
