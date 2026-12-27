@@ -1,6 +1,12 @@
-import { swipeWay } from './swipe';
+import { swipeWay, tooShort } from './swipe';
 
 const all = () => true;
+
+test('a bee or a hive, which goes off with any neighbour, is pulled half a cell’s way: a slip does not set it off; a fruit goes as soon as ever', () => {
+  expect(tooShort(14, true, 50)).toBe(true);
+  expect(tooShort(25, true, 50)).toBe(false);
+  expect(tooShort(14, false, 50)).toBe(false);
+});
 
 describe('the way a swipe goes', () => {
   it('knows a straight one after 12 pixels, whatever the size of the screen, and says nothing before', () => {

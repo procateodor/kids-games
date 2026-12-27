@@ -6,10 +6,15 @@ import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { StillPicture } from '../../kit/scenery';
 import type { StageRenderer } from '../../kit/session';
-import { BOOST, goalCount, reaches } from '../engine/game';
-import { BIG, BURST, COL, CRATE, GOLD, HOLE, KINDS, RAINBOW, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
+import { helperAt } from '../engine/board';
+import { BOOST, STEP_MS, goalCount, isHelper, reaches } from '../engine/game';
+import { BIG, CRATE, GOLD, HIVE, HOLE, JAR, KINDS, ROW, SWEEP, type GameEvent, type GameState, type Goal, type Plan } from '../engine/types';
 import type { LookId } from '../looks';
+import { later } from '../come';
+import type { HelperArt } from './helpers';
 import type { Palette } from './palette';
+import { drawBox, drawLeaf } from './things';
+import type { Shows, Stage } from './show';
 
 /** The frame round the cells, in cells, and the lip under it. */
 const PAD = 0.2;
@@ -21,59 +26,40 @@ const NUM: string[] = Array.from({ length: 100 }, (_, n) => String(n));
 const CROWN = [[-0.52, -1.62, 0.62], [0.54, -1.58, 0.6], [0, -2.12, 0.74]] as const;
 const APPLES = [[-0.62, -1.5], [0.1, -1.62], [0.64, -1.44], [-0.2, -2.2], [0.36, -2.3]] as const;
 
-/** The double arrow's outline: along it (±2 a tip, ±1 where a head ends) and across it (±2 a head's corner, ±1 the band's side). */
-const ARROW = [[-2, 0], [-1, -2], [-1, -1], [1, -1], [1, -2], [2, 0], [1, 2], [1, 1], [-1, 1], [-1, 2]] as const;
-
-/** A picked piece waits its turn (the nearer the first, so a pick runs through the crate), then pops; the ring it leaves; a piece's give as it lands. */
-const POP_MS = 150;
-const RING_MS = 280;
+/** In steps: a picked piece's pop when its turn comes, the ring it leaves, how soon a helper stands where its fruit ran together, and how long it shows what it does. In ms: a piece's give as it lands. */
+const POP = 8;
+const RING = 17;
+const BIRTH = 7;
+/** And when it has come down on its feet: only then the number shows and what the goal asked for leaves, out of the helper. */
+const LANDED = BIRTH + 19;
+/** A matched fruit runs into its helper at once; one of a pair of helpers takes its time (PACE.pair). */
+const PAIRED = 8;
 const LAND_MS = 190;
-const LATEST = 95;
 const CELLS = 128;
 /** What flies over the picture: a kind of fruit (0 to 5), or one of these. */
 const FLY_LEAF = 10;
 const FLY_CRATE = 11;
 const FLY_STAR = 12;
 const FLY_MOVE = 13;
-/** Two at once: how many fruits the other child's twig has room for, and how much they pick before it is two thirds full (it is never quite full). */
-const TWIG = 10;
-const TWIG_FILLS = 90;
-const twigOf = (picked: number): number => TWIG * (1 - Math.exp(-picked / TWIG_FILLS));
-/** The other child's Mimi as she is seen faintly, `r` half her height: her heart and her bow, her eyes and her smile left open. */
-function drawOtherMimi(ctx: CanvasRenderingContext2D, r: number, glad: boolean): void {
-  ctx.fillStyle = ctx.strokeStyle = '#000';
-  ctx.beginPath();
-  ctx.moveTo(0, r);
-  ctx.bezierCurveTo(-1.6 * r, 0.1 * r, -1.2 * r, -1.1 * r, -0.5 * r, -0.96 * r);
-  ctx.bezierCurveTo(-0.2 * r, -0.92 * r, 0, -0.7 * r, 0, -0.6 * r);
-  ctx.bezierCurveTo(0, -0.7 * r, 0.2 * r, -0.92 * r, 0.5 * r, -0.96 * r);
-  ctx.bezierCurveTo(1.2 * r, -1.1 * r, 1.6 * r, 0.1 * r, 0, r);
-  for (const side of [-1, 1]) { ctx.moveTo(0.55 * r, -0.98 * r); ctx.lineTo((0.55 + side * 0.42) * r, -1.3 * r); ctx.lineTo((0.55 + side * 0.42) * r, -0.72 * r); ctx.closePath(); }
-  ctx.fill();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.beginPath();
-  for (const side of [-1, 1]) { ctx.moveTo((side * 0.4 + 0.15) * r, -0.3 * r); ctx.ellipse(side * 0.4 * r, -0.3 * r, 0.15 * r, 0.2 * r, 0, 0, TAU); }
-  if (glad) { ctx.moveTo(0.3 * r, 0.12 * r); ctx.arc(0, 0.12 * r, 0.3 * r, 0, Math.PI); }
-  ctx.fill();
-  if (!glad) { ctx.lineWidth = 0.13 * r; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, -0.05 * r, 0.32 * r, 0.6, Math.PI - 0.6); ctx.stroke(); }
-}
-interface Flight { on: boolean; what: number; x0: number; y0: number; x1: number; y1: number; goal: number; n: number; born: number; dur: number; bend: number }
-
-interface Blast { on: boolean; fx: number; i: number; born: number }
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** The lid of the helper h, thrown, is LID + h. */
+const LID = 20;
+const isJar = (h: number): boolean => h === JAR || h === BIG;
+interface Flight { on: boolean; what: number; x0: number; y0: number; x1: number; y1: number; goal: number; n: number; born: number; dur: number; bend: number; cell: number; small: boolean }
 
 /**
  * The Orchard's picture: the crate fitted into the board's box as large as it goes and centred, the orchard on to the
  * screen's edges, the goals as tokens above the crate (beside it on a wide screen) and Mimi watching where there is
  * room. The pieces are the kit's collectibles, copied from cached sprites; nothing is made while drawing.
  */
-export class MatchRenderer implements StageRenderer<Palette> {
+export class MatchRenderer implements StageRenderer<Palette>, Stage {
   reducedMotion = false;
   /** A cell's side in pixels, and the top left corner of the cells in the box. */
   unit = 48;
   x0 = 0;
   y0 = 0;
-  private cols = 6;
-  private rows = 6;
+  cols = 6;
+  rows = 6;
   private wide = false;
   /** The room kept for the goals: a strip above the crate, or a column beside it. */
   private strip = 48;
@@ -81,28 +67,45 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private readonly surface: Surface;
   /** The orchard behind the crate, painted once for a size, a place and a crate (nothing in it moves). */
   private readonly orchard = new StillPicture();
-  private readonly sprites: CollectibleSprites;
+  readonly sprites: CollectibleSprites;
+  /** The helpers' drawings and their shows, once they have come (come.ts). */
+  art!: HelperArt;
+  private shows: Shows | null = null;
   private font = 'system-ui, sans-serif';
   private tokenFont = '';
   private tokenSize = 0;
-  private readonly sparks = new Particles(180);
+  readonly sparks = new Particles(180);
   private readonly pops = new ScorePops(6);
   private readonly shake = new Shake();
-  private readonly blasts: Blast[] = Array.from({ length: 8 }, () => ({ on: false, fx: 0, i: 0, born: 0 }));
   /** The leaves as last drawn, so one picked up is seen to go. */
   private readonly leafWas = new Uint8Array(CELLS);
-  /** When each cell's piece pops, of which kind it was and the special it runs into (-1: none); when a crate was hit, a leaf laid. */
+  /**
+   * The crate's own clock, in the engine's steps: exactly those of a clearing while one is under way, running on after it
+   * (twice as fast while a hand hurries the crate), so what is seen keeps step with what is played.
+   */
+  private clock = 0;
+  private lastClock = 0;
+  private base0 = 0;
+  /** On that clock: when each cell's piece pops, of which kind it was, the cell it runs into (-1: none) and whether it is thrown out; when a crate is hit (never: Infinity, for one long past is gone from the picture), a helper born, a fruit turned into one. */
   private readonly popAt = new Float64Array(CELLS).fill(-1e9);
   private readonly popKind = new Uint8Array(CELLS);
   private readonly pull = new Int16Array(CELLS).fill(-1);
-  private readonly hitAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly thrown = new Uint8Array(CELLS);
+  private readonly hitAt = new Float64Array(CELLS).fill(Infinity);
+  private readonly bornAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly turnAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly turnTo = new Uint8Array(CELLS);
+  /** The helper born in a cell while the clearing still runs, and the leaves already blown off. */
+  private readonly newborn = new Uint8Array(CELLS);
+  private readonly newKind = new Uint8Array(CELLS);
+  private readonly leafOff = new Uint8Array(CELLS);
+  private phaseWas = 'idle';
+  /** When a leaf was laid. */
   private readonly leafAt = new Float64Array(CELLS).fill(-1e9);
   /** Which pieces are in the air, and when each came down. */
   private readonly air = new Uint8Array(CELLS);
   private readonly landAt = new Float64Array(CELLS).fill(-1e9);
-  private readonly flights: Flight[] = Array.from({ length: 32 }, () => ({ on: false, what: 0, x0: 0, y0: 0, x1: 0, y1: 0, goal: -1, n: 0, born: 0, dur: 1, bend: 0 }));
-  /** A special just made: where and when it shows. */
-  private readonly made = Array.from({ length: 3 }, () => ({ at: -1e9, i: 0 }));
+  private readonly flights: Flight[] = Array.from({ length: 56 }, () => ({ on: false, what: 0, x0: 0, y0: 0, x1: 0, y1: 0, goal: -1, n: 0, born: 0, dur: 1, bend: 0, cell: -1, small: false }));
   /** The goals' tokens: where each sign stands, when one last took something in, and when it was met (0: not yet). */
   private readonly tokX = [0, 0, 0, 0];
   private readonly tokY = [0, 0, 0, 0];
@@ -112,6 +115,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private readonly climb = { a: 0, b: 0, at: -1e9 };
   private readonly reach: number[] = [];
   private reachOf = -1;
+  /** The points of the clearing under way, and when on the clock their number shows. */
+  private readonly owed = { at: Infinity, cell: 0, points: 0, up: 0, gold: false, big: false };
   private bunting = 0;
   private mimiX = 0;
   private mimiY = 0;
@@ -133,10 +138,18 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private base: Palette;
   private place: Place = 1;
 
-  constructor(canvas: HTMLCanvasElement, private pal: Palette) {
+  constructor(canvas: HTMLCanvasElement, public pal: Palette) {
     this.base = pal;
     this.surface = new Surface(canvas);
     this.sprites = new CollectibleSprites(pal.fruit);
+    this.fetch();
+  }
+
+  private fetch(): void {
+    if (this.shows || !later) return;
+    this.art = new later.HelperArt(this.sprites, this.base);
+    this.art.setScale(this.surface.dpr, this.unit);
+    this.shows = new later.Shows(this);
   }
 
   /** What the harvest lies in (looks.ts). */
@@ -148,6 +161,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.font = font;
     this.tokenSize = 0;
     this.sprites.setPalette(pal.fruit);
+    if (this.shows) this.art.setPalette(pal);
     this.orchard.forget();
   }
 
@@ -185,6 +199,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
       this.y0 = this.strip + PAD * this.unit + (sf.h - this.strip - tall * this.unit) * 0.25;
     }
     this.x0 = (sf.w - cols * this.unit) / 2;
+    if (this.shows) this.art.setScale(sf.dpr, this.unit);
   }
 
   /** The cell under a point of the box (CSS pixels from its top left corner), or -1 outside the crate. */
@@ -204,13 +219,15 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    for (const b of this.blasts) b.on = false;
+    this.shows?.clear();
+    this.clock = this.lastClock = this.base0 = 0;
+    this.phaseWas = 'idle';
+    this.owed.at = Infinity;
     for (const f of this.flights) f.on = false;
-    for (const m of this.made) m.at = -1e9;
     this.cheerAt = this.wonAt = this.lostAt = this.climb.at = -1e9;
     this.bunting = 0;
     this.reachOf = -1;
-    this.popAt.fill(-1e9); this.hitAt.fill(-1e9); this.leafAt.fill(-1e9); this.landAt.fill(-1e9);
+    this.popAt.fill(-1e9); this.hitAt.fill(Infinity); this.leafAt.fill(-1e9); this.bornAt.fill(-1e9); this.turnAt.fill(-1e9); this.newborn.fill(0); this.leafOff.fill(0); this.landAt.fill(-1e9);
     this.air.fill(0); this.pull.fill(-1);
     this.tokAt.fill(-1e9); this.doneAt.fill(0);
     this.curX = this.curY = -1;
@@ -219,41 +236,78 @@ export class MatchRenderer implements StageRenderer<Palette> {
     if (s) for (let i = 0; i < s.leaf.length; i++) this.leafWas[i] = s.leaf[i]!;
   }
 
-  private fly(what: number, x0: number, y0: number, goal: number, n: number, born: number, dur: number, x1 = 0, y1 = 0): void {
+  private fly(what: number, x0: number, y0: number, goal: number, n: number, born: number, dur: number, x1 = 0, y1 = 0, cell = -1): void {
     if (this.reducedMotion) return;
     for (const f of this.flights) {
       if (f.on) continue;
-      f.on = true; f.what = what; f.x0 = x0; f.y0 = y0; f.x1 = x1; f.y1 = y1; f.goal = goal; f.n = n; f.born = born; f.dur = dur;
+      f.on = true; f.what = what; f.x0 = x0; f.y0 = y0; f.x1 = x1; f.y1 = y1; f.goal = goal; f.n = n; f.born = born; f.dur = dur; f.cell = cell; f.small = cell >= 0;
       f.bend = (noise(born * 0.37 + x0) - 0.5) * 2;
       return;
     }
   }
 
-  /** The pieces a clearing picks: when each pops (along a line, out from a burst, or away from the match), what it runs into, and which goal it flies to. */
-  private pick(events: readonly GameEvent[], s: GameState, at: number, points: number, now: number): void {
-    const { cols } = this;
-    const far = (a: number, b: number) => Math.hypot((a % cols) - (b % cols), Math.floor(a / cols) - Math.floor(b / cols));
+  /** A clearing starts: when each piece goes and how (popped, run together into a helper, thrown out by one), and which goal it flies to. */
+  private pick(s: GameState, at: number, points: number, now: number): void {
+    const plan = s.plan;
+    if (!plan) return;
+    const base = this.base0 = this.clock;
+    const ms = (step: number) => now + step * STEP_MS;
+    this.shows?.begin(plan, s, base);
+    this.newborn.fill(0); this.turnTo.fill(0); this.leafOff.fill(0);
+    this.pull.fill(-1); this.thrown.fill(0);
+    // (the cells that run together, and the helper they become)
+    const into = new Map<number, number>();
+    const goal = (type: Goal['type'], kind = -1) => s.cfg.goals.findIndex((g, k) => g.type === type && !this.doneAt[k] && (g.type !== 'pick' || g.kind === kind));
+    for (const q of plan.turned) { this.turnAt[q.i] = base + q.at; this.turnTo[q.i] = q.special; }
+    for (const sp of plan.spawns) {
+      this.newborn[sp.i] = sp.special || sp.kind; this.newKind[sp.i] = sp.special ? sp.kind : 0; this.bornAt[sp.i] = base + BIRTH;
+      const g = plan.groups.find((q) => q.cells.includes(sp.i));
+      if (g) for (const c of g.cells) if (!helperAt(s, c)) { into.set(c, sp.i); if (c !== sp.i) this.pull[c] = sp.i; }
+    }
+    // (of two helpers set off together the one runs into the other)
+    if (s.cascade === 1) for (const q of s.seeds) if (!q.fx) this.pull[q.i] = s.seeds[0]!.i;
+    const hitBy = plan.blasts.length > 0;
+    const inMatch = (i: number) => plan.groups.some((g) => g.cells.includes(i));
+    const helps = goal('help');
+    if (helps >= 0) for (const b of plan.blasts) this.fly(FLY_STAR, this.cx(b.i), this.cy(b.i), helps, 1, ms(b.at + 6), 460);
+    let leaving = 0;
+    /** Something counted leaves cell `i`: at its turn, or out of the helper its fruit became, one after another, once that has landed. */
+    const leave = (what: number, i: number, to: number, due: number, dur: number) => {
+      const of = into.get(i) ?? -1;
+      if (of < 0) this.fly(what, this.cx(i), this.cy(i), to, 1, due, dur);
+      else this.fly(what, this.cx(of), this.cy(of), to, 1, ms(LANDED + 5 * leaving++), dur, 0, 0, of);
+    };
     for (let i = 0; i < s.clearing.length; i++) {
       if (!s.clearing[i]) continue;
       const k = s.kind[i]!;
-      let wait = Math.min(LATEST, far(i, at) * 24);
-      for (const e of events) {
-        if (e.type !== 'blast') continue;
-        const line = (e.fx === ROW && Math.floor(i / cols) === Math.floor(e.i / cols)) || (e.fx === COL && i % cols === e.i % cols);
-        wait = Math.min(wait, far(i, e.i) * (line ? 15 : 22));
-      }
-      this.popAt[i] = now + (this.reducedMotion ? 0 : wait);
-      this.popKind[i] = k === RAINBOW || k < 0 || k > 5 ? i % 6 : k;
-      this.pull[i] = -1;
-      for (const e of events) if (e.type === 'made' && s.kind[e.i] === k && i !== e.i && far(i, e.i) <= 2.3) this.pull[i] = e.i;
-      for (let g = 0; g < s.cfg.goals.length; g++) {
-        const goal = s.cfg.goals[g]!;
-        if (this.doneAt[g]) continue;
-        if (goal.type === 'pick' && goal.kind === k) this.fly(k, this.cx(i), this.cy(i), g, 1, this.popAt[i]!, 460);
-        else if (goal.type === 'leaves' && s.leaf[i]) this.fly(FLY_LEAF, this.cx(i), this.cy(i), g, 1, now + 230, 480);
-        else if (goal.type === 'score' && i === at) this.fly(FLY_STAR, this.cx(i), this.cy(i), g, points, now + 60, 460);
-      }
+      this.popAt[i] = base + plan.at[i]! + (this.pull[i]! >= 0 && plan.at[i]! < PAIRED ? -plan.at[i]! : 0);
+      this.popKind[i] = k === HIVE || k < 0 || k > 5 ? 2 : k;
+      const to = goal('pick', k);
+      const due = ms(plan.at[i]!);
+      if (to >= 0) leave(k, i, to, due, 460);
+      else if (hitBy && !inMatch(i) && k < HIVE && !helperAt(s, i) && !this.turnTo[i]) this.thrown[i] = 1;
+      const leaves = s.leaf[i] ? goal('leaves') : -1;
+      if (leaves >= 0) leave(FLY_LEAF, i, leaves, due + 60, 480);
     }
+    const score = goal('score');
+    const seen = this.seenAt(plan);
+    if (score >= 0) this.fly(FLY_STAR, this.cx(at), this.cy(at), score, points, seen ? ms(seen) : now + 60, 460, 0, 0, seen ? at : -1);
+    const crates = goal('crates');
+    for (const i of plan.crates) {
+      this.hitAt[i] = base + plan.at[i]!;
+      if (crates >= 0) this.fly(FLY_CRATE, this.cx(i), this.cy(i), crates, 1, ms(plan.at[i]! + 3), 480);
+    }
+  }
+
+  /** When what a clearing has to show has been seen, in its steps: its helpers have done their work, its newborn has landed (0: it has neither). */
+  private seenAt(plan: Plan): number { return Math.max(plan.blasts.length ? plan.len + 2 : 0, plan.spawns.length ? LANDED : 0); }
+
+  /** The number that waits is shown. */
+  private count(now: number): void {
+    const { owed, pal, unit: u } = this;
+    if (owed.at === Infinity) return;
+    owed.at = Infinity;
+    this.pops.add(this.cx(owed.cell), this.cy(owed.cell) - u * owed.up, owed.points, owed.gold ? pal.gold : pal.markEdge, now, owed.big, u * 1.5);
   }
 
   /** What a step reported, as sparks, numbers, flashes and a shake. */
@@ -262,27 +316,22 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.setBoard(s.w, s.h);
     for (const e of events) {
       if (e.type === 'clear') {
-        this.pick(events, s, e.at, e.points, now);
-        this.pops.add(this.cx(e.at), this.cy(e.at) - u * 0.2, e.points, e.cascade >= 2 ? pal.gold : pal.markEdge, now, e.cascade >= 3, u * 1.5);
+        this.pick(s, e.at, e.points, now);
+        // (the points are counted when a helper's work, or its birth, has been seen: the number does not lie over it)
+        const { owed } = this;
+        this.count(now);
+        owed.at = this.clock + (s.plan ? this.seenAt(s.plan) : 0);
+        owed.cell = e.at; owed.points = e.points; owed.up = s.plan?.spawns.length ? 0.66 : 0.2;
+        owed.gold = e.cascade >= 2; owed.big = e.cascade >= 3 || e.points >= 250;
         this.lookAt = this.cx(e.at);
         if (e.cascade >= 2) this.cheerAt = now;
       } else if (e.type === 'blast') {
-        for (const b of this.blasts) {
-          if (b.on) continue;
-          b.on = true; b.fx = e.fx; b.i = e.i; b.born = now;
-          break;
-        }
+        if (e.fx === SWEEP || e.size >= (e.fx === JAR ? 3 : 1)) this.cheerAt = now;
+        if (e.fx === JAR && e.size >= 2) this.shake.kick(u * 0.03 * e.size);
+      } else if (e.type === 'pair') {
+        this.cheerAt = now;
       } else if (e.type === 'made') {
         this.cheerAt = now;
-        let m = this.made[0]!;
-        for (const o of this.made) if (o.at < m.at) m = o;
-        m.at = now; m.i = e.i;
-        this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.gold, 8, u * 4, u * 0.09, { life: 520 });
-      } else if (e.type === 'crate') {
-        this.hitAt[e.i] = now;
-        for (let g = 0; g < s.cfg.goals.length; g++) if (s.cfg.goals[g]!.type === 'crates' && !this.doneAt[g]) this.fly(FLY_CRATE, this.cx(e.i), this.cy(e.i), g, 1, now + 60, 480);
-        this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.box.face, 7, u * 4.5, u * 0.11, { gravity: u * 20, life: 560, square: true });
-        this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.boxBand, 3, u * 4, u * 0.08, { gravity: u * 20, life: 480, square: true });
       } else if (e.type === 'gold') {
         this.sparks.burst(this.cx(e.i), this.cy(e.i), pal.gold, 5, u * 2.6, u * 0.08, { life: 500 });
       } else if (e.type === 'ladder') {
@@ -347,26 +396,60 @@ export class MatchRenderer implements StageRenderer<Palette> {
     this.shake.reduced = this.reducedMotion;
     this.shake.step(dt);
 
+    // the crate's clock: a clearing's own steps, and on from there
+    const pace = s.hurry ? 2 : 1;
+    this.fetch();
+    this.lastClock = this.clock;
+    if (s.phase === 'clear') this.clock = Math.max(this.clock, this.base0 + s.phaseStep + alpha * pace);
+    else this.clock += dt * 60 * pace;
+    if (s.phase === 'fall' && this.phaseWas !== 'fall') this.moveBorn(s);
+    this.phaseWas = s.phase;
+    if (this.clock >= this.owed.at) this.count(now);
+
     this.backdrop(ctx);
-    if (other) this.drawOther(ctx, other);
+    this.popSparks(s);
+    if (other) later?.drawOther(ctx, other, { w: this.surface.w, left: this.x0 - PAD * u, top: this.y0 - PAD * u, unit: u, wide: this.wide, strip: this.strip, pal, reducedMotion: this.reducedMotion });
     this.mimi(ctx, s, now);
     this.tokens(ctx, s, now);
-    this.popSparks(s, last, now);
     if (s.status === 'won') for (let k = 1; k < 3; k++) if (last < this.wonAt + k * 480 && now >= this.wonAt + k * 480) this.confetti();
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
     this.crate(ctx, s, now);
-    this.flags(ctx, s, now, dt);
+    const feast = s.feast > 0 || (s.feasting && s.phase !== 'idle');
+    this.bunting = this.reducedMotion ? (feast ? 1 : 0) : clamp01(this.bunting + (feast ? dt : -dt) * 2.5);
+    if (this.bunting > 0) later?.flags(ctx, this, this.bunting, now);
+    this.shows?.under(ctx, this.clock);
+    this.shows?.light(ctx, s, now, this.clock, this.bornAt, this.newborn);
+    // (a helper's ring lies under it: over it, it cut off the hedgehog's nose)
+    if (s.hintA === s.hintB) this.hinted(ctx, s, now);
     this.pieces(ctx, s, alpha, now);
-    this.ladder(ctx, now);
-    this.flashes(ctx, now);
+    if (now >= this.climb.at) later?.ladder(ctx, this, this.climb.a, this.climb.b, (now - this.climb.at) / 620);
+    this.flashes(ctx);
+    this.shows?.over(ctx, this.clock, now);
     this.rings(ctx, s, now, dt);
+    // (until a helper has gone off, a finger shows how)
+    if (s.hintA >= 0 && s.hintA === s.hintB && !s.helped && s.phase === 'idle') later?.tapTwice(ctx, this, this.cx(s.hintA), this.cy(s.hintA), now);
     ctx.restore();
     this.flying(ctx, now);
 
     this.sparks.draw(ctx, dt);
     this.pops.draw(ctx, now, clamp(u * 0.46, 14, 30), this.font, pal.white, this.reducedMotion, this.x0, this.x0 + this.cols * u);
+  }
+
+  /** The crate starts to fall: a helper just born goes on with its landing in the cell it falls to, and what is to leave it leaves from there. */
+  private moveBorn(s: GameState): void {
+    const to = (c: number): number => {
+      for (let j = c; j < s.kind.length; j += this.cols) if (s.drop[j] && j - s.drop[j]! * this.cols === c) return j;
+      return c;
+    };
+    if (this.owed.at !== Infinity) this.owed.cell = to(this.owed.cell);
+    for (const f of this.flights) if (f.on && f.cell >= 0) f.cell = to(f.cell);
+    for (let i = s.kind.length - 1; i >= 0; i--) {
+      if (!s.drop[i]) continue;
+      const from = i - s.drop[i]! * this.cols;
+      this.bornAt[i] = from < 0 ? -1e9 : this.bornAt[from]!;
+    }
   }
 
   /* ---------------- the orchard ---------------- */
@@ -501,35 +584,6 @@ export class MatchRenderer implements StageRenderer<Palette> {
     ctx.fill();
   }
 
-  /**
-   * Two at once: what the other child does. A twig over the crate (beside it on a wide screen) with the fruit they have
-   * picked, and at its end their Mimi, who hops as they pick and moves on along it. Nothing of it is on the crate: theirs
-   * holds other fruit after the first move, and a mark on one's own would read as the hint.
-   */
-  private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
-    const { surface: sf, unit: u } = this;
-    const top = this.y0 - PAD * u;
-    const goal = clamp(u * 0.82, 30, 58);
-    const left = this.wide ? this.x0 - PAD * u - 12 - Math.min(this.strip - 24, 170) : 10;
-    // (short of the leaves' token, which stands in the middle of the strip, or over the twig on a wide screen)
-    const wide = this.wide ? Math.min(this.strip - 24, 170) : sf.w / 2 - Math.min(this.strip * 0.8, top - 8) * 1.25 - 14 - left;
-    const r = Math.min(wide * 0.1, this.wide ? 20 : (top - 6) * 0.22);
-    if (r < 5) return;
-    const y = this.wide ? top + goal * 1.1 + 24 + r * 3 : Math.max(r * 2.6, top * 0.5 + r * 0.6);
-    const [picked, hop] = [g.now[0]!, g.at(1)];
-    const n = twigOf(picked);
-    const step = (wide - r * 2.4) / TWIG;
-    ctx.beginPath();
-    ctx.roundRect(left, y - r * 0.14, wide, r * 0.28, r * 0.14);
-    for (let k = 0; k < Math.floor(n); k++) ctx.rect(left + (k + 0.8) * step - 0.75, y + r * 0.14, 1.5, r * 0.3);
-    g.shape(ctx);
-    const white = this.pal.dark ? 0 : 0.5;
-    const f = Math.min(r * 0.42, step * 0.4);
-    for (let k = 0; k < Math.floor(n); k++) g.figure(ctx, left + (k + 0.8) * step, y + r * 0.44 + f, f * 1.2, 'fruit', (c) => { c.beginPath(); c.arc(0, 0, f, 0, TAU); c.fill(); }, 1, white);
-    const up = this.reducedMotion ? 0 : Math.sin(clamp01(hop) * Math.PI);
-    g.figure(ctx, left + Math.min(wide - r * 1.2, r * 1.2 + n * step), y - r * (1.15 + up * 0.5), r * 1.6, hop > 0 ? 'glad' : 'mimi', (c) => { drawOtherMimi(c, r, hop > 0); }, 1, white);
-  }
-
   /** Mimi beside the crate (under it on a tall screen), where there is room: she looks at the last pick and hops on a chain. */
   private mimi(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { surface: sf, unit: u } = this;
@@ -586,7 +640,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
       // what is still on its way to the token is not counted yet
       let coming = 0;
       for (const f of this.flights) if (f.on && f.goal === k) coming += f.n;
-      const raw = !g ? 0 : g.type === 'score' ? s.score : g.type === 'pick' ? s.picked[g.kind]! : g.type === 'crates' ? s.cratesBroken : s.leavesTotal - s.leavesLeft;
+      const raw = !g ? 0 : g.type === 'score' ? s.score : g.type === 'pick' ? s.picked[g.kind]! : g.type === 'crates' ? s.cratesBroken : g.type === 'help' ? s.helped : s.leavesTotal - s.leavesLeft;
       const left = c ? c.max - Math.min(c.max, Math.max(0, raw - coming)) : s.leavesLeft;
       this.tokX[k] = x + h * 0.55; this.tokY[k] = y + h * 0.5;
       if (g && left <= 0 && !this.doneAt[k]) {
@@ -631,15 +685,30 @@ export class MatchRenderer implements StageRenderer<Palette> {
     }
   }
 
-  /** The sparks of each piece as its turn to pop comes. */
-  private popSparks(s: GameState, last: number, now: number): void {
-    const { unit: u, pal } = this;
+  /** As each piece's turn comes: its sparks, the leaf blown from under it, the lid of a jar and the fruit a helper throws out. */
+  private popSparks(s: GameState): void {
+    const { unit: u, pal, clock, lastClock: last } = this;
     for (let i = 0; i < s.kind.length; i++) {
+      const hit = this.hitAt[i]!;
+      if (hit <= clock && hit > last) {
+        this.sparks.burst(this.cx(i), this.cy(i), pal.box.face, 6, u * 4.5, u * 0.11, { gravity: u * 20, life: 560, square: true });
+        this.sparks.burst(this.cx(i), this.cy(i), pal.boxBand, 3, u * 4, u * 0.08, { gravity: u * 20, life: 480, square: true });
+      }
       const at = this.popAt[i]!;
-      if (at > now || at <= last) continue;
-      const t = pal.kinds[this.popKind[i]!]!;
-      this.sparks.burst(this.cx(i), this.cy(i), t.face, 3, u * 3.6, u * 0.09, { life: 420 });
-      this.sparks.burst(this.cx(i), this.cy(i), t.light, 1, u * 2.6, u * 0.06, { life: 340 });
+      if (at > clock || at <= last || s.phase !== 'clear') continue;
+      const h = this.turnTo[i] || helperAt(s, i);
+      if (this.thrown[i]) this.shows?.toss(i, this.popKind[i]!, at);
+      else if (!h) {
+        const t = pal.kinds[this.popKind[i]!]!;
+        this.sparks.burst(this.cx(i), this.cy(i), t.face, 3, u * 3.6, u * 0.09, { life: 420 });
+        this.sparks.burst(this.cx(i), this.cy(i), t.light, 1, u * 2.6, u * 0.06, { life: 340 });
+      } else if (isJar(h) && this.pull[i]! < 0) this.shows?.toss(i, LID + h, at, noise(i) < 0.5 ? -0.5 : 0.5, -2.1);
+      if (s.leaf[i] && this.leafWas[i]) {
+        this.leafOff[i] = 1;
+        this.leafWas[i] = 0;
+        this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.face, 4, u * 3.6, u * 0.1, { life: 560 });
+        this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.light, 2, u * 2.8, u * 0.07, { life: 460 });
+      }
     }
   }
 
@@ -648,6 +717,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const { unit: u, pal } = this;
     for (const f of this.flights) {
       if (!f.on || now < f.born) continue;
+      if (f.cell >= 0) { f.x0 = this.cx(f.cell); f.y0 = this.cy(f.cell) - u * 0.36; f.cell = -1; }
       const t = (now - f.born) / f.dur;
       const x1 = f.goal < 0 ? f.x1 : this.tokX[f.goal]!;
       const y1 = f.goal < 0 ? f.y1 : this.tokY[f.goal]!;
@@ -657,15 +727,15 @@ export class MatchRenderer implements StageRenderer<Palette> {
         this.sparks.burst(x1, y1, f.what < 6 ? pal.kinds[f.what]!.light : pal.gold, 3, u * 2.4, u * 0.06, { life: 300 });
         continue;
       }
-      // it backs off a little, then goes, in an arc of its own
-      const k = t * t * (1.8 * t - 0.8);
+      // it backs off a little, then goes, in an arc of its own (out of a newborn it slips away over its head: the face stays free)
+      const k = f.small ? t ** 1.5 : t * t * (1.8 * t - 0.8);
       const arc = Math.sin(t * Math.PI) * f.bend * u * 0.9;
       const x = lerp(f.x0, x1, k) + arc;
       const y = lerp(f.y0, y1, k);
-      const r = u * (f.goal < 0 ? 0.3 : lerp(0.36, 0.24, t));
+      const r = u * (f.goal < 0 ? 0.3 : f.small ? lerp(0.08, 0.22, clamp01(t * 2.5)) : lerp(0.36, 0.24, t));
       if (f.what < 6) this.sprites.draw(ctx, KINDS[f.what]!, 'plain', x, y, r);
-      else if (f.what === FLY_LEAF) this.leaf(ctx, x, y, r);
-      else if (f.what === FLY_CRATE) this.box(ctx, x - r, y - r, r * 2);
+      else if (f.what === FLY_LEAF) drawLeaf(ctx, this.pal, x, y, r);
+      else if (f.what === FLY_CRATE) drawBox(ctx, this.pal, x - r, y - r, r * 2);
       else if (f.what === FLY_MOVE) {
         this.sprites.draw(ctx, 'apple', 'golden', x, y, r * easeOutBack(clamp01(t * 5)));
         ctx.fillStyle = pal.white;
@@ -678,11 +748,12 @@ export class MatchRenderer implements StageRenderer<Palette> {
   private goalSign(ctx: CanvasRenderingContext2D, g: Goal | null, x: number, y: number, r: number): void {
     const { pal } = this;
     if (g && g.type === 'pick') this.sprites.draw(ctx, KINDS[g.kind]!, 'plain', x, y, r * 0.95);
-    else if (g && g.type === 'crates') this.box(ctx, x - r, y - r, r * 2);
+    else if (g && g.type === 'crates') drawBox(ctx, this.pal, x - r, y - r, r * 2);
+    else if (g && g.type === 'help') this.helper(ctx, ROW, 3, x, y, (r * 2.3) / this.unit, 0, true);
     else if (g && g.type === 'score') {
       ctx.fillStyle = pal.gold;
       ctx.beginPath(); starPath(ctx, x, y, r * 1.15); ctx.fill();
-    } else this.leaf(ctx, x, y, r * 1.2);
+    } else drawLeaf(ctx, this.pal, x, y, r * 1.2);
   }
 
   /* ---------------- the crate ---------------- */
@@ -730,6 +801,8 @@ export class MatchRenderer implements StageRenderer<Palette> {
         this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.face, 5, u * 3.6, u * 0.1, { life: 560 });
         this.sparks.burst(this.cx(i), this.cy(i), pal.leaf.light, 2, u * 2.8, u * 0.07, { life: 460 });
       }
+      if (!s.leaf[i]) this.leafOff[i] = 0;
+      if (this.leafOff[i]) continue;
       if (!this.leafWas[i] && s.leaf[i] && s.step > 0) this.leafAt[i] = now + noise(i + 17) * 260;
       this.leafWas[i] = s.leaf[i]!;
       if (s.leaf[i]) {
@@ -738,19 +811,21 @@ export class MatchRenderer implements StageRenderer<Palette> {
         ctx.fillStyle = pal.leafTile;
         ctx.globalAlpha = k;
         ctx.beginPath(); ctx.roundRect(this.cx(i) - u / 2 + gap, this.cy(i) - u / 2 + gap, u - gap * 2, u - gap * 2, u * 0.2); ctx.fill();
-        this.leaf(ctx, this.cx(i) + Math.sin(k * 7) * (1 - k) * u * 0.5, this.cy(i) - (1 - easeOutCubic(k)) * u * 1.4, u * 0.42);
+        drawLeaf(ctx, this.pal, this.cx(i) + Math.sin(k * 7) * (1 - k) * u * 0.5, this.cy(i) - (1 - easeOutCubic(k)) * u * 1.4, u * 0.42);
         ctx.globalAlpha = 1;
       }
       if (s.kind[i] === CRATE) {
         // (hit, it jumps and comes apart)
-        const hit = (now - this.hitAt[i]!) / 250;
-        if (hit >= 0 && hit < 1 && !this.reducedMotion) {
+        const hit = (this.clock - this.hitAt[i]!) / 9;
+        const rattle = this.pushed(i);
+        if (hit >= 1) continue;
+        if (hit >= 0 && !this.reducedMotion) {
           ctx.save();
           ctx.globalAlpha = 1 - hit * hit;
           ctx.translate(this.cx(i), this.cy(i)); ctx.rotate((noise(i) - 0.5) * hit); ctx.scale(1 + hit * 0.25, 1 + hit * 0.25);
-          this.box(ctx, -u * 0.43, -u * 0.45, u * 0.86);
+          drawBox(ctx, this.pal, -u * 0.43, -u * 0.45, u * 0.86);
           ctx.restore();
-        } else this.box(ctx, this.cx(i) - u * 0.43, this.cy(i) - u * 0.45, u * 0.86);
+        } else drawBox(ctx, this.pal, this.cx(i) - u * 0.43 + (this.shows?.dx(i) ?? 0) * rattle * 0.6, this.cy(i) - u * 0.45 + (this.shows?.dy(i) ?? 0) * rattle * 0.6, u * 0.86);
       }
     }
   }
@@ -791,34 +866,6 @@ export class MatchRenderer implements StageRenderer<Palette> {
       }
     }
     ctx.fill();
-  }
-
-  /** A leaf lying aslant about (x, y), `r` to its tips. */
-  private leaf(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-    const { pal } = this;
-    ctx.fillStyle = pal.leaf.face;
-    ctx.beginPath();
-    ctx.moveTo(x - r, y + r);
-    ctx.quadraticCurveTo(x - r * 0.9, y - r * 0.9, x + r, y - r);
-    ctx.quadraticCurveTo(x + r * 0.9, y + r * 0.9, x - r, y + r);
-    ctx.fill();
-    ctx.strokeStyle = pal.leaf.light;
-    ctx.lineWidth = Math.max(1, r * 0.1);
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - r * 0.7, y + r * 0.7); ctx.lineTo(x + r * 0.6, y - r * 0.6); ctx.stroke();
-  }
-
-  /** A little crate that does not move: planks and two straps, `side` wide from its top left corner. */
-  private box(ctx: CanvasRenderingContext2D, x: number, y: number, side: number): void {
-    const { pal } = this;
-    const lip = side * 0.12;
-    slab(ctx, x, y, side, side - lip, side * 0.16, pal.box.face, pal.box.edge, lip);
-    ctx.fillStyle = pal.box.edge;
-    ctx.fillRect(x + side * 0.08, y + (side - lip) * 0.31, side * 0.84, Math.max(1, side * 0.04));
-    ctx.fillRect(x + side * 0.08, y + (side - lip) * 0.65, side * 0.84, Math.max(1, side * 0.04));
-    ctx.fillStyle = pal.boxBand;
-    ctx.fillRect(x + side * 0.2, y, side * 0.12, side - lip);
-    ctx.fillRect(x + side * 0.68, y, side * 0.12, side - lip);
   }
 
   /* ---------------- the pieces ---------------- */
@@ -893,7 +940,14 @@ export class MatchRenderer implements StageRenderer<Palette> {
           sx = 1 + 0.17 * e; sy = 1 - 0.24 * e;
           y += u * 0.35 * 0.24 * e;
         }
+        const pushed = !picked && !this.air[i] && !slide ? this.pushed(i) : 0;
+        if (pushed && this.shows) { x += this.shows.dx(i) * pushed; y += this.shows.dy(i) * pushed; rot = this.shows.dx(i) * pushed / u; }
         if (i === hopper) { const e = Math.sin(hopT * Math.PI); y -= e * u * 0.12; rot = Math.sin(hopT * Math.PI * 4) * 0.14 * (1 - hopT); sy = 1 + 0.06 * e; }
+        if (i === s.hintA && i === s.hintB && i !== s.sel && !still && s.phase === 'idle') {
+          // a helper to be tapped: pressed twice, again and again
+          const q = (now % 1700) / 170;
+          if (q < 4) { const e = Math.abs(Math.sin((q / 4) * TAU)); sx = 1 + e * 0.08; sy = 1 - e * 0.14; y += e * u * 0.04; }
+        }
         if (i === s.sel && !still) { sx = sy = 1.08; rot = Math.sin(now / 170) * 0.06; }
         if (won >= 0) {
           // the whole crate hops in a wave that runs across it
@@ -911,23 +965,43 @@ export class MatchRenderer implements StageRenderer<Palette> {
           x += (this.cx(o) - x) * lean;
           y += (this.cy(o) - y) * lean;
         }
-        if (picked === 1) {
-          // a pop, when its turn comes: it swells and is gone, or runs into the special it makes (it only fades under reduced motion)
-          const q = (now - this.popAt[i]!) / POP_MS;
+        let show = s.special[i]!;
+        let kind = k;
+        if (picked === 2) {
+          // a helper is born: its fruit run together, and it lands with a bounce
+          const since2 = this.clock - this.bornAt[i]!;
+          if (since2 >= 0) { const h = this.newborn[i]!; kind = h >= HIVE ? h : this.newKind[i]!; show = h >= HIVE ? 0 : h; if (still) ctx.globalAlpha = a0 * clamp01(since2 / 8); }
+          else if (!still) sx = sy = 1 - 0.3 * clamp01((since2 + BIRTH) / BIRTH);
+        } else if (picked === 1) {
+          // when its turn comes a piece swells and is gone, runs into the helper it makes, or is thrown out by one (it only fades under reduced motion)
+          const due = this.clock - this.popAt[i]!;
+          const q = due / POP;
           const into = this.pull[i]!;
-          if (still) ctx.globalAlpha = a0 * clamp01(1 - t * 2);
-          else if (q >= 1) continue;
-          else if (q > 0 && into >= 0) {
-            const e = q * q;
-            x = lerp(x, this.cx(into), e); y = lerp(y, this.cy(into), e);
-            sx = sy = 1 - 0.45 * e;
+          const h = this.turnTo[i] && this.clock >= this.turnAt[i]! ? this.turnTo[i]! : helperAt(s, i);
+          if (h && h < HIVE) { show = h; const since2 = (this.clock - this.turnAt[i]!) / 10; if (this.turnTo[i] && since2 < 1 && !still) sx = sy = easeOutBack(clamp01(since2)); }
+          if (q >= 1) continue;
+          if (still) ctx.globalAlpha = a0 * clamp01(1 - q);
+          else if (into >= 0 && h) {
+            // (two helpers: the one runs up to the other, and they grow together)
+            const e = clamp01(1 + due / 13);
+            if (due > 0) continue;
+            x = lerp(x, this.cx(into), e * e); y = lerp(y, this.cy(into), e * e) - Math.sin(e * Math.PI) * u * 0.3;
+            sx = sy = 1 - 0.3 * e * e;
+          } else if (into >= 0) {
+            if (q > 0) { const e = q * q; x = lerp(x, this.cx(into), e); y = lerp(y, this.cy(into), e); sx = sy = 1 - 0.45 * e; }
+          } else if (h) {
+            // it gathers itself, then goes: from here on the show is its own (show.ts)
+            if (due >= 0) continue;
+            const e = clamp01(1 + due / 7);
+            sx = 1 + 0.2 * e; sy = 1 + 0.14 * e - Math.sin(e * Math.PI) * 0.22; rot = Math.sin(e * 9) * 0.1 * e;
           } else if (q > 0) {
+            if (this.thrown[i]) continue;
             sx = sy = q < 0.35 ? 1 + 0.26 * (q / 0.35) : 1.26 * (1 - ((q - 0.35) / 0.65) ** 2);
             rot = (noise(i + 3) - 0.5) * q;
           }
-        } else if (picked === 2 && !still) { sx = sy = 1 + Math.sin(t * Math.PI) * 0.26; rot = Math.sin(t * Math.PI * 4) * 0.08; }
+        }
         if (still && s.phase === 'shuffle') { sx = sy = 1; ctx.globalAlpha = a0 * mix; }
-        this.piece(ctx, k, s.special[i]!, x, y, sx, sy, rot, now, i);
+        this.piece(ctx, kind, show, x, y, sx, sy, rot, now, i);
         ctx.globalAlpha = a0;
       }
     }
@@ -939,234 +1013,74 @@ export class MatchRenderer implements StageRenderer<Palette> {
     if (sx <= 0.02 || sy <= 0.02) return;
     const scaled = sx !== 1 || sy !== 1 || rot !== 0;
     if (scaled) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); x = 0; y = 0; }
-    if (k === RAINBOW) this.rainbow(ctx, x, y, now);
+    const h = k >= HIVE ? k : special === GOLD ? 0 : special;
+    if (h) this.helper(ctx, h, k >= HIVE ? 0 : k, x, y, 1, i, false, now);
     else {
-      if (special === BURST) this.burstMark(ctx, x, y, now, i);
-      else if (special === GOLD) this.goldMark(ctx, x, y, now, i);
+      if (special === GOLD) { if (later) later.goldMark(ctx, this, x, y, now, i); else this.star(ctx, x, y, 1); }
       this.sprites.draw(ctx, KINDS[k]!, 'plain', x, y, u * (special === GOLD ? 0.28 : 0.35));
-      if (special === GOLD) this.rungs(ctx, x + u * 0.16, y + u * 0.38, x + u * 0.34, y - u * 0.06, u * 0.075, u * 0.13);
-      if (special === ROW || special === COL) this.arrow(ctx, x, y, special === COL, this.reducedMotion ? 0 : Math.max(0, Math.sin(now / 260 + i)));
+      if (special === GOLD) later?.rungs(ctx, this.pal, x + u * 0.16, y + u * 0.38, x + u * 0.34, y - u * 0.06, u * 0.075, u * 0.13);
     }
     if (scaled) ctx.restore();
   }
 
-  /** The golden fruit's mark: a golden disc with a wavy rim, and in front of it a little ladder. */
-  private goldMark(ctx: CanvasRenderingContext2D, x: number, y: number, now: number, i: number): void {
-    const { pal, unit: u } = this;
-    const beat = this.reducedMotion ? 0 : Math.sin(now / 300 + i) * 0.012;
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.fillStyle = pass ? pal.gold : pal.burst.edge;
-      ctx.beginPath(); ctx.arc(x, y + (pass ? 0 : u * 0.05), u * (0.435 + beat), 0, TAU); ctx.fill();
-    }
-    ctx.strokeStyle = pal.mark;
-    ctx.lineWidth = Math.max(1, u * 0.03);
-    ctx.setLineDash([u * 0.07, u * 0.07]);
-    ctx.beginPath(); ctx.arc(x, y, u * 0.385, 0, TAU); ctx.stroke();
-    ctx.setLineDash([]);
-  }
+  /** How far the piece in a cell is pushed by a wave that passed it. */
+  private pushed(i: number): number { return (this.shows?.pushed(i, this.clock) ?? 0) * this.unit; }
 
-  /** A ladder from one place to another, `w` wide, with a rung every so often. */
-  private rungs(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, w: number, gap: number): void {
-    const { pal } = this;
-    const len = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
-    const ax = (x1 - x0) / len;
-    const ay = (y1 - y0) / len;
-    const n = Math.max(2, Math.round(len / gap));
-    ctx.lineCap = 'round';
+  /** What stands behind a fruit that is more than a fruit, until the drawings have come. */
+  private star(ctx: CanvasRenderingContext2D, x: number, y: number, k: number): void {
+    ctx.fillStyle = this.pal.gold;
     ctx.beginPath();
-    for (const side of [-1, 1]) { ctx.moveTo(x0 - ay * w * side, y0 + ax * w * side); ctx.lineTo(x1 - ay * w * side, y1 + ax * w * side); }
-    for (let k = 0; k < n; k++) {
-      const d = ((k + 0.5) / n) * len;
-      ctx.moveTo(x0 + ax * d - ay * w, y0 + ay * d + ax * w); ctx.lineTo(x0 + ax * d + ay * w, y0 + ay * d - ax * w);
-    }
-    for (const pass of [0, 1]) { ctx.strokeStyle = pass ? pal.gold : pal.markEdge; ctx.lineWidth = w * (pass ? 0.42 : 0.9); ctx.stroke(); }
-  }
-
-  /** The ladder between the two pieces it has just joined; it is taken away as soon as they stand. */
-  private ladder(ctx: CanvasRenderingContext2D, now: number): void {
-    const { climb, unit: u } = this;
-    const age = (now - climb.at) / 620;
-    if (age < 0 || age >= 1) return;
-    ctx.globalAlpha = age < 0.7 ? 1 : (1 - age) / 0.3;
-    this.rungs(ctx, this.cx(climb.a), this.cy(climb.a), this.cx(climb.b), this.cy(climb.b), u * 0.17, u * 0.32);
-    ctx.globalAlpha = 1;
-  }
-
-  /** Harvest day: little flags strung along the crate's upper edge, for as long as it lasts. */
-  private flags(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
-    const on = s.feast > 0 || (s.feasting && s.phase !== 'idle');
-    this.bunting = this.reducedMotion ? (on ? 1 : 0) : clamp01(this.bunting + (on ? dt : -dt) * 2.5);
-    if (this.bunting <= 0) return;
-    const { unit: u, pal } = this;
-    const w = this.cols * u;
-    const n = this.cols * 2;
-    const at = (k: number): number => this.y0 - u * 0.3 + Math.sin((((k % 6) / 6)) * Math.PI) * u * 0.14;
-    ctx.globalAlpha = this.bunting;
-    ctx.strokeStyle = pal.markEdge;
-    ctx.lineWidth = Math.max(1.5, u * 0.03);
-    ctx.beginPath();
-    for (let k = 0; k <= n; k++) { const x = this.x0 + (k / n) * w; if (k) ctx.lineTo(x, at(k)); else ctx.moveTo(x, at(k)); }
-    ctx.stroke();
-    for (let k = 0; k < n; k++) {
-      const x = this.x0 + ((k + 0.5) / n) * w;
-      const y = (at(k) + at(k + 1)) / 2;
-      const sway = this.reducedMotion ? 0 : Math.sin(now / 260 + k) * u * 0.03;
-      ctx.fillStyle = pal.kinds[k % 6]!.face;
-      ctx.beginPath(); ctx.moveTo(x - u * 0.13, y); ctx.lineTo(x + u * 0.13, y); ctx.lineTo(x + sway, y + u * 0.27 * this.bunting); ctx.closePath(); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /** The line piece's mark: a white band with an arrow head at each end, across or down, in a dark outline (the wells are nearly white). */
-  private arrow(ctx: CanvasRenderingContext2D, x: number, y: number, down: boolean, beat: number): void {
-    const { pal, unit: u } = this;
-    // (its heads reach out and back)
-    const half = u * (0.385 + 0.045 * beat);
-    const head = u * 0.15;
-    const thick = u * 0.055;
-    ctx.beginPath();
-    for (let q = 0; q < 10; q++) {
-      const [along, across] = ARROW[q]!;
-      const a = along === 2 ? half : along === -2 ? -half : along * (half - head);
-      const b = across === 2 ? head : across === -2 ? -head : across * thick;
-      if (q) ctx.lineTo(down ? x + b : x + a, down ? y + a : y + b); else ctx.moveTo(down ? x + b : x + a, down ? y + a : y + b);
-    }
-    ctx.closePath();
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = pal.markEdge;
-    ctx.lineWidth = Math.max(2.5, u * 0.085);
-    ctx.stroke();
-    ctx.fillStyle = pal.mark;
+    starPath(ctx, x, y, this.unit * 0.46 * k);
     ctx.fill();
   }
 
-  /** The burst piece's mark: a golden star of eight points behind the fruit, turning slowly. */
-  private burstMark(ctx: CanvasRenderingContext2D, x: number, y: number, now: number, i: number): void {
-    const { pal, unit: u } = this;
-    const turn = this.reducedMotion ? 0 : now / 1400 + i;
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.fillStyle = pass ? pal.burst.face : pal.burst.edge;
-      ctx.beginPath();
-      for (let p = 0; p < 16; p++) {
-        const a = turn + (p * Math.PI) / 8;
-        const d = u * (p % 2 ? 0.33 : 0.47);
-        const px = x + Math.cos(a) * d;
-        const py = y + Math.sin(a) * d + (pass ? 0 : u * 0.05);
-        if (p) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-
-  /** The rainbow piece: a ring of the six kinds' colours round a white middle with a star. */
-  private rainbow(ctx: CanvasRenderingContext2D, x: number, y: number, now: number): void {
-    const { pal, unit: u } = this;
-    const r = u * 0.36;
-    const turn = this.reducedMotion ? 0 : now / 1800;
-    ctx.fillStyle = pal.markEdge;
-    ctx.beginPath(); ctx.arc(x, y + u * 0.05, r, 0, TAU); ctx.fill();
-    for (let k = 0; k < 6; k++) {
-      ctx.fillStyle = pal.kinds[k]!.face;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.arc(x, y, r, turn + (k * TAU) / 6, turn + ((k + 1) * TAU) / 6 + 0.02);
-      ctx.fill();
-    }
-    ctx.fillStyle = pal.mark;
-    ctx.beginPath(); ctx.arc(x, y, r * 0.56, 0, TAU); ctx.fill();
-    ctx.fillStyle = pal.gold;
-    ctx.beginPath(); starPath(ctx, x, y, r * 0.42); ctx.fill();
+  /** A helper: as it lives in the crate (show.ts), or until its drawings have come its fruit on a golden star. */
+  private helper(ctx: CanvasRenderingContext2D, h: number, kind: number, x: number, y: number, k: number, i: number, calm: boolean, now = 0): void {
+    if (this.shows) { this.shows.alive(ctx, h, kind, x, y, k, i, calm, now, this.clock - this.bornAt[i]!); return; }
+    const { unit: u } = this;
+    this.star(ctx, x, y, k);
+    if (h < HIVE) this.sprites.draw(ctx, KINDS[kind]!, 'plain', x, y, u * 0.26 * k);
   }
 
   /* ---------------- what the specials do, and the rings ---------------- */
 
-  private flashes(ctx: CanvasRenderingContext2D, now: number): void {
-    const { pal, unit: u, cols, rows } = this;
-    const still = this.reducedMotion;
-    // the ring each piece leaves as it pops
-    if (!still) {
-      ctx.strokeStyle = pal.mark;
-      for (let i = 0; i < cols * rows; i++) {
-        const q = (now - this.popAt[i]! - 50) / RING_MS;
-        if (q <= 0 || q >= 1 || this.pull[i]! >= 0) continue;
-        ctx.globalAlpha = 0.9 * (1 - q);
-        ctx.lineWidth = Math.max(1, u * 0.1 * (1 - q));
-        ctx.beginPath(); ctx.arc(this.cx(i), this.cy(i), u * (0.26 + 0.28 * easeOutCubic(q)), 0, TAU); ctx.stroke();
-      }
+  /** The ring each piece leaves as it pops, and the shine of a helper just born. */
+  private flashes(ctx: CanvasRenderingContext2D): void {
+    const { pal, unit: u, cols, rows, clock } = this;
+    if (this.reducedMotion) return;
+    ctx.strokeStyle = pal.mark;
+    for (let i = 0; i < cols * rows; i++) {
+      const q = (clock - this.popAt[i]! - 3) / RING;
+      if (q <= 0 || q >= 1 || this.pull[i]! >= 0) continue;
+      ctx.globalAlpha = 0.9 * (1 - q);
+      ctx.lineWidth = Math.max(1, u * 0.1 * (1 - q));
+      ctx.beginPath(); ctx.arc(this.cx(i), this.cy(i), u * (0.26 + 0.28 * easeOutCubic(q)), 0, TAU); ctx.stroke();
     }
-    // a special just made shines
-    for (const m of this.made) {
-      const q = (now - m.at - 150) / 520;
+    ctx.fillStyle = pal.gold;
+    for (let i = 0; i < cols * rows; i++) {
+      const q = (clock - this.bornAt[i]!) / 26;
       if (q <= 0 || q >= 1) continue;
-      const x = this.cx(m.i);
-      const y = this.cy(m.i);
-      ctx.globalAlpha = 1 - q;
-      ctx.strokeStyle = pal.gold;
-      ctx.lineWidth = Math.max(1.5, u * 0.12 * (1 - q));
-      const k = still ? 0.5 : easeOutCubic(q);
-      ctx.beginPath(); ctx.arc(x, y, u * (0.4 + 0.5 * k), 0, TAU); ctx.stroke();
-      ctx.fillStyle = pal.gold;
-      for (let n = 0; n < 6; n++) glint(ctx, x + Math.cos((n / 6) * TAU + 0.5) * u * (0.45 + 0.55 * k), y + Math.sin((n / 6) * TAU + 0.5) * u * (0.45 + 0.55 * k), u * 0.2 * (1 - q));
+      const k = easeOutCubic(q);
+      ctx.globalAlpha = 1;
+      for (let n = 0; n < 7; n++) glint(ctx, this.cx(i) + Math.cos((n / 7) * TAU + 0.5) * u * (0.35 + 0.6 * k), this.cy(i) + Math.sin((n / 7) * TAU + 0.5) * u * (0.35 + 0.6 * k), u * 0.24 * (1 - q));
     }
     ctx.globalAlpha = 1;
-    const life = still ? 160 : 340;
-    for (const b of this.blasts) {
-      if (!b.on) continue;
-      const t = (now - b.born) / life;
-      if (t >= 1 || t < 0) { b.on = false; continue; }
-      const x = this.cx(b.i);
-      const y = this.cy(b.i);
-      ctx.fillStyle = pal.mark;
-      if (b.fx === ROW || b.fx === COL) {
-        // two darts shoot out along the line to the crate's sides, each with its tail
-        ctx.save();
-        ctx.beginPath(); ctx.rect(this.x0, this.y0, cols * u, rows * u); ctx.clip();
-        ctx.translate(x, y);
-        if (b.fx === COL) ctx.rotate(Math.PI / 2);
-        const to = still ? cols * u : t * 1.7 * Math.max(cols, rows) * u;
-        for (let pass = 0; pass < 2; pass++) {
-          ctx.fillStyle = pass ? pal.mark : pal.gold;
-          ctx.globalAlpha = (pass ? 0.95 : 0.7) * (1 - t * t);
-          const w = u * (pass ? 0.15 : 0.3) * (1 - 0.4 * t);
-          const tail = Math.max(0, to - u * 3.4);
-          ctx.beginPath();
-          for (let side = -1; side <= 1; side += 2) { ctx.moveTo(side * (to + u * 0.35), 0); ctx.lineTo(side * to, -w); ctx.lineTo(side * tail, 0); ctx.lineTo(side * to, w); ctx.closePath(); }
-          ctx.fill();
-        }
-        ctx.restore();
-      } else if (b.fx === BURST || b.fx === BIG) {
-        // a flash in the middle and a ring that runs out over the cells it takes
-        const far = u * (b.fx === BIG ? 2.6 : 1.6);
-        const r = far * (still ? 1 : 0.25 + 0.75 * easeOutCubic(t));
-        ctx.globalAlpha = 0.6 * (1 - t) * (1 - t);
-        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-        for (let ring = 0; ring < (b.fx === BIG ? 2 : 1); ring++) {
-          ctx.globalAlpha = 0.95 * (1 - t);
-          ctx.strokeStyle = ring ? pal.mark : pal.burst.face;
-          ctx.lineWidth = Math.max(2, u * 0.26 * (1 - t));
-          ctx.beginPath(); ctx.arc(x, y, r * (1 - ring * 0.35), 0, TAU); ctx.stroke();
-        }
-      } else if (!still) {
-        // the rainbow reaches for every piece it takes
-        ctx.lineCap = 'round';
-        for (let i = 0; i < cols * rows; i++) {
-          const at = this.popAt[i]!;
-          if (at < b.born || i === b.i) continue;
-          const k = clamp01((now - b.born + 30) / (at - b.born + 60));
-          ctx.globalAlpha = 0.85 * (1 - t);
-          ctx.strokeStyle = pal.kinds[(i + b.i) % 6]!.face;
-          ctx.lineWidth = u * 0.13 * (1 - t);
-          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, this.cx(i), k), lerp(y, this.cy(i), k)); ctx.stroke();
-        }
-        ctx.globalAlpha = 0.8 * (1 - t);
-        ctx.beginPath(); ctx.arc(x, y, u * (0.4 + 0.5 * easeOutCubic(t)), 0, TAU); ctx.fill();
-      } else {
-        ctx.globalAlpha = 0.3 * (1 - t);
-        ctx.beginPath(); ctx.roundRect(this.x0, this.y0, cols * u, rows * u, u * 0.2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+  }
+
+  /** The hinted pair (or the helper to be tapped): a soft golden ring round each. */
+  private hinted(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    const { pal, unit: u } = this;
+    if (s.hintA < 0 || s.phase !== 'idle' || s.status !== 'playing') return;
+    ctx.globalAlpha = this.reducedMotion ? 0.82 : 0.82 + 0.17 * Math.sin(now / 220);
+    ctx.beginPath();
+    for (const i of [s.hintA, s.hintB]) ctx.roundRect(this.cx(i) - u * 0.44, this.cy(i) - u * 0.44, u * 0.88, u * 0.88, u * 0.2);
+    // (gold on its dark edge: on the wooden crate gold alone was not seen)
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? pal.gold : pal.markEdge;
+      ctx.lineWidth = pass ? Math.max(2.5, u * 0.065) : Math.max(4, u * 0.115);
+      ctx.stroke();
     }
+    ctx.globalAlpha = 1;
   }
 
   private rings(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
@@ -1179,17 +1093,7 @@ export class MatchRenderer implements StageRenderer<Palette> {
     const breath = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 220);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    if (s.hintA >= 0 && s.phase === 'idle') {
-      // the hinted pair: a soft golden ring round each
-      ctx.strokeStyle = pal.hint;
-      ctx.lineWidth = Math.max(2, u * 0.06);
-      ctx.globalAlpha = 0.55 + 0.35 * breath;
-      ctx.beginPath();
-      ctx.roundRect(this.cx(s.hintA) - u * 0.44, this.cy(s.hintA) - u * 0.44, u * 0.88, u * 0.88, u * 0.2);
-      ctx.roundRect(this.cx(s.hintB) - u * 0.44, this.cy(s.hintB) - u * 0.44, u * 0.88, u * 0.88, u * 0.2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
+    if (s.hintA !== s.hintB) this.hinted(ctx, s, now);
     if (s.ladder > 0 && s.sel >= 0 && s.phase === 'idle') {
       // the ladder in hand: every piece it reaches from the one picked up wears a golden ring
       const of = s.sel * 1000 + s.movesMade;
@@ -1210,6 +1114,22 @@ export class MatchRenderer implements StageRenderer<Palette> {
       ctx.strokeStyle = pass ? pal.ring : pal.ringEdge;
       ctx.lineWidth = pass ? Math.max(2.5, u * 0.07) : Math.max(4.5, u * 0.13);
       if (s.sel >= 0) {
+        // (a helper beside a helper: together they do more)
+        if (isHelper(s, s.sel)) {
+          ctx.save();
+          ctx.strokeStyle = pass ? pal.gold : pal.markEdge;
+          ctx.beginPath();
+          for (const [dx, dy] of SIDES) {
+            const x = (s.sel % this.cols) + dx;
+            const y = Math.floor(s.sel / this.cols) + dy;
+            if (x < 0 || y < 0 || x >= this.cols || y >= this.rows || !isHelper(s, y * this.cols + x)) continue;
+            const r = u * (0.44 + 0.03 * breath);
+            const i = y * this.cols + x;
+            ctx.moveTo(this.cx(i) + r, this.cy(i)); ctx.arc(this.cx(i), this.cy(i), r, 0, TAU);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
         // the piece picked up: a whole ring that breathes
         const half = u * (0.46 + 0.02 * breath);
         ctx.beginPath(); ctx.roundRect(this.cx(s.sel) - half, this.cy(s.sel) - half, half * 2, half * 2, u * 0.22); ctx.stroke();
