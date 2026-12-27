@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGame } from '../engine/game';
-import { configFromLevel } from '../engine/config';
+import { createGame, place } from '../engine/game';
+import { configFromLevel, readPlot } from '../engine/config';
 import { levelById } from '../engine/levels';
 import { N } from '../engine/plot';
-import { FREE } from '../engine/types';
+import { shapeById } from '../engine/shapes';
+import { FREE, SUN } from '../engine/types';
 import { layoutFor } from './layout';
 import { readPalette } from './palette';
 import { BlocksRenderer, newView } from './renderer';
@@ -119,5 +120,42 @@ describe('a garden nobody plays in', () => {
     expect(count(false)).toBeGreaterThan(100);
     expect(count(false)).toBeLessThan(520);
     expect(count(true)).toBe(0);
+  });
+});
+
+describe('a sunflower turns in the picture (D-283)', () => {
+  const E = '........';
+  const run = (goal: { kind: 'beds'; count: number } | null = null) => {
+    const s = createGame({ ...configFromLevel(levelById('u1-4')!), goal, plot: readPlot([E, E, '....s...', E, E, E, E, '333.s333']) });
+    s.tray = [{ shape: shapeById('dot').index, id: 1 }, null, null];
+    const r = new BlocksRenderer(fakeCanvas(), readPalette(document.body));
+    r.resize(390, 640, 1);
+    r.draw(s, newView(), 1000);
+    r.onEvents(place(s, 0, 3, 7), 1000);
+    return { s, r: r as unknown as { opens: Float64Array; lands: Float64Array; turning: { on: boolean; x: number; y: number; at: number }[]; bloomed: number; wonAt: number; draw: BlocksRenderer['draw'] } };
+  };
+
+  it('its own bed opens first; then a seed falls on each free place, the farther the later, and the place opens after it', () => {
+    const { r } = run();
+    const at = (x: number, y: number) => y * N + x;
+    for (let y = 6; y > 2; y--) {
+      expect(r.lands[at(4, y)]!).toBeGreaterThan(r.opens[at(0, 7)]!);
+      expect(r.opens[at(4, y)]!).toBeGreaterThan(r.lands[at(4, y)]!);
+      expect(r.lands[at(4, y)]!).toBeGreaterThan(r.lands[at(4, y + 1)] ?? 0);
+    }
+    // the next one turns only when the seeds have reached it, and stands until it has sown
+    const [first, second] = r.turning.filter((t) => t.on);
+    expect([first!.x, first!.y, second!.x, second!.y]).toEqual([4, 7, 4, 2]);
+    expect(second!.at).toBeGreaterThan(first!.at + 400);
+    expect(r.opens[at(4, 2)]!).toBeGreaterThan(r.opens[at(0, 2)]! - 400);
+  });
+
+  it('the feast of a win waits until the last seeds have come up; a frame in the middle of it draws', () => {
+    const { s, r } = run({ kind: 'beds', count: 3 });
+    expect(s.status).toBe('won');
+    expect(r.wonAt).toBe(r.bloomed);
+    expect(r.wonAt).toBeGreaterThan(1000 + 1000);
+    expect(s.cells.includes(SUN)).toBe(false);
+    for (let t = 1000; t < 6000; t += 90) expect(() => r.draw(s, newView(), t)).not.toThrow();
   });
 });

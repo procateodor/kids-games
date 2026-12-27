@@ -40,6 +40,48 @@ export function fullBeds(rows: readonly number[]): number {
   return mask | (cols << N);
 }
 
+/**
+ * The sunflowers' turn, on a plot whose beds `mask` are full: a sunflower in one of them turns and sows its other bed,
+ * the one that crosses there, wherever that has free ground. Sown ground is planted ground: the bed sown is full, and so
+ * is every bed that lacked just the places it sowed; a sunflower standing in any of those turns too, and so on until none
+ * is left to turn. Gives all the beds that are full at the end, and in `waves` what was full after each turn.
+ */
+export function sow(rows: readonly number[], suns: readonly number[], mask: number, waves?: number[]): number {
+  waves?.push(mask);
+  let any = 0;
+  for (let y = 0; y < N; y++) any |= suns[y]!;
+  if (!any || !mask) return mask;
+  let ground = rows;
+  for (let all = mask; ;) {
+    let beds = all;
+    for (let y = 0; y < N; y++) {
+      const here = suns[y]!;
+      if (!here) continue;
+      if (all & (1 << y)) beds |= here << N;
+      if (here & (all >> N)) beds |= 1 << y;
+    }
+    if (beds === all) return all;
+    ground = ground.map((r, y) => (beds & (1 << y) ? FULL : r | (beds >> N)));
+    all = fullBeds(ground);
+    waves?.push(all);
+  }
+}
+
+/** Where a sunflower grows as the patch `shape` on (`x`, `y`) completes the beds `mask` by itself: on the picked place nearest the patch's middle, one where two of them cross before any other. -1 where it was one bed. */
+export function sunAt(shape: Shape, x: number, y: number, mask: number): number {
+  if (bits(mask) < 2) return -1;
+  let best = -1;
+  let least = Infinity;
+  for (const [cx, cy] of shape.cells) {
+    const row = mask & (1 << (y + cy));
+    const col = (mask >> N) & (1 << (x + cx));
+    if (!row && !col) continue;
+    const far = Math.abs(cx - (shape.w - 1) / 2) + Math.abs(cy - (shape.h - 1) / 2) + (row && col ? 0 : 100);
+    if (far < least) { least = far; best = (y + cy) * N + x + cx; }
+  }
+  return best;
+}
+
 /** Frees the beds `mask` names (as `fullBeds` gives them). */
 export function pick(rows: number[], mask: number): void {
   const keep = FULL & ~(mask >> N);

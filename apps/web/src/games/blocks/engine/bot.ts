@@ -1,5 +1,5 @@
-import { CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, WATER_POINTS, pickPoints } from './game';
-import { FULL, N, bits, fits, fullBeds, pick, put, taken } from './plot';
+import { CHAIN_GAP, PLANT_POINTS, SWEEP_POINTS, WATER_POINTS, bloomed, drunk, pickPoints } from './game';
+import { FULL, N, bits, fits, fullBeds, pick, put, sow, taken } from './plot';
 import { CAN, shapeAt } from './shapes';
 import { WEED, type GameState, type Shape } from './types';
 
@@ -42,11 +42,15 @@ const W = {
   sooner: 2000,
   /** The bed through the dewdrop, which brings the watering can. */
   dew: 90,
+  /** A sunflower standing (a second one is worth less, a third nothing), and each place planted in its two beds: it turns when one of them is full. */
+  sun: 12,
+  sunBed: 1,
 } as const;
 
 /** A plot the search has reached: its ground, its weeds, the chain, and what was earned on the way. */
 interface Node {
   rows: number[];
+  suns: readonly number[];
   weeds: number[];
   chain: number;
   idle: number;
@@ -129,6 +133,19 @@ function ripe(s: GameState, n: Node): boolean {
   return s.score + n.gain >= (par.score ?? 0);
 }
 
+/** What the sunflowers on a plot are worth where they stand. */
+function standing(rows: readonly number[], suns: readonly number[]): number {
+  let v = 0;
+  let k = 1;
+  for (let y = 0; y < N; y++) for (let f = suns[y]!; f && k > 0; f &= f - 1, k -= 0.5) {
+    const x = 31 - Math.clz32(f & -f);
+    let down = 0;
+    for (let r = 0; r < N; r++) down += (rows[r]! >> x) & 1;
+    v += k * (W.sun + W.sunBed * Math.max(bits(rows[y]!), down));
+  }
+  return v;
+}
+
 /** What a reached plot is worth: the points on the way, the ground's openness and the level's goal. */
 function worth(s: GameState, n: Node): number {
   const goal = s.cfg.goal;
@@ -152,6 +169,7 @@ function worth(s: GameState, n: Node): number {
       }
     }
   }
+  v += standing(n.rows, n.suns);
   // a chain that is still alive is worth keeping alive
   if (n.chain > 0) v += (CHAIN_GAP - n.idle) * 8;
   return v;
@@ -177,10 +195,24 @@ function after(s: GameState, from: Node, slot: number, shape: Shape, x: number, 
       weeds[cy]! &= ~(7 << x);
     }
   }
-  const mask = fullBeds(rows);
-  if (can) { /* no bed, and the chain as it was */ } else if (mask) {
-    if (dew && (mask & (1 << ((s.dew / N) | 0)) || (mask >> N) & (1 << (s.dew % N)))) dew = false;
+  let suns = from.suns;
+  let mask = 0;
+  let grown = -1;
+  const drink = can ? drunk(from.suns, x, y) : 0;
+  if (drink) {
+    // (a sunflower that drinks sows both its beds)
+    const full = from.rows.map((r, cy) => (drink & (1 << cy) ? FULL : r | (drink >> N)));
+    mask = sow(full, suns, fullBeds(full));
     pick(rows, mask);
+    const left = suns.slice();
+    pick(left, mask);
+    suns = left;
+  } else if (!can) {
+    const b = bloomed(rows, suns, shape, x, y, s.cfg.sun);
+    mask = b.all; suns = b.suns; grown = b.grown;
+  }
+  if (can && !mask) { /* no bed, and the chain as it was */ } else if (mask) {
+    if (dew && (mask & (1 << ((s.dew / N) | 0)) || (mask >> N) & (1 << (s.dew % N)))) dew = false;
     weeds = weeds.slice();
     pick(weeds, mask);
     chain++;
@@ -188,14 +220,14 @@ function after(s: GameState, from: Node, slot: number, shape: Shape, x: number, 
     const count = bits(mask);
     beds += count;
     gain += pickPoints(count, chain);
-    if (taken(rows) === 0) gain += SWEEP_POINTS;
+    if (taken(rows) - (grown >= 0 ? 1 : 0) === suns.reduce((c, r) => c + bits(r), grown >= 0 ? -1 : 0)) gain += SWEEP_POINTS;
   } else {
     idle++;
     if (chain > 0 && idle >= CHAIN_GAP) chain = 0;
   }
   const move: Move = { slot, x, y };
   const n: Node = {
-    rows, weeds, chain, idle, gain, beds, maxChain: Math.max(from.maxChain, chain), depth: from.depth + (can ? 0 : 1), dew, done: false,
+    rows, suns, weeds, chain, idle, gain, beds, maxChain: Math.max(from.maxChain, chain), depth: from.depth + (can ? 0 : 1), dew, done: false,
     first: from.first ?? move, path: whole ? [...from.path, move] : from.path, used: from.used | (1 << slot), value: 0,
   };
   n.done = reached(s, n);
@@ -230,7 +262,7 @@ function search(s: GameState, whole: boolean): Node | null {
   const weeds = new Array<number>(N).fill(0);
   for (let i = 0; i < N * N; i++) if (s.cells[i] === WEED) weeds[(i / N) | 0]! |= 1 << (i % N);
   const root: Node = {
-    rows: s.rows.slice(), weeds, chain: s.chain, idle: s.idle, gain: 0, beds: 0, maxChain: s.maxChain, depth: 0, dew: s.dew >= 0, done: false,
+    rows: s.rows.slice(), suns: s.suns, weeds, chain: s.chain, idle: s.idle, gain: 0, beds: 0, maxChain: s.maxChain, depth: 0, dew: s.dew >= 0, done: false,
     first: null, path: [], used: 0, value: 0,
   };
   let front: Node[] = [root];

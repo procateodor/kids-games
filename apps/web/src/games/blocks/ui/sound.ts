@@ -27,6 +27,19 @@ export class BlocksSound extends GameSound {
       if (chain > 1) b.play('bell', { step: 5, delay: 0.06 + notes.length * 0.095, strong: 0.25, gain: 0.4 + 0.05 * Math.min(6, chain) });
     }, { strong: Math.min(1, 0.15 + 0.2 * beds + 0.06 * chain), delay: 0.06 });
   }
+  /** A sunflower comes up out of the bloom: a stalk that stretches, and its head opens. */
+  grow(after = 0) { this.cue('gain', (b) => { b.play('creak', { hz: 460, to: 1.9, long: 0.2, gain: 1.1 }); b.play('rustle', { hz: 1900, delay: 0.12, long: 0.12 }); b.tune('kalimba', [0, 4, 7], { delay: 0.2, every: 0.07, strong: 0.45 }); }, { strong: 0.4, delay: after }); }
+  /** `flowers` turns, one after another: the head goes round in its leaves, seeds are spat out and patter down, and a plucked run climbs as they come up; each turn a step higher. */
+  sow(flowers: number, first: number, turn: number, every: number) {
+    this.cue('event', (b) => {
+      for (let k = 0; k < Math.min(4, flowers); k++) {
+        const at = first + k * every;
+        b.play('rustle', { hz: 1200, delay: at, long: turn * 0.9, gain: 1.6 });
+        for (let i = 0; i < 6; i++) b.play('pop', { delay: at + turn - 0.12 + i * 0.044, pitch: 1.3 + 0.12 * ((i * 5) % 4), strong: 0.18, gain: 0.45, long: 0.05 });
+        b.tune('harp', [0, 2, 4, 7, 9, 12].map((s) => s + k * 2), { delay: at + turn + 0.06, every: 0.05, strong: 0.4 });
+      }
+    }, { strong: Math.min(1, 0.4 + 0.15 * flowers) });
+  }
   /** A boost comes to help: something sprouts, and opens. */
   rescue() { this.cue('event', (b) => { b.play('creak', { hz: 520, to: 1.8, long: 0.2, gain: 1.2 }); b.play('rustle', { hz: 1700, delay: 0.08, long: 0.16, gain: 1.4 }); b.tune('kalimba', [3, 5], { delay: 0.23, every: 0.1, strong: 0.5 }); }, { strong: 0.4 }); }
   /** The dewdrop: it falls, and is heard on its leaf; picked, it runs into the can; the can is poured, and what stood there opens. */

@@ -26,6 +26,15 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The beds a patch would complete, lit before it is planted; and the outline of a place it does not fit. */
   lit: string;
   blocked: string;
+  /** The sunflower: its petals (light, their lip, the inner ring), its face (and its lip), the whites of its eyes, its blush, its leaves (and their lip). */
+  sunPetal: readonly [string, string, string];
+  sunDisc: readonly [string, string];
+  eye: string;
+  blush: string;
+  sunLeaf: readonly [string, string];
+  /** The beds it would sow, lit before the patch is planted, and the rim round everything that would bloom. */
+  sown: string;
+  rim: string;
   /** What the patch in hand casts on the garden under it. */
   shadow: string;
   /** The points that rise from a pick. */
@@ -48,6 +57,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The basket on the grass: its rim and weave, and its side. */
   wicker: readonly [string, string];
 }
+
+const shade = ([r, g, b]: RGB, k: number): RGB => [r * k, g * k, b * k];
 
 /** Reads the palette from `el`'s computed custom properties, so the garden follows the brand theme and the night theme. */
 export function readPalette(el: Element): Palette {
@@ -105,6 +116,14 @@ export function readPalette(el: Element): Palette {
     gloss: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, dark ? 0.26 : 0.36))), rgb(mixRGB(weed, WHITE, 0.14))],
     petal: rgb(WHITE),
     heart: rgb(hue.gold[500]),
+    sunPetal: [rgb(hue.gold[500]), rgb(mixRGB(hue.gold[600], hue.orange[700], 0.35)), rgb(mixRGB(hue.gold[500], WHITE, 0.42))],
+    // (the same dark brown in every theme: its eyes are white)
+    sunDisc: [rgb(shade(hue.orange[700], 0.58)), rgb(shade(hue.orange[700], 0.38))],
+    eye: rgb(WHITE),
+    blush: rgb(mixRGB(hue.pink[500], hue.orange[500], 0.35)),
+    sunLeaf: [rgb(dim(mixRGB(hue.green[500], hue.green[700], 0.75))), rgb(dim(mixRGB(hue.green[700], BLACK, 0.22)))],
+    sown: rgb(hue.gold[500], dark ? 0.42 : 0.5),
+    rim: rgb(dark ? hue.gold[500] : mixRGB(hue.gold[600], hue.orange[700], 0.3)),
     ring: rgb(brand[500]),
     hint: rgb(mixRGB(card, ink, 0.5)),
     lit: rgb(dark ? WHITE : WHITE, dark ? 0.32 : 0.5),

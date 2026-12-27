@@ -27,6 +27,9 @@ interface Row {
   seed?: number;
 }
 
+/** The sunflower comes with „Două deodată”, the level that teaches two beds at once. */
+const SUN_FROM = 3;
+
 function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
   return rows.map((r, i) => ({
     id: `u${n}-${i + 1}`,
@@ -38,6 +41,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     goal: r.goal,
     ...(r.budget ? { budget: r.budget } : {}),
     ...(r.plot ? { plot: r.plot } : {}),
+    ...(n > 1 || i >= SUN_FROM ? { sun: true } : {}),
     ...(r.dew ? { dew: r.dew } : {}),
     mix: r.mix,
     par: r.par,
@@ -63,18 +67,19 @@ export const LEVELS: readonly LevelDef[] = [
       tip: { ro: 'Când le-ai plantat pe toate trei, vin altele. Găsește întâi locul peticului cel mai mare.', en: 'When all three are planted, three more come. Find the place of the largest patch first.' },
       goal: beds(4), mix: { tiny: 2, small: 3 }, par: { patches: 22, score: 400 } },
     { title: { ro: 'Două deodată', en: 'Two at Once' },
-      tip: { ro: 'Două rânduri culese cu un singur petic aduc de trei ori mai multe puncte.', en: 'Two rows picked with one patch score three times as much.' },
+      tip: { ro: 'Culege două rânduri cu un singur petic și crește o floarea-soarelui. Umple rândul ei: ea seamănă și coloana!', en: 'Pick two rows with one patch and a sunflower grows. Fill its row, and it sows its column too!' },
       goal: beds(5), mix: { tiny: 1, small: 3 }, par: { patches: 18, score: 650 },
       plot: ['........', '........', '........', '........', '........', '........', '222..333', '114..224'] },
     { title: { ro: 'Lanțul', en: 'The Chain' },
       tip: { ro: 'Culege din nou înainte să plantezi trei petice la rând fără cules: lanțul crește și punctele la fel.', en: 'Pick again before three patches go down without a pick: the chain grows, and so do the points.' },
-      goal: beds(6), mix: { tiny: 1, small: 3 }, par: { patches: 28, score: 700 } },
+      goal: beds(6), mix: { tiny: 1, small: 3 }, par: { patches: 28, score: 700 },
+      plot: ['........', '........', '........', '........', '........', '.....s..', '........', '........'] },
     { title: { ro: 'Colțuri și trepte', en: 'Corners and Steps' },
       tip: { ro: 'Peticele nu se întorc: caută locul în care intră așa cum sunt.', en: 'Patches cannot be turned: look for the place they fit as they are.' },
       goal: beds(7), mix: { tiny: 1, small: 3, mid: 1 }, par: { patches: 31, score: 1000 }, seed: 16 },
     { title: { ro: 'Grădina răvășită', en: 'The Ruffled Garden' },
       goal: beds(8), mix: { tiny: 2, small: 3, mid: 1 }, par: { patches: 31, score: 1350 }, seed: 1,
-      plot: ['1..2..3.', '..4...3.', '.5..6...', '.5....7.', '...11...', '2.....3.', '2..4....', '..5...66'] },
+      plot: ['1..2..3.', '..4...3.', '.5..6...', '.5....7.', '...1s...', '2.....3.', '2..4....', '..5...66'] },
     { title: { ro: 'Recolta cea mare', en: 'The Big Harvest' },
       goal: beds(12), mix: { tiny: 1, small: 3, mid: 2 }, par: { patches: 40, score: 1900 }, seed: 8,
       plot: ['1.2..3.4', '1.2..3.4', '........', '..55....', '....66..', '........', '7.1..2.3', '7.1..2.3'] },
@@ -101,10 +106,10 @@ export const LEVELS: readonly LevelDef[] = [
       plot: ['........', '.#......', '..#.....', '........', '........', '.....#..', '......#.', '........'] },
     { title: { ro: 'Gardul viu', en: 'The Hedge' },
       goal: WEEDS, budget: 20, mix: { tiny: 1, small: 2, mid: 2 }, par: { patches: 14, score: 150 },
-      plot: ['........', '........', '#..#..#.', '........', '........', '.#..#..#', '........', '........'] },
+      plot: ['........', '........', '#..#..#s', '........', '........', '.#..#..#', '........', '........'] },
     { title: { ro: 'Buruieni peste tot', en: 'Weeds Everywhere' },
       goal: WEEDS, budget: 36, mix: { tiny: 1, small: 2, mid: 2 }, par: { patches: 31, score: 1150 }, seed: 1,
-      plot: ['#.......', '....#...', '.......#', '..#.....', '.....#..', '#.......', '...#....', '......#.'] },
+      plot: ['#..s....', '....#...', '.......#', '..#.....', '.....#..', '#.......', '...#....', '......#.'] },
     { title: { ro: 'Grădina părăsită', en: 'The Forsaken Garden' }, dew: [4, 4],
       goal: WEEDS, budget: 40, mix: { tiny: 1, small: 2, mid: 3 }, par: { patches: 32, score: 1550 }, seed: 1,
       plot: ['#..#....', '......#.', '.#......', '....#..#', '#.......', '..#..#..', '.......#', '.#..#...'] },
@@ -112,12 +117,13 @@ export const LEVELS: readonly LevelDef[] = [
   ...unit(3, [
     { title: { ro: 'Petice mari', en: 'Large Patches' },
       tip: { ro: 'Peticele mari au nevoie de loc. Păstrează un colț liber pentru ele.', en: 'Large patches need room. Keep a corner free for them.' },
-      goal: beds(6), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 20, score: 950 } },
+      goal: beds(6), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 20, score: 950 },
+      plot: ['........', '........', '........', '........', '........', '........', '.s......', '........'] },
     { title: { ro: 'Puncte, puncte', en: 'Points, Points' },
       tip: { ro: 'Aici contează punctele: mai multe rânduri deodată și lanțuri lungi.', en: 'Here the points count: several rows at once, and long chains.' },
       goal: score(1500), mix: { small: 2, mid: 3, big: 2 }, par: { patches: 23, chain: 3 } },
     { title: { ro: 'Loc pentru cel mare', en: 'Room for the Big One' },
-      goal: beds(9), budget: 32, mix: { small: 1, mid: 3, big: 3 }, par: { patches: 28, score: 1700 } },
+      goal: beds(9), budget: 34, mix: { small: 1, mid: 3, big: 3 }, par: { patches: 28, score: 1700 } },
     { title: { ro: 'Buruieni și petice mari', en: 'Weeds and Big Patches' }, dew: [3, 6],
       goal: WEEDS, budget: 30, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 24, score: 700 }, seed: 7,
       plot: ['........', '........', '.#....#.', '...##...', '...##...', '.#....#.', '........', '........'] },
@@ -125,13 +131,14 @@ export const LEVELS: readonly LevelDef[] = [
       tip: { ro: 'Pregătește două rânduri aproape pline, apoi culege-le unul după altul.', en: 'Get two rows nearly full, then pick them one after the other.' },
       goal: score(2500), budget: 36, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 32, chain: 4 }, seed: 3 },
     { title: { ro: 'Douăsprezece rânduri', en: 'Twelve Rows' },
-      goal: beds(12), budget: 40, mix: { small: 2, mid: 3, big: 3 }, par: { patches: 35, score: 2450 }, seed: 1 },
+      goal: beds(12), budget: 42, mix: { small: 2, mid: 3, big: 3 }, par: { patches: 35, score: 2450 }, seed: 1,
+      plot: ['........', '.s......', '........', '........', '........', '........', '........', '........'] },
     { title: { ro: 'Grădina de vară', en: 'The Summer Garden' },
       goal: score(3000), budget: 40, mix: { small: 2, mid: 3, big: 2 }, par: { patches: 35, chain: 5 }, seed: 3,
       plot: ['........', '..1..2..', '........', '.3....4.', '.3....4.', '........', '..5..6..', '........'] },
     { title: { ro: 'Marea grădină', en: 'The Great Garden' }, dew: [0, 1],
       goal: WEEDS, budget: 42, mix: { tiny: 1, small: 2, mid: 3, big: 2 }, par: { patches: 32, score: 1200 },
-      plot: ['#......#', '........', '..#..#..', '...##...', '...##...', '..#..#..', '........', '#......#'] },
+      plot: ['#..s...#', '........', '..#..#..', '...##...', '...##...', '..#..#..', '........', '#......#'] },
   ]),
 ];
 

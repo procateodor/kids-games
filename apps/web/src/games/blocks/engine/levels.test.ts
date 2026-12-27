@@ -127,7 +127,7 @@ describe('the adventure', () => {
     for (const l of LEVELS) {
       if (!l.plot) continue;
       expect(l.plot, l.id).toHaveLength(N);
-      for (const line of l.plot) expect(line, l.id).toMatch(/^[.#1-7]{8}$/);
+      for (const line of l.plot) expect(line, l.id).toMatch(/^[.#s1-7]{8}$/);
       if (weedsOf(l)) expect(l.goal.kind, l.id).toBe('weeds');
       // and no bed starts full
       const cells = readPlot(l.plot);

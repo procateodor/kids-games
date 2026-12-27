@@ -1,8 +1,8 @@
 import { rand, randInt, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
-import { FULL, N, bits, fits, fitsAnywhere, fullBeds, pick, put, taken } from './plot';
+import { FULL, N, bits, fits, fitsAnywhere, fullBeds, pick, put, sow, sunAt } from './plot';
 import { BY_TIER, CAN, DOT, shapeAt as shapeOf } from './shapes';
-import { FREE, TIERS, TRAY, WEED, type BlocksEvent, type GameConfig, type GameState, type Mix, type Picked, type Tier } from './types';
+import { FREE, SUN, TIERS, TRAY, WEED, type BlocksEvent, type GameConfig, type GameState, type Mix, type Picked, type Shape, type Tier } from './types';
 
 /**
  * Patches („Peticele”, D-164): the rules. A run is its seed and the patches planted, nothing else: `place` is the one
@@ -65,12 +65,27 @@ function draw(rng: HasRng, mix: Mix): number {
   return family[randInt(rng, family.length)]!;
 }
 
+const NONE: readonly number[] = new Array<number>(N).fill(0);
+
+/** What `shape`, just laid on (`x`, `y`), brings to the ground `rows` (which it changes): the beds picked, those the patch completed itself, and the sunflowers that stand afterwards. The one place this is said, for the game, the dealer, the bot and the hint. */
+export function bloomed(rows: number[], suns: readonly number[], shape: Shape, x: number, y: number, grows: boolean): { by: number; all: number; suns: readonly number[]; grown: number } {
+  const by = fullBeds(rows);
+  if (!by) return { by, all: 0, suns, grown: -1 };
+  const all = sow(rows, suns, by);
+  pick(rows, all);
+  const left = suns.slice();
+  pick(left, all);
+  const grown = grows ? sunAt(shape, x, y, by) : -1;
+  if (grown >= 0) { const bit = 1 << (grown % N); rows[(grown / N) | 0]! |= bit; left[(grown / N) | 0]! |= bit; }
+  return { by, all, suns: left, grown };
+}
+
 /**
  * Whether the patches `shapes` can all be planted on `rows`, one after another in some order, picking the beds each
  * completes on the way. The dealer asks this of every deal before it hands it out (the largest patch is tried first:
  * it is the one that decides).
  */
-export function plantable(rows: readonly number[], shapes: readonly number[], used = 0): boolean {
+export function plantable(rows: readonly number[], shapes: readonly number[], used = 0, suns: readonly number[] = NONE, grows = false): boolean {
   if (used === (1 << shapes.length) - 1) return true;
   let tried = 0;
   for (;;) {
@@ -87,9 +102,8 @@ export function plantable(rows: readonly number[], shapes: readonly number[], us
       if (!fits(rows, shape, x, y)) continue;
       const next = rows.slice();
       put(next, shape, x, y);
-      const mask = fullBeds(next);
-      if (mask) pick(next, mask);
-      if (plantable(next, shapes, used | (1 << i))) return true;
+      const left = bloomed(next, suns, shape, x, y, grows).suns;
+      if (plantable(next, shapes, used | (1 << i), left, grows)) return true;
     }
   }
 }
@@ -121,7 +135,7 @@ function deal(s: GameState): void {
     for (let t = 0; t < tries; t++) {
       hand.length = 0;
       for (let i = 0; i < count; i++) hand.push(draw(stream, m));
-      if (plantable(s.rows, hand)) return true;
+      if (plantable(s.rows, hand, 0, s.suns, s.cfg.sun)) return true;
     }
     return false;
   };
@@ -141,9 +155,9 @@ export function createGame(cfg: GameConfig): GameState {
   const cells = cfg.plot.length === N * N ? cfg.plot.slice() : new Array<number>(N * N).fill(FREE);
   const s: GameState = {
     cfg, status: 'playing', cause: null, rng: cfg.seed | 0, tick: 0, timeMs: 0,
-    cells, rows: new Array<number>(N).fill(0), tray: [null, null, null],
+    cells, rows: new Array<number>(N).fill(0), suns: new Array<number>(N).fill(0), tray: [null, null, null],
     dealt: 0, deals: 0, placed: 0, score: 0, beds: 0, weedsAtStart: 0, weedsLeft: 0,
-    chain: 0, idle: 0, maxChain: 0, bestPick: 0, sweeps: 0, rescues: { seedling: 0, clearing: 0 },
+    chain: 0, idle: 0, maxChain: 0, bestPick: 0, grown: 0, turned: 0, sweeps: 0, rescues: { seedling: 0, clearing: 0 },
     dew: cfg.dew ? cfg.dew[1] * N + cfg.dew[0] : -1, dewIn: DEW.first, cans: 0, watered: 0,
   };
   // weeds by the seed (endless): never more than three in a row or a column, so no bed starts nearly lost to them
@@ -159,10 +173,18 @@ export function createGame(cfg: GameConfig): GameState {
     cells[at] = WEED;
     left--;
   }
+  // a sunflower to begin with (endless), off the edges, where both its beds are worth filling
+  for (let left = cfg.stands ?? 0, guard = 0; left > 0 && guard < 400; guard++) {
+    const i = (1 + randInt(s, N - 2)) * N + 1 + randInt(s, N - 2);
+    if (cells[i] !== FREE) continue;
+    cells[i] = SUN;
+    left--;
+  }
   for (let i = 0; i < N * N; i++) {
     if (cells[i] === FREE) continue;
     s.rows[(i / N) | 0]! |= 1 << (i % N);
     if (cells[i] === WEED) s.weedsAtStart++;
+    if (cells[i] === SUN) s.suns[(i / N) | 0]! |= 1 << (i % N);
   }
   s.weedsLeft = s.weedsAtStart;
   deal(s);
@@ -223,42 +245,16 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
 
   const mask = fullBeds(s.rows);
   if (mask) {
-    const rowMask = mask & FULL;
-    const colMask = mask >> N;
-    const cells: Picked[] = [];
-    let weeds = 0;
-    for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
-      if (!(rowMask & (1 << cy)) && !(colMask & (1 << cx))) continue;
-      const i = cy * N + cx;
-      if (s.cells[i] === WEED) weeds++;
-      cells.push({ x: cx, y: cy, cell: s.cells[i]! });
-      s.cells[i] = FREE;
-    }
-    pick(s.rows, mask);
-    const beds = bits(mask);
-    s.beds += beds;
-    s.weedsLeft -= weeds;
-    s.chain++;
-    s.idle = 0;
-    s.maxChain = Math.max(s.maxChain, s.chain);
-    s.bestPick = Math.max(s.bestPick, beds);
-    const points = pickPoints(beds, s.chain);
-    s.score += points;
-    events.push({ type: 'pick', rows: rowMask, cols: colMask, beds, cells, points, chain: s.chain, weeds });
-    s.dewIn -= beds;
-    if (s.dew >= 0 && (rowMask & (1 << ((s.dew / N) | 0)) || colMask & (1 << (s.dew % N)))) {
-      events.push({ type: 'dewPicked', x: s.dew % N, y: (s.dew / N) | 0 });
-      s.dew = -1;
-      s.dewIn = DEW.next;
-      s.cans++;
-    } else if (!s.cfg.goal && s.dew < 0 && s.dewIn <= 0) {
-      s.dew = randInt(s, N * N);
-      events.push({ type: 'dew', x: s.dew % N, y: (s.dew / N) | 0 });
-    }
-    if (taken(s.rows) === 0) {
-      s.sweeps++;
-      s.score += SWEEP_POINTS;
-      events.push({ type: 'sweep', points: SWEEP_POINTS });
+    harvest(s, mask, events);
+    const at = s.cfg.sun ? sunAt(shape, x, y, mask) : -1;
+    if (at >= 0) {
+      const gx = at % N;
+      const gy = (at / N) | 0;
+      s.cells[at] = SUN;
+      s.rows[gy]! |= 1 << gx;
+      s.suns[gy]! |= 1 << gx;
+      s.grown++;
+      events.push({ type: 'sun', x: gx, y: gy });
     }
   } else {
     s.idle++;
@@ -268,8 +264,76 @@ export function place(s: GameState, slot: number, x: number, y: number): BlocksE
   return goOn(s, events);
 }
 
-/** The watering can poured with its top left corner on (`x`, `y`): what stands on the nine cells is free ground again, weeds too. No bed is picked, and the chain is as it was. */
+/** Picks the beds `mask` (full, by the patch just laid or by the can's water), and all that the sunflowers in them sow. */
+function harvest(s: GameState, mask: number, events: BlocksEvent[]): void {
+  const waves: number[] = [];
+  const all = sow(s.rows, s.suns, mask, waves);
+  const rowMask = all & FULL;
+  const colMask = all >> N;
+  const cells: Picked[] = [];
+  let weeds = 0;
+  for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
+    if (!(rowMask & (1 << cy)) && !(colMask & (1 << cx))) continue;
+    const i = cy * N + cx;
+    if (s.cells[i] === WEED) weeds++;
+    if (s.cells[i] === SUN) s.turned++;
+    cells.push({ x: cx, y: cy, cell: s.cells[i]! });
+    s.cells[i] = FREE;
+  }
+  pick(s.rows, all);
+  pick(s.suns, all);
+  const beds = bits(all);
+  s.beds += beds;
+  s.weedsLeft -= weeds;
+  s.chain++;
+  s.idle = 0;
+  s.maxChain = Math.max(s.maxChain, s.chain);
+  s.bestPick = Math.max(s.bestPick, beds);
+  const points = pickPoints(beds, s.chain);
+  s.score += points;
+  events.push({ type: 'pick', rows: rowMask, cols: colMask, beds, cells, points, chain: s.chain, weeds, waves });
+  s.dewIn -= beds;
+  if (s.dew >= 0 && (rowMask & (1 << ((s.dew / N) | 0)) || colMask & (1 << (s.dew % N)))) {
+    events.push({ type: 'dewPicked', x: s.dew % N, y: (s.dew / N) | 0 });
+    s.dew = -1;
+    s.dewIn = DEW.next;
+    s.cans++;
+  } else if (!s.cfg.goal && s.dew < 0 && s.dewIn <= 0) {
+    s.dew = randInt(s, N * N);
+    events.push({ type: 'dew', x: s.dew % N, y: (s.dew / N) | 0 });
+  }
+  // (bare but for its sunflowers is bare)
+  if (s.rows.every((r, i) => r === s.suns[i])) {
+    s.sweeps++;
+    s.score += SWEEP_POINTS;
+    events.push({ type: 'sweep', points: SWEEP_POINTS });
+  }
+}
+
+/** What the patch `shape` on (`x`, `y`), where it fits, would bring, for the picture before it is let go: the beds it completes itself, all that would bloom, and where a sunflower would grow (-1: nowhere). */
+export function reachOf(s: GameState, shape: Shape, x: number, y: number): { by: number; all: number; sun: number } {
+  const beds = shape.index === CAN ? drunk(s.suns, x, y) : 0;
+  const rows = s.rows.map((r, cy) => (beds & (1 << cy) ? FULL : r | (beds >> N)));
+  if (shape.index !== CAN) put(rows, shape, x, y);
+  const by = beds || shape.index !== CAN ? fullBeds(rows) : 0;
+  return { by: shape.index === CAN ? 0 : by, all: sow(rows, s.suns, by), sun: s.cfg.sun && shape.index !== CAN ? sunAt(shape, x, y, by) : -1 };
+}
+
+/** The beds of the sunflowers on the nine cells from (`x`, `y`), as bits: what they sow when the can is poured there. */
+export function drunk(suns: readonly number[], x: number, y: number): number {
+  let beds = 0;
+  for (let cy = y; cy < y + 3; cy++) { const here = suns[cy]! & (7 << x); if (here) beds |= (1 << cy) | (here << N); }
+  return beds;
+}
+
+/** The watering can poured with its top left corner on (`x`, `y`): what stands on the nine cells is free ground again, weeds too. No bed is picked, and the chain is as it was; but a sunflower that drinks turns all the way round and sows both its beds. */
 function water(s: GameState, slot: number, x: number, y: number): BlocksEvent[] {
+  const sown: BlocksEvent[] = [];
+  const beds = drunk(s.suns, x, y);
+  if (beds) {
+    for (let cy = 0; cy < N; cy++) s.rows[cy] = beds & (1 << cy) ? FULL : s.rows[cy]! | (beds >> N);
+    harvest(s, fullBeds(s.rows), sown);
+  }
   const cells: Picked[] = [];
   let weeds = 0;
   for (let cy = y; cy < y + 3; cy++) for (let cx = x; cx < x + 3; cx++) {
@@ -285,7 +349,7 @@ function water(s: GameState, slot: number, x: number, y: number): BlocksEvent[] 
   s.watered++;
   const points = cells.length * WATER_POINTS;
   s.score += points;
-  return goOn(s, [{ type: 'water', x, y, cells, points, weeds }]);
+  return goOn(s, [{ type: 'water', x, y, cells, points, weeds }, ...sown]);
 }
 
 /** After a move: the goal, the next deal, and whether anything offered fits. */
@@ -344,17 +408,19 @@ function rescue(s: GameState, events: BlocksEvent[]): boolean {
   if (s.rescues.clearing > 0) {
     s.rescues.clearing--;
     let row = 0;
-    for (let y = 1; y < N; y++) if (bits(s.rows[y]!) > bits(s.rows[row]!)) row = y;
+    // (a sunflower is not weeded out: it stays for the child's own row)
+    const full = (y: number) => bits(s.rows[y]! & ~s.suns[y]!);
+    for (let y = 1; y < N; y++) if (full(y) > full(row)) row = y;
     const cells: Picked[] = [];
     let weeds = 0;
     for (let x = 0; x < N; x++) {
       const i = row * N + x;
-      if (s.cells[i] === FREE) continue;
+      if (s.cells[i] === FREE || s.cells[i] === SUN) continue;
       if (s.cells[i] === WEED) weeds++;
       cells.push({ x, y: row, cell: s.cells[i]! });
       s.cells[i] = FREE;
     }
-    s.rows[row] = 0;
+    s.rows[row] = s.suns[row]!;
     s.weedsLeft -= weeds;
     events.push({ type: 'rescue', kind: 'clearing', row, cells, weeds });
     return true;

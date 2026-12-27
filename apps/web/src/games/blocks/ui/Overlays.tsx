@@ -9,6 +9,7 @@ import type { GameOutcome } from '../../kit/types';
 import { weedsOf } from '../engine/levels';
 import type { Difficulty, LevelDef, Locale, LostCause } from '../engine/types';
 import type { BlocksStrings } from '../strings';
+import { SunCard } from './SunCard';
 
 /*
  * Patches' start and result panels: the shared panels (kit/Overlays.tsx, D-143) with the garden's own content (the
@@ -37,6 +38,9 @@ interface IntroProps {
 /** What each star asks: on the start panel, and on the result's card for the first one missed. */
 const starRules = (t: BlocksStrings, level: LevelDef) => [t.starFinish, t.starPatches(level.par.patches), level.par.chain !== undefined ? t.starChain(level.par.chain) : t.starScore(level.par.score ?? 0)];
 
+/** The levels whose card shows the sunflower: the rest of the unit that teaches it, and every plot where one already stands. */
+const showsSun = (l: LevelDef) => !!l.sun && (l.unit === 1 || !!l.plot?.some((line) => line.includes('s')));
+
 /** Before the start: the plot with its goal, the patches it allows, its tip and its star rules; in endless the difficulty and the best score. */
 export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
   return (
@@ -58,6 +62,7 @@ export function Intro({ t, locale, level, difficulty, best, coarse, boosts, onSt
       who="ilinca"
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
       boosts={boosts}
+      extra={(level ? showsSun(level) : true) && <SunCard t={t} />}
       onStart={onStart}
       onExit={onExit}
     />
