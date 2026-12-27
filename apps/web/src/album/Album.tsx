@@ -7,6 +7,7 @@ import { useAppSound } from '@/platform/audio/appSound';
 import { Face, FaceMark } from '@/games/Face';
 import { GAMES, gamePath, type GameMeta } from '@/games/registry';
 import { PROFILE_PATH } from '@/games/paths';
+import { useAvatar } from '@/avatar/store';
 import { useHub } from '@/platform/hub/hubStore';
 import { fullPages, type GamificationData } from '@/platform/gamification';
 import { Link } from 'react-router';
@@ -63,7 +64,11 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
   const of = pageOf(game.id).length;
   const all = STICKERS.filter((s) => data.stickers.includes(s.id)).length;
   const pages = fullPages(data.stickers);
-  const brings = PAGES_BRING.find((b) => b.pages > pages);
+  // (what the last full page brought is said first, until the child has seen it on their own page: only the next one was, and
+  // nobody knew that the character had been given anything)
+  const had = useAvatar((a) => a.won);
+  const brought = PAGES_BRING.findLast((b) => b.pages <= pages && !had.includes(b.key));
+  const brings = brought ?? PAGES_BRING.find((b) => b.pages > pages);
   return (
     <section id="album" aria-labelledby="album-title" data-album="" className="grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -91,10 +96,10 @@ export default function Album({ data, played, locale, still }: { data: Gamificat
       </div>
       {brings && (
         <Link to={PROFILE_PATH} data-brings={brings.pages} className="tap flex min-h-11 items-center gap-2 rounded-xl text-small leading-snug font-extrabold text-foreground underline-offset-4 hover:underline">
-          <BookHeart aria-hidden className="size-6 shrink-0 text-purple-500" /><span className="min-w-0">{w.brings(brings.pages - pages, brings.piece[locale])}</span>
+          <BookHeart aria-hidden className="size-6 shrink-0 text-purple-500" /><span className="min-w-0 text-balance">{brought ? w.brought(brought.piece[locale]) : w.brings(brings.pages - pages, brings.piece[locale])}</span>
         </Link>
       )}
-      <div role="radiogroup" aria-label={w.pages} className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2">
+      <div role="radiogroup" aria-label={w.pages} className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2 md:grid-cols-9">
         {BOOK.map((g, i) => {
           const got = count(g.id);
           const places = pageOf(g.id).length;

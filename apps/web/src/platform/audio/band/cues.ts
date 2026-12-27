@@ -126,8 +126,6 @@ export const CUES = {
   /** A small stone into a wooden bowl: a gem that lands on the counter. */
   gem: ['gain', 0.3, (b) => { b.play('clack', { strong: 0.4 }); b.play('knock', { delay: 0.003, pitch: 1.25, strong: 0.2, gain: 0.35 }); }],
   gemLast: ['gain', 0.7, (b) => { b.play('clack', { strong: 0.4, gain: 0.8 }); b.play('bell', { step: 5, delay: 0.015, strong: 0.3 }); }],
-  /** A golden sticker. */
-  stickerGold: ['event', 0.4, (b) => { b.play('sticker'); b.tune('bell', [7, 8], { delay: 0.3, every: 0.07, strong: 0.35, gain: 0.8 }); }],
   /** The next level's sign put in the ground, and lit. */
   sign: ['gain', 0.5, (b) => { b.play('knock', { pitch: 0.85, strong: 0.6 }); b.play('pof', { delay: 0.006, strong: 0.4, gain: 0.5 }); b.tune('marimba', [-2, 0], { delay: 0.12, every: 0.11, strong: 0.45, gain: 0.8 }); }],
   /** The day is done: the win's cousin, slower and warmer, on tines and strings. */

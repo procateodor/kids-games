@@ -68,7 +68,7 @@ describe('the app’s own sounds', () => {
     appSound().dispose();
   });
   it('muted: no context, nothing', async () => {
-    expect(await heard((s) => { s.chest(); s.gems(); s.paid(); s.sticker(true); s.sign(); s.dayDone(); s.league(); s.star(2); s.page(); s.hello(); s.sample(); s.medal('crystal', 3); s.land(); s.spin(); s.wear(); }, 0)).toEqual([]);
+    expect(await heard((s) => { s.chest(); s.gems(); s.paid(); s.sticker(); s.sign(); s.dayDone(); s.league(); s.star(2); s.page(); s.hello(); s.sample(); s.medal('crystal', 3); s.land(); s.spin(); s.wear(); }, 0)).toEqual([]);
     expect(made.contexts).toBe(0);
   });
   it('a page opens the context with the first tap, only with the sound on', () => {

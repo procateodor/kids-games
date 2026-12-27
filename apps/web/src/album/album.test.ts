@@ -5,6 +5,8 @@ import { PAGE_STICKERS, applyOutcome, emptyData, type GamificationData, type Lev
 import { ART, THINGS } from './art';
 import { STICKERS, UNIT, judge, owed, pageOf, stickerById, wayTo } from './stickers';
 import { goTo } from './way';
+import { DRAWERS } from '@/avatar/types';
+import { pieceKey } from '@/avatar/unlock';
 import { PAGES_BRING } from './words';
 
 const NOW = new Date('2026-12-28T10:00').getTime();
@@ -52,7 +54,7 @@ describe('the pages of the album', () => {
 describe('what full pages bring', () => {
   it('is what the wardrobe has for them, in the same words', async () => {
     const { WARDROBE } = await openCloset();
-    const kept = Object.values(WARDROBE.drawers).flat().flatMap((x) => (x.need && 'pages' in x.need ? [{ pages: x.need.pages, piece: x.name }] : []));
+    const kept = DRAWERS.flatMap((d) => WARDROBE.drawers[d].flatMap((x) => (x.need && 'pages' in x.need ? [{ pages: x.need.pages, key: pieceKey(d, x.id), piece: x.name }] : [])));
     expect(PAGES_BRING).toEqual(kept.sort((a, b) => a.pages - b.pages));
   });
 });

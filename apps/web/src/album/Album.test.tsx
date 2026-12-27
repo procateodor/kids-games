@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAMES } from '@/games/registry';
 import { emptyData, useGamification, type GamificationData } from '@/platform/gamification';
 import { useGamificationStore } from '@/platform/gamification/store';
+import { useAvatar } from '@/avatar/store';
 import { useHub } from '@/platform/hub/hubStore';
 import Album from './Album';
 import StickerCard from './StickerCard';
@@ -75,11 +76,15 @@ describe('the album', () => {
   it('says what its full pages bring the character, and nothing more once all of it came', () => {
     const page = (game: string) => pageOf(game).map((s) => s.id);
     set({ stickers: GAMES.slice(0, 4).flatMap((g) => page(g.id)) });
+    // (what has just come is told first, until it was seen on the child's page)
     const { unmount } = show();
+    expect(screen.getByRole('link', { name: 'Nou pentru personajul tău: Abțibilduri pe obraz' })).toHaveAttribute('href', expect.stringContaining('/jocuri/profil'));
+    act(() => useAvatar.getState().tellWon(['hand/album', 'marks/stickers']));
     expect(screen.getByRole('link', { name: 'Încă 2 pagini pline și personajul tău primește: Geacă plină de abțibilduri' })).toHaveAttribute('href', expect.stringContaining('/jocuri/profil'));
     unmount();
     set({ stickers: GAMES.slice(0, 10).flatMap((g) => page(g.id)) });
     show();
+    act(() => useAvatar.getState().tellWon(['clothes/stickers', 'back/stickers']));
     expect(document.querySelector('[data-brings]')).toBeNull();
   });
 

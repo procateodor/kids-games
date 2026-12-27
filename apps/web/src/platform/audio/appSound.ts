@@ -20,7 +20,7 @@ export class AppSound extends Player {
   /** Paid with gems: a freeze, hearts. The camps' own is games/kit/till.ts, the same sound. */
   paid() { this.say('paid', 0.04); }
   /** A sticker is pressed on. */
-  sticker(golden = false, at = 0.9) { this.say(golden ? 'stickerGold' : 'sticker', at); }
+  sticker(at = 0.9) { this.say('sticker', at); }
   /** Back on the way: the next level's sign is put up. Once a return. */
   sign(at = 0.45) { this.say('sign', at); }
   /** „Gata pe azi”. */
