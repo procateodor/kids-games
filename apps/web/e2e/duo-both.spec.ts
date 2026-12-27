@@ -310,8 +310,9 @@ for (const seat of ['side', 'face'] as const) test(`livada: both swap at the sam
   const box = { left: await spot(page, 'left', '[data-board-box]'), right: await spot(page, 'right', '[data-board-box]') };
   // (the same crate at first for both: drags over its rows, the far child's turned round, until each has picked something)
   const turned = seat === 'face' ? -1 : 1;
+  let k = 0;                                                  // (goes on from pass to pass: the same drags on a crate that did not change find nothing again)
   await expect(async () => {
-    for (let k = 0; k < 14 && !(await points('left') && await points('right')); k++) {
+    for (const end = k + 14; k < end && !(await points('left') && await points('right')); k++) {
       const [x, y] = [(k % 5) * 58 - 120, (k % 4) * 58 - 60];
       const [a, b]: [Spot, Spot] = [[box.left[0] + x, box.left[1] + y], [box.right[0] + turned * x, box.right[1] + turned * y]];
       await hands.land({ 1: a, 2: b });
@@ -322,7 +323,9 @@ for (const seat of ['side', 'face'] as const) test(`livada: both swap at the sam
     expect([await points('left') > 0, await points('right') > 0]).toEqual([true, true]);
   }).toPass({ timeout: 25_000 });
   // a drag from the inner column into the other's half counts at home, and moves nothing there
-  await page.waitForTimeout(3000); // (what still falls has come to rest)
+  // (what still falls has come to rest: a lucky crate goes on picking for longer than any fixed wait)
+  let was = '';
+  await expect(async () => { const now = `${await points('left')} ${await points('right')}`; const rests = now === was; was = now; expect(rests).toBe(true); }).toPass({ timeout: 30_000, intervals: [2000] });
   const theirs = await points('right');
   await hands.land({ 1: [box.left[0] + (seat === 'side' ? 200 : 0), box.left[1]] });
   await hands.slide({ 1: seat === 'side' ? [box.right[0] - 150, box.left[1]] : [box.left[0], box.right[1]] }, 6);
