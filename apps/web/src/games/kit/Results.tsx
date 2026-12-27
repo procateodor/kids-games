@@ -218,10 +218,12 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
   const [told] = useState(() => (tell ? tellAgain(tell, locale) : null));
   useEffect(() => { if (tell) void askAgain(locale); }, [tell, locale]);
   const retry = useFocusOnMount<HTMLButtonElement>();
-  const help = useContext(NextHelp);
+  const helped = useContext(NextHelp);
   const hearts = useContext(HeartsLeft);
   // „Mai încearcă” with the last heart gone opened the screen that says there are none: the key said one thing and did another
   const last = useContext(LastHeart);
+  // (nor is help promised for a next time that cannot be now)
+  const help = last ? 0 : helped;
   // a level lost again: the friend shows the place, and from the fourth loss on there are ways on (D-274)
   const line = told?.[1] ? hint.replace(advice, told[1]) : hint;
   const aid = useAid({ advice: line, told: `${told?.[0] ?? heading} ${line}`, locale, still, full: !!more, onRetry });
@@ -241,11 +243,12 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
           {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
         {aid.picture}
-        {/* (with the place under it, a small screen keeps its room for that: the numbers have been told twice) */}
-        <dl className={cn(STATS, aid.picture && 'short:hidden [@media(max-height:760px)]:hidden')}>
+        {/* (with the place under it, a small screen keeps its room for that: the numbers have been told twice. With the ways on
+            there they are left out everywhere: „Scor 0” beside five things to choose from helps nobody) */}
+        {!aid.keys && <dl className={cn(STATS, aid.picture && 'short:hidden [@media(max-height:760px)]:hidden')}>
           <Stat label={t.stats.score} value={<Count n={score} />} look={LOOK.gold} />
           {goal && <Stat label={goal.label} value={`${goal.value}/${goal.max}`} look={LOOK.green} />}
-        </dl>
+        </dl>}
         <div className={KEY_ROW}>
           <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
           {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}

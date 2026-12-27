@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { IntroButtons, IntroFrame, ResultLost } from './Overlays';
 import { HeartsRow } from './HeartsRow';
-import { HeartsLeft, LastHeart } from './help';
+import { HeartsLeft, LastHeart, NextHelp } from './help';
 import { SHELL_STRINGS } from './strings';
 
 const t = SHELL_STRINGS.ro;
@@ -114,5 +114,14 @@ describe('the hearts left after a level lost', () => {
     unmount();
     render(lost(() => {}));
     expect(screen.getByRole('button', { name: 'Mai încearcă' })).toBeInTheDocument();
+  });
+
+  it('with none left it promises no help „data viitoare”, which cannot be now', () => {
+    const helped = (last: boolean) => render(<NextHelp.Provider value={2}><LastHeart.Provider value={last}>{lost(() => {})}</LastHeart.Provider></NextHelp.Provider>);
+    const { unmount } = helped(false);
+    expect(screen.getByText(t.easier.next)).toBeInTheDocument();
+    unmount();
+    helped(true);
+    expect(screen.queryByText(t.easier.next)).toBeNull();
   });
 });

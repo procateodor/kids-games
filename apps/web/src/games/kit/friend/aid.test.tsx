@@ -85,6 +85,14 @@ describe('the card of a level lost again (D-274)', () => {
     expect(other.go).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the numbers out where the ways on stand, so there is less at once', () => {
+    const one = card({ tries: 3, friend: undefined });
+    expect(screen.getByText(t.stats.score)).toBeInTheDocument();
+    one.unmount();
+    card({ tries: 4, friend: undefined, skip: vi.fn(), other });
+    expect(screen.queryByText(t.stats.score)).toBeNull();
+  });
+
   it('never has more than three beside the way back, a game’s own key among them', () => {
     card({ tries: 9, friend: undefined, skip: vi.fn(), other }, { more: { label: 'Tabăra', onPress: () => {} } });
     expect(names()).toEqual([t.retry, 'Tabăra', w.skip.join(''), t.backToMap]);
