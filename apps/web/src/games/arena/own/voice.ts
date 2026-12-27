@@ -1,8 +1,8 @@
 import type { Score } from '@/platform/audio/band/cues';
-import { foot } from '../ui/sound';
+import { foot, voices } from '../ui/sound';
 
 /** What an animal's own move sounds like (D-285), with the instruments of the log: from the start of it to the moment it lands, at 0.76 s. */
-export function ownVoice(b: Score, animal: number): void {
+function ownVoice(b: Score, animal: number): void {
   b.play('cloth', { hz: 1100, long: 0.08, gain: 0.8 });
   const run = (n: number, from: number, every: number, up: number) => { for (let i = 0; i < n; i++) foot(b, 0.85 + (i % 2) * 0.12 + i * up, from + i * every); };
   switch (animal) {
@@ -20,3 +20,4 @@ export function ownVoice(b: Score, animal: number): void {
     default: run(8, 0.08, 0.08, 0); b.play('whoosh', { hz: 420, to: 1.7, delay: 0.3, long: 0.42 }); b.play('pof', { pitch: 1.05, delay: 0.76, strong: 0.8 }); b.play('pof', { pitch: 0.85, delay: 1.0, strong: 1 });
   }
 }
+voices.own = ownVoice;

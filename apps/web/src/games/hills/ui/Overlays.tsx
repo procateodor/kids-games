@@ -7,7 +7,7 @@ import type { GameOutcome } from '../../kit/types';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import { hasSprings } from '../engine/config';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
-import { HowSprings, SpringSign } from './Springs';
+import { HowSprings, SpringIcon } from './Springs';
 import type { HillsStrings } from '../strings';
 
 /*
@@ -55,11 +55,11 @@ export function Intro({ t, chances, locale, level, seconds, difficulty, best, co
         { icon: <TargetIcon />, text: t.goal(level.goal) },
         ...(seconds ? [{ icon: <ClockIcon />, text: t.timeLimit(seconds) }] : []),
         { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
-        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }] : []),
+        ...(springs ? [{ icon: <SpringIcon n={2} />, text: t.spring.how }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
-        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }] : []),
+        ...(springs ? [{ icon: <SpringIcon n={2} />, text: t.spring.how }] : []),
       ]}
       tip={level?.tip?.[locale]}
       stars={level && starRules(t, level)}

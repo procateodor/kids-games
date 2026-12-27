@@ -482,6 +482,18 @@ describe('the child’s own move (D-285)', () => {
     expect(document.querySelector('[data-move="own"]')).toBeNull();
   });
 
+  test('each of the twelve has a voice of its own for it, there once the own moves are fetched', async () => {
+    const { voices } = await import('./sound');
+    await import('../own');
+    const told = Array.from({ length: 12 }, (_, animal) => {
+      const heard: unknown[] = [];
+      const b = { play: (...a: unknown[]) => heard.push(a), tune: (...a: unknown[]) => heard.push(a) };
+      voices.own!(b as unknown as Parameters<NonNullable<typeof voices.own>>[0], animal);
+      return JSON.stringify(heard);
+    });
+    expect(new Set(told).size).toBe(12);
+  });
+
   test('made with the arrows, its key goes and the focus stays in the tray, on the push', async () => {
     vi.useFakeTimers();
     await open('u1-8', 'en');

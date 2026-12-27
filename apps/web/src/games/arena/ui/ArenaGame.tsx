@@ -280,7 +280,7 @@ export function ArenaGame(props: ArenaGameProps) {
               if (a.ok) { sound.cheer(); if (mine) says.push(() => { io.shout(t.call.cheer, 'gold'); io.cheer(); }); } else sound.shrug();
             } else {
               text = t.line.nudge({ mine, who: rival, move: first ? '' : name, ok: a.ok, force: a.force, shift: a.shift, blocked: a.blocked, slip: a.slip });
-              if (a.move === 'own' && own) sound.own((b) => own.ownVoice(b, animal));
+              if (a.move === 'own') sound.own(animal);
               if (a.ok) {
                 if (a.blocked) sound.block(hit); else if (a.move !== 'own') sound.bop((spec.shift ?? 0) >= 2 ? 3 : (spec.force ?? 0) <= 2 ? 1 : 2, hit);
                 if (mine) says.push(() => { io.cheer(); if (!a.out) io.shout(a.blocked ? t.call.blocked : t.call.hit, a.blocked ? 'info' : 'super'); });

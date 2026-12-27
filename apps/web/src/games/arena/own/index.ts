@@ -4,4 +4,4 @@ export { OwnPad, reach } from './pad';
 export { OWN_SAY, OWN_WORDS } from './words';
 export { HowOwn } from './HowOwn';
 export { OwnKey } from './OwnKey';
-export { ownVoice } from './voice';
+import './voice';

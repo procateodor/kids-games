@@ -32,8 +32,8 @@ export class ArenaSound extends GameSound {
   flower(n: number, delay = 0) { this.cue('gain', (b) => { b.play('drop', { pitch: 0.95 + n * 0.1, strong: 0.4, gain: 0.7 }); b.play('kalimba', { step: n * 2 - 2, delay: 0.04, strong: 0.4, long: 0.3 }); }, { strong: 0.3, delay }); }
   /** Three flowers become one's own move: a roll up the strings as they turn, and a small bell. */
   ready(delay = 0) { this.cue('event', (b) => { b.tune('harp', [0, 2, 3, 5], { every: 0.065, strong: 0.35 }); b.play('bell', { step: 5, delay: 0.3, strong: 0.35, long: 0.4 }); b.play('marimba', { step: 0, delay: 0.3, strong: 0.45, gain: 0.8 }); }, { strong: 0.4, delay }); }
-  /** One's own move, by the voice of its animal (own/voice.ts), up to the moment it lands (at 0.76 s). */
-  own(voice: (b: Score) => void) { this.cue('event', voice, { strong: 0.8 }); }
+  /** One's own move, by the voice of its animal, up to the moment it lands (at 0.76 s). */
+  own(animal: number) { const { own } = voices; if (own) this.cue('event', (b) => own(b, animal), { strong: 0.8 }); }
   /** A few turns left. */
   soon() { this.play('warn'); }
   /** One of them sways: the log says so before he falls. */
@@ -43,5 +43,7 @@ export class ArenaSound extends GameSound {
   /** The friend is a level up: all the tines, once the winning tune has had its say. */
   levelUp() { this.tune('kalimba', [1, 2, 3, 4, 5], { every: 0.085, strong: 0.55, as: 'event', delay: 1.6 }); }
 }
+/** The animals' voices at their own moves: own/voice.ts puts them here as it is fetched. */
+export const voices: { own?: (b: Score, animal: number) => void } = {};
 export function foot(b: Score, pitch: number, delay: number) { b.play('knock', { pitch, delay, strong: 0.3, long: 0.05 }); b.play('step', { delay, gain: 1.3 }); }
 function claps(b: Score) { [0, 0.07, 0.13, 0.21, 0.26, 0.35, 0.42, 0.52].forEach((delay, i) => b.play('clap', { delay, pitch: 0.9 + (i * 3 % 5) * 0.08, strong: 0.5 - i * 0.03, gain: 0.8 - i * 0.05 })); }

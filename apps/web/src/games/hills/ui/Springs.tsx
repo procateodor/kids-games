@@ -10,7 +10,7 @@ import { drawCoil } from '../render/springs';
 import type { HillsStrings } from '../strings';
 
 /** A coil under an arrow: the sign of the springs; with `n` turns wound, so many rings are bright. */
-export function SpringSign({ n }: { n: number }) {
+export function SpringIcon({ n }: { n: number }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d="M13 15.500 24 5l11 10.500" stroke="var(--color-green-600)" strokeWidth="6" />
@@ -38,7 +38,7 @@ export function SpringKey({ t, n, wish, coarse, still, onLeap }: { t: HillsStrin
       className={cn(PAD_KEY, OVER_KEY, 'pointer-events-auto absolute grid place-items-center border-2 border-gold-500 transition-[scale] duration-150 active:scale-90', wish && 'scale-90')}
       style={{ left: `calc(max(12px, env(safe-area-inset-left)) + ${coarse ? 88 : 0}px)`, bottom: 'max(12px, calc(env(safe-area-inset-bottom) + 4px))' }}
       onPointerDown={(e) => { e.preventDefault(); onLeap(); }} onClick={(e) => { if (e.detail === 0) onLeap(); }} onContextMenu={(e) => e.preventDefault()}>
-      <span className="[&_svg]:size-11"><SpringSign n={n} /></span>
+      <span className="[&_svg]:size-11"><SpringIcon n={n} /></span>
       {!coarse && <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-lg border border-border bg-card text-muted-foreground [&_svg]:size-4!"><ArrowUp aria-hidden /></span>}
     </button>
   );
@@ -76,7 +76,7 @@ export function HowSprings({ first }: { first: boolean }) {
     <span aria-hidden className="flex items-center gap-1 text-muted-foreground [&>svg]:size-5! [&>svg]:shrink-0" data-how-springs data-lesson={first ? '' : undefined}>
       <Pic draw={(ctx, s, pal) => car(ctx, s, pal, 0, 0.32)} />
       <ChevronRight />
-      <span className="grid size-14 shrink-0 place-items-center rounded-xl border-2 border-gold-500 bg-card [&_svg]:size-10"><SpringSign n={2} /></span>
+      <span className="grid size-14 shrink-0 place-items-center rounded-xl border-2 border-gold-500 bg-card [&_svg]:size-10"><SpringIcon n={2} /></span>
       <ChevronRight />
       <Pic draw={(ctx, s, pal) => car(ctx, s, pal, 0.75, 0.42)} />
     </span>
