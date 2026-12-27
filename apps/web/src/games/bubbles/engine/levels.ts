@@ -32,6 +32,10 @@ interface Row {
   paint?: number;
 }
 
+/** So many bubbles gone with one shot leave a long breath (D-283), from the first unit's last level on and in endless. */
+export const BREATH_AT = 6;
+const FIRST_BREATH = 'u1-8';
+
 /** How much of the shot's way each unit shows. */
 const SHOWN: Record<1 | 2 | 3, Preview> = { 1: 'full', 2: 'bounce', 3: 'short' };
 
@@ -53,6 +57,7 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     ...(r.rainbow ? { rainbowEvery: r.rainbow } : {}),
     ...(r.splash ? { splashEvery: r.splash } : {}),
     ...(r.paint ? { paintEvery: r.paint } : {}),
+    ...(`u${n}-${i + 1}` >= FIRST_BREATH ? { breath: BREATH_AT } : {}),
   }));
 }
 
@@ -72,7 +77,7 @@ export const LEVELS: readonly LevelDef[] = [
       rows: ['..aa..bb..', ' ..F...F..', '..cc..cc..'], goal: { kind: 'flies', n: 2 }, shots: 12, spare: 7, par: 350 },
     { title: { ro: 'Una după alta', en: 'One After Another' }, tip: { ro: 'Dacă pocnești ceva cu fiecare bulă, punctele cresc: ×2, ×3, până la ×5.', en: 'Pop something with every bubble and the points grow: ×2, ×3, up to ×5.' },
       rows: ['aabbccaabb', ' bccaabbcc', 'ccaabbccaa', ' abbccaabb'], goal: { kind: 'score', n: 800 }, shots: 22, spare: 9, par: 950 },
-    { title: { ro: 'Ciorchinele mare', en: 'The Big Bunch' }, tip: { ro: 'Un ciorchine întreg, cu licurici. Folosește tot ce ai învățat.', en: 'A whole bunch, with fireflies. Use all you have learnt.' },
+    { title: { ro: 'Ciorchinele mare', en: 'The Big Bunch' }, tip: { ro: 'Șase dintr-o suflare și Oac păstrează una lungă! Atinge frunza când vrei s-o sufli.', en: 'Six in one breath and Oac keeps a long one! Tap the leaf when you want to blow it.' },
       rows: ['aabbccbbaa', ' abFcccFba', 'ccaabbaacc', ' c.ab.ba.c', '....aa....'], shots: 30, spare: 14, par: 1350 },
   ]),
   ...unit(2, [

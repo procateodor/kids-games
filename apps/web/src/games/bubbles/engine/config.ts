@@ -1,4 +1,5 @@
 import { hashString } from '../../kit/rng';
+import { BREATH_AT } from './levels';
 import type { Difficulty, GameConfig, LevelDef } from './types';
 
 /** The colours a cluster's signs use (a to f). */
@@ -19,6 +20,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     rainbowEvery: def.rainbowEvery ?? 0,
     splashEvery: def.splashEvery ?? 0,
     paintEvery: def.paintEvery ?? 0,
+    breathAt: def.breath ?? 0,
     colors, maxColors: colors, rows: 0, missLimit: [0, 0], stones: false,
     par: { score: def.par, shots: def.spare },
   };
@@ -39,7 +41,7 @@ export const ENDLESS: Record<Difficulty, Endless> = {
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   return {
-    mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, goal: { kind: 'clear' }, shots: 0, sinkEvery: 0, paintEvery: 0,
+    mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, layout: null, goal: { kind: 'clear' }, shots: 0, sinkEvery: 0, paintEvery: 0, breathAt: BREATH_AT,
     par: { score: 0, shots: 0 }, ...ENDLESS[difficulty],
   };
 }

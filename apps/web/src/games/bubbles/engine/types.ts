@@ -10,6 +10,7 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
  * A place in the cluster holds a number: 0 nothing, 1 to 6 a colour (each with its own shape, so nobody needs to tell
  * the colours apart), 7 a rainbow bubble (any colour), 8 a stone (never pops), 9 a splash bubble (pops all round it),
  * 10 a clear bubble with a firefly in it and 11 a paint bubble (never hangs: it paints what it touches and pops with it).
+ * 12 is the long breath (never hangs either): it goes through the cluster and takes along all it touches.
  */
 export type Kind = number;
 
@@ -39,6 +40,8 @@ export interface GameConfig {
   splashEvery: number;
   /** The same for a paint bubble. In endless it is earned: five bubbles in a row that pop something bring one. */
   paintEvery: number;
+  /** So many bubbles gone with one shot leave a long breath on Oac's leaf (0: never). */
+  breathAt: number;
   /** Endless: the colours at the start and at most, the rows at the start, and the misses a new row waits for (at first, at least). */
   colors: number;
   maxColors: number;
@@ -71,6 +74,8 @@ export interface LevelDef {
   rainbowEvery?: number;
   splashEvery?: number;
   paintEvery?: number;
+  /** The bubbles that must go with one shot for a long breath (left out: there is none yet). */
+  breath?: number;
 }
 
 /** A shot's way, worked out as it leaves: the corners of its path (x, y pairs), where it bounces and the place it lands in. */
@@ -85,6 +90,22 @@ export interface Trace {
   c: number;
 }
 
+/** A long breath's way (D-283): its corners as a trace's (it lands nowhere), and what it does on it. */
+export interface Sweep {
+  pts: number[];
+  n: number;
+  /** How far along its way it first touches a bubble (-1: none), and where it ends. */
+  touch: number;
+  len: number;
+  /** The places it takes along, in the order it comes to them, and how far along its way each is. */
+  cells: number[];
+  when: number[];
+  nc: number;
+  /** The places that then hang from nothing, and fall. */
+  loose: number[];
+  nl: number;
+}
+
 /** The bubble in the air. One object for the whole run, `on` while it flies. */
 export interface Shot extends Trace {
   on: boolean;
@@ -97,6 +118,12 @@ export interface Shot extends Trace {
   pat: number;
   /** The last point it passed. */
   seg: number;
+  /** A long breath: how many went into it (0: a bubble), what it does, and how much of that is done. */
+  big: number;
+  sweep: Sweep;
+  done: number;
+  /** The fireflies it has set free on its way. */
+  flies: number;
 }
 
 /** What a landed bubble did: the places that popped and the places that fell (with what was there), and the fireflies set free. */
@@ -133,7 +160,7 @@ export interface GameState {
   aim: number;
   paim: number;
   /** What the player asks: a turn held (-1 to 1), a shot, a swap. */
-  input: { turn: number; fire: boolean; swap: boolean };
+  input: { turn: number; fire: boolean; swap: boolean; load: boolean };
   /** Steps the turn has been held (it starts fine and speeds up). */
   turnSteps: number;
   /** The bubble on the frog and the one that waits. */
@@ -143,6 +170,13 @@ export interface GameState {
   dealt: number;
   /** Paint bubbles earned that still wait for a place in the frog's hand. */
   paints: number;
+  /** Long breaths kept on the leaf (with those in his cheeks), and how many of them the next shot is made of (0: it is `cur`). */
+  breaths: number;
+  loaded: number;
+  /** The step of the last long breath kept, of the last one taken up or put back, and of the last one let go. */
+  keptAt: number;
+  loadedAt: number;
+  blownAt: number;
   shot: Shot;
   /** The step of the last shot, of the last swap and of the last time the ceiling moved (the picture eases them). */
   firedAt: number;
@@ -197,6 +231,15 @@ export type GameEvent =
   /** A shot that popped nothing; `left` the misses until a new row (endless), -1 otherwise. */
   | { type: 'miss'; left: number }
   | { type: 'swap' }
+  /** A shot that took so many with it left a long breath on the leaf; `n` lie there now. */
+  | { type: 'breath'; n: number }
+  /** Taken from the leaf into his cheeks (`n` of them), or put back (0). */
+  | { type: 'load'; n: number }
+  | { type: 'breathe'; big: number }
+  /** The long breath came to a bubble and has it inside now; `i` counts them. */
+  | { type: 'gather'; x: number; y: number; kind: Kind; i: number }
+  /** It is at its end and lets all of them go; what hung on them falls. With nothing `carried` it goes back to the leaf. */
+  | { type: 'swept'; x: number; y: number; big: number; carried: number; dropped: number; flies: number; points: number }
   /** The next shot brings the ceiling down. */
   | { type: 'warn' }
   | { type: 'sink'; danger: boolean }
