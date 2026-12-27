@@ -6,7 +6,8 @@ import { configForEndless, configFromLevel } from '../engine/config';
 import { AIM_MAX, FIELD, LINE_Y, NEXT, SHOOT, aimAt, applyBoosts, createGame, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { LOOKS } from '../looks';
-import { LEAF } from './breath';
+import { laterComes } from '../come';
+import { LEAF } from './air';
 import { readPalette } from './palette';
 import { BubblesRenderer } from './renderer';
 
@@ -33,7 +34,7 @@ const make = () => { const f = fakeCanvas(); return { r: new BubblesRenderer(f.c
 const count = (calls: Array<[string, unknown[]]>, name: string) => calls.filter(([k]) => k === name).length;
 
 // jsdom has no Path2D; the hand that points at the leaf is drawn with it
-beforeAll(() => { vi.stubGlobal('Path2D', class {}); });
+beforeAll(async () => { vi.stubGlobal('Path2D', class {}); await laterComes; });
 afterAll(() => { vi.unstubAllGlobals(); });
 
 describe('the pond’s picture', () => {

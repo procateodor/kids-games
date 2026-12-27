@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { ArrowDownToLine, Circle, CircleSlash, Eye } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
@@ -20,7 +20,7 @@ import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
-import { BreathCard } from '../BreathCard';
+import { laterComes } from '../come';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
 import { BubblesRenderer } from '../render/renderer';
@@ -31,6 +31,8 @@ import { BubblesSound } from './sound';
 export type BubblesGameProps = GameProps;
 
 /** The keys that aim, blow and swap, as the start panel shows them. */
+/** (comes with the long breath's drawings: come.ts) */
+const BreathCard = lazy(() => laterComes.then((m) => ({ default: m.BreathCard })));
 const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE], ['S']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
@@ -323,7 +325,7 @@ export function BubblesGame(props: BubblesGameProps) {
             ? { touch: `${t.controlsTouch} ${t.breathBy.touch}`, keys: `${t.controlsKeys} ${t.breathBy.keys}`, caps: [...KEY_CAPS, ['E']] }
             : { touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            {!!cfg?.breathAt && <BreathCard t={t} />}
+            {!!cfg?.breathAt && <Suspense fallback={<div className="h-24" />}><BreathCard t={t} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}

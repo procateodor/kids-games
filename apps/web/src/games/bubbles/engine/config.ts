@@ -34,9 +34,9 @@ type Endless = Pick<GameConfig, 'colors' | 'maxColors' | 'rows' | 'missLimit' | 
  * shot's whole way; classic up to the first wall; turbo only its start.
  */
 export const ENDLESS: Record<Difficulty, Endless> = {
-  calm: { colors: 3, maxColors: 5, rows: 4, missLimit: [7, 5], stones: false, preview: 'full', rainbowEvery: 7, splashEvery: 11, starsAt: [1000, 4000, 10000] },
-  classic: { colors: 4, maxColors: 6, rows: 5, missLimit: [6, 4], stones: true, preview: 'bounce', rainbowEvery: 9, splashEvery: 14, starsAt: [1500, 6000, 15000] },
-  turbo: { colors: 5, maxColors: 6, rows: 6, missLimit: [5, 3], stones: true, preview: 'short', rainbowEvery: 11, splashEvery: 0, starsAt: [2000, 8000, 20000] },
+  calm: { colors: 3, maxColors: 5, rows: 4, missLimit: [7, 5], stones: false, preview: 'full', rainbowEvery: 7, splashEvery: 11, starsAt: [1500, 6000, 15000] },
+  classic: { colors: 4, maxColors: 6, rows: 5, missLimit: [6, 4], stones: true, preview: 'bounce', rainbowEvery: 9, splashEvery: 14, starsAt: [1800, 8500, 22000] },
+  turbo: { colors: 5, maxColors: 6, rows: 6, missLimit: [5, 3], stones: true, preview: 'short', rainbowEvery: 11, splashEvery: 0, starsAt: [2500, 11000, 29000] },
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {

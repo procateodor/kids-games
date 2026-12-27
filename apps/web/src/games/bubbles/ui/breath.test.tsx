@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { laterComes } from '../come';
 import type * as Engine from '../engine/game';
 import type { GameState } from '../engine/types';
 import { BubblesGame } from './BubblesGame';
@@ -33,14 +34,16 @@ test('E takes it, E again joins the second, Space blows them; the board and the 
   expect([run.s!.breaths, run.s!.loaded, run.s!.shotsLeft, run.s!.fired]).toEqual([0, 0, shots, 0]);
 });
 
-test('the start card shows it in pictures from the last level of unit 1 on, and in endless; not before', () => {
-  const card = (props: Partial<Parameters<typeof BubblesGame>[0]>) => {
+test('the start card shows it in pictures from the last level of unit 1 on, and in endless; not before', async () => {
+  await act(async () => { await laterComes; });
+  const card = async (props: Partial<Parameters<typeof BubblesGame>[0]>) => {
     const { unmount } = render(<BubblesGame mode="adventure" locale="en" onExit={() => {}} onFinish={() => {}} {...props} />);
+    await act(async () => { await laterComes; });
     const there = screen.queryAllByRole('img', { name: /long breath|Oac takes it|they join/ }).length;
     unmount();
     return there;
   };
-  expect(card({ levelId: 'u1-7' })).toBe(0);
-  expect(card({ levelId: 'u1-8' })).toBe(3);
-  expect(card({ mode: 'endless', difficulty: 'calm' })).toBe(3);
+  expect(await card({ levelId: 'u1-7' })).toBe(0);
+  expect(await card({ levelId: 'u1-8' })).toBe(3);
+  expect(await card({ mode: 'endless', difficulty: 'calm' })).toBe(3);
 });

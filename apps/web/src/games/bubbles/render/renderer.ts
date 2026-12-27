@@ -9,7 +9,8 @@ import type { StageRenderer } from '../../kit/session';
 import { BREATH, COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, isOut, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
-import { LEAF, LongBreaths } from './breath';
+import { later } from '../come';
+import { LEAF, PlainBreaths } from './air';
 import { drawGuests, drawOnPad, drawOtherOac, openAt, seat, type Open } from './life';
 import type { Palette, Tone } from './palette';
 
@@ -131,7 +132,9 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private readonly carried = pool(20);
   private readonly dab = { at: -1e9, x: 0, y: 0, kind: 0 };
   private readonly rings = pool(12);
-  private readonly long = new LongBreaths();
+  /** (plain until its drawings have come: come.ts) */
+  private long = new PlainBreaths();
+  private plain = true;
   private readonly by = { x: 0, y: 0 };
   private readonly off = { x: 0, y: 0 };
   /** The last press was a key's (the leaf then shows its key, not a hand). */
@@ -337,6 +340,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.shake.reduced = still;
     this.shake.step(dt);
 
+    if (this.plain && later && !s.shot.on) { this.plain = false; this.long = new later.LongBreaths(); }
     const { feel, open: o } = this;
     feel.now = now; feel.still = still;
     feel.gasp = s.status === 'lost';

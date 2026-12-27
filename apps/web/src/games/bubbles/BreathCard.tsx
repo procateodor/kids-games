@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { TAU } from '../kit/canvas';
 import { newFace, drawFriend } from '../kit/cast';
 import { HAND } from '../kit/firstKeys';
-import { drawAir } from './render/breath';
+import { drawAir } from './render/air';
 import { readPalette, type Palette } from './render/palette';
 import { drawColour, drawPad } from './render/renderer';
 import type { BubblesStrings } from './strings';

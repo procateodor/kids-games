@@ -2,6 +2,7 @@ import { TAU, clamp, clamp01, easeInOut, easeOutBack, easeOutCubic, lerp, noise 
 import { HAND } from '../../kit/firstKeys';
 import { COLS, FIELD, FLY, LONG, R, ROW_H, SHOOT, STEP_MS, cellX, cellY, isColor, newSweep, pathPoint, sweep } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
+import { HELD, LEAF, LOAD_MS, PlainBreaths, drawAir, type DrawBubble, type G } from './air';
 import type { Palette } from './palette';
 
 /**
@@ -10,72 +11,26 @@ import type { Palette } from './palette';
  * swells with the bubbles it has swallowed, bursts at its end and lets them rain into the pond. Two of them join
  * into a big one. Everything is measured in bubbles, `u` is one in pixels; nothing is made while drawing.
  */
-type G = CanvasRenderingContext2D;
-export type DrawBubble = (g: G, kind: Kind, x: number, y: number, r: number, now: number, id: number) => void;
 
-/** The leaf it waits on, across from the bubble that waits. */
-export const LEAF = { x: 2.65, y: 12.42, r: 0.45, apart: 0.44 } as const;
+
 /** How the air comes down: so long each puff, one so long after the other; then the bubble is blown up. */
 const PUFF = { ms: 420, gap: 22, most: 14 } as const;
 const BORN_MS = 380;
-const LOAD_MS = 230;
 const BURST_MS = 340;
 const BACK_MS = 520;
 export const HIC = { wait: 760, ms: 260 } as const;
 /** A kept breath nobody has touched for so long is pointed at, now and then, until the first one was. */
 const POINT = { after: 5200, every: 7000, ms: 2400 } as const;
-/** How large it is over his head (two joined hide him if drawn as wide as they fly). */
-const HELD = [0, LONG.r[1], 1] as const;
-
 interface Puff { on: boolean; kind: Kind; x: number; y: number; at: number; k: number }
 interface Inside { kind: Kind; x: number; y: number; at: number }
 
-/** The bubble of air: see-through, a lip at its foot, a sheen, and the curl that says it is wind. */
-export function drawAir(g: G, pal: Palette, x: number, y: number, r: number, lean: number, curl = 1, veil = 0.62): void {
-  if (r < 1.5) return;
-  const lip = r * 0.13;
-  const t = pal.air;
-  const a = g.globalAlpha;
-  g.globalAlpha = a * veil;
-  g.fillStyle = t.face;
-  g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-  g.globalAlpha = a;
-  g.fillStyle = t.edge;
-  g.beginPath(); g.arc(x, y, r, 0.12, Math.PI - 0.12); g.arc(x, y - lip * 1.6, r, Math.PI - 0.06, 0.06, true); g.closePath(); g.fill();
-  g.strokeStyle = t.edge;
-  g.lineWidth = Math.max(1.5, r * 0.09);
-  g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, TAU); g.stroke();
-  g.lineCap = g.lineJoin = 'round';
-  if (curl > 0) {
-    g.save();
-    g.translate(x, y - r * 0.04);
-    g.rotate(lean);
-    g.scale(r * curl, r * curl);
-    g.lineWidth = Math.max(0.13, 1.6 / r);
-    g.beginPath();
-    g.moveTo(-0.56, 0.22);
-    g.bezierCurveTo(-0.2, 0.5, 0.5, 0.36, 0.44, -0.1);
-    g.bezierCurveTo(0.38, -0.5, -0.2, -0.46, -0.17, -0.08);
-    g.bezierCurveTo(-0.14, 0.14, 0.17, 0.12, 0.17, -0.06);
-    g.stroke();
-    g.restore();
-  }
-  g.strokeStyle = t.light;
-  g.lineWidth = Math.max(1.2, r * 0.12);
-  g.beginPath(); g.arc(x, y, r * 0.74, Math.PI * 1.08, Math.PI * 1.4); g.stroke();
-}
-
-export class LongBreaths {
+export class LongBreaths extends PlainBreaths {
   private readonly puffs: Puff[] = Array.from({ length: PUFF.most * 2 }, () => ({ on: false, kind: 0, x: 0, y: 0, at: 0, k: 0 }));
   private readonly inside: Inside[] = Array.from({ length: 48 }, () => ({ kind: 0, x: 0, y: 0, at: 0 }));
   private held = 0;
   private size = 0;
-  /** One lies in the middle of the leaf, two side by side: 0 to 1 between the two. */
-  private spread = 0;
-  /** When the last one was born on the leaf, was blown, burst and came back; where the last two ended. */
+  /** When the last one was born on the leaf and came back; where the last two ended. */
   private bornAt = -1e9;
-  blownAt = -1e9;
-  sweptAt = -1e9;
   private backAt = -1e9;
   private readonly end = { x: 0, y: 0, r: 0 };
   /** How many he held before the last was taken up or put back. */
@@ -89,10 +44,9 @@ export class LongBreaths {
   private wayAim = NaN;
   private wayRev = -1;
   private wayBig = 0;
-  private readonly pt = { x: 0, y: 0 };
   private readonly dash = [0, 0];
 
-  reset(): void {
+  override reset(): void {
     for (const p of this.puffs) p.on = false;
     this.bornAt = this.blownAt = this.sweptAt = this.backAt = -1e9;
     this.spread = this.held = this.size = this.before = this.now2 = 0;
@@ -101,7 +55,7 @@ export class LongBreaths {
   }
 
   /** What a step brought. `let go(kind, x, y, vx, vy)` drops what was inside into the pond. */
-  hear(events: readonly GameEvent[], now: number, still: boolean, letGo: (kind: Kind, x: number, y: number, vx: number, vy: number) => void): void {
+  override hear(events: readonly GameEvent[], now: number, still: boolean, letGo: (kind: Kind, x: number, y: number, vx: number, vy: number) => void): void {
     for (const e of events) {
       if (e.type === 'breath') {
         this.bornAt = now + (still ? 0 : 440);
@@ -148,18 +102,8 @@ export class LongBreaths {
     return lerp(R, small, k);
   }
 
-  /** Where a kept breath lies on the leaf: alone in the middle, or two side by side. */
-  private slot(i: number): number { return LEAF.x + (i ? 1 : -1) * LEAF.apart * this.spread; }
-  /** Where Oac's own bubble waits while he holds a long breath. */
-  curX(): number { return this.slot(1); }
-
-  /** How far the one last taken up (or put back) has come, 0 to 1. */
-  loading(s: GameState, alpha: number, still: boolean): number {
-    return still ? 1 : easeInOut(clamp01(((s.step - s.loadedAt + alpha) * STEP_MS) / LOAD_MS));
-  }
-
   /** On the leaf: those kept, being born, breathing, and the one that came back. */
-  leaf(g: G, pal: Palette, s: GameState, u: number, now: number, alpha: number, dt: number, still: boolean, keys: boolean, low: number): void {
+  override leaf(g: G, pal: Palette, s: GameState, u: number, now: number, alpha: number, dt: number, still: boolean, keys: boolean, low: number): void {
     const two = s.breaths > 1 ? 1 : 0;
     this.spread = still ? two : this.spread + (two - this.spread) * Math.min(1, dt * 11);
     const free = s.breaths - s.loaded;
@@ -246,7 +190,7 @@ export class LongBreaths {
   }
 
   /** In his cheeks: the breath over his head, larger with the second one in it. */
-  ready(g: G, pal: Palette, s: GameState, u: number, now: number, alpha: number, still: boolean, bob: number): void {
+  override ready(g: G, pal: Palette, s: GameState, u: number, now: number, alpha: number, still: boolean, bob: number): void {
     if (!s.loaded) return;
     const k = this.loading(s, alpha, still);
     const joining = s.loaded === 2;
@@ -276,7 +220,7 @@ export class LongBreaths {
   }
 
   /** While it waits over his head: the way it will take, as wide as it is, under the bubbles. */
-  band(g: G, pal: Palette, s: GameState, u: number, now: number, still: boolean): void {
+  override band(g: G, pal: Palette, s: GameState, u: number, now: number, still: boolean): void {
     this.look(s);
     const w = this.way;
     g.save();
@@ -307,7 +251,7 @@ export class LongBreaths {
   }
 
   /** On the bubbles: a whole rim on those it will take along, a broken one on those that will fall. */
-  rims(g: G, pal: Palette, s: GameState, u: number, now: number, still: boolean): void {
+  override rims(g: G, pal: Palette, s: GameState, u: number, now: number, still: boolean): void {
     this.look(s);
     const w = this.way;
     const swell = still ? 0 : Math.sin(now / 240) * 0.015;
@@ -339,7 +283,7 @@ export class LongBreaths {
   }
 
   /** How a bubble at (x, y) leans away as the long breath goes by: into `out`, in bubbles. */
-  lean(s: GameState, at: { x: number; y: number }, x: number, y: number, out: { x: number; y: number }): void {
+  override lean(s: GameState, at: { x: number; y: number }, x: number, y: number, out: { x: number; y: number }): void {
     const dx = x - at.x;
     const dy = y - at.y;
     const d = Math.hypot(dx, dy);
@@ -349,7 +293,7 @@ export class LongBreaths {
   }
 
   /** On its way: drawn out along it, larger with every bubble it has swallowed, which tumble about in it. */
-  flight(g: G, pal: Palette, s: GameState, at: number, u: number, now: number, dt: number, still: boolean, bubble: DrawBubble): void {
+  override flight(g: G, pal: Palette, s: GameState, at: number, u: number, now: number, dt: number, still: boolean, bubble: DrawBubble): void {
     const sh = s.shot;
     const base = LONG.r[sh.big]!;
     const want = Math.sqrt(base * base + this.held * 0.085);
@@ -395,7 +339,7 @@ export class LongBreaths {
   }
 
   /** His cheeks, round with all that air. */
-  cheeks(g: G, y: number, f: number, k: number, now: number): void {
+  override cheeks(g: G, y: number, f: number, k: number, now: number): void {
     const r = f * 0.42 * k * (1 + (now ? Math.sin(now / 70) * 0.03 : 0));
     for (const side of [-1, 1]) {
       const x = side * f * 0.8;
@@ -410,12 +354,12 @@ export class LongBreaths {
   }
 
   /** So much air: a moment after it burst he has the hiccups, 0 to 1 and back. */
-  hic(now: number): number {
+  override hic(now: number): number {
     const t = (now - this.sweptAt - HIC.wait) / HIC.ms;
     return t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0;
   }
   /** ... and a last small bubble comes out. */
-  hiccup(g: G, pal: Palette, u: number, now: number, x: number, y: number): void {
+  override hiccup(g: G, pal: Palette, u: number, now: number, x: number, y: number): void {
     const t = (now - this.sweptAt - HIC.wait) / 900;
     if (t <= 0 || t >= 1) return;
     const up = easeOutCubic(t);
@@ -429,7 +373,7 @@ export class LongBreaths {
   }
 
   /** It bursts: its skin opens into a ring, and three small gusts go off. */
-  burst(g: G, pal: Palette, u: number, now: number, still: boolean): void {
+  override burst(g: G, pal: Palette, u: number, now: number, still: boolean): void {
     const t = (now - this.sweptAt) / BURST_MS;
     if (t < 0 || t >= 1) return;
     const { x, y, r } = this.end;
