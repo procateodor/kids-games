@@ -22,6 +22,15 @@ it('the part for grown-ups says that several children can play here, and leads t
   expect(screen.queryByRole('link', { name: /Mai mulți copii/ })).toBeNull();
 });
 
+it('a line of a game never ends inside a word with a hyphen („Freacă-|i”)', async () => {
+  await show();
+  const lines = GAMES.map((g) => g.tagline.ro).filter((l) => /\p{L}-\p{L}{1,3}(?!\p{L})/u.test(l));
+  expect(lines.length).toBeGreaterThan(0);
+  const page = document.body.textContent!;
+  expect(lines.filter((l) => page.includes(l))).toEqual([]);
+  expect(lines.filter((l) => !page.replaceAll('\u2060', '').includes(l))).toEqual([]);
+});
+
 describe('what parents ask', () => {
   const asked = () => [...document.querySelectorAll('summary')].map((q) => q.textContent);
   const phone = (userAgent: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
