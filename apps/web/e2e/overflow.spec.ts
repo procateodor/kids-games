@@ -816,6 +816,47 @@ test('the start card on a low phone: the goal and the little pictures of what co
   }
 });
 
+// (the levels with the most to say; the friend, the badge on a line of its own and the gaps took the room of the last goals)
+for (const [w, h, text, levels] of [
+  [568, 320, 16, ['turnirul u1-8', 'istetii u1-8', 'eroii u1-8', 'dealuri u2-3', 'dealuri u2-8', 'livada u2-3', 'baia u3-8', 'cuvintel u3-8']],
+  [667, 375, 24, ['sarpele u1-8', 'racheta u1-8', 'norisor u1-8', 'autostrada u3-8']],
+] as const) {
+  for (const level of levels) {
+    test(`every goal of a level is whole on its start card without a scroll: ${level}, ${w}×${h} with letters of ${text} px`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: text, fixed: 13 } });
+      await seed(page, 'ro');
+      const [game, id] = level.split(' ');
+      await page.goto(`/joaca/${game}/nivel/${id}?open=1`);
+      await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card, as after the first win in the game)
+      await expect(page.locator('[data-sound-ask]')).toBeInViewport({ ratio: 1 });
+      for (const goal of await page.locator('ul[id$="goal"] > li').all()) await expect(goal).toBeInViewport({ ratio: 0.98 });
+      await expect(page.getByRole('dialog').getByRole('heading').first()).toBeInViewport({ ratio: 1 });
+    });
+  }
+}
+
+test('the marks above and under the capitals of a level’s name are whole in the bar of a phone on its side', async ({ page }) => {
+  await seed(page, 'ro');
+  for (const [w, h] of [[844, 390], [667, 375]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/joaca/cartitele/nivel/u2-2?open=1');
+    await expect(page.locator('[data-hud-name]')).toHaveText('Cârtița cu oală');
+    // how far „ÂȚ” of this font stands out of the box that cuts the name off (the font asked at a size where nothing is rounded)
+    const out = await page.locator('[data-hud-name]').evaluate(async (el) => {
+      const css = getComputedStyle(el);
+      const pen = document.createElement('canvas').getContext('2d')!;
+      pen.font = `${css.fontWeight} 1000px ${css.fontFamily}`;
+      const ink = pen.measureText('ÂȚ');
+      const em = parseFloat(css.fontSize);
+      const gap = (parseFloat(css.lineHeight) / em - (ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent) / 1000) / 2;
+      return [ink.actualBoundingBoxAscent - ink.fontBoundingBoxAscent, ink.actualBoundingBoxDescent - ink.fontBoundingBoxDescent]
+        .map((over, i) => (over / 1000 - gap) * em - parseFloat(i ? css.paddingBottom : css.paddingTop));
+    });
+    expect(Math.max(...out), `${w}×${h}: ${out}`).toBeLessThanOrEqual(0);
+  }
+});
+
 test('a game keeps its own sizes with the text at its ordinary size, on the smallest phone too', async ({ page }) => {
   await seed(page, 'ro');
   for (const [w, h] of [[320, 568], [568, 320]] as const) {

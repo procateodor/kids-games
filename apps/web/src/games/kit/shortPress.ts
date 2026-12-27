@@ -31,3 +31,16 @@ export class ShortPress {
   /** Nothing is owed any more (a pause, a new run, the countdown). */
   clear(): void { this.owed = []; this.seen = true; }
 }
+
+/**
+ * Two of them, a thruster under each thumb, each with its own taps. As one number, two thumbs lifted between the same two
+ * frames were „both, then the left alone, then nothing”: the left alone was taken for a tap, and the machine burned on one
+ * side after the child had let go of both (on a slowed-down tablet three lifts in four).
+ */
+export class ShortPair {
+  private readonly left = new ShortPress();
+  private readonly right = new ShortPress();
+  change(now: { left: boolean; right: boolean }): void { this.left.change(+now.left); this.right.change(+now.right); }
+  step(): { left: boolean; right: boolean } { return { left: this.left.step() > 0, right: this.right.step() > 0 }; }
+  clear(): void { this.left.clear(); this.right.clear(); }
+}

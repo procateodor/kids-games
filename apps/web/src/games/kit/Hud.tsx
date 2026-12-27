@@ -198,7 +198,7 @@ function useBandFit() {
     const pills = band?.querySelector<HTMLElement>('[data-pills]');
     const box = pills?.parentElement;
     if (!band || !pills || !box) return;
-    /** What is left of the line (less than 0: what the pills reach past it), and how many stand on it. */
+    /** What is left of the line (less than 0: what the pills reach past it), and how many of those on it are a sign alone. */
     const spare = () => {
       // (a pill on its way out has left the line)
       const here = ([...pills.children] as HTMLElement[]).filter((c) => getComputedStyle(c).position !== 'absolute');
@@ -207,7 +207,7 @@ function useBandFit() {
       const room = box.clientWidth - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0);
       // (what the finished run earned stands after them on the same line)
       const earned = ([...(pills.nextElementSibling?.firstElementChild?.children ?? [])] as HTMLElement[]).reduce((sum, c) => sum + c.offsetWidth + 8, 0);
-      return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps) - earned, count: here.length, earned, room };
+      return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps) - earned, signs: here.filter((c) => !c.matches('[data-combo],[data-chances]')).length, earned, room };
     };
     const fit = () => {
       // (a pill on its way out goes as it last stood: it had its words back while it faded, two lines of them in a sign's place)
@@ -219,17 +219,17 @@ function useBandFit() {
       if (!box.clientWidth) return; // not shown (the smallest phones on their side, D-204)
       for (const g of GIVES) { if (spare().left >= 0) return; band.setAttribute(g, ''); }
       // the callout gives way before the pills do: it is cut short, and they keep all the room they take (four powers lay
-      // over the combo's number for as long as it stood there)
+      // over the combo's number for as long as it stood there); all the band at most: more than that and they lay over the
+      // keys beside it
       const before = spare();
-      if (before.left < 0 && !before.earned) box.style.minWidth = `${Math.ceil(box.clientWidth - before.left)}px`;
-      // the last to give way: each pill over the end of the one before it, by as much as it takes; never over the combo,
-      // whose number stands at its end
+      if (before.left < 0 && !before.earned) box.style.minWidth = `${Math.min(band.clientWidth, Math.ceil(box.clientWidth - before.left))}px`;
+      // the last to give way: each pill over the end of the one before it, by as much as it takes; never over the combo
+      // or the chances, whose number stands at their end
       // (the run is over once something was earned: its pills then leave the line to that, which gives up its own words
       // where it is too long as well)
-      const { left, count, earned, room } = spare();
+      const { left, signs, earned, room } = spare();
       if (left < 0 && earned) { band.setAttribute('data-over', ''); band.toggleAttribute('data-earned', earned - 8 > room); return; }
-      const over = count - (pills.querySelector('[data-combo]:not([data-motion-pop-id])') ? 2 : 1);
-      pills.style.setProperty('--lap', `${left < 0 && over > 0 ? Math.ceil(-left / over) : 0}px`);
+      pills.style.setProperty('--lap', `${left < 0 && signs > 1 ? Math.ceil(-left / (signs - 1)) : 0}px`);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -346,8 +346,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
             <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
               <ProgressBar value={progress.shown ?? progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
-                // (on a phone on its side a long name takes two lines, which the bar's height has room for)
-                label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[calc(var(--text-xs)*14/15)] tracking-tight')}>{title}</span>}
+                // (on a phone on its side a long name takes two lines, which the bar's height has room for; so close, the marks of
+                // Â and Ș stand out of the line, and what is cut off at its edge gives them their room)
+                label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:-mt-[0.25em] short:-mb-[0.1em] short:pt-[0.25em] short:pb-[0.1em] short:leading-[1.1] short:whitespace-normal', tight && 'text-[calc(var(--text-xs)*14/15)] tracking-tight')}>{title}</span>}
                 valueLabel={(
                   // (room for the count's digits from the start, so the line never changes as it grows)
                   <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
@@ -421,7 +422,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // of „În doi”, whose bar is not to be covered, where the readings do.
         <Band aside={!!duel}>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>:not([data-motion-pop-id],[data-combo])~*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
+            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>:not([data-motion-pop-id],[data-combo],[data-chances])~*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
             {rewards !== null && <div className="hidden min-w-0 has-[>:not(:empty)]:flex">{rewards}</div>}

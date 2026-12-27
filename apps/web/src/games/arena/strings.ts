@@ -160,7 +160,7 @@ export const STRINGS: Record<Locale, ArenaStrings> = {
     game: 'The Tournament',
     goal: () => 'Push your rival off the log, or tire it out.',
     goalBoss: (sig, about) => `The champion's own move: ${sig} (${about}).`,
-    goalLength: (n) => `At most ${enCount(n, 'turn', 'turns')}, then whoever stands farther forward wins.`,
+    goalLength: (n) => `After ${enCount(n, 'turn', 'turns')}, whoever is farther forward wins.`,
     goalShort: 'Turns',
     starSteady: 'Never let your balance fall under a third',
     starTurns: (n) => `Win within ${enCount(n, 'turn', 'turns')}`,

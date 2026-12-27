@@ -688,6 +688,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       if (ev.length) { renderer.current?.onEvents(ev, now); handle(ev, r.s, now); }
     },
     ended: () => finish(run.current!),
+    outcome: () => outcomeOf(run.current!.s, bestScore),
     after: (now) => {
       const r = run.current!;
       if (r.hudDirty && now - lastHud.current > hudEvery()) {

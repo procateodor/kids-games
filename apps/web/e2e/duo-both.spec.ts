@@ -435,40 +435,43 @@ test('a small finger that slides as it presses still presses, on both sides of a
   await context.close();
 });
 
-for (const game of ['sarpele', 'goana', 'autostrada', 'bolidul', 'racheta', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri', 'bulele', 'livada']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
+// (a test for each way of sitting: the four in one were four matches set up one after the other, and ran out of time on a busy machine)
+for (const game of ['sarpele', 'goana', 'autostrada', 'bolidul', 'racheta', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri', 'bulele', 'livada']) {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
-    const { context, page, hands } = await tablet(browser, baseURL, width, height);
-    await sitDown(page, seat, 'turn=60', game);
-    await bothReady(page, hands);
-    await page.waitForTimeout(600);
-    const gap = await page.evaluate((seat) => {
-      // where each truly is: the far half's own answers are turned back
-      const rects = (side: string) => {
-        const half = document.querySelector(`[data-half="${side}"]`)!;
-        const h = half.getBoundingClientRect();
-        return [...half.querySelectorAll('button')].filter((b) => b.checkVisibility({ visibilityProperty: true })).map((b) => { const r = b.getBoundingClientRect(); return seat === 'face' && side === 'right' ? new DOMRect(2 * h.x + h.width - r.right, 2 * h.y + h.height - r.bottom, r.width, r.height) : r; });
-      };
-      return Math.min(...rects('left').flatMap((a) => rects('right').map((b) => Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom)))));
-    }, seat);
-    expect(gap, seat).toBeGreaterThanOrEqual(48);
-    // the pause key lies over nothing of either bar
-    const under = await page.evaluate((seat) => {
-      const key = document.querySelector('[data-duo-pause]')!.getBoundingClientRect();
-      const seen: string[] = [];
-      for (const half of document.querySelectorAll<HTMLElement>('[data-half]')) for (const el of half.querySelectorAll<HTMLElement>('[data-hud] button, [data-duo-bar] > *, [data-hud] [data-slot], [data-pills] > *')) {
-        if (!el.checkVisibility({ visibilityProperty: true })) continue;
-        const h = half.getBoundingClientRect();
-        let r = el.getBoundingClientRect();
-        if (seat === 'face' && half.dataset.half === 'right') r = new DOMRect(2 * h.x + h.width - r.right, 2 * h.y + h.height - r.bottom, r.width, r.height);
-        if (r.width && r.left < key.right && r.right > key.left && r.top < key.bottom && r.bottom > key.top) seen.push(`${half.dataset.half} ${el.getAttribute('aria-label') ?? el.textContent}`);
-      }
-      return seen;
-    }, seat);
-    expect(under, `${seat} ${width}`).toEqual([]);
-    await expect(page.getByRole('button', { name: 'Pauză' })).toHaveCount(1);
-    await context.close();
+    test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}, ${seat} ${width}×${height}`, async ({ browser, baseURL }) => {
+      const { context, page, hands } = await tablet(browser, baseURL, width, height);
+      await sitDown(page, seat, 'turn=60', game);
+      await bothReady(page, hands);
+      await page.waitForTimeout(600);
+      const gap = await page.evaluate((seat) => {
+        // where each truly is: the far half's own answers are turned back
+        const rects = (side: string) => {
+          const half = document.querySelector(`[data-half="${side}"]`)!;
+          const h = half.getBoundingClientRect();
+          return [...half.querySelectorAll('button')].filter((b) => b.checkVisibility({ visibilityProperty: true })).map((b) => { const r = b.getBoundingClientRect(); return seat === 'face' && side === 'right' ? new DOMRect(2 * h.x + h.width - r.right, 2 * h.y + h.height - r.bottom, r.width, r.height) : r; });
+        };
+        return Math.min(...rects('left').flatMap((a) => rects('right').map((b) => Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom)))));
+      }, seat);
+      expect(gap, seat).toBeGreaterThanOrEqual(48);
+      // the pause key lies over nothing of either bar
+      const under = await page.evaluate((seat) => {
+        const key = document.querySelector('[data-duo-pause]')!.getBoundingClientRect();
+        const seen: string[] = [];
+        for (const half of document.querySelectorAll<HTMLElement>('[data-half]')) for (const el of half.querySelectorAll<HTMLElement>('[data-hud] button, [data-duo-bar] > *, [data-hud] [data-slot], [data-pills] > *')) {
+          if (!el.checkVisibility({ visibilityProperty: true })) continue;
+          const h = half.getBoundingClientRect();
+          let r = el.getBoundingClientRect();
+          if (seat === 'face' && half.dataset.half === 'right') r = new DOMRect(2 * h.x + h.width - r.right, 2 * h.y + h.height - r.bottom, r.width, r.height);
+          if (r.width && r.left < key.right && r.right > key.left && r.top < key.bottom && r.bottom > key.top) seen.push(`${half.dataset.half} ${el.getAttribute('aria-label') ?? el.textContent}`);
+        }
+        return seen;
+      }, seat);
+      expect(under, `${seat} ${width}`).toEqual([]);
+      await expect(page.getByRole('button', { name: 'Pauză' })).toHaveCount(1);
+      await context.close();
+    });
   }
-});
+}
 
 const scaleOf = (page: Page) => page.evaluate(() => +window.visualViewport!.scale.toFixed(2));
 /** A finger of each slides away from the other's: how much larger the page is then. */

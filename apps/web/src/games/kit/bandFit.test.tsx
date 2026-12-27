@@ -13,6 +13,10 @@ const widthOf = (el: HTMLElement): number => {
   return el.hasAttribute('data-prize') ? 80 : 0;
 };
 
+/** A callout beside the pills: what holds them has so much of the band, and the band is as wide as ever. */
+const boxed = (band: Element, width: () => number) =>
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) { return this === band ? BAND : width(); });
+
 const noop = () => {};
 const bar = (earned: number) => (
   <HudRewards.Provider value={<span>{Array.from({ length: earned }, (_, i) => <b key={i} data-prize="">+30 XP</b>)}</span>}>
@@ -70,16 +74,42 @@ describe("the band's pills beside what the run earned", () => {
     expect([...pills.querySelectorAll(`:scope${rule}`)]).toEqual([...pills.children].slice(2));
   });
 
+  it('never lie over a number: not the combo’s, nor the chances’ that stand before it', async () => {
+    const { container } = render(
+      <Hud t={SHELL_STRINGS.ro} title="Poteca" progress={null} chips={[]} muted still canPause onPause={noop} onExit={noop} onToggleSound={noop}
+        extras={<><b data-chances="2">2</b><ComboChip combo={5} label="Combo x5" still />{[1, 2, 3, 4].map((i) => <b key={i}>+</b>)}</>} />,
+    );
+    const pills = container.querySelector<HTMLElement>('[data-pills]')!;
+    // 40 + 46 + 4 of 40 in 182: 64 too many, over the three that have a power before them
+    expect(pills.style.getPropertyValue('--lap')).toBe('22px');
+    const rule = /\[&(>:not\(.*\)~\*)\]:\[margin-left/.exec(pills.className)?.[1];
+    expect([...pills.querySelectorAll(`:scope${rule}`)]).toEqual([...pills.children].slice(3));
+  });
+
   it('keep the room they take from the callout, which is cut short instead', async () => {
     const { container } = render(bar(0));
     const band = container.querySelector('[data-band]')!;
     const box = container.querySelector<HTMLElement>('[data-pills]')!.parentElement!;
     expect(box.style.minWidth).toBe('');
-    // (room for the combo's number and half a sign)
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(66);
-    container.querySelector('[data-pills]')!.append(document.createElement('i'));
+    // (the callout leaves the box room for the combo's number and half a sign, and the band has its 182)
+    boxed(band, () => 66);
+    const pills = container.querySelector('[data-pills]')!;
+    pills.append(document.createElement('i'));
     await vi.waitFor(() => expect(band.hasAttribute('data-stack')).toBe(true));
-    expect(parseInt(box.style.minWidth)).toBeGreaterThan(66);
+    // 46 + 2 of 40
+    expect(box.style.minWidth).toBe('126px');
+  });
+
+  it('take the whole band and no more: what is still too much they lie over one another, not over the keys beside it', async () => {
+    const { container } = render(bar(0));
+    const band = container.querySelector('[data-band]')!;
+    const pills = container.querySelector<HTMLElement>('[data-pills]')!;
+    const box = pills.parentElement!;
+    boxed(band, () => Math.max(66, parseInt(box.style.minWidth) || 0));
+    for (let i = 0; i < 4; i++) pills.append(document.createElement('i'));
+    // 46 + 5 of 40 in 182: 64 too many, 16 over each of the four that have a power before them
+    await vi.waitFor(() => expect(pills.style.getPropertyValue('--lap')).toBe('16px'));
+    expect(box.style.minWidth).toBe(`${BAND}px`);
   });
 
   it('go as they stood: one that leaves while the band is short does not have its words back as it fades', async () => {

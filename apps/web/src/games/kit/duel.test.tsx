@@ -75,7 +75,7 @@ describe('the look at the run after every step', () => {
     const run = { ...newClock(), s: { status: 'playing', score: 0, cfg: { mode: 'endless' } } };
     const [step, ended] = [vi.fn(() => { run.s.score += 10; }), vi.fn()];
     function Board() {
-      useGameLoop({ clock: () => run, running: () => run.s.status === 'playing', stepMs: () => 10, step, ended, draw: noop });
+      useGameLoop({ outcome: () => null as never, clock: () => run, running: () => run.s.status === 'playing', stepMs: () => 10, step, ended, draw: noop });
       return null;
     }
     render(<Board />);

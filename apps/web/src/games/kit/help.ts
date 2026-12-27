@@ -1,6 +1,7 @@
 import { createContext, type ReactNode } from 'react';
 import type { BoostKind } from '@/platform/gamification';
 import type { GameModule } from '@/games/registry';
+import type { GameOutcome } from './types';
 
 /**
  * A hand after losing (D-206): a level lost begins with a little help the next time, a little more after every further
@@ -46,9 +47,10 @@ export const LastHeart = createContext(false);
  * record are the child's. „Record nou!” was told as it fell (D-212), and a child called to dinner who then pressed
  * „Ieși” found the old one on the page: a long calm run could be kept only by losing it. The loop fills it in
  * (kit/run.ts); nothing happens in a level, before the first point, or once the run is over.
- * `score()`: its points now, 0 where there is no such run; reading them ends nothing.
+ * `score()`: its points now, 0 where there is no such run; `outcome()`: all it would report if it ended now, null where there
+ * is none. Reading them ends nothing.
  */
-export const endlessRun: { keep(): void; score(): number } = { keep: () => {}, score: () => 0 };
+export const endlessRun: { keep(): void; score(): number; outcome(): GameOutcome | null } = { keep: () => {}, score: () => 0, outcome: () => null };
 
 /** All the XP the run just ended brought, the first win's and the three stars' extra with it, for the cards that end a run well; null where nothing keeps count (then the game's own number shows). */
 export const EarnedXp = createContext<number | null>(null);

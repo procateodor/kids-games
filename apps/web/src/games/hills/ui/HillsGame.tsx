@@ -366,6 +366,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       tellRecord(run.current!, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { renderer.current?.record(now); sound.record(); } });
     },
     ended: () => finish(run.current!),
+    outcome: () => outcomeOf(run.current!.s, bestScore),
     after: (now, steps) => {
       const r = run.current!;
       if (r.s.pedal > 0 && now - lastHum.current > HUM_MS) { lastHum.current = now; sound.engine(r.s.vx); }

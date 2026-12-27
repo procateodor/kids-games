@@ -60,6 +60,17 @@ describe('held keys', () => {
     expect(vi.mocked(setThrust).mock.calls.filter((c) => c[2])).toHaveLength(4);
   });
 
+  test('two thumbs lifted one just after the other, between two steps, let go at once', () => {
+    fireEvent.keyDown(window, { key: 'a' });
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(held()).toEqual([true, true]);
+    vi.mocked(setThrust).mockClear();
+    fireEvent.keyUp(window, { key: 'd' });
+    fireEvent.keyUp(window, { key: 'a' });
+    pass(100);
+    expect(vi.mocked(setThrust).mock.calls.filter((c) => c[1] || c[2])).toEqual([]);
+  });
+
   test('a letter let go under Shift or Caps Lock is let go', () => {
     fireEvent.keyDown(window, { key: 'd' });
     expect(held()).toEqual([false, true]);

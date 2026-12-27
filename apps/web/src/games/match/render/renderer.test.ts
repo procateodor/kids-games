@@ -143,38 +143,37 @@ describe('the Orchard’s picture', () => {
     for (const text of texts) expect(text).toMatch(/^[+×]?\d+$/);
   });
 
-  it('draws whole runs, every look, every special and every phase, with and without motion', () => {
-    const looks = LOOKS.map((l) => l.id);
-    for (const still of [false, true]) {
-      looks.forEach((look, n) => {
-        const { r, calls } = make();
-        r.reducedMotion = still;
-        r.setLook(look);
-        const sizes = [[390, 600], [844, 300], [1280, 700], [1920, 980]] as const;
-        r.resize(sizes[n]![0], sizes[n]![1], 1, BLEED);
-        const s = n === 0 ? createGame(configForEndless('turbo', 4)) : n === 1 ? level('u3-8') : n === 2 ? level('u2-4') : level('u3-4');
-        if (n === 0) applyBoosts(s, ['hints', 'double', 'chance']);
-        r.setPalette(readPalette(document.body), 'sans-serif');
-        r.reset(s);
-        const seen = new Set<string>();
-        let now = 0;
-        for (let i = 0; i < 60 * 150 && s.status === 'playing'; i++) {
-          botMove(s);
-          const ev = tick(s);
-          seen.add(s.phase);
-          for (const e of ev) seen.add(e.type);
-          now += 1000 / 60;
-          if (ev.length) r.onEvents(ev, s, now);
-          if (i % 4 === 0) r.draw(s, 0.5, now);
-        }
-        r.draw(s, 1, now + 16);
-        expect(calls.length).toBeGreaterThan(5000);
-        expect(calls.some(([k]) => k === 'roundRect')).toBe(true);
-        expect(calls.some(([k]) => k === 'drawImage' || k === 'arc')).toBe(true);
-        for (const phase of ['idle', 'swap', 'clear', 'fall']) expect(seen.has(phase), `${look} ${phase}`).toBe(true);
-        expect(seen.has('made') || seen.has('blast'), look).toBe(true);
-      });
-    }
+  // (one test a run: the eight of them in one ran out of its time on a busy machine)
+  const RUNS = LOOKS.map((l, n) => [l.id, n] as const);
+  describe.each([['with motion', false], ['without motion', true]] as const)('%s', (_, still) => {
+    it.each(RUNS)('draws a whole run in the look %s, every special and every phase', (look, n) => {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.setLook(look);
+      const sizes = [[390, 600], [844, 300], [1280, 700], [1920, 980]] as const;
+      r.resize(sizes[n]![0], sizes[n]![1], 1, BLEED);
+      const s = n === 0 ? createGame(configForEndless('turbo', 4)) : n === 1 ? level('u3-8') : n === 2 ? level('u2-4') : level('u3-4');
+      if (n === 0) applyBoosts(s, ['hints', 'double', 'chance']);
+      r.setPalette(readPalette(document.body), 'sans-serif');
+      r.reset(s);
+      const seen = new Set<string>();
+      let now = 0;
+      for (let i = 0; i < 60 * 150 && s.status === 'playing'; i++) {
+        botMove(s);
+        const ev = tick(s);
+        seen.add(s.phase);
+        for (const e of ev) seen.add(e.type);
+        now += 1000 / 60;
+        if (ev.length) r.onEvents(ev, s, now);
+        if (i % 4 === 0) r.draw(s, 0.5, now);
+      }
+      r.draw(s, 1, now + 16);
+      expect(calls.length).toBeGreaterThan(5000);
+      expect(calls.some(([k]) => k === 'roundRect')).toBe(true);
+      expect(calls.some(([k]) => k === 'drawImage' || k === 'arc')).toBe(true);
+      for (const phase of ['idle', 'swap', 'clear', 'fall']) expect(seen.has(phase), `${look} ${phase}`).toBe(true);
+      expect(seen.has('made') || seen.has('blast'), look).toBe(true);
+    });
   });
 
   describe('lets a helper be seen as it is born (D-282)', () => {

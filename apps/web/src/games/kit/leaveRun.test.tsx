@@ -10,7 +10,7 @@ const run = (o: { mode?: string; status?: string; score?: number } = {}) =>
   ({ ...newClock(), s: { status: o.status ?? 'playing', score: o.score ?? 420, cfg: { mode: o.mode ?? 'endless' } } });
 
 function Board({ r, ended }: { r: ReturnType<typeof run>; ended(): void }) {
-  useGameLoop({ clock: () => r, running: () => false, stepMs: () => 16, step: () => {}, ended, draw: () => {} });
+  useGameLoop({ outcome: () => null as never, clock: () => r, running: () => false, stepMs: () => 16, step: () => {}, ended, draw: () => {} });
   return null;
 }
 
