@@ -19,6 +19,12 @@ const LINE = 1.75;
 const FADE_MS = 350;
 
 export interface Ink { face: string; edge: string; dark: boolean; /** The orange one's. */ warm?: boolean }
+/** One of the two colours, for the ground of this theme: the boards of high contrast are black, though its page is the light one (a dark blue line on them was not there at all). */
+export function inkOf(name: 'blue' | 'orange', root: HTMLElement = document.documentElement): Ink {
+  const css = getComputedStyle(root);
+  const dark = root.classList.contains('dark') || root.dataset.theme === 'contrast';
+  return { face: css.getPropertyValue(`--color-${name}-500`).trim(), edge: css.getPropertyValue(`--color-${name}-${dark ? 300 : 700}`).trim(), dark };
+}
 
 /** So many pictures of figures are kept: a stride, a jump and a slide of each of the two. With fewer than the two need, each is painted again and again. */
 const KEPT = 60;

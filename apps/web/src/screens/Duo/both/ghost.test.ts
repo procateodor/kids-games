@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EDGE, FACE, Shade, WARM, WHITE_EDGE, dropPictures } from './ghost';
+import { EDGE, FACE, Shade, WARM, WHITE_EDGE, dropPictures, inkOf } from './ghost';
 
 const ink = { face: '#00f', edge: '#008', dark: false };
 /** How strong it is drawn, `ms` after it was asked for (frames 50 ms apart). */
@@ -53,6 +53,18 @@ describe('the other child’s figure', () => {
     expect(drawn(false, 0.6)).toEqual(['#00f', '#fff', 0.6, WHITE_EDGE]);
     expect(drawn(true, 0.22)).toEqual(['#00f', '#fff', 0.22, WHITE_EDGE]);
     vi.restoreAllMocks();
+  });
+  it('has a bright line and the strength of a dark ground on the black boards of high contrast too', () => {
+    const root = document.createElement('div');
+    for (const n of [300, 500, 700]) root.style.setProperty(`--color-blue-${n}`, `blue ${n}`);
+    document.body.append(root);
+    const inks = ['light', 'contrast'].map((theme) => { root.dataset.theme = theme; return inkOf('blue', root); });
+    root.className = 'dark';
+    root.dataset.theme = 'dark';
+    expect(inks[0]).toEqual({ face: 'blue 500', edge: 'blue 700', dark: false });
+    expect(inks[1]).toEqual({ face: 'blue 500', edge: 'blue 300', dark: true });
+    expect(inkOf('blue', root)).toEqual(inks[1]);
+    root.remove();
   });
   it('with motion off is there at once', () => {
     const shade = new Shade(ink, () => true);

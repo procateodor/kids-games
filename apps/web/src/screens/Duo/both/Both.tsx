@@ -18,7 +18,7 @@ import type { DuoStrings } from '../strings';
 import { TurnBar } from '../TurnBar';
 import { HELP, atOnce, type TurnRule } from '../turns';
 import { Ask } from './Ask';
-import { dropPictures } from './ghost';
+import { dropPictures, inkOf } from './ghost';
 import { fitMedia } from './media';
 import { LINE, boxOf, type Seat } from './seats';
 import { createTable, type Table } from './table';
@@ -130,13 +130,10 @@ function Halves({ module, game, rule: whole, match, next, players, faces, course
     // (the marks of the one who comes second in the match's own count are those of a match a turn further on)
     const own = (side: Side) => rule.marks[players[side].pace].map((mark) => mark * (rule.both === 'one' && players[side].help ? HELPED : 1));
     const marks = (side: Side) => marksFor(side === match.first ? match : withTurn(match, NOTHING), own(side));
-    const css = getComputedStyle(document.documentElement);
-    const dark = document.documentElement.classList.contains('dark');
-    const ink = (name: string) => ({ face: css.getPropertyValue(`--color-${name}-500`).trim(), edge: css.getPropertyValue(`--color-${name}-${dark ? 300 : 700}`).trim(), dark });
     for (const side of SIDES) live[side].reset();
     const table = createTable({
       rule, live, friend: faces, pace: { left: players.left.pace, right: players.right.pace }, marks: { left: marks('left'), right: marks('right') },
-      ink: { left: ink('blue'), right: { ...ink('orange'), warm: true } },
+      ink: { left: inkOf('blue'), right: { ...inkOf('orange'), warm: true } },
       still: () => seen.current.still, ghosts: () => seen.current.ghosts,
       // (across from each other one's left is the other's right, and both halves lie in the middle)
       desk, pan: seat === 'side' ? PAN : 0,
