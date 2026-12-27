@@ -149,6 +149,25 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
   // the difficulty asked for in the address, when the game has it
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
+  /** The record as it stood when the run on the screen was put aside; null while nothing of it is kept yet. */
+  const stood = useRef<number | null>(null);
+  const best = difficulty && (stood.current ?? selectEndlessBest(data, game.id, difficulty));
+  // the page put aside, or closed: nobody can tell which, and a run ended here would be gone for a child who comes back. So
+  // its record so far is kept and the run goes on; to the run itself the record is the old one still, till it ends
+  useEffect(() => {
+    if (!difficulty) return undefined;
+    const aside = (e: Event) => {
+      if (e.type !== 'pagehide' && !document.hidden) return;
+      const was = selectEndlessBest(useGamificationStore.getState().data, game.id, difficulty);
+      const score = endlessRun.score();
+      if (score <= was) return;
+      stood.current ??= was;
+      gamificationActions().noteBest(game.id, difficulty, score);
+    };
+    window.addEventListener('pagehide', aside);
+    document.addEventListener('visibilitychange', aside);
+    return () => { window.removeEventListener('pagehide', aside); document.removeEventListener('visibilitychange', aside); };
+  }, [difficulty, game.id]);
   const page = gamePath(game.slug);
   // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path);
   // back from a level, the path is, for a child who has won nothing yet as well
@@ -207,6 +226,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const help = given && !wonOnce && module.eases !== true ? Math.max(given, Math.min(MOST_HELP, tries)) : given;
 
   const finish = (o: GameOutcome) => {
+    stood.current = null;
     if (o.won) since.current = 0;
     setLost(!!level && !o.won);
     afterLoss.on = !!level && !o.won;
@@ -315,7 +335,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
           mode={mode}
           levelId={level?.id}
           difficulty={difficulty}
-          bestScore={difficulty ? selectEndlessBest(data, game.id, difficulty) : undefined}
+          bestScore={best}
           help={help}
           boosts={mode === 'endless' ? selectBoosts(data, game.id) : undefined}
           // a gentle game's levels cannot be lost, so its bar shows no hearts (D-193)
@@ -341,7 +361,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </FirstStart.Provider>
         {module.friend && !autopilot && (
           <Suspense fallback={null}>
-            <Friend load={module.friend} gameId={game.id} levelId={level?.id} tries={tries} best={difficulty ? selectEndlessBest(data, game.id, difficulty) : undefined} locale={locale} still={still} />
+            <Friend load={module.friend} gameId={game.id} levelId={level?.id} tries={tries} best={best} locale={locale} still={still} />
           </Suspense>
         )}
         </LostAid.Provider>

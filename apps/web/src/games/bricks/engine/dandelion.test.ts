@@ -63,6 +63,25 @@ describe('a dandelion closes on the paddle (D-284)', () => {
     expect(createGame(configFromLevel(LEVELS[at]!)).bloom.n).toBe(1);
     for (const d of ['calm', 'classic', 'turbo'] as const) expect(configForEndless(d, 1).bloom).toBe(FLIGHT);
   });
+  it('a ball lost ends its flight: the next one served grows a dandelion of its own', () => {
+    const s = game([FULL, FULL, FULL]);
+    breaks(s, FLIGHT);
+    fly(s, 0.5, 11.9, 0, 1, 9);
+    expect(of(steps(s, 30), 'dropped')).toHaveLength(1);
+    for (let k = 0; k < 200 && !s.balls.some((b) => b.stuck); k++) steps(s, 1);
+    serve(s);
+    steps(s, 1);
+    expect(of(breaks(s, FLIGHT), 'bloom')).toEqual([{ type: 'bloom', n: 2 }]);
+  });
+  it('let go in the flight that closed it, it is not followed by another: the rest of that flight grows nothing', () => {
+    const s = game([FULL, FULL, FULL, FULL]);
+    breaks(s, FLIGHT);
+    fly(s, 5, 4);
+    blow(s);
+    expect(of(steps(s, 60), 'open')).toHaveLength(1);
+    expect(of(breaks(s, FLIGHT), 'bloom')).toEqual([]);
+    expect([s.bloom.n, s.bloom.grown]).toEqual([0, 0]);
+  });
   it('stays through a ball lost and into the next wall', () => {
     const s = game([FULL]);
     s.bloom.n = 1;

@@ -1,5 +1,5 @@
 import { Footprints } from 'lucide-react';
-import { StarIcon, cn, type CharacterId } from '@poiana/ui';
+import { StarIcon, cn, wholeCount, type CharacterId } from '@poiana/ui';
 import { Hud as GameHud, timeChip, type HudChip } from '../../kit/Hud';
 import { Sign } from '../../kit/signs';
 import type { SortStrings } from '../strings';
@@ -63,7 +63,7 @@ function Target({ stars, left, label }: { stars: number; left: number | null; la
 function Reading({ label, value }: { label: string; value: number }) {
   return (
     <span className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-small font-black text-heading tabular-nums">
-      <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase group-data-signs/band:sr-only">{label}</span>{value}
+      <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase group-data-signs/band:sr-only">{label}</span>{wholeCount(value)}
     </span>
   );
 }

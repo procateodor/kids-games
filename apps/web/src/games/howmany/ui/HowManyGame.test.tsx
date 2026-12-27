@@ -63,7 +63,8 @@ describe('HowManyGame', () => {
     expect(screen.getByRole('dialog', { name: 'Coșul cu trepte' })).toBeInTheDocument();
     expect(screen.getByText('5 pași cu numere de la 2 la 5.')).toBeInTheDocument();
     expect(screen.getByText('Fără ceas: numără în voie.')).toBeInTheDocument();
-    expect(screen.getByText(levelById('u2-5')!.tip!.ro)).toBeInTheDocument();
+    // (the line's whole text: a little word tied on by a hyphen stands in a span of its own, kit/whole.tsx)
+    expect(screen.getByText((_, e) => !!e?.matches('p > span') && e.textContent === levelById('u2-5')!.tip!.ro)).toBeInTheDocument();
     expect(screen.getByText('Termină nivelul')).toBeInTheDocument();
     expect(screen.getByText('Cel mult 3 încercări greșite')).toBeInTheDocument();
     expect(screen.getByText('4 din 5 pași, din prima încercare')).toBeInTheDocument();

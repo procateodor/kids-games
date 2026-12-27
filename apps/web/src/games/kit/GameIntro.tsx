@@ -26,7 +26,7 @@ export interface GameIntroProps {
   who?: CharacterId;
   /** Endless: the boosts the run offers, shown as the shop over the keys (D-174) when the play screen opens one. */
   boosts?: readonly BoostOffer[];
-  /** What else the game shows here, over the keys (as `StandardIntro`'s): its picture of what you do and what comes. */
+  /** What else the game shows here, after what to do (as `StandardIntro`'s): its picture of what you do and what comes. */
   extra?: ReactNode;
   onStart(): void;
   onExit(): void;
@@ -48,11 +48,12 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
         <IntroHeader id={id} eyebrow={eyebrow} badge={badge} title={title} who={who} />
         <GoalTile id={`${id}goal`} lines={goals} />
         {tip && <IntroTip>{tip}</IntroTip>}
+        {shop && extra}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
+        {!shop && extra}
         {stars && <StarRows title={t.starsTitle} lines={stars} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
-        {extra}
         <KeysHint coarse={coarse} {...controls} />
       </div>
     </IntroFrame>

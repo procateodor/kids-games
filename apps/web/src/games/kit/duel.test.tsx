@@ -25,6 +25,8 @@ describe('a turn of „În doi” in a game that knows nothing of it (kit/duel.t
     render(<Turn><IntroFrame labelledBy="x" foot={<IntroButtons t={t} onStart={start} onExit={noop} />}><h2 id="x">Șarpele</h2><KeysHint coarse touch="Trage cu degetul" keys="Săgețile" caps={[]} /></IntroFrame></Turn>);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('button', { name: t.start })).toBeNull();
+    // (the bar and the keys are not seen before the hand-over has come up over them)
+    expect(document.querySelector('[data-cover]')).toHaveClass('fixed', 'inset-0', 'bg-background');
     expect(screen.getByTestId('how')).toHaveTextContent('Trage cu degetul');
     expect(start).not.toHaveBeenCalled();
     act(() => { (ready.mock.lastCall![0] as () => void)(); });

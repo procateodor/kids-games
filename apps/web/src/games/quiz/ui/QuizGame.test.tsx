@@ -47,7 +47,8 @@ describe('QuizGame', () => {
     render(<QuizGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} seed={3} />);
     expect(screen.getByRole('dialog', { name: levelById('u1-1')!.title.ro })).toBeInTheDocument();
     expect(screen.getByText('Răspunde corect la cel puțin 5 din 7 întrebări.')).toBeInTheDocument();
-    expect(screen.getByText('Fără ceas: gândește-te în voie.')).toBeInTheDocument();
+    // (the line's whole text: a little word tied on by a hyphen stands in a span of its own, kit/whole.tsx)
+    expect(screen.getByText((_, e) => !!e?.matches('li > span') && e.textContent === 'Fără ceas: gândește-te în voie.')).toBeInTheDocument();
     expect(screen.getByText('Câștigă runda: 5 din 7 corecte')).toBeInTheDocument();
     expect(screen.getByText('Toate cele 7 corecte')).toBeInTheDocument();
     expect(screen.getByText('Câștigă fără niciun ajutor')).toBeInTheDocument();

@@ -46,8 +46,9 @@ export const LastHeart = createContext(false);
  * record are the child's. „Record nou!” was told as it fell (D-212), and a child called to dinner who then pressed
  * „Ieși” found the old one on the page: a long calm run could be kept only by losing it. The loop fills it in
  * (kit/run.ts); nothing happens in a level, before the first point, or once the run is over.
+ * `score()`: its points now, 0 where there is no such run; reading them ends nothing.
  */
-export const endlessRun: { keep(): void } = { keep: () => {} };
+export const endlessRun: { keep(): void; score(): number } = { keep: () => {}, score: () => 0 };
 
 /** All the XP the run just ended brought, the first win's and the three stars' extra with it, for the cards that end a run well; null where nothing keeps count (then the game's own number shows). */
 export const EarnedXp = createContext<number | null>(null);

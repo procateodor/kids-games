@@ -48,7 +48,8 @@ describe('HeroesGame', () => {
     const onExit = vi.fn();
     render(<HeroesGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} />);
     expect(screen.getByRole('dialog', { name: 'Primii Mofturoși' })).toBeInTheDocument();
-    expect(screen.getByText('Înveselește-i pe cei 2 Mofturoși.')).toBeInTheDocument();
+    // (the line's whole text: a little word tied on by a hyphen stands in a span of its own, kit/whole.tsx)
+    expect(screen.getByText((_, e) => !!e?.matches('li > span') && e.textContent === 'Înveselește-i pe cei 2 Mofturoși.')).toBeInTheDocument();
     expect(screen.getByText('Prima victorie: o insignă pentru Țup. Trei stele: încă una.')).toBeInTheDocument();
     expect(screen.getByText('Nimeni nu obosește de tot')).toBeInTheDocument();
     expect(screen.getByText(/^Termină în cel mult \d+ de secunde$/)).toBeInTheDocument();

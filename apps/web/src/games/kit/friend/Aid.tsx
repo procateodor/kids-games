@@ -7,6 +7,7 @@ import { readPad } from '../gamepad';
 import { LostAid } from '../help';
 import type { Locale } from '../types';
 import { useCoarsePointer } from '../useCoarsePointer';
+import { whole } from '../whole';
 import { askDrawn, drawnNow } from './drawn';
 import { Film, Pressed, usePressed } from './Film';
 import { hearShot, shotNow, tipNow, type Shot } from './now';
@@ -92,9 +93,9 @@ function Large({ shot, advice, locale, still, onBack, onRetry }: { shot: Shot; a
     <Panel labelledBy={id} describedBy={`${id}how`} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-3 text-center short:gap-2', CARD)}>
         <h2 id={id} className={TITLE}>{w.watch}</h2>
-        <Film shot={shot} still={still} rounds={ROUNDS.large} onPress={press} className="h-[min(22rem,42dvh)] w-full rounded-2xl border-2 border-border short:h-[min(12rem,40dvh)] short:w-[min(100%,20rem)]" />
+        <Film shot={shot} still={still} rounds={ROUNDS.large} onPress={press} className={cn('h-[min(22rem,42dvh)] w-full rounded-2xl border-2 border-border short:h-[min(12rem,40dvh)] short:w-[min(100%,20rem)]', film.touch === 'board' && 'mb-4 short:mb-7')} />
         {keys && <Pressed ways={film.ways} down={down} touch={coarse ? film.touch : null} />}
-        <p id={`${id}how`} className="text-body text-muted-foreground max-sm:text-small short:sr-only">{advice}</p>
+        <p id={`${id}how`} className="text-body text-muted-foreground max-sm:text-small short:sr-only">{whole(advice)}</p>
         <div className={KEY_ROW}>
           <Button ref={turn} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{w.yourTurn}</Button>
           <Button size="lg" variant="quiet" className={KEY} onClick={onBack}>{w.back}</Button>

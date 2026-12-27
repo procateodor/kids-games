@@ -8,6 +8,8 @@ import { copy } from './reel';
 
 /** The last picture stands for a moment before it begins again. */
 const REST_MS = 800;
+/** ... and goes over into the first one softly. */
+const FADE_MS = 200;
 
 /** The size a small film is laid out in before it is drawn small: a board of a few centimetres has no room for its things. */
 const MINI = { w: 280, h: 190 };
@@ -20,6 +22,7 @@ const MINI = { w: 280, h: 190 };
 export function Film({ shot, still, rounds, mini = false, onPress, className }: { shot: Shot; still: boolean; rounds: number; mini?: boolean; onPress?: (down: readonly Key[]) => void; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const ended = useRef<HTMLCanvasElement>(null);
   const hand = useRef<SVGSVGElement>(null);
   const press = useRef(onPress);
   useEffect(() => { press.current = onPress; });
@@ -58,6 +61,18 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
       if (mini) cv.style.transform = `scale(${el.clientWidth / w})`;
       picture.draw(s, 1, performance.now());
     };
+    /** The round's last picture lies over the next one's first and goes. */
+    const over = () => {
+      const old = ended.current;
+      const pen = still ? null : old?.getContext('2d');
+      if (!old || !pen || !cv.width || !cv.height) return;
+      old.width = cv.width;
+      old.height = cv.height;
+      old.style.cssText = cv.style.cssText;
+      pen.drawImage(cv, 0, 0);
+      old.animate?.([{ opacity: 1 }, { opacity: 0 }], FADE_MS);
+      hand.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], FADE_MS);
+    };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = last ? Math.min(100, now - last) : 0;
@@ -65,7 +80,7 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
       if (rest > 0) {
         rest -= dt;
         show(held.see(null, dt));
-        if (rest <= 0) { picture = next; s = copy(from); size(); play = film.player(); t = owed = 0; }
+        if (rest <= 0) { over(); picture = next; s = copy(from); size(); play = film.player(); t = owed = 0; }
       } else {
         owed += dt;
         let step = film.stepMs(s);
@@ -99,8 +114,12 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
     return () => { cancelAnimationFrame(raf); watch?.disconnect(); };
   }, [shot, still, rounds, mini, back]);
   return (
-    <div ref={box} aria-hidden data-film="" className={cn('relative overflow-hidden bg-background', className)}>
-      <canvas ref={canvas} className="absolute top-0 left-0 origin-top-left" />
+    <div ref={box} aria-hidden data-film="" className={cn('relative bg-background', className)}>
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <canvas ref={canvas} className="absolute top-0 left-0 origin-top-left" />
+        <canvas ref={ended} className="absolute top-0 left-0 origin-top-left opacity-0" />
+      </div>
+      {/* (over the frame: what a finger moves lies along the lower edge in most games, and half the hand was cut off there) */}
       {!mini && shot.film.touch === 'board' && <Hand ref={hand} className="absolute top-0 left-0 size-12 opacity-0" />}
     </div>
   );

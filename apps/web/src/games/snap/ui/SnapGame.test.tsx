@@ -94,7 +94,8 @@ describe('Snap! on the page', () => {
     for (let i = 0; i < 6; i++) { fireEvent.keyDown(window, { key: ' ', code: 'Space' }); go(1200); fireEvent.keyUp(window, { key: ' ', code: 'Space' }); go(500); }
     go(4000);
     expect(screen.getByText(STRINGS.ro.lost)).toBeTruthy();
-    expect(screen.getAllByText(STRINGS.ro.slip.crumble.line).some((q) => !q.closest('[aria-live]'))).toBe(true);
+    // (on the card itself, not only read out; its whole text: kit/whole.tsx)
+    expect(document.querySelector('[role="dialog"] [id$="hint"]')!.textContent).toBe(STRINGS.ro.slip.crumble.line);
   });
 
   test('a pause in the middle of a bend costs nothing: the willow lies straight again, and has not slipped', () => {

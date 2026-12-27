@@ -110,6 +110,21 @@ describe('the card of a level lost again (D-274)', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([[false, 2], [true, 0]])('goes over from a round into the next softly, the last picture fading on top (motion off: %s)', (still, times) => {
+    const raf: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => raf.push(f));
+    const drawn = vi.fn();
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: drawn } as never);
+    const picture = () => ({ resize: () => {}, draw: () => {}, hand: () => ({ x: 20, y: 195, down: true }) });
+    const { container } = render(<Film shot={{ film: { ...film, touch: 'board', picture } as FilmOf<unknown>, from: { cfg: {}, x: 7, status: 'playing' }, ms: 500 }} still={still} rounds={3} />);
+    for (let i = 0, now = 0; raf.length && i < 400; i++) raf.shift()!(now += 50);
+    expect(drawn).toHaveBeenCalledTimes(times);
+    // the hand is no part of what the frame cuts off
+    expect(container.querySelector('svg')!.closest('.overflow-hidden')).toBeNull();
+    context.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it('without a film shows the drawing of the run’s own tip, from the second loss on; with one, only the film', async () => {
     const drawn = () => document.querySelector('[data-picture]')?.getAttribute('data-picture');
     noteTip('pairs.near');

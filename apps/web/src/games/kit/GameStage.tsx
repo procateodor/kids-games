@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode, RefObject } from 'react';
-import { cn } from '@poiana/ui';
+import { cn, wholeCount } from '@poiana/ui';
 
 export interface GameStageProps {
   /** The game's id, on the root as `data-game` (tests and styles find the game by it). */
@@ -66,7 +66,7 @@ const SPLIT_COLS = 'landscape:grid-cols-[calc(72px_+_max(8px,env(safe-area-inset
 export function GameStage({ gameId, className, hud, wrapRef, canvasRef, boardLabel, boardProps, children, controls, controlsAt = 'row', said, bleed = false, controlsIdle = false }: GameStageProps) {
   const split = controlsAt === 'split' && !!controls;
   const over = controlsAt === 'over' && !!controls;
-  const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
+  const canvas = <canvas ref={canvasRef} role="img" aria-label={boardLabel.replace(/\d{4,}/g, (n) => wholeCount(+n))} className={cn('absolute inset-0 size-full', bleed && 'pointer-events-none')} />;
   return (
     <div data-ui data-game={gameId}
       // Enter kept down is one press: on a panel's key it went on to press what had the focus next

@@ -42,6 +42,15 @@ const setLevel = (d: GamificationData, gameId: string, levelId: string, level: L
   return { ...d, games: { ...d.games, [gameId]: { ...game, levels: { ...game.levels, [levelId]: level } } } };
 };
 
+/**
+ * The record of an endless run that is still being played, up to the points it has now: the page is put aside, and may never
+ * be seen again. Only ever the larger of two numbers, so it can be told any number of times; all else a run brings is counted at its end.
+ */
+export function noteBest(d: GamificationData, gameId: string, pace: string, score: number): GamificationData {
+  const game = gameRecord(d, gameId);
+  return score > (game.endlessBest[pace] ?? 0) ? { ...d, games: { ...d.games, [gameId]: { ...game, endlessBest: { ...game.endlessBest, [pace]: Math.floor(score) } } } } : d;
+}
+
 /** A level left without a win, in a game that cannot be lost: a try, as a loss is elsewhere (it costs nothing and counts for nothing else). */
 export function noteTry(d: GamificationData, gameId: string, levelId: string): GamificationData {
   const was = gameRecord(d, gameId).levels[levelId] ?? emptyLevelRecord();

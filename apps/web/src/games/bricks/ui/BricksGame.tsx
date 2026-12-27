@@ -331,7 +331,7 @@ export function BricksGame(props: BricksGameProps) {
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: level?.bloom ? `${t.controlsKeys} ${t.controlsBloom}` : t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            {(level ? level.id === FIRST_BLOOM : true) && <DandelionHow t={t} lesson={!!level} className={cn('short:hidden', !level && 'max-sm:hidden')} />}
+            {(level ? level.id === FIRST_BLOOM : true) && <DandelionHow t={t} lesson={!!level} className={level ? undefined : 'max-sm:hidden'} />}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}

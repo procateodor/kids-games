@@ -1,7 +1,7 @@
 import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Pause, Volume2, VolumeX, X } from 'lucide-react';
-import { Button, Character, ClockIcon, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
+import { Button, Character, ClockIcon, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, wholeCount, type CharacterId } from '@poiana/ui';
 import { DuelTurn } from './duel';
 import { MOVE_UP, PILL, PILL_IN, PILL_OUT } from './pills';
 import type { PowerLook } from './powerLook';
@@ -44,7 +44,9 @@ function Reading({ value, digits, still }: { value: ReactNode; digits?: number; 
     last.current = { value, at: now };
     if (!still && !running) ref.current?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
   }, [value, still]);
-  return <span ref={ref} className="text-right short:in-[.flex-col]:text-center" style={digits ? { minWidth: `${digits}ch` } : undefined}>{value}</span>;
+  // (the thousands' point has its room from the start as well; from ten thousand up the figures stand closer by as much, or a
+  // third reading was pushed off the line of a small phone)
+  return <span ref={ref} className="text-right short:in-[.flex-col]:text-center" style={digits ? { minWidth: digits === 4 ? 'calc(4ch + .3em)' : `${digits}ch`, letterSpacing: digits > 4 ? '-.05em' : undefined } : undefined}>{typeof value === 'number' ? wholeCount(value) : value}</span>;
 }
 
 /** A reading as plain data: a sign or a short word (hidden on a phone, still read out), then the value. */
@@ -349,7 +351,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
                 valueLabel={(
                   // (room for the count's digits from the start, so the line never changes as it grows)
                   <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">
-                    <span className={cn('slim:sr-only', tight && 'sr-only')}>{progress.label} </span><span className="inline-block text-right" style={{ minWidth: `${String(progress.max).length}ch` }}>{progress.value}</span> / {progress.max}
+                    <span className={cn('slim:sr-only', tight && 'sr-only')}>{progress.label} </span><span className="inline-block text-right" style={{ minWidth: `${wholeCount(progress.max).length}ch` }}>{wholeCount(progress.value)}</span> / {wholeCount(progress.max)}
                   </span>
                 )} />
             </MotionConfig>
@@ -380,7 +382,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             // (three readings on an upright phone are slimmer, so they stand on the leave key's line and not under it, D-205;
             // under 360 px wide they do not fit there whatever their size: they and the two keys take the second line, and the
             // level's name comes up beside the leave key, which stood alone on a line of its own)
-            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!duel && ASIDE, !!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
+            <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!duel && ASIDE, !!c.label && 'short:flex-col short:justify-center short:gap-0', (c.digits ?? 0) > 4 && 'max-[639px]:px-2', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
               {c.label && <span className={duel?.half ? 'sr-only' : 'text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]'}>{c.label}</span>}

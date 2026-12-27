@@ -797,6 +797,21 @@ test.describe('a game on a phone whose own text is twice as large', () => {
   }
 });
 
+test('the start card on a low phone: the goal and the little pictures of what comes together are seen at once, with „Vrei sunet?” beside START', async ({ page }) => {
+  await seed(page, 'ro');
+  for (const [w, h] of [[844, 390], [568, 320], [360, 640]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const [game, level] of [['livada', 'u1-3'], ['zidul', 'u1-5'], ['dealuri', 'u2-3']] as const) {
+      await page.goto(`/joaca/${game}/nivel/${level}?open=1`);
+      const card = page.getByRole('dialog');
+      await expect(card.locator('[data-sound-ask]')).toBeInViewport({ ratio: 1 });
+      await expect(card.locator('[data-start]')).toBeInViewport({ ratio: 1 });
+      await expect(card.locator('ul[id$="goal"] > li').first(), `${game} ${w}×${h}`).toBeInViewport({ ratio: 0.95 });
+      await expect(card.locator('[data-lesson]').first(), `${game} ${w}×${h}`).toBeInViewport({ ratio: 0.95 });
+    }
+  }
+});
+
 test('a game keeps its own sizes with the text at its ordinary size, on the smallest phone too', async ({ page }) => {
   await seed(page, 'ro');
   for (const [w, h] of [[320, 568], [568, 320]] as const) {
