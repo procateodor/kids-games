@@ -195,11 +195,8 @@ function GemsPanel({ data, now, locale, s }: Part) {
   return (
     <div className="grid">
       {/* as the streak's and the XP's cards: a band in the counter's colour with its own icon, big */}
-      <div data-bright-surface="" className="flex items-start justify-between gap-4 bg-blue-500 p-5 text-white">
-        <div className="grid gap-1">
-          <p className="text-h2 font-black leading-tight">{s.pop.gemsHave(gems.gems)}</p>
-          <p className="text-small font-bold">{s.pop.gemsTitle}</p>
-        </div>
+      <div data-bright-surface="" className="flex items-center justify-between gap-4 bg-blue-500 p-5 text-white">
+        <p className="text-h2 font-black leading-tight">{s.pop.gemsHave(gems.gems)}</p>
         <BandIcon><GemIcon /></BandIcon>
       </div>
       <div className="grid gap-4 p-5">
@@ -234,11 +231,8 @@ function HeartsPanel({ data, now, locale, s }: Part) {
   return (
     <div className="grid grid-cols-1">
       {/* as the other counters' cards: a band in the counter's colour with its own icon, big; the hearts in a row on white */}
-      <div data-bright-surface="" className="flex items-start justify-between gap-4 bg-red-500 p-5 text-white">
-        <div className="grid gap-1">
-          <p className="text-h2 font-black leading-tight">{s.pop.heartsHave(hearts.hearts, hearts.max)}</p>
-          <p className="text-small font-bold">{s.pop.heartsTitle}</p>
-        </div>
+      <div data-bright-surface="" className="flex items-center justify-between gap-4 bg-red-500 p-5 text-white">
+        <p className="text-h2 font-black leading-tight">{s.pop.heartsHave(hearts.hearts, hearts.max)}</p>
         <BandIcon><HeartIcon /></BandIcon>
       </div>
       <div className="grid grid-cols-1 gap-4 p-5">

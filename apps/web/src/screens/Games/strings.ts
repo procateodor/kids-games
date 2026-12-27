@@ -75,7 +75,7 @@ export interface GamesStrings {
   league: { title: (tier: string) => string; ends: string; /** On Friday, on Saturday, on Sunday. */ endsInTwo: string; endsTomorrow: string; endsToday: string; /** Beside `endsToday`, by day. */ hoursLeft: (n: number) => string; promote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; /** Among the first three of the last league, where nobody moves up. */ podium: (place: number, tier: string) => string; gems: (n: number) => string };
   quests: { title: string; claim: string; claimed: string; resets: string; /** The key to the game a quest is done in. */ play: (game: string) => string; /** The key to the child's character. */ dress: string; /** All three chests open. */ allDone: string; ready: (n: number) => string; /** Yesterday's unopened chests gave their gems by themselves. */ late: (gems: number) => string };
   /** The counters' popovers (hover, tap or Enter on a counter). */
-  pop: { gemsTitle: string; gemsHave: (n: number) => string; gemsEarn: string; /** The boosts of the endless runs, the third thing gems buy. */ boosts: string; boostsAbout: string; boostsPlay: (game: string) => string; heartsTitle: string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
+  pop: { gemsHave: (n: number) => string; gemsEarn: string; /** The boosts of the endless runs, the third thing gems buy. */ boosts: string; boostsAbout: string; boostsPlay: (game: string) => string; heartsHave: (n: number, max: number) => string; heartsAbout: string; xpTitle: string; xpToday: (n: number) => string };
   /** The games' sections, one page each (a side list on a laptop, a bar at the bottom on a phone). */
   nav: { label: string; games: string; league: string; quests: string; me: string };
   /** The league's own page and its short card on the other pages. */
@@ -247,11 +247,9 @@ const ro: GamesStrings = {
     stickers: (n) => `Ai ${roCount(n, 'abțibild', 'abțibilduri')} în album`,
   } },
   pop: {
-    gemsTitle: 'Pietre prețioase',
     gemsHave: (n) => `Ai ${roCount(n, 'piatră prețioasă', 'pietre prețioase')}`,
     gemsEarn: 'Le câștigi cu stelele de la niveluri, din cuferele misiunilor și din clasament.',
     boosts: 'Ajutoare la joaca fără sfârșit', boostsAbout: 'Le alegi înainte de start', boostsPlay: (game) => `Alege ajutoare în ${game}`,
-    heartsTitle: 'Inimi',
     heartsHave: (n, max) => `${n} din ${max} inimi`,
     heartsAbout: 'Prima dată când pierzi un nivel nu te costă nimic, apoi fiecare pierdere ia o inimă. Inimile se întorc singure sau le câștigi jucând fără sfârșit.',
     xpTitle: 'Puncte XP',
@@ -447,11 +445,9 @@ const en: GamesStrings = {
     stickers: (n) => `You have ${enCount(n, 'sticker', 'stickers')} in the album`,
   } },
   pop: {
-    gemsTitle: 'Gems',
     gemsHave: (n) => `You have ${enCount(n, 'gem', 'gems')}`,
     gemsEarn: 'You earn them with the stars you win in levels, from quest chests and the leaderboard.',
     boosts: 'Boosts for Endless', boostsAbout: 'You pick them before the start', boostsPlay: (game) => `Pick boosts in ${game}`,
-    heartsTitle: 'Hearts',
     heartsHave: (n, max) => `${n} of ${max} hearts`,
     heartsAbout: 'The first time you lose a level is free; after that each loss takes a heart. Hearts come back by themselves, or you win them in Endless.',
     xpTitle: 'XP',
