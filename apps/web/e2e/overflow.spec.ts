@@ -655,8 +655,6 @@ test('the search and the looks’ names are whole on the smallest phone with tex
 
 /** The three tiles of a won level on the narrowest phone: a long name („PICĂTURI”, „RAINDROPS”) was cut at both ends by its tile. */
 test('the names of a result’s numbers stand whole in their tiles at 320 px, in every game and both languages', async ({ page }) => {
-  // (the bot flies a level of half a minute: with the usual 30 s the test ended as the level did)
-  test.setTimeout(90_000);
   const names = new Set<string>();
   const games = new URL('../src/games/', import.meta.url);
   for (const g of readdirSync(games)) {
@@ -668,10 +666,14 @@ test('the names of a result’s numbers stand whole in their tiles at 320 px, in
   expect(names.size).toBeGreaterThan(30);
   await seed(page, 'ro');
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/joaca/norisor/nivel/u1-1?bot=1');
+  // (the level a bot ends soonest: a flight of half a minute was as long as the whole test may take)
+  await page.goto('/joaca/bucatele/nivel/u1-1?bot=1');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  const tile = page.locator('[data-slot="level-complete"] [data-bright-surface]').last();
-  await expect(tile).toBeVisible({ timeout: 60_000 });
+  const tiles = page.locator('[data-slot="level-complete"] [data-bright-surface]');
+  const tile = tiles.last();
+  await expect(tile).toBeVisible({ timeout: 20_000 });
+  // three in a row, as narrow as they come
+  await expect(tiles).toHaveCount(3);
   const cut = await tile.evaluate((el, all) => all.filter((name) => {
     el.textContent = name;
     const text = document.createRange();
