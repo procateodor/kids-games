@@ -17,9 +17,9 @@ const BIG = 'min-h-[60px] min-w-[100px] flex-col gap-0 px-[8px] short:min-h-[48p
 
 /**
  * In a start card (`card`) on a small phone the question and its two keys are one line, and on a phone on its side that line
- * stands beside START: over it, it took the room of the goal and of the pictures. On the smallest of those the loudspeakers say it alone.
+ * stands beside START: over it, it took the room of the goal and of the pictures. (At 320 px the words go under the pictures again, or the keys took two rows.) On the smallest of those the loudspeakers say it alone.
  */
-const LINE = 'low:min-h-[48px] low:flex-row low:gap-[6px] low:grow-0! low:basis-auto! low:min-w-0';
+const LINE = 'low:min-h-[48px] low:flex-row low:gap-[6px] low:grow-0! low:basis-auto! low:min-w-0 low:@max-[300px]:flex-col low:@max-[300px]:gap-0 low:@max-[300px]:[&_svg]:size-[22px]';
 const HOPS: Keyframe[] = [{ scale: 1 }, { scale: 1.25 }, { scale: 1 }];
 
 /**
