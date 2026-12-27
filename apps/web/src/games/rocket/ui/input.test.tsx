@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { setThrust } from '../engine/game';
 import type * as Engine from '../engine/game';
+import { DuelTurn, type Duel, type Half } from '../../kit/duel';
 import { RocketGame } from './RocketGame';
 
 // what the loop hands to the engine at each step is read from the engine's own function
@@ -96,5 +97,50 @@ describe('held keys', () => {
     expect(held()).toEqual([false, true]);
     pad.pull();
     expect(held()).toEqual([false, false]);
+  });
+});
+
+describe('where two play at once', () => {
+  const told: number[][] = [];
+  const onFinish = vi.fn();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    told.length = 0; onFinish.mockClear();
+    const half = { side: 'left', friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (n: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null, mine: (e: KeyboardEvent) => e.code === 'KeyD', step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: (s: unknown) => s } as unknown as Half;
+    let begin = () => {};
+    const duel: Duel = { ready: (go) => { begin = go; }, how: null, bar: null, half };
+    render(<DuelTurn.Provider value={duel}><RocketGame mode="endless" difficulty="turbo" seed={5} boosts={['slow', 'shield']} locale="en" onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    act(() => begin());
+    pass(3200);
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('only this child’s keys, its place told after every step, and a round that nobody ends', () => {
+    fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight' });
+    expect(held()).toEqual([false, false]);
+    fireEvent.keyDown(window, { key: 'd', code: 'KeyD' });
+    expect(held()).toEqual([false, true]);
+    pass(20_000);
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(told.length).toBeGreaterThan(1000);
+    // (where it is and how it leans: on one thruster it goes over on its side)
+    expect(told.at(-1)).toHaveLength(3);
+    expect(told.some(([, , tilt]) => tilt! < -0.5)).toBe(true);
+  });
+
+  test('a finger whose lift was lost fires no longer than to the next touch', () => {
+    const board = document.querySelector<HTMLElement>('[data-board-box]')!;
+    const down = new Set<number>();
+    board.hasPointerCapture = (id) => down.has(id);
+    board.setPointerCapture = (id) => { if (id === 1) throw new DOMException('gone', 'NotFoundError'); down.add(id); };
+    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100 } as DOMRect);
+    fireEvent.pointerDown(board, { pointerId: 1, clientX: 10 });
+    expect(held()).toEqual([true, false]);
+    fireEvent.pointerDown(board, { pointerId: 2, clientX: 90 });
+    expect(held()).toEqual([false, true]);
+    fireEvent.pointerDown(board, { pointerId: 3, clientX: 10 });
+    expect(held()).toEqual([true, true]);
+    fireEvent.pointerUp(board, { pointerId: 2 });
+    expect(held()).toEqual([true, false]);
   });
 });

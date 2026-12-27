@@ -787,7 +787,7 @@ export class JetRenderer {
     ctx.save();
     // (in the box's own frame, the right way up)
     ctx.rotate(Math.PI / 2); ctx.translate(0, -this.cssH);
-    g.figure(ctx, this.sy(clamp(y + beside, PLAYER.wid / 2, this.cfg!.width - PLAYER.wid / 2)), this.cssH - this.sx(along), L * 0.66, `car ${lean}`, (c) => { c.rotate(lean * 0.1 - Math.PI / 2); drawOtherCar(c, L, wid); });
+    g.figure(ctx, this.sy(clamp(y + beside, PLAYER.wid / 2, this.cfg!.width - PLAYER.wid / 2)), this.cssH - this.sx(along), L * 0.66, `car ${lean}`, (c) => { c.rotate(lean * 0.1 - Math.PI / 2); drawOtherCar(c, L, wid); }, 1, this.pal.other);
     ctx.restore();
   }
 

@@ -288,17 +288,22 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: 
 }
 
 /**
- * Another child's car as it is seen faintly: its body and its two pods, with Martinel in the open cabin; no flames, wheels,
+ * Another child's car as it is seen faintly: its body, pods and front wheels, with Martinel in the open cabin; no flames,
  * lamps or glass, so it is a drawing on the road.
  */
 export function drawOtherCar(ctx: G, L: number, W: number) {
-  const wid = W * 0.86; const h = W * 0.24;
-  ctx.beginPath(); for (let side = -1; side <= 1; side += 2) ctx.roundRect(-L * 0.5, side * W * 0.5 - W * 0.16, L * 0.44, W * 0.32, [W * 0.08, W * 0.16, W * 0.16, W * 0.08]); ctx.fill();
-  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.roundRect(-L * 0.5, -wid * 0.5, L, wid, wid * 0.3); ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.roundRect(-L * 0.5, -wid * 0.42, L, wid * 0.84, [wid * 0.16, wid * 0.4, wid * 0.4, wid * 0.16]);
-  ctx.roundRect(-L * 0.3, -wid * 0.32, L * 0.52, wid * 0.64, [wid * 0.16, wid * 0.28, wid * 0.28, wid * 0.16]);
-  ctx.fill('evenodd');
-  ctx.beginPath(); dot(ctx, -L * 0.03, 0, h * 0.9); for (let side = -1; side <= 1; side += 2) dot(ctx, -L * 0.03 - h * 0.45, side * h * 0.8, h * 0.44); ctx.fill();
+  const wid = W * 0.86; const h = W * 0.25;
+  ctx.beginPath();
+  for (let side = -1; side <= 1; side += 2) {
+    ctx.roundRect(-L * 0.47, side * W * 0.52 - W * 0.17, L * 0.42, W * 0.34, [W * 0.08, W * 0.17, W * 0.17, W * 0.08]);
+    ctx.roundRect(L * 0.16, side * wid * 0.5 - wid * 0.09, L * 0.21, wid * 0.18, wid * 0.07);
+  }
+  ctx.fill();
+  // (a clear line between those and the body, so each is seen for itself)
+  const shape = (m: number) => { const a = -L / 2 - m; const b = L / 2 + m; const k = wid * 0.4 + m; ctx.moveTo(a, -k); ctx.lineTo(L * 0.18, -k); ctx.bezierCurveTo(L * 0.4, -k, b, -k * 0.7, b, 0); ctx.bezierCurveTo(b, k * 0.7, L * 0.4, k, L * 0.18, k); ctx.lineTo(a, k); ctx.closePath(); };
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); shape(W * 0.05); ctx.fill(); ctx.restore();
+  ctx.beginPath(); shape(0); ctx.roundRect(-L * 0.3, -wid * 0.31, L * 0.5, wid * 0.62, [wid * 0.14, wid * 0.28, wid * 0.28, wid * 0.14]); ctx.fill('evenodd');
+  ctx.beginPath(); dot(ctx, -L * 0.03, 0, h * 0.86); for (let side = -1; side <= 1; side += 2) dot(ctx, -L * 0.03 - h * 0.45, side * h * 0.74, h * 0.42); ctx.fill();
 }
 
 /** A wheel by itself, its middle at the origin: upright it is a narrow strip of tread, fallen over (`flat` 1) a ring with its hub. */
