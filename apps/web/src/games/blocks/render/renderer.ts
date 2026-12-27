@@ -842,8 +842,7 @@ export class BlocksRenderer {
           this.cheer(won, big ? 2 : 1);
           this.gather(e.cells);
           this.pickPop = this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, won, big);
-          // (one that sows both its beds by itself stands in the middle of them)
-          if (!e.waves[0]) { const sun = e.cells.find((c) => c.cell === SUN); if (sun) this.aside(sun.x, sun.y); }
+          for (const c of e.cells) if (c.cell === SUN) this.aside(c.x, c.y, true);
           break;
         }
         case 'sun': {
@@ -1013,11 +1012,11 @@ export class BlocksRenderer {
     }
   }
 
-  /** The points of the pick make room for the face of the sunflower on (`x`, `y`): over it, or beside it where there is no room over it. */
-  private aside(x: number, y: number) {
+  /** The points of the pick make room for the face of the sunflower on (`x`, `y`): over it, or beside it where there is no room over it; one that `sows` has its column in flower, so there they stand beside that. */
+  private aside(x: number, y: number, sows = false) {
     const p = this.pickPop;
-    if (Math.abs(p.x - x - 0.5) > 1.9 || p.y < y - 0.9 || p.y > y + 2.2) return;
-    if (y >= 2) { p.y = y - 0.8; p.x = x + 0.5; } else { p.y = y + 1; p.x = x + (x < N / 2 ? 2.6 : -1.6); }
+    if (Math.abs(p.x - x - 0.5) > 1.9 || (!sows && (p.y < y - 0.9 || p.y > y + 2.2))) return;
+    if (sows) { p.x = x + 0.5 + (x < N / 2 ? 2 : -2); p.y = y >= 1 ? y - 0.5 : y + 1.9; } else if (y >= 2) { p.y = y - 0.8; p.x = x + 0.5; } else { p.y = y + 1; p.x = x + (x < N / 2 ? 2.6 : -1.6); }
   }
 
   private popup(x: number, y: number, text: string, now: number, big: boolean): Popup {
@@ -1180,7 +1179,7 @@ export class BlocksRenderer {
     ctx.globalAlpha = 1;
   }
 
-  /** With motion off a pick that was sown is seen whole for a moment: its beds in gold, what stood on them, a golden flower wherever a seed fell, and the sunflower; then all of it goes together. */
+  /** With motion off a pick that was sown is seen whole for a moment: its beds in gold, what stood on them, a young sunflower wherever a seed fell, and the sunflower; then all of it goes together. */
   private sownStill(s: GameState, now: number) {
     const { ctx, pal, sunFace: f } = this;
     const { cell, plotX, plotY } = this.layout;
@@ -1191,7 +1190,7 @@ export class BlocksRenderer {
       // (a quick child has planted there again)
       if (was < 0 || s.cells[i] !== FREE) continue;
       const [x, y] = [plotX + (i % N) * cell, plotY + ((i / N) | 0) * cell];
-      if (was === FREE) { if (this.golden) ctx.drawImage(this.golden, x, y, cell, cell); } else if (was !== SUN) this.stamp(was, x, y, cell);
+      if (was === FREE) this.sprout(i % N, (i / N) | 0, 1); else if (was !== SUN) this.stamp(was, x, y, cell);
     }
     for (let i = 0; i < N * N; i++) {
       if (this.sownCells[i] !== SUN || s.cells[i] !== FREE) continue;

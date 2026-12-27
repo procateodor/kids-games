@@ -27,7 +27,7 @@ interface Row {
   seed?: number;
 }
 
-/** The sunflower comes with „Două deodată”, the level that teaches two beds at once. */
+/** The sunflower comes with „Două deodată”, the level that teaches two beds at once. One (`s`) stands in each plot from there on but the first weed's (D-283): the goals and pars were raised with it, so that planting at random wins about as seldom as before. */
 const SUN_FROM = 3;
 
 function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {

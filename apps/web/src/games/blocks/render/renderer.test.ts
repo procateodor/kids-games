@@ -197,6 +197,10 @@ describe('a sunflower turns in the picture (D-283)', () => {
     const i = s.cells.indexOf(SUN);
     const p = (r as unknown as { popups: { on: boolean; x: number; y: number }[] }).popups.find((q) => q.on)!;
     expect(Math.hypot(p.x - (i % N) - 0.5, p.y - ((i / N) | 0) - 0.5)).toBeGreaterThan(1.2);
+    // nor on the one that sows, or on the column it sows
+    const { r: gold } = run();
+    const q = (gold as unknown as { popups: { on: boolean; x: number }[] }).popups.find((k) => k.on)!;
+    expect(Math.abs(q.x - 4.5)).toBeGreaterThan(1.5);
     // (the basket stands beside the plot full screen)
     const { r: sown } = run(null, false, { top: 120, right: 0, bottom: 84, left: 0 });
     const flies = (sown as unknown as { flies: { on: boolean; kind: number }[] }).flies.filter((f) => f.on);
