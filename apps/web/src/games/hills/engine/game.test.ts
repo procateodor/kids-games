@@ -574,6 +574,17 @@ describe('the springs (D-285)', () => {
     expect(createGame(configForEndless('calm', 1)).cfg.course.shapes).toContain('ramp');
   });
 
+  it('balloons taken in mid-leap end the leap: it does not go on gathering from afar while they carry the car', () => {
+    const s = onFlat(undefined, { springs: true });
+    run(s, 600); s.wound = 2; press(s);
+    run(s, 300);
+    expect(s.leap).toBe(true);
+    s.items = [{ id: 901, kind: 'power', power: 'balloon', x: s.x, y: s.y, bornMs: 0 }];
+    tick(s);
+    expect(powerOn(s, 'balloon')).toBe(true);
+    expect(s.leap).toBe(false);
+  });
+
   it('a leap that comes down on a climb rolls on up it: the blow does not leave the car standing before the hill', () => {
     const s = onFlat(undefined, { springs: true });
     run(s, 600);

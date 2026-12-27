@@ -891,6 +891,8 @@ export function tick(s: GameState): HillsEvent[] {
       s.powerFrom[p] = s.timeMs;
       s.powerUpsUsed++;
       if (p === 'balloon') {
+        // (taken in mid-leap, they carry the car on: the leap is over, and what it pulls with it)
+        s.leap = false;
         s.sky = { next: Math.max(s.sky?.next ?? 0, s.x + 6), to: s.x + (BALLOON.pace * (POWER_MS.balloon - BALLOON.down)) / 1000 };
         // (and nothing is lost while they set it down)
         s.safeUntilMs = Math.max(s.safeUntilMs, s.power.balloon + LANDED.safe);
