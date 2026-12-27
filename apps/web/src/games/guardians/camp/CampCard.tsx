@@ -3,6 +3,7 @@ import { ChevronDown, ChevronsUp, Droplet } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { useLook } from '../../kit/panels';
 import { shutOnEscape } from '../../kit/keepFocus';
+import { useQuietly } from '../../kit/quiet';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { PILOT_NAMES, ROCKET_NAMES } from '../engine/names';
@@ -14,7 +15,8 @@ import { drawRocket } from '../render/art';
 import { Art } from '../ui/Art';
 import { newsOf } from '../ui/news';
 
-const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
+const fetchCamp = () => import('./Camp');
+const Camp = lazy(() => fetchCamp().then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide hangarul', en: 'Open the hangar' } as const;
 const WAITS = { ro: 'Ai destui stropi pentru o piesă nouă!', en: 'You have enough raindrops for a new part!' } as const;
@@ -25,7 +27,7 @@ let looked = -1;
 
 /**
  * The camp's card on the game's page (D-200): what the child flies with and how many raindrops are kept, and a key
- * that opens the camp's screens right there. The screens load when they are first opened.
+ * that opens the camp's screens right there. The screens' file comes in a quiet moment after the page.
  */
 export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
@@ -37,6 +39,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const next = open || waits || !save.cleared ? undefined : newsOf(save, save, '', 0, locale)?.line;
   const titleId = useId();
   const bodyId = useId();
+  useQuietly(fetchCamp);
   return (
     // (Escape from any key inside; the key that opened the camp shuts it as well)
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions

@@ -2,6 +2,7 @@ import { Suspense, lazy, useId, useState } from 'react';
 import { ChevronDown, ChevronsUp, Droplet } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { shutOnEscape } from '../../kit/keepFocus';
+import { useQuietly } from '../../kit/quiet';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_NAMES, ITEM_NAMES } from '../engine/names';
@@ -11,7 +12,8 @@ import { STRINGS } from '../strings';
 import { Art } from '../ui/Art';
 import { newsOf } from '../ui/news';
 
-const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
+const fetchCamp = () => import('./Camp');
+const Camp = lazy(() => fetchCamp().then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide tabăra', en: 'Open the camp' } as const;
 const WAITS = { ro: 'Ai destui stropi pentru ceva nou!', en: 'You have enough drops for something new!' } as const;
@@ -22,7 +24,7 @@ let looked = -1;
 
 /**
  * The camp's card on the game's page (D-198): who walks the trail, what it wears and how many drops are kept, and a
- * key that opens the camp's screens right there. The screens load when they are first opened.
+ * key that opens the camp's screens right there. The screens' file comes in a quiet moment after the page.
  */
 export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
@@ -33,6 +35,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const next = open || waits || !save.cleared ? undefined : newsOf(save, save, { gathered: 0, first: 0, stars: 0, total: 0, items: [], heroes: [] }, locale)?.line;
   const titleId = useId();
   const bodyId = useId();
+  useQuietly(fetchCamp);
   return (
     // (Escape from any key inside; the key that opened the camp shuts it as well)
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions

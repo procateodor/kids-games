@@ -27,7 +27,7 @@ import { GrumpArt, HeroArt } from './Art';
 import { FamSign, FamilyWheel } from './Family';
 import { focused, moveFocus } from './nav';
 import { PlaceBoard } from './PlaceBoard';
-import { useQuietly } from '../camp/quiet';
+import { useQuietly } from '../../kit/quiet';
 import type { Portraits as PortraitsPart, Slot } from './Portraits';
 import type { News, adviceText as AdviceText, newsOf as NewsOf, teamWaits as TeamWaits } from './news';
 import { HeroesSound } from './sound';

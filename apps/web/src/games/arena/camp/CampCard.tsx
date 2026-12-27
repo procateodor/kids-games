@@ -2,6 +2,7 @@ import { Suspense, lazy, useId, useState } from 'react';
 import { ChevronDown, ChevronsUp, Coins } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { shutOnEscape } from '../../kit/keepFocus';
+import { useQuietly } from '../../kit/quiet';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { nickname } from '../engine/names';
@@ -11,7 +12,8 @@ import { STRINGS } from '../strings';
 import { Art } from '../ui/Art';
 import { newsOf } from '../ui/news';
 
-const Camp = lazy(() => import('./Camp').then((m) => ({ default: m.Camp })));
+const fetchCamp = () => import('./Camp');
+const Camp = lazy(() => fetchCamp().then((m) => ({ default: m.Camp })));
 
 const OPEN = { ro: 'Deschide tabăra', en: 'Open the camp' } as const;
 const WAITS = { ro: 'Ai destui bănuți pentru echipament mai bun!', en: 'You have enough coins for better gear!' } as const;
@@ -22,7 +24,7 @@ let looked = -1;
 
 /**
  * The camp's card on the game's page (D-199): the child's champion, its level and the coins kept, and a key that
- * opens the camp's screens right there. The screens load when they are first opened.
+ * opens the camp's screens right there. The screens' file comes in a quiet moment after the page.
  */
 export function CampCard({ locale }: { locale: Locale }) {
   const t = STRINGS[locale];
@@ -31,6 +33,7 @@ export function CampCard({ locale }: { locale: Locale }) {
   const waits = !open && !!campWaits(save) && looked !== save.cleared;
   const titleId = useId();
   const bodyId = useId();
+  useQuietly(fetchCamp);
   const points = pointsLeft(save);
   // closed, with nothing waiting in it, it says what the path brings next, as the card of a win does
   const next = open || waits || points > 0 || !save.cleared ? undefined : newsOf(save, save, { coins: 0, xp: 0, levels: 0, points: 0, first: false }, locale)?.line;

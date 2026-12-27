@@ -2,13 +2,13 @@ import { Suspense, lazy, useId, useState } from 'react';
 import { ChevronDown, ChevronsUp, Coins } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
 import { shutOnEscape } from '../../kit/keepFocus';
+import { useQuietly } from '../../kit/quiet';
 import { useGameSave } from '../../kit/save';
 import type { Locale } from '../../kit/types';
 import { HERO_IDS } from '../engine/data';
 import { teamWaits } from '../engine/advice';
 import { choicesDue, clearedCount, ownedIds, readSave, totalStars } from '../engine/save';
 import { STRINGS } from '../strings';
-import { useQuietly } from './quiet';
 import { HeroArt } from '../ui/Art';
 import { newsOf } from '../ui/news';
 
