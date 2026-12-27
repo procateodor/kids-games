@@ -20,7 +20,7 @@ export interface DayNews { xp: number; streak: number; chests: number; medals: r
  * passed and the chests that wait, and it is a good place to stop: „Gata pe azi” stands beside „Mai departe”, which
  * goes on to what the child had pressed.
  */
-export function DayDone({ news, locale, still, onMore, onStop }: { news: DayNews; locale: Locale; still: boolean; onMore(): void; onStop(): void }) {
+export function DayDone({ news, locale, still, calm = false, onMore, onStop }: { news: DayNews; locale: Locale; still: boolean; /** Right after a level lost: no confetti. */ calm?: boolean; onMore(): void; onStop(): void }) {
   const s = GAMES_STRINGS[locale];
   const more = useRef<HTMLButtonElement>(null);
   const sound = useAppSound();
@@ -35,7 +35,7 @@ export function DayDone({ news, locale, still, onMore, onStop }: { news: DayNews
   return (
     <main className="grid size-full grid-cols-[minmax(0,28rem)] justify-center overflow-auto p-4 max-[359px]:p-2 [align-content:safe_center] sm:p-6 short:grid-cols-[minmax(0,42rem)] short:p-3">
       <section aria-labelledby="day-done-title" className="slab-border relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-items-center gap-4 rounded-3xl bg-card p-[20px] text-center [overflow-wrap:anywhere] max-[359px]:gap-2 max-[359px]:p-[14px] sm:p-[32px] short:gap-2 short:p-[16px]">
-        {!still && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
+        {!still && !calm && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
         {/* the child's own meadow, with what came to it today */}
         <DayMeadow locale={locale} still={still} className="h-36 w-full rounded-2xl max-[359px]:h-24 short:hidden" />
         <h1 id="day-done-title" className="text-h1 leading-tight font-black text-balance text-heading short:text-h2">{s.dayDone.title}</h1>

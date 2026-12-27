@@ -85,9 +85,12 @@ const TRY_MS = 30_000;
 /** The medals won and not told yet: the day's last screen says how many there are. */
 const untold = (): MedalView[] => { const { floor, told } = useMedalStore.getState(); return grown(allMedals(useGamificationStore.getState().data, floor), told); };
 
-/** The first day's goal, reached and not told yet: it goes with the child from level to level (each is a screen of its own). */
-let waiting: { day: string; news: Omit<DayNews, 'chests' | 'medals'> } | null = null;
-const waitingNews = () => (waiting?.day === new Date().toDateString() ? waiting.news : null);
+/**
+ * A goal reached and not told yet: it goes with the child from level to level (each is a screen of its own). `first`: the
+ * first day of all, when it waits until they leave the game.
+ */
+let waiting: { day: string; first: boolean; news: Omit<DayNews, 'chests' | 'medals'> } | null = null;
+const waitingNow = () => (waiting?.day === new Date().toDateString() ? waiting : null);
 
 function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMeta; module: GameModule; levelId?: string; difficulty?: string }) {
   const { t } = useTranslation('shell');
@@ -127,8 +130,12 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // a row, and the day's goal has its own screen as the child leaves
   const [dayOne, setDayOne] = useState(false);
   // the day's goal was reached on this screen: told as the child leaves it, then on to what they had pressed
-  const proud = useRef<Omit<DayNews, 'chests' | 'medals'> | null>(waitingNews());
-  const firstDay = useRef(waitingNews() !== null);
+  const proud = useRef<Omit<DayNews, 'chests' | 'medals'> | null>(waitingNow()?.news ?? null);
+  const firstDay = useRef(waitingNow()?.first ?? false);
+  /** It goes on with the child, to be told later. */
+  const carry = () => { if (proud.current) waiting = { day: new Date().toDateString(), first: firstDay.current, news: proud.current }; };
+  // the run just played was a level lost: what is told as the child leaves it is told without confetti
+  const [lost, setLost] = useState(false);
   const [dayDone, setDayDone] = useState<{ news: DayNews; go(): void } | null>(null);
   const leave = (go: () => void) => {
     const news = proud.current;
@@ -168,7 +175,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // a very short endless run: its card offers the calm pace, which opens with its own start panel (D-233)
   const [calmer, setCalmer] = useState(false);
   const toCalm = () => {
-    if (proud.current) waiting = { day: new Date().toDateString(), news: proud.current };
+    carry();
     navigate(playEndlessPath(game.slug, 'calm'), { replace: true, state });
   };
   // the tab is named after the game being played (and the level, in adventure), not after the games page
@@ -199,6 +206,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
 
   const finish = (o: GameOutcome) => {
     if (o.won) since.current = 0;
+    setLost(!!level && !o.won);
     setProudOf(o.won && tries >= 2);
     if (!level) setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
     const { recordOutcome } = gamificationActions();
@@ -233,17 +241,19 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const after = module.levels[module.levels.findIndex((l) => l.id === levelId) + 1];
   const next = () => {
     if (after && firstDay.current && proud.current) {
-      waiting = { day: new Date().toDateString(), news: proud.current };
+      carry();
       navigate(playLevelPath(game.slug, after.id), { replace: true, state });
       return;
     }
     leave(() => { if (after) navigate(playLevelPath(game.slug, after.id), { replace: true, state }); else toPage(); });
   };
 
-  // the way round (with no heart left for the next level: to the path, where it is open)
+  // the way round (with no heart left for the next level: to the path, where it is open). It follows a loss, so a goal reached
+  // before it is not cheered there: „Ținta de azi e atinsă!” with its confetti came right after four or six lost runs
   const skip = level && after && selectCanSkip(data, game.id, level.id) ? () => {
     gamificationActions().skipLevel(game.id, level.id);
-    if (hearts.hearts > 0) next(); else leave(toPage);
+    carry();
+    if (hearts.hearts > 0) navigate(playLevelPath(game.slug, after.id), { replace: true, state }); else toPage();
   } : undefined;
   // another game for a change, one that cannot be lost: from the same number of losses on, way round or not
   const change = tries >= SKIP_AFTER ? heartless(data, game, useHub.getState().played) : null;
@@ -256,7 +266,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   if (dayDone) {
     return (
       <div data-ui className="fixed inset-0 bg-background text-foreground">
-        <DayDone news={dayDone.news} locale={locale} still={still} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH, { replace: true, state: { bye: dayKey(now) } })} />
+        <DayDone news={dayDone.news} locale={locale} still={still} calm={lost} onMore={dayDone.go} onStop={() => navigate(GAMES_PATH, { replace: true, state: { bye: dayKey(now) } })} />
       </div>
     );
   }
