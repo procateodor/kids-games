@@ -2,7 +2,8 @@ import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGather
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { APEX, BOUGH_Y, HIT_ACROSS, HOG_ACROSS, HOG_H, ITEM_Y, LOG_H, flowAt, hogX, powerLeft, powerOn, safe } from '../engine/game';
 import { ALL_POWERS, type Fruit, type GameConfig, type GameState, type Item, type Obstacle, type RunnerEvent } from '../engine/types';
-import type { RunnerId } from '../who';
+import { RUNNERS, type RunnerId } from '../who';
+import type { Ghost } from '../../kit/duel';
 import { FEET, drawFriend, type FriendPose } from './friends';
 import type { Palette } from './palette';
 import { drawPhew } from '../../kit/phew';
@@ -39,6 +40,8 @@ const MAX_POPUPS = 4;
  * gathered close together (a line of carrots) is one number that grows (+10, +20 …) rather than a stack; each is gone soon.
  */
 const POP_MS = 650;
+/** A number's picture is this much finer than it is mostly shown: a big one stays sharp. */
+const POP_FINE = 1.25;
 const POP_MERGE_MS = 450;
 /** In lanes: from the runner's middle to the number's near side, and how far it drifts out; in lanes, how far down. */
 const POP = { gap: 0.46, out: 0.18, drift: 0.55 } as const;
@@ -106,6 +109,8 @@ export class RunnerRenderer {
   /** The numbers' font, at the size they are drawn at before their pop (made when the size or the font changes). */
   private popFont = '';
   private popSize = 0;
+  /** The numbers as pictures, each written once: outlining the letters anew in every frame cost a tenth of the whole picture. */
+  private readonly popPictures = new Map<string, HTMLCanvasElement>();
   private cfg: GameConfig | null = null;
   /** Where the path is (kit/place.ts, D-205): the glade, the grove or the forest; and what of it is on screen. */
   private place: Place = 1;
@@ -170,6 +175,7 @@ export class RunnerRenderer {
   private wonAt = -1e9;
   private foot = 0;
   private readonly pose: FriendPose = { phase: 0, run: 0, air: 0, duck: 0, face: true, wave: 0, dizzy: false, glad: false, blink: false };
+  private readonly otherPose: FriendPose = { phase: 0, run: 1, air: 0, duck: 0, face: false, wave: 0, dizzy: false, glad: false, blink: false };
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', ground: false, paper: false }));
   private readonly popups: Popup[] = Array.from({ length: MAX_POPUPS }, () => ({ on: false, side: 1, value: 0, text: '', color: '', born: 0, big: false }));
   /** Where the runner was drawn at this frame (its middle, CSS px), for the numbers beside it. */
@@ -375,7 +381,8 @@ export class RunnerRenderer {
   /* ---------------- a frame ---------------- */
 
   /** Draws the state as it was `1 − alpha` of a step ago (`prev`: across, up and along at the step before). `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev: Pose, prevDuck: number) {
+  /** `other`: the child who runs the same path in the other half (kit/duel.ts): across, up, how far along, how low, and who. */
+  draw(s: GameState, alpha: number, now: number, prev: Pose, prevDuck: number, other?: Ghost | null) {
     const { ctx, pal } = this;
     if (!this.cfg || !this.cssW) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
@@ -430,6 +437,7 @@ export class RunnerRenderer {
     if (this.cam < 40) drawClocks(ctx, pal, this.see(), this.clocks, now, this.reducedMotion);
     if (this.place < 3 && !this.reducedMotion) drawButterflies(ctx, pal, this.see(), now);
     this.drawMark(now);
+    if (other) this.drawOther(other, across);
     for (const o of s.obstacles) this.drawGround(o, a, simMs, now);
     // what is gathered lies under the runner, and its pop too: he runs through it and it is gone behind him. While he
     // blinks he can be seen through, so then nothing of it is drawn where his body is
@@ -672,6 +680,43 @@ export class RunnerRenderer {
     ctx.restore();
   }
 
+  /**
+   * The other child's friend where it truly is on the path, a soft shape on the ground's side of everything that is gathered
+   * or in the way; out of the picture, a small mark at its edge that keeps to their lane and hops as they jump.
+   */
+  private drawOther(g: Ghost, mine: number) {
+    const { ctx, cell } = this;
+    const u = cell * 0.34;
+    const gap = g.at(2) - this.cam;
+    // side by side in one lane the one covers the other: there it runs a little beside, towards the middle of the path
+    const lane = g.at(0);
+    const beside = 0.2 * clamp01(2 - Math.abs(gap)) * clamp01(1.4 - Math.abs(lane - mine) * 2) * clamp((1.5 - mine) * 6, -1, 1);
+    const x = this.laneX(lane + beside);
+    const height = g.at(1);
+    // the one who has fallen behind stays in the picture: past some three metres smaller and smaller, and at its lower edge
+    const size = 1 - 0.42 * clamp01((-gap - 3) / 2);
+    const y = Math.min(this.sy(g.at(2)), this.y1 - 8);
+    const lift = height * this.lift * size;
+    const top = 16;
+    if (y - u * 2 < top) {
+      g.mark(ctx, x, top - lift * 0.3, -Math.PI / 2);
+      return;
+    }
+    const d = g.at(3);
+    const who = RUNNERS[g.now[4]!] ?? 'tup';
+    const pose = this.otherPose;
+    // (a stride in twelve steps, a jump and a slide in six each, a slide without its stride: some two dozen, each painted once)
+    const high = Math.round(clamp(height / APEX, 0, 1.2) * 5) / 5;
+    const low = Math.round(d * d * (3 - 2 * d) * 5) / 5;
+    const step = high || low ? 0 : Math.round(((g.at(2) * 2.3) % TAU) / TAU * 12) % 12;
+    pose.phase = (step / 12) * TAU;
+    pose.air = clamp01((high * APEX) / 0.35);
+    pose.duck = low;
+    const k = 1 + 0.24 * high;
+    const [sx, sy] = [k * (1 + 0.2 * pose.duck), k * (1 - 0.4 * pose.duck)];
+    g.figure(ctx, x, y - lift - FEET[who] * u * sy * size, u * 2.6 * k, `${who} ${step} ${high} ${low}`, (c) => { c.scale(sx, sy); drawFriend(c, who, u, pose, this.pal); }, size);
+  }
+
   private drawRunner(s: GameState, across: number, height: number, duck: number, now: number) {
     const { ctx, pal, cell, pose } = this;
     const still = this.reducedMotion;
@@ -825,11 +870,7 @@ export class RunnerRenderer {
   private drawPopups(now: number) {
     const { ctx, pal, cell } = this;
     const base = Math.max(13, cell * 0.3);
-    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; }
-    ctx.font = this.popFont;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
+    if (base !== this.popSize) { this.popSize = base; this.popFont = `900 ${Math.round(base)}px ${this.font}`; this.popPictures.clear(); }
     for (const p of this.popups) {
       if (!p.on) continue;
       const age = (now - p.born) / POP_MS;
@@ -842,17 +883,37 @@ export class RunnerRenderer {
       const x = clamp(this.runnerX + p.side * ((POP.gap + POP.out * go) * cell + half), half + 4, this.cssW - half - 4);
       const y = clamp(this.runnerY + POP.drift * go * cell, this.top + base, this.bottom - base * 0.7);
       ctx.globalAlpha = clamp01((1 - age) * 2.4);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(k, k);
-      ctx.lineWidth = Math.max(3, base * 0.26);
-      ctx.strokeStyle = pal.board;
-      ctx.strokeText(p.text, 0, 0);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, 0, 0);
-      ctx.restore();
+      const picture = this.popPicture(p.text, p.color, pal.board, base);
+      const [w, h] = [picture.width / POP_FINE / this.dpr, picture.height / POP_FINE / this.dpr];
+      ctx.drawImage(picture, x - (w * k) / 2, y - (h * k) / 2, w * k, h * k);
     }
     ctx.globalAlpha = 1;
+  }
+
+  private popPicture(text: string, color: string, edge: string, base: number): HTMLCanvasElement {
+    const key = `${text} ${color} ${edge} ${this.dpr}`;
+    let c = this.popPictures.get(key);
+    if (c) return c;
+    c = document.createElement('canvas');
+    const fine = this.dpr * POP_FINE;
+    c.width = Math.ceil(base * (0.75 * text.length + 0.6) * fine);
+    c.height = Math.ceil(base * 1.7 * fine);
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(fine, 0, 0, fine, c.width / 2, c.height / 2);
+      ctx.font = this.popFont;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(3, base * 0.26);
+      ctx.strokeStyle = edge;
+      ctx.strokeText(text, 0, 0);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, 0);
+    }
+    if (this.popPictures.size > 40) this.popPictures.clear();
+    this.popPictures.set(key, c);
+    return c;
   }
 
   dispose() {

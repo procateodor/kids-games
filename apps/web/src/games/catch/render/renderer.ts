@@ -700,7 +700,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
     for (const it of s.items) {
       const iy = lerp(it.py, it.y, alpha);
       if (iy > RIM_Y + 0.2) continue;
-      const lx = it.melonX ?? clamp(lerp(it.px, it.x, alpha) + s.wind * rimTime(it, iy), 0.5, FIELD.w - 0.5);
+      const lx = it.melonX ?? clamp(lerp(it.px, it.x, alpha) + (s.status === 'won' ? 0 : s.wind * rimTime(it, iy)), 0.5, FIELD.w - 0.5);
       const near = it.vy! < 0 ? 0.3 : clamp01((iy - HANG_Y) / (RIM_Y - HANG_Y));
       const rx = FRUIT_R * u * (0.62 + 0.6 * near);
       ctx.fillStyle = it.variant === 'rotten' ? pal.rottenShade : pal.shade;
@@ -733,6 +733,13 @@ export class CatchRenderer implements StageRenderer<Palette> {
     ctx.restore();
   }
 
+  /** The harvest is in: what was still in the air comes down and lies on the meadow (it hung there, still, over his joy). */
+  private landed(s: GameState, it: Item, y: number, now: number): number {
+    if (s.status !== 'won' || it.hang > 0) return y;
+    const t = this.reducedMotion ? 9 : (now - this.wonAt) / 1000;
+    return Math.max(y, Math.min(this.ground - this.u * 0.12, y + this.u * (4 * t + 14 * t * t)));
+  }
+
   private items(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
     const { u, pal } = this;
     const still = this.reducedMotion;
@@ -759,7 +766,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
     }
     for (const it of s.items) {
       const x = this.sx(lerp(it.px, it.x, alpha));
-      const y = this.sy(lerp(it.py, it.y, alpha));
+      const y = this.landed(s, it, this.sy(lerp(it.py, it.y, alpha)), now);
       const golden = it.variant === 'golden';
       const r = FRUIT_R * u * (golden ? 1.08 : 1);
       ctx.save();
@@ -777,7 +784,7 @@ export class CatchRenderer implements StageRenderer<Palette> {
           // the faster it falls the longer it is drawn; it leaves the branch with a little stretch
           const k = Math.min(0.09, it.speed * 0.014);
           ctx.scale(1 - k * 0.6, 1 + k);
-          ctx.rotate(Math.sin(now / 260 + it.id * 1.7) * 0.14);
+          ctx.rotate(Math.sin((s.status === 'won' ? this.wonAt : now) / 260 + it.id * 1.7) * 0.14);
         }
         if (slow) {
           // slow time: each thing comes down in a bubble of it

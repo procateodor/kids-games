@@ -180,8 +180,8 @@ function useRoom(row: { current: HTMLDivElement | null }, hasProgress: boolean):
  * from the play screen), and at its end the callout of the moment. On a screen of television size the whole bar is
  * drawn larger (`BIG_SCREEN`, D-176).
  */
-/** What the band's pills give up when they do not all fit, one after another: the powers' names, the combo's word, the gaps. */
-const GIVES = ['data-signs', 'data-short', 'data-stack'] as const;
+/** What the band gives up when it does not all fit, one after another: the powers' names, the combo's word, the callout's size, the gaps. */
+const GIVES = ['data-signs', 'data-short', 'data-small', 'data-stack'] as const;
 
 /**
  * Keeps the band's pills inside the band: a third pill, or the second beside a callout, lay past a phone's edge, cut in
@@ -208,15 +208,26 @@ function useBandFit() {
       return { left: room - here.reduce((sum, c) => sum + c.offsetWidth, gaps) - earned, count: here.length, earned, room };
     };
     const fit = () => {
+      // (a pill on its way out goes as it last stood: it had its words back while it faded, two lines of them in a sign's place)
+      for (const c of pills.children) {
+        if (c.hasAttribute('data-motion-pop-id') && !c.hasAttribute('data-went')) for (const g of ['data-went', ...GIVES]) c.toggleAttribute(g, g === 'data-went' || band.hasAttribute(g));
+      }
       for (const g of [...GIVES, 'data-over', 'data-earned']) band.removeAttribute(g);
+      box.style.minWidth = '';
       if (!box.clientWidth) return; // not shown (the smallest phones on their side, D-204)
       for (const g of GIVES) { if (spare().left >= 0) return; band.setAttribute(g, ''); }
-      // the last to give way: each pill over the end of the one before it, by as much as it takes
+      // the callout gives way before the pills do: it is cut short, and they keep all the room they take (four powers lay
+      // over the combo's number for as long as it stood there)
+      const before = spare();
+      if (before.left < 0 && !before.earned) box.style.minWidth = `${Math.ceil(box.clientWidth - before.left)}px`;
+      // the last to give way: each pill over the end of the one before it, by as much as it takes; never over the combo,
+      // whose number stands at its end
       // (the run is over once something was earned: its pills then leave the line to that, which gives up its own words
       // where it is too long as well)
       const { left, count, earned, room } = spare();
       if (left < 0 && earned) { band.setAttribute('data-over', ''); band.toggleAttribute('data-earned', earned - 8 > room); return; }
-      pills.style.setProperty('--lap', `${left < 0 && count > 1 ? Math.ceil(-left / (count - 1)) : 0}px`);
+      const over = count - (pills.querySelector('[data-combo]:not([data-motion-pop-id])') ? 2 : 1);
+      pills.style.setProperty('--lap', `${left < 0 && over > 0 ? Math.ceil(-left / over) : 0}px`);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -324,7 +335,8 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
     <div data-hud="" className={cn('group/hud relative grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-2 sm:px-4 short:flex short:items-center short:gap-3 short:pt-2 short:pb-1', BIG_SCREEN)}>
       <div ref={row} className={cn('flex items-center gap-2 sm:gap-3 short:min-w-0 short:flex-1', crowded && 'flex-wrap gap-y-2.5 short:flex-nowrap')}>
         <Button variant="ghost" size="icon" aria-label={canPause ? t.hud.pause : t.hud.exit} onClick={canPause ? onPause : onExit}
-          className={cn(BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
+          // (two at once have one pause between them, on the line of their halves, and leave from there: screens/Duo/both)
+          className={cn(duel?.half && 'invisible', BAR_KEY, 'text-muted-foreground hover:text-heading [&_svg]:stroke-[3]')}>
           <X aria-hidden />
         </Button>
         <div data-hud-progress="" className={cn('min-w-0 flex-1', !duel && ASIDE, crowded && 'order-last basis-full px-1 short:order-none short:basis-auto short:px-0', crowded && full && 'max-[359px]:order-none max-[359px]:basis-0')}>
@@ -371,7 +383,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             <Chip key={c.id} tone={c.tone} role={c.role} aria-label={c.ariaLabel} className={cn(!!duel && ASIDE, !!c.label && 'short:flex-col short:justify-center short:gap-0', full && 'max-[639px]:gap-1 max-[639px]:px-2 short:px-2 max-[639px]:text-[length:min(var(--text-body),5vw)] max-[639px]:[&_svg]:size-5')}>
               {c.icon}
               {/* (on a phone on its side the word stands small over its number: beside it there was no room, and a bare number said nothing) */}
-              {c.label && <span className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]">{c.label}</span>}
+              {c.label && <span className={duel?.half ? 'sr-only' : 'text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:not-sr-only short:text-[10px] short:leading-[1.1]'}>{c.label}</span>}
               {/* room for its digits from the start (tabular figures): a score going from 90 to 100 moves nothing */}
               <Reading value={c.value} digits={c.digits} still={still || c.role === 'timer'} />
             </Chip>
@@ -388,7 +400,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
           <Button variant="quiet" size="icon" data-sound-key="" aria-label={muted ? t.hud.soundOn : t.hud.soundOff} onClick={onToggleSound} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </Button>
-          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
+          <Button ref={pauseRef} variant="quiet" size="icon" aria-label={t.hud.pause} onClick={onPause} disabled={!canPause} className={cn(duel?.half && 'invisible', BAR_KEY, '-mt-1', SLIM_KEY, full && FULL_KEY)}>
             <Pause aria-hidden />
           </Button>
         </div>
@@ -407,7 +419,7 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
         // of „În doi”, whose bar is not to be covered, where the readings do.
         <Band aside={!!duel}>
           <div className="short:group-has-[[data-callout]]/band:hidden slim:hidden flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>:not([data-motion-pop-id])~*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
+            <div data-pills="" className="flex shrink-0 items-center gap-2 empty:hidden group-data-over/band:hidden group-data-stack/band:gap-0 group-data-stack/band:[&>:not([data-motion-pop-id],[data-combo])~*]:[margin-left:calc(var(--lap)*-1)]" aria-label={extrasLabel} role="group">{extras}</div>
             {/* what a finished run earned, beside the combo and as the combo is: under the result panel's dimmed screen with
                 the rest of the bar (the owner: lifted over that screen, D-169, it sat over the panel) */}
             {rewards !== null && <div className="hidden min-w-0 has-[>:not(:empty)]:flex">{rewards}</div>}
@@ -439,7 +451,7 @@ export function ComboChip({ combo, label, still, ref }: { combo: number; label: 
       animate={{ scale: 1, opacity: 1 }}
       exit={{ opacity: 0, scale: still ? 1 : 0.6, transition: PILL_OUT }}
       transition={still ? { duration: 0.15 } : PILL_IN(520, 20)}
-      className={cn('inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide whitespace-pre [&:has(~[data-combo])]:invisible',
+      className={cn('group/band inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide whitespace-pre [&:has(~[data-combo])]:invisible',
         combo >= 4 ? [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'] : combo >= 3 ? [PILL.orange, 'shadow-[0_3px_0_var(--color-orange-700)]'] : [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'])}>
       {times ? <><span className="group-data-short/band:sr-only">{word}</span>{times}</> : label}
     </motion.span>
@@ -457,7 +469,7 @@ export function PowerChip({ icon, word, name, left, still, look }: { icon: React
   return (
     <motion.span layout={still ? false : 'position'} initial={still ? { opacity: 0 } : { scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0, scale: still ? 1 : 0.5, transition: PILL_OUT }}
       transition={still ? { duration: 0.15 } : PILL_IN(500, 18)}
-      className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5', !reads && 'group-data-signs/band:pr-0.5', look.soft, ending && !still && 'animate-pulse')}>
+      className={cn('group/band inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full py-0.5 pr-3 pl-0.5 whitespace-nowrap', !reads && 'group-data-signs/band:pr-0.5', look.soft, ending && !still && 'animate-pulse')}>
       <span className="relative grid size-9 place-items-center">
         <svg viewBox="0 0 44 44" className={cn('absolute inset-0 size-full -rotate-90', look.ring)} aria-hidden>
           <circle cx="22" cy="22" r={r} fill="none" strokeWidth="5" className="stroke-track" />

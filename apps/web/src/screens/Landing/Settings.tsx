@@ -7,7 +7,7 @@ import {
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
-import { resolveTheme, type ThemeSetting } from '@/platform/settings/theme';
+import { resolveTheme, themeChosen, type ThemeSetting } from '@/platform/settings/theme';
 import { setClassroomMode } from '@/platform/settings/classroom';
 import { useOfflineStore } from '@/platform/offline/sw-register';
 import { look } from '@/platform/offline/copy';
@@ -91,6 +91,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
   const [lookBefore, setLookBefore] = useState<ThemeSetting>('light');
   const setContrast = (on: boolean) => {
     if (on) setLookBefore(theme === 'dark' ? 'dark' : 'light');
+    themeChosen();
     s.set('theme', on ? 'contrast' : lookBefore);
   };
   // the adults' corner, never in classroom mode (doc 21 T21)
@@ -126,7 +127,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                     label={<span className="flex items-center gap-3 max-[19rem]:gap-1.5 max-[12rem]:flex-col max-[12rem]:items-start max-[12rem]:gap-0 max-[12rem]:text-caption max-[12rem]:tracking-tight"><Swatches colors={th.swatches} />{th.name}</span>} />
                 ))}
               </RadioGroup>
-              <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={theme === 'dark'} onCheckedChange={(v) => s.set('theme', v ? 'dark' : 'light')} />
+              <Switch rowClassName={ROW} label={t('welcome.themeDark')} checked={theme === 'dark'} onCheckedChange={(v) => { themeChosen(); s.set('theme', v ? 'dark' : 'light'); }} />
               <Switch rowClassName={ROW} label={t('welcome.themeContrast')} description={t('welcome.themeContrastHelper')} checked={theme === 'contrast'} onCheckedChange={setContrast} />
             </Group>
             {/* class mode is for a classroom's big screen: offered from a laptop up (D-153); a smaller screen that already has it on keeps the switch, to turn it off */}

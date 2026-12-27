@@ -68,8 +68,8 @@ function Signs({ closet, open, gifts, s, still, onOpen, className }: { closet: C
       className={cn('relative -mx-4 flex gap-2 overflow-x-auto bg-background px-4 pt-2.5 pb-2 [scrollbar-width:none] sm:-mx-5 sm:px-5 split:mx-0 split:px-1 split:pt-1 lg:grid lg:grid-cols-8 lg:overflow-visible', className)}>
       {ids.map((id) => (
         <button key={id} type="button" role="tab" id={`sign-${id}`} aria-selected={id === open} aria-controls="drawer" tabIndex={id === open ? 0 : -1} data-sign={id} data-pad-start={id === open ? '' : undefined} title={s.signs.names[id]} onClick={() => onOpen(id)} onKeyDown={onKeyDown}
-          className={cn('relative grid h-15 w-15 shrink-0 cursor-pointer place-items-center content-center gap-0.5 rounded-2xl border-2 border-b-4 transition-[background-color,border-color,translate] duration-150 ease-out active:translate-y-0.5 active:border-b-2 lg:h-auto lg:w-auto lg:py-1.5 [&_svg]:pointer-events-none',
-            id === open ? 'border-blue-300 bg-info-soft' : 'border-border-strong bg-card hover:bg-muted')}>
+          className={cn('relative grid h-14.5 w-15 shrink-0 cursor-pointer place-items-center content-center gap-0.5 rounded-2xl border-2 slab-key lg:h-auto lg:w-auto lg:py-1.5 [&_svg]:pointer-events-none',
+            id === open ? '[--rim:var(--color-blue-300)] bg-info-soft' : 'bg-card hover:bg-muted')}>
           <span aria-hidden className="grid size-10 place-items-center [&>svg]:size-full">{id === 'new' ? <SparkleIcon /> : closet && <closet.DrawerIcon id={id} />}</span>
           <span className={cn('sr-only text-caption leading-tight font-extrabold lg:not-sr-only', id === open ? 'text-info-text' : 'text-foreground')}>{s.signs.names[id]}</span>
           {id === 'new' && <span aria-hidden className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-green-700 px-1 text-[0.6875rem] leading-none font-black text-white tabular-nums ring-2 ring-background">{gifts}</span>}

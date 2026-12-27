@@ -349,11 +349,28 @@
 @utility face-streak { --face: var(--color-orange-500); --face-hover: #ffa51f; --edge: var(--color-orange-600); --label: var(--color-white); }
 @utility face-neutral { --face: var(--neutral-face); --face-hover: var(--neutral-hover); --edge: var(--neutral-edge); --label: var(--neutral-label); }
 @utility face-quiet { --face: var(--neutral-face); --face-hover: var(--neutral-hover); --edge: var(--neutral-edge); --label: var(--foreground); }
+/*
+ * A key that is a white slab with a hairline rim (a choice, a piece of the wardrobe, a face, a tick box): the thin border
+ * is the caller's (`border-2`), its colour is `--rim`, and the foot under it is a shadow, as `pressable`'s, so a press
+ * moves nothing round it. Each had its own press, and a foot of border: that jumped at once while the key glided after
+ * it, and pushed what stood below by 2 px (D-276).
+ */
+@utility slab-key {
+  --foot: 0 var(--dip, 2px) 0 var(--rim, var(--line-strong));
+  border-color: var(--rim, var(--line-strong));
+  box-shadow: var(--foot);
+  margin-bottom: var(--dip, 2px);
+  transition: translate 90ms var(--ease-press), box-shadow 90ms var(--ease-press), border-color 90ms, background-color 150ms, color 150ms, opacity 150ms;
+  &:is(:active, [data-pressed='true']):not(:disabled, [aria-disabled='true']) { --foot: 0 0 0 var(--rim, var(--line-strong)); translate: 0 var(--dip, 2px); }
+}
 /* a card or a tile drawn as a slab: the hairline border and its thicker foot */
 @utility slab-border {
   border: 2px solid var(--card-edge);
   border-bottom-width: 4px;
 }
+
+/* (the scroll lock's measure, set on the body: read by nothing here, and inherited by every element of the page) */
+@property --removed-body-scroll-bar-size { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 @layer base {
   /* Scoped to [data-ui] (D-127): the runbook sets it on <html>; the app sets it on the parts built with the library, so
@@ -375,6 +392,11 @@
   [data-ui] :is(h1, h2, h3, h4) { color: var(--heading); font-weight: 800; font-family: var(--font-heading); }
   /* no word left alone on a text's last line, where the browser can see to it */
   [data-ui] :where(p, li, dd, h1, h2, h3, h4) { text-wrap: pretty; }
+  /* A sheet or a dialog opens with a veil over the whole page, so nothing under it can be pressed. The library beneath also
+     takes the pointer from the body, a value every element inherits: the browser worked out the whole page's styles again
+     before the panel's first frame, and the hub's sheet came a quarter of a second later on a slow phone (D-276). Under a
+     veil it is not needed; a menu or a popover has none and keeps it. What hides the page from a screen reader stays. */
+  body:has(> [data-slot$='-overlay']) { pointer-events: auto !important; }
   /* everything clickable shows the hand (Tailwind v4 leaves buttons on the default arrow); disabled shows "not allowed" */
   [data-ui] :where(button, [role='button'], [role='option'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='tab'],
     [role='switch'], [role='checkbox'], [role='radio'], [role='slider'], [role='combobox'], summary, select, label[for], a[href], [cmdk-item]) {
@@ -399,7 +421,7 @@
     /* (unless the app's own setting says that motion stays on) */
     :root:not([data-reduced-motion='false']) [data-ui] *,
     :root:not([data-reduced-motion='false']) [data-ui] *::before,
-    :root:not([data-reduced-motion='false']) [data-ui] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+    :root:not([data-reduced-motion='false']) [data-ui] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
   }
 }
 

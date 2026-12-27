@@ -40,6 +40,7 @@ describe('hub store', () => {
 
   it('drops what was stored badly and keeps the rest', () => {
     expect(cleanHubMemory({ favourites: ['a', 3, 'a', 'b'], sort: 'sideways', played: { a: 'x' }, seen: { a: 4 } })).toEqual({ favourites: ['a', 'b'], seen: { a: 4 } });
+    expect(cleanHubMemory({ faces: ['a', null, 'a'] })).toEqual({ faces: ['a'] });
     expect(cleanHubMemory(null)).toEqual({});
   });
 

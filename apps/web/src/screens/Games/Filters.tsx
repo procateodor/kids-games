@@ -180,8 +180,9 @@ function Group<K extends AgeBand | Domain | Status | Mode>({ label, value, optio
       <h3 id={id} className={groupHeading}>{label}</h3>
       <div role="group" aria-labelledby={id} className={groupCard}>
         {options.map((k) => (
-          <Checkbox key={k} checked={value.includes(k)} onCheckedChange={(on) => toggle(k, on === true)} rowClassName={rowLook}
-            label={<span className="flex items-center gap-3"><span aria-hidden className={cn(disc, LOOK[k].disc)}>{LOOK[k].icon}</span>{names[k]}</span>} />
+          <Checkbox key={k} checked={value.includes(k)} onCheckedChange={(on) => toggle(k, on === true)} rowClassName={cn(rowLook, 'max-[19rem]:px-1.5')}
+            // (letters twice as large on a small phone: the name alone, its sign left the box standing on the words)
+            label={<span className="flex items-center gap-3"><span aria-hidden className={cn(disc, 'max-[19rem]:hidden', LOOK[k].disc)}>{LOOK[k].icon}</span><span className="min-w-0 [overflow-wrap:anywhere]">{names[k]}</span></span>} />
         ))}
       </div>
     </section>

@@ -17,7 +17,7 @@ import '@/games/kit/guards';
 import { ShopGame } from '@/games/kit/BoostShop';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import type { GameOutcome } from '@/games/kit/types';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   DEFAULT_PRACTICE_MIN_SCORE, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectLeague, selectLevelHelp, selectLevelStatus, selectNextLevel, selectQuests,
@@ -371,7 +371,7 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
   const sound = useAppSound();
   const gentleFirst = !!gentle && beaten;
   const gentleKey = gentle && (
-    <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} className="[&_svg]:size-8!" leading={<GameIcon id={gentle.id} />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
+    <Button size="lg" block variant={gentleFirst ? undefined : 'secondary'} data-gentle={gentle.id} data-pad-main={gentleFirst ? '' : undefined} leading={<FaceMark game={gentle} className="size-8" />} onClick={() => onGentle(gentle)}>{s.gentle(gentle.title[locale])}</Button>
   );
   return (
     // one column of at most 28rem that may be narrower than its keys' words, less padding on a phone, and the keys'

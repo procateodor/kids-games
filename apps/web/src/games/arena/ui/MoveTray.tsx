@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { Flag, Waves } from 'lucide-react';
 import { Button, cn } from '@poiana/ui';
+import { useMeltAway } from '../../kit/Overlays';
 import { OVER_KEY } from '../../kit/TouchPad';
 import type { MoveId } from '../engine/types';
 import { PointHand } from './PointHand';
@@ -81,6 +82,8 @@ export function MoveTray({ keys, side, waiting, byKeys, fine, line, turn, count,
   boxRef: RefObject<HTMLDivElement | null>;
   onPick(id: MoveId): void;
 }) {
+  // (as the match ends it melts away: it was gone between two frames)
+  useMeltAway(boxRef);
   return (
     <div ref={boxRef} data-tray={side ? 'side' : 'bottom'}
       className={cn('pointer-events-none absolute flex flex-col gap-1.5', side

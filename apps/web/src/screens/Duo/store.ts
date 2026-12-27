@@ -2,11 +2,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { CHARACTER_IDS, type CharacterId } from '@poiana/ui';
 import { safeStorage } from '@/platform/storage/safeStorage';
+import type { Seat } from './both/seats';
 import { SIDES, across, type Side } from './match';
 
 /**
  * Who sat down last in „În doi”, so the same two children find their places again: two friends and, where several children
- * share the device, which of them was the second player (an id made at random, storage/family.ts). It is all that is
+ * share the device, which of them was the second player (an id made at random, storage/family.ts). And how they sat (Table). It is all that is
  * kept: no name, no age, no score, nothing about who they are. Like the settings it never leaves the device.
  */
 type Friends = Record<Side, CharacterId>;
@@ -78,7 +79,17 @@ export function facesOf(seats: Seats, kids: Kids): Faces {
   return { left: first, right: sits('right', seats.second, first) };
 }
 
-interface DuoStore extends Seats {
+/** How the two sat down last: by turns or both at once, where on a screen held wide and on a tall one, and whether each sees the other's play. */
+export interface Table {
+  both?: boolean;
+  wide?: Seat;
+  tall?: Seat;
+  /** Each sees the other's play, faintly, in their own half: unless it was switched off. */
+  ghosts?: boolean;
+}
+
+interface DuoStore extends Seats, Table {
+  sit(how: Table): void;
   /** A player picks who they are; the other player's own is handed over for the one it takes the place of. */
   choose(side: Side, who: Who, kids?: Kids): void;
 }
@@ -87,6 +98,7 @@ export const useDuo = create<DuoStore>()(persist(
   (set) => ({
     ...FIRST_FACES,
     mine: true,
+    sit: (how) => set(how),
     choose: (side, who, kids = []) => set((s) => {
       if (!several(kids)) return isKid(who) ? { mine: true } : { ...withFace({ left: s.left, right: s.right }, side, who), mine: s.mine && side !== 'left' };
       const now = facesOf(s, kids);
@@ -101,10 +113,11 @@ export const useDuo = create<DuoStore>()(persist(
     name: DUO_KEY,
     version: 1,
     storage: createJSONStorage(safeStorage),
-    partialize: ({ left, right, mine, second }) => ({ left, right, mine, second }),
+    partialize: ({ left, right, mine, second, both, wide, tall, ghosts }) => ({ left, right, mine, second, both, wide, tall, ghosts }),
     merge: (stored, now) => {
-      const { mine, second } = (stored ?? {}) as { mine?: unknown; second?: unknown };
-      return { ...now, ...cleanFaces(stored), mine: mine !== false, ...(second === false || typeof second === 'string' ? { second } : {}) };
+      const { mine, second, both, wide, tall, ghosts } = (stored ?? {}) as Record<string, unknown>;
+      const seat = (at: unknown) => (at === 'side' || at === 'face' ? at : undefined);
+      return { ...now, ...cleanFaces(stored), mine: mine !== false, ...(second === false || typeof second === 'string' ? { second } : {}), both: both === true || undefined, wide: seat(wide), tall: seat(tall), ghosts: ghosts === false ? false : undefined };
     },
   },
 ));

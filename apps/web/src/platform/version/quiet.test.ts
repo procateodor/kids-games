@@ -16,7 +16,9 @@ describe('whether something is going on here', () => {
     go(path);
     expect(later()).toBeNull();
   });
-  it.each(['/joaca/sarpele/nivel/u1-1', '/joaca/sarpele/fara-sfarsit/calm', '/joaca/sarpele/in-doi', '/jocuri/in-doi', '/jocuri/profil/', '/cont', '/cont/copii', '/cont/progres', '/nimic', '/jocuri/a/b'])('something always on %s', (path) => {
+  it.each(['/joaca/sarpele/nivel/u1-1', '/joaca/sarpele/fara-sfarsit/calm', '/joaca/sarpele/in-doi', '/jocuri/in-doi',
+    // two at once or in turns, from the first question to the end: one address (D-278)
+    '/joaca/hopa/in-doi/', '/joaca/racheta/in-doi', '/jocuri/in-doi/', '/jocuri/profil/', '/cont', '/cont/copii', '/cont/progres', '/nimic', '/jocuri/a/b'])('something always on %s', (path) => {
     go(path);
     expect(later()).toBe('page');
   });

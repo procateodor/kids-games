@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react';
+import { isThere } from './duel';
 
 /** A finger that wanders less than this has not moved: it taps, or it only rests (pixels). */
 export const SLOP = 10;
@@ -26,8 +27,8 @@ export class Fingers {
 
   /** A press on the board. True: this finger has the game. */
   press(e: PointerEvent): boolean {
-    // the first finger of its kind on the glass: any other of that kind is one whose lifting was never heard
-    if (e.isPrimary) for (const [id, f] of this.down) if (f.type === e.pointerType) this.forget(id);
+    // one whose lifting was never heard: any other of its kind when this is the first of it on the glass, or one the browser knows nothing of
+    for (const [id, f] of this.down) if ((e.isPrimary && f.type === e.pointerType) || !isThere(id, e.currentTarget)) this.forget(id);
     this.down.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY, moved: false, at: e.timeStamp });
     this.lead ??= e.pointerId;
     return this.lead === e.pointerId;

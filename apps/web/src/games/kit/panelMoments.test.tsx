@@ -179,6 +179,20 @@ describe('what goes', () => {
     expect(ghost.inert).toBe(true);
   });
 
+  it('what is painted on a canvas goes with the rest: the copy of a canvas is an empty one', async () => {
+    proto.animate = () => ({ finished: new Promise(() => {}), cancel() {} });
+    const drawImage = vi.fn();
+    const got = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as never);
+    const stage = (inside: React.ReactNode) => <div data-game="x">{inside}</div>;
+    const { rerender } = render(stage(<IntroFrame labelledBy="n" foot={null}><canvas width={40} height={40} /><canvas width={0} height={0} /></IntroFrame>));
+    const face = document.querySelector('canvas')!;
+    rerender(stage(null));
+    await act(async () => {});
+    expect(drawImage.mock.calls).toEqual([[face, 0, 0]]);
+    expect(got.mock.contexts[0]).toBe(document.querySelector('[data-leaving] canvas'));
+    got.mockRestore();
+  });
+
   it('a panel that gives its place to another leaves the dimming to it: twice over, the screen went dark and light again', async () => {
     proto.animate = () => ({ finished: new Promise(() => {}), cancel() {} });
     const stage = (inside: React.ReactNode) => <div data-game="x">{inside}</div>;

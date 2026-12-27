@@ -459,7 +459,7 @@ export class CareRenderer implements StageRenderer<Palette> {
     this.flying(ctx, now);
     this.sparks.draw(ctx, dt);
     this.heartsUp(ctx, now);
-    this.pops.draw(ctx, now, clamp(this.unit * 0.3, 14, 28), this.font, this.pal.white, this.reducedMotion, 0, this.aw);
+    this.pops.draw(ctx, now, clamp(this.unit * 0.3, 14, 28), this.font, this.pal.popEdge, this.reducedMotion, 0, this.aw);
   }
 
   /* ---------------- the wash place ---------------- */

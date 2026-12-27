@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { OFFLINE_KEY, initialOfflineState, swEscapeHatch, useOfflineStore } from '../offline/sw-register';
 import { setClassroomMode, shouldOfferClassroom } from '../settings/classroom';
 import { useSettings } from '../settings/settingsStore';
-import { applyTheme, resolveTheme, watchSystemTheme } from '../settings/theme';
+import { applyTheme, applyThemeAfterChoice, resolveTheme, themeChosen, watchSystemTheme } from '../settings/theme';
 import { safeStorage, storageStatus } from '../storage/safeStorage';
 import { initI18n } from '../i18n/init';
 import { useToasts } from '@/ui/toastStore';
@@ -34,6 +34,24 @@ describe('theme (doc 20 §3.5)', () => {
     window.matchMedia = mm([]).fn;
     expect(resolveTheme('system')).toBe('light');
     expect(resolveTheme('dark')).toBe('dark');
+  });
+  it('a theme chosen on a key lets the key answer first; any other change is at once (D-276)', () => {
+    vi.useFakeTimers();
+    window.matchMedia = mm([]).fn;
+    const theme = () => document.documentElement.dataset.theme;
+    applyThemeAfterChoice('dark');
+    expect(theme()).toBe('dark');
+    themeChosen();
+    applyThemeAfterChoice('light');
+    expect(theme()).toBe('dark');
+    vi.advanceTimersByTime(200);
+    expect(theme()).toBe('light');
+    // changed again before it was painted: only the last one is
+    themeChosen();
+    applyThemeAfterChoice('dark')();
+    vi.advanceTimersByTime(200);
+    expect(theme()).toBe('light');
+    vi.useRealTimers();
   });
   it('applies the theme and the meta colour, and re-applies on an OS change', () => {
     const meta = Object.assign(document.createElement('meta'), { name: 'theme-color' });

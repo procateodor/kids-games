@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { DuelTurn, useHandOver, useStartKey } from './duel';
+import { DuelTurn, useAside, useHandOver, useStartKey } from './duel';
 import { focusStops, topPanel } from './focus';
 import { AnimatePresence, motion } from 'motion/react';
 import { House, Lightbulb, Play, RotateCcw, Zap } from 'lucide-react';
@@ -88,7 +88,7 @@ const LEAVE_MS = 150;
  * still on its way in was not in the picture, and confetti long fallen lay in the middle of it in a heap. A level's
  * result, whose whole game goes with it, melts into the next level's start panel (between them the screen was blank).
  */
-function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
+export function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
     const el = panel.current;
     const stage = el?.parentElement;
@@ -96,6 +96,9 @@ function useMeltAway(panel: RefObject<HTMLDivElement | null>) {
     return () => {
       for (const a of el.getAnimations?.({ subtree: true }) ?? []) try { a.commitStyles(); } catch { /* (a part drawn by a stylesheet) */ }
       const ghost = el.cloneNode(true) as HTMLElement;
+      // (a copied canvas is an empty one)
+      const drawn = el.querySelectorAll('canvas');
+      ghost.querySelectorAll('canvas').forEach((c, i) => { if (drawn[i]!.width && drawn[i]!.height) c.getContext('2d')?.drawImage(drawn[i]!, 0, 0); });
       queueMicrotask(() => {
         // (the panel is still there: React's trial unmount in development)
         if (el.isConnected) return;
@@ -420,9 +423,10 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
 
 export function PauseMenu({ t, onResume, onRestart, onExit }: { t: ShellStrings; onResume(): void; onRestart(): void; onExit(): void }) {
   const id = useId();
-  const duel = useContext(DuelTurn);
+  const duel = useAside(onResume);
   const whose = useContext(RunOf);
   const resume = useFocusOnMount<HTMLButtonElement>();
+  if (duel?.half) return null;
   return (
     <Panel labelledBy={id} describedBy={whose ? `${id}who` : undefined}>
       <Card padding="lg" className={cn('grid gap-4 text-center max-sm:gap-3 short:gap-3', CARD)}>
@@ -491,7 +495,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.16, ease: 'easeOut' } }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}
       // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204; and enlarged
       // text grows only as far as that place holds a word: it lay over the readings)
-      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase short:h-auto short:min-h-9 short:rounded-2xl short:px-[min(0.75rem,1.6vw)] short:py-1 short:text-[length:min(var(--text-small),2.4vw)] short:tracking-normal short:leading-[1.15]', paint)}>
+      className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase group-data-small/band:px-2.5 group-data-small/band:text-caption group-data-small/band:tracking-normal short:h-auto short:min-h-9 short:rounded-2xl short:px-[min(0.75rem,1.6vw)] short:py-1 short:text-[length:min(var(--text-small),2.4vw)] short:tracking-normal short:leading-[1.15]', paint)}>
       <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-[length:min(var(--text-caption),2.3vw)] short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
     </motion.span>
   );
@@ -635,7 +639,7 @@ export function ResultLost(props: ResultLostProps) {
 export function ResultEndless(props: ResultEndlessProps) {
   const card = useResults();
   const { t, newBest, onRetry, onExit } = props;
-  if (useContext(DuelTurn)) return null;
+  if (useAside(onRetry, true)) return null;
   if (card !== 'plain') return card && <card.Endless {...props} />;
   return (
     <PlainResult heading={newBest ? t.newBest : t.endlessOver}>

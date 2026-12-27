@@ -3,14 +3,15 @@ import { Button, cn } from '@poiana/ui';
 import type { DuoStrings } from './strings';
 
 /** „Vă opriți aici?”: asked wherever a match could be left, for the match is of them both. */
-export function Leave({ id, s, onStay, onGo }: { id: string; s: DuoStrings; onStay(): void; onGo(): void }) {
+export function Leave({ id, s, quiet, onStay, onGo }: { id: string; s: DuoStrings; /** The same question a second time, for the child across: the keyboard passes it by. */ quiet?: boolean; onStay(): void; onGo(): void }) {
   const stay = useRef<HTMLButtonElement>(null);
-  useEffect(() => { stay.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { if (!quiet) stay.current?.focus({ preventScroll: true }); }, [quiet]);
+  const off = quiet ? -1 : undefined;
   return (
     <div className="mx-auto grid w-full max-w-sm grid-cols-[minmax(0,1fr)] gap-3">
       <h1 id={id} className="text-h1 font-black text-balance text-heading short:text-h2">{s.leave.title}</h1>
-      <Button ref={stay} size="lg" data-pad-back="" onClick={onStay} className="h-auto min-h-[56px] whitespace-normal">{s.leave.stay}</Button>
-      <Button size="lg" variant="ghost" onClick={onGo} className="h-auto min-h-[48px] whitespace-normal">{s.leave.go}</Button>
+      <Button ref={stay} size="lg" tabIndex={off} data-pad-back="" onClick={onStay} className="h-auto min-h-[56px] whitespace-normal">{s.leave.stay}</Button>
+      <Button size="lg" variant="ghost" tabIndex={off} data-quit="" onClick={onGo} className="h-auto min-h-[48px] whitespace-normal">{s.leave.go}</Button>
     </div>
   );
 }

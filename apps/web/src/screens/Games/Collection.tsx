@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { TrophyIcon, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
-import { GameIcon } from '@/games/icons';
+import { FaceMark } from '@/games/Face';
 import { PRIZE_GAMES, loadPrizes, type Prizes } from '@/games/prizes';
 import { GAMES, gamePath } from '@/games/registry';
 import type { GamificationData } from '@/platform/gamification';
@@ -10,7 +10,7 @@ import { hubProgress } from './progress';
 import { GAMES_STRINGS } from './strings';
 
 /** A tile that leads to its game. */
-const TILE = 'relative inline-flex min-h-14 items-center justify-center rounded-2xl border-2 border-b-4 border-border-strong bg-card transition-[background-color,translate] duration-150 ease-out hover:bg-muted active:translate-y-0.5 active:border-b-2';
+const TILE = 'relative inline-flex min-h-14 items-center justify-center rounded-2xl border-2 slab-key bg-card hover:bg-muted';
 
 /** Whether the collection is a tall one: looks and records, not only the numbers. */
 export const isTall = (data: GamificationData): boolean => {
@@ -50,7 +50,7 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
               <li key={`${game.id}-${look.id}`}>
                 <Link to={gamePath(game.slug)} aria-label={`${look.name[locale]}, ${title}`} title={look.name[locale]} data-won={look.id} className={`${TILE} size-16`}>
                   <span aria-hidden className="grid [&>svg]:size-11">{art}</span>
-                  <span aria-hidden className="absolute -right-1.5 -bottom-2 grid size-6 place-items-center rounded-lg bg-card shadow-[0_0_0_2px_var(--card)] [&>svg]:size-full"><GameIcon id={game.id} /></span>
+                  <span aria-hidden className="absolute -right-1.5 -bottom-2 grid size-6 place-items-center rounded-lg bg-card shadow-[0_0_0_2px_var(--card)]"><FaceMark game={game} className="size-5.5" /></span>
                 </Link>
               </li>
             ))}
@@ -63,7 +63,7 @@ export function Collection({ data, locale }: { data: GamificationData; locale: L
               {records.map(({ game, title, best }) => (
                 <li key={game.id}>
                   <Link to={gamePath(game.slug)} aria-label={s.record(title, best)} title={title} data-record={game.id} className={`${TILE} w-full gap-2 px-3`}>
-                    <span aria-hidden className="grid size-8 shrink-0 place-items-center [&>svg]:size-full"><GameIcon id={game.id} /></span>
+                    <FaceMark game={game} className="size-8" />
                     <span className="text-body font-black tabular-nums text-heading">{formatCount(best, locale)}</span>
                   </Link>
                 </li>
