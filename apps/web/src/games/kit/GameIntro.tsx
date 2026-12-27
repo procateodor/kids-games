@@ -26,6 +26,8 @@ export interface GameIntroProps {
   who?: CharacterId;
   /** Endless: the boosts the run offers, shown as the shop over the keys (D-174) when the play screen opens one. */
   boosts?: readonly BoostOffer[];
+  /** What else the game shows here, over the keys (as `StandardIntro`'s): its picture of what you do and what comes. */
+  extra?: ReactNode;
   onStart(): void;
   onExit(): void;
 }
@@ -35,7 +37,7 @@ export interface GameIntroProps {
  * the three stars one line each (a star, then what it asks), a hint if the level has one, in endless the shop of
  * boosts (D-174), how to steer in one quiet line, and START.
  */
-export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, boosts, onStart, onExit }: GameIntroProps) {
+export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse, controls, who, boosts, extra, onStart, onExit }: GameIntroProps) {
   const id = useId();
   const start = useShopStart(boosts, onStart);
   const shop = useContext(ShopGame) !== null && !!boosts?.length;
@@ -50,6 +52,7 @@ export function GameIntro({ t, eyebrow, badge, title, goals, tip, stars, coarse,
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2">
         {stars && <StarRows title={t.starsTitle} lines={stars} />}
         {shop && <BoostShop t={t} offers={boosts!} />}
+        {extra}
         <KeysHint coarse={coarse} {...controls} />
       </div>
     </IntroFrame>
