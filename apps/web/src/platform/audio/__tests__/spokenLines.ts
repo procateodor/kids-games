@@ -2,7 +2,12 @@ import type { Locale } from '@poiana/shared';
 import { STICKERS } from '@/album/stickers';
 import { NOUNS, WORDS, nameText } from '@/avatar/names';
 import { GAMES } from '@/games/registry';
-import { starLine } from '@/games/kit/voice';
+import { AGAIN as AGAIN_EN } from '@/games/kit/again.en';
+import { AGAIN as AGAIN_RO } from '@/games/kit/again.ro';
+import { TIPS_BOARD as TIPS_EN } from '@/games/kit/friend/tips.board.en';
+import { TIPS_BOARD as TIPS_RO } from '@/games/kit/friend/tips.board.ro';
+import { SHELL_STRINGS } from '@/games/kit/strings';
+import { introLine, starLine } from '@/games/kit/voice';
 import { STRINGS as CARE } from '@/games/care/strings';
 import { LEVELS as CARE_LEVELS, planSpots } from '@/games/care/engine/levels';
 import { configFromLevel as careConfig } from '@/games/care/engine/config';
@@ -35,6 +40,8 @@ import type { CharacterId } from '@poiana/ui';
 
 export interface SpokenLine { at: string; line: string }
 interface Titled { id: string; title: Record<Locale, string>; tip?: Record<Locale, string> }
+const LEVELS_OF = import.meta.glob<{ LEVELS?: readonly Titled[] }>('/src/games/*/engine/levels.ts', { eager: true });
+const STRINGS_OF = import.meta.glob<{ STRINGS?: Record<Locale, { lost?: unknown }> }>('/src/games/*/strings.ts', { eager: true });
 type Shell = { starToWin: string };
 const FRIENDS: readonly CharacterId[] = ['tup', 'martinel', 'ilinca', 'oac', 'mimi', 'nori', 'sori'];
 const upTo = (n: number, from = 1): number[] => Array.from({ length: n - from + 1 }, (_, i) => from + i);
@@ -152,6 +159,23 @@ export async function spokenLines(L: Locale): Promise<SpokenLine[]> {
     for (const c of Object.values(clues)) add('words clue', c);
     add('words note', ...Object.values(t.note.aim), ...Object.values(t.note.family));
   }
+  // every game's start panel (kit/Overlays.tsx, `IntroFrame`), and the card of a level lost (friend/Aid.tsx)
+  const { modes, easier } = SHELL_STRINGS[L];
+  for (const g of GAMES) {
+    const { levels, endless } = await g.load();
+    const own = Object.values(LEVELS_OF).find((m) => m.LEVELS?.[0]?.title.ro === levels[0]!.title.ro)!.LEVELS!;
+    const tips = new Map(own.map((l) => [l.id, l.tip?.[L]]));
+    for (const l of levels) add(`${g.id} ${l.id} panel`, introLine(l.title[L], [l.goal[L]], tips.get(l.id)), introLine(l.title[L], [l.goal[L], easier.start(1)]));
+    for (const d of endless?.difficulties ?? []) add(`${g.id} endless`, introLine(`${modes.endless} · ${d.name[L]}`, [d.about[L]]));
+  }
+  for (const [cause, tellings] of Object.entries(L === 'ro' ? AGAIN_RO : AGAIN_EN)) for (const [title, advice] of tellings) add(`lost ${cause}`, `${title} ${advice}`.trim());
+  const lines = (at: string, v: unknown): void => {
+    if (typeof v === 'string') add(at, v);
+    else if (typeof v === 'function') { for (const n of [1, 2, 5, 21]) lines(at, (v as (...a: number[]) => unknown)(n, n + 3, 8)); }
+    else if (v && typeof v === 'object') for (const x of Object.values(v)) lines(at, x);
+  };
+  for (const [file, m] of Object.entries(STRINGS_OF)) lines(`lost ${file}`, m.STRINGS?.[L].lost);
+  for (const [key, how] of Object.entries(L === 'ro' ? TIPS_RO : TIPS_EN)) lines(`tip ${key}`, how);
   const s = GAMES_STRINGS[L];
   for (const g of GAMES) add(`meet ${g.id}`, g.tagline[L]);
   for (const k of STICKERS) add(`album ${k.id}`, k.name[L], k.ask[L]);

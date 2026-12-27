@@ -226,7 +226,7 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
   const help = last ? 0 : helped;
   // a level lost again: the friend shows the place, and from the fourth loss on there are ways on (D-274)
   const line = told?.[1] ? hint.replace(advice, told[1]) : hint;
-  const aid = useAid({ advice: line, told: `${told?.[0] ?? heading} ${line}`, locale, still, full: !!more, onRetry });
+  const aid = useAid({ advice: line, told: `${(told?.[0] ?? heading).replace(/[^.!?…]$/, '$&.')} ${line}`, locale, still, full: !!more, onRetry });
   if (aid.showing) return aid.showing;
   return (
     <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">

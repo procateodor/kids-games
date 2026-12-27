@@ -10,7 +10,7 @@ import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, us
 import type { PadButton } from '../../kit/gamepad';
 import { Sign } from '../../kit/signs';
 import type { GameProps } from '../../kit/types';
-import { ReadIntro, starLine, useVoice } from '../../kit/voice';
+import { starLine, useVoice } from '../../kit/voice';
 import { botMove } from '../engine/bot';
 import { configFromLevel } from '../engine/config';
 import { ARRIVE_STEPS, COMBO_STEP, GLAD_STEPS, MAX_MULT, STEP_MS, act, createGame, cycleTool, feed, holdRing, leave, lowest, moveRing, multiplier, needOf, passBy, pickTool, pointAt, press, spotsSeen, standing, tick, tickles, toolFits, trayTools } from '../engine/game';
@@ -257,7 +257,7 @@ export function CareGame(props: CareGameProps) {
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
-        <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
+        <StandardIntro t={t} locale={locale} title={title} level={level}
           goals={[
             { icon: <TargetIcon />, text: level.friends.length > 1 ? t.goalFriends(level.friends.length, spots) : t.goalSpots(spots) },
             ...(treats ? [{ icon: <Sign icon={Carrot} of="news" />, text: t.treats }] : []),

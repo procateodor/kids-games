@@ -14,10 +14,12 @@ type Gender = 'him' | 'her' | 'it';
 const HERS = `pată pete secundă secunde rundă runde bucățică bucățele stea stele întrebare întrebări greșeală greșeli încercare încercări scăpare scăpări
  frunză frunze pană pene petală petale urmă urme floare flori inimă inimi lună luni casă case cheie chei umbrelă umbrele ghindă ghinde buburuză buburuze
  ciupercă ciuperci rățușcă rățuște pietricică pietricele silabă silabe latură laturi oră ore zi zile tablă table cârtiță cârtițe bulă bule linie linii ligă ligi
- picătură picături pereche perechi putere puteri alegere alegeri bunătate bunătăți dată ori literă litere piatră pietre corecte comandă comenzi masă mese cascadă cascade șansă șanse`;
+ picătură picături pereche perechi putere puteri alegere alegeri bunătate bunătăți dată ori literă litere piatră pietre corecte comandă comenzi masă mese cascadă cascade șansă șanse
+ mașină mașini săritură sărituri căpșună căpșuni poartă porți buruiană buruieni nestemată nestemate lădiță lădițe mutare mutări scândură scânduri cameră camere`;
 const ITS = `lucru lucruri loc locuri punct puncte răspuns răspunsuri măr mere ou ouă grad grade minut minute gram grame cuvânt cuvinte fruct fructe etaj etaje
- cadou cadouri coș coșuri cub cuburi ghiont ghionturi pătrățel pătrățele colț colțuri borcan borcane balon baloane animal animale nivel niveluri joc jocuri`;
-const HIS = `morcov morcovi pește pești prieten prieteni pas pași soare sori nor nori an ani metru metri centimetru centimetri kilometru kilometri licurici noroiete noroieți elev elevi`;
+ cadou cadouri coș coșuri cub cuburi ghiont ghionturi pătrățel pătrățele colț colțuri borcan borcane balon baloane animal animale nivel niveluri joc jocuri cristal cristale
+ cerc cercuri rând rânduri petic petice val valuri suflu`;
+const HIS = `morcov morcovi pește pești prieten prieteni pas pași soare sori nor nori an ani metru metri centimetru centimetri kilometru kilometri licurici noroiete noroieți elev elevi copac copaci mofturos mofturoși`;
 const listed = (words: string): string[] => words.split(/\s+/);
 const GENDER = new Map<string, Gender>([...listed(HERS).map((w) => [w, 'her'] as const), ...listed(ITS).map((w) => [w, 'it'] as const), ...listed(HIS).map((w) => [w, 'him'] as const)]);
 export const genderOf = (word: string): Gender | undefined => GENDER.get(word.toLocaleLowerCase('ro'));
@@ -103,6 +105,8 @@ function ro(line: string): string {
     const at = (x: string) => (x === '?' ? 'cât' : n(x));
     return `${is}${at(a)} ${{ '+': 'plus', '−': 'minus', '×': 'ori', ':': 'împărțit la', '÷': 'împărțit la' }[op]!} ${at(b)}${r ? `${is ? ', adică' : ' fac'} ${at(r)}` : ''}${[a, b, r].includes('?') ? '?' : ''}`;
   });
+  // („cu ×2”, „cu +20%”)
+  s = s.replace(/(?<![\p{L}\d])×(?=\d)/gu, 'ori ').replace(/(?<![\p{L}\d])\+(?=\d)/gu, 'plus ');
   return s.replace(/ \+ (\d+)/g, (_a, d: string) => ` plus ${n(d)}`)
     // hours are feminine („ora două”, „douăsprezece și jumătate”), and a clock's hand points at a number
     .replace(/(ora |a trecut de )(\d+)/gi, (_a, lead: string, d: string) => lead + (d === '1' ? 'unu' : n(d, 'it')))
@@ -134,7 +138,7 @@ function en(line: string): string {
       const at = (x: string) => (x === '?' ? 'what' : x);
       return `${is}${at(a)} ${{ '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' }[op]!} ${at(b)}${r ? `${is ? ', that is' : ' equals'} ${at(r)}` : ''}${[a, b, r].includes('?') ? '?' : ''}`;
     })
-    .replace(/ \+ (?=\d)/g, ' plus ').replace(/(\d+)[–-](\d+)/g, '$1 to $2').replace(/(\d+) ?\/ ?(\d+)/g, '$1 of $2');
+    .replace(/ \+ (?=\d)/g, ' plus ').replace(/(?<![\p{L}\d])×(?=\d)/gu, 'times ').replace(/(?<![\p{L}\d])\+(?=\d)/gu, 'plus ').replace(/(\d) ?%/g, '$1 percent').replace(/(\d+)[–-](\d+)/g, '$1 to $2').replace(/(\d+) ?\/ ?(\d+)/g, '$1 of $2');
   for (const [name, said] of Object.entries(EN_NAMES)) s = s.replace(new RegExp(`(?<!\\p{L})${name}(?!\\p{L})`, 'gu'), said);
   return s;
 }

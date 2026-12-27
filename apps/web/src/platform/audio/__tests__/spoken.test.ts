@@ -15,7 +15,7 @@ const RO: [shown: string, said: string][] = [
   // signs
   ['2 + 12 = 14.', 'doi plus doisprezece fac paisprezece.'], ['4 + 4 + 4', 'patru plus patru plus patru'], ['7 − 5 = 2', 'șapte minus cinci fac doi'], ['3 × 4 = 12', 'trei ori patru fac doisprezece'], ['30 : 5 = 6', 'treizeci împărțit la cinci fac șase'],
   ['Ce număr lipsește? 5 + ? = 18', 'Ce număr lipsește? cinci plus cât fac optsprezece?'], ['50%', 'cincizeci la sută'], ['3/24', 'trei din douăzeci și patru'], ['5 km', 'cinci kilometri'], ['vârsta 3–6', 'vârsta de la trei la șase'], ['2,5', 'doi virgulă cinci'],
-  ['Fă un combo ×5: adună căpșuni.', 'Fă un combo de cinci: adună căpșuni.'],
+  ['Fă un combo ×5: adună căpșuni.', 'Fă un combo de cinci: adună căpșuni.'], ['Cu ×2 fiecare ghindă valorează dublu.', 'Cu ori doi fiecare ghindă valorează dublu.'], ['Primul ghiont are +20%.', 'Primul ghiont are plus douăzeci la sută.'], ['Umple 2 rânduri.', 'Umple două rânduri.'], ['Ocolește 12 mașini.', 'Ocolește douăsprezece mașini.'],
   // letters by themselves, and those that are not
   ['Ce literă este înainte de F?', 'Ce literă este înainte de ef?'], ['A: Ș. B: Â. C: Ț. D: O.', 'A: șe. be: â din a. ce: țe. de: O.'], ['S-a spart. O stea.', 'S-a spart. O stea.'],
   ['mare ȘI roșu', 'mare și roșu'], ['START', 'start'],
@@ -32,7 +32,7 @@ const RO: [shown: string, said: string][] = [
 ];
 const EN: [shown: string, said: string][] = [
   ['2 apples', '2 apples'], ['32 XP to today’s goal.', "32 points to today's goal."], ['1 XP', '1 point'], ['5 × 4 = 20', '5 times 4 equals 20'], ['8 ÷ 2 = 4', '8 divided by 2 equals 4'], ['5 + ? = 18', '5 plus what equals 18?'], ['7 − 5', '7 minus 5'],
-  ['3/24', '3 of 24'], ['ages 3–6', 'ages 3 to 6'], ['Here comes Țup!', 'Here comes Tsoop!'], ['big AND red', 'big and red'], ['5 km', '5 kilometres'], ['Make a x5 combo.', 'Make a combo of 5.'],
+  ['3/24', '3 of 24'], ['ages 3–6', 'ages 3 to 6'], ['Here comes Țup!', 'Here comes Tsoop!'], ['big AND red', 'big and red'], ['5 km', '5 kilometres'], ['Make a x5 combo.', 'Make a combo of 5.'], ['With ×2 every acorn counts twice.', 'With times 2 every acorn counts twice.'], ['A cheer lifts your chance by +20%.', 'A cheer lifts your chance by plus 20 percent.'],
   ['"star" is said in one beat', 'star is said in one beat'], ['Say it in beats: um-brel-la. That makes 3 syllables.', 'Say it in beats: um, brel, la. That makes 3 syllables.'], ['a hot-air balloon', 'a hot-air balloon'],
   ['Not there: the label asks for carrots, room for 3, and you have an acorn. Try another jar.', 'Not there: this jar wants carrots. Try another jar.'],
   ['Oac thinks it is C: 16.', 'Wahk thinks it is: 16.'], ['Correct! 20 points. 7 − 3 = 4.', 'Correct! 7 minus 3 equals 4.'], ['The sun sets in 120 seconds.', 'The sun sets in 2 minutes.'], ['The sun sets in 365 seconds.', 'The sun sets in about 6 minutes.'], ['Double 32 is 32 + 32 = 64.', 'Double 32 is 32 plus 32, that is 64.'], ['The sun sets in 90 seconds.', 'The sun sets in one and a half minutes.'],
@@ -73,7 +73,7 @@ describe('a line in its breaths', () => {
 });
 
 /** Words after a number that are not what is counted: the number stands by itself. */
-const NOT_COUNTED = /^(?:luminează|este|vine|și|fix|în|e|din|fac|la|fără|[A-D]|înseamnă)$/;
+const NOT_COUNTED = /^(?:luminează|este|vine|și|fix|în|e|din|fac|la|fără|[A-D]|înseamnă|dublează|fiecare)$/;
 
 describe('every line the games and the hub can say', () => {
   test.each(['ro', 'en'] as const)('%s: nothing is left that a voice stumbles over', async (L) => {
