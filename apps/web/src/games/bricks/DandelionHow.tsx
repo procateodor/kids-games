@@ -65,7 +65,8 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     el.width = W * dpr; el.height = H * dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw(g, readPalette(el));
+    // (the arrow in the card's own ink: the field's is white where the field is black, and the card is not)
+    draw(g, { ...readPalette(el), inkText: getComputedStyle(el).color });
   }, [draw]);
   return (
     <li className="flex items-center justify-center rounded-2xl bg-muted px-1 py-0.5">

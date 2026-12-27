@@ -13,19 +13,28 @@ const FADE_MS = 130;
 const NOD_MS = 340;
 const FLIGHTS = 14;
 
-/** A seed under its hairs, its foot at (0, 0): the same that floats in the air of the second chapter. */
+/** A seed under its little parachute of down, its foot at (0, 0): a piece of the puff. */
 export function seedAt(ctx: CanvasRenderingContext2D, pal: Palette, r: number): void {
-  ctx.lineCap = 'round';
-  // (a dark line under the white one: it is seen on the pale field and on any block)
-  for (const [color, wide] of [[pal.puff.edge, 0.32], [pal.white, 0.16]] as const) {
-    ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, r * wide);
+  const rim = Math.max(0.8, r * 0.13);
+  const top = -r * 0.95;
+  // (its darker rim first: it is seen on the pale field and on any block)
+  for (const [color, more] of [[pal.puff.edge, rim], [pal.puff.face, 0]] as const) {
+    ctx.strokeStyle = ctx.fillStyle = color; ctx.lineCap = 'round';
+    ctx.lineWidth = r * 0.13 + more * 1.6;
+    ctx.beginPath(); ctx.moveTo(0, r * 0.35); ctx.lineTo(0, top * 0.5); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(0, r * 0.3); ctx.lineTo(0, -r * 0.35);
-    for (let k = -2; k <= 2; k++) { ctx.moveTo(0, -r * 0.35); ctx.lineTo(Math.sin(k * 0.52) * r, -r * 0.35 - Math.cos(k * 0.52) * r * 0.85); }
-    ctx.stroke();
+    ctx.moveTo(0, top * 0.35 + more);
+    ctx.lineTo(r * 0.8 + more, top); ctx.lineTo(-r * 0.8 - more, top); ctx.closePath();
+    for (const [x, y, w] of [[-0.6, 0.02, 0.27], [-0.22, -0.16, 0.31], [0.22, -0.16, 0.31], [0.6, 0.02, 0.27]] as const) { ctx.moveTo(x * r + w * r + more, top + y * r); ctx.arc(x * r, top + y * r, w * r + more, 0, TAU); }
+    ctx.fill();
   }
+  // its hairs
+  ctx.strokeStyle = pal.puff.edge; ctx.lineWidth = Math.max(0.7, r * 0.07);
+  ctx.beginPath();
+  for (const k of [-1, 0, 1]) { ctx.moveTo(k * r * 0.1, top * 0.62); ctx.lineTo(k * r * 0.44, top - r * (k ? 0.02 : 0.14)); }
+  ctx.stroke();
   ctx.fillStyle = pal.trunk;
-  ctx.beginPath(); ctx.ellipse(0, r * 0.45, r * 0.16, r * 0.3, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, r * 0.45, r * 0.17, r * 0.3, 0, 0, TAU); ctx.fill();
 }
 
 /** The closed puff, `r` from its heart to its hairs' ends. `lift` (0 to 1): a tap would open it, and its hairs stand out. */
@@ -237,7 +246,7 @@ export class Dandelions {
       ctx.globalAlpha = 0.3 * (1 - t);
       ctx.fillStyle = pal.puff.face;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.75 * (1 - t);
+      ctx.globalAlpha = 0.45 * (1 - t);
       ctx.strokeStyle = pal.puff.edge; ctx.lineWidth = Math.max(1.5, u * 0.06);
       ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
       ctx.restore();
