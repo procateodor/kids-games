@@ -17,6 +17,8 @@ export interface BubblesStrings extends ShellStrings {
   starShots: (n: number) => string;
   controlsKeys: string;
   controlsTouch: string;
+  /** Where long breaths are kept (levels.ts, FIRST_BREATH): how to take one, by finger and by key. */
+  breathBy: { touch: string; keys: string };
   /** The bar's count, read out: shots left (adventure), misses until a new row (endless). */
   shots: string;
   misses: string;
@@ -68,8 +70,9 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     sinks: (n) => `Tavanul coboară un rând la fiecare ${roCount(n, 'bulă suflată', 'bule suflate')}.`,
     starScore: (score) => `Fă ${roCount(score, 'punct', 'puncte')}`,
     starShots: (n) => `Rămâi cu cel puțin ${roCount(n, 'bulă nesuflată', 'bule nesuflate')}`,
-    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ori mouse-ul țintesc. Spațiu suflă bula, S o schimbă cu cea care așteaptă, E ia suflul lung, P pune pauză.',
+    controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ori mouse-ul țintesc. Spațiu suflă bula, S o schimbă cu cea care așteaptă, P pune pauză.',
     controlsTouch: 'Plimbă degetul ca să țintești și ridică-l: Oac suflă bula. Atinge bula care așteaptă ca să le schimbi.',
+    breathBy: { touch: 'Atinge frunza din stânga ca să iei suflul lung.', keys: 'E ia suflul lung de pe frunză.' },
     shots: 'bule de suflat',
     misses: 'greșeli până la un rând nou',
     freed: (flies, of) => `Licurici: ${flies}/${of}`,
@@ -112,7 +115,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     stats: { ...shell.ro.stats, combo: 'Combo' },
     boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused, breaths, loaded }) =>
       `Bulele${paused ? ', în pauză' : ''}. ${left === 1 ? 'A rămas o bulă' : `Au rămas ${roCount(left, 'bulă', 'bule')}`} în ciorchine.${shots === null ? '' : ` Mai ai ${shots === 1 ? 'o bulă' : roCount(shots, 'bulă', 'bule')} de suflat.`}`
-      + `${fliesGoal ? ` Licurici eliberați: ${flies} din ${fliesGoal}.` : flies ? ` Licurici eliberați: ${flies}.` : ''} Oac ține: ${loaded ? `${STRINGS.ro.bubble[12]}, apoi ` : ''}${STRINGS.ro.bubble[cur]}.${breaths ? ` Sufluri lungi: ${breaths}, cu tasta E.` : ''} Urmează: ${STRINGS.ro.bubble[next]}. Scor ${score}.`,
+      + `${fliesGoal ? ` Licurici eliberați: ${flies} din ${fliesGoal}.` : flies ? ` Licurici eliberați: ${flies}.` : ''} Oac ține: ${loaded ? STRINGS.ro.bubble[12] : ''}${loaded && shots !== 0 ? ', apoi ' : ''}${loaded && shots === 0 ? '' : STRINGS.ro.bubble[cur]}.${breaths ? ` Sufluri lungi: ${breaths}, cu tasta E.` : ''}${loaded && shots === 0 ? '' : ` Urmează: ${STRINGS.ro.bubble[next]}.`} Scor ${score}.`,
   },
   en: {
     ...shell.en,
@@ -128,8 +131,9 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     sinks: (n) => `The ceiling comes down a row every ${enCount(n, 'bubble blown', 'bubbles blown')}.`,
     starScore: (score) => `Score ${enCount(score, 'point', 'points')}`,
     starShots: (n) => `Finish with at least ${enCount(n, 'bubble', 'bubbles')} to spare`,
-    controlsKeys: 'Left and right arrows (or A and D) or the mouse aim. Space blows the bubble, S swaps it with the one that waits, E takes the long breath, P pauses.',
+    controlsKeys: 'Left and right arrows (or A and D) or the mouse aim. Space blows the bubble, S swaps it with the one that waits, P pauses.',
     controlsTouch: 'Slide a finger to aim and lift it: Oac blows the bubble. Tap the waiting bubble to swap the two.',
+    breathBy: { touch: 'Tap the leaf on the left to take the long breath.', keys: 'E takes the long breath from the leaf.' },
     shots: 'bubbles to blow',
     misses: 'misses until a new row',
     freed: (flies, of) => `Fireflies: ${flies}/${of}`,
@@ -172,6 +176,6 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     stats: { ...shell.en.stats, combo: 'Combo' },
     boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused, breaths, loaded }) =>
       `Bubbles${paused ? ', paused' : ''}. ${enCount(left, 'bubble', 'bubbles')} left in the bunch.${shots === null ? '' : ` ${enCount(shots, 'bubble', 'bubbles')} left to blow.`}`
-      + `${fliesGoal ? ` Fireflies freed: ${flies} of ${fliesGoal}.` : flies ? ` Fireflies freed: ${flies}.` : ''} Oac holds: ${loaded ? `${STRINGS.en.bubble[12]}, then ` : ''}${STRINGS.en.bubble[cur]}.${breaths ? ` Long breaths: ${breaths}, with the E key.` : ''} Next: ${STRINGS.en.bubble[next]}. Score ${score}.`,
+      + `${fliesGoal ? ` Fireflies freed: ${flies} of ${fliesGoal}.` : flies ? ` Fireflies freed: ${flies}.` : ''} Oac holds: ${loaded ? STRINGS.en.bubble[12] : ''}${loaded && shots !== 0 ? ', then ' : ''}${loaded && shots === 0 ? '' : STRINGS.en.bubble[cur]}.${breaths ? ` Long breaths: ${breaths}, with the E key.` : ''}${loaded && shots === 0 ? '' : ` Next: ${STRINGS.en.bubble[next]}.`} Score ${score}.`,
   },
 };

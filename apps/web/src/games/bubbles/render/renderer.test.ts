@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
@@ -6,6 +6,7 @@ import { configForEndless, configFromLevel } from '../engine/config';
 import { AIM_MAX, FIELD, LINE_Y, NEXT, SHOOT, aimAt, applyBoosts, createGame, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { LOOKS } from '../looks';
+import { LEAF } from './breath';
 import { readPalette } from './palette';
 import { BubblesRenderer } from './renderer';
 
@@ -30,6 +31,10 @@ function fakeCanvas() {
 const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
 const make = () => { const f = fakeCanvas(); return { r: new BubblesRenderer(f.canvas, readPalette(document.body)), ...f }; };
 const count = (calls: Array<[string, unknown[]]>, name: string) => calls.filter(([k]) => k === name).length;
+
+// jsdom has no Path2D; the hand that points at the leaf is drawn with it
+beforeAll(() => { vi.stubGlobal('Path2D', class {}); });
+afterAll(() => { vi.unstubAllGlobals(); });
 
 describe('the pond’s picture', () => {
   it('has a light of its own in each chapter, by day and by night, and keeps it when the theme changes (D-205)', () => {
@@ -189,6 +194,27 @@ describe('the pond’s picture', () => {
         expect(count(calls, 'arc')).toBeGreaterThan(100);
         expect(count(calls, 'ellipse')).toBeGreaterThan(10);
       });
+    }
+  });
+});
+
+describe('the long breath’s leaf', () => {
+  it('is a place of its own to the left of Oac, at least 44 px wide on every screen, and never the bubble that waits', () => {
+    for (const [w, h] of [[320, 420], [390, 600], [768, 900], [1280, 700], [400, 560]] as const) {
+      const { r } = make();
+      r.resize(w, h, 1);
+      const o = r.fieldPoint(0, 0);
+      const px = (x: number, y: number) => [(x - o.x) * r.unit, (y - o.y) * r.unit] as const;
+      const [x, y] = px(LEAF.x, LEAF.y);
+      const [nx, ny] = px(NEXT.x, NEXT.y);
+      expect(r.onLeaf(x, y)).toBe(true);
+      expect(r.onNext(x, y)).toBe(false);
+      expect(r.onLeaf(nx, ny)).toBe(false);
+      let wide = 0;
+      for (let dx = -60; dx <= 60; dx++) if (r.onLeaf(x + dx, y)) wide++;
+      expect(wide, `${w}x${h}`).toBeGreaterThanOrEqual(44);
+      // (and Oac's own bubble is not a part of it: a finger that starts there aims)
+      expect(r.onLeaf(...px(SHOOT.x, SHOOT.y))).toBe(false);
     }
   });
 });

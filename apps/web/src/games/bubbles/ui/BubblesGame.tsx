@@ -15,7 +15,7 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, load, missLimit, multiplier, newSweep, nudge, swap, sweep, tick, turn } from '../engine/game';
+import { BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, isOut, load, missLimit, multiplier, newSweep, nudge, swap, sweep, tick, turn } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
@@ -31,7 +31,7 @@ import { BubblesSound } from './sound';
 export type BubblesGameProps = GameProps;
 
 /** The keys that aim, blow and swap, as the start panel shows them. */
-const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE], ['S'], ['E']] as const;
+const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE], ['S']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
 const POWER_UI = {
@@ -106,7 +106,7 @@ export function BubblesGame(props: BubblesGameProps) {
       if (half) {
         s.boost.chance = 2;
         const { shot } = s;
-        half.tell((n) => n.push(s.aim, shot.on ? Math.atan2(shot.pts[2]! - shot.pts[0]!, shot.pts[1]! - shot.pts[3]!) : 0, shot.on ? shot.at : 0));
+        half.tell((n) => n.push(s.aim, shot.on ? Math.atan2(shot.pts[2]! - shot.pts[0]!, shot.pts[1]! - shot.pts[3]!) : 0, shot.on ? shot.at : 0, s.breaths));
       }
       return events;
     },
@@ -154,7 +154,11 @@ export function BubblesGame(props: BubblesGameProps) {
           case 'thanks': if (e.n) { sound.thanks(); tell(t.call.thanks, t.thanks, 'super'); io.cheer(); } break;
           case 'miss': if (e.left === 1) tell(t.call.rowSoon, t.rowSoon, 'danger'); break;
           case 'breath': sound.kept(); tell(t.call.breath, t.breath, 'super'); io.cheer(); break;
-          case 'load': sound.inhale(e.n); io.say(e.n ? t.loaded(e.n, reach(s)) : t.putBack, true); spoke = true; break;
+          case 'load':
+            sound.inhale(e.n);
+            // (after the last bubble he takes it up himself: that is said aloud)
+            if (isOut(s) && e.n === 1) { tell(t.call.breath, t.loaded(1, reach(s)), 'super'); break; }
+            io.say(e.n ? t.loaded(e.n, reach(s)) : t.putBack, true); spoke = true; break;
           case 'breathe': sound.longBlow(e.big); break;
           case 'gather': sound.gather(e.i); break;
           case 'swept':
@@ -180,7 +184,8 @@ export function BubblesGame(props: BubblesGameProps) {
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (renderer.current) renderer.current.byKeys = true;
+      // (the hand at the leaf shows the key E: the right child of two has another)
+      renderer.current?.playedBy(half?.side !== 'right');
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
         // one press is one small step (during the countdown too: a player may line up); held, the aim turns on (before())
         if (!e.repeat) nudge(s, k === 'ArrowLeft' || k === 'a' ? -1 : 1);
@@ -191,7 +196,7 @@ export function BubblesGame(props: BubblesGameProps) {
         if (!e.repeat && phase === 'playing') fire(s);
         return true;
       }
-      if (k === 'e' || k === 'q' || k === 'Shift') {
+      if (k === 'e' || (half && (k === 'q' || k === 'Shift'))) {
         if (!s.cfg.breathAt) return false;
         if (!e.repeat && phase === 'playing') load(s);
         return true;
@@ -245,7 +250,7 @@ export function BubblesGame(props: BubblesGameProps) {
     sound.unlock();
     const s = game.state();
     const at = boardPoint(e);
-    if (renderer.current) renderer.current.byKeys = false;
+    renderer.current?.playedBy(false);
     if (s && game.live() && renderer.current?.onNext(at.x, at.y)) { fingers.current.lift(e); swap(s); return; }
     if (s?.breaths && game.live() && renderer.current?.onLeaf(at.x, at.y)) { fingers.current.lift(e); load(s); return; }
     aim(e);
@@ -314,7 +319,9 @@ export function BubblesGame(props: BubblesGameProps) {
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
-          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
+          controls={cfg?.breathAt
+            ? { touch: `${t.controlsTouch} ${t.breathBy.touch}`, keys: `${t.controlsKeys} ${t.breathBy.keys}`, caps: [...KEY_CAPS, ['E']] }
+            : { touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
             {!!cfg?.breathAt && <BreathCard t={t} />}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}

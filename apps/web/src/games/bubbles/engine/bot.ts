@@ -1,4 +1,4 @@
-import { AIM_MAX, COLS, FLY, LIMIT_ROW, NB, PAINT, RAINBOW, SPLASH, aimAt, around, fire, isColor, load, lowestRow, newResult, newSweep, newTrace, previewOf, resolve, swap, sweep, trace } from './game';
+import { AIM_MAX, COLS, FLY, LIMIT_ROW, NB, PAINT, RAINBOW, SPLASH, aimAt, around, fire, isColor, isOut, load, lowestRow, newResult, newSweep, newTrace, previewOf, resolve, swap, sweep, trace } from './game';
 import type { GameState, Kind } from './types';
 
 /**
@@ -130,7 +130,7 @@ const WIDE_SWEEP = 0.06;
 function planLong(s: GameState, p: Plan, careful: boolean, pops: boolean): Plan {
   if (!s.breaths) return p;
   const n = s.cfg.seed + s.fired * 7919 + s.rev;
-  if (!careful && whim(n + 5) > 0.4) return p;
+  if (!careful && !isOut(s) && whim(n + 5) > 0.4) return p;
   const big = careful || whim(n + 6) < 0.5 ? s.breaths : 1;
   let best = 0;
   let angle = 0;
@@ -140,7 +140,7 @@ function planLong(s: GameState, p: Plan, careful: boolean, pops: boolean): Plan 
     if (s.cfg.goal.kind === 'flies') for (let i = 0; i < W.nc + W.nl; i++) if (s.grid[i < W.nc ? W.cells[i]! : W.loose[i - W.nc]!] === FLY) v += 12;
     if (v > best) { best = v; angle = a; }
   }
-  if (!best || (careful && pops && big < 2 && best < 10)) return p;
+  if (!isOut(s) && (!best || (careful && pops && big < 2 && best < 10))) return p;
   return { ...p, angle: careful ? angle : angle + (whim(n + 7) * 2 - 1) * CLUMSY.blind, swap: false, wait: HOLD * 3, big };
 }
 

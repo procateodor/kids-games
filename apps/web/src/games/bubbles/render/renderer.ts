@@ -6,7 +6,7 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { Feeling } from '../../kit/watchers';
 import type { StageRenderer } from '../../kit/session';
-import { BREATH, COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
+import { BREATH, COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, isOut, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
 import { LEAF, LongBreaths } from './breath';
@@ -135,7 +135,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private readonly by = { x: 0, y: 0 };
   private readonly off = { x: 0, y: 0 };
   /** The last press was a key's (the leaf then shows its key, not a hand). */
-  byKeys = false;
+  private byKeys = false;
   private lastDraw = 0;
   /** When the frog last blew, cheered and missed. */
   private blowAt = -1e9;
@@ -219,6 +219,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const u = this.unit;
     return Math.hypot(px - (this.x0 + NEXT.x * u), py - (this.y0 + NEXT.y * u)) <= Math.max(34, u * 0.95);
   }
+  /** Whether the hand at the leaf shows the key for it. */
+  playedBy(keys: boolean): void { this.byKeys = keys; }
 
   /** Whether a press at a place in the box is on the leaf where long breaths are kept. */
   onLeaf(px: number, py: number): boolean {
@@ -402,7 +404,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
     const { unit: u } = this;
     const [x, y, r] = [OTHER.x * u, OTHER.y * u, OTHER.u * u];
-    const [aim, way, flown] = g.now as readonly [number, number, number];
+    const [aim, way, flown, kept] = g.now as readonly [number, number, number, number];
     // (by day white with a line of their colour: a green frog in blue on a green leaf is a stain)
     const white = this.pal.dark ? 0 : 0.5;
     const lean = Math.round(aim * 4) / 4;
@@ -412,6 +414,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.beginPath();
     for (let i = 0; i < 3 && !flown; i++) { const d = r * (1 + i * 0.62); ctx.moveTo(x + Math.sin(at) * d + r * 0.15, top - Math.cos(at) * d); ctx.arc(x + Math.sin(at) * d, top - Math.cos(at) * d, r * 0.15, 0, TAU); }
     if (!flown) g.shape(ctx);
+    // the long breaths they keep: small rings at his feet
+    for (let i = 0; i < kept; i++) g.figure(ctx, x + r * (i ? 0.55 : -0.55), y + r * 1.55, r * 0.5, 'kept', (c) => { c.beginPath(); c.arc(0, 0, r * 0.4, 0, TAU); c.arc(0, 0, r * 0.26, 0, TAU, true); c.fill(); }, 1, white);
     if (flown > 0 && flown < OTHER_BLOWS) {
       const d = r * (0.9 + (g.at(2) || flown) * 0.34);
       g.figure(ctx, x + Math.sin(way) * d, top - Math.cos(way) * d, r * 0.7, 'ring', (c) => { c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.arc(0, 0, r * 0.4, 0, TAU, true); c.fill(); }, 1 - 0.6 * (flown / OTHER_BLOWS), white);
@@ -1046,12 +1050,15 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.row(ctx, s, now, bob);
     // (while he holds a long breath his bubble waits on the leaf in its place, and comes back after it)
     const back = still ? 1 : clamp01(((s.step - Math.max(s.blownAt, s.loadedAt) + alpha) * STEP_MS) / 230);
-    if (s.loaded || (back < 1 && (s.blownAt > s.loadedAt || !s.loaded))) {
+    // (after the last bubble there is only the breath)
+    const out = isOut(s) && (s.loaded > 0 || s.shot.kind === BREATH);
+    if (out) { /* nothing waits */ } else if (s.loaded || (back < 1 && (s.blownAt > s.loadedAt || !s.loaded))) {
       const j = easeInOut(s.loaded > 1 ? 1 : back);
       const away = s.loaded ? j : 1 - j;
       this.bubble(ctx, s.cur, lerp(SHOOT.x, this.long.curX(), away) * u, (lerp(SHOOT.y, LEAF.y, away) + bob + (s.loaded === 1 || !s.loaded ? Math.sin(away * Math.PI) * 0.5 : 0)) * u, lerp(R, LEAF.r, away) * u, now, 1);
     } else this.bubble(ctx, s.cur, lerp(NEXT.x, SHOOT.x, k) * u, (lerp(NEXT.y, SHOOT.y, k) + bob - arc) * u, lerp(0.4, R, k) * u, now, 1);
     this.long.ready(ctx, pal, s, u, now, alpha, still, bob);
+    if (out) return;
     if (swapped < 1) {
       const j = easeOutCubic(swapped);
       this.bubble(ctx, s.next, lerp(SHOOT.x, NEXT.x, j) * u, (lerp(SHOOT.y, NEXT.y, j) + arc) * u, lerp(R, 0.4, j) * u, now, 2);

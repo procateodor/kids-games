@@ -394,7 +394,7 @@ export class LongBreaths {
 
   /** His cheeks, round with all that air. */
   cheeks(g: G, y: number, f: number, k: number, now: number): void {
-    const r = f * 0.42 * k + (now ? Math.sin(now / 70) * f * 0.012 : 0);
+    const r = f * 0.42 * k * (1 + (now ? Math.sin(now / 70) * 0.03 : 0));
     for (const side of [-1, 1]) {
       const x = side * f * 0.8;
       g.fillStyle = '#478700';

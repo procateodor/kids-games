@@ -107,8 +107,8 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     atOnce: { calm: [300, 650, 1100, 1600], classic: [250, 550, 950, 1450], turbo: [250, 500, 850, 1350] },
   },
   bulele: {
-    both: 'own', acts: { of: 10, from: ['fired'], rest: (run) => !(run.shot as { on?: boolean } | undefined)?.on }, row: 'maxCombo', marks: { calm: [590, 820, 1080, 1540], classic: [490, 730, 970, 1240], turbo: [360, 580, 850, 1080] },
-    atOnce: { calm: [400, 900, 1600, 2500], classic: [300, 750, 1200, 1650], turbo: [130, 650, 1150, 1700] },
+    both: 'own', acts: { of: 10, from: ['fired'], rest: (run) => !(run.shot as { on?: boolean } | undefined)?.on }, row: 'maxCombo', marks: { calm: [650, 1050, 1550, 2400], classic: [550, 950, 1300, 1800], turbo: [450, 900, 1450, 1950] },
+    atOnce: { calm: [450, 1050, 2000, 2950], classic: [350, 950, 1450, 2150], turbo: [200, 900, 1600, 2350] },
   },
   trosc: { acts: { of: 8, from: ['done'], rest: (run) => run.phase === 'after' && (run.wait as number) <= 1 }, row: 'maxCombo', marks: { calm: [700, 920, 1110, 1310], classic: [960, 1190, 1400, 1620], turbo: [1010, 1290, 1540, 1800] } },
 };

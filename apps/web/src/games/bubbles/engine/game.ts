@@ -626,10 +626,11 @@ function letGo(s: GameState): void {
   const points = ((carried + dropped) * POINTS.drop + flies * POINTS.fly) * multiplier(s) * (s.boost.double > 0 ? 2 : 1);
   s.score += points;
   events.push({ type: 'swept', x: sh.pts[sh.n * 2 - 2]!, y: sh.pts[sh.n * 2 - 1]!, big: sh.big, carried: w.nc, dropped: w.nl, flies, points });
+  thanks(s, flies);
   count(s);
   if (goalMet(s)) { win(s); return; }
   if (s.cfg.mode === 'endless' && s.left === 0) cleared(s, s.boost.double > 0 ? 2 : 1);
-  freshen(s);
+  if (!runsOut(s)) freshen(s);
 }
 
 /** Endless: the whole cluster is gone: a big bonus and a new one. */
@@ -677,7 +678,14 @@ function spendChance(s: GameState): void {
   events.push({ type: 'chance' });
 }
 
-/** Endless: the fireflies set free come back and carry off the lowest two rows (never the top one). Returns how many bubbles went. */
+/** Endless: so many fireflies were just set free; at every fifth they come back. */
+function thanks(s: GameState, flies: number): void {
+  if (s.cfg.mode === 'endless' && Math.floor(s.flies / THANKS) > Math.floor((s.flies - flies) / THANKS) && lowestRow(s.grid) > 0) {
+    s.score += thank(s) * POINTS.pop * (s.boost.double > 0 ? 2 : 1);
+  }
+}
+
+/** The fireflies set free come back and carry off the lowest two rows (never the top one). Returns how many bubbles went. */
 function thank(s: GameState): number {
   const low = lowestRow(s.grid);
   let n = 0;
@@ -740,9 +748,7 @@ function land(s: GameState): void {
       if (isColor(s.next)) s.next = PAINT; else s.paints++;
       events.push({ type: 'earned' });
     }
-    if (endless && Math.floor(s.flies / THANKS) > Math.floor((s.flies - RES.flies) / THANKS) && lowestRow(s.grid) > 0) {
-      s.score += thank(s) * POINTS.pop * (s.boost.double > 0 ? 2 : 1);
-    }
+    thanks(s, RES.flies);
   } else {
     s.combo = 0;
     if (endless) s.misses++;
@@ -778,14 +784,28 @@ function land(s: GameState): void {
     if (s.boost.chance > 0) { spendChance(s); count(s); if (goalMet(s)) { win(s); return; } }
     if (lowestRow(s.grid) + s.ceiling >= LIMIT_ROW) { lose(s, 'line'); return; }
   }
-  if (s.cfg.shots && s.shotsLeft <= 0) {
-    if (s.boost.chance <= 0) { lose(s, 'shots'); return; }
-    s.boost.chance--;
-    s.shotsLeft += MORE_SHOTS;
-    s.refilled = true;
-    events.push({ type: 'chance' });
+  if (!runsOut(s)) freshen(s);
+}
+
+export const isOut = (s: GameState): boolean => s.cfg.shots > 0 && s.shotsLeft <= 0;
+/** No bubbles left: a long breath that is kept goes first (he takes it up himself), then one more chance, and then it is over (true). */
+function runsOut(s: GameState): boolean {
+  if (!isOut(s)) return false;
+  if (s.breaths) {
+    if (!s.loaded) takeUp(s, 1);
+    return false;
   }
-  freshen(s);
+  if (s.boost.chance <= 0) { lose(s, 'shots'); return true; }
+  s.boost.chance--;
+  s.shotsLeft += MORE_SHOTS;
+  s.refilled = true;
+  events.push({ type: 'chance' });
+  return false;
+}
+function takeUp(s: GameState, n: number): void {
+  s.loaded = n;
+  s.loadedAt = s.step;
+  events.push({ type: 'load', n });
 }
 
 /** One step of 1/60 s. Returns what happened (the same array each time: read it before the next step). */
@@ -815,11 +835,9 @@ export function tick(s: GameState): readonly GameEvent[] {
 
   if (inp.load) {
     inp.load = false;
-    if (s.breaths) {
-      s.loaded = s.loaded < s.breaths ? s.loaded + 1 : 0;
-      s.loadedAt = s.step;
-      events.push({ type: 'load', n: s.loaded });
-    }
+    // (with no bubble left there is nothing to put them back for)
+    const n = s.loaded < s.breaths ? s.loaded + 1 : isOut(s) ? 1 : 0;
+    if (n !== s.loaded) takeUp(s, n);
   }
 
   const sh = s.shot;

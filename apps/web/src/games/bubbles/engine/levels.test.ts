@@ -103,13 +103,14 @@ describe('the adventure', () => {
   });
 
   it.each([1, 2, 3] as const)('unit %i forgives a clumsy player: unit 1 is won every time, the others most times', (unit) => {
-    const seeds = unit === 1 ? [undefined, 1, 2, 3] : [undefined, 1, 2];
+    // (seven runs of each: with three, one unlucky run more is a level „too hard”)
+    const seeds = unit === 1 ? [undefined, 1, 2, 3] : [undefined, 1, 2, 3, 4, 5, 6];
     let won = 0;
     let runs = 0;
     for (const def of LEVELS.filter((l) => l.unit === unit)) {
       const wins = seeds.filter((seed) => play(configFromLevel(def, seed), false).status === 'won').length;
       if (unit === 1) expect(wins, def.id).toBe(seeds.length);
-      else expect(wins, def.id).toBeGreaterThanOrEqual(2);
+      else expect(wins, def.id).toBeGreaterThanOrEqual(5);
       won += wins; runs += seeds.length;
     }
     expect(won / runs).toBeGreaterThan(0.75);
