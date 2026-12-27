@@ -142,7 +142,7 @@ let standing = 0;
  * main key, past the words over it. A panel that comes in another's place (the next level's, after a result) finds the
  * screen dimmed already: the light went up between the two and down again.
  */
-export function Panel({ labelledBy, describedBy, children, wide = false, sudden }: { labelledBy: string; describedBy?: string; children: ReactNode; wide?: boolean | 'shop'; sudden?: 'start' | 'result' }) {
+export function Panel({ labelledBy, describedBy, children, wide = false, sudden }: { labelledBy: string; describedBy?: string; children: ReactNode; wide?: boolean | 'shop' | 'first'; sudden?: 'start' | 'result' }) {
   const inside = useRef<HTMLDivElement>(null);
   useKeysInside(inside, sudden === 'start');
   useMoreBelow(inside);
@@ -166,6 +166,7 @@ export function Panel({ labelledBy, describedBy, children, wide = false, sudden 
         // two columns)
         className={cn('flex max-h-full w-full flex-col overflow-y-auto pb-2 text-pretty [scrollbar-width:thin]', MORE, BIG_SCREEN,
           wide === 'shop' ? 'max-w-2xl short:max-w-3xl wide:max-w-3xl'
+            : wide === 'first' ? 'max-w-md short:max-w-2xl'
             : wide ? 'max-w-lg short:max-w-3xl wide:max-w-3xl'
               : 'max-w-md short:max-w-lg')}>
         {children}
@@ -232,7 +233,8 @@ export function useMoreBelow(ref: RefObject<HTMLDivElement | null>) {
  * column's edge stands at the top of the second, where there is room. With the text much enlarged (`dense:`) there is one
  * column, and the name and the goal come first in it, before a chooser of the runner's or the like.
  */
-const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 wide:grid-cols-2 wide:items-start',
+const PARTS = cn('short:[&>*>:has(>h3)]:break-before-column',
+  'grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 wide:grid-cols-2 wide:items-start',
   'short:block short:columns-2 short:dense:flex short:dense:flex-col short:dense:items-stretch! short:gap-3 short:dense:gap-0 short:[&>*]:contents short:[&>*>*]:break-inside-avoid short:[&>*>*+*]:mt-2 short:[&>*+*>*]:mt-2');
 /**
  * With the shop of an endless run, on those same screens: what the run is in two columns, and the shop under it as wide
@@ -242,6 +244,9 @@ const PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 wi
 const SHOP_PARTS = cn('grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-3 low:gap-2 short:gap-2',
   'wide:[&>:first-child]:block wide:[&>:first-child]:columns-2 wide:[&>:first-child]:gap-3',
   'wide:[&>:first-child>*]:break-inside-avoid wide:[&>:first-child>*+*]:mt-3');
+
+/** The short card of a game's first start: on a phone on its side its pictures stand beside the goal (and clear of the key in the corner). */
+const BRIEF = 'short:flex short:items-center short:gap-3 short:*:flex-1 short:[&_[data-lesson]]:mt-0! short:[&>*+*]:pr-10';
 
 /** What a start panel says aloud: the name, what to do (the first of these alone where it would be long) and the friend's tip. */
 export interface IntroRead { title: string; goals: readonly string[]; tip?: string }
@@ -266,11 +271,11 @@ export function IntroFrame({ labelledBy, describedBy, read, children, foot, shop
   // („În doi”: the hand-over stands in its place, and takes the start key and how to steer from the parts, kit/duel.ts)
   if (useContext(DuelTurn)) return <div hidden>{children}{foot}</div>;
   return (
-    <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : !first} sudden="start">
+    <Panel labelledBy={labelledBy} describedBy={describedBy} wide={shop ? 'shop' : first ? 'first' : true} sudden="start">
       <Card padding="lg" className={cn('flex min-h-0 flex-col gap-5 max-sm:gap-3 low:gap-2 short:gap-2', CARD)}>
         {/* (the room round it is for the friend's ears, which the scrolling box cut) */}
         <div ref={parts} className={cn('-mx-2 -mt-2 min-h-0 overflow-y-auto px-2 pt-2 [overflow-wrap:anywhere] [scrollbar-width:thin]', MORE)}>
-          <div data-first={first && ''} className={shop ? SHOP_PARTS : first ? '' : PARTS}>{children}</div>
+          <div data-first={first && ''} className={shop ? SHOP_PARTS : first ? BRIEF : PARTS}>{children}</div>
         </div>
         {first}
         {foot}
@@ -419,13 +424,13 @@ export function IntroButtons({ t, onStart, onExit }: { t: ShellStrings; onStart(
     onStart();
   };
   return (
-    <>
-      {ask && Ask && <Ask t={t} />}
-      <div className="flex shrink-0 flex-wrap gap-2">
+    <div className="contents short:flex short:shrink-0 short:flex-wrap short:items-end short:gap-2">
+      {ask && Ask && <Ask t={t} card />}
+      <div className="flex shrink-0 grow flex-wrap gap-2">
         <Button ref={start} data-start="" size="lg" className={cn(KEY, 'grow-[999]')} leading={<Play aria-hidden />} onClick={go}>{t.start}</Button>
         <Button size="lg" variant="quiet" className={cn(KEY, 'grow')} onClick={onExit}>{t.exit}</Button>
       </div>
-    </>
+    </div>
   );
 }
 
