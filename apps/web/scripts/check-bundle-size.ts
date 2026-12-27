@@ -60,6 +60,10 @@ const parts = readdirSync(LIBRARY, { recursive: true, encoding: 'utf8' }).filter
   .map((f) => ({ f, slots: [...new Set([...readFileSync(join(LIBRARY, f), 'utf8').matchAll(/data-slot="([\w-]+)"/g)].map((m) => m[1]!))] }));
 const listed = uiSources(readFileSync('src/design/ui.css', 'utf8'), process.env.VITE_PLATFORM === 'on');
 const scripts = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(assets, f), 'utf8')).join('\n') : '';
+// A class design/ui.css leaves out must stay unworn, or what wears it comes without it.
+const leftOut = [...readFileSync('src/design/ui.css', 'utf8').matchAll(/@source not inline\('([^{'][^']*)'\)/g)].flatMap((m) => m[1]!.split(' '));
+const worn = leftOut.filter((c) => scripts.split(c).slice(1).some((after, k) => /^[\s"'`]/.test(after) && /[\s"'`]$/.test(scripts.split(c)[k]!)));
+if (worn.length) fails.push(`design/ui.css leaves out classes the app wears: ${worn.join(' ')}`);
 const drawn = new Set([...scripts.matchAll(/["'`]data-slot["'`]:["'`]([\w-]+)["'`]/g)].map((m) => m[1]!));
 for (const { f, slots } of parts) {
   const own = slots.filter((s) => drawn.has(s) && !parts.some((o) => o.f !== f && o.slots.includes(s)));

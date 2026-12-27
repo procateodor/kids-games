@@ -14,6 +14,16 @@
 @import './theme-fonts.css';
 /* (words of our own sentences and data that Tailwind took for classes: no element wears them) */
 @source not inline('{container,table,resize,transform,lowercase,overline,blur,filter,rounded}');
+/* (worn only by parts of the library that no page of the app draws; scripts/check-bundle-size.ts says when one of them is worn after all) */
+@source not inline('-bottom-[9px] -my-2.5 -skew-x-12 -top-[9px] [&>div]:rounded-full [&_[data-art]]:size-16 [&_[data-art]]:size-20 [&_svg]:size-14 [&_svg]:size-[42%]');
+@source not inline('[&_svg]:stroke-[2.75] [animation-delay:80ms] [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)] [filter:brightness(0)_opacity(0.14)]');
+@source not inline('[filter:drop-shadow(2px_0_0_var(--color-gold-500))_drop-shadow(-2px_0_0_var(--color-gold-500))_drop-shadow(0_2px_0_var(--color-gold-500))_drop-shadow(0_-2px_0_var(--color-gold-500))_drop-shadow(0_3px_0_var(--color-gold-600))]');
+@source not inline('[filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)_drop-shadow(0_3px_0_rgb(0_0_0/0.14))]');
+@source not inline('animate-shine bg-bronze-500 bg-silver-500 bg-white/50 bg-white/60 bg-white/70 dark:[filter:brightness(0)_invert(1)_opacity(0.16)] dark:bg-white/20');
+@source not inline('dark:bg-white/30 dark:stroke-blue-700 dark:stroke-brand-700 dark:stroke-green-700 dark:stroke-orange-700 dark:stroke-purple-700 fill-bronze-600');
+@source not inline('fill-silver-500 fill-silver-600 fill-white/25 flex-col-reverse max-[19rem]:self-center max-[22.4rem]:gap-3 max-[22.4rem]:p-3 mt-[8%] pr-8 py-px size-28');
+@source not inline('sm:grid-cols-4 sm:min-w-44 sm:px-7 sm:py-6 stroke-blue-300 stroke-bronze-500 stroke-green-300 stroke-silver-500 stroke-silver-600 text-night-600 w-1/4');
+@source not inline('w-80 z-auto');
 @source '../screens/Landing';
 @source '../screens/Games';
 @source '../screens/Play';
