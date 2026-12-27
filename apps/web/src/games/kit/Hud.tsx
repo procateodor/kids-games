@@ -346,8 +346,9 @@ export function Hud({ t, title, progress, detail, chips, hearts, best, muted, st
             // (the fill's spring lays the bar out again every frame: on a device that cannot keep up it goes straight to its place)
             <MotionConfig reducedMotion={still || rest ? 'always' : 'never'}>
               <ProgressBar value={progress.shown ?? progress.value} max={progress.max} size="md" aria-label={t.hud.progress}
-                // (on a phone on its side a long name takes two lines, which the bar's height has room for)
-                label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:leading-[1.1] short:whitespace-normal', tight && 'text-[calc(var(--text-xs)*14/15)] tracking-tight')}>{title}</span>}
+                // (on a phone on its side a long name takes two lines, which the bar's height has room for; so close, the marks of
+                // Â and Ș stand out of the line, and what is cut off at its edge gives them their room)
+                label={<span data-hud-name="" className={cn('block truncate text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase short:line-clamp-2 short:-mt-[0.25em] short:-mb-[0.1em] short:pt-[0.25em] short:pb-[0.1em] short:leading-[1.1] short:whitespace-normal', tight && 'text-[calc(var(--text-xs)*14/15)] tracking-tight')}>{title}</span>}
                 valueLabel={(
                   // (room for the count's digits from the start, so the line never changes as it grows)
                   <span data-hud-count="" className="whitespace-nowrap text-heading max-sm:sr-only">

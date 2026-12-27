@@ -515,7 +515,7 @@ export function Callout({ text, tone, id }: { text: string; tone: CalloutTone; i
       // (on a phone on its side a long one takes two smaller lines: there is only the bar's end for it, D-204; and enlarged
       // text grows only as far as that place holds a word: it lay over the readings)
       className={cn('inline-flex h-9 max-w-full min-w-0 items-center rounded-full px-3.5 text-small font-black tracking-wide uppercase group-data-small/band:px-2.5 group-data-small/band:text-caption group-data-small/band:tracking-normal short:h-auto short:min-h-9 short:rounded-2xl short:px-[min(0.75rem,1.6vw)] short:py-1 short:text-[length:min(var(--text-small),2.4vw)] short:tracking-normal short:leading-[1.15]', paint)}>
-      <span className={cn('min-w-0 truncate', text.length > 12 && 'short:text-center short:text-[length:min(var(--text-caption),2.3vw)] short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
+      <span className={cn('min-w-0 truncate short:-my-[0.1em] short:py-[0.1em]', text.length > 12 && 'short:text-center short:text-[length:min(var(--text-caption),2.3vw)] short:leading-[1.15] short:tracking-normal short:whitespace-normal')}>{text}</span>
     </motion.span>
   );
 }
