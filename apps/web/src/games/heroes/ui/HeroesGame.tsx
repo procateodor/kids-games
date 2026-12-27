@@ -125,7 +125,7 @@ function Lineup({ t, locale, save, level, grid, power, onCamp }: { t: HeroesStri
       const boss = r.kind === 'boss' ? level.bossId : -1;
       const at = kinds.find((k) => k.kind === r.kind);
       if (at) at.n++;
-      else kinds.push({ kind: r.kind, boss, fam: boss >= 0 ? BOSSES[boss]!.fam : GRUMPS[r.kind].fam, n: 1, name: boss >= 0 ? BOSS_NAMES[boss]![locale] : GRUMP_NAMES[r.kind][locale] });
+      else kinds.push({ kind: r.kind, boss, fam: boss >= 0 ? BOSSES[boss]!.fam : GRUMPS[r.kind].fam, n: 1, name: boss >= 0 ? level.title[locale] : GRUMP_NAMES[r.kind][locale] });
     }
   }
   const team = grid.filter((id): id is HeroId => !!id);

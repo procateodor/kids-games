@@ -276,7 +276,7 @@ export const PLANS: readonly UnitPlan[] = [
     outing: { name: { ro: 'Chiar de toate', en: 'A Bit of Everything' },
       tip: { ro: 'Se întorc și cuvintele, și formele: câte ceva din fiecare unitate.', en: 'The words and the shapes are back too: a little from every unit.' },
       ideas: [['rhyme', 'opp', 'syll', 'alpha', 'first'], ['shape', 'pattern', 'odd', 'ribbons'], SUMS, WORLD] },
-    big: { ro: 'Marea rundă a isteților', en: "The Bright Sparks' big round" },
+    big: { ro: 'Marea rundă a isteților', en: "The Bright Sparks' Big Round" },
     grade: [5, 8],
   },
 ];
