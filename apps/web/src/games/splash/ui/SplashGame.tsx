@@ -48,8 +48,9 @@ let drawSkill: typeof DrawSkill | null = null;
 void import('../render/skillArt').then((m) => { drawSkill = m.drawSkill; }, () => {});
 void import('../engine/skillLines').then((m) => { skillLines = m.SKILL_LINES; }, () => {});
 
-/** The camp's screens in their dialog, fetched when the camp is first opened (they are not part of playing). */
-const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
+/** The camp's screens in their dialog: a file of their own, since they are not part of playing. */
+const camps = () => import('./CampDialog');
+const CampDialog = lazy(() => camps().then((m) => ({ default: m.CampDialog })));
 
 /** The keys that walk the hero, as the start panel shows them (its line says the rest). */
 const KEY_CAPS = [ARROWS, WASD] as const;
@@ -243,7 +244,7 @@ export function SplashGame(props: SplashGameProps) {
   const { sound, muted, toggleSound } = useGameSound((lvl) => new SplashSound(lvl));
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [camp, setCamp] = useState(false);
-  // (the dialog is fetched at the first press and stays for the next)
+  // (the dialog is there from the first press on)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
   const [news, setNews] = useState<News | null>(null);
@@ -544,6 +545,15 @@ export function SplashGame(props: SplashGameProps) {
     tank: { icon: <Droplets aria-hidden />, name: t.pill.tank, look: PILL.tank },
     bubble: { icon: <CircleDashed aria-hidden />, name: hud.bubble > 1 ? `${t.pill.bubble} ×${hud.bubble}` : t.pill.bubble, look: PILL.bubble },
   }), [t, hud.skills, hud.bubble]);
+
+  // once a card with its key stands, the camp's window is fetched quietly: on a slow net the press showed nothing for
+  // seconds (one that did not come is asked for again by the press)
+  const card = game.phase === 'intro' || game.phase === 'over';
+  useEffect(() => {
+    if (!card) return;
+    const soon = window.setTimeout(() => { void camps().catch(() => {}); }, 500);
+    return () => window.clearTimeout(soon);
+  }, [card]);
 
   // behind the start panel the hero may still change (gear bought in the camp, another friend): the board is described
   // as it stands now, not as it was when the run was made

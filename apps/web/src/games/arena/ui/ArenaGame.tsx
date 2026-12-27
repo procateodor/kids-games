@@ -36,8 +36,9 @@ export const GAME_ID = 'turnirul';
 let newsOf: typeof NewsOf | null = null;
 void import('./news').then((m) => { newsOf = m.newsOf; }, () => {});
 
-/** The camp's screens and the champion's maker in their dialog, fetched when first opened (they are not part of a match). */
-const CampDialog = lazy(() => import('./CampDialog').then((m) => ({ default: m.CampDialog })));
+/** The camp's screens and the champion's maker in their dialog: a file of their own, since they are not part of a match. */
+const camps = () => import('./CampDialog');
+const CampDialog = lazy(() => camps().then((m) => ({ default: m.CampDialog })));
 
 /** The keys that choose a move, as the start panel shows them. */
 const KEY_CAPS = [['1', '2', '3', '…', '9'], ARROWS, ['Enter']] as const;
@@ -135,7 +136,7 @@ export function ArenaGame(props: ArenaGameProps) {
   const { sound, muted, toggleSound } = useGameSound((lvl) => new ArenaSound(lvl));
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [camp, setCamp] = useState<'camp' | 'maker' | null>(null);
-  // (the dialog is fetched at the first press and stays for the next)
+  // (the dialog is there from the first press on)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState<Rewards>(NO_REWARDS);
   const [news, setNews] = useState<News | null>(null);
@@ -384,6 +385,15 @@ export function ArenaGame(props: ArenaGameProps) {
     equip(s, cornerFor(save, level.stage), supportFor(save, level.stage));
     setEquipped((n) => n + 1);
   }, [introOn, save, level.stage]);
+
+  // once a card with its key stands, the camp's window is fetched quietly: on a slow net the press showed nothing for
+  // seconds (one that did not come is asked for again by the press)
+  const card = game.phase === 'intro' || game.phase === 'over';
+  useEffect(() => {
+    if (!card) return;
+    const soon = window.setTimeout(() => { void camps().catch(() => {}); }, 500);
+    return () => window.clearTimeout(soon);
+  }, [card]);
 
   // the picture keeps the log clear of the tray, wherever it stands
   const { phase, hud, outcome } = game;
