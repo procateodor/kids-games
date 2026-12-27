@@ -1,4 +1,4 @@
-import { rand } from '../../kit/rng';
+import { rand, type HasRng } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import type { Floor, FloorKind, GameConfig, GameEvent, GameState, Motion, Mover, PlankKind } from './types';
 
@@ -73,6 +73,10 @@ function moveStep(m: Mover, amp: number): void {
 
 const POOL: Motion[] = [];
 
+/** Whose chance decides: the run's own, or where two play at once that of the `nth` thing of its sort (`what`), which is the same for both. */
+const chanceOf = (s: GameState, what: number, nth: number): HasRng =>
+  (s.cfg.shared ? { rng: (s.cfg.seed ^ Math.imul(nth + 1, 0x9e3779b1) ^ Math.imul(what, 0x85ebca6b)) | 0 } : s);
+
 /** The floor's kind and motion: from the level's plan, or dealt from the seed as the endless tower rises. */
 function deal(s: GameState, n: number): void {
   const { plan, mix } = s.cfg;
@@ -81,11 +85,12 @@ function deal(s: GameState, n: number): void {
     s.spec.motion = MOTION[plan.motions[(n - 1) % plan.motions.length]!] ?? 'steady';
     return;
   }
-  const a = rand(s);
-  const b = rand(s);
+  const by = chanceOf(s, 1, n);
+  const a = rand(by);
+  const b = rand(by);
   if (!mix || n % LANDING_EVERY === 0) { s.spec.kind = mix ? 'gift' : 'plain'; s.spec.motion = 'steady'; return; }
   if (s.feast > 0) { s.spec.kind = 'bonus'; s.spec.motion = 'steady'; return; }
-  s.spec.kind = n >= mix.log && a < 0.17 ? 'log' : n >= mix.bonus && a < 0.32 ? 'bonus' : n >= mix.magnet && a > 0.92 && s.pull <= 0 ? 'magnet' : 'plain';
+  s.spec.kind = n >= mix.log && a < 0.17 ? 'log' : n >= mix.bonus && a < 0.32 ? 'bonus' : n >= mix.magnet && a > 0.92 && (s.pull <= 0 || s.cfg.shared) ? 'magnet' : 'plain';
   // the plain pace is the commonest; the others join in with height
   const open = 2 + (n >= mix.ease ? 1 : 0) + (n >= mix.pause ? 1 : 0) + (n >= mix.surge ? 1 : 0);
   const pick = Math.floor(b * open) - 2;
@@ -119,7 +124,7 @@ function spawn(s: GameState, fresh: boolean): void {
   s.wait = 0;
 }
 
-const windGap = (s: GameState): number => Math.round((s.cfg.wind?.every ?? 0) * (0.75 + 0.5 * rand(s)) * 60);
+const windGap = (s: GameState): number => Math.round((s.cfg.wind?.every ?? 0) * (0.75 + 0.5 * rand(chanceOf(s, 2, s.wind.gusts))) * 60);
 
 export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
@@ -131,7 +136,7 @@ export function createGame(cfg: GameConfig): GameState {
     lives: cfg.lives, spare: 0, shield: 0, slowLeft: 0, doubleLeft: 0, pull: 0, feast: 0,
     score: 0, streak: 0, maxStreak: 0, perfects: 0, stars: 0, slips: 0, built: 0, best: 0, rescued: false,
     lean: 0, joint: -1, tilt: 0,
-    wind: { dir: 0, warn: 0, blow: 0, next: 0, off: 0 },
+    wind: { dir: 0, warn: 0, blow: 0, next: 0, off: 0, gusts: 0 },
     cut: { x: 0, w: 0, side: 1, floor: 0, hue: 0, at: -1000 },
     missed: { x: 0, w: 0, kind: 'plain', side: 1, caught: false, at: -1000 },
     fallen: [], fallenAt: -1000, fallenDir: 1, powerUpsUsed: 0,
@@ -169,7 +174,7 @@ function windStep(s: GameState): void {
   } else if (w.blow > 0) {
     if (--w.blow === 0) w.next = windGap(s);
   } else if (s.floors.length >= c.from && --w.next <= 0) {
-    w.dir = rand(s) < 0.5 ? -1 : 1;
+    w.dir = rand(chanceOf(s, 3, w.gusts++)) < 0.5 ? -1 : 1;
     w.warn = WIND.warn;
     events.push({ type: 'gust', dir: w.dir, blowing: false });
   }

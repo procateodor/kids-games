@@ -1,8 +1,10 @@
+import { DuelTurn, type Half } from '../../kit/duel';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { STACK_GAME_ID, STACK_LAYOUT, STACK_LEVELS, stackModule } from '../index';
 import { STACK_LEVEL_COUNT } from '../count';
 import { STRINGS } from '../strings';
 import { StackGame } from './StackGame';
+import { WIDTH } from '../engine/config';
 import { StackSound } from './sound';
 
 // jsdom has no 2D canvas: the board stays blank and the rest of the game still works
@@ -126,4 +128,43 @@ describe('the record of an endless run', () => {
   };
   test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
   test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
+});
+
+describe('two at once (kit/duel.ts)', () => {
+  /** A round of this half, begun; `told`: what the other half last heard of it. */
+  const round = (side: 'left' | 'right') => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const told: number[][] = [];
+    let start = () => {};
+    const half = {
+      side, friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
+      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+    } as unknown as Half;
+    const how = document.body.appendChild(document.createElement('div'));
+    render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how, bar: null, half }}><StackGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    const words = how.textContent;
+    how.remove();
+    const go = (ms: number) => { for (let i = 0; i < ms; i += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    act(() => start());
+    go(4500);
+    return { told, onFinish, go, words };
+  };
+  test('tells how high its tower is and where its plank slides, and goes on however many planks fall, with no number of tries', () => {
+    const { told, onFinish, go } = round('left');
+    expect(told.at(-1)).toHaveLength(7);
+    expect(told.at(-1)!.slice(3)).toEqual([5, WIDTH, 1, 0]);
+    // the other child's keys drop nothing here
+    fireEvent.keyDown(window, { key: 'Enter', code: 'Enter' });
+    fireEvent.keyDown(window, { key: 'ArrowDown', code: 'ArrowDown' });
+    go(250);
+    expect(told.every((n) => n[0] === 1 && n[6] === 0)).toBe(true);
+    // every plank let go at once, most of them beside the tower
+    for (let i = 0; i < 60; i++) { fireEvent.keyDown(window, { key: ' ', code: 'Space' }); go(500); }
+    expect(told.some((n) => n[6]! > 0)).toBe(true);
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(screen.getByRole('img', { name: /^Turnul\. \d+ (de )?etaj[e]?\. Scândura vine din (stânga|dreapta)\. .*Scor \d+\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('img').getAttribute('aria-label')).not.toMatch(/încerc/);
+    vi.useRealTimers();
+  });
 });

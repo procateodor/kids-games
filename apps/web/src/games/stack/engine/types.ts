@@ -97,6 +97,8 @@ export interface GameConfig {
   wind: { from: number; every: number; push: number } | null;
   /** Adventure: the second star (a score, or perfect drops in a row) and the slips the third allows. */
   par: { kind: 'score' | 'streak'; n: number; slips: number };
+  /** Two play at once, a tower each: a floor's plank is the same on both, whatever either child has built before. */
+  shared?: boolean;
   /** Endless: the score each star asks for. */
   starsAt?: readonly [number, number, number];
 }
@@ -173,7 +175,7 @@ export interface GameState {
   joint: number;
   /** The lean in words: -1 leaning left, 0 steady, 1 leaning right. */
   tilt: number;
-  wind: { dir: number; warn: number; blow: number; next: number; off: number };
+  wind: { dir: number; warn: number; blow: number; next: number; off: number; /** Gusts so far. */ gusts: number };
   /** For the picture: the last offcut, the last plank that missed, the floors that last slid off. */
   cut: { x: number; w: number; side: number; floor: number; hue: number; at: number };
   missed: { x: number; w: number; kind: PlankKind; side: number; caught: boolean; at: number };
