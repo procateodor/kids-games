@@ -335,11 +335,11 @@ export function peek(s: GameState, slot: number): void {
   s.events.push({ type: 'tell', slot, first: first ? c.ch : '' });
 }
 
-/** The child asks for help: with the picture just touched, or with any word. Free, and counted for the star that asks to do without. */
-export function ask(s: GameState, slot = s.eyed): void {
+/** The child asks for help: with the picture just touched, or with any word. Counted for the star that asks to do without, unless a friend has `offered` it (D-275). */
+export function ask(s: GameState, slot = s.eyed, offered = false): void {
   if (s.status !== 'playing' || s.endAt < 0) return;
   if (slot !== undefined && s.slots[slot]?.got) slot = undefined;
-  if (point(s, slot, true)) s.asked++;
+  if (point(s, slot, true) && !offered) s.asked++;
 }
 
 /** The letters change places; the crate is given a shake. */

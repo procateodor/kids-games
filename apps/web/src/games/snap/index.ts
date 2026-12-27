@@ -9,6 +9,7 @@ const both = (f: (l: Locale) => string): Text => ({ ro: f('ro'), en: f('en') });
 export const SNAP_LEVELS: readonly LevelSummary[] = LEVELS.map((l) => ({ id: l.id, unit: l.unit, index: l.index, boss: !!l.boss, title: l.title, goal: both((loc) => STRINGS[loc].goal(l.things.length, l.unit)) }));
 
 export const snapModule: GameModule = {
+  friend: () => import('./friend'),
   Game: SnapGame,
   eases: true,
   levels: SNAP_LEVELS,

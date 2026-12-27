@@ -13,6 +13,7 @@ import {
   type Bleed, type CalloutState, type LoopClock,
 } from './run';
 import type { GameSound } from './sound';
+import { stage } from './stage';
 import type { ShellStrings } from './strings';
 import { DEFAULT_DIFFICULTY, pickBoosts, type BoostKind, type GameOutcome, type GameProps, type Phase } from './types';
 import { useCoarsePointer } from './useCoarsePointer';
@@ -325,7 +326,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
       // (a game that counts its powers down in steps: the end of one is heard)
       const { power } = r.s as { power?: Record<string, number> };
       if (power) l.sound.powers(power);
-      if (ev.length) l.onEvents?.(ev, r.s, now, ioRef.current);
+      if (ev.length) { l.onEvents?.(ev, r.s, now, ioRef.current); stage.heard?.(ev, r.s); }
       tellRecord(r, l.props.mode, l.props.bestScore, l.t, { shout, say, cheer: ioRef.current.cheer, falls: () => { l.sound.record(); l.onRecord?.(now); } });
     },
     ended: () => api.current.finish(run.current!),
@@ -437,8 +438,9 @@ export function useRenderer<P, R extends StageRenderer<P>>(
     retheme();
     r.reducedMotion = stillRef.current;
     renderer.current = r;
+    stage.layout = r;
     onMount?.(r);
-    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; } };
+    return { resize: (w, h, dpr, bleed) => r.resize(w, h, dpr, bleed), retheme, dispose: () => { renderer.current = null; if (stage.layout === r) stage.layout = undefined; } };
   });
   useEffect(() => { if (renderer.current) renderer.current.reducedMotion = still; }, [still]);
   return renderer;

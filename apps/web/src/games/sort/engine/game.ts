@@ -404,17 +404,26 @@ export const canHint = (s: GameState): boolean => live(s) && s.hintsLeft > 0;
  * Shows the first move of the way the judging of this board found (so a hint is always a move on a real way to a
  * sorted board, D-171): a hint is spent, and the third star is gone (a puzzle allows three). On a dead board nothing is
  * spent: the child is pointed to the way back. A board not judged yet gives nothing: judge it first (`judgeSearch`).
+ *
+ * `free`: a child who is stuck is shown it (D-275). Then nothing is spent, no star is lost, and where the moves that are left are too few
+ * for the way, the missing ones are added: what a friend shows leads to the end.
  */
-export function takeHint(s: GameState): SortEvent[] {
-  if (!canHint(s) || s.verdict === null) return [];
+export function takeHint(s: GameState, free = false): SortEvent[] {
+  if (!(free ? live(s) : canHint(s)) || s.verdict === null) return [];
   const out: SortEvent[] = [];
   if (s.held !== null) { out.push({ type: 'putBack', basket: s.held }); s.held = null; }
   const move: Move | undefined = s.verdict === 'open' ? s.way?.[0] : undefined;
   if (!move) { out.push({ type: 'noWay' }); return out; }
   s.hint = move;
-  s.hintsLeft--;
-  s.hintsUsed++;
-  s.hintsTotal++;
+  if (free) {
+    // the way is longer than the moves that are left: shown so, it would end in a loss a few moves on
+    const short = s.way!.length - (movesLeft(s) ?? Infinity);
+    if (short > 0) s.extraMoves += short;
+  } else {
+    s.hintsLeft--;
+    s.hintsUsed++;
+    s.hintsTotal++;
+  }
   out.push({ type: 'hint', from: move.from, to: move.to });
   return out;
 }

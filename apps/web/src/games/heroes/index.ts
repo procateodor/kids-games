@@ -47,6 +47,7 @@ const FRIENDS: ReadonlyArray<GameModule['units'][number]['friends']> = [
 ];
 
 export const heroesModule: GameModule = {
+  friend: () => import('./friend'),
   Game: HeroesGame,
   levels: HEROES_LEVELS,
   units: UNITS.map((u, i) => ({ ...u, tone: TONES[i % TONES.length]!, friends: FRIENDS[i % FRIENDS.length]! })),

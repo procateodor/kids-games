@@ -7,8 +7,9 @@ import type { Locale } from '@poiana/shared';
 import { useAppSound } from '@/platform/audio/appSound';
 import type { Difficulty } from '@/games/kit/types';
 import type { Prizes } from '@/games/prizes';
+import { FRIEND_WORDS } from '@/games/kit/friend/words';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule, type PathFriend as Friend, type UnitSummary } from '@/games/registry';
-import { useGamification, useGamificationSync, useNow } from '@/platform/gamification';
+import { gamificationActions, selectCanSkip, useGamification, useGamificationSync, useNow } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { useLibraryPage } from '@/design/useLibraryPage';
@@ -250,7 +251,11 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
         <div className="mx-auto grid w-full max-w-md gap-12">
         {module.units.map((u, k) => {
           const levels = module.levels.filter((l) => l.unit === u.unit);
-          const items = (unitsItems[k] ?? []).map((i) => (justDone.has(i.id) ? { ...i, justDone: true } : i));
+          const items = (unitsItems[k] ?? []).map((i) => ({
+            ...i, ...(justDone.has(i.id) && { justDone: true }),
+            // a level tried again and again: its card has the way round, as the card of a level lost has (D-274)
+            ...(i.id !== module.levels.at(-1)?.id && selectCanSkip(data, game.id, i.id) && { more: { label: FRIEND_WORDS[locale].skipLine, onPress: () => gamificationActions().skipLevel(game.id, i.id) } }),
+          }));
           const open = items.some((i) => i.state !== 'locked');
           return (
             <div key={u.unit} ref={(el) => { units.current[k] = el; }} className="relative">

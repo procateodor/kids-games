@@ -9,6 +9,7 @@ import {
   COUNT_FROM, focusBoard, isTyping, newClock, resultAfter, tellRecord, useAnnouncer, useBoard, useCallout, hudEvery, useCountdown, useGameLoop, useGameSound,
   usePauseOnLeave, type LoopClock,
 } from '../../kit/run';
+import { stage } from '../../kit/stage';
 import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../kit/types';
 import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
@@ -105,6 +106,9 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   const [under, setUnder] = useState(-1);
   const [party, setParty] = useState(false);
   const [seeking, setSeeking] = useState(false);
+  // the light bulb is free: a child who is stuck is shown the way
+  const [gift, setGift] = useState(false);
+  const free = useRef(false);
   // Oac in the bar: a hop for each basket done, a celebration for a win
   const [cheers, setCheers] = useState(0);
   const [won, setWon] = useState(false);
@@ -226,6 +230,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
   /** Applies what the engine said: `before` are the things that were lifted before the action. */
   const apply = (s: GameState, events: SortEvent[], before: number[]) => {
     if (!events.length) return;
+    stage.heard?.(events, s);
     const ways = new Map<number, { way: Way; delay?: number }>();
     const lines: string[] = [];
     let rest: Way = 'jump';
@@ -378,11 +383,17 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
     apply(r.s, undo(r.s), before);
   };
 
+  /** The hint itself: free once a friend offers it (D-275), and then the friend's hand makes the two presses first. */
+  const hint = (s: GameState) => {
+    const gift = free.current;
+    apply(s, takeHint(s, gift), liftedNow(s));
+    if (gift) stage.show?.();
+  };
   /** A hint is the first move of the way the judging of the board found: at once when it is known, else when the search ends (D-171). */
   const askHint = () => {
     const r = run.current;
-    if (!r || phaseRef.current !== 'playing' || !canHint(r.s) || wantHint.current) return;
-    if (r.s.verdict !== null) { apply(r.s, takeHint(r.s), liftedNow(r.s)); return; }
+    if (!r || phaseRef.current !== 'playing' || !(free.current || canHint(r.s)) || wantHint.current) return;
+    if (r.s.verdict !== null) { hint(r.s); return; }
     wantHint.current = true;
     setSeeking(true);
   };
@@ -535,10 +546,13 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
       if (wantHint.current && s.verdict !== null) {
         wantHint.current = false;
         setSeeking(false);
-        apply(s, takeHint(s), liftedNow(s));
+        hint(s);
       }
       if (steps && now - lastHud.current > hudEvery()) {
         lastHud.current = now;
+        // (in an endless run every hint is counted: its record is compared)
+        const gift = !endless && stage.step >= 3;
+        if (gift !== free.current) { free.current = gift; setGift(gift); }
         const next = readHud(s);
         setHud((hs) => (sameHud(hs, next) ? hs : next));
       }
@@ -701,7 +715,7 @@ export function SortGame({ mode, levelId, difficulty = 'classic', bestScore = 0,
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
       controls={s ? (
-        <Tools t={t} undos={s.undos} hints={s.hints} canUndo={live && s.canUndo} canHint={live && s.hints > 0 && !seeking && !party}
+        <Tools t={t} undos={s.undos} hints={s.hints} gift={gift && live} canUndo={live && s.canUndo} canHint={live && (gift || s.hints > 0) && !seeking && !party}
           canRestart={live && !party} endless={endless} rescue={live && s.dead} still={still}
           onUndo={doUndo} onRescue={doUndo} onHint={askHint} onRestart={again} onNope={() => { if (live) sound.knock(); }} />
       ) : null}

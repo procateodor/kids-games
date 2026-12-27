@@ -5,6 +5,7 @@ import { ArrowRight, RotateCcw, Snail, X } from 'lucide-react';
 import { BoltIcon, Button, Card, Character, Confetti, HeartIcon, LevelCompleteCard, StarIcon, TrophyIcon, cn, formatCount } from '@poiana/ui';
 import { CARD, Count, KEY, KEY_ROW, Panel, TITLE, useFocusOnMount, type ResultEndlessProps, type ResultLostProps, type ResultWonProps } from './Overlays';
 import { askAgain, tellAgain } from './again';
+import { useAid } from './friend/Aid';
 import { LOOK, type PowerLook } from './powerLook';
 import { SHELL_STRINGS } from './strings';
 import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
@@ -221,10 +222,14 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
   const hearts = useContext(HeartsLeft);
   // „Mai încearcă” with the last heart gone opened the screen that says there are none: the key said one thing and did another
   const last = useContext(LastHeart);
+  // a level lost again: the friend shows the place, and from the fourth loss on there are ways on (D-274)
+  const line = told?.[1] ? hint.replace(advice, told[1]) : hint;
+  const aid = useAid({ advice: line, told: `${told?.[0] ?? heading} ${line}`, locale, still, full: !!more, onRetry });
+  if (aid.showing) return aid.showing;
   return (
     <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">
       <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
-        <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden')} />
+        <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden', aid.keys && '[@media(max-height:760px)]:hidden')} />
         <div className="grid gap-1">
           {/* (the sign goes with the first word: beside a heading of two lines it stood at the card's edge, far from it) */}
           <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{told?.[0] ?? heading}</h2>
@@ -232,16 +237,19 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
             <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
             {hearts}
           </div>
-          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{told?.[1] ? hint.replace(advice, told[1]) : hint}</p>
+          <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{line}</p>
           {help > 0 && <p id={`${id}help`} className="text-body font-extrabold text-success-text max-sm:text-small short:text-small">{t.easier.next}</p>}
         </div>
-        <dl className={STATS}>
+        {aid.picture}
+        {/* (with the place under it, a small screen keeps its room for that: the numbers have been told twice) */}
+        <dl className={cn(STATS, aid.picture && 'short:hidden [@media(max-height:760px)]:hidden')}>
           <Stat label={t.stats.score} value={<Count n={score} />} look={LOOK.gold} />
           {goal && <Stat label={goal.label} value={`${goal.value}/${goal.max}`} look={LOOK.green} />}
         </dl>
         <div className={KEY_ROW}>
           <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
           {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
+          {aid.keys}
           <Button size="lg" variant="quiet" className={KEY} data-leaves="" onClick={onExit}>{t.backToMap}</Button>
         </div>
       </Card>

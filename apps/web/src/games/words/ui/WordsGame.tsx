@@ -8,6 +8,7 @@ import { LookPicker, StandardHud, StandardIntro, StandardResult, EMPTY_STANDARD_
 import { useGameSound } from '../../kit/run';
 import { boardPoint, capture, onBoard, onButton, useGameSession, useRenderer, useStill } from '../../kit/session';
 import { Sign } from '../../kit/signs';
+import { stage } from '../../kit/stage';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { ReadIntro, useVoice } from '../../kit/voice';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -145,7 +146,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const { autopilot } = props;
   useEffect(() => { if (autopilot) void import('../engine/bot').then(({ botMove, newMind }) => { const mind = newMind(); bot.current = (s) => botMove(s, mind); }); }, [autopilot]);
   // where the first key stands: by the clearing, which on a screen held sideways is its right half
-  const [keyLeft, setKeyLeft] = useState(8); const [keyRight, setKeyRight] = useState(8);
+  const [keyLeft, setKeyLeft] = useState(8); const [keyRight, setKeyRight] = useState(8); const [gift, setGift] = useState(false);
   // what the letters are, for the buttons a screen reader finds
   const [letters, setLetters] = useState<{ id: number; ch: string; on: boolean; gold: boolean }[]>([]);
   const lettersNow = useRef('');
@@ -153,7 +154,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
   const game = useGameSession<GameState, GameEvent, StandardHudState>({
     props, t, sound,
     feasted: true, // (the last picture has jumped, the friend has danced)
-    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals) : configForEndless(difficulty, locale, seed, { has: (w) => w in clues && pictureOf(w, locale) === w }), book.lex),
+    create: (seed) => createGame(level ? configFromLevel(level, locale, book.rounds.get(level.id)!, seed, book.animals, props.help) : configForEndless(difficulty, locale, seed, { has: (w) => w in clues && pictureOf(w, locale) === w }), book.lex),
     stepMs: STEP_MS,
     tick: (s) => {
       s.swift = still;
@@ -223,6 +224,8 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
     },
     onRecord: (now) => renderer.current?.record(now),
     draw: (s, alpha, now) => {
+      // a friend offers it to a child who is stuck (D-275): the bulb is lit, and costs no star; the endless crate has none to cost
+      if ((!!level && stage.step >= 3) !== gift) setGift(!gift);
       const r = renderer.current;
       if (r) {
         const n = noteOf(s, t, book);
@@ -333,7 +336,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           <Button type="button" variant="neutral" size="icon-lg" data-mix="" aria-label={level ? t.shuffle : t.shake} style={{ left: keyLeft }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act(shuffle)}>
             <Shuffle aria-hidden />
           </Button>
-          <Button type="button" variant="neutral" size="icon-lg" data-ask="" aria-label={t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation')} onClick={act((s) => ask(s))}>
+          <Button type="button" variant={gift ? 'primary' : 'neutral'} size="icon-lg" data-ask={gift ? 'gift' : ''} aria-label={gift ? t.gift : t.help} style={{ right: `max(${keyRight}px, env(safe-area-inset-right))` }} className={cn(KEY, 'absolute bottom-[max(8px,env(safe-area-inset-bottom))] touch-manipulation', gift && !game.still && 'animate-nod')} onClick={act((s) => { ask(s, s.eyed, gift); stage.show?.(); })}>
             <Lightbulb aria-hidden />
           </Button>
           {/* the letters as buttons, for a screen reader: not in the way of the Tab key, which has the arrows and the letters themselves */}
@@ -347,7 +350,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} aloud={ReadIntro}
-          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves, level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
+          goals={level ? [{ icon: <TargetIcon />, text: `${t.goals[level.idea as Idea]}${rounds > 1 ? ` ${t.rounds(rounds)}` : ''}` }, { icon: <Sign icon={Leaf} of="lives" />, text: t.leavesGoal(level.leaves + (props.help ?? 0), level.grow === 'board' && rounds < 2 ? null : level.grow) }] : undefined} who={host}
           stars={starRules} about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
           extra={(

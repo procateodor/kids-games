@@ -443,3 +443,24 @@ test('axe: the choice, the two that wait, and the pause of both', async ({ brows
   expect(await axe(page)).toEqual([]);
   await context.close();
 });
+
+test('the friend who helps a child who is stuck is not even fetched for a match, by turns or at once; for a level he is (D-274)', async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL);
+  const fetched: string[] = [];
+  page.on('request', (r) => { if (/\/(Friend|friend|tips\.board)-[^/]*\.js/.test(r.url())) fetched.push(r.url()); });
+  await page.goto('/joaca/goana/in-doi?bot=1&turn=2&played=4');
+  await page.locator('[data-when="turns"]').tap();
+  await page.getByRole('button', { name: /^Întrecere/ }).tap();
+  await expect(page.locator('[data-duo-pond]')).toHaveAttribute('data-duo-pond', 'ready', { timeout: 10_000 });
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: /^Începe tura/ }).click();
+  await expect(page.locator('[data-duo]')).toHaveAttribute('data-duo', 'done', { timeout: 20_000 });
+  await sitDown(page, 'side', 'turn=30');
+  await bothReady(page, hands);
+  await running(page);
+  expect(fetched).toEqual([]);
+  await expect(page.locator('[data-friend], [data-lights], [data-shows]')).toHaveCount(0);
+  await page.goto('/joaca/goana/nivel/u1-1/');
+  await expect.poll(() => fetched.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await context.close();
+});

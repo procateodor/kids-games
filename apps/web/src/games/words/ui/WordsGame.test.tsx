@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { stage } from '../../kit/stage';
 import { PAD_KEY } from '../../kit/TouchPad';
 import type { Locale } from '../../kit/types';
 import { BOOK } from '../dev/testing';
@@ -43,6 +44,37 @@ describe('WordsGame', () => {
     key('Enter');
     go(6000);
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ won: true, stars: 3, levelId: 'u1-1' }));
+  });
+
+  test('the bulb a friend offers says that it is free, and the star for no help stays (D-275)', () => {
+    const onFinish = vi.fn();
+    render(<WordsGame mode="adventure" levelId="u1-1" locale="ro" onExit={() => {}} onFinish={onFinish} />);
+    begin();
+    stage.step = 3;
+    try {
+      go(500);
+      fireEvent.click(screen.getByRole('button', { name: 'Cere ajutor, fără să te coste steaua' }));
+      go(500);
+    } finally { stage.step = 0; }
+    go(500);
+    expect(screen.getByRole('button', { name: 'Cere ajutor' })).toBeInTheDocument();
+    for (const word of BOOK.ro.rounds.get('u1-1')!.map((r) => layBoard(r).slots[0]!.word)) { for (const c of word) key(c); key('Enter'); go(3500); }
+    go(4000);
+    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ won: true, stars: 3 }));
+  });
+
+  test('the leaves a level lost gives the next try are its own: said as any leaves are, and none in the endless crate (D-275)', () => {
+    const plain = render(<WordsGame mode="adventure" levelId="u8-1" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText(/^Ai 3 frunze: una cade la o încercare goală/)).toBeInTheDocument();
+    plain.unmount();
+    const eased = render(<WordsGame mode="adventure" levelId="u8-1" locale="ro" help={4} onExit={() => {}} onFinish={() => {}} />);
+    expect(screen.getByText(/^Ai 7 frunze: una cade la o încercare goală/)).toBeInTheDocument();
+    begin();
+    expect(board()).toMatch(/7 frunze/);
+    eased.unmount();
+    render(<WordsGame mode="endless" difficulty="calm" locale="ro" help={4} onExit={() => {}} onFinish={() => {}} />);
+    begin(); go(3000);
+    expect(board()).toMatch(/42 de litere în sac/);
   });
 
   test('is played with a screen reader’s buttons: each letter named, the word said ready, the find told', () => {

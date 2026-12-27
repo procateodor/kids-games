@@ -9,6 +9,7 @@ const both = (f: (l: Locale) => string): Text => ({ ro: f('ro'), en: f('en') });
 export const WORDS_LEVELS: readonly LevelSummary[] = LEVELS.map((l) => ({ id: l.id, unit: l.unit, index: l.index, boss: !!l.boss, title: l.title, goal: both((loc) => STRINGS[loc].goals[l.idea as Idea]) }));
 
 export const wordsModule: GameModule = {
+  friend: () => import('./friend'),
   Game: WordsGame,
   levels: WORDS_LEVELS,
   units: [
@@ -22,6 +23,7 @@ export const wordsModule: GameModule = {
     { unit: 8, title: { ro: 'Castelul oglinzilor', en: 'The Castle of Mirrors' }, about: { ro: 'Cuvinte în oglindă și scări de litere.', en: 'Mirror words and ladders of letters.' }, tone: 'purple', friends: [{ who: 'ilinca', pose: 'think' }, { who: 'martinel', pose: 'cheer' }] },
   ],
   layout: [1, 2, 3, 4, 5, 6, 7, 8].map((unit) => ({ id: `unit-${unit}`, levels: LEVELS.filter((l) => l.unit === unit).map((l) => l.id) })),
+  eases: 'new',
   endless: {
     about: { ro: 'O ladă plină cu litere: literele care se ating fac cuvinte, cuvintele sar afară și altele cad la loc. Șase cuvinte fără încercări goale aduc o buburuză, care ține loc de orice literă.', en: 'A crate full of letters: letters that touch make words, words hop out and others tumble in. Six words with no empty try bring a ladybird, who stands for any letter.' },
     difficulties: (['calm', 'classic', 'turbo'] as const).map((id) => ({ id, name: both((l) => STRINGS[l].difficulty[id].name), about: both((l) => STRINGS[l].difficulty[id].about) })),

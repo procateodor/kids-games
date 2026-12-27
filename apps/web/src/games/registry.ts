@@ -4,6 +4,7 @@
  * game's name and a few facts (its picture is a file of its own, Face.tsx, D-278), and reaches the game itself (engine, levels, renderer) only through `load()`,
  * which is a chunk of its own. Adding a game is one entry here plus its folder (docs/adding-a-game.md).
  */
+import type { Friend } from './kit/friend/types';
 import type { ComponentType } from 'react';
 import type { CharacterId, Pose, Tone } from '@poiana/ui';
 import type { UnitLayout } from '@/platform/gamification';
@@ -114,8 +115,12 @@ export interface GameModule {
    * hearts left too (the hearts are every game's, and a small child's game does not wait for an older one's).
    */
   gentle?: boolean;
-  /** A level lost begins with a little help the next time (kit/help.ts, D-206): the game takes `help` from its props. */
-  eases?: boolean;
+  /** A level lost begins with a little help the next time (kit/help.ts, D-206): the game takes `help` from its props. `more`: in a game
+   *  of chances it goes on growing for the few who need it, up to `MOST_HELP` (D-274), until the level is won for the first time.
+   *  `new`: as `more`, and a level won once takes no help at all (D-275). */
+  eases?: boolean | 'more' | 'new';
+  /** What the friend who helps knows of this game (D-274, kit/friend/types.ts): a file of its own, asked for once the game stands. */
+  friend?: () => Promise<{ FRIEND: Friend }>;
   /**
    * The game's own corner of its page (D-194): where a game with heroes, gear or a shop shows them, between its
    * progress and its path. It reads and keeps the game's save (`kit/save.ts`). Only a game that has such things has one.

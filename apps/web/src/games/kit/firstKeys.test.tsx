@@ -45,6 +45,18 @@ describe('the first key (kit/firstKeys.ts)', () => {
     expect(draw(keys, 'up')).toBe('key');
   });
 
+  it('comes back for a whole run to a child who keeps losing here, and never stops play (D-274)', () => {
+    const keys = new FirstKeys(false);
+    keys.begin(false, true);
+    expect(draw(keys, 'up')).toBe('key');
+    draw(keys, 'up', 60_000);
+    expect(keys.waits).toBe(false);
+    keys.did('up');
+    expect(draw(keys, 'up', 61_000)).toBe('key');
+    keys.begin(false);
+    expect(draw(keys, 'up')).toBe('nothing');
+  });
+
   it('is a finger for a finger, two for both sides, and nothing for a gamepad', () => {
     const keys = new FirstKeys(true);
     keys.begin(true);

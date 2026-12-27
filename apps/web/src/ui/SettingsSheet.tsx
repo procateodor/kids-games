@@ -62,8 +62,10 @@ export default function SettingsSheet({ open, onClose }: { open: boolean; onClos
           )}
         </SettingsSection>
         <SettingsSection id="set-hints" icon="hint" title={t('settings.groupHints')}>
-          {/* on keeps the automatic behaviour (on at home, on request in classroom mode); off turns them off */}
-          <Switch label={t('settings.autoHints')} helper={t('settings.autoHintsHelper')} checked={s.autoHints !== 'off'} onChange={(v) => s.set('autoHints', v ? 'auto' : 'off')} />
+          {/* how soon the friend comes when a child is stuck (D-274): „mult” is the way it comes by itself */}
+          <ChoiceGrid indicator={false} columns={2} showLabel={false} label={t('settings.autoHints')} value={s.autoHints === 'off' ? 'little' : 'much'} onChange={(v) => s.set('autoHints', v === 'little' ? 'off' : 'auto')}
+            options={[{ value: 'much', label: t('settings.helpMuch') }, { value: 'little', label: t('settings.helpLittle') }]} />
+          <p className="text-caption text-muted-foreground">{t('settings.autoHintsHelper')}</p>
         </SettingsSection>
         <SettingsSection id="set-speed" icon="play" title={t('settings.speed')}>
           <Switch label={t('settings.slowMotion')} helper={t('settings.slowMotionHelper')} checked={s.speed === 'slow'} onChange={(v) => s.set('speed', v ? 'slow' : 'normal')} />

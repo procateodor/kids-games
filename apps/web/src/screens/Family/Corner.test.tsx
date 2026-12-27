@@ -388,6 +388,18 @@ describe('what was played, for the adult', () => {
     expect(playedBy('abc234', Date.now() + 9 * 86_400_000, 'en')!.map(([what]) => what)).not.toContain('Days of play, of the last 7');
   });
 
+  it('names, plainly and once, a level tried for a while, until it is won (D-274)', () => {
+    const level = (more: object) => ({ stars: 0 as const, bestScore: 0, completed: false, plays: 4, ...more });
+    const says = (l: object) => {
+      useGamificationStore.setState({ data: { ...emptyData(), games: { dealuri: { levels: { ...won(1).levels, 'u2-6': level(l) }, endlessBest: {} } } } });
+      return playedBy('', Date.now(), 'ro')!.find(([what]) => what === 'Exersează acum')?.[1];
+    };
+    expect(says({ tries: 3 })).toBeUndefined();
+    expect(says({ tries: 4 })).toBe('Dealuri, unitatea 2, nivelul 6: încercați-l o dată împreună');
+    expect(says({ tries: 9, skipped: true })).toBeDefined();
+    expect(says({ tries: 9, completed: true })).toBeUndefined();
+  });
+
   it('stands in the corner of an adult with an account too', async () => {
     useGamificationStore.setState({ data: { ...emptyData(), games: { catesunt: won(3) } } });
     await make();
