@@ -786,7 +786,7 @@ export class CloudRenderer {
     const R = NORI_R * this.cell * 1.25;
     // (its lean in nine steps, each painted once)
     const lean = this.reducedMotion ? 0 : Math.round(clamp(g.at(2) * 0.05, -0.26, 0.33) / 0.065);
-    g.figure(this.ctx, this.sx(g.at(0) - BEHIND), this.sy(g.at(1)), R * 1.7, `nori ${lean}`, (c) => { c.rotate(lean * 0.065); drawOtherNori(c, R, this.pal); });
+    g.figure(this.ctx, this.sx(g.at(0) - BEHIND), this.sy(g.at(1)), R * 1.7, `nori ${lean}`, (c) => { c.rotate(lean * 0.065); drawOtherNori(c, R, this.pal); }, 1, this.pal.other);
   }
 
   private drawNori(s: GameState, y: number, now: number, dt: number) {

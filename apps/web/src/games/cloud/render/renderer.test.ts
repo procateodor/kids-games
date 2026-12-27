@@ -170,3 +170,9 @@ describe('the other child’s Nori (screens/Duo/both)', () => {
     expect(looks(true).size).toBe(1);
   });
 });
+
+it('the other child’s Nori is as faint on the black sky of high contrast as on the night’s', () => {
+  const root = document.documentElement;
+  root.dataset.theme = 'contrast';
+  try { expect(readPalette(document.body).other).toBeLessThan(0.3); } finally { delete root.dataset.theme; }
+});
