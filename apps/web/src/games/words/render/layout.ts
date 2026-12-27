@@ -93,6 +93,28 @@ export function heldPointsAt(l: Layout, r: number): Point {
   return { x: l.word.x, y: over - up >= (l.note ? l.note.y + l.note.h : 0) ? over : l.word.y + r * 1.1 + up };
 }
 
+/** Where the points of a word for the jar start: over it, or so far down on it that they are gone before they reach the row the word was made in (they went up through it). */
+export const jarPointsAt = (l: Layout): Point => ({ x: l.jar!.x, y: Math.max(l.jar!.y - l.jar!.u * 1.5, l.word.y + l.word.size * 0.5 + pointsRoom(pointsSize(l)).up) });
+/** Where the tag of word `i` of a list hangs. */
+export function tagIn(l: Layout, i: number): { x: number; y: number; w: number; h: number } { const t = l.tags!; const k = Math.min(i, t.n - 1); return { x: t.x + (k % t.cols) * (t.w + 10), y: t.y + Math.floor(k / t.cols) * (t.h + 8), w: t.w, h: t.h }; }
+/** Where the points of word `i` of a list rise: at the end of its tag, past its letters and those of the tag above (they went up through both). */
+export function listPointsAt(l: Layout, i: number): Point { const t = tagIn(l, i); const { side, up } = pointsRoom(pointsSize(l)); return { x: Math.min(t.x + t.w, l.w - side), y: Math.max(t.y, up) }; }
+
+/**
+ * A picture that comes out of its card at `at`, `grow` times as large when it is all the way out (`k` 1): up a little, and away from
+ * the word's first letter at `first`, which it leaves in sight; between the letter and the edge of the screen it grows only as far as there is room.
+ */
+export function outOfCard(l: Layout, at: Point, first: Point, grow: number, k: number): Point & { size: number } {
+  const u = l.tray!.cell; const down = Math.abs(first.y - at.y) > Math.abs(first.x - at.x);
+  // (half of the picture on its card is 0.4 of a cell, and it sways)
+  const half = u * 0.43; const edge = 3; const near = (down ? first.y : first.x) - u * 0.47;
+  const before = near > (down ? at.y : at.x);
+  const size = 1 + k * (before ? Math.max(1, Math.min(1 + grow, (near - edge) / (half * 2))) - 1 : grow);
+  const wide = half * size; const up = (size - 1) * u * 0.4;
+  const x = clamp(at.x, wide + edge, l.w - wide - edge); const y = Math.max(at.y - up, wide + 2);
+  return !before ? { x, y, size } : down ? { x, y: Math.min(y, near - wide), size } : { x: Math.min(x, near - wide), y, size };
+}
+
 /** A level's round on a board: the crossing (or the tags) over the clearing, or beside it on a screen held sideways. */
 export function layoutLevel(w: number, h: number, cells: readonly Cell[], slots: readonly Slot[], letters: number, o: { note?: Note | null; tags?: number } = {}): Layout {
   const upright = isUpright(w, h);

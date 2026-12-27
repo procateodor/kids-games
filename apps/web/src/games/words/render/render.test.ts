@@ -6,7 +6,7 @@ import { readRounds } from '../engine/rounds';
 import type { GameState } from '../engine/types';
 import { beside } from './beside';
 import { fetchPictures, pictureOf } from './pictures';
-import { cellIn, heldPointsAt, layoutCrate, layoutLevel, pointsAt, pointsRoom, pointsSize, seatAt } from './layout';
+import { cellIn, heldPointsAt, jarPointsAt, layoutCrate, layoutLevel, listPointsAt, outOfCard, pointsAt, pointsRoom, pointsSize, seatAt, tagIn } from './layout';
 import { readPalette } from './palette';
 import { WordsRenderer } from './renderer';
 
@@ -102,6 +102,48 @@ describe('the points of a word found', () => {
       if (q.kind !== 'cross' && q.kind !== 'gap') continue;
       const { cells, slots } = layBoard(q); const l = layoutLevel(w, h, cells, slots, q.letters.length);
       if (l.tray) for (const n of slots.keys()) if (pointsAt(l, cells, slots, n).y < pointsRoom(pointsSize(l)).up - 0.01) throw new Error(`${q.kind}: over the top`);
+    }
+  });
+});
+
+describe('what comes out of a word found', () => {
+  it.each(BOXES)('at %i by %i its picture leaves the first letter in sight and stays on the screen, in every crossing', (w, h) => {
+    const bad: string[] = [];
+    for (const loc of ['ro', 'en'] as const) for (const [id, rounds] of BOOK[loc].rounds) for (const [k, q] of rounds.entries()) {
+      if (q.kind !== 'cross' && q.kind !== 'gap') continue;
+      const { cells, slots } = layBoard(q); const lay = layoutLevel(w, h, cells, slots, q.letters.length);
+      if (!lay.tray) continue;
+      const u = lay.tray.cell;
+      for (const o of slots) {
+        if (o.card === 'none') continue;
+        const c = cells[o.cells[0]!]!; const first = cellIn(lay.tray, c.x, c.y);
+        const p = outOfCard(lay, cellIn(lay.tray, o.px, o.py), first, Math.max(0.65, Math.min(1.3, 64 / u)), 1); const half = u * 0.4 * p.size;
+        const over = Math.min(first.x + u * 0.44, p.x + half) - Math.max(first.x - u * 0.44, p.x - half); const under = Math.min(first.y + u * 0.44, p.y + half) - Math.max(first.y - u * 0.44, p.y - half);
+        if (over > 0 && under > 0) bad.push(`${id}.${k} ${o.word}: on its first letter`);
+        if (p.x - half < 0 || p.y - half < 0 || p.x + half > w) bad.push(`${id}.${k} ${o.word}: off the screen`);
+        if (p.size < 1.2) bad.push(`${id}.${k} ${o.word}: hardly larger, ${p.size.toFixed(2)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it.each(BOXES)('at %i by %i the points of a word on the list rise beside the words, not through them', (w, h) => {
+    for (const [id, rounds] of BOOK.ro.rounds) for (const q of rounds) {
+      if (q.kind !== 'free') continue;
+      const { cells, slots } = layBoard(q); const l = layoutLevel(w, h, cells, slots, q.letters.length, { note: { chars: 45, scale: 1 }, tags: q.need });
+      const size = pointsSize(l); const { up } = pointsRoom(size);
+      for (let i = 0; i < l.tags!.n; i++) {
+        const p = listPointsAt(l, i); const t = tagIn(l, i);
+        expect(p.y - up, id).toBeGreaterThanOrEqual(-0.01); expect(p.x + size, id).toBeLessThanOrEqual(w);
+        // („+30” is about as wide as one and a half of its height; six letters are as wide as the tag's middle)
+        expect(p.x - size * 0.75, id).toBeGreaterThan(t.x + t.w * 0.72);
+      }
+    }
+  });
+  it.each(BOXES)('at %i by %i the points of a word for the jar are gone before the row it was made in', (w, h) => {
+    for (const [, rounds] of BOOK.ro.rounds) for (const q of rounds) {
+      if (q.kind !== 'cross') continue;
+      const { cells, slots } = layBoard(q); const l = layoutLevel(w, h, cells, slots, q.letters.length);
+      const p = jarPointsAt(l); expect(p.y - pointsRoom(pointsSize(l)).up).toBeGreaterThanOrEqual(l.word.y + l.word.size * 0.5 - 0.01); expect(p.y).toBeLessThan(h);
     }
   });
 });
