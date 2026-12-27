@@ -812,6 +812,26 @@ test('the start card on a low phone: the goal and the little pictures of what co
   }
 });
 
+// (the levels with the most to say; the friend, the badge on a line of its own and the gaps took the room of the last goals)
+for (const [w, h, text, levels] of [
+  [568, 320, 16, ['turnirul u1-8', 'istetii u1-8', 'eroii u1-8', 'dealuri u2-8', 'baia u3-8', 'cuvintel u3-8']],
+  [667, 375, 24, ['sarpele u1-8', 'racheta u1-8', 'norisor u1-8', 'autostrada u3-8']],
+] as const) {
+  test(`every goal of a level is whole on its start card without a scroll, ${w}×${h} with letters of ${text} px`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: text, fixed: 13 } });
+    await seed(page, 'ro');
+    for (const level of levels) {
+      const [game, id] = level.split(' ');
+      await page.goto(`/joaca/${game}/nivel/${id}?open=1`);
+      await page.getByRole('button', { name: 'Cum se joacă' }).click(); // (the whole card, as after the first win in the game)
+      await expect(page.locator('[data-sound-ask]')).toBeInViewport({ ratio: 1 });
+      for (const goal of await page.locator('ul[id$="goal"] > li').all()) await expect(goal, level).toBeInViewport({ ratio: 0.98 });
+      await expect(page.getByRole('dialog').getByRole('heading').first(), level).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
 test('a game keeps its own sizes with the text at its ordinary size, on the smallest phone too', async ({ page }) => {
   await seed(page, 'ro');
   for (const [w, h] of [[320, 568], [568, 320]] as const) {

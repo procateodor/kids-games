@@ -141,6 +141,23 @@
 @custom-variant split (@media (min-width: 64rem) or ((orientation: landscape) and (min-width: 35rem)));
 @custom-variant stack (@media not ((min-width: 64rem) or ((orientation: landscape) and (min-width: 35rem))));
 
+/* A phone on its side with room for few lines: under 21 of the reader's own rem tall (568 by 320, or 667 by 375 with text half as
+   large again). A start card says there what the level asks before anything else: no friend, the unit and the badge on one small
+   line, and only the words that are read grow with the reader's text, not the gaps and signs. (The card of a first start has
+   the room.) Four goals or more go on in the second column. */
+@media (orientation: landscape) and (min-height: 14.01rem) and (max-height: 21rem) {
+  [data-rest='start'] [role='dialog']:not(:has([data-first])) {
+    --spacing: 4px; --text-body: var(--text-small); --text-h2: min(1.375rem, 4.2vw);
+    & [data-character]:has(+ * > h2) { display: none; }
+    & p:has(+ h2) { gap: 0 6px; font-size: min(var(--text-caption), 2.15vw); letter-spacing: 0; & > * { padding: 1px 6px; font-size: 0.9em; letter-spacing: 0; } }
+    & div:has(> h2) { gap: 0; } & h2 { line-height: 1.12; }
+    & > div { padding: 8px 10px; gap: 6px; }
+    & [data-more] { -webkit-mask-image: linear-gradient(to top, transparent, #000 12px); mask-image: linear-gradient(to top, transparent, #000 12px); }
+    & [id$='goal'] { padding: 5px 8px; line-height: 1.25; & li { gap: 7px; } & svg { width: 19px; height: 19px; } }
+    & [id$='goal']:has(> :nth-child(4)) { display: block; break-inside: auto; -webkit-box-decoration-break: clone; box-decoration-break: clone; & li { break-inside: avoid; margin-block: 2px; } }
+  }
+}
+
 /* A game with text twice as large on a phone. Every size here is in rem, and with it the bar, the keys and the board's own
    parts grew until the board had no room (Coșurile: baskets 12 px wide, two of its three keys past the edges). Where the
    screen is under 19 of the reader's own rem wide, or a phone on its side under 14 tall (no screen is with the text at its
