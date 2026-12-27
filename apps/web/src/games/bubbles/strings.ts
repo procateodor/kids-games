@@ -76,7 +76,7 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     starShots: (n) => `Rămâi cu cel puțin ${roCount(n, 'bulă nesuflată', 'bule nesuflate')}`,
     controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ori mouse-ul țintesc. Spațiu suflă bula, S o schimbă cu cea care așteaptă, P pune pauză.',
     controlsTouch: 'Plimbă degetul ca să țintești și ridică-l: Oac suflă bula. Atinge bula care așteaptă ca să le schimbi.',
-    breathBy: { touch: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: atinge frunza din stânga ca să-l iei.`, keys: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: îl iei cu E.` },
+    breathBy: { touch: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: atinge frunza din stânga și ia-l.`, keys: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: îl iei cu E.` },
     shots: 'bule de suflat',
     misses: 'greșeli până la un rând nou',
     freed: (flies, of) => `Licurici: ${flies}/${of}`,

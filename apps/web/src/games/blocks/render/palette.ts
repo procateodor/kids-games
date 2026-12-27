@@ -58,8 +58,6 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   wicker: readonly [string, string];
 }
 
-const shade = ([r, g, b]: RGB, k: number): RGB => [r * k, g * k, b * k];
-
 /** Reads the palette from `el`'s computed custom properties, so the garden follows the brand theme and the night theme. */
 export function readPalette(el: Element): Palette {
   const t = readThemePalette(el);
@@ -118,7 +116,7 @@ export function readPalette(el: Element): Palette {
     heart: rgb(hue.gold[500]),
     sunPetal: [rgb(hue.gold[500]), rgb(mixRGB(hue.gold[600], hue.orange[700], 0.35)), rgb(mixRGB(hue.gold[500], WHITE, 0.42))],
     // (the same dark brown in every theme: its eyes are white)
-    sunDisc: [rgb(shade(hue.orange[700], 0.58)), rgb(shade(hue.orange[700], 0.38))],
+    sunDisc: ['#703a00', '#4a2600'],
     eye: rgb(WHITE),
     blush: rgb(mixRGB(hue.pink[500], hue.orange[500], 0.35)),
     sunLeaf: [rgb(dim(mixRGB(hue.green[500], hue.green[700], 0.75))), rgb(dim(mixRGB(hue.green[700], BLACK, 0.22)))],
