@@ -63,9 +63,15 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     both: 'one', marks: { calm: [520, 710, 910, 1180], classic: [890, 1200, 1560, 1930], turbo: [1760, 2310, 2850, 3480] },
     atOnce: { calm: [150, 450, 800, 1150], classic: [250, 800, 1300, 1800], turbo: [500, 1400, 2600, 3500] },
   },
-  racheta: { marks: { calm: [300, 440, 580, 710], classic: [570, 760, 950, 1160], turbo: [630, 850, 1060, 1280] } },
+  racheta: {
+    both: 'one', marks: { calm: [300, 440, 580, 710], classic: [570, 760, 950, 1160], turbo: [630, 850, 1060, 1280] },
+    atOnce: { calm: [60, 200, 500, 1000], classic: [80, 250, 600, 1100], turbo: [80, 280, 700, 1200] },
+  },
   dealuri: { marks: { calm: [1850, 2240, 2630, 3000], classic: [1580, 2060, 2490, 2900], turbo: [1250, 1590, 1910, 2320] } },
-  bolidul: { marks: { calm: [420, 600, 820, 1000], classic: [1260, 1800, 2320, 2890], turbo: [920, 1700, 2220, 2790] } },
+  bolidul: {
+    both: 'one', marks: { calm: [420, 600, 820, 1000], classic: [1260, 1800, 2320, 2890], turbo: [920, 1700, 2220, 2790] },
+    atOnce: { calm: [500, 850, 1150, 1500], classic: [650, 1300, 2100, 2900], turbo: [700, 1500, 2400, 3300] },
+  },
   norisor: {
     both: 'one', marks: { calm: [450, 620, 810, 1010], classic: [640, 990, 1280, 1590], turbo: [470, 950, 1350, 1640] },
     atOnce: { calm: [250, 650, 1050, 1450], classic: [300, 900, 1450, 2000], turbo: [300, 900, 1500, 2100] },
@@ -75,7 +81,10 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     both: 'own', marks: { calm: [120, 180, 240, 340], classic: [180, 260, 350, 480], turbo: [240, 330, 450, 610] },
     atOnce: { calm: [100, 170, 240, 340], classic: [130, 220, 330, 470], turbo: [170, 280, 410, 580] },
   },
-  cartitele: { row: 'maxCombo', marks: { calm: [660, 910, 1140, 1360], classic: [990, 1300, 1580, 1880], turbo: [1340, 1690, 2120, 2510] } },
+  cartitele: {
+    both: 'one', row: 'maxCombo', marks: { calm: [660, 910, 1140, 1360], classic: [990, 1300, 1580, 1880], turbo: [1340, 1690, 2120, 2510] },
+    atOnce: { calm: [300, 600, 850, 1050], classic: [400, 750, 1100, 1450], turbo: [300, 900, 1500, 2100] },
+  },
   culesul: {
     both: 'own', marks: { calm: [710, 920, 1120, 1290], classic: [1320, 1810, 2310, 2840], turbo: [1790, 2460, 3160, 3970] },
     atOnce: { calm: [250, 500, 850, 1250], classic: [450, 1000, 1700, 2500], turbo: [450, 1000, 1750, 2700] },
@@ -87,14 +96,21 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
   livada: { acts: { of: 8, from: ['movesMade'], rest: (run) => run.phase === 'idle' }, marks: { calm: [750, 1260, 1630, 2110], classic: [380, 610, 790, 1000], turbo: [380, 610, 790, 1000] } },
   cosurile: { acts: { of: 14, from: ['movesTotal'] }, opens: 'doneTotal', own: true, marks: { calm: [2, 3, 4, 5], classic: [3, 4, 5, 6], turbo: [2, 3, 4, 5] } },
   peticele: { acts: { of: 11, from: ['placed'] }, tells: 'beds', marks: { calm: [110, 150, 260, 320], classic: [230, 380, 450, 560], turbo: [380, 500, 690, 860] } },
-  turnul: { acts: { of: 16, from: ['built', 'slips'], rest: (run) => run.phase === 'moving' }, row: 'maxCombo', marks: { calm: [340, 430, 530, 630], classic: [430, 560, 680, 800], turbo: [310, 410, 500, 620] } },
+  turnul: {
+    both: 'own', acts: { of: 16, from: ['built', 'slips'], rest: (run) => run.phase === 'moving' }, row: 'maxCombo', marks: { calm: [340, 430, 530, 630], classic: [430, 560, 680, 800], turbo: [310, 410, 500, 620] },
+    atOnce: { calm: [300, 650, 1100, 1600], classic: [250, 550, 950, 1450], turbo: [250, 500, 850, 1350] },
+  },
   bulele: { acts: { of: 10, from: ['fired'], rest: (run) => !(run.shot as { on?: boolean } | undefined)?.on }, row: 'maxCombo', marks: { calm: [590, 820, 1080, 1540], classic: [490, 730, 970, 1240], turbo: [360, 580, 850, 1080] } },
   trosc: { acts: { of: 8, from: ['done'], rest: (run) => run.phase === 'after' && (run.wait as number) <= 1 }, row: 'maxCombo', marks: { calm: [700, 920, 1110, 1310], classic: [960, 1190, 1400, 1620], turbo: [1010, 1290, 1540, 1800] } },
 };
 
 export const ruleOf = (game: string): TurnRule | undefined => TURNS[game];
-/** The rule as both at once play by it. */
-export const atOnce = (rule: TurnRule): TurnRule => (rule.atOnce ? { ...rule, marks: rule.atOnce } : rule);
+/** The rule as both at once play by it: for one time that is the same for both, also in a game of acts (the quicker child would wait for the other). */
+export const atOnce = (whole: TurnRule): TurnRule => {
+  if (!whole.acts && !whole.atOnce) return whole;
+  const { acts: _, ...rule } = whole;
+  return { ...rule, marks: rule.atOnce ?? rule.marks };
+};
 /** The same turn cut short, for seeing a whole match quickly in a build with the developer's tools: `n` seconds, or `n` acts. */
 export const shortened = (rule: TurnRule, n: number): TurnRule => ({ ...rule, ms: n * 1000, ...(rule.acts ? { acts: { ...rule.acts, of: Math.min(rule.acts.of, n) } } : {}) });
 

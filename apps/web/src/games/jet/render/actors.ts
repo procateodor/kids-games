@@ -185,7 +185,7 @@ export interface CarLook { left: boolean; right: boolean; /** The flames' length
  * pods with their flames, a round-nosed body with a stripe, lamps and a wing, and Martinel at the wheel (it is his
  * game), his head through the open roof, in goggles.
  */
-export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: string, look: Readonly<CarLook>) {
+export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: string, look: Readonly<CarLook>, stripe?: string) {
   const wid = W * 0.86;
   // flames: orange, gold and a white heart; the left one is on the car's left and pushes it the other way
   for (let i = 0; i < 3; i++) {
@@ -235,9 +235,11 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: 
   ctx.fillStyle = body;
   ctx.beginPath(); shape(0.93); ctx.fill();
   ctx.restore();
-  // two pale stripes along it, and light on the near wing
+  // two pale stripes along it, or one broad band of the child's own colour where two play; and light on the near wing
+  const band = (y: number, h: number, more = 0) => { ctx.roundRect(L * 0.24 - more, wid * y, L * 0.2 + more * 2, wid * h, wid * 0.03); ctx.roundRect(-L * 0.45 - more, wid * y, L * 0.13 + more * 2, wid * h, wid * 0.03); };
   ctx.fillStyle = pal.barrierLight;
-  ctx.beginPath(); ctx.roundRect(L * 0.24, -wid * 0.115, L * 0.2, wid * 0.08, wid * 0.03); ctx.roundRect(L * 0.24, wid * 0.035, L * 0.2, wid * 0.08, wid * 0.03); ctx.roundRect(-L * 0.45, -wid * 0.115, L * 0.13, wid * 0.08, wid * 0.03); ctx.roundRect(-L * 0.45, wid * 0.035, L * 0.13, wid * 0.08, wid * 0.03); ctx.fill();
+  ctx.beginPath(); if (stripe) band(-0.25, 0.5, L * 0.015); else { band(-0.115, 0.08); band(0.035, 0.08); } ctx.fill();
+  if (stripe) { ctx.fillStyle = stripe; ctx.beginPath(); band(-0.17, 0.34); ctx.fill(); }
   ctx.strokeStyle = pal.playerLight; ctx.lineCap = 'round'; ctx.lineWidth = wid * 0.06;
   ctx.beginPath(); ctx.moveTo(-L * 0.3, -wid * 0.41); ctx.lineTo(L * 0.16, -wid * 0.41); ctx.stroke();
   // lamps at the nose, lights at the tail
@@ -283,6 +285,25 @@ export function drawPlayerCar(ctx: G, L: number, W: number, pal: Palette, body: 
   // glad: both paws up beside his head
   if (look.glad) { ctx.fillStyle = pal.fur; ctx.beginPath(); for (let side = -1; side <= 1; side += 2) dot(ctx, h * 0.55, side * h * 1.35, h * 0.34); ctx.fill(); }
   ctx.restore();
+}
+
+/**
+ * Another child's car as it is seen faintly: its body, pods and front wheels, with Martinel in the open cabin; no flames,
+ * lamps or glass, so it is a drawing on the road.
+ */
+export function drawOtherCar(ctx: G, L: number, W: number) {
+  const wid = W * 0.86; const h = W * 0.25;
+  ctx.beginPath();
+  for (let side = -1; side <= 1; side += 2) {
+    ctx.roundRect(-L * 0.47, side * W * 0.52 - W * 0.17, L * 0.42, W * 0.34, [W * 0.08, W * 0.17, W * 0.17, W * 0.08]);
+    ctx.roundRect(L * 0.16, side * wid * 0.5 - wid * 0.09, L * 0.21, wid * 0.18, wid * 0.07);
+  }
+  ctx.fill();
+  // (a clear line between those and the body, so each is seen for itself)
+  const shape = (m: number) => { const a = -L / 2 - m; const b = L / 2 + m; const k = wid * 0.4 + m; ctx.moveTo(a, -k); ctx.lineTo(L * 0.18, -k); ctx.bezierCurveTo(L * 0.4, -k, b, -k * 0.7, b, 0); ctx.bezierCurveTo(b, k * 0.7, L * 0.4, k, L * 0.18, k); ctx.lineTo(a, k); ctx.closePath(); };
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); shape(W * 0.05); ctx.fill(); ctx.restore();
+  ctx.beginPath(); shape(0); ctx.roundRect(-L * 0.3, -wid * 0.31, L * 0.5, wid * 0.62, [wid * 0.14, wid * 0.28, wid * 0.28, wid * 0.14]); ctx.fill('evenodd');
+  ctx.beginPath(); dot(ctx, -L * 0.03, 0, h * 0.86); for (let side = -1; side <= 1; side += 2) dot(ctx, -L * 0.03 - h * 0.45, side * h * 0.74, h * 0.42); ctx.fill();
 }
 
 /** A wheel by itself, its middle at the origin: upright it is a narrow strip of tread, fallen over (`flat` 1) a ring with its hub. */

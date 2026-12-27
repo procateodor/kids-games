@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
 import { GameStage } from '../../kit/GameStage';
+import { isThere, useHalf } from '../../kit/duel';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
 import {
@@ -16,7 +17,7 @@ import { ShortPress } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botThrust } from '../engine/bot';
-import { configForEndless, configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel, forTwo } from '../engine/config';
 import { BOOSTS, STEP_MS, applyBoosts, createGame, ease, powerLeft, setThrust, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
@@ -62,6 +63,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   if (mode === 'adventure' && !level) throw new Error(`Jet Car: unknown level "${levelId}"`);
   const title = level ? level.title[locale] : `${t.modes.endless} · ${t.difficulty[difficulty].name}`;
 
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other run. */
+  const half = useHalf();
   const pref = useSettings((s) => s.reducedMotion);
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
@@ -107,7 +110,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs + s.lentMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -127,7 +130,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   const newRun = (n: number) => {
     // a level is the same road on every try (its gates come from its id); an endless run differs each time
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const endless = () => { const cfg = configForEndless(difficulty, runSeed); return half ? forTwo(cfg) : cfg; };
+    const cfg = level ? configFromLevel(level, runSeed) : endless();
     const s = createGame(cfg);
     applyBoosts(s, chances(forgiven));
     ease(s, help);
@@ -159,7 +163,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
         case 'star': sound.star(e.multiplier); break;
         case 'starRoad': sound.starRoad(); shout(t.starRoad, 'super'); say(t.starRoad, true); setCheers((n) => n + 1); break;
         case 'shieldBreak': {
-          const words = e.calmer ? t.calmer : e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          const words = half && e.spare ? t.shop.chanceUsed : e.calmer ? t.calmer : e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
         case 'gate': sound.gate(); break;
@@ -279,6 +283,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     try { r = new JetRenderer(cv, readPalette(el)); } catch { return null; }
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
+    r.ink = half?.ink ?? null;
     renderer.current = r;
     r.onNear = () => sound.near();
     if (run.current) r.setConfig(run.current.s.cfg);
@@ -302,6 +307,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       const bot = auto.current ? botThrust(r.s) : null;
       setThrust(r.s, bot ? bot.left : (fire & 1) > 0, bot ? bot.right : fire > 1);
       const ev = tick(r.s);
+      // (whoever runs into a barrier drives on in the same place)
+      if (half) { r.s.spare = 1; half.tell((n) => n.push(r.s.dist, r.s.y, r.s.a), r.s.timeMs < r.s.safeUntilMs); }
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();
       if (renderer.current?.meets(r.s.dist, now)) { sound.mark(); shout(t.further, 'info'); say(t.further, true); setCheers((n) => n + 1); }
@@ -317,7 +324,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -335,7 +342,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       const fire = KEY_FIRE[e.key];
       if (fire !== undefined && (ph === 'playing' || ph === 'countdown')) {
@@ -358,7 +365,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     return () => { window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); };
-  }, [sound]);
+  }, [sound, half]);
 
   // a gamepad: the stick or the cross fires as the arrows do (a side one thruster, up both) and A fires both, for as
   // long as they are held
@@ -390,6 +397,8 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     if (!live()) return;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     sound.unlock();
+    // (a finger whose lift was never heard fires no longer than to the next touch)
+    for (const id of held.current.fingers.keys()) if (!isThere(id, e.currentTarget)) held.current.fingers.delete(id);
     held.current.fingers.set(e.pointerId, fingerFire(e));
     pressed();
   };

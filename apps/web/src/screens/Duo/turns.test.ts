@@ -46,7 +46,8 @@ it('the games both can play at the same time are marked so on the pages that lea
 
 // (points of simulated children in such a round: one who presses at a rhythm of their own, and a good one)
 it.each([['sarpele', [150, 150, 150], [1400, 1400, 1400]], ['norisor', [305, 400, 385], [1460, 1945, 2160]], ['autostrada', [285, 475, 810], [920, 1510, 3415]],
-  ['culesul', [540, 940, 710], [1380, 3190, 3280]], ['zidul', [120, 130, 180], [350, 530, 620]]] as const)('two on one tablet are told apart, and neither goes without a lily: %s', (game, weak, good) => {
+  ['bolidul', [355, 510, 690], [1480, 3110, 3300]], ['racheta', [30, 34, 34], [1200, 1240, 1300]],
+  ['culesul', [540, 940, 710], [1380, 3190, 3280]], ['zidul', [120, 130, 180], [350, 530, 620]], ['cartitele', [370, 340, 220], [1100, 1600, 2140]], ['turnul', [370, 260, 220], [1820, 1660, 1520]]] as const)('two on one tablet are told apart, and neither goes without a lily: %s', (game, weak, good) => {
   const { marks } = atOnce(ruleOf(game)!);
   for (const [i, pace] of (['calm', 'classic', 'turbo'] as const).entries()) {
     expect(liliesFor(marks[pace], 0)).toBe(1);
@@ -181,4 +182,11 @@ describe.each(ids)('a turn of %s', (id) => {
     expect(spent(rule, s)).toBe(1);
     expect(playedIn(rule, 'calm', rule.marks.calm, s, { score }).lilies).toBeGreaterThan(1);
   });
+});
+
+it('a game of acts is one time for both where they play at once: the quicker child never waits for the other', () => {
+  const rule = atOnce(ruleOf('turnul')!);
+  expect(ruleOf('turnul')!.acts).toBeDefined();
+  expect(isTurnOver(rule, { status: 'playing', timeMs: 20_000, built: 60, slips: 0, phase: 'moving' }, 20)).toBe(false);
+  expect(isTurnOver(rule, { status: 'playing', timeMs: TURN_MS, built: 3, slips: 0, phase: 'moving' }, 20)).toBe(true);
 });

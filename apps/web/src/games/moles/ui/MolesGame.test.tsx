@@ -1,8 +1,10 @@
+import { DuelTurn, type Half } from '../../kit/duel';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MOLES_GAME_ID, MOLES_LAYOUT, MOLES_LEVELS, molesModule } from '../index';
 import { MOLES_LEVEL_COUNT } from '../count';
 import { STRINGS } from '../strings';
 import { MolesGame } from './MolesGame';
+import { PRINT_STEPS } from '../render/renderer';
 import { MolesSound } from './sound';
 
 // jsdom has no 2D canvas: the garden stays blank and the rest of the game still works
@@ -225,4 +227,52 @@ describe('the record of an endless run', () => {
   };
   test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
   test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
+});
+
+describe('two at once (kit/duel.ts)', () => {
+  /** A round of this half, begun; `told`: what the other half last heard of it. */
+  const round = (side: 'left' | 'right') => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const told: number[][] = [];
+    let start = () => {};
+    const half = {
+      side, friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
+      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+    } as unknown as Half;
+    const how = document.body.appendChild(document.createElement('div'));
+    render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how, bar: null, half }}><MolesGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    const words = how.textContent;
+    how.remove();
+    const go = (ms: number) => { for (let i = 0; i < ms; i += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    act(() => start());
+    go(4500);
+    return { told, onFinish, go, words };
+  };
+  test.each([['left', 'KeyD', 'KeyA', 'Space', 'W, A, S, D mută cursorul, Spațiu gâdilă.'], ['right', 'ArrowRight', 'ArrowLeft', 'Enter', 'Săgețile mută cursorul, Enter gâdilă.']] as const)(
+    'each half has its own keys for the cursor, tells which mole it has just tickled, and never ends: %s', (side, right, left, tap, said) => {
+      const { told, onFinish, go, words } = round(side);
+      expect(words).toContain(said);
+      const key = (code: string) => fireEvent.keyDown(window, { code, key: code === 'Space' ? ' ' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code });
+      const label = () => screen.getByRole('img').getAttribute('aria-label')!;
+      // the cursor goes to the burrow where a mole has come out, and tickles it
+      for (let i = 0; i < 40 && !/la vizuina/.test(label()); i++) go(250);
+      const hole = Number(/la vizuina (\d)/.exec(label())![1]) - 1;
+      const down = side === 'left' ? 'KeyS' : 'ArrowDown';
+      // (the other child's keys do nothing here)
+      key(side === 'left' ? 'ArrowRight' : 'KeyD');
+      for (let i = 0; i < hole % 3; i++) key(right);
+      key(right); if (hole % 3 < 2) key(left);
+      for (let i = 0; i < Math.floor(hole / 3); i++) key(down);
+      expect(told.at(-1)).toEqual(Array(9).fill(PRINT_STEPS));
+      key(tap);
+      go(250);
+      expect(told.at(-1)![hole]).toBeLessThan(PRINT_STEPS);
+      expect(told.at(-1)!.filter((n) => n < PRINT_STEPS)).toHaveLength(1);
+      go(1750);
+      expect(label()).toMatch(/Scor 10\.$/);
+      go(60_000);
+      expect(onFinish).not.toHaveBeenCalled();
+      expect(told.every((n) => n.length === 9)).toBe(true);
+    });
 });

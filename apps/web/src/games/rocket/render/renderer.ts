@@ -2,11 +2,12 @@ import { BLACK, mixRGB, parseColor, rgb } from '../../kit/palette';
 import { clamp, clamp01, easeOutBack, easeOutCubic, noise, TAU } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, drawRingHalf, sway, tone, type Tone } from '../../kit/collectibles';
+import type { Ghost, Half } from '../../kit/duel';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { BURR_R, LANTERN, RING_R, ROCKET_R, ROUND, START_X, STEP_MS, WORLD_H, burrY, guideY, powerLeft, powerOn } from '../engine/game';
 import type { Burr, GameConfig, GameState, Item, Pad, Ring, RocketEvent } from '../engine/types';
 import type { Palette } from './palette';
-import { drawBurr, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
+import { drawBurr, drawOtherRocket, drawRocket, drawRocks, type RockBox, type RocketLook } from './actors';
 import { drawBloom, drawFalling, drawLantern, drawLight, lanternSign } from './lantern';
 import { drawFarTrees, drawGround, drawStars, drawSun, type Seen } from './sky';
 import { Swarm } from './swarm';
@@ -56,6 +57,12 @@ const OUTLINE = [[0, 0.48], [0.455, 0.45], [0.47, 0.12], [0.27, -0.13], [0, -0.5
 const reachDown = (tilt: number) => OUTLINE.reduce((most, [x, y]) => Math.max(most, y * Math.cos(tilt) + x * Math.abs(Math.sin(tilt))), 0);
 const FOOT = 0.48;
 
+/**
+ * The other child's rocket once it is out of sight (the two fly each their own way, and soon part): at the edge they are
+ * past, at their height, this much smaller and leaning as they do; with room for the bar above and the keys below, in px.
+ */
+const EDGE = { size: 0.62, top: 96, bottom: 108, mark: 15 } as const;
+
 /** A spark or a puff, in cells (it stays where it was made while the camera moves on). */
 interface Particle { on: boolean; paper: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; drag: number }
 /** A number behind the rocket: its height is where it was made; along the course it keeps its place from the rocket. */
@@ -66,6 +73,8 @@ export class RocketRenderer {
   private readonly trail = new Trail();
   private share = 1;
   reducedMotion = false;
+  /** Where two play at once: this child's own colour, as the band round the rocket (the two are alike). */
+  ink: Half['ink'] | null = null;
   /** One cell in CSS pixels. */
   cell = 40;
   private readonly ctx: CanvasRenderingContext2D;
@@ -361,7 +370,7 @@ export class RocketRenderer {
   }
 
   /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
+  draw(s: GameState, alpha: number, now: number, prev?: Pose, other?: Ghost | null) {
     const { ctx, pal, cell } = this;
     if (!this.cfg) return;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000));
@@ -450,6 +459,7 @@ export class RocketRenderer {
     this.drawMark(ground, now);
     this.drawLaunch(ground);
     if (s.pad) this.drawPad(s.pad, now);
+    if (other) this.drawOther(other, rx, ry);
     this.swarm.step(rx, ry, WORLD_H - 0.25, dt);
     this.swarm.draw(ctx, pal, cell, this.cam, this.top, now, this.reducedMotion);
 
@@ -948,6 +958,26 @@ export class RocketRenderer {
     ctx.restore();
   }
 
+  /** The other child's rocket, a soft shape under all that is gathered or met, where they are in the same sky; out of sight, small at its edge beside a sign that points to them. */
+  private drawOther(g: Ghost, rx: number, ry: number) {
+    const { ctx, cell, cssW, cssH } = this;
+    const [gx, gy, tilt] = [g.at(0), g.at(1), g.at(2)];
+    // (in one place the one would cover the other: there it is drawn a little behind)
+    const x = this.sx(gx - 0.55 * clamp01(1.5 - Math.hypot(gx - rx, gy - ry)));
+    const y = this.sy(gy);
+    const r = cell * 0.98;
+    // the lean in steps, each painted once: small ones about upright, where it nearly always is
+    const lean = Math.abs(tilt) < 1 ? Math.round(tilt * 10) / 10 : Math.round(tilt * 3) / 3;
+    const out = x < -r * 0.3 || x > cssW + r * 0.3 ? Math.sign(x) : 0;
+    const off = y < -r * 0.3 || y > cssH + r * 0.3 ? Math.sign(y) : 0;
+    const [far, k] = [EDGE.mark * 1.7 + r * EDGE.size * 0.7, out || off ? EDGE.size : 1];
+    const px = out ? (out < 0 ? far : cssW - far) : off ? clamp(x, far, cssW - far) : x;
+    const py = off ? (off < 0 ? EDGE.top + far : cssH - EDGE.bottom - far) : out ? clamp(y, Math.min(EDGE.top, cssH / 2), Math.max(cssH / 2, cssH - EDGE.bottom)) : y;
+    g.figure(ctx, px, py, r, `rocket ${lean}`, (c) => { c.rotate(lean); drawOtherRocket(c, cell); }, k, this.pal.other);
+    if (out) g.mark(ctx, out < 0 ? EDGE.mark : cssW - EDGE.mark, py, out < 0 ? Math.PI : 0);
+    else if (off) g.mark(ctx, px, py + off * far * 0.8, (off * Math.PI) / 2);
+  }
+
   private drawRocket(s: GameState, rx: number, ry: number, tilt: number, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const live = s.status === 'playing';
@@ -991,7 +1021,7 @@ export class RocketRenderer {
     look.mood = s.status === 'won' ? 'glad' : fallen ? 'dizzy' : live && (s.vy > 4.2 || now - this.bumpAt < 420) ? 'wow' : 'calm';
     look.blink = still || now % 3900 > 130 ? 0 : 1;
     look.lx = clamp(s.vx * 0.5, -1, 1);
-    drawRocket(ctx, cell, pal, look);
+    drawRocket(ctx, cell, pal, look, this.ink?.face);
     ctx.restore();
     // a thread of smoke, and stars that go round, after a burr
     if (fallen) {

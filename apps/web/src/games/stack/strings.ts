@@ -46,6 +46,7 @@ export interface StackStrings extends ShellStrings {
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { streak: string; floors: string };
+  /** (`tries` below nothing: it has no end, and is not said) */
   boardLabel: (p: { floors: number; goal: { kind: GoalKind; value: number; max: number } | null; from: 'left' | 'right'; tries: number; tilt: 'steady' | 'left' | 'right' | null; score: number; paused: boolean }) => string;
 }
 
@@ -115,7 +116,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       const at = !goal ? `${roCount(floors, 'etaj', 'etaje')}.`
         : goal.kind === 'floors' ? `${roCount(floors, 'etaj', 'etaje')} din ${goal.max}.`
           : `${roCount(floors, 'etaj', 'etaje')}. ${t.goalShort[goal.kind]}: ${goal.value} din ${goal.max}.`;
-      return `Turnul${paused ? ', în pauză' : ''}. ${at} ${t.comes[from]}. ${roCount(tries, 'încercare', 'încercări')}.${tilt ? ` ${t.tilt[tilt]}.` : ''} Scor ${score}.`;
+      return `Turnul${paused ? ', în pauză' : ''}. ${at} ${t.comes[from]}. ${tries < 0 ? '' : `${roCount(tries, 'încercare', 'încercări')}.`}${tilt ? ` ${t.tilt[tilt]}.` : ''} Scor ${score}.`;
     },
   },
   en: {
@@ -181,7 +182,7 @@ export const STRINGS: Record<Locale, StackStrings> = {
       const at = !goal ? `${enCount(floors, 'floor', 'floors')}.`
         : goal.kind === 'floors' ? `${enCount(floors, 'floor', 'floors')} of ${goal.max}.`
           : `${enCount(floors, 'floor', 'floors')}. ${t.goalShort[goal.kind]}: ${goal.value} of ${goal.max}.`;
-      return `The tower${paused ? ', paused' : ''}. ${at} ${t.comes[from]}. ${enCount(tries, 'try', 'tries')}.${tilt ? ` ${t.tilt[tilt]}.` : ''} Score ${score}.`;
+      return `The tower${paused ? ', paused' : ''}. ${at} ${t.comes[from]}. ${tries < 0 ? '' : `${enCount(tries, 'try', 'tries')}.`}${tilt ? ` ${t.tilt[tilt]}.` : ''} Score ${score}.`;
     },
   },
 };

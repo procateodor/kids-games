@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { SHARP, botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -7,7 +8,7 @@ import { LEVELS, levelById } from '../engine/levels';
 import type { GameState } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from './palette';
-import { MolesRenderer } from './renderer';
+import { MolesRenderer, PRINT_STEPS } from './renderer';
 
 /** A canvas whose 2D context does nothing but note its calls (jsdom has no 2D canvas). */
 function fakeCanvas() {
@@ -265,5 +266,37 @@ describe('the garden’s picture', () => {
       r.draw(createGame(configFromLevel(levelById('u1-2')!)), 1, now + 200);
       expect(calls.some(([k]) => k === 'fillText')).toBe(false);
     }
+  });
+});
+
+/** The other child's play, noting what is drawn of it and with what. */
+const shade = (calls: (readonly [string, unknown[]])[], now: number[]): Ghost => {
+  const note = (what: string) => (...with_: unknown[]) => { (calls as [string, unknown[]][]).push([what, with_.slice(1)]); };
+  return { now, was: now, share: 1, at: (i) => now[i]!, shape: note('ghost shape'), band: note('ghost band'), mark: note('ghost mark'), figure: note('ghost figure') };
+};
+
+describe('the print of the other child’s tickle, where two play at once', () => {
+  it('lies on the earth before every mound, fades, and is gone; the rest of the picture stays as it is', () => {
+    const { r, calls } = make();
+    r.resize(512, 600, 1);
+    r.reducedMotion = true;
+    const s = createGame(configForEndless('calm', 3));
+    for (let i = 0; i < 200; i++) tick(s);
+    const drawn = (g: Ghost | null) => { calls.length = 0; r.draw(s, 1, 5000, g); return calls.map(([k, v]) => `${k} ${(v as unknown[]).map((n) => (typeof n === 'number' ? n.toFixed(2) : '')).join()}`); };
+    drawn(null);
+    const alone = drawn(null);
+    const now = [PRINT_STEPS, 6, PRINT_STEPS, PRINT_STEPS, 40, PRINT_STEPS];
+    const two = drawn(shade(calls, now));
+    const at = two.findIndex((c) => c.startsWith('ghost'));
+    const last = two.findLastIndex((c) => c.startsWith('ghost'));
+    expect(two.slice(at, last + 1).filter((c) => c.startsWith('ghost band'))).toHaveLength(2);
+    // (two calls make each ring's path)
+    const before = alone.length - (two.length - last - 1);
+    expect(before).toBeLessThanOrEqual(at);
+    expect([...two.slice(0, before), ...two.slice(last + 1)]).toEqual(alone);
+    const share = (n: number) => { now.fill(PRINT_STEPS); now[0] = n; drawn(shade(calls, now)); return calls.find(([k]) => (k as string) === 'ghost band')?.[1][1] as number | undefined; };
+    expect(share(0)).toBe(1);
+    expect(share(PRINT_STEPS - 8)).toBeLessThan(0.4);
+    expect(share(PRINT_STEPS)).toBeUndefined();
   });
 });

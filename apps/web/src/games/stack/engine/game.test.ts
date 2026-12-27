@@ -562,3 +562,30 @@ describe('endless', () => {
     expect(s.mover.speed).toBeGreaterThan(plain.mover.speed);
   });
 });
+
+describe('two towers at once', () => {
+  /** The planks of the floors as they come, and the ways the gusts go; `used`: how much of its own chance the run has used up. */
+  const planks = (shared: boolean, used: number) => {
+    const s = createGame({ ...configForEndless('turbo', 4711), shared });
+    const by: string[] = [];
+    const gusts: number[] = [];
+    while (s.floors.length < 45) {
+      s.rng ^= used;
+      s.spare = 2;
+      by[s.floors.length] = `${s.spec.kind} ${s.spec.motion}`;
+      botMove(s);
+      for (const e of tick(s)) if (e.type === 'gust' && !e.blowing) gusts.push(e.dir);
+    }
+    return { by, gusts };
+  };
+  it('bring the same plank for the same floor, and the gusts the same way, whatever either has done', () => {
+    const [a, b] = [planks(true, 0), planks(true, 12345)];
+    expect(new Set(a.by).size).toBeGreaterThan(6);
+    expect(b.by).toEqual(a.by);
+    expect(a.gusts.length).toBeGreaterThan(2);
+    expect(b.gusts.slice(0, 3)).toEqual(a.gusts.slice(0, 3));
+  });
+  it('and one child alone has a tower of their own chance', () => {
+    expect(planks(false, 12345).by).not.toEqual(planks(false, 0).by);
+  });
+});

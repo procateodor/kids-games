@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { botFly } from './bot';
 import { configForEndless, configFromLevel } from './config';
 import { BACK, BUMP_SPEED, CLEAR, COMBO_MS, PAD, POINTS, POWER_MS, RING_R, ROCKET_R, SAFE_MS, START_X, STEP_MS, WORLD_H, burrY, createGame, fly, goalMet, guideY, powerOn, setThrust, tick, windAt, SPIN } from './game';
 import { levelById } from './levels';
@@ -416,6 +417,36 @@ describe('the power-ups of a run', () => {
       while (kinds.length < 6 && s.tick < 5000) { s.rocks = []; s.burrs = []; s.x += 0.3; s.y = 5; tick(s); for (const it of s.items) if (it.kind === 'power' && !seen.has(it.id)) { seen.add(it.id); kinds.push(it.power!); } }
       expect(kinds.length).toBeGreaterThanOrEqual(6);
       for (let i = 0; i + 3 <= 6; i += 3) expect(new Set(kinds.slice(i, i + 3)).size, `seed ${seed}: ${kinds.join(' ')}`).toBe(3);
+    }
+  });
+});
+
+describe('a course two share (screens/Duo/both)', () => {
+  type Hands = (s: GameState, i: number) => { left: boolean; right: boolean };
+  /** A round of forty seconds: how far it went, and all that stood on the course, in its order. */
+  const flown = (s: GameState, hands: Hands) => {
+    const course: unknown[] = [];
+    const seen = new Set<string>();
+    const note = (key: string, what: unknown[]) => { if (!seen.has(key)) { seen.add(key); course.push([key, ...what]); } };
+    for (let i = 0; i < 2400; i++) {
+      s.spare = 1;
+      const h = hands(s, i);
+      setThrust(s, h.left, h.right);
+      for (const r of s.rocks) note(`rock ${r.x0.toFixed(3)} ${r.rooted}`, [r.x1, r.y0, r.y1]);
+      for (const b of s.burrs) note(`burr ${b.x.toFixed(3)}`, [b.cy, b.amp, b.phase, b.rate]);
+      for (const r of s.rings) note(`ring ${r.x.toFixed(3)}`, [r.y]);
+      tick(s);
+    }
+    return { course, far: s.far, status: s.status };
+  };
+  it.each(['calm', 'classic', 'turbo'] as const)('%s: the same for one who flies well and one who keeps letting go, and neither is ever out', (pace) => {
+    for (const seed of [3, 4711]) {
+      const cfg = configForEndless(pace, seed);
+      const [well, rests] = [flown(createGame(cfg), botFly), flown(createGame(cfg), (s, i) => (i % 240 < 215 ? botFly(s) : { left: false, right: false }))];
+      expect([well.status, rests.status]).toEqual(['playing', 'playing']);
+      expect(rests.course.length).toBeGreaterThan(9);
+      expect(well.far - rests.far).toBeGreaterThan(5);
+      expect(well.course.slice(0, rests.course.length)).toEqual(rests.course);
     }
   });
 });
