@@ -1,4 +1,4 @@
-import { lazy, Suspense, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ArrowRight, CirclePlay, RotateCcw } from 'lucide-react';
 import { Button, Card, cn } from '@poiana/ui';
 import { useSpeech } from '@/platform/audio/useSpeech';
@@ -7,14 +7,13 @@ import { readPad } from '../gamepad';
 import { LostAid } from '../help';
 import type { Locale } from '../types';
 import { useCoarsePointer } from '../useCoarsePointer';
+import { askDrawn, drawnNow } from './drawn';
 import { Film, Pressed, usePressed } from './Film';
 import { hearShot, shotNow, tipNow, type Shot } from './now';
 import { FRIEND_WORDS } from './words';
 
 /** From this many losses at a level on, its card shows the place; before that the words alone, as for anyone who loses once. */
 export const SHOWS_FROM = 2;
-
-const Tip = lazy(() => import('./Tip').catch(() => ({ default: () => null })));
 
 const ROUNDS = { mini: 3, large: 5 };
 
@@ -35,9 +34,17 @@ export function useAid({ advice, told, locale, still, full = false, onRetry }: {
   const aid = useContext(LostAid);
   const shot = useSyncExternalStore(hearShot, shotNow, shotNow);
   const [tip] = useState(tipNow);
+  const [drawings, setDrawings] = useState(drawnNow);
   const [large, setLarge] = useState(false);
   const w = FRIEND_WORDS[locale];
   const helps = !!aid && aid.tries >= SHOWS_FROM;
+  useEffect(() => {
+    if (!helps || !tip || drawings) return undefined;
+    let on = true;
+    void askDrawn().then((d) => { if (on) setDrawings(d); });
+    return () => { on = false; };
+  }, [helps, tip, drawings]);
+  const Drawn = tip && drawings?.[tip];
   // read out for a child who cannot read yet, from the first loss on, where the device has a voice and the sound is on
   const { can, say } = useSpeech(locale);
   useEffect(() => { if (can) say(told, true); }, [can, say, told]);
@@ -51,7 +58,12 @@ export function useAid({ advice, told, locale, still, full = false, onRetry }: {
         <span className="min-w-0 flex-1 text-body font-extrabold [overflow-wrap:anywhere] short:text-small">{w.show}</span>
         <CirclePlay aria-hidden className="mr-1 size-8 shrink-0 text-blue-500 max-[359px]:hidden" />
       </button>
-    ) : tip && <Suspense fallback={null}><Tip tell={tip} still={still} /></Suspense>,
+    ) : tip && (Drawn || !drawings) && (
+      // 132 by 88, and not at all where the card has no room for it (a phone of 320, a low screen); its place is kept while it is fetched, or the keys would go from under a finger
+      <div data-tip-picture="" aria-hidden className="h-23 w-34 overflow-hidden rounded-2xl border-2 border-border bg-card [@media(max-height:600px)]:hidden max-[359px]:hidden short:hidden [&_svg]:block [&_svg]:h-auto [&_svg]:w-full">
+        {Drawn && <Drawn still={still} />}
+      </div>
+    ),
     keys: (aid.skip || other) && (
       <>
         {aid.skip && (
@@ -72,7 +84,7 @@ function Large({ shot, advice, locale, still, onBack, onRetry }: { shot: Shot; a
   const w = FRIEND_WORDS[locale];
   const turn = useFocusOnMount<HTMLButtonElement>();
   const coarse = useCoarsePointer();
-  const [way, press] = usePressed();
+  const [down, press] = usePressed();
   const { film } = shot;
   // (what is pressed on a gamepad has no picture here: the board shows what comes of it)
   const keys = !readPad() && !(coarse && film.touch === 'board');
@@ -81,7 +93,7 @@ function Large({ shot, advice, locale, still, onBack, onRetry }: { shot: Shot; a
       <Card padding="lg" className={cn('grid justify-items-center gap-3 text-center short:gap-2', CARD)}>
         <h2 id={id} className={TITLE}>{w.watch}</h2>
         <Film shot={shot} still={still} rounds={ROUNDS.large} onPress={press} className="h-[min(22rem,42dvh)] w-full rounded-2xl border-2 border-border short:h-[min(12rem,40dvh)] short:w-[min(100%,20rem)]" />
-        {keys && <Pressed ways={film.ways} way={way} touch={coarse ? film.touch : null} />}
+        {keys && <Pressed ways={film.ways} down={down} touch={coarse ? film.touch : null} />}
         <p id={`${id}how`} className="text-body text-muted-foreground max-sm:text-small short:sr-only">{advice}</p>
         <div className={KEY_ROW}>
           <Button ref={turn} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{w.yourTurn}</Button>

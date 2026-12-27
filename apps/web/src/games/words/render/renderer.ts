@@ -6,7 +6,7 @@ import { joins, roundOf, stoneById, turnOf } from '../engine/game';
 import { JOKER, type Flight, type GameEvent, type GameState } from '../engine/types';
 import { big, drawCard, drawClearing, drawCrate, drawCrateFront, drawHole, drawJar, drawLadybird, drawLeaf, drawMirror, drawPaw, drawTag, drawTick, drawTray, type G } from './art';
 import { beside } from './beside';
-import { cellIn, heldPointsAt, layoutCrate, layoutLevel, pointsAt, pointsSize, seatAt, type Layout, type Note, type Point, type Spot } from './layout';
+import { cellIn, heldPointsAt, jarPointsAt, layoutCrate, layoutLevel, listPointsAt, outOfCard, pointsAt, pointsSize, seatAt, tagIn, type Layout, type Note, type Point, type Spot } from './layout';
 import type { Material, Palette } from './palette';
 import { drawPicture, pictureOf } from './pictures';
 import { placeOf } from './places';
@@ -199,16 +199,16 @@ export class WordsRenderer {
           e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: stoneById(s, id)?.ch ?? '', id, ...h, at: now + i * 60 }); });
           this.jarAt = now + TOSS;
           this.reveal(e.word, s, now + TOSS + 120);
-          if (this.layout.jar) this.later.push({ x: this.layout.jar.x, y: this.layout.jar.y - this.layout.jar.u * 1.5, points: e.points, at: now + TOSS });
+          if (this.layout.jar) this.later.push({ ...jarPointsAt(this.layout), points: e.points, at: now + TOSS });
           break;
         case 'listed': {
           this.verdict = { word: e.word, kind: 'yes', at: now };
           this.cheer(now, e.gold ? 1 : 0.8);
-          const t = this.tagAt(e.n); const letters = e.ids.length; const step = Math.min(t.h * 0.7, (t.w * 0.8) / letters);
+          const t = tagIn(this.layout, e.n); const letters = e.ids.length; const step = Math.min(t.h * 0.7, (t.w * 0.8) / letters);
           e.ids.forEach((id, i) => { const h = this.home(s, id); this.jarred.push({ ch: stoneById(s, id)?.ch ?? '', id, ...h, at: now + i * 60, to: { x: t.x + t.w / 2 + (i - (letters - 1) / 2) * step, y: t.y + t.h / 2 }, small: step * 0.5 }); });
           this.listed[e.n] = now + TOSS + letters * 60 - 60;
           this.reveal(e.word, s, this.listed[e.n]! + 80);
-          this.later.push({ x: t.x + t.w / 2, y: t.y + t.h * 0.5, points: e.points, at: this.listed[e.n]! });
+          this.later.push({ ...listPointsAt(this.layout, e.n), points: e.points, at: this.listed[e.n]! });
           break;
         }
         case 'round':
@@ -471,10 +471,10 @@ export class WordsRenderer {
       if (t < 0 || t > 1.1) return;
       const at = this.cellAt(q.px, q.py);
       const k = t < 0.28 ? easeOutBack(t / 0.28) : t < 0.75 ? 1 : 1 - easeInOut((t - 0.75) / 0.35);
-      const m = u * 0.15 + 4; const size = 1 + k * clamp(64 / u, 0.65, 1.3);
+      const c = s.cells[q.cells[0]!]!; const out = outOfCard(this.layout, at, this.cellAt(c.x, c.y), clamp(64 / u, 0.65, 1.3), k);
       g.save();
-      g.translate(clamp(at.x, m + (u * size) / 2, this.layout.w - m - (u * size) / 2), Math.max(at.y - (size - 1) * u * 0.4, (u * size) / 2 + 2));
-      g.rotate(Math.sin(t * 17) * 0.09 * (1 - t / 1.1)); g.scale(size, size);
+      g.translate(out.x, out.y);
+      g.rotate(Math.sin(t * 17) * 0.09 * (1 - t / 1.1)); g.scale(out.size, out.size);
       drawPicture(g, own, 0, 0, u * 0.8);
       g.restore();
     });
@@ -522,22 +522,21 @@ export class WordsRenderer {
     drawPicture(g, q.pic, 0, 0, a.size * 0.76); g.restore();
   }
 
-  private tagAt(i: number): { x: number; y: number; w: number; h: number } { const t = this.layout.tags!; const k = Math.min(i, t.n - 1); return { x: t.x + (k % t.cols) * (t.w + 10), y: t.y + Math.floor(k / t.cols) * (t.h + 8), w: t.w, h: t.h }; }
   /** Where any word will do: the words found, each on its tag. One through the golden letter takes two. */
   private tags(g: G, s: GameState, now: number, calm: boolean): void {
     const p = this.pal; const { n } = this.layout.tags!; let at = 0;
     const words = s.list.map((q, i) => ({ ...q, shown: calm || now >= (this.listed[i] ?? 0), age: now - (this.listed[i] ?? -1e9) }));
-    for (let i = 0; i < n; i++) { const t = this.tagAt(i); drawTag(g, t.x, t.y, t.w, t.h, p, words.some((_, k) => k === i)); }
+    for (let i = 0; i < n; i++) { const t = tagIn(this.layout, i); drawTag(g, t.x, t.y, t.w, t.h, p, words.some((_, k) => k === i)); }
     words.forEach((q, i) => {
       if (i >= n) return;
-      const t = this.tagAt(i); at++;
+      const t = tagIn(this.layout, i); at++;
       if (!q.shown) return;
       const size = Math.min(t.h * 0.62, (t.w * 0.84) / (q.word.length * 0.78)); const k = calm ? 0 : Math.sin(clamp01(q.age / 260) * Math.PI) * 0.16;
       g.save(); g.translate(t.x + t.w / 2, t.y + t.h / 2); g.scale(1 + k, 1 + k); g.fillStyle = p.dark ? '#fff6e4' : p.letter; g.font = `900 ${Math.round(size)}px ${this.font}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(big(q.word), 0, size * 0.35); g.restore();
       if (q.gold) drawTick(g, t.x + t.w - 4, t.y + 4, t.h * 0.2, p, calm ? 1 : q.age / 200);
     });
     // those that the golden letter has paid for
-    for (let i = at; i < Math.min(n, s.got); i++) { const t = this.tagAt(i); g.fillStyle = p.gold.deep; g.beginPath(); starPath(g, t.x + t.w / 2, t.y + t.h / 2 + 1.5, t.h * 0.32); g.fill(); g.fillStyle = p.gold.face; g.beginPath(); starPath(g, t.x + t.w / 2, t.y + t.h / 2, t.h * 0.32); g.fill(); }
+    for (let i = at; i < Math.min(n, s.got); i++) { const t = tagIn(this.layout, i); g.fillStyle = p.gold.deep; g.beginPath(); starPath(g, t.x + t.w / 2, t.y + t.h / 2 + 1.5, t.h * 0.32); g.fill(); g.fillStyle = p.gold.face; g.beginPath(); starPath(g, t.x + t.w / 2, t.y + t.h / 2, t.h * 0.32); g.fill(); }
   }
 
   /** A feast's board is full: over it opens a picture of the place, with everybody in it. */

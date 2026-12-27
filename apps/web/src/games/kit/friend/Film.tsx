@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { cn } from '@poiana/ui';
 import { HAND, type Way } from '../firstKeys';
 import { useBack } from '../run';
+import { Held, type Key } from './held';
 import type { Shot } from './now';
 import { copy } from './reel';
 
-/** A press shorter than this is shown as long as this, or nobody sees it. */
-const SEEN_MS = 280;
 /** The last picture stands for a moment before it begins again. */
 const REST_MS = 800;
 
@@ -18,7 +17,7 @@ const MINI = { w: 280, h: 190 };
  * under it. `mini`: the small one on the card, without keys. It goes round `rounds` times and rests on its first picture; with
  * motion off it rests from the start and moves only where the child asked for it (`rounds` is then what was asked).
  */
-export function Film({ shot, still, rounds, mini = false, onPress, className }: { shot: Shot; still: boolean; rounds: number; mini?: boolean; onPress?: (way: Way | null) => void; className?: string }) {
+export function Film({ shot, still, rounds, mini = false, onPress, className }: { shot: Shot; still: boolean; rounds: number; mini?: boolean; onPress?: (down: readonly Key[]) => void; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const hand = useRef<SVGSVGElement>(null);
@@ -29,9 +28,11 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
     const el = box.current;
     const cv = canvas.current;
     if (!el || !cv) return undefined;
-    let picture: ReturnType<Shot['film']['picture']>;
-    try { picture = shot.film.picture(cv, el, still); } catch { return undefined; }
     const { film, from, ms: length } = shot;
+    let picture: ReturnType<typeof film.picture>;
+    try { picture = film.picture(cv, el, still); } catch { return undefined; }
+    // each round has a picture of its own: a game's eye remembers how far it has looked, and would stay at the round's end until the friend is there again
+    let next = picture;
     let s = copy(from);
     let play = film.player();
     let t = 0;
@@ -40,12 +41,11 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
     let rest = 0;
     let round = 0;
     let raf = 0;
-    let way: Way | null = null;
-    let shownAt = -1e9;
-    const show = (next: Way | null, now: number) => {
-      if (next === way || (next === null && now - shownAt < SEEN_MS)) return;
-      if (next) shownAt = now;
-      way = next;
+    let down: readonly Key[] = [];
+    const held = new Held(film.touch);
+    const show = (next: readonly Key[]) => {
+      if (next.join() === down.join()) return;
+      down = next;
       press.current?.(next);
     };
     const size = () => {
@@ -62,10 +62,10 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
       raf = requestAnimationFrame(frame);
       const dt = last ? Math.min(100, now - last) : 0;
       last = now;
-      let pressed: Way | null = null;
       if (rest > 0) {
         rest -= dt;
-        if (rest <= 0) { s = copy(from); play = film.player(); t = owed = 0; }
+        show(held.see(null, dt));
+        if (rest <= 0) { picture = next; s = copy(from); size(); play = film.player(); t = owed = 0; }
       } else {
         owed += dt;
         let step = film.stepMs(s);
@@ -74,19 +74,19 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
           t += step;
           picture.before?.(s);
           const did = play(s);
-          pressed = did.press ?? pressed;
+          show(held.see(did.press, step));
           if (did.events.length) picture.heard?.(did.events, s, now);
           step = film.stepMs(s);
         }
         if (t >= length || !film.live(s)) {
           round += 1;
-          if (round >= rounds) { cancelAnimationFrame(raf); raf = 0; show(null, now + SEEN_MS); if (hand.current) hand.current.style.opacity = '0'; return; }
+          if (round >= rounds) { cancelAnimationFrame(raf); raf = 0; show(held.rest()); if (hand.current) hand.current.style.opacity = '0'; return; }
           rest = REST_MS;
+          next = film.picture(cv, el, still);
         }
       }
-      show(pressed, now);
       picture.draw(s, film.live(s) ? Math.min(1, owed / film.stepMs(s)) : 1, now);
-      const at = film.touch === 'board' ? picture.hand?.(s, way) : null;
+      const at = film.touch === 'board' ? picture.hand?.(s, down.length > 0) : null;
       if (hand.current) {
         hand.current.style.opacity = at ? '1' : '0';
         if (at) hand.current.style.transform = `translate(${at.x - (at.down ? 19 : 17)}px, ${at.y - (at.down ? 4 : -2)}px) scale(${at.down ? 0.9 : 1})`;
@@ -117,16 +117,16 @@ export function Hand({ ref, className, style }: { ref?: RefObject<SVGSVGElement 
   );
 }
 
-const TURN: Record<Exclude<Way, 'both'>, string> = { up: '', right: 'rotate-90', down: 'rotate-180', left: '-rotate-90' };
-const SLIDE: Record<Exclude<Way, 'both'>, string> = { up: '-translate-y-3', right: 'translate-x-3', down: 'translate-y-3', left: '-translate-x-3' };
+const TURN: Record<Key, string> = { up: '', right: 'rotate-90', down: 'rotate-180', left: '-rotate-90' };
+const SLIDE: Record<Key, string> = { up: '-translate-y-3', right: 'translate-x-3', down: 'translate-y-3', left: '-translate-x-3' };
 
-/** The keys the friend presses, in a row: the one pressed now goes down and takes colour; for a finger a hand lies on it, and slides where the game is played by sliding. */
-export function Pressed({ ways, way, touch }: { ways: readonly Way[]; way: Way | null; touch: 'swipe' | 'hold' | 'tap' | 'board' | null }) {
+/** The keys the friend presses, in a row: one pressed now goes down and takes colour; for a finger a hand lies on it, and slides where the game is played by sliding. */
+export function Pressed({ ways, down, touch }: { ways: readonly Way[]; down: readonly Key[]; touch: 'swipe' | 'hold' | 'tap' | 'board' | null }) {
   return (
-    <div aria-hidden data-pressed={way ?? ''} className="flex justify-center gap-3 short:gap-2">
+    <div aria-hidden data-pressed={down.join(' ')} className="flex justify-center gap-3 short:gap-2">
       {ways.map((w) => {
-        const on = way === w || (way === 'both' && w !== 'up' && w !== 'down');
-        const to = w as Exclude<Way, 'both'>;
+        const to = w as Key;
+        const on = down.includes(to);
         return (
           <span key={w} className={cn('relative grid size-12 place-items-center border-2 transition-[background-color,translate,box-shadow] duration-75 short:size-10', touch ? 'rounded-full' : 'rounded-xl',
             on ? 'translate-y-[3px] border-blue-700 bg-blue-500 text-white' : 'border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--border)]')}>
@@ -140,6 +140,6 @@ export function Pressed({ ways, way, touch }: { ways: readonly Way[]; way: Way |
 }
 
 /** What is pressed in a film now, for `Pressed`. */
-export function usePressed(): [Way | null, (way: Way | null) => void] {
-  return useState<Way | null>(null);
+export function usePressed(): [readonly Key[], (down: readonly Key[]) => void] {
+  return useState<readonly Key[]>([]);
 }

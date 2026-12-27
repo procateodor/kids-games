@@ -52,7 +52,7 @@ export interface BoardProps {
   /** Not being played now (the countdown, a pause, the result): nothing takes a press or the focus, nothing moves. */
   idle: boolean;
   /** The last task is done and the result is on its way: the friend who asked is glad in the middle of the table. */
-  feast: boolean;
+  feast: false | 'on' | /** Under the result: they stay where they came to, and rest. */ 'rest';
   /** The focus is moved with the arrows or a gamepad: the key in focus wears a ring. */
   byKeys: boolean;
   on: BoardActions;
@@ -833,7 +833,7 @@ export function Board({ s, t, unit, voice, host, cheers, still, idle, feast, byK
           <div key={s.at} className="absolute inset-0">
             <Scene s={s} t={t} unit={unit} task={task} w={box.w} h={box.h} still={still} idle={idle} on={on} drag={drag} />
           </div>
-          {feast && <Feast who={host} size={Math.round(Math.max(72, Math.min(box.w * 0.55, box.h * 0.62, 260)))} still={still} />}
+          {feast && <Feast who={host} size={Math.round(Math.max(72, Math.min(box.w * 0.55, box.h * 0.62, 260)))} still={still} rest={feast === 'rest'} />}
         </div>
 
         {!bare && (

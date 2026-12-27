@@ -104,6 +104,43 @@ describe('a page that stays open', () => {
     expect(p.reload).toHaveBeenCalledOnce();
   });
 
+  it('goes softly when it moves by itself: the page fades first, a hand meanwhile brings it back, and with motion off it goes at once', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    const root = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'root' }));
+    const fades: { onfinish?: () => void; cancel: ReturnType<typeof vi.fn> }[] = [];
+    root.animate = vi.fn(() => { const a = { cancel: vi.fn() }; fades.push(a); return a as unknown as Animation; });
+    try {
+      const p = await load();
+      const w = worker((_, tell) => tell({ now: HERE, host: HERE }));
+      ends.push(p.followCopy(hears()));
+      w.tell({ now: NEXT, host: NEXT });
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(fades).toHaveLength(1);
+      expect(p.reload).not.toHaveBeenCalled();
+      p.quiet.now = false;
+      fades[0]!.onfinish!();
+      expect(fades[0]!.cancel).toHaveBeenCalledOnce();
+      expect(p.reload).not.toHaveBeenCalled();
+      p.quiet.now = true;
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(fades).toHaveLength(2);
+      fades[1]!.onfinish!();
+      expect(p.reload).toHaveBeenCalledOnce();
+      expect(fades[1]!.cancel).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(fades[1]!.cancel).toHaveBeenCalledOnce();
+
+      document.documentElement.dataset.reducedMotion = 'true';
+      history.replaceState({ idx: 3 }, '');
+      const q = await load();
+      ends.push(q.followCopy(hears()));
+      w.tell({ now: NEXT, host: NEXT });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(q.reload).toHaveBeenCalledOnce();
+      expect(fades).toHaveLength(2);
+    } finally { root.remove(); delete document.documentElement.dataset.reducedMotion; }
+  });
+
   it('the internet coming back just after a look is heard at the end of the gap', async () => {
     let now = HERE;
     const w = worker((_, tell) => tell({ now, host: now }));

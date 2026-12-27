@@ -159,7 +159,7 @@ export function Flyer({ f, onEnd }: { f: Flight; onEnd(id: number): void }) {
 const PAPER = ['green', 'gold', 'blue', 'pink', 'orange', 'purple'] as const;
 
 /** The level is done: the friend who asked jumps up in the middle of the table, large, and paper rains on them. */
-export function Feast({ who, size, still }: { who: CharacterId; size: number; still: boolean }) {
+export function Feast({ who, size, still, rest = false }: { who: CharacterId; size: number; still: boolean; rest?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const friend = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -181,7 +181,7 @@ export function Feast({ who, size, still }: { who: CharacterId; size: number; st
           style={{ left: `${3 + ((i * 41) % 94)}%`, top: still ? `${4 + ((i * 29) % 30)}%` : 0, width: 8 + (i % 3) * 2, height: 11, background: `var(--color-${PAPER[i % PAPER.length]!}-500)` }} />
       ))}
       <span ref={friend} className="absolute inset-x-0 bottom-[7%] grid origin-bottom place-items-center">
-        <Character who={who} pose="celebrate" size={size} motion={!still} shadow />
+        <Character who={who} pose="celebrate" size={size} motion={!still && !rest} shadow />
       </span>
     </span>
   );

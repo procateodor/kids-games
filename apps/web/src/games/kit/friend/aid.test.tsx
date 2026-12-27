@@ -5,6 +5,7 @@ import '@/platform/audio/speaker';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { LostAid } from '../help';
 import { SHELL_STRINGS } from '../strings';
+import { Film } from './Film';
 import type { FilmOf } from './film';
 import { filming, noteTip } from './now';
 import { FRIEND_WORDS } from './words';
@@ -90,6 +91,25 @@ describe('the card of a level lost again (D-274)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('looks again from the beginning at every round: a picture of its own for each, laid out before it is drawn', () => {
+    const raf: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => raf.push(f));
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    const pictures: string[][] = [];
+    const picture = () => { const did: string[] = []; pictures.push(did); return { resize: () => { did.push('resize'); }, draw: (s: S) => { did.push(`${s.x}`); } }; };
+    const from: S = { cfg: {}, x: 7, status: 'playing' };
+    render(<Film shot={{ film: { ...film, picture } as FilmOf<unknown>, from, ms: 500 }} still={false} rounds={3} />);
+    for (let i = 0, now = 0; raf.length && i < 400; i++) raf.shift()!(now += 50);
+    expect(pictures).toHaveLength(3);
+    for (const did of pictures) expect(did.slice(0, 2)).toEqual(['resize', '7']);
+    expect(pictures[0]!.at(-1)).toBe('12');
+    expect(from.x).toBe(7);
+    width.mockRestore();
+    height.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it('without a film shows the drawing of the run’s own tip, from the second loss on; with one, only the film', async () => {
     const drawn = () => document.querySelector('[data-picture]')?.getAttribute('data-picture');
     noteTip('pairs.near');
@@ -97,8 +117,14 @@ describe('the card of a level lost again (D-274)', () => {
     expect(drawn()).toBeUndefined();
     first.unmount();
     const second = card({ tries: 2, friend: undefined });
+    // (its place is there from the card's first picture: the keys under it do not move when it comes)
+    expect(document.querySelector('[data-tip-picture]')).toHaveClass('h-23', 'w-34');
     await waitFor(() => expect(drawn()).toBe('pairs.near'), { timeout: 5000 });
     second.unmount();
+    noteTip('pairs.nothing');
+    const bare = card({ tries: 2, friend: undefined });
+    await waitFor(() => expect(document.querySelector('[data-tip-picture]')).toBeNull(), { timeout: 5000 });
+    bare.unmount();
     lose();
     card({ tries: 2, friend: undefined });
     expect(names()).toContain(w.show);

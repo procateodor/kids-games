@@ -8,7 +8,7 @@ export interface FilmPicture<S> {
   heard?(events: readonly unknown[], s: S, now: number): void;
   draw(s: S, alpha: number, now: number): void;
   /** Where the hand is, in CSS pixels of the canvas, in a game that is played with a finger on the board; `down`: it presses. */
-  hand?(s: S, press: Way | null): { x: number; y: number; down: boolean } | null;
+  hand?(s: S, press: boolean): { x: number; y: number; down: boolean } | null;
 }
 
 /** How a game that moves shows a few seconds of its own play at the place where the child lost (kit/friend/Film.tsx). */

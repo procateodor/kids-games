@@ -56,3 +56,22 @@ describe('a slow device gets a slower picture, not a faster game', () => {
     expect(n).toBeLessThanOrEqual(301);
   });
 });
+
+it('the frame a run ends in is the end’s alone: the bar it has settled is not read again', () => {
+  let next: FrameRequestCallback | null = null;
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { next = cb; return 1; });
+  vi.stubGlobal('cancelAnimationFrame', () => { next = null; });
+  const did: string[] = [];
+  const clock: LoopClock = newClock();
+  let left = 3;
+  function Loop() {
+    useGameLoop({ clock: () => clock, running: () => left > 0, stepMs: () => STEP, step: () => { left--; }, ended: () => { did.push('ended'); }, after: () => { did.push('bar'); }, draw: () => {} });
+    return null;
+  }
+  render(<Loop />);
+  for (let i = 0, t = 1000; i < 10; i++) { const cb = next!; act(() => cb(t += STEP)); }
+  expect(did.filter((d) => d === 'ended')).toHaveLength(1);
+  expect(did).toContain('bar');
+  expect(did.at(-1)).toBe('ended');
+  vi.unstubAllGlobals();
+});
