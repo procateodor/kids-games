@@ -66,9 +66,9 @@ export function drawPuff(ctx: CanvasRenderingContext2D, u: number, t: number, pa
 
 /**
  * The cloud that holds acorns for a leap of two turns, `u` a cell, its top at (0, 0): asleep, until the car is up there
- * and takes some (`awake` 0 to 1). Under it two arrows, one over the other, gold for each turn that is wound now.
+ * and takes some (`awake` 0 to 1).
  */
-export function drawHoldCloud(ctx: CanvasRenderingContext2D, u: number, awake: number, turns: number, pal: Palette) {
+export function drawHoldCloud(ctx: CanvasRenderingContext2D, u: number, awake: number, pal: Palette) {
   const puff = (dy: number, color: string) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -87,12 +87,34 @@ export function drawHoldCloud(ctx: CanvasRenderingContext2D, u: number, awake: n
   ctx.moveTo(-w * u, 0.56 * u); ctx.quadraticCurveTo(0, (0.6 + 0.12 * awake) * u, w * u, 0.56 * u);
   ctx.stroke();
   if (awake >= 0.5) { ctx.beginPath(); for (const x of [-0.24, 0.24]) { ctx.moveTo((x + 0.065) * u, 0.42 * u); ctx.arc(x * u, 0.42 * u, 0.065 * u, 0, TAU); } ctx.fill(); }
-  if (awake > 0) return;
+}
+
+/** Under the small cloud that waits at the edge: two lamps, gold for each turn that is wound now. */
+export function drawLamps(ctx: CanvasRenderingContext2D, u: number, turns: number, pal: Palette) {
   for (const i of [0, 1]) {
-    const y = (1.42 - i * 0.25) * u; const r = 0.2 * u;
+    ctx.fillStyle = i < turns ? pal.goldShade : pal.perchFace; ctx.beginPath(); ctx.arc((i - 0.5) * 0.7 * u, 1.35 * u, 0.26 * u, 0, TAU); ctx.fill();
+    ctx.fillStyle = i < turns ? pal.boost : pal.perch; ctx.beginPath(); ctx.arc((i - 0.5) * 0.7 * u, 1.35 * u, 0.16 * u, 0, TAU); ctx.fill();
+  }
+}
+
+/**
+ * Where to leap for a cloud: two arrows at (0, 0), one over the other, gold for each turn that is wound now, and a few
+ * dots that rise from them to its foot at (`dx`, `dy`).
+ */
+export function drawLeapMark(ctx: CanvasRenderingContext2D, u: number, dx: number, dy: number, turns: number, pal: Palette) {
+  const dots = (r: number, color: string) => {
+    ctx.fillStyle = color; ctx.beginPath();
+    for (let k = 1; k <= 4; k++) { const t = k / 5; const x = dx * t; const y = -0.5 * u + (dy + 0.5 * u) * (1 - (1 - t) * (1 - t)); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+    ctx.fill();
+  };
+  const all = turns > 1;
+  dots(0.11 * u, all ? pal.goldShade : pal.perchFace); dots(0.065 * u, all ? pal.boost : pal.perch);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const i of [0, 1]) {
+    const y = -i * 0.42 * u; const r = 0.34 * u;
     const arrow = () => { ctx.beginPath(); ctx.moveTo(-r, y + r * 0.45); ctx.lineTo(0, y - r * 0.45); ctx.lineTo(r, y + r * 0.45); ctx.stroke(); };
-    ctx.lineWidth = u * 0.16; ctx.strokeStyle = i < turns ? pal.goldShade : pal.perchFace; arrow();
-    ctx.lineWidth = u * 0.09; ctx.strokeStyle = i < turns ? pal.boost : pal.perch; arrow();
+    ctx.lineWidth = u * 0.26; ctx.strokeStyle = i < turns ? pal.goldShade : pal.perchFace; arrow();
+    ctx.lineWidth = u * 0.16; ctx.strokeStyle = i < turns ? pal.boost : pal.perch; arrow();
   }
 }
 

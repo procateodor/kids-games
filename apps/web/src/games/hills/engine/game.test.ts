@@ -543,13 +543,13 @@ describe('the springs (D-285)', () => {
   });
 
   it('a cloud holds five more, the middle one golden: a leap of two turns gets some, one turn none, nor does a magnet', () => {
-    const taken = (turns: number, before: number, magnet = false) => {
+    const taken = (turns: number, before: number, magnet = false, speed = 6) => {
       const s = onFlat(undefined, { springs: true });
       run(s, 600);
       const x = s.x + before;
       const y = groundAt(s.land, x) - CLOUD.up;
       s.items = Array.from({ length: CLOUD.n }, (_, i) => ({ id: 900 + i, kind: 'acorn' as const, x: x + (i - 2) * 0.8, y: y + 0.07 * (i - 2) ** 2, bornMs: 0, high: 2 as const, ...(i === 2 ? { golden: true as const } : {}) }));
-      s.vx = 6; s.wound = turns; if (turns) press(s);
+      s.vx = speed; s.wound = turns; if (turns) press(s);
       if (magnet) s.power.magnet = s.timeMs + 9000;
       const got = run(s, 1700, () => 1).filter((e) => e.type === 'acorn');
       return { n: got.length, gold: got.find((e) => e.golden)?.points, plain: got.find((e) => !e.golden && e.multiplier === 1)?.points };
@@ -558,6 +558,9 @@ describe('the springs (D-285)', () => {
       expect(taken(1, before).n, `one turn, ${before} before`).toBe(0);
       expect(taken(2, before).n, `two turns, ${before} before`).toBeGreaterThanOrEqual(3);
     }
+    // where the arrows stand a leap reaches it at any ordinary speed, and pressed a little late too; right under it, it does not
+    for (const speed of [4, 5, 6, 7, 8]) for (const late of [0, 1]) expect(taken(2, CLOUD.from - late, false, speed).n, `${speed} cells a second, ${late} late`).toBeGreaterThanOrEqual(2);
+    expect(taken(2, 0.5).n).toBe(0);
     expect(taken(0, 5, true).n).toBe(0);
     expect(taken(2, 5).gold).toBeGreaterThanOrEqual(50);
   });

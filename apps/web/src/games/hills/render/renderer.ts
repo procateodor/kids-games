@@ -6,7 +6,7 @@ import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGather
 import { START_X, CAR, CLOUD, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp, lieAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import { drawBody, drawOtherCar, drawStripe, drawWheel, type CarLook } from './car';
-import { bodyLift, drawCoil, drawHoldCloud, drawPuff, wakes } from './springs';
+import { bodyLift, drawCoil, drawHoldCloud, drawLamps, drawLeapMark, drawPuff, wakes } from './springs';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { balloonSign, drawBalloons, drawRainbow } from './surprises';
@@ -48,6 +48,8 @@ const FLOOR_AT = 0.7;
 /** How far over the land the row on a cloud is to be seen, in cells, and how far off the cloud waits, small, at the edge. */
 const CLOUD_SEEN = 6.4;
 const CLOUD_FROM = 26;
+/** How high over the land the arrows stand where to leap for it: clear of the car's roof. */
+const MARK_UP = 2.3;
 /** How thick the grass lies on the earth, in cells. */
 const TURF = 0.3;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
@@ -1031,14 +1033,25 @@ export class HillsRenderer {
     if (wait < 1) {
       ctx.save();
       ctx.translate(x, y + drift); ctx.scale(1 + 0.12 * Math.sin(awake * Math.PI), 1 - 0.12 * Math.sin(awake * Math.PI));
-      drawHoldCloud(ctx, cell, awake, s.wound, this.pal);
+      drawHoldCloud(ctx, cell, awake, this.pal);
       ctx.restore();
     }
-    if (!wait || s.status !== 'playing' || !s.cfg.springs) return;
+    if (s.status !== 'playing') return;
+    // where to leap for it: over the land, and gone once the car is past it or up
+    const from = c.x - CLOUD.from;
+    const mark = s.leap || s.lift ? 0 : clamp01((from + 1 - this.drawn.x) / 0.6);
+    if (mark && this.sx(from) < this.x1 + cell) {
+      const my = this.sy(groundAt(s.land, from) - MARK_UP);
+      ctx.save(); ctx.globalAlpha = mark; ctx.translate(this.sx(from), my);
+      drawLeapMark(ctx, cell, (CLOUD.from - 1.5) * cell, y + cell * 1.1 - my, s.wound, this.pal);
+      ctx.restore();
+    }
+    if (!wait) return;
     const size = 0.5 * wait * (still ? 1 : clamp01((CLOUD_FROM - far) / 1.5));
     ctx.save();
     ctx.translate(edge, Math.max(y, cell * 2.4) + drift); ctx.scale(size, size);
-    drawHoldCloud(ctx, cell, 0, s.wound, this.pal);
+    drawHoldCloud(ctx, cell, 0, this.pal);
+    drawLamps(ctx, cell, s.wound, this.pal);
     for (let i = -1; i <= 1; i++) drawGatherable(ctx, this.sprites, 'acorn', i ? 'plain' : 'golden', i * 0.9 * cell, -0.3 * cell, cell * 0.34, now, i + 1, true);
     ctx.restore();
   }

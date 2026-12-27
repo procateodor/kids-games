@@ -156,8 +156,9 @@ const HIGH = { every: 34, n: 3, up: 2.8 } as const;
 /**
  * By every third of these rows, in endless and in the third world's drives with ramps enough to wind two turns, a cloud with `n` more (the middle one golden), their middle `up` cells over the
  * land: more than one turn reaches, and within `pull` of the car thrown up by two. What a second turn is kept for.
+ * `from`: so many cells before it is the place to leap: at 4 to 8 cells a second such a leap takes three or four of the five, also a little late.
  */
-export const CLOUD = { every: 3, n: 5, up: 4.9, pull: 1.3 } as const;
+export const CLOUD = { every: 3, n: 5, up: 4.9, pull: 1.3, from: 5.5 } as const;
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
