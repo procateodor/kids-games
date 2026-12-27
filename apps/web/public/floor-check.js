@@ -13,7 +13,23 @@
       return false;
     }
   }
-  if (isSupportedBrowser()) return;
+  /* The app's own script did not come (a publish has just taken its file from the host, or the net was cut): the page is
+     loaded again, once, past the browser's own copy; after that it says so, instead of its loading picture for ever (D-279). */
+  function onLost(e) {
+    var s = e.target, root = document.getElementById('root'), state = history.state || {}, again;
+    if (!s || s.tagName !== 'SCRIPT' || s.type !== 'module') return;
+    if (!(new Date().getTime() - state.poianaStart < 60000)) {
+      again = {};
+      for (var k in state) again[k] = state[k];
+      again.poianaStart = new Date().getTime();
+      try { history.replaceState(again, ''); location.reload(); return; } catch (_e) { /* then it says so */ }
+    }
+    if (!root) return;
+    root.innerHTML = '<div role="alert" style="font:700 22px/1.5 sans-serif;margin:30vh auto;padding:24px;max-width:480px;text-align:center">' +
+      '<p>Hopa, ceva n-a mers.</p><button type="button" style="min-height:56px;padding:0 24px;border:0;border-radius:16px;background:#58CC02;color:#fff;font:inherit">Reîncarcă pagina</button></div>';
+    root.querySelector('button').addEventListener('click', function () { location.reload(); });
+  }
+  if (isSupportedBrowser()) { window.addEventListener('error', onLost, true); return; }
   window.__poianaUnsupported = true;
   function show() {
     var root = document.getElementById('root');

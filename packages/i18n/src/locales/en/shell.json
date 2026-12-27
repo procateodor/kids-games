@@ -22,7 +22,8 @@
     "group": "Offline and updates",
     "statusReady": "Poiana works without the internet too.",
     "statusPreparing": "Getting ready for offline…",
-    "statusHint": "The games are saved on this device."
+    "statusHint": "The games are saved on this device.",
+    "version": "Version of {{date}}, saved on this device."
   },
   "update": {
     "available": "A new version is available.",

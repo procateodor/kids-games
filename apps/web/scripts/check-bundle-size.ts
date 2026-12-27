@@ -87,11 +87,11 @@ if (process.env.VITE_PLATFORM !== 'on') {
   console.log('platform    none in the off build');
 }
 
-// Doc 10 §7.2, doc 11 part A: the service worker never caches, queues or replays `/api/*`. Its only runtime route is
-// the English voice; a background-sync queue or an /api route would show here.
+// Doc 10 §7.2, doc 11 part A: the service worker never caches, queues or replays `/api/*`. It has a way round
+// `api/` (src/sw/sw.ts); a background-sync queue or an /api route would show here.
 if (existsSync(join(DIST, 'sw.js'))) {
   const sw = readFileSync(join(DIST, 'sw.js'), 'utf8');
-  if (/background-sync|BackgroundSync|"\/api\/v1/.test(sw) || !/navigateFallbackDenylist|\^\\\/api\\\//.test(sw)) {
+  if (/background-sync|BackgroundSync|"\/api\/v1/.test(sw) || !sw.includes('/^api\\//')) {
     console.error('the service worker touches /api'); process.exit(1);
   }
   console.log('sw          never caches /api');

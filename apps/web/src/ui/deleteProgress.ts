@@ -2,6 +2,7 @@ import { emptyProgress, useProgress, PROGRESS_KEY } from '@/platform/progress/pr
 import { STORAGE_KEY, STORAGE_VERSION, emptyData, gamificationActions } from '@/platform/gamification';
 import { HUB_KEY, useHub } from '@/platform/hub/hubStore';
 import { MEDALS_KEY, noMedals, useMedalStore } from '@/medals/store';
+import { forgetRest } from '@/platform/storage/safeStorage';
 import { keyOf, who } from '@/platform/storage/who';
 
 /**
@@ -12,6 +13,7 @@ import { keyOf, who } from '@/platform/storage/who';
 export function deleteProgress(child = who): void {
   const played = { played: {}, seen: {} };
   if (child === who) {
+    forgetRest(...[PROGRESS_KEY, STORAGE_KEY, HUB_KEY, MEDALS_KEY].map((k) => keyOf(k)));
     useProgress.getState().resetAll();
     gamificationActions().reset();
     useHub.setState(played);

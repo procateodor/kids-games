@@ -46,11 +46,13 @@ import { HELP, isTurnOver, playedIn, pointsOf, shortened, spent, type Run, type 
 const DONE_MS = 1300;
 /** The pond has come up over the game (duo-fade in duo.css, and a little). */
 const COVER_MS = 240;
+/** How long a press on a way to play waits for the parted screen on a line that hangs, before the two take turns instead. */
+const PART_MS = 8000;
 
 /** The two are asked, a turn is handed over, played, over; and after the last the picnic. */
 type Stage = 'setup' | 'pond' | 'play' | 'done' | 'end';
 
-/** The screen parted between the two comes on its own, once it is chosen: whoever takes turns never fetches it. */
+/** The screen parted between the two comes on its own, where there is room for it: a phone never fetches it. */
 let half: ComponentType<BothProps> | null = null;
 const bothAtOnce = async () => (half ??= (await import('./both/Both')).Both);
 
@@ -94,8 +96,11 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const when: When = seats.both && seat ? seat : 'turns';
   const [Both, setBoth] = useState<ComponentType<BothProps> | null>(() => half);
   const wants = when !== 'turns';
-  useEffect(() => { if (wants) void bothAtOnce().then((it) => setBoth(() => it), () => undefined); }, [wants]);
-  const sit = (at: When) => { seats.sit(at === 'turns' ? { both: false } : { both: true, [held]: at }); sound.unlock(); sound.chosen(); };
+  const roomy = places.length > 0;
+  useEffect(() => { if (roomy) void bothAtOnce().then((it) => setBoth(() => it), () => undefined); }, [roomy]);
+  // (pressed before the parted screen had come, they were given turns one after the other, which nobody had asked for)
+  const [waiting, setWaiting] = useState<Way | null>(null);
+  const sit = (at: When) => { setWaiting(null); seats.sit(at === 'turns' ? { both: false } : { both: true, [held]: at }); sound.unlock(); sound.chosen(); };
   /** The match being played is one of both at once: it stays so, however the screen is turned. */
   const [parted, setParted] = useState(false);
   // (a window made too small in the middle of it keeps the way they sat)
@@ -136,6 +141,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
   const [course, setCourse] = useState(chance);
 
   const begin = (way: Way, from = between) => {
+    setWaiting(null);
     // a butterfly chooses who begins the first; after that they take turns at it
     const first = match ? across(match.first) : SIDES[chance() % 2]!;
     if (!nth) {
@@ -156,6 +162,19 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     setBoard(m);
     setStage('pond');
   };
+  const begins = useRef(begin);
+  useLayoutEffect(() => { begins.current = begin; });
+  useEffect(() => {
+    if (!waiting) return;
+    const go = () => begins.current(waiting);
+    // (begun from the render that has it: in the one before, it is not there yet and they would take turns)
+    if (Both) { go(); return; }
+    let on = true;
+    // (asked for once more: the first time it may have been lost on the way)
+    void bothAtOnce().then((it) => { if (on) setBoth(() => it); }, () => { if (on) go(); });
+    const id = window.setTimeout(go, PART_MS);
+    return () => { on = false; window.clearTimeout(id); };
+  }, [waiting, Both]);
   useEffect(() => {
     if (parted || stage !== 'pond' || board === match) return;
     const id = window.setTimeout(() => setBoard(match), COVER_MS);
@@ -270,7 +289,7 @@ export function Duo({ game, module, rule: whole }: { game: GameMeta; module: Gam
     <div data-ui data-duo={stage} className={cn('fixed inset-0 isolate overflow-hidden bg-background text-foreground select-none', noPinch && NO_PINCH)}>
       {stage === 'setup' || !match ? (
         <Setup game={title} kids={kids} paces={paces} faces={faces} players={pair} s={s} shell={nth ? null : SHELL_STRINGS[locale]} still={still} places={places} when={when} ghosts={ghosts} easier={linked} onWhen={sit} onGhosts={(on) => { seats.sit({ ghosts: on }); sound.unlock(); sound.chosen(); }}
-          onFace={(who, face) => { seats.choose(who, face, kids); sound.unlock(); sound.chosen(); }} onPlayer={player} onStart={(way) => begin(way)} onClose={leave} />
+          onFace={(who, face) => { seats.choose(who, face, kids); sound.unlock(); sound.chosen(); }} onPlayer={player} waiting={waiting} onStart={(way) => { if (wants && !Both) { sound.unlock(); setWaiting(way); } else begin(way); }} onClose={leave} />
       ) : parted && Both ? (
         <Both key={nth} module={module} game={game.id} rule={rule} match={match} next={between} players={pair} faces={faces} course={course} seats={places} seat={seat ?? last.current} ghosts={ghosts}
           onSeat={sit} onGhosts={(on) => seats.sit({ ghosts: on })} s={s} locale={locale} still={still} coarse={coarse} sound={sound} padWords={padWords} autopilot={query('bot') === '1'} ended={stage === 'end'}
