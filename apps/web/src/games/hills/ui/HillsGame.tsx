@@ -490,7 +490,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}>
-      {wound !== 0 && canPause && <SpringKey t={t} n={Math.abs(wound)} wish={wound < 0} off={hud.powers.some((p) => p.kind === 'balloon')} hand={!save.leapt && told.current <= HAND_TIMES} coarse={coarse} still={still} onLeap={leap} />}
+      {wound !== 0 && canPause && <SpringKey t={t} n={Math.abs(wound)} wish={wound < 0} off={hud.powers.some((p) => p.kind === 'balloon')} hand={!won && !save.leapt && told.current <= HAND_TIMES} coarse={coarse} still={still} onLeap={leap} />}
       {coarse && canPause && <Pedals t={t} held={down} ease={ease} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
