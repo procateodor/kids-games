@@ -47,7 +47,7 @@ export interface MatchStrings extends ShellStrings {
   feastName: string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
-  boardLabel: (p: { cols: number; rows: number; moves: number; goals: readonly string[]; score: number; paused: boolean; cursor: string | null }) => string;
+  boardLabel: (p: { cols: number; rows: number; moves: number | null; goals: readonly string[]; score: number; paused: boolean; cursor: string | null }) => string;
   /** Where the cursor is and what lies there, read out. */
   cursorAt: (row: number, col: number, what: string, held: boolean) => string;
   /** A cell's content in a word: a kind (by number), the rainbow, a little crate, or nothing. */
@@ -121,7 +121,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     looks: { title: 'Lada ta', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Cascadă' },
     boardLabel: ({ cols, rows, moves, goals, score, paused, cursor }) =>
-      `Livada${paused ? ', în pauză' : ''}. Ladă de ${cols} pe ${rows}. ${roCount(moves, 'mutare', 'mutări')}.${goals.length ? ` Țintă: ${goals.join('; ')}.` : ''} Scor ${score}.${cursor ? ` ${cursor}` : ''}`,
+      `Livada${paused ? ', în pauză' : ''}. Ladă de ${cols} pe ${rows}.${moves === null ? '' : ` ${roCount(moves, 'mutare', 'mutări')}.`}${goals.length ? ` Țintă: ${goals.join('; ')}.` : ''} Scor ${score}.${cursor ? ` ${cursor}` : ''}`,
     cursorAt: (row, col, what, held) => `Cursor: rândul ${row}, coloana ${col}, ${what}${held ? ', ridicat' : ''}.`,
     piece: (k, special) => (k === RAINBOW ? 'curcubeu' : k > RAINBOW ? 'lădiță' : k < 0 ? 'gol' : `${RO_KINDS[k]![0]}${special === ROW || special === COL ? ' cu săgeată' : special === GOLD ? ' de aur' : special ? ' exploziv' : ''}`),
   },
@@ -175,7 +175,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     looks: { title: 'Your crate', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Chain' },
     boardLabel: ({ cols, rows, moves, goals, score, paused, cursor }) =>
-      `The orchard${paused ? ', paused' : ''}. A crate of ${cols} by ${rows}. ${enCount(moves, 'move', 'moves')}.${goals.length ? ` Goal: ${goals.join('; ')}.` : ''} Score ${score}.${cursor ? ` ${cursor}` : ''}`,
+      `The orchard${paused ? ', paused' : ''}. A crate of ${cols} by ${rows}.${moves === null ? '' : ` ${enCount(moves, 'move', 'moves')}.`}${goals.length ? ` Goal: ${goals.join('; ')}.` : ''} Score ${score}.${cursor ? ` ${cursor}` : ''}`,
     cursorAt: (row, col, what, held) => `Cursor: row ${row}, column ${col}, ${what}${held ? ', picked up' : ''}.`,
     piece: (k, special) => (k === RAINBOW ? 'rainbow' : k > RAINBOW ? 'little crate' : k < 0 ? 'empty' : `${special === ROW || special === COL ? 'arrow ' : special === GOLD ? 'golden ' : special ? 'burst ' : ''}${EN_KINDS[k]![0]}`),
   },

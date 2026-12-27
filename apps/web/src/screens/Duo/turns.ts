@@ -90,7 +90,10 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     acts: { of: 9, from: ['turns'], rest: (run) => (run.picked as unknown[]).length === 0 }, opens: 'foundAll', own: true, row: 'maxCombo',
     marks: { calm: [5, 7, 8, 9], classic: [4, 5, 6, 7], turbo: [4, 5, 6, 7] },
   },
-  livada: { acts: { of: 8, from: ['movesMade'], rest: (run) => run.phase === 'idle' }, marks: { calm: [750, 1260, 1630, 2110], classic: [380, 610, 790, 1000], turbo: [380, 610, 790, 1000] } },
+  livada: {
+    both: 'own', acts: { of: 8, from: ['movesMade'], rest: (run) => run.phase === 'idle' }, marks: { calm: [750, 1260, 1630, 2110], classic: [380, 610, 790, 1000], turbo: [380, 610, 790, 1000] },
+    atOnce: { calm: [350, 1000, 2000, 3200], classic: [240, 600, 1200, 2000], turbo: [240, 600, 1200, 2000] },
+  },
   cosurile: { acts: { of: 14, from: ['movesTotal'] }, opens: 'doneTotal', own: true, marks: { calm: [2, 3, 4, 5], classic: [3, 4, 5, 6], turbo: [2, 3, 4, 5] } },
   peticele: { acts: { of: 11, from: ['placed'] }, tells: 'beds', marks: { calm: [110, 150, 260, 320], classic: [230, 380, 450, 560], turbo: [380, 500, 690, 860] } },
   turnul: {

@@ -265,6 +265,37 @@ for (const seat of ['side', 'face'] as const) test(`bulele: both aim and let go 
   await context.close();
 });
 
+for (const seat of ['side', 'face'] as const) test(`livada: both swap at the same moment, each on their own crate, also where the finger ends over the middle (${seat})`, async ({ browser, baseURL }) => {
+  const { context, page, hands } = await tablet(browser, baseURL, ...(seat === 'side' ? [1024, 768] as const : [768, 1024] as const));
+  await sitDown(page, seat, 'turn=60', 'livada');
+  await bothReady(page, hands);
+  await playing(page);
+  const points = async (side: Side) => Number(/Scor (\d+)/.exec(await label(page, side))![1]);
+  const box = { left: await spot(page, 'left', '[data-board-box]'), right: await spot(page, 'right', '[data-board-box]') };
+  // (the same crate at first for both: drags over its rows, the far child's turned round, until each has picked something)
+  const turned = seat === 'face' ? -1 : 1;
+  await expect(async () => {
+    for (let k = 0; k < 14 && !(await points('left') && await points('right')); k++) {
+      const [x, y] = [(k % 5) * 58 - 120, (k % 4) * 58 - 60];
+      const [a, b]: [Spot, Spot] = [[box.left[0] + x, box.left[1] + y], [box.right[0] + turned * x, box.right[1] + turned * y]];
+      await hands.land({ 1: a, 2: b });
+      await hands.slide({ 1: k % 2 ? [a[0] + 60, a[1]] : [a[0], a[1] + 60], 2: k % 2 ? [b[0] + turned * 60, b[1]] : [b[0], b[1] + turned * 60] }, 4);
+      await hands.lift();
+      await page.waitForTimeout(500);
+    }
+    expect([await points('left') > 0, await points('right') > 0]).toEqual([true, true]);
+  }).toPass({ timeout: 25_000 });
+  // a drag from the inner column into the other's half counts at home, and moves nothing there
+  await page.waitForTimeout(3000); // (what still falls has come to rest)
+  const theirs = await points('right');
+  await hands.land({ 1: [box.left[0] + (seat === 'side' ? 200 : 0), box.left[1]] });
+  await hands.slide({ 1: seat === 'side' ? [box.right[0] - 150, box.left[1]] : [box.left[0], box.right[1]] }, 6);
+  await hands.lift();
+  await page.waitForTimeout(900);
+  expect(await points('right')).toBe(theirs);
+  await context.close();
+});
+
 test('a round from the first press to the picnic, with nothing written in anybody’s record', async ({ browser, baseURL }) => {
   const { context, page, hands } = await tablet(browser, baseURL);
   const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
@@ -365,7 +396,7 @@ test('a small finger that slides as it presses still presses, on both sides of a
   await context.close();
 });
 
-for (const game of ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri', 'bulele']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
+for (const game of ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul', 'dealuri', 'bulele', 'livada']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
     const { context, page, hands } = await tablet(browser, baseURL, width, height);
     await sitDown(page, seat, 'turn=60', game);

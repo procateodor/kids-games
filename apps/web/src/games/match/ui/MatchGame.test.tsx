@@ -1,3 +1,4 @@
+import { DuelTurn, type Half } from '../../kit/duel';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MATCH_LEVEL_COUNT } from '../count';
 import { LEVELS } from '../engine/levels';
@@ -200,4 +201,51 @@ describe('the record of an endless run', () => {
   };
   test('is told as it falls, once', () => { expect(play(15)).toEqual({ told: true, times: 1, over: 0 }); });
   test('is not told in a first run, which has none to beat', () => { expect(play(0)).toEqual({ told: false, times: 0, over: 0 }); });
+});
+
+describe('one half of a screen two play on at once', () => {
+  /** A round of this half, begun; `told`: what the other half last heard of it. */
+  const round = (side: 'left' | 'right') => {
+    vi.useFakeTimers();
+    const onFinish = vi.fn();
+    const told: number[][] = [];
+    let start = () => {};
+    const half = {
+      side, friend: 'tup', ink: { face: '#00f', edge: '#008' }, tell: (write: (into: number[]) => void) => { const n: number[] = []; write(n); told.push(n); }, ghost: () => null,
+      mine: (e: KeyboardEvent) => (side === 'left' ? /^Key[QWEASD]$|^Space$/ : /^Arrow|^Enter$/).test(e.code), step: () => {}, frame: () => {}, hold: () => {}, paused: () => () => {}, out: () => {}, pad: () => {}, getGamepads: () => [], seat: <S,>(sound: S) => sound,
+    } as unknown as Half;
+    const how = document.body.appendChild(document.createElement('div'));
+    render(<DuelTurn.Provider value={{ ready: (go) => { start = go; }, how, bar: null, half }}><MatchGame mode="endless" difficulty="classic" locale="ro" seed={9} onExit={() => {}} onFinish={onFinish} /></DuelTurn.Provider>);
+    const words = how.textContent;
+    how.remove();
+    const go = (ms: number) => { for (let i = 0; i < ms; i += 250) act(() => { vi.advanceTimersByTime(250); }); };
+    act(() => start());
+    go(4500);
+    return { told, onFinish, go, words };
+  };
+  /** The left child tries every swap of the crate by its own keys until one picks something. */
+  const pick = (go: (ms: number) => void, told: number[][]) => {
+    const key = (code: string) => fireEvent.keyDown(window, { key: code === 'Space' ? ' ' : code.slice(3).toLowerCase(), code });
+    for (let i = 0; i < 60 && !told.at(-1)![0]; i++) { key('Space'); key(i % 2 ? 'KeyS' : 'KeyD'); go(500); key(['KeyD', 'KeyD', 'KeyS', 'KeyA', 'KeyW', 'KeyD', 'KeyS'][i % 7]!); }
+  };
+  test('tells how much it has picked and the picking itself; the other child’s keys do nothing here', () => {
+    const { told, go } = round('left');
+    expect(told.at(-1)).toEqual([0, 0]);
+    fireEvent.keyDown(window, { key: 'ArrowLeft', code: 'ArrowLeft' });
+    expect(screen.getByRole('img', { name: /^Livada/ }).getAttribute('aria-label')).not.toMatch(/Cursor/);
+    pick(go, told);
+    expect(told.at(-1)![0]).toBeGreaterThanOrEqual(3);
+    expect(told.some((n) => n[1]! > 0 && n[1]! < 1)).toBe(true);
+    vi.useRealTimers();
+  });
+  test('the time is the turn: no basket of moves is counted, shown or read out', () => {
+    const { onFinish, told, go } = round('left');
+    expect(screen.queryByLabelText(/mutări/)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Livada\. Ladă de 7 pe 7\. Scor/ })).toBeInTheDocument();
+    pick(go, told);
+    go(2000);
+    expect(screen.queryByText(/mutare|mutări/)).not.toBeInTheDocument();
+    expect(onFinish).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
 });

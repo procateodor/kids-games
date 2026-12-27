@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
@@ -229,5 +230,41 @@ describe('the Orchard’s picture', () => {
         expect(calls.length, l.id).toBeGreaterThan(100);
       }
     }
+  });
+});
+
+describe('the other child’s twig, where two play at once', () => {
+  const seen = (picked: number, hop: number, [w, h]: readonly [number, number] = [512, 655], leaves = 0) => {
+    const { r } = make();
+    r.resize(w, h, 1);
+    const drawn: { x: number; y: number; r: number; look: string }[] = [];
+    const now = [picked, hop];
+    const other = { now, was: now, share: 1, at: (i: number) => now[i]!, shape: () => {}, band: () => {}, mark: () => {},
+      figure: (_c: unknown, x: number, y: number, reach: number, look: string) => { drawn.push({ x, y, r: reach, look }); } } as unknown as Ghost;
+    const s = createGame(configForEndless('calm', 4));
+    s.leavesLeft = leaves;
+    r.draw(s, 1, 1000, other);
+    return { r, drawn };
+  };
+  it('grows as they pick and never fills, and stays off the crate and the leaves’ token at every size', () => {
+    for (const box of [[512, 655], [384, 560], [768, 400], [1024, 300], [800, 520]] as const) {
+      let last = -1;
+      for (const picked of [0, 10, 40, 100, 200, 500]) {
+        const { r, drawn } = seen(picked, 0.5, box, 3);
+        const fruit = drawn.filter((d) => d.look === 'fruit').length;
+        expect(fruit).toBeGreaterThanOrEqual(last);
+        expect(fruit).toBeLessThan(10);
+        last = fruit;
+        expect(drawn.at(-1)!.look).toBe('glad');
+        const wide = box[0] > box[1] * 1.4;
+        for (const d of drawn) {
+          expect(r.cellAt(d.x, d.y)).toBe(-1);
+          // beside the crate, or in the strip over it and left of the middle, where the token stands
+          if (wide) expect(d.x + d.r).toBeLessThan(r.x0); else { expect(d.y + d.r).toBeLessThan(r.y0); expect(d.x + d.r).toBeLessThan(box[0] / 2 - 50); }
+        }
+      }
+      expect(last).toBeGreaterThan(8);
+    }
+    expect(seen(0, 0).drawn.map((d) => d.look)).toEqual(['mimi']);
   });
 });

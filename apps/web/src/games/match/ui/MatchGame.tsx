@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { ArrowLeftRight, CircleSlash, Leaf, Package, Wheat } from 'lucide-react';
 import { StarIcon, TargetIcon, cn } from '@poiana/ui';
 import { Fingers, wobbled } from '../../kit/fingers';
+import { useHalf } from '../../kit/duel';
 import { GameStage } from '../../kit/GameStage';
 import type { HudChip } from '../../kit/Hud';
 import { ARROWS, SPACE, Callout, Countdown, PauseMenu } from '../../kit/Overlays';
@@ -98,11 +99,21 @@ export function MatchGame(props: MatchGameProps) {
   });
   useEffect(() => { renderer.current?.setLook(look); }, [renderer, look]);
 
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other run. */
+  const half = useHalf();
   const game = useGameSession<GameState, GameEvent, MatchHud>({
     props, t, sound,
     create: (seed) => createGame(level ? configFromLevel(level, props.seed) : configForEndless(difficulty, seed)),
     stepMs: STEP_MS,
-    tick,
+    tick: (s) => {
+      const events = tick(s);
+      if (half) {
+        // (the time is the turn: the basket of moves never empties, and none is given back)
+        s.moves = s.movesCap + 2;
+        half.tell((n) => n.push(s.pickedAll, s.phase === 'clear' ? s.phaseStep / s.phaseLen : 0));
+      }
+      return events;
+    },
     bot: botMove,
     outcome: outcomeOf,
     emptyHud: EMPTY_HUD,
@@ -110,7 +121,7 @@ export function MatchGame(props: MatchGameProps) {
     sameHud: (a, b) => a.moves === b.moves && sameStandardHud(a, b),
     settleHud: (h) => ({ ...settledStandardHud(h), moves: h.moves }),
     describe: (s, paused) => t.boardLabel({
-      cols: s.w, rows: s.h, moves: s.moves, score: s.score, paused,
+      cols: s.w, rows: s.h, moves: half ? null : s.moves, score: s.score, paused,
       goals: s.cfg.goals.map((g) => { const c = goalCount(s, g); return t.goalState(g, c.value, c.max); }),
       cursor: s.cursorOn ? cursorWords(s, t) : null,
     }),
@@ -163,7 +174,7 @@ export function MatchGame(props: MatchGameProps) {
       }
     },
     onRecord: (now) => renderer.current?.record(now),
-    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now),
+    draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const dir = DIRS[k];
@@ -281,7 +292,7 @@ export function MatchGame(props: MatchGameProps) {
       hud={(
         <StandardHud t={t} hud={hud} title={title} hearts={hearts} best={bestScore} muted={muted} still={game.still} canPause={game.canPause}
           onPause={game.pause} onExit={game.exit} onToggleSound={toggleSound} pauseRef={game.pauseKey} buddy={{ cheers: game.cheers, won: game.won, who: 'mimi' }}
-          combo={t.cascade} powers={powers} spare={{ name: t.boost.chance.name }} moreChips={[movesChip]}
+          combo={t.cascade} powers={powers} spare={{ name: t.boost.chance.name }} moreChips={half ? [] : [movesChip]}
           callout={game.callout && phase === 'playing' ? <Callout {...game.callout} /> : null} />
       )}>
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
