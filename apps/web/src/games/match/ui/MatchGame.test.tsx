@@ -1,5 +1,6 @@
 import { DuelTurn, type Half } from '../../kit/duel';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { FirstStart } from '../../kit/help';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MATCH_LEVEL_COUNT } from '../count';
 import { LEVELS } from '../engine/levels';
 import { MATCH_GAME_ID, MATCH_LAYOUT, MATCH_LEVELS, matchModule } from '../index';
@@ -57,8 +58,46 @@ describe('MatchGame', () => {
     expect(screen.getByText('Clear all the leaves.')).toBeInTheDocument();
     expect(screen.getByText('Break 3 little crates.')).toBeInTheDocument();
     expect(screen.getByText('Pick 12 apples.')).toBeInTheDocument();
-    expect(screen.getByText('You have 56 moves and no clock.')).toBeInTheDocument();
-    expect(screen.getByText('Finish with at least 15 moves left')).toBeInTheDocument();
+    expect(screen.getByText('You have 44 moves and no clock.')).toBeInTheDocument();
+    expect(screen.getByText('Finish with at least 24 moves left')).toBeInTheDocument();
+  });
+
+  test('the level that brings a helper shows that one alone; the others show those they know, the first two none', async () => {
+    const show = (levelId: string) => { cleanup(); render(<MatchGame mode="adventure" levelId={levelId} locale="ro" onExit={() => {}} onFinish={() => {}} />); };
+    show('u1-7');
+    expect((await screen.findByRole('img', { name: /albina/ })).closest('[data-lesson]')).not.toBeNull();
+    expect(screen.queryByRole('img', { name: /ariciul/ })).toBeNull();
+    show('u1-8');
+    expect((await screen.findByRole('img', { name: /albina/ })).closest('[data-lesson]')).toBeNull();
+    expect(screen.getByRole('img', { name: /ariciul/ })).toBeInTheDocument();
+    show('u1-2');
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole('img', { name: /ariciul|albina/ })).toBeNull();
+  });
+
+  test('the level of two together shows the pair and what comes of it', async () => {
+    render(<MatchGame mode="adventure" levelId="u2-4" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect((await screen.findByRole('img', { name: /squirrel and the jar.*giant squirrel/ })).closest('[data-lesson]')).not.toBeNull();
+  });
+
+  test('the first, short start card has all the goals in its one line, in pictures; the words are behind it, and alone on the full card', async () => {
+    const card = (levelId: string, first: boolean) => (
+      <FirstStart.Provider value={first ? <button type="button">?</button> : null}>
+        <MatchGame mode="adventure" levelId={levelId} locale="ro" onExit={() => {}} onFinish={() => {}} />
+      </FirstStart.Provider>
+    );
+    const line = () => screen.getByText('Culege 12 mere.').closest('ul')!.firstElementChild!;
+    const { rerender } = render(card('u3-8', true));
+    // leaves, little crates, apples
+    await vi.waitFor(() => expect(line().textContent).toBe('12312'));
+    expect(line().querySelectorAll('canvas')).toHaveLength(3);
+    expect(screen.getByText('Curăță toate frunzele.')).toBeInTheDocument();
+    rerender(card('u3-8', false));
+    expect(line().textContent).toBe('Curăță toate frunzele.');
+    cleanup();
+    // one goal: its words, as ever
+    render(card('u3-7', true));
+    expect(screen.getByRole('dialog').querySelector('ul')!.firstElementChild!.textContent).toBe('Fă 1.000 de puncte.');
   });
 
   test('endless shows the difficulty, the basket and the best score; the crates open with stars', () => {
@@ -131,7 +170,7 @@ describe('the Orchard’s words', () => {
     expect(ro.movesBack(2)).toBe('+2 mutări');
     expect(en.cascade(3)).toBe('Chain ×3');
     for (const t of [ro, en]) {
-      expect(new Set([1, 2, 3, 6].map((sp) => t.made(sp))).size).toBe(3);
+      expect(new Set([1, 2, 3, 4, 6, 8].map((h) => t.made(h))).size).toBe(6);
       expect(new Set([0, 1, 2, 3, 4, 5].map((k) => t.kindName(k))).size).toBe(6);
       expect(t.goalDone({ type: 'pick', kind: 4, n: 3 })).toContain(t.kindName(4).slice(1));
       expect(t.newKind(5)).toContain(t.kindName(5));
@@ -157,10 +196,14 @@ describe('the Orchard’s words', () => {
     const { ro, en } = STRINGS;
     expect(en.boardLabel({ cols: 7, rows: 8, moves: 1, goals: [], score: 250, paused: false, cursor: null })).toBe('The orchard. A crate of 7 by 8. 1 move. Score 250.');
     expect(ro.boardLabel({ cols: 7, rows: 7, moves: 20, goals: ['mere: 3 din 9', 'frunze: 0 din 4'], score: 0, paused: true, cursor: ro.cursorAt(2, 3, ro.piece(0, 1), true) }))
-      .toBe('Livada, în pauză. Ladă de 7 pe 7. 20 de mutări. Țintă: mere: 3 din 9; frunze: 0 din 4. Scor 0. Cursor: rândul 2, coloana 3, măr cu săgeată, ridicat.');
-    expect(en.cursorAt(1, 1, en.piece(3, 3), false)).toBe('Cursor: row 1, column 1, burst strawberry.');
-    expect([en.piece(6, 0), en.piece(7, 0), en.piece(-1, 0), en.piece(2, 0), en.piece(2, 2)]).toEqual(['rainbow', 'little crate', 'empty', 'acorn', 'arrow acorn']);
-    expect([ro.piece(6, 0), ro.piece(7, 0), ro.piece(-2, 0), ro.piece(4, 3)]).toEqual(['curcubeu', 'lădiță', 'gol', 'nestemată exploziv']);
+      .toBe('Livada, în pauză. Ladă de 7 pe 7. 20 de mutări. Țintă: mere: 3 din 9; frunze: 0 din 4. Scor 0. Cursor: rândul 2, coloana 3, arici cu măr, ridicat.');
+    // a helper in hand: what the next press does
+    expect(ro.cursorAt(2, 3, ro.piece(0, 1), true, true)).toBe('Cursor: rândul 2, coloana 3, arici cu măr, ridicat. Spațiu pornește ajutorul.');
+    expect(en.cursorAt(2, 3, en.piece(0, 1), true, true)).toMatch(/picked up\. Space sets it off\.$/);
+    expect(en.cursorAt(2, 3, en.piece(0, 1), false, true)).not.toMatch(/Space/);
+    expect(en.cursorAt(1, 1, en.piece(3, 3), false)).toBe('Cursor: row 1, column 1, jar with strawberry.');
+    expect([en.piece(6, 0), en.piece(7, 0), en.piece(-1, 0), en.piece(2, 0), en.piece(2, 2), en.piece(8, 0)]).toEqual(['beehive', 'little crate', 'empty', 'acorn', 'squirrel with acorn', 'bee']);
+    expect([ro.piece(6, 0), ro.piece(7, 0), ro.piece(-2, 0), ro.piece(4, 4), ro.piece(8, 0)]).toEqual(['stup', 'lădiță', 'gol', 'borcan mare cu nestemată', 'albină']);
   });
 });
 

@@ -73,8 +73,7 @@ export function BreathCard({ t, n, lesson }: { t: BubblesStrings; /** So many bu
   const w = t.breathCard;
   const how = w.how(n);
   return (
-    // (first in its column, where the short card leaves room for the bulb: not here)
-    <section aria-label={w.title} data-lesson={lesson || undefined} className="grid gap-2" style={lesson ? { paddingRight: 0 } : undefined}>
+    <section aria-label={w.title} data-lesson={lesson || undefined} className="grid gap-2">
       <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{w.title}</h3>
       <ul className="grid grid-cols-3 gap-2 max-sm:gap-1.5">
         {PICTURES.map((paint, i) => <Picture key={how[i]} paint={paint} n={n} label={how[i]!} />)}

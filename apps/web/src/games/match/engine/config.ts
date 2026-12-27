@@ -1,4 +1,5 @@
 import { hashString } from '../../kit/rng';
+import { EVERY } from './board';
 import { HINT_STEPS } from './game';
 import type { Difficulty, GameConfig, LevelDef } from './types';
 
@@ -14,6 +15,7 @@ export function configFromLevel(def: LevelDef, seed = def.seed ?? hashString(def
     moves: def.moves,
     goals: def.goals,
     specials: def.specials,
+    ...(def.lesson ? { lesson: def.lesson } : {}),
     hintSteps: def.hintSec ? Math.round(def.hintSec * 60) : HINT_STEPS,
     par: def.par,
   };
@@ -32,7 +34,7 @@ export const ENDLESS: Record<Difficulty, Pick<GameConfig, 'kinds' | 'moves'> & {
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   return {
-    mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, shape: null, stamps: [], goals: [], specials: 3,
+    mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, shape: null, stamps: [], goals: [], specials: EVERY,
     hintSteps: HINT_STEPS, par: { score: 0, moves: 0 }, ...ENDLESS[difficulty],
   };
 }
