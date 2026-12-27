@@ -14,7 +14,7 @@ export function HangarDialog({ open, onOpenChange, locale, title, about }: { ope
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="dense:sr-only">{about}</DialogDescription>
         </DialogHeader>
-        <DialogBody>
+        <DialogBody last>
           <Camp locale={locale} />
         </DialogBody>
       </DialogContent>

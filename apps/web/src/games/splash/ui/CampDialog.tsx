@@ -14,7 +14,7 @@ export function CampDialog({ open, onOpenChange, locale, title, about }: { open:
           <DialogTitle className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-h2),8vw)]">{title}</DialogTitle>
           <DialogDescription className="[overflow-wrap:anywhere] max-sm:text-[length:min(var(--text-body),5.4vw)] max-sm:leading-snug dense:sr-only">{about}</DialogDescription>
         </DialogHeader>
-        <DialogBody className="max-sm:-mr-[min(1rem,4vw)] max-sm:pr-[min(1rem,4vw)]">
+        <DialogBody last className="max-sm:-mr-[min(1rem,4vw)] max-sm:pr-[min(1rem,4vw)]">
           <Camp locale={locale} />
         </DialogBody>
       </DialogContent>
