@@ -6,7 +6,7 @@ import { emptyData, type GamificationData } from '@/platform/gamification';
 import { MedalKey } from './MedalKey';
 import { DayMedals, MedalNews, MedalsBefore } from './News';
 import { Shelf } from './Shelf';
-import { cleanMedals, meetMedals, noMedals, noteWon, useMedalStore } from './store';
+import { afterLoss, cleanMedals, meetMedals, noMedals, noteWon, useMedalStore } from './store';
 import { GAMES } from '@/games/registry';
 
 const levels = (n: number, stars: 1 | 3 = 1) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`u${Math.floor(i / 8) + 1}-${(i % 8) + 1}`, { stars, bestScore: 1, completed: true, plays: 1 }]));
@@ -89,8 +89,26 @@ describe('a game’s own page', () => {
 });
 
 describe('the moment of winning', () => {
+  afterEach(() => { afterLoss.on = false; });
   const play = (from: number, to: number) => { act(() => { meetMedals(at(from)); noteWon(at(from), at(to), '2027-01-12'); }); return at(to); };
   const moment = () => document.querySelector<HTMLElement>('[data-moment]');
+
+  it('waits where the child arrives from a loss, and is told whole at the next arrival, a new visit too', async () => {
+    put({ met: false });
+    const d = play(0, 1);
+    afterLoss.on = true;
+    const sad = page(<MedalNews data={d} locale="ro" still />);
+    await loaded();
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    expect(moment()).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    sad.unmount();
+    // (a tab closed meanwhile begins with no loss behind it; what was not told is in the record)
+    expect(cleanMedals(JSON.parse(localStorage.getItem('poiana.medals.v1')!).state).told).toEqual({});
+    afterLoss.on = false;
+    page(<MedalNews data={d} locale="ro" still />);
+    await waitFor(() => expect(moment()).not.toBeNull());
+  });
 
   it('tells once, all together, the most precious first; a press ends it', async () => {
     put({ met: false });

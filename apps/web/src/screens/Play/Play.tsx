@@ -31,7 +31,7 @@ import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSet
 import { AnimalFace } from '@/screens/Games/AnimalFace';
 import { MedalArt } from '@/medals/MedalArt';
 import { allMedals, grown, type MedalView } from '@/medals/steps';
-import { noteWon, useMedalStore } from '@/medals/store';
+import { afterLoss, noteWon, useMedalStore } from '@/medals/store';
 import { MEDAL_WORDS, nameOf } from '@/medals/words';
 import { notePassed } from '@/screens/Games/passed';
 import { ownPace } from '@/screens/Games/progress';
@@ -188,6 +188,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const canPlay = open || !level || (module.gentle && selectLevelStatus(data, game.id, module.layout, level.id) !== 'locked') || selectCanPlayLevel(data, game.id, module.layout, level.id, now);
   // once the game is shown it stays: losing the last heart ends the run, not the screen
   useEffect(() => { if (canPlay) setEntered(true); }, [canPlay]);
+  // (a run begun: what the one before left behind is over)
+  useEffect(() => { if (entered) afterLoss.on = false; }, [entered]);
 
   if (levelId !== undefined && (!level || (!open && selectLevelStatus(data, game.id, module.layout, levelId) === 'locked'))) {
     return <Navigate to={page} replace />;
@@ -207,6 +209,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const finish = (o: GameOutcome) => {
     if (o.won) since.current = 0;
     setLost(!!level && !o.won);
+    afterLoss.on = !!level && !o.won;
     setProudOf(o.won && tries >= 2);
     if (!level) setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
     const { recordOutcome } = gamificationActions();

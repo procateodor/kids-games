@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LostAid } from '@/games/kit/help';
 import type { GameProps } from '@/games/kit/types';
 import { GAMES, type GameModule } from '@/games/registry';
+import { afterLoss, useMedalStore } from '@/medals/store';
 import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { Play } from '@/screens/Play/Play';
 
@@ -82,6 +83,21 @@ describe('a goal reached, then a level that will not come', () => {
     expect(at()).toBe('/joaca/sarpele/nivel/u1-3');
     press('exit');
     expect(news()).toBeInTheDocument();
+  });
+  it('the medals wait with it: after a loss and the way round, until a run that does not end so; the record keeps them untold', () => {
+    beaten(3);
+    expect(afterLoss.on).toBe(true);
+    press('round');
+    expect(afterLoss.on).toBe(true);
+    expect(useMedalStore.getState().told).toEqual({});
+    cleanup();
+    act(() => useGamificationStore.setState((s) => ({ data: { ...s.data, hearts: { count: 5, regenFrom: null } } })));
+    open('/joaca/sarpele/nivel/u1-3');
+    expect(afterLoss.on).toBe(false);
+    press('lose');
+    expect(afterLoss.on).toBe(true);
+    press('win');
+    expect(afterLoss.on).toBe(false);
   });
   it('told right after a loss it has no confetti', () => {
     beaten(5);
