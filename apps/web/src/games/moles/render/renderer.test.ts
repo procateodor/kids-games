@@ -205,43 +205,44 @@ describe('the garden’s picture', () => {
     expect(count(s, true)).toBe(count(s, false));
   });
 
-  it('draws a whole run: every look, every kind of mole, the friends and the gifts, with and without motion', () => {
-    const runs: Array<[LookId, () => GameState, number, number]> = [
-      ['plain', () => createGame(configFromLevel(levelById('u3-8')!)), 1280, 690],
-      ['hat', () => createGame(configFromLevel(levelById('u2-8')!)), 390, 600],
-      ['crown', () => { const s = createGame(configForEndless('turbo', 4)); applyBoosts(s, ['slow', 'double', 'chance', 'shield']); return s; }, 844, 300],
-      ['shades', () => createGame(configFromLevel(levelById('u1-8')!)), 1920, 980],
-    ];
-    expect(runs.map(([look]) => look)).toEqual(LOOKS.map((l) => l.id));
-    for (const still of [false, true]) {
-      for (const [look, start, w, h] of runs) {
-        const { r, calls } = make();
-        r.reducedMotion = still;
-        r.setLook(look);
-        r.showKeys(look !== 'hat');
-        r.showCursor(look === 'crown');
-        r.resize(w, h, 1, BLEED);
-        const s = start();
-        r.reset(s);
-        let now = 0;
-        for (let i = 0; i < 60 * 45 && s.status === 'playing'; i++) {
-          // a player who is good but not perfect: a carrot goes now and then, a friend is tapped, an empty burrow too
-          if (i % 400 < 330) botMove(s, SHARP);
-          if (i % 610 === 0) { const f = s.holes.findIndex((x) => x.kind === 'friend' && x.phase === 'up'); tapAt(s, f >= 0 ? f : 0); }
-          const ev = tick(s);
-          now += 1000 / 60;
-          if (ev.length) r.onEvents(ev, s, now);
-          if (i % 9 === 0) r.draw(s, 0.5, now);
-        }
-        r.draw(s, 1, now + 16);
-        r.draw(s, 1, now + 600);
-        expect(calls.length).toBeGreaterThan(3000);
-        expect(calls.some(([k]) => k === 'clip')).toBe(true);
-        expect(calls.some(([k]) => k === 'ellipse')).toBe(true);
-        // every save has its restore, so no clip or shift outlives its burrow
-        expect(calls.filter(([k]) => k === 'save').length).toBe(calls.filter(([k]) => k === 'restore').length);
+  // (one test a run: the eight of them in one ran out of its time on a busy machine)
+  const RUNS: Array<[LookId, () => GameState, number, number]> = [
+    ['plain', () => createGame(configFromLevel(levelById('u3-8')!)), 1280, 690],
+    ['hat', () => createGame(configFromLevel(levelById('u2-8')!)), 390, 600],
+    ['crown', () => { const s = createGame(configForEndless('turbo', 4)); applyBoosts(s, ['slow', 'double', 'chance', 'shield']); return s; }, 844, 300],
+    ['shades', () => createGame(configFromLevel(levelById('u1-8')!)), 1920, 980],
+  ];
+  it('has a run to draw for every look', () => {
+    expect(RUNS.map(([look]) => look)).toEqual(LOOKS.map((l) => l.id));
+  });
+  describe.each([['with motion', false], ['without motion', true]] as const)('%s', (_, still) => {
+    it.each(RUNS)('draws a whole run in the look %s: every kind of mole, the friends and the gifts', (look, start, w, h) => {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.setLook(look);
+      r.showKeys(look !== 'hat');
+      r.showCursor(look === 'crown');
+      r.resize(w, h, 1, BLEED);
+      const s = start();
+      r.reset(s);
+      let now = 0;
+      for (let i = 0; i < 60 * 45 && s.status === 'playing'; i++) {
+        // a player who is good but not perfect: a carrot goes now and then, a friend is tapped, an empty burrow too
+        if (i % 400 < 330) botMove(s, SHARP);
+        if (i % 610 === 0) { const f = s.holes.findIndex((x) => x.kind === 'friend' && x.phase === 'up'); tapAt(s, f >= 0 ? f : 0); }
+        const ev = tick(s);
+        now += 1000 / 60;
+        if (ev.length) r.onEvents(ev, s, now);
+        if (i % 9 === 0) r.draw(s, 0.5, now);
       }
-    }
+      r.draw(s, 1, now + 16);
+      r.draw(s, 1, now + 600);
+      expect(calls.length).toBeGreaterThan(3000);
+      expect(calls.some(([k]) => k === 'clip')).toBe(true);
+      expect(calls.some(([k]) => k === 'ellipse')).toBe(true);
+      // every save has its restore, so no clip or shift outlives its burrow
+      expect(calls.filter(([k]) => k === 'save').length).toBe(calls.filter(([k]) => k === 'restore').length);
+    });
   });
 
   it('draws the end of a round both ways, and starts the next one clean', () => {

@@ -19,8 +19,9 @@ function lifted(d: (typeof DIFFS)[number], seed: number, after = 6000): GameStat
 const height = (s: GameState) => softGround(s.land, s.x) - RIDE - s.y;
 
 describe('the balloons (D-253)', () => {
-  it('carry the car level over any land, whatever the pedals do, and set it down on its wheels', () => {
-    for (const d of DIFFS) for (let seed = 1; seed <= 20; seed++) {
+  // (a test for each pace: the bot's sixty drives up to the balloons, in one, ran out of its time on a busy machine)
+  it.each(DIFFS)('carry the car level over any land at the pace %s, whatever the pedals do, and set it down on its wheels', (d) => {
+    for (let seed = 1; seed <= 20; seed++) {
       const s = lifted(d, seed);
       const dice = { rng: seed * 131 };
       const from = s.x;
