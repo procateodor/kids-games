@@ -65,6 +65,8 @@ describe('what wins a sticker', () => {
     expect(play(emptyData(), ran('sarpele', { maxCombo: 15 })).summary.stickers).toEqual(['sarpele/fulger']);
     expect(play(emptyData(), ran('autostrada', { powerUpsUsed: 4 })).summary.stickers).toEqual([]);
     expect(play(emptyData(), ran('autostrada', { powerUpsUsed: 5 })).summary.stickers).toEqual(['autostrada/puteri']);
+    expect(play(emptyData(), ran('livada', { powerUpsUsed: 3 })).summary.stickers).toEqual([]);
+    expect(play(emptyData(), ran('livada', { powerUpsUsed: 4 })).summary.stickers).toEqual(['livada/struguri']);
   });
 
   it('counts a feat of a run that was lost as well: nothing asks for a win but the cup and the stars', () => {

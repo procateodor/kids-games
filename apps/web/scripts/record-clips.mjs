@@ -24,14 +24,15 @@ const MELT = 5;
 /**
  * What each game shows: a run long enough, and how far into it the picture begins (s; less than none in a game with no count before it). `bare`: its keys lie over a drawn
  * board and hide the friends beside it, so they are left out; elsewhere the keys are what one plays with. `words`: there
- * is something to read in it, so each language has its own.
+ * is something to read in it, so each language has its own. `deal`: which run without an end it is (they are dealt by the
+ * clock, a new one each time), where only one that shows certain things will do.
  */
 const RUNS = {
   sarpele: { run: 'nivel/u1-3', from: 1, bare: true }, autostrada: { run: 'nivel/u1-4', from: 3, bare: true }, racheta: { run: 'nivel/u1-3', from: 1.5, bare: true },
   dealuri: { run: 'nivel/u1-3', from: 3, bare: true }, norisor: { run: 'nivel/u1-3', from: 2, bare: true }, bolidul: { run: 'nivel/u1-4', from: 2, bare: true },
   goana: { run: 'nivel/u1-4', from: 2, bare: true }, perechile: { run: 'nivel/u1-3', from: 3 }, peticele: { run: 'fara-sfarsit/calm', from: 2, bare: true },
   cosurile: { run: 'nivel/u1-6', from: 1, bare: true }, zidul: { run: 'nivel/u1-3', from: 2, bare: true }, cartitele: { run: 'nivel/u1-4', from: 3, bare: true },
-  culesul: { run: 'nivel/u1-4', from: 2, bare: true }, livada: { run: 'fara-sfarsit/calm', from: 1, bare: true }, turnul: { run: 'fara-sfarsit/calm', from: 2, bare: true },
+  culesul: { run: 'nivel/u1-4', from: 2, bare: true }, livada: { run: 'fara-sfarsit/calm', from: 3, bare: true, deal: 19 }, turnul: { run: 'fara-sfarsit/calm', from: 2, bare: true },
   bulele: { run: 'fara-sfarsit/calm', from: 1, bare: true }, baia: { run: 'nivel/u2-4', from: 0 }, camara: { run: 'nivel/u1-6', from: 1, bare: true },
   istetii: { run: 'nivel/u1-2', from: 0.5, words: true }, paznicii: { run: 'nivel/u1-3', from: 4, bare: true }, turnirul: { run: 'nivel/u1-3', from: 2, words: true },
   stropii: { run: 'nivel/u1-3', from: 2, bare: true }, eroii: { run: 'nivel/u1-4', from: 4, words: true }, catesunt: { run: 'nivel/u1-4', from: 0.5, words: true },
@@ -61,17 +62,18 @@ mkdirSync(OUT, { recursive: true });
 const exe = process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium';
 const browser = await chromium.launch(existsSync(exe) ? { executablePath: exe } : {});
 for (const id of names) {
-  const { run, from, bare, words } = RUNS[id];
+  const { run, from, bare, words, deal } = RUNS[id];
   for (const locale of words ? ['ro', 'en'] : ['ro']) {
     const file = join(OUT, words ? `${id}.${locale}.avif` : `${id}.avif`);
     const frames = mkdtempSync(join(tmpdir(), 'clip-'));
     const context = await browser.newContext({ viewport: { width: W, height: H + BAR }, deviceScaleFactor: SCALE, hasTouch: false });
     const page = await context.newPage();
-    await page.addInitScript((lang) => {
+    await page.addInitScript(({ lang, day }) => {
+      if (day) Date.now = () => day; // (until the page's clock is held)
       let n = 7;
       Math.random = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
       localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { muted: true, locale: lang, theme: 'light', reducedMotion: 'off' }, version: 1 }));
-    }, locale);
+    }, { lang: locale, day: deal && 417 * 2 ** 32 + deal }); // (a run is dealt by the clock's lowest 32 bits)
     try {
       await page.goto(`http://localhost:${process.env.PORT ?? 5173}/joaca/${id}/${run}?open=1&bot=1`, { waitUntil: 'networkidle' });
       await page.clock.install();
