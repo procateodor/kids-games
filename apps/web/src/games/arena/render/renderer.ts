@@ -147,7 +147,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     // the log runs from side to side: nine spots and a little of its ends (on a narrow screen, less of them)
     const wideS = fw / (fw < 480 ? 9.5 : 10.2);
     // (over the tray stands the lily pad of the child's own move: the log keeps clear of it too)
-    if (this.trayB > 0 && this.padAt[3] > 0) fh = Math.max(120, Math.min(fh, this.padAt[1] + Math.min(wideS, (fh - top) / 4.1) * 0.4));
+    if (this.trayB > 0 && this.padAt[3] > 0) fh = Math.max(96, Math.min(sf.h - this.trayB, this.padAt[1] + Math.min(wideS, (fh - top) / 4.1) * 0.4));
     const S = clamp(Math.min(wideS, (fh - top) / 4.1), 6, 132);
     // the contestants are what the eye is on: as large as the height has room for, up to a spot to a unit (three tall),
     // and on a narrow screen a quarter more; each a little outward of its spot, so two who stand side by side are both seen whole
@@ -474,7 +474,7 @@ export class ArenaRenderer implements StageRenderer<Palette> {
     // the child's own move, ready: where it would send the other
     if (this.pad?.shown && my && canUse(s, 0, 'own')) {
       const spot = s.side[1].pos + nudgeOf(s, 0, 'own').shift;
-      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * 0.5, spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : f.waterY + f.S * 0.1, pal, now, still);
+      owns!.reach(ctx, this.x[1], Math.min(f.cx + this.fw / 2 - u * 0.78, spotX(f, spot) + (spot < LOG_SPOTS ? this.wide : 0)), f.logY, u, spot < LOG_SPOTS ? null : f.waterY + f.S * 0.1, pal, now, still);
     }
 
     // the two contestants: the one who is not moving first, so the mover is in front

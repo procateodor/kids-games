@@ -162,6 +162,22 @@ describe('The Tournament’s picture', () => {
     }
   });
 
+  it('the ring that tells where the own move sends the other is whole in the picture, at the log’s end too', () => {
+    for (const [w, h, trayB] of [[360, 515, 234], [390, 720, 304]] as const) for (let pos = 4; pos < LOG_SPOTS; pos++) {
+      const { r, calls } = make();
+      r.resize(w, h, 2, BLEED); r.setTray(trayB, 0); r.setPad(80, h - trayB - 56, 200, 56);
+      const s = createGame(configFromLevel(LEVELS[7]!, cornerOf(EMPTY_SAVE), 1));
+      s.phase = 'choose'; s.turn = 0; s.flowers = 3; s.side[0].pos = pos - 1; s.side[1].pos = pos;
+      for (let t = 0; t < 3000; t += 16) r.draw(s, 1, 1000 + t);
+      const from = calls.length;
+      r.draw(s, 1, 4100);
+      // (the flat ring: the one ellipse that is wide and low, and drawn twice at one place)
+      const rings = calls.slice(from).filter(([k, a]) => k === 'ellipse' && Math.abs(a[2]! / r.unit - 0.645) < 0.03 && Math.abs(a[3]! / r.unit - 0.177) < 0.012).map(([, a]) => a);
+      expect(rings.length, `${w} ${pos}`).toBeGreaterThanOrEqual(2);
+      for (const a of rings) expect(a[0]! + a[2]!, `${w} ${pos}`).toBeLessThanOrEqual(w);
+    }
+  });
+
   it('a nudge takes its balance as it lands, not as it begins: the bar’s number and `struck` wait for it', () => {
     const { r, calls } = make();
     r.resize(390, 660, 2, BLEED);

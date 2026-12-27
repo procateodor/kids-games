@@ -472,6 +472,21 @@ describe('the child’s own move (D-285)', () => {
     expect(line()).toMatch(/^Saltul mare: reușit!/);
     expect(document.querySelector('[data-move="own"]')).toBeNull();
   });
+
+  test('made with the arrows, its key goes and the focus stays in the tray, on the push', async () => {
+    vi.useFakeTimers();
+    await open('u1-8', 'en');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    countDown(); myTurn();
+    nudgeOnce();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    for (let i = 0; i < 12 && document.activeElement?.getAttribute('data-move') !== 'own'; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(key(/^Great Leap: /)).toHaveFocus();
+    fireEvent.click(document.activeElement!);
+    wait(1500);
+    expect(document.querySelector('[data-move="own"]')).toBeNull();
+    expect(key(/^Push: /)).toHaveFocus();
+  });
 });
 
 describe('the referee’s call', () => {

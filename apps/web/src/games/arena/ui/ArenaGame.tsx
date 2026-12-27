@@ -425,6 +425,13 @@ export function ArenaGame(props: ArenaGameProps) {
     return { id, name, chance, cost, why: reason, ends, hidden: first && (!!why || id === 'back' || id === 'hop'), label: `${t.keyLabel(name, chance, cost, reason)}. ${ends ? t.ends[ends] : t.move[id as 'fwd'].about}` };
   });
 
+  // (made with the arrows or a gamepad, its key goes and takes the focus with it: it lands on the push, not nowhere)
+  const keyWas = useRef(false);
+  useEffect(() => {
+    if (keyWas.current && !medal && byKeys && document.activeElement === document.body) wrap.current?.querySelector<HTMLElement>('[data-move="push"]')?.focus();
+    keyWas.current = medal;
+  }, [medal, byKeys]);
+
   // the child's own move, once its medal lies on the pad
   const animal = s?.cfg.player.look.animal ?? 0;
   const words = own?.OWN_WORDS[animal];
@@ -474,7 +481,8 @@ export function ArenaGame(props: ArenaGameProps) {
         <MoveTray low={low} keys={keys} side={side} waiting={waiting} byKeys={byKeys} fine={!game.coarse} line={line} boxRef={tray} plain={plain} still={game.still} point={point && { move: point, known: known.current.has(point) }}
           turn={!s || s.out ? '…' : s.turn === 1 ? t.turn.rival : waiting ? t.turn.acting : t.turn.you}
           count={s && !s.out ? `${Math.min(s.turns + (s.turn === 0 && !waiting ? 1 : 0), s.cfg.limit)}/${s.cfg.limit}` : ''} label={t.tray} onPick={pick}
-          own={level.own !== undefined && <div ref={ownPlace} data-own className={cn(low < 2 && 'absolute', side ? 'right-[calc(100%+--spacing(2))] bottom-2 h-[min(--spacing(18),20vh)] w-[min(--spacing(56),42vw)]' : low > 1 ? 'relative w-[42%] shrink-0' : cn('bottom-full left-1/2 w-[min(--spacing(60),66vw)] -translate-x-1/2', low ? 'h-13' : 'h-[min(--spacing(19),11vh)]'))}>{ownKey()}</div>} />
+          own={level.own !== undefined && <div ref={ownPlace} data-own className={cn(low < 2 && 'absolute', side ? 'bottom-2' : low > 1 ? 'relative shrink-0' : 'bottom-full left-1/2 -translate-x-1/2')}
+            style={side ? { right: 'calc(100% + 8px)', height: 'min(72px, 20vh)', width: 'min(224px, 42vw)' } : low > 1 ? { width: '42%' } : { width: 'min(240px, 66vw)', height: low ? 52 : 'min(76px, 11vh)' }}>{ownKey()}</div>} />
       )}
       {phase === 'countdown' && <Countdown n={game.count} t={t} still={game.still} />}
       {phase === 'intro' && (
