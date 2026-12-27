@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@poiana/ui';
 import { starPath } from '../kit/canvas';
 import { CollectibleSprites } from '../kit/collectibles';
+import { HowTitle, drawThen } from '../kit/how';
 import { BEE, BIG, COL, HIVE, JAR, KINDS, ROW, type Goal, type LevelDef, type Locale } from './engine/types';
 import { EVERY } from './engine/board';
 import { HelperArt, RUN } from './render/helpers';
@@ -54,15 +55,6 @@ function usePainting(w: number, h: number, size: number, paint: (e: Easel) => vo
   return canvas;
 }
 const CALM = { shut: false, sway: 0, hop: 0, now: 0, still: true };
-/** Lines of a sign between two pictures, in the words' colour: small, so it is no third thing to look at. */
-function sign({ g, ink }: Easel, ...lines: ReadonlyArray<readonly number[]>): void {
-  g.strokeStyle = ink;
-  g.lineWidth = 4; g.lineCap = g.lineJoin = 'round';
-  g.beginPath();
-  for (const l of lines) { g.moveTo(l[0]!, l[1]!); for (let k = 2; k < l.length; k += 2) g.lineTo(l[k]!, l[k + 1]!); }
-  g.stroke();
-}
-const arrow = (x: number, y: number) => [x - 6, y - 9, x + 4, y, x - 6, y + 9];
 
 /** One picture: the fruit as they have to lie, and who comes. */
 function Picture({ call: [helper, kind, rows], label, at }: { call: (typeof CALLS)[number]; label: string; at: typeof SMALL }) {
@@ -72,7 +64,7 @@ function Picture({ call: [helper, kind, rows], label, at }: { call: (typeof CALL
     rows.forEach((row, y) => [...row].forEach((c, x) => {
       if (c === 'f') e.sprites.draw(e.g, KINDS[kind]!, 'plain', at.side + (x - (wide - 1) / 2) * u, at.h / 2 + (y - (rows.length - 1) / 2) * u, u * 0.44);
     }));
-    if (at === LARGE) sign(e, arrow(at.w / 2 + 9, at.h / 2));
+    if (at === LARGE) drawThen(e.g, at.w / 2 + 9, at.h / 2);
     e.art.draw(e.g, helper, kind, at.w - at.side + (at === LARGE ? 6 : 0), at.h / 2, CALM);
   });
   return <canvas ref={canvas} role="img" aria-label={label} className="max-w-full object-contain" style={{ width: at.w, height: at.h }} />;
@@ -84,7 +76,10 @@ function PairPicture({ label }: { label: string }) {
   const canvas = usePainting(w, h, 54, (e) => {
     const y = h / 2;
     e.art.draw(e.g, COL, 0, 30, y, CALM);
-    sign(e, [57, y, 69, y], [63, y - 6, 63, y + 6], arrow(134, y));
+    // and
+    e.g.strokeStyle = e.ink; e.g.lineWidth = 3; e.g.lineCap = 'round';
+    e.g.beginPath(); e.g.moveTo(57, y); e.g.lineTo(69, y); e.g.moveTo(63, y - 6); e.g.lineTo(63, y + 6); e.g.stroke();
+    drawThen(e.g, 134, y);
     e.art.draw(e.g, JAR, 2, 97, y, CALM);
     e.art.part(e.g, COL, RUN, 0, w - 46, y, 1.9);
   });
@@ -96,8 +91,10 @@ export function HelperLesson({ locale, helper }: { locale: Locale; helper: numbe
   const n = CALLS.findIndex((c) => c[0] === helper);
   const w = CARD_WORDS[locale];
   return (
-    <div data-lesson="" className="flex justify-center rounded-2xl bg-muted py-2 text-muted-foreground">
-      {n < 0 ? <PairPicture label={w.pair} /> : <Picture call={CALLS[n]!} label={w.how[n]!} at={LARGE} />}
+    <div data-lesson="">
+      {/* (not where the card would scroll for it) */}
+      <HowTitle className="mb-2 max-sm:hidden max-sm:in-data-first:block short:hidden">{w.title}</HowTitle>
+      <div className="flex justify-center rounded-2xl bg-muted py-2">{n < 0 ? <PairPicture label={w.pair} /> : <Picture call={CALLS[n]!} label={w.how[n]!} at={LARGE} />}</div>
     </div>
   );
 }
@@ -123,7 +120,7 @@ export function HelperCards({ locale, go, known = EVERY }: { locale: Locale; go?
   const w = CARD_WORDS[locale];
   return (
     <section aria-label={w.title} className="grid gap-2">
-      <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{w.title}</h3>
+      <HowTitle>{w.title}</HowTitle>
       <ul className={cn('grid gap-2 max-sm:gap-1.5', known > 1 && 'grid-cols-3')}>
         {CALLS.map((call, n) => call[3] <= known && (
           <li key={call[0]} className="flex items-center justify-center rounded-2xl bg-muted py-1"><Picture call={call} label={w.how[n]!} at={SMALL} /></li>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { TAU } from '../kit/canvas';
 import { newFace, drawFriend } from '../kit/cast';
 import { HAND } from '../kit/firstKeys';
+import { HowTitle, drawThen } from '../kit/how';
 import { drawAir } from './render/air';
 import { readPalette, type Palette } from './render/palette';
 import { drawColour, drawPad } from './render/renderer';
@@ -12,11 +13,6 @@ const H = 56;
 type Paint = (g: CanvasRenderingContext2D, pal: Palette, n: number) => void;
 
 const kept = (g: CanvasRenderingContext2D, pal: Palette, x: number) => { drawPad(g, x, 43, 14, pal.looks.pad, 2.2); drawAir(g, pal, x, 34, 9, 0.1); };
-/** A small arrow: and then. */
-const then = (g: CanvasRenderingContext2D, pal: Palette, x: number) => {
-  g.strokeStyle = pal.aim; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(x - 4, 28); g.lineTo(x + 4, 28); g.moveTo(x + 0.5, 24.2); g.lineTo(x + 4.4, 28); g.lineTo(x + 0.5, 31.8); g.stroke();
-};
 const oac = (g: CanvasRenderingContext2D, x: number) => { const f = newFace(); f.mood = 2; f.lookY = -0.8; drawFriend(g, 'oac', x, 46, 7.5, f); };
 
 /** The bubbles of a haul, a bunch of `n`: rows that get shorter downwards, as many as they need. */
@@ -34,18 +30,18 @@ const PICTURES: readonly Paint[] = [
         g.strokeStyle = pal.gold; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 0.4, w * 0.54, 0, TAU); g.stroke();
       }
     });
-    then(g, pal, 52); kept(g, pal, 75);
+    drawThen(g, 52, 28); kept(g, pal, 75);
   },
   (g, pal) => {
     kept(g, pal, 17);
     g.save(); g.translate(20, 37); g.scale(0.42, 0.42); g.translate(-18, -3);
     const hand = new Path2D(HAND); g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(hand); g.fillStyle = '#ffb900'; g.fill(hand); g.restore();
-    then(g, pal, 43);
+    drawThen(g, 46, 28);
     oac(g, 72); drawAir(g, pal, 72, 25, 11, 0.1);
   },
   (g, pal) => {
     drawPad(g, 21, 43, 17, pal.looks.pad, 2.2); drawAir(g, pal, 12.5, 33, 8.5, 0.1); drawAir(g, pal, 29.5, 33, 8.5, 0.1);
-    then(g, pal, 47);
+    drawThen(g, 47, 28);
     oac(g, 73); drawAir(g, pal, 73, 20, 17, 0.1);
   },
 ];
@@ -74,7 +70,7 @@ export function BreathCard({ t, n, lesson }: { t: BubblesStrings; /** So many bu
   const how = w.how(n);
   return (
     <section aria-label={w.title} data-lesson={lesson || undefined} className="grid gap-2">
-      <h3 className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase">{w.title}</h3>
+      <HowTitle>{w.title}</HowTitle>
       <ul className="grid grid-cols-3 gap-2 max-sm:gap-1.5">
         {PICTURES.map((paint, i) => <Picture key={how[i]} paint={paint} n={n} label={how[i]!} />)}
       </ul>

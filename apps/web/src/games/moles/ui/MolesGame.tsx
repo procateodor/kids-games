@@ -304,7 +304,7 @@ export function MolesGame(props: MolesGameProps) {
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: half ? t.controlsHalf[half.side] : t.controlsKeys, caps: half ? HALF_CAPS[half.side] : caps }} boosts={game.offers}
           extra={(<>
-            {!!cfg?.laugh && (level ? teachesLaugh(level) : true) && <LaughHow t={t} chain={cfg.laugh} lesson={level?.id === FIRST_LAUGH} className={cn('short:hidden', !level && 'max-sm:hidden')} />}
+            {!!cfg?.laugh && (level ? teachesLaugh(level) : true) && <LaughHow t={t} chain={cfg.laugh} lesson={level?.id === FIRST_LAUGH} phoneLong className={cn('short:hidden', !level && 'max-sm:hidden')} />}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}

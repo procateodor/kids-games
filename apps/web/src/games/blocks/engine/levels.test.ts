@@ -238,9 +238,9 @@ describe('the sunflower in the levels (D-283)', () => {
   // (the first weed, five patches long, is about the weeds)
   const WITH = LEVELS.filter((l) => l.sun && l.id !== 'u2-1');
 
-  it('one stands from the start in every level from the one that teaches it on, but where the first weeds are taught', () => {
+  it('one stands from the start in every level from the one that teaches it on, but where the first weeds are taught; and in „The Long Chain” two in one column', () => {
     expect(WITH).toHaveLength(20);
-    for (const l of LEVELS) expect(createGame(configFromLevel(l)).cells.filter((c) => c === SUN), l.id).toHaveLength(WITH.includes(l) ? 1 : 0);
+    for (const l of LEVELS) expect(createGame(configFromLevel(l)).cells.filter((c) => c === SUN), l.id).toHaveLength(l.id === 'u3-5' ? 2 : WITH.includes(l) ? 1 : 0);
   });
 
   it.each(WITH.map((l) => [l.id, l] as const))('%s: a child who looks at one patch at a time sees one sow, two times in three and more', (_id, def) => {
@@ -255,6 +255,22 @@ describe('the sunflower in the levels (D-283)', () => {
     let both = 0;
     for (let k = 0; k < 40; k++) { const r = seen(configFromLevel(def), k); if (r.sowed && r.sowed <= 5 && r.grew && r.grew <= r.s.placed - 5) both++; }
     expect(both / 40).toBeGreaterThanOrEqual(0.85);
+  });
+
+  it('in „The Long Chain” one sets the other off, before the eyes of two children in three', () => {
+    let two = 0;
+    for (let k = 0; k < 40; k++) {
+      const s = createGame(configFromLevel(levelById('u3-5')!));
+      const choose = oneAtATime({ rng: k * 31 + 7 });
+      let chain = false;
+      while (s.status === 'playing') {
+        const m = choose(s);
+        if (!m) break;
+        for (const e of place(s, m.slot, m.x, m.y)) if (e.type === 'pick' && e.waves.length > 2) chain = true;
+      }
+      if (chain) two++;
+    }
+    expect(two / 40).toBeGreaterThanOrEqual(0.66);
   });
 
   it('and does not make the garden win itself: planting at random wins about one run in six, nearly all in the first unit', () => {

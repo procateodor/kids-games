@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@poiana/ui';
 import { TAU, slab } from '../kit/canvas';
 import { HAND } from '../kit/firstKeys';
+import { HowTitle, drawThen } from '../kit/how';
 import { plant, puff, seedAt } from './render/dandelion';
 import { readPalette, type Palette } from './render/palette';
 import type { BricksStrings } from './strings';
@@ -10,10 +11,6 @@ const W = 148;
 const H = 62;
 const at = (g: CanvasRenderingContext2D, x: number, y: number, draw: () => void): void => { g.save(); g.translate(x, y); draw(); g.restore(); };
 
-function arrow(g: CanvasRenderingContext2D, pal: Palette, x: number, y: number): void {
-  g.strokeStyle = pal.inkText; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.moveTo(x + 1, y - 5); g.lineTo(x + 6, y); g.lineTo(x + 1, y + 5); g.stroke();
-}
 function block(g: CanvasRenderingContext2D, pal: Palette, x: number, y: number, hue: number, gone = false): void {
   const t = pal.hues[hue]!;
   if (!gone) { slab(g, x - 7.5, y - 4, 15, 6.5, 2, t.face, t.edge, 1.8); return; }
@@ -35,7 +32,7 @@ function made(g: CanvasRenderingContext2D, pal: Palette): void {
   g.beginPath(); way.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]);
   [[23, 12, 0], [39, 41, 2], [53, 8, 4]].forEach(([x, y, h]) => block(g, pal, x!, y!, h!, true));
   ball(g, pal, 66, 50);
-  arrow(g, pal, 87, H / 2);
+  drawThen(g, 87, H / 2);
   at(g, 131, 52, () => plant(g, pal, 27, 1));
   paddle(g, pal, 122, 51);
 }
@@ -45,7 +42,7 @@ function goes(g: CanvasRenderingContext2D, pal: Palette): void {
   paddle(g, pal, 17, 42);
   // the hand that taps it
   at(g, 24, 44, () => { g.scale(0.42, 0.42); g.translate(-18, -1); const p = new Path2D(HAND); g.lineJoin = 'round'; g.strokeStyle = pal.ball.ring; g.lineWidth = 5; g.stroke(p); g.fillStyle = pal.gold.face; g.fill(p); });
-  arrow(g, pal, 55, H / 2);
+  drawThen(g, 55, H / 2);
   const c = [106, 44] as const;
   [[78, 18, 4], [96, 9, 2], [115, 9, 0], [134, 18, 5]].forEach(([x, y, h]) => {
     block(g, pal, x!, y!, h!);
@@ -65,8 +62,7 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     el.width = W * dpr; el.height = H * dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // (the arrow in the card's own ink: the field's is white where the field is black, and the card is not)
-    draw(g, { ...readPalette(el), inkText: getComputedStyle(el).color });
+    draw(g, readPalette(el));
   }, [draw]);
   return (
     <li className="flex items-center justify-center rounded-2xl bg-muted px-1 py-0.5">
@@ -79,6 +75,7 @@ function Picture({ draw, label }: { draw: (g: CanvasRenderingContext2D, pal: Pal
 export function DandelionHow({ t, lesson, className }: { t: BricksStrings; lesson?: boolean; className?: string }) {
   return (
     <section aria-label={t.dandelion.title} data-lesson={lesson ? '' : undefined} className={cn('[[data-first]_&]:pr-0!', className)}>
+      <HowTitle className="mb-2">{t.dandelion.title}</HowTitle>
       <ul className="grid grid-cols-2 gap-2 max-sm:gap-1.5">
         <Picture draw={made} label={t.dandelion.made} />
         <Picture draw={goes} label={t.dandelion.goes} />

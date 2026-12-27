@@ -22,7 +22,7 @@ export interface HillsStrings extends ShellStrings {
   shieldBroke: string;
   jump: string;
   /** The springs (D-285): what they are, their key with the turns wound, and that they are ready. */
-  spring: { how: string; key: (n: number) => string; ready: string };
+  spring: { title: string; how: string; key: (n: number) => string; ready: string };
   /** On the top of a range of hills in an endless run. */
   summit: string;
   /** The car comes to a rainbow hill. */
@@ -79,7 +79,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'Scutul te-a pus pe roți!',
     jump: 'Săritură!',
-    spring: { how: 'Aterizează pe amândouă roțile: arcurile se strâng. Apasă tasta lor și mașina țâșnește în sus!', key: (n) => (n > 1 ? 'Sari foarte sus' : 'Sari sus'), ready: 'Arcurile sunt gata!' },
+    spring: { title: 'Arcurile', how: 'Aterizează pe amândouă roțile: arcurile se strâng. Apasă tasta lor și mașina țâșnește în sus!', key: (n) => (n > 1 ? 'Sari foarte sus' : 'Sari sus'), ready: 'Arcurile sunt gata!' },
     summit: 'Ai ajuns pe culme!',
     rainbow: 'Curcubeul!',
     further: 'Mai departe ca înainte!',
@@ -128,7 +128,7 @@ export const STRINGS: Record<Locale, HillsStrings> = {
     },
     shieldBroke: 'Back on your wheels!',
     jump: 'Jump!',
-    spring: { how: 'Land on both wheels: the springs wind up. Press their key and the car shoots up!', key: (n) => (n > 1 ? 'Leap very high' : 'Leap high'), ready: 'The springs are ready!' },
+    spring: { title: 'The springs', how: 'Land on both wheels: the springs wind up. Press their key and the car shoots up!', key: (n) => (n > 1 ? 'Leap very high' : 'Leap high'), ready: 'The springs are ready!' },
     summit: 'You are at the top!',
     rainbow: 'The rainbow!',
     further: 'Further than last time!',

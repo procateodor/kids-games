@@ -18,8 +18,9 @@ export const OWN_WORDS: readonly OwnWords[] = [
 ];
 
 /** What is said about it: its flowers as they open, how they stand for a screen reader, and the small pictures of the start panel. */
-export const OWN_SAY: Record<Locale, { ready: string; got: (name: string) => string; opened: (n: number) => string; board: (n: number, name: string) => string; how: (name: string) => string; mine: (name: string, about: string) => string; cheer: string; cheered: (gain: number) => string }> = {
+export const OWN_SAY: Record<Locale, { title: (name: string) => string; ready: string; got: (name: string) => string; opened: (n: number) => string; board: (n: number, name: string) => string; how: (name: string) => string; mine: (name: string, about: string) => string; cheer: string; cheered: (gain: number) => string }> = {
   ro: {
+    title: (name) => `Mișcarea ta: ${name}`,
     ready: 'Mișcarea ta!',
     got: (name) => `Trei flori! Ai mișcarea ta: ${name}.`,
     opened: (n) => `${n === 1 ? 'O floare e deschisă' : `${n} flori sunt deschise`} din 3.`,
@@ -30,6 +31,7 @@ export const OWN_SAY: Record<Locale, { ready: string; got: (name: string) => str
     cheered: (gain) => `Publicul te aclamă${gain > 0 ? `: +${gain} echilibru` : ''}! Mișcarea ta bate acum cu un pas mai departe.`,
   },
   en: {
+    title: (name) => `Your own move: ${name}`,
     ready: 'Your own move!',
     got: (name) => `Three flowers! You have your own move: ${name}.`,
     opened: (n) => `${n} of 3 flowers ${n === 1 ? 'is' : 'are'} open.`,
