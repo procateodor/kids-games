@@ -1,4 +1,5 @@
 import type { StateStorage } from 'zustand/middleware';
+import { hasRest, keepRest } from './keepRest';
 
 /** What the shell reports once (doc 04 §C.3). */
 export const storageStatus = {
@@ -25,6 +26,23 @@ function probe(): Storage | null {
 /** What found no room on the device, by key: only this page has it (family.ts tries again before the page is left). */
 export const unsaved = new Map<string, string>();
 
+interface Kind { state: unknown; version?: number }
+/** What each record held as it was last read, and what this version made of it, where they are not the same (keepRest.ts). */
+const held = new Map<string, Kind & { base?: unknown }>();
+/** The progress is deleted: what a newer version kept in these records goes with it. */
+export const forgetRest = (...names: string[]): void => { for (const n of names) held.delete(n); };
+
+/** What is written, with what a newer version had there and this one does not know. */
+function whole(name: string, value: string): string {
+  const was = held.get(name);
+  if (!was) return value;
+  const now = JSON.parse(value) as Kind;
+  const newer = (was.version ?? 0) > (now.version ?? 0);
+  // (a record of a newer number is written straight after it is read, before anything has changed)
+  if (!('base' in was)) { if (!newer) return value; was.base = now.state; }
+  return JSON.stringify({ state: keepRest(was.state, was.base, now.state), version: newer ? was.version : now.version });
+}
+
 /**
  * localStorage for the persisted stores (doc 11 §A.7). An unreadable value is copied to `<key>.corrupt`
  * (replacing any earlier copy) and the store starts from defaults; a failed write (quota, private mode)
@@ -40,6 +58,7 @@ export function safeStorage(): StateStorage {
       try {
         const parsed = JSON.parse(raw) as unknown;
         if (!parsed || typeof parsed !== 'object' || !('state' in parsed)) throw new Error('shape');
+        held.set(name, parsed as Kind);
         return raw;
       } catch {
         try { s?.setItem(`${name}.corrupt`, raw); s?.removeItem(name); } catch { /* ignore */ }
@@ -49,11 +68,13 @@ export function safeStorage(): StateStorage {
     },
     setItem(name, value) {
       if (storageStatus.closed) return;
+      value = whole(name, value);
       if (!s) { unsaved.set(name, value); return; }
       try { s.setItem(name, value); unsaved.delete(name); } catch { storageStatus.writeFailed = true; unsaved.set(name, value); }
     },
     removeItem(name) {
       unsaved.delete(name);
+      held.delete(name);
       try { s?.removeItem(name); } catch { /* ignore */ }
     },
   };
@@ -68,9 +89,19 @@ export function safeStorage(): StateStorage {
 export function keepTogether(store: Kept): void {
   if (typeof window === 'undefined') return;
   together.add(store);
+  const met = () => {
+    const { name = '', partialize = (v) => v, version = 0 } = store.persist.getOptions();
+    const was = held.get(name);
+    if (!was || 'base' in was) return;
+    const base: unknown = JSON.parse(JSON.stringify(partialize(store.getState?.() as never)));
+    // (an older record is this version's to change)
+    if ((was.version ?? 0) >= version && hasRest(was.state, base)) was.base = base; else held.delete(name);
+  };
+  met();
+  store.persist.onFinishHydration?.(met);
   window.addEventListener('storage', (e) => { if (e.key === store.persist.getOptions().name) takeKept(store); });
 }
-interface Kept { persist: { getOptions(): { name?: string; version?: number; storage?: { getItem(name: string): unknown } }; rehydrate(): Promise<void> | void } }
+interface Kept { getState?(): unknown; persist: { onFinishHydration?(f: () => void): unknown; getOptions(): { name?: string; version?: number; partialize?(state: never): unknown; storage?: { getItem(name: string): unknown } }; rehydrate(): Promise<void> | void } }
 /** Every store that does so: a page that slept reads them all again as it comes back (follow.ts). */
 export const together = new Set<Kept>();
 /**

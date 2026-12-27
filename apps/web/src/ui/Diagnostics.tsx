@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePerf } from '@/platform/perf/perf';
 import { useOfflineStore } from '@/platform/offline/sw-register';
+import { BUILD } from '@/platform/version/build';
 import css from './SettingsSheet.module.css';
 
 /**
@@ -29,7 +30,7 @@ export function Diagnostics() {
     ['fps', t('diag.fps'), perf.sampledFps === null ? t('diag.notMeasured') : String(perf.sampledFps)],
     ['perf', t('diag.perf'), perf.mode === 'low' ? t('diag.perfLow') : t('diag.perfNormal')],
     ['offline', t('diag.offline'), offlineText],
-    ['build', t('diag.build'), __APP_BUILD__],
+    ['build', t('diag.build'), BUILD],
   ];
   return (
     <section aria-labelledby="set-diag" data-testid="diagnostics">

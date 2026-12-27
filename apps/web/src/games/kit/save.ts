@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { keepRest } from '@/platform/storage/keepRest';
 import { gamificationActions, selectSave, useGamification, useGamificationStore } from '@/platform/gamification';
 
 /**
@@ -19,8 +20,10 @@ export function useGameSave<T extends object>(gameId: string, read: (raw: unknow
   const raw = useGamification((d) => selectSave(d, gameId));
   const save = useMemo(() => read(raw), [raw, read]);
   const set = useCallback((next: T | ((prev: T) => T)) => {
-    const prev = read(selectSave(useGamificationStore.getState().data, gameId));
-    return gamificationActions().saveGame(gameId, typeof next === 'function' ? next(prev) : next);
+    const kept = selectSave(useGamificationStore.getState().data, gameId);
+    const prev = read(kept);
+    // (what a newer version of the game keeps in it and this one does not know stays, D-279)
+    return gamificationActions().saveGame(gameId, keepRest(kept, JSON.parse(JSON.stringify(prev)), typeof next === 'function' ? next(prev) : next));
   }, [gameId, read]);
   return [save, set] as const;
 }

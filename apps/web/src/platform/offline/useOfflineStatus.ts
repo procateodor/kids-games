@@ -1,42 +1,32 @@
-import { useEffect } from 'react';
-import { useRegisterSW } from 'virtual:pwa-register/react';
+import { useEffect, useState } from 'react';
+import { followCopy, moveNow } from './copy';
 import { OFFLINE_KEY, initialOfflineState, useOfflineStore } from './sw-register';
 import { onceStarted, showNotice } from '@/ui/Toast';
 import { getI18n } from '@/platform/i18n/init';
-
-const HOUR = 60 * 60 * 1000;
+import { BUILD } from '@/platform/version/build';
 
 /**
- * Registers the service worker once, from `app/providers.tsx` (doc 11 §A.3). A new version waits (`prompt`): the
- * update toast reads `updateAvailable` and is shown only on shell screens; the first completed precache turns the
+ * The copy for offline as the rest of the app sees it (D-279), mounted once. The page moves to a newer version by itself
+ * (copy.ts): nothing here asks for a press. The first whole copy turns the
  * badge to ready and shows „Gata! Poiana merge acum și fără internet.” once, as a background notice: on the landing it
  * waits until the hero is scrolled past or left, so it does not cover the friends on a first visit (R3 mobile), and
  * always until a first game has been started.
  */
 export function useOfflineStatus(): void {
   const set = useOfflineStore((s) => s.set);
-  const {
-    needRefresh: [needRefresh],
-    offlineReady: [offlineReady],
-    updateServiceWorker,
-  } = useRegisterSW({
-    onRegisteredSW(_url, registration) {
-      if (!registration) return;
-      // Look for a new build hourly while the app stays open on a classroom machine.
-      setInterval(() => { if (navigator.onLine) void registration.update(); }, HOUR);
-    },
-    onRegisterError(error) {
-      console.warn('Service worker registration failed', error);
-      useOfflineStore.getState().set({ state: 'unavailable' });
-    },
-  });
-
-  useEffect(() => { set({ state: initialOfflineState(), apply: () => void updateServiceWorker(true) }); }, [set, updateServiceWorker]);
-  useEffect(() => { set({ updateAvailable: needRefresh }); }, [needRefresh, set]);
+  const [offlineReady, setReady] = useState(false);
+  useEffect(() => {
+    set({ state: initialOfflineState(), apply: moveNow });
+    return followCopy({
+      ready: () => setReady(true),
+      newer: () => set({ updateAvailable: true }),
+      not: () => set({ state: 'unavailable' }),
+    });
+  }, [set]);
   useEffect(() => {
     if (!offlineReady) return;
     let first = true;
-    try { first = !localStorage.getItem(OFFLINE_KEY); localStorage.setItem(OFFLINE_KEY, __APP_BUILD__); } catch { /* storage unavailable */ }
+    try { first = !localStorage.getItem(OFFLINE_KEY); localStorage.setItem(OFFLINE_KEY, BUILD); } catch { /* storage unavailable */ }
     set({ state: 'ready' });
     if (!first) return;
     // not to a child who has not played yet: it lay over the first page while they looked for what to press

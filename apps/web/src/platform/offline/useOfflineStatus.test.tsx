@@ -2,9 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openPage, playOnce, type Page } from '@/test/pages';
 
 const pwa = vi.hoisted(() => ({ ready: false }));
-vi.mock('virtual:pwa-register/react', () => ({
-  useRegisterSW: () => ({ needRefresh: [false], offlineReady: [pwa.ready], updateServiceWorker: async () => undefined }),
-}));
+vi.mock('./copy', () => ({ moveNow: () => {}, followCopy: (on: { ready(): void }) => { if (pwa.ready) on.ready(); return () => {}; } }));
 
 const ends: (() => void)[] = [];
 afterEach(() => { ends.splice(0).forEach((end) => end()); localStorage.clear(); pwa.ready = false; });

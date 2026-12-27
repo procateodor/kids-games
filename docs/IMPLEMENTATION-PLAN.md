@@ -7726,6 +7726,8 @@ This is achieved by precaching the entire build with a service worker generated 
 
 ## A.2 Service worker and manifest — `vite.config.ts` (PWA part)
 
+> **Replaced by D-279 (2026-12-26).** The service worker is the project's own (`apps/web/src/sw`), a version is a list of files with their digests (`offline.json`), and nobody is asked to update: with the internet an opening is the newest version, and an open page moves to it by itself when nothing is going on (`platform/version/quiet.ts`). The Workbox options, the „Actualizează” toast and `registration.update()` once an hour in A.2, A.3 and A.8 below are kept as history. The manifest, the escape hatch `?sw=off` and the budgets still hold.
+
 ```ts
 import { VitePWA } from 'vite-plugin-pwa';
 
