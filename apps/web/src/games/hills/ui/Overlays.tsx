@@ -6,6 +6,7 @@ import { ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../k
 import type { GameOutcome } from '../../kit/types';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
+import { HowSprings, SpringSign } from './Springs';
 import type { HillsStrings } from '../strings';
 
 /*
@@ -29,6 +30,8 @@ interface IntroProps {
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
+  /** The springs can be wound in this drive. */
+  springs: boolean;
   /** Endless: the boosts on sale for the run (D-174). */
   boosts?: readonly BoostOffer[];
   onStart(): void;
@@ -40,7 +43,7 @@ interface IntroProps {
 const starRules = (t: HillsStrings, level: LevelDef) => [t.starFinish, level.par.score ? t.starScore(level.par.score) : t.starUpright, t.starTime(level.par.seconds)];
 
 /** Before the start: the drive with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, chances, locale, level, seconds, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, chances, locale, level, seconds, difficulty, best, coarse, springs, boosts, onStart, onExit, title }: IntroProps) {
   return (
     <GameIntro
       t={t}
@@ -51,9 +54,11 @@ export function Intro({ t, chances, locale, level, seconds, difficulty, best, co
         { icon: <TargetIcon />, text: t.goal(level.goal) },
         ...(seconds ? [{ icon: <ClockIcon />, text: t.timeLimit(seconds) }] : []),
         { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
+        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }, { icon: null, text: <HowSprings /> }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
+        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }, { icon: null, text: <HowSprings /> }] : []),
       ]}
       tip={level?.tip?.[locale]}
       stars={level && starRules(t, level)}

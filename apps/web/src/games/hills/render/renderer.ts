@@ -6,6 +6,7 @@ import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGather
 import { START_X, CAR, DX, RIDE, groundAt, powerLeft, powerOn, surfaceAt, wheelAt, noseUp, lieAt } from '../engine/game';
 import type { Body, GameConfig, GameState, HillsEvent, Item, Land } from '../engine/types';
 import { drawBody, drawOtherCar, drawStripe, drawWheel, type CarLook } from './car';
+import { bodyLift, drawCoil, drawPuff } from './springs';
 import type { Palette } from './palette';
 import { Stamps, drawBehind } from './scenery';
 import { balloonSign, drawBalloons, drawRainbow } from './surprises';
@@ -129,6 +130,15 @@ export class HillsRenderer {
   private savedAt = -1e9;
   private sparkAt = 0;
   private lostAt = -1e9;
+  /** The springs (D-285): the turns now, when the last was wound, when they were let go, from how many turns, where, and when that leap came down. */
+  private turns = 0;
+  private windAt = -1e9;
+  private leapAt = -1e9;
+  private leapN = 0;
+  private leapX = 0;
+  private leapY = 0;
+  private leaping = false;
+  private downAt = -1e9;
   /** The last knock and how hard it was (0 to 1): the car sinks on its springs and comes back. */
   private thudAt = -1e9;
   private thudBy = 0;
@@ -187,7 +197,8 @@ export class HillsRenderer {
     this.lead = 0;
     this.spin = 0;
     this.snap = true;
-    this.thudAt = this.hurtAt = this.savedAt = this.lostAt = -1e9;
+    this.thudAt = this.hurtAt = this.savedAt = this.lostAt = this.windAt = this.leapAt = this.downAt = -1e9;
+    this.leaping = false;
     this.layout();
   }
 
@@ -346,6 +357,15 @@ export class HillsRenderer {
           break;
         case 'summit':
           this.confetti(e.x - 2, e.y - 0.8, 24); this.confetti(e.x + 2, e.y - 0.8, 24);
+          break;
+        case 'wind':
+          this.windAt = now;
+          for (const i of [0, 1] as const) { wheelAt(s, i, this.wheel); this.burst(this.wheel.x, this.wheel.y - 0.3, pal.boost, 6, 2.4, 0.07, true); }
+          break;
+        case 'leap':
+          this.leapAt = now; this.leapN = e.n; this.leaping = true;
+          this.leapX = e.x; this.leapY = groundAt(s.land, e.x);
+          this.dust(e.x - 0.5, this.leapY, pal.dust, 8, 2 + e.n);
           break;
         case 'saved':
           this.savedAt = now;
@@ -1027,6 +1047,9 @@ export class HillsRenderer {
     if (gone > 1.5 * cell) g.mark(ctx, x, y - cell * (floats ? 2 : 1), theirs < x ? Math.PI : 0);
   }
 
+  /** Where the car is in the box (CSS px), and how far about it a finger still means it. */
+  carAt() { return { x: this.sx(this.drawn.x), y: this.sy(this.drawn.y) - 0.2 * this.cell, r: Math.max(34, this.cell * 1.35) }; }
+
   private drawCar(s: GameState, b: Body, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const live = s.status === 'playing';
@@ -1063,6 +1086,13 @@ export class HillsRenderer {
     const safe = live && !floats && s.timeMs < s.safeUntilMs;
     const cx = this.sx(b.x);
     const cy = this.sy(b.y);
+    this.turns = s.wound;
+    if (this.leaping && !s.leap) { this.leaping = false; this.downAt = now; }
+    const high = bodyLift(this.turns, now - this.windAt, now - this.leapAt, this.leapN, this.reducedMotion);
+    // wound to the last turn it cannot keep still
+    const eager = this.turns && live && !this.reducedMotion ? Math.sin(now / 38) * 0.008 * this.turns : 0;
+    const puff = (now - this.leapAt) / 460;
+    if (puff >= 0 && puff < 1 && !this.reducedMotion) { ctx.save(); ctx.translate(this.sx(this.leapX), this.sy(this.leapY)); ctx.rotate(lieAt(s.land, this.leapX)); drawPuff(ctx, cell, puff, pal); ctx.restore(); }
     ctx.save();
     // (while it cannot be lost after a rescue it is see-through, coming and going softly)
     if (safe) ctx.globalAlpha = this.reducedMotion ? 0.7 : 0.72 + 0.28 * Math.cos(now / 90);
@@ -1076,6 +1106,7 @@ export class HillsRenderer {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(b.a);
+    ctx.translate(0, (-high + eager) * cell);
     const hop = this.marks.hop(now, this.reducedMotion);
     ctx.scale(hop, hop);
     // a hard landing presses the body down on its springs; it comes back past its place and rests
@@ -1091,7 +1122,7 @@ export class HillsRenderer {
     look.lean = -clamp(along * 0.1, -0.3, 0.85) + (still ? 0 : Math.sin(now / 210) * 0.05) + (s.status === 'won' && !still ? Math.sin(now / 110) * 0.2 : 0);
     look.lift = this.lift;
     const saved = now - this.savedAt;
-    look.mood = s.status === 'won' || (saved < 1000 && live) ? 'glad' : s.status === 'lost' ? (s.cause === 'flip' ? 'dizzy' : 'calm') : s.airMs > 220 || b.roof || s.reared ? 'wow' : 'calm';
+    look.mood = s.status === 'won' || ((saved < 1000 || now - this.downAt < 900 || now - this.windAt < 500) && live) ? 'glad' : s.status === 'lost' ? (s.cause === 'flip' ? 'dizzy' : 'calm') : s.airMs > 220 || b.roof || s.reared ? 'wow' : 'calm';
     look.blink = still || now % 3700 > 130 ? 0 : 1;
     look.braking = live && s.pedal < 0;
     drawBody(ctx, cell, pal, look);
@@ -1101,6 +1132,13 @@ export class HillsRenderer {
     for (const i of [0, 1] as const) {
       wheelAt(b, i, this.wheel);
       drawWheel(ctx, this.sx(this.wheel.x), this.sy(this.wheel.y), cell, pal, this.spin);
+      // its coil, from the body's foot to the hub, in front of both
+      if (high > 0.03) {
+        const at = CAR.mountY + CAR.droop - Math.min(CAR.travel, i ? b.c1 : b.c0);
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(b.a); ctx.translate((i ? CAR.wheelX : -CAR.wheelX) * cell, (0.12 - high) * cell);
+        drawCoil(ctx, (at + high - 0.12) * cell, 0.36 * cell, 3, pal);
+        ctx.restore();
+      }
     }
     ctx.restore();
     // down off its tail: a breath let out over it, as for a near miss in the other games

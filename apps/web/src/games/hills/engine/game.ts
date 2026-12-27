@@ -144,6 +144,16 @@ const ACORN_UP = 0.8;
 /** After a shield rights the car it cannot be lost for this long. */
 export const SAFE_MS = 1500;
 
+/**
+ * The springs (D-285): a jump in the air for `air` ms that has both wheels down within `both` ms winds them a turn, `most` at
+ * most. Let go, they throw the car up at `up` cells a second by the turns wound, and on at no less than `on`, `more` faster than it was; a leap
+ * lands itself, rolling on at no less than `roll`, winds nothing, and the car stands firm for `steady` ms after it.
+ * What it flies over, within `pull` cells, hops up after it.
+ */
+export const SPRINGS = { air: 240, both: 600, most: 2, up: [0, 6.6, 8.6], on: 5, more: 1.2, steady: 4000, roll: 6.5, pull: 4.2 } as const;
+/** Acorns hung for a leap: a row of `n` every `every` cells or so, their middle `up` cells over the land. */
+const HIGH = { every: 34, n: 3, up: 2.5 } as const;
+
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /* ---------- the land ---------- */
@@ -342,7 +352,8 @@ function substep(b: Body, land: Land, pedal: number): number {
     if (!hull) {
       let off = lieAt(land, b.x + b.vx * 0.35) - b.a;
       off -= Math.round(off / (Math.PI * 2)) * Math.PI * 2;
-      turn += AIR_TURN * (1 - EASY.turn * calm) * (pedal > 0 ? -1 : pedal < 0 ? 1 : 0) + (AIR_LEVEL + EASY.level * calm) * off;
+      if (b.leap) turn += INERTIA * (38 * off - 9 * b.w);
+      else turn += AIR_TURN * (1 - EASY.turn * calm) * (pedal > 0 ? -1 : pedal < 0 ? 1 : 0) + (AIR_LEVEL + EASY.level * calm) * off;
     }
     turn -= (AIR_CALM + EASY.calm * calm) * INERTIA * b.w;
   } else {
@@ -573,6 +584,17 @@ function layFinish(s: GameState, cells: number) {
   s.spawnDone = true;
 }
 
+/** The acorns up high: where the land is laid already, without a throw of the dice, so the course stays the one it was. */
+function layHigh(s: GameState) {
+  const end = Math.min(landEnd(s.land), s.finish ? s.finish.x : Infinity) - 5;
+  for (; s.nextHighAt < end; s.nextHighAt += HIGH.every) {
+    const x = s.nextHighAt;
+    let top = Infinity;
+    for (let d = -1.6; d <= 1.6; d += 0.4) top = Math.min(top, groundAt(s.land, x + d));
+    for (let i = 0; i < HIGH.n; i++) { const d = i - (HIGH.n - 1) / 2; s.items.push({ id: s.nextId++, kind: 'acorn', x: x + d * 1.1, y: top - HIGH.up + 0.22 * d * d, bornMs: s.timeMs, high: true }); }
+  }
+}
+
 /** Lays the land ahead of the car. */
 function lay(s: GameState) {
   const g = s.cfg.goal;
@@ -594,6 +616,7 @@ function lay(s: GameState) {
     } else {
       layStretch(s);
     }
+    if (s.cfg.springs && g?.kind !== 'acorns') layHigh(s);
   }
 }
 
@@ -616,6 +639,7 @@ export function createGame(cfg: GameConfig): GameState {
     power: { shield: 0, magnet: 0, double: 0, balloon: 0 },
     powerFrom: { shield: 0, magnet: 0, double: 0, balloon: 0 },
     safeUntilMs: 0, steadyUntilMs: 0, spare: 0,
+    wound: 0, wish: false, downMs: 0, nextHighAt: START_X + 20,
   };
   emit(s, START_FLAT, flat);
   // the first hills stand before the first step, so the land shows behind the start panel
@@ -682,6 +706,32 @@ function right(s: GameState) {
   s.roofMs = 0;
   s.stuckMs = 0;
   s.reared = false;
+  s.leap = false; s.wish = false; s.downMs = 0;
+}
+
+/** The key of the springs: they let go at once, or as the car comes down if it is in the air. False when they are not wound. */
+export function press(s: GameState): boolean {
+  if (s.status !== 'playing' || !s.wound || s.lift) return false;
+  s.wish = true;
+  return true;
+}
+
+/** The springs, once a step: a good landing winds them, and wound and let go they throw the car up. */
+function springs(s: GameState, landed: number, ev: HillsEvent[]) {
+  if (s.leap && (s.g0 || s.g1 || s.hull)) { s.leap = false; if (!s.roof) s.vx = Math.max(s.vx, SPRINGS.roll); s.steadyUntilMs = Math.max(s.steadyUntilMs, s.timeMs + SPRINGS.steady); s.downMs = 0; }
+  else if (landed >= SPRINGS.air) s.downMs = 1;
+  if (s.downMs) {
+    if (s.roof || upsideDown(s) || s.downMs > SPRINGS.both) s.downMs = 0;
+    else if (s.g0 && s.g1) { s.downMs = 0; if (s.wound < SPRINGS.most) { s.wound++; ev.push({ type: 'wind', x: s.x, y: s.y, n: s.wound }); } }
+    else s.downMs += STEP_MS;
+  }
+  if (s.wish && s.wound && (s.g0 || s.g1) && !s.roof && Math.abs(noseUp(s, s.land)) < 1) {
+    ev.push({ type: 'leap', x: s.x, y: s.y, n: s.wound });
+    s.vy = Math.min(s.vy, 0) * 0.3 - SPRINGS.up[s.wound]!;
+    s.vx = Math.min(SPEED_MAX, Math.max(SPRINGS.on, s.vx) + SPRINGS.more);
+    s.w = 0; s.leap = true; s.reared = false; s.wound = 0; s.wish = false; s.downMs = 0;
+    s.y -= 0.12; s.g0 = s.g1 = false;
+  }
 }
 
 /** One step of the simulation. Returns what happened, for the picture and the sound. */
@@ -719,6 +769,9 @@ export function tick(s: GameState): HillsEvent[] {
     s.thudAtMs = s.timeMs;
     ev.push({ type: 'thud', x: s.x, y: s.y + RIDE, speed: s.hit });
   }
+  const landed = flying && !s.lift && (s.g0 || s.g1) ? s.airMs : 0;
+  // (a row of acorns is not broken by a leap: they hop up after the car)
+  if (s.leap && s.combo) s.comboUntilMs += STEP_MS;
   if (s.lift) s.airMs = 0;
   else if (!s.g0 && !s.g1 && !s.hull) {
     s.airMs += STEP_MS;
@@ -730,6 +783,8 @@ export function tick(s: GameState): HillsEvent[] {
     }
     s.airMs = 0;
   }
+
+  if (cfg.springs) springs(s, landed, ev);
 
   // up on its tail or its nose, and down on its wheels again (over on its back it is neither)
   const up = noseUp(s, s.land);
@@ -789,7 +844,7 @@ export function tick(s: GameState): HillsEvent[] {
     const mx = s.x - it.x;
     const my = s.y - it.y;
     let d = Math.hypot(mx, my);
-    if (magnet && it.kind === 'acorn' && d < MAGNET_RADIUS && d > 0.01) {
+    if ((s.leap || (magnet && it.kind === 'acorn')) && d < (s.leap ? SPRINGS.pull : MAGNET_RADIUS) && d > 0.01) {
       const pull = Math.min(d, 11 * DT);
       it.x += (mx / d) * pull;
       it.y += (my / d) * pull;

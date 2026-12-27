@@ -18,7 +18,7 @@ import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botDrive } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, HELP_TIME_MS, RIDE, START_X, STEP_MS, applyBoosts, createGame, groundAt, lieAt, powerLeft, setPedal, steady, tick } from '../engine/game';
+import { BOOSTS, HELP_TIME_MS, RIDE, START_X, STEP_MS, applyBoosts, createGame, groundAt, lieAt, powerLeft, press, setPedal, steady, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { ALL_POWERS, type GameState, type HillsEvent } from '../engine/types';
@@ -28,6 +28,7 @@ import { STRINGS } from '../strings';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
 import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
 import { Pedals, type Pedal } from './Pedals';
+import { SpringKey } from './Springs';
 import { HillsSound } from './sound';
 import '@/design/ui.css';
 
@@ -85,6 +86,9 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   // the pedal that has put the car up on its tail (or its nose), until it is let go; and how often a drive has said so
   const [ease, setEase] = useState<Pedal | null>(null);
   const eased = useRef(0);
+  // the springs (D-285): the turns wound, below zero once they are asked to go; and how often a drive has said they are ready
+  const [wound, setWound] = useState(0);
+  const told = useRef(0);
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -143,6 +147,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     setWon(false);
     setEase(null);
     eased.current = 0;
+    setWound(0);
+    told.current = 0;
     clearCallout();
     boostCall.current = level && help ? t.steadier : '';
   };
@@ -212,6 +218,13 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           if (eased.current++ < 2) { shout(t.letGo[pedal], 'danger'); say(t.letGo[pedal], true); }
           break;
         }
+        case 'wind':
+          sound.wind(e.n);
+          // (said twice in a drive; after that the coils and the key show it)
+          if (told.current++ < 2) shout(t.spring.ready, 'gold');
+          say(t.spring.ready);
+          break;
+        case 'leap': sound.leap(e.n); setCheers((n) => n + 1); break;
         case 'summit': sound.summit(); shout(t.summit, 'gold'); say(t.summit, true); setCheers((n) => n + 1); break;
         case 'saved': sound.saved(); setCheers((n) => n + 1); break;
         case 'crash': sound.crash(); break;
@@ -275,6 +288,14 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     begin(COUNT_FROM.again);
     focusPause();
   };
+  /** The springs are let go: now, or as the wheels come down. */
+  const leap = () => {
+    const s = run.current?.s;
+    if (phaseRef.current !== 'playing' || !s || !press(s)) return false;
+    sound.unlock();
+    setWound(-s.wound);
+    return true;
+  };
   const live = () => phaseRef.current === 'playing' || phaseRef.current === 'countdown';
   /** An on-screen pedal held or let go. */
   const hold = (pedal: Pedal, on: boolean) => {
@@ -285,8 +306,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   };
 
   // the key listener and the effect below live longer than a render and call the latest of these
-  const api = useRef({ newRun, pause, resume, pressed });
-  api.current = { newRun, pause, resume, pressed };
+  const api = useRef({ newRun, pause, resume, pressed, leap });
+  api.current = { newRun, pause, resume, pressed, leap };
 
   // a new run per attempt (and per level or difficulty); the first shows behind the start panel
   useEffect(() => { api.current.newRun(attempt); }, [attempt, mode, levelId, difficulty, seed]);
@@ -339,6 +360,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         const next = readHud(r.s);
         setHud((h) => (sameHud(h, next) ? h : next));
       }
+      setWound(r.s.wish ? -r.s.wound : r.s.wound);
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
     draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
@@ -368,6 +390,8 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         if (held.current.keys.has(e.key.toLowerCase())) return;
         sound.unlock();
         held.current.keys.set(e.key.toLowerCase(), pedal);
+        // up is the gas like the right arrow, and pressed anew with wound springs it lets them go
+        if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') api.current.leap();
         api.current.pressed();
         return;
       }
@@ -386,9 +410,14 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
 
   // a gamepad: the stick or the cross holds a pedal as the arrows do (right or up the gas, left or down the brake), and
   // so do A, the gas, and B, the brake
+  const padUp = useRef(false);
   usePad({
     phase: () => phaseRef.current, pause, resume,
     hold: (pad) => {
+      // (the stick or the cross pushed up lets the wound springs go, once a push)
+      const up = !!pad && pad.y < -0.6;
+      if (up && !padUp.current) leap();
+      if (up || !pad || pad.y > -0.4) padUp.current = up;
       const pedal = !pad ? null : pad.b || pad.x < -0.5 || pad.y > 0.5 ? 'brake' : pad.a || pad.x > 0.5 || pad.y < -0.5 ? 'gas' : null;
       if (held.current.pad === pedal) return;
       if (pedal) { first.keys.pad(); sound.unlock(); }
@@ -412,6 +441,12 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     // lies under it, full screen and untouchable (D-177)
     if (e.target !== canvas.current && e.target !== e.currentTarget) return;
     if (!live()) return;
+    // with wound springs, a finger on the car itself lets them go
+    const car = run.current?.s.wound ? renderer.current?.carAt() : null;
+    if (car) {
+      const box = e.currentTarget.getBoundingClientRect();
+      if (Math.hypot(e.clientX - box.left - car.x, e.clientY - box.top - car.y) < car.r && leap()) return;
+    }
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
     sound.unlock();
     held.current.fingers.set(e.pointerId, fingerPedal(e));
@@ -441,11 +476,12 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           onPause={pause} onExit={exit} onToggleSound={toggleSound} pauseRef={pauseKey} buddy={{ cheers, won }}
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}>
+      {wound !== 0 && canPause && <SpringKey t={t} n={Math.abs(wound)} wish={wound < 0} coarse={coarse} still={still} onLeap={leap} />}
       {coarse && canPause && <Pedals t={t} held={down} ease={ease} onHold={hold} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} seconds={level?.timeLimitSec && level.timeLimitSec + (help * HELP_TIME_MS) / 1000} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
-          title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
+          title={title} springs={!level || !!configFromLevel(level).springs} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
       {phase === 'over' && outcome && (

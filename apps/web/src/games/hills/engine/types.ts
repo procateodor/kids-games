@@ -86,6 +86,8 @@ export interface GameConfig {
   powerUps: readonly PowerKind[];
   powerEvery: number;
   par: { score: number; seconds: number };
+  /** The springs can be wound here (D-285): from the drive that is about jumps on, and in endless. */
+  springs?: true;
   /** Endless: the scores for 1, 2 and 3 stars. */
   starsAt?: readonly [number, number, number];
 }
@@ -125,6 +127,8 @@ export interface Item {
   y: number;
   /** Sim time it appeared (for the pop-in). */
   bornMs: number;
+  /** An acorn hung up high, for a leap (D-285): more than the drive needs. */
+  high?: true;
 }
 
 /** The car as the driving model moves it. */
@@ -152,6 +156,8 @@ export interface Body {
   calm?: number;
   /** Balloons carry it (D-253): 1 as high as they go, less as they let it down, 0 (or none) not at all. */
   lift?: number;
+  /** Its wound springs have thrown it up (D-285): until it is down it holds itself to the land's lie, whatever the pedals do. */
+  leap?: boolean;
   /** It stands on its tail or its nose, past the point where its own weight would bring it back. */
   reared?: boolean;
   /** Its nose has come down by itself here often enough: this time it goes over (endless only). */
@@ -226,6 +232,14 @@ export interface GameState extends Body {
   safeUntilMs: number;
   /** The car stands firmer until then: the balloons have just set it down. */
   steadyUntilMs: number;
+  /** How far the springs are wound (0 to 2): each jump of the child's own that comes down on both wheels winds them a turn. */
+  wound: number;
+  /** The key of the springs has been pressed: they let go as soon as a wheel is on the land. */
+  wish: boolean;
+  /** The jump being landed: how long it was in the air (ms), and how long ago its first wheel came down; 0: none. */
+  downMs: number;
+  /** Where the next acorns hang up high. */
+  nextHighAt: number;
   /** Crashes still forgiven by the boost of one more chance (D-174): 0, or 1 until it has saved the run. */
   spare: number;
 }
@@ -239,6 +253,8 @@ export type HillsEvent =
   /** Something met the land hard: a wheel after a jump, or the body. */
   | { type: 'thud'; x: number; y: number; speed: number }
   | { type: 'jump'; x: number; y: number; points: number; airMs: number }
+  /** A jump well landed has wound the springs to `n`, and the springs, let go at `n`, throw the car up. */
+  | { type: 'wind' | 'leap'; x: number; y: number; n: number }
   /** The car has gone up on its tail (`nose`: on its nose), and it has come down on its wheels again: a near miss, worth nothing. */
   | { type: 'rear'; x: number; y: number; nose: boolean; spent: boolean }
   | { type: 'saved'; x: number; y: number }

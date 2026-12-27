@@ -17,6 +17,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     powerUps: def.powerUps ?? [],
     powerEvery: def.powerEvery ?? 70,
     par: def.par,
+    ...(def.unit > 2 || (def.unit === 2 && def.index > 2) ? { springs: true as const } : {}),
   };
 }
 
@@ -40,5 +41,5 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
 };
 
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
-  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, par: { score: 0, seconds: 0 }, ...ENDLESS[difficulty] };
+  return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, springs: true, par: { score: 0, seconds: 0 }, ...ENDLESS[difficulty] };
 }

@@ -27,6 +27,10 @@ export class HillsSound extends GameSound {
     this.cue('touch', (b) => { b.play('thud', { pitch: 1.5, strong: 0.4, long: 0.06 }); b.play('thud', { pitch: 1.6, delay: 0.04, strong: 0.4, long: 0.06 }); }, { strong: 1 });
     this.cue('gain', (b) => { b.play('bounce', { pitch: 1.2, strong: 0.3, gain: 0.4, long: 0.08 }); b.tune('harp', [-2, 0], { every: 0.08, strong: 0.55, long: 0.12 }); }, { strong: 0.8, delay: 0.08 });
   }
+  /** The springs wound a turn: a wooden ratchet, three clicks rising, and the coil hums; it waits for the landing's own knock. */
+  wind(n: number) { this.cue('gain', (b) => { [0, 1, 2].forEach((i) => b.play('clack', { pitch: 0.95 + n * 0.12 + i * 0.1, delay: i * 0.055, strong: 0.35 + i * 0.08, gain: 0.8 })); b.play('bounce', { pitch: 0.9 + n * 0.15, delay: 0.17, strong: 0.35, gain: 0.5, long: 0.1 }); }, { strong: 0.7, delay: 0.16 }); }
+  /** They let go: a low soft boing that rises, and the air. */
+  leap(n: number) { this.cue('event', (b) => { b.play('bounce', { pitch: 0.75, to: 1.5 + n * 0.2, strong: 0.55, long: 0.24 }); b.play('thud', { pitch: 1.3, strong: 0.35, long: 0.06 }); b.play('whoosh', { hz: 420, to: 1.9, delay: 0.05, long: 0.24 + n * 0.06, gain: 1.2 }); }, { strong: 0.5 }); }
   /** Up on its tail: the wood bends and asks. */
   rear() { this.play('creak', { hz: 430, to: 1.8, long: 0.22, strong: 0.6, as: 'soft' }); }
   /** Down on its wheels again: well saved. */
