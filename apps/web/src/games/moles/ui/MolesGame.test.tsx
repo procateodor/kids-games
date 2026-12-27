@@ -269,7 +269,7 @@ describe('two at once (kit/duel.ts)', () => {
       go(250);
       expect(told.at(-1)![hole]).toBeLessThan(PRINT_STEPS);
       expect(told.at(-1)!.filter((n) => n < PRINT_STEPS)).toHaveLength(1);
-      go(1000);
+      go(1750);
       expect(label()).toMatch(/Scor 10\.$/);
       go(60_000);
       expect(onFinish).not.toHaveBeenCalled();
