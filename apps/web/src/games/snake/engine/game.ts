@@ -435,7 +435,8 @@ function danceOn(s: GameState, ev: SnakeEvent[]) {
   const { w, h, walls, portal } = s.cfg;
   if (s.dance) {
     const { cells } = s.dance;
-    const all = s.items.filter((it) => it.dance);
+    // (one the magnet drew off the square has left the round: it does not fly back to its corner)
+    const all = s.items.filter((it) => it.dance && cells.includes(it.cell));
     if (!all.length || s.timeMs >= s.dance.until) { s.dance = null; return; }
     if (s.tick % DANCE.step) return;
     const to = all.map((it) => cells[(cells.indexOf(it.cell) + 1) % cells.length]!);

@@ -167,6 +167,23 @@ describe('the apples\' dance (D-253)', () => {
     expect(s.stepMs / pace).toBeCloseTo(DANCE.slow, 1);
   });
 
+  test('an apple the magnet draws out of the round never jumps back to a corner of it', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const s = createGame(configForEndless('calm', seed));
+      const { w } = s.cfg;
+      let was = new Map<number, number>();
+      for (let i = 0; i < 1500 && s.status === 'playing'; i++) {
+        s.queue.length = 0; queueTurn(s, botDirection(s)); tick(s);
+        // (its own step along the square, and a step the magnet draws it)
+        for (const it of s.items) {
+          const from = it.dance ? was.get(it.id) : undefined;
+          if (from !== undefined) expect(Math.abs((from % w) - (it.cell % w)) + Math.abs(Math.floor(from / w) - Math.floor(it.cell / w)), `seed ${seed}, step ${i}`).toBeLessThanOrEqual(2);
+        }
+        was = new Map(s.items.map((it) => [it.id, it.cell]));
+      }
+    }
+  });
+
   test('a snake across itself when the dance is over is let out first', () => {
     const s = bare(false);
     const { w } = s.cfg;
