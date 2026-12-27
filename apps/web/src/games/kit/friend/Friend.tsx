@@ -32,6 +32,8 @@ export interface FriendProps {
 
 /** How often the board is looked at between two things that happen on it. */
 const LOOK_MS = 250;
+/** The friend waits behind a card (a pause, a loss): his light lay across its keys, and „Arată-mi” stood over it and did nothing. */
+const UNDER_CARDS = '[body:has([data-scrim])_&]:invisible';
 /** One gesture of the hand: it comes, presses, moves, goes. */
 const COME_MS = 260;
 const PRESS_MS = 900;
@@ -126,6 +128,7 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
       if (step < at || step === 0) { if (step < 2) { setTip(null); setOffer(false); } }
       at = step;
       const box = boardBox();
+      if (status !== 'playing') kept = null;
       // (while things fall into place nothing is where it will be: the light waits with the child)
       if (kept) light(kept);
       else if (step >= 1 && typeof F.sign === 'function' && box) { if (!F.waits || waits(s)) light(F.sign(s, box, stage.layout)); }
@@ -177,7 +180,7 @@ function Helper({ knows: F, gameId, levelId, tries, best = 0, locale, still }: F
       }
       if (waits(s)) stuck.wait(ms);
       since += ms;
-      if (since >= LOOK_MS) { since = 0; look(s); }
+      if (since >= LOOK_MS || (s as { status?: string }).status !== 'playing') { since = 0; look(s); }
     };
     stage.heard = (events, s) => { if (s !== run) fresh(s); F.hear?.(events, s, feed); look(s); };
     return () => {
@@ -251,7 +254,7 @@ function Bubble({ line, offer, still, words: w, onShow, onHide }: { line: string
   return (
     <motion.div data-friend="" initial={still ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}
       transition={still ? { duration: 0.12 } : { type: 'spring', stiffness: 420, damping: 28 }}
-      style={place} className="@container pointer-events-none fixed z-20 flex items-center justify-center px-1">
+      style={place} className={cn('@container pointer-events-none fixed z-20 flex items-center justify-center px-1', UNDER_CARDS)}>
       {/* (what the line has room for is measured in letters: with letters twice as large the keys stay as they are, and Țup and the key's word give it their place) */}
       <div className="pointer-events-auto flex max-w-full items-center gap-[8px] rounded-[18px] border-2 border-blue-300 bg-card py-0.5 pl-[8px] text-heading shadow-[0_3px_0_var(--card-edge)] dark:border-blue-700">
         <span aria-hidden className="-my-1 shrink-0 @max-[20rem]:hidden slim:hidden"><Character who="tup" pose={offer ? 'point' : 'talk'} size={44} motion={!still} /></span>
@@ -284,7 +287,7 @@ function round({ x, y, r = 24, w, h }: Point): CSSProperties {
 function Lights({ at, still }: { at: readonly Point[]; still: boolean }) {
   const place = usePlace(boxPlace);
   return place && (
-    <div aria-hidden data-lights="" style={place} className="pointer-events-none fixed z-10 overflow-hidden">
+    <div aria-hidden data-lights="" style={place} className={cn('pointer-events-none fixed z-10 overflow-hidden', UNDER_CARDS)}>
       {at.map((p, i) => <span key={i} style={round(p)} className={cn('absolute border-4 border-gold-500 bg-gold-500/15 shadow-[0_0_0_3px_rgb(255_255_255/0.85),0_0_18px_6px_color-mix(in_oklab,var(--color-gold-500),transparent_45%)]', !still && 'animate-breathe')} />)}
     </div>
   );

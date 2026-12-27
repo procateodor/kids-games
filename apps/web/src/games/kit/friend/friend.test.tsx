@@ -69,6 +69,23 @@ describe('the friend who helps a child who is stuck (D-274)', () => {
     await gone();
   });
 
+  it('is gone with the run, what it had shown too, and waits behind any card', async () => {
+    board();
+    await act(async () => {});
+    wait(run, RULES.show + 1);
+    for (const e of [tip(), document.querySelector('[data-lights]')]) expect(e).toHaveClass('[body:has([data-scrim])_&]:invisible');
+    fireEvent.click(screen.getByRole('button', { name: w.show }));
+    await act(async () => {});
+    fireEvent.pointerDown(document.querySelector('[data-shows]')!);
+    expect(lights()).toBe(1);
+    // (the very step that ends it, with nothing told of it)
+    run.status = 'lost';
+    act(() => stage.stepped!(run, 16));
+    run.status = 'playing';
+    expect(lights()).toBe(0);
+    await gone();
+  });
+
   it('gives a tip once a run, and never the same one twice running', async () => {
     board();
     await act(async () => {});
