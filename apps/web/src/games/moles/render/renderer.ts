@@ -5,11 +5,12 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { StageRenderer } from '../../kit/session';
 import { drawPowerToken } from '../../kit/token';
-import { MAX_COMBO, MORE_SEC, RISE_STEPS, isGift, keyOf } from '../engine/game';
+import { MAX_COMBO, MORE_SEC, RISE_STEPS, isGift, isMole, keyOf } from '../engine/game';
 import { FRIENDS, type GameEvent, type GameState, type GiftKind, type Hole } from '../engine/types';
 import type { LookId } from '../looks';
 import { StillPicture } from '../../kit/scenery';
 import { sparrow } from './birds';
+import { LaughShow, gladEyes, laughingMouth } from './laugh';
 import type { Palette, Tone } from './palette';
 
 const WHO: readonly FriendId[] = FRIENDS;
@@ -83,7 +84,13 @@ export class MolesRenderer implements StageRenderer<Palette> {
   private readonly brush = { at: -1e9, hole: 0 };
   /** The colours of the timed gifts that run now. */
   private readonly glows: string[] = [];
-  private readonly potOff = { at: -1e9, x: 0, y: 0, dir: 1 };
+  private readonly potsOff = Array.from({ length: 4 }, () => ({ at: -1e9, x: 0, y: 0, dir: 1 }));
+  /** Laughter that catches (D-284): the barrow and all that flies to it and out of it, and whether this garden has it. */
+  private readonly laugh = new LaughShow();
+  private laughs = false;
+  /** The key that lets the ball go, while a keyboard is in use. */
+  private ballKey = '';
+  private readonly box = { l: 0, t: 0, r: 0, b: 0, w: 0, rows: 1, cell: 1 };
   /** The cursor as drawn: it slides to its burrow. */
   private curX = -1;
   private curY = -1;
@@ -119,11 +126,13 @@ export class MolesRenderer implements StageRenderer<Palette> {
     this.layout();
   }
 
-  /** The garden's size, from the run. */
-  setGrid(cols: number, rows: number): void {
-    if (cols === this.cols && rows === this.rows) return;
+  /** The garden's size, from the run, and whether the barrow stands in it. */
+  setGrid(cols: number, rows: number, laughs = this.laughs, carrots = this.planted): void {
+    if (cols === this.cols && rows === this.rows && laughs === this.laughs && carrots === this.planted) return;
+    this.planted = carrots;
     this.cols = cols;
     this.rows = rows;
+    this.laughs = laughs;
     this.layout();
   }
 
@@ -144,7 +153,26 @@ export class MolesRenderer implements StageRenderer<Palette> {
     this.gx = (w - cw * this.cols) / 2;
     this.gy = this.fenceY + (areaH - ch * this.rows) / 2;
     this.rx = Math.max(8, Math.min(cw * 0.43, ch / 2.3, 120));
+    // the barrow: beside the garden's last row where the screen is wide, else at the end of the carrots' row
+    const room = this.gx - this.surface.left;
+    this.barrowIn = room < 112;
+    const u = this.barrowIn ? Math.min(this.stripH / 1.75, w * 0.125) : clamp(Math.min(this.rx * 0.8, room / 2.9), 30, 64);
+    this.laugh.u = u;
+    const end = this.barrowIn ? this.carrotX(this.planted - 1, this.planted) + this.carrotGap(this.planted) * 0.5 + u * 1.15 : this.gx + cw * this.cols + Math.min(room - u * 1.4, u * 1.7);
+    this.laugh.place(end, this.stripY + this.stripH * (this.barrowIn ? 0.94 : 0.86), u);
+    const b = this.box;
+    b.l = this.gx; b.t = this.fenceY; b.r = this.gx + cw * this.cols; b.b = this.stripY; b.w = this.surface.right; b.rows = this.rows; b.cell = ch;
   }
+  private barrowIn = false;
+  /** The carrots the garden starts with: the barrow stands after them. */
+  private planted = 5;
+
+  /** Whether a finger is on the barrow. */
+  onBarrow(x: number, y: number): boolean { return this.laughs && this.laugh.hit(x, y); }
+  /** Where the barrow stands (the friend's hand points there). */
+  get barrowAt(): { x: number; y: number } { return { x: this.laugh.x, y: this.laugh.y - this.laugh.u * 1.5 }; }
+  /** The key written on the barrow while someone waits in it („”: none, for a finger or a gamepad). */
+  showBallKey(key: string): void { this.ballKey = key; }
 
   /** The burrow under a point of the box (CSS pixels from its top left corner), half a cell past the grid's edge included; -1: none. */
   holeAt(x: number, y: number): number {
@@ -161,9 +189,14 @@ export class MolesRenderer implements StageRenderer<Palette> {
   /** The height of the points' numbers. */
   private popSize(): number { return clamp(this.rx * 0.5, 15, 30); }
 
+  /** From one carrot to the next: the barrow, where it stands in their row, leaves them the rest of it. */
+  private carrotGap(n: number): number {
+    const { w } = this.surface;
+    return Math.min(this.stripH * 0.95, (w * 0.86 - this.barrowRoom()) / n);
+  }
+  private barrowRoom(): number { return this.laughs && this.barrowIn ? this.laugh.u * 2.45 : 0; }
   private carrotX(i: number, n: number): number {
-    const gap = Math.min(this.stripH * 0.95, (this.surface.w * 0.86) / n);
-    return this.surface.w / 2 + (i - (n - 1) / 2) * gap;
+    return (this.surface.w - this.barrowRoom()) / 2 + (i - (n - 1) / 2) * this.carrotGap(n);
   }
 
   /** A new run: nothing of the last one stays on the picture. */
@@ -171,12 +204,14 @@ export class MolesRenderer implements StageRenderer<Palette> {
     this.sparks.clear();
     this.pops.clear();
     this.shake.clear();
-    this.cheerAt = this.gaspAt = this.wonAt = this.lostAt = this.moreAt = this.fenceAt = this.danceAt = this.grownAt = this.take.at = this.potOff.at = -1e9;
+    this.cheerAt = this.gaspAt = this.wonAt = this.lostAt = this.moreAt = this.fenceAt = this.danceAt = this.grownAt = this.take.at = -1e9;
+    for (const p of this.potsOff) p.at = -1e9;
+    this.laugh.reset();
     this.tapped.fill(-1e9);
     for (const g of this.rings) g.on = false;
     this.curX = this.curY = -1;
     this.carrotUp.fill(1);
-    if (s) this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows);
+    if (s) this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows, !!s.cfg.laugh, Math.min(MAX_CARROTS, s.cfg.carrots));
   }
 
   private ring(x: number, y: number, r: number, color: string, stars: number, now: number): void {
@@ -204,6 +239,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
         this.pops.say(this.surface.w / 2, this.clockY() - rx * 1.45, `+${MORE_SEC} s`, pal.gold.face, now);
         continue;
       }
+      if (e.type === 'roll') { this.cheerAt = this.danceAt = now; this.laugh.roll(e.big, now); continue; }
+      if (e.type === 'rolled') continue;
       if (e.type === 'replant') { this.cheerAt = this.danceAt = now; continue; }
       if (e.type === 'grown') {
         this.cheerAt = this.grownAt = now;
@@ -212,6 +249,12 @@ export class MolesRenderer implements StageRenderer<Palette> {
       }
       const x = this.holeX(e.hole);
       const y = this.holeY(e.hole);
+      if (e.type === 'laugh') { this.laugh.caught(x, y - R * 1.1, e.n, e.need, now); continue; }
+      if (e.type === 'ball') {
+        this.laugh.made(e.from.length, now);
+        this.cheerAt = now;
+        continue;
+      }
       if (e.type !== 'up' && e.type !== 'tell' && e.type !== 'stolen' && e.type !== 'puff') this.tapped[e.hole] = now;
       if (e.type === 'up') {
         this.sparks.burst(x, y, pal.crumb, 5, rx * 4, rx * 0.07, { gravity: rx * 20, angle: -Math.PI / 2, fan: 1.1, life: 380, square: true });
@@ -230,7 +273,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
           for (let k = 1; k <= 5; k++) this.sparks.emit(x + ((tx - x) * k) / 6, y + ((ty - y) * k) / 6, 0, -rx * 0.6, pal.crumb, rx * 0.08, 380 + k * 90);
         }
       } else if (e.type === 'pot') {
-        const p = this.potOff;
+        let p = this.potsOff[0]!;
+        for (const o of this.potsOff) if (o.at < p.at) p = o;
         p.at = now; p.x = x; p.y = y - R * 2; p.dir = x < this.surface.w / 2 ? 1 : -1;
         this.ring(x, y - R * 1.8, R * 0.9, pal.pot.light, 0, now);
         this.sparks.burst(x, y - R * 2, pal.pot.face, 6, rx * 6, rx * 0.09, { gravity: rx * 22, angle: -Math.PI / 2, fan: 1, life: 520, square: true });
@@ -282,8 +326,9 @@ export class MolesRenderer implements StageRenderer<Palette> {
   draw(s: GameState, alpha: number, now: number, other?: Ghost | null): void {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); }
-    const { surface: sf, pal } = this;
-    this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows);
+    const { surface: sf, pal, rx } = this;
+    this.setGrid(s.cfg.grid.cols, s.cfg.grid.rows, !!s.cfg.laugh, Math.min(MAX_CARROTS, s.cfg.carrots));
+    this.laugh.still = this.reducedMotion;
     const ctx = sf.begin();
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
@@ -303,7 +348,11 @@ export class MolesRenderer implements StageRenderer<Palette> {
     if (lit(s.power.slow)) glows.push(pal.power.slow);
     if (lit(s.power.double)) glows.push(pal.power.sun);
     if (lit(s.power.feather)) glows.push(pal.power.feather);
-    if (other) this.drawOther(ctx, other);
+    if (other) {
+      this.drawOther(ctx, other);
+      const n = this.cols * this.rows;
+      if (this.laughs) this.laugh.other(ctx, pal, other, other.now[n] ?? 0, (other.now[n + 1] ?? 0) > 0, this.box);
+    }
     for (let i = 0; i < s.holes.length; i++) {
       const h = s.holes[i]!;
       const x = this.holeX(i);
@@ -311,17 +360,20 @@ export class MolesRenderer implements StageRenderer<Palette> {
       const telling = h.kind !== null && h.phase === 'tell';
       this.mound(ctx, x, y, telling ? i + 1 : 0, now);
       if (glows.length) this.aura(ctx, x, y, glows[i % glows.length]!, now + i * 90);
-      if (h.kind !== null && !telling) this.dweller(ctx, h, i, x, y, this.out(h, alpha, slow) - (over > 0 ? clamp01(over / 220) * 1.1 : 0), now);
+      if (h.kind !== null && !telling) this.dweller(ctx, h, i, x, y, this.out(h, alpha, slow) - (over > 0 ? clamp01(over / 220) * 1.1 : 0), now, s);
       if (over > 0) this.ending(ctx, s, i, x, y, over, now);
       this.rim(ctx, x, y);
       if (telling) this.crumbs(ctx, x, y, h, i, now);
+      if (this.laughs && over <= 0) this.laugh.marks(ctx, pal, s, i, x, y, rx, now);
       if (this.keys) this.keyCap(ctx, x, y, i, now);
     }
     if (this.cursorOn && s.status === 'playing') this.cursor(ctx, s.cursor, now, dt);
     this.carrots(ctx, s, now, dt);
+    if (this.laughs) this.barrow(ctx, s, now);
     this.taken(ctx, s, now);
     this.sweep(ctx, now);
     this.popRings(ctx, now);
+    if (this.laughs) { this.laugh.flying(ctx, pal, now); this.laugh.rolling(ctx, pal, now, this.box); }
     ctx.restore();
     if (now - this.moreAt < MORE_MS) this.clock(ctx, now - this.moreAt);
 
@@ -341,6 +393,14 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.beginPath(); oval(ctx, this.holeX(i), this.holeY(i) + rx * 0.1, rx * 1.08, rx * 0.53);
       g.band(ctx, rx * 0.4, Math.min(1, left * 1.6));
     }
+  }
+
+  /** The barrow with its balls of laughter, and the key that lets them go. */
+  private barrow(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
+    let out = 0;
+    for (const h of s.holes) if (h.phase === 'up' && isMole(h.kind)) out++;
+    this.laugh.barrow(ctx, this.pal, s, now, out);
+    if (this.ballKey && s.balls > 0) this.cap(ctx, this.laugh.x + this.laugh.u * 0.1, this.laugh.y - this.laugh.u * 0.98, this.ballKey, 0);
   }
 
   /* ---------------- moments ---------------- */
@@ -390,12 +450,12 @@ export class MolesRenderer implements StageRenderer<Palette> {
       const x1 = this.holeX(this.take.hole) + R * 0.62;
       const y1 = this.holeY(this.take.hole) - R * 0.5;
       const k = easeInOut(this.take.back ? 1 - t : t);
-      const size = Math.min(this.stripH * 0.42, (this.surface.w * 0.86) / n / 2.1);
+      const size = Math.min(this.stripH * 0.42, this.carrotGap(n) / 2.1);
       this.carrot(ctx, lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(t * Math.PI) * rx * 0.9, lerp(size, R * 0.62, k), 1, (x1 < x0 ? -1 : 1) * t * 5.5);
     }
-    const p = (now - this.potOff.at) / POT_MS;
-    if (p >= 0 && p < 1) {
-      const o = this.potOff;
+    for (const o of this.potsOff) {
+      const p = (now - o.at) / POT_MS;
+      if (p < 0 || p >= 1) continue;
       ctx.save();
       ctx.globalAlpha = Math.min(1, (1 - p) * 3);
       ctx.translate(o.x + o.dir * p * rx * 1.7, o.y - Math.sin(p * Math.PI) * rx * 0.7 + p * p * rx * 1.9);
@@ -507,7 +567,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
 
   private backdrop(ctx: CanvasRenderingContext2D, s: GameState, now: number): void {
     const { surface: sf, pal, rx } = this;
-    this.still.draw(ctx, `${this.place} ${this.cols} ${this.rows} ${sf.w} ${sf.h} ${sf.left} ${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, this.garden);
+    this.still.draw(ctx, `${this.place} ${this.cols} ${this.rows} ${this.laughs} ${sf.w} ${sf.h} ${sf.left} ${sf.top}`, sf.fullW, sf.fullH, sf.dpr, sf.left, sf.top, this.garden);
 
     // Ilinca, whose garden it is: beside the beds where the screen is wide, else in front of the fence
     const still = this.reducedMotion;
@@ -638,6 +698,8 @@ export class MolesRenderer implements StageRenderer<Palette> {
       const x = n < 3 ? this.gx + this.cellW * this.cols + room * (0.42 + 0.16 * noise(n + 40)) : this.gx - room * 0.5;
       const y = n < 3 ? this.gy + this.cellH * this.rows * (0.2 + n * 0.3) : this.gy + this.cellH * 0.5;
       const k = u * (0.62 + 0.2 * noise(n + 50));
+      // (the barrow stands there)
+      if (this.laughs && n === 2) continue;
       if (this.place === 1) { this.cabbage(ctx, x, y, k); continue; }
       for (let pass = 0; pass < 4; pass++) {
         ctx.fillStyle = pass === 0 ? pal.crop.edge : pass === 1 ? pal.crop.face : pass === 2 ? pal.bloom.edge : pal.bloom.face;
@@ -824,19 +886,25 @@ export class MolesRenderer implements StageRenderer<Palette> {
   }
 
   private keyCap(ctx: CanvasRenderingContext2D, x: number, y: number, i: number, now: number): void {
-    const { pal, rx } = this;
+    const { rx } = this;
     const size = clamp(rx * 0.4, 16, 28);
-    if (size !== this.keySize) { this.keySize = size; this.keyFont = `800 ${Math.round(size * 0.62)}px ${this.font}`; }
     // (the key goes down with the tap)
     const lip = Math.max(2, size * 0.12);
     const dip = now - this.tapped[i]! < 110 ? lip * 0.8 : 0;
-    const top = y + rx * 0.2 + dip;
+    this.cap(ctx, x, y + rx * 0.2 + dip, keyOf(i, this.cols).toUpperCase(), dip);
+  }
+
+  private cap(ctx: CanvasRenderingContext2D, x: number, top: number, text: string, dip: number): void {
+    const { pal, rx } = this;
+    const size = clamp(rx * 0.4, 16, 28);
+    if (size !== this.keySize) { this.keySize = size; this.keyFont = `800 ${Math.round(size * 0.62)}px ${this.font}`; }
+    const lip = Math.max(2, size * 0.12);
     slab(ctx, x - size / 2, top, size, size * 0.9, size * 0.26, pal.key.face, pal.key.edge, lip - dip);
     ctx.fillStyle = pal.keyText;
     ctx.font = this.keyFont;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(keyOf(i, this.cols).toUpperCase(), x, top + size * 0.48);
+    ctx.fillText(text, x, top + size * 0.48);
   }
 
   /** The cursor of the arrow keys and the gamepad: four corners round the burrow's cell. */
@@ -887,7 +955,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
   }
 
   /** What stands in a burrow, `k` (0 to 1) of it out. */
-  private dweller(ctx: CanvasRenderingContext2D, h: Hole, i: number, x: number, y: number, k: number, now: number): void {
+  private dweller(ctx: CanvasRenderingContext2D, h: Hole, i: number, x: number, y: number, k: number, now: number, s?: GameState): void {
     const { rx } = this;
     const R = rx * 0.7;
     if (k <= 0.01) return;
@@ -907,24 +975,27 @@ export class MolesRenderer implements StageRenderer<Palette> {
       if (giggle) ctx.rotate(giggle);
       if (e || shoot) ctx.scale(1 + 0.18 * e - 0.1 * shoot, 1 - 0.22 * e + 0.12 * shoot);
     }
-    if (h.kind === 'friend') this.friend(ctx, h, i, R, k, now);
+    if (h.kind === 'friend') this.friend(ctx, h, i, R, k, now, !!s?.roll?.turn[i]);
     else if (isGift(h.kind)) this.gift(ctx, h.kind, i, R, k, now);
     else this.mole(ctx, h, i, R, k, now);
     ctx.restore();
   }
 
-  private friend(ctx: CanvasRenderingContext2D, h: Hole, i: number, R: number, k: number, now: number): void {
+  private friend(ctx: CanvasRenderingContext2D, h: Hole, i: number, R: number, k: number, now: number, laughs = false): void {
     const u = R * 0.92;
     const f = this.face;
     f.blink = blinkAt(now, i * 0.7);
     f.mood = h.how === 'oops' && h.phase === 'down' ? 2 : 1;
     f.lookX = 0;
     f.lookY = 0;
-    f.stretch = 1;
+    // (it laughs along with the moles, up and down)
+    const hop = laughs && !this.reducedMotion ? Math.abs(Math.sin(now / 95 + i)) : 0;
+    f.stretch = 1 + hop * 0.12;
+    if (laughs) f.blink = 1;
     // a wave: it sways from side to side
     if (!this.reducedMotion && h.phase === 'up') ctx.rotate(Math.sin(now / 170 + i) * 0.09);
     // out to the waist: its feet stay in the burrow
-    drawFriend(ctx, WHO[h.who] ?? 'tup', 0, u * 0.36 - k * u * 1.08 + (1 - k) * u * 1.6, u, f, this.reducedMotion ? 0 : now);
+    drawFriend(ctx, WHO[h.who] ?? 'tup', 0, u * 0.36 - hop * u * 0.12 - k * u * 1.08 + (1 - k) * u * 1.6, u, f, this.reducedMotion ? 0 : now);
   }
 
   private gift(ctx: CanvasRenderingContext2D, kind: GiftKind, i: number, R: number, k: number, now: number): void {
@@ -1050,11 +1121,9 @@ export class MolesRenderer implements StageRenderer<Palette> {
       ctx.lineWidth = Math.max(1.5, R * 0.08);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      for (let sx = -1; sx <= 1; sx += 2) {
-        if (glad) { ctx.moveTo(sx * R * 0.38 - R * 0.13, ey + R * 0.06); ctx.lineTo(sx * R * 0.38, ey - R * 0.07); ctx.lineTo(sx * R * 0.38 + R * 0.13, ey + R * 0.06); }
-        else { ctx.moveTo(sx * R * 0.38 + R * 0.13, ey); ctx.arc(sx * R * 0.38, ey, R * 0.13, 0, Math.PI); }
-      }
+      if (!glad) for (let sx = -1; sx <= 1; sx += 2) { ctx.moveTo(sx * R * 0.38 + R * 0.13, ey); ctx.arc(sx * R * 0.38, ey, R * 0.13, 0, Math.PI); }
       ctx.stroke();
+      if (glad) gladEyes(ctx, pal.eye, ey, R * 0.38, R * 0.15, Math.max(1.5, R * 0.09));
     } else {
       const open = Math.max(0.15, 1 - blinkAt(now, i * 0.9));
       // (it looks to one side and the other for whoever may be near)
@@ -1067,11 +1136,14 @@ export class MolesRenderer implements StageRenderer<Palette> {
       }
     }
 
-    // the two teeth under the pink nose
-    ctx.fillStyle = pal.tooth;
-    ctx.beginPath(); ctx.roundRect(-R * 0.15, top + R * 1.02, R * 0.3, R * (glad ? 0.3 : 0.24), R * 0.06); ctx.fill();
-    ctx.fillStyle = h.kind === 'gold' ? body.light : pal.belly;
-    ctx.fillRect(-R * 0.014, top + R * 1.06, R * 0.028, R * 0.3);
+    // the two teeth under the pink nose, or a mouth wide open with laughing
+    if (glad) laughingMouth(ctx, pal, 0, top + R * 1.02, R * 0.36, this.reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(now / 80 + i));
+    else {
+      ctx.fillStyle = pal.tooth;
+      ctx.beginPath(); ctx.roundRect(-R * 0.15, top + R * 1.02, R * 0.3, R * 0.24, R * 0.06); ctx.fill();
+      ctx.fillStyle = h.kind === 'gold' ? body.light : pal.belly;
+      ctx.fillRect(-R * 0.014, top + R * 1.06, R * 0.028, R * 0.3);
+    }
     ctx.fillStyle = pal.nose;
     ctx.beginPath(); oval(ctx, 0, top + R * 0.92, R * 0.22, R * 0.16); ctx.fill();
 
@@ -1163,7 +1235,7 @@ export class MolesRenderer implements StageRenderer<Palette> {
   private carrots(ctx: CanvasRenderingContext2D, s: GameState, now: number, dt: number): void {
     const { pal, stripH } = this;
     const n = Math.min(MAX_CARROTS, s.cfg.carrots);
-    const r = Math.min(stripH * 0.42, (this.surface.w * 0.86) / n / 2.1);
+    const r = Math.min(stripH * 0.42, this.carrotGap(n) / 2.1);
     const y = this.stripY + stripH * 0.66;
     // the shop's fence stands between the burrows and the carrots while it holds
     if (s.fence > 0) {

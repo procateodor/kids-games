@@ -42,6 +42,22 @@ const MAX_TAPS = 8;
 /** The boosts an endless run can start with (D-174). */
 export const BOOSTS: readonly BoostKind[] = ['slow', 'double', 'chance', 'shield'];
 
+/**
+ * Laughter that catches (D-284). A tickled mole's laugh rings on from its burrow for so many steps; another tickled
+ * meanwhile laughs with it, and enough of them one after another roll together into a ball, which waits in the barrow
+ * (two at most) until the child lets it go. Each ball made asks one mole more of the next, up to `MOST_CHAIN`.
+ */
+export const RING_STEPS = 75;
+export const MOST_BALLS = 2;
+export const MOST_CHAIN = 8;
+/** The ball let go: it hops out of the barrow (two join first), then its laughter crosses the garden in so many steps; that of two stays in it for a while. */
+export const HOP_STEPS = 6;
+export const JOIN_STEPS = 14;
+export const CROSS_STEPS = 34;
+export const LINGER_STEPS = 150;
+/** Those it makes laugh laugh longer, so the whole garden does it together. */
+export const WAVE_GIGGLE = 56;
+
 const STEALS: Record<MoleKind, boolean> = { mole: true, helmet: true, quick: true, sleepy: true, gold: false };
 export const isGift = (k: Kind | null): k is GiftKind => k === 'slow' || k === 'sun' || k === 'scare' || k === 'feather';
 export const isMole = (k: Kind | null): k is MoleKind => k !== null && k !== 'friend' && !isGift(k);
@@ -74,6 +90,7 @@ export function createGame(cfg: GameConfig): GameState {
     script: [], next: 0, taps: [], tapAt: -1000, cursor: 0,
     carrots: cfg.carrots, spare: 0, fence: 0, oops: 0,
     score: 0, combo: 0, maxCombo: 0, power: { slow: 0, double: 0, feather: 0 },
+    laugh: { at: [], left: 0, need: cfg.laugh ?? 0 }, balls: 0, letGo: false, roll: null,
     tickled: 0, golds: 0, stolen: 0, mistakes: 0, gifts: 0, goalMet: false, extra: 0,
     wave: 1, waveLeft: cfg.pace ? cfg.pace.waveSec * 60 : 0, rest: 0, spawnIn: 60, giftIn: -1, nextGrow: cfg.pace ? cfg.pace.regrow : 0,
     parade: 0, paradeIn: 0, turns: 0, due: null, meant: [-1, -1],
@@ -119,6 +136,9 @@ export function moveCursor(s: GameState, dx: number, dy: number): void {
 }
 /** A tap on the burrow under the cursor (Space, Enter, the pad's A). */
 export function tapCursor(s: GameState): void { tapAt(s, s.cursor); }
+
+/** Lets the ball of laughter go (both, where two wait). It is taken at the next step; nothing happens where none waits. */
+export function letGo(s: GameState): void { if (s.balls > 0) s.letGo = true; }
 
 /* ---------------- a step ---------------- */
 
@@ -241,6 +261,68 @@ function brush(s: GameState, i: number): number {
   return near.length;
 }
 
+/** The burrow just tickled laughs with those that still do; enough of them roll into a ball. */
+function catches(s: GameState, i: number): void {
+  const l = s.laugh;
+  if (!l.need) return;
+  // (with the barrow full it only laughs: there is no room for another)
+  const full = s.balls >= MOST_BALLS;
+  if (l.left <= 0 || full) l.at = [];
+  l.at.push(i);
+  l.left = RING_STEPS;
+  if (full) return;
+  events.push({ type: 'laugh', hole: i, n: l.at.length, need: l.need });
+  if (l.at.length < l.need) return;
+  s.balls++;
+  events.push({ type: 'ball', hole: i, balls: s.balls, from: l.at });
+  l.at = [];
+  l.left = 0;
+  l.need = Math.min(MOST_CHAIN, l.need + 1);
+}
+
+/** The step of its way on which a ball let go reaches burrow `i`: the laughter goes out from the barrow, under the garden's right corner. */
+export function reachAt(i: number, cols: number, rows: number, big: boolean): number {
+  const far = (c: number, r: number) => Math.hypot(cols - 0.6 - c, (rows - r) * 1.3);
+  return (big ? JOIN_STEPS : HOP_STEPS) + Math.round((CROSS_STEPS * (far(i % cols, Math.floor(i / cols)) - 1.3)) / (far(0, 0) - 1.3));
+}
+
+/**
+ * The ball of laughter on its way. Every mole out where it passes laughs too, a pot or no pot, and one whose crumbs stir
+ * comes to see what is so funny. That of two balls stays in the garden a while: whoever comes out laughs. Friends only laugh
+ * along, and gifts wait for a finger.
+ */
+function rolling(s: GameState): void {
+  if (s.letGo && !s.roll && s.balls > 0) {
+    s.roll = { t: 0, big: s.balls > 1, n: 0, turn: s.holes.map(() => 0) };
+    s.balls = 0;
+    events.push({ type: 'roll', big: s.roll.big });
+  }
+  s.letGo = false;
+  const w = s.roll;
+  if (!w) return;
+  w.t++;
+  const { cols, rows } = s.cfg.grid;
+  for (let i = 0; i < s.holes.length; i++) {
+    const h = s.holes[i]!;
+    if (w.t < reachAt(i, cols, rows, w.big)) continue;
+    const first = w.turn[i] === 0;
+    if (first) w.turn[i] = 1;
+    if (!isMole(h.kind) || !(first || w.big || w.turn[i] === 2)) continue;
+    if (h.phase === 'tell') { h.len = Math.min(h.len, h.t + 1); w.turn[i] = 2; }
+    // (it is out before it laughs)
+    if (h.phase !== 'up') continue;
+    if (h.t < RISE_STEPS) { w.turn[i] = 2; continue; }
+    w.turn[i] = 1;
+    if (h.hp > 1) { h.hp = 1; events.push({ type: 'pot', hole: i, wave: true }); }
+    tickle(s, i, true);
+    w.n++;
+  }
+  if (w.t >= rollSteps(w.big)) { s.roll = null; events.push({ type: 'rolled', big: w.big, n: w.n }); }
+}
+
+/** How long the ball's laughter is in the garden, from the moment it is let go. */
+export const rollSteps = (big: boolean): number => CROSS_STEPS + (big ? JOIN_STEPS + LINGER_STEPS : HOP_STEPS + RISE_STEPS + 2);
+
 function tap(s: GameState, i: number): void {
   const h = s.holes[i]!;
   s.tapAt = s.step;
@@ -253,7 +335,13 @@ function tap(s: GameState, i: number): void {
     return;
   }
   const out = h.phase === 'up' && isMole(h.kind);
-  if (out) tickle(s, i);
+  if (out) {
+    const n = s.tickled;
+    tickle(s, i);
+    // (a pot or a nightcap takes a tap more: the laugh rings on meanwhile)
+    if (s.tickled > n) catches(s, i);
+    else if (s.laugh.left > 0) s.laugh.left = RING_STEPS;
+  }
   // (a tap on an empty burrow between two moles is a good one while the feather is in hand)
   if (brush(s, i) > 0 || out) return;
   if (h.kind === null) {
@@ -281,7 +369,7 @@ function friend(s: GameState, i: number): void {
 }
 
 /** A mole that is out is tickled: a pot comes off first, a sleepy one moves on, any other giggles and dives back. */
-function tickle(s: GameState, i: number): void {
+function tickle(s: GameState, i: number, wave = false): void {
   const h = s.holes[i]!;
   h.hitAt = s.step;
   if (--h.hp > 0) {
@@ -289,7 +377,7 @@ function tickle(s: GameState, i: number): void {
     return;
   }
   const kind = h.kind as MoleKind;
-  if (kind === 'sleepy' && h.stage === 0) {
+  if (kind === 'sleepy' && h.stage === 0 && !wave) {
     // the sleepy mole rolls over and tunnels to another burrow: watch where the crumbs wiggle
     const to = freeHole(s, i);
     if (to >= 0) {
@@ -306,7 +394,8 @@ function tickle(s: GameState, i: number): void {
   s.tickled++;
   if (kind === 'gold') s.golds++;
   leave(h, 'tickled');
-  events.push({ type: 'tickle', hole: i, kind, points, combo: s.combo });
+  if (wave) h.len = WAVE_GIGGLE;
+  events.push({ type: 'tickle', hole: i, kind, points, combo: s.combo, ...(wave ? { wave } : {}) });
   if (h.march === 2) {
     // the parade's last mole gives its carrot to the garden
     if (!full) s.carrots++;
@@ -513,6 +602,8 @@ export function tick(s: GameState): readonly GameEvent[] {
 
   for (let i = 0; i < s.taps.length; i++) tap(s, s.taps[i]!);
   s.taps.length = 0;
+  if (s.laugh.left > 0 && --s.laugh.left === 0) s.laugh.at = [];
+  rolling(s);
 
   advance(s);
 

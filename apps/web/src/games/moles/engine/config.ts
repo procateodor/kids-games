@@ -1,5 +1,5 @@
 import { hashString } from '../../kit/rng';
-import { buildScript, scriptWorth } from './script';
+import { LAUGH_CHAIN, buildScript, scriptWorth } from './script';
 import type { Difficulty, GameConfig, LevelDef, Pace, Plan } from './types';
 
 /** An adventure garden has five carrots, and the third friend tapped by mistake ends the round. */
@@ -29,6 +29,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     plan: def.plan,
     pace: null,
     par: { score: parScore(def, seed), mistakes: def.mistakes },
+    ...(def.laugh ? { laugh: def.laugh } : {}),
   };
 }
 
@@ -47,6 +48,6 @@ export function configForEndless(difficulty: Difficulty, seed: number): GameConf
   return {
     mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed,
     grid: { cols: e.grid[0], rows: e.grid[1] }, carrots: e.carrots, oops: e.oops, friends: true,
-    goal: null, plan: null, pace: e.pace, par: { score: 0, mistakes: 0 }, starsAt: e.starsAt,
+    goal: null, plan: null, pace: e.pace, par: { score: 0, mistakes: 0 }, starsAt: e.starsAt, laugh: LAUGH_CHAIN,
   };
 }
