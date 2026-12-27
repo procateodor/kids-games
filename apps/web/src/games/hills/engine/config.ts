@@ -3,6 +3,9 @@ import type { Course, Difficulty, GameConfig, LevelDef } from './types';
 
 const whole = (c: Course): Required<Course> => ({ mud: 0, boost: 0, ...c });
 
+/** The springs (D-285) are met in the second world's third level and stay from there on. */
+export const hasSprings = (def: LevelDef): boolean => def.unit > 2 || (def.unit === 2 && def.index > 2);
+
 /** A level's drive. The seed comes from the level's id, so a level is the same land every time. */
 export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameConfig {
   return {
@@ -17,7 +20,7 @@ export function configFromLevel(def: LevelDef, seed = hashString(def.id)): GameC
     powerUps: def.powerUps ?? [],
     powerEvery: def.powerEvery ?? 70,
     par: def.par,
-    ...(def.unit > 2 || (def.unit === 2 && def.index > 2) ? { springs: true as const } : {}),
+    ...(hasSprings(def) ? { springs: true as const } : {}),
   };
 }
 

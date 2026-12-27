@@ -481,7 +481,7 @@ export function HillsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} seconds={level?.timeLimitSec && level.timeLimitSec + (help * HELP_TIME_MS) / 1000} chances={CHANCES + help} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
-          title={title} springs={!level || !!configFromLevel(level).springs} boosts={offers} onStart={startFromIntro} onExit={onExit} />
+          title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
       {phase === 'over' && outcome && (

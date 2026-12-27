@@ -73,7 +73,7 @@ function Pic({ draw }: { draw: (ctx: CanvasRenderingContext2D, s: number, pal: P
 /** What you do, and what comes, in three small pictures: down on both wheels, the springs wound and their key, up it goes. */
 export function HowSprings() {
   return (
-    <span aria-hidden className="flex items-center gap-1 text-muted-foreground [&>svg]:size-5 [&>svg]:shrink-0" data-how-springs>
+    <span aria-hidden className="flex items-center gap-1 text-muted-foreground [&>svg]:size-5! [&>svg]:shrink-0" data-how-springs>
       <Pic draw={(ctx, s, pal) => car(ctx, s, pal, 0, 0.32)} />
       <ChevronRight />
       <span className="grid size-14 shrink-0 place-items-center rounded-xl border-2 border-gold-500 bg-card [&_svg]:size-10"><SpringSign n={2} /></span>

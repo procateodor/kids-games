@@ -52,6 +52,17 @@ describe('HillsGame', () => {
     vi.useRealTimers();
   });
 
+  test('the springs are shown in pictures where they are met, by the goal, and said in a line; before that there is nothing of them', () => {
+    const { unmount } = render(<HillsGame mode="adventure" levelId="u2-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(document.querySelector('ul > li:first-child [data-how-springs]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-how-springs]')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveTextContent(STRINGS.ro.spring.how);
+    unmount();
+    render(<HillsGame mode="adventure" levelId="u2-2" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(document.querySelector('[data-how-springs]')).toBeNull();
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(STRINGS.ro.spring.how);
+  });
+
   test('endless shows the difficulty and the best score; English works', () => {
     render(<HillsGame mode="endless" difficulty="turbo" bestScore={420} locale="en" onExit={() => {}} onFinish={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Endless · Turbo' })).toBeInTheDocument();

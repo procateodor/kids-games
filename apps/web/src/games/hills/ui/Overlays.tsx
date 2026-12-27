@@ -5,6 +5,7 @@ import { GameIntro } from '../../kit/GameIntro';
 import { ResultEndless, ResultLost, ResultWon, bestLine, endedBy } from '../../kit/Overlays';
 import type { GameOutcome } from '../../kit/types';
 import { BoostIcon, type BoostOffer } from '../../kit/BoostShop';
+import { hasSprings } from '../engine/config';
 import type { CrashCause, Difficulty, LevelDef, Locale } from '../engine/types';
 import { HowSprings, SpringSign } from './Springs';
 import type { HillsStrings } from '../strings';
@@ -30,8 +31,6 @@ interface IntroProps {
   difficulty?: Difficulty;
   best?: number;
   coarse: boolean;
-  /** The springs can be wound in this drive. */
-  springs: boolean;
   /** Endless: the boosts on sale for the run (D-174). */
   boosts?: readonly BoostOffer[];
   onStart(): void;
@@ -43,7 +42,9 @@ interface IntroProps {
 const starRules = (t: HillsStrings, level: LevelDef) => [t.starFinish, level.par.score ? t.starScore(level.par.score) : t.starUpright, t.starTime(level.par.seconds)];
 
 /** Before the start: the drive with its goal, its time limit, its tip and its star rules; in endless the difficulty and the best score. */
-export function Intro({ t, chances, locale, level, seconds, difficulty, best, coarse, springs, boosts, onStart, onExit, title }: IntroProps) {
+export function Intro({ t, chances, locale, level, seconds, difficulty, best, coarse, boosts, onStart, onExit, title }: IntroProps) {
+  const met = level?.unit === 2 && level.index === 3;
+  const springs = !level || hasSprings(level);
   return (
     <GameIntro
       t={t}
@@ -51,10 +52,11 @@ export function Intro({ t, chances, locale, level, seconds, difficulty, best, co
       badge={level?.boss ? t.boss : undefined}
       title={title}
       goals={level ? [
-        { icon: <TargetIcon />, text: t.goal(level.goal) },
+        // (where the springs are met, their pictures stand by the goal: the short card of a first start shows that line alone)
+        met ? { icon: <TargetIcon />, text: <>{t.goal(level.goal)}<HowSprings /></>, say: t.goal(level.goal) } : { icon: <TargetIcon />, text: t.goal(level.goal) },
         ...(seconds ? [{ icon: <ClockIcon />, text: t.timeLimit(seconds) }] : []),
         { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
-        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }, { icon: null, text: <HowSprings /> }] : []),
+        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }, ...(met ? [] : [{ icon: null, text: <HowSprings /> }])] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
