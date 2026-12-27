@@ -1,4 +1,5 @@
 import type { Ghost } from '@/games/kit/duel';
+import { onBack } from '@/games/kit/run';
 
 /*
  * How one child's play is seen in the other's half: a soft shape of one colour with a thin line round it, about a third
@@ -32,6 +33,8 @@ const KEPT = 60;
 const pictures = new Map<string, HTMLCanvasElement>();
 /** The pictures are let go with the match. */
 export const dropPictures = (): void => { pictures.clear(); sheets = []; };
+/** After the app was away they are painted anew, as every board's own are (kit/run.ts): Safari may have taken their memory, and the other child was then nowhere for the rest of the match. */
+export const dropWhenBack = (): (() => void) => onBack(dropPictures);
 const paper = (size: number, old?: CanvasRenderingContext2D | null): CanvasRenderingContext2D | null => { const c = old?.canvas ?? document.createElement('canvas'); c.width = c.height = size; return old ?? c.getContext('2d'); };
 /** Two sheets to work on, the same for every picture (a sheet given a size is blank again). */
 let sheets: (CanvasRenderingContext2D | null)[] = [];

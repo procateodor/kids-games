@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { TAU, easeOutCubic, starPath } from '../../kit/canvas';
+import { useBack } from '../../kit/run';
 import { newFace } from '../../kit/cast';
 import { useStill } from '../../kit/session';
 import type { HeroId } from '../engine/types';
@@ -19,6 +20,7 @@ export function Mirror({ hero, slot, tier, size = 72 }: { hero: HeroId | undefin
   const ref = useRef<HTMLCanvasElement>(null);
   const seen = useRef(tier);
   const still = useStill();
+  const back = useBack();
   const art = useArtVersion();
   useEffect(() => { void wantLife(); if (hero && !isFriend(hero)) void wantHeroArt(); }, [hero]);
   useEffect(() => {
@@ -61,6 +63,6 @@ export function Mirror({ hero, slot, tier, size = 72 }: { hero: HeroId | undefin
     };
     step();
     return () => cancelAnimationFrame(id);
-  }, [hero, slot, tier, size, still, art]);
+  }, [hero, slot, tier, size, still, art, back]);
   return <canvas ref={ref} aria-hidden data-mirror className="pointer-events-none block shrink-0" style={{ width: size, height: size }} />;
 }

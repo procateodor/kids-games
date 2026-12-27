@@ -3,6 +3,7 @@ import { cn } from '@poiana/ui';
 import { newFace } from '../../kit/cast';
 import type { GrumpId, HeroId } from '../engine/types';
 import { artVersion, drawBoss, drawGrump, drawHero, isFriend, onArt, wantFarArt, wantHeroArt, type Mood } from '../render/art';
+import { useBack } from '../../kit/run';
 import { readPalette, type Palette } from '../render/palette';
 
 /** The count of art files that have come: a small picture drawn before one came draws itself again. */
@@ -15,6 +16,7 @@ export const useArtVersion = (): number => useSyncExternalStore(onArt, () => art
  */
 export function Art({ size, draw, className }: { size: number; draw: (ctx: CanvasRenderingContext2D, size: number, pal: Palette) => void; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  useBack();
   useArtVersion();
   useEffect(() => {
     const cv = ref.current;

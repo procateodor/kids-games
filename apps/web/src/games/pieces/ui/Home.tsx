@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Character, type CharacterId } from '@poiana/ui';
 import type { RoomSpec } from '../../kit/rooms';
+import { useBack } from '../../kit/run';
 import { readSceneryPalette, type SceneryPalette } from '../../kit/scenery';
 import { pathOf } from '../engine/shapes';
 import type { Picture } from '../engine/types';
@@ -36,12 +37,13 @@ export function HomeGround({ home, at, l, still, feast, friends }: HomeProps & {
   const root = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const { scene, view } = at;
+  const back = useBack();
   useLayoutEffect(() => {
     const ctx = sized(cv.current, scene.w, scene.h);
     if (ctx && root.current) paintHome(ctx, scene.w, scene.h, home, readSceneryPalette(root.current), view, feast);
     // (a new size is a new layout, and with it a new view)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [home, scene.w, scene.h, view.x, view.y, view.k]);
+  }, [home, scene.w, scene.h, view.x, view.y, view.k, back]);
   useLayoutEffect(() => {
     const el = root.current;
     if (still || !el || typeof el.animate !== 'function') return;
@@ -69,6 +71,7 @@ export function HomeLife({ home, at, moving, feast }: Omit<HomeProps, 'l' | 'sti
   const cv = useRef<HTMLCanvasElement>(null);
   const spent = useRef(0);
   const { scene, view } = at;
+  const back = useBack();
   useEffect(() => {
     const ctx = sized(cv.current, scene.w, scene.h);
     if (!ctx || !cv.current) return undefined;
@@ -87,7 +90,7 @@ export function HomeLife({ home, at, moving, feast }: Omit<HomeProps, 'l' | 'sti
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [home, moving, feast, scene.w, scene.h, view.x, view.y, view.k]);
+  }, [home, moving, feast, scene.w, scene.h, view.x, view.y, view.k, back]);
   return <canvas ref={cv} aria-hidden data-life className="pointer-events-none absolute z-[72] rounded-3xl" style={rect(scene)} />;
 }
 

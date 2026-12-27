@@ -547,6 +547,23 @@ export interface Board {
 
 /** After the app is seen again, when a board paints its pictures anew. */
 export const BACK_MS = 300;
+/**
+ * An iPhone may take the memory of the pictures while the app is away: Safari then gives every canvas back empty and says
+ * nothing, and what is painted once and kept (a scenery, a small picture on a card) stayed blank from then on. Seen again,
+ * it is painted anew, once the browser has had a moment to find that it is gone. Returns what stops listening.
+ */
+export function onBack(again: () => void): () => void {
+  let back = 0;
+  const seen = () => { window.clearTimeout(back); if (!document.hidden) back = window.setTimeout(again, BACK_MS); };
+  document.addEventListener('visibilitychange', seen);
+  return () => { window.clearTimeout(back); document.removeEventListener('visibilitychange', seen); };
+}
+/** The same for a component that paints a canvas in an effect: it is drawn again, and the count is one for the effect to go by. */
+export function useBack(): number {
+  const [times, setTimes] = useState(0);
+  useEffect(() => onBack(() => setTimes((n) => n + 1)), []);
+  return times;
+}
 
 /**
  * The board's canvas kept to its box and to the theme. `mount` builds the game's renderer on the canvas once (null when
@@ -584,13 +601,8 @@ export function useBoard(wrap: RefObject<HTMLElement | null>, canvas: RefObject<
     const mo = new MutationObserver(() => board.retheme());
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-brand', 'data-theme'] });
     mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-brand'] });
-    // An iPhone may take the memory of the pictures while the app is away: Safari then gives every canvas back empty and
-    // says nothing, and what a game keeps painted (its scenery, its small pictures) stayed blank for the rest of the run.
-    // Back again, all is painted anew, once the browser has had a moment to find that they are gone.
-    let back = 0;
-    const seen = () => { window.clearTimeout(back); if (!document.hidden) back = window.setTimeout(() => board.retheme(), BACK_MS); };
-    document.addEventListener('visibilitychange', seen);
-    return () => { window.clearTimeout(back); document.removeEventListener('visibilitychange', seen); ro.disconnect(); mo.disconnect(); boards.delete(heard); board.dispose?.(); };
+    const forget = onBack(() => board.retheme());
+    return () => { forget(); ro.disconnect(); mo.disconnect(); boards.delete(heard); board.dispose?.(); };
     // once: the refs are stable and `mount` is read through a ref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

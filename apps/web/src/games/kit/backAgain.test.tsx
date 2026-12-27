@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createRef } from 'react';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { GameStage } from './GameStage';
+import { Art } from '../splash/ui/Art';
 import { BACK_MS, useBoard } from './run';
 
 const see = (hidden: boolean) => {
@@ -28,6 +29,20 @@ describe('a board on an iPhone', () => {
     unmount();
     vi.advanceTimersByTime(BACK_MS);
     expect(retheme).toHaveBeenCalledTimes(1);
+  });
+
+  test('paints the small pictures of its cards anew too, which nothing else would draw again', () => {
+    vi.useFakeTimers();
+    const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
+    const got = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+    const draw = vi.fn();
+    render(<Art size={40} draw={draw} />);
+    expect(draw).toHaveBeenCalledTimes(1);
+    see(true);
+    see(false);
+    act(() => { vi.advanceTimersByTime(BACK_MS); });
+    expect(draw).toHaveBeenCalledTimes(2);
+    got.mockRestore();
   });
 
   test('is not pulled about by its bar: no touch pans the page, and the root itself says not to bounce', () => {

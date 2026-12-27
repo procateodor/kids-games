@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { cn } from '@poiana/ui';
 import { onFine, theFine, wantFine } from '../render/art';
+import { useBack } from '../../kit/run';
 import { readPalette, type Palette } from '../render/palette';
 
 /**
@@ -10,6 +11,7 @@ import { readPalette, type Palette } from '../render/palette';
  */
 export function Art({ size, draw, className }: { size: number; draw: (ctx: CanvasRenderingContext2D, size: number, pal: Palette) => void; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  useBack();
   // (drawn again when the finer drawing has come)
   useSyncExternalStore(onFine, theFine, () => null);
   useEffect(wantFine, []);

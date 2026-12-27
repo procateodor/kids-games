@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { cn } from '@poiana/ui';
 import { HAND, type Way } from '../firstKeys';
+import { useBack } from '../run';
 import type { Shot } from './now';
 import { copy } from './reel';
 
@@ -23,6 +24,7 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
   const hand = useRef<SVGSVGElement>(null);
   const press = useRef(onPress);
   useEffect(() => { press.current = onPress; });
+  const back = useBack();
   useEffect(() => {
     const el = box.current;
     const cv = canvas.current;
@@ -95,7 +97,7 @@ export function Film({ shot, still, rounds, mini = false, onPress, className }: 
     watch?.observe(el);
     if (rounds > 0) raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); watch?.disconnect(); };
-  }, [shot, still, rounds, mini]);
+  }, [shot, still, rounds, mini, back]);
   return (
     <div ref={box} aria-hidden data-film="" className={cn('relative overflow-hidden bg-background', className)}>
       <canvas ref={canvas} className="absolute top-0 left-0 origin-top-left" />

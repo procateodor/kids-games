@@ -18,7 +18,7 @@ import type { DuoStrings } from '../strings';
 import { TurnBar } from '../TurnBar';
 import { HELP, atOnce, type TurnRule } from '../turns';
 import { Ask } from './Ask';
-import { dropPictures, inkOf } from './ghost';
+import { dropPictures, dropWhenBack, inkOf } from './ghost';
 import { fitMedia } from './media';
 import { LINE, boxOf, type Seat } from './seats';
 import { createTable, type Table } from './table';
@@ -88,7 +88,7 @@ export function Both(props: BothProps) {
     watch.observe(el);
     return () => watch.disconnect();
   }, [seat, ended]);
-  useLayoutEffect(() => () => { fitMedia(null); dropPictures(); }, []);
+  useLayoutEffect(() => { const stop = dropWhenBack(); return () => { stop(); fitMedia(null); dropPictures(); }; }, []);
   return <div ref={root} data-duo-both={seat} className="absolute inset-0 overflow-hidden bg-background">{part && <Halves {...props} part={part} />}</div>;
 }
 

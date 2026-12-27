@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { TAU, starPath } from '../../kit/canvas';
+import { useBack } from '../../kit/run';
 import { newFace } from '../../kit/cast';
 import { useStill } from '../../kit/session';
 import type { Save } from '../engine/save';
@@ -17,6 +18,7 @@ export function Mirror({ save, beat, size = 72 }: { save: Save; beat: number; si
   const ref = useRef<HTMLCanvasElement>(null);
   const seen = useRef(beat);
   const still = useStill();
+  const back = useBack();
   useEffect(() => {
     const cv = ref.current;
     let ctx: CanvasRenderingContext2D | null = null;
@@ -60,6 +62,6 @@ export function Mirror({ save, beat, size = 72 }: { save: Save; beat: number; si
     };
     step();
     return () => cancelAnimationFrame(id);
-  }, [save, beat, size, still]);
+  }, [save, beat, size, still, back]);
   return <canvas ref={ref} aria-hidden data-mirror className="block shrink-0" style={{ width: size, height: size }} />;
 }

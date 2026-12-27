@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EDGE, FACE, Shade, WARM, WHITE_EDGE, dropPictures, inkOf } from './ghost';
+import { EDGE, FACE, Shade, WARM, WHITE_EDGE, dropPictures, dropWhenBack, inkOf } from './ghost';
 
 const ink = { face: '#00f', edge: '#008', dark: false };
 /** How strong it is drawn, `ms` after it was asked for (frames 50 ms apart). */
@@ -65,6 +65,27 @@ describe('the other child’s figure', () => {
     expect(inks[1]).toEqual({ face: 'blue 500', edge: 'blue 300', dark: true });
     expect(inkOf('blue', root)).toEqual(inks[1]);
     root.remove();
+  });
+  it('is painted anew once the app is seen again, for the phone may have taken its pictures', () => {
+    vi.useFakeTimers();
+    const real = document.createElement.bind(document);
+    let made = 0;
+    const pad = new Proxy({} as Record<string | symbol, unknown>, { get: (_, k) => (k === 'canvas' ? {} : () => {}), set: () => true });
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) => (tag === 'canvas' ? ({ getContext: () => { made++; return pad; } } as unknown as HTMLCanvasElement) : real(tag)));
+    const on = { getTransform: () => ({ a: 1 }), save() {}, restore() {}, drawImage() {} } as unknown as CanvasRenderingContext2D;
+    const drawn = () => { made = 0; new Shade(ink, () => true).figure(on, 0, 0, 30, 'one', () => {}); return made; };
+    dropPictures();
+    const stop = dropWhenBack();
+    expect([drawn() > 0, drawn()]).toEqual([true, 0]);
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(500);
+    expect(drawn()).toBeGreaterThan(0);
+    stop();
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(500);
+    expect(drawn()).toBe(0);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
   it('with motion off is there at once', () => {
     const shade = new Shade(ink, () => true);

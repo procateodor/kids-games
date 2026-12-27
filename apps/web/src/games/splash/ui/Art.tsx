@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { cn } from '@poiana/ui';
+import { useBack } from '../../kit/run';
 import { readPalette, type Palette } from '../render/palette';
 
 /**
@@ -9,6 +10,7 @@ import { readPalette, type Palette } from '../render/palette';
  */
 export function Art({ size, draw, className }: { size: number; draw: (ctx: CanvasRenderingContext2D, size: number, pal: Palette) => void; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  useBack();
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
