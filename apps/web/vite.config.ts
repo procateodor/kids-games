@@ -10,7 +10,7 @@ import { bootScreen } from './build/bootScreen.ts';
 import { noInjectedStyles } from './build/noInjectedStyles.ts';
 import { ourBrowsers } from './build/ourBrowsers.ts';
 import { uiSourcesOf } from './build/uiSources.ts';
-import { GAME_KIT, LOOK_PICKER, PANEL_ICONS, PLAYER, worldOf, PLAY_KIT, kitFiles } from './build/kitChunk.ts';
+import { GAME_KIT, LOOK_PICKER, PANEL_ICONS, PLAYER, POWERS, worldOf, PLAY_KIT, kitFiles } from './build/kitChunk.ts';
 import { pageStrings } from './build/pageStrings.ts';
 import { offlineCopy } from './build/offlineCopy.ts';
 
@@ -146,6 +146,7 @@ export default defineConfig({
             { name: 'kit', test: kitFiles(GAME_KIT), includeDependenciesRecursively: false },
             { name: 'player', test: PLAYER, includeDependenciesRecursively: false },
             { name: 'panel-icons', test: PANEL_ICONS, includeDependenciesRecursively: false },
+            { name: 'powers', test: POWERS, includeDependenciesRecursively: false },
             { name: (id: string) => worldOf(id), test: (id: string) => worldOf(id) !== null, includeDependenciesRecursively: false },
             // With groups, the automatic chunking would cut the first bundle into a score of shared chunks; it stays one.
             { name: 'index', tags: ['$initial'] },

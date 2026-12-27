@@ -10,6 +10,9 @@ export const kitFiles = (names: readonly string[]): RegExp => new RegExp(`[\\\\/
 /** The icons of those panels that nothing on the first page shows: a file each, they were three wrappers round three small drawings, and three requests. */
 export const PANEL_ICONS = /[\\/]lucide-react[\\/].*[\\/]icons[\\/](house|rotate-ccw|zap)\.m?js$/;
 
+/** The timed powers and the two of their signs that every game with powers loads for them: three files of a few hundred bytes, half of it wrapping. */
+export const POWERS = /[\\/]games[\\/]kit[\\/]powers\.tsx?$|[\\/]lucide-react[\\/].*[\\/]icons[\\/](shield|snail)\.m?js$/;
+
 /** What plays a sound and what puts the sound to sleep: whoever loads the one needs the other. */
 export const PLAYER = /[\\/]platform[\\/]audio[\\/](player|session)\.ts$/;
 
