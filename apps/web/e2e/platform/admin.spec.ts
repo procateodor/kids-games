@@ -37,10 +37,13 @@ test('not staff: every back-office endpoint is 404, the pages say so, and the se
   for (const path of ADMIN_API) expect([path, (await request.get(path)).status()]).toEqual([path, 404]);
   await open(a.page, '/admin/utilizatori');
   await expect(a.page.getByTestId('not-staff')).toBeVisible();
-  const sw = await (await request.get('/sw.js')).text();
-  // the worker carries its precache list (the Workbox runtime is inlined and minified, D-113, so no function name to look for)
-  expect(sw).toMatch(/\{url:"index\.html",revision:"[0-9a-f]+"\}/);
-  expect(sw).not.toMatch(/admin-/);
+  // the worker knows no version (D-279): what it keeps is told by the build's list, and neither names the back office
+  const kept = await request.get('/offline.json');
+  expect(kept.status()).toBe(200);
+  const files = Object.keys((await kept.json() as { files: Record<string, string> }).files);
+  expect(files).toContain('index.html');
+  expect(files.filter((f) => /admin-|reporting-/.test(f))).toEqual([]);
+  expect(await (await request.get('/sw.js')).text()).not.toMatch(/admin-/);
   await a.ctx.close();
 });
 
