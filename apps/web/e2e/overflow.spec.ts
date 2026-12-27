@@ -819,6 +819,8 @@ test('the start card on a low phone: the goal and the little pictures of what co
 // (the levels with the most to say; the friend, the badge on a line of its own and the gaps took the room of the last goals)
 for (const [w, h, text, levels] of [
   [568, 320, 16, ['turnirul u1-8', 'istetii u1-8', 'eroii u1-8', 'dealuri u2-3', 'dealuri u2-8', 'livada u2-3', 'baia u3-8', 'cuvintel u3-8']],
+  // (a little taller, where the smallest phone showed them all and this one did not)
+  [640, 360, 16, ['istetii u2-3', 'dealuri u2-3', 'baia u3-8', 'culesul u3-8', 'turnirul u3-8']],
   [667, 375, 24, ['sarpele u1-8', 'racheta u1-8', 'norisor u1-8', 'autostrada u3-8']],
 ] as const) {
   for (const level of levels) {
