@@ -443,13 +443,13 @@ describe('the child’s own move (D-285)', () => {
     vi.useFakeTimers();
     const { unmount } = await open('u1-8');
     expect(document.querySelector('[data-how-own]')).toHaveTextContent('Ghionturile reușite deschid flori. Trei flori: mișcarea ta, Saltul mare!');
-    // (on the first match with it the pictures stand by the goal, in the one line the short card shows)
-    expect(document.querySelectorAll('[data-how-pics]')).toHaveLength(1);
-    expect(document.querySelector('ul > li:first-child [data-how-pics]')).not.toBeNull();
+    // (the match that teaches it shows them on the short card of a first start too)
+    expect(document.querySelector('[data-lesson] [data-how-pics]')).not.toBeNull();
+    expect(document.querySelector('[data-lesson] button')).toBeNull();
     unmount();
     const later = await open('u2-1');
     expect(document.querySelector('[data-how-own] [data-how-pics]')).not.toBeNull();
-    expect(document.querySelector('ul [data-how-pics]')).toBeNull();
+    expect(document.querySelector('[data-lesson]')).toBeNull();
     later.unmount();
     await open('u1-7');
     expect(document.querySelector('[data-how-own]')).toBeNull();

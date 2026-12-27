@@ -52,21 +52,21 @@ export function Intro({ t, chances, locale, level, seconds, difficulty, best, co
       badge={level?.boss ? t.boss : undefined}
       title={title}
       goals={level ? [
-        // (where the springs are met, their pictures stand by the goal: the short card of a first start shows that line alone)
-        met ? { icon: <TargetIcon />, text: <>{t.goal(level.goal)}<HowSprings /></>, say: t.goal(level.goal) } : { icon: <TargetIcon />, text: t.goal(level.goal) },
+        { icon: <TargetIcon />, text: t.goal(level.goal) },
         ...(seconds ? [{ icon: <ClockIcon />, text: t.timeLimit(seconds) }] : []),
         { icon: <BoostIcon kind="chance" />, text: t.easier.start(chances) },
-        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }, ...(met ? [] : [{ icon: null, text: <HowSprings /> }])] : []),
+        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }] : []),
       ] : [
         { icon: <TargetIcon />, text: difficulty ? t.difficulty[difficulty].about : null },
         { icon: <TrophyIcon />, text: bestLine(t, best ?? 0) },
-        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }, { icon: null, text: <HowSprings /> }] : []),
+        ...(springs ? [{ icon: <SpringSign n={2} />, text: t.spring.how }] : []),
       ]}
       tip={level?.tip?.[locale]}
       stars={level && starRules(t, level)}
       coarse={coarse}
       controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
       boosts={boosts}
+      extra={springs && <HowSprings first={met} />}
       onStart={onStart}
       onExit={onExit}
     />

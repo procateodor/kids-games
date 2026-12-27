@@ -87,13 +87,12 @@ function moveFocus(root: HTMLElement | null, dx: number, dy: number): void {
 }
 
 /** What the start panel shows of the two corners: the child's champion with the camp's key, and the rival it meets. */
-function Corners({ t, locale, save, level, onCamp, own }: { t: ArenaStrings; locale: Locale; save: Save; level: LevelDef; onCamp(): void; own: typeof Own | null }) {
+function Corners({ t, locale, save, level, onCamp }: { t: ArenaStrings; locale: Locale; save: Save; level: LevelDef; onCamp(): void }) {
   const points = pointsLeft(save);
   const support = supportFor(save, level.stage);
   const mine = cornerOf(save).look;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-corners>
-      {own && level.own !== undefined && <own.HowOwn locale={locale} mine={mine} rival={level.rival.look} pics={level.own !== 2} />}
       <CampLine camp={t.intro.camp} waits={!!campWaits(save)} onCamp={onCamp}
         art={<Art size={56} className={cn('rounded-xl bg-success-soft', CAMP_ART)} draw={(ctx, size, pal) => drawPortrait(ctx, mine, size, pal)} />}
         lines={[
@@ -491,14 +490,17 @@ export function ArenaGame(props: ArenaGameProps) {
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} who="tup"
           goals={[
-            level.own === 2 && own ? { icon: <TargetIcon />, text: <>{t.goal()}<own.HowPics mine={cornerOf(save).look} rival={level.rival.look} /></>, say: t.goal() } : { icon: <TargetIcon />, text: t.goal() },
+            { icon: <TargetIcon />, text: t.goal() },
             ...(sig ? [{ icon: <TrophyIcon />, text: t.goalBoss(sig.sig[locale], sig.sigAbout[locale]) }] : []),
             { icon: <ClockIcon />, text: t.goalLength(limitOf(level.par)) },
           ]}
           stars={starRules}
           best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }}
-          extra={<Corners own={own} t={t} locale={locale} save={save} level={level} onCamp={openCamp} />}
+          extra={<>
+            {own && level.own !== undefined && <own.HowOwn locale={locale} mine={cornerOf(save).look} rival={level.rival.look} first={level.own === 2} />}
+            <Corners t={t} locale={locale} save={save} level={level} onCamp={openCamp} />
+          </>}
           onStart={start} onExit={onExit} />
       )}
       {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}

@@ -52,12 +52,14 @@ describe('HillsGame', () => {
     vi.useRealTimers();
   });
 
-  test('the springs are shown in pictures where they are met, by the goal, and said in a line; before that there is nothing of them', () => {
+  test('the springs are shown in pictures where they are met, also on the short card of a first start, and said in a line; before that there is nothing of them', () => {
     const { unmount } = render(<HillsGame mode="adventure" levelId="u2-3" locale="ro" onExit={() => {}} onFinish={() => {}} />);
-    expect(document.querySelector('ul > li:first-child [data-how-springs]')).not.toBeNull();
-    expect(document.querySelectorAll('[data-how-springs]')).toHaveLength(1);
+    expect(document.querySelector('[data-how-springs]')).toHaveAttribute('data-lesson');
     expect(screen.getByRole('dialog')).toHaveTextContent(STRINGS.ro.spring.how);
     unmount();
+    const later = render(<HillsGame mode="adventure" levelId="u2-4" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+    expect(document.querySelector('[data-how-springs]')).not.toHaveAttribute('data-lesson');
+    later.unmount();
     render(<HillsGame mode="adventure" levelId="u2-2" locale="ro" onExit={() => {}} onFinish={() => {}} />);
     expect(document.querySelector('[data-how-springs]')).toBeNull();
     expect(screen.getByRole('dialog')).not.toHaveTextContent(STRINGS.ro.spring.how);
