@@ -293,6 +293,20 @@ async function open(page: Page, [name, path, account]: (typeof PAGES)[number], s
   if (name === 'progress, everything') await page.getByRole('alertdialog').getByRole('checkbox').click();
   await page.waitForTimeout(name.includes(',') ? 600 : 250);
 }
+test('what is wrong with a field does not push the key that sends the form', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/cont/creare');
+  await passGate(page);
+  const send = page.locator('form button[type=submit]');
+  const at = async () => { const b = (await send.boundingBox())!; return Math.round(b.y + await page.evaluate(() => window.scrollY)); };
+  await expect(send).toBeVisible();
+  const before = await at();
+  await send.click();
+  await expect(page.locator('[data-slot=field-message]')).toHaveCount(2);
+  await page.waitForTimeout(400);
+  expect(await at()).toBe(before);
+});
+
 for (const theme of ['light', 'dark', 'contrast'] as const) {
   test(`axe: every page (${theme})`, async ({ page }) => {
     test.setTimeout(120_000);
