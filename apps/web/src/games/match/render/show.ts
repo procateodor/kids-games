@@ -30,7 +30,7 @@ export interface Stage {
 }
 
 /** A helper at work: its blast, when it began (on the clock), the kind it had, the steps its bees are due, and until when it is seen. */
-interface Actor { on: boolean; b: Blast; h: number; kind: number; from: number; until: number; due: number[][] }
+interface Actor { on: boolean; b: Blast; h: number; kind: number; from: number; until: number; due: number[][]; rate: number }
 /** A fruit (or a lid) thrown out of the crate. */
 interface Thrown { on: boolean; what: number; x: number; y: number; vx: number; vy: number; born: number; spin: number }
 /** (A helper's lid thrown is LID + the helper: renderer.ts.) */
@@ -45,7 +45,7 @@ const PUSH_FOR = 26;
 const NO_BLAST: Blast = { i: 0, fx: 0, arg: 0, size: 0, turn: 0, at: 0, to: [] };
 
 export class Shows {
-  private readonly actors: Actor[] = Array.from({ length: 24 }, () => ({ on: false, b: NO_BLAST, h: 0, kind: 0, from: 0, until: 0, due: [] }));
+  private readonly actors: Actor[] = Array.from({ length: 24 }, () => ({ on: false, b: NO_BLAST, h: 0, kind: 0, from: 0, until: 0, due: [], rate: 1 }));
   private readonly thrown: Thrown[] = Array.from({ length: 64 }, () => ({ on: false, what: 0, x: 0, y: 0, vx: 0, vy: 0, born: 0, spin: 0 }));
   /** For each cell not picked: when it is pushed, and which way (in cells). */
   private readonly pushAt = new Float64Array(128).fill(-1e9);
@@ -88,10 +88,12 @@ export class Shows {
       if (a) {
         a.on = true; a.b = b; a.from = from;
         a.h = line ? b.fx : b.fx === JAR ? (b.size > 1 ? BIG : JAR) : b.fx === BEES ? BEE : HIVE;
-        a.kind = kind < HIVE ? kind : 0;
+        // (what a bee carries keeps its own fruit, also where it is set down)
+        a.kind = b.arg >= 0 ? b.arg : kind < HIVE ? kind : 0;
+        a.rate = plan.rate;
         a.due = b.to.map((round) => round.map((j) => base + (plan.turned.find((q) => q.i === j)?.at ?? plan.at[j]!)));
         const last = Math.max(from, ...a.due.map((d) => d[d.length - 1] ?? from));
-        a.until = line ? from + (Math.max(cols, this.on.rows) + 2 + b.size) * PACE.run : b.fx === JAR ? from + REACH[b.size]! * PACE.splash + 16 : last + 16;
+        a.until = line ? from + (Math.max(cols, this.on.rows) + 2 + b.size) * PACE.run * plan.rate : b.fx === JAR ? from + REACH[b.size]! * PACE.splash * plan.rate + 16 : last + 16;
       }
       if (!line && b.fx !== JAR) continue;
       const r = REACH[b.size]!;
@@ -109,13 +111,13 @@ export class Shows {
             if (beyond > 0) continue;
             // (bumped up and on by who runs by)
             this.throwX[i] = b.fx === ROW ? on * 0.55 : way * 0.8; this.throwY[i] = b.fx === ROW ? -0.95 : -0.5 + on * 0.35;
-          } else if (beyond > 0) this.push(i, from + Math.abs(along) * PACE.run, b.fx === ROW ? 0 : way, b.fx === ROW ? way : 0, beyond > 1 ? 0.05 : 0.14);
+          } else if (beyond > 0) this.push(i, from + Math.abs(along) * PACE.run * plan.rate, b.fx === ROW ? 0 : way, b.fx === ROW ? way : 0, beyond > 1 ? 0.05 : 0.14);
           continue;
         }
         const d = Math.hypot(dx, dy);
         if (!d) continue;
         if (picked && d <= r) { this.throwX[i] = (dx / d) * 0.95; this.throwY[i] = (dy / d) * 0.95 - 0.35; }
-        else if (!picked && d < r + 2) this.push(i, from + d * PACE.splash, dx / d, dy / d, 0.17 * (1 - (d - r) / 2.2));
+        else if (!picked && d < r + 2) this.push(i, from + d * PACE.splash * plan.rate, dx / d, dy / d, 0.17 * (1 - (d - r) / 2.2));
       }
     }
   }
@@ -142,7 +144,7 @@ export class Shows {
     const { pal, unit: u, reducedMotion: still } = this.on;
     for (const a of this.actors) {
       if (!a.on || clock < a.from) continue;
-      const t = clock - a.from;
+      const t = (clock - a.from) / a.rate;
       const x = this.x(a.b.i);
       const y = this.y(a.b.i);
       if (a.b.fx === JAR) {
@@ -201,7 +203,7 @@ export class Shows {
       if (!a.on) continue;
       if (clock >= a.until) { a.on = false; continue; }
       if (still || clock < a.from - 1) continue;
-      const t = Math.max(0, clock - a.from);
+      const t = Math.max(0, clock - a.from) / a.rate;
       if (a.b.fx === ROW || a.b.fx === COL) this.runners(ctx, a, t);
       else if (a.b.fx === JAR) this.jar(ctx, a, t);
       else this.bees(ctx, a, clock, now);
@@ -300,7 +302,7 @@ export class Shows {
           const bx = lerp(fx, x, e) - ((y - fy) / len) * bow;
           const by = lerp(fy, y, e) + ((x - fx) / len) * bow - Math.sin(t * Math.PI) * u * 0.25;
           this.trail(ctx, fx, fy, bx, by);
-          if (a.b.turn && (sweep || (q === 0 && m === 0))) art.draw(ctx, sweep ? helperOf(a.b.turn, q) : a.b.turn, a.kind, bx, by + u * 0.3, CARRIED, sweep ? 0.6 : 0.95);
+          if (a.b.turn && (sweep ? q < a.b.size : q === 0 && m === 0)) art.draw(ctx, a.b.turn, a.kind, bx, by + u * 0.3, CARRIED, sweep ? 0.6 : 0.95);
           art.bee(ctx, bx, by, sweep ? 0.62 : 0.85, x < fx ? -1 : 1, 0, now, false, false);
           done = false;
           break;
@@ -401,8 +403,6 @@ export class Shows {
 }
 
 const CARRIED = { shut: false, sway: 0, hop: 0, now: 0, still: true };
-/** The helper a hive's `q`-th bee brings where it makes helpers `turn` (runners go one along, one down). */
-const helperOf = (turn: number, q: number): number => (turn === ROW || turn === COL ? (q % 2 ? COL : ROW) : turn);
 
 /** A splash about (x, y): a round blot with tongues, `r` to their tips. */
 function splat(ctx: Ctx, x: number, y: number, r: number, seed: number): void {

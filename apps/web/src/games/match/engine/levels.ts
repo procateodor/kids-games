@@ -1,10 +1,11 @@
-import { COL, GOLD, HIVE, JAR, ROW, type Goal, type LevelDef, type Text } from './types';
+import { BEE, COL, GOLD, HIVE, JAR, ROW, type Goal, type LevelDef, type Text } from './types';
 
 /**
  * The adventure: 3 units of 8 crates, each crate teaching one thing. Unit 1 is the first crate (a line of three, what
  * a goal asks, points, chains, a fifth kind), unit 2 the helpers one by one (D-282: the squirrel, the jar, two of them
  * together, a sixth kind, crates with holes), unit 3 the leaves and the little crates, the hive and bigger crates with
- * fewer moves. A big match calls a helper in every crate, the first one too; the hedgehog and the bee are taught in unit 1. The last of each unit is its boss. No level has a clock: a level gives moves.
+ * fewer moves. Each kind of helper comes from its lesson on (`KNOWN`): the hedgehog in u1-3, the bee in u1-7, the hive last,
+ * in u3-4; the first two crates have none. The last of each unit is its boss. No level has a clock: a level gives moves.
  *
  * A crate is drawn in signs, a string a row: `.` any piece, `~` any piece on a leaf, `a`–`f` a piece of that kind
  * (apple, drop, acorn, berry, gem, carrot; `A`–`F` on a leaf), `#` no cell, `X` a little crate. The moves and the two
@@ -37,6 +38,8 @@ interface Row {
   moves: number;
   goals: Goal[];
   hintSec?: number;
+  /** The helper it teaches. */
+  lesson?: number;
   /** The deal, where the id's own finishes the level by itself in a swap or two. */
   seed?: number;
   /** The score and the moves to spare the second and third star ask for. */
@@ -45,6 +48,9 @@ interface Row {
 
 const SIX = ['......', '......', '......', '......', '......', '......'];
 const SEVEN = ['.......', '.......', '.......', '.......', '.......', '.......', '.......'];
+
+/** Which helpers each crate knows (GameConfig `specials`). */
+const KNOWN = [0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5] as const;
 
 function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
   return rows.map((r, i) => ({
@@ -59,7 +65,8 @@ function unit(n: 1 | 2 | 3, rows: Row[]): LevelDef[] {
     kinds: r.kinds,
     moves: r.moves,
     goals: r.goals,
-    specials: 3,
+    specials: KNOWN[(n - 1) * 8 + i]!,
+    ...(r.lesson ? { lesson: r.lesson } : {}),
     ...(r.seed ? { seed: r.seed } : {}),
     ...(r.hintSec ? { hintSec: r.hintSec } : {}),
     par: { score: r.par[0], moves: r.par[1] },
@@ -73,31 +80,31 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Mere', en: 'Apples' }, tip: { ro: 'Sus scrie ce ai de cules. Aici: mere!', en: 'The top of the crate shows what to pick. Here: apples!' },
       shape: SIX, kinds: 4, moves: 14, goals: [pick(APPLE, 9)], par: [950, 4] },
     { title: { ro: 'Ariciul', en: 'The Hedgehog' }, tip: { ro: 'Patru la rând cheamă ariciul! Atinge-l de două ori și culege tot rândul lui.', en: 'Four in a row call the hedgehog! Tap it twice and it picks its whole row.' },
-      shape: ['......', '......', '..a...', 'bacaab', '......', '......'], kinds: 4, moves: 14, goals: [score(600)], seed: 39, hintSec: 3, par: [900, 5] },
+      shape: ['......', '......', '..a...', 'bacaab', '......', '......'], kinds: 4, moves: 14, goals: [score(600)], lesson: ROW, seed: 39, hintSec: 3, par: [900, 5] },
     { title: { ro: 'De sus în jos', en: 'Top to Bottom' }, tip: { ro: 'Trei la fel se potrivesc și în coloană, de sus în jos.', en: 'Three of a kind match in a column too, top to bottom.' },
-      shape: ['......', '..b...', '..b...', '.bcb..', '......', '......'], kinds: 4, moves: 15, goals: [pick(DROP, 10)], seed: 1, hintSec: 3, par: [950, 3] },
+      shape: ['......', '..b...', '..b...', '.bcb..', '......', '......'], kinds: 4, moves: 15, goals: [pick(DROP, 10)], seed: 1, hintSec: 3, par: [1050, 3] },
     { title: { ro: 'Cascada', en: 'The Chain' }, tip: { ro: 'Când fructele care cad se potrivesc singure, punctele cresc: ×2, ×3…', en: 'When the falling fruit match by themselves, the points grow: ×2, ×3…' },
       shape: ['......', '..d...', '..a...', '..a...', 'ddba..', '......'], kinds: 4, moves: 14, goals: [score(600)], hintSec: 3, par: [750, 4] },
     { title: { ro: 'Al cincilea fel', en: 'A Fifth Kind' }, tip: { ro: 'În ladă au apărut nestemate mov. Cu cinci feluri, caută mai atent!', en: 'Purple gems have turned up in the crate. With five kinds, look more closely!' },
       shape: SIX, kinds: 5, moves: 18, goals: [pick(GEM, 8)], par: [850, 5] },
     { title: { ro: 'Albina', en: 'The Bee' }, tip: { ro: 'Patru în pătrat cheamă albina. Atinge-o de două ori: zboară singură la ce ai de cules!', en: 'Four in a square call the bee. Tap it twice: it flies by itself to what you have to pick!' },
-      shape: ['......', '......', '.aa...', '.ba...', '.a....', '......'], seed: 126, hintSec: 3, kinds: 4, moves: 18, goals: [pick(APPLE, 8), pick(BERRY, 8)], par: [950, 5] },
+      shape: ['......', '......', '.aa...', '.ba...', '.a....', '......'], lesson: BEE, seed: 126, hintSec: 3, kinds: 4, moves: 18, goals: [pick(APPLE, 8), pick(BERRY, 8)], par: [1400, 5] },
     { title: { ro: 'Lada plină', en: 'The Full Crate' }, tip: { ro: 'Tot ce ai învățat: rânduri, coloane și cascade.', en: 'All you have learnt: rows, columns and chains.' },
       shape: SIX, kinds: 5, moves: 24, goals: [pick(DROP, 10), pick(ACORN, 10)], par: [800, 6] },
   ]),
   ...unit(2, [
     { title: { ro: 'Veverița', en: 'The Squirrel' }, tip: { ro: 'Patru în coloană cheamă veverița: ea culege toată coloana.', en: 'Four in a column call the squirrel: it picks its whole column.' },
-      shape: ['.......', '...a...', '...a...', '..ab...', '...a...', '.......', '.......'], kinds: 5, moves: 15, goals: [score(600)], seed: 61, hintSec: 3, par: [950, 5] },
+      shape: ['.......', '...a...', '...a...', '..ab...', '...a...', '.......', '.......'], kinds: 5, moves: 15, goals: [score(600)], lesson: COL, seed: 61, hintSec: 3, par: [950, 5] },
     { title: { ro: 'La treabă!', en: 'To Work!' }, tip: { ro: 'Un ajutor pornește și când fructul lui se potrivește cu altele. Ariciul are o picătură!', en: 'A helper also goes off when its fruit makes a match. This hedgehog has a drop!' },
       shape: ['.......', '.......', '.......', '..bbab.', '.......', '.......', '.......'], stamps: [[2, 3, ROW]], kinds: 5, moves: 20, goals: [pick(DROP, 10), help(3)], hintSec: 3, par: [1400, 3] },
     { title: { ro: 'Borcanul cu dulceață', en: 'The Jar of Jam' }, tip: { ro: 'Cinci la fel într-un L sau un T fac un borcan cu dulceață. El culege tot ce e în jur!', en: 'Five of a kind in an L or a T make a jar of jam. It picks everything round it!' },
-      shape: ['...d...', '...d...', '.ddcd..', '.......', '.......', '.......', '.......'], kinds: 5, moves: 16, goals: [score(800)], seed: 7, hintSec: 3, par: [1000, 3] },
+      shape: ['...d...', '...d...', '.ddcd..', '.......', '.......', '.......', '.......'], kinds: 5, moves: 16, goals: [score(800)], lesson: JAR, seed: 7, hintSec: 3, par: [1000, 3] },
     { title: { ro: 'Împreună', en: 'Together' }, tip: { ro: 'Schimbă între ele două ajutoare vecine: împreună fac ceva și mai mare!', en: 'Swap two helpers that stand side by side: together they do something greater!' },
-      shape: ['.......', '.......', '.......', '..ac...', '.......', '..bd...', '.......'], stamps: [[2, 3, COL], [3, 3, JAR], [2, 5, ROW], [3, 5, COL]], kinds: 5, moves: 14, goals: [score(900)], seed: 13, hintSec: 3, par: [1150, 5] },
+      shape: ['.......', '.......', '.......', 'ac.....', '.......', '....bd.', '.......'], stamps: [[0, 3, COL], [1, 3, JAR], [4, 5, ROW], [5, 5, COL]], kinds: 5, moves: 14, goals: [score(900)], seed: 39, hintSec: 3, par: [1150, 5] },
     { title: { ro: 'Al șaselea fel', en: 'A Sixth Kind' }, tip: { ro: 'Au sosit morcovii! Cu șase feluri, ajutoarele chiar îți prind bine.', en: 'The carrots are here! With six kinds, helpers are a great help.' },
       shape: SEVEN, kinds: 6, moves: 22, goals: [pick(CARROT, 12)], par: [950, 4] },
-    { title: { ro: 'Lada cu găuri', en: 'The Crate with Holes' }, tip: { ro: 'Lada aceasta are găuri: fructele cad pe lângă ele.', en: 'This crate has holes: the fruit fall past them.' },
-      shape: ['#.....#', '.......', '..#.#..', '.......', '..#.#..', '.......', '#.....#'], kinds: 5, moves: 22, goals: [pick(APPLE, 14), pick(GEM, 14)], par: [800, 3] },
+    { title: { ro: 'Lada cu găuri', en: 'The Crate with Holes' }, tip: { ro: 'Lada are găuri, iar în colțuri stau morcovi singuri: doar un ajutor ajunge la ei. Două împreună ajung la mai mulți!', en: 'This crate has holes, and carrots sit alone in its corners: only a helper gets to them. Two together get to more!' },
+      shape: ['f#...#f', '#.....#', '.......', '.......', '.......', '#.....#', 'f#...#f'], stamps: [[2, 3, BEE], [3, 3, JAR]], seed: 22, kinds: 4, moves: 24, goals: [pick(CARROT, 4), pick(APPLE, 18)], par: [1500, 6] },
     { title: { ro: 'Inima', en: 'The Heart' }, tip: { ro: 'Fructul de aur îți dă o scară: cu ea schimbi oricare două fructe, oricât de departe.', en: 'The golden fruit gives you a ladder: with it you swap any two fruit, however far apart.' },
       shape: ['#..#..#', '.......', '.......', '.......', '#.....#', '##...##', '###.###'], stamps: [[3, 2, GOLD]], kinds: 5, moves: 24, goals: [score(1500)], par: [1800, 5] },
     { title: { ro: 'Coșul cel mare', en: 'The Big Basket' }, tip: { ro: 'Șase feluri și o ladă cu colțuri lipsă. Cheamă ajutoarele!', en: 'Six kinds and a crate with missing corners. Call the helpers!' },
@@ -111,15 +118,15 @@ export const LEVELS: readonly LevelDef[] = [
     { title: { ro: 'Lădițe', en: 'Little Crates' }, tip: { ro: 'Lădițele nu se mișcă. Fă o potrivire lângă ele, ca să le spargi.', en: 'The little crates do not move. Make a match beside them to break them.' },
       shape: ['.......', '.......', '.......', '.......', '.......', '.......', '#XXXXX#'], kinds: 5, moves: 30, goals: [crates(5)], par: [1600, 10] },
     { title: { ro: 'Stupul', en: 'The Beehive' }, tip: { ro: 'Cinci în linie fac un stup. Schimbă-l cu un fruct: albinele culeg toate fructele de felul acela!', en: 'Five in a line make a beehive. Swap it with a fruit: the bees pick every one of that kind!' },
-      shape: ['.......', '.......', '.......', '..a.a..', '.......', '.......', '.......'], stamps: [[3, 3, HIVE]], kinds: 5, moves: 18, goals: [pick(APPLE, 30)], hintSec: 3, par: [1650, 5] },
-    { title: { ro: 'Lada mare', en: 'The Big Crate' }, tip: { ro: 'O ladă mai înaltă, cu două rânduri de frunze la mijloc.', en: 'A taller crate, with two rows of leaves across its middle.' },
-      shape: ['.......', '.......', '.......', '~~~~~~~', '~~~~~~~', '.......', '.......', '.......'], kinds: 5, moves: 36, goals: [LEAVES], par: [2300, 12] },
-    { title: { ro: 'Frunze și lădițe', en: 'Leaves and Crates' },
-      shape: ['.......', '..~~~..', '.~~~~~.', '.~~~~~.', '..~~~..', '.......', 'XX.#.XX'], stamps: [[3, 0, GOLD]], kinds: 5, moves: 43, goals: [LEAVES, crates(4)], par: [2050, 11] },
+      shape: ['.......', '.......', '.......', '..a.a..', '.......', '.......', '.......'], stamps: [[3, 3, HIVE]], lesson: HIVE, seed: 437, kinds: 5, moves: 18, goals: [pick(APPLE, 30)], hintSec: 3, par: [1500, 5] },
+    { title: { ro: 'Lada mare', en: 'The Big Crate' }, tip: { ro: 'Ariciul și borcanul curăță împreună trei rânduri. Culege sub ei, ca să coboare până la frunze!', en: 'The hedgehog and the jar clear three rows together. Pick what is under them, so they come down to the leaves!' },
+      shape: ['.......', '.......', '.......', '~~~~~~~', '~~~~~~~', '.......', '.......', '.......'], stamps: [[3, 1, ROW], [4, 1, JAR]], kinds: 5, moves: 36, goals: [LEAVES], par: [2300, 12] },
+    { title: { ro: 'Frunze și lădițe', en: 'Leaves and Crates' }, tip: { ro: 'La lădițele din colțuri nu ajunge nicio potrivire. Trimite un ajutor!', en: 'No match gets to the little crates in the corners. Send a helper!' },
+      shape: ['.......', '..~~~..', '.~~~~~.', '.~~~~~.', '..~~~..', '#.....#', 'XX.#.XX'], stamps: [[3, 0, GOLD]], kinds: 5, moves: 43, goals: [LEAVES, crates(4)], par: [2050, 11] },
     { title: { ro: 'Puține mutări', en: 'Few Moves' }, tip: { ro: 'Doar câteva mutări: caută potrivirile mari și ajutoarele.', en: 'Only a few moves: look for the big matches and the helpers.' },
       shape: ['#.....#', '.......', '.......', '...#...', '.......', '.......', '#.....#'], kinds: 5, moves: 16, goals: [score(1000)], par: [1300, 4] },
     { title: { ro: 'Marea recoltă', en: 'The Great Harvest' }, tip: { ro: 'Cea mai mare ladă din livadă: frunze, lădițe și șase feluri. Ia-o pe îndelete!', en: 'The biggest crate in the orchard: leaves, crates and six kinds. Take your time!' },
-      shape: ['#.....#', '.......', '..~~~..', '..~.~..', '..~.~..', '..~~~..', '.......', '##XXX##'], stamps: [[1, 1, GOLD], [5, 4, GOLD]], kinds: 6, moves: 56, goals: [LEAVES, crates(3), pick(APPLE, 12)], par: [3100, 15] },
+      shape: ['~#...#~', '#.....#', '..~~~..', '..~.~..', '..~.~..', '..~~~..', '.......', '##XXX##'], stamps: [[1, 1, GOLD], [5, 4, GOLD]], kinds: 6, moves: 56, goals: [LEAVES, crates(3), pick(APPLE, 12)], par: [3100, 15] },
   ]),
 ];
 

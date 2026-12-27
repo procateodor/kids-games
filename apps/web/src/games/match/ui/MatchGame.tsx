@@ -14,10 +14,10 @@ import { POWER } from '../../kit/powers';
 import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, moveCursor, neighbour, press, swipe, tapCell, tick } from '../engine/game';
+import { BOOST, BOOSTS, HARVEST, MAX_MULT, STEP_MS, applyBoosts, cancel, createGame, goalCount, isHelper, moveCursor, neighbour, press, swipe, tapCell, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
-import { BEES, COL, JAR, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
+import { BEES, COL, CRATE, HIVE, JAR, ROW, type GameEvent, type GameState, type Goal } from '../engine/types';
 import { laterComes } from '../come';
 import { botMove } from '../engine/bot';
 import { LOOKS, type LookId } from '../looks';
@@ -26,7 +26,7 @@ import { readPalette } from '../render/palette';
 import { MatchRenderer } from '../render/renderer';
 import { STRINGS, type MatchStrings } from '../strings';
 import { MatchSound } from './sound';
-import { swipeWay } from './swipe';
+import { swipeWay, tooShort } from './swipe';
 
 /** (comes with the helpers' drawings: come.ts) */
 const HelperCards = lazy(() => laterComes.then((m) => ({ default: m.HelperCards })));
@@ -75,7 +75,7 @@ function readHud(s: GameState, t: MatchStrings): MatchHud {
 
 /** Where the cursor is and what lies under it, for a screen reader. */
 const cursorWords = (s: GameState, t: MatchStrings): string =>
-  t.cursorAt(Math.floor(s.cursor / s.w) + 1, (s.cursor % s.w) + 1, t.piece(s.kind[s.cursor]!, s.special[s.cursor]!), s.sel === s.cursor);
+  t.cursorAt(Math.floor(s.cursor / s.w) + 1, (s.cursor % s.w) + 1, t.piece(s.kind[s.cursor]!, s.special[s.cursor]!), s.sel === s.cursor, isHelper(s, s.cursor));
 
 /**
  * The Orchard („Livada”, D-188): the kit's session (kit/session.ts) run on this game's engine, picture, words and
@@ -133,6 +133,7 @@ export function MatchGame(props: MatchGameProps) {
     onRun: (s) => renderer.current?.reset(s),
     onEvents: (events, s, now, io) => {
       renderer.current?.onEvents(events, s, now);
+      const goes = events.filter((e) => e.type === 'blast');
       for (const e of events) {
         switch (e.type) {
           case 'swap': sound.swap(); break;
@@ -144,7 +145,8 @@ export function MatchGame(props: MatchGameProps) {
           case 'made': sound.made(); io.shout(t.made(e.special), 'info'); io.say(t.madeSaid(e.special)); break;
           case 'pair': { sound.pair(); const words = t.pair(e.one, e.two); io.shout(words, 'super'); io.say(words); io.cheer(); break; }
           case 'blast':
-            // (it is told as the clearing starts, and heard when it goes)
+            // (it is told as the clearing starts, and heard when it goes; many of them, one after another, are one wave)
+            if (goes.length > 3 && e !== goes[0]) { if (e === goes[1]) sound.wave(e.at / 60, (goes[goes.length - 1]!.at - e.at) / 60); break; }
             if (e.fx === ROW || e.fx === COL) sound.line(e.at / 60, e.fx === COL, e.size > 0);
             else if (e.fx === JAR) sound.burst(e.at / 60, e.size);
             else if (e.fx === BEES) sound.bees(e.at / 60, e.size);
@@ -257,6 +259,8 @@ export function MatchGame(props: MatchGameProps) {
   const swiped = (s: GameState, d: { cell: number; done: boolean }, dx: number, dy: number, lifted: boolean): boolean => {
     const way = swipeWay(dx, dy, lifted, (x, y) => neighbour(s, d.cell, x, y) >= 0);
     if (!way) return false;
+    const beside = neighbour(s, d.cell, ...way);
+    if (tooShort(Math.hypot(dx, dy), [d.cell, beside].some((i) => i >= 0 && s.kind[i]! >= HIVE && s.kind[i] !== CRATE), renderer.current?.unit ?? 0)) return false;
     d.done = true;
     cancel(s);
     const asked = swipe(s, d.cell, ...way);
@@ -283,7 +287,11 @@ export function MatchGame(props: MatchGameProps) {
     if (!s || d.done || !game.live()) return;
     const p = boardPoint(e);
     // (a flick is over before it is known which way it goes: what it was when it left the glass counts)
-    if (!swiped(s, d, p.x - d.x, p.y - d.y, true) && !d.fresh) tapCell(s, d.cell);
+    if (!swiped(s, d, p.x - d.x, p.y - d.y, true) && !d.fresh) {
+      tapCell(s, d.cell);
+      // (a helper told to go while the rest still falls: heard at once)
+      if (s.want.a === d.cell && s.phase !== 'idle') sound.take();
+    }
   };
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); if (beside.current?.id === e.pointerId) beside.current = null; if (drag.current?.id === e.pointerId) drag.current = null; };
 
@@ -315,7 +323,7 @@ export function MatchGame(props: MatchGameProps) {
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} go={level && t.helpers.go} /></Suspense>
+            {level?.specials !== 0 && <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} known={level?.specials} go={level && t.helpers.go} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
           </>)}
@@ -325,7 +333,7 @@ export function MatchGame(props: MatchGameProps) {
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal} who="mimi"
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}
-          lost={{ heading: t.lost.title, hint: t.lost.hint, tell: 'match.moves', icon: <CircleSlash aria-hidden /> }}
+          lost={{ heading: t.lost.title, hint: level && level.specials < 2 ? t.lost.hint : `${t.lost.hint} ${t.lost.four}`, tell: 'match.moves', icon: <CircleSlash aria-hidden /> }}
           extra={{ label: t.stats.combo, value: `×${Math.max(1, Math.min(MAX_MULT, outcome.maxCombo ?? 1))}`, tone: 'green' }}
           hasNext={!!onNext} onNext={game.next} onRetry={game.restart} onExit={onExit} />
       )}

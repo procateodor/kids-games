@@ -28,6 +28,12 @@ export const hive = (b: Band, all: boolean): void => {
   b.tune('kalimba', [0, 1, 2, 3, 4, 5, 6, 7].slice(0, all ? 8 : 6), { delay: 0.1, every: 0.07, strong: 0.55 });
   if (all) b.tune('marimba', [0, 2, 4, 5], { delay: 0.38, every: 0.11, strong: 0.6 });
 };
+export const wave = (b: Band, long: number): void => {
+  b.play('whoosh', { hz: 380, to: 2.6, long: long + 0.1, strong: 0.7, gain: 1.2 });
+  b.tune('marimba', [0, 1, 2, 3, 4, 5, 6, 7], { every: Math.max(0.04, long / 8), strong: 0.5, gain: 0.9, long: 0.14 });
+  b.play('thud', { delay: long + 0.1, strong: 0.7 });
+  b.tune('marimba', [5, 7, 9], { delay: long + 0.1, every: 0.03, strong: 0.6 });
+};
 export const pair = (b: Band): void => { b.play('knock', { pitch: 1.1, strong: 0.5 }); b.tune('harp', [0, 2, 4], { delay: 0.03, every: 0.05, strong: 0.5 }); };
 export const more = (b: Band): void => { for (let i = 0; i < 5; i++) { b.play('crack', { delay: i * 0.1, pitch: 1.1, strong: 0.2, gain: 0.35, long: 0.03 }); b.play('harp', { step: i - 2, delay: i * 0.1, strong: 0.45 }); } b.play('marimba', { step: 3, delay: 0.55, strong: 0.6 }); };
 export const ladder = (b: Band): void => { [523, 659, 587, 784, 880].forEach((hz, i) => b.play('block', { hz, delay: i * 0.07, strong: 0.5 })); b.play('marimba', { step: 5, delay: 0.37, strong: 0.6, gain: 1.2 }); };

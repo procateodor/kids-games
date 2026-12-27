@@ -27,6 +27,9 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'blast', i: 0, fx: BEES, size: 3, turn: 0, at: 6, n: 3 }], ['bees', 0.1, 3]],
   [[{ type: 'blast', i: 0, fx: SWEEP, size: 0, turn: 0, at: 6, n: 9 }], ['hive', 0.1, false]],
   [[{ type: 'blast', i: 0, fx: SWEEP, size: 0, turn: 0, at: 6, n: 40 }], ['hive', 0.1, true]],
+  // (up to three are heard each; more are one wave from the second on, with one landing)
+  [[6, 12, 20].map((at) => ({ type: 'blast', i: 0, fx: ROW, size: 0, turn: 0, at, n: 0 })), ['line', 0.1, false, false], ['line', 0.2, false, false], ['line', 20 / 60, false, false]],
+  [[6, 30, 36, 42, 48].map((at) => ({ type: 'blast', i: 0, fx: at > 6 ? JAR : SWEEP, size: 1, turn: 0, at, n: 9 })), ['hive', 0.1, false], ['wave', 0.5, 0.3]],
   [[{ type: 'pair', i: 0, one: 1, two: 3 }], ['pair']],
   [[{ type: 'leaf', n: 1 }], ['leaf']],
   [[{ type: 'crate', i: 0 }], ['crate']],

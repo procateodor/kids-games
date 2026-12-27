@@ -1,7 +1,8 @@
 import { TAU } from '../../kit/canvas';
+import { HAND } from '../../kit/firstKeys';
 import type { Palette } from './palette';
 
-/** What only endless brings: the golden fruit, its ladder, and harvest day's flags. */
+/** What only endless brings: the golden fruit, its ladder, and harvest day's flags; and the finger that shows how a helper is set off. */
 type Ctx = CanvasRenderingContext2D;
 /** The crate they are drawn on. */
 interface Crate { readonly pal: Palette; readonly unit: number; readonly cols: number; readonly x0: number; readonly y0: number; readonly reducedMotion: boolean }
@@ -69,3 +70,34 @@ export function flags(ctx: Ctx, on: Crate, out: number, now: number): void {
   }
   ctx.globalAlpha = 1;
 }
+
+let hand: Path2D | null = null;
+/** The kit's hand taps twice on a helper at (x, y), its fingertip at its feet (the face stays free), a ring going out from each tap; then it waits a while. Without motion it only points, in two rings. */
+export function tapTwice(ctx: Ctx, on: Crate, x: number, y: number, now: number): void {
+  const { pal, unit: u } = on;
+  const ms = now % TAP.round;
+  // (in step with the helper, which gives under it: renderer.ts)
+  const down = on.reducedMotion ? 1 : ms < TAP.each * 2 ? Math.abs(Math.sin((ms / TAP.each) * Math.PI)) : 0;
+  const px = x - u * 0.06;
+  const py = y + u * 0.33;
+  for (let k = 0; k < 2; k++) {
+    const t = on.reducedMotion ? 0.25 + k * 0.4 : (ms - TAP.each * (k + 0.5)) / 460;
+    if (t <= 0 || t >= 1) continue;
+    ctx.globalAlpha = 1 - t * t;
+    ctx.beginPath(); ctx.arc(px, py, u * (0.16 + 0.5 * t), 0, TAU);
+    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? pal.gold : pal.markEdge; ctx.lineWidth = u * (pass ? 0.06 : 0.11) * (1 - 0.6 * t); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  hand ??= new Path2D(HAND);
+  const k = (u * 1.12) / 50;
+  ctx.save();
+  ctx.translate(px + (1 - down) * u * 0.16, py + (1 - down) * u * 0.24);
+  ctx.rotate(-0.2 - 0.1 * (1 - down));
+  ctx.scale(k, k); ctx.translate(-18, -4);
+  ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = pal.white; ctx.stroke(hand);
+  ctx.save(); ctx.translate(0, 2.5); ctx.fillStyle = pal.burst.edge; ctx.fill(hand); ctx.restore();
+  ctx.fillStyle = pal.gold; ctx.fill(hand);
+  ctx.restore();
+}
+/** A tap, and how long it is until the next two, in ms. */
+export const TAP = { each: 340, round: 1700 } as const;

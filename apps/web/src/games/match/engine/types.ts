@@ -74,8 +74,10 @@ export interface GameConfig {
   /** The moves the level gives; in endless the basket's size. */
   moves: number;
   goals: readonly Goal[];
-  /** Which helpers a big match makes: 0 none, 1 the runners and the bee, 2 and the jars, 3 and the hive. */
+  /** Which helpers a big match makes, each kind from its lesson on: 0 none, 1 the hedgehog, 2 the bee too, 3 the squirrel, 4 the jars, 5 (`EVERY`) the hive. */
   specials: number;
+  /** The helper this level teaches: only the child's own move makes one here, never falling fruit. */
+  lesson?: number;
   /** Steps of quiet before a move is hinted. */
   hintSteps: number;
   /** Adventure: the score and the moves left that the second and third star ask for. */
@@ -98,6 +100,7 @@ export interface LevelDef {
   moves: number;
   goals: readonly Goal[];
   specials: number;
+  lesson?: number;
   /** The deal, where the id's own finishes the level by itself in a swap or two. */
   seed?: number;
   /** Seconds before the hint (6 unless said). */
@@ -122,8 +125,9 @@ export interface Group {
 
 /**
  * What a helper does when it is set off, at cell `i`: `fx` ROW or COL with `size` lines more on either side; JAR, `size` a
- * place in `REACH`; SWEEP, all of the kind `arg` (-1: everything), each made a helper of the sort `turn` first where that is
- * given; BEES, `size` of them, the first bringing the helper `turn` along. fx 0: the piece only goes (it was used up in a pair).
+ * place in `REACH`; SWEEP, all of the kind `arg` (-1: everything), `size` of them made a helper of the sort `turn` first where
+ * that is given; BEES, `size` of them, the first bringing the helper `turn` along. fx 0: the piece only goes (it was used up in
+ * a pair). `arg` is otherwise the fruit the helper has, where that is not its cell's (-1).
  */
 export interface Shot { i: number; fx: number; arg: number; size: number; turn: number }
 /** A shot fired: when (in steps from the clearing's start), and the cells its bees call at (each bee its own row of them). */
@@ -132,10 +136,11 @@ export interface Blast extends Shot { at: number; to: number[][] }
 /** What one clearing does to the crate: worked out when it starts, applied when the pieces have popped. */
 export interface Plan {
   groups: Group[];
-  /** 1 for each cell picked, and the step each goes at (a crate's too). `len`: the last of them. */
+  /** 1 for each cell picked, and the step each goes at (a crate's too). `len`: the last of them; `rate`: how much a long chain was drawn together (1: not at all). */
   clear: number[];
   at: number[];
   len: number;
+  rate: number;
   /** Fruit that become helpers before they go off: where, what, and at which step. */
   turned: Array<{ i: number; special: number; at: number }>;
   /** The specials the matches leave behind. */
@@ -177,7 +182,7 @@ export interface GameState extends Board {
   drop: number[];
   /** The clearing this is in the chain a move set going (1 the first): the multiplier, at most 5. */
   cascade: number;
-  /** The swap asked for and not yet taken (-1: none; twice the same cell: the helper there is set off): taken when the crate is at rest, forgotten if one of the two is picked or falls first. */
+  /** The swap asked for and not yet taken (-1: none; twice the same cell: the helper there is set off): taken when the crate is at rest, forgotten if one of the two is picked or falls first (a helper to be set off is followed as it falls). */
   want: { a: number; b: number };
   /** A hand has gone on while the crate still moved: what is under way runs twice as fast. */
   hurry: boolean;

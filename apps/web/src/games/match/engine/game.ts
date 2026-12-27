@@ -1,7 +1,7 @@
 import { randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
 import { FEAST_LEVEL, adjacent, applyGravity, applyPlan, bestMove, canSwap, deal, findGroups, hasMove, helperAt, isBig, movable, refill, resolve, shotOf, shotsFor, shuffle, swapCells, type Want } from './board';
-import { BEE, CRATE, EMPTY, GOLD, HIVE, HOLE, type GameConfig, type GameEvent, type GameState, type Goal, type Phase, type Shot } from './types';
+import { BEE, BIG, CRATE, EMPTY, GOLD, HIVE, HOLE, JAR, type GameConfig, type GameEvent, type GameState, type Goal, type Phase, type Shot } from './types';
 
 /** The simulation's fixed step: 60 a second. The game is played in turns; the steps carry the crate's motion. */
 export const STEP_MS = 1000 / 60;
@@ -157,6 +157,9 @@ export function swap(s: GameState, a: number, b: number): boolean {
   return true;
 }
 
+/** Whether a helper can be taken in hand at `i`: at rest, and while the rest still pops and falls too (it is told by its cell to be). */
+const ready = (s: GameState, i: number): boolean =>
+  isHelper(s, i) && s.status === 'playing' && !s.clearing[i] && (s.phase === 'idle' ? s.want.a < 0 : s.phase !== 'shuffle' && s.phase !== 'bonus');
 /** Whether a helper stands at `i` that can be set off where it is. */
 export const isHelper = (s: GameState, i: number): boolean => i >= 0 && helperAt(s, i) > 0;
 /** The cells the helper at `i` would take if it were set off now where it stands (what goes off with it too), for the picture. */
@@ -165,9 +168,10 @@ export function reachOf(s: GameState, i: number): number[] {
   const plan = resolve(s, [], s.cfg.specials, -1, -1, [shotOf(helperAt(s, i), i)], wantOf(s));
   return s.kind.flatMap((_, j) => (plan.clear[j] || plan.crates.includes(j) ? [j] : []));
 }
-/** Sets the helper at `i` off where it stands, with no match: it takes a move. */
+/** Sets the helper at `i` off where it stands, with no match: it takes a move. While the crate still moves it is remembered, as a swap is. */
 export function setOff(s: GameState, i: number): boolean {
-  if (!atRest(s) || !isHelper(s, i)) return false;
+  if (!ready(s, i)) return false;
+  if (s.phase === 'clear' || s.phase === 'fall') s.hurry = true;
   s.want.a = s.want.b = i;
   s.sel = -1;
   return true;
@@ -183,7 +187,7 @@ export function swipe(s: GameState, i: number, dx: number, dy: number): boolean 
 /** A tap on a cell: it picks the piece up (a ring shows it), puts it down again, or swaps it with the neighbour tapped next. A helper picked up shows where it will reach; tapped again, it goes. */
 export function tapCell(s: GameState, i: number): void {
   s.cursorOn = false;
-  if (!atRest(s) || i < 0 || !movable(s.kind[i]!)) { s.sel = -1; return; }
+  if (i < 0 || !(ready(s, i) || (atRest(s) && movable(s.kind[i]!)))) { s.sel = -1; return; }
   if (s.sel >= 0 && (adjacent(s, s.sel, i) || reaches(s, s.sel, i))) { swap(s, s.sel, i); return; }
   if (s.sel === i && setOff(s, i)) return;
   s.sel = s.sel === i ? -1 : i;
@@ -218,7 +222,7 @@ export function press(s: GameState): void {
   if (s.sel >= 0 && s.sel !== s.cursor && atRest(s) && (adjacent(s, s.sel, s.cursor) || reaches(s, s.sel, s.cursor))) swap(s, s.sel, s.cursor);
   else if (s.sel >= 0 && s.sel !== s.cursor && movable(s.kind[s.cursor]!)) s.sel = s.cursor;
   else if (s.sel >= 0) { if (!setOff(s, s.sel)) s.sel = -1; }
-  else if (atRest(s) && movable(s.kind[s.cursor]!)) s.sel = s.cursor;
+  else if (ready(s, s.cursor) || (atRest(s) && movable(s.kind[s.cursor]!))) s.sel = s.cursor;
 }
 
 /** Puts the piece picked up down. */
@@ -234,10 +238,19 @@ function setPhase(s: GameState, phase: Phase, len: number): void {
   s.phaseLen = len;
 }
 
-/** A swap asked for while the crate moved is dropped when one of its pieces is picked or falls: the child meant another board. */
+/** A swap asked for while the crate moved is dropped when one of its pieces is picked or falls: the child meant another board. A helper in hand, or about to be set off, is followed as it falls. */
 function keepWant(s: GameState): void {
   const { a, b } = s.want;
-  if (a >= 0 && !(stays(s, a) && stays(s, b))) s.want.a = s.want.b = -1;
+  if (s.sel >= 0) s.sel = follow(s, s.sel);
+  if (a >= 0 && a === b) s.want.a = s.want.b = follow(s, a);
+  else if (a >= 0 && !(stays(s, a) && stays(s, b))) s.want.a = s.want.b = -1;
+}
+
+/** Where the piece at `i` has gone in the clearing or the fall that begins: its cell, one further down, or -1 (picked). */
+function follow(s: GameState, i: number): number {
+  if (s.clearing[i]) return -1;
+  for (let j = i; j < s.kind.length; j += s.w) if (s.drop[j] && j - s.drop[j]! * s.w === i && isHelper(s, j)) return j;
+  return s.drop[i] ? -1 : i;
 }
 
 /** The swap asked for: played if it is a move, bumped back (at no cost) if it is not. */
@@ -289,6 +302,9 @@ function startClear(s: GameState, first: boolean): boolean {
   for (let k = 0; k < 6; k++) s.picked[k]! += plan.picked[k]!;
   s.leavesLeft -= plan.leaves;
   s.cratesBroken += plan.crates.length;
+  // (what a level teaches comes only from the child's own move there; and once a helper has gone off the hints take their time again)
+  if (!first && s.cfg.lesson) plan.spawns = plan.spawns.filter((q) => (q.special === BIG ? JAR : q.special || q.kind) !== s.cfg.lesson);
+  if (plan.blasts.length && s.cfg.mode === 'adventure') s.hintSteps = Math.max(s.hintSteps, HINT_STEPS);
   s.specialsUsed += plan.blasts.length;
   s.helped += plan.blasts.length;
   for (let i = 0; i < plan.clear.length; i++) s.clearing[i] = plan.clear[i]!;
@@ -303,11 +319,6 @@ function startClear(s: GameState, first: boolean): boolean {
     events.push({ type: 'ladder', i: plan.clear.findIndex((c, i) => !!c && s.special[i] === GOLD) });
   }
   for (const i of plan.crates) events.push({ type: 'crate', i });
-  s.cfg.goals.forEach((g, index) => {
-    if (s.goalDone[index]) return;
-    const c = goalCount(s, g);
-    if (c.value >= c.max) { s.goalDone[index] = true; events.push({ type: 'goal', index }); }
-  });
   if (s.cfg.mode === 'endless') {
     // the basket: a move back for each match of four or more, and for each clearing after the first; once leaves are
     // laid, for each leaf cleared instead of the chain
@@ -326,6 +337,12 @@ function endClear(s: GameState): void {
   applyPlan(s, s.plan!);
   s.plan = null;
   s.clearing.fill(0);
+  // (a goal is told once what met it has been seen: the name of two helpers together stands until then)
+  s.cfg.goals.forEach((g, index) => {
+    if (s.goalDone[index]) return;
+    const c = goalCount(s, g);
+    if (c.value >= c.max) { s.goalDone[index] = true; events.push({ type: 'goal', index }); }
+  });
   applyGravity(s, s.drop);
   const from = s.goldIn <= 0 ? s.kind.map((k) => k === EMPTY) : null;
   refill(s, s, s.kinds, s.drop);

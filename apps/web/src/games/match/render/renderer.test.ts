@@ -3,9 +3,9 @@ import type { Ghost } from '../../kit/duel';
 import type { Bleed } from '../../kit/run';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { applyBoosts, createGame, moveCursor, press, swap, tick } from '../engine/game';
+import { STEP_MS, applyBoosts, atRest, createGame, moveCursor, press, setOff, swap, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
-import { JAR, COL, HIVE, ROW, type GameEvent } from '../engine/types';
+import { BEE, JAR, COL, HIVE, ROW, type GameEvent, type GameState } from '../engine/types';
 import { LOOKS } from '../looks';
 import { laterComes } from '../come';
 import { readPalette } from './palette';
@@ -21,7 +21,7 @@ function fakeCanvas() {
   const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
   return { canvas, calls };
 }
-beforeAll(async () => { await laterComes; });
+beforeAll(async () => { vi.stubGlobal('Path2D', class {}); await laterComes; });
 const BLEED: Bleed = { top: 92, right: 0, bottom: 104, left: 0 };
 const make = () => { const f = fakeCanvas(); return { r: new MatchRenderer(f.canvas, readPalette(document.body)), ...f }; };
 const level = (id: string) => createGame(configFromLevel(levelById(id)!));
@@ -174,6 +174,94 @@ describe('the Orchard’s picture', () => {
         for (const phase of ['idle', 'swap', 'clear', 'fall']) expect(seen.has(phase), `${look} ${phase}`).toBe(true);
         expect(seen.has('made') || seen.has('blast'), look).toBe(true);
       });
+    }
+  });
+
+  describe('lets a helper be seen as it is born (D-282)', () => {
+    /** The first hinted swap of a level, up to the clearing it starts. */
+    const birth = (id: string, a: number, b: number) => {
+      const { r, calls } = make();
+      r.resize(390, 600, 1, BLEED);
+      const s = level(id);
+      r.reset(s);
+      swap(s, a, b);
+      let now = 1000;
+      const step = () => { const ev = tick(s); now += STEP_MS; if (ev.length) r.onEvents(ev, s, now); r.draw(s, 1, now); return ev; };
+      while (s.phase !== 'clear') step();
+      return { r, s, step, calls, clock: () => now, flights: () => r['flights'].filter((f) => f.on) };
+    };
+
+    it('what the goal asked for leaves out of it, one after another, once it has landed; none before', () => {
+      const { r, s, step, clock, flights } = birth('u1-7', 19, 25);
+      const start = clock();
+      const at = s.plan!.spawns[0]!.i;
+      expect(s.plan!.spawns[0]!.kind).toBe(BEE);
+      expect(flights()).toHaveLength(4);
+      for (const f of flights()) { expect(f.cell).toBe(at); expect(f.born).toBeGreaterThanOrEqual(start + 25 * STEP_MS); }
+      expect(new Set(flights().map((f) => f.born)).size).toBe(4);
+      while (s.phase === 'clear') step();
+      // it has fallen a row or two meanwhile: they leave from where it stands
+      const now = s.kind.indexOf(BEE);
+      expect(now).toBeGreaterThanOrEqual(at);
+      for (const f of flights()) expect(f.cell).toBe(now);
+      while (clock() < start + 27 * STEP_MS) step();
+      const first = flights().find((f) => f.cell < 0)!;
+      expect(first.x0).toBe(r['cx'](now));
+      expect(Math.abs(first.y0 - r['cy'](now))).toBeLessThan(r.unit / 2);
+    });
+
+    it('the points and their star wait as long, and are not lost when the next match comes sooner', () => {
+      const { r, s, step, clock, flights } = birth('u1-3', 14, 20);
+      const start = clock();
+      expect(r['owed'].at - r['clock']).toBeGreaterThan(24);
+      expect(flights()).toHaveLength(1);
+      expect(flights()[0]!.born).toBeGreaterThanOrEqual(start + 25 * STEP_MS);
+      const add = vi.spyOn(r['pops'], 'add');
+      step();
+      r.onEvents([{ type: 'clear', at: 0, points: 60, cascade: 2, count: 3 }], s, clock());
+      expect(add).toHaveBeenCalledTimes(1);
+      expect(add.mock.calls[0]![2]).toBe(s.plan!.count * 10);
+    });
+
+    it('a plain match flies to the goal at once, as ever', () => {
+      const { clock, flights } = birth('u1-1', 15, 16);
+      expect(flights().length).toBeGreaterThan(0);
+      for (const f of flights()) { expect(f.cell).toBe(-1); expect(f.born).toBeLessThan(clock() + 200); }
+    });
+  });
+
+  it('keeps the fruit of the helper a bee carries, or many bees do', () => {
+    for (const [other, kind] of [[JAR, 1], [ROW, 3]] as const) for (const flier of [BEE, HIVE]) {
+      const { r } = make();
+      r.resize(390, 600, 1);
+      const s = level('u3-7');
+      r.reset(s);
+      s.kind[23] = flier; s.special[23] = 0; s.kind[22] = kind; s.special[22] = other;
+      swap(s, 23, 22);
+      for (let n = 0; n < 40 && s.phase !== 'clear'; n++) { const ev = tick(s); if (ev.length) r.onEvents(ev, s, n * 16); }
+      const actors = r['shows']!['actors'].filter((a) => a.on);
+      expect(actors[0]!.kind, `${flier} ${other}`).toBe(kind);
+      // (and where it is set down it is still that fruit's)
+      if (flier === BEE) expect(actors.find((a) => a.b.fx === other)!.kind).toBe(kind);
+    }
+  });
+
+  it('shows with a finger how a helper is set off, until one has been', () => {
+    for (const still of [false, true]) {
+      const { r, calls } = make();
+      r.reducedMotion = still;
+      r.resize(390, 600, 1);
+      const s = level('u1-3');
+      r.reset(s);
+      const arcs = (g: GameState) => { calls.length = 0; for (let now = 0; now < 1700; now += 100) r.draw(g, 1, now); return calls.filter(([k, a]) => k === 'fill' && a.length === 1).length; };
+      expect(arcs(s)).toBe(0);
+      s.special[20] = ROW;
+      s.hintA = s.hintB = 20;
+      expect(arcs(s)).toBeGreaterThan(0);
+      setOff(s, 20);
+      for (let n = 0; n < 900 && (n === 0 || !atRest(s)); n++) tick(s);
+      s.hintA = s.hintB = 20;
+      expect(arcs(s)).toBe(0);
     }
   });
 

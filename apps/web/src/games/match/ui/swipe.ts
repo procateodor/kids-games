@@ -2,6 +2,12 @@
 const CLEAR = 12;
 const SLANTED = 20;
 
+/**
+ * Whether a pull of `far` pixels is too short yet: a bee or a hive (`goes`) goes off with whatever it is swapped with, so
+ * it is pulled half a cell's way (`unit`, its side in pixels), where a slip of the finger does not get.
+ */
+export const tooShort = (far: number, goes: boolean, unit: number): boolean => goes && far < unit / 2;
+
 type Way = readonly [number, number];
 
 /**

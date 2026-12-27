@@ -34,6 +34,8 @@ export class MatchSound extends GameSound {
   bees(after = 0, n = 1) { this.cue('event', (b) => later?.tunes.bees(b, n), { strong: Math.min(0.6, 0.12 + 0.06 * n), delay: after }); }
   /** The hive opens: the whole of it hums, and up all the tines. */
   hive(after = 0, all = false) { this.cue('event', (b) => later?.tunes.hive(b, all), { strong: all ? 0.85 : 0.6, delay: after }); }
+  /** Many go off one after another: one wave that rises for `long` seconds, and comes down once. */
+  wave(after = 0, long = 0.4) { this.cue('event', (b) => later?.tunes.wave(b, long), { strong: 0.6, delay: after }); }
   /** Two helpers meet: they knock together, and a string says what is coming. */
   pair() { this.cue('event', (b) => later?.tunes.pair(b), { strong: 0.35 }); }
   /** Leaves lifted from a fruit, a moment after the pick that freed it. */

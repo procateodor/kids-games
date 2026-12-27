@@ -23,7 +23,8 @@ describe.each(['ro', 'en'] as const)('the callouts of the orchard are whole on t
         pairs.add(t.pair(one, two));
       }
     }
-    expect(pairs.size).toBe(10);
+    // (the hive with the hedgehog and with the squirrel are two sights: rows, and columns)
+    expect(pairs.size).toBe(11);
     expect(t.helpers.tap.length).toBeLessThanOrEqual(FITS);
   });
 });

@@ -108,20 +108,25 @@ export function findGroups(b: Board): Group[] {
   return groups;
 }
 
-export const FEAST_LEVEL = 4;
+/** Every helper there is; and harvest day, when even three in a line call one. */
+export const EVERY = 5;
+export const FEAST_LEVEL = 6;
 /**
  * What a match becomes: five in a line the HIVE, a cross (lines that go four ways from where they meet) the big jar, an L
- * or a T a JAR, four in a line a runner (ROW or COL, as the line lay), four in a square the BEE. `level`: 0 none, 1 the
- * runners and the bee, 2 the jars too, 3 all; 4 is harvest day: three in a line leave what four do, four what an L does.
+ * or a T a JAR, four in a line a runner (ROW or COL, as the line lay), four in a square the BEE. `level`: the kinds known,
+ * one more with each lesson (1 the hedgehog, 2 the bee, 3 the squirrel, 4 the jars, 5 the hive). Four in a line always call
+ * somebody, the hedgehog where the squirrel is not known yet, and five the best of those known; what else calls a helper
+ * not known yet is only picked. On harvest day three in a line leave what four do, four what an L does.
  */
 export function specialOf(g: Group, level: number): number {
   if (level <= 0) return 0;
   const line = g.horiz ? ROW : COL;
   const jar = g.arms >= 4 ? BIG : JAR;
   if (level >= FEAST_LEVEL) return g.len >= 5 ? HIVE : g.cross >= 0 ? BIG : g.len >= 4 ? JAR : g.square ? BEE : line;
-  if (g.len >= 5) return level >= 3 ? HIVE : level >= 2 ? JAR : line;
-  if (g.cross >= 0 && level >= 2) return jar;
-  return g.len >= 4 ? line : g.square ? BEE : 0;
+  if (g.len >= 5 && level >= 4) return level >= EVERY ? HIVE : BIG;
+  if (g.cross >= 0 && level >= 4) return jar;
+  if (g.len >= 4) return level >= 3 ? line : ROW;
+  return g.square && level >= 2 ? BEE : 0;
 }
 
 /** A helper on a fruit: something that does a thing by itself when set off (the golden fruit does not). */
@@ -137,24 +142,27 @@ export function helperAt(b: Board, i: number): number {
 /** How far a jar's splash reaches, in cells from its middle to a cell's: a jar the 3 × 3, a big one the 5 × 5 but its corners; two jars the 5 × 5, and on to nearly the whole crate. */
 export const REACH = [0, 1.5, 2.3, 2.9, 3.2, 4.3] as const;
 /** The steps it all takes: a helper gathers itself (two of them longer, as they run into each other), then runs a cell in so many, a splash grows a cell in so many, a bee flies from call to call. */
-export const PACE = { gather: 6, pair: 13, fuse: 5, run: 2, splash: 3, fly: 7, turn: 14, most: 60 } as const;
+export const PACE = { gather: 6, pair: 13, fuse: 5, run: 3.4, splash: 3, fly: 7, turn: 10, most: 60 } as const;
 /** How many things a bee calls at, and how many bees two of them (or one and a hive) bring. */
 export const BEE_CALLS = 3;
 export const TWO_BEES = 3;
 export const SWARM = 8;
+/** How many fruit a hive's bees make helpers where it meets one: hedgehogs in as many rows, squirrels in as many columns, jars as far apart as may be (of the big ones three: more would be the whole crate). */
+export const ARMY = 4;
+export const BIG_ARMY = 3;
 
-const shot = (i: number, fx: number, size = 0, arg = 0, turn = 0): Shot => ({ i, fx, arg, size, turn });
-/** What the helper `h` does by itself at `i` (the hive picks its kind when it goes: `arg` -2). */
-export const shotOf = (h: number, i: number): Shot =>
-  h === HIVE ? shot(i, SWEEP, 0, -2) : h === BEE ? shot(i, BEES, 1) : h === JAR || h === BIG ? shot(i, JAR, h === BIG ? 2 : 1) : shot(i, h);
+const shot = (i: number, fx: number, size = 0, arg = -1, turn = 0): Shot => ({ i, fx, arg, size, turn });
+/** What the helper `h` does by itself at `i` (the hive picks its kind when it goes: `arg` -2). `kind`: its fruit, where that is not the cell's. */
+export const shotOf = (h: number, i: number, kind = -1): Shot =>
+  h === HIVE ? shot(i, SWEEP, 0, -2) : h === BEE ? shot(i, BEES, 1) : h === JAR || h === BIG ? shot(i, JAR, h === BIG ? 2 : 1, kind) : shot(i, h, 0, kind);
 
 const isJar = (h: number): boolean => h === JAR || h === BIG;
 /**
  * What a swap of `i` and `j` sets off, at the pieces' places after it. A hive or a bee goes off with whatever it is
  * swapped with. Two helpers do one thing greater than both: two runners a row and a column; a runner with a jar three
  * lines (five with a big one); two jars one splash that reaches further; a bee carries a runner or a jar to where it does
- * most, and two bees bring a third; a hive makes every fruit of the kind such a helper, sends a swarm with a bee, and two
- * hives take everything.
+ * most, and two bees bring a third; a hive picks every fruit of the kind and makes four of them such helpers, sends a swarm
+ * with a bee, and two hives take everything.
  */
 export function shotsFor(b: Board, i: number, j: number): Shot[] {
   if (!movable(b.kind[i]!) || !movable(b.kind[j]!)) return [];
@@ -167,12 +175,12 @@ export function shotsFor(b: Board, i: number, j: number): Shot[] {
     const other = one === HIVE ? two : one;
     if (other === BEE) return [shot(j, BEES, SWARM), gone];
     const at = one === HIVE ? j : i;
-    return other ? [shot(j, SWEEP, 0, b.kind[one === HIVE ? j : i]!, other), gone] : [shot(at, SWEEP, 0, b.kind[one === HIVE ? j : i]!)];
+    return other ? [shot(j, SWEEP, other === BIG ? BIG_ARMY : ARMY, b.kind[one === HIVE ? j : i]!, other), gone] : [shot(at, SWEEP, 0, b.kind[one === HIVE ? j : i]!)];
   }
   if (one === BEE && two === BEE) return [shot(j, BEES, TWO_BEES), gone];
   if (one === BEE || two === BEE) {
     const other = one === BEE ? two : one;
-    return other ? [shot(j, BEES, 1, 0, other), gone] : [shot(one === BEE ? j : i, BEES, 1)];
+    return other ? [shot(j, BEES, 1, b.kind[one === BEE ? j : i]!, other), gone] : [shot(one === BEE ? j : i, BEES, 1)];
   }
   if (!one || !two) return [];
   if (isJar(one) && isJar(two)) return [shot(j, JAR, 3 + +(one === BIG) + +(two === BIG)), gone];
@@ -198,7 +206,7 @@ function reached(b: Board, s: Shot, take: (j: number, after: number) => void): v
   const row = s.fx === ROW;
   const [mid, along, wide, long] = row ? [y, x, b.h, b.w] : [x, y, b.w, b.h];
   for (let line = Math.max(0, mid - s.size); line <= Math.min(wide - 1, mid + s.size); line++) {
-    for (let c = 0; c < long; c++) take(row ? line * b.w + c : c * b.w + line, Math.abs(c - along) * PACE.run + Math.abs(line - mid));
+    for (let c = 0; c < long; c++) take(row ? line * b.w + c : c * b.w + line, Math.round(Math.abs(c - along) * PACE.run) + Math.abs(line - mid));
   }
 }
 
@@ -211,7 +219,7 @@ function reached(b: Board, s: Shot, take: (j: number, after: number) => void): v
 export function resolve(b: Board, groups: Group[], level: number, a = -1, c = -1, shots: readonly Shot[] = [], want: Want = NO_WANT): Plan {
   const n = b.kind.length;
   const plan: Plan = {
-    groups, clear: new Array<number>(n).fill(0), at: new Array<number>(n).fill(0), len: 0, turned: [], spawns: [], blasts: [], crates: [],
+    groups, clear: new Array<number>(n).fill(0), at: new Array<number>(n).fill(0), len: 0, rate: 1, turned: [], spawns: [], blasts: [], crates: [],
     count: 0, picked: [0, 0, 0, 0, 0, 0], leaves: 0, gold: 0,
   };
   const { clear, at } = plan;
@@ -272,28 +280,38 @@ export function resolve(b: Board, groups: Group[], level: number, a = -1, c = -1
         all.forEach((j, q) => hit(j, t + PACE.fly + Math.round(q * gap)));
         continue;
       }
-      // a bee to each with a helper for it; when all have theirs they go off one after another
+      // a bee to each, and some bring a helper; when those have come they go off one after another, and the rest are picked meanwhile
       turned ??= new Array<number>(n).fill(0);
-      const gap = Math.min(4, 30 / Math.max(1, all.length));
+      const army = scattered(b, all, s);
+      all.sort((p, q) => +army.includes(q) - +army.includes(p));
+      blast.to = all.map((j) => [j]);
+      const go = t + PACE.fly + PACE.turn + PACE.gather;
       all.forEach((j, q) => {
-        const h = s.turn === ROW || s.turn === COL ? (q % 2 ? COL : ROW) : s.turn;
-        if (!helperAt(b, j)) { turned![j] = h; plan.turned.push({ i: j, special: h, at: t + PACE.fly + Math.round((q * PACE.turn) / all.length) }); }
+        if (!army.includes(j)) { hit(j, go + Math.round((q * 12) / all.length)); return; }
+        turned![j] = s.turn;
+        plan.turned.push({ i: j, special: s.turn, at: t + PACE.fly + Math.round((q * PACE.turn) / army.length) });
         clear[j] = 1;
-        at[j] = t + PACE.fly + PACE.turn + PACE.gather + Math.round(q * gap);
-        waiting.push({ t: at[j]!, own: true, shot: shotOf(turned![j] || helperAt(b, j), j) });
+        at[j] = go + q * 4;
+        waiting.push({ t: at[j]!, own: true, shot: shotOf(s.turn, j) });
       });
       continue;
     }
     if (s.fx === BEES) {
       let start = t;
+      let gone: readonly number[] = clear;
       if (s.turn) {
         // it carries the other to where that does most, and lets it go there
         const to = bestPlace(b, clear, s.turn, want, s.i);
         start += PACE.fly + 4;
         blast.to.push([to]);
-        waiting.push({ t: start, own: false, shot: shotOf(s.turn, to) });
+        const own = shotOf(s.turn, to, s.arg);
+        waiting.push({ t: start, own: false, shot: own });
+        // (what that will take the bee need not call at)
+        const after = clear.slice();
+        reached(b, own, (j) => { after[j] = 1; });
+        gone = after;
       }
-      const calls = callsOf(b, clear, want, s.size * BEE_CALLS, blast.to[0]?.[0] ?? s.i);
+      const calls = callsOf(b, gone, want, s.size * BEE_CALLS, blast.to[0]?.[0] ?? s.i);
       for (let q = 0; q < s.size; q++) {
         const round = calls.filter((_, m) => m % s.size === q);
         if (q === 0 && s.turn) blast.to[0]!.push(...round); else blast.to.push(round);
@@ -307,7 +325,7 @@ export function resolve(b: Board, groups: Group[], level: number, a = -1, c = -1
   for (const x of plan.blasts) if (x.at > plan.len) plan.len = x.at;
   if (plan.len > PACE.most) {
     // the longest chain is still over in a second
-    const k = PACE.most / plan.len;
+    const k = plan.rate = PACE.most / plan.len;
     for (let i = 0; i < n; i++) at[i] = Math.round(at[i]! * k);
     for (const x of plan.blasts) x.at = Math.round(x.at * k);
     for (const x of plan.turned) x.at = Math.round(x.at * k);
@@ -323,6 +341,25 @@ export function resolve(b: Board, groups: Group[], level: number, a = -1, c = -1
   return plan;
 }
 
+/** Which of the cells `all` get the helper a hive brings: for the runners each in a line of its own, for the jars the one furthest from those that have one. */
+function scattered(b: Board, all: readonly number[], s: Shot): number[] {
+  const out: number[] = [];
+  const line = (j: number) => (s.turn === ROW ? Math.floor(j / b.w) : j % b.w);
+  while (out.length < s.size) {
+    let best = -1;
+    let top = 0.5;
+    for (const j of all) {
+      if (helperAt(b, j)) continue;
+      let v = 99;
+      for (const o of out) v = Math.min(v, s.turn === ROW || s.turn === COL ? Math.abs(line(j) - line(o)) : Math.hypot((j % b.w) - (o % b.w), Math.floor(j / b.w) - Math.floor(o / b.w)));
+      if (v > top) { top = v; best = j; }
+    }
+    if (best < 0) break;
+    out.push(best);
+  }
+  return out;
+}
+
 /** The kind a hive takes when nobody chose one: the one the goal asks most of that lies in the crate, else the commonest. */
 function wanted(b: Board, clear: readonly number[], want: Want): number {
   const n = [0, 0, 0, 0, 0, 0];
@@ -333,13 +370,19 @@ function wanted(b: Board, clear: readonly number[], want: Want): number {
   return best;
 }
 
-/** How much a bee likes to call at a cell not yet picked: what the goal asks for first; a helper is left for the child. */
+/** Whether nothing that can be swapped lies beside a cell: no match gets there, only a helper. */
+export function lonely(b: Board, j: number): boolean {
+  const x = j % b.w;
+  const free = (i: number): boolean => i >= 0 && i < b.kind.length && movable(b.kind[i]!);
+  return !(free(j - b.w) || free(j + b.w) || (x > 0 && free(j - 1)) || (x < b.w - 1 && free(j + 1)));
+}
+/** How much a bee likes to call at a cell not yet picked: what the goal asks for first, and of that what no match gets to; a helper is left for the child. */
 function liking(b: Board, clear: readonly number[], want: Want, need: readonly number[], j: number): number {
   const k = b.kind[j]!;
   if (clear[j] || k === HOLE || k === EMPTY) return -1;
-  if (k === CRATE) return want.crates ? 100 : 3;
   if (helperAt(b, j)) return 0;
-  return 5 + (b.leaf[j] && want.leaves ? 90 : 0) + (isFruit(k) && need[k]! > 0 ? 80 : 0) + (b.special[j] === GOLD ? 60 : 0);
+  const goal = k === CRATE ? (want.crates ? 95 : 0) : (b.leaf[j] && want.leaves ? 90 : 0) + (isFruit(k) && need[k]! > 0 ? 80 : 0);
+  return (k === CRATE ? 3 : 5) + goal + (goal && lonely(b, j) ? 250 : 0) + (b.special[j] === GOLD ? 60 : 0);
 }
 /** What of the goal is still to be picked once all that is on its way has been. */
 function needAfter(b: Board, clear: readonly number[], want: Want): number[] {

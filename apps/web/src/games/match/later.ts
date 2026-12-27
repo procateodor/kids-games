@@ -3,5 +3,5 @@ export { HelperCards } from './HelperCards';
 export { HelperArt } from './render/helpers';
 export { Shows } from './render/show';
 export { drawOther } from './render/other';
-export { flags, goldMark, ladder, rungs } from './render/treats';
+export { flags, goldMark, ladder, rungs, tapTwice } from './render/treats';
 export * as tunes from './ui/tunes';

@@ -45,7 +45,8 @@ export interface MatchStrings extends ShellStrings {
   feast: string;
   feastSaid: string;
   stage: (n: number) => string;
-  lost: { title: string; hint: string };
+  /** A run lost: its name, what to do, and (where helpers come so) how to call one. */
+  lost: { title: string; hint: string; four: string };
   double: string;
   /** The names of the ladder and of harvest day in the bar. */
   ladderName: string;
@@ -53,8 +54,8 @@ export interface MatchStrings extends ShellStrings {
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
   boardLabel: (p: { cols: number; rows: number; moves: number | null; goals: readonly string[]; score: number; paused: boolean; cursor: string | null }) => string;
-  /** Where the cursor is and what lies there, read out. */
-  cursorAt: (row: number, col: number, what: string, held: boolean) => string;
+  /** Where the cursor is and what lies there, read out; a helper picked up: with what sets it off. */
+  cursorAt: (row: number, col: number, what: string, held: boolean, helper?: boolean) => string;
   /** A cell's content in a word: a kind (by number), a helper with its fruit, a little crate, or nothing. */
   piece: (kind: number, special: number) => string;
 }
@@ -75,11 +76,11 @@ function labelOf(goals: readonly Goal[], words: { score: string; fruit: string; 
   return goals.length === 1 ? kindName(g.kind) : words.fruit;
 }
 /** The words for two helpers together, whichever came first. */
-function pairOf<T>(one: number, two: number, words: { cross: T; roll: T; run: T; jars: T; carry: T; bees: T; swarm: T; all: T; allRun: T; allJars: T }): T {
+function pairOf<T>(one: number, two: number, words: { cross: T; roll: T; run: T; jars: T; carry: T; bees: T; swarm: T; all: T; rolls: T; runs: T; allJars: T }): T {
   const has = (h: number) => one === h || two === h;
   const jars = +(one === JAR || one === BIG) + +(two === JAR || two === BIG);
   if (one === HIVE && two === HIVE) return words.all;
-  if (has(HIVE)) return has(BEE) ? words.swarm : jars ? words.allJars : words.allRun;
+  if (has(HIVE)) return has(BEE) ? words.swarm : jars ? words.allJars : has(ROW) ? words.rolls : words.runs;
   if (one === BEE && two === BEE) return words.bees;
   if (has(BEE)) return words.carry;
   return jars === 2 ? words.jars : jars ? (has(ROW) ? words.roll : words.run) : words.cross;
@@ -114,7 +115,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     cascade: (m) => `Cascadă ×${m}`,
     made: (h) => nameOf(h, ['A venit ariciul!', 'A venit veverița!', 'Borcan cu dulceață!', 'Borcanul cel mare!', 'Stupul cu albine!', 'A venit albina!']),
     madeSaid: (h) => `${nameOf(h, ['A venit ariciul: culege tot rândul', 'A venit veverița: culege toată coloana', 'Un borcan cu dulceață: culege tot ce e în jurul lui', 'Borcanul cel mare: culege departe în jurul lui', 'Stupul: albinele lui culeg toate fructele de un fel', 'A venit albina: zboară la ce ai de cules'])}.`,
-    pair: (one, two) => pairOf(one, two, { cross: 'Pe rând și pe coloană!', roll: 'Ariciul uriaș!', run: 'Veverița uriașă!', jars: 'Ploaie de dulceață!', carry: 'Albina îl duce!', bees: 'Trei albine!', swarm: 'Tot roiul!', all: 'Toată lada!', allRun: 'Arici și veverițe!', allJars: 'Borcane peste tot!' }),
+    pair: (one, two) => pairOf(one, two, { cross: 'Pe rând și pe coloană!', roll: 'Ariciul uriaș!', run: 'Veverița uriașă!', jars: 'Ploaie de dulceață!', carry: 'Albina îl duce!', bees: 'Trei albine!', swarm: 'Tot roiul!', all: 'Toată lada!', rolls: 'Arici peste tot!', runs: 'Veverițe peste tot!', allJars: 'Borcane peste tot!' }),
     helpers: { tap: 'Atinge de două ori!', go: 'Atinge un ajutor de două ori și pornește.' },
     goalDone: (g) => (g.type === 'score' ? 'Puncte adunate!' : g.type === 'pick' ? `Gata cu ${RO_KINDS[g.kind]![1]}!` : g.type === 'leaves' ? 'Frunze curățate!' : g.type === 'help' ? 'Bravo, ajutoarelor!' : 'Lădițe sparte!'),
     shuffle: 'Amestec fructele!',
@@ -127,7 +128,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     feast: 'Ziua recoltei!',
     feastSaid: 'Ziua recoltei! Cinci mutări în care și trei la rând cheamă un ajutor.',
     stage: (n) => `Treapta ${n}`,
-    lost: { title: 'Ai rămas fără mutări', hint: 'Uită-te sus la ce ai de cules și caută întâi potrivirile acelea. Patru la rând sau în pătrat cheamă un ajutor.' },
+    lost: { title: 'Ai rămas fără mutări', hint: 'Uită-te sus la ce ai de cules și caută întâi potrivirile acelea.', four: 'Patru la rând sau în pătrat cheamă un ajutor.' },
     double: 'Puncte duble',
     ladderName: 'Scara',
     feastName: 'Ziua recoltei',
@@ -142,7 +143,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     stats: { ...shell.ro.stats, combo: 'Cascadă' },
     boardLabel: ({ cols, rows, moves, goals, score, paused, cursor }) =>
       `Livada${paused ? ', în pauză' : ''}. Ladă de ${cols} pe ${rows}.${moves === null ? '' : ` ${roCount(moves, 'mutare', 'mutări')}.`}${goals.length ? ` Țintă: ${goals.join('; ')}.` : ''} Scor ${score}.${cursor ? ` ${cursor}` : ''}`,
-    cursorAt: (row, col, what, held) => `Cursor: rândul ${row}, coloana ${col}, ${what}${held ? ', ridicat' : ''}.`,
+    cursorAt: (row, col, what, held, helper) => `Cursor: rândul ${row}, coloana ${col}, ${what}${held ? ', ridicat' : ''}.${held && helper ? ' Spațiu pornește ajutorul.' : ''}`,
     piece: (k, special) => (k === HIVE ? 'stup' : k === BEE ? 'albină' : k === CRATE ? 'lădiță' : k < 0 ? 'gol' : !special ? RO_KINDS[k]![0] : special === GOLD ? `${RO_KINDS[k]![0]} de aur` : `${special === ROW ? 'arici' : special === COL ? 'veveriță' : special === JAR ? 'borcan' : 'borcan mare'} cu ${RO_KINDS[k]![0]}`),
   },
   en: {
@@ -171,7 +172,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     cascade: (m) => `Chain ×${m}`,
     made: (h) => nameOf(h, ['The hedgehog is here!', 'The squirrel is here!', 'A jar of jam!', 'The big jar!', 'The beehive!', 'The bee is here!']),
     madeSaid: (h) => `${nameOf(h, ['The hedgehog is here: it picks its whole row', 'The squirrel is here: it picks its whole column', 'A jar of jam: it picks everything round it', 'The big jar: it picks far round it', 'The beehive: its bees pick every fruit of a kind', 'The bee is here: it flies to what you have to pick'])}.`,
-    pair: (one, two) => pairOf(one, two, { cross: 'The row and the column!', roll: 'The giant hedgehog!', run: 'The giant squirrel!', jars: 'Jam everywhere!', carry: 'The bee carries it!', bees: 'Three bees!', swarm: 'The whole swarm!', all: 'The whole crate!', allRun: 'Hedgehogs and squirrels!', allJars: 'Jars all over!' }),
+    pair: (one, two) => pairOf(one, two, { cross: 'The row and the column!', roll: 'The giant hedgehog!', run: 'The giant squirrel!', jars: 'Jam everywhere!', carry: 'The bee carries it!', bees: 'Three bees!', swarm: 'The whole swarm!', all: 'The whole crate!', rolls: 'Hedgehogs all over!', runs: 'Squirrels all over!', allJars: 'Jars all over!' }),
     helpers: { tap: 'Tap it twice!', go: 'Tap a helper twice and off it goes.' },
     goalDone: (g) => (g.type === 'score' ? 'Points made!' : g.type === 'pick' ? `${cap(EN_KINDS[g.kind]![1])} done!` : g.type === 'leaves' ? 'Leaves cleared!' : g.type === 'help' ? 'Well done, helpers!' : 'Crates broken!'),
     shuffle: 'Shuffling the fruit!',
@@ -184,7 +185,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     feast: 'Harvest day!',
     feastSaid: 'Harvest day! For five moves even three in a row call a helper.',
     stage: (n) => `Stage ${n}`,
-    lost: { title: 'No moves left', hint: 'Look at the top for what to pick and go for those matches first. Four in a line or in a square call a helper.' },
+    lost: { title: 'No moves left', hint: 'Look at the top for what to pick and go for those matches first.', four: 'Four in a line or in a square call a helper.' },
     double: 'Double points',
     ladderName: 'The ladder',
     feastName: 'Harvest day',
@@ -199,7 +200,7 @@ export const STRINGS: Record<Locale, MatchStrings> = {
     stats: { ...shell.en.stats, combo: 'Chain' },
     boardLabel: ({ cols, rows, moves, goals, score, paused, cursor }) =>
       `The orchard${paused ? ', paused' : ''}. A crate of ${cols} by ${rows}.${moves === null ? '' : ` ${enCount(moves, 'move', 'moves')}.`}${goals.length ? ` Goal: ${goals.join('; ')}.` : ''} Score ${score}.${cursor ? ` ${cursor}` : ''}`,
-    cursorAt: (row, col, what, held) => `Cursor: row ${row}, column ${col}, ${what}${held ? ', picked up' : ''}.`,
+    cursorAt: (row, col, what, held, helper) => `Cursor: row ${row}, column ${col}, ${what}${held ? ', picked up' : ''}.${held && helper ? ' Space sets it off.' : ''}`,
     piece: (k, special) => (k === HIVE ? 'beehive' : k === BEE ? 'bee' : k === CRATE ? 'little crate' : k < 0 ? 'empty' : !special ? EN_KINDS[k]![0] : special === GOLD ? `golden ${EN_KINDS[k]![0]}` : `${special === ROW ? 'hedgehog' : special === COL ? 'squirrel' : special === JAR ? 'jar' : 'big jar'} with ${EN_KINDS[k]![0]}`),
   },
 };

@@ -19,6 +19,13 @@ describe('the helpers’ drawings, which come after the game’s own file (D-282
     rerender(<HelperCards locale="en" />);
     expect(names().map((n) => /hedgehog|squirrel|bee|big jar|jar|hive/.exec(n)![0])).toEqual(['hedgehog', 'squirrel', 'bee', 'jar', 'big jar', 'hive']);
     expect(screen.queryByText(/Swap two helpers/)).toBeNull();
+    // a level shows those it knows, and speaks of two together once there are some to join
+    rerender(<HelperCards locale="en" go="Tap twice." known={1} />);
+    expect(names()).toEqual(['Four across: the hedgehog picks the row']);
+    expect(screen.queryByText(/Swap two helpers/)).toBeNull();
+    rerender(<HelperCards locale="en" go="Tap twice." known={4} />);
+    expect(names()).toHaveLength(5);
+    expect(screen.getByText(/Swap two helpers/)).toBeInTheDocument();
   });
 
   it('are not waited for: until they come a helper stands there as a golden star, and the crate plays on', async () => {
