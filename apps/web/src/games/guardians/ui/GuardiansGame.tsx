@@ -43,10 +43,11 @@ let newsOf: typeof NewsOf | null = null;
 let waitsLine: typeof WaitsLine | null = null;
 const newsComes = import('./news').then((m) => { newsOf = m.newsOf; waitsLine = m.waitsLine; }, () => {});
 
-/** The camp's screens in their dialog, fetched when the hangar is first opened (they are not part of playing). */
 /** The sun flash's key over the picture, fetched only on a touch screen. */
 const FlashKey = lazy(() => import('./FlashKey').then((m) => ({ default: m.FlashKey })));
-const HangarDialog = lazy(() => import('./HangarDialog').then((m) => ({ default: m.HangarDialog })));
+/** The camp's screens in their dialog: a file of their own, since they are not part of playing. */
+const hangar = () => import('./HangarDialog');
+const HangarDialog = lazy(() => hangar().then((m) => ({ default: m.HangarDialog })));
 
 /**
  * The room the sun flash's key takes in the board's lower right corner (its face, its margin and a little air), in CSS
@@ -150,7 +151,7 @@ export function GuardiansGame(props: GuardiansGameProps) {
   const paint = looks.look as PaintId;
   const [save, setSave] = useGameSave(GAME_ID, readSave);
   const [camp, setCamp] = useState(false);
-  // (the dialog is fetched at the first press and stays for the next)
+  // (the dialog is there from the first press on)
   const [campSeen, setCampSeen] = useState(false);
   const [gave, setGave] = useState(0);
   const [news, setNews] = useState<News | null>(null);
@@ -387,6 +388,15 @@ export function GuardiansGame(props: GuardiansGameProps) {
 
   const waits = waitsLine?.(save, locale);
   const waves = level?.waves.length ?? 0;
+  // once a card with its key stands, the camp's window is fetched quietly: on a slow net the press showed nothing for
+  // seconds (one that did not come is asked for again by the press)
+  const card = game.phase === 'intro' || game.phase === 'over';
+  useEffect(() => {
+    if (!card) return;
+    const soon = window.setTimeout(() => { void hangar().catch(() => {}); }, 500);
+    return () => window.clearTimeout(soon);
+  }, [card]);
+
   // behind the start panel the rocket may still change (a part bought in the hangar, another rocket): the board is
   // described as it stands now, not as it was when the run was made
   const waiting = phase === 'intro' ? game.state() : null;
