@@ -21,7 +21,7 @@ import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, gamePath, playEndlessPath, playLevelPath, type GameMeta, type GameModule } from '@/games/registry';
 import {
   DEFAULT_PRACTICE_MIN_SCORE, SKIP_AFTER, dayKey, gamificationActions, gamificationStrings, passedRivals, selectBoosts, selectCanPlayLevel, selectEndlessBest, selectGameTotals, selectHearts, selectCanSkip, selectLeague, selectLevelHelp, selectLevelRecord, selectLevelStatus, selectNextLevel, selectQuests, selectTries,
-  useGamification, useGamificationStore, useGamificationSync, useNow, type LeagueRow, type OutcomeSummary, type RivalId, type Stars,
+  useGamification, useGamificationStore, useGamificationSync, useNow, type LeagueRow, type OutcomeSummary, type RivalId,
 } from '@/platform/gamification';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { FRIEND_WORDS } from '@/games/kit/friend/words';
@@ -49,6 +49,7 @@ import { HowKey } from './HowKey';
 import { cameFromPage, noteLeft } from './left';
 import { NEXT_LEVEL, playNextPath } from './next';
 import { usePadWords } from './usePadWords';
+import { asOutcome, usePutAside } from './usePutAside';
 
 /*
  * `/joaca/<slug>/nivel/:levelId` and `/joaca/<slug>/fara-sfarsit/:difficulty` (D-128; any game of the registry since
@@ -149,25 +150,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const level = levelId ? module.levels.find((l) => l.id === levelId) : undefined;
   // the difficulty asked for in the address, when the game has it
   const difficulty = module.endless?.difficulties.find((d) => d.id === asked)?.id;
-  /** The record as it stood when the run on the screen was put aside; null while nothing of it is kept yet. */
-  const stood = useRef<number | null>(null);
-  const best = difficulty && (stood.current ?? selectEndlessBest(data, game.id, difficulty));
-  // the page put aside, or closed: nobody can tell which, and a run ended here would be gone for a child who comes back. So
-  // its record so far is kept and the run goes on; to the run itself the record is the old one still, till it ends
-  useEffect(() => {
-    if (!difficulty) return undefined;
-    const aside = (e: Event) => {
-      if (e.type !== 'pagehide' && !document.hidden) return;
-      const was = selectEndlessBest(useGamificationStore.getState().data, game.id, difficulty);
-      const score = endlessRun.score();
-      if (score <= was) return;
-      stood.current ??= was;
-      gamificationActions().noteBest(game.id, difficulty, score);
-    };
-    window.addEventListener('pagehide', aside);
-    document.addEventListener('visibilitychange', aside);
-    return () => { window.removeEventListener('pagehide', aside); document.removeEventListener('visibilitychange', aside); };
-  }, [difficulty, game.id]);
+  const aside = usePutAside(game.id, difficulty);
+  const best = difficulty && (aside.stood() ?? selectEndlessBest(data, game.id, difficulty));
   const page = gamePath(game.slug);
   // back from an endless run, its card on the game's page is in view, at the pace just played (the page went to the path);
   // back from a level, the path is, for a child who has won nothing yet as well
@@ -226,7 +210,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   const help = given && !wonOnce && module.eases !== true ? Math.max(given, Math.min(MOST_HELP, tries)) : given;
 
   const finish = (o: GameOutcome) => {
-    stood.current = null;
+    const run = aside.over();
+    if (!run) return; // (counted already, or waiting to be: usePutAside.ts)
     if (o.won) since.current = 0;
     setLost(!!level && !o.won);
     afterLoss.on = !!level && !o.won;
@@ -234,11 +219,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     if (!level) setCalmer(!!module.endless?.difficulties.some((d) => d.id === 'calm') && offersCalm(game.id, difficulty!, o));
     const { recordOutcome } = gamificationActions();
     const had = useGamificationStore.getState().data;
-    const earned = recordOutcome({
-      // the counters the quests and achievements read: a game that has no such thing reports none, and they count as 0
-      foodEaten: 0, maxLength: 0, powerUpsUsed: 0,
-      ...o, stars: Math.max(0, Math.min(3, Math.round(o.stars))) as Stars, gameId: game.id, levelId: level ? o.levelId : undefined,
-    }, { stickers: judge });
+    const earned = recordOutcome(asOutcome(game.id, o, level ? o.levelId : undefined), { stickers: judge, run: run.id });
     setSummary(earned);
     setEarnedXp(earned.xp.total);
     setStuck(earned.stickers);

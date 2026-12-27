@@ -45,6 +45,16 @@ const leagueResult = z.object({
   gems: z.int().check(z.nonnegative()),
 });
 
+// (a run whose record is not whole is not counted at all)
+const pendingRun = z.object({
+  id: z.string(),
+  at: z.number(),
+  outcome: z.object({
+    gameId: z.string(), mode: z.literal('endless'), difficulty: z.optional(z.string()), won: z.boolean(), stars: upTo(3),
+    score: count(), foodEaten: count(), maxLength: count(), durationMs: count(), powerUpsUsed: count(), xp: count(), maxCombo: z.optional(count()),
+  }),
+});
+
 export const dataSchema = z.object({
   xp: z.catch(z.object({ total: count(), byDay: z.catch(z.record(day, count()), () => ({})) }), () => emptyData().xp),
   dailyGoal: z.catch(z.number().check(z.refine((n) => (DAILY_GOALS as readonly number[]).includes(n))), DEFAULT_DAILY_GOAL),
@@ -96,6 +106,7 @@ export const dataSchema = z.object({
   })), () => ({})),
   // D-255: a record saved before the album has none; one of a game this version does not know is kept, for a later one
   stickers: z.catch(z.pipe(z.array(z.unknown()), z.transform((a) => [...new Set(a.filter((id): id is string => typeof id === 'string' && /^[\w-]{1,24}\/[\w-]{1,24}$/.test(id)))])), () => []),
+  pending: z.optional(z.catch(z.optional(pendingRun), undefined)),
 });
 
 /** A save as the record keeps it: a plain object, within the weight a save may have. */

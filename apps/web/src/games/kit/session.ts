@@ -330,6 +330,7 @@ export function useGameSession<S extends Runnable, E, H>(spec: SessionSpec<S, E,
       tellRecord(r, l.props.mode, l.props.bestScore, l.t, { shout, say, cheer: ioRef.current.cheer, falls: () => { l.sound.record(); l.onRecord?.(now); } });
     },
     ended: () => api.current.finish(run.current!),
+    outcome: () => latest.current.outcome(run.current!.s, latest.current.props.bestScore ?? 0),
     after: (now, steps) => {
       const r = run.current!;
       const l = latest.current;

@@ -4,11 +4,11 @@ import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { keyOf } from '@/platform/storage/who';
 import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
-import { noteBest, noteTry, skipLevel } from './records';
+import { dropPending, noteBest, notePending, noteTry, skipLevel } from './records';
 import { parseData } from './schema';
 import { emptyData } from './state';
 import type { Clock } from './time';
-import type { GamificationData, Outcome, OutcomeSummary, RolloverEvents } from './types';
+import type { GamificationData, Outcome, OutcomeSummary, PendingRun, RolloverEvents } from './types';
 
 type Fail = Extract<engine.SpendResult, { ok: false }>;
 export type ActionResult = { ok: true } | Fail;
@@ -17,8 +17,8 @@ export interface GamificationStore {
   data: GamificationData;
   /** Gems that came by themselves from an earlier day's unopened chests, to be told once; not kept (0: nothing to tell). */
   chestsLeft: number;
-  /** One finished level or run; returns what changed for the result screen. */
-  recordOutcome(outcome: Outcome, opts?: engine.RecordOptions & { now?: Clock }): OutcomeSummary;
+  /** One finished level or run; returns what changed for the result screen. `run`: the name it was put aside under, taken away in the same write, so that no record ever holds both. */
+  recordOutcome(outcome: Outcome, opts?: engine.RecordOptions & { now?: Clock; run?: string }): OutcomeSummary;
   /** Applies what time did (missed days, hearts back, a new day or week) and stores it; call on app start/focus. */
   sync(now?: Clock): RolloverEvents;
   buyHeartRefill(now?: Clock): ActionResult;
@@ -36,6 +36,8 @@ export interface GamificationStore {
   addStickers(ids: readonly string[]): void;
   /** The points of an endless run that goes on, as its record so far. */
   noteBest(gameId: string, pace: string, score: number): void;
+  /** All an endless run that goes on would bring by now, for the case that its page never comes back. */
+  notePending(run: PendingRun): void;
   /** A level left without a win, in a game that cannot be lost; and the way round a level that will not be won yet (D-274). */
   noteTry(gameId: string, levelId: string): void;
   skipLevel(gameId: string, levelId: string): void;
@@ -56,7 +58,7 @@ export const useGamificationStore = create<GamificationStore>()(
       chestsLeft: 0,
       recordOutcome: (outcome, opts = {}) => {
         const { data, summary } = engine.applyOutcome(get().data, outcome, clock(opts.now), opts);
-        set({ data });
+        set({ data: dropPending(data, opts.run) });
         return summary;
       },
       sync: (now) => {
@@ -108,6 +110,7 @@ export const useGamificationStore = create<GamificationStore>()(
       addStickers: (ids) => set((s) => { const data = engine.addStickers(s.data, ids); return data === s.data ? s : { data }; }),
       noteDressed: () => set((s) => { const data = engine.dressed(s.data, clock()); return data === s.data ? s : { data }; }),
       noteBest: (gameId, pace, score) => set((s) => { const data = noteBest(s.data, gameId, pace, score); return data === s.data ? s : { data }; }),
+      notePending: (run) => set((s) => ({ data: notePending(s.data, run) })),
       noteTry: (gameId, levelId) => set((s) => ({ data: noteTry(s.data, gameId, levelId) })),
       skipLevel: (gameId, levelId) => set((s) => ({ data: skipLevel(s.data, gameId, levelId) })),
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),

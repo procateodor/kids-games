@@ -8,6 +8,8 @@ import '@/design/tokens.css';
 import '@/design/global.css';
 import { App, askWho, prepareRouter } from '@/app/App';
 import { initI18n } from '@/platform/i18n/init';
+import { STORAGE_KEY } from '@/platform/gamification/constants';
+import { keyOf } from '@/platform/storage/who';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { swEscapeHatch } from '@/platform/offline/sw-register';
 import { openNewest } from '@/platform/offline/copy';
@@ -44,6 +46,14 @@ async function start() {
   // The first screen's lazy chunks load before React mounts, so a static page in #root stays until it can be replaced.
   await prepareRouter();
   if (await newest) return; // (being loaded again: nothing of this version is drawn)
+  // a run whose tab was closed is counted before the first screen shows the numbers (and after it, should that take long);
+  // the record itself is not read for it here, for its code is not the first screen's to wait for
+  let put = false;
+  try { put = !!localStorage.getItem(keyOf(STORAGE_KEY))?.includes('"pending":{'); } catch { /* (no storage: nothing is put aside either) */ }
+  if (put) {
+    const counted = import('@/platform/gamification/settle').then((m) => m.settle()).catch(() => {});
+    await Promise.race([counted, new Promise((go) => setTimeout(go, 600))]);
+  }
   const container = document.getElementById('root')!;
   // React listens on its root for every event it supports, `animationiteration` included. Chrome then wakes the main
   // thread at each repeat of every CSS loop, composited ones too, which costs a full frame each time on a page of

@@ -13,7 +13,7 @@ function board() {
   let steps = 0;
   const alphas: number[] = [];
   function Loop() {
-    useGameLoop({ clock: () => clock, running: () => true, stepMs: () => STEP, step: () => { steps++; }, ended: () => {}, draw: (alpha) => { alphas.push(alpha); } });
+    useGameLoop({ outcome: () => null as never, clock: () => clock, running: () => true, stepMs: () => STEP, step: () => { steps++; }, ended: () => {}, draw: (alpha) => { alphas.push(alpha); } });
     return null;
   }
   render(<Loop />);
@@ -65,7 +65,7 @@ it('the frame a run ends in is the end’s alone: the bar it has settled is not 
   const clock: LoopClock = newClock();
   let left = 3;
   function Loop() {
-    useGameLoop({ clock: () => clock, running: () => left > 0, stepMs: () => STEP, step: () => { left--; }, ended: () => { did.push('ended'); }, after: () => { did.push('bar'); }, draw: () => {} });
+    useGameLoop({ outcome: () => null as never, clock: () => clock, running: () => left > 0, stepMs: () => STEP, step: () => { left--; }, ended: () => { did.push('ended'); }, after: () => { did.push('bar'); }, draw: () => {} });
     return null;
   }
   render(<Loop />);

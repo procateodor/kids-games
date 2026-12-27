@@ -33,7 +33,7 @@ it('the board behind a panel is drawn at once as the panel comes, then a few tim
   const clock = newClock();
   let covered = true;
   let drawn = 0;
-  const { unmount } = renderHook(() => useGameLoop({ clock: () => clock, running: () => false, covered: () => covered, stepMs: () => 16, step: () => {}, ended: () => {}, draw: () => { drawn++; } }));
+  const { unmount } = renderHook(() => useGameLoop({ outcome: () => null as never, clock: () => clock, running: () => false, covered: () => covered, stepMs: () => 16, step: () => {}, ended: () => {}, draw: () => { drawn++; } }));
   let t = 1000;
   const frames = (n: number) => { const before = drawn; for (let i = 0; i < n; i++) { t += 17; const cb = next!; act(() => cb(t)); } return drawn - before; };
   expect(frames(1)).toBe(1);

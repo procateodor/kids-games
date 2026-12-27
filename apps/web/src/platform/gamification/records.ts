@@ -1,5 +1,5 @@
 import { MAX_TRIES, SKIP_AFTER } from './constants';
-import type { GameRecord, GamificationData, LevelRecord, LevelStatus, UnitLayout } from './types';
+import type { GameRecord, GamificationData, LevelRecord, LevelStatus, PendingRun, UnitLayout } from './types';
 
 export const emptyGameRecord = (): GameRecord => ({ levels: {}, endlessBest: {} });
 export const emptyLevelRecord = (): LevelRecord => ({ stars: 0, bestScore: 0, completed: false, plays: 0 });
@@ -49,6 +49,15 @@ const setLevel = (d: GamificationData, gameId: string, levelId: string, level: L
 export function noteBest(d: GamificationData, gameId: string, pace: string, score: number): GamificationData {
   const game = gameRecord(d, gameId);
   return score > (game.endlessBest[pace] ?? 0) ? { ...d, games: { ...d.games, [gameId]: { ...game, endlessBest: { ...game.endlessBest, [pace]: Math.floor(score) } } } } : d;
+}
+
+/** The run put aside, to be counted should its page never come back (`settle.ts`): the last one put aside takes the place. */
+export const notePending = (d: GamificationData, pending: PendingRun): GamificationData => ({ ...d, pending });
+/** The run called `id` is counted, or over: there is nothing more to count of it. */
+export function dropPending(d: GamificationData, id: string | undefined): GamificationData {
+  if (!id || d.pending?.id !== id) return d;
+  const { pending: _, ...rest } = d;
+  return rest;
 }
 
 /** A level left without a win, in a game that cannot be lost: a try, as a loss is elsewhere (it costs nothing and counts for nothing else). */

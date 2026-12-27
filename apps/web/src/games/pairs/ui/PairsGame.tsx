@@ -398,6 +398,7 @@ export function PairsGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       tellRecord(r, mode, bestScore, t, { shout, say, cheer: () => setCheers((n) => n + 1), falls: () => { sound.record(); } });
     },
     ended: () => finish(run.current!),
+    outcome: () => outcomeOf(run.current!.s, bestScore),
     after: (now, steps) => {
       // the clock's seconds: looked at a few times a second, set only when the number changes
       if (!steps || now - lastHud.current < 60) return;

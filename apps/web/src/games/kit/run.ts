@@ -6,6 +6,7 @@ import { stage } from './stage';
 import type { CalloutTone } from './Overlays';
 import type { GameSound } from './sound';
 import type { ShellStrings } from './strings';
+import type { GameOutcome } from './types';
 
 /*
  * How a game runs, the same for every game (D-143; taken out of Snake as it was): the loop (fixed simulation steps,
@@ -116,6 +117,8 @@ export interface GameLoop {
   step(now: number): void;
   /** The run ended during this frame's steps, before the frame is drawn, or the child left it (`endlessRun.keep`). Called again for the same run, it does nothing. */
   ended(): void;
+  /** What the run would report if it ended now: reading it ends nothing. */
+  outcome(): GameOutcome;
   /** After a running frame's steps, `steps` of them taken (0 when none was due): the place to refresh the bar. Not on the frame the run ends in: that is `ended`'s. */
   after?(now: number, steps: number): void;
   /** Every frame, running or not: `alpha` is how far the frame is between the last step and the next (1 when stopped). */
@@ -454,7 +457,7 @@ export function useGameLoop(loop: GameLoop) {
       return s?.cfg?.mode === 'endless' && s.status === 'playing' ? s.score ?? 0 : 0;
     };
     const keep = () => { if (score() > 0) latest.current.ended(); };
-    Object.assign(endlessRun, { keep, score });
+    Object.assign(endlessRun, { keep, score, outcome: () => (score() > 0 ? latest.current.outcome() : null) });
     return () => {
       cancelAnimationFrame(raf);
       if (stage.run === now) stage.run = null;
@@ -462,7 +465,7 @@ export function useGameLoop(loop: GameLoop) {
       leaving = true;
       try { keep(); } finally { leaving = false; }
       awaited.forEach((drop) => drop());
-      if (endlessRun.keep === keep) Object.assign(endlessRun, { keep: () => {}, score: () => 0 });
+      if (endlessRun.keep === keep) Object.assign(endlessRun, { keep: () => {}, score: () => 0, outcome: () => null });
     };
     // (a round's half is the same from its first frame to its last)
     // eslint-disable-next-line react-hooks/exhaustive-deps

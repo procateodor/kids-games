@@ -117,6 +117,17 @@ export interface GamificationData {
   saves: Record<string, GameSave>;
   /** The stickers of the child's album (D-255), `game/name`, in the order they came. The feats are the album's (`album/stickers.ts`). */
   stickers: string[];
+  /** The endless run that was on the screen as its page was last put aside; gone as that run ends, or once it is counted (`settle.ts`). */
+  pending?: PendingRun;
+}
+
+/** An endless run put aside: what it would have brought had it ended there. One at most is kept. */
+export interface PendingRun {
+  /** The page and the screen it is played on; the same name is on the lock that page holds while it lives. */
+  id: string;
+  /** When it was put aside. */
+  at: number;
+  outcome: Outcome;
 }
 
 /** A game's own save (D-194): a plain object of numbers, words, lists and objects of the same. */

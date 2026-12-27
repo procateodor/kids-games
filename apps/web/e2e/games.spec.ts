@@ -627,3 +627,44 @@ for (const [game, camp, tab] of [['turnirul', /^Tabăra/, 'Echipament'], ['pazni
     }
   });
 }
+
+// (real tabs and real locks: whether the page that plays is gone is the browser's to say)
+test('an endless run in a closed tab is counted once, at the next start of the app; never while its tab is open', async ({ page, context }) => {
+  test.skip(test.info().project.name !== 'desktop', 'the bot flies for a while: once is enough');
+  const record = (p: Page) => p.evaluate(() => {
+    const { stats, xp, pending } = (JSON.parse(localStorage.getItem('poiana.gamification.v1') ?? '{"state":{"data":{"stats":{},"xp":{}}}}') as { state: { data: { stats: { runs: number }; xp: { total: number }; pending?: object } } }).state.data;
+    return { runs: stats.runs, xp: xp.total, waits: !!pending };
+  });
+  await page.goto('/joaca/norisor/fara-sfarsit/calm?bot=1');
+  await page.locator('[data-start]').click();
+  await expect(page.locator('[data-rest]')).toHaveCount(0);
+  const hide = () => page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document, 'hidden');
+  });
+  // (until the first points; each time the run waits, it goes on again)
+  await expect(async () => {
+    await page.waitForTimeout(2500);
+    await hide();
+    const resume = page.getByRole('button', { name: 'Continuă' });
+    if (await resume.isVisible()) await resume.click();
+    expect((await record(page)).waits).toBe(true);
+  }).toPass({ timeout: 25_000 });
+
+  const other = await context.newPage();
+  await other.goto('/jocuri/');
+  await expect(other.locator('main h1').first()).toBeVisible();
+  expect(await record(other)).toMatchObject({ runs: 0, waits: true });
+  await other.close();
+
+  await page.close();
+  const next = await context.newPage();
+  await next.goto('/jocuri/');
+  await expect.poll(() => record(next)).toMatchObject({ runs: 1, waits: false });
+  const { xp } = await record(next);
+  expect(xp).toBeGreaterThan(0);
+  await next.reload();
+  await expect(next.locator('main h1').first()).toBeVisible();
+  expect(await record(next)).toEqual({ runs: 1, xp, waits: false });
+});

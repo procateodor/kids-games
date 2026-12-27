@@ -60,12 +60,14 @@ describe('the first bundle', () => {
     expect(nested).toEqual([]);
   });
 
-  it('has neither the player of recorded sounds nor the large build of zod', () => {
+  it('has neither the player of recorded sounds, nor the record of the play, nor the large build of zod', () => {
     const SRC = join(ROOT, 'apps', 'web', 'src');
     const first = [...reach(join(SRC, 'main.tsx'))].map((f) => f.slice(SRC.length + 1).replaceAll('\\', '/'));
     expect(first).toEqual(expect.arrayContaining(['app/providers.tsx']));
     // the player comes with the settings, whose samples are all it plays (platform/audio/recorded.ts)
     expect(first.filter((f) => f.startsWith('platform/audio/AudioManager') || f === 'platform/audio/recorded.ts')).toEqual([]);
+    // the record, its engine and its schema come with the first page that shows them: the start of the app only looks for a run put aside
+    expect(first.filter((f) => f.startsWith('platform/gamification/'))).toEqual(['platform/gamification/constants.ts']);
     // (zodConfig.ts takes one function of it, that both builds share)
     expect(first.filter((f) => /from 'zod'/.test(readFileSync(join(SRC, f), 'utf8')))).toEqual(['platform/zodConfig.ts']);
     // the child's record, read on the hub, every game's page and in every game, is written with the small one
