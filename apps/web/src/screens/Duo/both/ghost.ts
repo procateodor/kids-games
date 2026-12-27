@@ -10,6 +10,8 @@ export const FACE = { light: 0.26, dark: 0.34 } as const;
 export const EDGE = 0.5;
 /** An orange figure on a sunlit path is nearly the path's own colour: it needs more of both to be found at a glance. */
 export const WARM = { face: 0.38, edge: 0.65 } as const;
+/** The line round a white figure, in the child's own colour (orange this faint on a night sky is brown, and a brown cloud with a face is no cloud). */
+export const WHITE_EDGE = 0.85;
 /** Of a figure that nothing can hit for a moment. */
 const PALE = 0.45;
 const LINE = 1.75;
@@ -97,13 +99,13 @@ export class Shade implements Ghost {
     ctx.restore();
   }
 
-  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void, size = 1): void {
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void, size = 1, pale = 0): void {
     const dpr = Math.min(2, ctx.getTransform().a || 1);
     const half = Math.ceil((r + LINE * 2) * dpr);
-    const key = `${this.ink.face} ${half} ${look}`;
+    const key = `${this.ink.face} ${half} ${look}${pale ? ` pale ${pale}` : ''}`;
     let picture = pictures.get(key);
     if (picture) pictures.delete(key);
-    else picture = this.picture(half, dpr, paint);
+    else picture = this.picture(half, dpr, paint, pale);
     if (!picture) return;
     // (the one used longest ago goes first)
     pictures.set(key, picture);
@@ -115,7 +117,7 @@ export class Shade implements Ghost {
     ctx.restore();
   }
 
-  private picture(half: number, dpr: number, paint: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement | undefined {
+  private picture(half: number, dpr: number, paint: (ctx: CanvasRenderingContext2D) => void, pale: number): HTMLCanvasElement | undefined {
     const size = half * 2;
     sheets = [paper(size, sheets[0]), paper(size, sheets[1])];
     const [[a, b], both] = [sheets, paper(size)];
@@ -128,11 +130,11 @@ export class Shade implements Ghost {
     const tint = (on: CanvasRenderingContext2D, ink: string) => { on.globalCompositeOperation = 'source-in'; on.fillStyle = ink; on.fillRect(0, 0, size, size); };
     // the line round it: itself, moved a little every way, less itself
     for (const [dx, dy] of ROUND) b.drawImage(a.canvas, dx * LINE * dpr, dy * LINE * dpr);
-    tint(b, this.ink.edge);
+    tint(b, pale ? this.ink.face : this.ink.edge);
     b.globalCompositeOperation = 'destination-out';
     b.drawImage(a.canvas, 0, 0);
-    tint(a, this.ink.face);
-    const strong = this.ink.warm && !this.ink.dark ? WARM : { face: this.face, edge: EDGE };
+    tint(a, pale ? '#fff' : this.ink.face);
+    const strong = pale ? { face: pale, edge: WHITE_EDGE } : this.ink.warm && !this.ink.dark ? WARM : { face: this.face, edge: EDGE };
     both.globalAlpha = strong.face;
     both.drawImage(a.canvas, 0, 0);
     both.globalAlpha = strong.edge;

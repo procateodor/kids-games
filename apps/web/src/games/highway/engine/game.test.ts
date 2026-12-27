@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { configForEndless, configFromLevel } from './config';
+import { configForEndless, configFromLevel, forTwo } from './config';
+import { botSteer } from './bot';
 import { COMBO_MS, FIRST_WAVE, LANE_SPEED, PLAYER, POINTS, POWER_MS, SAFE_MS, SLOW_FACTOR, STEP_MS, createGame, goalMet, powerLeft, powerOn, steer, tick } from './game';
 import { adventureStars, endlessStars, goalProgress, outcomeOf, xpFor } from './scoring';
 import type { GameConfig, GameState, HighwayEvent, Item, LevelDef, Vehicle } from './types';
@@ -352,5 +353,30 @@ describe('slow-motion', () => {
     run(s, seconds(6));
     expect(s.carrots).toBe(2);
     expect(s.maxCombo).toBe(2);
+  });
+});
+
+describe('a road two share (screens/Duo/both)', () => {
+  /** A round of forty seconds: how far the car was after each step, and all that came along the road, in its order. */
+  const drive = (s: GameState, turns: (s: GameState, i: number) => number | null) => {
+    const [far, road, seen]: [number[], unknown[], Set<number>] = [[], [], new Set()];
+    for (let i = 0; i < 2400; i++) {
+      s.spare = 1;
+      const d = turns(s, i);
+      if (d) steer(s, d as -1 | 1);
+      tick(s);
+      far.push(s.dist);
+      for (const x of [...s.vehicles, ...s.items].sort((a, b) => a.id - b.id)) if (!seen.has(x.id)) { seen.add(x.id); road.push('len' in x ? [x.kind, x.x, x.y, x.to, x.paint] : [x.kind, x.power, x.x, x.y]); }
+    }
+    return { far, road, hurt: s.hurt };
+  };
+  it.each(['calm', 'classic', 'turbo'] as const)('%s: one who drives well and one who never steers are side by side the whole round, on the same road', (pace) => {
+    for (const seed of [3, 4711]) {
+      const [well, badly] = [drive(createGame(forTwo(configForEndless(pace, seed))), botSteer), drive(createGame(forTwo(configForEndless(pace, seed))), () => null)];
+      expect(well.road.length).toBeGreaterThan(30);
+      expect(badly.hurt).toBeGreaterThan(well.hurt);
+      expect(badly.far).toEqual(well.far);
+      expect(badly.road).toEqual(well.road);
+    }
   });
 });

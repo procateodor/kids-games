@@ -72,9 +72,11 @@ export interface Ghost {
   /**
    * A figure drawn about 0, 0 in its own colours, `r` the most it reaches from there: laid down at x, y as one soft shape.
    * `look` names what it looks like now, in a few steps of each movement: it is painted once for each name, and kept.
-   * `size` (to 1): drawn that much smaller, from the same picture.
+   * `size` (to 1): drawn that much smaller, from the same picture. `pale`: a white shape, this strong (the game
+   * knows its own ground), with its line and what is left open in it in their colour: for a figure that a fill of that colour
+   * would make into something else.
    */
-  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void, size?: number): void;
+  figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: string, paint: (ctx: CanvasRenderingContext2D) => void, size?: number, pale?: number): void;
   /** They are out of this picture: a small quiet mark at its edge, pointing to them (`angle` 0 right, a quarter turn down). */
   mark(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number): void;
 }

@@ -33,7 +33,8 @@ test('two children play by turns to the end of a match, and nothing of it is wri
   await second.getByRole('radio', { name: 'Oac' }).click();
   await expect(second.getByRole('radio', { name: 'Oac' })).toBeChecked();
   await second.getByRole('switch').click();
-  const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/duo|settings/.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
+  // (which version of the app is kept for offline is the device's own note, written when the copy is whole: no child's record)
+  const kept = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/duo|settings|offline/.test(k)).sort().map((k) => [k, localStorage.getItem(k)])));
   const before = await kept();
   await page.getByRole('button', { name: /^Întrecere/ }).click();
   for (let turn = 0; turn < 2; turn++) {
@@ -158,6 +159,7 @@ test('several children: each may be themselves, one taken off in another tab is 
   await expect(faces('right').first()).toBeChecked();
   await expect(faces('right').nth(1)).toHaveAccessibleName('Mimi');
   // (each child's own records, platform/storage/keys.ts; the list of the children notes when somebody was last here)
+  // (which version of the app is kept for offline is the device's own note, written when the copy is whole: no child's record)
   const kept = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /^poiana\.(gamification|hub|progress|avatar|goana|album)\./.test(k)).map((k) => [k, localStorage.getItem(k)])));
   const before = await kept();
   await page.getByRole('button', { name: /^Întrecere/ }).click();

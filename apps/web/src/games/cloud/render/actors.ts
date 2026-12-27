@@ -214,8 +214,8 @@ export function drawBeanie(ctx: G, R: number, pal: Palette, lag: number) {
   ctx.beginPath(); ctx.roundRect(-R * 0.58, -R * 0.14, R * 1.16, R * 0.26, R * 0.13); ctx.fill();
 }
 
-/** Nori, `R` about his size, at the origin: the cast's little cloud with a light top and a shaded foot, his beanie and his face. */
-export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Readonly<NoriLook>) {
+/** Nori, `R` about his size, at the origin: the cast's little cloud with a light top and a shaded foot, his beanie (in the colours of `hat`) and his face. */
+export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Readonly<NoriLook>, hat = pal) {
   const shape = () => {
     ctx.roundRect(-R * 1.02, -R * 0.05, R * 2.04, R * 0.95, R * 0.47);
     dot(ctx, -R * 0.5, -R * 0.05, R * 0.46); dot(ctx, R * 0.08, -R * 0.32, R * 0.6); dot(ctx, R * 0.62, R * 0.02, R * 0.4);
@@ -233,7 +233,7 @@ export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Re
     ctx.save();
     ctx.translate(R * HAT.x, R * HAT.y);
     ctx.rotate(HAT.lean + look.lag * 0.5 + look.askew);
-    drawBeanie(ctx, R, pal, look.lag);
+    drawBeanie(ctx, R, hat, look.lag);
     ctx.restore();
   }
 
@@ -262,4 +262,16 @@ export function drawNori(ctx: G, R: number, pal: Palette, body: string, look: Re
   else if (look.mood === 'dizzy') { ctx.moveTo(-R * 0.04, R * 0.54); ctx.quadraticCurveTo(R * 0.11, R * 0.42, R * 0.26, R * 0.54); ctx.stroke(); }
   else if (look.mood === 'glad') { ctx.moveTo(-R * 0.06, R * 0.4); ctx.quadraticCurveTo(R * 0.11, R * 0.78, R * 0.28, R * 0.4); ctx.closePath(); ctx.fill(); }
   else { ctx.arc(R * 0.11, R * 0.4, R * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+}
+
+const BARE: NoriLook = { mood: 'calm', blink: 0, lag: 0, bare: true, askew: 0 };
+/** Another child's Nori as he is seen faintly (kit/duel.ts, `pale`): white, his eyes and his smile left open, no wider than the line that fills them, so it is a face and none of the clouds. Without his beanie, which is the sign of one's own. */
+export function drawOtherNori(ctx: G, R: number, pal: Palette) {
+  drawNori(ctx, R, pal, pal.white, BARE);
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath(); for (const x of [-0.17, 0.395]) { ctx.moveTo((x + 0.05) * R, R * 0.2); ctx.ellipse(x * R, R * 0.2, R * 0.05, R * 0.12, 0, 0, TAU); } ctx.fill();
+  ctx.lineCap = 'round'; ctx.lineWidth = R * 0.09;
+  ctx.beginPath(); ctx.arc(R * 0.11, R * 0.4, R * 0.17, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  ctx.restore();
 }

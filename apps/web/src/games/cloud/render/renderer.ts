@@ -1,7 +1,7 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { clamp, clamp01, easeOutBack, noise, starPath, TAU } from '../../kit/canvas';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { turnWatch } from '../../kit/duel';
+import { turnWatch, type Ghost, type Half } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { inPlace, placeOf, type Place } from '../../kit/place';
 import { drawBloom, drawShower, drawSwallow, rainSign } from './shower';
@@ -9,7 +9,7 @@ import { GATE_LEN, NORI_R, SKY, flockLine, flowAt, powerLeft, powerOn, openingAt
 import type { CloudEvent, GameConfig, GameState, Gate, Item, Storm } from '../engine/types';
 import type { Palette } from './palette';
 import { drawPhew } from '../../kit/phew';
-import { Foliage, HAT, drawBeanie, drawGate, drawNori, drawStorm, type NoriLook } from './actors';
+import { Foliage, HAT, drawBeanie, drawGate, drawNori, drawOtherNori, drawStorm, type NoriLook } from './actors';
 import { tumble, type Tumble } from './tumble';
 import { drawFarTrees, drawGround, drawHills, drawHouse, drawStars, drawSun, type Seen } from './sky';
 import { Trail } from '../../kit/trail';
@@ -43,6 +43,8 @@ const POP = { gap: 0.62, lift: 0.35, drift: 0.6, up: 0.3 } as const;
  */
 const AHEAD = { wide: 8.5, tall: 6.4 } as const;
 const AT = 0.24;
+/** Where two play at once: how far behind its place the other's Nori is drawn, in cells. */
+const BEHIND = 0.6;
 
 interface Particle { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; paper: boolean; fall: number }
 /** A number behind the cloud: its height is where it was made; along the course it keeps its place from the cloud. */
@@ -70,6 +72,9 @@ export class CloudRenderer {
   /** How far a long run has come (kit/milestone.ts). */
   readonly marks = new Milestones(200);
   private pal: Palette;
+  /** His beanie's colours, where two play at once: the child's own (kit/duel.ts, `Half.ink`). */
+  private ink: Half['ink'] | null = null;
+  private own: Palette;
   private font = 'system-ui, sans-serif';
   private cfg: GameConfig | null = null;
   private cssW = 0;
@@ -127,7 +132,7 @@ export class CloudRenderer {
     const ctx = canvas.getContext('2d', { desynchronized: true });
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
-    this.theme = this.pal = palette;
+    this.theme = this.pal = this.own = palette;
     this.sprites = new CollectibleSprites(collectiblePalette(palette, this.font));
     this.pops = new CollectEffects(this.sprites);
   }
@@ -138,9 +143,16 @@ export class CloudRenderer {
 
   setPalette(p: Palette, font?: string) {
     this.theme = p;
-    this.pal = inPlace(p, this.place);
+    this.dress();
     if (font && font !== this.font) { this.font = font; this.popSize = 0; }
     this.sprites.setPalette(collectiblePalette(p, this.font));
+  }
+
+  /** Whose Nori it is: his beanie in the child's colour. */
+  wear(ink: Half['ink'] | null) { this.ink = ink; this.dress(); }
+  private dress() {
+    this.pal = inPlace(this.theme, this.place);
+    this.own = this.ink ? { ...this.pal, hat: this.ink.face, hatBand: this.ink.edge, pompom: this.pal.white } : this.pal;
   }
 
   setConfig(cfg: GameConfig) {
@@ -149,7 +161,7 @@ export class CloudRenderer {
     this.marks.begin(cfg.mode === 'endless');
     this.waits = (cfg.mode === 'endless' && !turnWatch.on && lastEnd.get(cfg.levelId)) || 0;
     this.metAt = -Infinity;
-    this.pal = inPlace(this.theme, this.place);
+    this.dress();
     for (const p of this.particles) p.on = false;
     for (const p of this.popups) p.on = false;
     this.pops.clear();
@@ -347,8 +359,8 @@ export class CloudRenderer {
     }
   }
 
-  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
+  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. `other`: the child who flies the same sky in the other half (kit/duel.ts): how far, how high, and how fast up or down. */
+  draw(s: GameState, alpha: number, now: number, prev?: Pose, other?: Ghost | null) {
     const { ctx, pal, cell } = this;
     const cfg = this.cfg;
     if (!cfg) return;
@@ -415,6 +427,7 @@ export class CloudRenderer {
       }
     }
 
+    if (other) this.drawOther(other);
     // a sliding opening is drawn where it is at this frame's own moment, between two steps
     const at = flowAt(s, share);
     for (const g of s.gates) this.drawGate(g, ground, at);
@@ -765,6 +778,17 @@ export class CloudRenderer {
     }
   }
 
+  /**
+   * The other child's Nori, a soft shape under the trees, the clouds and all that is gathered. The two fly side by side the
+   * whole round, so it is drawn a little behind: one's own is the one in front, also where the two are as high as each other.
+   */
+  private drawOther(g: Ghost) {
+    const R = NORI_R * this.cell * 1.25;
+    // (its lean in nine steps, each painted once)
+    const lean = this.reducedMotion ? 0 : Math.round(clamp(g.at(2) * 0.05, -0.26, 0.33) / 0.065);
+    g.figure(this.ctx, this.sx(g.at(0) - BEHIND), this.sy(g.at(1)), R * 1.7, `nori ${lean}`, (c) => { c.rotate(lean * 0.065); drawOtherNori(c, R, this.pal); }, 1, this.pal.other);
+  }
+
   private drawNori(s: GameState, y: number, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     const R = NORI_R * cell * 1.25;
@@ -801,7 +825,7 @@ export class CloudRenderer {
     look.lag = this.lag;
     look.bare = !!fall && fall.hat > 0;
     look.askew = fall && !look.bare && fall.landed ? fall.hatTurn : 0;
-    drawNori(ctx, R, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.nori, pal.danger, (crashed ? 0.16 : hurt * 0.55))) : rgb(pal.nori), look);
+    drawNori(ctx, R, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.nori, pal.danger, (crashed ? 0.16 : hurt * 0.55))) : rgb(pal.nori), look, this.own);
     ctx.globalAlpha = 1;
     // a few of his own drops fall from him
     if (crashed && !still && now - this.dripAt > 210) {

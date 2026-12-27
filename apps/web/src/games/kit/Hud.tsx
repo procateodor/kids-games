@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Pause, Volume2, VolumeX, X } from 'lucide-react';
 import { Button, Character, ClockIcon, HeartIcon, ProgressBar, TrophyIcon, cn, formatCount, type CharacterId } from '@poiana/ui';
 import { DuelTurn } from './duel';
-import { PILL, PILL_IN, PILL_OUT } from './pills';
+import { MOVE_UP, PILL, PILL_IN, PILL_OUT } from './pills';
 import type { PowerLook } from './powerLook';
 export type { PowerLook };
 import { useRestful } from './run';
@@ -450,7 +450,8 @@ export function ComboChip({ combo, label, still, ref }: { combo: number; label: 
       initial={combo > 2 ? { scale: still ? 1 : 0.8 } : still ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       exit={{ opacity: 0, scale: still ? 1 : 0.6, transition: PILL_OUT }}
-      transition={still ? { duration: 0.15 } : PILL_IN(520, 20)}
+      // (the first one waits until the powers' pills have moved up for it: it stood over their names meanwhile)
+      transition={still ? { duration: 0.15 } : combo > 2 ? PILL_IN(520, 20) : { ...PILL_IN(520, 20), delay: MOVE_UP, opacity: { duration: 0.12, delay: MOVE_UP } }}
       className={cn('group/band inline-flex h-9 shrink-0 items-center rounded-full px-3 text-body font-black tracking-wide whitespace-pre [&:has(~[data-combo])]:invisible',
         combo >= 4 ? [PILL.red, 'shadow-[0_3px_0_color-mix(in_oklab,var(--color-red-700),black_30%)]'] : combo >= 3 ? [PILL.orange, 'shadow-[0_3px_0_var(--color-orange-700)]'] : [PILL.gold, 'shadow-[0_3px_0_var(--color-gold-600)]'])}>
       {times ? <><span className="group-data-short/band:sr-only">{word}</span>{times}</> : label}

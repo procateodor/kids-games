@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { NORI_R, SKY, createGame, puff, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
+import type { Ghost } from '../../kit/duel';
 import { readPalette } from './palette';
 import { CloudRenderer } from './renderer';
 
@@ -132,4 +133,46 @@ describe('the friend who waits where the last endless run ended', () => {
     r.setConfig(configFromLevel(LEVELS[0]!, 1));
     expect(r.meets(9999, 50)).toBe(false);
   });
+});
+
+describe('the other child’s Nori (screens/Duo/both)', () => {
+  /** What is drawn, in its order; the figure notes itself. */
+  const drawn = (still: boolean, vy: number) => {
+    const calls: Array<[string, unknown[]]> = [];
+    const ctx = new Proxy({} as Record<string | symbol, unknown>, { get: (t, k) => (k in t ? t[k] : (...a: unknown[]) => { calls.push([String(k), a]); }), set: (t, k, v) => { t[k] = v; return true; } });
+    const cv = document.createElement('canvas');
+    cv.getContext = (() => ctx) as unknown as HTMLCanvasElement['getContext'];
+    const cfg = configForEndless('calm', 1);
+    const r = new CloudRenderer(cv, readPalette(document.body));
+    r.reducedMotion = still;
+    r.setConfig(cfg);
+    r.resize(500, 700, 1);
+    const s = createGame(cfg);
+    tick(s);
+    const at = [s.dist, s.y, vy];
+    r.draw(s, 1, 16, undefined, { at: (i: number) => at[i]!, figure: (...a: unknown[]) => { calls.push(['OTHER', a]); } } as unknown as Ghost);
+    return { calls, r };
+  };
+  it('lies under everything that is met or gathered, a little behind one’s own', () => {
+    const { calls, r } = drawn(false, 0);
+    const at = calls.findIndex(([k]) => k === 'OTHER');
+    const own = Reflect.get(r, 'at') as number * r.cell;
+    const x = calls[at]![1][1] as number;
+    expect(own - x).toBeGreaterThan(r.cell * 0.4);
+    expect(x).toBeGreaterThan(r.cell * NORI_R);
+    // (the first tree's leaves are pictures: none before it)
+    expect(calls.slice(0, at).some(([k]) => k === 'drawImage')).toBe(false);
+  });
+  it('leans in a few steps, each a picture of its own, and not at all with motion off', () => {
+    const looks = (still: boolean) => new Set(Array.from({ length: 200 }, (_, i) => drawn(still, i / 16 - 5.5).calls.find(([k]) => k === 'OTHER')![1][4]));
+    expect(looks(false).size).toBeGreaterThan(5);
+    expect(looks(false).size).toBeLessThanOrEqual(12);
+    expect(looks(true).size).toBe(1);
+  });
+});
+
+it('the other child’s Nori is as faint on the black sky of high contrast as on the night’s', () => {
+  const root = document.documentElement;
+  root.dataset.theme = 'contrast';
+  try { expect(readPalette(document.body).other).toBeLessThan(0.3); } finally { delete root.dataset.theme; }
 });

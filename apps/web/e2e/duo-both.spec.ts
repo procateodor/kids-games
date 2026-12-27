@@ -102,6 +102,46 @@ for (const seat of ['side', 'face'] as const) {
   });
 }
 
+/** The one pause of both, by its key. */
+const pauseOf = async (page: Page, seat: Seat) => { await page.locator('[data-duo-pause]').tap(); await expect(page.locator('[data-duo-ask="pause"]')).toHaveCount(seat === 'face' ? 2 : 1); };
+for (const seat of ['side', 'face'] as const) {
+  test(`autostrada: each hand turns its own car, and to its own right and left (${seat})`, async ({ browser, baseURL }) => {
+    const { context, page, hands } = await tablet(browser, baseURL);
+    await sitDown(page, seat, 'turn=30', 'autostrada');
+    await bothReady(page, hands);
+    await playing(page);
+    const [left, right] = [await spot(page, 'left', '[data-board-box]'), await spot(page, 'right', '[data-board-box]')];
+    const theirLeft = seat === 'face' ? 1 : -1;
+    // (the game takes a finger from the end of the 3-2-1 on; from the middle of three lanes the outer one is as far as it goes)
+    await expect(async () => {
+      await hands.land({ 1: left, 2: right });
+      await hands.slide({ 1: [left[0] + 60, left[1]], 2: [right[0] + theirLeft * 60, right[1]] });
+      await hands.lift();
+      await expect(board(page, 'left')).toHaveAttribute('aria-label', /Mașina este pe banda 3 /, { timeout: 700 });
+    }).toPass({ timeout: 12_000 });
+    await pauseOf(page, seat);
+    await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză\. Mașina este pe banda 3 /);
+    await expect(board(page, 'right')).toHaveAttribute('aria-label', /în pauză\. Mașina este pe banda 1 /);
+    await context.close();
+  });
+  test(`norisor: one taps their cloud up beside a palm that rests on the other's half (${seat})`, async ({ browser, baseURL }) => {
+    const { context, page, hands } = await tablet(browser, baseURL);
+    await sitDown(page, seat, 'turn=30', 'norisor');
+    await bothReady(page, hands);
+    await playing(page);
+    await page.waitForTimeout(6000);
+    const [left, right] = [await spot(page, 'left', '[data-board-box]'), await spot(page, 'right', '[data-board-box]')];
+    await hands.land({ 9: right });
+    await page.waitForTimeout(1200);
+    for (let i = 0; i < 16; i++) { await hands.land({ 1: left }); await hands.raise(1); await page.waitForTimeout(70); }
+    await pauseOf(page, seat);
+    await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză\. Nori este (sus|la mijlocul cerului)/);
+    await expect(board(page, 'right')).toHaveAttribute('aria-label', /în pauză\. Nori este jos/);
+    await hands.lift();
+    await context.close();
+  });
+}
+
 /** Where a child's own figure is across its board, 0 to 1: by the ribbon or the bands in the child's colour, which the canvas holds nowhere else so low. */
 const figureAt = (page: Page, side: Side) => board(page, side).evaluate((canvas, colour) => {
   const { width, height } = canvas as HTMLCanvasElement;
@@ -285,7 +325,7 @@ test('a small finger that slides as it presses still presses, on both sides of a
   await context.close();
 });
 
-for (const game of ['sarpele', 'goana', 'zidul', 'culesul', 'cartitele', 'turnul']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
+for (const game of ['sarpele', 'goana', 'autostrada', 'norisor', 'zidul', 'culesul', 'cartitele', 'turnul']) test(`the keys of the two lie at least 48 px apart over the middle, and there is one pause for both, over nothing of theirs: ${game}`, async ({ browser, baseURL }) => {
   for (const [seat, width, height] of [['side', 1024, 768], ['side', 1180, 820], ['face', 768, 1024], ['face', 1180, 820]] as const) {
     const { context, page, hands } = await tablet(browser, baseURL, width, height);
     await sitDown(page, seat, 'turn=60', game);

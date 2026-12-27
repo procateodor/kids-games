@@ -3,6 +3,7 @@ import { NO_BLEED, type Bleed } from '../../kit/run';
 import { LEVELS } from '../engine/levels';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { createGame } from '../engine/game';
+import type { Ghost } from '../../kit/duel';
 import { readPalette } from './palette';
 import { KEY_SIDE, clearOfKeys, keyRoom } from '../../kit/overKeys';
 import { PLAYER } from '../engine/game';
@@ -268,5 +269,35 @@ describe('the friend who waits where the last endless run ended', () => {
     r.ended(300);
     r.setConfig(configFromLevel(LEVELS[0]!, 1));
     expect(r.meets(9999, 50)).toBe(false);
+  });
+});
+
+describe('the other child’s car (screens/Duo/both)', () => {
+  /** Where it is drawn for one's own car in `mine` and theirs in `theirs`, both as far along. */
+  const drawn = (mine: number, theirs: number, still = false) => {
+    const { canvas, calls } = fakeCanvas();
+    const cfg = configForEndless('calm', 1);
+    const r = new HighwayRenderer(canvas, readPalette(document.body));
+    r.reducedMotion = still;
+    r.setConfig(cfg);
+    r.resize(500, 700, 1);
+    const s = createGame(cfg);
+    s.lane = s.y = mine;
+    s.items.push({ id: 1, kind: 'power', power: 'shield', x: s.dist + 3, y: 1, bornMs: 0 });
+    s.vehicles.push({ id: 2, kind: 'car', x: s.dist + 5, y: 1, len: 1.5, paint: 0, to: -1, vy: 0, passed: false });
+    const at = [s.dist, theirs, 0];
+    let spot: { x: number; y: number; r: number; before: number } | null = null;
+    r.draw(s, 1, 16, undefined, { at: (i: number) => at[i]!, figure: (_: unknown, x: number, y: number, reach: number) => { spot = { x, y, r: reach, before: calls.length }; } } as unknown as Ghost);
+    return { spot: spot!, r, own: { x: r.laneAt(mine), y: 700 - r.cell * (Reflect.get(r, 'at') as number) } };
+  };
+  it('is never ahead of one’s own, and seen beside it in the same lane, over the road and inside the picture', () => {
+    for (const mine of [0, 1, 2]) for (const theirs of [0, 1, 2]) {
+      const { spot, r, own } = drawn(mine, theirs);
+      // (its nose behind the nose of one's own by more than a third of a car)
+      expect(spot.y - own.y).toBeGreaterThan(PLAYER.len * r.cell * 0.33);
+      expect(spot.y + (PLAYER.len / 2) * r.cell).toBeLessThan(700);
+      expect(Math.abs(spot.x - own.x)).toBeGreaterThan(r.cell * 0.15);
+      expect(Math.abs(spot.x - r.laneAt(theirs))).toBeLessThan(r.cell * 0.3);
+    }
   });
 });

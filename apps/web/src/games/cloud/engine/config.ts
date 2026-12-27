@@ -49,6 +49,12 @@ export const ENDLESS: Record<Difficulty, Omit<GameConfig, 'mode' | 'levelId' | '
   },
 };
 
+/**
+ * The sky two children fly at once, a half of the screen each (screens/Duo/both): no slow-motion on it. It is the one thing
+ * that would part them: whoever took it would fly a few cells behind for the rest of the round, out of the other's picture.
+ */
+export const forTwo = (cfg: GameConfig): GameConfig => ({ ...cfg, powerUps: cfg.powerUps.filter((p) => p !== 'slow') });
+
 export function configForEndless(difficulty: Difficulty, seed: number): GameConfig {
   return { mode: 'endless', levelId: `endless-${difficulty}`, difficulty, seed, goal: null, timeLimitMs: 0, par: { score: 0, drops: 0, seconds: 0 }, ...ENDLESS[difficulty] };
 }

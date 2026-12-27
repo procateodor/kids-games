@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EDGE, FACE, Shade, WARM } from './ghost';
+import { EDGE, FACE, Shade, WARM, WHITE_EDGE, dropPictures } from './ghost';
 
 const ink = { face: '#00f', edge: '#008', dark: false };
 /** How strong it is drawn, `ms` after it was asked for (frames 50 ms apart). */
@@ -38,6 +38,21 @@ describe('the other child’s figure', () => {
     expect(strengths({ warm: true, dark: true }, 'c')).toEqual([FACE.dark, EDGE]);
     vi.restoreAllMocks();
     expect(WARM.face).toBeLessThan(0.45);
+  });
+  it('is of the child’s colour in every game that does not ask for a pale one, which is white with its line in that colour', () => {
+    const real = document.createElement.bind(document);
+    let seen: unknown[] = [];
+    const pad = new Proxy({} as Record<string | symbol, unknown>, { get: (_, k) => (k === 'canvas' ? {} : () => {}), set: (_, k, v) => { if (k === 'globalAlpha' || k === 'fillStyle') seen.push(v); return true; } });
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) => (tag === 'canvas' ? ({ getContext: () => pad } as unknown as HTMLCanvasElement) : real(tag)));
+    const on = { getTransform: () => ({ a: 1 }), save() {}, restore() {}, drawImage() {} } as unknown as CanvasRenderingContext2D;
+    // (the line's colour, the figure's, how strong the figure is, how strong the line)
+    dropPictures();
+    const drawn = (dark: boolean, ...pale: number[]) => { seen = []; new Shade({ ...ink, dark }, () => true).figure(on, 0, 0, 30, `one ${dark}`, () => {}, 1, ...pale); return seen; };
+    expect(drawn(false)).toEqual(['#008', '#00f', 0.26, 0.5]);
+    expect(drawn(true)).toEqual(['#008', '#00f', 0.34, 0.5]);
+    expect(drawn(false, 0.6)).toEqual(['#00f', '#fff', 0.6, WHITE_EDGE]);
+    expect(drawn(true, 0.22)).toEqual(['#00f', '#fff', 0.22, WHITE_EDGE]);
+    vi.restoreAllMocks();
   });
   it('with motion off is there at once', () => {
     const shade = new Shade(ink, () => true);

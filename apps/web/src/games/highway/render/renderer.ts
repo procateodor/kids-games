@@ -1,11 +1,11 @@
 import { mixRGB, rgb } from '../../kit/palette';
 import { NO_BLEED, mix, type Bleed, type Pose } from '../../kit/run';
-import { turnWatch } from '../../kit/duel';
+import { turnWatch, type Ghost, type Half } from '../../kit/duel';
 import { CollectEffects, CollectibleSprites, bob, collectiblePalette, drawGatherable, sway } from '../../kit/collectibles';
 import { BLINK_AT, LENGTH, PLAYER, STEP_MS, powerLeft, powerOn } from '../engine/game';
 import type { OwnSign, TokenSign } from '../../kit/token';
 import { clamp, clamp01, easeOutBack, TAU, noise } from '../../kit/canvas';
-import { drawCarrotTruck, drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
+import { drawCarrotTruck, drawOtherCar, drawPlant, drawPlayerCar, drawSurface, drawVehicle, star, type CarLook, type Road } from './actors';
 import { HORN, shoved, thrown, type Shunt } from './shunt';
 import { ALL_POWERS, type GameConfig, type GameState, type HighwayEvent, type Item, type PowerKind, type Vehicle } from '../engine/types';
 import type { Palette } from './palette';
@@ -56,6 +56,8 @@ const POP = { back: 0.15, gap: PLAYER.wid / 2 + 0.12, drift: 0.7, out: 0.22 } as
 const VIEW = { cells: 9, at: 1.5 } as const;
 /** How wide a lane is drawn, in cells: wider than the cars by a good margin (D-154; one cell before, which a car all but filled). The engine's lanes are whole numbers either way. */
 const LANE = 1.22;
+/** Where two play at once: how far behind its place the other's car is drawn, in cells, and how much of a lane beside one's own in the same lane. */
+const OTHER = { behind: 0.6, beside: 0.2 } as const;
 
 /** Where the road lies in its box: a lane's cell, the road's left edge from the box's left, and how many cells from the box's bottom the car sits. */
 export interface RoadLayout { cell: number; roadTop: number; at: number }
@@ -145,6 +147,9 @@ export class HighwayRenderer {
   /** The lower corners the on-screen keys lie over, when they lie over the board (D-195): the road keeps out of them. */
   private clear: KeyZones | null = null;
   private roadTop = 0;
+  /** Where two play at once: the child's own colour, down the car's middle (kit/duel.ts, `Half.ink`); and how the other's car leans. */
+  stripe: Half['ink'] | null = null;
+  private otherTilt = 0;
   /** Where the car sits from the left edge, in cells. */
   private at: number = VIEW.at;
   private readonly particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, color: '', paper: false, keep: 0.02 }));
@@ -392,8 +397,8 @@ export class HighwayRenderer {
     this.burst((v.x + s.dist) / 2, (v.y + s.y) / 2, this.pal.paints[v.paint % this.pal.paints.length]!.body, 14, 5, 0.12, true);
   }
 
-  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. */
-  draw(s: GameState, alpha: number, now: number, prev?: Pose) {
+  /** Draws the state as it was `1 − alpha` of a step ago. `now` is wall-clock ms. `other`: the child who drives the same road in the other half (kit/duel.ts): how far, in which lane, and which way across. */
+  draw(s: GameState, alpha: number, now: number, prev?: Pose, other?: Ghost | null) {
     const { ctx, pal, cell } = this;
     const cfg = this.cfg;
     if (!cfg) return;
@@ -486,6 +491,7 @@ export class HighwayRenderer {
       }
     }
 
+    if (other) this.box(() => this.drawOther(other, dt));
     // what lies on the road, then what drives on it
     this.trail.note(s.tick, s.items);
     for (const it of s.items) this.drawItem(it, drift, now);
@@ -885,6 +891,22 @@ export class HighwayRenderer {
     }
   }
 
+  /**
+   * The other child's car, a soft shape on the road's own side of all that is gathered or met. The two drive side by side the
+   * whole round, so it is drawn a little behind: nothing of it is ever ahead of one's own car, where a child looks for what
+   * is to be avoided. (In the box's own frame, the right way up.)
+   */
+  private drawOther(g: Ghost, dt: number) {
+    const lane = g.at(1);
+    const mid = (this.cfg!.lanes - 1) / 2;
+    // (in one's own lane also a little to the side, towards the road's middle)
+    const beside = OTHER.beside * clamp01(1.4 - Math.abs(lane - this.across) * 2) * (this.across > mid ? -1 : 1);
+    this.otherTilt += (g.at(2) * 0.16 - this.otherTilt) * Math.min(1, dt * 18);
+    const lean = this.reducedMotion ? 0 : Math.round(this.otherTilt / 0.04);
+    const L = PLAYER.len * this.cell; const wid = PLAYER.wid * this.cell;
+    g.figure(this.ctx, this.sy(lane + beside), this.cssH - this.sx(g.at(0) - OTHER.behind), L * 0.62, `car ${lean}`, (c) => { c.rotate(lean * 0.04 - Math.PI / 2); drawOtherCar(c, L, wid); });
+  }
+
   private drawPlayer(s: GameState, now: number, dt: number) {
     const { ctx, pal, cell } = this;
     // (thrown back from the car it ran into)
@@ -936,7 +958,7 @@ export class HighwayRenderer {
     look.steer = still ? 0 : this.steer;
     look.flap = still || !live ? 0 : Math.sin(now / 95) * 0.07;
     look.dizzy = crashed; look.glad = s.status === 'won';
-    drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look);
+    drawPlayerCar(ctx, L, wid, pal, crashed || hurt > 0 ? rgb(mixRGB(pal.player, pal.danger, crashed ? 0.12 : hurt * 0.6)) : rgb(pal.player), look, this.stripe?.face);
     ctx.globalAlpha = 1;
     if (crashed) {
       // three stars go round over him

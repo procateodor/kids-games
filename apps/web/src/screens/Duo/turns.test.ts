@@ -44,21 +44,16 @@ it('the games both can play at the same time are marked so on the pages that lea
   expect(GAMES.filter((g) => playsAtOnce(g.id)).map((g) => g.id).sort()).toEqual(ids.filter((id) => ruleOf(id)!.both).sort());
 });
 
-it('two on one tablet are told apart, and neither goes without a lily', () => {
-  // a weak round and a good one of simulated children, at each pace
-  const rounds = {
-    sarpele: { calm: [150, 1400], classic: [150, 1400], turbo: [150, 1400] },
-    culesul: { calm: [540, 1380], classic: [940, 3190], turbo: [710, 3280] },
-    zidul: { calm: [120, 350], classic: [130, 530], turbo: [180, 620] },
-    cartitele: { calm: [370, 1100], classic: [340, 1600], turbo: [220, 2140] },
-    turnul: { calm: [370, 1820], classic: [260, 1660], turbo: [220, 1520] },
-  };
-  for (const [id, at] of Object.entries(rounds)) for (const pace of ['calm', 'classic', 'turbo'] as const) {
-    const { marks } = atOnce(ruleOf(id)!);
-    const [weak, good] = at[pace] as [number, number];
+// (points of simulated children in such a round: one who presses at a rhythm of their own, and a good one)
+it.each([['sarpele', [150, 150, 150], [1400, 1400, 1400]], ['norisor', [305, 400, 385], [1460, 1945, 2160]], ['autostrada', [285, 475, 810], [920, 1510, 3415]],
+  ['culesul', [540, 940, 710], [1380, 3190, 3280]], ['zidul', [120, 130, 180], [350, 530, 620]], ['cartitele', [370, 340, 220], [1100, 1600, 2140]], ['turnul', [370, 260, 220], [1820, 1660, 1520]]] as const)('two on one tablet are told apart, and neither goes without a lily: %s', (game, weak, good) => {
+  const { marks } = atOnce(ruleOf(game)!);
+  for (const [i, pace] of (['calm', 'classic', 'turbo'] as const).entries()) {
     expect(liliesFor(marks[pace], 0)).toBe(1);
-    expect(liliesFor(marks[pace], good) - liliesFor(marks[pace], weak), `${id} ${pace}`).toBeGreaterThanOrEqual(2);
+    expect(liliesFor(marks[pace], good[i]!) - liliesFor(marks[pace], weak[i]!)).toBeGreaterThanOrEqual(2);
   }
+});
+it('a game without marks of its own for two at once is played to those of a turn', () => {
   expect(atOnce(ruleOf('goana')!)).toBe(ruleOf('goana'));
 });
 

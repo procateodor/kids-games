@@ -59,11 +59,17 @@ export const TURNS: Readonly<Record<string, TurnRule>> = {
     both: 'one', row: 'maxLength', marks: { calm: [1150, 1600, 2000, 2400], classic: [580, 1000, 1350, 1700], turbo: [780, 1300, 1900, 2400] },
     atOnce: { calm: [250, 600, 1100, 1700], classic: [250, 550, 950, 1450], turbo: [250, 550, 950, 1500] },
   },
-  autostrada: { marks: { calm: [520, 710, 910, 1180], classic: [890, 1200, 1560, 1930], turbo: [1760, 2310, 2850, 3480] } },
+  autostrada: {
+    both: 'one', marks: { calm: [520, 710, 910, 1180], classic: [890, 1200, 1560, 1930], turbo: [1760, 2310, 2850, 3480] },
+    atOnce: { calm: [150, 450, 800, 1150], classic: [250, 800, 1300, 1800], turbo: [500, 1400, 2600, 3500] },
+  },
   racheta: { marks: { calm: [300, 440, 580, 710], classic: [570, 760, 950, 1160], turbo: [630, 850, 1060, 1280] } },
   dealuri: { marks: { calm: [1850, 2240, 2630, 3000], classic: [1580, 2060, 2490, 2900], turbo: [1250, 1590, 1910, 2320] } },
   bolidul: { marks: { calm: [420, 600, 820, 1000], classic: [1260, 1800, 2320, 2890], turbo: [920, 1700, 2220, 2790] } },
-  norisor: { marks: { calm: [450, 620, 810, 1010], classic: [640, 990, 1280, 1590], turbo: [470, 950, 1350, 1640] } },
+  norisor: {
+    both: 'one', marks: { calm: [450, 620, 810, 1010], classic: [640, 990, 1280, 1590], turbo: [470, 950, 1350, 1640] },
+    atOnce: { calm: [250, 650, 1050, 1450], classic: [300, 900, 1450, 2000], turbo: [300, 900, 1500, 2100] },
+  },
   goana: { both: 'one', marks: { calm: [2500, 3400, 4070, 4780], classic: [3000, 4130, 5030, 6190], turbo: [3520, 4500, 5420, 6360] } },
   zidul: {
     both: 'own', marks: { calm: [120, 180, 240, 340], classic: [180, 260, 350, 480], turbo: [240, 330, 450, 610] },

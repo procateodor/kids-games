@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useReducedMotionSetting } from '@/platform/settings/useReducedMotionSetting';
+import { useHalf } from '../../kit/duel';
 import { GameStage } from '../../kit/GameStage';
 import { headingFont } from '../../kit/palette';
 import { hashString } from '../../kit/rng';
@@ -15,7 +16,7 @@ import { usePad } from '../../kit/gamepad';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botPuff } from '../engine/bot';
-import { configForEndless, configFromLevel } from '../engine/config';
+import { configForEndless, configFromLevel, forTwo } from '../engine/config';
 import { BOOSTS, SKY, STEP_MS, applyBoosts, createGame, ease, powerLeft, puff, tick } from '../engine/game';
 import { levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
@@ -58,6 +59,8 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const still = useReducedMotionSetting(pref);
   const coarse = useCoarsePointer();
   const first = useFirstKeys('norisor', levelId, coarse, autopilot, true);
+  /** This half of the screen, where two play at once (kit/duel.ts); null in every other run. */
+  const half = useHalf();
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [hud, setHud] = useState<HudState>(EMPTY_HUD);
@@ -96,7 +99,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       goal: g ? { ...g, label: goalLabel } : null,
       combo: s.combo > 1 ? Math.min(5, s.combo) : 0,
       powers: ALL_POWERS.filter((p) => s.power[p] > 0).map((p) => ({ kind: p, left: powerLeft(s, p) })),
-      spare: s.spare,
+      spare: half ? 0 : s.spare,
       timeLeft: s.cfg.timeLimitMs ? Math.max(0, Math.ceil((s.cfg.timeLimitMs + s.lentMs - s.timeMs) / 1000)) : null,
     };
   };
@@ -116,7 +119,8 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const newRun = (n: number) => {
     // a level is the same road on every try (its gates come from its id); an endless run differs each time
     const runSeed = seed ?? (level ? hashString(level.id) : (Date.now() ^ (n * 0x9e3779b9)) >>> 0);
-    const cfg = level ? configFromLevel(level, runSeed) : configForEndless(difficulty, runSeed);
+    const endless = () => { const cfg = configForEndless(difficulty, runSeed); return half ? forTwo(cfg) : cfg; };
+    const cfg = level ? configFromLevel(level, runSeed) : endless();
     const s = createGame(cfg);
     applyBoosts(s, chances(forgiven));
     ease(s, help);
@@ -147,7 +151,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
         case 'flower': sound.flower(e.size); break;
         case 'flock': sound.swallows(); shout(t.flock, 'super'); say(t.flock, true); setCheers((n) => n + 1); break;
         case 'shieldBreak': {
-          const words = e.calmer ? t.calmer : e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
+          const words = half && e.spare ? t.shop.chanceUsed : e.calmer ? t.calmer : e.first ? t.firstFree : e.spare ? t.shop.chanceUsed : t.shieldBroke;
           sound.shield(); shout(words, e.spare ? 'super' : 'info'); say(words, true); break;
         }
         case 'gate': sound.gate(); break;
@@ -187,7 +191,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   const offers = mode === 'endless' ? boostOffers(t, BOOSTS) : undefined;
   const boostCall = useRef('');
   const startFromIntro = () => {
-    const kinds = mode === 'endless' ? pickBoosts(boosts, BOOSTS) : [];
+    const kinds = mode === 'endless' ? pickBoosts(boosts, half ? BOOSTS.filter((b) => b !== 'slow') : BOOSTS) : [];
     if (kinds.length && run.current) {
       applyBoosts(run.current.s, kinds);
       setHud(readHud(run.current.s));
@@ -236,6 +240,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     const retheme = () => r.setPalette(readPalette(el), headingFont(el));
     retheme();
     renderer.current = r;
+    r.wear(half?.ink ?? null);
     r.onNear = () => sound.near();
     r.onLand = () => sound.sit();
     if (run.current) r.setConfig(run.current.s.cfg);
@@ -257,6 +262,8 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       keepPose(r.prev, r.s.dist, r.s.y);
       if (auto.current && botPuff(r.s)) puff(r.s);
       const ev = tick(r.s);
+      // (whoever meets a tree goes on in the same place)
+      if (half) { r.s.spare = 1; half.tell((n) => n.push(r.s.dist, r.s.y, r.s.vy), r.s.timeMs < r.s.safeUntilMs); }
       if (ev.length) { renderer.current?.onEvents(ev, r.s, now); handle(ev, r.s); }
       if (renderer.current?.marks.pass(run.current!.s.dist, now)) sound.mark();
       if (renderer.current?.meets(r.s.dist, now)) { sound.mark(); shout(t.further, 'info'); say(t.further, true); setCheers((n) => n + 1); }
@@ -272,7 +279,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
       }
       if (now - lastLabel.current > 1500) { lastLabel.current = now; setBoardLabel(describe(r.s)); }
     },
-    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
+    draw: (alpha, now) => { renderer.current?.draw(run.current!.s, alpha, now, run.current!.prev, half?.ghost()); if (phaseRef.current === 'playing') renderer.current?.first(first.keys, run.current!.s, now); },
   });
 
   // 3, 2, 1, go
@@ -290,7 +297,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isTyping(e)) return;
+      if (isTyping(e) || half?.mine(e) === false) return;
       const ph = phaseRef.current;
       if (PUFF_KEYS.has(e.key) && (ph === 'playing' || ph === 'countdown')) {
         // (a key on a focused button keeps its own meaning: Enter or Space there presses that button)
@@ -306,7 +313,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
     };
     window.addEventListener('keydown', onDown);
     return () => window.removeEventListener('keydown', onDown);
-  }, []);
+  }, [half]);
 
   // a gamepad: A, or the stick or the cross pushed up, puffs
   usePad({ phase: () => phaseRef.current, pause, resume, press: (b) => { if (b === 'a' || b === 'up') { first.keys.pad(); lift(); } } });
@@ -336,7 +343,7 @@ export function CloudGame({ mode, levelId, difficulty = 'classic', bestScore = 0
           callout={callout && phase === 'playing' ? <Callout {...callout} /> : null} />
       )}
       >
-      {coarse && canPause && <PuffKey label={t.puff} onPuff={lift} />}
+      {coarse && canPause && <PuffKey label={t.puff} onPuff={lift} left={half?.side === 'left' && !!document.querySelector('[data-duo-both=side]')} />}
       {phase === 'countdown' && <Countdown n={count} t={t} still={still} />}
       {phase === 'intro' && (
         <Intro t={t} locale={locale} level={level} chances={forgiven} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}

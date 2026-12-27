@@ -60,6 +60,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   stormEye: string;
   noriShade: string;
   white: string;
+  /** How white another child's Nori is, where two play at once: the sky of the high-contrast theme is as dark as the night's. */
+  other: number;
   /** Every other fold of the ground, the light on a bush. */
   fold: string;
   bushLight: string;
@@ -94,6 +96,7 @@ export function readPalette(el: Element): Palette {
     dusk: [],
     bank: '',
     rain: '',
+    other: dark ? 0.22 : 0.6,
     gust: '',
     blown: '',
     reed: '',
