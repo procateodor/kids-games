@@ -16,7 +16,8 @@ describe('CareGame', () => {
     const onExit = vi.fn();
     render(<CareGame mode="adventure" levelId="u1-1" locale="ro" onExit={onExit} onFinish={onFinish} hearts={4} seed={3} />);
     expect(screen.getByRole('dialog', { name: 'Buretele' })).toBeInTheDocument();
-    expect(screen.getByText('Fă-ți prietenul curat: 3 pete.')).toBeInTheDocument();
+    // (the line's whole text: a little word tied on by a hyphen stands in a span of its own, kit/whole.tsx)
+    expect(screen.getByText((_, e) => !!e?.matches('li > span') && e.textContent === 'Fă-ți prietenul curat: 3 pete.')).toBeInTheDocument();
     expect(screen.getByText(/Freacă petele de noroi cu buretele/)).toBeInTheDocument();
     expect(screen.getByText('Fă 60 de puncte')).toBeInTheDocument();
     expect(screen.getByText('Cel mult 2 alegeri greșite')).toBeInTheDocument();

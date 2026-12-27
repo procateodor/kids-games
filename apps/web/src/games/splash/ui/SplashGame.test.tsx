@@ -73,7 +73,8 @@ describe('SplashGame', () => {
     expect(screen.getByText('Dublici')).toBeInTheDocument();
     expect(screen.getByText('Rostogol')).toBeInTheDocument();
     expect(screen.queryByText('Țâșnel')).not.toBeInTheDocument();
-    expect(screen.getByText('Într-o cameră te așteaptă două daruri. Alege unul: celălalt pleacă.')).toBeInTheDocument();
+    // (the line's whole text: a little word tied on by a hyphen stands in a span of its own, kit/whole.tsx)
+    expect(screen.getByText((_, e) => !!e?.matches('p > span') && e.textContent === 'Într-o cameră te așteaptă două daruri. Alege unul: celălalt pleacă.')).toBeInTheDocument();
   });
 
   test('a place’s last trail names its big Mudling; the long trail shows the difficulty and the record', () => {
