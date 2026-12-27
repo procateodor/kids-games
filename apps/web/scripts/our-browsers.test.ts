@@ -22,5 +22,5 @@ it('the list of the library’s files loses what only the build without the plat
   expect(uiSources(css, false)).toBe(css);
   const files = (s: string) => [...s.matchAll(/^@source '([^']+)'/gm)].map((m) => m[1]!.split('/').at(-1));
   const less = files(uiSources(css, true));
-  expect(files(css).filter((f) => !less.includes(f))).toEqual(['input.tsx', 'action-input.tsx', 'alert.tsx']);
+  expect(files(css).filter((f) => !less.includes(f))).toEqual(['action-input.tsx', 'alert.tsx']);
 });

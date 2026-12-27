@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Card } from './Card';
-import { Chip, FilterChip } from './Chip';
+import { Chip } from './Chip';
+import { FilterChip } from './FilterChip';
 import { ProgressBar } from './Progress';
 import { ProgressDots } from './ProgressDots';
 import { Switch } from './Switch';

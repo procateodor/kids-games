@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Button, IconButton } from './Button';
-import { FilterChip } from './Chip';
+import { FilterChip } from './FilterChip';
 import { Switch } from './Switch';
 import { SegmentedControl } from './SegmentedControl';
 import { ProgressBar } from './Progress';

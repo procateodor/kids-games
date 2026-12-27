@@ -1,6 +1,7 @@
 import { useId, type ReactElement, type ReactNode, type Ref } from 'react';
 import { Icon, type IconName } from '../icons/Icon';
-import css from './TextField.module.css';
+import css from './PillField.module.css';
+import field from './TextField.module.css';
 
 export interface PillFieldProps {
   value: string; onChange: (v: string) => void; label: string; helper?: string; error?: string; maxLength?: number;
@@ -31,7 +32,7 @@ export function PillField({ value, onChange, label, helper, error, maxLength, pl
   const described = [helper && `${id}-h`, error && `${id}-e`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={css.pillField}>
-      <label htmlFor={id} className={labelHidden ? 'visually-hidden' : css.label}>{label}</label>
+      <label htmlFor={id} className={labelHidden ? 'visually-hidden' : field.label}>{label}</label>
       <div className={css.pill} data-invalid={!!error || undefined}>
         {startIcon && (
           <span className={css.startIcon} aria-hidden="true">{typeof startIcon === 'string' ? <Icon name={startIcon} size={20} /> : startIcon}</span>
@@ -40,13 +41,13 @@ export function PillField({ value, onChange, label, helper, error, maxLength, pl
           maxLength={maxLength} placeholder={placeholder} onBlur={onBlur} autoComplete={autoComplete} name={name} required={isRequired}
           aria-invalid={error ? true : undefined} aria-describedby={described} />
         {clearLabel && value && (
-          <button type="button" className={css.clear} aria-label={clearLabel} title={clearLabel} onClick={(e) => { onChange(''); e.currentTarget.parentElement?.querySelector('input')?.focus(); }}>
+          <button type="button" className={field.clear} aria-label={clearLabel} title={clearLabel} onClick={(e) => { onChange(''); e.currentTarget.parentElement?.querySelector('input')?.focus(); }}>
             <Icon name="close" size={18} />
           </button>
         )}
         {end && <span className={css.end}>{end}</span>}
       </div>
-      {helper && <span id={`${id}-h`} className={css.helper}>{helper}</span>}
+      {helper && <span id={`${id}-h`} className={field.helper}>{helper}</span>}
       {error && <span id={`${id}-e`} className={css.pillError}>{error}</span>}
     </div>
   );

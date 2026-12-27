@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { Chip, ChipButton, FilterChip } from './Chip';
+import { Chip } from './Chip';
+import { ChipButton, FilterChip } from './FilterChip';
 
 /** Chips (D-102, D-105): tinted labels, the paper filter chip and chip button, the chosen filter as the violet chip. */
 const meta: Meta = { title: 'Library/Chip' };

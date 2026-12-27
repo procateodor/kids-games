@@ -9,8 +9,6 @@
 }
 /* a plate of words on a scene: the denser tint keeps body text at AA over pastel pictures */
 .plate { border-radius: var(--r-lg); background: var(--plate-glass); }
-/* the chosen option on glass */
-.selected { background: var(--pill-selected-bg); color: var(--pill-selected-text); }
 /* touch screens: a lighter blur costs far less on a phone's GPU (as on the landing) */
 @media (pointer: coarse) {
   .glass, .plate { -webkit-backdrop-filter: blur(8px) saturate(1.5); backdrop-filter: blur(8px) saturate(1.5); }

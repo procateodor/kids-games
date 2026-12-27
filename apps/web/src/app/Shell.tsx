@@ -5,7 +5,7 @@ import css from './App.module.css';
 /**
  * The in-app frame of every shell route: header (and the phones' bottom bar) and the main region. Loaded lazily with its
  * routes (D-102): the landing never needed it, so it stays out of the first bundle. `data-shell` scopes the children's
- * 56 px target rule (Button.module.css, Chip.module.css).
+ * 56 px target rule (Button.module.css, FilterChip.module.css).
  */
 export function Shell() {
   return (

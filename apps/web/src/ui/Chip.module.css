@@ -1,4 +1,4 @@
-/* Chips (D-102, D-105): sentence case. A decorative chip is a 40 px tinted pill; a filter chip, a chosen filter
+/* Chips (D-102, D-105; the ones to press: FilterChip.module.css): sentence case. A decorative chip is a 40 px tinted pill; a filter chip, a chosen filter
    (tone="selected") and a chip button are `--tap-min` targets (56 px, 72 in classroom mode), all paper or the violet chip. */
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4);
@@ -30,27 +30,6 @@
 .chip[data-tone='selected'] .remove > svg { width: 22px; height: 22px; }
 .chip[data-tone='selected'] .remove::before { inset: calc((var(--tap-min) - 40px) / -2); }
 @media (hover: hover) { .chip[data-tone='selected'] .remove:hover { background: var(--pill-selected-text); color: var(--pill-selected-bg); } }
-.filter { --_h: 44px;
-  display: inline-flex; align-items: center; gap: var(--space-2); box-sizing: border-box; min-height: var(--_h); padding: 0 var(--space-5) 0 var(--space-3);
-  border-radius: var(--r-pill); border: var(--border-width) solid var(--border-subtle); background: var(--surface-card); color: var(--text-primary);
-  font: var(--type-button-sm); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  transition: background-color var(--dur-fast) linear, color var(--dur-fast) linear, border-color var(--dur-fast) linear, scale var(--dur-press) var(--ease-press); }
-/* A tag-like control (D-107): flat, never an edge. On a child's screen (the shell) it is a child's target: --tap-min. */
-:global([data-shell]) .filter { --_h: var(--tap-min); }
-.filter:is(:active, [data-pressed='true']) { scale: 0.97; }
-@media (hover: hover) { .filter:not([aria-pressed='true']):hover { background: var(--quiet-face-hover); } }
-.filter[aria-pressed='true'] { background: var(--action-face); border-color: var(--action-face); color: var(--action-label); transition: scale var(--dur-press) var(--ease-press); }   /* chosen: at once */
-:global(html[data-theme='contrast']) .filter { border-color: var(--border-strong); }
-/* a chip button: the filter chip's paper, its icon in place of the check (never pressed) */
-.action { padding: 0 var(--space-5) 0 var(--space-4); }
-.action > svg { flex: none; }
-.check { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--border-strong);
-  transition: background-color var(--dur-fast) linear, box-shadow var(--dur-fast) linear; }
-.check svg { opacity: 0; scale: 0.4; transition: opacity var(--dur-fast) linear, scale var(--dur-base) var(--ease-out); }
-.filter[aria-pressed='true'] .check { background: var(--action-label); box-shadow: none; color: var(--action-face); }
-.filter[aria-pressed='true'] .check svg { opacity: 1; scale: 1; }
 @media (forced-colors: active) {
-  .filter { border-color: ButtonText; }
   .chip[data-tone='selected'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-  .filter[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
