@@ -312,7 +312,8 @@
 
 /* ---------- the press: one recipe for every solid control ---------- */
 /* a `face-*` paint sets --face, --face-hover, --edge and --label; `pressable` draws it: the face over a hard edge
-   --depth deep; pressed, the face sinks onto the edge; disabled, it is flat grey and still (no edge, no motion) */
+   --depth deep; pressed, the face sinks onto the edge; disabled, it is flat grey and still, as tall as the
+   keys beside it with its sign on their line (its edge has the face's grey) */
 @utility pressable {
   --depth: var(--t-depth, 4px);
   position: relative;
@@ -334,8 +335,6 @@
     --face: var(--disabled);
     --edge: var(--disabled);
     --label: var(--disabled-foreground);
-    box-shadow: none;
-    translate: 0 var(--depth);
     cursor: not-allowed;
     transition: background-color 160ms var(--ease-out);
   }

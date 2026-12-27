@@ -22,7 +22,7 @@ export function Frame({ middle = false, back = true, children }: { middle?: bool
     <div data-ui className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 short:py-1 sm:px-5">
         <Link to="/" className="tap inline-flex min-h-11 min-w-11 items-center rounded-xl"><Logo compact /></Link>
-        {back && <Button asChild variant="ghost" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
+        {back && <Button asChild variant="ghost" size="sm" className="-mr-2 h-auto min-h-11 max-w-full px-2 whitespace-normal" leading={<ArrowLeft aria-hidden strokeWidth={3} />}>
           <Link to="/jocuri" data-pad-back="">{WHO_WORDS[locale].games}</Link>
         </Button>}
       </header>

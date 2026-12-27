@@ -13,5 +13,5 @@ export function NotFound() {
   const navigate = useNavigate();
   useDocumentTitle(t('seo.notFound'));
   return <ProblemPage pose="think" title={t('error.notFound')} lead={t('error.notFoundLead')}
-    actions={[{ label: t('common:back.games'), icon: <ArrowLeft />, onAction: () => navigate('/jocuri/'), primary: true }]} />;
+    actions={[{ label: t('common:back.games'), icon: <ArrowLeft strokeWidth={3} />, onAction: () => navigate('/jocuri/'), primary: true }]} />;
 }

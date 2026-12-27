@@ -245,7 +245,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
             // the bar it is once pinned lies on its slab, under its words, in the same colour, and only fades in: nothing is laid out again as
             // the child scrolls (its sides, its top and its corners grew over 200 ms, each frame a new layout, D-276)
             "max-lg:before:absolute max-lg:before:-inset-x-4 sm:max-lg:before:-inset-x-5 max-lg:before:-top-2 max-lg:before:bottom-0 max-lg:before:-z-1 max-lg:before:bg-inherit max-lg:before:[box-shadow:inherit] max-lg:before:transition-opacity max-lg:before:duration-200",
-            !pinned && 'before:opacity-0', still && 'transition-none before:transition-none')}
+            // (only where there is a bar: on a laptop the empty sign was one more thing in the row, and pushed the way back into the middle)
+            !pinned && 'max-lg:before:opacity-0', still && 'transition-none max-lg:before:transition-none')}
         />
         </div>
         <div className="mx-auto grid w-full max-w-md gap-12">

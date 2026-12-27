@@ -449,7 +449,7 @@ function NoHearts({ locale, still, nextHeartAt, now, canRefill, refillCost, onPr
               {s.refill(refillCost)}
             </Button>
           )}
-          <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden />} data-pad-back="" onClick={onBack}>{s.back}</Button>
+          <Button size="lg" block variant="ghost" leading={<ArrowLeft aria-hidden strokeWidth={3} />} data-pad-back="" onClick={onBack}>{s.back}</Button>
         </div>
       </section>
     </main>

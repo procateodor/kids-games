@@ -61,17 +61,22 @@ export function StatsRow({ data, now, locale, className }: SideProps & { classNa
   const goal = selectDailyGoal(data, now);
   const gems = selectGems(data, now).gems;
   const held = useHeldGems((h) => h.held);
+  const shown = [streak.current, gems, hearts.hearts, goal.xpToday].map((n) => formatCount(n, locale));
   // how much of the row's width a number's size may take: less once the four numbers are long together. After some weeks
   // of play („23”, „1,2 K”, „120”) the XP stood alone on a second line on every phone up to 390 px and on a tablet
-  const signs = [streak.current, gems, hearts.hearts, goal.xpToday].map((n) => formatCount(n, locale)).join('').length;
-  const fit = Math.min(6.5, 68 / signs);
+  const fit = Math.min(6.5, 68 / shown.join('').length);
+  // where the four do not fit on one line at their smallest (long numbers, or large text), they stand two by two, as one
+  // group: three and one read as something gone wrong. `--row` is what one line asks for: the four signs and the numbers
+  // (their widths in letters: a digit 0.59, the rest 0.45), and round them `--room`, the keys' sides and gaps
+  const letters = shown.map((n) => [...n].reduce((w, c) => w + (/\d/.test(c) ? 0.59 : 0.45), 0));
+  const row = 7 + letters.reduce((a, w) => a + w, 0) * 1.0625;
+  const least = `min(1.0625rem, (48cqi - 1.375rem) / ${(Math.max(...letters) + 1.3).toFixed(2)})`;
   return (
-    // the counters' numbers and signs shrink a little with the row (a 320 px phone, the laptop's narrow column), and in
-    // the last resort the row wraps instead of running off the screen (D-176: a long streak and many gems pushed it 80 px
-    // past a 320 px phone and squeezed the signs to nothing)
-    <div style={{ '--fit': `${fit.toFixed(2)}cqi` } as CSSProperties}
-      className={cn('flex flex-wrap items-center justify-between gap-y-1 [container-type:inline-size]',
-      '[&_[data-slot=stat-pill]]:text-[clamp(1.0625rem,var(--fit),var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[clamp(1.375rem,var(--fit)*1.3,1.75rem)]', className)}>
+    // the counters' numbers and signs shrink a little with the row (a 320 px phone, the laptop's narrow column), and two
+    // by two they never grow past their half of it (D-176: a long streak and many gems ran 80 px past a 320 px phone)
+    <div style={{ '--fit': `${fit.toFixed(2)}cqi`, '--least': least, '--half': `clamp(0px, (${row.toFixed(2)}rem + var(--room) - 100%) * 999, 48%)` } as CSSProperties}
+      className={cn('flex flex-wrap items-center justify-between gap-y-1 [container-type:inline-size] [--room:3rem] min-[360px]:[--room:4rem]',
+      '[&_[data-slot=stat-pill]]:text-[clamp(var(--least),var(--fit),var(--text-h2))] [&_[data-slot=stat-pill]_svg]:size-[min(1.3em,1.75rem)]', className)}>
       <StatMenu label={s.stats.streak(streak.current)} tone="orange"
         pill={<StatPill kind="streak" value={streak.current} inactive={!streak.todayDone} announce={false} />}>
         <StreakPanel {...p} />
@@ -117,6 +122,7 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
   const mouse = (e: React.PointerEvent) => e.pointerType === 'mouse';
   return (
     <Popover open={open} onOpenChange={(o) => { if (o) hovered.current = false; setOpen(o); }}>
+      <div className="min-w-(--half) shrink-0">
       <PopoverTrigger aria-label={label}
         onPointerEnter={(e) => { arrived.current = mouse(e); }}
         onPointerMove={() => { if (arrived.current) { arrived.current = false; later(true, 120); } }}
@@ -127,6 +133,7 @@ function StatMenu({ label, pill, tone, children }: { label: string; pill: ReactN
         {/* a counter is a key: it sinks a little under the finger and springs back (D-180); the key's own box stays put */}
         <span className="grid place-items-center transition-[scale] duration-150 ease-(--ease-spring) group-active/stat:scale-92 group-active/stat:duration-75 motion-reduce:transition-none">{pill}</span>
       </PopoverTrigger>
+      </div>
       <PopoverContent aria-label={label} arrowClassName={CARD_TONE[tone].arrow} align="end" collisionPadding={12} className="w-[22rem] max-w-[calc(100vw-1.5rem)] border-0 p-0"
         onPointerEnter={(e) => { if (mouse(e)) window.clearTimeout(timer.current); }}
         onPointerLeave={(e) => { if (mouse(e)) later(false, 220); }}

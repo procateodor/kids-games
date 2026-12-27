@@ -21,6 +21,7 @@ import { Crossing } from './Crossing';
 import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
 import { GAMES, type GameMeta } from '@/games/registry';
+import { GAMES_PATH, gamePath } from '@/games/paths';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -124,6 +125,9 @@ function gameRoutes(game: GameMeta) {
     { path: `/joaca/${game.slug}/nivel/:levelId`, lazy: play },
     { path: `/joaca/${game.slug}/fara-sfarsit/:difficulty`, lazy: play },
     { path: `/joaca/${game.slug}/in-doi`, lazy: async () => (await import('@/screens/Duo/route')).duoRoute(game) },
+    // an address of the game cut short or mistyped (`/joaca/goana/`): its page, where every way into it is (a level or a
+    // pace it does not have leads there too: Play.tsx)
+    { path: `/joaca/${game.slug}/*`, loader: () => replace(gamePath(game.slug)) },
   ];
 }
 
@@ -172,6 +176,7 @@ export const routes = [
           { path: '/jocuri/profil', lazy: async () => ({ Component: (await import('@/screens/Profile/ProfilePage')).ProfilePage }) },
           { path: '/jocuri/in-doi', lazy: async () => ({ Component: (await import('@/screens/Duo/DuoGames')).DuoGames }) },
           ...GAMES.flatMap(gameRoutes),
+          { path: '/joaca', loader: () => replace(GAMES_PATH) },
         ],
       },
       {
