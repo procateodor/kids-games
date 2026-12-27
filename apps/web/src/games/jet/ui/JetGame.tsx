@@ -13,7 +13,7 @@ import { pickBoosts, type GameOutcome, type GameProps, type Phase } from '../../
 import { boostOffers } from '../../kit/BoostShop';
 import { chances } from '../../kit/help';
 import { usePad } from '../../kit/gamepad';
-import { ShortPress } from '../../kit/shortPress';
+import { ShortPair } from '../../kit/shortPress';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { useFirstKeys } from '../../kit/firstKeys';
 import { botThrust } from '../engine/bot';
@@ -231,7 +231,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   };
   const live = () => phaseRef.current === 'playing' || phaseRef.current === 'countdown';
   // a tap too short for any step of the loop to see
-  const brief = useRef(new ShortPress());
+  const brief = useRef(new ShortPair());
   /** Which thrusters everything that is held adds up to. */
   const wanted = () => {
     const h = held.current;
@@ -246,7 +246,7 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
   /** After anything is pressed or let go: the on-screen keys show it (the loop hands it to the car each step). */
   const pressed = () => {
     const w = wanted();
-    brief.current.change((w.left ? 1 : 0) | (w.right ? 2 : 0));
+    brief.current.change(w);
     if (phaseRef.current !== 'playing') brief.current.clear();
     if (w.left || w.right) first.keys.did(w.left === w.right ? 'both' : w.left ? 'left' : 'right');
     setFiring((f) => {
@@ -303,9 +303,9 @@ export function JetGame({ mode, levelId, difficulty = 'classic', bestScore = 0, 
     step: (now) => {
       const r = run.current!;
       keepPose(r.prev, r.s.dist, r.s.y, r.s.a);
-      const fire = brief.current.step();
-      const bot = auto.current ? botThrust(r.s) : null;
-      setThrust(r.s, bot ? bot.left : (fire & 1) > 0, bot ? bot.right : fire > 1);
+      const thumbs = brief.current.step();
+      const fire = auto.current ? botThrust(r.s) : thumbs;
+      setThrust(r.s, fire.left, fire.right);
       const ev = tick(r.s);
       // (whoever runs into a barrier drives on in the same place)
       if (half) { r.s.spare = 1; half.tell((n) => n.push(r.s.dist, r.s.y, r.s.a), r.s.timeMs < r.s.safeUntilMs); }
