@@ -18,6 +18,12 @@ test('each thing that happens calls its own cue', () => {
   expect(on({ type: 'thanks', x: 3, y: 5, kind: 1, n: 3 })).toBe('thanks');
   expect(on({ type: 'miss', left: 3 })).toBe('');
   expect(on({ type: 'swap' })).toBe('swap');
+  expect(on({ type: 'breath', n: 1 })).toBe('kept');
+  expect(on({ type: 'load', n: 2 })).toBe('inhale(2)');
+  expect(on({ type: 'breathe', big: 2 })).toBe('longBlow(2)');
+  expect(on({ type: 'gather', x: 3, y: 5, kind: 1, i: 4 })).toBe('gather(4)');
+  expect(on({ type: 'swept', x: 3, y: 5, big: 1, carried: 7, dropped: 2, flies: 1, points: 200 })).toBe('burst(7) fall(2, 0.7) firefly');
+  expect(on({ type: 'swept', x: 3, y: 5, big: 1, carried: 0, dropped: 0, flies: 0, points: 0 })).toBe('swap');
   expect(on({ type: 'warn' })).toBe('warn');
   expect(on({ type: 'sink', danger: false })).toBe('sink');
   expect(on({ type: 'cleared', bonus: 10 })).toBe('clear');

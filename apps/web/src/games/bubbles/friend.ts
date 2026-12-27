@@ -7,10 +7,10 @@ import type { BubblesRenderer } from './render/renderer';
 /** What a friend knows of Bulele (D-275). The shot it speaks of is the engine's own (`bestShot`), traced to where it lands. */
 const T = newTrace();
 let seen: { s: GameState; key: string; shot: Shot | null } | null = null;
-/** The best shot for the pond as it is: looked for once, not at every asking. */
+/** The best shot for the pond as it is: looked for once, not at every asking. With a long breath taken in there is none to show: the picture marks all it would take. */
 function shotOf(s: GameState): Shot | null {
-  const key = `${s.fired}.${s.rev}.${s.cur}.${s.next}`;
-  if (seen?.s !== s || seen.key !== key) seen = { s, key, shot: bestShot(s) };
+  const key = `${s.fired}.${s.rev}.${s.cur}.${s.next}.${s.loaded}`;
+  if (seen?.s !== s || seen.key !== key) seen = { s, key, shot: s.loaded ? null : bestShot(s) };
   return seen.shot;
 }
 
@@ -29,9 +29,9 @@ export const FRIEND: Friend<GameState, GameEvent, BubblesRenderer> = {
   begin() { seen = null; },
   hear(events, s, feed) {
     for (const e of events) {
-      if (e.type === 'burst' || e.type === 'cleared') feed.near();
+      if (e.type === 'burst' || e.type === 'cleared' || e.type === 'swept') feed.near();
       else if (e.type === 'miss') feed.wrong(`${s.fired}`);
-      else if (e.type === 'shoot' || e.type === 'swap') feed.busy();
+      else if (e.type === 'shoot' || e.type === 'swap' || e.type === 'load' || e.type === 'breathe') feed.busy();
     }
   },
   sign(s, _box, r) {

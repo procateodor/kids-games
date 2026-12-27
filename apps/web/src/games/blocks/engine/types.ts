@@ -16,10 +16,11 @@ export type { Difficulty, Locale, Mode, Text } from '../../kit/types';
 /** How many patches are offered at a time. */
 export const TRAY = 3;
 
-/** What a cell of the plot holds: 0 is free ground, 1 to 7 a seedling of that kind (its colour), 8 a weed. */
+/** What a cell of the plot holds: 0 is free ground, 1 to 7 a seedling of that kind (its colour), 8 a weed, 9 a sunflower. */
 export type Cell = number;
 export const FREE = 0;
 export const WEED = 8;
+export const SUN = 9;
 
 /** How large a patch is: the dealer mixes patches by these. */
 export type Tier = 'tiny' | 'small' | 'mid' | 'big';
@@ -80,8 +81,10 @@ export interface LevelDef {
   goal: Goal;
   /** How many patches are offered in all; none when the level has no limit. */
   budget?: number;
-  /** The plot at the start: eight lines of eight, `#` a weed, `o` a seedling already planted, `.` free ground. */
+  /** The plot at the start: eight lines of eight, `#` a weed, `s` a sunflower, a digit a seedling already planted, `.` free ground. */
   plot?: readonly string[];
+  /** Two beds with one patch grow a sunflower here (the levels before the one that teaches it leave this out). */
+  sun?: boolean;
   /** Where a dewdrop lies at the start (column, row): the bed picked through it brings the watering can. */
   dew?: readonly [number, number];
   mix: Mix;
@@ -104,6 +107,11 @@ export interface GameConfig {
   plot: readonly Cell[];
   /** Weeds scattered on the plot at the start, by the seed (endless). */
   weeds: number;
+  /** Two beds with one patch grow a sunflower; and how many stand at the start, by the seed (endless). */
+  sun: boolean;
+  stands?: number;
+  /** Where no sunflower stands and so many beds have been picked since, the next one picked grows one too (calm endless). */
+  sunAfter?: number;
   /** The dewdrop at the start, or null; in endless they come as beds are picked. */
   dew: readonly [number, number] | null;
   mix: Mix;
@@ -128,6 +136,8 @@ export interface GameState {
   cells: Cell[];
   /** The same plot as bits, a number a row (kept in step with `cells`): what the fitting and the bot read. */
   rows: number[];
+  /** The sunflowers on it, as bits (they stand on taken ground, so `rows` has them too). */
+  suns: number[];
   /** The three places of the tray; null where the patch has been planted. */
   tray: Array<Patch | null>;
   /** Patches handed out so far, and deals made. */
@@ -148,6 +158,11 @@ export interface GameState {
   maxChain: number;
   /** The most beds picked with one patch. */
   bestPick: number;
+  /** Sunflowers grown, and those that have turned and sown. */
+  grown: number;
+  turned: number;
+  /** Beds picked since the last sunflower stood. */
+  bare: number;
   /** Times the whole plot was left bare by a pick. */
   sweeps: number;
   /** Boosts (D-174): the rescues still held for the first time nothing fits (a seedling offered, a row cleared). */
@@ -159,13 +174,19 @@ export interface GameState {
   watered: number;
 }
 
-/** A cell that a pick emptied, and what stood on it. */
+/** A cell that a pick emptied, and what stood on it (`FREE`: free ground that a sunflower sowed in this same move). */
 export interface Picked { x: number; y: number; cell: Cell }
 
 export type BlocksEvent =
   | { type: 'plant'; slot: number; shape: number; x: number; y: number; points: number }
-  /** `rows` and `cols` are bit masks of the beds picked; `cells` what stood on them. */
-  | { type: 'pick'; rows: number; cols: number; beds: number; cells: Picked[]; points: number; chain: number; weeds: number }
+  /**
+   * `rows` and `cols` are bit masks of the beds picked; `cells` what stood on them. `waves` are the beds (as `fullBeds`)
+   * in bloom after each turn of the sunflowers: the first is what the patch itself completed (0 where a sunflower began
+   * by itself: watered, or come to help), the last all of them.
+   */
+  | { type: 'pick'; rows: number; cols: number; beds: number; cells: Picked[]; points: number; chain: number; weeds: number; waves: number[] }
+  /** Two beds with one patch: a sunflower grew where it lay. */
+  | { type: 'sun'; x: number; y: number }
   | { type: 'sweep'; points: number }
   /** A dewdrop has settled on a cell; the bed through it was picked, so the watering can comes; and it was poured on the nine cells from (`x`, `y`). */
   | { type: 'dew'; x: number; y: number }
@@ -178,6 +199,8 @@ export type BlocksEvent =
    * cleared of what stood on it (`cells`), for no points.
    */
   | { type: 'rescue'; kind: 'seedling'; slot: number }
+  /** The sunflower on (`x`, `y`) helped by itself (D-283): the pick that follows is what it sowed. */
+  | { type: 'rescue'; kind: 'sun'; x: number; y: number }
   | { type: 'rescue'; kind: 'clearing'; row: number; cells: Picked[]; weeds: number }
   | { type: 'win' }
   | { type: 'lose'; cause: LostCause };

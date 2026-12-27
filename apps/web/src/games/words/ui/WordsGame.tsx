@@ -184,7 +184,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
             voice.say(e.word);
             if (e.slot < 0) {
               sound.whole(e.word.length * 0.083 + 0.24);
-              io.say(t.say.crate(upper(e.word), e.points, s.sack), true);
+              io.say(`${t.say.crate(upper(e.word), e.points, s.sack)}${events.some((q) => q.type === 'golden') ? ` ${t.say.golden}` : ''}`, true);
               if (roundOf(s)) { const g = goalProgress(s)!; io.say(`${upper(e.word)}! ${t.say.aim(g.value, g.max)}`, true); }
               if (e.word.length > 4) { io.shout(t.super, 'super'); io.cheer(); }
             }
@@ -198,6 +198,7 @@ function Table({ book, Drawing, ...props }: WordsGameProps & { book: Book; Drawi
           case 'feast': sound.feast(); io.cheer(); io.say(t.say.feast, true); break;
           case 'again': sound.again(); io.say(t.say.again(upper(e.word)), true); break;
           case 'no': sound.no(); io.say(t.say.no(spaced(spelt(s, e.ids), t), s.cfg.crate ? null : Math.max(0, s.leaves)), true); break;
+          case 'golden': sound.golden(still ? 0.5 : e.n * 0.083 + 0.63); break;
           case 'pop': sound.pop(e.n); break;
           case 'hit': hit = Math.max(hit, e.force); break;
           case 'joker': sound.joker(); io.shout(t.joker.here, 'gold'); io.say(t.say.joker); break;

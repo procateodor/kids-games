@@ -16,7 +16,10 @@ const cues = (p: object) => Object.getOwnPropertyNames(p).filter((n) => !/^(cons
 /** Every event, and the cue it asks for. */
 const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'plant', slot: 0, shape: 0, x: 0, y: 0, points: 1 }], ['plant', expect.any(Number)]],
-  [[{ type: 'pick', rows: 1, cols: 1, beds: 2, cells: [], points: 9, chain: 1, weeds: 0 }], ['pick', 2, 1]],
+  [[{ type: 'pick', rows: 1, cols: 1, beds: 2, cells: [], points: 9, chain: 1, weeds: 0, waves: [257] }], ['pick', 2, 1]],
+  // (a sunflower turns: the patch's own bed is heard, then what is sown)
+  [[{ type: 'pick', rows: 1, cols: 1, beds: 2, cells: [{ x: 0, y: 0, cell: 9 }], points: 9, chain: 1, weeds: 0, waves: [1, 257] }], ['pick', 1, 1], ['sow', 1, 0.17, 0.33, 0.64]],
+  [[{ type: 'sun', x: 0, y: 0 }], ['grow', 0.3]],
   [[{ type: 'dew', x: 0, y: 0 }], ['dew', 0.4]],
   [[{ type: 'dewPicked', x: 0, y: 0 }], ['can', 0.32]],
   [[{ type: 'water', x: 0, y: 0, cells: [], points: 0, weeds: 0 }], ['water']],
@@ -57,6 +60,6 @@ test('every cue is written with the band’s own things, none of them a bare ton
   };
   const tune = (name: string, _: unknown, o?: Record<string, unknown>) => play(name, o);
   Object.assign(sound, { tone, play, tune, cue: (_: string, write: (b: object) => void, o?: Record<string, unknown>) => { play('knock', o); write({ play, tune }); } });
-  for (const n of cues(own)) sound[n]!(...(({ plant: [9], pick: [3, 4], deal: [0.4] } as Record<string, unknown[]>)[n] ?? []));
+  for (const n of cues(own)) sound[n]!(...(({ plant: [9], pick: [3, 4], deal: [0.4], sow: [3, 0.17, 0.33, 0.64] } as Record<string, unknown[]>)[n] ?? []));
   expect(tone).not.toHaveBeenCalled();
 });

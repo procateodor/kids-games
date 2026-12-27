@@ -4,9 +4,10 @@ import { blinkAt, drawFriend, newFace } from '../../kit/cast';
 import { fence, planting, type Keep } from './garden';
 import { FULL, N } from '../engine/plot';
 import { CAN, shapeAt } from '../engine/shapes';
-import { FREE, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
+import { FREE, SUN, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
 import { heldOrigin, layoutFor, trayCellFor, type Layout } from './layout';
 import type { Palette } from './palette';
+import { drawSeed, drawSprout, drawSun, type SunFace } from './sun';
 
 /**
  * The garden's picture (Canvas 2D; D-164), flat as the cast and the icons are: the plot is a bed dug straight into the
@@ -38,15 +39,17 @@ export interface View {
   gx: number;
   gy: number;
   fits: boolean;
-  /** The beds it would complete there (as the engine's `fullBeds`). */
+  /** All the beds that would bloom there (as the engine's `fullBeds`), those it completes itself, and the place where a sunflower would grow (-1: nowhere). */
   lit: number;
+  own: number;
+  bud: number;
   /** Let go over its place: drawn planted until the next step plants it. */
   planting: boolean;
   /** Show each place's key (1, 2, 3) in its corner. */
   keys: boolean;
 }
 
-export const newView = (): View => ({ rev: 1, slot: -1, holdId: 0, carried: false, px: 0, py: 0, lifted: false, gx: -1, gy: 0, fits: false, lit: 0, planting: false, keys: false });
+export const newView = (): View => ({ rev: 1, slot: -1, holdId: 0, carried: false, px: 0, py: 0, lifted: false, gx: -1, gy: 0, fits: false, lit: 0, own: 0, bud: -1, planting: false, keys: false });
 
 const TAU = Math.PI * 2;
 const SETTLE_MS = 260;
@@ -58,6 +61,21 @@ const GLIDE_MS = 170;
 const LIFT_MS = 90;
 const POPUP_MS = 950;
 const MAX_PETALS = 96;
+/** A sunflower whose bed is picked: when it starts, how long it goes round, and then the seeds that fall a place further each time and come up; the next one it reaches starts so long after it. A new one grows where the patch lay. */
+export const SUN_WAIT_MS = 170;
+export const TURN_MS = 330;
+const SOW_MS = 44;
+const FALL_MS = 210;
+const SPROUT_MS = 230;
+export const NEXT_MS = 640;
+const GROW_MS = 460;
+const NOD_MS = 150;
+const CALM_MS = 1150;
+/** Of these the last so many the whole of it goes, all together. */
+const CALM_GO_MS = 260;
+/** It drinks before it turns; and when nothing fits any more there is a moment to see that before one helps by itself. */
+const RAIN_MS = 380;
+const HELP_MS = 420;
 /** The light that runs along a bed as it is picked, the ring round a rescue; at a win the whole garden flowers, and at a loss what is left over shakes its head. */
 const RUN_MS = 420;
 const RESCUE_MS = 900;
@@ -92,7 +110,8 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
 const easeOutBack = (t: number) => { const c = 1.70158; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
-interface Bloom { on: boolean; x: number; y: number; cell: number; from: number }
+interface Bloom { on: boolean; x: number; y: number; cell: number; from: number; gold: boolean }
+interface Turning { on: boolean; x: number; y: number; at: number; across: boolean; down: boolean; until: number }
 interface Petal { on: boolean; color: string; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number }
 interface Popup { on: boolean; x: number; y: number; text: string; born: number; big: boolean }
 interface Fly { on: boolean; kind: number; x: number; y: number; from: number }
@@ -111,6 +130,7 @@ export class BlocksRenderer {
   /** The slabs, one small picture each: [kind] for a cell, and the flower of a bed in bloom. */
   private tiles: Array<HTMLCanvasElement | null> = [];
   private flower: HTMLCanvasElement | null = null;
+  private golden: HTMLCanvasElement | null = null;
   /** The plot with nothing on it: its cells of earth (the lawn shows between and round them). */
   private ground: HTMLCanvasElement | null = null;
   /** Full screen: the lawn to the screen's edges, drawn once (the whole canvas's size), stamped first in a frame. */
@@ -132,14 +152,25 @@ export class BlocksRenderer {
   private readonly settled = new Float64Array(N * N).fill(-1e9);
   private lastX = 3.5;
   private lastY = 3.5;
-  private readonly blooms: Bloom[] = Array.from({ length: N * N }, () => ({ on: false, x: 0, y: 0, cell: 0, from: 0 }));
+  private readonly blooms: Bloom[] = Array.from({ length: N * N }, () => ({ on: false, x: 0, y: 0, cell: 0, from: 0, gold: false }));
+  /** The sunflowers that are turning; when each place of the plot opens and when a seed falls on it, in the pick under way; from which place it came; and when the sunflowers that stand grew. */
+  private readonly turning: Turning[] = Array.from({ length: 12 }, () => ({ on: false, x: 0, y: 0, at: 0, across: false, down: false, until: 0 }));
+  private readonly opens = new Float64Array(N * N);
+  private readonly lands = new Float64Array(N * N).fill(-1e9);
+  private readonly thrown = new Int8Array(N * N);
+  private readonly grew = new Float64Array(N * N).fill(-1e9);
+  /** Where the sunflowers look (in cells): after the patch in hand, a little behind it; and how far they have risen to it. */
+  private readonly gaze = { x: 3.5, y: 3.5, up: 0 };
+  private readonly sunFace: SunFace = { x: 0, y: 0, mouth: 0, blink: 0, turn: 0 };
   private readonly petals: Petal[] = Array.from({ length: MAX_PETALS }, () => ({ on: false, color: '', x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1 }));
   private readonly popups: Popup[] = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, text: '', born: 0, big: false }));
+  /** The points of the last pick. */
+  private pickPop = this.popups[0]!;
   private readonly glides: Glide[] = Array.from({ length: 3 }, () => ({ on: false, shape: 0, x: 0, y: 0, scale: 1, slot: 0, from: 0 }));
   /** When the tray's patches were dealt, by their ids: a patch not seen before grows in. */
   private readonly seen: number[] = [0, 0, 0];
   private readonly dealtAt: number[] = [-1e9, -1e9, -1e9];
-  private readonly flies: Fly[] = Array.from({ length: 10 }, () => ({ on: false, kind: 1, x: 0, y: 0, from: 0 }));
+  private readonly flies: Fly[] = Array.from({ length: 14 }, () => ({ on: false, kind: 1, x: 0, y: 0, from: 0 }));
   /** Who and what stand round the garden, in the box's pixels (`r` or `u` 0: no room for it): Ilinca at her feet, the basket and the can at their foot; the last two each a picture of their own. */
   private readonly friend = { x: 0, y: 0, u: 0, peeks: false };
   private readonly crate = { x: 0, y: 0, r: 0 };
@@ -158,7 +189,18 @@ export class BlocksRenderer {
   private tilt = 0;
   private handX = 0;
   /** The beds being picked (the engine's bits), where from, since when, and whether the pick is one of a chain or of several. */
-  private readonly run = { at: -1e9, rows: 0, cols: 0, x: 3.5, y: 3.5, big: false };
+  private readonly runs = Array.from({ length: 8 }, () => ({ at: -1e9, rows: 0, cols: 0, x: 3.5, y: 3.5, big: false }));
+  /** With motion off: the beds the sunflowers have just sown, shown for a moment. */
+  private sownAt = -1e9;
+  private sownBeds = 0;
+  /** What stood, or was sown, on each place of that pick (-1: nothing of it). */
+  private readonly sownCells = new Int8Array(N * N).fill(-1);
+  /** When the last place of the pick under way has opened: the feast of a win, or of a bare plot, waits for it. */
+  private bloomed = 0;
+  /** When the first bed that a sunflower sows is all in flower. */
+  private gilded = 0;
+  /** When the next pick told begins: later than now where the can still rains, or where one follows another in the same move. */
+  private starts = 0;
   private rescueAt = -1e9;
   private rescueSlot = -1;
   private dewAt = -1e9;
@@ -209,6 +251,10 @@ export class BlocksRenderer {
   reset() {
     this.settled.fill(-1e9);
     for (const b of this.blooms) b.on = false;
+    for (const t of this.turning) t.on = false;
+    this.lands.fill(-1e9);
+    this.grew.fill(-1e9);
+    this.sownAt = -1e9;
     for (const p of this.petals) p.on = false;
     for (const p of this.popups) p.on = false;
     for (const g of this.glides) g.on = false;
@@ -216,8 +262,9 @@ export class BlocksRenderer {
     this.bumpAt = this.cheerAt = this.pourAt = -1e9;
     this.seen.fill(0);
     this.dealtAt.fill(-1e9);
-    this.busyUntil = 0;
-    this.run.at = this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = this.hop.at = this.shown.at = -1e9;
+    this.busyUntil = this.bloomed = this.gilded = this.starts = 0;
+    for (const q of this.runs) q.at = -1e9;
+    this.rescueAt = this.wonAt = this.lostAt = this.sweptAt = this.hop.at = this.shown.at = -1e9;
     this.tilt = 0;
     this.dirty = true;
   }
@@ -282,26 +329,21 @@ export class BlocksRenderer {
       }
       this.tiles.push(c);
     }
-    // the flower a picked cell opens into: five petals round a heart
-    const fl = this.sheet(cell, cell);
-    if (fl) {
-      const [c, ctx] = fl;
-      const cx = cell / 2;
-      const cy = cell / 2 - foot / 2;
-      ctx.fillStyle = pal.petal;
-      ctx.beginPath();
-      for (let i = 0; i < 5; i++) {
-        const a = -Math.PI / 2 + (i * TAU) / 5;
-        const px = cx + Math.cos(a) * cell * 0.2;
-        const py = cy + Math.sin(a) * cell * 0.2;
-        ctx.moveTo(px + cell * 0.15, py);
-        ctx.arc(px, py, cell * 0.15, 0, TAU);
-      }
-      ctx.fill();
-      ctx.fillStyle = pal.heart;
-      ctx.beginPath(); ctx.arc(cx, cy, cell * 0.12, 0, TAU); ctx.fill();
-      this.flower = c;
-    }
+    // the sunflower's own bed of leaves (the flower is drawn over it, render/sun.ts)
+    const bed = this.sheet(cell, cell);
+    if (bed) {
+      const [c, ctx] = bed;
+      const size = cell - gap * 2;
+      ctx.fillStyle = pal.sunLeaf[1];
+      ctx.beginPath(); ctx.roundRect(gap, gap, size, size, round); ctx.fill();
+      ctx.fillStyle = pal.sunLeaf[0];
+      ctx.beginPath(); ctx.roundRect(gap, gap, size, size - foot, round); ctx.fill();
+      this.tiles.push(c);
+    } else this.tiles.push(null);
+    // the flower a picked cell opens into: five petals round a heart; and the same in gold, for a bed a sunflower sowed
+    this.flower = this.daisy(pal.petal, pal.heart, foot);
+    this.golden = this.daisy(pal.sunPetal[0], pal.sunDisc[0], foot);
+
     // the plot with nothing on it: a square of earth for every cell, straight on the lawn (D-178: the slab with its lip
     // that held them read as a card); the planted slabs cover them exactly
     const g = this.sheet(slab.w, slab.h);
@@ -337,6 +379,28 @@ export class BlocksRenderer {
     }
     this.settle();
     this.lawn = this.bleeds ? this.paintLawn() : null;
+  }
+
+  private daisy(petal: string, heart: string, foot: number): HTMLCanvasElement | null {
+    const { cell } = this.layout;
+    const made = this.sheet(cell, cell);
+    if (!made) return null;
+    const [c, ctx] = made;
+    const cx = cell / 2;
+    const cy = cell / 2 - foot / 2;
+    ctx.fillStyle = petal;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * TAU) / 5;
+      const px = cx + Math.cos(a) * cell * 0.2;
+      const py = cy + Math.sin(a) * cell * 0.2;
+      ctx.moveTo(px + cell * 0.15, py);
+      ctx.arc(px, py, cell * 0.15, 0, TAU);
+    }
+    ctx.fill();
+    ctx.fillStyle = heart;
+    ctx.beginPath(); ctx.arc(cx, cy, cell * 0.12, 0, TAU); ctx.fill();
+    return c;
   }
 
   /** The plant each kind of patch grows, on its slab in the kind's light tone, `s` about half its height: one plant a kind, so they differ by more than colour. */
@@ -381,11 +445,18 @@ export class BlocksRenderer {
         ctx.fillStyle = deep;
         ctx.beginPath(); oval(-0.28, -0.42, 0.34, 0.16, 0.5); oval(0.26, -0.42, 0.34, 0.16, -0.5); ctx.roundRect(cx - s * 0.1, cy - s * 0.98, s * 0.2, s * 0.56, s * 0.1); ctx.fill();
         break;
-      case 6: // a sunflower
-        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; oval(Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.36, 0.22, a); }
+      case 6: // a cob of maize in its leaves (the sunflower is a plant of its own, D-283)
+        oval(0, -0.2, 0.46, 0.86);
         ctx.fill();
         ctx.fillStyle = deep;
-        ctx.beginPath(); oval(0, 0, 0.44, 0.44); ctx.fill();
+        ctx.beginPath();
+        for (let r = 0; r < 4; r++) for (let c = -1; c <= 1; c++) if (r || !c) oval(c * 0.26, -0.72 + r * 0.3, 0.09, 0.1);
+        ctx.fill();
+        ctx.fillStyle = light;
+        ctx.beginPath(); oval(-0.4, 0.42, 0.66, 0.25, 1.05); oval(0.4, 0.42, 0.66, 0.25, -1.05); ctx.fill();
+        ctx.strokeStyle = pal.face[6]!;
+        ctx.lineWidth = s * 0.13;
+        ctx.beginPath(); ctx.moveTo(cx - s * 0.62, cy - s * 0.1); ctx.quadraticCurveTo(cx - s * 0.2, cy + s * 0.3, cx, cy + s * 0.98); ctx.quadraticCurveTo(cx + s * 0.2, cy + s * 0.3, cx + s * 0.62, cy - s * 0.1); ctx.stroke();
         break;
       default: // a tomato
         oval(-0.26, 0.2, 0.66, 0.68); oval(0.26, 0.2, 0.66, 0.68);
@@ -557,10 +628,11 @@ export class BlocksRenderer {
     }
     const cheer = (now - this.cheerAt) / HOP_FOR_MS;
     if (s.status === 'lost') { face.mood = -0.7; face.lookY = 0.8; face.stretch = 0.95; }
-    else if (s.status === 'won' || (cheer >= 0 && cheer < this.cheers + 0.6)) {
+    else if ((s.status === 'won' && now >= this.wonAt) || (cheer >= 0 && cheer < this.cheers + 0.6)) {
       face.mood = 1;
-      const t = s.status === 'won' ? (now - this.wonAt) / 520 : cheer;
-      if (!still && (s.status === 'won' ? now - this.wonAt < PARTY_MS : t < this.cheers)) { const p = t % 1; hop = Math.sin(p * Math.PI); face.stretch = 1 + 0.13 * Math.sin(p * Math.PI) - 0.12 * Math.max(0, 1 - Math.min(p, 1 - p) * 7); }
+      const over = s.status === 'won' && now >= this.wonAt;
+      const t = over ? (now - this.wonAt) / 520 : cheer;
+      if (!still && (over ? now - this.wonAt < PARTY_MS : t < this.cheers)) { const p = t % 1; hop = Math.sin(p * Math.PI); face.stretch = 1 + 0.13 * Math.sin(p * Math.PI) - 0.12 * Math.max(0, 1 - Math.min(p, 1 - p) * 7); }
     } else if (view.slot >= 0 && view.fits && view.lit) { face.mood = 2; face.stretch = still ? 1 : 1.09; }
     else if (!still && now - this.pourAt < SETTLE_MS) { const t = (now - this.pourAt) / SETTLE_MS; face.stretch = 1 - 0.1 * Math.sin(t * Math.PI); face.mood = 1; }
     if (friend.peeks) { ctx.save(); ctx.beginPath(); ctx.rect(friend.x - u * 3, l.slab.y - u * 6, u * 6, u * 6 + l.cell * 0.06); ctx.clip(); }
@@ -616,7 +688,7 @@ export class BlocksRenderer {
       ctx.save();
       ctx.translate(x0 + (tx - x0) * k, y0 + (ty - y0) * k - Math.sin(t * Math.PI) * cell * 1.1);
       ctx.rotate((tx > x0 ? 1 : -1) * k * 2.4);
-      this.stamp(f.kind, -size / 2, -size / 2, size);
+      if (f.kind === FREE) { if (this.golden) ctx.drawImage(this.golden, -size * 0.65, -size * 0.65, size * 1.3, size * 1.3); } else this.stamp(f.kind, -size / 2, -size / 2, size);
       ctx.restore();
     }
   }
@@ -733,6 +805,7 @@ export class BlocksRenderer {
             const i = (e.y + cy) * N + e.x + cx;
             // (a cell planted again while its last bloom is still closing: the bloom gives way)
             this.blooms[i]!.on = false;
+            this.lands[i] = -1e9;
             if (this.reducedMotion) continue;
             this.settled[i] = now;
             // crumbs of earth fly from under it
@@ -747,9 +820,8 @@ export class BlocksRenderer {
           let sy = 0;
           const big = e.beds > 1 || e.chain > 1;
           if (!this.reducedMotion) {
-            const q = this.run;
-            q.at = now; q.rows = e.rows; q.cols = e.cols; q.x = this.lastX + 0.5; q.y = this.lastY + 0.5; q.big = big;
-            this.busy(now + RUN_MS);
+            this.light(now, e.waves[0]!, this.lastX + 0.5, this.lastY + 0.5, big);
+            this.plan(e, now);
           }
           for (let i = 0; i < e.cells.length; i++) {
             const c = e.cells[i]!;
@@ -757,16 +829,29 @@ export class BlocksRenderer {
             this.settled[c.y * N + c.x] = -1e9;
             if (this.reducedMotion) continue;
             const b = this.blooms[c.y * N + c.x]!;
-            const far = Math.max(Math.abs(c.x - this.lastX), Math.abs(c.y - this.lastY));
-            b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + far * BLOOM_STAGGER_MS;
+            b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = this.opens[c.y * N + c.x]!;
+            b.gold = !(e.waves[0]! & (1 << c.y)) && !((e.waves[0]! >> N) & (1 << c.x));
             this.busy(b.from + BLOOM_MS);
             // (the longer the chain, the more petals, and golden ones among them)
             const many = Math.min(3, Math.max(e.beds, e.chain));
-            for (let k = 0; k < many; k++) if ((i + k) % 2 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now, k % 2 ? this.pal.heart : this.pal.petal, 1 + k * 0.2);
+            for (let k = 0; k < many && c.cell !== SUN; k++) if ((i + k) % 2 === 0) this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now, b.gold ? this.pal.sunPetal[k % 2 ? 0 : 2] : k % 2 ? this.pal.heart : this.pal.petal, 1 + k * 0.2);
           }
-          this.cheer(now, big ? 2 : 1);
+          if (this.reducedMotion && e.waves.length > 1) { this.sownAt = now; this.sownBeds = e.waves.at(-1)! & ~e.waves[0]!; this.sownCells.fill(-1); for (const c of e.cells) this.sownCells[c.y * N + c.x] = c.cell; this.busy(now + CALM_MS + 20); }
+          // (a sunflower that began by itself has nothing to show for it until its seeds bloom)
+          const won = e.waves[0] || this.reducedMotion ? now : this.gilded;
+          this.cheer(won, big ? 2 : 1);
           this.gather(e.cells);
-          this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, now, big);
+          this.pickPop = this.popup(sx / e.cells.length + 0.5, sy / e.cells.length + 0.5, `+${e.points}`, won, big);
+          for (const c of e.cells) if (c.cell === SUN) this.aside(c.x, c.y, true);
+          break;
+        }
+        case 'sun': {
+          const i = e.y * N + e.x;
+          this.settled[i] = -1e9;
+          // (out of the bloom of the patch it grew from)
+          this.grew[i] = this.reducedMotion ? -1e9 : Math.max(now, this.blooms[i]!.from + BLOOM_MS * 0.55);
+          this.busy(this.grew[i]! + GROW_MS);
+          this.aside(e.x, e.y);
           break;
         }
         case 'dew':
@@ -776,13 +861,14 @@ export class BlocksRenderer {
           if (!this.reducedMotion) for (let k = 0; k < 12; k++) this.puff(e.x + 0.5, e.y + 0.5, 0, this.pal.face[2], 1.5);
           break;
         case 'water': {
+          this.starts = now + RAIN_MS;
           // it rains on the nine cells, and what stood there closes in flowers
           if (!this.reducedMotion) {
             for (let k = 0; k < 27; k++) this.puff(e.x + (k % 3) + 0.2 + this.rand() * 0.6, e.y + ((k / 3) | 0) % 3 + 0.2, k * 14, this.pal.face[2], 1.2);
             for (const c of e.cells) {
               this.settled[c.y * N + c.x] = -1e9;
               const b = this.blooms[c.y * N + c.x]!;
-              b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + 120 + (c.x - e.x + c.y - e.y) * 50;
+              b.on = true; b.gold = false; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + 120 + (c.x - e.x + c.y - e.y) * 50;
               this.busy(b.from + BLOOM_MS);
             }
           }
@@ -793,23 +879,23 @@ export class BlocksRenderer {
         case 'sweep':
           this.cheer(now, 3);
           this.popup(N / 2, N / 2 - 1.2, `+${e.points}`, now + 1, true);
-          if (!this.reducedMotion) { this.sweptAt = now + 260; this.busy(this.sweptAt + 1500); }
+          if (!this.reducedMotion) { this.sweptAt = Math.max(now, this.bloomed) + 260; this.busy(this.sweptAt + 1500); }
           break;
         case 'win':
-          this.wonAt = now;
-          if (!this.reducedMotion) this.busy(now + PARTY_MS);
+          this.wonAt = this.reducedMotion ? now : Math.max(now, this.bloomed);
+          if (!this.reducedMotion) this.busy(this.wonAt + PARTY_MS);
           break;
         case 'lose':
           this.lostAt = now;
           if (!this.reducedMotion) this.busy(now + LOSS_MS);
           break;
         case 'rescue': {
+          if (e.kind === 'sun') { this.starts = Math.max(now, this.bloomed) + HELP_MS; break; }
           if (!this.reducedMotion) {
             this.rescueAt = now; this.rescueSlot = e.kind === 'seedling' ? e.slot : -1;
             this.busy(now + RESCUE_MS);
             if (e.kind === 'clearing') {
-              const q = this.run;
-              q.at = now; q.rows = 1 << e.row; q.cols = 0; q.x = 0; q.y = e.row + 0.5; q.big = true;
+              this.light(now, 1 << e.row, 0, e.row + 0.5, true);
             }
           }
           // a row cleared by the boost (D-174): its cells bloom away as a pick's do, with no points to show
@@ -819,7 +905,7 @@ export class BlocksRenderer {
             this.settled[c.y * N + c.x] = -1e9;
             if (this.reducedMotion) continue;
             const b = this.blooms[c.y * N + c.x]!;
-            b.on = true; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + c.x * BLOOM_STAGGER_MS;
+            b.on = true; b.gold = false; b.x = c.x; b.y = c.y; b.cell = c.cell; b.from = now + c.x * BLOOM_STAGGER_MS;
             this.busy(b.from + BLOOM_MS);
             this.puff(c.x + 0.5, c.y + 0.5, b.from + BLOOM_MS * 0.3 - now);
           }
@@ -830,19 +916,81 @@ export class BlocksRenderer {
     }
   }
 
+  /** The light along the beds `mask`, from (`x`, `y`) on. */
+  private light(at: number, mask: number, x: number, y: number, big: boolean) {
+    const q = this.runs.reduce((a, b) => (a.at < b.at ? a : b));
+    q.at = at; q.rows = mask & FULL; q.cols = mask >> N; q.x = x; q.y = y; q.big = big;
+    this.busy(at + RUN_MS);
+  }
+
+  /**
+   * When each place of a pick opens: the patch's own beds from the patch outwards; then, turn by turn, each bed a
+   * sunflower sows, from the sunflower outwards: a seed falls on its free places, comes up, and the bed opens behind it.
+   */
+  private plan(e: Extract<BlocksEvent, { type: 'pick' }>, now: number) {
+    now = Math.max(now, this.starts);
+    const { opens, lands, thrown } = this;
+    const what = new Int8Array(N * N).fill(-1);
+    for (const c of e.cells) what[c.y * N + c.x] = c.cell;
+    opens.fill(Infinity);
+    const inBeds = (mask: number, i: number) => !!(mask & (1 << ((i / N) | 0))) || !!((mask >> N) & (1 << (i % N)));
+    for (let i = 0; i < N * N; i++) if (inBeds(e.waves[0]!, i)) opens[i] = now + Math.max(Math.abs((i % N) - this.lastX), Math.abs(((i / N) | 0) - this.lastY)) * BLOOM_STAGGER_MS;
+    const turned = new Set<number>();
+    let at = now + SUN_WAIT_MS;
+    for (let k = 0; k < e.waves.length; k++, at += NEXT_MS) {
+      const before = e.waves[k]!;
+      const fresh = (e.waves[k + 1] ?? before) & ~before;
+      for (let i = 0; i < N * N; i++) {
+        // (the first to turn may do it by itself, in no bed that is picked: both its beds are then sown)
+        const alone = !before && !!(fresh & (1 << ((i / N) | 0))) && !!((fresh >> N) & (1 << (i % N)));
+        if (what[i] !== SUN || turned.has(i) || !(inBeds(before, i) || alone)) continue;
+        turned.add(i);
+        const [x, y] = [i % N, (i / N) | 0];
+        const t = this.turning.find((q) => !q.on);
+        if (t) { t.on = true; t.x = x; t.y = y; t.at = at; t.across = !!(fresh & (1 << y)); t.down = !!((fresh >> N) & (1 << x)); t.until = at + TURN_MS + SOW_MS * 7 + 180; this.busy(t.until + FLY_MS + BUMP_MS); }
+        opens[i] = at + TURN_MS + SOW_MS * 7;
+      }
+      for (let b = 0; b < N * 2; b++) {
+        if (!(fresh & (1 << b))) continue;
+        const cell = (i: number) => (b < N ? b * N + i : i * N + b - N);
+        // it is sown from its sunflowers; or, where it only lacked a place that another bed sowed, it opens from there
+        const from: number[] = [];
+        for (let i = 0; i < N; i++) if (turned.has(cell(i))) from.push(i);
+        const sower = from.length > 0;
+        if (!sower) for (let i = 0; i < N; i++) if (what[cell(i)] === FREE) from.push(i);
+        for (let i = 0; i < N; i++) {
+          const c = cell(i);
+          let far = N;
+          let o = 0;
+          for (const f of from) if (Math.abs(f - i) < far) { far = Math.abs(f - i); o = f; }
+          if (what[c] === SUN && turned.has(c)) continue;
+          const lands_ = at + TURN_MS + far * SOW_MS;
+          if (what[c] === FREE && sower && (lands[c]! < now || lands_ < lands[c]!)) { lands[c] = lands_; thrown[c] = cell(o); }
+          if (!inBeds(before, c)) opens[c] = Math.min(opens[c]!, lands_ + SPROUT_MS + (sower ? 0 : 120));
+        }
+        const mid = from[0] ?? 3;
+        this.light(at + TURN_MS, 1 << b, b < N ? mid + 0.5 : b - N + 0.5, b < N ? b + 0.5 : mid + 0.5, true);
+      }
+    }
+    this.bloomed = e.waves.length > 1 ? at + TURN_MS : now;
+    this.gilded = now + SUN_WAIT_MS + TURN_MS + SOW_MS * 5 + SPROUT_MS;
+    this.starts = 0;
+  }
+
   private cheer(now: number, times: number) {
     if (!this.friend.u) return;
     this.cheerAt = now; this.cheers = times;
     this.busy(now + HOP_FOR_MS * (times + 0.6) + 40);
   }
 
-  /** Some of a pick's cells go to the basket as their flowers close (one in two, as many as there is room for; a weed does not). */
+  /** Some of a pick's cells go to the basket as their flowers close (one in two, as many as there is room for; a weed does not), and of the golden flowers one in three. */
   private gather(cells: ReadonlyArray<{ x: number; y: number; cell: number }>) {
     if (this.reducedMotion || !this.friend.u) return;
     let free = 0;
-    for (let i = 0; i < cells.length; i += 2) {
+    let sown = 0;
+    for (let i = 0; i < cells.length; i++) {
       const c = cells[i]!;
-      if (c.cell === WEED) continue;
+      if (c.cell === WEED || c.cell === SUN || (c.cell === FREE ? sown++ % 3 !== 1 : i % 2)) continue;
       while (free < this.flies.length && this.flies[free]!.on) free++;
       const f = this.flies[free];
       if (!f) return;
@@ -864,10 +1012,18 @@ export class BlocksRenderer {
     }
   }
 
-  private popup(x: number, y: number, text: string, now: number, big: boolean) {
+  /** The points of the pick make room for the face of the sunflower on (`x`, `y`): over it, or beside it where there is no room over it; one that `sows` has its column in flower, so there they stand beside that. */
+  private aside(x: number, y: number, sows = false) {
+    const p = this.pickPop;
+    if (Math.abs(p.x - x - 0.5) > 1.9 || (!sows && (p.y < y - 0.9 || p.y > y + 2.2))) return;
+    if (sows) { p.x = x + 0.5 + (x < N / 2 ? 2 : -2); p.y = y >= 1 ? y - 0.5 : y + 1.9; } else if (y >= 2) { p.y = y - 0.8; p.x = x + 0.5; } else { p.y = y + 1; p.x = x + (x < N / 2 ? 2.6 : -1.6); }
+  }
+
+  private popup(x: number, y: number, text: string, now: number, big: boolean): Popup {
     const slot = this.popups.find((p) => !p.on) ?? this.popups.reduce((a, b) => (a.born < b.born ? a : b));
     slot.on = true; slot.x = x; slot.y = y; slot.text = text; slot.born = now; slot.big = big;
     this.busy(now + POPUP_MS);
+    return slot;
   }
 
   /** Something of the garden is touched: a plant wobbles as it did when it was planted, Ilinca hops. Whether there was one. */
@@ -990,6 +1146,168 @@ export class BlocksRenderer {
     ctx.beginPath(); ctx.ellipse(x - r * 0.36, y + r * 0.1, r * 0.2, r * 0.4, 0.4, 0, TAU); ctx.fill();
   }
 
+  /** Beds filled and rimmed. */
+  private beds(mask: number, fill: string, rim: string) {
+    const { ctx } = this;
+    const { cell, plotX, plotY } = this.layout;
+    const m = Math.max(1, cell * 0.03);
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      if (mask & (1 << i)) ctx.roundRect(plotX + m, plotY + i * cell + m, cell * N - m * 2, cell - m * 2, cell * 0.24);
+      if ((mask >> N) & (1 << i)) ctx.roundRect(plotX + i * cell + m, plotY + m, cell - m * 2, cell * N - m * 2, cell * 0.24);
+    }
+    ctx.fillStyle = fill; ctx.fill();
+    if (rim) { ctx.strokeStyle = rim; ctx.lineWidth = m * 2; ctx.stroke(); }
+  }
+
+  /** What the patch in hand would bring: its own beds in white; what the sunflowers would sow in gold, the whole of it rimmed, a small plant on every place a seed would fall. */
+  private shine(view: View, s: GameState) {
+    const { pal, ctx } = this;
+    const sown = view.lit & ~view.own;
+    this.beds(view.own, pal.lit, sown ? pal.rim : '');
+    if (!sown) return;
+    this.beds(sown, pal.sown, pal.rim);
+    const held = s.tray[view.slot];
+    const shape = held && shapeAt(held.shape);
+    ctx.globalAlpha = 0.75;
+    for (let i = 0; i < N * N; i++) {
+      const [x, y] = [i % N, (i / N) | 0];
+      if (s.cells[i] !== FREE || !((sown & (1 << y)) | ((sown >> N) & (1 << x)))) continue;
+      if (shape && shape.index !== CAN && ((shape.rows[y - view.gy] ?? 0) >> (x - view.gx)) & 1 && x >= view.gx) continue;
+      this.sprout(x, y, 0.8);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** With motion off a pick that was sown is seen whole for a moment: its beds in gold, what stood on them, a young sunflower wherever a seed fell, and the sunflower; then all of it goes together. */
+  private sownStill(s: GameState, now: number) {
+    const { ctx, pal, sunFace: f } = this;
+    const { cell, plotX, plotY } = this.layout;
+    ctx.globalAlpha = clamp01((this.sownAt + CALM_MS - now) / CALM_GO_MS);
+    this.beds(this.sownBeds, pal.sown, pal.rim);
+    for (let i = 0; i < N * N; i++) {
+      const was = this.sownCells[i]!;
+      // (a quick child has planted there again)
+      if (was < 0 || s.cells[i] !== FREE) continue;
+      const [x, y] = [plotX + (i % N) * cell, plotY + ((i / N) | 0) * cell];
+      if (was === FREE) this.sprout(i % N, (i / N) | 0, 1); else if (was !== SUN) this.stamp(was, x, y, cell);
+    }
+    for (let i = 0; i < N * N; i++) {
+      if (this.sownCells[i] !== SUN || s.cells[i] !== FREE) continue;
+      f.x = f.y = f.blink = f.turn = 0; f.mouth = 1;
+      ctx.save();
+      ctx.translate(plotX + ((i % N) + 0.5) * cell, plotY + (((i / N) | 0) + 0.45) * cell); ctx.scale(1.12, 1.12);
+      drawSun(ctx, pal, cell, f);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private sprout(x: number, y: number, k: number) {
+    const { ctx } = this;
+    const { cell, plotX, plotY } = this.layout;
+    if (k <= 0) return;
+    ctx.save();
+    ctx.translate(plotX + (x + 0.5) * cell, plotY + (y + 0.88) * cell); ctx.scale(k, k);
+    drawSprout(ctx, this.pal, cell);
+    ctx.restore();
+  }
+
+  /** The sunflower that would grow on the patch in hand, about (x, y). */
+  private bud(x: number, y: number, size: number) {
+    const { ctx, sunFace: f } = this;
+    f.x = f.y = 0; f.mouth = 0; f.blink = 0; f.turn = 0;
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(0.86, 0.86);
+    drawSun(ctx, this.pal, size, f);
+    ctx.restore();
+  }
+
+  /** The sunflowers that stand: they look after the patch in hand, and stand up, all smiles, when it is about to set them off. */
+  private suns(s: GameState, view: View, now: number, dt: number, lift: number) {
+    const { ctx, gaze, sunFace: f } = this;
+    const { cell, plotX, plotY } = this.layout;
+    let any = false;
+    for (let y = 0; y < N; y++) if (s.suns[y]) any = true;
+    if (!any) return;
+    const still = this.reducedMotion;
+    const held = view.slot >= 0 && !view.planting;
+    const tx = held && view.carried ? (view.px - plotX) / cell : held && view.gx >= 0 ? view.gx + 1 : this.lastX + 0.5;
+    const ty = held && view.carried ? (view.py - plotY) / cell : held && view.gx >= 0 ? view.gy + 1 : this.lastY + 0.5;
+    const near = still ? 1 : Math.min(1, dt * 11);
+    gaze.x += (tx - gaze.x) * near; gaze.y += (ty - gaze.y) * near;
+    gaze.up += ((lift ? 1 : 0) - gaze.up) * (still ? 1 : Math.min(1, (dt * 1000) / NOD_MS * 1.6));
+    if (Math.abs(tx - gaze.x) + Math.abs(ty - gaze.y) > 0.05 || Math.abs((lift ? 1 : 0) - gaze.up) > 0.01) this.busy(now + 40);
+    const blink = still ? 0 : blinkAt(now, 2.1);
+    if (!still && (blink || blinkAt(now - 40, 2.1) || blinkAt(now + 40, 2.1))) this.busy(now + 20);
+    for (let i = 0; i < N * N; i++) {
+      if (s.cells[i] !== SUN) continue;
+      const [x, y] = [i % N, (i / N) | 0];
+      const born = (now - this.grew[i]!) / GROW_MS;
+      if (born < 0) continue;
+      const far = Math.max(1.2, Math.hypot(gaze.x - x - 0.5, gaze.y - y - 0.5));
+      f.x = (gaze.x - x - 0.5) / far; f.y = (gaze.y - y - 0.5) / far;
+      const off = lift && ((lift & (1 << y)) | ((lift >> N) & (1 << x))) ? gaze.up : 0;
+      f.mouth = off > 0.4 || born < 1 ? 1 : 0; f.blink = blink; f.turn = f.x * 0.12 + (born < 1 ? (1 - easeOut(born)) * -2.2 : 0);
+      const pet = (now - this.settled[i]!) / SETTLE_MS;
+      const wob = !still && pet >= 0 && pet < 1 ? Math.sin(pet * Math.PI * 3) * (1 - pet) * 0.12 : 0;
+      const k = (born < 1 ? Math.max(0, easeOutBack(clamp01(born))) : 1) * (1 + 0.16 * off);
+      ctx.save();
+      ctx.translate(plotX + (x + 0.5 + f.x * 0.03) * cell, plotY + (y + 0.45 - 0.08 * off + f.y * 0.02) * cell);
+      ctx.rotate(wob); ctx.scale(k * (1 + wob * 0.4), k * (1 - wob * 0.4));
+      drawSun(ctx, this.pal, cell, f);
+      ctx.restore();
+    }
+  }
+
+  /** The sunflowers whose beds are being picked: once round, cheeks full, and the seeds go; then up and away to the basket. */
+  private turns(now: number) {
+    const { ctx, sunFace: f, crate, friend } = this;
+    const { cell, plotX, plotY } = this.layout;
+    for (const t of this.turning) {
+      if (!t.on) continue;
+      const age = now - t.at;
+      const gone = (now - t.until) / FLY_MS;
+      if (gone >= 1) { t.on = false; if (friend.u) this.bumpAt = now; continue; }
+      const spin = clamp01(age / TURN_MS);
+      const e = spin < 0.5 ? 2 * spin * spin : 1 - (2 - 2 * spin) ** 2 / 2;
+      const sowing = age > TURN_MS * 0.8 && gone < 0;
+      f.turn = e * TAU; f.blink = 0; f.mouth = sowing ? 2 : 1;
+      // (it looks along the bed, now one way, now the other, as fast as the seeds go)
+      const side = sowing ? Math.sin((age - TURN_MS) / 38) : 0;
+      f.x = t.across ? side : 0; f.y = t.down ? side : 0;
+      let px = plotX + (t.x + 0.5) * cell;
+      let py = plotY + (t.y + 0.45) * cell;
+      let k = 1.16 + 0.16 * Math.sin(spin * Math.PI) + (sowing ? 0.05 * Math.sin((age - TURN_MS) / 24) : 0);
+      let roll = 0;
+      if (gone > 0) {
+        const go = gone * gone * (1.6 - 0.6 * gone);
+        const bx = crate.r ? crate.x : friend.u ? friend.x - friend.u * 0.2 : px;
+        const by = crate.r ? crate.y - crate.r * 0.8 : friend.u ? friend.y - friend.u * 0.9 : py - cell;
+        roll = (bx > px ? 1 : -1) * go * 3;
+        px += (bx - px) * go; py += (by - py) * go - Math.sin(gone * Math.PI) * cell * 1.1;
+        k *= 1 - 0.6 * go; f.mouth = 1;
+        if (!friend.u) ctx.globalAlpha = 1 - gone;
+      }
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(roll); ctx.scale(k, k);
+      drawSun(ctx, this.pal, cell, f);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    // the seeds, each in its own arc to its place
+    for (let i = 0; i < N * N; i++) {
+      const left = this.lands[i]! - now;
+      if (left <= 0 || left > FALL_MS) continue;
+      const t = 1 - left / FALL_MS;
+      const o = this.thrown[i]!;
+      const x = (o % N) + ((i % N) - (o % N)) * t;
+      const y = ((o / N) | 0) + (((i / N) | 0) - ((o / N) | 0)) * t;
+      const far = Math.abs((i % N) - (o % N)) + Math.abs(((i / N) | 0) - ((o / N) | 0));
+      drawSeed(ctx, this.pal, plotX + (x + 0.5) * cell, plotY + (y + 0.55 - Math.sin(t * Math.PI) * (0.35 + far * 0.09)) * cell, cell * 0.13, t * 7 + i);
+    }
+  }
+
   draw(s: GameState, view: View, now: number) {
     const place = placeOf(s.cfg);
     if (place !== this.place) { this.place = place; this.pal = inPlace(this.base, place); this.stale = this.dirty = true; }
@@ -1029,13 +1347,14 @@ export class BlocksRenderer {
     if (this.ground) ctx.drawImage(this.ground, slab.x, slab.y, slab.w, slab.h);
 
     const moving = !this.reducedMotion;
+    // (below nought while the sunflowers are still sowing)
     const won = s.status === 'won' && moving ? now - this.wonAt : -1;
     const lost = s.status === 'lost' && moving ? (now - this.lostAt) / LOSS_MS : -1;
     const lift = view.slot >= 0 && view.fits && !view.planting ? view.lit : 0;
     // what is planted (a cell just planted settles from a little larger)
     for (let i = 0; i < N * N; i++) {
       const kind = s.cells[i]!;
-      if (kind === FREE) continue;
+      if (kind === FREE || (kind === SUN && now < this.grew[i]! + GROW_MS * 0.35)) continue;
       const x = plotX + (i % N) * cell;
       const y = plotY + ((i / N) | 0) * cell;
       const age = now - this.settled[i]!;
@@ -1099,18 +1418,10 @@ export class BlocksRenderer {
           ctx.stroke();
         }
       }
-      if (view.lit && view.fits) {
-        ctx.fillStyle = pal.lit;
-        const rows = view.lit & FULL;
-        const cols = view.lit >> N;
-        ctx.beginPath();
-        for (let i = 0; i < N; i++) {
-          if (rows & (1 << i)) ctx.roundRect(plotX, plotY + i * cell, cell * N, cell, cell * 0.24);
-          if (cols & (1 << i)) ctx.roundRect(plotX + i * cell, plotY, cell, cell * N, cell * 0.24);
-        }
-        ctx.fill();
-      }
+      if (view.lit && view.fits) this.shine(view, s);
+      if (view.bud >= 0 && view.fits && !view.carried && !view.planting) this.bud(plotX + ((view.bud % N) + 0.5) * cell, plotY + (((view.bud / N) | 0) + 0.45) * cell, cell);
     }
+    this.suns(s, view, now, dt, lift);
 
     // beds in bloom: the cell's slab with a flower opening on it, then both shrinking away
     if (this.flower) for (const b of this.blooms) {
@@ -1119,22 +1430,24 @@ export class BlocksRenderer {
       if (t >= 1) { b.on = false; continue; }
       const x = plotX + b.x * cell;
       const y = plotY + b.y * cell;
-      if (t < 0) { this.stamp(b.cell, x, y, cell); continue; }
+      const i = b.y * N + b.x;
+      if (t < 0) { if (b.cell !== FREE) this.stamp(b.cell, x, y, cell); else if (now > this.lands[i]!) this.sprout(b.x, b.y, easeOutBack(clamp01((now - this.lands[i]!) / SPROUT_MS))); continue; }
       const open = easeOutBack(clamp01(t / 0.4));
       const gone = t < 0.45 ? 0 : (t - 0.45) / 0.55;
       const k = 1 - gone * gone;
       ctx.globalAlpha = k;
       const size = cell * (0.4 + 0.6 * k);
-      this.stamp(b.cell, x + (cell - size) / 2, y + (cell - size) / 2, size);
-      const fs = cell * open * (0.5 + 0.5 * k);
-      ctx.drawImage(this.flower, x + (cell - fs) / 2, y + (cell - fs) / 2 - gone * cell * 0.2, fs, fs);
+      if (b.cell !== FREE) this.stamp(b.cell, x + (cell - size) / 2, y + (cell - size) / 2, size);
+      if (b.cell === SUN) { ctx.globalAlpha = 1; continue; }
+      const fs = cell * open * (0.5 + 0.5 * k) * (b.gold ? 1.12 : 1);
+      ctx.drawImage((b.gold && this.golden) || this.flower, x + (cell - fs) / 2, y + (cell - fs) / 2 - gone * cell * 0.2, fs, fs);
       ctx.globalAlpha = 1;
     }
 
-    // the light that runs along the beds as they are picked, both ways from the patch that completed them
-    const run = (now - this.run.at) / RUN_MS;
-    if (run >= 0 && run < 1) {
-      const q = this.run;
+    // the light that runs along the beds as they are picked, both ways from the patch (or the sunflower) that completed them
+    for (const q of this.runs) {
+      const run = (now - q.at) / RUN_MS;
+      if (run < 0 || run >= 1) continue;
       const k = easeOut(run) * N * 1.1;
       ctx.fillStyle = q.big ? pal.heart : pal.petal;
       ctx.globalAlpha = 0.75 * (1 - run);
@@ -1147,6 +1460,8 @@ export class BlocksRenderer {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+    if (now - this.sownAt < CALM_MS) this.sownStill(s, now);
+    this.turns(now);
 
     // a garden left bare: a ring of flowers opens from its middle to its edges and closes again
     const swept = now - this.sweptAt;
@@ -1156,8 +1471,9 @@ export class BlocksRenderer {
       if (t > 0 && t < 1) this.bloomAt((i % N) + 0.5, ((i / N) | 0) + 0.5, t < 0.5 ? easeOutBack(t * 2) : 1 - ((t - 0.5) * 2) ** 2, (t - 0.5) * 0.8);
     }
     // the win: every bare cell flowers, and the flowers sway
-    if (s.status === 'won') for (let i = 0; i < N * N; i++) {
-      if (s.cells[i] !== FREE || this.blooms[i]!.on) continue;
+    const feast = s.status === 'won' && (!moving || won >= 0);
+    if (feast) for (let i = 0; i < N * N; i++) {
+      if (s.cells[i] !== FREE || this.blooms[i]!.on || (this.sownCells[i]! >= 0 && now - this.sownAt < CALM_MS)) continue;
       const k = won < 0 ? 1 : easeOutBack(clamp01((won - this.wave(i)) / FLOWER_MS));
       const calm = won < 0 ? 0 : clamp01((PARTY_MS - won) / 900);
       this.bloomAt((i % N) + 0.5, ((i / N) | 0) + 0.5, k * (0.82 + noise(i + 5) * 0.18), noise(i) * TAU + Math.sin(now / 420 + i) * 0.16 * calm);
@@ -1298,6 +1614,7 @@ export class BlocksRenderer {
       if (heldShape.index !== CAN) for (let i = 0; i < heldShape.cells.length; i++) { const c = heldShape.cells[i]!; ctx.rect(c[0] * scale + off * 0.6, c[1] * scale + off, scale, scale); }
       ctx.fill();
       this.patch(heldShape, 0, 0, scale);
+      if (view.bud >= 0) this.bud(((view.bud % N) - view.gx + 0.5) * scale, (((view.bud / N) | 0) - view.gy + 0.5) * scale, scale);
       ctx.restore();
     } else { this.tilt = 0; this.handX = view.px; }
 

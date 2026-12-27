@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGame } from '../engine/game';
-import { configFromLevel } from '../engine/config';
+import { createGame, place } from '../engine/game';
+import { configFromLevel, readPlot } from '../engine/config';
 import { levelById } from '../engine/levels';
 import { N } from '../engine/plot';
-import { FREE } from '../engine/types';
+import { shapeById } from '../engine/shapes';
+import { FREE, SUN, type GameState } from '../engine/types';
 import { layoutFor } from './layout';
 import { readPalette } from './palette';
 import { BlocksRenderer, newView } from './renderer';
@@ -119,5 +120,91 @@ describe('a garden nobody plays in', () => {
     expect(count(false)).toBeGreaterThan(100);
     expect(count(false)).toBeLessThan(520);
     expect(count(true)).toBe(0);
+  });
+});
+
+describe('a sunflower turns in the picture (D-283)', () => {
+  const E = '........';
+  const run = (goal: { kind: 'beds'; count: number } | null = null, still = false, inset?: { top: number; right: number; bottom: number; left: number }) => {
+    const s = createGame({ ...configFromLevel(levelById('u1-4')!), goal, plot: readPlot([E, E, '....s...', E, E, E, E, '333.s333']) });
+    s.tray = [{ shape: shapeById('dot').index, id: 1 }, null, null];
+    const r = new BlocksRenderer(fakeCanvas(), readPalette(document.body));
+    r.resize(390, 640, 1, inset);
+    r.reducedMotion = still;
+    r.draw(s, newView(), 1000);
+    r.onEvents(place(s, 0, 3, 7), 1000);
+    return { s, r: r as unknown as { opens: Float64Array; lands: Float64Array; turning: { on: boolean; x: number; y: number; at: number }[]; bloomed: number; wonAt: number; draw: BlocksRenderer['draw'] } };
+  };
+
+  it('its own bed opens first; then a seed falls on each free place, the farther the later, and the place opens after it', () => {
+    const { r } = run();
+    const at = (x: number, y: number) => y * N + x;
+    for (let y = 6; y > 2; y--) {
+      expect(r.lands[at(4, y)]!).toBeGreaterThan(r.opens[at(0, 7)]!);
+      expect(r.opens[at(4, y)]!).toBeGreaterThan(r.lands[at(4, y)]!);
+      expect(r.lands[at(4, y)]!).toBeGreaterThan(r.lands[at(4, y + 1)] ?? 0);
+    }
+    // the next one turns only when the seeds have reached it, and stands until it has sown
+    const [first, second] = r.turning.filter((t) => t.on);
+    expect([first!.x, first!.y, second!.x, second!.y]).toEqual([4, 7, 4, 2]);
+    expect(second!.at).toBeGreaterThan(first!.at + 400);
+    expect(r.opens[at(4, 2)]!).toBeGreaterThan(r.opens[at(0, 2)]! - 400);
+  });
+
+  it('the feast of a win waits until the last seeds have come up; a frame in the middle of it draws', () => {
+    const { s, r } = run({ kind: 'beds', count: 3 });
+    expect(s.status).toBe('won');
+    expect(r.wonAt).toBe(r.bloomed);
+    expect(r.wonAt).toBeGreaterThan(1000 + 1000);
+    expect(s.cells.includes(SUN)).toBe(false);
+    for (let t = 1000; t < 6000; t += 90) expect(() => r.draw(s, newView(), t)).not.toThrow();
+  });
+
+  it('one that helps by itself first turns and sows: what it won is shown as its seeds bloom, not before', () => {
+    const { r } = run();
+    const at = 9000;
+    (r as unknown as BlocksRenderer).onEvents([
+      { type: 'rescue', kind: 'sun', x: 4, y: 2 },
+      { type: 'pick', rows: 1 << 2, cols: 1 << 4, beds: 2, chain: 1, points: 300, waves: [0, (1 << 2) | (1 << (N + 4))], cells: [{ x: 4, y: 2, cell: SUN }, { x: 0, y: 2, cell: FREE }] },
+    ] as unknown as Parameters<BlocksRenderer['onEvents']>[0], at);
+    const won = (r as unknown as { popups: { on: boolean; text: string; born: number }[] }).popups.find((q) => q.on && q.text === '+300' && q.born >= at)!;
+    expect(r.turning.some((q) => q.on && q.x === 4 && q.y === 2 && q.at > at)).toBe(true);
+    // (as the first of the beds it sows opens, a second and a half after the patch was let go, not when the last has)
+    expect(won.born).toBeGreaterThan(at + 600);
+    expect(won.born).toBeLessThan(Math.max(at + 1700, r.bloomed - 300));
+  });
+
+  it('with motion off the beds, the plants and the sunflower all stand to be seen for a moment, then go together, and the plot rests', () => {
+    const { s, r } = run(null, true);
+    const at = (t: number) => { const seen = vi.spyOn(r as unknown as { sownStill: (s: GameState, now: number) => void }, 'sownStill'); r.draw(s, newView(), t); const n = seen.mock.calls.length; seen.mockRestore(); return n; };
+    const cells = (r as unknown as { sownCells: Int8Array }).sownCells;
+    expect(cells[7 * N + 4]).toBe(SUN);
+    expect(cells[7 * N]).toBe(3);
+    expect(cells[4 * N + 4]).toBe(FREE);
+    expect(cells[0]).toBe(-1);
+    expect(at(1100)).toBe(1);
+    expect(at(1900)).toBe(1);
+    expect(at(2200)).toBe(0);
+  });
+
+  it('the points keep off the face of the sunflower that grows, and golden flowers fly to the basket with the others', () => {
+    const s = createGame({ ...configFromLevel(levelById('u1-4')!), goal: null, plot: readPlot([E, E, E, E, E, E, '333..444', '111..222']) });
+    s.tray = [{ shape: shapeById('square-2').index, id: 1 }, null, null];
+    const r = new BlocksRenderer(fakeCanvas(), readPalette(document.body));
+    r.resize(390, 640, 1);
+    r.draw(s, newView(), 1000);
+    r.onEvents(place(s, 0, 3, 6), 1000);
+    const i = s.cells.indexOf(SUN);
+    const p = (r as unknown as { popups: { on: boolean; x: number; y: number }[] }).popups.find((q) => q.on)!;
+    expect(Math.hypot(p.x - (i % N) - 0.5, p.y - ((i / N) | 0) - 0.5)).toBeGreaterThan(1.2);
+    // nor on the one that sows, or on the column it sows
+    const { r: gold } = run();
+    const q = (gold as unknown as { popups: { on: boolean; x: number }[] }).popups.find((k) => k.on)!;
+    expect(Math.abs(q.x - 4.5)).toBeGreaterThan(1.5);
+    // (the basket stands beside the plot full screen)
+    const { r: sown } = run(null, false, { top: 120, right: 0, bottom: 84, left: 0 });
+    const flies = (sown as unknown as { flies: { on: boolean; kind: number }[] }).flies.filter((f) => f.on);
+    expect(flies.some((f) => f.kind === FREE)).toBe(true);
+    expect(flies.some((f) => f.kind === 3)).toBe(true);
   });
 });

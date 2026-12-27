@@ -13,7 +13,8 @@ import { FREE, WEED, type BlocksEvent, type GameState } from './types';
  * top left hole completes no bed, and leaves nothing offered that fits: the run is stuck.
  */
 function nearlyStuck(shape: number): GameState {
-  const s = createGame(configForEndless('calm', 1));
+  // (without sunflowers, which would help before them: sun.test.ts)
+  const s = createGame({ ...configForEndless('calm', 1), sun: false, stands: 0 });
   for (let y = 0; y < N; y++) {
     s.rows[y] = FULL;
     for (let x = 0; x < N; x++) s.cells[y * N + x] = 1;

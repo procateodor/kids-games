@@ -26,6 +26,15 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   /** The beds a patch would complete, lit before it is planted; and the outline of a place it does not fit. */
   lit: string;
   blocked: string;
+  /** The sunflower: its petals (light, their lip, the inner ring), its face (and its lip), the whites of its eyes, its blush, its leaves (and their lip). */
+  sunPetal: readonly [string, string, string];
+  sunDisc: readonly [string, string];
+  eye: string;
+  blush: string;
+  sunLeaf: readonly [string, string];
+  /** The beds it would sow, lit before the patch is planted, and the rim round everything that would bloom. */
+  sown: string;
+  rim: string;
   /** What the patch in hand casts on the garden under it. */
   shadow: string;
   /** The points that rise from a pick. */
@@ -105,6 +114,14 @@ export function readPalette(el: Element): Palette {
     gloss: ['', ...hues.map(([f]) => rgb(mixRGB(f, WHITE, dark ? 0.26 : 0.36))), rgb(mixRGB(weed, WHITE, 0.14))],
     petal: rgb(WHITE),
     heart: rgb(hue.gold[500]),
+    sunPetal: [rgb(hue.gold[500]), rgb(mixRGB(hue.gold[600], hue.orange[700], 0.35)), rgb(mixRGB(hue.gold[500], WHITE, 0.42))],
+    // (the same dark brown in every theme: its eyes are white)
+    sunDisc: ['#703a00', '#4a2600'],
+    eye: rgb(WHITE),
+    blush: rgb(mixRGB(hue.pink[500], hue.orange[500], 0.35)),
+    sunLeaf: [rgb(dim(mixRGB(hue.green[500], hue.green[700], 0.75))), rgb(dim(mixRGB(hue.green[700], BLACK, 0.22)))],
+    sown: rgb(hue.gold[500], dark ? 0.42 : 0.5),
+    rim: rgb(dark ? hue.gold[500] : mixRGB(hue.gold[600], hue.orange[700], 0.3)),
     ring: rgb(brand[500]),
     hint: rgb(mixRGB(card, ink, 0.5)),
     lit: rgb(dark ? WHITE : WHITE, dark ? 0.32 : 0.5),

@@ -35,6 +35,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   paint: Tone;
   /** A firefly's clear bubble. */
   clear: Tone;
+  /** The long breath: air in a bubble. */
+  air: Tone & { /** Where it waits on the leaf: a deeper blue, to be seen on the water by day. */ kept: string };
   rainbowEdge: string;
   looks: Record<LookId, Tone>;
   danger: string;
@@ -42,6 +44,8 @@ export interface Palette extends ThemePalette, PlacedPalette<Palette> {
   white: string;
   inkText: string;
   gold: string;
+  /** Round golden points: dark by day and by night. */
+  goldRim: string;
 }
 
 const tone = (c: RGB, dark: boolean): Tone => ({ face: rgb(c), edge: rgb(mixRGB(c, BLACK, dark ? 0.4 : 0.28)), light: rgb(mixRGB(c, WHITE, 0.5)) });
@@ -98,6 +102,12 @@ export function readPalette(el: Element): Palette {
     splash: tone(mixRGB(mixRGB(hue.blue[300], hue.green[500], 0.3), WHITE, 0.25), dark),
     paint: tone(mixRGB(WHITE, card, dark ? 0.22 : 0.04), dark),
     clear: { face: rgb(dark ? mixRGB(card, WHITE, 0.3) : WHITE), edge: rgb(dark ? mixRGB(card, WHITE, 0.16) : mixRGB(pond, WHITE, 0.45)), light: rgb(WHITE) },
+    air: {
+      face: rgb(dark ? mixRGB(card, pond, 0.42) : mixRGB(pond, WHITE, 0.72)),
+      edge: rgb(dark ? mixRGB(pond, WHITE, 0.45) : mixRGB(hue.blue[700], hue.green[700], 0.1)),
+      light: rgb(WHITE),
+      kept: rgb(dark ? mixRGB(card, pond, 0.55) : mixRGB(hue.blue[500], WHITE, 0.42)),
+    },
     rainbowEdge: rgb(mixRGB(hue.purple[700], BLACK, 0.25)),
     looks: {
       // (deeper than Oac's own green, so that he stands out on his leaf)
@@ -111,5 +121,6 @@ export function readPalette(el: Element): Palette {
     white: rgb(dark ? mixRGB(card, WHITE, 0.94) : WHITE),
     inkText: rgb(dark ? mixRGB(card, WHITE, 0.9) : mixRGB(hue.night[900], ink, 0.4)),
     gold: rgb(hue.gold[500]),
+    goldRim: rgb(dark ? mixRGB(card, BLACK, 0.4) : mixRGB(hue.night[900], ink, 0.4)),
   };
 }

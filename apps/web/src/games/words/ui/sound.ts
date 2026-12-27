@@ -45,6 +45,8 @@ export class WordsSound extends GameSound {
   again() { this.cue('soft', (b) => { b.play('step', { pitch: 1.3, strong: 0.5, gain: 7 }); b.tune('marimba', [1, 1], { delay: 0.016, every: 0.12, strong: 0.35, long: 0.08 }); }, { strong: 0.5 }); }
   /** „Mm-mm”: soft and round, never a buzzer. */
   no() { this.cue('soft', (b) => { b.play('pof', { pitch: 0.9, strong: 0.2, gain: 0.7 }); b.tune('harp', [-1, -2], { every: 0.1, strong: 0.15, long: 0.08 }); }, { strong: 0.4 }); }
+  /** The letters of a long word run together and are one golden stone: their bars, quicker and quicker, two pebbles, and a small bell. */
+  golden(late = 0) { this.cue('event', (b) => { [0, 0.09, 0.16, 0.21, 0.25].forEach((delay, i) => b.play('marimba', { step: i, delay, strong: 0.3 + 0.03 * i, long: 0.07, gain: 0.7 })); b.play('clack', { delay: 0.3, pitch: 1.1, strong: 0.4 }); b.play('bell', { step: 7, delay: 0.32, strong: 0.25, gain: 0.55 }); }, { strong: 0.3, delay: late }); }
   /** A stone comes up through the water. */
   pop(n: number) { this.cue('touch', (b) => { b.play('step', { pitch: 1.3, strong: 0.4, gain: 3 }); b.play('drop', { delay: 0.012, pitch: 0.72 + 0.07 * (n % 7), strong: 0.4, long: 0.1 }); }, { strong: 0.5 }); }
   /** Stones knock as they fall: as loud as they do, no more than twelve a second, and no two alike. */

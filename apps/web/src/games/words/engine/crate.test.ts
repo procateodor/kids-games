@@ -140,9 +140,24 @@ describe('words in the crate', () => {
     let s = crate(); let long: { word: string; ids: number[] } | undefined;
     for (let seed = 1; seed < 20 && !long; seed++) { s = crate('classic', 'ro', seed); rest(s); long = s.lying!.find((w) => w.word.length === 5); }
     const sack = s.sack;
-    say(s, long!.ids); rest(s);
+    say(s, long!.ids);
+    const told = rest(s);
     expect(s.sack).toBe(sack - 5 + s.cfg.crate!.back[5]!);
-    expect(s.stones.filter((a) => a.gold)).toHaveLength(1);
+    const gold = s.stones.filter((a) => a.gold);
+    expect(gold).toHaveLength(1);
+    // it is told which stone the letters became, once; and it is the last one to drop in, on top of the others
+    expect(told.filter((e) => e.type === 'golden')).toEqual([{ type: 'golden', id: gold[0]!.id, n: 5 }]);
+    expect(told.filter((e) => e.type === 'drop').at(-1)).toEqual({ type: 'drop', id: gold[0]!.id });
+  });
+  it('no golden stone is told of after a short word, nor when the sack has none to give', () => {
+    let s = crate(); rest(s);
+    say(s, s.lying!.find((w) => w.word.length < 5)!.ids);
+    expect(rest(s).some((e) => e.type === 'golden')).toBe(false);
+    let long: { word: string; ids: number[] } | undefined;
+    for (let seed = 1; seed < 20 && !long; seed++) { s = crate('classic', 'ro', seed); rest(s); long = s.lying!.find((w) => w.word.length === 5); }
+    s.sack = 0; s.crate = { ...s.crate!, back: [0] };
+    say(s, long!.ids);
+    expect(rest(s).some((e) => e.type === 'golden')).toBe(false);
   });
 
   it('a try that finds nothing costs nothing, but a letter of the sack in Turbo', () => {

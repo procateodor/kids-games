@@ -1,6 +1,6 @@
 import { botPlan, type Move } from './bot';
-import { fitsSomewhere, place } from './game';
-import { FULL, N, fits, fullBeds, pick, put } from './plot';
+import { bloomed, fitsSomewhere, place, sunNeeds } from './game';
+import { FULL, N, fits, put } from './plot';
 import { CAN, shapeAt } from './shapes';
 import type { GameState } from './types';
 
@@ -17,7 +17,7 @@ import type { GameState } from './types';
  */
 export interface Hint extends Move { won: boolean }
 
-const copy = (s: GameState): GameState => ({ ...s, cells: s.cells.slice(), rows: s.rows.slice(), tray: s.tray.slice(), rescues: { seedling: 0, clearing: 0 } });
+const copy = (s: GameState): GameState => ({ ...s, cells: s.cells.slice(), rows: s.rows.slice(), suns: s.suns.slice(), tray: s.tray.slice(), rescues: { seedling: 0, clearing: 0 } });
 
 /** An order and places for everything still in the tray, by trying: null if there is none. The can is left for last (it fits anywhere, and is only a gift). */
 function wholeTray(s: GameState): Move[] | null {
@@ -25,7 +25,7 @@ function wholeTray(s: GameState): Move[] | null {
   // the largest first: it is the one that decides
   const size = (i: number) => shapeAt(s.tray[i]!.shape).size;
   slots.sort((a, b) => size(b) - size(a));
-  const down = (rows: readonly number[], left: readonly number[]): Move[] | null => {
+  const down = (rows: readonly number[], suns: readonly number[], left: readonly number[]): Move[] | null => {
     if (!left.length) return [];
     for (const slot of left) {
       const shape = shapeAt(s.tray[slot]!.shape);
@@ -33,15 +33,14 @@ function wholeTray(s: GameState): Move[] | null {
         if (!fits(rows, shape, x, y)) continue;
         const next = rows.slice();
         put(next, shape, x, y);
-        const mask = fullBeds(next);
-        if (mask) pick(next, mask);
-        const rest = down(next, left.filter((i) => i !== slot));
+        const stand = bloomed(next, suns, shape, x, y, sunNeeds(s)).suns;
+        const rest = down(next, stand, left.filter((i) => i !== slot));
         if (rest) return [{ slot, x, y }, ...rest];
       }
     }
     return null;
   };
-  const way = down(s.rows, slots);
+  const way = down(s.rows, s.suns, slots);
   if (way && !way.length) {
     const can = s.tray.findIndex((p) => p?.shape === CAN);
     return can >= 0 && fitsSomewhere(s, can) ? botPlan(s) : null;

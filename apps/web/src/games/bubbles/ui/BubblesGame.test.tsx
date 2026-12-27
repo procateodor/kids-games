@@ -188,9 +188,9 @@ describe('Bubbles’ words', () => {
   test('are all there in both languages, with a name for every kind of bubble', () => {
     for (const loc of ['ro', 'en'] as const) {
       const t = STRINGS[loc];
-      expect(t.bubble).toHaveLength(12);
+      expect(t.bubble).toHaveLength(13);
       expect(t.bubble.slice(1).every((w) => w.length > 2)).toBe(true);
-      expect(new Set(t.bubble).size).toBe(12);
+      expect(new Set(t.bubble).size).toBe(13);
       for (const n of [1, 2, 5, 20]) {
         for (const line of [t.flyFree(n), t.bigDrop(n), t.shotsLow(n), t.shotsLine(n), t.sinks(n), t.starScore(n * 100), t.starShots(n), t.freed(n, 5), t.earned, t.thanks, t.combo(n), t.looks.locked(n)]) expect(line.length).toBeGreaterThan(3);
         // what is called out beside the bar is a word or two
@@ -256,7 +256,7 @@ describe('one half of a screen two play on at once', () => {
   };
   test('tells where its frog aims and the bubble he blows; the other child’s keys do neither, and its own Space blows', () => {
     const { told, go } = round('left');
-    expect(told.at(-1)).toEqual([0, 0, 0]);
+    expect(told.at(-1)).toEqual([0, 0, 0, 0]);
     fireEvent.keyDown(window, { key: 'ArrowLeft', code: 'ArrowLeft' });
     fireEvent.keyDown(window, { key: 'Enter', code: 'Enter' });
     go(500);

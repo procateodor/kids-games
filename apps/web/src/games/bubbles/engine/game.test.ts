@@ -637,9 +637,9 @@ describe('the endless pond', () => {
   it('gives a star at each score mark, a new best as its win, and XP by the score', () => {
     const s = createGame(configForEndless('calm', 5));
     expect(endlessStars(s)).toBe(0);
-    s.score = 4000;
+    s.score = 6000;
     expect(endlessStars(s)).toBe(2);
-    s.score = 10000;
+    s.score = 15000;
     expect(endlessStars(s)).toBe(3);
     expect(xpFor(s, 3)).toBe(XP.endlessCap);
     s.score = 120;

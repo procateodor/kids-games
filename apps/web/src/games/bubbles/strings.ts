@@ -17,6 +17,8 @@ export interface BubblesStrings extends ShellStrings {
   starShots: (n: number) => string;
   controlsKeys: string;
   controlsTouch: string;
+  /** Where long breaths are kept (levels.ts, FIRST_BREATH): how to take one, by finger and by key. */
+  breathBy: { touch: (n: number) => string; keys: (n: number) => string };
   /** The bar's count, read out: shots left (adventure), misses until a new row (endless). */
   shots: string;
   misses: string;
@@ -34,17 +36,28 @@ export interface BubblesStrings extends ShellStrings {
   pondClear: string;
   earned: string;
   thanks: string;
+  /** A long breath was kept; taken up (`n` of them, which would carry off so many); put back; what it took. */
+  breath: string;
+  loaded: (n: number, takes: number) => string;
+  putBack: string;
+  swept: (carried: number, dropped: number) => string;
+  /** The small picture of it on the start panel. */
+  /** (`n`: so many bubbles leave one) */
+  breathCard: { title: string; how: (n: number) => readonly string[] };
   /** The same in a word or two, for the callout beside the bar (which has little room on a phone held sideways). */
-  call: { fly: (n: number) => string; drop: (n: number) => string; low: (n: number) => string; sinkSoon: string; rowSoon: string; near: string; pondClear: (n: number) => string; chance: string; earned: string; thanks: string };
+  call: { fly: (n: number) => string; drop: (n: number) => string; low: (n: number) => string; sinkSoon: string; rowSoon: string; near: string; pondClear: (n: number) => string; chance: string; earned: string; thanks: string; breath: string; swept: (n: number) => string };
   lost: Record<LostCause, { title: string; hint: string }>;
   power: Record<'double' | 'slow' | 'hints', { name: string }>;
   combo: (m: number) => string;
   looks: { title: string; locked: (stars: number) => string };
   stats: ShellStrings['stats'] & { combo: string };
-  boardLabel: (p: { left: number; shots: number | null; flies: number; fliesGoal: number; cur: number; next: number; score: number; paused: boolean }) => string;
+  boardLabel: (p: { left: number; shots: number | null; flies: number; fliesGoal: number; cur: number; next: number; score: number; paused: boolean; breaths?: number; loaded?: number }) => string;
 }
 
 const shell = SHELL_STRINGS;
+
+/** In a sentence one bubble is „o bulă”. */
+const bule = (n: number): string => (n === 1 ? 'o bulă' : roCount(n, 'bulă', 'bule'));
 
 export const STRINGS: Record<Locale, BubblesStrings> = {
   ro: {
@@ -63,10 +76,11 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     starShots: (n) => `Rămâi cu cel puțin ${roCount(n, 'bulă nesuflată', 'bule nesuflate')}`,
     controlsKeys: 'Săgeți stânga și dreapta (sau A și D) ori mouse-ul țintesc. Spațiu suflă bula, S o schimbă cu cea care așteaptă, P pune pauză.',
     controlsTouch: 'Plimbă degetul ca să țintești și ridică-l: Oac suflă bula. Atinge bula care așteaptă ca să le schimbi.',
+    breathBy: { touch: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: atinge frunza din stânga și ia-l.`, keys: (n) => `${roCount(n, 'bulă', 'bule')} dintr-o suflare lasă un suflu lung: îl iei cu E.` },
     shots: 'bule de suflat',
     misses: 'greșeli până la un rând nou',
     freed: (flies, of) => `Licurici: ${flies}/${of}`,
-    bubble: ['', 'inimă roșie', 'picătură albastră', 'stea galbenă', 'frunză verde', 'inel mov', 'lună portocalie', 'bulă-curcubeu', 'piatră', 'bulă cu stropi', 'licurici', 'bulă-pensulă'],
+    bubble: ['', 'inimă roșie', 'picătură albastră', 'stea galbenă', 'frunză verde', 'inel mov', 'lună portocalie', 'bulă-curcubeu', 'piatră', 'bulă cu stropi', 'licurici', 'bulă-pensulă', 'suflul lung'],
     flyFree: (n) => (n === 1 ? 'Un licurici e liber!' : `${n} licurici sunt liberi!`),
     bigDrop: (n) => `Au căzut ${roCount(n, 'bulă', 'bule')}!`,
     shotsLow: (n) => (n === 1 ? 'Ultima bulă!' : `Mai ai ${roCount(n, 'bulă', 'bule')}`),
@@ -76,7 +90,13 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     pondClear: 'Iaz golit!',
     earned: 'Cinci la rând: ai primit o bulă-pensulă!',
     thanks: 'Licuricii îți mulțumesc: au luat cu ei bulele de jos!',
+    breath: 'O groază dintr-o suflare: Oac păstrează un suflu lung pe frunză! Atinge frunza (sau apasă E) când vrei să-l sufli.',
+    loaded: (n, takes) => `${n === 1 ? 'Suflul lung e gata' : 'Două sufluri s-au unit într-unul mare'}: ar lua ${bule(takes)}. Țintește și suflă.`,
+    putBack: 'Suflul lung stă din nou pe frunză.',
+    swept: (n, d) => `Suflul lung a luat ${bule(n)}${d ? (d === 1 ? ' și a mai căzut una' : ` și au mai căzut ${roCount(d, 'bulă', 'bule')}`) : ''}!`,
+    breathCard: { title: 'Suflul lung', how: (n) => [`Cel puțin ${roCount(n, 'bulă', 'bule')} dintr-o suflare: un suflu lung pe frunză`, 'Atinge frunza: Oac ia suflul și îl suflă prin ciorchine', 'Două sufluri: încă o atingere și se unesc'] },
     call: {
+      breath: 'Suflu lung!', swept: (n) => `${n} dintr-o suflare!`,
       fly: (n) => (n === 1 ? 'Licurici liber!' : `${n} licurici!`),
       drop: (n) => `Cad ${n}!`,
       low: (n) => (n === 1 ? 'Ultima bulă!' : `Încă ${n}`),
@@ -97,9 +117,9 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     combo: (m) => `Combo ×${m}`,
     looks: { title: 'Frunza lui Oac', locked: (stars) => `Se deschide la ${roCount(stars, 'stea', 'stele')} câștigate în joc.` },
     stats: { ...shell.ro.stats, combo: 'Combo' },
-    boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>
+    boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused, breaths, loaded }) =>
       `Bulele${paused ? ', în pauză' : ''}. ${left === 1 ? 'A rămas o bulă' : `Au rămas ${roCount(left, 'bulă', 'bule')}`} în ciorchine.${shots === null ? '' : ` Mai ai ${shots === 1 ? 'o bulă' : roCount(shots, 'bulă', 'bule')} de suflat.`}`
-      + `${fliesGoal ? ` Licurici eliberați: ${flies} din ${fliesGoal}.` : flies ? ` Licurici eliberați: ${flies}.` : ''} Oac ține: ${STRINGS.ro.bubble[cur]}. Urmează: ${STRINGS.ro.bubble[next]}. Scor ${score}.`,
+      + `${fliesGoal ? ` Licurici eliberați: ${flies} din ${fliesGoal}.` : flies ? ` Licurici eliberați: ${flies}.` : ''} Oac ține: ${loaded ? STRINGS.ro.bubble[12] : ''}${loaded && shots !== 0 ? ', apoi ' : ''}${loaded && shots === 0 ? '' : STRINGS.ro.bubble[cur]}.${breaths ? ` Sufluri lungi: ${breaths}, cu tasta E.` : ''}${loaded && shots === 0 ? '' : ` Urmează: ${STRINGS.ro.bubble[next]}.`} Scor ${score}.`,
   },
   en: {
     ...shell.en,
@@ -117,10 +137,11 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     starShots: (n) => `Finish with at least ${enCount(n, 'bubble', 'bubbles')} to spare`,
     controlsKeys: 'Left and right arrows (or A and D) or the mouse aim. Space blows the bubble, S swaps it with the one that waits, P pauses.',
     controlsTouch: 'Slide a finger to aim and lift it: Oac blows the bubble. Tap the waiting bubble to swap the two.',
+    breathBy: { touch: (n) => `${n} bubbles in one breath leave a long one: tap the leaf on the left to take it.`, keys: (n) => `${n} bubbles in one breath leave a long one: E takes it.` },
     shots: 'bubbles to blow',
     misses: 'misses until a new row',
     freed: (flies, of) => `Fireflies: ${flies}/${of}`,
-    bubble: ['', 'red heart', 'blue drop', 'yellow star', 'green leaf', 'purple ring', 'orange moon', 'rainbow bubble', 'stone', 'splash bubble', 'firefly', 'paint bubble'],
+    bubble: ['', 'red heart', 'blue drop', 'yellow star', 'green leaf', 'purple ring', 'orange moon', 'rainbow bubble', 'stone', 'splash bubble', 'firefly', 'paint bubble', 'the long breath'],
     flyFree: (n) => (n === 1 ? 'A firefly is free!' : `${n} fireflies are free!`),
     bigDrop: (n) => `${enCount(n, 'bubble', 'bubbles')} fell!`,
     shotsLow: (n) => (n === 1 ? 'Last bubble!' : `${enCount(n, 'bubble', 'bubbles')} left`),
@@ -130,7 +151,13 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     pondClear: 'Pond cleared!',
     earned: 'Five in a row: you have a paint bubble!',
     thanks: 'The fireflies thank you: they took the lowest bubbles away!',
+    breath: 'What a lot in one breath: Oac keeps a long breath on the leaf! Tap the leaf (or press E) when you want to blow it.',
+    loaded: (n, takes) => `${n === 1 ? 'The long breath is ready' : 'Two breaths have joined into a big one'}: it would take ${enCount(takes, 'bubble', 'bubbles')}. Aim and blow.`,
+    putBack: 'The long breath is back on the leaf.',
+    swept: (n, d) => `The long breath took ${enCount(n, 'bubble', 'bubbles')}${d ? ` and ${d} more fell` : ''}!`,
+    breathCard: { title: 'The long breath', how: (n) => [`${n} bubbles or more in one breath: a long breath on the leaf`, 'Tap the leaf: Oac takes it and blows it through the bunch', 'Two of them: one more tap and they join'] },
     call: {
+      breath: 'Long breath!', swept: (n) => `${n} in one breath!`,
       fly: (n) => (n === 1 ? 'Firefly free!' : `${n} fireflies!`),
       drop: (n) => `${n} fell!`,
       low: (n) => (n === 1 ? 'Last bubble!' : `${n} left`),
@@ -151,8 +178,8 @@ export const STRINGS: Record<Locale, BubblesStrings> = {
     combo: (m) => `Combo ×${m}`,
     looks: { title: 'Oac’s pad', locked: (stars) => `Opens at ${enCount(stars, 'star', 'stars')} won in this game.` },
     stats: { ...shell.en.stats, combo: 'Combo' },
-    boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused }) =>
+    boardLabel: ({ left, shots, flies, fliesGoal, cur, next, score, paused, breaths, loaded }) =>
       `Bubbles${paused ? ', paused' : ''}. ${enCount(left, 'bubble', 'bubbles')} left in the bunch.${shots === null ? '' : ` ${enCount(shots, 'bubble', 'bubbles')} left to blow.`}`
-      + `${fliesGoal ? ` Fireflies freed: ${flies} of ${fliesGoal}.` : flies ? ` Fireflies freed: ${flies}.` : ''} Oac holds: ${STRINGS.en.bubble[cur]}. Next: ${STRINGS.en.bubble[next]}. Score ${score}.`,
+      + `${fliesGoal ? ` Fireflies freed: ${flies} of ${fliesGoal}.` : flies ? ` Fireflies freed: ${flies}.` : ''} Oac holds: ${loaded ? STRINGS.en.bubble[12] : ''}${loaded && shots !== 0 ? ', then ' : ''}${loaded && shots === 0 ? '' : STRINGS.en.bubble[cur]}.${breaths ? ` Long breaths: ${breaths}, with the E key.` : ''}${loaded && shots === 0 ? '' : ` Next: ${STRINGS.en.bubble[next]}.`} Score ${score}.`,
   },
 };

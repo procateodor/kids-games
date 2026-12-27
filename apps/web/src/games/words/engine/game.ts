@@ -71,7 +71,7 @@ function lay(s: GameState, n: number): void {
 function openCrate(s: GameState): void {
   const c = s.crate!;
   s.sack = c.sack;
-  for (let i = 0; i < c.stones; i++) s.coming.push({ stone: dropped(s, i), at: s.step + 6 + i * DROP });
+  for (let i = 0; i < c.stones; i++) s.coming.push({ stone: dropped(s, i, c.stones), at: s.step + 6 + i * DROP });
   // the golden ones lie in the middle of the heap, neither on the floor nor on top
   if (c.aim === 'gold') { const n = roundOf(s)!.need; for (let i = 0; i < n; i++) s.coming[Math.floor(c.stones * (0.3 + (0.45 * (i + rand(s) * 0.8)) / n))]!.stone.gold = true; }
   for (let i = 0; i < (roundOf(s)?.jokers ?? 0); i++) s.coming[Math.floor(c.stones * (0.55 + i * 0.2))]!.stone.ch = JOKER;
@@ -372,15 +372,16 @@ export function shuffle(s: GameState): void {
 
 /** How high above the floor the crate's rim is, for so many stones in a crate `w` wide. */
 export const rimOf = (stones: number, w: number): number => Math.max(3.2, (stones * 0.93) / w + 1.2);
-/** A new stone over the crate, a little to one side of the one before. Some are a little larger than others: a real heap is never a grid. */
-function dropped(s: GameState, i: number): Stone {
+/** A new stone over the crate, the `i`th of `of`, a little to one side of the one before. Some are a little larger than others: a real heap is never a grid. */
+function dropped(s: GameState, i: number, of: number): Stone {
   const a = stoneOf(s, '', 0);
   a.r = 0.465 + rand(s) * 0.07;
   // (poured in the middle, each a little further than the one before: they roll to the walls, along which they would else stand on one another like a post)
   a.x = a.px = s.w / 2 + ((i % 3) - 1 + (rand(s) - 0.5) * 0.7) * ((s.w - 2 * a.r) * 0.24);
   a.y = a.py = -rimOf(s.crate!.stones, s.w) - 1;
   a.vx = (rand(s) - 0.5) * 2; a.vy = 5;
-  if (s.goldDue > 0) { s.goldDue--; a.gold = true; } else if (s.jokerDue > 0) { s.jokerDue--; a.ch = JOKER; }
+  // (a golden one is the last: it comes to lie on top, where it was seen to fall)
+  if (s.goldDue >= of - i) { s.goldDue--; a.gold = true; } else if (s.jokerDue > 0) { s.jokerDue--; a.ch = JOKER; }
   return a;
 }
 const awake = (s: GameState): void => { s.rest = 0; s.lying = null; if (s.endAt > 0 && s.cause === 'letters') { s.endAt = 0; s.cause = undefined; } };
@@ -426,7 +427,7 @@ function leave(s: GameState, ids: readonly number[], back: number, refill = true
   const come = refill ? Math.min(ids.length, s.sack) : 0;
   s.sack -= come;
   const at = Math.max(from + ids.length * POP + 8, ...s.coming.map((c) => c.at + DROP));
-  for (let i = 0; i < come; i++) s.coming.push({ stone: dropped(s, i), at: at + i * DROP });
+  for (let i = 0; i < come; i++) s.coming.push({ stone: dropped(s, i, come), at: at + i * DROP });
   if (come && had && !s.sack) s.events.push({ type: 'last' });
   awake(s);
   lookAhead(s, ids.length > 3 ? 2 : 1);
@@ -457,6 +458,8 @@ function inCrate(s: GameState, word: string, ids: number[], gold: boolean, bird:
   }
   // (a ladybird is no letter: her word brings back what one a letter shorter does)
   leave(s, ids, b[Math.min(b.length - 1, word.length - (bird ? 1 : 0))]! + (wish ? WISH.letters : 0), aim !== 'low');
+  const last = s.coming[s.coming.length - 1]?.stone;
+  if (word.length >= 5 && !aim && last?.gold) s.events.push({ type: 'golden', id: last.id, n: word.length });
 }
 
 /** The crate takes another shape (the screen was turned): the same stones tumble into it. */

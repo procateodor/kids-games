@@ -23,6 +23,19 @@ export class BubblesSound extends GameSound {
   thanks() { this.cue('event', (b) => { b.play('flutter', { long: 0.6, gain: 1.4 }); b.tune('kalimba', [0, 1, 2, 3, 4, 5, 6, 7, 8], { delay: 0.06, every: 0.068, strong: 0.4 }); }, { strong: 0.5 }); }
   /** The two bubbles change places. */
   swap() { this.cue('touch', (b) => { b.play('pop', { pitch: 1.1, strong: 0.2, long: 0.05 }); b.play('pop', { pitch: 1.45, delay: 0.055, strong: 0.2, long: 0.05 }); }, { strong: 0.4 }); }
+  /** A long breath kept: the air of the burst runs down to the leaf, and a bubble closes round it. */
+  kept() { this.cue('event', (b) => { b.play('whoosh', { hz: 900, to: 0.6, long: 0.42, strong: 0.5 }); b.play('pop', { pitch: 0.8, delay: 0.5, strong: 0.5, gain: 0.9, long: 0.09 }); b.tune('kalimba', [2, 4, 7], { delay: 0.5, every: 0.085, strong: 0.5 }); }, { strong: 0.4 }); }
+  /** Oac breathes in, deeper with the second one; let out again, the two notes go down. */
+  inhale(n: number) {
+    if (!n) { this.cue('touch', (b) => { b.play('whoosh', { hz: 520, to: 0.7, long: 0.14, strong: 0.4 }); b.play('pop', { pitch: 1.2, delay: 0.1, strong: 0.2, long: 0.05 }); }, { strong: 0.5 }); return; }
+    this.cue('touch', (b) => { b.play('whoosh', { hz: 340 - n * 40, to: 1.9, long: 0.2, strong: 0.7, gain: 1.2 }); b.play('pipe', { step: n > 1 ? -3 : 0, delay: 0.17, long: 0.12, strong: 0.35 }); if (n > 1) b.play('pop', { pitch: 0.6, delay: 0.17, strong: 0.5, long: 0.1 }); }, { strong: 0.8 });
+  }
+  /** The long blow. */
+  longBlow(big: number) { this.cue('event', (b) => { b.play('whoosh', { hz: big > 1 ? 300 : 400, to: 1.8, long: 0.6, strong: 0.8, gain: 1.4 }); b.play('pipe', { step: big > 1 ? -5 : -3, long: 0.3, strong: 0.4 }); }, { strong: 0.4 }); }
+  /** A bubble swallowed: up the scale, one note for each of the first ten. */
+  gather(i: number) { if (i < 10) this.cue('gain', (b) => { b.play('pop', { pitch: 0.9 + i * 0.1, strong: 0.45, gain: 0.8, long: 0.05 }); b.play('kalimba', { step: i, strong: 0.4, gain: 0.55, long: 0.14 }); }, { strong: 0.5 }); }
+  /** It bursts, and all of them go; a moment later the frog has the hiccups. */
+  burst(count: number) { this.cue('event', (b) => { b.play('pop', { pitch: 0.55, strong: 0.9, gain: 1.3, long: 0.12 }); b.play('splash', { pitch: 1.1, delay: 0.03, strong: 0.35, gain: 0.7, long: 0.12 }); for (let i = 0; i < Math.min(5, count); i++) b.play('drop', { pitch: [0.8, 0.66, 0.9, 0.72, 0.96][i], delay: 0.72 + i * 0.07, strong: 0.45 - i * 0.05, gain: 0.8 - i * 0.1, long: 0.09 }); }, { strong: 0.7 }); }
   /** The frog says it: look out, it will come down. */
   warn() { this.cue('call', (b) => { for (const delay of [0, 0.15]) { b.play('block', { hz: 880, delay, strong: 0.5, gain: 0.7 }); b.play('pipe', { step: -1, delay, long: 0.1, strong: 0.5 }); } }, { strong: 0.4 }); }
   /** A raft of leaves let down on the water. */

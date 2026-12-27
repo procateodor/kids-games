@@ -1,6 +1,6 @@
 import { rand, randInt } from '../../kit/rng';
 import type { BoostKind } from '../../kit/types';
-import type { GameConfig, GameEvent, GameState, Kind, Preview, Result, Shot, Trace } from './types';
+import type { GameConfig, GameEvent, GameState, Kind, Preview, Result, Shot, Sweep, Trace } from './types';
 
 /** The simulation's fixed step: 60 a second. */
 export const STEP_MS = 1000 / 60;
@@ -26,6 +26,7 @@ export const STONE = 8;
 export const SPLASH = 9;
 export const FLY = 10;
 export const PAINT = 11;
+export const BREATH = 12;
 export const isColor = (k: Kind): boolean => k >= 1 && k <= 6;
 
 /** The aim never leans further than this from straight up (78°), so a shot always climbs. */
@@ -46,6 +47,11 @@ export const MAX_COMBO = 5;
 /** Endless: so many in a row that pop something earn a paint bubble, and so many fireflies set free come back to help. */
 export const PAINT_STREAK = 5;
 export const THANKS = 5;
+/**
+ * The long breath (D-283): the bubble's size and how near a bubble's middle must be to be taken along, for one and for two
+ * joined, and how far it goes on from the first bubble it touches (off the walls too). As many as `most` are kept.
+ */
+export const LONG = { most: 2, r: [0, 0.62, 1.2], reach: [0, 0.95, 2.2], far: [0, 5.5, 11], aim: 0.85, speed: 15 } as const;
 /** What the shop's boosts last, in shots (D-174). */
 export const BOOST_SHOTS = { double: 20, slow: 30 } as const;
 /** One more chance, where a level's bubbles run out: this many more. */
@@ -126,6 +132,21 @@ function paintColor(grid: readonly Kind[], parity: number, at: number): Kind {
   return best;
 }
 
+/** Marks all that still hangs from the top row, joined to it by others; what is left of `grid` hangs loose. */
+function hang(grid: readonly Kind[], parity: number): void {
+  const seen = ++stamp;
+  stack.length = 0;
+  for (let c = 0; c < COLS; c++) if (grid[c]) { mark[c] = seen; stack.push(c); }
+  while (stack.length) {
+    const p = stack.pop()!;
+    for (let q = 0, m = around(parity, p); q < m; q++) {
+      const i = NB[q]!;
+      if (grid[i] && mark[i] !== seen) { mark[i] = seen; stack.push(i); }
+    }
+  }
+}
+const hangsLoose = (grid: readonly Kind[], i: number): boolean => !!grid[i] && mark[i] !== stamp;
+
 /**
  * What the bubble just put in place `at` does, on `grid` (which is changed): three or more of its colour joined pop
  * (a rainbow bubble counts as any colour); a splash bubble pops all round it, and so does one that a shot lands
@@ -179,20 +200,10 @@ export function resolve(grid: Kind[], parity: number, at: number, out: Result): 
   }
   out.np = np;
   if (!np) return;
-  // what still hangs from the top row stays; the rest falls
-  const seen = ++stamp;
-  stack.length = 0;
-  for (let c = 0; c < COLS; c++) if (grid[c]) { mark[c] = seen; stack.push(c); }
-  while (stack.length) {
-    const p = stack.pop()!;
-    for (let q = 0, m = around(parity, p); q < m; q++) {
-      const i = NB[q]!;
-      if (grid[i] && mark[i] !== seen) { mark[i] = seen; stack.push(i); }
-    }
-  }
+  hang(grid, parity);
   let nd = 0;
   for (let i = COLS; i < N; i++) {
-    if (!grid[i] || mark[i] === seen) continue;
+    if (!hangsLoose(grid, i)) continue;
     out.drops[nd] = i;
     out.dropKinds[nd++] = grid[i]!;
     if (grid[i] === FLY) out.flies++;
@@ -226,8 +237,8 @@ export function colorsNow(s: GameState): number {
   return Math.min(s.cfg.maxColors, s.cfg.colors + Math.floor((s.clears * 2 + Math.floor(s.rowsIn / 4)) / 2));
 }
 export function missLimit(s: GameState): number {
-  const [start, least] = s.cfg.missLimit;
-  return Math.max(least, start - Math.floor(s.fired / 50)) + (s.boost.slow > 0 ? 2 : 0);
+  const [start, least, every] = s.cfg.missLimit;
+  return Math.max(least, start - Math.floor(s.fired / every)) + (s.boost.slow > 0 ? 2 : 0);
 }
 
 /** A colour that still hangs in the cluster (any of the level's when none does). */
@@ -300,15 +311,16 @@ function pushRow(s: GameState): void {
   s.rowsIn++;
 }
 
-const newShot = (): Shot => ({ on: false, kind: EMPTY, pts: [], n: 0, bounces: 0, r: 0, c: 0, cum: [], len: 0, at: 0, pat: 0, seg: 0 });
+export const newSweep = (): Sweep => ({ pts: [], n: 0, touch: -1, len: 0, cells: [], when: [], nc: 0, loose: [], nl: 0 });
+const newShot = (): Shot => ({ on: false, kind: EMPTY, pts: [], n: 0, bounces: 0, r: 0, c: 0, cum: [], len: 0, at: 0, pat: 0, seg: 0, big: 0, sweep: newSweep(), done: 0, flies: 0 });
 export const newTrace = (): Trace => ({ pts: [], n: 0, bounces: 0, r: 0, c: 0 });
 
 export function createGame(cfg: GameConfig): GameState {
   const s: GameState = {
     cfg, rng: cfg.seed | 0, status: 'playing', step: 0, timeMs: 0,
     grid: new Array<Kind>(N).fill(EMPTY), parity: 0, ceiling: 0, rev: 0,
-    aim: 0, paim: 0, input: { turn: 0, fire: false, swap: false }, turnSteps: 0,
-    cur: EMPTY, next: EMPTY, dealt: 0, paints: 0, shot: newShot(), firedAt: -1000, swappedAt: -1000, sunkAt: -1000,
+    aim: 0, paim: 0, input: { turn: 0, fire: false, swap: false, load: false, hold: -1 }, turnSteps: 0,
+    cur: EMPTY, next: EMPTY, dealt: 0, paints: 0, breaths: 0, loaded: 0, keptAt: -1000, loadedAt: -1000, blownAt: -1000, shot: newShot(), firedAt: -1000, swappedAt: -1000, sunkAt: -1000,
     shotsLeft: cfg.shots, refilled: false, fired: 0, sinceSink: 0, misses: 0, rowsIn: 0, clears: 0,
     score: 0, combo: 0, maxCombo: 0, left: 0, total: 0, flies: 0, fliesTotal: 0, popped: 0, dropped: 0,
     boost: { hints: false, chance: 0, double: 0, slow: 0 }, powerUpsUsed: 0,
@@ -364,6 +376,10 @@ export function turn(s: GameState, dir: number): void { s.input.turn = Math.max(
 export function nudge(s: GameState, dir: number): void { aimAt(s, s.aim + dir * NUDGE); }
 export function fire(s: GameState): void { s.input.fire = true; }
 export function swap(s: GameState): void { s.input.swap = true; }
+/** The long breath: one more of those kept goes into the next shot; once all of them have, they go back to the leaf. */
+export function load(s: GameState): void { s.input.load = true; }
+/** So many long breaths taken up, whatever he has now: a finger that began on the leaf goes away from it, or comes back (0). */
+export function hold(s: GameState, n: number): void { s.input.hold = n; }
 
 /* ---------------- the shot's way ---------------- */
 
@@ -442,6 +458,67 @@ export function trace(s: GameState, angle: number, out: Trace): Trace {
   return out;
 }
 
+const SWEPT: Kind[] = [];
+/**
+ * The way of a long breath of `big` breaths blown at `angle`, written into `out`: straight, off the side walls, on through
+ * the cluster for so far, or to the ceiling. It takes along whatever it touches, stones too; a splash bubble goes off and
+ * brings those round it. The rims that show what it will take, the breath itself and the bot all read this.
+ */
+export function sweep(s: GameState, angle: number, big: number, out: Sweep): Sweep {
+  const a = Math.max(-LONG.aim, Math.min(LONG.aim, angle));
+  const size = LONG.r[big]!;
+  const reach = LONG.reach[big]!;
+  let x: number = SHOOT.x;
+  let y: number = SHOOT.y;
+  let dx = Math.sin(a);
+  const dy = -Math.cos(a);
+  const top = R + s.ceiling * ROW_H;
+  const { pts: p, cells, when } = out;
+  let n = 0;
+  p[n++] = x; p[n++] = y;
+  out.nc = 0; out.touch = -1;
+  for (let i = 0; i < N; i++) SWEPT[i] = s.grid[i]!;
+  const under = R + (lowestRow(s.grid) + s.ceiling) * ROW_H + reach;
+  let far = 0;
+  const take = (i: number): void => { SWEPT[i] = EMPTY; cells[out.nc] = i; when[out.nc++] = far; };
+  let looked = 0;
+  for (let i = 0; i < 4000; i++) {
+    if (y <= under) {
+      const near = Math.round((y - R) / ROW_H - s.ceiling);
+      for (let r = Math.max(0, near - 2); r <= near + 2 && r < ROWS; r++) {
+        const cy = cellY(s, r) - y;
+        for (let c = 0, len = rowLen(s.parity, r); c < len; c++) {
+          const cx = cellX(s, r, c) - x;
+          if (SWEPT[r * COLS + c] && cx * cx + cy * cy < reach * reach) take(r * COLS + c);
+        }
+      }
+      for (; looked < out.nc; looked++) {
+        if (s.grid[cells[looked]!] !== SPLASH) continue;
+        for (let q = 0, m = around(s.parity, cells[looked]!); q < m; q++) if (SWEPT[NB[q]!] && SWEPT[NB[q]!] !== STONE) take(NB[q]!);
+      }
+      if (out.touch < 0 && out.nc) out.touch = far;
+    }
+    if (y <= top || (out.touch >= 0 && far >= out.touch + LONG.far[big]!)) break;
+    let nx = x + dx * TRACE_STEP;
+    const ny = y + dy * TRACE_STEP;
+    if (nx < size || nx > FIELD.w - size) {
+      const wall = nx < size ? size : FIELD.w - size;
+      p[n++] = wall; p[n++] = y + (ny - y) * ((wall - x) / (nx - x));
+      nx = 2 * wall - nx;
+      dx = -dx;
+    }
+    x = nx; y = ny;
+    far += TRACE_STEP;
+  }
+  p[n++] = x; p[n++] = y;
+  out.n = n / 2;
+  out.len = far;
+  out.nl = 0;
+  hang(SWEPT, s.parity);
+  for (let i = COLS; i < N; i++) if (hangsLoose(SWEPT, i)) out.loose[out.nl++] = i;
+  return out;
+}
+
 /** The point `dist` along a path of `n` corners, written into `out`. */
 export function pathPoint(pts: readonly number[], n: number, dist: number, out: { x: number; y: number }): void {
   let left = Math.max(0, dist);
@@ -466,6 +543,8 @@ export function pathPoint(pts: readonly number[], n: number, dist: number, out: 
 const ASK_STEPS = 15;
 /** Not so soon after the last one, though: that is the second half of a double tap. */
 const DOUBLE_STEPS = 24;
+/** A second tap on the leaf (or of its key) so soon after the first is a child's double tap: 350 ms. */
+export const AGAIN_STEPS = 21;
 
 const events: GameEvent[] = [];
 const RES = newResult();
@@ -486,6 +565,89 @@ function shoot(s: GameState): void {
   s.firedAt = s.step;
   if (s.cfg.shots) s.shotsLeft--;
   events.push({ type: 'shoot', kind: sh.kind });
+}
+
+/** The long breath goes: it costs none of the level's bubbles, and no row or ceiling comes for it. */
+function breathe(s: GameState): void {
+  const sh = s.shot;
+  const w = sweep(s, s.aim, s.loaded, sh.sweep);
+  sh.on = true;
+  sh.kind = BREATH;
+  sh.big = s.loaded;
+  sh.n = w.n; sh.bounces = w.n - 2; sh.r = sh.c = -1;
+  sh.cum[0] = 0;
+  for (let i = 0; i < w.n * 2; i++) sh.pts[i] = w.pts[i]!;
+  for (let i = 1; i < sh.n; i++) sh.cum[i] = sh.cum[i - 1]! + Math.hypot(sh.pts[i * 2]! - sh.pts[i * 2 - 2]!, sh.pts[i * 2 + 1]! - sh.pts[i * 2 - 1]!);
+  sh.len = sh.cum[sh.n - 1]!;
+  sh.at = 0; sh.pat = 0; sh.seg = 0; sh.done = 0; sh.flies = 0;
+  s.breaths -= s.loaded;
+  s.loaded = 0;
+  s.blownAt = s.step;
+  events.push({ type: 'breathe', big: sh.big });
+}
+
+/** The bubbles the long breath has come to by now are inside it. */
+function gather(s: GameState): void {
+  const sh = s.shot;
+  const w = sh.sweep;
+  while (sh.done < w.nc && (w.when[sh.done]! <= sh.at || sh.at >= sh.len)) {
+    const p = w.cells[sh.done]!;
+    const kind = s.grid[p]!;
+    const r = Math.floor(p / COLS);
+    const x = cellX(s, r, p - r * COLS);
+    const y = cellY(s, r);
+    s.grid[p] = EMPTY;
+    s.rev++;
+    events.push({ type: 'gather', x, y, kind, i: sh.done++ });
+    if (kind === FLY) { sh.flies++; events.push({ type: 'fly', x, y }); }
+  }
+}
+
+/** The end of the long breath's way: all it has goes, and what hung on them falls. */
+function letGo(s: GameState): void {
+  const sh = s.shot;
+  const w = sh.sweep;
+  sh.on = false;
+  s.rev++;
+  let { flies } = sh;
+  let dropped = 0;
+  // (one that met nothing is not used up)
+  if (!w.nc) { s.breaths = Math.min(LONG.most, s.breaths + sh.big); s.keptAt = s.step; }
+  for (let j = 0; j < w.nl; j++) {
+    const p = w.loose[j]!;
+    const kind = s.grid[p]!;
+    const r = Math.floor(p / COLS);
+    const x = cellX(s, r, p - r * COLS);
+    const y = cellY(s, r);
+    s.grid[p] = EMPTY;
+    events.push({ type: 'drop', x, y, kind, i: j });
+    if (kind === FLY) { flies++; events.push({ type: 'fly', x, y }); } else dropped++;
+  }
+  const carried = w.nc - sh.flies;
+  s.popped += carried; s.dropped += dropped; s.flies += flies;
+  // (it is one more good shot in a row, and what it takes counts as what falls: a child who blows one is never worse off for the score)
+  if (w.nc && ++s.combo > s.maxCombo) s.maxCombo = s.combo;
+  const points = ((carried + dropped) * POINTS.drop + flies * POINTS.fly) * multiplier(s) * (s.boost.double > 0 ? 2 : 1);
+  s.score += points;
+  events.push({ type: 'swept', x: sh.pts[sh.n * 2 - 2]!, y: sh.pts[sh.n * 2 - 1]!, big: sh.big, carried: w.nc, dropped: w.nl, flies, points });
+  thanks(s, flies);
+  count(s);
+  if (goalMet(s)) { win(s); return; }
+  if (s.cfg.mode === 'endless' && s.left === 0) cleared(s, s.boost.double > 0 ? 2 : 1);
+  if (!runsOut(s)) freshen(s);
+}
+
+/** Endless: the whole cluster is gone: a big bonus and a new one. */
+function cleared(s: GameState, twice: number): void {
+  s.clears++;
+  const bonus = Math.min(POINTS.clear * 2, POINTS.clear + 50 * (s.clears - 1)) * twice;
+  s.score += bonus;
+  s.misses = 0;
+  fillRows(s, Math.min(8, s.cfg.rows + Math.floor(s.clears / 2)));
+  s.sunkAt = s.step;
+  s.rev++;
+  events.push({ type: 'cleared', bonus });
+  count(s);
 }
 
 /** The goal is met: every shot left over is worth a few points. */
@@ -520,7 +682,14 @@ function spendChance(s: GameState): void {
   events.push({ type: 'chance' });
 }
 
-/** Endless: the fireflies set free come back and carry off the lowest two rows (never the top one). Returns how many bubbles went. */
+/** Endless: so many fireflies were just set free; at every fifth they come back. */
+function thanks(s: GameState, flies: number): void {
+  if (s.cfg.mode === 'endless' && Math.floor(s.flies / THANKS) > Math.floor((s.flies - flies) / THANKS) && lowestRow(s.grid) > 0) {
+    s.score += thank(s) * POINTS.pop * (s.boost.double > 0 ? 2 : 1);
+  }
+}
+
+/** The fireflies set free come back and carry off the lowest two rows (never the top one). Returns how many bubbles went. */
 function thank(s: GameState): number {
   const low = lowestRow(s.grid);
   let n = 0;
@@ -573,14 +742,17 @@ function land(s: GameState): void {
     s.score += points;
     s.flies += RES.flies;
     events.push({ type: 'burst', x, y, popped: RES.np, dropped: RES.nd, flies: RES.flies, points, combo: s.combo });
+    if (s.cfg.breathAt && RES.np + RES.nd >= s.cfg.breathAt && s.breaths < LONG.most) {
+      s.breaths++;
+      s.keptAt = s.step;
+      events.push({ type: 'breath', n: s.breaths });
+    }
     if (endless && s.combo % PAINT_STREAK === 0) {
       // (at once into the place that waits, if a plain bubble lies there)
       if (isColor(s.next)) s.next = PAINT; else s.paints++;
       events.push({ type: 'earned' });
     }
-    if (endless && Math.floor(s.flies / THANKS) > Math.floor((s.flies - RES.flies) / THANKS) && lowestRow(s.grid) > 0) {
-      s.score += thank(s) * POINTS.pop * (s.boost.double > 0 ? 2 : 1);
-    }
+    thanks(s, RES.flies);
   } else {
     s.combo = 0;
     if (endless) s.misses++;
@@ -594,14 +766,7 @@ function land(s: GameState): void {
   if (goalMet(s)) { win(s); return; }
   if (endless) {
     if (s.left === 0) {
-      // the whole cluster is gone: a big bonus and a new one
-      s.clears++;
-      const bonus = Math.min(POINTS.clear * 2, POINTS.clear + 50 * (s.clears - 1)) * twice;
-      s.score += bonus;
-      s.misses = 0;
-      fillRows(s, Math.min(8, s.cfg.rows + Math.floor(s.clears / 2)));
-      s.sunkAt = s.step;
-      events.push({ type: 'cleared', bonus });
+      cleared(s, twice);
     } else if (s.misses >= missLimit(s)) {
       s.misses = 0;
       pushRow(s);
@@ -623,14 +788,28 @@ function land(s: GameState): void {
     if (s.boost.chance > 0) { spendChance(s); count(s); if (goalMet(s)) { win(s); return; } }
     if (lowestRow(s.grid) + s.ceiling >= LIMIT_ROW) { lose(s, 'line'); return; }
   }
-  if (s.cfg.shots && s.shotsLeft <= 0) {
-    if (s.boost.chance <= 0) { lose(s, 'shots'); return; }
-    s.boost.chance--;
-    s.shotsLeft += MORE_SHOTS;
-    s.refilled = true;
-    events.push({ type: 'chance' });
+  if (!runsOut(s)) freshen(s);
+}
+
+export const isOut = (s: GameState): boolean => s.cfg.shots > 0 && s.shotsLeft <= 0;
+/** No bubbles left: a long breath that is kept goes first (he takes it up himself), then one more chance, and then it is over (true). */
+function runsOut(s: GameState): boolean {
+  if (!isOut(s)) return false;
+  if (s.breaths) {
+    if (!s.loaded) takeUp(s, 1);
+    return false;
   }
-  freshen(s);
+  if (s.boost.chance <= 0) { lose(s, 'shots'); return true; }
+  s.boost.chance--;
+  s.shotsLeft += MORE_SHOTS;
+  s.refilled = true;
+  events.push({ type: 'chance' });
+  return false;
+}
+function takeUp(s: GameState, n: number): void {
+  s.loaded = n;
+  s.loadedAt = s.step;
+  events.push({ type: 'load', n });
 }
 
 /** One step of 1/60 s. Returns what happened (the same array each time: read it before the next step). */
@@ -658,19 +837,37 @@ export function tick(s: GameState): readonly GameEvent[] {
     events.push({ type: 'swap' });
   }
 
+  // (the second half of a double tap is not a tap of its own: it would undo the first)
+  if (inp.load && s.loadedAt > s.blownAt && s.step - s.loadedAt <= AGAIN_STEPS) inp.load = false;
+  if (inp.load) {
+    inp.load = false;
+    // (with no bubble left there is nothing to put them back for)
+    const n = s.loaded < s.breaths ? s.loaded + 1 : isOut(s) ? 1 : 0;
+    if (n !== s.loaded) takeUp(s, n);
+  }
+  if (inp.hold >= 0) {
+    const n = Math.max(isOut(s) && s.breaths ? 1 : 0, Math.min(inp.hold, s.breaths));
+    inp.hold = -1;
+    if (n !== s.loaded) takeUp(s, n);
+  }
+
   const sh = s.shot;
   if (sh.on) {
     sh.pat = sh.at;
-    sh.at = Math.min(sh.len, sh.at + SHOT_SPEED * DT);
+    const long = sh.kind === BREATH;
+    // (through the bubbles it goes slowly enough to be watched)
+    const speed = long && sh.sweep.touch >= 0 && sh.at >= sh.sweep.touch ? LONG.speed : SHOT_SPEED;
+    sh.at = Math.min(sh.len, sh.at + speed * DT);
     while (sh.seg + 1 < sh.n - 1 && sh.cum[sh.seg + 1]! <= sh.at) {
       sh.seg++;
       if (sh.seg <= sh.bounces) events.push({ type: 'bounce', x: sh.pts[sh.seg * 2]!, y: sh.pts[sh.seg * 2 + 1]! });
     }
-    if (sh.at >= sh.len) land(s);
+    if (long) gather(s);
+    if (sh.at >= sh.len) { if (long) letGo(s); else land(s); }
     // asked for a moment before the way is free, the next one goes as soon as it is
-    inp.fire &&= s.step - s.firedAt > DOUBLE_STEPS && (sh.len - sh.at) / (SHOT_SPEED * DT) < ASK_STEPS;
+    inp.fire &&= s.step - Math.max(s.firedAt, s.blownAt) > DOUBLE_STEPS && (sh.len - sh.at) / (speed * DT) < ASK_STEPS;
   } else {
-    if (inp.fire) shoot(s);
+    if (inp.fire) { if (s.loaded) breathe(s); else shoot(s); }
     inp.fire = false;
   }
   return events;

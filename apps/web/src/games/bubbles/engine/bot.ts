@@ -1,4 +1,4 @@
-import { AIM_MAX, COLS, LIMIT_ROW, NB, PAINT, RAINBOW, SPLASH, aimAt, around, fire, isColor, lowestRow, newResult, newTrace, previewOf, resolve, swap, trace } from './game';
+import { AIM_MAX, COLS, FLY, LIMIT_ROW, NB, PAINT, RAINBOW, SPLASH, aimAt, around, fire, isColor, isOut, load, lowestRow, newResult, newSweep, newTrace, previewOf, resolve, swap, sweep, trace } from './game';
 import type { GameState, Kind } from './types';
 
 /**
@@ -8,7 +8,7 @@ import type { GameState, Kind } from './types';
  * bubbles popped and dropped. With nothing to pop it parks the bubble beside one of its colour, as high as it can. It
  * swaps when the waiting bubble does better.
  */
-interface Plan { fired: number; rev: number; angle: number; swap: boolean; wait: number }
+interface Plan { fired: number; rev: number; angle: number; swap: boolean; wait: number; /** Long breaths to blow instead of a bubble. */ big: number }
 const plans = new WeakMap<GameState, Plan>();
 const T = newTrace();
 const RES = newResult();
@@ -78,7 +78,7 @@ function scan(s: GameState, out: Scan): Scan {
 
 /** `least`: only shots with so many neighbouring aims that land in the same place (a shot shown to a child must forgive a finger). */
 function plan(s: GameState, careful: boolean, least = 1): Plan {
-  const p: Plan = { fired: s.fired, rev: s.rev, angle: 0, swap: false, wait: HOLD };
+  const p: Plan = { fired: s.fired, rev: s.rev, angle: 0, swap: false, wait: HOLD, big: 0 };
   const first = scan(s, FIRST);
   let best = -Infinity;
   if (!careful) {
@@ -119,6 +119,31 @@ function plan(s: GameState, careful: boolean, least = 1): Plan {
   return best === -Infinity && least > 1 ? plan(s, careful) : p;
 }
 
+const W = newSweep();
+/** Coarse on purpose: a long breath is wide, a hand needs no more. */
+const WIDE_SWEEP = 0.06;
+
+/**
+ * The long breath, in place of the shot `p`: where it would take the most along. A careful player waits for a shot that pops
+ * nothing, for two of them, or for a place worth ten bubbles; a clumsy one thinks of it now and then, and aims it so-so.
+ */
+function planLong(s: GameState, p: Plan, careful: boolean, pops: boolean): Plan {
+  if (!s.breaths) return p;
+  const n = s.cfg.seed + s.fired * 7919 + s.rev;
+  if (!careful && !isOut(s) && whim(n + 5) > 0.4) return p;
+  const big = careful || whim(n + 6) < 0.5 ? s.breaths : 1;
+  let best = 0;
+  let angle = 0;
+  for (let a = -AIM_MAX; a <= AIM_MAX; a += WIDE_SWEEP) {
+    sweep(s, a, big, W);
+    let v = (W.nc + W.nl) * (careful ? 1 : 0.7 + 0.6 * whim(n + Math.round(a * 100)));
+    if (s.cfg.goal.kind === 'flies') for (let i = 0; i < W.nc + W.nl; i++) if (s.grid[i < W.nc ? W.cells[i]! : W.loose[i - W.nc]!] === FLY) v += 12;
+    if (v > best) { best = v; angle = a; }
+  }
+  if (!isOut(s) && (!best || (careful && pops && big < 2 && best < 10))) return p;
+  return { ...p, angle: careful ? angle : angle + (whim(n + 7) * 2 - 1) * CLUMSY.blind, swap: false, wait: HOLD * 3, big };
+}
+
 /** A shot worth showing to a child (D-275): the aim, whether the bubble that waits goes first, where it lands and what pops with it. */
 export interface Shot { angle: number; swap: boolean; cell: number; pops: number[] }
 
@@ -145,7 +170,12 @@ export function bestShot(s: GameState): Shot | null {
 export function botMove(s: GameState, careful = true): void {
   if (s.status !== 'playing' || s.shot.on) return;
   let p = plans.get(s);
-  if (!p || p.fired !== s.fired || p.rev !== s.rev) { p = plan(s, careful); plans.set(s, p); }
+  if (!p || p.fired !== s.fired || p.rev !== s.rev) {
+    p = plan(s, careful);
+    if (s.breaths) { trace(s, p.angle, T); p = planLong(s, p, careful, T.r >= 0 && worth(s, T.r * COLS + T.c, p.swap ? s.next : s.cur) >= 900); }
+    plans.set(s, p);
+  }
+  if (p.big !== s.loaded) { load(s); return; }
   if (p.swap) { p.swap = false; swap(s); return; }
   const gap = p.angle - s.aim;
   if (Math.abs(gap) > TURN) { aimAt(s, s.aim + Math.sign(gap) * TURN); return; }

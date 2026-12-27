@@ -15,18 +15,19 @@ import { boostOffers } from '../../kit/BoostShop';
 import { useCoarsePointer } from '../../kit/useCoarsePointer';
 import { botMove, type Move } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, STEP_MS, advance, applyBoosts, applyHelp, canPlace, createGame, patchesLeft, place } from '../engine/game';
+import { BOOSTS, STEP_MS, advance, applyBoosts, applyHelp, canPlace, createGame, patchesLeft, place, reachOf } from '../engine/game';
 import { levelById } from '../engine/levels';
-import { N, fits, taken, wouldPick } from '../engine/plot';
+import { N, bits, fits, taken } from '../engine/plot';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import { shapeAt } from '../engine/shapes';
-import { WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
+import { SUN, WEED, type BlocksEvent, type GameState, type Shape } from '../engine/types';
 import { heldOrigin, onPlot, slotAt, snap } from '../render/layout';
 import { readPalette } from '../render/palette';
-import { BlocksRenderer, newView, type View } from '../render/renderer';
+import { BlocksRenderer, NEXT_MS, SUN_WAIT_MS, TURN_MS, newView, type View } from '../render/renderer';
 import { STRINGS } from '../strings';
 import { EMPTY_HUD, Hud, sameHud, type HudState } from './Hud';
-import { Callout, Countdown, Intro, PauseMenu, Result } from './Overlays';
+import { Callout, Countdown, Intro, PauseMenu, Result, showsSun } from './Overlays';
+import { SunCard } from './SunCard';
 import { BlocksSound } from './sound';
 import '@/design/ui.css';
 
@@ -42,6 +43,8 @@ interface Run extends LoopClock {
   s: GameState;
   done: boolean;
   view: View;
+  /** How long the sunflowers of the last pick go on sowing (ms). */
+  sowing: number;
   pending: Move | null;
   botWait: number;
   /** Where the keys last left a patch, so the next one taken by the keys starts there. */
@@ -141,6 +144,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
       rescues: { ...s.rescues },
     };
   };
+  const at = (gx: number, gy: number) => ({ row: gy + 1, col: gx + 1 });
   const goalLine = (s: GameState) => {
     const g = goalProgress(s);
     return g ? `${goalLabel} ${g.value} / ${g.max}.` : null;
@@ -149,7 +153,8 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   const describe = (s: GameState, paused = false) => {
     let weeds = 0;
     for (const c of s.cells) if (c === WEED) weeds++;
-    return t.boardLabel({ planted: taken(s.rows), weeds, tray: trayNames(s), score: s.score, goal: goalLine(s), paused });
+    const suns = s.cells.flatMap((c, i) => (c === SUN ? [at(i % N, (i / N) | 0)] : []));
+    return t.boardLabel({ planted: taken(s.rows), weeds, suns, tray: trayNames(s), score: s.score, goal: goalLine(s), paused });
   };
 
   const newRun = (n: number) => {
@@ -162,7 +167,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (helps) applyHelp(s, helps);
     const view = newView();
     view.keys = !coarseRef.current;
-    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false, quiet: 0, rev: view.rev };
+    run.current = { s, ...newClock(), done: false, view, pending: null, botWait: 0, keyAt: null, hudDirty: false, quiet: 0, rev: view.rev, sowing: 0 };
     drag.current = null;
     renderer.current?.reset();
     setHud(readHud(s));
@@ -179,13 +184,22 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const p = r.s.tray[slot];
     return p ? shapeAt(p.shape) : null;
   };
-  const at = (gx: number, gy: number) => ({ row: gy + 1, col: gx + 1 });
 
   /** Puts the patch in hand back in its place of the tray. */
   const putBack = (r: Run) => {
     const v = r.view;
-    v.slot = -1; v.carried = false; v.planting = false; v.gx = -1; v.fits = false; v.lit = 0; v.rev++;
+    v.slot = -1; v.carried = false; v.planting = false; v.gx = -1; v.fits = false; v.lit = v.own = 0; v.bud = -1; v.rev++;
   };
+
+  /** What the patch in hand would bring where it shows, for the picture. */
+  const light = (r: Run, shape: Shape) => {
+    const v = r.view;
+    const to = v.fits ? reachOf(r.s, shape, v.gx, v.gy) : null;
+    v.lit = to?.all ?? 0; v.own = to?.by ?? 0; v.bud = to?.sun ?? -1;
+  };
+
+  /** The same in words, for the keys. */
+  const brings = (v: View) => (v.lit !== v.own ? ` ${t.sun.wouldSow(bits(v.lit & ~v.own))}` : '') + (v.bud >= 0 ? ` ${t.sun.wouldGrow}` : '');
 
   /** Where the patch in hand would go, by the keys: (`x`, `y`), kept on the plot. */
   const keyGhost = (r: Run, x: number, y: number) => {
@@ -195,7 +209,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     v.gx = Math.max(0, Math.min(N - shape.w, x));
     v.gy = Math.max(0, Math.min(N - shape.h, y));
     v.fits = fits(r.s.rows, shape, v.gx, v.gy);
-    v.lit = v.fits ? wouldPick(r.s.rows, shape, v.gx, v.gy) : 0;
+    light(r, shape);
     r.keyAt = { x: v.gx, y: v.gy };
     v.rev++;
   };
@@ -211,7 +225,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     v.gx = g ? g.x : -1;
     v.gy = g ? g.y : 0;
     v.fits = !!g;
-    v.lit = g ? wouldPick(r.s.rows, shape, g.x, g.y) : 0;
+    light(r, shape);
     v.rev++;
   };
 
@@ -234,7 +248,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     keyGhost(r, best.x, best.y);
     sound.take();
     const p = at(v.gx, v.gy);
-    if (!auto.current) say(t.announce.held(t.patch(shape), p.row, p.col, v.fits), true);
+    if (!auto.current) say(t.announce.held(t.patch(shape), p.row, p.col, v.fits) + brings(v), true);
   };
 
   /** Plants the patch in hand where it shows, at the next step; or says it cannot go there. */
@@ -251,6 +265,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
   /* ---------- events: sound, callouts, announcements ---------- */
 
   const handle = (events: BlocksEvent[], s: GameState, now: number) => {
+    run.current!.sowing = 0;
     stage.heard?.(events, s);
     const words: string[] = [];
     for (const e of events) {
@@ -261,12 +276,22 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
           words.push(t.announce.planted(t.patch(shapeAt(e.shape)), p.row, p.col));
           break;
         }
-        case 'pick':
-          sound.pick(e.beds, e.chain);
+        case 'pick': {
+          // the patch's own beds first; what the sunflowers sow is heard as it comes
+          const own = bits(e.waves[0]!);
+          const flowers = e.cells.filter((c) => c.cell === SUN).length;
+          if (own) sound.pick(own, e.chain);
+          run.current!.sowing += still ? 0 : (e.waves.length - 1) * NEXT_MS;
+          if (flowers) sound.sow(still ? 1 : e.waves.length - 1 || 1, still ? 0 : SUN_WAIT_MS / 1000, TURN_MS / 1000, NEXT_MS / 1000);
           setCheers((n) => n + 1);
-          if (e.beds > 1) shout(t.many(e.beds), 'gold');
+          // (one that came to help by itself has been called out so)
+          if (flowers && !events.some((q) => q.type === 'rescue')) shout(t.sun.call(flowers), 'super');
+          else if (own > 1) shout(t.many(own), 'gold');
           words.push(t.announce.picked(e.beds, e.points));
+          if (e.beds > own) words.push(t.sun.sowed(flowers, e.beds - own));
           break;
+        }
+        case 'sun': { sound.grow(still ? 0 : 0.3); const p = at(e.x, e.y); words.push(t.sun.grew(p.row, p.col)); break; }
         case 'dew': sound.dew(still ? 0 : 0.4); words.push(t.dew); break;
         case 'dewPicked': sound.can(0.32); shout(t.canCall, 'info'); words.push(t.canSaid); break;
         case 'water': sound.water(); setCheers((n) => n + 1); words.push(t.watered(e.cells.length)); break;
@@ -274,7 +299,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         case 'deal': sound.deal(events.some((q) => q.type === 'pick') ? 0.45 : 0.12); words.push(t.announce.dealt(trayNames(s))); break;
         case 'rescue': {
           // a boost came to help as nothing fitted (D-174)
-          const said = e.kind === 'seedling' ? t.rescued.seedling : t.rescued.clearing;
+          const said = t.rescued[e.kind];
           sound.rescue(); shout(said, 'super'); words.push(said);
           break;
         }
@@ -299,11 +324,14 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     const o = outcomeOf(r.s, bestScore);
     setHud({ ...readHud(r.s), chain: 0 });
     onFinish(o);
-    resultAfter(r.s.status === 'won', () => {
+    const show = () => resultAfter(r.s.status === 'won', () => {
       if (run.current !== r) return;
       setOutcome(o);
       setPhase('over');
     });
+    // (the feast begins when the sunflowers have done sowing)
+    if (r.sowing) window.setTimeout(show, r.sowing);
+    else show();
   };
 
   /* ---------- phases ---------- */
@@ -367,7 +395,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (!inHand(r) || v.carried) { firstPatch(r); return; }
     keyGhost(r, v.gx + step[0], v.gy + step[1]);
     const p = at(v.gx, v.gy);
-    say(t.announce.at(p.row, p.col, v.fits), true);
+    say(t.announce.at(p.row, p.col, v.fits) + brings(v), true);
   };
   const takeOrPlant = (r: Run) => {
     if (!inHand(r)) firstPatch(r);
@@ -566,7 +594,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
     if (!d.moved || (!drops && f && wobbled(f, e))) {
       // a tap on a patch takes it in hand (marked in its place) for a tap on the plot; a second tap puts it back
       if (d.wasHeld) { putBack(r); sound.back(); say(t.announce.back, true); return; }
-      v.carried = false; v.gx = -1; v.fits = false; v.lit = 0; v.rev++;
+      v.carried = false; v.gx = -1; v.fits = false; v.lit = v.own = 0; v.bud = -1; v.rev++;
       say(t.announce.inHand(t.patch(shapeIn(r, d.slot)!)), true);
       return;
     }
@@ -716,7 +744,7 @@ export function BlocksGame({ mode, levelId, difficulty = 'classic', bestScore = 
         <Intro t={t} locale={locale} level={level} difficulty={level ? undefined : difficulty} best={bestScore} coarse={coarse}
           title={title} boosts={offers} onStart={startFromIntro} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={resume} onRestart={restart} onExit={onExit} how={(level ? showsSun(level) : true) && <SunCard t={t} />} />}
       {phase === 'over' && outcome && (
         <Result t={t} outcome={outcome} level={level} title={title} best={bestScore} beds={hud.beds} still={still} goal={hud.goal}
           hasNext={!!onNext} onNext={next} onRetry={restart} onExit={onExit} />

@@ -6,9 +6,11 @@ import { inPlace, placeOf, type Place } from '../../kit/place';
 import type { Bleed } from '../../kit/run';
 import type { Feeling } from '../../kit/watchers';
 import type { StageRenderer } from '../../kit/session';
-import { COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
+import { BREATH, COLS, FIELD, FLY, LIMIT_ROW, LINE_Y, MAX_COMBO, MORE_SHOTS, NEXT, PAINT, R, RAINBOW, ROWS, ROW_H, SHOOT, SPLASH, STEP_MS, STONE, cellX, isColor, isOut, lowestRow, missLimit, newTrace, pathPoint, previewOf, rowLen, trace } from '../engine/game';
 import type { GameEvent, GameState, Kind } from '../engine/types';
 import type { LookId } from '../looks';
+import { later } from '../come';
+import { LEAF, PlainBreaths } from './air';
 import { drawGuests, drawOnPad, drawOtherOac, openAt, seat, type Open } from './life';
 import type { Palette, Tone } from './palette';
 
@@ -22,7 +24,7 @@ const RING_MS = 420;
 const FROG = { u: 0.55, y: 12.45, pad: 13.02 } as const;
 /** Where a bubble that fell meets the water. */
 /** Two at once: where the other child's Oac sits, beside one's own on the pond's bed. */
-const OTHER = { x: 1.9, y: 12.5, u: 0.56 } as const;
+const OTHER = { x: 0.95, y: 12.5, u: 0.56 } as const;
 /** Their bubble is seen so far on its way (in his own size): it says that they blew, not where it went. */
 const OTHER_BLOWS = 9;
 const WATER_Y = FIELD.h - 0.3;
@@ -41,6 +43,69 @@ const JOY = { wait: 380, row: 70, gap: 260, ms: 1900 } as const;
 const QUICK = { life: 230 };
 const POP = { life: 400 };
 
+/** A colour's sign as a path about (x, y): heart, drop, star, leaf, ring, crescent. */
+function sign(ctx: CanvasRenderingContext2D, kind: Kind, x: number, y: number, m: number): void {
+  ctx.beginPath();
+  if (kind === 1) {
+    ctx.moveTo(x, y + m * 0.92);
+    ctx.bezierCurveTo(x - m * 1.55, y + m * 0.05, x - m * 0.85, y - m * 1.1, x, y - m * 0.36);
+    ctx.bezierCurveTo(x + m * 0.85, y - m * 1.1, x + m * 1.55, y + m * 0.05, x, y + m * 0.92);
+  } else if (kind === 2) {
+    ctx.moveTo(x, y - m * 1.05);
+    ctx.bezierCurveTo(x + m * 0.2, y - m * 0.45, x + m * 0.76, y - m * 0.05, x + m * 0.76, y + m * 0.28);
+    ctx.arc(x, y + m * 0.28, m * 0.76, 0, Math.PI);
+    ctx.bezierCurveTo(x - m * 0.76, y - m * 0.05, x - m * 0.2, y - m * 0.45, x, y - m * 1.05);
+  } else if (kind === 3) starPath(ctx, x, y + m * 0.06, m * 1.14);
+  else if (kind === 4) {
+    ctx.moveTo(x - m * 0.82, y + m * 0.82);
+    ctx.quadraticCurveTo(x - m * 0.95, y - m * 0.95, x + m * 0.82, y - m * 0.82);
+    ctx.quadraticCurveTo(x + m * 0.95, y + m * 0.95, x - m * 0.82, y + m * 0.82);
+  } else if (kind === 5) {
+    ctx.arc(x, y, m * 0.95, 0, TAU);
+    ctx.moveTo(x + m * 0.45, y);
+    ctx.arc(x, y, m * 0.45, 0, TAU, true);
+  } else {
+    // a crescent, its horns up to the right
+    ctx.arc(x, y, m * 0.98, Math.PI * 0.11, Math.PI * 1.39);
+    ctx.arc(x + m * 0.38, y - m * 0.38, m * 0.895, Math.PI * 1.2075, Math.PI * 0.2925, true);
+    ctx.closePath();
+  }
+}
+
+/** A bubble of a colour with its sign, about (x, y), `r` its radius. */
+export function drawColour(ctx: CanvasRenderingContext2D, pal: Palette, kind: Kind, x: number, y: number, r: number): void {
+  const lip = Math.max(1, r * 0.13);
+  const t = pal.hues[kind]!;
+  disc(ctx, x, y - lip * 0.5, r * 0.94, t.face, t.edge, lip, t.light);
+  const m = r * 0.44;
+  ctx.fillStyle = t.edge;
+  sign(ctx, kind, x, y - lip * 0.5 + Math.max(1, r * 0.07), m);
+  ctx.fill();
+  ctx.fillStyle = pal.mark;
+  sign(ctx, kind, x, y - lip * 0.5, m);
+  ctx.fill();
+}
+
+/** A lily pad. */
+export function drawPad(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, t: Tone, turn: number): void {
+  const ry = rx * 0.42;
+  const lip = Math.max(1.5, rx * 0.09);
+  ctx.fillStyle = t.edge;
+  ctx.beginPath(); ctx.ellipse(x, y + lip, rx, ry, 0, 0, TAU); ctx.fill();
+  // the leaf with its notch: an ellipse short of a slice
+  ctx.fillStyle = t.face;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.ellipse(x, y, rx, ry, 0, turn + 0.22, turn + TAU - 0.22); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = t.light;
+  ctx.globalAlpha *= 0.55;
+  ctx.lineWidth = Math.max(1, rx * 0.05);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 0.2, y - ry * 0.1); ctx.lineTo(x - rx * 0.62, y - ry * 0.42);
+  ctx.moveTo(x + rx * 0.1, y - ry * 0.2); ctx.lineTo(x + rx * 0.3, y - ry * 0.62);
+  ctx.stroke();
+  ctx.globalAlpha /= 0.55;
+}
+
 /**
  * Bubbles' picture: the pond to the screen's edges with its lily pads and reeds, the field of lighter water fitted
  * into the board's box (10 bubbles by 13.3), the cluster hanging from a log, the dotted line of the shot's way and
@@ -57,6 +122,10 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private font = 'system-ui, sans-serif';
   private readonly sparks = new Particles(160);
   private readonly points = new ScorePops(6);
+  /** The golden ones, over bubbles of every colour: they have a dark rim. */
+  private readonly golds = new ScorePops(3);
+  /** What a long breath won, until it is shown. */
+  private readonly won = { x: 0, y: 0, points: 0, at: 0 };
   private readonly shake = new Shake();
   private readonly dice = new Dice(11);
   private readonly sprites: CollectibleSprites;
@@ -67,6 +136,13 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private readonly carried = pool(20);
   private readonly dab = { at: -1e9, x: 0, y: 0, kind: 0 };
   private readonly rings = pool(12);
+  /** (plain until its drawings have come: come.ts) */
+  private long = new PlainBreaths();
+  private plain = true;
+  private readonly by = { x: 0, y: 0 };
+  private readonly off = { x: 0, y: 0 };
+  /** The last press was a key's (the leaf then shows its key, not a hand). */
+  private byKeys = false;
   private lastDraw = 0;
   /** When the frog last blew, cheered and missed. */
   private blowAt = -1e9;
@@ -150,16 +226,26 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const u = this.unit;
     return Math.hypot(px - (this.x0 + NEXT.x * u), py - (this.y0 + NEXT.y * u)) <= Math.max(34, u * 0.95);
   }
+  /** Whether the hand at the leaf shows the key for it. */
+  playedBy(keys: boolean): void { this.byKeys = keys; }
+
+  /** Whether a press at a place in the box is on the leaf where long breaths are kept. */
+  onLeaf(px: number, py: number, wide = 1): boolean {
+    const u = this.unit;
+    return Math.hypot(px - (this.x0 + LEAF.x * u), py - (this.y0 + LEAF.y * u)) <= Math.max(34, u * 0.95) * wide;
+  }
 
   /** A new run: nothing of the last one stays on the picture. */
   reset(): void {
     this.sparks.clear();
-    this.points.clear();
+    this.points.clear(); this.golds.clear();
+    this.won.points = 0;
     this.shake.clear();
     for (const list of [this.popping, this.falling, this.freed, this.carried, this.rings]) for (const g of list) g.on = false;
     this.blowAt = this.cheerAt = this.missAt = this.wonAt = this.lostAt = this.moreAt = this.swellAt = this.clearedAt = this.jolt.at = this.blast.at = this.dab.at = -1e9;
     this.combo = 0;
     this.wayRev = -1;
+    this.long.reset();
   }
 
   private take(list: Gone[], x: number, y: number, kind: Kind, at: number): Gone {
@@ -171,7 +257,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
   private tone(kind: Kind): Tone {
     const p = this.pal;
-    return isColor(kind) ? p.hues[kind]! : kind === STONE ? p.stone : kind === SPLASH ? p.splash : kind === FLY ? p.clear : kind === PAINT ? p.paint : p.hues[5]!;
+    return isColor(kind) ? p.hues[kind]! : kind === STONE ? p.stone : kind === SPLASH ? p.splash : kind === FLY ? p.clear : kind === PAINT ? p.paint : kind === BREATH ? p.air : p.hues[5]!;
   }
 
   /** What a step reported, as sparks, numbers and a shake. All places are in bubbles; the picture's own are in pixels. */
@@ -184,6 +270,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const swell = before === 'pop' || before === 'drop' || before === 'fly';
     // (paint is seen to spread before what it painted pops)
     const wait = still ? 0 : swell ? 280 : events.some((e) => e.type === 'paint') ? 260 : 0;
+    this.long.hear(events, now, still, (kind, x, y, vx, vy) => { const g = this.take(this.falling, x, y, kind, now); g.vx = vx; g.vy = vy; });
     for (const e of events) {
       if (e.type === 'pop') this.take(this.popping, e.x, e.y, e.kind, now + wait + (still ? 0 : Math.min(e.i, 18) * 30));
       else if (e.type === 'drop') {
@@ -210,6 +297,18 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         this.blast.at = now; this.blast.x = e.x; this.blast.y = e.y; this.blast.combo = e.combo;
         this.points.add(x0 + e.x * u, y0 + (e.y - 0.7) * u, e.points, e.combo >= 3 ? pal.gold : pal.inkText, now, e.combo >= 3 || e.dropped >= 4, u * 2);
         if (e.combo >= 2 || e.dropped >= 3 || e.flies) this.cheerAt = now;
+      } else if (e.type === 'breathe') { this.blowAt = now; if (!still) this.take(this.rings, SHOOT.x, FROG.pad + 0.12, 0, now).vx = 2.6; }
+      else if (e.type === 'swept') {
+        if (!e.carried) continue;
+        this.jolt.at = now; this.jolt.x = e.x; this.jolt.y = e.y; this.jolt.k = 1.7;
+        // (the number stands clear of the bubbles that tumble out, over them or beside them, and a moment after them)
+        const over = e.y > 4.2;
+        const { won } = this;
+        won.x = x0 + (over ? clamp(e.x, 1.5, FIELD.w - 1.5) : e.x + (e.x > FIELD.w / 2 ? -3.3 : 3.3)) * u;
+        won.y = y0 + (over ? e.y - 2.6 : Math.max(1.6, e.y - 0.3)) * u;
+        won.points = e.points; won.at = now + (still ? 0 : 200);
+        this.sparks.burst(x0 + e.x * u, y0 + e.y * u, pal.white, 10, u * 7, u * 0.1, POP);
+        this.cheerAt = now;
       } else if (e.type === 'miss') {
         this.missAt = now;
         if (this.combo > 1) this.sparks.burst(x0 + SHOOT.x * u, y0 + SHOOT.y * u, pal.gold, this.combo * 2, u * 3.4, u * 0.08, POP);
@@ -224,7 +323,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         this.cheerAt = now;
         if (e.type === 'won') this.wonAt = now; else this.clearedAt = now;
         // (a number of its own, not added to the last shot's)
-        if (e.type === 'cleared') this.points.add(x0 + (FIELD.w / 2) * u, y0 + 5 * u, e.bonus, pal.gold, now, true, 0);
+        if (e.type === 'cleared') this.golds.add(x0 + (FIELD.w / 2) * u, y0 + 5 * u, e.bonus, pal.gold, now, true, 0);
         for (let k = 1; k <= 6; k++) this.sparks.burst(x0 + (k * 1.43) * u, y0 + 3 * u, pal.hues[k]!.face, 7, u * 7, u * 0.11, this.party);
       }
     }
@@ -251,6 +350,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     this.shake.reduced = still;
     this.shake.step(dt);
 
+    if (this.plain && later && !s.shot.on) { this.plain = false; this.long = new later.LongBreaths(); }
     const { feel, open: o } = this;
     feel.now = now; feel.still = still;
     feel.gasp = s.status === 'lost';
@@ -288,19 +388,28 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     }
 
     this.log(ctx, s, fresh < 1 ? 0 : dy, now);
-    if (s.status === 'playing') this.aimLine(ctx, s, now);
+    const aimsLong = s.status === 'playing' && s.loaded > 0 && !s.shot.on;
+    if (aimsLong) this.long.band(ctx, pal, s, u, now, still);
+    else if (s.status === 'playing') this.aimLine(ctx, s, now);
     if (fresh < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-u, -u * 0.1, (FIELD.w + 2) * u, FIELD.h * u); ctx.clip(); }
     this.cluster(ctx, s, dy, now, last);
+    if (aimsLong) this.long.rims(ctx, pal, s, u, now, still);
     if (fresh < 1) ctx.restore();
     if (now - this.swellAt < SWELL_MS && !still) this.swell(ctx, now);
     this.ripple(ctx, now);
-    if (s.shot.on) this.flight(ctx, s, alpha, now);
+    if (s.shot.on) {
+      if (s.shot.kind === BREATH) this.long.flight(ctx, pal, s, lerp(s.shot.pat, s.shot.at, alpha), u, now, dt, still, (g, k, x, y, r, t, id) => this.bubble(g, k, x, y, r, t, id));
+      else this.flight(ctx, s, alpha, now);
+    }
+    this.long.burst(ctx, pal, u, now, still);
     this.gone(ctx, now, dt);
-    this.frog(ctx, s, alpha, now);
+    this.frog(ctx, s, alpha, now, dt);
     ctx.restore();
 
     this.sparks.draw(ctx, dt);
+    if (this.won.points && now >= this.won.at) { this.golds.add(this.won.x, this.won.y, this.won.points, pal.gold, now, true, u * 2); this.won.points = 0; }
     this.points.draw(ctx, now, clamp(u * 0.56, 14, 28), this.font, pal.field, still, this.x0, this.x0 + FIELD.w * u);
+    this.golds.draw(ctx, now, clamp(u * 0.56, 14, 28), this.font, pal.goldRim, still, this.x0, this.x0 + FIELD.w * u);
   }
 
   /**
@@ -311,7 +420,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   private drawOther(ctx: CanvasRenderingContext2D, g: Ghost): void {
     const { unit: u } = this;
     const [x, y, r] = [OTHER.x * u, OTHER.y * u, OTHER.u * u];
-    const [aim, way, flown] = g.now as readonly [number, number, number];
+    const [aim, way, flown, kept] = g.now as readonly [number, number, number, number];
     // (by day white with a line of their colour: a green frog in blue on a green leaf is a stain)
     const white = this.pal.dark ? 0 : 0.5;
     const lean = Math.round(aim * 4) / 4;
@@ -321,6 +430,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     ctx.beginPath();
     for (let i = 0; i < 3 && !flown; i++) { const d = r * (1 + i * 0.62); ctx.moveTo(x + Math.sin(at) * d + r * 0.15, top - Math.cos(at) * d); ctx.arc(x + Math.sin(at) * d, top - Math.cos(at) * d, r * 0.15, 0, TAU); }
     if (!flown) g.shape(ctx);
+    // the long breaths they keep: small rings on his belly
+    for (let i = 0; i < kept; i++) g.figure(ctx, x + r * (kept > 1 ? i - 0.5 : 0) * 0.85, y + r * 0.72, r * 0.5, 'kept', (c) => { c.beginPath(); c.arc(0, 0, r * 0.4, 0, TAU); c.arc(0, 0, r * 0.26, 0, TAU, true); c.fill(); }, 1, white);
     if (flown > 0 && flown < OTHER_BLOWS) {
       const d = r * (0.9 + (g.at(2) || flown) * 0.34);
       g.figure(ctx, x + Math.sin(way) * d, top - Math.cos(way) * d, r * 0.7, 'ring', (c) => { c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.arc(0, 0, r * 0.4, 0, TAU, true); c.fill(); }, 1 - 0.6 * (flown / OTHER_BLOWS), white);
@@ -332,25 +443,6 @@ export class BubblesRenderer implements StageRenderer<Palette> {
   }
 
   /* ---------------- the pond ---------------- */
-
-  private pad(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, t: Tone, turn: number): void {
-    const ry = rx * 0.42;
-    const lip = Math.max(1.5, rx * 0.09);
-    ctx.fillStyle = t.edge;
-    ctx.beginPath(); ctx.ellipse(x, y + lip, rx, ry, 0, 0, TAU); ctx.fill();
-    // the leaf with its notch: an ellipse short of a slice
-    ctx.fillStyle = t.face;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.ellipse(x, y, rx, ry, 0, turn + 0.22, turn + TAU - 0.22); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = t.light;
-    ctx.globalAlpha *= 0.55;
-    ctx.lineWidth = Math.max(1, rx * 0.05);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x - rx * 0.2, y - ry * 0.1); ctx.lineTo(x - rx * 0.62, y - ry * 0.42);
-    ctx.moveTo(x + rx * 0.1, y - ry * 0.2); ctx.lineTo(x + rx * 0.3, y - ry * 0.62);
-    ctx.stroke();
-    ctx.globalAlpha /= 0.55;
-  }
 
   private lotus(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
     ctx.fillStyle = this.pal.petal;
@@ -404,20 +496,20 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       const y = sf.top + (0.2 + noise(i * 29 + 3) * 0.78) * sf.fullH;
       if (x > x0 - rx - u * 0.3 && x < right + rx + u * 0.3 && y < bottom + rx * 0.5 + u * 0.3) continue;
       if (!openAt(this.open, u, x, y, rx)) continue;
-      this.pad(ctx, x, y, rx, pal.leaf, noise(i * 3 + 4) * TAU);
+      drawPad(ctx, x, y, rx, pal.leaf, noise(i * 3 + 4) * TAU);
       if (i % 3 === 0) this.lotus(ctx, x + rx * 0.2, y - rx * 0.05, rx * 0.42);
     }
     for (let i = 3; i >= 0; i--) {
       const at = seat(this.open, u, i);
       if (!at) continue;
-      this.pad(ctx, at.x, at.y, at.r, pal.leaf, i * 1.7 + 0.8);
+      drawPad(ctx, at.x, at.y, at.r, pal.leaf, i * 1.7 + 0.8);
       drawOnPad(ctx, at, u, i, this.place, this.feel, this.watch.x, this.watch.y);
     }
     if (side < u * 0.9 && under > u * 2.2) {
       // a tall screen has all its open water under the field: a lily in flower there, to the right
-      this.pad(ctx, right - u * 2.1, bottom + under * 0.52, u * 0.95, pal.leaf, 2.2);
+      drawPad(ctx, right - u * 2.1, bottom + under * 0.52, u * 0.95, pal.leaf, 2.2);
       this.lotus(ctx, right - u * 1.95, bottom + under * 0.52 - u * 0.05, u * 0.42);
-      this.pad(ctx, right - u * 3.6, bottom + under * 0.74, u * 0.6, pal.leaf, 0.6);
+      drawPad(ctx, right - u * 3.6, bottom + under * 0.74, u * 0.6, pal.leaf, 0.6);
     }
     // (dragonflies are over the leaves, ducks and turtles among them)
     if (this.place === 2) drawGuests(ctx, pal, 2, this.open, u, this.swum, this.feel);
@@ -549,35 +641,6 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
   /* ---------------- the bubbles ---------------- */
 
-  /** A colour's sign as a path about (x, y): heart, drop, star, leaf, ring, crescent. */
-  private sign(ctx: CanvasRenderingContext2D, kind: Kind, x: number, y: number, m: number): void {
-    ctx.beginPath();
-    if (kind === 1) {
-      ctx.moveTo(x, y + m * 0.92);
-      ctx.bezierCurveTo(x - m * 1.55, y + m * 0.05, x - m * 0.85, y - m * 1.1, x, y - m * 0.36);
-      ctx.bezierCurveTo(x + m * 0.85, y - m * 1.1, x + m * 1.55, y + m * 0.05, x, y + m * 0.92);
-    } else if (kind === 2) {
-      ctx.moveTo(x, y - m * 1.05);
-      ctx.bezierCurveTo(x + m * 0.2, y - m * 0.45, x + m * 0.76, y - m * 0.05, x + m * 0.76, y + m * 0.28);
-      ctx.arc(x, y + m * 0.28, m * 0.76, 0, Math.PI);
-      ctx.bezierCurveTo(x - m * 0.76, y - m * 0.05, x - m * 0.2, y - m * 0.45, x, y - m * 1.05);
-    } else if (kind === 3) starPath(ctx, x, y + m * 0.06, m * 1.14);
-    else if (kind === 4) {
-      ctx.moveTo(x - m * 0.82, y + m * 0.82);
-      ctx.quadraticCurveTo(x - m * 0.95, y - m * 0.95, x + m * 0.82, y - m * 0.82);
-      ctx.quadraticCurveTo(x + m * 0.95, y + m * 0.95, x - m * 0.82, y + m * 0.82);
-    } else if (kind === 5) {
-      ctx.arc(x, y, m * 0.95, 0, TAU);
-      ctx.moveTo(x + m * 0.45, y);
-      ctx.arc(x, y, m * 0.45, 0, TAU, true);
-    } else {
-      // a crescent, its horns up to the right
-      ctx.arc(x, y, m * 0.98, Math.PI * 0.11, Math.PI * 1.39);
-      ctx.arc(x + m * 0.38, y - m * 0.38, m * 0.895, Math.PI * 1.2075, Math.PI * 0.2925, true);
-      ctx.closePath();
-    }
-  }
-
   /** One bubble about (x, y) in pixels, `r` its radius. `id` tells fireflies apart (their wings beat out of step). */
   private bubble(ctx: CanvasRenderingContext2D, kind: Kind, x: number, y: number, r: number, now: number, id: number): void {
     const pal = this.pal;
@@ -585,15 +648,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     // the face is a little smaller than the place, so neighbours do not run together
     const f = r * 0.94;
     if (isColor(kind)) {
-      const t = pal.hues[kind]!;
-      disc(ctx, x, y - lip * 0.5, f, t.face, t.edge, lip, t.light);
-      const m = r * 0.44;
-      ctx.fillStyle = t.edge;
-      this.sign(ctx, kind, x, y - lip * 0.5 + Math.max(1, r * 0.07), m);
-      ctx.fill();
-      ctx.fillStyle = pal.mark;
-      this.sign(ctx, kind, x, y - lip * 0.5, m);
-      ctx.fill();
+      drawColour(ctx, pal, kind, x, y, r);
     } else if (kind === RAINBOW) {
       ctx.fillStyle = pal.rainbowEdge;
       ctx.beginPath(); ctx.arc(x, y + lip * 0.5, f, 0, TAU); ctx.fill();
@@ -659,6 +714,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     const deep = won ? lowestRow(s.grid) : 0;
     // (they hung quite still between two shots; a few hundredths of a bubble, so an aim is never put out by it)
     const idle = !still && s.status === 'playing';
+    const blows = s.shot.on && s.shot.kind === BREATH && !still;
+    if (blows) pathPoint(s.shot.pts, s.shot.n, s.shot.at, this.by);
     for (let r = 0; r < ROWS; r++) {
       const cy = R + (r + s.ceiling) * ROW_H;
       const y = cy * u + dy + sag * (r + 1) * u * 0.02;
@@ -681,6 +738,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
           if (d < 0.3) grow = 1 - e * 0.16;
           else if (d < JOLT.far) { const w = ((1 - d / JOLT.far) * e * 0.2 * u) / d; ox += dx * w; oy += ly * w; }
         }
+        if (blows) { this.long.lean(s, this.by, cx, cy, this.off); ox += this.off.x * u; oy += this.off.y * u; }
         if (idle) {
           // a slow swell runs through them from side to side, and each lifts and grows a little as it goes by
           const w = Math.sin(now / 520 - cx * 0.55 - r * 0.3);
@@ -925,14 +983,18 @@ export class BubblesRenderer implements StageRenderer<Palette> {
 
   /* ---------------- Oac, his pad and his bubbles ---------------- */
 
-  private frog(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number): void {
+  private frog(ctx: CanvasRenderingContext2D, s: GameState, alpha: number, now: number, dt: number): void {
     const { unit: u, pal, face } = this;
     const still = this.reducedMotion;
     const t = pal.looks[this.look];
     const cx = SHOOT.x * u;
     // the leaf rides on the water, and goes down a little under him as he blows
     const blow = clamp01((now - this.blowAt) / 300);
-    const dip = still ? 0 : Math.sin(now / 950) * 0.025 + Math.sin(blow * Math.PI) * 0.09;
+    // (a long breath takes all he has: he goes down further, and is flat for a moment)
+    const long = clamp01((now - this.long.blownAt) / 620);
+    const hic = still ? 0 : this.long.hic(now);
+    const puffed = s.loaded ? this.long.loading(s, alpha, still) : 0;
+    const dip = still ? 0 : Math.sin(now / 950) * 0.025 + Math.sin(blow * Math.PI) * 0.09 + Math.sin(long * Math.PI) * 0.12 - hic * 0.06;
     const padY = (FROG.pad + dip) * u;
     const won = s.status === 'won' && !still ? now - this.wonAt : -1;
     if (won >= 0) {
@@ -957,7 +1019,7 @@ export class BubblesRenderer implements StageRenderer<Palette> {
       for (let i = -3; i <= 3; i++) { ctx.moveTo(cx + i * u * 0.1, padY + u * 0.08); ctx.lineTo(cx + Math.sin(i * 0.42) * u * 1.3, padY - Math.cos(i * 0.42) * u * 0.4); }
       ctx.stroke();
     } else {
-      this.pad(ctx, cx, padY, u * 1.5, t, -Math.PI / 2 - 0.9);
+      drawPad(ctx, cx, padY, u * 1.5, t, -Math.PI / 2 - 0.9);
       if (this.look === 'flower') this.lotus(ctx, cx - u * 1.02, padY + u * 0.04, u * 0.4);
       if (this.look === 'gold') {
         ctx.fillStyle = pal.white;
@@ -966,7 +1028,8 @@ export class BubblesRenderer implements StageRenderer<Palette> {
         glint(ctx, cx + u * 1.12, padY + u * 0.1, u * 0.14 * (1.6 - k));
       }
     }
-    this.pad(ctx, NEXT.x * u, (NEXT.y + 0.5) * u, u * 0.72, t, 0.6);
+    drawPad(ctx, NEXT.x * u, (NEXT.y + 0.5) * u, u * 0.72, t, 0.6);
+    if (s.cfg.breathAt) drawPad(ctx, LEAF.x * u, (LEAF.y + 0.5) * u, u * 0.88, t, 2.2);
 
     // Oac: his eyes follow the aim, his cheeks puff as he blows, a hop when it goes well
     // (he leans with the aim, watches the shot fly, and holds his breath while the cluster hangs close)
@@ -978,19 +1041,21 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     face.blink = blinkAt(now);
     face.lookX = s.status === 'playing' ? clamp(look * 1.4, -1, 1) : 0;
     face.lookY = s.status === 'playing' ? -0.8 : -0.3;
-    face.mood = s.status === 'lost' ? 0 : s.status === 'won' || cheer > 0 ? 1 : blow < 0.5 ? 2 : now - this.missAt < 500 ? -0.3 : near ? 2 : 0.3;
-    face.stretch = still ? 1 : 1 - 0.24 * Math.sin(blow * Math.PI) + hop * 0.12;
+    face.mood = s.status === 'lost' ? 0 : s.status === 'won' || blow < 0.5 || long < 0.8 || hic > 0.1 ? 2 : puffed ? 0 : cheer > 0 ? 1 : now - this.missAt < 500 ? -0.3 : near ? 2 : 0.3;
+    face.stretch = still ? 1 : 1 - 0.24 * Math.sin((long < 1 ? long : blow) * Math.PI) * (long < 1 ? 1.4 : 1) + (hop + hic) * 0.12 + puffed * (0.03 + 0.012 * Math.sin(now / 60));
     ctx.save();
     ctx.translate(cx, (FROG.pad + dip) * u);
     if (!still && s.status === 'playing') ctx.rotate(Math.sin(s.aim) * 0.13);
     drawFriend(ctx, 'oac', 0, (FROG.y - FROG.pad - hop * 0.45) * u, FROG.u * u, face, 0);
+    if (puffed) this.long.cheeks(ctx, (FROG.y - FROG.pad - hop * 0.45) * u, FROG.u * u, s.loaded === 2 ? 1 + 0.22 * puffed : puffed, still ? 0 : now);
     ctx.restore();
     this.combo = s.combo;
 
     if (won >= 0) this.joy(ctx, won, now);
     else if (s.status === 'lost' && !still) this.sigh(ctx, now - this.lostAt, now);
     if (s.status !== 'playing') return;
-    if (!still) this.refill(ctx, now);
+    if (!still) { this.refill(ctx, now); this.long.hiccup(ctx, pal, u, now, SHOOT.x + 0.3, FROG.y - 0.1); }
+    if (s.cfg.breathAt) this.long.leaf(ctx, pal, s, u, now, alpha, dt, still, this.byKeys, this.surface.h - this.y0);
     // the bubble he blows next, over his head, and the one that waits: they change places on a swap and move up after a shot
     const swapped = still ? 1 : clamp01(((s.step - s.swappedAt + alpha) * STEP_MS) / 170);
     const loaded = still ? 1 : clamp01(((s.step - s.firedAt + alpha) * STEP_MS) / 200);
@@ -999,7 +1064,17 @@ export class BubblesRenderer implements StageRenderer<Palette> {
     // (they pass each other in an arc, one over and one under)
     const arc = Math.sin(k * Math.PI) * 0.5;
     this.row(ctx, s, now, bob);
-    this.bubble(ctx, s.cur, lerp(NEXT.x, SHOOT.x, k) * u, (lerp(NEXT.y, SHOOT.y, k) + bob - arc) * u, lerp(0.4, R, k) * u, now, 1);
+    // (while he holds a long breath his bubble waits on the leaf in its place, and comes back after it)
+    const back = still ? 1 : clamp01(((s.step - Math.max(s.blownAt, s.loadedAt) + alpha) * STEP_MS) / 230);
+    // (after the last bubble there is only the breath)
+    const out = isOut(s) && (s.loaded > 0 || s.shot.kind === BREATH);
+    if (out) { /* nothing waits */ } else if (s.loaded || (back < 1 && (s.blownAt > s.loadedAt || !s.loaded))) {
+      const j = easeInOut(s.loaded > 1 ? 1 : back);
+      const away = s.loaded ? j : 1 - j;
+      this.bubble(ctx, s.cur, lerp(SHOOT.x, this.long.curX(), away) * u, (lerp(SHOOT.y, LEAF.y, away) + bob + (s.loaded === 1 || !s.loaded ? Math.sin(away * Math.PI) * 0.5 : 0)) * u, lerp(R, LEAF.r, away) * u, now, 1);
+    } else this.bubble(ctx, s.cur, lerp(NEXT.x, SHOOT.x, k) * u, (lerp(NEXT.y, SHOOT.y, k) + bob - arc) * u, lerp(0.4, R, k) * u, now, 1);
+    this.long.ready(ctx, pal, s, u, now, alpha, still, bob);
+    if (out) return;
     if (swapped < 1) {
       const j = easeOutCubic(swapped);
       this.bubble(ctx, s.next, lerp(SHOOT.x, NEXT.x, j) * u, (lerp(SHOOT.y, NEXT.y, j) + arc) * u, lerp(R, 0.4, j) * u, now, 2);

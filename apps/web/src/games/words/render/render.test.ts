@@ -257,6 +257,53 @@ describe('the picture', () => {
     }
   });
 
+  describe('the letters of a long word become the golden stone', () => {
+    /** A word of five letters, said; each frame tells the stones it painted. `quick`: a letter of the next word is taken while this one is read. */
+    const film = (calm: boolean, quick = false) => {
+      let s = crate(); let long: number[] | undefined;
+      for (let seed = 1; seed < 20 && !long; seed++) { s = crate('classic', 'ro', seed); rest(s); long = s.lying!.find((w) => w.word.length === 5)?.ids; }
+      const { r } = make(s); r.reducedMotion = calm; s.swift = calm;
+      let painted: { id: number; gold: boolean }[] = [];
+      const sprites = (r as unknown as { sprites: { stone: (...a: unknown[]) => void } }).sprites;
+      vi.spyOn(sprites, 'stone').mockImplementation((_g, _r, _ch, id, gold) => { painted.push({ id: id as number, gold: gold as boolean }); });
+      r.draw(s, 1, 0);
+      for (const id of long!) tap(s, id);
+      submit(s);
+      const frames: { gold: number; word: number; lies: boolean }[] = [];
+      let id = -1;
+      for (let i = 1; i <= 200; i++) {
+        const now = (i * 1000) / 60; const told = run(s, 1);
+        for (const e of told) if (e.type === 'golden') id = e.id;
+        r.onEvents(told, s, now); painted = [];
+        if (quick && i === 40) tap(s, s.stones.find((b) => b.id !== id)!.id);
+        r.draw(s, 1, now);
+        frames.push({ gold: painted.filter((q) => q.id === id).length, word: painted.filter((q) => long!.includes(q.id) && !s.stones.some((b) => b.id === q.id)).length, lies: s.stones.some((b) => b.id === id) });
+      }
+      return { frames, r };
+    };
+    it('it is not seen in the crate before they are one, is seen once at a time after, and stays', () => {
+      const { frames, r } = film(false);
+      const born = frames.findIndex((f) => f.gold > 0);
+      // it had dropped in long before; the five were still to be read then
+      expect(frames.findIndex((f) => f.lies)).toBeLessThan(born - 10);
+      expect(frames[born]!.word).toBe(5);
+      expect(Math.max(...frames.map((f) => f.gold))).toBe(1);
+      expect(frames.slice(born).every((f) => f.gold === 1)).toBe(true);
+      expect(frames.at(-1)!.word).toBe(0);
+      expect((r as unknown as { shows: unknown[] }).shows).toEqual([]);
+    });
+    it('a child who is quick has it sooner', () => {
+      const lands = (quick: boolean) => { const { frames } = film(false, quick); return frames.findIndex((f) => f.gold > 0 && !f.word); };
+      expect(lands(true)).toBeLessThan(lands(false) - 10);
+    });
+    it('with motion off it lies there at once, and is shown for a moment in the word’s place', () => {
+      const { frames } = film(true);
+      expect(frames.every((f) => !f.lies || f.gold > 0)).toBe(true);
+      expect(frames.some((f) => f.gold === 2 && !f.word)).toBe(true);
+      expect(frames.at(-1)!.gold).toBe(1);
+    });
+  });
+
   it('a stone lifts the same way at 30, 60 and 120 frames a second', () => {
     const lift = (fps: number) => {
       const s = level('u1-1'); const { r } = make(s);

@@ -30,13 +30,24 @@ export interface BlocksStrings extends ShellStrings {
   canCall: string;
   canSaid: string;
   watered: (cells: number) => string;
+  /** The sunflower (D-283): its pictures in words, the callout as `n` of them sow, and what a reader is told: where one stands, that the patch in hand would grow one or set some off, that one grew, that they sowed. */
+  sun: {
+    title: string;
+    how: readonly [string, string];
+    call: (n: number) => string;
+    stands: (at: ReadonlyArray<{ row: number; col: number }>) => string;
+    wouldGrow: string;
+    wouldSow: (beds: number) => string;
+    grew: (row: number, col: number) => string;
+    sowed: (n: number, beds: number) => string;
+  };
   /** Said as a boost comes to help when nothing fits (D-174). */
-  rescued: { seedling: string; clearing: string };
+  rescued: { seedling: string; clearing: string; sun: string };
   /** A level lost before begins with so many rescues (kit/help.ts, D-206). */
   helps: (n: number) => string;
   /** A patch in words: „linie de 3, culcată”. */
   patch: (shape: Shape) => string;
-  boardLabel: (p: { planted: number; weeds: number; tray: string[]; score: number; goal: string | null; paused: boolean }) => string;
+  boardLabel: (p: { planted: number; weeds: number; suns: ReadonlyArray<{ row: number; col: number }>; tray: string[]; score: number; goal: string | null; paused: boolean }) => string;
   announce: ShellStrings['announce'] & {
     /** A patch taken in hand by the keys, and where it lies (rows and columns count from 1). */
     held: (name: string, row: number, col: number, fits: boolean) => string;
@@ -83,8 +94,18 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       seedling: { name: 'Răsad', about: 'Un răsad mic, când nimic nu mai încape.' },
       clearing: { name: 'Curățenie', about: 'Un rând se golește, când nimic nu mai încape.' },
     },
-    rescued: { seedling: 'Un răsad pentru tine!', clearing: 'Un rând curățat!' },
+    rescued: { seedling: 'Un răsad pentru tine!', clearing: 'Un rând curățat!', sun: 'Floarea-soarelui te ajută!' },
     helps: (n) => `${n} ajutoare!`,
+    sun: {
+      title: 'Floarea-soarelui',
+      how: ['Două rânduri cu un singur petic: crește o floarea-soarelui.', 'Umple rândul ei: seamănă și coloana, și înfloresc amândouă.'],
+      call: (n) => (n > 1 ? `${roCount(n, 'floare', 'flori')}, una după alta!` : 'Semințe peste tot!'),
+      stands: (at) => ` Floarea-soarelui: ${at.map((p) => `rândul ${p.row}, coloana ${p.col}`).join('; ')}.`,
+      wouldGrow: 'Aici ar crește o floarea-soarelui.',
+      wouldSow: (n) => `Floarea-soarelui ar semăna: ${roCount(n, 'rând', 'rânduri')} în plus.`,
+      grew: (row, col) => `A crescut o floarea-soarelui la rândul ${row}, coloana ${col}. Umple-i rândul sau coloana.`,
+      sowed: (n, beds) => `${n > 1 ? `${roCount(n, 'floare', 'flori')} au semănat` : 'Floarea-soarelui a semănat'}: ${roCount(beds, 'rând', 'rânduri')} în plus.`,
+    },
     game: 'Peticele',
     difficulty: {
       calm: { name: 'Liniștit', about: 'Petice mici pe o grădină goală. Cresc foarte încet: joacă fără grabă.' },
@@ -119,8 +140,8 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
     canSaid: 'Ai cules picătura de rouă: stropitoarea vine cu peticele noi.',
     watered: (n) => (n ? `Udat: ${roCount(n, 'loc e liber', 'locuri sunt libere')} din nou.` : 'Udat: nu era nimic aici.'),
     patch: (s) => FAMILY_RO[s.family](s),
-    boardLabel: ({ planted, weeds, tray, score, goal, paused }) =>
-      `Grădina${paused ? ', în pauză' : ''}: ${planted} din 64 de locuri sunt ocupate${weeds ? `, dintre care ${roCount(weeds, 'buruiană', 'buruieni')}` : ''}. ${tray.length ? `Petice: ${tray.join('; ')}.` : 'Niciun petic.'} Scor ${score}.${goal ? ` ${goal}` : ''}`,
+    boardLabel: ({ planted, weeds, suns, tray, score, goal, paused }) =>
+      `Grădina${paused ? ', în pauză' : ''}: ${planted} din 64 de locuri sunt ocupate${weeds ? `, dintre care ${roCount(weeds, 'buruiană', 'buruieni')}` : ''}.${suns.length ? STRINGS.ro.sun.stands(suns) : ''} ${tray.length ? `Petice: ${tray.join('; ')}.` : 'Niciun petic.'} Scor ${score}.${goal ? ` ${goal}` : ''}`,
     announce: {
       ...shell.ro.announce,
       held: (name, row, col, fits) => `În mână: ${name}. Rândul ${row}, coloana ${col}${fits ? '' : ', nu încape aici'}.`,
@@ -141,8 +162,18 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
       seedling: { name: 'Seedling', about: 'A tiny patch, when nothing fits any more.' },
       clearing: { name: 'Clearing', about: 'A row is cleared, when nothing fits any more.' },
     },
-    rescued: { seedling: 'A seedling for you!', clearing: 'A row cleared!' },
+    rescued: { seedling: 'A seedling for you!', clearing: 'A row cleared!', sun: 'The sunflower helps!' },
     helps: (n) => `${n} helps!`,
+    sun: {
+      title: 'The sunflower',
+      how: ['Two rows with one patch: a sunflower grows.', 'Fill its row: it sows its column too, and both bloom.'],
+      call: (n) => (n > 1 ? `${enCount(n, 'flower', 'flowers')}, one after another!` : 'Seeds everywhere!'),
+      stands: (at) => ` Sunflowers: ${at.map((p) => `row ${p.row}, column ${p.col}`).join('; ')}.`,
+      wouldGrow: 'A sunflower would grow here.',
+      wouldSow: (n) => `The sunflower would sow: ${enCount(n, 'more row', 'more rows')}.`,
+      grew: (row, col) => `A sunflower grew at row ${row}, column ${col}. Fill its row or its column.`,
+      sowed: (n, beds) => `${n > 1 ? `${enCount(n, 'flower', 'flowers')} sowed` : 'The sunflower sowed'}: ${enCount(beds, 'more row', 'more rows')}.`,
+    },
     game: 'Patches',
     difficulty: {
       calm: { name: 'Calm', about: 'Small patches on an empty plot. They grow very slowly: take your time.' },
@@ -177,8 +208,8 @@ export const STRINGS: Record<Locale, BlocksStrings> = {
     canSaid: 'You picked the dewdrop: the watering can comes with the new patches.',
     watered: (n) => (n ? `Watered: ${enCount(n, 'place is free', 'places are free')} again.` : 'Watered: there was nothing here.'),
     patch: (s) => FAMILY_EN[s.family](s),
-    boardLabel: ({ planted, weeds, tray, score, goal, paused }) =>
-      `The plot${paused ? ', paused' : ''}: ${planted} of 64 places are taken${weeds ? `, ${enCount(weeds, 'weed', 'weeds')} among them` : ''}. ${tray.length ? `Patches: ${tray.join('; ')}.` : 'No patches.'} Score ${score}.${goal ? ` ${goal}` : ''}`,
+    boardLabel: ({ planted, weeds, suns, tray, score, goal, paused }) =>
+      `The plot${paused ? ', paused' : ''}: ${planted} of 64 places are taken${weeds ? `, ${enCount(weeds, 'weed', 'weeds')} among them` : ''}.${suns.length ? STRINGS.en.sun.stands(suns) : ''} ${tray.length ? `Patches: ${tray.join('; ')}.` : 'No patches.'} Score ${score}.${goal ? ` ${goal}` : ''}`,
     announce: {
       ...shell.en.announce,
       held: (name, row, col, fits) => `In hand: ${name}. Row ${row}, column ${col}${fits ? '' : ', it does not fit here'}.`,

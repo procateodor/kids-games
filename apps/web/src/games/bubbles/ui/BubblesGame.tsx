@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { ArrowDownToLine, Circle, CircleSlash, Eye } from 'lucide-react';
 import { TargetIcon, cn } from '@poiana/ui';
 import { Fingers } from '../../kit/fingers';
@@ -15,11 +15,12 @@ import { Sign } from '../../kit/signs';
 import { DEFAULT_DIFFICULTY, type GameProps } from '../../kit/types';
 import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
-import { BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, missLimit, multiplier, nudge, swap, tick, turn } from '../engine/game';
-import { LEVELS, levelById } from '../engine/levels';
+import { AGAIN_STEPS, BOOSTS, BOOST_SHOTS, FIELD, STEP_MS, THANKS, aimAt, aimToward, applyBoosts, createGame, fire, hold, isOut, load, missLimit, multiplier, newSweep, nudge, swap, sweep, tick, turn } from '../engine/game';
+import { FIRST_BREATH, LEVELS, levelById } from '../engine/levels';
 import { goalProgress, outcomeOf } from '../engine/scoring';
 import type { GameEvent, GameState, LostCause } from '../engine/types';
 import { LOOKS, type LookId } from '../looks';
+import { laterComes } from '../come';
 import { Swatch } from '../Swatch';
 import { readPalette } from '../render/palette';
 import { BubblesRenderer } from '../render/renderer';
@@ -30,6 +31,8 @@ import { BubblesSound } from './sound';
 export type BubblesGameProps = GameProps;
 
 /** The keys that aim, blow and swap, as the start panel shows them. */
+/** (comes with the long breath's drawings: come.ts) */
+const BreathCard = lazy(() => laterComes.then((m) => ({ default: m.BreathCard })));
 const KEY_CAPS = [['←', '→'], ['A', 'D'], [SPACE], ['S']] as const;
 
 /** Each boost's sign and colours in the bar while it lasts. */
@@ -40,6 +43,10 @@ const POWER_UI = {
 } as const;
 
 const LOST_ICON: Record<LostCause, ReactNode> = { shots: <CircleSlash aria-hidden />, line: <ArrowDownToLine aria-hidden /> };
+
+/** How many the long breath would take now, for the screen reader. */
+const WAY = newSweep();
+const reach = (s: GameState): number => { sweep(s, s.aim, s.loaded, WAY); return WAY.nc + WAY.nl; };
 
 /** A finger down this long without moving is a hand at rest, not one that aims. */
 const RESTING_MS = 1000;
@@ -101,7 +108,7 @@ export function BubblesGame(props: BubblesGameProps) {
       if (half) {
         s.boost.chance = 2;
         const { shot } = s;
-        half.tell((n) => n.push(s.aim, shot.on ? Math.atan2(shot.pts[2]! - shot.pts[0]!, shot.pts[1]! - shot.pts[3]!) : 0, shot.on ? shot.at : 0));
+        half.tell((n) => n.push(s.aim, shot.on ? Math.atan2(shot.pts[2]! - shot.pts[0]!, shot.pts[1]! - shot.pts[3]!) : 0, shot.on ? shot.at : 0, s.breaths));
       }
       return events;
     },
@@ -119,7 +126,7 @@ export function BubblesGame(props: BubblesGameProps) {
     settleHud: (h) => ({ ...settledStandardHud(h), shots: h.shots }),
     describe: (s, paused) => t.boardLabel({
       left: s.left, shots: s.cfg.shots ? s.shotsLeft : null, flies: s.flies, fliesGoal: s.cfg.goal.kind === 'flies' ? s.cfg.goal.n : 0,
-      cur: s.cur, next: s.next, score: s.score, paused,
+      cur: s.cur, next: s.next, score: s.score, paused, breaths: s.breaths, loaded: s.loaded,
     }),
     // (a level lost twice shows the shot's whole way as well, D-275: aim is what is hard for a small hand)
     boosts: { kinds: BOOSTS, apply: (s, kinds) => { applyBoosts(s, kinds); if (level && kinds.length > 1) s.boost.hints = true; } },
@@ -148,6 +155,22 @@ export function BubblesGame(props: BubblesGameProps) {
           case 'earned': sound.power(); tell(t.call.earned, t.earned, 'gold'); io.cheer(); break;
           case 'thanks': if (e.n) { sound.thanks(); tell(t.call.thanks, t.thanks, 'super'); io.cheer(); } break;
           case 'miss': if (e.left === 1) tell(t.call.rowSoon, t.rowSoon, 'danger'); break;
+          case 'breath': sound.kept(); tell(t.call.breath, t.breath, 'super'); io.cheer(); break;
+          case 'load':
+            sound.inhale(e.n);
+            // (after the last bubble he takes it up himself: that is said aloud)
+            if (isOut(s) && e.n === 1) { tell(t.call.breath, t.loaded(1, reach(s)), 'super'); break; }
+            io.say(e.n ? t.loaded(e.n, reach(s)) : t.putBack, true); spoke = true; break;
+          case 'breathe': sound.longBlow(e.big); break;
+          case 'gather': sound.gather(e.i); break;
+          case 'swept':
+            if (!e.carried) { sound.swap(); break; }
+            sound.burst(e.carried);
+            if (e.dropped) sound.fall(e.dropped, 0.7);
+            if (e.flies) sound.firefly();
+            tell(t.call.swept(e.carried + e.dropped), t.swept(e.carried, e.dropped), 'super');
+            io.cheer();
+            break;
           case 'warn': sound.warn(); tell(t.call.sinkSoon, t.sinkSoon, 'danger'); break;
           case 'sink': sound.sink(); if (e.danger) tell(t.call.near, t.near, 'danger'); break;
           case 'cleared': sound.clear(); tell(t.call.pondClear(s.clears), t.pondClear, 'super'); io.cheer(); break;
@@ -163,6 +186,8 @@ export function BubblesGame(props: BubblesGameProps) {
     draw: (s, alpha, now) => renderer.current?.draw(s, alpha, now, half?.ghost()),
     onKeyDown: (e, s, phase) => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      // (the hand at the leaf shows the key E: the right child of two has another)
+      renderer.current?.playedBy(half?.side !== 'right');
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'd') {
         // one press is one small step (during the countdown too: a player may line up); held, the aim turns on (before())
         if (!e.repeat) nudge(s, k === 'ArrowLeft' || k === 'a' ? -1 : 1);
@@ -171,6 +196,11 @@ export function BubblesGame(props: BubblesGameProps) {
       if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'Enter') {
         if (e.target instanceof HTMLElement && e.target.closest('button')) return false;
         if (!e.repeat && phase === 'playing') fire(s);
+        return true;
+      }
+      if (k === 'e' || (half && (k === 'q' || k === 'Shift'))) {
+        if (!s.cfg.breathAt) return false;
+        if (!e.repeat && phase === 'playing') load(s);
         return true;
       }
       if (k === 's' || k === 'ArrowDown') {
@@ -183,7 +213,12 @@ export function BubblesGame(props: BubblesGameProps) {
       if (phase !== 'playing') return;
       // (not the stick's up and down: a thumb that aims to a side leans a little that way too)
       if (button === 'a') fire(s);
-      else if (button === 'b') swap(s);
+      // (one key for all he may blow next: the other bubble, then the long breaths, then round again)
+      else if (button === 'b') {
+        // (a double press is one, where a second would already be the next in the round)
+        if (s.breaths && s.step - s.swappedAt <= AGAIN_STEPS) return;
+        if (s.breaths && (s.loaded || s.swappedAt > Math.max(s.firedAt, s.loadedAt))) load(s); else swap(s);
+      }
     },
     spaceActs: true,
   });
@@ -212,6 +247,8 @@ export function BubblesGame(props: BubblesGameProps) {
   };
   // since when the finger that has the game has been down
   const since = useRef(0);
+  // a press that began on the leaf: how many breaths it is for, and whether it has gone away from the leaf (it aims with them)
+  const leaf = useRef({ on: false, n: 0, away: false });
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!onBoard(e, canvas)) return;
     capture(e);
@@ -221,14 +258,33 @@ export function BubblesGame(props: BubblesGameProps) {
     sound.unlock();
     const s = game.state();
     const at = boardPoint(e);
+    renderer.current?.playedBy(false);
     if (s && game.live() && renderer.current?.onNext(at.x, at.y)) { fingers.current.lift(e); swap(s); return; }
+    leaf.current.on = false;
+    if (s?.breaths && game.live() && renderer.current?.onLeaf(at.x, at.y)) {
+      // (what a tap comes to, and if it slides away it takes at least one along: up from the leaf and into the aim in one go)
+      const n = s.loaded < s.breaths ? s.loaded + 1 : s.loaded;
+      leaf.current = { on: true, n: s.step - s.loadedAt <= AGAIN_STEPS ? Math.max(1, s.loaded) : n, away: false };
+      load(s);
+      return;
+    }
     aim(e);
     remember(e);
+  };
+  /** A press that began on the leaf and is over it (true): away from it the breath is his and aims, back over it it lies down again. */
+  const fromLeaf = (e: PointerEvent<HTMLDivElement>): boolean => {
+    const s = game.state();
+    const { current: l } = leaf;
+    if (!l.on || !s || !game.live()) return false;
+    const at = boardPoint(e);
+    const on = !!renderer.current?.onLeaf(at.x, at.y, l.away ? 1 : 1.25);
+    if (on === l.away) { l.away = !on; hold(s, on ? 0 : l.n); }
+    return on;
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     // (the mouse aims without a press; a finger only when it has the game)
     const over = e.pointerType === 'mouse' && (e.target === e.currentTarget || e.target === canvas.current);
-    if (fingers.current.move(e) || over) { aim(e); remember(e); }
+    if (fingers.current.move(e) || over) { if (fromLeaf(e)) return; aim(e); remember(e); }
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = game.state();
@@ -238,16 +294,20 @@ export function BubblesGame(props: BubblesGameProps) {
       const at = boardPoint(e);
       if (!s || !game.live()) return;
       if (renderer.current?.onNext(at.x, at.y)) swap(s);
+      else if (s.breaths && renderer.current?.onLeaf(at.x, at.y)) load(s);
       else { aim(e); fire(s); }
       return;
     }
     if (!fingers.current.lift(e)) return;
+    // (let go over the leaf: a tap, or it was brought back)
+    if (fromLeaf(e)) { leaf.current.on = false; return; }
+    leaf.current.on = false;
     aim(e);
     const steady = aimBeforeLift(trail.current, e.clientX, e.clientY, e.timeStamp);
     if (s && steady !== null) aimAt(s, steady);
     if (s && game.live()) fire(s);
   };
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { fingers.current.lift(e); };
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => { if (fingers.current.lift(e)) leaf.current.on = false; };
 
   const powers = useMemo(() => ({
     double: { ...POWER_UI.double, name: t.power.double.name },
@@ -287,14 +347,18 @@ export function BubblesGame(props: BubblesGameProps) {
           ] : undefined}
           stars={starRules}
           about={t.difficulty[difficulty].about} best={bestScore} coarse={game.coarse}
-          controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
-          extra={(
+          controls={cfg?.breathAt
+            ? { touch: `${t.controlsTouch} ${t.breathBy.touch(cfg.breathAt)}`, keys: `${t.controlsKeys} ${t.breathBy.keys(cfg.breathAt)}`, caps: [...KEY_CAPS, ['E']] }
+            : { touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
+          extra={(<>
+            {!!cfg?.breathAt && <Suspense fallback={<div className="h-24" />}><BreathCard t={t} n={cfg.breathAt} lesson={level?.id === FIRST_BREATH} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Swatch id={id as LookId} />} locked={t.looks.locked} onPick={looks.pick} />
-          )}
+          </>)}
           onStart={game.start} onExit={onExit} />
       )}
-      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit} />}
+      {phase === 'paused' && <PauseMenu t={t} onResume={game.resume} onRestart={game.restart} onExit={onExit}
+        how={!!cfg?.breathAt && <Suspense fallback={null}><BreathCard t={t} n={cfg.breathAt} /></Suspense>} />}
       {phase === 'over' && outcome && (
         <StandardResult t={t} outcome={outcome} title={title} rules={cardRules(t, starRules, game.state()?.refilled)} boss={level?.boss} best={bestScore} still={game.still} goal={hud.goal}
           subtitle={outcome.difficulty ? `${t.modes.endless} · ${t.difficulty[outcome.difficulty].name}` : undefined}

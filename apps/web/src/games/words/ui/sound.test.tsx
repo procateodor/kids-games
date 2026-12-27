@@ -28,6 +28,7 @@ const ROWS: [events: object[], ...heard: unknown[][]][] = [
   [[{ type: 'feast' }], ['feast']],
   [[{ type: 'again', word: 'arc', ids: [], slot: 0 }], ['again']],
   [[{ type: 'no', ids: [], cost: false }], ['no']],
+  [[{ type: 'golden', id: 0, n: 5 }], ['golden', 5 * 0.083 + 0.63]],
   [[{ type: 'pop', id: 0, n: 2, of: 5, ch: 'a', gold: false, x: 0, y: 0 }], ['pop', 2]],
   [[{ type: 'hit', id: 0, force: 5 }, { type: 'hit', id: 1, force: 9 }], ['hit', 9, expect.any(Number)]],
   [[{ type: 'hit', id: 0, force: 1 }]],
@@ -61,6 +62,21 @@ test('each event asks for its own cue', async () => {
   }
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+test('the reader hears where the golden stone comes from, in the word’s own line (another so soon would not be read)', async () => {
+  await fetchTable('ro');
+  vi.useFakeTimers();
+  render(<WordsGame mode="endless" difficulty="classic" locale="ro" onExit={() => {}} onFinish={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  for (let i = 0; i < 10; i++) act(() => { vi.advanceTimersByTime(400); });
+  const long = { type: 'found', word: 'carte', ids: [], slot: -1, points: 100, gold: false };
+  for (const more of [[], [{ type: 'golden', id: 0, n: 5 }]]) {
+    told.push([long, ...more]);
+    act(() => { vi.advanceTimersByTime(60); });
+    expect(screen.queryAllByText(/CARTE! 100 de puncte.*piatră aurie/)).toHaveLength(more.length);
+  }
+  vi.useRealTimers();
 });
 
 test('every cue is written with the band’s own things, none of them a bare tone, none before its time', () => {
