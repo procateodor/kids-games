@@ -101,6 +101,8 @@ export interface LevelDef {
   goals: readonly Goal[];
   specials: number;
   lesson?: number;
+  /** The lesson of two helpers swapped with each other (what its start card shows). */
+  together?: true;
   /** The deal, where the id's own finishes the level by itself in a swap or two. */
   seed?: number;
   /** Seconds before the hint (6 unless said). */

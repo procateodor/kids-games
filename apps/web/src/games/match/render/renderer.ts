@@ -13,6 +13,7 @@ import type { LookId } from '../looks';
 import { later } from '../come';
 import type { HelperArt } from './helpers';
 import type { Palette } from './palette';
+import { drawBox, drawLeaf } from './things';
 import type { Shows, Stage } from './show';
 
 /** The frame round the cells, in cells, and the lip under it. */
@@ -85,12 +86,12 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
   private clock = 0;
   private lastClock = 0;
   private base0 = 0;
-  /** On that clock: when each cell's piece pops, of which kind it was, the cell it runs into (-1: none) and whether it is thrown out; when a crate is hit, a helper born, a fruit turned into one. */
+  /** On that clock: when each cell's piece pops, of which kind it was, the cell it runs into (-1: none) and whether it is thrown out; when a crate is hit (never: Infinity, for one long past is gone from the picture), a helper born, a fruit turned into one. */
   private readonly popAt = new Float64Array(CELLS).fill(-1e9);
   private readonly popKind = new Uint8Array(CELLS);
   private readonly pull = new Int16Array(CELLS).fill(-1);
   private readonly thrown = new Uint8Array(CELLS);
-  private readonly hitAt = new Float64Array(CELLS).fill(-1e9);
+  private readonly hitAt = new Float64Array(CELLS).fill(Infinity);
   private readonly bornAt = new Float64Array(CELLS).fill(-1e9);
   private readonly turnAt = new Float64Array(CELLS).fill(-1e9);
   private readonly turnTo = new Uint8Array(CELLS);
@@ -226,7 +227,7 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
     this.cheerAt = this.wonAt = this.lostAt = this.climb.at = -1e9;
     this.bunting = 0;
     this.reachOf = -1;
-    this.popAt.fill(-1e9); this.hitAt.fill(-1e9); this.leafAt.fill(-1e9); this.bornAt.fill(-1e9); this.turnAt.fill(-1e9); this.newborn.fill(0); this.leafOff.fill(0); this.landAt.fill(-1e9);
+    this.popAt.fill(-1e9); this.hitAt.fill(Infinity); this.leafAt.fill(-1e9); this.bornAt.fill(-1e9); this.turnAt.fill(-1e9); this.newborn.fill(0); this.leafOff.fill(0); this.landAt.fill(-1e9);
     this.air.fill(0); this.pull.fill(-1);
     this.tokAt.fill(-1e9); this.doneAt.fill(0);
     this.curX = this.curY = -1;
@@ -733,8 +734,8 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
       const y = lerp(f.y0, y1, k);
       const r = u * (f.goal < 0 ? 0.3 : f.small ? lerp(0.08, 0.22, clamp01(t * 2.5)) : lerp(0.36, 0.24, t));
       if (f.what < 6) this.sprites.draw(ctx, KINDS[f.what]!, 'plain', x, y, r);
-      else if (f.what === FLY_LEAF) this.leaf(ctx, x, y, r);
-      else if (f.what === FLY_CRATE) this.box(ctx, x - r, y - r, r * 2);
+      else if (f.what === FLY_LEAF) drawLeaf(ctx, this.pal, x, y, r);
+      else if (f.what === FLY_CRATE) drawBox(ctx, this.pal, x - r, y - r, r * 2);
       else if (f.what === FLY_MOVE) {
         this.sprites.draw(ctx, 'apple', 'golden', x, y, r * easeOutBack(clamp01(t * 5)));
         ctx.fillStyle = pal.white;
@@ -747,12 +748,12 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
   private goalSign(ctx: CanvasRenderingContext2D, g: Goal | null, x: number, y: number, r: number): void {
     const { pal } = this;
     if (g && g.type === 'pick') this.sprites.draw(ctx, KINDS[g.kind]!, 'plain', x, y, r * 0.95);
-    else if (g && g.type === 'crates') this.box(ctx, x - r, y - r, r * 2);
+    else if (g && g.type === 'crates') drawBox(ctx, this.pal, x - r, y - r, r * 2);
     else if (g && g.type === 'help') this.helper(ctx, ROW, 3, x, y, (r * 2.3) / this.unit, 0, true);
     else if (g && g.type === 'score') {
       ctx.fillStyle = pal.gold;
       ctx.beginPath(); starPath(ctx, x, y, r * 1.15); ctx.fill();
-    } else this.leaf(ctx, x, y, r * 1.2);
+    } else drawLeaf(ctx, this.pal, x, y, r * 1.2);
   }
 
   /* ---------------- the crate ---------------- */
@@ -810,7 +811,7 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
         ctx.fillStyle = pal.leafTile;
         ctx.globalAlpha = k;
         ctx.beginPath(); ctx.roundRect(this.cx(i) - u / 2 + gap, this.cy(i) - u / 2 + gap, u - gap * 2, u - gap * 2, u * 0.2); ctx.fill();
-        this.leaf(ctx, this.cx(i) + Math.sin(k * 7) * (1 - k) * u * 0.5, this.cy(i) - (1 - easeOutCubic(k)) * u * 1.4, u * 0.42);
+        drawLeaf(ctx, this.pal, this.cx(i) + Math.sin(k * 7) * (1 - k) * u * 0.5, this.cy(i) - (1 - easeOutCubic(k)) * u * 1.4, u * 0.42);
         ctx.globalAlpha = 1;
       }
       if (s.kind[i] === CRATE) {
@@ -822,9 +823,9 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
           ctx.save();
           ctx.globalAlpha = 1 - hit * hit;
           ctx.translate(this.cx(i), this.cy(i)); ctx.rotate((noise(i) - 0.5) * hit); ctx.scale(1 + hit * 0.25, 1 + hit * 0.25);
-          this.box(ctx, -u * 0.43, -u * 0.45, u * 0.86);
+          drawBox(ctx, this.pal, -u * 0.43, -u * 0.45, u * 0.86);
           ctx.restore();
-        } else this.box(ctx, this.cx(i) - u * 0.43 + (this.shows?.dx(i) ?? 0) * rattle * 0.6, this.cy(i) - u * 0.45 + (this.shows?.dy(i) ?? 0) * rattle * 0.6, u * 0.86);
+        } else drawBox(ctx, this.pal, this.cx(i) - u * 0.43 + (this.shows?.dx(i) ?? 0) * rattle * 0.6, this.cy(i) - u * 0.45 + (this.shows?.dy(i) ?? 0) * rattle * 0.6, u * 0.86);
       }
     }
   }
@@ -865,34 +866,6 @@ export class MatchRenderer implements StageRenderer<Palette>, Stage {
       }
     }
     ctx.fill();
-  }
-
-  /** A leaf lying aslant about (x, y), `r` to its tips. */
-  private leaf(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-    const { pal } = this;
-    ctx.fillStyle = pal.leaf.face;
-    ctx.beginPath();
-    ctx.moveTo(x - r, y + r);
-    ctx.quadraticCurveTo(x - r * 0.9, y - r * 0.9, x + r, y - r);
-    ctx.quadraticCurveTo(x + r * 0.9, y + r * 0.9, x - r, y + r);
-    ctx.fill();
-    ctx.strokeStyle = pal.leaf.light;
-    ctx.lineWidth = Math.max(1, r * 0.1);
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - r * 0.7, y + r * 0.7); ctx.lineTo(x + r * 0.6, y - r * 0.6); ctx.stroke();
-  }
-
-  /** A little crate that does not move: planks and two straps, `side` wide from its top left corner. */
-  private box(ctx: CanvasRenderingContext2D, x: number, y: number, side: number): void {
-    const { pal } = this;
-    const lip = side * 0.12;
-    slab(ctx, x, y, side, side - lip, side * 0.16, pal.box.face, pal.box.edge, lip);
-    ctx.fillStyle = pal.box.edge;
-    ctx.fillRect(x + side * 0.08, y + (side - lip) * 0.31, side * 0.84, Math.max(1, side * 0.04));
-    ctx.fillRect(x + side * 0.08, y + (side - lip) * 0.65, side * 0.84, Math.max(1, side * 0.04));
-    ctx.fillStyle = pal.boxBand;
-    ctx.fillRect(x + side * 0.2, y, side * 0.12, side - lip);
-    ctx.fillRect(x + side * 0.68, y, side * 0.12, side - lip);
   }
 
   /* ---------------- the pieces ---------------- */

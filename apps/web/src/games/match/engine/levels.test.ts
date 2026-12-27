@@ -72,6 +72,7 @@ describe('the adventure', () => {
     expect(unit(1).map((l) => l.specials)).toEqual([0, 0, 1, 1, 1, 1, 2, 2]);
     expect(unit(2).map((l) => l.specials)).toEqual([3, 3, 4, 4, 4, 4, 4, 4]);
     expect(unit(3).map((l) => l.specials)).toEqual([4, 4, 4, EVERY, EVERY, EVERY, EVERY, EVERY]);
+    expect(LEVELS.filter((l) => l.together).map((l) => l.id)).toEqual(['u2-4']);
     expect(LEVELS.filter((l) => l.lesson).map((l) => [l.id, l.lesson])).toEqual([['u1-3', ROW], ['u1-7', BEE], ['u2-1', COL], ['u2-3', JAR], ['u3-4', HIVE]]);
     const has = (l: (typeof LEVELS)[number], sign: RegExp) => l.shape.some((row) => sign.test(row));
     expect(LEVELS.filter((l) => l.unit < 3).some((l) => has(l, /[~XA-F]/))).toBe(false);
@@ -247,6 +248,16 @@ describe('the adventure', () => {
       for (let p = 0; p < 6; p++) { runs++; if (playAnyMove(configFromLevel(l), { rng: 900 + p * 17 }).status === 'won') won++; }
     }
     expect(won / runs).toBeGreaterThan(0.75);
+  });
+
+  it('asks something of the third star where helpers come of themselves: any-move play is short of the moves to spare about every other time', () => {
+    for (const id of ['u3-2', 'u3-3', 'u3-5', 'u3-6', 'u3-8']) {
+      const cfg = configFromLevel(levelById(id)!);
+      let third = 0;
+      for (let p = 0; p < 24; p++) { const s = playAnyMove(cfg, { rng: 900 + p * 17 }); if (s.status === 'won' && s.left >= cfg.par.moves) third++; }
+      expect(third, id).toBeGreaterThanOrEqual(5);
+      expect(third, id).toBeLessThanOrEqual(17);
+    }
   });
 
   it('has no crate that is a matter of luck: any-move play wins every one of unit 3 at least every other time', () => {

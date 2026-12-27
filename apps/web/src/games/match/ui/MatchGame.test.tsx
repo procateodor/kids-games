@@ -1,4 +1,5 @@
 import { DuelTurn, type Half } from '../../kit/duel';
+import { FirstStart } from '../../kit/help';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MATCH_LEVEL_COUNT } from '../count';
 import { LEVELS } from '../engine/levels';
@@ -57,8 +58,8 @@ describe('MatchGame', () => {
     expect(screen.getByText('Clear all the leaves.')).toBeInTheDocument();
     expect(screen.getByText('Break 3 little crates.')).toBeInTheDocument();
     expect(screen.getByText('Pick 12 apples.')).toBeInTheDocument();
-    expect(screen.getByText('You have 56 moves and no clock.')).toBeInTheDocument();
-    expect(screen.getByText('Finish with at least 15 moves left')).toBeInTheDocument();
+    expect(screen.getByText('You have 44 moves and no clock.')).toBeInTheDocument();
+    expect(screen.getByText('Finish with at least 24 moves left')).toBeInTheDocument();
   });
 
   test('the level that brings a helper shows that one alone; the others show those they know, the first two none', async () => {
@@ -72,6 +73,31 @@ describe('MatchGame', () => {
     show('u1-2');
     await act(() => Promise.resolve());
     expect(screen.queryByRole('img', { name: /ariciul|albina/ })).toBeNull();
+  });
+
+  test('the level of two together shows the pair and what comes of it', async () => {
+    render(<MatchGame mode="adventure" levelId="u2-4" locale="en" onExit={() => {}} onFinish={() => {}} />);
+    expect((await screen.findByRole('img', { name: /squirrel and the jar.*giant squirrel/ })).closest('[data-lesson]')).not.toBeNull();
+  });
+
+  test('the first, short start card has all the goals in its one line, in pictures; the words are behind it, and alone on the full card', async () => {
+    const card = (levelId: string, first: boolean) => (
+      <FirstStart.Provider value={first ? <button type="button">?</button> : null}>
+        <MatchGame mode="adventure" levelId={levelId} locale="ro" onExit={() => {}} onFinish={() => {}} />
+      </FirstStart.Provider>
+    );
+    const line = () => screen.getByText('Culege 12 mere.').closest('ul')!.firstElementChild!;
+    const { rerender } = render(card('u3-8', true));
+    // leaves, little crates, apples
+    await vi.waitFor(() => expect(line().textContent).toBe('12312'));
+    expect(line().querySelectorAll('canvas')).toHaveLength(3);
+    expect(screen.getByText('Curăță toate frunzele.')).toBeInTheDocument();
+    rerender(card('u3-8', false));
+    expect(line().textContent).toBe('Curăță toate frunzele.');
+    cleanup();
+    // one goal: its words, as ever
+    render(card('u3-7', true));
+    expect(screen.getByRole('dialog').querySelector('ul')!.firstElementChild!.textContent).toBe('Fă 1.000 de puncte.');
   });
 
   test('endless shows the difficulty, the basket and the best score; the crates open with stars', () => {

@@ -5,7 +5,7 @@ import { botMove } from '../engine/bot';
 import { configForEndless, configFromLevel } from '../engine/config';
 import { STEP_MS, applyBoosts, atRest, createGame, moveCursor, press, setOff, swap, tick } from '../engine/game';
 import { LEVELS, levelById } from '../engine/levels';
-import { BEE, JAR, COL, HIVE, ROW, type GameEvent, type GameState } from '../engine/types';
+import { BEE, CRATE, GOLD, JAR, COL, HIVE, ROW, type GameEvent, type GameState } from '../engine/types';
 import { LOOKS } from '../looks';
 import { laterComes } from '../come';
 import { readPalette } from './palette';
@@ -307,6 +307,54 @@ describe('the Orchard’s picture', () => {
       expect(calls.some(([k]) => k === 'stroke')).toBe(true);
       expect(calls.filter(([k]) => k === 'fillText').length).toBeGreaterThan(0);
     }
+  });
+
+  it('paints what lies in a crate before anything has touched it: the little crates’ planks, the leaves, the golden fruit', () => {
+    for (const id of ['u3-3', 'u3-6', 'u3-8']) {
+      const count = (what: string, change: (s: GameState) => void) => {
+        const { r, calls } = make();
+        const s = level(id);
+        change(s);
+        r.resize(390, 600, 1);
+        r.reset(s);
+        // (a while after the start: nothing on its way any more)
+        r.draw(s, 1, 16);
+        calls.length = 0;
+        r.draw(s, 1, 5000);
+        return calls.filter((c) => c[0] === what).length;
+      };
+      const as = () => {};
+      const boxes = level(id).kind.filter((k) => k === CRATE).length;
+      expect(boxes, id).toBeGreaterThan(0);
+      // two planks and two straps each
+      expect(count('fillRect', as) - count('fillRect', (s) => s.kind.forEach((k, i) => { if (k === CRATE) s.kind[i] = -1; })), id).toBe(boxes * 4);
+      const leaves = level(id).leavesLeft;
+      expect(count('quadraticCurveTo', as) - count('quadraticCurveTo', (s) => s.leaf.fill(0)), id).toBe(leaves * 2);
+    }
+    const s = level('u3-6');
+    const gold = s.special.indexOf(GOLD);
+    expect(gold).toBeGreaterThanOrEqual(0);
+    const { r, calls } = make();
+    r.resize(390, 600, 1);
+    r.reset(s);
+    const drawn = () => { calls.length = 0; r.draw(s, 1, 5000); return calls.length; };
+    const with1 = drawn();
+    s.special[gold] = 0;
+    expect(with1).toBeGreaterThan(drawn());
+  });
+
+  it('takes a little crate out of the picture once it has been hit, and has it back in a new run', () => {
+    const { r, calls } = make();
+    const s = level('u3-3');
+    const i = s.kind.indexOf(CRATE);
+    r.resize(390, 600, 1);
+    r.reset(s);
+    const planks = () => { calls.length = 0; r.draw(s, 1, 16); return calls.filter((c) => c[0] === 'fillRect').length; };
+    const all = planks();
+    (r as unknown as { hitAt: Float64Array }).hitAt[i] = -20;
+    expect(planks()).toBe(all - 4);
+    r.reset(s);
+    expect(planks()).toBe(all);
   });
 
   it('draws every crate of the adventure at rest on a phone and on a wide screen', () => {

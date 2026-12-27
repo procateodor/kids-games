@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, type PointerEvent } from 'react';
+import { Suspense, lazy, useContext, useEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { ArrowLeftRight, CircleSlash, Leaf, Package, Wheat } from 'lucide-react';
 import { StarIcon, TargetIcon, cn } from '@poiana/ui';
 import { Fingers, wobbled } from '../../kit/fingers';
@@ -23,12 +23,14 @@ import { botMove } from '../engine/bot';
 import { LOOKS, type LookId } from '../looks';
 import { readPalette } from '../render/palette';
 import { MatchRenderer } from '../render/renderer';
+import { FirstStart } from '../../kit/help';
 import { STRINGS, type MatchStrings } from '../strings';
 import { MatchSound } from './sound';
 import { swipeWay, tooShort } from './swipe';
 
 /** (comes with the helpers' drawings: come.ts) */
 const HelperCards = lazy(() => laterComes.then((m) => ({ default: m.HelperCards })));
+const GoalTokens = lazy(() => laterComes.then((m) => ({ default: m.GoalTokens })));
 const Swatch = lazy(() => laterComes.then((m) => ({ default: m.Swatch })));
 const HelperLesson = lazy(() => laterComes.then((m) => ({ default: m.HelperLesson })));
 
@@ -303,6 +305,8 @@ export function MatchGame(props: MatchGameProps) {
     tone: phase === 'playing' && hud.moves <= 3 ? 'alert' : 'plain',
   };
   // what each star asks: on the start panel, and on the result's card for the first one missed
+  // (a child's first, short start card shows the first line alone: all the goals in pictures then, the words behind it for a reader)
+  const first = useContext(FirstStart);
   const starRules = level ? [t.starFinish, t.starScore(level.par.score), t.starMoves(level.par.moves)] : undefined;
   return (
     <GameStage gameId="livada" bleed className={cn(className)} wrapRef={wrap} canvasRef={canvas} boardLabel={game.boardLabel} said={game.said}
@@ -317,6 +321,7 @@ export function MatchGame(props: MatchGameProps) {
       {phase === 'intro' && (
         <StandardIntro t={t} locale={locale} title={title} level={level} who="mimi"
           goals={level ? [
+            ...(first && level.goals.length > 1 ? [{ icon: <Suspense fallback={null}><GoalTokens level={level} /></Suspense>, text: null }] : []),
             ...level.goals.map((g) => ({ icon: goalIcon(g), text: t.goal(g) })),
             { icon: <Sign icon={ArrowLeftRight} of="moves" />, text: t.movesLine(level.moves) },
           ] : undefined}
@@ -324,8 +329,8 @@ export function MatchGame(props: MatchGameProps) {
           about={`${t.difficulty[difficulty].about} ${t.basketLine}`} best={bestScore} coarse={game.coarse}
           controls={{ touch: t.controlsTouch, keys: t.controlsKeys, caps: KEY_CAPS }} boosts={game.offers}
           extra={(<>
-            {level?.lesson
-              ? <Suspense fallback={<div data-lesson="" className="h-30" />}><HelperLesson locale={locale} helper={level.lesson} /></Suspense>
+            {level?.lesson || level?.together
+              ? <Suspense fallback={<div data-lesson="" className="h-30" />}><HelperLesson locale={locale} helper={level.lesson ?? 0} /></Suspense>
               : level?.specials !== 0 && <Suspense fallback={<div className="h-32" />}><HelperCards locale={locale} known={level?.specials} go={level && t.helpers.go} /></Suspense>}
             <LookPicker title={t.looks.title} locale={locale} looks={LOOKS} look={looks.look} stars={looks.stars}
               swatch={(id) => <Suspense fallback={null}><Swatch id={id as LookId} /></Suspense>} locked={t.looks.locked} onPick={looks.pick} />
