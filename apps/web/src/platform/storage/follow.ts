@@ -27,10 +27,17 @@ function inRun(): boolean {
   return !!document.querySelector('[data-game]') && !document.querySelector('[data-rest]:not([data-leaving])');
 }
 
-/** This page's child was taken off the device in another tab: it keeps nothing any more, and makes way. */
-function left(): void {
+/**
+ * This page's child was taken off the device in another tab: it keeps nothing any more from this moment on, and makes way.
+ * Told by the other tab, which starts again itself just then, it lets that one go first: both at once in one process, and
+ * Chromium's page fell over about one time in seven (D-281).
+ */
+function left(told = false): void {
   storageStatus.closed = true;
-  if (!inGame()) void page.can().then((can) => { if (can) page.again(); });
+  if (!inGame()) void page.can().then(async (can) => {
+    if (told) await new Promise((go) => setTimeout(go, 400));
+    if (can) page.again();
+  });
 }
 let said = false;
 function stay(): void {
@@ -93,7 +100,7 @@ function touch(): void {
 const SIGNS = ['pointerdown', 'keydown', 'click'] as const;
 
 const onStorage = (e: StorageEvent) => {
-  if ((e.key === WHO_KEY || e.key === null) && !mine()) left();
+  if ((e.key === WHO_KEY || e.key === null) && !mine()) left(true);
 };
 // (on the window and in the capture phase: before every listener on the document, one of which writes the record)
 const onShow = () => { if (!document.hidden) back(); };
