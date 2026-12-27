@@ -18,7 +18,7 @@ const HERS = `pată pete secundă secunde rundă runde bucățică bucățele st
  mașină mașini săritură sărituri căpșună căpșuni poartă porți buruiană buruieni nestemată nestemate lădiță lădițe mutare mutări scândură scânduri cameră camere`;
 const ITS = `lucru lucruri loc locuri punct puncte răspuns răspunsuri măr mere ou ouă grad grade minut minute gram grame cuvânt cuvinte fruct fructe etaj etaje
  cadou cadouri coș coșuri cub cuburi ghiont ghionturi pătrățel pătrățele colț colțuri borcan borcane balon baloane animal animale nivel niveluri joc jocuri cristal cristale
- cerc cercuri rând rânduri petic petice val valuri suflu`;
+ cerc cercuri rând rânduri petic petice val valuri suflu ajutor ajutoare`;
 const HIS = `morcov morcovi pește pești prieten prieteni pas pași soare sori nor nori an ani metru metri centimetru centimetri kilometru kilometri licurici noroiete noroieți elev elevi copac copaci mofturos mofturoși`;
 const listed = (words: string): string[] => words.split(/\s+/);
 const GENDER = new Map<string, Gender>([...listed(HERS).map((w) => [w, 'her'] as const), ...listed(ITS).map((w) => [w, 'it'] as const), ...listed(HIS).map((w) => [w, 'him'] as const)]);
