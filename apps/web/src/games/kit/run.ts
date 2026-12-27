@@ -109,7 +109,7 @@ export interface GameLoop {
   step(now: number): void;
   /** The run ended during this frame's steps, before the frame is drawn, or the child left it (`endlessRun.keep`). Called again for the same run, it does nothing. */
   ended(): void;
-  /** After a running frame's steps, `steps` of them taken (0 when none was due): the place to refresh the bar. */
+  /** After a running frame's steps, `steps` of them taken (0 when none was due): the place to refresh the bar. Not on the frame the run ends in: that is `ended`'s. */
   after?(now: number, steps: number): void;
   /** Every frame, running or not: `alpha` is how far the frame is between the last step and the next (1 when stopped). */
   draw(alpha: number, now: number): void;
@@ -422,7 +422,8 @@ export function useGameLoop(loop: GameLoop) {
         else c.acc += inStep(c.acc, l.stepMs(), steady.period());
         c.alpha = over ? 1 : c.acc / l.stepMs();
         half?.frame(c.alpha);
-        l.after?.(now, steps);
+        // (on the last frame `ended` has settled the bar: read once more it would have the combo and the powers back for good)
+        if (!over) l.after?.(now, steps);
       } else {
         c.last = 0;
         if (l.covered?.()) {
