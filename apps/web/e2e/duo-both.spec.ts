@@ -166,8 +166,11 @@ for (const game of ['bolidul', 'racheta']) for (const seat of ['side', 'face'] a
       await pauseOf(page, seat);
       await expect(board(page, 'left')).toHaveAttribute('aria-label', /în pauză\. .*dreapta/);
       await expect(board(page, 'right')).toHaveAttribute('aria-label', /în pauză\. .*stânga/);
-    }
-    await hands.lift();
+      // (the thumbs lift while the game waits, and nothing is still held as it goes on)
+      await hands.lift();
+      await page.locator('[data-go]').first().tap();
+      await expect(page.locator('[data-duo-ask]')).toHaveCount(0);
+    } else await hands.lift();
     await expect.poll(fires).toEqual([false, false, false, false]);
     await context.close();
   });
