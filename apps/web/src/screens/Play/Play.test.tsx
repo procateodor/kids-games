@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useLocation } from 'react-router';
-import { use } from 'react';
+import { use, useEffect, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoalSoFar, HeartHint, LastHeart, LostAid, RivalPassed, endlessRun } from '@/games/kit/help';
 import { HudRewards } from '@/games/kit/Hud';
@@ -192,6 +192,19 @@ describe('a pause on a device several children share', () => {
 });
 
 describe('the next level, by one address', () => {
+  it('„the next level” is on the screen from the first look at it, and stays the same one as its address comes', () => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: { 'u1-1': { stars: 3, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} } } } }));
+    const came: Array<string | undefined> = [];
+    const seen: string[] = [];
+    const Counted = (p: GameProps) => { useEffect(() => { came.push(p.levelId); }, []); return <Stub {...p} />; };
+    // (what stands there each time the page is drawn anew: nothing did, before the address had changed)
+    const Eye = () => { const { pathname } = useLocation(); useLayoutEffect(() => { seen.push(`${pathname.split('/').at(-1)}: ${document.body.textContent!.match(/level u\d-\d/)?.[0]}`); }, [pathname]); return null; };
+    const m = { ...module(), Game: Counted };
+    render(<MemoryRouter initialEntries={['/joaca/sarpele/nivel/urmatorul']}><Routes><Route path="/joaca/sarpele/nivel/:levelId" element={<><Play game={game} module={m} /><Eye /></>} /></Routes></MemoryRouter>);
+    expect(seen).toEqual(['urmatorul: level u1-2', 'u1-2: level u1-2']);
+    expect(came).toEqual(['u1-2']);
+  });
+
   it('opens the first level not yet done', () => {
     const d = emptyData();
     d.games.sarpele = { levels: { 'u1-1': { stars: 1, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };

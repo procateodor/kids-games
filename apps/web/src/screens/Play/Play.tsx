@@ -65,10 +65,16 @@ export function Play({ game, module }: { game: GameMeta; module: GameModule }) {
   const { levelId, difficulty } = useParams();
   const { state } = useLocation() as { state: unknown };
   const next = useGamification((d) => (levelId === NEXT_LEVEL ? selectNextLevel(d, game.id, module.layout) : null));
-  // (a finished path has no next level: its page shows what else there is)
-  if (levelId === NEXT_LEVEL) return <Navigate to={next ? playLevelPath(game.slug, next) : gamePath(game.slug)} state={state} replace />;
-  // a fresh screen per level or difficulty, so the heart check below is made once, on the way in
-  return <PlayScreen key={`${levelId ?? ''}/${difficulty ?? ''}`} game={game} module={module} levelId={levelId} difficulty={difficulty} />;
+  const at = next ?? levelId;
+  return (
+    <>
+      {/* (a finished path has no next level: its page shows what else there is) */}
+      {levelId === NEXT_LEVEL && <Navigate to={next ? playLevelPath(game.slug, next) : gamePath(game.slug)} state={state} replace />}
+      {/* a fresh screen per level or difficulty, so the heart check below is made once, on the way in. The next level is there
+          at once and stays as its address comes: the screen stood empty between the hub and the game, for a sixth of a second */}
+      {at !== NEXT_LEVEL && <PlayScreen key={`${at ?? ''}/${difficulty ?? ''}`} game={game} module={module} levelId={at} difficulty={difficulty} />}
+    </>
+  );
 }
 
 // (only where several children share the device)
