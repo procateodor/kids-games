@@ -632,8 +632,8 @@ for (const [game, camp, tab] of [['turnirul', /^Tabăra/, 'Echipament'], ['pazni
 test('an endless run in a closed tab is counted once, at the next start of the app; never while its tab is open', async ({ page, context }) => {
   test.skip(test.info().project.name !== 'desktop', 'the bot flies for a while: once is enough');
   const record = (p: Page) => p.evaluate(() => {
-    const { stats, xp, pending } = (JSON.parse(localStorage.getItem('poiana.gamification.v1') ?? '{"state":{"data":{"stats":{},"xp":{}}}}') as { state: { data: { stats: { runs: number }; xp: { total: number }; pending?: object } } }).state.data;
-    return { runs: stats.runs, xp: xp.total, waits: !!pending };
+    const { stats, xp, pending } = (JSON.parse(localStorage.getItem('poiana.gamification.v1') ?? '{"state":{"data":{"stats":{},"xp":{}}}}') as { state: { data: { stats: { runs: number }; xp: { total: number }; pending?: { outcome: { xp: number } } } } }).state.data;
+    return { runs: stats.runs, xp: xp.total, waits: !!pending, brings: pending?.outcome.xp ?? 0 };
   });
   await page.goto('/joaca/norisor/fara-sfarsit/calm?bot=1');
   await page.locator('[data-start]').click();
@@ -649,7 +649,7 @@ test('an endless run in a closed tab is counted once, at the next start of the a
     await hide();
     const resume = page.getByRole('button', { name: 'Continuă' });
     if (await resume.isVisible()) await resume.click();
-    expect((await record(page)).waits).toBe(true);
+    expect((await record(page)).brings).toBeGreaterThan(0);
   }).toPass({ timeout: 25_000 });
 
   const other = await context.newPage();
@@ -666,5 +666,5 @@ test('an endless run in a closed tab is counted once, at the next start of the a
   expect(xp).toBeGreaterThan(0);
   await next.reload();
   await expect(next.locator('main h1').first()).toBeVisible();
-  expect(await record(next)).toEqual({ runs: 1, xp, waits: false });
+  expect(await record(next)).toEqual({ runs: 1, xp, waits: false, brings: 0 });
 });
