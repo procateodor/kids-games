@@ -29,6 +29,7 @@ test('from the settings to a second child: an account of this device, a face, a 
     if (!localStorage.getItem('poiana.gamification.v1')) localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { stats: { bestLength: 5, bestCombo: 0, foodTotal: 3, powerUpsTotal: 0, playMs: 30_000, runs: 7, wins: 0 } } }, version: 2 }));
   });
   await page.goto('/jocuri');
+  await expect(page.getByTestId('header-settings')).toBeVisible();
   await expect(page.getByTestId('who-key')).toHaveCount(0);                                 // one child: nothing in the way
   await page.getByTestId('header-settings').click();
   await page.getByTestId('settings-sheet').getByRole('button', { name: 'Pentru adulți' }).click();

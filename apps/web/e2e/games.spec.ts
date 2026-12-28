@@ -105,8 +105,8 @@ test('the filters narrow the games, live in the address, and an empty choice off
   await expect(list.getByRole('heading', { name: 'Șarpele' })).toBeVisible();
   // „Șterge tot” in the drawer clears its filters too; a link from before D-168, with one age, still reads
   await page.goto('/jocuri/?varsta=3-6');
-  await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
   await expect(page.getByText(`${YOUNG_GAMES} din ${games(ALL_GAMES)}`)).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Bolidul' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Filtre 1' }).click();
   await expect(drawer.getByRole('group', { name: 'Vârstă' }).getByRole('checkbox', { name: '3–6 ani' })).toBeChecked();
   await drawer.getByRole('button', { name: 'Șterge tot' }).click();

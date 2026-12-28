@@ -590,7 +590,10 @@ test('one keyboard: WASD steer the left half, the arrows the right one, Escape i
   await returningVisit(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/joaca/goana/in-doi?turn=30');
-  await expect(page.locator('[data-when="face"]')).toHaveCount(0);
+  await expect(page.locator('[data-when="side"]')).toBeVisible();
+  // (across from each other only where the screen can lie on a table: a tablet's, not a laptop's)
+  const flat = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  await expect(page.locator('[data-when="face"]')).toHaveCount(flat ? 1 : 0);
   await page.locator('[data-when="side"]').click();
   await page.getByRole('button', { name: /^Întrecere/ }).click();
   await waits(page);
