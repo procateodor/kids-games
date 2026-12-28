@@ -307,7 +307,7 @@ function GoalPicker({ choice, s }: { choice: DailyGoal; s: GamesStrings }) {
   return (
     <div className="grid gap-2">
       <p id={id} className="text-small font-bold text-muted-foreground">{s.goal.change}</p>
-      <SegmentedControl size="sm" block aria-labelledby={id} value={String(choice)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
+      <SegmentedControl size="lg" block aria-labelledby={id} value={String(choice)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
         {DAILY_GOALS.map((n) => <SegmentedControlItem key={n} value={String(n)} aria-label={s.goal.about[n]} className="min-w-0 px-0 tabular-nums">{n}</SegmentedControlItem>)}
       </SegmentedControl>
       <p aria-hidden data-goal-about="" className="text-center text-small font-extrabold text-heading">{s.goal.about[choice]}</p>

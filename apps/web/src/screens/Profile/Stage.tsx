@@ -100,7 +100,7 @@ export function Stage({ closet, look, name, described, titleId, s, still, posing
         )}
         {!still && <Confetti fire={won} count={40} className="top-1/2 bottom-auto h-0" />}
         {!still && <Confetti fire={wishes} count={80} spread={300} className="top-1/2 bottom-auto h-0" />}
-        <div className="absolute top-2 left-2 grid gap-2">
+        <div className="absolute top-2 left-2 grid gap-2 max-[22rem]:gap-1">
           <Button variant="neutral" size="icon" aria-label={s.back} title={s.back} aria-disabled={!canBack || undefined} data-back="" className={step(canBack)} onClick={onBack}><Undo2 aria-hidden /></Button>
           <Button variant="neutral" size="icon" aria-label={s.forward} title={s.forward} aria-disabled={!canForward || undefined} data-forward="" className={step(canForward)} onClick={onForward}><Redo2 aria-hidden /></Button>
         </div>

@@ -184,7 +184,7 @@ function SearchField() {
     <button type="button" onClick={press} onPointerEnter={preloadCommands} data-pressed={coming} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
       className={cn('flex shrink-0 items-center gap-2 rounded-lg border-2 text-small font-bold outline-offset-2',
         'max-xl:pressable max-xl:face-quiet max-xl:size-10 max-xl:justify-center max-xl:border-(--neutral-edge) max-xl:after:absolute max-xl:after:-inset-x-1 max-xl:after:top-0 max-xl:after:-bottom-2',
-        'xl:h-[calc(var(--control-sm)-2px)] xl:w-52 xl:slab-key xl:bg-input xl:px-3 xl:text-muted-foreground xl:hover:[--rim:var(--subtle)]')}>
+        'xl:h-[calc(var(--control-sm)-2px)] xl:relative xl:w-52 xl:after:absolute xl:after:inset-x-0 xl:after:-inset-y-1 xl:slab-key xl:bg-input xl:px-3 xl:text-muted-foreground xl:hover:[--rim:var(--subtle)]')}>
       <Search aria-hidden className="size-6 shrink-0 xl:size-4 xl:stroke-[2.75]" />
       <span className="max-xl:sr-only">{t('commands.button')}</span>
       <KbdGroup aria-hidden className="ml-auto max-xl:hidden [@media(pointer:coarse)]:hidden"><Kbd>{mac ? '⌘' : 'Ctrl'}</Kbd><Kbd>K</Kbd></KbdGroup>
