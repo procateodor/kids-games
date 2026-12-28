@@ -3,8 +3,9 @@
  * is right even before the store has been synced (hearts back, a new day, a new week).
  */
 import { achievementViews, type AchievementView } from './achievements';
-import { BOOST_PRICES, HEART_REFILL_COST, MATCHED_FROM, MAX_HEARTS, MAX_STREAK_FREEZES, STREAK_FREEZE_COST, isBoostKind, type BoostKind } from './constants';
+import { BOOST_PRICES, DAILY_GOALS, GOAL_OF, HEART_REFILL_COST, MATCHED_FROM, MAX_HEARTS, MAX_STREAK_FREEZES, STREAK_FREEZE_COST, isBoostKind, type BoostKind, type DailyGoal } from './constants';
 import { normalize } from './engine';
+import { goalOn } from './goal';
 import { fullHeartsAt, nextHeartAt } from './hearts';
 import { LEAGUE_TIERS, standings, usualWeek, weekXp, type LeagueRow, type LeagueTier } from './league';
 import { questViews, type QuestView } from './quests';
@@ -15,10 +16,12 @@ import type { GameSave, GamificationData, LeagueResult, LevelStatus, UnitLayout 
 
 const at = (d: GamificationData, now: Clock) => normalize(d, now).data;
 
-export interface DailyGoalView { goal: number; xpToday: number; progress: number; met: boolean }
+export interface DailyGoalView { goal: number; xpToday: number; progress: number; met: boolean; /** Which of the four choices stands: today's goal, or the one from tomorrow on where today has a goal of its own. */ choice: DailyGoal }
 export function selectDailyGoal(data: GamificationData, now: Clock): DailyGoalView {
-  const xpToday = data.xp.byDay[dayKey(now)] ?? 0;
-  return { goal: data.dailyGoal, xpToday, progress: Math.min(1, xpToday / data.dailyGoal), met: xpToday >= data.dailyGoal };
+  const today = dayKey(now);
+  const xpToday = data.xp.byDay[today] ?? 0;
+  const goal = goalOn(data, today);
+  return { goal, xpToday, progress: Math.min(1, xpToday / goal), met: xpToday >= goal, choice: DAILY_GOALS.find((g) => g === goal) ?? GOAL_OF[data.dailyGoal] };
 }
 
 export const selectXp = (data: GamificationData, now: Clock) => ({ total: data.xp.total, today: data.xp.byDay[dayKey(now)] ?? 0 });

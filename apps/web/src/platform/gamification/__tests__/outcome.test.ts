@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { XP_BONUS } from '../constants';
-import { applyOutcome, normalize, sanitizeOutcome, setDailyGoal } from '../engine';
+import { applyOutcome, normalize, sanitizeOutcome } from '../engine';
 import { selectDailyGoal, selectGems, selectXp } from '../selectors';
 import { emptyData } from '../state';
 import type { GamificationData } from '../types';
@@ -15,7 +15,7 @@ describe('recordOutcome summary', () => {
     expect(summary.xp).toEqual({
       base: 10,
       bonuses: [{ kind: 'perfect', amount: XP_BONUS.perfect }, { kind: 'firstClear', amount: XP_BONUS.firstClear }],
-      total: 25, today: 25, dailyGoal: 20, dailyGoalReached: true,
+      total: 25, today: 25, dailyGoal: 15, dailyGoalReached: true,
     });
     expect(summary.level).toEqual({ levelId: 'u1-l1', previousStars: 0, stars: 3, firstClear: true, newBestScore: true });
     expect(summary.streak).toMatchObject({ extended: true, current: 1, freezesUsed: 0, milestone: null });
@@ -49,20 +49,14 @@ describe('recordOutcome summary', () => {
   });
 
   it('the daily goal is reported once, when crossed', () => {
-    let d = applyOutcome(emptyData(), run({ xp: 15 }), NOW).data;
-    const cross = applyOutcome(d, run({ xp: 6 }), NOW);
-    expect(cross.summary.xp).toMatchObject({ today: 21, dailyGoalReached: true });
+    let d = applyOutcome({ ...emptyData(), xp: { total: 90, byDay: {} } }, run({ xp: 45 }), NOW).data;
+    const cross = applyOutcome(d, run({ xp: 16 }), NOW);
+    expect(cross.summary.xp).toMatchObject({ today: 61, dailyGoal: 60, dailyGoalReached: true });
     d = cross.data;
     expect(applyOutcome(d, run({ xp: 6 }), NOW).summary.xp.dailyGoalReached).toBe(false);
-    expect(selectDailyGoal(d, NOW)).toEqual({ goal: 20, xpToday: 21, progress: 1, met: true });
+    expect(selectDailyGoal(d, NOW)).toEqual({ goal: 60, xpToday: 61, progress: 1, met: true, choice: 60 });
     expect(selectDailyGoal(d, at('2026-12-19T08:00'))).toMatchObject({ xpToday: 0, met: false });
-    expect(selectXp(d, NOW)).toEqual({ total: 21, today: 21 });
-  });
-
-  it('the daily goal accepts only 10/20/30/50', () => {
-    expect(setDailyGoal(emptyData(), 50).dailyGoal).toBe(50);
-    expect(setDailyGoal(emptyData(), 25).dailyGoal).toBe(20);
-    expect(selectDailyGoal(setDailyGoal(emptyData(), 10), NOW).goal).toBe(10);
+    expect(selectXp(d, NOW)).toEqual({ total: 151, today: 61 });
   });
 
   it('stats accumulate', () => {

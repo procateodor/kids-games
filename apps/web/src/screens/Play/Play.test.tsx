@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useLocation } from 'react-router';
 import { use } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeartHint, LastHeart, LostAid, RivalPassed, endlessRun } from '@/games/kit/help';
+import { GoalSoFar, HeartHint, LastHeart, LostAid, RivalPassed, endlessRun } from '@/games/kit/help';
 import { HudRewards } from '@/games/kit/Hud';
 import { PauseMenu } from '@/games/kit/Overlays';
 import { StandardIntro } from '@/games/kit/panels';
@@ -218,15 +218,47 @@ describe('the day’s goal reached', () => {
     playedBefore();
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
+    press('next'); // (40 of 60: a good part of the way, and nothing said of what is left)
+    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
+    press('win');
     expect(screen.queryByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeNull(); // the game's own result first
     press('next');
     expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mai departe' })).toHaveFocus();
     press('Mai departe');
-    expect(at()).toBe('/joaca/sarpele/nivel/u1-2');
-    press('win');
-    press('next'); // the second time that day nothing stands in the way
     expect(at()).toBe('/joaca/sarpele/nivel/u1-3');
+    press('win');
+    press('exit'); // the second time that day nothing stands in the way
+    expect(at()).toBe('/jocuri/sarpele/');
+  });
+
+  it('the card of a run shows how far it brought the goal: from where the day stood, until it is reached; not on the first day', () => {
+    const Card = (p: GameProps) => <><Stub {...p} /><div data-goal="">{use(GoalSoFar)}</div></>;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const bar = () => document.querySelector('[data-goal] [role=progressbar]')?.getAttribute('aria-valuetext');
+      const later = () => act(() => void vi.advanceTimersByTime(1200));
+      playedBefore();
+      const { unmount } = open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Card });
+      expect(bar()).toBeUndefined();
+      press('win');
+      expect(bar()).toBe('0 / 60');
+      later();
+      expect(bar()).toBe('40 / 60');
+      press('lose');
+      expect(bar()).toBeUndefined();
+      press('win'); // (won again: 30)
+      expect(bar()).toBe('40 / 60');
+      later();
+      expect(bar()).toBe('60 / 60');
+      press('win');
+      expect(bar()).toBeUndefined();
+      unmount();
+      act(() => useGamificationStore.setState({ data: emptyData() }));
+      open('/joaca/sarpele/nivel/u1-1', { ...module(), Game: Card });
+      press('win');
+      expect(bar()).toBeUndefined();
+    } finally { vi.useRealTimers(); }
   });
 
   it('on the first day of all nothing stands between the first win and the second level: it waits for the way out, once', () => {
@@ -255,7 +287,7 @@ describe('the day’s goal reached', () => {
   });
 
   it('a run that does not reach it goes straight on', () => {
-    act(() => useGamificationStore.getState().setDailyGoal(50));
+    act(() => useGamificationStore.getState().setDailyGoal(60));
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
     press('exit');
@@ -320,8 +352,8 @@ describe('what the first day tells', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 10, 12) }); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it.each([[90, true], [0, false]])('with %i XP from before today, the goal, the day in a row and the rival have pills: %s', (total, told) => {
-    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: {} } } }));
+  it.each([[90, true], [0, false]])('with %i XP from before, the goal, the day in a row and the rival have pills: %s', (total, told) => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total, byDay: total ? { '2026-06-10': 30 } : {} } } }));
     open('/joaca/sarpele/nivel/u1-1');
     press('win');
     const band = document.querySelector('[data-band]')!;
@@ -441,7 +473,7 @@ describe('leaving an endless run', () => {
   it('keeps what was done in it: the score is the record, and the goal it reached is told on the way out', () => {
     const day = dayKey(Date.now());
     const nearly = Object.fromEntries(dailyQuests(day).map((q) => [q.id, q.target - 1]));
-    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total: 90, byDay: {} }, quests: { day, progress: nearly, claimed: [] } } }));
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total: 90, byDay: { [day]: 40 } }, quests: { day, progress: nearly, claimed: [] } } }));
     open('/joaca/sarpele/fara-sfarsit/classic');
     endlessRun.keep = () => press('win');
     press('exit');

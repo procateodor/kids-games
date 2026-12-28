@@ -1,4 +1,4 @@
-import type { BoostKind, DailyGoal, XpBonusKind } from './constants';
+import type { BoostKind, GoalKey, XpBonusKind } from './constants';
 
 export type Stars = 0 | 1 | 2 | 3;
 export type GameMode = 'adventure' | 'endless';
@@ -73,7 +73,10 @@ export interface LeagueResult {
 /** Everything the layer stores (one device, never sent). */
 export interface GamificationData {
   xp: { total: number; byDay: Record<string, number> };
-  dailyGoal: DailyGoal;
+  /** The goal chosen, under the number it had before the goals grew (`GOAL_OF` says what it asks for; `goalOn` a day's own). */
+  dailyGoal: GoalKey;
+  /** One day with a goal of its own: the day the goals grew (it kept the old one), or a first day on which one was picked. */
+  goalDay: { day: string; goal: number };
   streak: {
     current: number;
     longest: number;

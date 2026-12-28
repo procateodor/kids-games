@@ -11,9 +11,9 @@ import {
 import { useReducedMotionConfig } from 'motion/react';
 import type { Locale } from '@poiana/shared';
 import {
-  DAILY_GOALS, LEAGUE_TIERS, gamificationActions, gamificationStrings, selectDailyGoal, selectGems, selectHearts, selectLeague,
+  DAILY_GOALS, LEAGUE_TIERS, dayKey, gamificationActions, gamificationStrings, selectDailyGoal, selectGems, selectHearts, selectLeague,
   selectQuests, selectStreak, nextRival, type GamificationData, type LeagueView, type RivalId, type StreakDay,
-  useGamificationStore,
+  useGamificationStore, type DailyGoal,
 } from '@/platform/gamification';
 import { useAppSound } from '@/platform/audio/appSound';
 import { ToMe, YourRow } from '@/avatar/ToMe';
@@ -22,6 +22,7 @@ import { MedalArt } from '@/medals/MedalArt';
 import { useMedals } from '@/medals/store';
 import { useAvatar } from '@/avatar/store';
 import { AnimalFace } from './AnimalFace';
+import { useSeenXp } from './GoalStep';
 import { forgetPassed, lastPassed } from './passed';
 import { GAMES_STRINGS, type GamesStrings } from './strings';
 import { timeLeft } from '@/platform/i18n/duration';
@@ -251,9 +252,10 @@ function HeartsPanel({ data, now, locale, s }: Part) {
   );
 }
 
-/** Today's goal as a quest row (Duolingo's): the bolt, „Câștigă 20 de XP”, and the bar that ends before its chest. */
+/** Today's goal as a quest row (Duolingo's): the bolt, „Câștigă 60 de XP”, and the bar that ends before its chest. */
 function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
   const goal = selectDailyGoal(data, now);
+  const shown = useSeenXp(dayKey(now), goal.xpToday);
   return (
     <div className="grid gap-2">
       {/* the icon sits at the top of the row, by the title (as the quests') */}
@@ -261,7 +263,7 @@ function GoalRow({ data, now, s, note = true }: Part & { note?: boolean }) {
         <span className="grid size-12 shrink-0 place-items-center"><BoltIcon className="size-10" /></span>
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="text-body font-extrabold leading-snug text-heading">{s.goal.earn(goal.goal)}</p>
-          <GoalBar value={goal.xpToday} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} className="h-auto w-[2.125rem]" state={goal.met ? 'open' : 'closed'} />} />
+          <GoalBar value={shown} max={goal.goal} label={s.goal.title} end={<ChestArt fit size={34} className="h-auto w-[2.125rem]" state={goal.met ? 'open' : 'closed'} />} />
           {note && <p className="text-small font-bold text-muted-foreground">{goal.met ? s.goal.done : s.goal.left(goal.goal - goal.xpToday)}</p>}
         </div>
       </div>
@@ -294,21 +296,22 @@ function XpPanel(p: Part) {
       <div className="grid gap-3 p-5">
         <p className="text-h3 font-black text-heading">{p.s.goal.title}</p>
         <GoalRow {...p} note={false} />
-        <GoalPicker goal={goal.goal} label={p.s.goal.change} />
+        <GoalPicker choice={goal.choice} s={p.s} />
       </div>
     </div>
   );
 }
 
-/** The goal is the child's to pick, of the four there are (it stood at 20 XP, a single level, with no way to change it). */
-function GoalPicker({ goal, label }: { goal: number; label: string }) {
+/** The goal is the child's to pick, of the four there are; under them, about how many levels the one chosen asks for. */
+function GoalPicker({ choice, s }: { choice: DailyGoal; s: GamesStrings }) {
   const id = useId();
   return (
     <div className="grid gap-2">
-      <p id={id} className="text-small font-bold text-muted-foreground">{label}</p>
-      <SegmentedControl size="sm" block aria-labelledby={id} value={String(goal)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
-        {DAILY_GOALS.map((n) => <SegmentedControlItem key={n} value={String(n)} aria-label={`${n} XP`} className="min-w-0 px-0 tabular-nums">{n}</SegmentedControlItem>)}
+      <p id={id} className="text-small font-bold text-muted-foreground">{s.goal.change}</p>
+      <SegmentedControl size="sm" block aria-labelledby={id} value={String(choice)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
+        {DAILY_GOALS.map((n) => <SegmentedControlItem key={n} value={String(n)} aria-label={s.goal.about[n]} className="min-w-0 px-0 tabular-nums">{n}</SegmentedControlItem>)}
       </SegmentedControl>
+      <p aria-hidden data-goal-about="" className="text-center text-small font-extrabold text-heading">{s.goal.about[choice]}</p>
     </div>
   );
 }

@@ -1,10 +1,11 @@
-import { DEFAULT_DAILY_GOAL, MAX_HEARTS } from './constants';
+import { DEFAULT_GOAL_KEY, MAX_HEARTS } from './constants';
 import type { GamificationData } from './types';
 
 /** A first visit: no XP, a full set of hearts, no gems, Bronze league. */
 export const emptyData = (): GamificationData => ({
   xp: { total: 0, byDay: {} },
-  dailyGoal: DEFAULT_DAILY_GOAL,
+  dailyGoal: DEFAULT_GOAL_KEY,
+  goalDay: { day: '', goal: 0 },
   streak: { current: 0, longest: 0, coveredThrough: null, freezes: 0, activeDays: [], frozenDays: [], milestones: [] },
   hearts: { count: MAX_HEARTS, regenFrom: null },
   gems: 0,

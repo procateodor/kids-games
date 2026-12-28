@@ -277,10 +277,15 @@ describe('the day', () => {
     render(<Counters />);
     fireEvent.click(screen.getByRole('button', { name: '0 puncte XP azi' }));
     const card = await screen.findByRole('dialog');
-    expect(card).toHaveTextContent('Câștigă 20 de XP');
-    fireEvent.click(screen.getByRole('radio', { name: '50 XP' }));
-    expect(useGamificationStore.getState().data.dailyGoal).toBe(50);
-    expect(card).toHaveTextContent('Câștigă 50 de XP');
+    // (the first day: any level)
+    expect(card).toHaveTextContent('Câștigă 15 XP');
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['15 XP: un nivel', '60 XP: cam 2–3 niveluri', '100 XP: cam 3–4 niveluri', '150 XP: cam 4–6 niveluri']);
+    for (const [name, asks] of [['150 XP: cam 4–6 niveluri', 'Câștigă 150 de XP'], ['60 XP: cam 2–3 niveluri', 'Câștigă 60 de XP']]) {
+      fireEvent.click(screen.getByRole('radio', { name }));
+      expect(screen.getByRole('radio', { name })).toBeChecked();
+      expect(card).toHaveTextContent(asks!);
+      expect(card.querySelector('[data-goal-about]')).toHaveTextContent(name!);
+    }
     act(() => useGamificationStore.getState().reset());
   });
 

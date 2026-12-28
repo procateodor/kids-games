@@ -4,9 +4,10 @@
  */
 import { evaluateAchievements, tierGems } from './achievements';
 import {
-  BOOST_PRICES, DAILY_GOALS, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS, MAX_LEVEL_HELP, MAX_TRIES,
-  STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, isBoostKind, type BoostKind, type DailyGoal, type XpBonusKind,
+  BOOST_PRICES, DEFAULT_PRACTICE_MIN_SCORE, HEART_REFILL_COST, KEEP_DAYS, LEVEL_GEMS_BY_STARS, MAX_HEARTS, MAX_LEVEL_HELP, MAX_TRIES,
+  STREAK_FREEZE_COST, STREAK_MILESTONE_GEMS, XP_BONUS, isBoostKind, type BoostKind, type XpBonusKind,
 } from './constants';
+import { goalOn } from './goal';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
 import { playerRank, rolloverLeague, standings } from './league';
 import { chestGems, dailyQuests, noteDressed, progressQuests, questsFor, unopenedGems } from './quests';
@@ -122,6 +123,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   const bonuses: { kind: XpBonusKind; amount: number }[] = [];
   if (o.mode === 'adventure' && o.won && o.stars === 3) bonuses.push({ kind: 'perfect', amount: XP_BONUS.perfect });
   if (firstClear) bonuses.push({ kind: 'firstClear', amount: XP_BONUS.firstClear });
+  const goal = goalOn(d, today);
   const xpTotal = o.xp + bonuses.reduce((n, b) => n + b.amount, 0);
   const before = d.xp.byDay[today] ?? 0;
   d = { ...d, xp: { total: d.xp.total + xpTotal, byDay: { ...d.xp.byDay, [today]: before + xpTotal } } };
@@ -177,7 +179,7 @@ export function applyOutcome(data: GamificationData, outcome: Outcome, now: Cloc
   return {
     data: d,
     summary: {
-      xp: { base: o.xp, bonuses, total: xpTotal, today: before + xpTotal, dailyGoal: d.dailyGoal, dailyGoalReached: before < d.dailyGoal && before + xpTotal >= d.dailyGoal },
+      xp: { base: o.xp, bonuses, total: xpTotal, today: before + xpTotal, dailyGoal: goal, dailyGoalReached: before < goal && before + xpTotal >= goal },
       streak: { extended, current: d.streak.current, longest: d.streak.longest, freezesUsed: events.freezesUsed, milestone },
       hearts: { lost, gained, count: hearts.count, nextHeartAt: nextHeartAt(hearts) },
       gems: { gained: gems, total: gemTotal, balance: d.gems },
@@ -268,9 +270,6 @@ export function claimQuest(data: GamificationData, questId: string, now: Clock):
 
 export const acknowledgeLeagueResult = (data: GamificationData): GamificationData =>
   data.league.pending ? { ...data, league: { ...data.league, pending: null } } : data;
-
-export const setDailyGoal = (data: GamificationData, goal: number): GamificationData =>
-  (DAILY_GOALS as readonly number[]).includes(goal) ? { ...data, dailyGoal: goal as DailyGoal } : data;
 
 /**
  * Keeps a game's own save (D-194), whole: the game hands over all of it each time. A save that is not a plain object,

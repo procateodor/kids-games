@@ -2,7 +2,7 @@ import type { Locale } from '@poiana/shared';
 import { formatCount, type PathLabels } from '@poiana/ui';
 import { enCount, roCount } from '@/games/kit/strings';
 import { roDe } from '@/platform/gamification/strings';
-import type { AchievementId } from '@/platform/gamification';
+import type { AchievementId, DailyGoal } from '@/platform/gamification';
 import type { GameSort } from './progress';
 
 /** The games pages' words (D-128), beside each game's own (the registry and its strings) and the gamification's. */
@@ -69,7 +69,7 @@ export interface GamesStrings {
   boss: string;
   path: PathLabels;
   endless: { title: string; /** The key at the page's top that leads down to it. */ down: string; best: (n: number) => string; play: string; practice: (points: number) => string; beat: (best: number) => string };
-  goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string };
+  goal: { title: string; done: string; left: (n: number) => string; change: string; earn: (n: number) => string; /** Each choice in plain words, for the child and the grown-up beside them. */ about: Record<DailyGoal, string> };
   streak: { title: (n: number) => string; zero: string; atRisk: (next: number) => string; safe: string; best: (n: number) => string; freezes: string; freezesAbout: string; freezesCount: (n: number, max: number) => string };
   hearts: { title: string; /** The refill's name on its line (the wait or „full” goes under it). */ refillTitle: string; full: string; next: (left: string) => string; refill: (cost: number) => string; freeze: (cost: number) => string; shop: string };
   league: { title: (tier: string) => string; ends: string; /** On Friday, on Saturday, on Sunday. */ endsInTwo: string; endsTomorrow: string; endsToday: string; /** Beside `endsToday`, by day. */ hoursLeft: (n: number) => string; promote: string; you: string; unranked: string; ack: string; ackUp: string; finished: (place: number) => string; /** Among the first three of the last league, where nobody moves up. */ podium: (place: number, tier: string) => string; gems: (n: number) => string };
@@ -205,7 +205,8 @@ const ro: GamesStrings = {
     practice: (n) => `La ${roDe(n)} puncte primești o inimă înapoi.`,
     beat: (n) => `Poți trece de ${formatCount(n, 'ro')}?`,
   },
-  goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${roDe(n)} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${roDe(n)} XP` },
+  goal: { title: 'Ținta zilei', done: 'Ținta de azi e atinsă!', left: (n) => `Încă ${roDe(n)} XP până la țintă`, change: 'Schimbă ținta', earn: (n) => `Câștigă ${roDe(n)} XP`,
+    about: { 15: '15 XP: un nivel', 60: '60 XP: cam 2–3 niveluri', 100: '100 XP: cam 3–4 niveluri', 150: '150 XP: cam 4–6 niveluri' } },
   streak: {
     title: (n) => (n === 1 ? 'O zi la rând' : `${roCount(n, 'zi', 'zile')} la rând`),
     zero: 'Joacă azi și aprinzi flacăra.',
@@ -403,7 +404,8 @@ const en: GamesStrings = {
     practice: (n) => `${n} points bring a heart back.`,
     beat: (n) => `Can you pass ${formatCount(n, 'en')}?`,
   },
-  goal: { title: 'Daily goal', done: 'Today’s goal reached!', left: (n) => `${n} XP to go`, change: 'Change goal', earn: (n) => `Earn ${n} XP` },
+  goal: { title: 'Daily goal', done: 'Today’s goal reached!', left: (n) => `${n} XP to go`, change: 'Change goal', earn: (n) => `Earn ${n} XP`,
+    about: { 15: '15 XP: one level', 60: '60 XP: about 2–3 levels', 100: '100 XP: about 3–4 levels', 150: '150 XP: about 4–6 levels' } },
   streak: {
     title: (n) => (n === 1 ? '1 day streak' : `${n} day streak`),
     zero: 'Play today to light the flame.',

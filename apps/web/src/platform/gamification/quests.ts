@@ -1,4 +1,4 @@
-import { LONG_RING_FROM, QUESTS_PER_DAY } from './constants';
+import { LARGER_XP_FROM, LONG_RING_FROM, QUESTS_PER_DAY } from './constants';
 import { intBetween, rng } from './random';
 import { daysBetween } from './time';
 import type { GamificationData, Outcome } from './types';
@@ -20,6 +20,7 @@ export interface QuestDef {
 export const QUEST_POOL: readonly QuestDef[] = [
   { id: 'xp-30', kind: 'xp', target: 30, chest: [10, 20] },
   { id: 'xp-50', kind: 'xp', target: 50, chest: [15, 30] },
+  { id: 'xp-80', kind: 'xp', target: 80, chest: [15, 30] },
   { id: 'perfect-2', kind: 'perfectLevels', target: 2, chest: [15, 30] },
   { id: 'wins-3', kind: 'wins', target: 3, chest: [10, 20] },
   { id: 'food-50', kind: 'food', target: 50, chest: [10, 25] },
@@ -67,7 +68,7 @@ export function dailyQuests(day: string): QuestDef[] {
   const random = rng(`quests:${day}`);
   return Array.from({ length: QUESTS_PER_DAY }, (_, i) => {
     const kind = ring[(((start + i) % ring.length) + ring.length) % ring.length];
-    const sizes = QUEST_POOL.filter((q) => q.kind === kind);
+    const sizes = QUEST_POOL.filter((q) => q.kind === kind && q.id !== (day < LARGER_XP_FROM ? 'xp-80' : 'xp-50'));
     return sizes[Math.floor(random() * sizes.length)]!;
   });
 }

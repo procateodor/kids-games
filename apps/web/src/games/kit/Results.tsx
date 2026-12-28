@@ -8,7 +8,7 @@ import { askAgain, tellAgain } from './again';
 import { useAid } from './friend/Aid';
 import { LOOK, type PowerLook } from './powerLook';
 import { SHELL_STRINGS } from './strings';
-import { BackToPath, CalmPace, EarnedXp, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
+import { BackToPath, CalmPace, EarnedXp, GoalSoFar, HeartHint, HeartWon, HeartsLeft, LastHeart, NextHelp, RivalPassed } from './help';
 import { whole } from './whole';
 
 /** The confetti is thrown once the panel has been painted, so a slow device shows the panel sooner. */
@@ -55,6 +55,9 @@ function Stat({ label, value, icon, look }: { label: string; value: ReactNode; i
   );
 }
 
+/** The line of the day's goal under a result's numbers; a phone on its side at its lowest has no room for it. */
+const GOAL = 'w-full sm:-my-2.5 short:my-0 dense:hidden [@media(max-height:340px)]:hidden';
+
 /** The line of a rival passed: their face, then the words. */
 const RIVAL = 'flex items-center justify-center gap-2 text-foreground short:text-small [&_svg]:size-7 [&_svg]:shrink-0 short:[&_svg]:size-6';
 
@@ -73,6 +76,7 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   const celebrate = useThrown(!still);
   useStars(stars, 0.18, still);
   const earned = useContext(EarnedXp) ?? xp;
+  const goal = useContext(GoalSoFar);
   // the first star missed, by its rule: in the start panel's words, so a child need not remember them
   const at = kept ? kept.indexOf(false) + 1 : 0;
   const missed = at > 0 ? rules?.[at] : undefined;
@@ -118,6 +122,8 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
             { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },
             ...(third ? [third] : []),
           ]}
+          // (it stands where there is room: beside good news and a star's rule both, not on a phone's height)
+          after={goal && <div className={cn(GOAL, good && missed && '[@media(max-height:760px)]:hidden')}>{goal}</div>}
           onContinue={onNext}
           continueLabel={hasNext ? t.next : t.backToMap}
           onReplay={onRetry}
@@ -148,6 +154,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const id = useId();
   const again = useFocusOnMount<HTMLButtonElement>();
   const earned = useContext(EarnedXp) ?? xp;
+  const goal = useContext(GoalSoFar);
   const heart = useContext(HeartWon);
   // (one good line at most: a heart first, else how one comes back, else a rival passed)
   const passed = useContext(RivalPassed);
@@ -192,6 +199,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
           {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} icon={<TrophyIcon />} look={LOOK.gold} />}
           <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} icon={<BoltIcon />} look={LOOK.purple} />
         </dl>
+        {goal && <div className={cn(GOAL, why && (heart || hint || rival) && '[@media(max-height:760px)]:hidden')}>{goal}</div>}
         <div className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
           {/* (a snail says it to a child who cannot read yet; the focus and Enter stay with playing again) */}
