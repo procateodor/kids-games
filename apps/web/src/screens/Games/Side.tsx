@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Play } from 'lucide-react';
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
+import { usePinnedBottom } from './usePinnedBottom';
 import {
   BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
   PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type StreakDay as WeekDay,
@@ -453,6 +454,8 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
     // (their faces: a child who cannot read yet met fourteen initials)
     avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!"><MyFace size={44} /></span>,
   }));
+  const pinned = useRef<HTMLElement>(null);
+  usePinnedBottom(pinned);
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
   const title = s.league.title(g.league[league.tierId]);
   const at = league.tier;
@@ -461,7 +464,7 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {/* pinned, but not on a phone held sideways, where it took 190 of 320 px and left two places of the table in view */}
-      <header className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
+      <header ref={pinned} className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.top}</p>

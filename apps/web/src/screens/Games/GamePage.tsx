@@ -17,6 +17,7 @@ import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { FROM_PAGE, forgetLeft, leftFor, type Left } from '@/screens/Play/left';
 import { MedalKey } from '@/medals/MedalKey';
 import { GamesFrame } from './Frame';
+import { usePinnedBottom } from './usePinnedBottom';
 import { DuoCard } from '@/screens/Duo/DuoCard';
 import { EndlessCard } from './EndlessCard';
 import { Fact, OutOf } from './Fact';
@@ -287,7 +288,8 @@ export function GamePage({ game, module, Camp, prizes }: { game: GameMeta; modul
 
 /** A round key pinned at the bottom right of the column, once the page has scrolled well down: back to the top. On a
  *  phone and a tablet it stands clear of the tabs at the bottom (and of the home bar under them), and steps aside while a
- *  level's card is open, or the endless card's PLAY key is under it: it lay over the end of either key. */
+ *  level's card is open, or while a key it would lie over is under it: the endless card's PLAY key, the banner's guide
+ *  (on a 320 px phone), the one Tab has reached. */
 function BackToTop({ label, still }: { label: string; still: boolean }) {
   const [shown, setShown] = useState(false);
   const place = useRef<HTMLDivElement>(null);
@@ -296,7 +298,8 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
     const over = () => {
       const el = place.current;
       const top = (el?.offsetParent?.getBoundingClientRect().top ?? 0) + (el?.offsetTop ?? 0);
-      return !!el && [...document.querySelectorAll('[data-endless-play]')].some((key) => {
+      return !!el && [...document.querySelectorAll('[data-endless-play], [data-slot="unit-banner"] :is(a, button), main :focus-visible')].some((key) => {
+        if (el.contains(key)) return false;
         const r = key.getBoundingClientRect();
         return r.right > el.getBoundingClientRect().left && r.bottom > top && r.top < top + el.offsetHeight;
       });
@@ -305,7 +308,8 @@ function BackToTop({ label, still }: { label: string; still: boolean }) {
     read();
     window.addEventListener('scroll', read, { passive: true });
     window.addEventListener('resize', read);
-    return () => { window.removeEventListener('scroll', read); window.removeEventListener('resize', read); };
+    document.addEventListener('focusin', read);
+    return () => { window.removeEventListener('scroll', read); window.removeEventListener('resize', read); document.removeEventListener('focusin', read); };
   }, []);
   return (
     // it comes up with a small spring as it appears and sinks away as it goes (D-180), by transform and opacity only,
@@ -399,24 +403,6 @@ function useUnitInView(units: { current: Array<HTMLElement | null> }, banner: { 
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, [units, banner]);
   return at;
-}
-
-/**
- * Where the pinned banner ends, from the top of the screen (its sticky offset and its height): a level's card keeps
- * clear of it (D-176; on a phone held sideways it opened under it). Measured again when the banner changes size.
- */
-function usePinnedBottom(el: { current: HTMLElement | null }): number {
-  const [bottom, setBottom] = useState(0);
-  useEffect(() => {
-    const node = el.current;
-    if (!node) return;
-    const measure = () => setBottom(Math.round((parseFloat(getComputedStyle(node).top) || 0) + node.offsetHeight));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-    return () => ro.disconnect();
-  }, [el]);
-  return bottom;
 }
 
 /** How much of the screen's foot the phone's tab bar covers (px): nothing where the tabs are in the page's own bar. */
