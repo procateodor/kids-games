@@ -34,11 +34,11 @@ export function TryOn({ name, price, gems, note, locale, s, saving, onSave, onBu
   };
   const line = short > 0 ? (onSave ? (saving ? s.wish.saved : s.have({ have: gems, of: price })) : s.short(short)) : asked ? s.sure : note;
   return (
-    <div data-try-on="" className="flex w-full max-w-md items-center gap-2 rounded-2xl border-2 border-purple-500 bg-card p-1.5 max-[19rem]:flex-wrap max-[19rem]:gap-1 max-[19rem]:p-1.5">
+    <div data-try-on="" className="flex w-full max-w-md items-center gap-2 rounded-2xl border-2 border-purple-500 bg-card p-1.5 short:max-[45rem]:flex-wrap short:max-[45rem]:justify-between short:max-[45rem]:gap-y-1 max-[19rem]:flex-wrap max-[19rem]:gap-1 max-[19rem]:p-1.5">
       <Button variant="neutral" size="icon" className="bg-card max-[19rem]:size-[52px]" aria-label={s.takeOff} title={s.takeOff} data-take-off="" onClick={onOff}><X aria-hidden /></Button>
-      <p aria-live="polite" className="min-w-0 flex-1 text-center text-small leading-tight font-black text-balance text-heading max-[19rem]:order-first max-[19rem]:basis-full max-[19rem]:text-[0.75rem]">
+      <p aria-live="polite" className="min-w-0 flex-1 text-center text-small leading-tight font-black text-balance text-heading short:text-[0.75rem] short:leading-[1.1] short:max-[45rem]:order-first short:max-[45rem]:basis-full max-[19rem]:order-first max-[19rem]:basis-full max-[19rem]:text-[0.75rem]">
         <span className="sr-only">{s.trying(name, count(price))} </span>
-        <span className="line-clamp-2">{line ?? name}</span>
+        <span className="line-clamp-3">{line ?? name}</span>
       </p>
       {short > 0 && onSave ? (
         <Button variant={saving ? 'super' : 'secondary'} size="icon" data-save="" aria-pressed={!!saving} aria-label={s.wish.save} title={s.wish.save} className="max-[19rem]:size-[52px]" onClick={onSave}><Heart aria-hidden className={cn(saving && 'fill-current')} /></Button>
