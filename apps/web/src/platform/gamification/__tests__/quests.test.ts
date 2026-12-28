@@ -192,3 +192,50 @@ describe('daily quests', () => {
     expect(selectQuests(c.data, now).find((q) => q.id === first!.id)!.claimed).toBe(true);
   });
 });
+
+describe('the larger XP quest, on whatever day the update comes (D-290)', () => {
+  /** What the copy from before the change has in a day's record: the same quests, but for the size of one. */
+  const before = (day: string, xp: number, claimed = false): GamificationData => {
+    const old = dailyQuests(day).map((q) => (q.id === 'xp-80' ? QUEST_POOL.find((x) => x.id === 'xp-50')! : q));
+    const big = old.find((q) => q.id === 'xp-50');
+    return { ...emptyData(), quests: { day, progress: big ? { [big.id]: Math.min(50, xp) } : {}, claimed: big && claimed ? [big.id] : [] } };
+  };
+  const seen = (d: GamificationData, day: string) => selectQuests(d, at(`${day}T18:00`)).filter((q) => q.kind === 'xp').map((q) => [q.id, q.progress, q.done, q.claimed]);
+  /** The first day that has the new one: 30, 31 December and 1 January have none of their own to change. */
+  const FIRST = '2027-01-12';
+
+  it.each(['2026-12-30', FIRST])('%s: what is under way or won stays that day’s, and is paid once', (day) => {
+    const now = at(`${day}T18:00`);
+    expect(seen(before(day, 30), day)).toEqual([['xp-50', 30, false, false]]);
+    expect(seen(before(day, 50), day)).toEqual([['xp-50', 50, true, false]]);
+    const opened = claimQuest(before(day, 50), 'xp-50', now);
+    expect(opened.ok).toBe(true);
+    for (const d of [before(day, 50, true), (opened as { data: GamificationData }).data]) {
+      expect(seen(d, day)).toEqual([['xp-50', 50, true, true]]);
+      const more = applyOutcome(d, win({ xp: 200 }), now).data;
+      expect(seen(more, day)).toEqual([['xp-50', 50, true, true]]);
+      for (const id of ['xp-50', 'xp-80']) expect(claimQuest(more, id, now).ok).toBe(false);
+    }
+  });
+
+  it.each(['2026-12-30', '2026-12-31', '2027-01-01', FIRST])('%s: a chest left unopened is the child’s the day after, once', (day) => {
+    const next = addDays(day, 1);
+    const chest = (d: GamificationData) => { const r = normalize(d, at(`${next}T09:00`)); return [r.events.chestsLeft, normalize(r.data, at(`${next}T10:00`)).events.chestsLeft]; };
+    const has = dailyQuests(day).some((q) => q.kind === 'xp');
+    const gems = has ? chestGems(day, QUEST_POOL.find((q) => q.id === 'xp-50')!) : 0;
+    expect(chest(before(day, 50))).toEqual([gems, 0]);
+    expect(chest(before(day, 50, true))).toEqual([0, 0]);
+    expect(chest(before(day, 40))).toEqual([0, 0]);
+  });
+
+  it('a day begun with the new one, or not begun, has the new one, also when the old copy plays on after it', () => {
+    expect(seen(emptyData(), FIRST)).toEqual([['xp-80', 0, false, false]]);
+    const d = applyOutcome(emptyData(), win({ xp: 90 }), at(`${FIRST}T10:00`)).data;
+    expect(seen(d, FIRST)).toEqual([['xp-80', 80, true, false]]);
+    const both = (quests: Partial<GamificationData['quests']>) => seen({ ...d, quests: { ...d.quests, ...quests } }, FIRST)[0]![0];
+    expect(both({ progress: { 'xp-80': 60, 'xp-50': 20 } })).toBe('xp-80');
+    expect(both({ progress: { 'xp-80': 60, 'xp-50': 50 } })).toBe('xp-50');
+    expect(both({ progress: { 'xp-80': 80, 'xp-50': 50 }, claimed: ['xp-50'] })).toBe('xp-50');
+    expect(both({ progress: { 'xp-80': 80, 'xp-50': 50 }, claimed: ['xp-80'] })).toBe('xp-80');
+  });
+});

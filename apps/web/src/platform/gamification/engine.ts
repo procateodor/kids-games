@@ -10,7 +10,7 @@ import {
 import { goalOn } from './goal';
 import { fullHearts, gainHeart, loseHeart, nextHeartAt, normalizeHearts } from './hearts';
 import { playerRank, rolloverLeague, standings } from './league';
-import { chestGems, dailyQuests, noteDressed, progressQuests, questsFor, unopenedGems } from './quests';
+import { chestGems, noteDressed, progressQuests, questsFor, questsOf, unopenedGems } from './quests';
 import { DEFAULT_DIFFICULTY, emptyGameRecord, emptyLevelRecord } from './records';
 import { canHoldFreeze, extendStreak, normalizeStreak } from './streak';
 import { dayKey, daysBetween, weekStartKey, type Clock } from './time';
@@ -260,7 +260,7 @@ export function dressed(data: GamificationData, now: Clock): GamificationData {
 /** Opens a finished quest's chest (once). */
 export function claimQuest(data: GamificationData, questId: string, now: Clock): SpendResult & { gems?: number } {
   const d = normalize(data, now).data;
-  const def = dailyQuests(d.quests.day).find((q) => q.id === questId);
+  const def = questsOf(d.quests).find((q) => q.id === questId);
   if (!def) return { ok: false, reason: 'unknown-quest' };
   if (d.quests.claimed.includes(questId)) return { ok: false, reason: 'already-claimed' };
   if ((d.quests.progress[questId] ?? 0) < def.target) return { ok: false, reason: 'quest-not-done' };
