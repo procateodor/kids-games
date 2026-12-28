@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Play } from 'lucide-react';
 import { LeagueEnd, leagueEnd } from './LeagueEnd';
 import { QUEST_ICON } from './QuestIcons';
+import { usePinnedBottom } from './usePinnedBottom';
 import {
   BoltIcon, Button, Character, ChestArt, Confetti, FlameIcon, FlameShieldIcon, GoalBar, DailyQuestCard, GemIcon, HeartIcon, LeagueEmblem, LeagueLadder, LeagueTable, Popover,
   PopoverContent, PopoverTrigger, RewardDialog, STICKER_BORDER, SegmentedControl, SegmentedControlItem, StarIcon, StatPill, StreakWeek, cn, type StreakDay as WeekDay,
@@ -20,7 +21,6 @@ import { ToMe, YourRow } from '@/avatar/ToMe';
 import { MyFace } from '@/avatar/MyFace';
 import { MedalArt } from '@/medals/MedalArt';
 import { useMedals } from '@/medals/store';
-import { useAvatar } from '@/avatar/store';
 import { AnimalFace } from './AnimalFace';
 import { useSeenXp } from './GoalStep';
 import { forgetPassed, lastPassed } from './passed';
@@ -308,7 +308,7 @@ function GoalPicker({ choice, s }: { choice: DailyGoal; s: GamesStrings }) {
   return (
     <div className="grid gap-2">
       <p id={id} className="text-small font-bold text-muted-foreground">{s.goal.change}</p>
-      <SegmentedControl size="sm" block aria-labelledby={id} value={String(choice)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
+      <SegmentedControl size="lg" block aria-labelledby={id} value={String(choice)} onValueChange={(v) => gamificationActions().setDailyGoal(Number(v))}>
         {DAILY_GOALS.map((n) => <SegmentedControlItem key={n} value={String(n)} aria-label={s.goal.about[n]} className="min-w-0 px-0 tabular-nums">{n}</SegmentedControlItem>)}
       </SegmentedControl>
       <p aria-hidden data-goal-about="" className="text-center text-small font-extrabold text-heading">{s.goal.about[choice]}</p>
@@ -448,13 +448,14 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   const s = GAMES_STRINGS[locale];
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
-  const mine = useAvatar((a) => !!a.look);
   const worn = useMedals(data).worn[0];
   const rows = league.rows.map((r) => ({
     id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} medal={worn && <MedalArt id={worn.id} made={worn.made} size={32} />} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
     // (their faces: a child who cannot read yet met fourteen initials)
-    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!">{mine ? <MyFace size={44} /> : <StarIcon />}</span>,
+    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!"><MyFace size={44} /></span>,
   }));
+  const pinned = useRef<HTMLElement>(null);
+  usePinnedBottom(pinned);
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
   const title = s.league.title(g.league[league.tierId]);
   const at = league.tier;
@@ -463,7 +464,7 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {/* pinned, but not on a phone held sideways, where it took 190 of 320 px and left two places of the table in view */}
-      <header className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
+      <header ref={pinned} className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1 border-b-2 max-[19rem]:static max-lg:short:static border-border bg-background pb-4 pt-2 text-center">
         <LeagueLadder aria-hidden className="mb-2" tiers={LEAGUE_TIERS.slice(from, from + 7)} current={league.tierId} />
         <h1 id={titleId} tabIndex={-1} className="text-h1 font-black text-heading outline-none">{title}</h1>
         <p className="text-body text-muted-foreground">{promote ? s.leaguePage.moveUp(promote) : s.leaguePage.top}</p>

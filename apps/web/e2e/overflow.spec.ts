@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { passGate } from './support/gate';
 import { controlsPastPadding, textOverflows } from './support/overflow';
-import { playedBefore, returningVisit, threeGamesBegun } from './support/visit';
+import { hasCharacter, playedBefore, returningVisit, threeGamesBegun } from './support/visit';
 
 /**
  * doc 14 §8.3: no text overflows in English or in the pseudo-locale (accented, bracketed, about 40 % longer, over
@@ -31,6 +31,7 @@ for (const [label, locale, q] of [['English', 'en', ''], ['pseudo', 'ro', '?pseu
         test(`shell ${path}`, async ({ page }) => {
           await seed(page, locale);
           await playedBefore(page);
+          await hasCharacter(page);
           await page.goto(path + q);
           await expect(page.locator('main h1').first()).toBeVisible();
           await page.waitForTimeout(400);
@@ -59,6 +60,7 @@ test.describe('Romanian at 200 % zoom (960×540)', () => {
     test(`shell ${path}`, async ({ page }) => {
       await seed(page, 'ro');
       await playedBefore(page);
+      await hasCharacter(page);
       await page.goto(path);
       await expect(page.locator('main h1').first()).toBeVisible();
       await page.waitForTimeout(400);
@@ -312,6 +314,7 @@ for (const locale of ['ro', 'en'] as const) {
       test.use({ viewport: { width: w, height: h } });
       test.beforeEach(({ page }) => seed(page, locale));
       test('the pages', async ({ page }) => {
+        await hasCharacter(page);
         for (const path of PHONE_PAGES) {
           await test.step(path, async () => {
             await page.goto(path);
@@ -461,6 +464,7 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390]] as const) {
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
       await seed(page, 'ro');
       await playedBefore(page);
+      await hasCharacter(page);
       for (const path of ['/', '/jocuri/', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joaca/sarpele/in-doi', '/jocuri/clasament/', '/jocuri/misiuni/', '/jocuri/profil/', '/nu-exista']) {
         await test.step(path, async () => {
           await page.goto(path);
@@ -615,6 +619,7 @@ test('with text twice as large on a phone on its side, the name does not hide th
   await page.setViewportSize({ width: 844, height: 390 });
   await twice(page);
   await seed(page, 'ro');
+  await hasCharacter(page);
   await page.goto('/jocuri/profil/');
   const figure = page.locator('[data-poke]');
   await expect(figure).toBeVisible();

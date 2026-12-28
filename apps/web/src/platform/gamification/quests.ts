@@ -73,11 +73,28 @@ export function dailyQuests(day: string): QuestDef[] {
   });
 }
 
+/**
+ * The quests a record has for its day. The larger XP quest changed its size once (`LARGER_XP_FROM`), and a copy of the app
+ * from before may have begun such a day with the old one: whichever of the two the record holds stays that day's, until
+ * its chest is opened or the day is over, so no child gets both and none loses what they had begun.
+ */
+export function questsOf(q: Quests): QuestDef[] {
+  const goes = (id: string, target: number): readonly boolean[] => [q.claimed.includes(id), (q.progress[id] ?? 0) >= target, (q.progress[id] ?? 0) > 0];
+  return dailyQuests(q.day).map((d) => {
+    if (d.id !== 'xp-80') return d;
+    const old = QUEST_POOL.find((x) => x.id === 'xp-50')!;
+    const [now, before] = [goes(d.id, d.target), goes(old.id, old.target)];
+    // (opened counts before done, and done before begun; alike, today's)
+    const by = [0, 1, 2].find((i) => now[i] || before[i]);
+    return by !== undefined && before[by] && !now[by] ? old : d;
+  });
+}
+
 export const chestGems = (day: string, q: QuestDef): number => intBetween(rng(`chest:${day}:${q.id}`), q.chest[0], q.chest[1]);
 
 /** The gems still in the chests of finished quests nobody opened: a new day adds them by itself (D-216). */
 export const unopenedGems = (q: Quests): number =>
-  dailyQuests(q.day).reduce((n, d) => (q.claimed.includes(d.id) || (q.progress[d.id] ?? 0) < d.target ? n : n + chestGems(q.day, d)), 0);
+  questsOf(q).reduce((n, d) => (q.claimed.includes(d.id) || (q.progress[d.id] ?? 0) < d.target ? n : n + chestGems(q.day, d)), 0);
 
 /**
  * How much an outcome (with its total XP, bonuses included) adds to a kind. `won`: whether its level had been won before
@@ -113,7 +130,7 @@ export function progressQuests(q: Quests, o: Outcome, xp: number, won = false): 
   const progress = { ...q.progress };
   const changes = [];
   const games = [...new Set([...(q.games ?? []), o.gameId])];
-  for (const def of dailyQuests(q.day)) {
+  for (const def of questsOf(q)) {
     const from = progress[def.id] ?? 0;
     const add = contribution(def.kind, o, xp, won, games);
     const to = Math.min(def.target, BEST_OF.has(def.kind) ? Math.max(from, add) : from + add);
@@ -126,7 +143,7 @@ export function progressQuests(q: Quests, o: Outcome, xp: number, won = false): 
 
 /** Something was changed on the child's character: the day's quest that asks for it is done. */
 export function noteDressed(q: Quests): Quests {
-  const def = dailyQuests(q.day).find((d) => d.kind === 'dress');
+  const def = questsOf(q).find((d) => d.kind === 'dress');
   return !def || (q.progress[def.id] ?? 0) >= def.target ? q : { ...q, progress: { ...q.progress, [def.id]: def.target } };
 }
 
@@ -137,7 +154,7 @@ export interface QuestView extends QuestDef {
 }
 
 export const questViews = (q: Quests): QuestView[] =>
-  dailyQuests(q.day).map((d) => {
+  questsOf(q).map((d) => {
     const progress = q.progress[d.id] ?? 0;
     return { ...d, progress, done: progress >= d.target, claimed: q.claimed.includes(d.id) };
   });

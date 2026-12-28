@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { playedBefore } from './support/visit';
+import { hasCharacter, playedBefore, returningVisit } from './support/visit';
 
 /** Signs that stand side by side have one weight: measured on the drawings themselves, whose boxes are cut to their ink. */
 test('the four signs of the tab bar are of one size, on one line', async ({ page }, info) => {
@@ -92,5 +92,44 @@ for (const [w, h] of [[390, 844], [1280, 800]] as const) {
     };
     expect(await hidden('Tab', 85)).toEqual([]);
     expect(await hidden('Shift+Tab', 60)).toEqual([]);
+  });
+}
+
+/** And whole, with Shift and Tab too: a level's key rested up to 10 px under a game's bar, a name's key 9 px under the wardrobe's signs. */
+for (const [w, h, path, sign] of [[844, 390, '/jocuri/sarpele/', ''], [390, 844, '/jocuri/profil/', 'name']] as const) {
+  test(`what Tab comes back to is not under what is pinned over the page: ${path}${sign} at ${w}×${h}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'sizes are set in the test');
+    test.setTimeout(60_000);
+    await returningVisit(page);
+    await playedBefore(page);
+    await hasCharacter(page);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(path);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    if (sign) await page.locator(`[data-sign="${sign}"]`).click();
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); [...document.querySelectorAll<HTMLElement>('main a[href], main button')].filter((el) => el.checkVisibility() && el.tabIndex >= 0).at(-1)!.focus(); });
+    /** How much of the top of the key in focus lies under something pinned that does not hold it. */
+    const under = () => page.evaluate(() => {
+      const el = document.activeElement!, r = el.getBoundingClientRect();
+      if (el === document.body || !el.closest('main')) return '';
+      let px = 0;
+      for (; px < r.height; px++) {
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + px + 0.5);
+        let by = top;
+        while (by && !['sticky', 'fixed'].includes(getComputedStyle(by).position)) by = by.parentElement;
+        if (top && (!by || by.contains(el))) break;
+      }
+      return px > 1 ? `${(el.getAttribute('aria-label') ?? el.textContent!).slice(0, 40)}: ${px} px` : '';
+    });
+    const found: string[] = [];
+    for (let i = 0; i < 75; i++) {
+      await page.keyboard.press('Shift+Tab');
+      if (!(await under())) continue;
+      await page.waitForTimeout(250);
+      const still = await under();
+      if (still) found.push(still);
+    }
+    expect(found).toEqual([]);
   });
 }

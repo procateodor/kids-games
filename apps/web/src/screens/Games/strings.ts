@@ -94,7 +94,7 @@ export interface GamesStrings {
   collection: { title: string; prizes: string; records: string; record: (game: string, n: number) => string };
   achievements: { /** What the child did for a feat's medal: the count, which goes on growing. */ top: Record<AchievementId, (n: number) => string> };
   noHearts: { title: string; lead: (points: number) => string; leadLevels: string; practice: string; other: string; /** A game whose levels need no hearts. */ gentle: (game: string) => string; refill: (cost: number) => string; wait: (left: string) => string; back: string };
-  rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; passed: (name: string) => string; promoted: (tier: string) => string };
+  rewards: { xp: (n: number) => string; streak: (n: number) => string; goal: string; heart: string; quest: string; passed: (name: string) => string };
   days: Array<{ label: string; name: string }>;
   dayStates: Record<'played' | 'today' | 'today-played' | 'not-played' | 'future', string>;
 }
@@ -294,7 +294,6 @@ const ro: GamesStrings = {
     heart: '+1 inimă',
     quest: 'Misiune gata',
     passed: (name) => `Ai trecut de ${name}!`,
-    promoted: (t) => `Ai urcat în liga ${t}!`,
   },
   days: [
     { label: 'L', name: 'luni' }, { label: 'Ma', name: 'marți' }, { label: 'Mi', name: 'miercuri' }, { label: 'J', name: 'joi' },
@@ -493,7 +492,6 @@ const en: GamesStrings = {
     heart: '+1 heart',
     quest: 'Quest complete',
     passed: (name) => `You passed ${name}!`,
-    promoted: (t) => `You moved up to the ${t} League!`,
   },
   days: [
     { label: 'M', name: 'Monday' }, { label: 'T', name: 'Tuesday' }, { label: 'W', name: 'Wednesday' }, { label: 'T', name: 'Thursday' },

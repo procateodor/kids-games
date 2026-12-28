@@ -457,3 +457,16 @@ for (const locale of ['ro', 'en'] as const) {
     });
   }
 }
+test('the keys of a question about deleting keep their words on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  for (const locale of ['ro', 'en']) for (const p of PAGES.filter(([name]) => /^(home|progress), /.test(name))) {
+    await open(page, p, { locale });
+    const lines = await page.getByRole('alertdialog').getByRole('button').evaluateAll((keys) => keys.map((key) => {
+      const words = document.createRange();
+      words.selectNodeContents(key);
+      return `${key.textContent}: ${new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size}`;
+    }));
+    expect(lines.filter((x) => !x.endsWith(': 1')), `${p[0]}, ${locale}`).toEqual([]);
+    await page.evaluate(() => localStorage.clear());
+  }
+});

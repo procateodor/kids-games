@@ -6,8 +6,8 @@ import { NAMES } from '@/screens/Family/words';
 import type { ProfileStrings } from './strings';
 
 /**
- * The child's page until they have a character: the friend a grown-up chose for them, the same as on „Cine se joacă?” and
- * in the bar, and one key to make their own. (A fox stood here that nobody had chosen.)
+ * The child's page until they have a character: the friend who stands in for them, the same as on „Cine se joacă?” and
+ * in the bar, whether they play here alone or with others, and one key to make their own. (A fox stood here that was nobody.)
  */
 export function Standin({ friend, closet, titleId, s, still, onMake }: { friend: CharacterId; closet: Closet | null; titleId: string; s: ProfileStrings; still: boolean; onMake(): void }) {
   const [hops, setHops] = useState(0);
