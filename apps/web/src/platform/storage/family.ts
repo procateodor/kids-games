@@ -61,7 +61,7 @@ function lived(id = ''): boolean {
     try { const own = keyOf(key, id), raw = unsaved.get(own) ?? localStorage.getItem(own); if (raw === null) return false; try { return what((JSON.parse(raw) as { state: unknown }).state); } catch { return true; } } catch { return false; }
   };
   return has('poiana.gamification.v1', ({ data }) => data.stats?.runs > 0 || data.xp?.total > 0 || some(data.saves)) || has('poiana.progress.v1', ({ levels }) => some(levels))
-    || has('poiana.avatar.v1', ({ look }) => !!look) || has('poiana.hub.v1', ({ favourites, played }) => some(favourites) || some(played));
+    || has('poiana.avatar.v1', ({ look, name, wish }) => !!(look || name || wish)) || has('poiana.hub.v1', ({ favourites, played }) => some(favourites) || some(played));
 }
 
 /** The list with what this version does not know left in each entry, and everyone who has a record in it. */

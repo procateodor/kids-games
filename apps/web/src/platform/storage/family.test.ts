@@ -267,6 +267,15 @@ describe('a new child from „Cine se joacă?”', () => {
     playOnce(await openPage());
     expect((await openPage()).family.unplayed().map((k) => k.id)).toEqual([c]);
   });
+
+  it('a wish marked, or a name turned, is a child’s own before their first game: the next new child is not given that place', async () => {
+    const p = await openPage();
+    playOnce(p);
+    const [a, b, c] = (['mimi', 'oac', 'nori'] as const).map((f) => (p.family.addKid(f) as { id: string }).id);
+    const { emptyAvatar } = await import('@/avatar/store');
+    for (const [id, own] of [[a, { wish: 'pal/balaur' }], [b, { name: { noun: 'fox', word: 'happy' } }], [c, {}]] as const) localStorage.setItem(`poiana.avatar.v1@${id}`, JSON.stringify({ state: { ...emptyAvatar, ...own }, version: 1 }));
+    expect(p.family.unplayed().map((k) => k.id)).toEqual([c]);
+  });
 });
 
 describe('leaving a page on a full device', () => {
