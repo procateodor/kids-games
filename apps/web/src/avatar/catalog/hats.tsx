@@ -6,7 +6,7 @@ import { spinning, swinging } from './live';
  * Hats. The rim lies across the forehead, from 32 to 88 at y 43 or so, above the eyes. `back` is behind the head and
  * the hair. Ears stand behind a hat, their tips over it; a helmet covers them (`tuck`).
  */
-export interface HatArt { art: Art; back?: Art; ears?: 'tuck' }
+export interface HatArt { art: Art; back?: Art; ears?: 'tuck'; /** The square of the face's round picture (left, top, side), for a hat too tall for the usual one. */ face?: readonly [number, number, number] }
 
 /** A dome over the head, down to y `rim`. */
 const dome = (rim: number, top = 24) => `M30 ${rim}C28 ${top + 6} 42 ${top} 60 ${top}s32 6 30 ${rim - top}Z`;
@@ -64,6 +64,9 @@ export const HATS: readonly Item<HatArt>[] = [
   }),
   piece('woolly', 'Căciulă ciobănească', 'Shepherd’s fleece hat', {
     art: () => <>{p('M30.5 44C30 30 37 13 50 7.5c10-4 21-.5 21 6 0 3-2 5-4 6 13 4 22.5 12 22.5 24.5Z', '#e8d5ae')}{p('M50 7.5c10-4 21-.5 21 6 0 3-2 5-4 6-5-1-13-5-17-12Z', '#f6ead0')}{many([[35, 41], [44.5, 44], [55, 45.3], [65.5, 45.3], [76, 44], [85, 41]], o(0, 0, 5.6, '#cfb482'))}{l('M42 33q2-3 5-2M52 24q2-3 5-1.5M59 35q2.5-3 5.5-1M73 32q2-2.5 5-.5M45 21q1-2 3-2M66 26q2-2 4-.5', '#cfb482', 2.2)}</>,
+  }),
+  piece('paper', 'Pălărie de ziar', 'Newspaper hat', {
+    art: () => <>{p('M34 38 58.5 9q1.5-1.7 3 0L86 38Z', PAPER)}{p('M60 8.5q.8 0 1.5.500L86 38H60Z', PAPER_D)}{l('M50 27.5h8M46.5 32h11.5', '#a9b9c9', 1.8)}{l('M64 27.5h6M64 32h10', '#9aabbd', 1.8)}{p('M22 35.5q38 5.5 76 0l-7.5 11q-1 1.2-2.5 1-28-3.5-56 0-1.5.200-2.5-1Z', '#f8fbfd')}{l('M33 41.5q9 .8 17 1M56 42.7h9M71 42.4q8-.3 15-1', '#a9b9c9', 1.8)}</>,
   }),
   piece('mushroom', 'Pălărie de hrib', 'Mushroom hat', { need: { gems: 100 },
     art: () => <>{p('M22 40c0-17 16-28 38-28s38 11 38 28c0 5-5 6-10 6H32c-5 0-10-1-10-6Z', '#b5713a')}{p('M24 41c10-5 62-5 72 0 0 4-4 5.5-8 5.5H32c-4 0-8-1.5-8-5.5Z', '#f4e2bd')}{l('M34 26q6-7 15-8.5', '#d59a62', 3.6)}{l('M42 40.5v4M51 39.8v4.7M60 39.5v5M69 39.8v4.7M78 40.5v4', '#dcc08c', 1.6)}</>,

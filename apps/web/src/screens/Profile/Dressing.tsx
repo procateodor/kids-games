@@ -7,13 +7,13 @@ import { buyPiece } from '@/avatar/buy';
 import { NONE, TINT_OF, describeLook, dressIn, fitLook, mayBeEmpty, paint, putOn, stand, surprise } from '@/avatar/dress';
 import { nameFor, nameOrder, nameParts, nameText, turnName, type NickName } from '@/avatar/names';
 import { sameLook, useAvatar } from '@/avatar/store';
-import { STANCES, type DrawerId, type Look, type Outfit, type Stance, type Wardrobe } from '@/avatar/types';
+import { STANCES, isWish, type DrawerId, type Look, type Outfit, type Stance, type Wardrobe } from '@/avatar/types';
 import { canCome, newlyWon, ownedBy, pieceKey, wayTo, type Won } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { SHELL_STRINGS } from '@/games/kit/strings';
 import { useSpeech } from '@/platform/audio/useSpeech';
 import { gamificationActions, useGamificationStore, type GamificationData } from '@/platform/gamification';
-import { Choice, Colours, GemKey, LockedKey, NoneKey, PickKey, PieceKey, SHELF } from './Keys';
+import { Choice, Colours, GemKey, LockedKey, NoneKey, PickKey, PieceKey, SHELF, WishKey } from './Keys';
 import { Stage } from './Stage';
 import { TryOn } from './TryOn';
 import { useDressingSound } from './sound';
@@ -113,10 +113,10 @@ const ToCome = ({ title, aside, children }: { title: string; aside?: ReactNode; 
  * Dressing up: the stage with the character, the signs of the drawers and the drawer that is open. Every choice is kept
  * as it is made and can be stepped back from; there is nothing to save and nothing to close.
  */
-export function Dressing({ closet, data, locale, still, titleId }: { closet: Closet | null; data: GamificationData; locale: Locale; still: boolean; titleId: string }) {
+export function Dressing({ closet, data, locale, still, titleId, show = null }: { closet: Closet | null; data: GamificationData; locale: Locale; still: boolean; titleId: string; /** A piece to try on, asked for from elsewhere on the page. */ show?: { key: string } | null }) {
   const s = PROFILE_STRINGS[locale];
   const count = SHELL_STRINGS[locale].shop.price;
-  const { look: kept, name: given, past, future, won } = useAvatar();
+  const { look: kept, name: given, past, future, won, wish, saveFor } = useAvatar();
   const w = closet?.WARDROBE;
   const look = useMemo(() => (w ? fitLook(kept, w) : null), [w, kept]);
   const name = given ?? nameFor(look?.pieces.kind ?? 'fox');
@@ -124,6 +124,8 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
   const [open, setOpen] = useState<OpenId>(lastOpen);
   const [gifts, setGifts] = useState<readonly Won[]>([]);
   const [bursts, setBursts] = useState(0);
+  /** Raised each time a long wish came true. */
+  const [wishes, setWishes] = useState(0);
   /** Something for gems that is only tried on: shown, never kept, gone with the next choice. */
   const [trying, setTrying] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
@@ -211,6 +213,21 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
     const stage = section.current?.firstElementChild;
     if (stage && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [sound, focusOn, setTrying, setLost]);
+  const toTop = useCallback(() => { const el = section.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'instant' }); }, []);
+  useEffect(() => {
+    if (!show) return;
+    onOpen(show.key.split('/')[0] as DrawerId);
+    onTry(show.key, true);
+    toTop();
+  }, [show, onOpen, onTry, toTop]);
+  useEffect(() => {
+    if (!wishes) return undefined;
+    // (bought from the end of its drawer, it is seen on the whole stage)
+    toTop();
+    sound().mix();
+    const t = window.setTimeout(() => sound().win(), 450);
+    return () => window.clearTimeout(t);
+  }, [wishes, sound, toTop]);
   const buy = () => {
     if (!tried || !w) return;
     const name = tried.piece.name[locale];
@@ -218,10 +235,11 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
     setLost(got === 'not-kept');
     if (got !== 'bought' && got !== 'owned') return;
     setSaid(s.bought(name, count(useGamificationStore.getState().data.gems)));
-    setBursts((n) => n + 1);
+    const grand = got === 'bought' && isWish(tried.piece);
+    if (grand) setWishes((n) => n + 1); else setBursts((n) => n + 1);
     change((from, all) => putOn(from, tried.drawer, tried.piece.id, all));
     focusOn(`[data-key="${pieceKey(tried.drawer, tried.piece.id)}"]`);
-    sound().win();
+    if (!grand) sound().win();
   };
   const pickSet = useCallback((id: string) => { sound().mix(); change((from, all) => dressIn(from, all.outfits.find((o) => o.id === id)!, all)); }, [change, sound]);
   const pickStance = useCallback((id: string) => { sound().wear(); change((from) => stand(from, id as Stance)); }, [change, sound]);
@@ -232,10 +250,10 @@ export function Dressing({ closet, data, locale, still, titleId }: { closet: Clo
           leave the screen together: the row alone stayed behind, with the drawer's keys seen over it. They let go one row of keys (--tail)
           before the end, and what goes under the row fades: else the feet of the last keys stood under it as loose lines) */}
       {/* (as wide as the row of colours, which runs to the screen's edges: held at the top, the stage hides what goes under it there too) */}
-      <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts}
+      <Stage closet={closet} look={tried?.look ?? look} name={called} described={look && w ? s.figure(called, describeLook(look, w, locale)) : called} titleId={titleId} s={s} still={still} posing={open === 'stance'} won={bursts} wishes={wishes}
         canBack={past.length > 0 || !!tried} canForward={future.length > 0} onBack={() => step(false)} onForward={() => step(true)} onRename={() => onOpen('name')}
         onSurprise={() => { sound().mix(); change((from, all) => surprise(from, all, owns)); }}
-        tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} onOff={() => { sound().off(); setTrying(null); focusOn(`[data-gems="${tried.piece.id}"]`); }} />}
+        tryOn={tried && <TryOn key={trying} name={tried.piece.name[locale]} price={tried.price} gems={data.gems} note={lost ? s.notKept : undefined} locale={locale} s={s} onBuy={buy} saving={wish === trying} onSave={isWish(tried.piece) ? () => { sound().open(); saveFor(wish === trying ? null : trying); } : undefined} onOff={() => { sound().off(); setTrying(null); focusOn(`[data-gems="${tried.piece.id}"]`); }} />}
         onPoke={() => { sound().hello(); voice.say(called); }}
         className="sticky top-0 z-20 -mx-4 mb-[calc(var(--strip)+var(--tail))] h-(--shown) scroll-mb-(--held) px-4 split:mb-0 sm:-mx-5 sm:px-5 split:mx-0 split:px-0 [@media(max-width:19rem)_and_(max-height:700px)]:static split:top-4 split:row-span-2 split:self-start short:top-2" />
       <Signs closet={closet} open={open} gifts={gifts.length} s={s} still={still} onOpen={onOpen} className="sticky top-(--shown) z-20 -mt-[calc(var(--strip)+var(--tail))] mb-(--tail) split:mt-0 max-[19rem]:static split:static short:sticky short:top-0" />
@@ -321,7 +339,9 @@ function Drawer({ open, closet, look, gifts, owns, data, locale, s, past, pick, 
   const own = w.drawers[open].filter((p) => owns(open, p));
   const locked = w.drawers[open].filter((p) => !owns(open, p) && canCome(p));
   const toWin = locked.filter((p) => !('gems' in p.need!));
-  const forGems = locked.filter((p) => 'gems' in p.need!);
+  const forGems = locked.filter((p) => 'gems' in p.need! && !isWish(p));
+  const wishes = locked.filter(isWish);
+  const purse = <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums [&_svg]:size-5"><GemIcon aria-hidden /><span aria-hidden>{formatCount(data.gems, locale)}</span><span className="sr-only">{shop.gems(data.gems)}</span></span>;
   const tint = TINT_OF[open];
   const worn = w.drawers[open].find((p) => p.id === pieces[open]);
   const isNew = new Set(gifts.map(({ drawer, piece }) => pieceKey(drawer, piece.id)));
@@ -338,9 +358,15 @@ function Drawer({ open, closet, look, gifts, owns, data, locale, s, past, pick, 
       </Choice>
       {toWin.length > 0 && <ToCome title={s.toWin}>{toWin.map((p) => <LockedKey key={p.id} closet={closet} drawer={open} piece={p} shown={shown} locale={locale} s={s} {...wayTo(p.need!, data)} />)}</ToCome>}
       {forGems.length > 0 && (
-        <ToCome title={s.forGems} aside={<span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-2.5 text-small font-black text-heading tabular-nums [&_svg]:size-5"><GemIcon aria-hidden /><span aria-hidden>{formatCount(data.gems, locale)}</span><span className="sr-only">{shop.gems(data.gems)}</span></span>}>
+        <ToCome title={s.forGems} aside={purse}>
           {forGems.map((p) => <GemKey key={p.id} closet={closet} drawer={open} piece={p} shown={shown} locale={locale} price={shop.price(wayTo(p.need!, data).of)} on={trying === pieceKey(open, p.id)} onTry={onTry} />)}
         </ToCome>
+      )}
+      {wishes.length > 0 && (
+        <section aria-label={s.wish.title} className="grid grid-cols-[minmax(0,1fr)] gap-2.5 pt-1">
+          <div className="flex max-w-md items-center justify-between gap-2"><h3 className="text-small font-extrabold text-muted-foreground">{s.wish.title}</h3>{!forGems.length && purse}</div>
+          {wishes.map((p) => <WishKey key={p.id} closet={closet} drawer={open} piece={p} shown={shown} locale={locale} s={s} {...wayTo(p.need!, data)} price={shop.price(wayTo(p.need!, data).of)} on={trying === pieceKey(open, p.id)} onTry={onTry} />)}
+        </section>
       )}
     </>
   );

@@ -14,7 +14,7 @@ import { Shelf } from '@/medals/Shelf';
 import { usePlace } from '@/screens/Games/usePlace';
 import { useDocumentTitle } from '@/ui/useDocumentTitle';
 import { Dressing } from './Dressing';
-import { NextPiece, ProfileCard } from './ProfileCard';
+import { MyWish, NextPiece, ProfileCard } from './ProfileCard';
 import { Standin } from './Standin';
 import { PROFILE_STRINGS } from './strings';
 
@@ -42,24 +42,27 @@ export function ProfilePage() {
   const made = useAvatar((a) => !!a.look);
   const friend = made ? null : myFriend();
   const [making, setMaking] = useState(false);
+  /** The wish pressed on its card, to be tried on again. */
+  const [shown, setShown] = useState<{ key: string } | null>(null);
   // (the key that was pressed is gone: the page goes on from its heading)
   useEffect(() => { if (making) document.getElementById('me-title')?.focus({ preventScroll: true }); }, [making]);
   const played = data.stats.runs > 0 || data.xp.total > 0;
   const tall = isTall(data);
   usePlace(PLACES, still);
+  const next = <><MyWish closet={closet} data={data} locale={locale} onShow={(key) => { setMaking(true); setShown({ key }); }} /><NextPiece closet={closet} data={data} locale={locale} /></>;
   return (
     <GamesFrame titleId="me-title" page="me" data={data} now={now} locale={locale} still={still}>
       {friend && !making ? <Standin friend={friend} closet={closet} titleId="me-title" s={PROFILE_STRINGS[locale]} still={still} onMake={() => setMaking(true)} />
-        : <Dressing closet={closet} data={data} locale={locale} still={still} titleId="me-title" />}
+        : <Dressing closet={closet} data={data} locale={locale} still={still} titleId="me-title" show={shown} />}
       {played && <Shelf data={data} locale={locale} still={still} />}
       <div className={played ? 'grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2 lg:gap-10' : 'grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-8'}>
         {/* (what comes next stands in the shorter column: beside the card of a child who has just begun, under it later) */}
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-8">
           <ProfileCard closet={closet} data={data} now={now} locale={locale} friend={friend} />
-          {tall && <NextPiece closet={closet} data={data} locale={locale} />}
+          {tall && next}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-8">
-          {!tall && <NextPiece closet={closet} data={data} locale={locale} />}
+          {!tall && next}
           {played && <Collection data={data} locale={locale} />}
         </div>
       </div>

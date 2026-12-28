@@ -1,4 +1,4 @@
-import { TINTS, type DrawerId, type Look, type Outfit, type Piece, type TintId, type Wardrobe } from '../types';
+import { TINTS, isWish, type DrawerId, type Look, type Outfit, type Piece, type TintId, type Wardrobe } from '../types';
 import { CLOTHS, HAIRS, type Dye } from './colours';
 import { BACKS } from './backs';
 import { CLOTHES } from './clothes';
@@ -10,14 +10,15 @@ import { HATS } from './hats';
 import { KINDS } from './kinds';
 import { PALS } from './pals';
 import { SCENES } from './scenes';
+import { WISH_BACK, WISH_CLOTHES, WISH_HAND, WISH_HAT, WISH_PAL, WISH_SCENE } from './wishes';
 
-/** Free pieces first, then the ones for stars, then the ones for gems; within each, the order they are drawn in. */
-const rank = ({ need }: Piece) => (!need ? 0 : 'gems' in need ? 2 : 1);
+/** Free pieces first, then the ones for stars, then the ones for gems, the long wishes last; within each, the order they are drawn in. */
+const rank = (x: Piece) => (!x.need ? 0 : isWish(x) ? 3 : 'gems' in x.need ? 2 : 1);
 const sorted = <T extends Piece>(list: readonly T[]): readonly T[] => [...list].sort((a, b) => rank(a) - rank(b));
 
 /** Every drawer with its pieces and their drawings. */
 export const DRAWN = {
-  kind: sorted(KINDS), marks: sorted(MARKS), eyes: sorted(EYES), mouth: sorted(MOUTHS), hair: sorted(HAIR), hat: sorted(HATS), glasses: sorted(GLASSES), clothes: sorted(CLOTHES), back: sorted(BACKS), hand: sorted(HANDS), pal: sorted(PALS), scene: sorted(SCENES),
+  kind: sorted(KINDS), marks: sorted(MARKS), eyes: sorted(EYES), mouth: sorted(MOUTHS), hair: sorted(HAIR), hat: sorted([...HATS, WISH_HAT]), glasses: sorted(GLASSES), clothes: sorted([...CLOTHES, WISH_CLOTHES]), back: sorted([...BACKS, WISH_BACK]), hand: sorted([...HANDS, WISH_HAND]), pal: sorted([...PALS, WISH_PAL]), scene: sorted([...SCENES, WISH_SCENE]),
 } satisfies Wardrobe['drawers'];
 
 /** The colours a part may have. */

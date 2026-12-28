@@ -28,9 +28,11 @@ export interface AvatarMemory {
   future: Look[];
   /** The pieces that are the child's for good: won by playing and told of by the page (`unlock.ts`), or bought (`buy.ts`). */
   won: string[];
+  /** The long wish the child saves for (`pieceKey`), chosen by the child; its way stands on the page „Eu”. */
+  wish: string | null;
 }
 
-export const emptyAvatar: AvatarMemory = { look: null, name: null, past: [], future: [], won: [] };
+export const emptyAvatar: AvatarMemory = { look: null, name: null, past: [], future: [], won: [], wish: null };
 
 interface AvatarStore extends AvatarMemory {
   /** Puts on a look; `from` is the one shown until now, for a child whose character is still the wardrobe's first. */
@@ -41,6 +43,7 @@ interface AvatarStore extends AvatarMemory {
   tellWon(pieces: readonly string[]): void;
   /** Takes back a piece that could not be kept or paid for (`buy.ts`); a piece that is the child's never goes. */
   letGo(piece: string): void;
+  saveFor(piece: string | null): void;
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 40;
@@ -67,6 +70,7 @@ export function cleanAvatar(stored: unknown): AvatarMemory {
     past: looks(p.past).slice(-STEPS_BACK),
     future: looks(p.future).slice(0, STEPS_BACK),
     won: [...new Set(texts(p.won))],
+    wish: isText(p.wish) ? p.wish : null,
   };
 }
 
@@ -102,12 +106,13 @@ export const useAvatar = create<AvatarStore>()(
       rename: (name) => set({ name }),
       tellWon: (pieces) => set((s) => (pieces.every((p) => s.won.includes(p)) ? s : { won: [...new Set([...s.won, ...pieces])] })),
       letGo: (piece) => set((s) => ({ won: s.won.filter((p) => p !== piece) })),
+      saveFor: (wish) => set({ wish }),
     }),
     {
       name: keyOf(AVATAR_KEY),
       version: AVATAR_VERSION,
       storage: createJSONStorage(safeStorage),
-      partialize: ({ look, name, past, future, won }) => ({ look, name, past, future, won }),
+      partialize: ({ look, name, past, future, won, wish }) => ({ look, name, past, future, won, wish }),
       migrate: (stored) => cleanAvatar(stored) as AvatarStore,
       // (always from empty: a child who has nothing stored must not be left with the one before)
       merge: (stored, current) => ({ ...current, ...cleanAvatar(stored) }),

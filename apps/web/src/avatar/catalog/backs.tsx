@@ -1,5 +1,5 @@
 import { PAPER_D, STAR, at, b, both, e, l, many, o, p, piece, type Art, type Item, HEART, WHITE } from './draw';
-import { flickering, fluttering, swaying } from './live';
+import { flickering, floating, fluttering, swaying } from './live';
 
 /*
  * What is worn on the back: `art` lies behind the body and the head, so what is to be seen of it stands beside them
@@ -71,6 +71,14 @@ export const BACKS: readonly Item<BackArt>[] = [
   piece('wheelchair', 'Scaun rulant', 'Wheelchair', { tinted: true,
     art: ({ back }) => <>{both(<>{l('M37 70l-7-3', '#59627a', 4.6)}{l('M37 70v33', '#8ea0b3', 3.6)}</>)}{b(35, 66, 50, 34, 9, back.c)}{b(35, 88, 50, 13, 6, back.d)}{both(<>{e(27, 89.5, 7.5, 19, '#3d455b')}{e(26, 89.5, 5, 15.5, PAPER_D)}{l('M26 76v27M22.5 83l7 13M29.5 83l-7 13', '#8ea0b3', 1.3)}{e(26, 89.5, 2.3, 4, back.c)}</>)}</>,
     front: ({ back }) => both(<>{l('M35 90.5h7', back.d, 4.6)}{l('M41 98v8', '#8ea0b3', 3)}{l('M37.5 107h13', '#59627a', 3.6)}{o(39.5, 107.5, 2.6, '#3d455b')}</>),
+  }),
+  piece('shell', 'Carapace de țestoasă', 'Turtle shell', { tinted: true, box: [10, 30, 100],
+    art: ({ back }) => <>{e(60, 80, 46, 26, back.d)}{e(60, 77.5, 44, 26, back.c)}{both(<>{p('M40 57 53 55 55 73 41 79 31 69Z', back.d)}{p('M27.5 63.5 29 72 21.5 79 18 77Q19.5 69 27.5 63.5Z', back.d)}{p('M31.5 75 39 82 35 96Q24 93 19.5 83Z', back.d)}</>)}{l('M22 66q4-5 9-7.5', back.l, 2.4)}</>,
+    front: ({ back }) => straps(back.d, back.l),
+  }),
+  piece('balloons', 'Buchet de baloane', 'Bunch of balloons', { box: WIDE,
+    art: ({ live }) => floating(live, [0, 0], <>{l('M20 58Q30 76 46 84M10 30Q22 66 46 84M30 24Q33 60 46 84M100 58Q90 76 74 84M110 30Q98 66 74 84M90 24Q87 60 74 84', '#a6b3c0', 1.4)}{([[30, 13, '#ffc928', '#fff0b8'], [90, 13, '#a97be3', '#e4d0fb'], [10, 25, '#ff5c5c', '#ffc9c6'], [110, 25, '#2fabef', '#c5ecfb'], [18, 49, '#6ccb3c', '#d5f3bf'], [102, 49, '#ff80ba', '#ffd9ea']] as const).map(([x, y, c, light]) => <g key={c}>{p(`M${x} ${y + 10}l-3 5h6Z`, c)}{e(x, y, 10.5, 12.5, c)}{l(`M${x - 6} ${y - 3}q.5-4 4-5.5`, light, 2.2)}</g>)}</>),
+    front: () => both(l('M46.5 76q-3 8-1 15', '#8d9bab', 3)),
   }),
   piece('jetpack', 'Rucsac cu reacție', 'Jetpack', { box: WIDE, need: { game: 'bolidul', stars: 6 },
     art: ({ live }) => both(<>{flickering(live, [26, 97], <>{p('M19.5 96q6.5 18 13 0Z', '#ff9d33')}{p('M22.5 96q3.5 10 7 0Z', '#ffe28a')}</>)}{b(16.5, 62, 19, 32, 9, PAPER_D)}{p('M16.5 74c0-9 4-16 9.5-19 5.5 3 9.5 10 9.5 19Z', '#ff5c5c')}{o(26, 81, 4, '#7fd0ff')}{b(19, 92, 14, 6, 2, '#59627a')}{p('M16.5 80l-6 8q-1 2 1 2l5-1Z', '#ff5c5c')}{l('M22 66q1-3.5 3-5', '#ffb3b3', 1.8)}</>),

@@ -50,6 +50,36 @@ test('a piece for gems is tried on, bought by two taps, paid once and kept', asy
   expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('poiana.gamification.v1')!) as { state: { data: { gems: number } } }).state.data.gems)).toBe(30);
 });
 
+test('a long wish is saved for, seen on the page after a reload, and comes true once there are gems enough', async ({ page }) => {
+  await start(page, 340);
+  await page.goto('/jocuri/profil/');
+  await sign(page, 'pal');
+  await page.locator('[data-gems="balaur"]').click();
+  await expect(page.locator('[data-buy]')).toHaveCount(0);
+  await page.locator('[data-save]').click();
+  await page.reload();
+  const card = page.locator('[data-wish="balaur"]');
+  await expect(card).toContainText('Ai 340 din 1.350');
+  await page.evaluate(() => {
+    const kept = JSON.parse(localStorage.getItem('poiana.gamification.v1')!) as { state: { data: { gems: number } } };
+    kept.state.data.gems = 1400;
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify(kept));
+  });
+  await page.reload();
+  await card.getByRole('button').first().click();
+  const buy = page.locator('[data-buy]');
+  await expect(buy).toBeInViewport();
+  await buy.click();
+  await page.waitForTimeout(600);
+  await buy.click();
+  await expect(page.locator('[data-come]')).toBeInViewport();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await sign(page, 'pal');
+  await expect(page.locator('[data-key="pal/balaur"]')).toHaveAttribute('aria-checked', 'true');
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('poiana.gamification.v1')!) as { state: { data: { gems: number } } }).state.data.gems)).toBe(50);
+});
+
 test('works by keyboard alone', async ({ page }) => {
   await start(page);
   await page.goto('/jocuri/profil/');

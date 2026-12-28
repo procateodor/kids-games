@@ -1,4 +1,5 @@
-import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { memo, useMemo, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useInView, useReducedMotionConfig } from 'motion/react';
 import { Character, type CharacterProps } from '@poiana/ui';
 import { DRAWN, dyesOf } from './catalog';
 import { e, p } from './catalog/draw';
@@ -46,7 +47,7 @@ type CharacterSpecDrawing = ReturnType<typeof specOf>['body'];
 /** The face on a disc, for a row of the league or a tab's sign; the smaller it is, the nearer it comes. */
 export const AvatarFace = memo(function AvatarFace({ look, size = 48, style, ...rest }: PictureProps & { look: Look }) {
   const disc = (DRAWN.scene.find((s) => s.id === look.pieces.scene) ?? DRAWN.scene[0]!).disc;
-  const box = size < 36 ? [24, 16, 72] as const : [16, 8, 88] as const;
+  const box = DRAWN.hat.find((h) => h.id === look.pieces.hat)?.face ?? (size < 36 ? [24, 16, 72] as const : [16, 8, 88] as const);
   return (
     <Picture box={box} size={size} style={{ borderRadius: '50%', overflow: 'hidden', background: disc, ...style }} {...rest}>
       <Head look={look} shoulders />
@@ -54,12 +55,17 @@ export const AvatarFace = memo(function AvatarFace({ look, size = 48, style, ...
   );
 });
 
+const placeOf = (scene: (typeof DRAWN.scene)[number] | undefined, live = false): ReactNode => (typeof scene?.art === 'function' ? scene.art(live) : scene?.art);
+
 /** The scene behind, filling whatever box it is put in. */
-export const Scene = memo(function Scene({ look, className, style }: Omit<PictureProps, 'size'> & { look: Look }) {
+export const Scene = memo(function Scene({ look, motion = true, className, style }: Omit<PictureProps, 'size'> & { look: Look; /** What moves in it may move (while it is on the screen, and motion is not reduced). */ motion?: boolean }) {
   const scene = DRAWN.scene.find((s) => s.id === look.pieces.scene) ?? DRAWN.scene[0]!;
+  const box = useRef<SVGSVGElement>(null);
+  const seen = useInView(box);
+  const reduced = useReducedMotionConfig();
   return (
-    <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax meet" width="100%" height="100%" aria-hidden focusable="false" data-slot="character" className={className} style={{ display: 'block', ...style }}>
-      {scene.art}
+    <svg ref={box} viewBox="0 0 200 200" preserveAspectRatio="xMidYMax meet" width="100%" height="100%" aria-hidden focusable="false" data-slot="character" className={className} style={{ display: 'block', ...style }}>
+      {placeOf(scene, motion && seen && !reduced)}
     </svg>
   );
 });
@@ -97,7 +103,7 @@ export const PieceArt = memo(function PieceArt({ drawer, id, look, size = 64, ..
     return <Picture box={[x + mx - MOUTH_AT[0], y + my - MOUTH_AT[1], side]} size={size} {...rest} style={{ ...NEAR, ...rest.style }}><Head look={bare(look, { [drawer]: id })} /></Picture>;
   }
   if (drawer === 'hair') return <Picture box={round(kind?.box ?? KIND_BOX, of('hair')?.box ?? KIND_BOX)} size={size} {...rest}><Head look={bare(look, { hair: id })} /></Picture>;
-  if (drawer === 'scene') return <Picture box={[0, 0, 200]} size={size} {...rest}>{of('scene')?.art}</Picture>;
+  if (drawer === 'scene') return <Picture box={[0, 0, 200]} size={size} {...rest}>{placeOf(of('scene'))}</Picture>;
   if (drawer === 'hat') return <Picture box={of('hat')?.box ?? [17, -15, 86]} size={size} {...rest}>{of('hat')?.back?.(d)}{of('hat')?.art(d)}</Picture>;
   if (drawer === 'glasses') return <Picture box={of('glasses')?.box ?? [28, 25, 64]} size={size} {...rest}>{of('glasses')?.lens?.(d)}{of('glasses')?.art(d)}</Picture>;
   if (drawer === 'back') return <Picture box={of('back')?.box ?? [16, 44, 88]} size={size} {...rest}>{of('back')?.art(d)}{of('back')?.front?.(d)}</Picture>;
