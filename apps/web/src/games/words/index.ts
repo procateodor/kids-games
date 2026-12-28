@@ -3,12 +3,14 @@ import type { GameModule, LevelSummary } from '../registry';
 import type { Locale, Text } from '../kit/types';
 import { LEVELS } from './engine/levels';
 import { STRINGS, type Idea } from './strings';
+import { fetchTable } from './ui/table';
 import { WordsGame } from './ui/WordsGame';
 
 const both = (f: (l: Locale) => string): Text => ({ ro: f('ro'), en: f('en') });
 export const WORDS_LEVELS: readonly LevelSummary[] = LEVELS.map((l) => ({ id: l.id, unit: l.unit, index: l.index, boss: !!l.boss, title: l.title, goal: both((loc) => STRINGS[loc].goals[l.idea as Idea]) }));
 
 export const wordsModule: GameModule = {
+  brings: fetchTable,
   friend: () => import('./friend'),
   Game: WordsGame,
   levels: WORDS_LEVELS,

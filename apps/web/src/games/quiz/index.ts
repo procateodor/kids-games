@@ -9,7 +9,7 @@ import type { Locale, Text } from '../kit/types';
 import { castOf } from './cast';
 import { LEVELS, UNITS } from './engine/levels';
 import { STRINGS } from './strings';
-import { QuizGame } from './ui/QuizGame';
+import { QuizGame, readyBank } from './ui/QuizGame';
 
 export { QuizGame, type QuizGameProps } from './ui/QuizGame';
 
@@ -34,6 +34,7 @@ export const QUIZ_LAYOUT: readonly UnitLayout[] = UNITS.map((u) => ({
 }));
 
 export const quizModule: GameModule = {
+  brings: readyBank,
   friend: () => import('./friend'),
   Game: QuizGame,
   levels: QUIZ_LEVELS,

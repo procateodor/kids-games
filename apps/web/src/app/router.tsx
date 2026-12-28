@@ -22,6 +22,8 @@ import { CommandHost } from '@/ui/commands/CommandHost';
 import { loadScreenStrings } from '@/platform/i18n/init';
 import { GAMES, type GameMeta } from '@/games/registry';
 import { GAMES_PATH, gamePath } from '@/games/paths';
+import type { Locale } from '@/games/kit/types';
+import { useSettings } from '@/platform/settings/settingsStore';
 
 /** Platform build only (doc 15 §3): the adult area and, in account mode, the session's background effects. */
 const PLATFORM = import.meta.env.VITE_PLATFORM === 'on';
@@ -121,7 +123,9 @@ function gameRoutes(game: GameMeta) {
   };
   // one component for both play routes, so going from a level to an endless run changes the screen's key, not its type
   let playing: Promise<{ Component: () => ReactNode }> | undefined;
-  const play = () => (playing ??= Promise.all([import('@/screens/Play/Play'), game.load()])
+  // (with what the game cannot be drawn without: it stands there at once, not after an empty page)
+  const whole = async () => { const m = await game.load(); await m.brings?.(useSettings.getState().locale as Locale).catch(() => {}); return m; };
+  const play = () => (playing ??= Promise.all([import('@/screens/Play/Play'), whole()])
     .then(([{ Play }, module]) => ({ Component: () => <Play game={game} module={module} /> }))
     // (without the internet it failed once and for all: the game did not open when the net was back)
     .catch((e: unknown) => { playing = undefined; throw e; }));

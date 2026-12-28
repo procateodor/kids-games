@@ -119,6 +119,9 @@ export interface GameModule {
    *  of chances it goes on growing for the few who need it, up to `MOST_HELP` (D-274), until the level is won for the first time.
    *  `new`: as `more`, and a level won once takes no help at all (D-275). */
   eases?: boolean | 'more' | 'new';
+  /** What the game cannot be drawn without and keeps in files of its own, by language (words, questions): the route waits for
+   *  it, so the first picture is the game and not an empty page. Failing here is no error: the game asks again, and says so. */
+  brings?: (locale: Locale) => Promise<unknown>;
   /** What the friend who helps knows of this game (D-274, kit/friend/types.ts): a file of its own, asked for once the game stands. */
   friend?: () => Promise<{ FRIEND: Friend }>;
   /**
