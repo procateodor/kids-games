@@ -122,8 +122,9 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
             { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },
             ...(third ? [third] : []),
           ]}
-          // (it stands where there is room: beside good news and a star's rule both, not on a phone's height)
-          after={goal && <div className={cn(GOAL, good && missed && '[@media(max-height:760px)]:hidden')}>{goal}</div>}
+          // (it stands where there is room: beside good news and a star's rule both, not on a phone's height; nor on a low
+          // phone beside one of them under a challenge's title, which takes two lines there: the second key was cut in half)
+          after={goal && <div className={cn(GOAL, good && missed ? '[@media(max-height:760px)]:hidden' : boss && (good || missed) && '[@media(max-height:660px)]:hidden')}>{goal}</div>}
           onContinue={onNext}
           continueLabel={hasNext ? t.next : t.backToMap}
           onReplay={onRetry}

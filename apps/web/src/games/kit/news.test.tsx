@@ -65,9 +65,9 @@ describe('the card of a level won', () => {
 });
 
 describe('the day’s goal on the card of a level won', () => {
-  const card = (news?: string, kept?: [boolean, boolean]) => render(
+  const card = (news?: string, kept?: [boolean, boolean], boss = false) => render(
     <GoalSoFar.Provider value={<i data-goal="" />}>
-      <ResultWon t={SHELL_STRINGS.en} title="First steps" stars={2} score={120} xp={20} still hasNext onNext={vi.fn()} onRetry={vi.fn()} news={news}
+      <ResultWon t={SHELL_STRINGS.en} title="First steps" stars={2} score={120} xp={20} still hasNext onNext={vi.fn()} onRetry={vi.fn()} news={news} boss={boss}
         rules={['Finish the level', '180 points without a bump', 'No bump at all']} kept={kept} />
     </GoalSoFar.Provider>,
   );
@@ -84,6 +84,15 @@ describe('the day’s goal on the card of a level won', () => {
     for (const [news, kept, room] of [[undefined, undefined, false], ['New hat!', undefined, false], [undefined, [true, false], false], ['New hat!', [true, false], true]] as const) {
       const { unmount } = card(news, kept as [boolean, boolean] | undefined);
       expect([news, kept, makesRoom()]).toEqual([news, kept, room]);
+      unmount();
+    }
+  });
+
+  it('and on a low phone beside either of them once a challenge is won: its title takes two lines there', () => {
+    const low = () => /max-height:(660|760)px/.test(line().className);
+    for (const [news, kept, room] of [[undefined, undefined, false], ['New hat!', undefined, true], [undefined, [true, false], true], ['New hat!', [true, false], true]] as const) {
+      const { unmount } = card(news, kept as [boolean, boolean] | undefined, true);
+      expect([news, kept, low()]).toEqual([news, kept, room]);
       unmount();
     }
   });
