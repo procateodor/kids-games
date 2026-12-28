@@ -6,7 +6,8 @@ import { WRAPS, useWords } from './form';
 
 /** A question taller than the screen (large text, a phone on its side) scrolls inside its panel. */
 const TALL = 'overflow-y-auto max-sm:px-[min(1.25rem,4vw)] [&>*]:shrink-0';
-const KEY = cn(WRAPS, 'max-sm:h-auto max-sm:px-[min(1.25rem,4vw)]');
+/** Side by side only where the words of both fit on one line; else one under the other, as on a phone. */
+const KEY = cn(WRAPS, 'max-sm:h-auto max-sm:px-[min(1.25rem,4vw)] sm:min-w-fit');
 /** The one that deletes: a deeper red than the library's, on which its white words are read easily. */
 const DELETE = cn(KEY, '[--edge:#8f1414] [--face-hover:#a81a1a] [--face:var(--color-red-700)]');
 
