@@ -26,7 +26,7 @@ beforeEach(async () => {
 });
 afterEach(() => { deviceAccounts.remove(); storageStatus.closed = false; useGate.getState().close(); vi.restoreAllMocks(); useToasts.setState({ queue: [] }); });
 const at = async (path: string, { gate = false, locale = 'ro' as const } = {}) => {
-  const router = createMemoryRouter([{ path: '/cine', Component: Who }, { path: '/cont/*', Component: Corner }, { path: '*', element: <h1>jocuri</h1> }], { initialEntries: [path] });
+  const router = createMemoryRouter([{ path: '/cine', Component: Who }, { path: '/cine/nou', Component: Who }, { path: '/cont/*', Component: Corner }, { path: '*', element: <h1>jocuri</h1> }], { initialEntries: [path] });
   if (!gate) act(() => useGate.setState({ passed: true }));
   await renderWithI18n(<RouterProvider router={router} />, locale);
   return router;
@@ -50,7 +50,7 @@ describe('the way in on the device', () => {
 
   it('says in plain words what the account does and does not protect, before there is one', async () => {
     await at('/cont');
-    for (const words of [/Rămâne doar pe acest dispozitiv/, /Nu e un lacăt/, /Dacă ștergi datele browserului/]) expect(screen.getByText(words)).toBeTruthy();
+    for (const words of [/Contul rămâne doar pe acest dispozitiv/, /Nu îți trebuie un cont ca să adaugi sau să ștergi copii/, /Nu e un lacăt/, /Dacă ștergi datele browserului/]) expect(screen.getByText(words)).toBeTruthy();
     fireEvent.click(screen.getByRole('link', { name: 'Fă-ți un cont' }));
     await heading('Fă-ți un cont');
     expect(screen.getByText(/nu e un lacăt pentru date/)).toBeTruthy();
@@ -72,6 +72,47 @@ describe('the way in on the device', () => {
     await screen.findByText('Mimi se poate juca de acum aici.');
     expect([...document.querySelectorAll('[data-kid]')].map((k) => k.getAttribute('data-kid'))).toEqual(['tup', 'mimi']);
     expect(family.family().kids).toHaveLength(2);
+  });
+
+  it('without an account too: a child is added, another face chosen, and taken off after the question, nobody else’s things touched', async () => {
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { ...emptyData(), stats: { ...emptyData().stats, runs: 3 } } }, version: 2 }));
+    await at('/cont');
+    expect([deviceAccounts.state(), screen.queryByRole('button', { name: /^Șterge copilul/ })]).toEqual(['none', null]);   // (one alone always stays)
+    press('Adaugă un copil');
+    fireEvent.click(document.querySelector('[data-face="mimi"]')!);
+    await screen.findByText('Mimi se poate juca de acum aici.');
+    const { id } = family.family().kids[1]!;
+    expect(localStorage.getItem(keyOf('poiana.settings.v1', id))).not.toBeNull();
+    press('Șterge copilul: Mimi');
+    const ask = within(await screen.findByRole('alertdialog', { name: 'Ștergi copilul „Mimi” de aici?' }));
+    expect(family.family().kids).toHaveLength(2);
+    fireEvent.click(ask.getByRole('button', { name: 'Șterge copilul' }));
+    await screen.findByText('Copilul „Mimi” a fost șters de aici.');
+    expect([family.family().kids.map((k) => k.id), Object.keys(localStorage).filter((k) => k.endsWith(id)), loads]).toEqual([[''], [], []]);
+    expect(localStorage.getItem('poiana.gamification.v1')).toMatch(/"runs":3/);
+  });
+
+  it('an account made later takes the children along, and leaving it or deleting it loses nobody', async () => {
+    family.addKid('oac'); family.addKid('nori');
+    const all = () => family.family().kids.map((k) => k.face);
+    await make();
+    expect(all()).toEqual(['tup', 'oac', 'nori']);
+    await deviceAccounts.signOut();
+    expect(all()).toEqual(['tup', 'oac', 'nori']);
+    // (signed out, taking a child off waits for the password; without the account it does not)
+    await at('/cont');
+    await heading('Intră în cont');
+    expect(screen.queryByRole('button', { name: /^Șterge copilul/ })).toBeNull();
+    document.body.innerHTML = '';
+    deviceAccounts.remove();
+    await at('/cont');
+    expect(screen.getByRole('button', { name: 'Șterge copilul: Nori' })).toBeTruthy();
+  });
+
+  it('in class mode nobody is added here either', async () => {
+    act(() => useSettings.getState().set('classroomMode', true));
+    await at('/cont');
+    expect(screen.queryByRole('button', { name: 'Adaugă un copil' })).toBeNull();
   });
 
   it('a wrong password is said kindly, never which part of it; after five there is a wait', async () => {
@@ -363,6 +404,9 @@ describe('the words', () => {
     expect(document.body.textContent).not.toMatch(WORDS);
     document.body.innerHTML = '';
     await at('/cine');
+    expect(document.body.textContent).not.toMatch(WORDS);
+    document.body.innerHTML = '';
+    await at('/cine/nou');
     expect(document.body.textContent).not.toMatch(WORDS);
   });
 });

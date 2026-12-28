@@ -3,7 +3,7 @@ import { NAMES } from '@/screens/Family/words';
 import { WHO_KEY, several, who } from '@/platform/storage/who';
 
 /**
- * The friend a grown-up chose for the child of this page, who stands in for them until they make a character of their own.
+ * The friend chosen for the child of this page, who stands in for them until they make a character of their own.
  * Nobody where one child plays: there nobody was asked to choose.
  */
 export function myFriend(): CharacterId | null {

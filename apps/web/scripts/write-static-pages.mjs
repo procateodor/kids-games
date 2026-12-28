@@ -99,6 +99,7 @@ const pages = [
   { path: 'jocuri/misiuni/', title: shell.seo.quests, description: shell.seo.questsDescription, index: false },
   // who plays on this device, and the adults' corner (screens/Family): nothing to find there from outside
   { path: 'cine/', title: 'Cine se joacă? · Poiana', description: HOME_DESC, index: false },
+  { path: 'cine/nou/', title: 'Copil nou · Poiana', description: HOME_DESC, index: false },
   { path: 'cont/', title: 'Pentru adulți · Poiana', description: HOME_DESC, index: false },
   { path: 'jocuri/profil/', title: shell.seo.profile, description: shell.seo.profileDescription, index: false },
   // „În doi”: its words live with its screens (screens/Duo/card.ts), not in the start's own

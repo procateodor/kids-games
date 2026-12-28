@@ -8,7 +8,7 @@ import { FootSlot } from './foot';
 import { WhoSlot } from './slots';
 
 /** What the games' pages show of all this, and when they show nothing. */
-const both = (fresh = false) => renderWithI18n(<MemoryRouter><WhoSlot /><FootSlot fresh={fresh} /></MemoryRouter>);
+const both = (fresh = false, me = false) => renderWithI18n(<MemoryRouter><WhoSlot /><FootSlot fresh={fresh} me={me} /></MemoryRouter>);
 const adults = () => screen.queryByRole('link', { name: 'Pentru adulți' });
 
 describe('the small keys on the games’ pages', () => {
@@ -22,6 +22,14 @@ describe('the small keys on the games’ pages', () => {
     await act(async () => { await import('./Keys'); });
     expect(adults()).toBeNull();
   });
+  it('one child: on their own page the row leads to „Cine se joacă?” too, where a new child is added; not on the first day', async () => {
+    await both(false, true);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Cine se joacă?' }).getAttribute('href')).toBe('/cine/'));
+    document.body.innerHTML = '';
+    await both(true, true);
+    await act(async () => { await import('./Keys'); });
+    expect(document.querySelectorAll('a')).toHaveLength(0);
+  });
   it('several children: the face of the one who plays, and the row, the first day too', async () => {
     family.addKid('oac');
     await both(true);
@@ -31,7 +39,7 @@ describe('the small keys on the games’ pages', () => {
   it('class mode: nothing', async () => {
     family.addKid('oac');
     act(() => useSettings.getState().set('classroomMode', true));
-    await both();
+    await both(false, true);
     await act(async () => { await import('./Keys'); });
     expect(document.querySelectorAll('a')).toHaveLength(0);
   });

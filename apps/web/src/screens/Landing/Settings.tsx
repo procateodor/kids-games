@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Activity, CircleCheck, CloudDownload, Lightbulb, LoaderCircle, Lock, Palette, RefreshCw, School, SquarePlus, Trash2, Volume2 } from 'lucide-react';
+import { Activity, CircleCheck, CloudDownload, Lightbulb, LoaderCircle, Lock, Palette, RefreshCw, School, SquarePlus, Trash2, Users, Volume2 } from 'lucide-react';
 import {
   Button, Dialog, DialogContent, DialogTitle, RadioGroup, RadioGroupItem, SegmentedControl, SegmentedControlItem,
   Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, Switch, THEMES, cn, isThemeId,
@@ -18,7 +18,7 @@ import { audio } from '@/platform/audio/recorded';
 import { Diagnostics } from '@/ui/Diagnostics';
 import type { Locale } from '@poiana/shared';
 import { several } from '@/platform/storage/who';
-import { CONT_PATH, FRESH_PATH } from '@/screens/Family/words';
+import { CINE_PATH, CONT_PATH, FRESH_PATH, WHO_WORDS } from '@/screens/Family/words';
 import { HOME_PATH, HOME_TITLE } from './HomeSteps';
 import { Swatches } from './Swatches';
 import '@/design/ui.css';
@@ -161,6 +161,7 @@ export default function Settings({ gear, startOpen }: { gear: ReactElement; star
                 {diagnosticsRequested() && <Button variant="quiet" block leading={<Activity />} onClick={() => leadTo(() => setDiag(true))}>{t('diag.title')}</Button>}
                 {/* (no version line: product owner) */}
                 {adults && homeWay && <Button variant="quiet" block className="h-auto min-h-11 py-2 whitespace-normal" leading={<SquarePlus />} onClick={() => leadTo(() => navigate(HOME_PATH))}>{HOME_TITLE[s.locale]}</Button>}
+                {adults && <Button variant="quiet" block className="h-auto min-h-11 py-2 whitespace-normal" leading={<Users />} onClick={() => navigate(CINE_PATH)}>{WHO_WORDS[s.locale].title}</Button>}
                 {adults && <Button variant="quiet" block leading={<Lock />} onClick={() => navigate(CONT_PATH)}>{t('settings.adultsLabel')}</Button>}
                 {reset && <Button variant="danger" block leading={<Trash2 />} onClick={() => navigate(FRESH_PATH)}>{t('settings.reset')}</Button>}
               </div>

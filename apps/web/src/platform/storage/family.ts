@@ -54,11 +54,11 @@ const allKeys = (): string[] => {
 const RECORD = /^(poiana\.[\w.]+)@([\w-]+)(\.corrupt)?$/;
 const goneOf = (s: Stored | string): string[] => (isObject(s) && Array.isArray(s.gone) ? s.gone.filter(isId) : []);
 
-/** Whether somebody has played, or made something, under the plain names (a page that was only opened writes there too). What cannot be read counts. */
-function lived(): boolean {
+/** Whether a child has played, or made something: the first one under the plain names (a page that was only opened writes there too). What cannot be read counts. */
+function lived(id = ''): boolean {
   const some = (v: unknown) => !!v && Object.keys(v).length > 0;
   const has = (key: (typeof CHILD_KEYS)[number], what: (state: any) => boolean) => {   // eslint-disable-line @typescript-eslint/no-explicit-any -- whatever was stored
-    try { const raw = localStorage.getItem(key); if (raw === null) return false; try { return what((JSON.parse(raw) as { state: unknown }).state); } catch { return true; } } catch { return false; }
+    try { const own = keyOf(key, id), raw = unsaved.get(own) ?? localStorage.getItem(own); if (raw === null) return false; try { return what((JSON.parse(raw) as { state: unknown }).state); } catch { return true; } } catch { return false; }
   };
   return has('poiana.gamification.v1', ({ data }) => data.stats?.runs > 0 || data.xp?.total > 0 || some(data.saves)) || has('poiana.progress.v1', ({ levels }) => some(levels))
     || has('poiana.avatar.v1', ({ look }) => !!look) || has('poiana.hub.v1', ({ favourites, played }) => some(favourites) || some(played));
@@ -147,15 +147,24 @@ function newId(): string {
   }
 }
 
-/** One more child, with a record of their own from the first minute. */
-export function addKid(face: CharacterId): Kid | Refusal {
+/** Whether one more child finds a place in the list. */
+export const hasRoom = (): boolean => { const { kids, newer } = family(); return !newer && kids.length < KIDS_MAX; };
+
+/** The children who are in the list and have done nothing yet: a new child may have one of these places. (One alone on the device is its child, however new.) */
+export function unplayed(): Kid[] {
+  const { kids } = family();
+  return kids.length > 1 ? kids.filter((k) => !lived(k.id)) : [];
+}
+
+/** One more child, with a record of their own from the first minute; `plays`: it is their turn at once, in the same write. */
+export function addKid(face: CharacterId, plays = false): Kid | Refusal {
   const f = family();
   if (f.newer) return 'newer';
   if (f.kids.length >= KIDS_MAX) return 'full';
   const kid: Kid = { id: newId(), face: f.kids.some((k) => k.face === face) ? FACES.find((x) => !f.kids.some((k) => k.face === x))! : face };
   // (the tablet is often handed to the new child right away: the next step into the games asks who plays, turn.ts, and does
   // not take it for the one who played until now)
-  if (handOver(kid.id, true) && commit({ now: f.now, kids: [...f.kids, kid], at: 0 })) { unanswered(); return kid; }
+  if (handOver(kid.id, true) && commit({ now: plays ? kid.id : f.now, kids: [...f.kids, kid], at: plays ? Date.now() : 0 })) { unanswered(); return kid; }
   sweep(kid.id);
   return 'storage';
 }
@@ -304,6 +313,19 @@ export async function play(id: string, to = '/jocuri/'): Promise<'here' | 'away'
   handOver(id);
   if (!commit({ now: id, at: Date.now() })) return 'storage';
   page.load(to.slice(1));
+  return 'away';
+}
+
+/**
+ * A new child who plays from now on, chosen on „Cine se joacă?” (New.tsx): added only once their page can come and nothing
+ * of the one who played here would be lost with this one; otherwise nobody is added and nothing has changed.
+ */
+export async function welcome(face: CharacterId): Promise<'away' | 'offline' | Refusal> {
+  if (!(await page.can())) return 'offline';
+  if (!saveAgain()) return 'storage';
+  const kid = addKid(face, true);
+  if (typeof kid === 'string') return kid;
+  page.load('jocuri/');
   return 'away';
 }
 

@@ -49,7 +49,7 @@ export function Home({ back, onClosed }: { back: DeviceAccounts; onClosed(): voi
         {!trial && <Button asChild variant="quiet" block className={ROW} leading={<KeyRound aria-hidden />}><Link to="/cont/parola-noua">{t.home.change}</Link></Button>}
         <Button variant="quiet" block className={ROW} leading={<LogOut aria-hidden />} onClick={() => void signOut()}>{t.home.out}</Button>
         <Button variant="quiet" block className={`${ROW} text-danger-text`} leading={<Trash aria-hidden />} onClick={() => { setKidsToo(false); setAsk(true); }}>{t.home.gone}</Button>
-        <p className="text-caption text-muted-foreground">{t.create.truth}</p>
+        <p className="text-caption text-muted-foreground">{trial ? t.start.truths.here : t.create.truth}</p>
       </section>
       <Ask open={ask} onClose={() => setAsk(false)} title={kidsToo ? t.home.goneAllTitle : t.home.goneTitle} body={kidsToo ? t.home.goneAllBody : t.home.goneBody} yes={kidsToo ? t.home.goneAllYes : t.home.goneYes} onYes={() => void remove()}>
         <Checkbox rowClassName="[&_span]:min-w-0 [&_span]:wrap-anywhere" label={t.home.goneKids} description={t.home.goneKidsNote} checked={kidsToo} onCheckedChange={(v) => setKidsToo(v === true)} />
@@ -64,8 +64,8 @@ export function Players() {
   return <Sheet title={t.home.title} wide back="/cont" backLabel={t.back}><Kids /></Sheet>;
 }
 
-/** The children who play on this device: add one, give one another face, take one off. */
-function Kids() {
+/** The children who play on this device, then what they have played: add one, give one another face, take one off. With or without an account. In class mode nobody is added. */
+export function Kids() {
   const t = useWords();
   const [{ kids }, setFamily] = useState(family);
   const locale = useSettings((s) => s.locale);
@@ -76,6 +76,7 @@ function Kids() {
   const [said, setSaid] = useState<{ text: string; bad?: boolean } | null>(null);
   const picker = useRef<HTMLDivElement>(null);
   const add = useRef<HTMLButtonElement>(null);
+  const classroom = useSettings((s) => s.classroomMode);
   // (another tab may add or take one off meanwhile)
   useEffect(() => {
     const again = () => setFamily(family());
@@ -134,7 +135,7 @@ function Kids() {
         </div>
       ) : (
         <Row>
-          <Button ref={add} variant={kids.length > 1 ? 'quiet' : 'primary'} disabled={kids.length >= KIDS_MAX} className={WRAPS} leading={<CirclePlus aria-hidden />} onClick={() => { setSaid(null); setPick({ for: null }); }}>{t.home.add}</Button>
+          {!classroom && <Button ref={add} data-pad-main={kids.length > 1 ? undefined : ''} variant={kids.length > 1 ? 'quiet' : 'primary'} disabled={kids.length >= KIDS_MAX} className={WRAPS} leading={<CirclePlus aria-hidden />} onClick={() => { setSaid(null); setPick({ for: null }); }}>{t.home.add}</Button>}
           {kids.length > 1 && <Button asChild className={WRAPS} leading={<UsersRound aria-hidden />}><Link to={CINE_PATH} data-pad-main="">{t.home.go}</Link></Button>}
         </Row>
       )}

@@ -13,7 +13,7 @@ const stored = (): { now?: unknown; kids?: unknown[]; gone?: unknown; at?: unkno
 };
 const idOf = (now: unknown): string => (typeof now === 'string' && /^[\w-]*$/.test(now) ? now : '');
 
-/** The child who plays on this page: `''` is the first one, and the only one until a grown-up adds another. */
+/** The child who plays on this page: `''` is the first one, and the only one until another is added. */
 export const who = idOf(stored().now);
 
 /** Where a child's record of this name is kept: `keyOf('poiana.avatar.v1')` for the one who plays here. */
@@ -22,7 +22,7 @@ export const keyOf = (key: string, child = who): string => (child ? `${key}@${ch
 /** When somebody was last seen at the games here (turn.ts); kept only where several children play. */
 export const lastHere = (): unknown => stored().at;
 
-/** Whether more than one child plays on this device (asked each time: a grown-up may have just added one). */
+/** Whether more than one child plays on this device (asked each time: one may have just been added). */
 export const several = (): boolean => (stored().kids?.length ?? 0) > 1;
 
 /**

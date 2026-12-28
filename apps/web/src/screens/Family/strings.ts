@@ -32,13 +32,13 @@ const ro = {
     empty: 'Completează acest câmp.', email: 'Scrie o adresă de e-mail validă.', short: 'Parola trebuie să aibă cel puțin 10 semne.', long: 'Parola poate avea cel mult 128 de semne.', code: 'Codul are șase cifre.', accept: 'Bifează pentru a continua.',
   },
   start: {
-    title: 'Colțul adulților', lead: 'Se joacă mai mulți copii aici? Cu un cont adaugi până la șase, fiecare cu stelele și jocurile lui.',
+    title: 'Colțul adulților', lead: 'Nu îți trebuie un cont ca să adaugi sau să ștergi copii. Cu unul al tău, pagina aceasta se deschide cu parola ta.',
     make: 'Fă-ți un cont', trial: 'Deschide contul de probă', trialNote: 'Contul de probă se deschide fără nume și fără parolă.',
     knows: 'Bine de știut',
     truths: {
-      apart: 'Ține separat ce strânge fiecare copil.',
-      here: 'Rămâne doar pe acest dispozitiv. Nu se trimite nimic nicăieri.',
-      open: 'Nu e un lacăt. Cine are dispozitivul în mână se poate juca în locul oricărui copil și poate vedea ce a strâns.',
+      apart: 'Fiecare copil are stelele, jocurile și personajul lui, cu sau fără cont.',
+      here: 'Contul rămâne doar pe acest dispozitiv. Nu se trimite nimic nicăieri.',
+      open: 'Nu e un lacăt. Cine are dispozitivul în mână poate adăuga un copil, se poate juca în locul oricăruia și poate vedea ce a strâns.',
       wiped: 'Dacă ștergi datele browserului, dispar și contul, și ce au strâns copiii.',
     },
     elsewhere: 'Ai un cont pe alt dispozitiv? Fiecare cont rămâne pe dispozitivul pe care a fost făcut.',
@@ -47,7 +47,7 @@ const ro = {
   },
   create: {
     title: 'Fă-ți un cont', submit: 'Creează contul',
-    truth: 'Contul rămâne doar pe acest dispozitiv: ține separat ce strânge fiecare copil, dar nu e un lacăt pentru date.',
+    truth: 'Contul rămâne doar pe acest dispozitiv. Cu el, colțul adulților se deschide cu parola ta, dar nu e un lacăt pentru date.',
     adults: 'Contul este pentru adulți. Copiii nu au cont și nu le trebuie unul ca să joace.',
     overTitle: 'Un cont nou', overTruth: 'Ia locul celui vechi, care nu se mai deschide. Copiii și tot ce au strâns rămân.',
     have: 'Ai deja cont?',
@@ -128,13 +128,13 @@ const en: typeof ro = {
     empty: 'Fill in this field.', email: 'Enter a valid e-mail address.', short: 'The password needs at least 10 characters.', long: 'The password can have at most 128 characters.', code: 'The code has six digits.', accept: 'Tick to continue.',
   },
   start: {
-    title: 'The adults’ corner', lead: 'Do several children play here? With an account you can add up to six, each with their own stars and games.',
+    title: 'The adults’ corner', lead: 'You need no account to add or delete children. With one of your own, this page opens with your password.',
     make: 'Make an account', trial: 'Open the trial account', trialNote: 'The trial account opens with no name and no password.',
     knows: 'Good to know',
     truths: {
-      apart: 'It keeps what each child has won apart.',
-      here: 'It stays on this device only. Nothing is sent anywhere.',
-      open: 'It is not a lock. Whoever holds the device can play as any of the children and see what they have won.',
+      apart: 'Each child has their own stars, games and character, with or without an account.',
+      here: 'The account stays on this device only. Nothing is sent anywhere.',
+      open: 'It is not a lock. Whoever holds the device can add a child, play as any of them and see what they have won.',
       wiped: 'If you clear the browser’s data, the account goes, and so does what the children have won.',
     },
     elsewhere: 'Do you have an account on another device? Each account stays on the device it was made on.',
@@ -143,7 +143,7 @@ const en: typeof ro = {
   },
   create: {
     title: 'Make an account', submit: 'Create the account',
-    truth: 'The account stays on this device only: it keeps what each child has won apart, but it is not a lock on data.',
+    truth: 'The account stays on this device only. With it, the adults’ corner opens with your password, but it is not a lock on data.',
     adults: 'Accounts are for adults. Children have no account and need none to play.',
     overTitle: 'A new account', overTruth: 'It takes the place of the old one, which will not open any more. The children and all they have won stay.',
     have: 'Already have an account?',

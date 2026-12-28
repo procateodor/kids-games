@@ -8,7 +8,7 @@ import {
 } from '@poiana/ui';
 import { useSettings } from '@/platform/settings/settingsStore';
 import { useLocale } from '@/platform/i18n/useLocale';
-import { CONT_PATH, WHO_WORDS } from '@/screens/Family/words';
+import { CINE_PATH, WHO_WORDS } from '@/screens/Family/words';
 import { whole } from '@/screens/Games/whole';
 // the registry only (each game's name, icon and facts), never a game itself: the landing must not load an engine
 import { GAMES, GAMES_PATH, gamePath, type GameMeta } from '@/games/registry';
@@ -320,7 +320,7 @@ function Grownups() {
 function MoreChildren() {
   const { more } = WHO_WORDS[useSettings((s) => s.locale)];
   return (
-    <Link to={CONT_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 tap hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
+    <Link to={CINE_PATH} data-more-children="" className="slab-border mt-4 flex items-center gap-4 rounded-2xl bg-card p-4 tap hover:bg-muted sm:gap-5 sm:px-5 lg:mt-5 max-[19rem]:flex-wrap">
       <span aria-hidden className="flex shrink-0 items-end max-[19rem]:hidden">
         <Character who="oac" size={52} motion={false} shadow={false} />
         <Character who="mimi" size={60} motion={false} shadow={false} className="-ml-3 max-sm:hidden" />

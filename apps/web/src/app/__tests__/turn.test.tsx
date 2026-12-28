@@ -30,7 +30,7 @@ async function start(path: string) {
   const router = createBrowserRouter([
     { path: '/', element: <Page name="prima" /> },
     { ...turn, children: ['/jocuri', '/jocuri/clasament', '/jocuri/profil', '/joaca/sarpele/nivel/:levelId'].map((p) => ({ path: p, element: <Page name={p} /> })) },
-    { path: '/cine', ...faces }, { path: '/cont/*', element: <Page name="cont" /> },
+    { path: '/cine', ...faces }, { path: '/cine/nou', ...faces }, { path: '/cont/*', element: <Page name="cont" /> },
   ]);
   await renderWithI18n(<RouterProvider router={router} />);
   await waitFor(() => expect(router.state.navigation.state).toBe('idle'));
@@ -74,6 +74,22 @@ describe('the games open with „Cine se joacă?” after a while away', () => {
     await screen.findByRole('heading', { name: '/jocuri' });
     await act(() => router.navigate('/jocuri/clasament'));
     await screen.findByRole('heading', { name: '/jocuri/clasament' });
+  });
+
+  it('the question has a place for a new child too: they begin on the hub, and leaving the step leaves the question as it was', async () => {
+    const list = localStorage.getItem(WHO_KEY);
+    const router = await start('/jocuri/clasament');
+    fireEvent.click(await screen.findByRole('link', { name: 'Copil nou' }));
+    await screen.findByRole('heading', { name: 'Copil nou' });
+    fireEvent.click(screen.getByRole('button', { name: 'Înapoi' }));
+    await screen.findByRole('heading', { name: 'Cine se joacă?' });
+    expect([here(), localStorage.getItem(WHO_KEY)]).toEqual(['/cine/?spre=%2Fjocuri%2Fclasament', list]);
+    fireEvent.click(screen.getByRole('link', { name: 'Copil nou' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Alt copil nou' }));
+    fireEvent.click(await face('Nori'));
+    fireEvent.click(await face('Hai la joacă!'));
+    await waitFor(() => expect(loads).toEqual(['jocuri/']));
+    expect([family.family().kids.length, router.state.location.pathname]).toEqual([3, '/cine/nou/']);
   });
 
   it('from the first page: back leads there again, not to the question', async () => {

@@ -68,6 +68,120 @@ test('from the settings to a second child: an account of this device, a face, a 
   expect(sent).toEqual([]);
 });
 
+/** One child who has played seven times. */
+const SEVEN = JSON.stringify({ state: { data: { stats: { bestLength: 5, bestCombo: 0, foodTotal: 3, powerUpsTotal: 0, playMs: 30_000, runs: 7, wins: 0 } } }, version: 2 });
+const one = (page: Page) => page.addInitScript((r) => { if (!localStorage.getItem('poiana.gamification.v1')) localStorage.setItem('poiana.gamification.v1', r); }, SEVEN);
+const listed = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('poiana.who.v1') ?? '{"kids":[]}') as { kids: Array<{ id: string; face: string }> }).kids);
+const plus = (page: Page) => page.getByRole('link', { name: 'Copil nou' });
+const go = (page: Page) => page.getByRole('button', { name: 'Hai la joacă!' });
+
+test('a second child without an account: a face, a key, a game of their own; and an account made later takes both along', async ({ page, context, baseURL }) => {
+  test.setTimeout(120_000);
+  const sent: string[] = [];
+  context.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && (u.origin !== new URL(baseURL!).origin || r.method() === 'POST')) sent.push(r.url()); });
+  await seed(page, { muted: true });
+  await one(page);
+  await page.goto('/jocuri/profil/');
+  await page.locator('[data-slot="foot"]').getByRole('link', { name: 'Cine se joacă?' }).click();
+  await plus(page).click();
+  await expect(page.getByRole('heading', { name: 'Copil nou' })).toBeFocused();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mimi' }).click();
+  expect(await listed(page)).toEqual([]);                                                   // (nobody yet: only the key adds one)
+  await go(page).click();
+  await expect(page).toHaveURL(/\/jocuri\/$/);
+  await expect(page.getByRole('heading', { name: 'Bun venit! Hai să ne jucăm!' })).toBeVisible();
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Mimi');
+  const [, mimi] = await listed(page);
+  // a run of their own, counted for them alone
+  await page.goto('/joaca/sarpele/nivel/u1-1');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(async () => { await page.keyboard.press('ArrowUp'); await expect(page.getByRole('button', { name: 'Mai încearcă' })).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 60_000 });
+  const both = async () => [await runs(page, 'poiana.gamification.v1'), await runs(page, `poiana.gamification.v1@${mimi!.id}`)];
+  expect(await both()).toEqual([7, 1]);
+  // back to the first child, and an account: nobody is lost by making it, nor by leaving it
+  await page.goto('/cine/');
+  await page.getByRole('button', { name: 'Țup', exact: true }).click();
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Țup');
+  await page.goto('/cont/creare');
+  await passGate(page);
+  await page.getByLabel('Un nume sau adresa de e-mail').fill('ana@example.test');
+  await page.getByLabel('Parola').fill(password);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Ieși din cont' })).toBeVisible();
+  await expect(page.locator('main [data-kid]')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Ieși din cont' }).click();
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Țup');
+  expect([await both(), (await listed(page)).map((k) => k.face)]).toEqual([[7, 1], ['tup', 'mimi']]);
+  expect(sent).toEqual([]);
+});
+
+test('pressing everything twice adds one child and no more: the plus leads to the one nobody has played as yet', async ({ page }) => {
+  await seed(page);
+  await one(page);
+  await page.goto('/cine/');
+  await plus(page).dblclick();
+  await expect(page.getByRole('heading', { name: 'Copil nou' })).toBeVisible();
+  await expect(page.locator('[data-face][aria-pressed="true"]')).toHaveCount(0);            // (the second half of a double tap chose nobody)
+  await page.getByRole('button', { name: 'Nori' }).dblclick();
+  await go(page).dblclick();
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Nori');
+  await page.getByTestId('who-key').click();
+  await plus(page).dblclick();
+  await expect(page.getByText('Cu Nori nu s-a jucat încă nimeni. Vrei să începi tu?')).toBeVisible();
+  await go(page).dblclick();
+  await expect(page.getByRole('heading', { name: 'Bun venit! Hai să ne jucăm!' })).toBeVisible();
+  // by the browser's own way back the step is left, and nothing is made
+  await page.goto('/cine/');
+  await plus(page).click();
+  await page.getByRole('button', { name: 'Alt copil nou' }).click();
+  await page.getByRole('button', { name: 'Sori' }).click();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Cine se joacă?' })).toBeVisible();
+  expect((await listed(page)).map((k) => k.face)).toEqual(['tup', 'nori']);
+});
+
+test('six are full, by keyboard; without an account a child is taken off behind the gate, after the question, and there is room again', async ({ page }) => {
+  await seed(page);
+  await one(page);
+  await page.addInitScript((r) => {
+    if (localStorage.getItem('poiana.who.v1')) return;
+    const kids = ['tup', 'mimi', 'oac', 'nori', 'ilinca'].map((face, i) => ({ id: i ? `abc23${i}` : '', face }));
+    localStorage.setItem('poiana.who.v1', JSON.stringify({ v: 1, now: '', at: Date.now(), kids }));
+    for (const { id } of kids.slice(1)) localStorage.setItem(`poiana.gamification.v1@${id}`, r);
+  }, SEVEN);
+  await page.goto('/cine/');
+  await expect(page.getByRole('heading', { name: 'Cine se joacă?' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
+  await expect(plus(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Copil nou' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Martinel' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+  await expect(go(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('who-key')).toHaveAccessibleName('Cine se joacă? Acum: Martinel');
+  await page.getByTestId('who-key').click();
+  await expect(page.locator('[data-kid]')).toHaveCount(6);
+  await expect(plus(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Pentru adulți' }).click();
+  await passGate(page);
+  await page.getByRole('button', { name: 'Șterge copilul: Mimi' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Păstrează' }).click();
+  expect(await listed(page)).toHaveLength(6);
+  await page.getByRole('button', { name: 'Șterge copilul: Mimi' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Șterge copilul' }).click();
+  await expect(page.getByText('Copilul „Mimi” a fost șters de aici.')).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('@abc231')))).toEqual([]);
+  expect([await runs(page, 'poiana.gamification.v1'), await runs(page, 'poiana.gamification.v1@abc232')]).toEqual([7, 7]);
+  await page.getByRole('link', { name: 'Cine se joacă?' }).click();
+  await expect(page.locator('[data-kid]')).toHaveCount(5);
+  await expect(plus(page)).toBeVisible();
+});
+
 test('a switch works offline once the app is saved on the device', async ({ page, context }) => {
   test.setTimeout(120_000);
   await seed(page);
@@ -273,7 +387,7 @@ const TRIAL = '{"v":1,"trial":true,"in":true}';
 /** An account whose password nobody knows, not even this file. */
 const LOCKED = JSON.stringify({ v: 1, lock: { salt: Buffer.alloc(16, 7).toString('base64'), rounds: 100_000, hash: Buffer.alloc(32, 9).toString('base64') } });
 const PAGES: Array<[name: string, path: string, account: string | null]> = [
-  ['faces', '/cine/', null], ['gate', '/cont', null], ['start', '/cont', null], ['sign up', '/cont/creare', null], ['sign in', '/cont', LOCKED], ['forgot', '/cont/resetare', LOCKED],
+  ['faces', '/cine/', null], ['faces: with room', '/cine/', null], ['faces: one child', '/cine/', null], ['new: a face', '/cine/nou/', null], ['new: somebody waits', '/cine/nou/', null], ['gate', '/cont', null], ['start', '/cont', null], ['sign up', '/cont/creare', null], ['sign in', '/cont', LOCKED], ['forgot', '/cont/resetare', LOCKED],
   ['change the password', '/cont/parola-noua', LOCKED], ['home', '/cont', TRIAL], ['home, taking a child off', '/cont', TRIAL], ['home, deleting the account', '/cont', TRIAL],
   ['progress', '/cont/progres', null], ['progress, the question', '/cont/progres', null], ['progress, everything', '/cont/progres', null],
   ['the question before the games', '/jocuri/', null], ['the friend for a character', '/jocuri/profil/', null],
@@ -282,7 +396,11 @@ async function open(page: Page, [name, path, account]: (typeof PAGES)[number], s
   const standin = name === 'the friend for a character';
   await seed(page, state);
   await page.addInitScript(([kids, acc, look, made]) => { localStorage.setItem('poiana.who.v1', kids!); localStorage.removeItem('poiana.avatar.v1'); for (const k of made!.split(',')) localStorage.setItem(`poiana.avatar.v1${k}`, look!); if (acc) localStorage.setItem('poiana.account.v1', acc); }, [standin ? NOW : KIDS, account, LOOK, standin ? '@abc232' : ',@abc232'] as const);
+  // (those with room: one child, or the first three, of whom one has a character)
+  const some = name === 'faces: one child' || name === 'new: a face' ? 1 : name.includes(': ') ? 3 : 0;
+  if (some) await page.addInitScript(([all, n]) => { const list = JSON.parse(String(all)) as { kids: unknown[] }; localStorage.setItem('poiana.who.v1', JSON.stringify({ ...list, kids: list.kids.slice(0, Number(n)) })); for (const k of Object.keys(localStorage)) if (k.includes('@') && !list.kids.slice(0, Number(n)).some((x) => k.endsWith(`@${(x as { id: string }).id}`))) localStorage.removeItem(k); }, [KIDS, some] as const);
   await page.goto(path);
+  if (name === 'new: a face') await page.locator('[data-face]').first().click();
   if (path.startsWith('/cont') && name !== 'gate') await passGate(page);
   await expect(page.locator('main h1')).toBeVisible();
   if (path.startsWith('/jocuri')) await expect(page.locator(standin ? '[data-standin]' : '[data-kid]').first()).toBeVisible();

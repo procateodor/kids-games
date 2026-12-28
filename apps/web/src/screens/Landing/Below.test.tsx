@@ -15,7 +15,7 @@ const show = (at = '/') => renderWithI18n(<MemoryRouter initialEntries={[at]}><B
 it('the part for grown-ups says that several children can play here, and leads there; not in class mode', async () => {
   const { unmount } = await show();
   const card = screen.getByRole('link', { name: /Mai mulți copii pe acest dispozitiv/ });
-  expect([card.getAttribute('href'), !!card.closest('#adulti')]).toEqual(['/cont', true]);
+  expect([card.getAttribute('href'), !!card.closest('#adulti')]).toEqual(['/cine/', true]);
   unmount();
   act(() => useSettings.getState().set('classroomMode', true));
   await show();

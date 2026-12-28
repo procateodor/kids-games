@@ -212,6 +212,63 @@ describe('adding a child when the device is full', () => {
   });
 });
 
+describe('a new child from „Cine se joacă?”', () => {
+  it('is in the list and plays, in one write; the first child’s record is not touched, and nobody is asked who plays', async () => {
+    const p = await openPage();
+    playOnce(p); playOnce(p);
+    const before = localStorage.getItem('poiana.gamification.v1');
+    const writes = vi.spyOn(Storage.prototype, 'setItem');
+    expect(await p.family.welcome('mimi')).toBe('away');
+    expect(writes.mock.calls.filter(([k]) => k === WHO)).toHaveLength(1);
+    const { now, kids } = list();
+    expect([p.loads, kids, runsOf(''), runsOf(now)]).toEqual([['jocuri/'], [{ id: '', face: 'tup' }, { id: now, face: 'mimi' }], 2, 0]);
+    expect(localStorage.getItem('poiana.gamification.v1')).toBe(before);
+    writes.mockRestore();
+    const q = await openPage();
+    const { asks } = await import('./turn');
+    expect([q.who, q.game.getState().data.stats.runs, q.settings.getState().welcomed, asks()]).toEqual([now, 0, p.settings.getState().welcomed, false]);
+    playOnce(q);
+    expect([runsOf(''), runsOf(now)]).toEqual([2, 1]);
+  });
+
+  it('nobody is added where their page could not come, nor where something won or the list finds no room, nor to a full or a newer list', async () => {
+    const p = await openPage();
+    playOnce(p);
+    const kept = () => JSON.stringify({ ...localStorage });
+    let before = kept();
+    p.family.page.can = async () => false;
+    expect(await p.family.welcome('mimi')).toBe('offline');
+    p.family.page.can = async () => true;
+    let spy = full(WHO);
+    expect(await p.family.welcome('mimi')).toBe('storage');
+    spy.mockRestore();
+    expect([kept(), p.loads]).toEqual([before, []]);
+    spy = full('poiana.gamification.v1');
+    playOnce(p);
+    expect(await p.family.welcome('mimi')).toBe('storage');
+    spy.mockRestore();
+    expect([kept(), p.loads]).toEqual([before, []]);
+    for (const f of ['mimi', 'oac', 'nori', 'sori', 'ilinca'] as const) p.family.addKid(f);
+    expect(p.family.hasRoom()).toBe(false);
+    expect(await p.family.welcome('martinel')).toBe('full');
+    localStorage.setItem(WHO, JSON.stringify({ ...list(), v: 9, kids: list().kids.slice(0, 2) }));
+    before = localStorage.getItem(WHO)!;
+    expect([p.family.hasRoom(), await p.family.welcome('martinel'), localStorage.getItem(WHO)]).toEqual([false, 'newer', before]);
+  });
+
+  it('knows who has done nothing yet: not one who has played, or has a character; one alone on the device is its child', async () => {
+    const p = await openPage();
+    expect(p.family.unplayed()).toEqual([]);
+    playOnce(p);
+    const [a, b, c] = (['mimi', 'oac', 'nori'] as const).map((f) => (p.family.addKid(f) as { id: string }).id);
+    expect(p.family.unplayed().map((k) => k.id)).toEqual([a, b, c]);
+    localStorage.setItem(`poiana.avatar.v1@${a}`, JSON.stringify({ state: { look: { pieces: { kind: 'fox' } } }, version: 1 }));
+    expect(await p.family.play(b!)).toBe('away');
+    playOnce(await openPage());
+    expect((await openPage()).family.unplayed().map((k) => k.id)).toEqual([c]);
+  });
+});
+
 describe('leaving a page on a full device', () => {
   it('a switch waits until what was won is kept: it stays and says so, then goes with everything', async () => {
     const { p, id } = await two();
