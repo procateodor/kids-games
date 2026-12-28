@@ -48,9 +48,9 @@ const STATS = 'grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(
  */
 function Stat({ label, value, icon, look }: { label: string; value: ReactNode; icon?: ReactNode; look: PowerLook }) {
   return (
-    <div className={cn('overflow-hidden rounded-2xl border-2 border-current/35 bg-card [@media(max-height:340px)]:flex [@media(max-height:340px)]:items-stretch', look.text)}>
+    <div className={cn('@container overflow-hidden rounded-2xl border-2 border-current/35 bg-card [@media(max-height:340px)]:flex [@media(max-height:340px)]:items-stretch', look.text)}>
       <dt className={cn('px-1 py-1 text-caption font-black tracking-[0.06em] uppercase max-sm:py-0.5 short:py-0.5 max-[379px]:tracking-normal [@media(max-height:340px)]:grid [@media(max-height:340px)]:place-items-center [@media(max-height:340px)]:px-2', look.soft)}>{label}</dt>
-      <dd className="flex grow items-center justify-center gap-1.5 px-2 py-2 text-h2 font-black text-heading tabular-nums max-sm:py-1 max-sm:text-h3 short:py-1 short:text-h3 [&_svg]:size-6 [&_svg]:shrink-0 max-sm:[&_svg]:size-5">{icon}{value}</dd>
+      <dd className="flex grow items-center justify-center gap-1.5 px-2 py-2 text-h2 font-black text-heading @max-[6rem]:gap-1 @max-[6rem]:px-1 tabular-nums max-sm:py-1 max-sm:text-h3 short:py-1 short:text-h3 [&_svg]:size-6 [&_svg]:shrink-0 max-sm:[&_svg]:size-5">{icon}{value}</dd>
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
   useEffect(() => { box.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   return (
     <Panel labelledBy={missed ? `${id} ${id}star` : id} sudden="result">
-      <Card ref={box} padding="lg" className={cn('relative', CARD)}>
+      <Card ref={box} data-run="" padding="lg" className={cn('relative', CARD)}>
         <span id={id} className="sr-only">{boss ? t.wonBoss : t.won} {told}{missed && !/[.!?…]$/.test(told) && '.'}</span>
         <LevelCompleteCard
           title={boss ? t.wonBoss : t.won}
@@ -116,7 +116,7 @@ export function Won({ t, title, news, boss = false, stars, rules, kept, score, x
           // (enlarged text: the title, the stars and the tiles keep to the card instead of running out past it; and with a
           // line of news and a star's rule under the name it still fits a small phone without a scroll: the rows close up
           // there, and on the smallest and on a phone on its side the title, the keys and the stars are smaller too)
-          className={cn('grid-cols-[minmax(0,1fr)] max-sm:gap-3 short:gap-2 dense:gap-2 dense:[&_[role=img]_svg]:size-10! dense:[&_button]:text-button! short:[&_h2]:text-h2 [@media(max-width:639.98px)_and_(max-height:600px)]:[&_h2]:text-[length:min(var(--text-h2),8vw)] [@media(max-width:639.98px)_and_(max-height:600px)]:[&_button]:min-h-[48px] short:[&_[role=img]_svg]:size-9 short:[&_[role=img]>span:nth-child(2)_svg]:size-12 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
+          className={cn('grid-cols-[minmax(0,1fr)] max-sm:gap-3 short:gap-2 dense:gap-2 dense:[&_[role=img]_svg]:size-10! dense:[&_button]:text-button! short:[&_h2]:text-h2 [@media(max-width:639.98px)_and_(max-height:600px)]:[&_button]:min-h-[48px] short:[&_[role=img]_svg]:size-9 short:[&_[role=img]>span:nth-child(2)_svg]:size-12 [&_h2]:text-[length:min(var(--text-display),12vw)]', '[&_[role=img]]:max-w-full [&_[role=img]>span]:min-w-0 [&_[role=img]_svg]:max-w-full', '[&_.grid-cols-3]:grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(19)),1fr))]', '[&_button]:h-auto [&_button]:min-h-[56px] [&_button]:py-1 [&_button]:leading-tight [&_button]:whitespace-normal short:[&_button]:min-h-[48px] short:[&_button]:px-3')}
           stats={[
             { label: t.stats.score, value: <Rising n={score} after={700} still={still} />, tone: 'gold' },
             { label: t.stats.xp, value: <>+<Count n={earned} /></>, icon: <BoltIcon />, tone: 'purple' },
@@ -166,7 +166,7 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
   const calm = useContext(CalmPace);
   return (
     <Panel labelledBy={id} describedBy={`${id}why ${id}good ${id}stats`} sudden="result">
-      <Card padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
+      <Card data-run="" padding="lg" className={cn('relative grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-2', CARD)}>
         {celebrate && <Confetti fire={1} className="top-16 bottom-auto h-0" />}
         <Character who={who} pose={newBest ? 'celebrate' : stars > 0 ? 'cheer' : 'wave'} size={96} motion={!still} className="-mb-3 max-sm:mt-1 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden" />
         <div className="flex max-w-full items-end gap-2" role="img" aria-label={t.starsOf(stars)}>
@@ -188,8 +188,8 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
             {newBest ? t.newBest : t.endlessOver}
           </h2>
           {why && <p id={`${id}why`} className="text-body font-extrabold text-heading short:text-small">{why}</p>}
-          {/* (beside a heart won, a phone on its side has no room for the mode: the bar over the board has it) */}
-          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (heart || hint || rival) && 'short:hidden')}>{subtitle}</p>}
+          {/* (beside anything else to tell, a phone on its side or a very small one has no room for the mode: the bar over the board has it) */}
+          {subtitle && <p className={cn('text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase', (why || heart || hint || rival) && 'short:hidden [@media(max-height:600px)]:hidden')}>{subtitle}</p>}
           {heart && <p id={`${id}good`} className="flex items-center justify-center gap-2 text-body font-extrabold text-heading short:text-small [&_svg]:size-6 [&_svg]:shrink-0"><HeartIcon aria-hidden />{t.heartWon}</p>}
           {!heart && hint && <p id={`${id}good`} data-heart-hint="" className="text-body text-balance text-muted-foreground short:text-small [&_svg]:mr-1.5 [&_svg]:inline [&_svg]:size-6"><HeartIcon aria-hidden />{hint}</p>}
           {rival && <p id={`${id}good`} data-rival-passed="" className={cn('text-body font-extrabold', RIVAL)}>{rival}</p>}
@@ -197,11 +197,12 @@ export function Endless({ t, subtitle, why, stars, score, xp, newBest, best, who
         <dl id={`${id}stats`} className={STATS}>
           <Stat label={t.stats.score} value={<Rising n={score} after={200} still={still} />} look={LOOK.gold} />
           {/* (a new record is the score itself: the same number stood there twice) */}
-          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} icon={<TrophyIcon />} look={LOOK.gold} />}
+          {/* (nor is its cup drawn where the tile has no room for it: „12,5 K” was cut at both ends on a small phone) */}
+          {!newBest && <Stat label={t.stats.best} value={<Count n={Math.max(best, score)} />} icon={<TrophyIcon className="@max-[5.5rem]:hidden [@media(max-height:340px)]:hidden" />} look={LOOK.gold} />}
           <Stat label={t.stats.xp} value={<>+<Count n={earned} /></>} icon={<BoltIcon />} look={LOOK.purple} />
         </dl>
         {goal && <div className={cn(GOAL, why && (heart || hint || rival) && '[@media(max-height:760px)]:hidden')}>{goal}</div>}
-        <div className={KEY_ROW}>
+        <div data-keys="" className={KEY_ROW}>
           <Button ref={again} size="lg" className={KEY} leading={<RotateCcw aria-hidden />} onClick={onRetry}>{t.playAgain}</Button>
           {/* (a snail says it to a child who cannot read yet; the focus and Enter stay with playing again) */}
           {calm && <Button size="lg" variant="quiet" data-calm-pace="" className={cn(KEY, '[&_svg]:size-8!')} leading={<Snail aria-hidden />} onClick={calm}>{t.calmer}</Button>}
@@ -240,13 +241,13 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
   if (aid.showing) return aid.showing;
   return (
     <Panel labelledBy={id} describedBy={`${id}level ${id}hint ${id}help`} sudden="result">
-      <Card padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
+      <Card data-run="" padding="lg" className={cn('grid justify-items-center gap-4 text-center max-sm:gap-3 short:gap-3 [@media(max-height:340px)]:gap-2', CARD)}>
         <Character who={who} pose={pose} size={104} motion={!still} className={cn('-my-2 max-sm:size-20 short:hidden [@media(max-height:560px)]:hidden', (more || help > 0) && '[@media(max-height:600px)]:hidden', aid.keys && '[@media(max-height:760px)]:hidden')} />
         <div className="grid gap-1">
           {/* (the sign goes with the first word: beside a heading of two lines it stood at the card's edge, far from it) */}
           <h2 id={id} className={cn(TITLE, '[&_svg]:mr-2 [&_svg]:inline [&_svg]:size-8 [&_svg]:align-[-0.2em] [&_svg]:text-danger-text max-sm:[&_svg]:size-7')}>{icon}{told?.[0] ?? heading}</h2>
           <div id={`${id}level`} className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <p className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
+            <p data-level-name="" className="text-small font-extrabold tracking-[0.06em] text-muted-foreground uppercase [@media(max-height:340px)]:sr-only">{title}</p>
             {hearts}
           </div>
           <p id={`${id}hint`} className="text-body text-muted-foreground max-sm:text-small short:text-small">{whole(line)}</p>
@@ -259,10 +260,10 @@ export function Lost({ t, title, heading, icon, hint, tell, advice = hint, who =
           <Stat label={t.stats.score} value={<Count n={score} />} look={LOOK.gold} />
           {goal && <Stat label={goal.label} value={`${goal.value}/${goal.max}`} look={LOOK.green} />}
         </dl>}
-        <div className={KEY_ROW}>
-          <Button ref={retry} size="lg" className={cn(KEY, more && 'short:basis-full!')} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
-          {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
+        <div data-keys="" className={KEY_ROW}>
+          <Button ref={retry} size="lg" className={KEY} leading={last ? undefined : <RotateCcw aria-hidden />} trailing={last ? <ArrowRight aria-hidden /> : undefined} onClick={onRetry}>{last ? t.goOn : t.retry}</Button>
           {aid.keys}
+          {more && <Button size="lg" variant="quiet" className={KEY} leading={more.leading} onClick={more.onPress}>{more.label}</Button>}
           <Button size="lg" variant="quiet" className={KEY} data-leaves="" onClick={onExit}>{t.backToMap}</Button>
         </div>
       </Card>

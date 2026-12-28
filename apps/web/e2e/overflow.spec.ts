@@ -684,6 +684,36 @@ test('the names of a result’s numbers stand whole in their tiles at 320 px, in
   expect(cut).toEqual([]);
 });
 
+/** Every key of a card that ends a run, on the smallest screens, with the most it can have to tell: „Ieși” lay 23 to 125 px under the edge. */
+for (const [what, path, hearts, keys, words, longest] of [
+  // over at once: why, how a heart comes back, three numbers, and the calm pace between its two keys
+  ['an endless run', 'sarpele/fara-sfarsit/turbo', 0, 3, '[id$="why"]', 'Trei comenzi s-au stricat. Privește semnul înainte să îndoi, nu te grăbește nimeni.'],
+  // lost for the fifth time: the place, the help to come and two more ways on
+  ['a level lost again', 'autostrada/nivel/u2-5?open=1', 3, 4, '[id$="hint"]', 'Gazul ridică botul mașinii. Când e prea sus, ia degetul de pe gaz: mașina cade la loc pe roți. Și în aer ia degetul de pe gaz.'],
+] as const) {
+  test(`every key of the card of ${what} is on the smallest screens without a scroll`, async ({ page }) => {
+    await seed(page, 'ro');
+    await page.addInitScript((count) => localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: {
+      hearts: { count, regenFrom: Date.now() },
+      games: { sarpele: { levels: {}, endlessBest: { turbo: 23_456 } }, autostrada: { levels: { 'u2-5': { stars: 0, bestScore: 0, completed: false, plays: 4, tries: 4, help: 0 } }, endlessBest: {} } },
+    } }, version: 2 })), hearts);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(`/joaca/${path}`);
+    await page.locator('[data-start]').click();
+    const card = page.locator('[data-rest="result"] [role="dialog"]');
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await card.locator(words).evaluate((el, text) => { el.textContent = text; }, longest);
+    await expect(card.locator('[data-keys] button')).toHaveCount(keys);
+    for (const [width, height] of [[320, 568], [360, 640], [375, 667], [568, 320], [640, 360], [844, 390]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => card.evaluate((el) => [el.scrollHeight - el.clientHeight, ...[...el.querySelectorAll('button')].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth || r.height < 44 || b.scrollWidth > b.clientWidth;
+      }).map((b) => b.textContent)]), `${width}×${height}`).toEqual([0]);
+    }
+  });
+}
+
 /**
  * A game on a phone whose own text size is twice as large: every size is in rem, so the bar and the keys took the board's
  * room (design/ui.css, `[data-game]` under 19 of the reader's rem). The test above enlarges the page's root alone, which
@@ -820,8 +850,8 @@ test('the start card on a low phone: the goal and the little pictures of what co
 for (const [w, h, text, levels] of [
   [568, 320, 16, ['turnirul u1-8', 'istetii u1-8', 'eroii u1-8', 'dealuri u2-3', 'dealuri u2-8', 'livada u2-3', 'baia u3-8', 'cuvintel u3-8']],
   // (a little taller, where the smallest phone showed them all and this one did not)
-  [640, 360, 16, ['istetii u2-3', 'dealuri u2-3', 'baia u3-8', 'culesul u3-8', 'turnirul u3-8']],
-  [667, 375, 24, ['sarpele u1-8', 'racheta u1-8', 'norisor u1-8', 'autostrada u3-8']],
+  [640, 360, 16, ['istetii u2-3', 'dealuri u2-3', 'baia u3-8', 'culesul u3-8', 'turnirul u3-8', 'cuvintel u3-8']],
+  [667, 375, 24, ['sarpele u1-8', 'racheta u1-8', 'norisor u1-8', 'autostrada u3-8', 'dealuri u2-8', 'culesul u3-8', 'baia u3-8']],
 ] as const) {
   for (const level of levels) {
     test(`every goal of a level is whole on its start card without a scroll: ${level}, ${w}×${h} with letters of ${text} px`, async ({ page }) => {

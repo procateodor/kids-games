@@ -231,13 +231,28 @@ function useBandFit() {
       if (left < 0 && earned) { band.setAttribute('data-over', ''); band.toggleAttribute('data-earned', earned - 8 > room); return; }
       pills.style.setProperty('--lap', `${left < 0 && signs > 1 ? Math.ceil(-left / (signs - 1)) : 0}px`);
     };
-    fit();
-    const ro = new ResizeObserver(fit);
+    // where the words come or go, the pills that stood there go straight to their new places: they grew at once and the ones
+    // after them glided, so each lay over the next for as long (a callout that left)
+    const given = () => GIVES.filter((g) => band.hasAttribute(g)) + pills.style.getPropertyValue('--lap');
+    let stood: Element[] = [];
+    let glide = 0;
+    const settle = () => {
+      const was = given();
+      fit();
+      if (given() !== was) {
+        for (const c of stood) c.toggleAttribute('data-straight', !c.hasAttribute('data-motion-pop-id'));
+        clearTimeout(glide);
+        glide = window.setTimeout(() => { for (const c of pills.children) c.removeAttribute('data-straight'); }, 300);
+      }
+      stood = [...pills.children];
+    };
+    settle();
+    const ro = new ResizeObserver(settle);
     ro.observe(band);
-    const mo = new MutationObserver(fit);
+    const mo = new MutationObserver(settle);
     // (a pill that starts to leave gives its room back at once, not a second time once it has gone)
     mo.observe(band, { childList: true, characterData: true, subtree: true, attributeFilter: ['data-motion-pop-id'] });
-    return () => { ro.disconnect(); mo.disconnect(); };
+    return () => { ro.disconnect(); mo.disconnect(); clearTimeout(glide); };
   }, []);
   return ref;
 }

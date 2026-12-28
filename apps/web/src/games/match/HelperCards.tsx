@@ -94,7 +94,7 @@ export function HelperLesson({ locale, helper }: { locale: Locale; helper: numbe
     <div data-lesson="">
       {/* (not where the card would scroll for it) */}
       <HowTitle className="mb-2 max-sm:hidden max-sm:in-data-first:block short:hidden">{w.title}</HowTitle>
-      <div className="flex justify-center rounded-2xl bg-muted py-2">{n < 0 ? <PairPicture label={w.pair} /> : <Picture call={CALLS[n]!} label={w.how[n]!} at={LARGE} />}</div>
+      <div className="flex justify-center rounded-2xl bg-muted py-2 short:py-0">{n < 0 ? <PairPicture label={w.pair} /> : <Picture call={CALLS[n]!} label={w.how[n]!} at={LARGE} />}</div>
     </div>
   );
 }
@@ -120,13 +120,14 @@ export function HelperCards({ locale, go, known = EVERY }: { locale: Locale; go?
   const w = CARD_WORDS[locale];
   return (
     <section aria-label={w.title} className="grid gap-2">
-      <HowTitle>{w.title}</HowTitle>
-      <ul className={cn('grid gap-2 max-sm:gap-1.5', known > 1 && 'grid-cols-3')}>
+      {/* (on a phone on its side the stars under it lay past the edge: the pictures say it without a title, and smaller) */}
+      <HowTitle className="short:hidden">{w.title}</HowTitle>
+      <ul className={cn('grid gap-2 max-sm:gap-1.5 short:gap-1.5 short:[&_canvas]:h-[38px]! short:[&_canvas]:w-auto!', known > 1 && 'grid-cols-3')}>
         {CALLS.map((call, n) => call[3] <= known && (
-          <li key={call[0]} className="flex items-center justify-center rounded-2xl bg-muted py-1"><Picture call={call} label={w.how[n]!} at={SMALL} /></li>
+          <li key={call[0]} className="flex items-center justify-center rounded-2xl bg-muted py-1 short:py-0"><Picture call={call} label={w.how[n]!} at={SMALL} /></li>
         ))}
       </ul>
-      {go && <p className="text-small font-bold text-muted-foreground">{go}{known > 3 && ` ${w.together}`}</p>}
+      {go && <p className="text-small leading-snug font-bold text-muted-foreground short:text-caption">{go}{known > 3 && ` ${w.together}`}</p>}
     </section>
   );
 }

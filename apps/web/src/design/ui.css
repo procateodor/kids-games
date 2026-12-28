@@ -145,10 +145,11 @@
    large again). A start card says there what the level asks before anything else: no friend, the unit and the badge on one small
    line, and only the words that are read grow with the reader's text, not the gaps and signs. (The card of a first start has
    the room.) Four goals or more go on in the second column. A little taller (640 by 360, 667 by 375) only a card with three goals
-   or more needs it: the last of them, often the time there is, lay under the edge. */
+   or more needs it: the last of them, often the time there is, lay under the edge; and at 640 by 360 Cuvințel's, whose two take three lines each. */
 @custom-variant few {
   @media (orientation: landscape) and (min-height: 14.01rem) and (max-height: 21rem) { &:not(:has([data-first])) { @slot; } }
   @media (orientation: landscape) and (min-height: 21.01rem) and (max-height: 24rem) { &:has([id$='goal'] > :nth-child(3)):not(:has([data-first])) { @slot; } }
+  @media (orientation: landscape) and (min-height: 21.01rem) and (max-height: 23rem) { [data-game='cuvintel'] &:not(:has([data-first])) { @slot; } }
 }
 [data-rest='start'] [role='dialog'] {
   @variant few {
@@ -161,6 +162,52 @@
     & [id$='goal'] { padding: 5px 8px; line-height: 1.25; & li { gap: 7px; } & svg { width: 19px; height: 19px; } }
     & [id$='goal']:has(> :nth-child(4)) { display: block; break-inside: auto; -webkit-box-decoration-break: clone; box-decoration-break: clone; & li { break-inside: avoid; margin-block: 2px; } }
   }
+}
+
+/* (text half as large again, 667 by 375: the last goal's end still lay under the edge. Its letters grow by a third there) */
+@media (orientation: landscape) and (min-height: 14.01rem) and (max-height: 17rem) {
+  [data-rest='start'] [role='dialog']:not(:has([data-first])) [id$='goal'] { font-size: 0.84rem; line-height: 1.2; row-gap: 3px; padding-block: 3px; & li { gap: 5px; } }
+}
+
+/* A pill of a game's band that changes its place and its words at once (kit/Hud.tsx): it does not glide. */
+[data-straight] { transform: none !important; }
+
+/* The cards that end a run, on a small phone: whatever they have to tell, every key is on the screen without a scroll. Upright,
+   from three keys on, the last two stand side by side; on its side three share one row, four make two, and the place shown
+   after a loss stands beside the words. On the smallest the rows close up, and what is said elsewhere too makes room: the
+   level's name and the mode (the bar over the board has them) and the friend. */
+@media (orientation: portrait) and (min-width: 19.01rem) and (max-width: 639.98px) and (max-height: 700px) {
+  [data-keys]:has(> :nth-child(3)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); & > :not(:nth-last-child(-n + 2)) { grid-column: 1 / -1; } }
+  [data-other-game] { font-size: 0.85rem; }
+  [data-run] [data-slot='level-complete'] h2 { font-size: min(var(--text-h1), 8.4vw); line-height: 1.2; }
+}
+@media (orientation: portrait) and (min-width: 19.01rem) and (max-width: 639.98px) and (max-height: 600px) {
+  [data-rest='result'] [data-run] { padding-block: 14px; }
+  [data-rest='result'] [data-run], [data-run] [data-slot='level-complete'] { gap: 8px; }
+  [data-run] [data-slot='level-complete'] { & h2 { font-size: min(var(--text-h2), 8vw); line-height: 1.1; } & .grid-cols-3 p { padding-inline: 4px; gap: 4px; } & .grid-cols-3 svg { width: 20px; height: 20px; } }
+  [data-show-me] { padding: 6px; & > :first-child { width: 5rem; } }
+  [data-other-game] svg { width: 24px; height: 24px; }
+  [data-run]:has([data-show-me]) [data-level-name] { display: none; }
+  [data-run]:has([id$='good']) > [data-character] { display: none; }
+}
+@media (min-width: 34rem) and (max-height: 520px) and (orientation: landscape) {
+  [data-keys]:has(> :nth-child(3)) { flex-wrap: nowrap; & > * { padding-inline: 12px; } }
+  [data-keys]:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-run]:has(> [data-show-me]) {
+    grid-template-columns: minmax(0, 1fr) 8rem; align-items: center;
+    & > [data-show-me] { flex-direction: column; gap: 4px; text-align: center; & > :first-child { width: 100%; } & > svg { display: none; } }
+    & > [data-keys] { grid-column: 1 / -1; }
+  }
+  [data-rest='result'] [role='dialog']:has([data-show-me], [data-keys] > :nth-child(3)) { max-width: 36rem; }
+}
+@media (min-width: 34rem) and (max-height: 340px) and (orientation: landscape) {
+  [data-run] { padding-block: 8px; }
+  [data-run]:has(> [data-show-me]) {
+    row-gap: 6px;
+    & > :has(> h2) { gap: 1px; & > * { line-height: 1.25; } & > h2 { line-height: 1.1; } }
+    & > [data-keys] { gap: 6px; }
+  }
+  [data-run] [data-slot='level-complete'] .grid-cols-3 > div { display: flex; & > :first-child { display: grid; align-content: center; padding-inline: 8px; } & > :last-child { flex: 1; padding-inline: 4px; } }
 }
 
 /* A game with text twice as large on a phone. Every size here is in rem, and with it the bar, the keys and the board's own
@@ -178,6 +225,8 @@
     --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.25rem; --text-2xl: 1.5rem; --text-3xl: 1.875rem; --text-4xl: 2.25rem; --text-caption: 0.8125rem; --text-small: 0.9375rem; --text-body: 1.0625rem; --text-h3: 1.1875rem; --text-h2: 1.375rem; --text-h1: 1.75rem; --text-display: 2.25rem; --text-button: 0.9375rem;
   }
   [data-rest='result'] [role='dialog'] { --text-button: calc(0.8 * var(--play)); --text-caption: calc(0.6 * var(--play)); }
+  /* (three tiles share the card's width, which does not grow with the letters: the score and the points earned were cut at both ends) */
+  [data-run] :is(dl dd, .grid-cols-3 > div > p:last-child) { font-size: min(var(--text-h2), 5.4vw); padding-inline: 2px; gap: 3px; & svg { width: 18px; height: 18px; } }
   /* (a start panel says what the level asks before anything else: no friend, a small line over the name, and the name and
      the goal alike, so both are seen over the keys) */
   [data-game] [data-rest='start'] [role='dialog'] { --text-body: calc(1.05 * var(--play)); --text-h2: calc(1.1 * var(--play)); }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useLocation } from 'react-router';
-import { use, useEffect, useLayoutEffect } from 'react';
+import { use, useEffect, useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoalSoFar, HeartHint, LastHeart, LostAid, RivalPassed, endlessRun } from '@/games/kit/help';
 import { HudRewards } from '@/games/kit/Hud';
@@ -196,7 +196,7 @@ describe('the next level, by one address', () => {
     act(() => useGamificationStore.setState({ data: { ...emptyData(), games: { sarpele: { levels: { 'u1-1': { stars: 3, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} } } } }));
     const came: Array<string | undefined> = [];
     const seen: string[] = [];
-    const Counted = (p: GameProps) => { useEffect(() => { came.push(p.levelId); }, []); return <Stub {...p} />; };
+    const Counted = (p: GameProps) => { const [id] = useState(p.levelId); useEffect(() => { came.push(id); }, [id]); return <Stub {...p} />; };
     // (what stands there each time the page is drawn anew: nothing did, before the address had changed)
     const Eye = () => { const { pathname } = useLocation(); useLayoutEffect(() => { seen.push(`${pathname.split('/').at(-1)}: ${document.body.textContent!.match(/level u\d-\d/)?.[0]}`); }, [pathname]); return null; };
     const m = { ...module(), Game: Counted };

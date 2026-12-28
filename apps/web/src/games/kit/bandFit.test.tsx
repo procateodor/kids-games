@@ -45,6 +45,19 @@ describe("the band's pills beside what the run earned", () => {
     await vi.waitFor(() => expect(band.hasAttribute('data-short')).toBe(false));
   });
 
+  it('go straight to their places as the words come or go: a pill that glided there lay under the one before it, already long', async () => {
+    const { container, rerender } = render(bar(1));
+    const band = container.querySelector('[data-band]')!;
+    const straight = () => [...container.querySelector('[data-pills]')!.children].map((e) => e.hasAttribute('data-straight'));
+    await vi.waitFor(() => expect(band.hasAttribute('data-short')).toBe(true));
+    await vi.waitFor(() => expect(straight()).toEqual([false, false]));
+    rerender(bar(0));
+    await vi.waitFor(() => expect(band.hasAttribute('data-short')).toBe(false));
+    expect(straight()).toEqual([true, true]);
+    // (then they glide again, as when one of them leaves)
+    await vi.waitFor(() => expect(straight()).toEqual([false, false]));
+  });
+
   it('leave the line to it where both have no room, and it gives up its own words where it is too long alone', async () => {
     const { container, rerender } = render(bar(2));
     const band = container.querySelector('[data-band]')!;

@@ -338,7 +338,7 @@ export function IntroTip({ children }: { children: ReactNode }) {
 export function StarRows({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div className="grid gap-2">
-      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only">{title}</p>
+      <p className="text-caption font-extrabold tracking-[0.06em] text-muted-foreground uppercase max-sm:sr-only short:sr-only">{title}</p>
       <ul className="grid gap-2.5 rounded-2xl bg-muted p-4 text-body font-bold text-heading max-sm:gap-2 max-sm:p-3 max-sm:text-small low:gap-1 low:py-2 short:gap-1.5 short:px-3 short:py-2 short:text-small">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-3">
