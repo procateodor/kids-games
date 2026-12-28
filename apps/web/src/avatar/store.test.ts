@@ -55,6 +55,16 @@ describe('the character kept on the device', () => {
     expect(hat()).toBe('cap');
   });
 
+  it('remembers the wish the child saves for until it is put aside, and a broken one is none', () => {
+    useAvatar.getState().saveFor('pal/balaur');
+    expect(stored().wish).toBe('pal/balaur');
+    openAvatar();
+    expect(useAvatar.getState().wish).toBe('pal/balaur');
+    useAvatar.getState().saveFor(null);
+    expect(stored().wish).toBeNull();
+    expect([cleanAvatar({ wish: 7 }).wish, cleanAvatar({}).wish]).toEqual([null, null]);
+  });
+
   it('choosing what the first look already has makes the character, with nothing to go back to', () => {
     useAvatar.getState().wear(look(), first);
     expect(useAvatar.getState().look).toEqual(first);

@@ -90,6 +90,12 @@ export function dressUp(figure: Element, before: Look, after: Look): void {
   }
 }
 
+/** The rays behind the figure when a long wish comes true: they open, turn a little and go. */
+export const WISH_MS = 2800;
+export function shine(rays: Element): void {
+  if (typeof rays.animate === 'function') rays.animate([{ opacity: 0, scale: '.3', rotate: '-14deg', easing: rise }, { opacity: 1, scale: '1', rotate: '0deg', offset: 0.18 }, { opacity: 1, scale: '1.04', rotate: '16deg', offset: 0.8 }, { opacity: 0, scale: '1.1', rotate: '20deg' }], { duration: WISH_MS, fill: 'forwards' });
+}
+
 /** The place comes up behind the figure, over the one before it. */
 export function arrive(place: Element): void {
   if (typeof place.animate === 'function') place.animate([{ opacity: 0, scale: '1.08' }, { opacity: 1, scale: '1' }], { duration: 320, easing: 'ease-out' });

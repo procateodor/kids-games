@@ -6,7 +6,7 @@ import { GAMES } from '@/games/registry';
 import { Avatar, AvatarFace, PieceArt, Scene } from '../Avatar';
 import { DrawerIcon, type SignId } from '../icons';
 import { dressOf, specOf } from '../spec';
-import { DRAWERS, STANCES, TINTS, type DrawerId, type Look } from '../types';
+import { DRAWERS, STANCES, TINTS, isWish, type DrawerId, type Look } from '../types';
 import { UNDER } from './clothes';
 import { DRAWN, WARDROBE } from '.';
 
@@ -112,6 +112,15 @@ describe('the wardrobe', () => {
     const pages = all.flatMap((x) => (x.need && 'pages' in x.need ? [x.need.pages] : [])).sort((a, b) => a - b);
     expect(pages).toEqual([1, 3, 6, 10]);
     expect(pages.at(-1)).toBeLessThanOrEqual(GAMES.length);
+  });
+
+  it('has six long wishes, each in a drawer of its own and the last thing in it, none dearer than 1,500 gems', () => {
+    const wishes = all.filter(isWish);
+    expect(wishes.map((x) => x.drawer).sort()).toEqual(['back', 'clothes', 'hand', 'hat', 'pal', 'scene']);
+    for (const x of wishes) expect(drawers[x.drawer].at(-1)!.id).toBe(x.id);
+    const prices = wishes.map((x) => (x.need && 'gems' in x.need ? x.need.gems : 0)).sort((a, b) => a - b);
+    expect(new Set(prices).size).toBe(6);
+    expect([prices[0]! >= 500, prices.at(-1)]).toEqual([true, 1500]);
   });
 
   it('dresses twelve sets from free pieces and the colours there are', () => {

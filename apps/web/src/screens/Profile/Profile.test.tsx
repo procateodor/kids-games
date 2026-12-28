@@ -6,6 +6,7 @@ import { emptyAvatar, useAvatar } from '@/avatar/store';
 import { openCloset, type Closet } from '@/avatar/useCloset';
 import { dailyQuests, emptyData, useGamificationStore } from '@/platform/gamification';
 import { Dressing } from './Dressing';
+import { MyWish } from './ProfileCard';
 
 let closet: Closet;
 beforeAll(async () => { closet = await openCloset(); });
@@ -214,4 +215,60 @@ describe('what is bought with gems', () => {
     tap('Cumpără cu 100 de pietre prețioase');
     expect(screen.getByText('Atinge iar ca să cumperi')).toBeInTheDocument();
   });
+});
+
+describe('a long wish', () => {
+  const KEY = /^Balaur cu trei capete\. 1\.350 de pietre prețioase\. Ai /;
+  const shown = vi.fn();
+  const showWish = (n: number) => {
+    act(() => useGamificationStore.setState({ data: { ...emptyData(), gems: n } }));
+    const Whole = () => { const data = useGamificationStore((s) => s.data); return <><Page /><MyWish closet={closet} data={data} locale="ro" onShow={shown} /></>; };
+    render(<MemoryRouter><Whole /></MemoryRouter>);
+    open('Prieteni');
+  };
+
+  it('stands last in its drawer, says its price and how much of it is there, and no other piece does', () => {
+    showWish(340);
+    expect(screen.getByRole('button', { name: KEY })).toHaveAccessibleName(/Ai 340 din 1\.350$/);
+    expect([...document.querySelectorAll('#drawer button')].at(-1)).toHaveAttribute('data-gems', 'balaur');
+    expect(document.querySelectorAll('#drawer [role="progressbar"]')).toHaveLength(1);
+  });
+
+  it('is tried on, marked as the one saved for, seen on the page and put aside again; nothing is paid', () => {
+    showWish(340);
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    tap('Strâng pentru asta');
+    expect(useAvatar.getState().wish).toBe('pal/balaur');
+    expect(screen.getByRole('button', { name: 'Strâng pentru asta' })).toHaveAttribute('aria-pressed', 'true');
+    const card = within(screen.getByRole('region', { name: 'Dorința mea' }));
+    fireEvent.click(card.getByRole('button', { name: /Balaur/ }));
+    expect(shown).toHaveBeenCalledWith('pal/balaur');
+    fireEvent.click(card.getByRole('button', { name: 'Nu mai strâng pentru asta' }));
+    expect([useAvatar.getState().wish, gems(), useAvatar.getState().look]).toEqual([null, 340, null]);
+    expect(screen.queryByRole('region', { name: 'Dorința mea' })).toBeNull();
+  });
+
+  it('comes true by two calm taps, is paid once, told once, and leaves the page’s card', () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    act(() => useAvatar.setState({ wish: 'pal/balaur' }));
+    showWish(1400);
+    fireEvent.click(screen.getByRole('button', { name: KEY }));
+    tap('Cumpără cu 1.350 de pietre prețioase');
+    act(() => vi.advanceTimersByTime(700));
+    const key = screen.getByRole('button', { name: 'Atinge iar ca să cumperi' });
+    fireEvent.click(key); fireEvent.click(key);
+    expect([gems(), useAvatar.getState().look?.pieces.pal, useAvatar.getState().won]).toEqual([50, 'balaur', ['pal/balaur']]);
+    expect(screen.getByText('Dorință împlinită!')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Dorința mea' })).toBeNull();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.queryByText('Dorință împlinită!')).toBeNull();
+  });
+});
+
+it('a wish asked for from its card is tried on, in its own drawer', () => {
+  act(() => useGamificationStore.setState({ data: { ...emptyData(), gems: 10 } }));
+  render(<MemoryRouter><Dressing closet={closet} data={{ ...emptyData(), gems: 10 }} locale="en" still titleId="t" show={{ key: 'hat/carousel' }} /></MemoryRouter>);
+  expect(screen.getByRole('tab', { name: 'Hats' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText(/Trying on: Merry-go-round hat/)).toBeInTheDocument();
+  expect(useAvatar.getState().look).toBeNull();
 });

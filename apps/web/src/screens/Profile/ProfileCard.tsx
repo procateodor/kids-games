@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { BookHeart } from 'lucide-react';
-import { Character, GoalBar, LeagueEmblem, StarIcon, type CharacterId } from '@poiana/ui';
+import { BookHeart, X } from 'lucide-react';
+import { Button, Character, GoalBar, LeagueEmblem, StarIcon, type CharacterId } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import { fitLook } from '@/avatar/dress';
 import { nameFor, nameText } from '@/avatar/names';
 import { useAvatar } from '@/avatar/store';
-import { nextPiece, starsInAll } from '@/avatar/unlock';
+import type { DrawerId } from '@/avatar/types';
+import { nextPiece, pieceKey, starsInAll, wayTo } from '@/avatar/unlock';
 import type { Closet } from '@/avatar/useCloset';
 import { FaceMark } from '@/games/Face';
 import { GAMES_PATH, LEAGUE_PATH, QUESTS_PATH, gamePath } from '@/games/paths';
@@ -17,6 +18,7 @@ import { byWorth } from '@/medals/steps';
 import { useMedals } from '@/medals/store';
 import { nameOf } from '@/medals/words';
 import { NAMES } from '@/screens/Family/words';
+import { WishWay } from './Keys';
 import { PROFILE_STRINGS } from './strings';
 
 /** How many medals stand on the card: those the child wears, else the most precious ones. */
@@ -68,6 +70,30 @@ export function ProfileCard({ closet, data, now, locale, friend = null }: { clos
             ))}
           </ul>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** The long wish the child chose to save for, and how far along it is. A press shows it on the character again. Gone once it is theirs. */
+export function MyWish({ closet, data, locale, onShow }: { closet: Closet | null; data: GamificationData; locale: Locale; onShow(key: string): void }) {
+  const s = PROFILE_STRINGS[locale];
+  const { look: kept, won, wish, saveFor } = useAvatar();
+  if (!closet || !wish || won.includes(wish)) return null;
+  const [drawer, id] = wish.split('/') as [DrawerId, string];
+  const piece = closet.WARDROBE.drawers[drawer]?.find((p) => p.id === id);
+  if (!piece?.need) return null;
+  const way = wayTo(piece.need, data);
+  const name = piece.name[locale];
+  return (
+    <section aria-labelledby="wish-title" data-wish={id} className="grid grid-cols-[minmax(0,1fr)] content-start gap-3">
+      <h2 id="wish-title" className="text-h2 font-black text-heading">{s.wish.mine}</h2>
+      <div className="flex items-center gap-1 rounded-2xl bg-card slab-border">
+        <button type="button" aria-label={`${name}. ${s.have(way)}`} onClick={() => onShow(pieceKey(drawer, id))} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl p-3 text-left tap hover:bg-muted max-[19rem]:flex-wrap">
+          <span aria-hidden className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted"><closet.PieceArt drawer={drawer} id={id} look={fitLook(kept, closet.WARDROBE)} size={drawer === 'scene' ? 64 : 56} /></span>
+          <WishWay name={name} {...way} locale={locale} s={s} />
+        </button>
+        <Button variant="ghost" size="icon" aria-label={s.wish.drop} title={s.wish.drop} data-drop="" onClick={() => saveFor(null)}><X aria-hidden /></Button>
       </div>
     </section>
   );

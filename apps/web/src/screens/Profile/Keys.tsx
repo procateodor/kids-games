@@ -1,7 +1,7 @@
 import { memo, useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Ban, BookHeart, Check, Lock, Play } from 'lucide-react';
-import { Button, GemIcon, GoalBar, Popover, PopoverContent, PopoverTrigger, StarIcon, cn } from '@poiana/ui';
+import { Button, GemIcon, GoalBar, Popover, PopoverContent, PopoverTrigger, StarIcon, cn, formatCount } from '@poiana/ui';
 import type { Locale } from '@poiana/shared';
 import type { Colour, DrawerId, Look, Piece } from '@/avatar/types';
 import { pieceKey, type Way } from '@/avatar/unlock';
@@ -127,6 +127,28 @@ export const GemKey = memo(function GemKey({ closet, drawer, piece, shown, local
     </button>
   );
 });
+
+/** A long wish: a key as wide as its shelf, with the price and how much of it the child has. A tap tries it on, as any piece for gems. */
+export const WishKey = memo(function WishKey({ closet, drawer, piece, shown, locale, s, have, of, price, on, onTry }: { closet: Closet; drawer: DrawerId; piece: Piece; shown: Look; locale: Locale; s: ProfileStrings; price: string; on: boolean; onTry(key: string, byKeys: boolean): void } & Way) {
+  const name = piece.name[locale];
+  return (
+    <button type="button" aria-pressed={on} data-gems={piece.id} aria-label={`${name}. ${price}. ${s.have({ have, of })}`} onClick={(e) => onTry(pieceKey(drawer, piece.id), e.detail === 0)}
+      className={cn('relative mb-0 flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed p-2.5 text-left slab-key max-[19rem]:flex-wrap [&_svg]:pointer-events-none', on ? '[--rim:var(--color-purple-500)] bg-super-soft' : 'bg-muted hover:bg-track')}>
+      <closet.PieceArt drawer={drawer} id={piece.id} look={shown} size={84} className={cn('shrink-0', drawer === 'scene' && 'rounded-xl')} />
+      <WishWay name={name} have={have} of={of} locale={locale} s={s} />
+    </button>
+  );
+});
+
+/** The name of a long wish, its price, and the way to it: what the child has already, never what is missing. */
+export const WishWay = ({ name, have, of, locale, s }: { name: string; locale: Locale; s: ProfileStrings } & Way) => (
+  <span aria-hidden className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1 max-[19rem]:basis-full [overflow-wrap:anywhere]">
+    <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-body leading-tight font-black text-heading">{name}
+      <span className="flex items-center gap-1 whitespace-nowrap tabular-nums [&_svg]:size-5"><GemIcon />{formatCount(of, locale)}</span></span>
+    <GoalBar size="sm" value={have} max={of} label="" />
+    <span className="text-small leading-snug font-bold text-foreground">{have > 0 && s.have({ have, of })}</span>
+  </span>
+);
 
 /** The colours of what a drawer holds, as drops of paint in one row; asleep while what is worn takes none, so nothing moves under a finger. */
 export function Colours({ label, colours, chosen, locale, asleep, onPaint }: { label: string; colours: readonly Colour[]; chosen: string; locale: Locale; asleep: boolean; onPaint(id: string): void }) {
