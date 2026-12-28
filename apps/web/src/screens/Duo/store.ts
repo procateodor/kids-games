@@ -22,7 +22,7 @@ export type Faces = Readonly<Record<Side, Who>>;
 export interface Kid { id: string; who: Who; face: CharacterId }
 /** The children, the one who plays on this page first (kids.ts). */
 export type Kids = readonly Kid[];
-/** Several children share the device: each may be themselves, on either side. One alone is as before a friend, or their character on the left. */
+/** Several children share the device: each may be themselves, on either side. One alone is themselves on the left, until another friend is picked there. */
 const several = (kids: Kids) => kids.length > 1;
 
 export const DUO_KEY = 'poiana.duo.v1';
@@ -59,7 +59,7 @@ const isKid = (who: Who): who is KidWho => who.startsWith('kid:');
 
 /** Where each sits. `false`: a friend was picked there; nothing: whoever is offered first. */
 interface Seats extends Friends {
-  /** The only child of the device plays as their own character, when they have one; until a friend is picked in its place. */
+  /** The only child of the device plays as themselves: their own character, or the friend who stands in for them; until another is picked in its place. */
   mine: boolean;
   /** The child on the left, while the app is open: each time it opens, the one who plays now is offered there. */
   first?: string | false;
@@ -69,7 +69,11 @@ interface Seats extends Friends {
 /** The two as they play. A child who has gone from the device since leaves the place to the next one there is. */
 export function facesOf(seats: Seats, kids: Kids): Faces {
   const { left, right, mine } = seats;
-  if (!several(kids)) return { left: mine && kids[0] && isKid(kids[0].who) ? kids[0].who : left, right };
+  if (!several(kids)) {
+    const own = mine ? kids[0]?.who : undefined;
+    // (the friend offered on the right may be this child's own: the two change places)
+    return own ? { left: own, right: own === right ? left : right } : { left, right };
+  }
   const sits = (side: Side, seat: string | false | undefined, not?: Who): Who => {
     const row = rowOf(kids, side).filter((who) => who !== not);
     const who = seat === false ? seats[side] : kids.find((k) => k.id === seat)?.who;
@@ -100,8 +104,13 @@ export const useDuo = create<DuoStore>()(persist(
     mine: true,
     sit: (how) => set(how),
     choose: (side, who, kids = []) => set((s) => {
-      if (!several(kids)) return isKid(who) ? { mine: true } : { ...withFace({ left: s.left, right: s.right }, side, who), mine: s.mine && side !== 'left' };
       const now = facesOf(s, kids);
+      if (!several(kids)) {
+        if (isKid(who)) return { mine: true };
+        const two = withFace({ left: isKid(now.left) ? s.left : now.left, right: now.right as CharacterId }, side, who);
+        // (themselves on the left; picked on the right, they are there, and the left is a friend's)
+        return { ...two, mine: who === kids[0]?.who ? side === 'left' : s.mine && side !== 'left' };
+      }
       const next: Faces = { ...now, ...(now[across(side)] === who ? { [across(side)]: now[side] } : {}), [side]: who };
       const seat = (at: Side) => kids.find((k) => k.who === next[at])?.id ?? false;
       let friends: Friends = { left: s.left, right: s.right };

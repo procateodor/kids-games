@@ -121,7 +121,7 @@ export function Dressing({ closet, data, locale, still, titleId, show = null }: 
   const look = useMemo(() => (w ? fitLook(kept, w) : null), [w, kept]);
   const name = given ?? nameFor(look?.pieces.kind ?? 'fox');
   const called = nameText(name, locale);
-  const [open, setOpen] = useState<OpenId>(lastOpen);
+  const [open, setOpen] = useState<OpenId>(() => (useAvatar.getState().look ? lastOpen : 'kind'));
   const [gifts, setGifts] = useState<readonly Won[]>([]);
   const [bursts, setBursts] = useState(0);
   /** Raised each time a long wish came true. */

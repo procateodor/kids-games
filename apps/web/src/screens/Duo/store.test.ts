@@ -34,6 +34,24 @@ describe('the two friends', () => {
     expect(now(false).left).toBe('tup');
   });
 
+  it('an only child is the friend who stands in for them, whichever that is, until another is picked in its place', () => {
+    const kids: Kids = [{ id: 'x', face: 'martinel', who: 'martinel' }];
+    const now = () => { const { left, right } = facesOf(useDuo.getState(), kids); return [left, right]; };
+    const pick = (side: 'left' | 'right', who: Who) => { act(() => useDuo.getState().choose(side, who, kids)); return now(); };
+    expect(now()).toEqual(['martinel', 'tup']);
+    expect(pick('right', 'nori')).toEqual(['martinel', 'nori']);
+    expect(pick('right', 'martinel')).toEqual(['nori', 'martinel']);
+    expect(pick('left', 'martinel')).toEqual(['martinel', 'nori']);
+    expect(pick('left', 'oac')).toEqual(['oac', 'nori']);
+    expect(pick('right', 'oac')).toEqual(['nori', 'oac']);
+    // whatever is picked in whatever order: it stands where it was picked, and never twice
+    for (const a of CHARACTER_IDS) for (const b of CHARACTER_IDS) {
+      expect(pick('left', a)[0]).toBe(a);
+      const [left, right] = pick('right', b);
+      expect([right, left === right]).toEqual([b, false]);
+    }
+  });
+
   it.each([null, 'x', {}, { left: 'tup' }, { left: 'tup', right: 'tup' }, { left: 'tup', right: 'somebody' }])('what else was stored is let go: %j', (stored) => {
     expect(cleanFaces(stored)).toEqual(FIRST_FACES);
   });

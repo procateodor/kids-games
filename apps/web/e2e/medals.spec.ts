@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seriousViolations as axe } from './support/axe';
 import { textOverflows } from './support/overflow';
-import { returningVisit } from './support/visit';
+import { hasCharacter, returningVisit } from './support/visit';
 
 /*
  * The medals (D-271): what only a real browser shows. The moment of winning gives the page back as soon as its medal
@@ -79,6 +79,7 @@ for (const locale of ['ro', 'en'] as const) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     await start(page, { locale });
+    await hasCharacter(page);
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 700 });
       await page.goto('/jocuri/profil/');

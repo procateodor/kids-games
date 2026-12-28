@@ -1,26 +1,32 @@
 import { test, expect, type Page } from '@playwright/test';
-import { returningVisit } from './support/visit';
+import { hasCharacter, returningVisit } from './support/visit';
 
 /*
  * „Profilul meu” (`/jocuri/profil/`): the child's own character. What only a real browser shows: the way there from the
  * tabs, choices that outlive a reload and a lost network, a piece bought with real taps, and the stage in view at every size.
  */
 
-const start = (page: Page, gems = 0) => page.addInitScript((g) => {
-  if (localStorage.getItem('poiana.gamification.v1')) return;
-  localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { muted: true, locale: 'ro', reducedMotion: 'on' }, version: 1 }));
-  localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { gems: g, stats: { runs: 1 } } }, version: 2 }));
-}, gems);
+const start = async (page: Page, gems = 0, made = true) => {
+  if (made) await hasCharacter(page);
+  await page.addInitScript((g) => {
+    if (localStorage.getItem('poiana.gamification.v1')) return;
+    localStorage.setItem('poiana.settings.v1', JSON.stringify({ state: { muted: true, locale: 'ro', reducedMotion: 'on' }, version: 1 }));
+    localStorage.setItem('poiana.gamification.v1', JSON.stringify({ state: { data: { gems: g, stats: { runs: 1 } } }, version: 2 }));
+  }, gems);
+};
 const stage = (page: Page) => page.locator('[data-stage]');
 const sign = (page: Page, id: string) => page.locator(`[data-sign="${id}"]`).click();
 
 test.beforeEach(async ({ page }) => { await returningVisit(page); });
 
 test('the fourth tab leads to it, and what is chosen there is the tab’s and the league’s face after a reload', async ({ page }) => {
-  await start(page);
+  await start(page, 0, false);
   await page.goto('/jocuri/');
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Eu', exact: true }).click();
   await expect(page).toHaveURL(/\/jocuri\/profil\/?$/);
+  // (until then the friend who stands in for them, the same as on „Cine se joacă?”)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Țup$/);
+  await page.getByRole('button', { name: 'Fă-ți personajul' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Vulpița Veselă$/);
   await sign(page, 'hat');
   await page.locator('[data-key="hat/cap"]').click();

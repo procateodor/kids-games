@@ -20,7 +20,6 @@ import { ToMe, YourRow } from '@/avatar/ToMe';
 import { MyFace } from '@/avatar/MyFace';
 import { MedalArt } from '@/medals/MedalArt';
 import { useMedals } from '@/medals/store';
-import { useAvatar } from '@/avatar/store';
 import { AnimalFace } from './AnimalFace';
 import { useSeenXp } from './GoalStep';
 import { forgetPassed, lastPassed } from './passed';
@@ -448,12 +447,11 @@ export function LeagueBoard({ data, now, locale, titleId, still = false }: SideP
   const s = GAMES_STRINGS[locale];
   const g = gamificationStrings[locale];
   const league = selectLeague(data, now);
-  const mine = useAvatar((a) => !!a.look);
   const worn = useMedals(data).worn[0];
   const rows = league.rows.map((r) => ({
     id: r.id, name: r.isPlayer ? <YourRow you={s.league.you} locale={locale} medal={worn && <MedalArt id={worn.id} made={worn.made} size={32} />} /> : g.rival[r.id as RivalId], xp: r.xp, you: r.isPlayer,
     // (their faces: a child who cannot read yet met fourteen initials)
-    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!">{mine ? <MyFace size={44} /> : <StarIcon />}</span>,
+    avatar: r.animal ? <AnimalFace animal={r.animal} /> : <span className="grid size-full place-items-center bg-gold-500/25 [&_svg]:size-8!"><MyFace size={44} /></span>,
   }));
   const promote = league.rows.filter((r) => r.zone === 'promote').length;
   const title = s.league.title(g.league[league.tierId]);

@@ -60,13 +60,20 @@ function cleanLook(stored: unknown): Look | null {
 }
 const looks = (v: unknown): Look[] => (Array.isArray(v) ? v.map(cleanLook).filter((l) => l !== null) : []);
 
+/**
+ * The wardrobe's first look, by what `fitLook` fills in. A child who turns the name first has made the character that was
+ * shown with it: it is theirs, and no friend stands in for them any more.
+ */
+const BEGUN = cleanLook({ pieces: { clothes: 'shirt' }, stance: 'wave' })!;
+
 /** Keeps the well-formed parts of what was stored (a value edited by hand or written by another version never breaks the page). */
 export function cleanAvatar(stored: unknown): AvatarMemory {
   const p = record(stored);
   const { noun, word } = record(p.name);
+  const name = isText(noun) && isText(word) ? { noun, word } : null;
   return {
-    look: cleanLook(p.look),
-    name: isText(noun) && isText(word) ? { noun, word } : null,
+    look: cleanLook(p.look) ?? (name && BEGUN),
+    name,
     past: looks(p.past).slice(-STEPS_BACK),
     future: looks(p.future).slice(0, STEPS_BACK),
     won: [...new Set(texts(p.won))],
@@ -103,7 +110,7 @@ export const useAvatar = create<AvatarStore>()(
       }),
       back: () => set((s) => (s.look && s.past.length ? { look: s.past.at(-1)!, past: s.past.slice(0, -1), future: [s.look, ...s.future].slice(0, STEPS_BACK) } : s)),
       forward: () => set((s) => (s.look && s.future.length ? { look: s.future[0]!, past: [...s.past, s.look].slice(-STEPS_BACK), future: s.future.slice(1) } : s)),
-      rename: (name) => set({ name }),
+      rename: (name) => set((s) => ({ name, look: s.look ?? BEGUN })),
       tellWon: (pieces) => set((s) => (pieces.every((p) => s.won.includes(p)) ? s : { won: [...new Set([...s.won, ...pieces])] })),
       letGo: (piece) => set((s) => ({ won: s.won.filter((p) => p !== piece) })),
       saveFor: (wish) => set({ wish }),

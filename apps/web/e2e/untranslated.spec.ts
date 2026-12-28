@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { playedBefore } from './support/visit';
+import { hasCharacter, playedBefore } from './support/visit';
 
 /**
  * doc 14 §8.3: in English, no Romanian text shows (or is read to a screen reader) outside an element marked
@@ -79,12 +79,22 @@ for (const path of ['/', '/jocuri', '/jocuri/sarpele/', '/jocuri/in-doi/', '/joa
   test(`English ${path}`, async ({ page }) => {
     await seed(page);
     await playedBefore(page);
+    await hasCharacter(page);
     await page.goto(path);
     await expect(page.locator('h1').first()).toBeVisible();
     await page.waitForTimeout(500);
     expect(await untranslated(page)).toEqual([]);
   });
 }
+
+test('English: the friend who stands in for a child with no character yet', async ({ page }) => {
+  await seed(page);
+  await playedBefore(page);
+  await page.goto('/jocuri/profil/');
+  await expect(page.locator('[data-standin]')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await untranslated(page)).toEqual([]);
+});
 
 test('English settings sheet with diagnostics', async ({ page }) => {
   await seed(page);
