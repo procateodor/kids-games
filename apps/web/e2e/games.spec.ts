@@ -235,7 +235,7 @@ test('a claimed quest chest opens a dialog that says what it held', async ({ pag
   await page.evaluate(() => {
     const key = 'poiana.gamification.v1';
     const saved = JSON.parse(localStorage.getItem(key)!);
-    for (const id of ['xp-30', 'xp-50', 'perfect-2', 'wins-3', 'food-50', 'food-100', 'powerups-3', 'play-10', 'combo-5', 'length-25']) {
+    for (const id of ['xp-30', 'xp-50', 'xp-80', 'perfect-2', 'wins-3', 'food-50', 'food-100', 'powerups-3', 'play-10', 'combo-5', 'length-25']) {
       saved.state.data.quests.progress[id] = 1e9;
     }
     saved.state.data.stats.runs = 3;   // (before the first run the hub has no quests beside it)

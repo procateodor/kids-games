@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { EarnedXp, HeartWon } from './help';
+import { EarnedXp, GoalSoFar, HeartWon } from './help';
 import { ResultWon, endedBy } from './Overlays';
 import { StandardResult, cardRules } from './panels';
 import { SHELL_STRINGS } from './strings';
@@ -61,6 +61,31 @@ describe('the card of a level won', () => {
     );
     expect(screen.getByRole('dialog')).toHaveTextContent(/\+40/);
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/\+25/);
+  });
+});
+
+describe('the day’s goal on the card of a level won', () => {
+  const card = (news?: string, kept?: [boolean, boolean]) => render(
+    <GoalSoFar.Provider value={<i data-goal="" />}>
+      <ResultWon t={SHELL_STRINGS.en} title="First steps" stars={2} score={120} xp={20} still hasNext onNext={vi.fn()} onRetry={vi.fn()} news={news}
+        rules={['Finish the level', '180 points without a bump', 'No bump at all']} kept={kept} />
+    </GoalSoFar.Provider>,
+  );
+  const line = () => document.querySelector('[data-goal]')!.parentElement!;
+
+  it('stands between the numbers and the keys', () => {
+    card();
+    expect(line().compareDocumentPosition(screen.getByText('+20', { exact: false })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(line().compareDocumentPosition(screen.getByRole('button', { name: SHELL_STRINGS.en.next })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('makes room on a low screen where good news and a star’s rule are both said', () => {
+    const makesRoom = () => line().className.includes('max-height:760px');
+    for (const [news, kept, room] of [[undefined, undefined, false], ['New hat!', undefined, false], [undefined, [true, false], false], ['New hat!', [true, false], true]] as const) {
+      const { unmount } = card(news, kept as [boolean, boolean] | undefined);
+      expect([news, kept, makesRoom()]).toEqual([news, kept, room]);
+      unmount();
+    }
   });
 });
 

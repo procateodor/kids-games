@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { STORAGE_KEY, STORAGE_VERSION } from '../constants';
 import { parseData } from '../schema';
+import { selectDailyGoal } from '../selectors';
 import { emptyData } from '../state';
 import { useGamificationStore } from '../store';
 import { at, run, inBucharestTime } from './helpers';
@@ -104,8 +105,8 @@ describe('the persisted store', () => {
     expect(store().data.gems).toBe(1000 - 350 - 200);
     expect(store().claimQuest('xp-30', now).ok).toBe(false);
     expect(store().sync(now)).toEqual({ freezesUsed: 0, streakLost: 0, leagueResult: null, chestsLeft: 0 });
-    store().setDailyGoal(50);
-    expect(store().data.dailyGoal).toBe(50);
+    store().setDailyGoal(150, now);
+    expect(selectDailyGoal(store().data, now).goal).toBe(150);
     store().acknowledgeLeagueResult();
     expect(store().data.league.pending).toBeNull();
   });

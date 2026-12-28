@@ -1,5 +1,5 @@
 import * as z from 'zod/mini';
-import { DAILY_GOALS, DEFAULT_DAILY_GOAL, MAX_HEARTS, MAX_LEVEL_HELP, MAX_SAVE_CHARS, MAX_STREAK_FREEZES, MAX_TRIES, isBoostKind, type BoostKind } from './constants';
+import { DEFAULT_GOAL_KEY, GOAL_KEYS, MAX_HEARTS, MAX_LEVEL_HELP, MAX_SAVE_CHARS, MAX_STREAK_FREEZES, MAX_TRIES, isBoostKind, type BoostKind } from './constants';
 import { TOP_TIER } from './league';
 import { emptyData } from './state';
 import { isDayKey } from './time';
@@ -57,7 +57,8 @@ const pendingRun = z.object({
 
 export const dataSchema = z.object({
   xp: z.catch(z.object({ total: count(), byDay: z.catch(z.record(day, count()), () => ({})) }), () => emptyData().xp),
-  dailyGoal: z.catch(z.number().check(z.refine((n) => (DAILY_GOALS as readonly number[]).includes(n))), DEFAULT_DAILY_GOAL),
+  dailyGoal: z.catch(z.number().check(z.refine((n) => (GOAL_KEYS as readonly number[]).includes(n))), DEFAULT_GOAL_KEY),
+  goalDay: z.optional(z.catch(z.object({ day: z.union([z.literal(''), day]), goal: z.int().check(z.nonnegative()) }), () => emptyData().goalDay)),
   streak: z.catch(z.object({
     current: count(),
     longest: count(),
@@ -120,6 +121,12 @@ export function parseData(raw: unknown): GamificationData {
   const r = dataSchema.safeParse(raw && typeof raw === 'object' ? raw : {});
   if (!r.success) return emptyData();
   const d = r.data as GamificationData;
+  // the first time since the goals grew: the last day played keeps the goal it had, so what was reached that day stays
+  // reached, and what was nearly there does not move away; the new one begins with the day after
+  if (!d.goalDay) {
+    const last = Object.keys(d.xp.byDay).filter((k) => d.xp.byDay[k]! > 0).sort().at(-1);
+    d.goalDay = last ? { day: last, goal: d.dailyGoal } : emptyData().goalDay;
+  }
   // a streak without a covered day cannot be extended; keep the pair consistent
   if (d.streak.coveredThrough === null && d.streak.current > 0) d.streak = { ...d.streak, current: 0 };
   if (d.streak.longest < d.streak.current) d.streak = { ...d.streak, longest: d.streak.current };

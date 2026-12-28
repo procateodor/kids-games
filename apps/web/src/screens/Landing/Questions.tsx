@@ -15,7 +15,7 @@ const ASKED: Record<Locale, { title: string; home: string; list: ReadonlyArray<r
       ['Are reclame sau ceva de cumpărat?', 'Nu. Nu sunt reclame și nu e nimic de cumpărat. Pietrele prețioase se câștigă doar jucând.'],
       ['Ce date adună despre copil?', 'Niciuna. Nu cerem nume, vârstă sau cont, iar ce face copilul în jocuri nu se trimite nicăieri. În ligă sunt animale inventate, nu alți copii.'],
       ['Unde se păstrează progresul?', 'În browserul de pe acest dispozitiv. Pe alt dispozitiv copilul începe de la zero, iar dacă ștergeți datele browserului se șterge și progresul. Pe iPhone și iPad, Safari îl poate șterge și singur după mai multe zile în care nu intrați pe pagină. Iconița de pe ecranul principal îl ține mai bine.'],
-      ['Cum îl ajut pe cel mic?', 'Stați lângă el la primul joc și porniți sunetul. Dacă un nivel nu iese, data viitoare vine cu un mic ajutor. „Baia”, „Cămara”, „Câte sunt?” și „Bucățele” nu se pot pierde. Când ținta zilei e atinsă, e un moment bun de oprit.'],
+      ['Cum îl ajut pe cel mic?', 'Stați lângă el la primul joc și porniți sunetul. Dacă un nivel nu iese, data viitoare vine cu un mic ajutor. „Baia”, „Cămara”, „Câte sunt?” și „Bucățele” nu se pot pierde. Când ținta zilei e atinsă (cam două-trei niveluri), e un moment bun de oprit.'],
     ],
   },
   en: {
@@ -25,7 +25,7 @@ const ASKED: Record<Locale, { title: string; home: string; list: ReadonlyArray<r
       ['Are there ads, or things to buy?', 'No. There are no ads and nothing to buy. Gems are won by playing, and in no other way.'],
       ['What does it collect about my child?', 'Nothing. We ask for no name, age or account, and what a child does in the games is sent nowhere. The animals in the league are invented, not other children.'],
       ['Where is the progress kept?', 'In the browser on this device. On another device a child starts from zero, and clearing the browser’s data clears the progress too. On iPhone and iPad, Safari can also clear it by itself after several days without a visit. The icon on the Home Screen keeps it better.'],
-      ['How do I help a small child?', 'Sit beside them for the first game and turn the sound on. If a level does not work out, the next try comes with a little help. “Bath Time”, “The Pantry”, “How Many?” and “Bits and Pieces” cannot be lost. When the day’s goal is reached, it is a good moment to stop.'],
+      ['How do I help a small child?', 'Sit beside them for the first game and turn the sound on. If a level does not work out, the next try comes with a little help. “Bath Time”, “The Pantry”, “How Many?” and “Bits and Pieces” cannot be lost. When the day’s goal is reached (about two or three levels), it is a good moment to stop.'],
     ],
   },
 };

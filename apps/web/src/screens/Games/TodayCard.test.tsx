@@ -26,6 +26,7 @@ const played = (xpToday = 0) => {
   const d = emptyData();
   d.games.sarpele = { levels: { 'u1-1': { stars: 2, bestScore: 1, completed: true, plays: 1 } }, endlessBest: {} };
   d.xp.byDay = { [dayKey(NOW - 86_400_000)]: 30, ...(xpToday ? { [dayKey(NOW)]: xpToday } : {}) };
+  d.xp.total = 30 + xpToday;
   return d;
 };
 
@@ -68,8 +69,8 @@ describe('the hub’s first card', () => {
   });
 
   it('after the day’s goal it says stopping is fine too, in both languages', () => {
-    show(played(25)).unmount();
-    show(played(25), 'en');
+    show(played(65)).unmount();
+    show(played(65), 'en');
     expect(screen.getByText('You can stop here or play some more, as you like.')).toBeInTheDocument();
   });
 
@@ -124,6 +125,41 @@ describe('the hub’s first card', () => {
     unmount();
     show(played());
     expect(document.querySelector('[data-passed]')).toBeNull();
+  });
+});
+
+describe('the day’s goal on the first card', () => {
+  const bar = () => screen.queryByRole('progressbar', { name: 'Ținta zilei' })?.getAttribute('aria-valuetext');
+
+  it('before the day’s first level only the words invite; then the way made shows, until the goal is reached', () => {
+    const { unmount } = show(played());
+    expect(screen.getByText('Încă 60 de XP până la ținta de azi.')).toBeInTheDocument();
+    expect(bar()).toBeUndefined();
+    unmount();
+    // back from a level: the bar stands where it was last seen, then goes on
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const back = show(played(40));
+    expect(screen.getByText('Încă 20 de XP până la ținta de azi.')).toBeInTheDocument();
+    expect(bar()).toBe('0 / 60');
+    act(() => void vi.advanceTimersByTime(600));
+    expect(bar()).toBe('40 / 60');
+    vi.useRealTimers();
+    back.unmount();
+    // the page opened once more: it is simply there
+    const again = show(played(40));
+    expect(bar()).toBe('40 / 60');
+    again.unmount();
+    show(played(60));
+    expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+    expect(bar()).toBeUndefined();
+  });
+
+  it('after the first level of all nobody is told „not yet”', () => {
+    const d = played(25);
+    d.xp = { total: 25, byDay: { [dayKey(NOW)]: 25 } };
+    show(d);
+    expect(screen.getByRole('heading', { name: 'Ținta de azi e atinsă!' })).toBeInTheDocument();
+    expect(screen.queryByText(/Încă \d+/)?.textContent ?? '').not.toMatch(/XP/);
   });
 });
 

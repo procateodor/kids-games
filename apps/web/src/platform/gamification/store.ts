@@ -4,6 +4,7 @@ import { keepTogether, safeStorage } from '@/platform/storage/safeStorage';
 import { keyOf } from '@/platform/storage/who';
 import { STORAGE_KEY, STORAGE_VERSION, type BoostKind } from './constants';
 import * as engine from './engine';
+import { setDailyGoal } from './goal';
 import { beforeRun, dropPending, noteBest, notePending, noteTry, skipLevel } from './records';
 import { parseData } from './schema';
 import { emptyData } from './state';
@@ -44,7 +45,7 @@ export interface GamificationStore {
   /** The child changed something on their character: the quest that asks for it is done. */
   noteDressed(): void;
   acknowledgeLeagueResult(): void;
-  setDailyGoal(goal: number): void;
+  setDailyGoal(goal: number, now?: Clock): void;
   reset(): void;
 }
 
@@ -117,7 +118,7 @@ export const useGamificationStore = create<GamificationStore>()(
       noteTry: (gameId, levelId) => set((s) => ({ data: noteTry(s.data, gameId, levelId) })),
       skipLevel: (gameId, levelId) => set((s) => ({ data: skipLevel(s.data, gameId, levelId) })),
       acknowledgeLeagueResult: () => set((s) => ({ data: engine.acknowledgeLeagueResult(s.data) })),
-      setDailyGoal: (goal) => set((s) => ({ data: engine.setDailyGoal(s.data, goal) })),
+      setDailyGoal: (goal, now) => set((s) => ({ data: setDailyGoal(s.data, goal, clock(now)) })),
       reset: () => set({ data: emptyData(), chestsLeft: 0 }),
     }),
     {

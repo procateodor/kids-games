@@ -4,10 +4,22 @@ export const STORAGE_KEY = 'poiana.gamification.v1';
 /** 2 since D-174 (the boosts bought for a game's next endless run); a record of version 1 loads as it was, with none bought. */
 export const STORAGE_VERSION = 2;
 
-/** Daily goal choices (XP per day). */
-export const DAILY_GOALS = [10, 20, 30, 50] as const;
+/**
+ * The day's goal: four choices, in XP, and what they ask for in levels. A level won for the first time brings 25, 30 or 40
+ * XP by its stars, one won again 15, 20 or 30: the smallest goal is any one level, the usual one two or three (four at the
+ * very worst), the third three or four, the largest four to six. (They were 10, 20, 30 and 50: a single level met three of them.)
+ * The record keeps a choice under the number it had then, so whoever had chosen has the new goal of the same place without
+ * anything being rewritten, and an older copy of the app, or a tab left open, reads a goal it knows.
+ */
+export const GOAL_OF = { 10: 15, 20: 60, 30: 100, 50: 150 } as const;
+/** A choice as the record keeps it. */
+export type GoalKey = keyof typeof GOAL_OF;
+export const DEFAULT_GOAL_KEY: GoalKey = 20;
+export const GOAL_KEYS = Object.keys(GOAL_OF).map(Number) as GoalKey[];
+export const DAILY_GOALS = GOAL_KEYS.map((k) => GOAL_OF[k]);
 export type DailyGoal = (typeof DAILY_GOALS)[number];
-export const DEFAULT_DAILY_GOAL: DailyGoal = 20;
+/** The goal of the first day of all: the first level won reaches it, whichever it is. */
+export const FIRST_DAY_GOAL: DailyGoal = 15;
 
 /** XP bonuses on top of what the game awards. */
 export const XP_BONUS = { perfect: 5, firstClear: 10 } as const;
@@ -73,6 +85,8 @@ export const isBoostKind = (k: unknown): k is BoostKind => (BOOST_KINDS as reado
 
 /** Quests. */
 export const QUESTS_PER_DAY = 3;
+/** From this day the larger of the XP quests asks for 80, a level past the usual goal: 50 stood beside its 60 as the same thing said twice. */
+export const LARGER_XP_FROM = '2026-12-31';
 /** From this day the quests come from the longer ring, of thirteen kinds (D-255); a day before it keeps those it had, so its unopened chests still count. */
 export const LONG_RING_FROM = '2026-12-28';
 

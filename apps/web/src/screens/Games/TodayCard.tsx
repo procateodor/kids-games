@@ -8,13 +8,14 @@ import { PROFILE_PATH, QUESTS_PATH } from '@/games/paths';
 import { MyFace } from '@/avatar/MyFace';
 import { useAvatar } from '@/avatar/store';
 import { playEndlessPath, playLevelPath, type GameMeta } from '@/games/registry';
-import { DEFAULT_PRACTICE_MIN_SCORE, selectHearts, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
+import { DEFAULT_PRACTICE_MIN_SCORE, dayKey, selectHearts, gamificationStrings, selectDailyGoal, selectDaysAway, selectQuests, type GamificationData, type RivalId } from '@/platform/gamification';
 import { useHub } from '@/platform/hub/hubStore';
 import { playNextPath } from '@/screens/Play/next';
 import { AnimalFace } from './AnimalFace';
 import { Buddy } from './Buddy';
 import { greeting, guestOf, type Guest } from './greetings';
 import { growthOf, skyAt, type Growth, type ThingId } from './growth';
+import { GoalLine, useSeenXp } from './GoalStep';
 import { forgetPassed, lastPassed } from './passed';
 import { ownPace, type HubEntry } from './progress';
 import { QUEST_ICON } from './QuestIcons';
@@ -82,6 +83,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
   const { mood, entry, mode, level, eased } = todayOf(data, entries, now);
   const { game, title, progress: p } = entry;
   const goal = selectDailyGoal(data, now);
+  const shown = useSeenXp(dayKey(now), goal.xpToday);
   // told once, on the first page after the run that did it
   const [passed] = useState(lastPassed);
   useEffect(() => forgetPassed, []);
@@ -101,6 +103,7 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
     : mood === 'done' ? s.done : mood === 'again' ? s.again : mood === 'new' ? (!eased ? s.new : game.gentle ? s.soft : s.again) : s.goal(goal.goal - goal.xpToday);
   const what = mode === 'level' ? s.level(level, p.total) : p.best > 0 ? s.best(p.best) : s.endless;
   const grew = came.length > 0 && m.grew(came.map((t) => t.name[locale]));
+  const partWay = goal.xpToday > 0 && !goal.met && !resting;
   const { next } = growth;
   const warm = mood === 'back' && mode === 'level' && (selectDaysAway(data, now) ?? 0) >= WARM_DAYS ? lastWon(data, game.id) : null;
   const look = useAvatar((a) => a.look);
@@ -115,7 +118,10 @@ export function TodayCard({ data, entries, now, locale, still, onOpen }: {
         <div className="grid min-w-0 flex-1 basis-36 gap-1">
           <h2 className="text-h3 leading-tight font-black text-balance text-heading [overflow-wrap:anywhere]">{heading}</h2>
           {/* (one thing said at a time: what is new, on the visit it came) */}
-          {grew ? <p data-grew={came.at(-1)!.id} className="text-small font-extrabold text-success-text">{grew}</p> : <p className="text-small font-bold text-foreground">{lead}</p>}
+          {grew ? <p data-grew={came.at(-1)!.id} className="text-small font-extrabold text-success-text">{grew}</p> : <p className={cn('text-small font-bold text-foreground', partWay && mood === 'go' && 'low:sr-only')}>{lead}</p>}
+          {/* (what today's levels have done so far. On a low phone it stands in the place of the line that says as much, or not at all, so the key
+              under it stays on the first screen; from a laptop up the goal's own card is beside this one) */}
+          {partWay && <GoalLine value={shown} goal={goal.goal} label={GAMES_STRINGS[locale].goal.title} className={cn('lg:hidden', (grew || mood !== 'go') && 'low:hidden')} />}
           {passed?.animal && (
             <p data-passed="" className="mt-1 flex items-center gap-2 text-small font-extrabold text-success-text">
               <AnimalFace animal={passed.animal} className="size-7 shrink-0" />

@@ -55,6 +55,9 @@ export const endlessRun: { keep(): void; score(): number; outcome(): GameOutcome
 /** All the XP the run just ended brought, the first win's and the three stars' extra with it, for the cards that end a run well; null where nothing keeps count (then the game's own number shows). */
 export const EarnedXp = createContext<number | null>(null);
 
+/** How far the day's goal has come with the run just ended, for the cards that end a run well; null once it is reached, and where nobody counts. */
+export const GoalSoFar = createContext<ReactNode>(null);
+
 /** Whether the endless run just ended won a heart back, for its card. */
 export const HeartWon = createContext(false);
 

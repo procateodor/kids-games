@@ -28,7 +28,8 @@ const open = (path: string) => render(
     <Route path="*" element={null} />
   </Routes></MemoryRouter>);
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-beforeEach(() => { small = 25; act(() => useGamificationStore.setState({ data: { ...emptyData(), xp: { total: 90, byDay: {} } } })); });
+// (the goal of one level)
+beforeEach(() => { small = 25; act(() => useGamificationStore.setState({ data: { ...emptyData(), dailyGoal: 10, xp: { total: 90, byDay: {} } } })); });
 afterEach(() => { vi.useRealTimers(); act(() => useGamificationStore.getState().reset()); });
 
 it('the goal reached, then the last heart lost: on the way to the endless run the news is told', () => {

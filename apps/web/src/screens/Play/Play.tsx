@@ -8,7 +8,7 @@ import type { Locale } from '@poiana/shared';
 import { useAppSound } from '@/platform/audio/appSound';
 import { HudRewards } from '@/games/kit/Hud';
 import { HeartsRow } from '@/games/kit/HeartsRow';
-import { BackToPath, CalmPace, EarnedXp, FirstStart, HeartHint, HeartWon, HeartsLeft, KnowsSteering, LastHeart, LostAid, MOST_HELP, RivalPassed, NextHelp, RunOf, STEERING_LEVELS, endlessRun, offersCalm } from '@/games/kit/help';
+import { BackToPath, CalmPace, EarnedXp, FirstStart, GoalSoFar, HeartHint, HeartWon, HeartsLeft, KnowsSteering, LastHeart, LostAid, MOST_HELP, RivalPassed, NextHelp, RunOf, STEERING_LEVELS, endlessRun, offersCalm } from '@/games/kit/help';
 import { PadWords } from '@/games/kit/padWords';
 import { PILL } from '@/games/kit/pills';
 // (it listens from here on: a second tap while the game's own code is still loading is known to be one)
@@ -37,6 +37,7 @@ import { notePassed } from '@/screens/Games/passed';
 import { ownPace } from '@/screens/Games/progress';
 import { heartless, isStuck } from '@/screens/Games/today';
 import { useHub } from '@/platform/hub/hubStore';
+import { GoalStep } from '@/screens/Games/GoalStep';
 import { GAMES_STRINGS } from '@/screens/Games/strings';
 import { judge, stickerById } from '@/album/stickers';
 import { ALBUM_WORDS } from '@/album/words';
@@ -108,6 +109,8 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
   // the last run's XP as the counter and the day's goal take it, for its result card: the card said the game's own part
   // alone („+25”) while the counter rose by 40. It stays after the pills over the board have gone
   const [earnedXp, setEarnedXp] = useState<number | null>(null);
+  // the day's goal before and after that run, for its card: a first level brings it a good part of the way
+  const [toGoal, setToGoal] = useState<{ from: number; to: number; goal: number } | null>(null);
   // a heart the run won back: a child with none played for it, and only a pill in the bar behind the card told
   const [heartWon, setHeartWon] = useState(false);
   const [heartSpent, setHeartSpent] = useState(false);
@@ -227,6 +230,9 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
     setHeartSpent(earned.hearts.lost > 0);
     const newcomer = data.xp.total + earned.xp.total === earned.xp.today;
     setDayOne(newcomer);
+    const { today, total, dailyGoal } = earned.xp;
+    // (not on the first day, when nobody has said yet that there is a goal; nor once it had been reached before the run)
+    setToGoal(newcomer || !total || today - total >= dailyGoal ? null : { from: today - total, to: today, goal: dailyGoal });
     const won = noteWon(had, useGamificationStore.getState().data, dayKey(Date.now()));
     setMedals(won);
     // (a level lost has no such line on its card)
@@ -297,6 +303,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         <KnowsSteering.Provider value={won >= STEERING_LEVELS}>
         <RunOf.Provider value={several() ? <Suspense fallback={null}><WhosRun locale={locale} /></Suspense> : null}>
         <EarnedXp.Provider value={earnedXp}>
+        <GoalSoFar.Provider value={toGoal && <GoalStep key={toGoal.to} {...toGoal} label={GAMES_STRINGS[locale].goal.title} still={still} />}>
         <HeartWon.Provider value={heartWon}>
         {/* (no heart left and none won back this time: what brings one, in the words of the page of games) */}
         <HeartHint.Provider value={mode === 'endless' && hearts.hearts === 0 ? GAMES_STRINGS[locale].endless.practice(DEFAULT_PRACTICE_MIN_SCORE) : null}>
@@ -336,6 +343,7 @@ function PlayScreen({ game, module, levelId, difficulty: asked }: { game: GameMe
         </RivalPassed.Provider>
         </HeartHint.Provider>
         </HeartWon.Provider>
+        </GoalSoFar.Provider>
         </EarnedXp.Provider>
         </RunOf.Provider>
         </KnowsSteering.Provider>

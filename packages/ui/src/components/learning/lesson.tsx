@@ -302,6 +302,8 @@ export interface LevelCompleteCardProps extends Omit<React.HTMLAttributes<HTMLDi
   art?: React.ReactNode;
   /** Throw confetti when it appears (default on). */
   celebrate?: boolean;
+  /** A line between the tiles and the keys (how far the day's goal has come). */
+  after?: React.ReactNode;
 }
 
 /** The end-of-level summary: big stars that pop in one by one, a title, three stat tiles and a CONTINUE key. No timer, no score to beat. */
@@ -309,7 +311,7 @@ export interface LevelCompleteCardProps extends Omit<React.HTMLAttributes<HTMLDi
    library needs no app variant) the card tightens so its keys are on screen without a scroll (D-176): smaller stars
    and title, thinner tiles and the two keys side by side. The class names are written out whole, so Tailwind sees them. */
 
-export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, stats, starsLabel = (n) => `${n} din 3 stele`, onContinue, continueLabel = 'Continuă', onReplay, replayLabel = 'Joacă din nou', art, celebrate = true, className, ...props }: LevelCompleteCardProps) {
+export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, stats, starsLabel = (n) => `${n} din 3 stele`, onContinue, continueLabel = 'Continuă', onReplay, replayLabel = 'Joacă din nou', art, celebrate = true, after, className, ...props }: LevelCompleteCardProps) {
   const reduce = useReducedMotionConfig();
   const earned = Math.max(0, Math.min(3, Math.round(stars)));
   return (
@@ -354,6 +356,7 @@ export function LevelCompleteCard({ title = 'Nivel terminat!', subtitle, stars, 
           );
         })}
       </div>
+      {after}
       <div className={cn('grid w-full gap-3', onReplay && '[@media(max-height:520px)_and_(orientation:landscape)]:grid-cols-2', '[@media(max-height:520px)_and_(orientation:landscape)]:gap-2')}>
         <Button size="lg" block className="[@media(max-height:520px)_and_(orientation:landscape)]:h-12" onClick={onContinue}>{continueLabel}</Button>
         {onReplay && <Button size="lg" variant="quiet" block className="[@media(max-height:520px)_and_(orientation:landscape)]:h-12" onClick={onReplay}>{replayLabel}</Button>}
