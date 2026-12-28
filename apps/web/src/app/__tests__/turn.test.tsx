@@ -51,7 +51,9 @@ describe('the games open with „Cine se joacă?” after a while away', () => {
     expect(screen.queryByRole('link', { name: 'Înapoi la jocuri' })).toBeNull();
     fireEvent.click(last);
     await waitFor(() => expect(here()).toBe(path));
-    expect([drawn.length > 0, loads]).toEqual([true, []]);
+    // (the address changes a moment before the page is drawn: on a busy machine the look fell between the two)
+    await waitFor(() => expect(drawn).not.toEqual([]));
+    expect(loads).toEqual([]);
   });
 
   it('another child goes on to the same page, as a page of their own', async () => {

@@ -168,6 +168,7 @@ describe('the card of a level lost again (D-274)', () => {
 
   it('never has more than three beside the way back, a game’s own key among them', () => {
     card({ tries: 9, friend: undefined, skip: vi.fn(), other }, { more: { label: 'Tabăra', onPress: () => {} } });
-    expect(names()).toEqual([t.retry, 'Tabăra', w.skip.join(''), t.backToMap]);
+    // (the way on is next to trying again; the game's own key shares the last row with the way back, so all four are on a small phone)
+    expect(names()).toEqual([t.retry, w.skip.join(''), 'Tabăra', t.backToMap]);
   });
 });
