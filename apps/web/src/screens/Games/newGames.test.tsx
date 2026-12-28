@@ -6,7 +6,10 @@ import { emptyData, useGamificationStore } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
 import { Games } from './Games';
 
-await Promise.all([import('./Meadow'), import('./TodayThree')]);
+const parts = () => Promise.all([import('./Meadow'), import('./TodayThree')]);
+await parts();
+/** The parts come onto the page, inside `act`: outside it React keeps what follows a placeholder back for 300 ms (newWeek.test.tsx). */
+const come = () => act(async () => { await parts(); });
 
 const page = (address = '/jocuri/') => render(<MemoryRouter initialEntries={[address]}><Games /></MemoryRouter>);
 const list = () => within(screen.getByRole('list', { name: 'Toate jocurile' }));
@@ -57,6 +60,7 @@ describe('the games not played yet', () => {
     // (a third one: all of it is there)
     begun('racheta', 'sarpele', 'livada');
     expect(row()).not.toBeNull();
+    await come();
     await waitFor(() => expect(document.querySelector('[data-three]')).not.toBeNull());
     expect([beforeDuo(), document.querySelectorAll('[data-new-game]').length]).toEqual([0, GAMES.length - 3]);
     unmount();

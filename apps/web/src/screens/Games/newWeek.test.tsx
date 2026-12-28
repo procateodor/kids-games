@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Link, MemoryRouter, useLocation } from 'react-router';
-import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, useGamificationStore, type GamificationData } from '@/platform/gamification';
 import { defaultHubMemory, useHub } from '@/platform/hub/hubStore';
 import { useSettings } from '@/platform/settings/settingsStore';
@@ -9,7 +9,14 @@ import { Games } from './Games';
 import { MyMeadow } from './MyMeadow';
 
 // (parts loaded on their own, here before the page asks for them)
-await Promise.all([import('./Meadow'), import('./WeekCard'), import('./TodayThree')]);
+const parts = () => Promise.all([import('./Meadow'), import('./WeekCard'), import('./TodayThree')]);
+await parts();
+/**
+ * The parts come onto the page. React keeps what follows a placeholder back for 300 ms, and the week's card has a second one
+ * in it (the meadow): with every file long here, most of a `waitFor`'s second went by on that, and a busy machine took the
+ * rest. Inside `act` nothing is kept back.
+ */
+const come = () => act(async () => { await parts(); });
 
 // the first day of a new week; the one before began on 28 December
 const MON = new Date(2027, 0, 4, 17).getTime();
@@ -25,9 +32,6 @@ const child = (): GamificationData => {
 // (with only the favourites shown, of which there are none: the list of all the games is not what is looked at here)
 const page = () => render(<MemoryRouter initialEntries={['/jocuri/?favorite=1']}><Games /></MemoryRouter>);
 const card = () => document.querySelector('[data-week]');
-
-/** The card is a part of its own, asked for when it is due: read before the tests, so that a busy machine does not outlast their second. */
-beforeAll(async () => { await import('./WeekCard'); });
 
 describe('the first look of a new week', () => {
   beforeEach(() => {
@@ -47,6 +51,7 @@ describe('the first look of a new week', () => {
 
   it('is the picture of the week before, with the step up in it and one key; then the day begins as ever', async () => {
     page();
+    await come();
     await waitFor(() => expect(card()).not.toBeNull());
     expect(card()).toHaveAccessibleName('Ce săptămână frumoasă!');
     expect(screen.getByRole('img', { name: 'Ai jucat 3 zile' }).querySelectorAll('[data-character=sori]')).toHaveLength(3);
@@ -75,6 +80,7 @@ describe('the first look of a new week', () => {
     // the same entry of the history, opened the day after
     vi.setSystemTime(MON + 86_400_000);
     after('2027-01-04');
+    await come();
     await waitFor(() => expect(card()).not.toBeNull());
     expect(document.querySelector('[data-bye]')).toBeNull();
   });
@@ -101,12 +107,14 @@ describe('the first look of a new week', () => {
     expect(bye()).not.toBeNull();
     act(() => { vi.setSystemTime(MON + 15 * 3_600_000); vi.advanceTimersByTime(30_000); });
     expect(bye()).toBeNull();
+    await come();
     await waitFor(() => expect(card()).not.toBeNull());
   });
 
   it('a child back after three weeks is welcomed, sees the days they last played, and not a word of the others', async () => {
     vi.setSystemTime(MON + 21 * 86_400_000);
     page();
+    await come();
     await waitFor(() => expect(card()).not.toBeNull());
     expect(card()).toHaveAccessibleName('Bine ai revenit! Uite ce frumos ai jucat!');
     expect(card()!.querySelectorAll('[data-character=sori]')).toHaveLength(3);
@@ -117,6 +125,7 @@ describe('the first look of a new week', () => {
   it('what came to the meadow in the week before is still told once its picture is closed, all of it by name', async () => {
     act(() => useHub.setState({ grown: 2 }));
     page();
+    await come();
     await waitFor(() => expect(card()).not.toBeNull());
     expect(useHub.getState().grown).toBe(2);
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Super!' })); });
@@ -127,6 +136,7 @@ describe('the first look of a new week', () => {
     page().unmount();
     expect(useHub.getState().news).toMatchObject({ days: 3, stars: 15 });
     page();
+    await come();
     await waitFor(() => expect(card()).not.toBeNull());
     act(() => { useGamificationStore.setState({ data: emptyData() }); });
     await waitFor(() => expect(useHub.getState().news).toBeNull());
@@ -135,6 +145,7 @@ describe('the first look of a new week', () => {
 
   it('three games for today stand under it from the first run on, as pictures', async () => {
     const first = page();
+    await come();
     await waitFor(() => expect(document.querySelectorAll('[data-three-game]')).toHaveLength(3));
     expect([...document.querySelectorAll('[data-three] li')].map((li) => li.textContent?.match(/Nou|Îl știi/)?.[0])).toContain('Nou');
     first.unmount();
@@ -151,6 +162,7 @@ describe('the end of the day', () => {
     act(() => { useGamificationStore.setState({ data: child() }); useHub.setState({ grown: 2, played: { livada: 9 } }); });
     const end = render(<DayMeadow locale="ro" still />);
     expect(document.querySelector('[data-grew]')).toHaveTextContent('Uite ce e nou în poiana ta: o căsuță de păsări și un iaz cu o rățușcă!');
+    await come();
     await waitFor(() => expect(document.querySelector('[data-things="4"]')).not.toBeNull());
     expect(document.querySelector('[data-buddy]')).toHaveAttribute('data-buddy', 'mimi');
     expect(useHub.getState().grown).toBe(4);
@@ -170,6 +182,7 @@ describe('the meadow on the quests’ page', () => {
     expect(screen.getByRole('list', { name: 'Au venit în poiană' })).toHaveTextContent('o căsuță de păsări');
     expect(screen.getByText('Încă 9 stele și poiana ta primește un zmeu!')).toBeInTheDocument();
     expect([...document.querySelectorAll('#poiana [data-buddy]')].map((e) => e.getAttribute('data-buddy'))).toEqual(['tup', 'mimi', 'martinel']);
+    await come();
     await waitFor(() => expect(document.querySelector('#poiana [data-things="4"]')).not.toBeNull());
   });
 });
