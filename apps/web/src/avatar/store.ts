@@ -64,7 +64,7 @@ const looks = (v: unknown): Look[] => (Array.isArray(v) ? v.map(cleanLook).filte
  * The wardrobe's first look, by what `fitLook` fills in. A child who turns the name first has made the character that was
  * shown with it: it is theirs, and no friend stands in for them any more.
  */
-const BEGUN = cleanLook({ pieces: { clothes: 'shirt' }, stance: 'wave' })!;
+const BEGUN = cleanLook({ pieces: { kind: 'fox', clothes: 'shirt' }, stance: 'wave' })!;
 
 /** Keeps the well-formed parts of what was stored (a value edited by hand or written by another version never breaks the page). */
 export function cleanAvatar(stored: unknown): AvatarMemory {

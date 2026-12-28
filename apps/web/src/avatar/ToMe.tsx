@@ -28,7 +28,7 @@ export function ToMe({ locale }: { locale: Locale }) {
 export function YourRow({ you, locale, medal }: { you: string; locale: Locale; medal?: ReactNode }) {
   const name = useMyName(locale);
   return (
-    <Link to={PROFILE_PATH} className="tap relative grid min-h-11 content-center after:absolute after:inset-y-0 after:right-0 after:-left-16">
+    <Link to={PROFILE_PATH} className="tap relative grid min-h-11 content-center max-[19rem]:py-0.5 after:absolute after:inset-y-0 after:right-0 after:-left-16">
       <span className="flex items-center gap-1.5">{you}{medal}</span>
       {name && <span className="text-small font-bold">{name}</span>}
     </Link>

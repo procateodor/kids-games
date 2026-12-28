@@ -29,5 +29,5 @@ export const playedBefore = (page: Page) => page.addInitScript(() => {
 /** A child who has a character of their own, the wardrobe's first: until they make one, a friend stands in for them on their page. */
 export const hasCharacter = (page: Page) => page.addInitScript(() => {
   const key = 'poiana.avatar.v1';
-  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ state: { look: { pieces: { clothes: 'shirt' }, tints: {}, stance: 'wave' } }, version: 1 }));
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ state: { look: { pieces: { kind: 'fox', eyes: 'dots', mouth: 'smile', clothes: 'shirt', scene: 'meadow' }, tints: {}, stance: 'wave' } }, version: 1 }));
 });
