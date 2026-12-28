@@ -38,7 +38,7 @@ export type Need =
   /** Gems, which are only ever won by playing: a fixed price, always shown. Pretty extras only, never a game's own piece nor what a child needs to look like themselves. */
   | { gems: number };
 
-/** From this many gems on, a piece is a long wish (D-288): weeks of saving, at the end of its drawer, shown with how much of it is there. */
+/** From this many gems on, a piece is a long wish (D-289): weeks of saving, at the end of its drawer, shown with how much of it is there. */
 export const WISH_GEMS = 500;
 export const isWish = ({ need }: Pick<Piece, 'need'>): boolean => !!need && 'gems' in need && need.gems >= WISH_GEMS;
 

@@ -9,7 +9,7 @@ import { INK, STAR, at, b, both, e, l, many, o, p, piece, type Item } from './dr
 import { RIDERS, blinking, circling, circlingFar, fanning, fanningBack, flickering, floating, nodding, swimming, swimmingBack, swinging, upright, wheeling } from './live';
 
 /*
- * The long wishes (D-288): one in each of six drawers, at its end, for a child who has been here for months and has nothing left to
+ * The long wishes (D-289): one in each of six drawers, at its end, for a child who has been here for months and has nothing left to
  * save for. The same flat drawing as the rest, with more in it, and each does something of its own while things may move.
  */
 const GOLD = '#ffc928';
